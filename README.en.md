@@ -99,6 +99,9 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (2f7cc1776)
+- 🔧 Chore/Other:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
+- 🔧 Chore/Other:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77fcb762e)
 - 🔧 Chore/Other:门自动产物同步 (119410aae)
 - 🐞 Fix:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
