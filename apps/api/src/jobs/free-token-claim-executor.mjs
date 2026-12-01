@@ -124,9 +124,13 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
     { detached: true, stdio: 'ignore', windowsHide: false },
   )
   child.unref()
+  child.on('error', (e) => logLine(`Edge 进程启动失败：${e.message}`))
+  child.on('exit', (code, sig) => logLine(`Edge 进程退出（code=${code} signal=${sig}）`))
 
   // DevToolsActivePort 内容两行：端口 + /devtools/browser/<uuid>
-  const deadline = Date.now() + 20_000
+  // 等到 45 秒：这个 profile 冷启动实测约 14 秒，首次可能更慢（杀毒扫描），
+  // 原来 20 秒在机器忙的时候会误判成「端口没开」。
+  const deadline = Date.now() + 45_000
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 500))
     if (!existsSync(portFile)) continue
@@ -143,7 +147,7 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       if (Date.now() > deadline - 3_000) throw e
     }
   }
-  throw new Error('Edge 已启动但 20 秒内没开放调试端口（多半是同 profile 的旧窗口占着，先全部关掉）')
+  throw new Error('Edge 已启动但 45 秒内没开放调试端口（窗口可能被同一 profile 的残留实例接管，先全部关掉）')
 }
 
 /** 杀掉整个 Edge 进程树（主进程 + 渲染/GPU/网络等子进程）。 */
@@ -164,9 +168,13 @@ function killEdgeTree(pid) {
  * 按 profile 路径精确匹配，只杀我们自己那份，不碰用户日常用的 Edge。
  */
 function killStaleProfileEdge(profileDir) {
+  // 连 --type= 的子进程一起杀：只杀主进程会留下渲染/网络子进程，
+  // 它们还攥着 profile 的 SingletonLock，新起的 Edge 认为「已有实例」，
+  // 把参数转发过去就退出，DevToolsActivePort 永远不落盘——表现就是
+  // 「Edge 已启动但 20 秒内没开放调试端口」，实测踩过两次。
   const script = [
     'Get-CimInstance Win32_Process -Filter "Name=\'msedge.exe\'"',
-    `| Where-Object { $_.CommandLine -like '*${profileDir}*' -and $_.CommandLine -notlike '*--type=*' }`,
+    `| Where-Object { $_.CommandLine -like '*${profileDir}*' }`,
     '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
   ].join(' ')
   try {
@@ -177,6 +185,43 @@ function killStaleProfileEdge(profileDir) {
     })
   } catch {
     /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
+  }
+  // 等进程真的退干净，再把单例锁清掉：强杀之后信号量释放有延迟，
+  // 立刻起新进程会撞上还没消失的锁。
+  const settleMs = 4_000
+  const until = Date.now() + settleMs
+  while (Date.now() < until) {
+    try {
+      const left = execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' }).Count`,
+        ],
+        { windowsHide: true, timeout: 8_000, encoding: 'utf8' },
+      ).trim()
+      if (left === '0') break
+    } catch {
+      break
+    }
+    try {
+      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Start-Sleep -Milliseconds 400'], {
+        windowsHide: true,
+        timeout: 4_000,
+        stdio: 'ignore',
+      })
+    } catch {
+      break
+    }
+  }
+  for (const name of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
+    try {
+      rmSync(join(profileDir, name), { force: true })
+    } catch {
+      /* 删不掉不影响后续判断，端口开不开才是判据 */
+    }
   }
 }
 
