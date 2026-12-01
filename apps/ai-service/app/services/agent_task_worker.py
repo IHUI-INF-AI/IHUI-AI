@@ -57,14 +57,39 @@ logger = logging.getLogger(__name__)
 Executor = Callable[[AgentTask], Awaitable[dict[str, Any]]]
 
 
+# 超时预算的自适应规则(2026-12-01 第三刀)。
+#
+# 为什么必须放大:第一次 300 秒不够的任务,第二次还给 300 秒只会再超一次 ——
+# 三次重试白烧 900 秒,还把 worker 占着。放大让"慢但能成"的任务有机会跑完。
+# 为什么必须封顶:没有上限等于允许一条任务永久占住 worker,
+# "7×24 交付"就退化成"7×24 只跑一条"。
+TIMEOUT_GROWTH_FACTOR: float = 1.5
+MAX_TASK_TIMEOUT_SECONDS: float = 3600.0
+
+
 def task_timeout_seconds(task: AgentTask) -> float:
-    """从 budget.timeout_s 读单枚上限;缺失/脏值一律落默认,绝不放行无上限执行。"""
+    """单枚任务的执行上限:基值读 budget.timeout_s,每次重试按 attempt 放大。
+
+    放大只在第 2 次及以后生效(attempt 在领取时自增,首次为 1):
+      attempt=1 -> base · attempt=2 -> base×1.5 · attempt=3 -> base×2.25
+    封顶取 `max(base, MAX_TASK_TIMEOUT_SECONDS)`:用户显式要求 86400 秒时不能被
+    "封顶"缩短成 3600 —— 那等于篡改他明确下过的预算。
+
+    这套规则刻意**不写库**:它完全能由 attempt 推出来,一旦落成字段就要背迁移成本,
+    还会出现"库里的值"和"推出来的值"两套真相打架。
+    """
     raw = (task.budget or {}).get("timeout_s") if isinstance(task.budget, dict) else None
     try:
-        value = float(raw) if raw is not None else DEFAULT_TASK_TIMEOUT_SECONDS
+        base = float(raw) if raw is not None else DEFAULT_TASK_TIMEOUT_SECONDS
     except (TypeError, ValueError):
-        value = DEFAULT_TASK_TIMEOUT_SECONDS
-    return max(1.0, value)
+        base = DEFAULT_TASK_TIMEOUT_SECONDS
+    base = max(1.0, base)
+
+    attempt = task.attempt if isinstance(task.attempt, int) and task.attempt > 0 else 1
+    if attempt <= 1:
+        return base
+    scaled = base * (TIMEOUT_GROWTH_FACTOR ** (attempt - 1))
+    return min(scaled, max(base, MAX_TASK_TIMEOUT_SECONDS))
 
 
 # 需要 asyncio 子进程的任务类型。运行时按"当前循环能不能起子进程"判定:

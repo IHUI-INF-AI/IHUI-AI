@@ -331,6 +331,19 @@ async def test_get_and_stats():
     assert stats == {"queued": 3, "running": 1}
 
 
+async def test_retrying_count_selects_queued_and_running_over_attempt_one():
+    """重试中是 queued/running 的横切面,必须两头都算,否则漏掉活单。"""
+    conn = _FakeConn(rows=[{"n": 2}])
+    assert await _store_with(conn).retrying_count() == 2
+    sql, _ = conn.executed[0]
+    assert "attempt > 1" in sql
+    assert "queued" in sql and "running" in sql
+
+
+async def test_retrying_count_is_zero_when_no_row():
+    assert await _store_with(_FakeConn(rows=[])).retrying_count() == 0
+
+
 async def test_row_to_task_ignores_unknown_columns():
     task = m._row_to_task(_row(unknown_column="x"))
     assert task.task_id == "t-1"
