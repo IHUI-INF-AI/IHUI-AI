@@ -41,8 +41,6 @@ $VenvRoot = if ($env:IHUI_AI_VENV) { $env:IHUI_AI_VENV } else { Join-Path $AiDir
 $Python = Join-Path $VenvRoot 'Scripts\python.exe'
 $Entry = Join-Path $AiDir 'scripts\run_agent_task_worker.py'
 $LogDir = Join-Path $Root 'logs'
-$OutLog = Join-Path $LogDir 'agent-task-worker.out.log'
-$ErrLog = Join-Path $LogDir 'agent-task-worker.err.log'
 $TaskName = 'IHUI-AgentTaskWorker'
 
 if (-not (Test-Path -LiteralPath $Python)) { throw "run-agent-task-worker.ps1: Python 未找到：$Python" }
@@ -67,7 +65,7 @@ if ($RegisterAutostart) {
     # 每分钟触发一次，脚本内部幂等：在跑就退出，崩了就拉起来。
     # 用当前用户交互式登录上下文运行（不需要密码），窗口不可见由 CreateNoWindow 保证。
     $action = New-ScheduledTaskAction -Execute 'pwsh.exe' `
-        -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"' -f (Join-Path $Root 'deploy\local-prod\run-agent-task-worker.ps1'))
+        -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f (Join-Path $Root 'deploy\local-prod\run-agent-task-worker.ps1'))
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
         -RepetitionInterval (New-TimeSpan -Minutes 1)
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -84,16 +82,17 @@ if ($live.Count -gt 0) {
     exit 0
 }
 
-# 与 ensure-prod-stack 的 Start-HiddenLauncher 同一套路：cmd 文件重定向 + CreateNoWindow，
-# python 的 stdout/stderr 有真实句柄，启动失败会在 err.log 留下 traceback（pythonw 会留白）
-$comspec = $env:ComSpec
-if (-not $comspec) { $comspec = 'C:\Windows\System32\cmd.exe' }
+# 直接起 python,不套 cmd 重定向:
+# worker 自己挂 FileHandler 写日志(见 scripts/run_agent_task_worker.py),不依赖
+# stdout/stderr 有句柄。套 cmd 的那一版在这里实测拉不起来(cmd 返回 0 但 python
+# 没进入主函数、错误日志一片空白),换成 UseShellExecute=$false + CreateNoWindow
+# 直接 CreateProcess,窗口不会被创建,日志仍落在 apps/ai-service/logs。
 $psi = [System.Diagnostics.ProcessStartInfo]::new()
-$psi.FileName = $comspec
-$psi.Arguments = '/d /c ""{0}" -u "{1}" 1>>"{2}" 2>>"{3}""' -f $Python, $Entry, $OutLog, $ErrLog
+$psi.FileName = $Python
+$psi.Arguments = '-u "{0}"' -f $Entry
 $psi.WorkingDirectory = $AiDir
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true
 $proc = [System.Diagnostics.Process]::Start($psi)
-Write-Output ("worker 已拉起: launcher_pid={0} out={1} err={2}" -f $proc.Id, $OutLog, $ErrLog)
+Write-Output ("worker 已拉起: pid={0} 日志={1}" -f $proc.Id, (Join-Path $AiDir 'logs\agent-task-worker.log'))
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
