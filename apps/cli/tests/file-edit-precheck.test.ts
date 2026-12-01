@@ -36,14 +36,16 @@ describe('edit_file 单块预检', () => {
     fs.rmSync(workDir, { recursive: true, force: true });
   });
 
-  it('零命中：拦在执行前，文案指出最像的第 2 行，文件不动', async () => {
+  // 第三十五轮后：仍能被自动定位救的那类（《const port = 3001;》）已改为直接应用，见 file-edit-auto-locate.test.ts。
+  // 这条锁的是**四道闸不满足时**（这里 SEARCH 少了行尾分号，行尾不同类）仍必须拦下、仍给指路。
+  it('零命中且行尾不同类：拦在执行前，文案指出最像的第 2 行，文件不动', async () => {
     const content = ['export const A = 1;', 'const port = 3000;', 'export const B = 2;'].join('\n');
     const writeTool = createWriteFileTool(ctx);
     await writeTool.execute({ path: 'config.ts', content }, ctx);
     const target = path.join(workDir, 'config.ts');
 
     const r = await createEditFileTool(ctx).execute(
-      { path: 'config.ts', search: 'const port = 3001;', replace: 'const port = 4000;' },
+      { path: 'config.ts', search: 'const port = 3001', replace: 'const port = 4000;' },
       ctx,
     );
     expect(r.success).toBe(false);

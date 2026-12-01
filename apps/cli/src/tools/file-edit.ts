@@ -329,6 +329,8 @@ interface ApplyResult {
   replacements: number;
   /** 逐块回传的等级信息 —— 弱级命中必须能被调用方看见,不得只在成功文案里捎一句 */
   blocks: AppliedBlock[];
+  /** 非逐字自动定位的命中(第三十五轮):调用方必须把它顶到输出最前面,不能埋在 diff 后面 */
+  located: Array<{ line: number; score: number }>;
 }
 
 /**
@@ -477,8 +479,10 @@ function createAmbiguousReplaceMessage(matchCount: number, searchText: string, c
 export interface ClosestMatchSuggestion {
   /** 1-based 起点行 */
   line: number;
-  /** 0..1,行级相似度(首行占一半权重) */
+  /** 0..1,行级相似度(首行占三成、其余行占七成) */
   score: number;
+  /** 第二像那一处的分数(0..1):自动应用要靠"第一名比第二名高多少"防改错地方 */
+  runnerUpScore: number;
   /** 窗口原文 —— 可直接替换成 SEARCH */
   block: string;
   /** 窗口起点行的原文(超长截断) */
@@ -538,7 +542,9 @@ export function suggestClosestMatch(content: string, searchText: string): Closes
   }
   coarse.sort((x, y) => y.first - x.first || x.start - y.start);
 
-  let best: ClosestMatchSuggestion | null = null;
+  // 收集所有候选再排序取前二:边扫边留 best 拿不到"第二名有多高",而自动应用要靠
+  // 这个差值判断"是不是唯一可能的位置"(第三十五轮判据)。
+  const evaluated: Array<{ start: number; score: number; mismatch: ClosestMatchSuggestion['mismatch'] }> = [];
   for (const candidate of coarse.slice(0, CLOSEST_MAX_CANDIDATES)) {
     const window = haystack.slice(candidate.start, candidate.start + width);
     const rest: number[] = [];
@@ -550,7 +556,6 @@ export function suggestClosestMatch(content: string, searchText: string): Closes
     // 只按首行算会把"开头像、后面全错"的窗口排到前面(第三十一轮的错行场景正是这一种)。
     const score = width === 1 ? candidate.first : 0.3 * candidate.first + 0.7 * restMean;
     if (score < CLOSEST_MIN_SCORE) continue;
-    if (best !== null && score <= best.score) continue;
 
     let mismatch: ClosestMatchSuggestion['mismatch'] = null;
     for (let i = 0; i < width; i += 1) {
@@ -565,15 +570,63 @@ export function suggestClosestMatch(content: string, searchText: string): Closes
         break;
       }
     }
-    best = {
-      line: candidate.start + 1,
-      score,
-      block: window.join('\n'),
-      lineText: (window[0] ?? '').slice(0, LINE_TEXT_LIMIT),
-      mismatch,
-    };
+    evaluated.push({ start: candidate.start, score, mismatch });
   }
-  return best;
+  if (evaluated.length === 0) return null;
+  evaluated.sort((x, y) => y.score - x.score || x.start - y.start);
+  const top = evaluated[0]!;
+  const windowOfTop = haystack.slice(top.start, top.start + width);
+  return {
+    line: top.start + 1,
+    score: top.score,
+    runnerUpScore: evaluated[1]?.score ?? 0,
+    block: windowOfTop.join('\n'),
+    lineText: (windowOfTop[0] ?? '').slice(0, LINE_TEXT_LIMIT),
+    mismatch: top.mismatch,
+  };
+}
+
+/** 行尾形态:自动定位只在"两边行尾同一类"时才动手,防止把 `,` 吃掉或把 `;` 换成别的。 */
+function lineTrailer(value: string): string {
+  const trimmed = value.trimEnd();
+  const last = trimmed.slice(-1);
+  return ',;)}]:'.includes(last) ? last : '';
+}
+
+/**
+ * 零命中时的**自动定位**(第三十五轮)。
+ *
+ * 立因(盲测实测,41 条零命中样本):模型在"没读过文件"时猜的 SEARCH,有 27% 与文件里
+ * 某一段高度相似(前缀一致、只差一个值),这种位置"最像定位"能 11/11 全中、零误判。
+ * 交给模型重发却只有 33% 能救回——差距全在"愿不愿意照抄"。能算出来的事就不该再问它一遍。
+ *
+ * 四道闸,少一道都不动手:
+ *   ① 单行 SEARCH + 单行 replace(多行块的替换语义要按行对齐,不在这里做)
+ *   ② 相似度 >= 0.65
+ *   ③ 与第二像那处的差距 >= 0.12(否则就是"两处都像",宁可不改)
+ *   ④ 两边行尾同类(见 lineTrailer)
+ *
+ * 命中也不静默:返回行号与分数,由调用方顶到输出最前面让人核对。
+ */
+const AUTO_LOCATE_MIN_SCORE = 0.65;
+const AUTO_LOCATE_MIN_GAP = 0.12;
+function tryLocateSingleLine(
+  content: string,
+  searchText: string,
+  replaceText: string,
+): { line: number; score: number; replacement: string } | null {
+  if (searchText.includes('\n') || replaceText.includes('\n')) return null;
+  if (searchText.trim() === '' || replaceText.trim() === '') return null;
+  if (lineTrailer(searchText) !== lineTrailer(replaceText)) return null;
+  const suggestion = suggestClosestMatch(content, searchText);
+  if (suggestion === null) return null;
+  if (suggestion.score < AUTO_LOCATE_MIN_SCORE) return null;
+  if (suggestion.score - suggestion.runnerUpScore < AUTO_LOCATE_MIN_GAP) return null;
+  const originalLine = content.split('\n')[suggestion.line - 1] ?? '';
+  const indent = originalLine.match(/^[ \t]*/)?.[0] ?? '';
+  // replace 自带缩进就原样用;否则沿用原行缩进,避免"改完缩进没了"这种二次错误
+  const replacement = /^[ \t]/.test(replaceText) ? replaceText : indent + replaceText.trimStart();
+  return { line: suggestion.line, score: suggestion.score, replacement };
 }
 
 /** 零命中文案(必须指路:只说"没找到"等于让模型再猜一次) */
@@ -615,6 +668,7 @@ function applySearchReplace(
   let result = original;
   let replacements = 0;
   const blocks: AppliedBlock[] = [];
+  const locatedHits: Array<{ line: number; score: number }> = [];
   let match: RegExpExecArray | null;
   SEARCH_REPLACE_REGEX.lastIndex = 0;
   while ((match = SEARCH_REPLACE_REGEX.exec(patch)) !== null) {
@@ -648,6 +702,17 @@ function applySearchReplace(
     // 三态之三:**0** —— 4 级模糊匹配兜底(exact → rstrip → trim → unicode)
     const seek = seekSequence(result, searchText);
     if (!seek) {
+      // 4 级模糊都够不着时,先试一次"最像定位自动应用"(四道闸见 tryLocateSingleLine)
+      const located = tryLocateSingleLine(result, searchText, replaceText);
+      if (located !== null) {
+        const lines = result.split('\n');
+        lines[located.line - 1] = located.replacement;
+        result = lines.join('\n');
+        blocks.push({ level: 'trim', line: located.line });
+        replacements += 1;
+        locatedHits.push({ line: located.line, score: located.score });
+        continue;
+      }
       return {
         error: createNotFoundMessage(result, searchText),
         errorCode: 'OLD_STRING_NOT_FOUND',
@@ -663,7 +728,7 @@ function applySearchReplace(
   if (replacements === 0 && patch.includes('<<<<<<< SEARCH')) {
     return { error: 'patch 格式错误,未执行替换' };
   }
-  return { result, replacements, blocks };
+  return { result, replacements, blocks, located: locatedHits };
 }
 
 /**
@@ -763,7 +828,10 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
         if (!args.patch && typeof args.search === 'string' && typeof args.replace === 'string') {
           const preHits = countOccurrences(original, args.search);
           if (preHits === 0) {
-            if (seekSequence(original, args.search) === null) {
+            if (
+              seekSequence(original, args.search) === null &&
+              tryLocateSingleLine(original, args.search, args.replace) === null
+            ) {
               return {
                 success: false,
                 output: '',
@@ -812,10 +880,17 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
         recordWriteState(execCtx, abs);
         recordHunk(ctx, abs, startLine, endLine, applied.result);
         const diff = computeUnifiedDiff(original, applied.result, filePath);
+        // 非逐字自动定位比"弱级模糊匹配"更可疑,必须排在最前面 —— 让人第一眼就想核 diff
+        const locatedWarning =
+          applied.located.length > 0
+            ? `⚠️ 非逐字命中:SEARCH 没在文件里找到,按相似度自动定位到${applied.located
+                .map((hit) => `第 ${hit.line} 行(${(hit.score * 100).toFixed(0)}%)`)
+                .join('、')}并已替换该行 —— 若不是你要改的位置,看下面的 diff 决定要不要 undo。\n\n`
+            : '';
         // 弱等级命中:告警放在**最前面**,不能让它在 diff 之后被划过去看不见
         return {
           success: true,
-          output: `${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${diff}${snapshotNote}`,
+          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${diff}${snapshotNote}`,
         };
       } catch (e) {
         const mapped = writeFailure(e);
