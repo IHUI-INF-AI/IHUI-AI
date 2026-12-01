@@ -66,30 +66,30 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
-| 数据库表 | 711 | `dbTables` |
-| schema 文件 | 265 | `dbSchemaFiles` |
-| API 路由 | 5154 | `apiRoutes` |
-| 路由文件 | 740 | `apiRouteFiles` |
-| AI 服务路由 | 733 | `aiServiceRoutes` |
-| WebSocket 端点 | 40 | `wsEndpoints` |
+| 数据库表 | 738 | `dbTables` |
+| schema 文件 | 270 | `dbSchemaFiles` |
+| API 路由 | 5254 | `apiRoutes` |
+| 路由文件 | 774 | `apiRouteFiles` |
+| AI 服务路由 | 752 | `aiServiceRoutes` |
+| WebSocket 端点 | 41 | `wsEndpoints` |
 | 入库模型清单 | 102 | `llmModels` |
 | 发布平台 | 38 | `publishPlatforms` |
 | 端应用包 | 9 | `appPackages` |
-| 共享包 | 18 | `sharedPackages` |
-| CLI 命令文件 | 83 | `cliCommandFiles` |
-| CLI 工具文件 | 112 | `cliToolFiles` |
+| 共享包 | 19 | `sharedPackages` |
+| CLI 命令文件 | 85 | `cliCommandFiles` |
+| CLI 工具文件 | 150 | `cliToolFiles` |
 | 语言 | 5 | `i18nLanguages` |
 | i18n 作用域 | 7 | `i18nScopes` |
 | 语言包 JSON | 35 | `i18nMessageFiles` |
-| 测试文件 | 6205 | `testFiles` |
-| CI 工作流 | 58 | `ciWorkflows` |
+| 测试文件 | 6533 | `testFiles` |
+| CI 工作流 | 59 | `ciWorkflows` |
 | Compose 服务 | 14 | `composeServices` |
-| 工程守门 | 376 | `guardianGates` |
-| — blocking | 341 | `guardianBlocking` |
+| 工程守门 | 386 | `guardianGates` |
+| — blocking | 350 | `guardianBlocking` |
 | — warn | 34 | `guardianWarn` |
-| 跟踪文件 | 24102 | `trackedFiles` |
+| 跟踪文件 | 25626 | `trackedFiles` |
 
-上表由 `node scripts/sync-readme-numbers.mjs`(唯一写入口,索引面取数)生成,最后核对日期 2026-11-26。
+上表由 `node scripts/sync-readme-numbers.mjs`(唯一写入口,索引面取数)生成,最后核对日期 2026-12-01。
 每个数的来源就写在取数键旁边的实现里(`scripts/gen-doc-numbers.mjs` 的 `SOURCES`),**不得手抄、不得另立第二份**。
 
 <!-- END GENERATED NUMBERS -->
