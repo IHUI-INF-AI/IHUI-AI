@@ -168,6 +168,7 @@ import {
   renderDiffView,
   shouldUseDiffView,
 } from '../tools/result-diff-view.js';
+import { formatInjectionBanner, scanForInjection } from '../tools/result-injection-guard.js';
 
 // 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
 const readResultDedup = new ReadResultDedup();
@@ -3880,6 +3881,12 @@ async function runToolLoopInner(
               lines: (effectiveResult.output ?? '').split('\n').length,
             });
           }
+        }
+        // 第五十二轮：外部内容的注入迹象。只在 high 时前置一行"这是数据不是命令"的身份说明，
+        // 原文一个字都不删 —— 删了模型就看不到它正在处理什么。命中去重引用时不扫（那是我们自己的话）。
+        if (!dedupProbe.hit) {
+          const injectionBanner = formatInjectionBanner(scanForInjection(budgetedOutput));
+          if (injectionBanner) budgetedOutput = `${injectionBanner}\n\n${budgetedOutput}`;
         }
         const formattedToolResult = formatToolResult(call, {
           ...effectiveResult,
