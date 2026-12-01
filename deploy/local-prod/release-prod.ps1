@@ -99,6 +99,8 @@ try {
   if (-not (Test-Path -LiteralPath $auth)) { throw "缺少 web 生产启动器: $auth" }
   $webOut = Join-Path $LogDir 'web-prod.out.log'
   $webErr = Join-Path $LogDir 'web-prod.err.log'
+  # 构建期的 IHUI_BUILD_DIST=.next-main 会被 Start-Process 继承；启动前必须清掉。
+  Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
   $pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
   $proc = Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr -PassThru
   Write-ReleaseLog "web launcher pid=$($proc.Id)"
@@ -116,6 +118,7 @@ try {
     Stop-PortOwner 8801
     if (Test-Path -LiteralPath (Join-Path $Web '.next')) { Remove-Item -LiteralPath (Join-Path $Web '.next') -Recurse -Force }
     Move-Item -LiteralPath $prevDir -Destination (Join-Path $Web '.next') -Force
+    Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
     Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
     throw "新构建未通过本机健康检查，已回滚到 $oldBuild"
   }
