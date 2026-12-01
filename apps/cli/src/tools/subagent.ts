@@ -59,6 +59,8 @@ import {
 } from '../subagents/subagent-budget.js';
 // 第四十三轮：worktree 产出收割（删除之前把改动落成 patch/清单/摘要三件套）
 import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js';
+// 第四十四轮：扇出产出合并计划（多份产物能不能一起合、按什么顺序）
+import { formatMergePlanLine, loadArtifacts, planMerge } from '../subagents/merge-plan.js';
 import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
 import { resolveEffectiveOverrides } from '../subagents/precedence.js';
 import type {
@@ -777,6 +779,14 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               if (harvest.summaryPath !== null) {
                 harvestSection += `\n[产出摘要] ${harvest.summaryPath}`;
               }
+              // 第四十四轮:父工作区里若已经堆了多份产出,同一条结论里告诉主 agent 它们能不能合。
+              // 少于两份时闭嘴 —— 单份自己就是全部,再喊一句"可以合"只是噪声。
+              try {
+                const plan = planMerge(loadArtifacts(parentOpts.workspacePath));
+                if (plan.artifacts.length > 1) harvestSection += `\n${formatMergePlanLine(plan)}`;
+              } catch {
+                // 计划算不出来不影响收割本身的结论
+              }
             } catch (harvestError) {
               harvestSection = `\n\n[产出收割异常] ${
                 harvestError instanceof Error ? harvestError.message : String(harvestError)
@@ -1043,7 +1053,9 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             isolation: {
               type: 'string',
               enum: ['none', 'worktree'],
-              description: '隔离模式(默认 none)',
+              // 第四十四轮:并行路径没有 worktree 实现,这里必须写明,不能让人以为传了就隔离了
+              description:
+                '隔离模式(默认 none)。并行路径暂不建独立 worktree:传 worktree 会在输出里告警且仍共享父工作区;需要真隔离请用 dispatch_subagent 的 isolation=worktree',
             },
             maxIterations: { type: 'number', description: '最大迭代数(可选)' },
             timeoutSeconds: {
@@ -1193,9 +1205,15 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           });
         }
         const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`;
+        // 第四十四轮:声明了 worktree 却没有实现 —— 出声,不让模型以为隔离了
+        const ignoredIsolation = requests.filter((r) => r.isolation === 'worktree').length;
+        const isolationNote =
+          ignoredIsolation > 0
+            ? `\n\n[告警] ${ignoredIsolation} 个请求声明了 isolation=worktree,但并行路径未建独立 worktree —— 本次 worker 共享父工作区,同时改同一文件会互相覆盖。需要真隔离请改用 dispatch_subagent(isolation=worktree,收尾会自动收割产出)。`
+            : '';
         return {
           success: allCompleted,
-          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}`,
+          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}${isolationNote}`,
           error: allCompleted
             ? undefined
             : `${results.filter((r) => r.status !== 'completed').length} 个子 agent 失败`,
