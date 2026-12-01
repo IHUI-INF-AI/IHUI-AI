@@ -436,6 +436,17 @@
   }
 }
 
+/* 2026-11-30 修复(用户反馈"密码输入框有两个眼睛图标"):Edge / WebView2 会给
+   input[type=password] 自动注入一个原生"显示密码"眼睛按钮(::-ms-reveal)。项目自己
+   画的眼睛(登录表单 IconButton / PasswordInput)也在右侧 ⇒ 两个眼睛叠在一起。
+   原生按钮不可国际化、状态与自绘开关不同步、样式也不受设计系统控制,因此全站隐藏,
+   统一保留项目自绘的眼睛。::-ms-clear 是同一族 IE/Edge 私有伪元素(清除按钮),一并清掉。
+   实测判据(有头 Edge 158,登录弹窗"账号"tab):修复前密码框右侧两枚眼睛;修复后仅剩自绘一枚。 */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* AI 对话 markdown 样式的唯一来源:
  * 正文/代码字号、行高、字间距由 AppearanceProvider 写到 <html> 的
  * --chat-font-scale / --chat-line-height / --chat-letter-spacing / --chat-code-font-size

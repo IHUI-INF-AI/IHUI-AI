@@ -11,6 +11,7 @@ import type { TerminalCreateInput } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   SHELL_OPTIONS,
   emptySshForm,
@@ -251,11 +252,10 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.password')}
                 </span>
-                <input
-                  type="password"
+                <PasswordInput
                   value={sshForm.password}
                   onChange={(e) => setSshField({ password: e.target.value })}
-                  className="h-6 rounded-md border border-border bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                  className="h-8 text-label"
                 />
               </label>
             ) : (
@@ -289,11 +289,10 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   <span className="text-size-badge text-muted-foreground">
                     {t('terminalTabBar.privateKeyPassphrase')}
                   </span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={sshForm.passphrase}
                     onChange={(e) => setSshField({ passphrase: e.target.value })}
-                    className="h-6 rounded-md border border-border bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-8 text-label"
                   />
                 </label>
               </label>

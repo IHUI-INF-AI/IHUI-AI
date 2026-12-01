@@ -14,6 +14,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import type { CreateUserForm } from './types'
+import { PasswordInput } from '@/components/ui/password-input'
 
 interface Props {
   open: boolean
@@ -82,10 +83,9 @@ export function CreateUserDialog({
             <label htmlFor="member-create-password" className="text-body font-medium">
               密码(至少 6 位)
             </label>
-            <Input
+            <PasswordInput
               id="member-create-password"
               aria-label="密码"
-              type="password"
               value={form.password}
               onChange={(e) => onChange({ ...form, password: e.target.value })}
               placeholder="请输入密码"

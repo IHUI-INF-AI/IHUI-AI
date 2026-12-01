@@ -17,6 +17,7 @@ import {
 } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -185,40 +186,31 @@ export function RegisterScreen({
         {codeSendErrorProp || codeSendError ? (
           <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
         ) : null}
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>{t('register.password')}</Text>
-          {onTogglePasswordVisible ? (
-            <TouchableOpacity
-              hitSlop={10}
-              onPress={onTogglePasswordVisible}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={passwordVisible ? t('a11y.hidePassword') : t('a11y.showPassword')}
-            >
-              <Text style={styles.passwordToggle}>
-                {passwordVisible ? t('register.hide') : t('register.show')}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        <TextField
+        <Text style={styles.label}>{t('register.password')}</Text>
+        <PasswordField
           colorScheme={colorScheme}
           style={styles.input}
           value={password}
           onChangeText={onPasswordChange}
           placeholder={t('register.passwordPlaceholder')}
           placeholderTextColor={tk.text.secondary}
-          secureTextEntry={!passwordVisible}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visible={onTogglePasswordVisible ? passwordVisible : undefined}
+          onVisibleChange={onTogglePasswordVisible ? () => onTogglePasswordVisible() : undefined}
+          textContentType="newPassword"
         />
         <Text style={styles.label}>{t('register.confirmPassword')}</Text>
-        <TextField
+        <PasswordField
           colorScheme={colorScheme}
           style={styles.input}
           value={confirmPassword}
           onChangeText={onConfirmPasswordChange}
           placeholder={t('register.confirmPasswordPlaceholder')}
           placeholderTextColor={tk.text.secondary}
-          secureTextEntry
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          textContentType="newPassword"
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {enableAgreement ? (

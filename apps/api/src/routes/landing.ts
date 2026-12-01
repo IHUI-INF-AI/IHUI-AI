@@ -160,6 +160,32 @@ const LANDING_HTML = `<!DOCTYPE html>
     outline: none;
     transition: border-color 0.2s;
   }
+  /* 关闭 Edge/WebView2 对 password 输入框自动注入的原生眼睛，全站只保留自绘一枚。 */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear { display: none; }
+  .password-wrap { position: relative; }
+  .password-wrap input { padding-right: 42px; }
+  .pwd-toggle {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .pwd-toggle:hover { color: var(--text); background: var(--bg-card); }
+  .pwd-toggle svg { width: 18px; height: 18px; }
+  .pwd-toggle .eye-off { display: none; }
+  .pwd-toggle.is-visible .eye-on { display: none; }
+  .pwd-toggle.is-visible .eye-off { display: block; }
   .modal input:focus { border-color: var(--accent); }
   .modal .actions { display: flex; gap: 12px; margin-top: 24px; }
   .modal .btn {
@@ -329,8 +355,25 @@ const LANDING_HTML = `<!DOCTYPE html>
         <input type="text" id="account" placeholder="用户名 / 邮箱 / 手机号">
       </div>
       <div class="field">
-        <label>密码</label>
-        <input type="password" id="password" placeholder="你的密码">
+        <label for="password">密码</label>
+        <div class="password-wrap">
+          <input type="password" id="password" placeholder="你的密码">
+          <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="显示密码"
+            aria-controls="password" aria-pressed="false" onclick="togglePassword()">
+            <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+              <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="error" id="loginError"></div>
       <div class="actions">
@@ -409,6 +452,17 @@ const LANDING_HTML = `<!DOCTYPE html>
   function closeModal() {
     document.getElementById('loginModal').classList.remove('active');
     document.getElementById('loginError').textContent = '';
+  }
+
+  function togglePassword() {
+    const input = document.getElementById('password');
+    const btn = document.getElementById('pwdToggle');
+    if (!input || !btn) return;
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    btn.classList.toggle('is-visible', visible);
+    btn.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
+    btn.setAttribute('aria-pressed', String(visible));
   }
 
   async function doLogin() {

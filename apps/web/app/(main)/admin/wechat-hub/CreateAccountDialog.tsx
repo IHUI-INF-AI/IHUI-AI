@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
+import { PasswordInput } from '@/components/ui/password-input'
 import type { WechatAccountCreateInput, WechatBackend } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 
@@ -137,9 +138,8 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
               </div>
               <div className="space-y-1">
                 <Label htmlFor="wechat-bridge-token">桥 Token（可选）</Label>
-                <Input
+                <PasswordInput
                   id="wechat-bridge-token"
-                  type="password"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder="作为 Authorization: Bearer 发给桥"
@@ -147,9 +147,8 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
               </div>
               <div className="space-y-1">
                 <Label htmlFor="wechat-bridge-secret">Webhook Secret（推荐）</Label>
-                <Input
+                <PasswordInput
                   id="wechat-bridge-secret"
-                  type="password"
                   value={webhookSecret}
                   onChange={(e) => setWebhookSecret(e.target.value)}
                   placeholder="桥主动推送入站消息时的验签密钥"

@@ -37,6 +37,7 @@ import {
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BackButton } from '@/components/common'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -428,9 +429,8 @@ export default function AdminRelayKeyPoolPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="k-key">API Key</Label>
-              <Input
+              <PasswordInput
                 id="k-key"
-                type="password"
                 value={form.apiKey}
                 onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
                 placeholder="sk-..."

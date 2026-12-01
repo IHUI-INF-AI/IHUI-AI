@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   Badge,
   Button,
@@ -23,8 +24,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Eye,
-  EyeOff,
   FileText,
   Input,
   Label,
@@ -3158,26 +3157,19 @@ export default function AdminRelayAccountPoolPage() {
 
               {proxyMode === 'set' ? (
                 <div className="space-y-2">
-                  <div className="relative">
-                    <Input
-                      id="a-proxy"
-                      type={proxyVisible ? 'text' : 'password'}
-                      value={proxyDraft}
-                      onChange={(e) => setProxyDraft(e.target.value)}
-                      placeholder="http://user:pass@host:port 或 socks5://host:port"
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="pr-9 font-mono text-label"
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
-                      onClick={() => setProxyVisible((v) => !v)}
-                      aria-label={proxyVisible ? '隐藏代理地址' : '显示代理地址'}
-                    >
-                      {proxyVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
+                  <PasswordInput
+                    id="a-proxy"
+                    visible={proxyVisible}
+                    onVisibleChange={setProxyVisible}
+                    showLabel="显示代理地址"
+                    hideLabel="隐藏代理地址"
+                    value={proxyDraft}
+                    onChange={(e) => setProxyDraft(e.target.value)}
+                    placeholder="http://user:pass@host:port 或 socks5://host:port"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="font-mono text-label"
+                  />
                   <p className="text-size-caption text-muted-foreground">
                     支持 http(s):// 与 socks5://，保存后聊天、换票、巡检都走该出口。
                   </p>
