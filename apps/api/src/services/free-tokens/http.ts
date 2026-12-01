@@ -163,6 +163,51 @@ export function extractPageItems(html: string, baseUrl: string, maxItems = 24): 
 }
 
 /**
+ * RSS/Atom 源解析。
+ *
+ * 媒体站的 HTML 首页抓出来全是栏目导航，但同一家的 RSS 里每条都是完整文章标题
+ * 与摘要，是「新活动被媒体报道」最快出现的地方（实测 IT之家 RSS 60 条里有 9 处
+ * 免费/额度字样，而它的 HTML 首页一条都抽不出）。
+ */
+export function parseRssItems(xml: string, baseUrl: string, maxItems = 20): PageItem[] {
+  const $ = cheerio.load(xml, { xmlMode: true })
+  const items: PageItem[] = []
+  const push = (title: string, link: string, desc: string) => {
+    if (items.length >= maxItems) return
+    const cleanTitle = title.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    if (!cleanTitle) return
+    const cleanDesc = desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    items.push({
+      title: cleanTitle.slice(0, 200),
+      url: (link || baseUrl).slice(0, 500),
+      text: `${cleanTitle} ${cleanDesc}`.slice(0, 900),
+    })
+  }
+  $('item').each((_, el) => {
+    push(
+      $(el).find('title').first().text(),
+      $(el).find('link').first().text(),
+      $(el).find('description').first().text(),
+    )
+  })
+  // Atom 格式用的是 entry/content。
+  $('entry').each((_, el) => {
+    const link = $(el).find('link').first().attr('href') ?? ''
+    push(
+      $(el).find('title').first().text(),
+      link,
+      $(el).find('summary').first().text() || $(el).find('content').first().text(),
+    )
+  })
+  return items
+}
+
+/** 判断一条信源是不是 RSS/Atom 订阅地址。 */
+export function isFeedUrl(url: string): boolean {
+  return /(feed|rss|atom)(\b|\/|\.)/i.test(url)
+}
+
+/**
  * 从页面里抽客户端深链（例如 workbuddy://）。
  *
  * 只认自定义协议：http(s)、data、javascript 都不算，file/mailto/tel 这类也不是「唤起客户端」。

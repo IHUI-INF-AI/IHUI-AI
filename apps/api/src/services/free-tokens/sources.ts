@@ -317,5 +317,36 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     tier: 1,
     fetchIntervalMinutes: 180,
   },
+  // ---- RSS 源（2026-12-01）：媒体首页抽不出文章，feed 里每条都是完整标题+摘要 ----
+  {
+    slug: 'ithome-rss',
+    name: 'IT之家 RSS',
+    sourceType: 'blogger',
+    url: 'https://www.ithome.com/rss/',
+    homepageUrl: 'https://www.ithome.com/',
+    vendorName: 'IT之家',
+    tier: 2,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'qbitai-rss',
+    name: '量子位 RSS',
+    sourceType: 'blogger',
+    url: 'https://www.qbitai.com/feed',
+    homepageUrl: 'https://www.qbitai.com/',
+    vendorName: '量子位',
+    tier: 2,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'sspai-rss',
+    name: '少数派 RSS',
+    sourceType: 'community',
+    url: 'https://sspai.com/feed',
+    homepageUrl: 'https://sspai.com/',
+    vendorName: '少数派',
+    tier: 3,
+    fetchIntervalMinutes: 180,
+  },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
