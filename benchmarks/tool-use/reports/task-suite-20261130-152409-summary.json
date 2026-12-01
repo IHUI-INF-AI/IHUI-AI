@@ -1,0 +1,70 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 38.14,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-readme-list",
+      "domain": "code",
+      "goal": "读 README.md 前 10 行，再列出根目录，确认项目结构。",
+      "expected_tools": [
+        "read_file",
+        "list_files"
+      ],
+      "http_status": 200,
+      "elapsed_s": 38.14,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\README.md', 'content': '1: <!--\\n2:   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\\n3:   Provenance-watermarked"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_files",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        }
+      ],
+      "successful_tools": [
+        "read_file",
+        "list_files"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已读取 [README.md](README.md#L1-L10) 前 10 行并列出根目录，项目结构确认如下：\n\n### README 前 10 行摘要\n- 版权与来源水印（IHUI AI / 智汇AI，Apache-2.0 + 商用授权说明）\n- 双许可条款：开源 Apache-2.0 保留声明；闭源商用 / SaaS 转售需单独商业授权\n\n### 根目录结构概览（`C:\\IHUI-AI`）\n**核心目录**\n- [apps/](a",
+      "attempts": 1
+    }
+  ]
+}

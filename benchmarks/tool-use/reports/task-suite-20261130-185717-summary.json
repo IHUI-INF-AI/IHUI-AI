@@ -1,0 +1,591 @@
+{
+  "suite": "task-suite",
+  "total": 12,
+  "valid": 10,
+  "passed": 10,
+  "pass_rate": 1.0,
+  "infra_failures": 2,
+  "transport_errors": 2,
+  "budget_hard_stops": 0,
+  "raw_passed": 10,
+  "raw_pass_rate": 0.8333,
+  "avg_iterations": 2.6,
+  "avg_elapsed_s": 50.9,
+  "by_domain": {
+    "code": {
+      "total": 4,
+      "passed": 4
+    },
+    "publish": {
+      "total": 3,
+      "passed": 3
+    },
+    "mixed": {
+      "total": 2,
+      "passed": 2
+    },
+    "memory": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 26.75,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "assistant",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': {"
+        }
+      ],
+      "successful_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "✅ **Step 1 完成**，结果如下：\n\n---\n\n### C:\\IHUI-AI 根目录共 341 个条目，主要内容概览\n\n**目录（部分）：**\n- `.git`、`.github`、`.husky`、`.tmp`、`.worktrees`、`apps`、`packages`、`docs`、`scripts`、`config`、`deploy`、`sdks`、`node_modules`、`data`、`logs`、`monito",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": [
+        "file_search",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 29.4,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'search-tool-search-files', 'tool': 'file_search', 'ok"
+        }
+      ],
+      "successful_tools": [
+        "file_search",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已按你的要求完成两步：\n\n1. 在仓库里搜索包含 `tool_search` 的文件；\n2. 读取 [tool_search.py](apps/ai-service/app/services/tool_search.py#L1-L40) 前 40 行。\n\n## 搜索到的相关文件\n\n搜索到 **50 个匹配文件（已截断）**，主要包含：\n\n- **核心模块**\n  - [apps/ai-service/app/services/tool_",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-list-search",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI\\apps\\ai-service 目录，再搜索该目录里所有名字带 test_tool_search 的文件。",
+      "expected_tools": [
+        "list_files",
+        "file_search"
+      ],
+      "http_status": 200,
+      "elapsed_s": 23.97,
+      "status": "failed",
+      "iterations": 3,
+      "error": "[LLM_ERROR] litellm.RateLimitError: RateLimitError: OpenAIException - You’ve reached the API rate limit for free users. Upgrade to an Agent Plan to unlock higher limits and continue using the API without interruption. (request id: 202611301058403822514200fP0DEsp) LiteLLM Retried: 1 times",
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "tool"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN', 'error': 'steps 必须是非空数组'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN', 'error': 'steps 必须是非空数组'}"
+        }
+      ],
+      "successful_tools": [],
+      "missing": [
+        "list_files",
+        "file_search"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-accounts-tasks",
+      "domain": "publish",
+      "goal": "查我的发布账号和发布任务，判断有没有闲置账号。",
+      "expected_tools": [
+        "list_publish_accounts",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 33.87,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_publish_accounts', 'ok': True, "
+        }
+      ],
+      "successful_tools": [
+        "list_publish_accounts",
+        "list_publish_tasks"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "当前还没有接入任何发布账号，最近 30 天也没有发布任务，因此不存在闲置账号。",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-tasks-accounts",
+      "domain": "publish",
+      "goal": "先查当前发布任务，再查发布账号，看看任务和账号是否对得上。",
+      "expected_tools": [
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "http_status": 200,
+      "elapsed_s": 40.11,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [], 'count': 0, 'hint': '没有匹配的发布任务'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "list_publish_accounts",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 0, 'items': [], 'summary': {'byPlatform': {}, 'byStatus': {}}, 'hint': '还没有接入平台账号'}"
+        }
+      ],
+      "successful_tools": [
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两边都查完了，结果如下：\n\n**1. 发布任务（最近 30 天）**\n- 任务数量：**0**，没有任何任务记录。\n\n**2. 发布账号**\n- 账号数量：**0**，还没有接入任何平台账号。\n\n**核对结论**\n任务和账号**对不上**，因为两边都是空的：\n- 没有任务自然就没有\"目标账号\"可对应；\n- 也没有已接入的账号可供发布使用。\n\n换句话说，目前既没有待发布任务，也没有可用的平台账号。如果后续要发布内容，需要先接入平台账号；账",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-leave-insurance",
+      "domain": "finance_hr",
+      "goal": "查我剩余年假；再按 2026-11、长春、只有我一人、月薪 10000，算社保和公积金合计。",
+      "expected_tools": [
+        "hr_my_leaves",
+        "social_insurance_calc"
+      ],
+      "http_status": 200,
+      "elapsed_s": 20.41,
+      "status": "failed",
+      "iterations": 2,
+      "error": "[LLM_ERROR] litellm.RateLimitError: RateLimitError: OpenAIException - You’ve reached the API rate limit for free users. Upgrade to an Agent Plan to unlock higher limits and continue using the API without interruption. (request id: 20261130110020836723791ID0jl9yq) LiteLLM Retried: 1 times",
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "dangerous tool args blocked: ['command_injection']"
+        }
+      ],
+      "successful_tools": [
+        "hr_my_leaves"
+      ],
+      "missing": [
+        "social_insurance_calc"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 20.91,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'my-bills', 'tool': 'edu_my_bills', 'ok': True, 'result"
+        }
+      ],
+      "successful_tools": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "汇总如下：\n\n**我的账单**\n- 当前没有查到学费账单记录：应缴、已缴、缴费流水均为空。\n- 可能原因：学习档案未绑定或数据源尚未同步。你可以联系教务/财务确认账号是否已开通账单模块，或稍后重试。\n\n**发布任务（待处理）**\n- 最近 30 天内没有 `pending` 状态的发布任务，队列里暂无待处理项。\n\n**结论**\n- 目前没有需要人工确认或跟进的待处理项；账单为空属于数据未绑定/未同步的状态，建议联系相关后台确认。",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-read",
+      "domain": "memory",
+      "goal": "翻我以前关于 Function Call 的会话，再读 apps/ai-service/app/services/tool_search.py 前 30 行，说明检索开关。",
+      "expected_tools": [
+        "session_search",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 73.34,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': 'Function Call', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': 'function call', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '工具检索', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '工具', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        }
+      ],
+      "successful_tools": [
+        "session_search",
+        "read_file",
+        "session_search",
+        "session_search",
+        "session_search"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "翻会话：用 “Function Call / function call / 工具检索 / 工具” 都查过了，历史会话里没有命中（fts_enabled=false，total=0）。\n\n读了 [C:\\IHUI-AI\\apps\\ai-service\\app\\services\\tool_search.py](C:\\IHUI-AI\\apps\\ai-service\\app\\services\\tool_search.py#L5-L9)。检索开关",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-leave",
+      "domain": "mixed",
+      "goal": "查我这个学期还差多少钱没交，再查我剩几天年假。",
+      "expected_tools": [
+        "edu_my_bills",
+        "hr_my_leaves"
+      ],
+      "http_status": 200,
+      "elapsed_s": 17.22,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'bills', 'tool': 'edu_my_bills', 'ok': True, 'result': "
+        }
+      ],
+      "successful_tools": [
+        "edu_my_bills",
+        "hr_my_leaves"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两个都查了，结果都偏空，说明一下：\n\n**1. 学费账单（edu_my_bills）**\n- 报名记录、缴费记录、台账全部为空。\n- 可能是档案未绑定到当前登录账号，或本季度确实没有未缴账单。\n- 建议你：\n  - 去 **教务/财务系统** 核对一下是否挂了正确的学员档案；\n  - 或直接联系班主任/财务确认本季度应缴金额；\n  - 如果确实已经全部缴清，这里显示空也是正常的。\n\n**2. 年假余额（hr_my_leaves）**\n-",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-list",
+      "domain": "code",
+      "goal": "读 README.md 前 10 行，再列出根目录，确认项目结构。",
+      "expected_tools": [
+        "read_file",
+        "list_files"
+      ],
+      "http_status": 200,
+      "elapsed_s": 105.37,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 3, 'success_count': 3, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'list-root', 'tool': 'list_files', 'ok': True, 'result'"
+        }
+      ],
+      "successful_tools": [
+        "list_files",
+        "read_file",
+        "list_files"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "确认结果如下（路径以 `C:\\IHUI-AI` 为根）：\n\n### 1. README.md 前 10 行\n\n- 前 5 行是 HTML 注释，标注版权所有者为 **李春川 / IHUI AI（智汇AI）**，并声明未授权商用可被溯源追责。\n- 第 6–10 行正式说明双许可策略：开源采用 **Apache-2.0**（需保留版权与 NOTICE）；闭源商用、SaaS 转售需另行购买商业授权。\n\n### 2. 根目录结构\n\n根目录共 3",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-memory",
+      "domain": "publish",
+      "goal": "翻我以前关于发布的会话，再查我的发布任务。",
+      "expected_tools": [
+        "session_search",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 40.8,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '发布', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [], 'count': 0, 'hint': '没有匹配的发布任务'}"
+        }
+      ],
+      "successful_tools": [
+        "session_search",
+        "list_publish_tasks"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "我查了“发布”相关的历史会话，以及最近 30 天的发布任务。\n\n结果：\n\n- 历史会话：没有找到包含“发布”的相关会话\n- 发布任务：最近 30 天没有匹配的发布任务（全部状态）\n\n也就是说，你目前既没有关于“发布”的历史会话记录，也没有待处理的发布任务。\n\n需要我：\n1. 把搜索词换成别的（比如某个账号名、平台名、或“投稿/上线/草稿”等同义说法）再翻一次历史会话？\n2. 或把发布任务的时间范围扩大到 365 天再查一遍？",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-package",
+      "domain": "code",
+      "goal": "读 package.json 里的项目 name，再读 README.md 前 10 行，确认项目名称是否一致。",
+      "expected_tools": [
+        "read_file",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 121.22,
+      "status": "completed",
+      "iterations": 4,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": [
+        "tool",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'read-pkg', 'tool': 'read_file', 'ok': True, 'result':"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'TOOL_NOT_VISIBLE', 'error': 'step[0] 工具不在当前会话可见面: ', 'step': 0}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'pkg-name', 'tool': 'read_file', 'ok': True, 'result':"
+        }
+      ],
+      "successful_tools": [
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已确认，项目名称一致：\n\n- [package.json](package.json):2 中 `\"name\": \"ihui-ai\"`\n- [README.md](README.md):13 中主标题 `# IHUI-AI`\n\n`ihui-ai` 和 `IHUI-AI` 只是大小写与连字符风格不同，指的是同一个项目，没有冲突。",
+      "attempts": 1
+    }
+  ]
+}

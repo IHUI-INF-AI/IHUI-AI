@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 Chore/Other:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c)
+- 📚 Docs:控制台零弹窗补充真机禁令；真机脚本修正版本号与 Metro Node (8765b6d17)
 - 🐞 Fix:HarmonyOS 无 token 时明确提示 OAuth 凭据 (9db72dcfe1)
 - 🔧 Chore/Other:落仓离线壳同步脚本 (93cf39060c)
 - 🔧 Chore/Other:落仓鸿蒙推送与离线壳同步改动 (bd3fe84fc1)

@@ -1,0 +1,45 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 1,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-code-readme-list",
+      "domain": "code",
+      "goal": "读 README.md 前 10 行，再列出根目录，确认项目结构。",
+      "expected_tools": [
+        "read_file",
+        "list_files"
+      ],
+      "http_status": 200,
+      "elapsed_s": 9.85,
+      "status": "failed",
+      "iterations": 1,
+      "error": "[LLM_ERROR] litellm.APIError: APIError: OpenAIException - You exceeded your current quota, please check your plan and billing details LiteLLM Retried: 1 times",
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "read_file",
+        "list_files"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 2
+    }
+  ]
+}

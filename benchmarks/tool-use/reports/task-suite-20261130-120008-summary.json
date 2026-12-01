@@ -1,0 +1,86 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 5.0,
+  "avg_elapsed_s": 38.04,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 38.04,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": [
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_directory",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "工具 list_directory 不存在"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "tool_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'query': '列出目录 C:\\\\IHUI-AI 根目录文件', 'count': 1, 'tools': [{'name': 'list_files', 'description': '列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)', 'score': 47.6215, 'schema_loaded': "
+        },
+        {
+          "iteration": 3,
+          "tool_name": "invoke_tool",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        },
+        {
+          "iteration": 4,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\README.md', 'content': '1: <!--\\n2:   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\\n3:   Provenance-watermarked"
+        }
+      ],
+      "successful_tools": [
+        "tool_search",
+        "list_files",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## C:\\IHUI-AI 根目录文件清单\n\n共 231 项。主要文件/目录摘录（完整列表见上方工具输出）：\n\n**顶层文件（含隐藏）**\n- 配置/元数据：`.env`、`.env.example`、`.env.production.example`、`.npmrc`、`.prettierrc`、`.prettierignore`、`.gitattributes`、`.gitignore`、`.dockerignore`、`.easi",
+      "attempts": 2
+    }
+  ]
+}
