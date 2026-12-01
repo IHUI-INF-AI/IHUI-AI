@@ -186,7 +186,8 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
     candidates: ['text=API KEY', 'text=API Key', 'text=密钥', 'text=创建'],
     hint: '已进腾讯云控制台，开通按钮就在页面上',
   },
-  humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '短信验证'],
+  // 腾讯云控制台里「实名认证」同样常驻菜单，只认拦截句
+  humanWalls: ['请先完成实名认证', '完成实名认证后', '未实名认证', '实名认证后才能', '请先实名', '人脸识别', '绑定银行卡', '短信验证'],
   steps: [
     {
       action: 'click',
@@ -229,12 +230,14 @@ const MINIMAX: ClaimRecipe = {
     candidates: ['text=接口密钥', 'text=创建密钥', 'text=新建密钥', 'text=添加密钥'],
     hint: '已进 MiniMax 控制台，接口密钥在这一页',
   },
-  humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '短信验证'],
+  // 只认拦截句：控制台里「实名认证」是常驻入口词，写裸词会一进页面就误判成撞墙
+  humanWalls: ['请先完成实名认证', '完成实名认证后', '未实名认证', '实名认证后才能', '请先实名', '人脸识别', '绑定银行卡', '短信验证'],
   steps: [
     {
       action: 'click',
-      label: '打开「接口密钥」',
-      candidates: ['text=接口密钥', 'text=API 密钥', 'text=密钥管理'],
+      label: '打开「API Key」',
+      // 真机看到的菜单是英文 `API Key`（不是「接口密钥」），中文候选只作兜底
+      candidates: ['text=API Key', 'text=接口密钥', 'text=API 密钥', 'text=密钥管理'],
       timeoutMs: 15000,
     },
     {
