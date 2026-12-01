@@ -992,6 +992,56 @@ iframe::-webkit-scrollbar {
   animation: ihui-update-ring-pulse 1.8s ease-in-out infinite;
 }
 
+/* ============ 「一会再说」后的蓝色重启小钮 ============
+ * 和顶栏置顶钮、窗口控制钮同语言：36×36 圆角 10 的方钮，不做悬浮圆气泡。
+ * 深蓝纵向渐变 + 1px 10% 细白边，远看仍是蓝色动作钮；
+ * 扫光收窄到 8px、透明度降到 24%，只做玻璃反光，不糊住图标。
+ * 全局 prefers-reduced-motion 规则会把动画降到静止，不影响可点性。
+ */
+@keyframes ihui-update-mini-shine {
+  0% {
+    transform: translateX(-16px) skewX(-18deg);
+  }
+  50% {
+    transform: translateX(50px) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(-16px) skewX(-18deg);
+  }
+}
+.update-mini-restart {
+  position: relative;
+  overflow: hidden;
+  background-color: #2563eb;
+  background-image: linear-gradient(180deg, #3b82f6 0%, #2563eb 52%, #1d4ed8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 2px 7px rgba(37, 99, 235, 0.24);
+  transition:
+    filter 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.update-mini-restart:hover {
+  filter: brightness(1.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 3px 9px rgba(37, 99, 235, 0.28);
+}
+.update-mini-restart:active {
+  transform: scale(0.95);
+}
+.update-mini-restart::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 8px;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.24);
+  filter: blur(1px);
+  animation: ihui-update-mini-shine 2.2s ease-in-out infinite;
+}
+
 /* ============ 消息高亮脉冲动画(2026-07-31 立,对齐 主流 AI IDE + Codex 跳转反馈)============
  * PlanStepsCard 点击步骤跳转消息后,目标消息需要 1.5s 视觉脉冲反馈,
  * 让用户感知"跳到了这个消息"。

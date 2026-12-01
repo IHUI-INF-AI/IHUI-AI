@@ -51,8 +51,11 @@ describe('OTA 更新链路防回退锁', () => {
 
   it('更新卡与 AI 输入框共用紫辉光,并保留收回/发散呼吸', () => {
     const prompt = read('src/components/UpdatePrompt.tsx')
-    expect(prompt).toContain('AI_INPUT_GLOW_SHADOW')
-    expect(prompt).toContain('glowScale')
+    const glow = read('src/components/update-card-glow.tsx')
+    expect(prompt).toContain('UpdateCardGlow')
+    expect(glow).toContain('AI_INPUT_GLOW_SHADOW')
+    expect(glow).toContain('pulse.minScale')
+    expect(glow).toContain('pulse.maxScale')
     expect(prompt).not.toContain('otaGlowRing')
   })
 })

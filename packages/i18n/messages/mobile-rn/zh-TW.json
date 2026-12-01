@@ -7638,6 +7638,7 @@
     "readyBody": "更新已下載完成，重新啟動後生效",
     "installingHint": "應用程式會自動重新啟動，通常只需幾秒",
     "restartNow": "立即重新啟動",
+    "later": "一會再說",
     "apkTitle": "發現新版本 {{version}}",
     "apkBody": "目前 {{current}} → 最新 {{latest}}",
     "apkAction": "下載並安裝",

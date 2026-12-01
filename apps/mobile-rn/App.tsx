@@ -35,6 +35,7 @@ import { NetworkProvider, useNetwork } from './src/context/NetworkContext'
 import { OfflineBanner } from './src/components/OfflineBanner'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
+import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -469,6 +470,8 @@ function AppInner() {
       {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
           [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}
       <UpdatePrompt />
+      {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
+      <UpdateReadyMiniGlobal />
     </SafeAreaView>
   )
 }
