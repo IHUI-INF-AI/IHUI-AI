@@ -2254,6 +2254,9 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
   const feedbackLines: string[] = [];
   const contextLines: string[] = [];
   let worst: HookTerminalState = 'succeeded';
+  // 第六十二轮:preToolCall 面的三态应答累积(仅 deny/ask;allow 恒不构成批准)。
+  let strongestPermission: PermissionHookDecision | undefined;
+  let strongestPermissionSource: string | undefined;
   for (const entry of hooks) {
     if (!matchesTool(entry, toolName)) continue;
     const blockOnError = entry.blockOnError ?? true;
@@ -2274,8 +2277,46 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
       worst = worseTerminal(worst, state);
       feedbackLines.push(feedbackForEntry('preToolCall', entry, state, r));
     } else if (r.stdout !== '') {
-      // G-424 ③:成功钩子的 stdout 进 additionalContext 通道(不再无去处)。
-      contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      // 第六十二轮：preToolCall 也认三态应答。Cursor 的 `beforeShellExecution` 语义是
+      // “每次执行前都问”，对应本仓 preToolCall（全覆盖），而不是只在确认窗前跑的
+      // permissionRequest（覆盖窄）。此前把三态事件挪到 permissionRequest，等于拿
+      // “只在要确认时才看得见”去换“看得见三态”，普通读文件这类调用钩子根本无从拒绝。
+      //
+      // 本处只消费两形状，且**不削弱任何既有闸**：
+      //  - deny  直接阻断（proceed:false，与退出码阻断同一出口）；
+      //  - ask   仅标记 strongestPermission='ask'，由调用方决定是否强制人工窗；
+      //  - allow **不构成批准**：钩子不得凭一行 stdout 绕过 dangerous 的人工确认，
+      //          这里只记事实、进 context，权限结论仍由 rules + 双轴闸 + 批准闸裁决；
+      //  - modify 在这一点上没有可落地的改写面（45 个调用点不接改后输入），
+      //          按“想改但无人接”降级成 ask，不静默放行。
+      // 解析只在 stdout 是 JSON 且显式带 decision/permission 键时进行 —— 普通 stdout
+      // （一行日志、一段说明）仍走原来的 additionalContext 通道，逐字不变。
+      const answer = peekPermissionAnswer(r.stdout);
+      if (answer !== null && !answer.ok) {
+        // 残缺应答（decision=modify 但 modifiedInput 不是对象等）：留痕但不阻断，
+        // 与 permissionRequest 面“按无应答处理”同向。
+        feedbackLines.push(`钩子 "${entry.name}" 的应答不可解析：${answer.error ?? '未给出原因'}`);
+      }
+      if (answer !== null && answer.ok && answer.decision === 'deny') {
+        const ctx = joinHookContext(contextLines);
+        return {
+          proceed: false,
+          terminal: 'blocked',
+          reason: hookBlockReason(`钩子 "${entry.name}" 拒绝`, r) + (answer.reason ? `：${answer.reason}` : ''),
+          feedback: joinHookFeedback(feedbackLines),
+          permission: 'deny',
+          permissionSource: entry.name,
+          ...(ctx !== undefined ? { additionalContext: ctx } : {}),
+        };
+      }
+      if (answer !== null && answer.ok && (answer.decision === 'ask' || answer.decision === 'modify')) {
+        strongestPermission = 'ask';
+        strongestPermissionSource = entry.name;
+        contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      } else {
+        // allow 与“不是应答协议”的普通 stdout 同路：进上下文，不改权限结论。
+        contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      }
     }
     // 阻断条件:blockOnError && 非零退出(语义逐字保持),另加上游约定 exit 2 = 本次阻断
     // (与 blockOnError 无关;终端态已由 classifyHookTerminal 落 'blocked')。
@@ -2293,7 +2334,15 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
     if (signal?.aborted) break;
   }
   const ctx = joinHookContext(contextLines);
-  return { proceed: true, terminal: worst, feedback: joinHookFeedback(feedbackLines), ...(ctx !== undefined ? { additionalContext: ctx } : {}) };
+  return {
+    proceed: true,
+    terminal: worst,
+    feedback: joinHookFeedback(feedbackLines),
+    ...(strongestPermission !== undefined
+      ? { permission: strongestPermission, permissionSource: strongestPermissionSource }
+      : {}),
+    ...(ctx !== undefined ? { additionalContext: ctx } : {}),
+  };
 }
 
 // ============================================================================
@@ -2346,6 +2395,23 @@ export function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
     return { ok: true, decision, ...(typeof parsed.reason === 'string' ? { reason: parsed.reason } : {}), modifiedInput: modified };
   }
   return { ok: true, decision, ...(typeof parsed.reason === 'string' ? { reason: parsed.reason } : {}) };
+}
+
+/**
+ * 第六十二轮：preToolCall 面的**应答探测**——只在 stdout 是 JSON 对象且显式带
+ * `decision` 或 `permission` 键时才交给 `parsePermissionAnswer`；其余 stdout
+ * 一律返回 null，走原来的上下文通道。
+ *
+ * 为什么要这一层而不是直接 `parsePermissionAnswer`：preToolCall 的 stdout 原本是
+ * “随便打什么都能进模型上下文”，直接解析会把每一行普通日志都判成“残缺应答”并
+ * 写进 feedback，等于给所有既有钩子加噪声。只有主动写了这两个键的钩子才算在
+ * 应答协议里说话。
+ */
+function peekPermissionAnswer(stdout: string): ParsedPermissionAnswer | null {
+  const parsed = tryParseJson(stdout);
+  if (!isRecord(parsed)) return null;
+  if (parsed.decision === undefined && parsed.permission === undefined) return null;
+  return parsePermissionAnswer(stdout);
 }
 
 /**
