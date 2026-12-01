@@ -171,6 +171,7 @@ import {
 import { formatInjectionBanner, scanForInjection } from '../tools/result-injection-guard.js';
 import { verifyArtifactRecoverable } from '../tools/artifact-recoverability.js';
 import { formatFailureGuidance } from '../tools/tool-failure-guidance.js';
+import { redactSecrets as redactToolSecrets, formatRedactionNotice } from '../tools/secret-redaction.js';
 
 // 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
 // 第五十四轮：折叠前加可取回性闸 —— 产物被清理/删除/越界/过期时退回全量，不再"折叠后原文永久丢失"。
@@ -3837,10 +3838,16 @@ async function runToolLoopInner(
         // 第四十九轮：只读结果复用。同一工具、同一组参数、输出逐字节一致 ⇒ 正文不再
         // 落新产物、不再占一遍预算，只回一句带"上次产物路径"的引用；内容随时可 read_file 取回。
         // 折叠的前提就是那份产物还在 —— 取不回就不折叠（见 result-dedup.ts 头注）。
+        // 第五十六轮：凭据打码。位置刻意选在**进上下文与落盘之前** ——
+        // 结果是 `cat .env` / `git log -p` / CI 日志时，key 会被原样带进上下文、
+        // 还会原样写进产物长期留着。宿主回调（onToolResult）仍看原文，那是外部观察者。
+        const redaction = redactToolSecrets(effectiveResult.output ?? '');
+        const contextOutput = redaction.text;
+        if (redaction.hits.length > 0) metaParts.push(formatRedactionNotice(redaction.hits));
         const dedupProbe = readResultDedup.probe({
           toolName: call.name,
           args: call.arguments,
-          output: effectiveResult.output ?? '',
+          output: contextOutput,
           ok: effectiveResult.success,
           turn: iterations,
         });
@@ -3865,7 +3872,7 @@ async function runToolLoopInner(
           if (budgeted.enveloped && budgeted.artifactPath && dedupProbe.previousArtifactPath) {
             const priorText = readPriorArtifact(opts.ctx.workspacePath, dedupProbe.previousArtifactPath);
             if (priorText !== null) {
-              const diff = diffLineSets(priorText, effectiveResult.output ?? '');
+              const diff = diffLineSets(priorText, contextOutput);
               if (shouldUseDiffView(diff)) {
                 budgetedOutput = renderDiffView({
                   toolName: call.name,
@@ -3884,12 +3891,12 @@ async function runToolLoopInner(
             readResultDedup.commit({
               toolName: call.name,
               args: call.arguments,
-              output: effectiveResult.output ?? '',
+              output: contextOutput,
               ok: effectiveResult.success,
               turn: iterations,
               artifactPath: budgeted.artifactPath,
               chars: budgeted.originalChars,
-              lines: (effectiveResult.output ?? '').split('\n').length,
+              lines: (contextOutput).split('\n').length,
             });
           }
         }
