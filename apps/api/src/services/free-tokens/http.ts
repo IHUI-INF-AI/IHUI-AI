@@ -50,12 +50,48 @@ export async function fetchHtmlDirect(url: string): Promise<string> {
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr))
 }
 
-/** 去掉脚本样式与压缩空白后的正文。 */
+/** 去掉脚本样式、导航框架与压缩空白后的正文。 */
 export function readablePageText(html: string): string {
   const $ = cheerio.load(html)
   const cloned = $('body').clone()
-  cloned.find('script,style,noscript,svg,iframe').remove()
+  // nav/header/footer/aside 里是「产品 模型 价格 文档 登录」这类站牌，不是活动内容。
+  // 2026-12-01 加：不剔掉它们，整页正文前 1800 字永远被导航占满。
+  cloned
+    .find('script,style,noscript,svg,iframe,nav,header,footer,aside,[role="navigation"]')
+    .remove()
   return cloned.text().replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * 从长正文里取一段围绕关键词的窗口。
+ *
+ * 只从头截会让「免费额度」被导航和产品介绍挤到 1800 字以外；这里以第一个
+ * 羊毛关键词为锚点向前留一点上下文，保证模型看到的是活动段落而不是站牌。
+ */
+export function keywordWindow(text: string, size: number): string {
+  if (text.length <= size) return text
+  const keys = [
+    '免费',
+    '赠送',
+    '领取',
+    '额度',
+    '代金券',
+    '体验金',
+    '试用',
+    '限时',
+    'free',
+    'credit',
+    'quota',
+    'trial',
+  ]
+  const lower = text.toLowerCase()
+  const hits = keys
+    .map((k) => lower.indexOf(k.toLowerCase()))
+    .filter((i) => i >= 0)
+  if (hits.length === 0) return text.slice(0, size)
+  const at = Math.min(...hits)
+  const start = Math.max(0, at - Math.floor(size / 4))
+  return text.slice(start, start + size)
 }
 
 /** 页面抽出来的一条候选。 */
@@ -82,10 +118,15 @@ export function extractPageItems(html: string, baseUrl: string, maxItems = 24): 
   const seen = new Set<string>()
   const pageText = readablePageText(html)
 
+  // 扫链接前先剔掉导航框架。不剔的话，每个站牌链接的「父父级上下文」都是同一段
+  // 全站菜单，抽出来的 5 条候选长得一模一样（实测硅基活动页就是这样）。
+  const $root = $('body').clone()
+  $root.find('script,style,noscript,svg,iframe,nav,header,footer,aside,[role="navigation"]').remove()
+
   // 整页条目固定占一格，避免被链接条目挤满后丢掉正文里的额度说明。
   const linkLimit = pageText.length >= 200 ? Math.max(1, maxItems - 1) : maxItems
 
-  $('a[href]').each((_, el) => {
+  $root.find('a[href]').each((_, el) => {
     if (items.length >= linkLimit) return
     const href = ($(el).attr('href') ?? '').trim()
     if (!href || href.startsWith('#') || href.startsWith('javascript:')) return
@@ -114,7 +155,8 @@ export function extractPageItems(html: string, baseUrl: string, maxItems = 24): 
     items.push({
       title: (pageTitle || origin.hostname).slice(0, 200),
       url: baseUrl,
-      text: pageText.slice(0, 1800),
+      // 用关键词窗口而不是从头截（理由见 keywordWindow 注释）。
+      text: keywordWindow(pageText, 1800),
     })
   }
   return items
