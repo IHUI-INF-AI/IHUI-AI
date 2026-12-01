@@ -125,6 +125,30 @@ async def test_web_online_injects_web_family(monkeypatch: pytest.MonkeyPatch) ->
     assert not any(t.startswith(("mobile_ui_", "taro_ui_")) for t in out), out
 
 
+async def test_desktop_browser_injected_only_when_desktop_declares_actions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """桌面内置浏览器由 desktop 端单独申报,不能混进 web_ui_* 四族。
+
+    2026-12-01:模型工具面有 schema 不等于客户端会带名字;用户直接说“在内置浏览器
+    打开知乎”时,服务端必须自己把 desktop_browser 并进本轮工具面。
+    """
+    _online(monkeypatch, set())
+
+    async def fake_endpoints(_user_id: str) -> list[dict[str, Any]]:
+        return [{"endpoint": "desktop", "desktopBrowserActions": 15}]
+
+    monkeypatch.setattr(ca, "_online_endpoints", fake_endpoints)
+    out = await ca.augment_agent_tools([], "在内置浏览器打开知乎", _USER)
+    assert out is not None and "desktop_browser" in out
+
+    async def old_shell(_user_id: str) -> list[dict[str, Any]]:
+        return [{"endpoint": "desktop", "desktopBrowserActions": 0}]
+
+    monkeypatch.setattr(ca, "_online_endpoints", old_shell)
+    assert await ca.augment_agent_tools([], "在内置浏览器打开知乎", _USER) is None
+
+
 async def test_mobile_only_online_routes_its_verbs_to_mobile_family(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

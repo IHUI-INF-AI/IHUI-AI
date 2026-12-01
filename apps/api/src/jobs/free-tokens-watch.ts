@@ -17,7 +17,7 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { and, asc, eq, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, lt, lte, or, sql } from 'drizzle-orm'
 
 import {
   freeTokenCandidates,
@@ -515,16 +515,37 @@ export async function expireOffersByDeadline(now = new Date()): Promise<number> 
   return due.length
 }
 
-/** 跑一整轮维护：先上架，再巡查，最后处理到期。 */
+/** 候选保留 30 天。rejected 的噪音逐小时累积，留着只让待判队列越来越慢，追溯价值有限。 */
+const CANDIDATE_KEEP_DAYS = 30
+
+/** 清掉超期的已否候选。published 不删：它要能反查到「这条羊毛是从哪页哪条线索来的」。 */
+export async function pruneOldCandidates(now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - CANDIDATE_KEEP_DAYS * 24 * 3600_000)
+  const deleted = await db
+    .delete(freeTokenCandidates)
+    .where(
+      and(
+        eq(freeTokenCandidates.status, 'rejected'),
+        lt(freeTokenCandidates.discoveredAt, cutoff),
+      ),
+    )
+    .returning({ id: freeTokenCandidates.id })
+  if (deleted.length > 0) logger.info('free-token: 候选清理', { pruned: deleted.length })
+  return deleted.length
+}
+
+/** 跑一整轮维护：先上架，再巡查，处理到期，最后清超期候选。 */
 export async function runFreeTokenWatch(): Promise<{
   promote: { published: number; skipped: number; merged: number }
   check: { checked: number; missing: number; ended: number; paused: number }
   expired: number
+  pruned: number
 }> {
   const promote = await promoteWoolCandidates()
   const check = await checkOfferQuotes()
   const expired = await expireOffersByDeadline()
-  return { promote, check, expired }
+  const pruned = await pruneOldCandidates()
+  return { promote, check, expired, pruned }
 }
 
 /** 每天 09:05 与 21:05 各一次。 */

@@ -62,6 +62,11 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/api/announcements',
   '/api/ai-education/teacher-certification',
   '/api/docs',
+  // 免费额度雷达(2026-12-01):列表与汇总是公开内容,匿名访客进来就要看见羊毛——
+  // 先挡内容再让人注册,等于把唯一转化入口关死。只登记这两条精确路径;
+  // 领取/撤销/卡册不在名单里,仍走兜底闸要求登录,路由内另有 requireUserId 兜底。
+  '/api/free-tokens/offers',
+  '/api/free-tokens/summary',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -357,6 +362,18 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/settings',
   '/api/agreements/',
   '/api/exchange-rates/',
+  /**
+   * 免费额度面(2026-12-01 立,与 `/api/account-pool` 同型)。
+   *
+   * 事实:数据维度只有两种——公开条目(free_token_offers)与 userId(领取/卡册),
+   * 路由文件对 `request.tenantId` 零引用;而浏览器端从不发 `X-Tenant-Id`。
+   * `TENANT_STRICT_MODE` 缺省即严格,不登记则整面恒定 401,页面永远空白
+   * (本机实测:匿名 GET `/api/free-tokens/summary` → 401 Authentication required)。
+   * 免租户 ≠ 免鉴权:领取/撤销/卡册仍由兜底闸(不在 AUTH_PUBLIC 名单)+ 路由
+   * `requireUserId` 双重强制登录;列表/汇总的匿名放行是产品决定,不是安全漏洞。
+   * 段边界:`/api/free-tokens/` 带尾斜杠,只覆盖该前缀子段。
+   */
+  '/api/free-tokens/',
   '/api/share/',
   '/api/openapi/',
   '/api/developer/portal',
