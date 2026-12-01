@@ -45,6 +45,7 @@ from .agent_task_store import (
     AgentTaskStore,
     agent_task_store,
 )
+from .storage_guard import describe, disk_state
 from .task_failure_classifier import (
     FailureVerdict,
     classify_exception,
@@ -179,8 +180,11 @@ class AgentTaskWorker:
         self._poll_interval = max(0.1, float(poll_interval))
         self.stats: dict[str, int] = {
             "claimed": 0, "succeeded": 0, "failed": 0, "cancelled": 0,
-            "lease_lost": 0, "timeout": 0, "retried": 0,
+            "lease_lost": 0, "timeout": 0, "retried": 0, "skip_disk_pressure": 0,
         }
+        # 磁盘不足连续跳过的轮数,只用于日志节流,不进 stats(不进是因为
+        # 它每秒涨一格,做成计数器只会把指标噪声放大)
+        self._disk_skips: int = 0
 
     @property
     def worker_id(self) -> str:
@@ -190,6 +194,24 @@ class AgentTaskWorker:
 
     async def run_once(self) -> AgentTask | None:
         """领一枚并执行完;队列空返回 None(调用方决定睡多久)。"""
+        # 磁盘水位不足就不领新活(2026-12-01 存储韧性刀)。
+        # 只拦"领取"、不拦"在手任务":已经领下并持有租约的照常跑完 ——
+        # 磁盘一紧就把写到一半的任务丢掉,比不领新的更坏。
+        disk = disk_state(quiet=True)
+        if not disk["ok"]:
+            self.stats["skip_disk_pressure"] += 1
+            self._disk_skips += 1
+            # 轮询每秒一次,不能每次都打:首次立刻报,之后每 60 次报一条
+            if self._disk_skips == 1 or self._disk_skips % 60 == 0:
+                logger.error(
+                    "[agent-task-worker] 磁盘水位不足,暂停领取新任务(累计跳过 %s 轮) %s",
+                    self._disk_skips, describe(disk),
+                )
+            return None
+        # 过了守卫就说明水位已恢复,跳过计数在这里清零 ——
+        # 必须放在领取之前:若放在"领到任务之后",队列恰好为空时计数会一直挂着,
+        # 下次再遇磁盘紧张,告警节流窗口从旧值续算,第一条告警直接被吞掉。
+        self._disk_skips = 0
         task = await self._store.claim_next(
             worker_id=self._worker_id, lease_seconds=self._lease_seconds
         )
