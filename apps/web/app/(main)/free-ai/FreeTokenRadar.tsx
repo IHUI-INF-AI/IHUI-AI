@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   BadgeCheck,
+  Bot,
   CalendarClock,
   ChevronDown,
   Download,
@@ -49,6 +50,7 @@ import {
   type FreeTokenSummary,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -128,6 +130,8 @@ export function FreeTokenRadar() {
   const [reportMsg, setReportMsg] = useState<string | null>(null)
   /** 唤不起客户端时记下是哪一条，只在那一条下面挂「去下载」兜底 */
   const [launchHint, setLaunchHint] = useState<string | null>(null)
+  /** 正在代领的那一条；null = 面板没开。同一时间只开一个面板。 */
+  const [claimTarget, setClaimTarget] = useState<FreeTokenOffer | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -293,6 +297,21 @@ export function FreeTokenRadar() {
     setReportNote('')
     setReportProvider('')
   }, [reportUrl, reportNote, reportProvider, t])
+
+  /**
+   * 代领成功后的就地更新。
+   *
+   * 服务端在「查进度」时已经补记了领取（见 claim-runner），这里只负责把这一张卡
+   * 在列表里点亮，不整表重拉——重拉会把用户正在看的展开项、滚动位置都抖一遍。
+   */
+  const handleAgentClaimed = useCallback(
+    (level: FreeTokenCardLevel, streakCount: number) => {
+      if (!claimTarget) return
+      patchOffer(claimTarget.id, true, level, streakCount)
+      void refreshSummary()
+    },
+    [claimTarget, patchOffer, refreshSummary],
+  )
 
   const cadenceLabel = useCallback(
     (cadence: FreeTokenCadence) =>
@@ -668,10 +687,23 @@ export function FreeTokenRadar() {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void toggleClaim(offer)}
-                    disabled={busyId === offer.id}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {/* 只有登记过配方的厂商才有这个按钮：点了必然失败的入口不如没有 */}
+                    {offer.agentClaim?.available && !offer.claimed && (
+                      <button
+                        type="button"
+                        onClick={() => setClaimTarget(offer)}
+                        className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
+                        data-testid="free-token-agent-claim"
+                      >
+                        <Bot className="h-3 w-3" />
+                        {t('claimAgentOpen')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void toggleClaim(offer)}
+                      disabled={busyId === offer.id}
                     className={cn(
                       'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
                       offer.claimed
@@ -688,6 +720,7 @@ export function FreeTokenRadar() {
                     )}
                     {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
                   </button>
+                  </div>
                 </footer>
               </article>
             ))}
@@ -749,6 +782,14 @@ export function FreeTokenRadar() {
             ))}
           </div>
         </div>
+      )}
+      {/* 代领面板：一个时间只可能有一条在跑（执行器全局串行），所以只开一个 */}
+      {claimTarget && (
+        <FreeTokenClaimDialog
+          offer={claimTarget}
+          onClose={() => setClaimTarget(null)}
+          onClaimed={handleAgentClaimed}
+        />
       )}
     </section>
   )
