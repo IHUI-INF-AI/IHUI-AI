@@ -856,7 +856,11 @@ function externalShapedToNative(parsed: Record<string, unknown>): Record<string,
   const keys = Object.keys(hooks);
   if (keys.length === 0) return parsed;
   if (keys.some((k) => HOOK_EVENT_KEY_SET.has(k))) return parsed;
-  const normalized = normalizeHooksConfig(parsed);
+  // 第六十轮：Cursor 三态事件的保真落点默认关 —— preToolCall(全覆盖) 与 permissionRequest(仅确认窗)
+  // 覆盖面不同，默默换落点等于用隐藏的漏覆盖换看得见的三态。显式 IHUI_HOOKS_CURSOR_TRIPLE=1 才开。
+  const normalized = normalizeHooksConfig(parsed, undefined, {
+    cursorTripleState: process.env.IHUI_HOOKS_CURSOR_TRIPLE === '1',
+  });
   const out: Record<string, unknown> = { ...normalized.config };
   // 认不出的事件名不丢：留一张只读清单在配置里，`hooksDoctor` 之类可以显示
   if (normalized.unknownEvents.length > 0) out.__unknownEvents = normalized.unknownEvents;
@@ -2309,7 +2313,7 @@ const PERMISSION_DECISION_SEVERITY: Readonly<Record<PermissionHookDecision, numb
 };
 
 /** 应答解析产出:ok=识别到合法应答;error=残缺应答的原因(按"无应答"处理前先喊出来)。 */
-type ParsedPermissionAnswer =
+export type ParsedPermissionAnswer =
   | { ok: true; decision: PermissionHookDecision; reason?: string; modifiedInput?: Record<string, unknown> }
   | { ok: false; error?: string };
 
@@ -2321,14 +2325,17 @@ type ParsedPermissionAnswer =
  * 非零退出/超时/没跑到**永远**不产生应答(三态不混流 —— 失败折成 deny 会把
  * "钩子坏了"变成"钩子说不",折成 allow 则更糟)。
  */
-function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
+export function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
   const parsed = tryParseJson(stdout);
   if (!isRecord(parsed)) {
     return { ok: false, error: 'stdout 不是 JSON 对象,permissionRequest 应答不可解析,按无应答处理' };
   }
-  const decision = parsed.decision;
+  // 第六十轮：兼容 Cursor `beforeShellExecution` / `beforeMCPExecution` 的应答协议
+  // （`{"permission":"allow"|"deny"|"ask"}`，见 cursor.com/docs/reference/third-party-hooks）。
+  // `decision` 优先；两者同时出现时只取 `decision`，不合并、不猜 —— 一次应答只能有一个结论。
+  const decision = parsed.decision ?? parsed.permission;
   if (decision !== 'deny' && decision !== 'allow' && decision !== 'ask' && decision !== 'modify') {
-    return { ok: false, error: 'decision 不在 deny/allow/ask/modify 闭集内,按无应答处理' };
+    return { ok: false, error: 'decision/permission 不在 deny/allow/ask/modify 闭集内,按无应答处理' };
   }
   if (decision === 'modify') {
     const modified = parsed.modifiedInput;

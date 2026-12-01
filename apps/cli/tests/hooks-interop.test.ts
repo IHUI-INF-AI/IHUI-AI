@@ -163,3 +163,47 @@ describe('interop / 能力边界如实标注（第五十九轮）', () => {
     expect(d?.expressible).toEqual(['allow', 'deny'])
   })
 })
+
+describe('interop / Cursor 三态事件的显式选路（第六十轮）', () => {
+  const CURSOR_TRIPLE = {
+    version: 1,
+    hooks: {
+      beforeShellExecution: [{ command: 'guard.sh' }],
+      beforeMCPExecution: [{ command: 'mcp-guard.sh' }],
+    },
+  }
+
+  it('默认落 preToolCall：覆盖面优先，二态', () => {
+    const r = normalizeHooksConfig(CURSOR_TRIPLE)
+    expect(r.config.preToolCall?.length).toBe(2)
+    expect(r.config.permissionRequest).toBeUndefined()
+  })
+
+  it('显式开启后落 permissionRequest：三态保真', () => {
+    const r = normalizeHooksConfig(CURSOR_TRIPLE, undefined, { cursorTripleState: true })
+    expect(r.config.permissionRequest?.length).toBe(2)
+    expect(r.config.preToolCall).toBeUndefined()
+  })
+
+  it('开启时降级记录写明覆盖面收窄，不假装无损', () => {
+    const r = normalizeHooksConfig(CURSOR_TRIPLE, undefined, { cursorTripleState: true })
+    const shell = r.degraded.find((d) => d.from === 'beforeShellExecution')
+    expect(shell?.to).toBe('permissionRequest')
+    expect(shell?.reason).toContain('覆盖面收窄')
+  })
+
+  it('默认关闭时降级记录带出开关，用户知道有这条路', () => {
+    const r = normalizeHooksConfig(CURSOR_TRIPLE)
+    const shell = r.degraded.find((d) => d.from === 'beforeShellExecution')
+    expect(shell?.switchHint).toBe('IHUI_HOOKS_CURSOR_TRIPLE=1')
+  })
+
+  it('工具谓词跟着落点一起走（Bash / mcp:*）', () => {
+    const r = normalizeHooksConfig(CURSOR_TRIPLE, undefined, { cursorTripleState: true })
+    const shell = r.config.permissionRequest?.find((e) => e.command === 'guard.sh')
+    const mcp = r.config.permissionRequest?.find((e) => e.command === 'mcp-guard.sh')
+    expect(shell?.matchTool).toBe('Bash')
+    expect(mcp?.matchTool).toBe('mcp:*')
+  })
+})
+

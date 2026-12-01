@@ -34,6 +34,37 @@ const CLAUDE_SAMPLE = {
   },
 };
 
+// 第六十轮：三态事件的落点选择（默认覆盖优先，显式开启才换保真三态）
+check('三态事件默认落 preToolCall（覆盖面优先）', () => {
+  const r = normalizeHooksConfig({ version: 1, hooks: { beforeShellExecution: [{ command: 'g.sh' }] } });
+  return r.config.preToolCall?.length === 1 && r.config.permissionRequest === undefined;
+});
+
+check('显式开启后落 permissionRequest，谓词跟随', () => {
+  const r = normalizeHooksConfig(
+    {
+      version: 1,
+      hooks: {
+        beforeShellExecution: [{ command: 'g.sh' }],
+        beforeMCPExecution: [{ command: 'm.sh' }],
+      },
+    },
+    undefined,
+    { cursorTripleState: true },
+  );
+  return (
+    r.config.permissionRequest?.length === 2 &&
+    r.config.permissionRequest[0].matchTool === 'Bash' &&
+    r.config.permissionRequest[1].matchTool === 'mcp:*' &&
+    r.config.preToolCall === undefined
+  );
+});
+
+check('默认关闭时降级记录带出开关', () => {
+  const r = normalizeHooksConfig({ version: 1, hooks: { beforeShellExecution: [{ command: 'g.sh' }] } });
+  return r.degraded[0]?.switchHint === 'IHUI_HOOKS_CURSOR_TRIPLE=1';
+});
+
 check('Cursor 样例可识别', () => {
   const r = normalizeHooksConfig(CURSOR_SAMPLE);
   return r.source === 'cursor' && r.config.preToolCall?.length === 2 && r.config.preToolCall[0].command.includes('validate');

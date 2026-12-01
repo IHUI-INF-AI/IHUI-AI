@@ -47,6 +47,11 @@ export interface DegradeNote {
   suggestEvent?: string
   /** 本仓该事件能表达哪些裁决（如实写，不给用户假的期待） */
   expressible?: readonly string[]
+  /**
+   * 想拿到保真三态时该开的开关（第六十轮把它从"只有一句建议"落成可选路径）。
+   * 有值 = 这一格存在一条更完整的落点，但要显式开；空 = 没有可选路径。
+   */
+  switchHint?: string
 }
 
 export interface NormalizeResult {
@@ -107,13 +112,29 @@ const CURSOR_TO_OURS: Record<string, string> = {
 }
 
 /** Cursor 有、本仓无专用事件 → 降级承载（带理由） */
-const CURSOR_DEGRADE: Record<string, { to: string | null; reason: string; suggestEvent?: string; expressible?: readonly string[] }> = {
+const CURSOR_DEGRADE: Record<
+  string,
+  {
+    to: string | null
+    /** 显式开启保真三态时的落点（第六十轮）：比 `to` 表达更完整，但覆盖面更窄 */
+    tripleStateTo?: string
+    reason: string
+    tripleReason?: string
+    suggestEvent?: string
+    expressible?: readonly string[]
+    switchHint?: string
+  }
+> = {
   beforeShellExecution: {
     to: 'preToolCall',
+    tripleStateTo: 'permissionRequest',
     reason:
       '本仓无 shell 专用前置事件，落到 preToolCall + matchTool=Bash；但 preToolCall 只有「阻断/放行」二态，Cursor 的三态 ask 在这一格表达不出来',
+    tripleReason:
+      '已选路到 permissionRequest：三态 allow/deny/ask 完整表达（其应答协议 permission 与 decision 双向兼容）。代价是覆盖面收窄——permissionRequest 只在确认窗前触发，被自动放行的调用不经过它',
     suggestEvent: 'permissionRequest',
     expressible: ['allow', 'deny'],
+    switchHint: 'IHUI_HOOKS_CURSOR_TRIPLE=1',
   },
   afterShellExecution: {
     to: 'postToolCall',
@@ -122,10 +143,14 @@ const CURSOR_DEGRADE: Record<string, { to: string | null; reason: string; sugges
   },
   beforeMCPExecution: {
     to: 'preToolCall',
+    tripleStateTo: 'permissionRequest',
     reason:
       '本仓无 MCP 专用前置事件，落到 preToolCall + matchTool=mcp:*；三态 ask 同样表达不出来',
+    tripleReason:
+      '已选路到 permissionRequest：三态 allow/deny/ask 完整表达（其应答协议 permission 与 decision 双向兼容）。代价同上——只在确认窗前触发',
     suggestEvent: 'permissionRequest',
     expressible: ['allow', 'deny'],
+    switchHint: 'IHUI_HOOKS_CURSOR_TRIPLE=1',
   },
   afterMCPExecution: {
     to: 'postToolCall',
@@ -209,11 +234,27 @@ function fingerprint(event: string, entry: HookEntry): string {
   return `${event}\u0000${entry.command ?? ''}\u0000${entry.matchTool ?? ''}`
 }
 
+export interface NormalizeOptions {
+  /**
+   * 把 Cursor 的三态前置事件（`beforeShellExecution` / `beforeMCPExecution`）落到
+   * `permissionRequest`，换取 allow/deny/ask 完整表达（第六十轮）。
+   *
+   * **默认关，不是懒**：这两个事件的覆盖面不一样——`preToolCall` 在**每次**工具调用前
+   * 触发，`permissionRequest` 只在**确认窗**前触发。默默换落点会让"被自动放行"的那部分
+   * 调用不再经过钩子，等于用一个看不见的漏覆盖换一个看得见的三态。要开必须显式声明。
+   */
+  cursorTripleState?: boolean
+}
+
 /**
  * 把任意来源的 hooks 配置归一到本仓 `HooksConfig`。
  * 纯函数：不改入参、不碰磁盘、可重放。
  */
-export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSource): NormalizeResult {
+export function normalizeHooksConfig(
+  raw: unknown,
+  sourceHint?: HooksConfigSource,
+  options?: NormalizeOptions,
+): NormalizeResult {
   const result: NormalizeResult = {
     config: {},
     source: sourceHint ?? detectSource(raw),
@@ -230,7 +271,7 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
     if (!Array.isArray(rawDefs)) continue
     let target: string | null = null
     let degradeReason: string | null = null
-    let degradeMeta: { suggestEvent?: string; expressible?: readonly string[] } | null = null
+    let degradeMeta: { suggestEvent?: string; expressible?: readonly string[]; switchHint?: string } | null = null
     let forcedMatch: string | undefined
 
     if (CLAUDE_TO_OURS[rawEvent]) {
@@ -240,13 +281,21 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
     } else if (CURSOR_DEGRADE[rawEvent]) {
       const d = CURSOR_DEGRADE[rawEvent] as {
         to: string | null
+        tripleStateTo?: string
         reason: string
+        tripleReason?: string
         suggestEvent?: string
         expressible?: readonly string[]
+        switchHint?: string
       }
-      target = d.to
-      degradeReason = d.reason
-      degradeMeta = { suggestEvent: d.suggestEvent, expressible: d.expressible }
+      const useTriple = options?.cursorTripleState === true && typeof d.tripleStateTo === 'string'
+      target = useTriple ? (d.tripleStateTo as string) : d.to
+      degradeReason = useTriple ? (d.tripleReason ?? d.reason) : d.reason
+      degradeMeta = {
+        suggestEvent: d.suggestEvent,
+        expressible: d.expressible,
+        switchHint: d.switchHint,
+      }
       if (rawEvent === 'beforeShellExecution' || rawEvent === 'afterShellExecution') forcedMatch = 'Bash'
       if (rawEvent === 'beforeMCPExecution' || rawEvent === 'afterMCPExecution') forcedMatch = 'mcp:*'
       if (rawEvent === 'beforeReadFile') forcedMatch = 'Read'
@@ -269,6 +318,7 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
         reason: degradeReason,
         ...(degradeMeta?.suggestEvent ? { suggestEvent: degradeMeta.suggestEvent } : {}),
         ...(degradeMeta?.expressible ? { expressible: degradeMeta.expressible } : {}),
+        ...(degradeMeta?.switchHint && !options?.cursorTripleState ? { switchHint: degradeMeta.switchHint } : {}),
       })
     }
 
