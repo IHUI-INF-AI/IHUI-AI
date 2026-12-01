@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 """Office 成品工具(2026-12-01 立)。
 
-把模型最容易做砸的 Office 任务收窄成六个固定入口：
+把模型最容易做砸的 Office 任务收窄成十二个固定入口：
 - excel_read / excel_write：xlsx/xlsm/csv 读写，支持公式、金额格式与多工作表。
 - word_create：按结构化 blocks 生成 docx，支持标题/段落/列表/表格/分页。
 - ppt_create：按结构化 slides 生成 16:9 pptx，支持要点/表格/配图/备注。
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import json
 import logging
 import os
 import re
@@ -47,17 +48,27 @@ EXCEL_WRITE_TOOL = "excel_write"
 EXCEL_REPORT_TOOL = "excel_report"
 EXCEL_FILTER_TOOL = "excel_filter_write"
 WORD_CREATE_TOOL = "word_create"
+WORD_READ_TOOL = "word_read"
 PPT_CREATE_TOOL = "ppt_create"
 CHART_CREATE_TOOL = "chart_create"
 PDF_READ_TOOL = "pdf_read"
+PDF_BATCH_TOOL = "pdf_batch_read"
+PPT_REPORT_TOOL = "ppt_report"
 
-OFFICE_READ_TOOLS: tuple[str, ...] = (EXCEL_READ_TOOL, EXCEL_AGGREGATE_TOOL, PDF_READ_TOOL)
+OFFICE_READ_TOOLS: tuple[str, ...] = (
+    EXCEL_READ_TOOL,
+    EXCEL_AGGREGATE_TOOL,
+    WORD_READ_TOOL,
+    PDF_READ_TOOL,
+    PDF_BATCH_TOOL,
+)
 OFFICE_WRITE_TOOLS: tuple[str, ...] = (
     EXCEL_WRITE_TOOL,
     EXCEL_REPORT_TOOL,
     EXCEL_FILTER_TOOL,
     WORD_CREATE_TOOL,
     PPT_CREATE_TOOL,
+    PPT_REPORT_TOOL,
     CHART_CREATE_TOOL,
 )
 OFFICE_ALL_TOOLS: tuple[str, ...] = OFFICE_READ_TOOLS + OFFICE_WRITE_TOOLS
@@ -96,6 +107,23 @@ def _as_text(value: Any) -> str:
     if isinstance(value, str):
         return value
     return str(value)
+
+
+def _as_list(value: Any) -> list[Any] | None:
+    """接受原生数组，也接受模型偶发的 JSON 字符串数组。"""
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str) and value.lstrip().startswith("["):
+        text = value.strip()
+        try:
+            parsed, end = json.JSONDecoder().raw_decode(text)
+        except (TypeError, ValueError):
+            return None
+        # 模型偶尔在 JSON 数组末尾多补一个右花括号；只容忍这一种多余闭合符。
+        if text[end:].strip() not in {"", "}"}:
+            return None
+        return parsed if isinstance(parsed, list) else None
+    return None
 
 
 def _json_value(value: Any) -> Any:
@@ -1094,6 +1122,57 @@ def _set_run_font(run: Any, name: str, size: float | None = None, bold: bool | N
         run.font.color.rgb = RGBColor.from_string(color.replace("#", "").upper())
 
 
+def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from docx import Document
+
+    tool = WORD_READ_TOOL
+    max_chars = max(1000, min(int(arguments.get("max_chars") or 200_000), 1_000_000))
+    include_tables = bool(arguments.get("include_tables", True))
+    doc = Document(str(path))
+    paragraphs: list[dict[str, Any]] = []
+    chars = 0
+    truncated = False
+    for para in doc.paragraphs:
+        text = para.text.strip()
+        if not text:
+            continue
+        if chars + len(text) > max_chars:
+            text = text[: max(0, max_chars - chars)]
+            truncated = True
+        chars += len(text)
+        paragraphs.append({"text": text, "style": para.style.name if para.style else ""})
+        if chars >= max_chars:
+            truncated = True
+            break
+
+    tables_out: list[list[list[str]]] = []
+    if include_tables:
+        for table in doc.tables[:50]:
+            rows = [[cell.text.strip() for cell in row.cells] for row in table.rows]
+            tables_out.append(rows)
+
+    text_all = "\n".join(p["text"] for p in paragraphs)
+    return _ok(
+        tool,
+        file=str(path),
+        paragraph_count=len(paragraphs),
+        paragraphs=paragraphs,
+        tables=tables_out,
+        table_count=len(doc.tables),
+        text=text_all,
+        char_count=chars,
+        truncated=truncated,
+        section_count=len(doc.sections),
+    )
+
+
+async def _word_read(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_read_path(arguments, "path", _WORD_EXTS, WORD_READ_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_word_read_sync, path, arguments)
+
+
 def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -1103,9 +1182,7 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
     tool = WORD_CREATE_TOOL
     title = _as_text(arguments.get("title") or "").strip()
-    blocks = arguments.get("blocks")
-    if not isinstance(blocks, list):
-        blocks = []
+    blocks = _as_list(arguments.get("blocks")) or []
     content = _as_text(arguments.get("content") or "")
     if content.strip():
         blocks = _markdown_blocks(content) + blocks
@@ -1143,6 +1220,17 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         "right": WD_ALIGN_PARAGRAPH.RIGHT,
         "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
     }
+    # 模型常把标题同时放进 title 和首个 paragraph；工具层去重，避免合同/报告
+    # 开头出现两行同名标题。
+    if title:
+        while (
+            blocks
+            and isinstance(blocks[0], dict)
+            and _as_text(blocks[0].get("type") or "paragraph").strip().lower()
+            in {"paragraph", "heading", "title"}
+            and _as_text(blocks[0].get("text") or "").strip() == title
+        ):
+            blocks = blocks[1:]
     paragraphs = tables = 0
     for block in blocks:
         if not isinstance(block, dict):
@@ -1247,8 +1335,8 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     tool = PPT_CREATE_TOOL
     title = _as_text(arguments.get("title") or "").strip()
     subtitle = _as_text(arguments.get("subtitle") or "")
-    slides = arguments.get("slides")
-    if not isinstance(slides, list) or not slides:
+    slides = _as_list(arguments.get("slides"))
+    if not slides:
         return _error(tool, "INVALID_INPUT", "slides 必须是非空数组")
     if len(slides) > _MAX_PPT_SLIDES:
         return _error(tool, "TOO_MANY_SLIDES", f"slides 超过 {_MAX_PPT_SLIDES} 页上限")
@@ -1415,14 +1503,30 @@ def _chart_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(values, list):
                 return _error(tool, "INVALID_INPUT", "pie 的 series[0].values 必须是数组")
             nums = [float(v or 0) for v in values]
-            ax.pie(
+            pie_labels = labels[: len(nums)]
+            total = sum(nums) or 1.0
+            # 小切片(<4%)不直接标名称和百分比，避免饼图顶部文字互相压盖；
+            # 所有类目仍进图例，信息不丢。
+            shown_labels = [
+                label if nums[idx] / total >= 0.04 else ""
+                for idx, label in enumerate(pie_labels)
+            ]
+            wedges, _, _ = ax.pie(
                 nums,
-                labels=labels[: len(nums)],
-                autopct="%1.1f%%",
+                labels=shown_labels,
+                autopct=lambda pct: f"{pct:.1f}%" if pct >= 4.0 else "",
                 startangle=90,
                 colors=palette[: len(nums)],
                 wedgeprops={"edgecolor": "white", "linewidth": 2},
-                textprops={"fontsize": 11},
+                textprops={"fontsize": 10},
+            )
+            ax.legend(
+                wedges,
+                pie_labels,
+                loc="center left",
+                bbox_to_anchor=(1.0, 0.5),
+                fontsize=9,
+                frameon=False,
             )
             ax.axis("equal")
         else:
@@ -1494,7 +1598,7 @@ def _pdf_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     max_pages = max(1, min(int(arguments.get("max_pages") or 100), 500))
     max_chars = max(1000, min(int(arguments.get("max_chars") or 300_000), 2_000_000))
     include_tables = bool(arguments.get("include_tables", True))
-    password = _as_text(arguments.get("password") or "") or None
+    password = _as_text(arguments.get("pdf_password") or arguments.get("password") or "") or None
 
     try:
         pdf = pdfplumber.open(str(path), password=password)
@@ -1539,6 +1643,196 @@ def _pdf_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         )
     finally:
         pdf.close()
+
+
+def _extract_invoice_hints(text: str) -> dict[str, str]:
+    """从发票正文抽取常见字段；抽不到就留空，绝不猜。"""
+    patterns = {
+        "发票号码": r"发票号码\s*[：:]\s*([0-9A-Za-z]+)",
+        "开票日期": r"开票日期\s*[：:]\s*([0-9]{4}\s*年\s*[0-9]{1,2}\s*月\s*[0-9]{1,2}\s*日)",
+        "购买方": r"购买方(?:名称)?\s*[：:]\s*([^\n]{2,80})",
+        "金额": r"(?:金额合计|金额)\s*[：:]\s*[￥¥]?\s*([0-9,]+\.\d{2})",
+        "税额": r"税额\s*[：:]\s*[￥¥]?\s*([0-9,]+\.\d{2})",
+        "价税合计": r"价税合计(?:\(小写\))?\s*[：:]\s*[￥¥]?\s*([0-9,]+\.\d{2})",
+    }
+    hints: dict[str, str] = {}
+    for name, pattern in patterns.items():
+        match = re.search(pattern, text, flags=re.MULTILINE)
+        if match:
+            hints[name] = match.group(1).strip()
+    return hints
+
+
+def _pdf_batch_read_sync(files: list[Path], arguments: dict[str, Any]) -> dict[str, Any]:
+    import pdfplumber
+
+    tool = PDF_BATCH_TOOL
+    max_pages = max(1, min(int(arguments.get("max_pages_per_file") or 5), 50))
+    max_chars = max(500, min(int(arguments.get("max_chars_per_file") or 5000), 30_000))
+    include_hints = bool(arguments.get("include_invoice_hints", True))
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    total_chars = 0
+
+    for path in files:
+        try:
+            pdf = pdfplumber.open(str(path))
+        except Exception as exc:  # noqa: BLE001
+            errors.append({"file": str(path), "error": f"PDF 打不开: {exc}"})
+            continue
+        try:
+            total_pages = len(pdf.pages)
+            wanted = range(1, min(total_pages, max_pages) + 1)
+            texts: list[str] = []
+            for page_no in wanted:
+                texts.append(pdf.pages[page_no - 1].extract_text() or "")
+            text = "\n".join(texts).strip()
+            truncated = len(text) > max_chars
+            if truncated:
+                text = text[:max_chars] + "…[单文件文本已截断]"
+            total_chars += len(text)
+            item: dict[str, Any] = {
+                "file": str(path),
+                "name": path.name,
+                "page_count": total_pages,
+                "char_count": len(text),
+                "truncated": truncated or total_pages > max_pages,
+                "is_scanned_hint": total_pages > 0 and not text,
+                "text": text,
+            }
+            if include_hints:
+                item["invoice_hints"] = _extract_invoice_hints(text)
+            results.append(item)
+        finally:
+            pdf.close()
+
+    return {
+        "ok": not errors,
+        "tool": tool,
+        "count": len(results),
+        "failed_count": len(errors),
+        "errors": errors,
+        "total_chars": total_chars,
+        "files": results,
+    }
+
+
+async def _pdf_batch_read(arguments: dict[str, Any]) -> dict[str, Any]:
+    tool = PDF_BATCH_TOOL
+    raw_paths = arguments.get("paths")
+    raw_dir = _as_text(arguments.get("directory") or "").strip()
+    pattern = _as_text(arguments.get("pattern") or "*.pdf").strip() or "*.pdf"
+    limit = max(1, min(int(arguments.get("limit") or 50), 100))
+    candidates: list[Path] = []
+
+    if isinstance(raw_paths, list) and raw_paths:
+        for raw in raw_paths[:limit]:
+            path, err = _resolve_read_path(
+                {"path": raw, "__tool_name": tool}, "path", _PDF_EXTS, tool
+            )
+            if err:
+                return err
+            if path:
+                candidates.append(path)
+    elif raw_dir:
+        directory = Path(_with_workspace_root(raw_dir))
+        ok, info = _validate_path_in_workspace(str(directory))
+        if not ok:
+            return _error(tool, "PATH_NOT_ALLOWED", str(info))
+        directory = Path(info)
+        if not directory.is_dir():
+            return _error(tool, "FILE_NOT_FOUND", f"目录不存在: {directory}")
+        for path in sorted(directory.glob(pattern)):
+            if len(candidates) >= limit:
+                break
+            if path.is_file() and path.suffix.lower() in _PDF_EXTS:
+                resolved, err = _resolve_read_path(
+                    {"path": str(path), "__tool_name": tool}, "path", _PDF_EXTS, tool
+                )
+                if err:
+                    return err
+                if resolved:
+                    candidates.append(resolved)
+    else:
+        return _error(tool, "INVALID_INPUT", "paths 或 directory 至少传一个")
+
+    if not candidates:
+        return _error(tool, "FILE_NOT_FOUND", f"没有匹配的 PDF: {pattern}")
+    return await asyncio.to_thread(_pdf_batch_read_sync, candidates, arguments)
+
+
+def _ppt_report_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    """在 ppt_create 之上把图表生成、排版、页数校验收成一次调用。"""
+    tool = PPT_REPORT_TOOL
+    title = _as_text(arguments.get("title") or "").strip()
+    subtitle = _as_text(arguments.get("subtitle") or "")
+    pages = _as_list(arguments.get("pages"))
+    if not pages:
+        return _error(tool, "INVALID_INPUT", "pages 必须是非空数组")
+    expected = int(arguments.get("expected_slides") or 0)
+    actual = len(pages) + (1 if title else 0)
+    if expected and actual != expected:
+        return _error(
+            tool,
+            "SLIDE_COUNT_MISMATCH",
+            f"按 title + pages 计算共 {actual} 页，与 expected_slides={expected} 不一致",
+        )
+
+    charts_dir = path.parent / f"{path.stem}_charts"
+    charts_dir.mkdir(parents=True, exist_ok=True)
+    transformed: list[dict[str, Any]] = []
+    chart_files: list[str] = []
+    for idx, page in enumerate(pages, start=1):
+        if not isinstance(page, dict):
+            return _error(tool, "INVALID_INPUT", f"第 {idx} 页不是对象")
+        item = dict(page)
+        chart = item.pop("chart", None)
+        # 每页结论最多两行，工具层直接收口，避免模型把整段分析塞进一页。
+        bullets = item.get("bullets") or item.get("points") or []
+        if isinstance(bullets, str):
+            bullets = [bullets]
+        if isinstance(bullets, list) and len(bullets) > 2:
+            item["bullets"] = [str(x) for x in bullets[:2]]
+        if isinstance(chart, dict):
+            chart_path = charts_dir / f"chart-{idx}.png"
+            chart_args = {
+                "path": str(chart_path),
+                "chart_type": chart.get("chart_type") or chart.get("type") or "bar",
+                "title": chart.get("title") or item.get("title") or "",
+                "categories": chart.get("categories") or [],
+                "series": chart.get("series") or [],
+                "width": chart.get("width") or 9,
+                "height": chart.get("height") or 5.4,
+                "dpi": chart.get("dpi") or 180,
+            }
+            chart_result = _chart_create_sync(chart_path, chart_args)
+            if not chart_result.get("ok"):
+                return chart_result
+            item["image_path"] = str(chart_path)
+            chart_files.append(str(chart_path))
+        transformed.append(item)
+
+    ppt_args = {
+        "path": str(path),
+        "title": title,
+        "subtitle": subtitle,
+        "slides": transformed,
+        "overwrite": bool(arguments.get("overwrite", False)),
+        "__tool_name": tool,
+    }
+    result = _ppt_create_sync(path, ppt_args)
+    if result.get("ok"):
+        result["tool"] = tool
+        result["charts"] = chart_files
+        result["expected_slides"] = expected or actual
+    return result
+
+
+async def _ppt_report(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_write_path(arguments, "path", _PPT_EXTS, PPT_REPORT_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_ppt_report_sync, path, arguments)
 
 
 async def _excel_read(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1865,6 +2159,26 @@ def _excel_write_tool() -> MCPTool:
     )
 
 
+def _word_read_tool() -> MCPTool:
+    return MCPTool(
+        name=WORD_READ_TOOL,
+        description=(
+            "读取 Word(.docx) 的段落、样式、表格和正文；用于按公司模板改合同/报告。"
+            "只读，不需要审批；不处理 .doc 旧格式。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "docx 绝对路径或工作区内相对路径"},
+                "include_tables": {"type": "boolean", "description": "是否返回表格，默认 true"},
+                "max_chars": {"type": "integer", "description": "最多返回字符数，默认 200000"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
 def _word_create_tool() -> MCPTool:
     return MCPTool(
         name=WORD_CREATE_TOOL,
@@ -1960,11 +2274,74 @@ def _pdf_read_tool() -> MCPTool:
                 "path": {"type": "string", "description": "PDF 绝对路径或工作区内相对路径"},
                 "pages": {"description": "页码：整数、'1-5,8' 或数组；不传读前 max_pages 页"},
                 "include_tables": {"type": "boolean", "description": "是否抽表格，默认 true"},
-                "password": {"type": "string", "description": "加密 PDF 的密码，可空"},
+                "pdf_password": {"type": "string", "description": "加密 PDF 的密码，可空"},
                 "max_pages": {"type": "integer", "description": "最多页数，默认 100"},
                 "max_chars": {"type": "integer", "description": "最多字符数，默认 300000"},
             },
             "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _ppt_report_tool() -> MCPTool:
+    return MCPTool(
+        name=PPT_REPORT_TOOL,
+        description=(
+            "一次生成经营复盘/汇报 PPT：按 pages 逐页排版，可内嵌 chart 自动生成 PNG 图表，"
+            "并用 expected_slides 强制校验总页数。比 ppt_create + chart_create 多轮拼装更稳。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "输出 .pptx 绝对路径或工作区内相对路径"},
+                "title": {"type": "string", "description": "封面标题；传了会额外生成封面页"},
+                "subtitle": {"type": "string", "description": "封面副标题"},
+                "pages": {
+                    "type": "array",
+                    "description": (
+                        "正文页：[{title, bullets, chart?, table?, notes?}]。"
+                        "chart={chart_type,title,categories,series}，工具会生成 PNG 并插入本页。"
+                    ),
+                    "items": {"type": "object"},
+                },
+                "expected_slides": {
+                    "type": "integer",
+                    "description": "期望总页数，含封面；不一致直接报错，避免交少页。",
+                },
+                "overwrite": {"type": "boolean", "description": "确认覆盖已有文件"},
+            },
+            "required": ["path", "pages"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _pdf_batch_tool() -> MCPTool:
+    return MCPTool(
+        name=PDF_BATCH_TOOL,
+        description=(
+            "批量读取 PDF 文本：传 paths 数组或 directory+pattern，一次返回每个文件的正文、"
+            "页数、扫描件提示和发票常见字段（发票号/金额/税额/日期/购买方）。只读，不需要审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "paths": {
+                    "type": "array",
+                    "description": "PDF 路径数组；与 directory 二选一",
+                    "items": {"type": "string"},
+                },
+                "directory": {"type": "string", "description": "PDF 所在目录；与 paths 二选一"},
+                "pattern": {"type": "string", "description": "目录内匹配规则，默认 *.pdf"},
+                "limit": {"type": "integer", "description": "最多读取文件数，默认 50，上限 100"},
+                "max_pages_per_file": {"type": "integer", "description": "每个文件最多读几页，默认 5"},
+                "max_chars_per_file": {"type": "integer", "description": "每个文件最多返回字符数，默认 5000"},
+                "include_invoice_hints": {
+                    "type": "boolean",
+                    "description": "是否抽取发票常见字段，默认 true",
+                },
+            },
             "additionalProperties": False,
         },
     )
@@ -1976,15 +2353,18 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
     (_excel_report_tool(), _excel_report),
     (_excel_filter_write_tool(), _excel_filter_write),
     (_excel_write_tool(), _excel_write),
+    (_word_read_tool(), _word_read),
     (_word_create_tool(), _word_create),
     (_ppt_create_tool(), _ppt_create),
+    (_ppt_report_tool(), _ppt_report),
     (_chart_create_tool(), _chart_create),
     (_pdf_read_tool(), _pdf_read),
+    (_pdf_batch_tool(), _pdf_batch_read),
 )
 
 
 def setup_office_skill_tools() -> int:
-    """注册九个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册十二个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:
@@ -2003,9 +2383,12 @@ __all__ = [
     "EXCEL_REPORT_TOOL",
     "EXCEL_FILTER_TOOL",
     "WORD_CREATE_TOOL",
+    "WORD_READ_TOOL",
     "PPT_CREATE_TOOL",
+    "PPT_REPORT_TOOL",
     "CHART_CREATE_TOOL",
     "PDF_READ_TOOL",
+    "PDF_BATCH_TOOL",
     "OFFICE_READ_TOOLS",
     "OFFICE_WRITE_TOOLS",
     "OFFICE_ALL_TOOLS",

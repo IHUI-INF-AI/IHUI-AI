@@ -1,10 +1,10 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-"""Office 九个高层工具契约测试(2026-12-01 立)。
+"""Office 十二个高层工具契约测试(2026-12-01 立)。
 
 覆盖:
 - 注册幂等与 _TOOLS/_TOOL_HANDLERS 双射
-- 九个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
+- 十二个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
 - xlsx 写入/读取/公式/金额格式/覆盖保护/更新追加
 - excel_aggregate 分组、筛选、多聚合与未知列报错
 - docx 标题/段落/表格可被 python-docx 回读
@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 import uuid
 from pathlib import Path
@@ -50,8 +51,8 @@ def office_dir() -> Path:
         shutil.rmtree(base, ignore_errors=True)
 
 
-def test_setup_registers_nine_tools_and_is_idempotent():
-    assert office.setup_office_skill_tools() == 9
+def test_setup_registers_twelve_tools_and_is_idempotent():
+    assert office.setup_office_skill_tools() == 12
     assert office.setup_office_skill_tools() == 0
     names = {t.name for t in mcp_server._TOOLS}
     assert set(office.OFFICE_ALL_TOOLS) <= names
@@ -306,6 +307,7 @@ async def test_word_create_blocks_and_read_back(office_dir: Path):
             "path": str(path),
             "title": "培训服务合同",
             "blocks": [
+                {"type": "paragraph", "text": "培训服务合同"},
                 {"type": "heading", "level": 1, "text": "服务内容"},
                 {"type": "paragraph", "text": "由甲方提供课程交付与答疑。"},
                 {"type": "table", "headers": ["项目", "金额"], "rows": [["课程费", "￥10,000.00"]]},
@@ -318,9 +320,17 @@ async def test_word_create_blocks_and_read_back(office_dir: Path):
 
     doc = Document(str(path))
     assert doc.paragraphs[0].text == "培训服务合同"
+    assert sum(1 for p in doc.paragraphs if p.text == "培训服务合同") == 1
     assert len(doc.tables) == 1
     assert doc.tables[0].cell(0, 0).text == "项目"
     assert doc.tables[0].cell(1, 0).text == "课程费"
+
+    read = await office._word_read({"path": str(path)})
+    assert read["ok"] is True, read
+    assert read["paragraph_count"] >= 2
+    assert read["table_count"] == 1
+    assert "服务内容" in read["text"]
+    assert read["tables"][0][1][0] == "课程费"
 
 
 @pytest.mark.asyncio
@@ -340,6 +350,21 @@ async def test_chart_and_ppt_real_output(office_dir: Path):
 
     with Image.open(png) as img:
         assert img.width > 100 and img.height > 100
+
+    # 小切片不能把标签挤到饼图外；9 个类目全部进图例，只给 >=4% 的切片直标。
+    pie_png = office_dir / "pie.png"
+    pie = await office._chart_create(
+        {
+            "path": str(pie_png),
+            "chart_type": "pie",
+            "title": "班型缴费结构",
+            "categories": ["幼儿园", "高中补课", "新学期晚托", "四年大语文", "托管班", "暑期托管", "托幼", "其他A", "其他B"],
+            "series": [{"name": "缴费金额", "values": [41.3, 23.7, 16.5, 8.4, 4.8, 2.9, 1.4, 0.8, 0.3]}],
+        }
+    )
+    assert pie["ok"] is True, pie
+    with Image.open(pie_png) as img:
+        assert img.width > 500 and img.height > 300
 
     pptx = office_dir / "deck.pptx"
     result = await office._ppt_create(
@@ -363,6 +388,16 @@ async def test_chart_and_ppt_real_output(office_dir: Path):
     pictures = [s for s in prs.slides[1].shapes if s.shape_type == 13]
     assert pictures, "图表页未插入图片"
 
+    # 同样接住模型把 slides 发成 JSON 字符串的退化形态。
+    string_slides = await office._ppt_create(
+        {
+            "path": str(office_dir / "string-slides.pptx"),
+            "slides": json.dumps([{"title": "一页", "bullets": ["结论"]}], ensure_ascii=False),
+        }
+    )
+    assert string_slides["ok"] is True, string_slides
+    assert string_slides["slides"] == 1
+
 
 @pytest.mark.asyncio
 async def test_pdf_read_extracts_text(office_dir: Path):
@@ -382,6 +417,114 @@ async def test_pdf_read_extracts_text(office_dir: Path):
     assert result["ok"] is True, result
     assert result["page_count"] == 1
     assert "Invoice 12345678" in result["text"]
+
+
+@pytest.mark.asyncio
+async def test_ppt_report_builds_charts_and_enforces_page_count(office_dir: Path):
+    pptx = office_dir / "review.pptx"
+    result = await office._ppt_report(
+        {
+            "path": str(pptx),
+            "title": "季度经营复盘",
+            "expected_slides": 4,
+            "pages": [
+                {"title": "关键指标", "bullets": ["缴费 10.79 万", "出勤 2458 人次"]},
+                {
+                    "title": "月度趋势",
+                    "bullets": ["1月最高", "3月回落", "下季修复"],
+                    "chart": {
+                        "chart_type": "bar",
+                        "title": "月度缴费",
+                        "categories": ["1月", "2月", "3月"],
+                        "series": [{"name": "缴费金额", "values": [12000, 15000, 9800]}],
+                    },
+                },
+                {"title": "下季动作", "bullets": ["扩渠道", "提转化"]},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["slides"] == 4
+    assert result["charts"] and Path(result["charts"][0]).is_file()
+
+    from pptx import Presentation
+
+    prs = Presentation(str(pptx))
+    assert len(prs.slides) == 4
+    chart_page = prs.slides[2]
+    assert [s for s in chart_page.shapes if s.shape_type == 13], "复盘页未插入图表"
+    # 工具层把每页结论收口到最多两行，防止模型塞长段落。
+    body = next(
+        s
+        for s in chart_page.shapes
+        if getattr(s, "has_text_frame", False) and "1月最高" in s.text_frame.text
+    )
+    assert len([p for p in body.text_frame.paragraphs if p.text.strip()]) == 2
+
+    mismatch = await office._ppt_report(
+        {
+            "path": str(office_dir / "bad.pptx"),
+            "title": "少页",
+            "expected_slides": 12,
+            "pages": [{"title": "只有一页", "bullets": ["结论"]}],
+        }
+    )
+    assert mismatch["ok"] is False
+    assert mismatch["errorCode"] == "SLIDE_COUNT_MISMATCH"
+
+    # 模型偶尔把 pages 序列化成 JSON 字符串；工具层要接住，不能当成空数组。
+    string_form = await office._ppt_report(
+        {
+            "path": str(office_dir / "string-pages.pptx"),
+            "title": "字符串参数",
+            "expected_slides": 2,
+            "pages": json.dumps([{"title": "一页正文", "bullets": ["结论一", "结论二"]}], ensure_ascii=False) + "}",
+        }
+    )
+    assert string_form["ok"] is True, string_form
+    assert string_form["slides"] == 2
+
+
+def _make_invoice_pdf(path: Path, number: str, amount: str, tax: str, buyer: str) -> None:
+    import matplotlib
+    from matplotlib import pyplot as plt
+    from matplotlib.font_manager import FontProperties
+
+    matplotlib.use("Agg")
+    font_path = Path("C:/Windows/Fonts/msyh.ttc")
+    fp = FontProperties(fname=str(font_path)) if font_path.exists() else None
+    fig = plt.figure(figsize=(8.27, 11.69))
+    lines = [
+        ("吉林增值税电子普通发票", 0.92, 18),
+        (f"发票号码：{number}", 0.84, 13),
+        ("开票日期：2026年11月05日", 0.78, 13),
+        (f"购买方名称：{buyer}", 0.72, 13),
+        ("项目：培训服务费", 0.66, 13),
+        (f"金额：￥{amount}", 0.60, 13),
+        (f"税额：￥{tax}", 0.54, 13),
+        (f"价税合计(小写)：￥{float(amount) + float(tax):.2f}", 0.48, 13),
+    ]
+    for text, y, size in lines:
+        fig.text(0.08, y, text, fontproperties=fp, fontsize=size)
+    fig.savefig(str(path))
+    plt.close(fig)
+
+
+@pytest.mark.asyncio
+async def test_pdf_batch_read_extracts_invoice_hints(office_dir: Path):
+    _make_invoice_pdf(office_dir / "invoice-01.pdf", "202612010001", "1000.00", "60.00", "长春甲客户")
+    _make_invoice_pdf(office_dir / "invoice-02.pdf", "202612010002", "2000.00", "120.00", "长春乙客户")
+
+    result = await office._pdf_batch_read(
+        {"directory": str(office_dir), "pattern": "invoice-*.pdf", "max_chars_per_file": 2000}
+    )
+    assert result["ok"] is True, result
+    assert result["count"] == 2
+    first = result["files"][0]
+    assert first["invoice_hints"]["发票号码"] == "202612010001"
+    assert first["invoice_hints"]["金额"] == "1000.00"
+    assert first["invoice_hints"]["税额"] == "60.00"
+    assert first["invoice_hints"]["购买方"] == "长春甲客户"
 
 
 @pytest.mark.asyncio

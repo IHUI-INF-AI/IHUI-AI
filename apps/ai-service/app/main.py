@@ -495,12 +495,11 @@ async def lifespan(app: FastAPI) -> Any:
     # 没人调 /publish/cookie-refresh 端点就永远不跑,"自动保活"等于没开)。
     # 随 lifespan 挂载,由 COOKIE_REFRESH_ENABLED 控制(默认 false,显式开启才跑),
     # 间隔 COOKIE_REFRESH_INTERVAL_HOURS 小时(默认 6)。未开启时本调用是 no-op。
-    from app.services.publish.cookie_refresh_daemon import cookie_daemon
-
     # 发布账号会话守护(2026-11-25 立):把"保活"从"cookie 名还在不在"升级成
     # adapter 真实登录态校验 + 失效告警 + 定点重登回池。必须先于 keepalive 中心启动:
     # 中心构造探针集合时会看 is_active(),据此让出发布线,避免两处同时访问同一账号。
     from app.services.publish import session_keeper as _session_keeper
+    from app.services.publish.cookie_refresh_daemon import cookie_daemon
     try:
         _keeper_on = await _session_keeper.start()
         logger.info("[session-keeper] 启动=%s status=%s", _keeper_on, _session_keeper.snapshot())
@@ -992,11 +991,11 @@ async def lifespan(app: FastAPI) -> Any:
         _n_office_skill = setup_office_skill_tools()
         if _n_office_skill == 0:
             logger.error(
-                "[office-skill] Office 九个高层工具全部注册失败(0/9):对话无 Office 成品入口;"
+                "[office-skill] Office 十二个高层工具全部注册失败(0/12):对话无 Office 成品入口;"
                 "服务降级但继续启动,请检查 register_external_tool 同名冲突"
             )
         else:
-            logger.info("[office-skill] 启动注册 Office 高层工具: %d/9", _n_office_skill)
+            logger.info("[office-skill] 启动注册 Office 高层工具: %d/12", _n_office_skill)
     except Exception as e:
         logger.error("[office-skill] 启动注册异常(降级不阻断): %s", e)
     try:

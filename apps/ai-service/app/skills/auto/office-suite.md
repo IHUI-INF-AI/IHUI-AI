@@ -1,13 +1,13 @@
 ---
 name: office-suite
-description: Office 成品九件套：读 Excel/CSV、分组统计、一键多页报表、筛选另存、生成或更新 Excel、生成 Word、生成 PPT、生成图表 PNG、读 PDF 文本与表格。需要产出可打开的 xlsx/docx/pptx/png 或从 PDF/Excel 取数时使用；飞书云文档/云表格请用 feishu-office，不要混用。
-allowed-tools: excel_read, excel_aggregate, pdf_read
-version: 1.2.0
+description: Office 成品十二件套：读 Excel/CSV、分组统计、一键多页报表、筛选另存、生成或更新 Excel、读 Word、生成 Word、生成 PPT、一键复盘 PPT、生成图表 PNG、读 PDF 文本与表格、批量读 PDF 并抽发票字段。需要产出可打开的 xlsx/docx/pptx/png 或从 PDF/Excel 取数时使用；飞书云文档/云表格请用 feishu-office，不要混用。
+allowed-tools: excel_read, excel_aggregate, word_read, pdf_read, pdf_batch_read
+version: 1.4.0
 ---
 
-# Office 成品九件套
+# Office 成品十二件套
 
-这九个工具负责本地 Office 产物，不依赖 LibreOffice 或 Office 进程。不要在 `run_command` 里拼 Python/Node 脚本自己造 xlsx/docx/pptx，优先用固定入口。
+这十二个工具负责本地 Office 产物，不依赖 LibreOffice 或 Office 进程。不要在 `run_command` 里拼 Python/Node 脚本自己造 xlsx/docx/pptx，优先用固定入口。
 
 ## 什么时候用
 
@@ -21,21 +21,25 @@ version: 1.2.0
 ## 工具选择
 
 - 读 Excel：`excel_read`，参数 `path`，可选 `sheet`、`range`、`max_rows`、`max_cols`。返回每张表的 `headers`、`values`、`formulas`。
+- 读 Word：`word_read`，参数 `path`，可选 `include_tables`、`max_chars`。返回段落、样式、表格和正文；按公司模板写合同/报告前先读模板，不要凭空猜格式。
 - 写 Excel：`excel_write`，参数 `path` 与 `rows` 二维数组；多表用 `sheets`。字符串以 `=` 开头会写成公式；金额列用 `money_columns` 套两位小数。
 - 生成 Word：`word_create`，参数 `path`、`title`、`blocks`。块类型支持 `heading`、`paragraph`、`bullet`、`numbered`、`table`、`page_break`。
 - 生成 PPT：`ppt_create`，参数 `path`、`title`、`slides`。每页支持 `title`、`bullets`、`table`、`image_path`、`notes`。
+- 一键复盘 PPT：`ppt_report`，参数 `path`、`title`、`pages`，可选 `expected_slides`、`subtitle`。每页可带 `chart` 自动生成并插入 PNG；`expected_slides` 会强制校验总页数，少页直接报错。
 - 生成图表：`chart_create`，参数 `path`、`chart_type`、`categories`、`series`；输出 PNG 可直接给 `ppt_create` 的 `image_path`。
 - 分组统计：`excel_aggregate`，参数 `path`，可选 `sheet`、`filters`、`group_by`、`aggregations`、`sort_by`、`sort_desc`、`limit`。大表先聚合再写文件，不要用 `excel_read` 把几千行原文塞进上下文；传 `detail=true` 可同时拿筛选后的明细行。
 - 一键多页报表：`excel_report`，参数 `source_path`、`output_path`，可选 `detail`、`summaries`、`extra_details`、`overview_sum_columns`、`money_columns`、`percent_columns`。适合“缴费流水→对账工作簿”“出勤表→月报”，一次生成总览、明细、分组汇总、过滤清单，汇总行自带公式。
 - 筛选另存：`excel_filter_write`，参数 `source_path`、`output_path`、`filters`、`columns`、`sheet_name`、`money_columns`。适合“筛出缺勤清单”“筛出未匹配流水”。
+- 批量读 PDF：`pdf_batch_read`，参数 `paths` 或 `directory`，可选 `pattern`、`limit`、`max_chars_per_file`。一次返回每个文件的正文和 `invoice_hints`（发票号码/金额/税额/开票日期/购买方）；批量发票台账优先用它，不要一张张调 `pdf_read` 把轮次耗光。
 
 ## 执行顺序
 
 - 先读后写：改已有工作簿先 `excel_read` 读清表头和范围，再用 `excel_write` 的 `mode=update`；不要盲覆盖。
 - 超过 500 行的台账先用 `excel_aggregate` 或 `excel_report`，不要逐行读；需要明细时传 `detail=true` 或 `filters`。
 - 新建工作簿默认拒绝覆盖；确认覆盖已有文件必须显式传 `overwrite=true`。
-- 做 PPT 需要图表时，先 `chart_create` 生成 PNG，再把路径传给 `ppt_create` 的 `image_path`；不要把图表数据直接写成文字代替图。
+- 做 PPT 需要图表时，优先 `ppt_report` 在 `pages[].chart` 里一次生成；只有已有 PNG 或要单独复用图表时才用 `chart_create` + `ppt_create`。不要把图表数据直接写成文字代替图。
 - 金额必须保留两位小数：Excel 用 `money_columns` 或 `formats`，Word/PPT 的金额文本自己写成 `￥1,234.56`，不要丢精度。
+- 一批 PDF 发票/单据先 `pdf_batch_read` 一次读回；单份 PDF 才用 `pdf_read`。
 - PDF 没有文本层（扫描件）时，不要编造发票号/金额；告诉用户需要 OCR 或上传可复制文本的 PDF。
 
 ## 失败恢复
@@ -51,4 +55,4 @@ version: 1.2.0
 - 所有路径必须在工作区白名单内；拒绝读取 `.env`、密钥、凭据文件。
 - 写文件先写临时件再原子替换，避免留下半截文档。
 - 不在文档里写入与任务无关的密钥、连接器 token、内部口令。
-- `allowed-tools` 声明 `excel_read`、`excel_aggregate`、`pdf_read` 三个只读入口；六个产出工具不在授权名单里，由工具调用链按工作区写权限执行。
+- `allowed-tools` 声明 `excel_read`、`excel_aggregate`、`word_read`、`pdf_read`、`pdf_batch_read` 五个只读入口；产出工具不在授权名单里，由工具调用链按工作区写权限执行。

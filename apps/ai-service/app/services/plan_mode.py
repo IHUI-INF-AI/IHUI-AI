@@ -124,10 +124,12 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         "feishu_sheet_info",
         "feishu_sheet_read",
         "feishu_bitable_query",
-        # Office 只读入口(2026-12-01):读 Excel 与 PDF 不改变外部状态。
+        # Office 只读入口(2026-12-01):读 Excel、Word 与 PDF 不改变外部状态。
         "excel_read",
         "excel_aggregate",
+        "word_read",
         "pdf_read",
+        "pdf_batch_read",
     }
 )
 
@@ -155,6 +157,7 @@ _WRITE_OR_EXEC_TOOLS: frozenset[str] = frozenset(
         "excel_filter_write",
         "word_create",
         "ppt_create",
+        "ppt_report",
         "chart_create",
     }
 )

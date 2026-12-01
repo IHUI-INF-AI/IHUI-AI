@@ -206,10 +206,13 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   excel_write: 'mcp',
   excel_report: 'mcp',
   excel_filter_write: 'mcp',
+  word_read: 'mcp',
   word_create: 'mcp',
   ppt_create: 'mcp',
+  ppt_report: 'mcp',
   chart_create: 'mcp',
   pdf_read: 'mcp',
+  pdf_batch_read: 'mcp',
   // 任务管理
   create_task: 'task_management',
   update_task: 'task_management',

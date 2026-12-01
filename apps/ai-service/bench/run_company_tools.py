@@ -48,7 +48,31 @@ OFFICE_FIXTURES: dict[str, dict[str, Any]] = {
         "files": {"attendance": DEFAULT_WORK_ROOT / "出勤记录_2458.xlsx"},
         "hint": "出勤源表 2458 条、48 名学生、9 个班级；状态 present/absent/leave 分别对应出勤/缺勤/请假。",
     },
+    "office-word-contract-11": {
+        "files": {"template": DEFAULT_WORK_ROOT / "培训服务合同模板.docx"},
+        "hint": "先用 word_read 读模板，再按模板条款生成合同；金额同时写大写和小写，主体与日期保留占位。",
+        "extra_tools": ["word_read", "word_create"],
+    },
+    "office-ppt-review-12": {
+        "files": {"summary": DEFAULT_WORK_ROOT / "季度复盘数据.xlsx"},
+        "hint": (
+            "季度复盘数据.xlsx 含关键指标、月度缴费、班型缴费、月度报名、月度出勤、班型出勤六张表，"
+            "全部来自公司真实数据。用 ppt_report 一次生成总页数严格等于 12 页的 PPT（含封面，"
+            "不要再额外加总结页），并在正文放 3 张图表；趋势用月度缴费，结构用班型缴费，"
+            "出勤用月度出勤。每页结论最多两行。"
+        ),
+        "extra_tools": ["excel_read", "excel_aggregate", "ppt_report", "ppt_create", "chart_create"],
+    },
+    "office-pdf-invoice-13": {
+        "directories": {"invoices": DEFAULT_WORK_ROOT / "发票PDF"},
+        "hint": (
+            "发票PDF 目录有 20 张文本层发票。优先用 pdf_batch_read 一次读目录，"
+            "再按 invoice_hints 的发票号码、金额、税额、开票日期、购买方写台账；金额保留两位小数。"
+        ),
+        "extra_tools": ["pdf_batch_read", "excel_write"],
+    },
 }
+INVOICE_EXPECTED = DEFAULT_WORK_ROOT / "发票PDF" / "expected_invoices.json"
 
 
 class DirectAgnesClient:
@@ -227,6 +251,8 @@ def _tool_names_for_task(task: dict[str, Any], available: set[str]) -> list[str]
         names.add(TOOL_ALIASES.get(str(raw), str(raw)))
     # 任务必备的落盘/读文件和 Office 辅助入口；不把 259 个工具全塞进上下文。
     names.update({"write_file", "read_file", "list_files"})
+    fixture = OFFICE_FIXTURES.get(str(task.get("id"))) or {}
+    names.update(str(x) for x in fixture.get("extra_tools") or [])
     if task.get("id") in OFFICE_FIXTURES:
         names.update({"excel_read", "excel_aggregate", "excel_write", "excel_report", "excel_filter_write"})
     return sorted(names & available)
@@ -336,6 +362,16 @@ def _sum_column(rows: list[list[Any]], header: str) -> float:
     return round(total, 2)
 
 
+def _num(value: Any) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value or "").replace("￥", "").replace("¥", "").replace(",", "").strip()
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
 def _artifact_checks(task_id: str, work_dir: Path) -> list[dict[str, Any]]:
     if task_id == "office-fee-reconcile-09":
         path = work_dir / "缴费对账.xlsx"
@@ -388,15 +424,77 @@ def _artifact_checks(task_id: str, work_dir: Path) -> list[dict[str, Any]]:
             keywords = ["培训服务合同", "服务内容", "付款", "违约", "保密"]
             has_uppercase = any(ch in full for ch in "壹贰叁肆伍陆柒捌玖拾佰仟万")
             has_money = any(token in full for token in ("元", "￥", "¥"))
+            placeholders = "____" in full or "____年" in full
             return [
                 {"name": "培训服务合同.docx 存在且可打开", "ok": True},
                 {"name": "包含合同必备条款", "ok": all(k in full for k in keywords)},
                 {"name": "金额大写与小写同时出现", "ok": has_uppercase and has_money},
                 {"name": "正文段落不少于 15 段", "ok": len([p for p in doc.paragraphs if p.text.strip()]) >= 15},
                 {"name": "含付款节点表格", "ok": len(doc.tables) >= 1},
+                {"name": "主体/日期留占位标记", "ok": placeholders},
             ]
         except Exception as exc:  # noqa: BLE001
             return [{"name": "培训服务合同.docx 可打开", "ok": False, "reason": str(exc)}]
+    if task_id == "office-ppt-review-12":
+        path = work_dir / "季度复盘.pptx"
+        if not path.is_file():
+            return [{"name": "季度复盘.pptx 存在", "ok": False}]
+        try:
+            from pptx import Presentation
+
+            prs = Presentation(str(path))
+            slide_count = len(prs.slides)
+            picture_count = sum(
+                1
+                for slide in prs.slides
+                for shape in slide.shapes
+                if getattr(shape, "shape_type", None) == 13
+            )
+            long_bullets = 0
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if not getattr(shape, "has_text_frame", False):
+                        continue
+                    bullets = [
+                        p for p in shape.text_frame.paragraphs if p.text.strip().startswith("•")
+                    ]
+                    if len(bullets) > 2:
+                        long_bullets += 1
+            return [
+                {"name": "季度复盘.pptx 存在且可打开", "ok": True},
+                {"name": "总页数为 12 页", "ok": slide_count == 12},
+                {"name": "含至少 3 张图表", "ok": picture_count >= 3},
+                {"name": "每页结论不超过两行", "ok": long_bullets == 0},
+            ]
+        except Exception as exc:  # noqa: BLE001
+            return [{"name": "季度复盘.pptx 可打开", "ok": False, "reason": str(exc)}]
+    if task_id == "office-pdf-invoice-13":
+        path = work_dir / "发票台账.xlsx"
+        info = _check_workbook(path)
+        rows = _sheet_rows(path, {"发票号码", "金额", "税额"}) if info["ok"] else []
+        headers = [str(x).strip() if x is not None else "" for x in rows[0]] if rows else []
+        data = [dict(zip(headers, row, strict=False)) for row in rows[1:]] if rows else []
+        data = [
+            row
+            for row in data
+            if str(row.get("发票号码") or "").strip().isdigit()
+            and len(str(row.get("发票号码") or "").strip()) == 12
+        ]
+        expected = json.loads(INVOICE_EXPECTED.read_text(encoding="utf-8")) if INVOICE_EXPECTED.is_file() else []
+        by_number = {str(item.get("发票号码")): item for item in data}
+        matched = 0
+        for item in expected:
+            row = by_number.get(str(item["invoice_number"]))
+            if row and abs((_num(row.get("金额")) or -1) - float(item["amount"])) < 0.01:
+                matched += 1
+        return [
+            {"name": "发票台账.xlsx 存在且可打开", "ok": bool(info["ok"])},
+            {"name": "台账含 20 张发票", "ok": max(0, len(data)) == 20},
+            {"name": "发票号唯一无重复", "ok": len({str(row.get('发票号码') or '') for row in data}) == 20},
+            {"name": "发票号与 PDF 原文一一对应", "ok": len(by_number) == 20 and all(str(x['invoice_number']) in by_number for x in expected)},
+            {"name": "金额与 PDF 原文一致", "ok": matched == 20},
+            {"name": "金额单元格两位小数", "ok": (_money_format_count(path) if info["ok"] else 0) > 0},
+        ]
     return [{"name": "按任务验收清单人工复核", "ok": False}]
 
 
@@ -426,9 +524,12 @@ def _run_one(
     task_id = str(task["id"])
     fixture = OFFICE_FIXTURES.get(task_id) or {}
     files = fixture.get("files") or {}
+    directories = fixture.get("directories") or {}
     prompt = str(task["prompt"])
     if files:
         prompt += "\n\n输入文件：\n" + "\n".join(f"- {name}: {path}" for name, path in files.items())
+    if directories:
+        prompt += "\n\n输入目录：\n" + "\n".join(f"- {name}: {path}" for name, path in directories.items())
     if fixture.get("hint"):
         prompt += f"\n数据提示：{fixture['hint']}"
     artifacts = [str(x) for x in task.get("required_artifacts") or []]
@@ -571,9 +672,13 @@ def main() -> int:
         raise SystemExit("没有匹配的任务")
     for task in tasks:
         if task["id"] in OFFICE_FIXTURES:
-            for path in (OFFICE_FIXTURES[task["id"]].get("files") or {}).values():
+            fixture = OFFICE_FIXTURES[task["id"]]
+            for path in (fixture.get("files") or {}).values():
                 if not Path(path).is_file():
                     raise SystemExit(f"输入文件不存在: {path}")
+            for path in (fixture.get("directories") or {}).values():
+                if not Path(path).is_dir():
+                    raise SystemExit(f"输入目录不存在: {path}")
 
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     run_dir = args.work_root / f"run-{stamp}"

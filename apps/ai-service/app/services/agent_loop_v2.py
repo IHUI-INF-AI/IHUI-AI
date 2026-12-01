@@ -250,6 +250,7 @@ from ..core.tool_contract_registry import (
 from ..core.tool_contract_registry import (
     load_registry as _load_tool_contract_registry,
 )
+
 # 第五遍对标(2026-11-14,DSH dsh-tool-call-timeout-policy):per-tool 超时预算。
 # 外层 wait_for 不得早于工具自己声明的 timeout/max_timeout 与 handler 内部超时
 # (run_command 120s / dispatch_subagent 300s / office_document 300s);
@@ -554,16 +555,19 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     "feishu_sheet_write",
     "feishu_bitable_query",
     "feishu_message_send",
-    # Office 九个成品工具同样在 lifespan 注入,静态快照看不到。
+    # Office 十二个成品工具同样在 lifespan 注入,静态快照看不到。
     "excel_read",
     "excel_aggregate",
     "excel_write",
     "excel_report",
     "excel_filter_write",
+    "word_read",
     "word_create",
     "ppt_create",
+    "ppt_report",
     "chart_create",
     "pdf_read",
+    "pdf_batch_read",
 })
 
 
