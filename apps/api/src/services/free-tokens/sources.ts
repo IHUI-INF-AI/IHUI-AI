@@ -348,5 +348,38 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     tier: 3,
     fetchIntervalMinutes: 180,
   },
+  // ---- 搜索发现（2026-12-01）：百度结果页实测可直抓，能抽出标题与摘要。
+  // DuckDuckGo Lite 与 Bing 都已上挑战页（202 空壳），GitHub raw 清单仓库也已 404，
+  // 这三类都不接，避免每轮空转占配额。
+  {
+    slug: 'baidu-search-free-api',
+    name: '搜索发现 免费 API 额度',
+    sourceType: 'community',
+    url: 'https://www.baidu.com/s?wd=免费大模型API额度活动',
+    homepageUrl: 'https://www.baidu.com/',
+    vendorName: '搜索发现',
+    tier: 3,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'baidu-search-free-token',
+    name: '搜索发现 注册送 token',
+    sourceType: 'community',
+    url: 'https://www.baidu.com/s?wd=AI平台注册送token免费额度',
+    homepageUrl: 'https://www.baidu.com/',
+    vendorName: '搜索发现',
+    tier: 3,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'baidu-search-free-model',
+    name: '搜索发现 免费模型白嫖',
+    sourceType: 'community',
+    url: 'https://www.baidu.com/s?wd=免费AI模型API白嫖教程',
+    homepageUrl: 'https://www.baidu.com/',
+    vendorName: '搜索发现',
+    tier: 3,
+    fetchIntervalMinutes: 240,
+  },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

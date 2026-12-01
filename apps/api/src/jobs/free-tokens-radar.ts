@@ -32,7 +32,14 @@ import {
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
-import { extractPageItems, fetchHtmlDirect, isFeedUrl, parseRssItems } from '../services/free-tokens/http.js'
+import {
+  extractPageItems,
+  fetchHtmlDirect,
+  isFeedUrl,
+  isMarkdownUrl,
+  parseMarkdownItems,
+  parseRssItems,
+} from '../services/free-tokens/http.js'
 import { DEFAULT_FREE_TOKEN_SOURCES } from '../services/free-tokens/sources.js'
 import {
   classifyReject,
@@ -437,10 +444,13 @@ export async function syncFreeTokenRadar(
     try {
       const html = await fetchHtmlDirect(source.url)
       result.fetched++
-      // RSS 源走条目解析：媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
-      const items = isFeedUrl(source.url)
-        ? parseRssItems(html, source.url)
-        : extractPageItems(html, source.url)
+      // 三种页面各走各的解析：清单类 markdown、RSS 订阅、普通 HTML 页面。
+      // 媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
+      const items = isMarkdownUrl(source.url)
+        ? parseMarkdownItems(html, source.url)
+        : isFeedUrl(source.url)
+          ? parseRssItems(html, source.url)
+          : extractPageItems(html, source.url)
 
       // 社区源的首页一翻就是几十条，全放进来会把判定配额吃干，官方源的新活动反而排不上。
       // 每个非官方源每轮最多入 4 条，官方源不限。

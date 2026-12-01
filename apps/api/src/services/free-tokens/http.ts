@@ -208,6 +208,47 @@ export function isFeedUrl(url: string): boolean {
 }
 
 /**
+ * 判断是不是纯文本文档（GitHub 上的 markdown 清单这类）。
+ *
+ * 全网免费额度最全的清单不在任何一家官网上，而在 GitHub 仓库的 README 里
+ * （cheahjs/free-llm-api-resources 一份就覆盖几十家）。这类地址返回的是纯文本，
+ * 拿 HTML 解析器抽只会得到一棵没有链接的树。
+ */
+export function isMarkdownUrl(url: string): boolean {
+  return /\.(md|markdown|txt)(\b|\?|#|$)/i.test(url) || /raw\.githubusercontent\.com/i.test(url)
+}
+
+/**
+ * 把 markdown 按二级标题切成条目：一个 `## Groq` 就是一个条目，
+ * 正文取到下一个二级标题之前。清单类仓库正是这个结构，切完一条厂商一条候选。
+ */
+export function parseMarkdownItems(md: string, baseUrl: string, maxItems = 60): PageItem[] {
+  const lines = md.split(/\r?\n/)
+  const items: PageItem[] = []
+  let title = ''
+  let body: string[] = []
+  const flush = () => {
+    if (!title) return
+    const text = body.join(' ').replace(/\s+/g, ' ').trim()
+    if (text.length < 10) return
+    items.push({ title: title.slice(0, 200), url: baseUrl, text: `${title} ${text}`.slice(0, 1200) })
+  }
+  for (const line of lines) {
+    const h = line.match(/^#{2,3}\s+(.+)$/)
+    if (h) {
+      flush()
+      title = h[1].replace(/[*`]/g, '').trim()
+      body = []
+      if (items.length >= maxItems) break
+      continue
+    }
+    if (title) body.push(line.replace(/[*`>|]/g, ' '))
+  }
+  flush()
+  return items.slice(0, maxItems)
+}
+
+/**
  * 从页面里抽客户端深链（例如 workbuddy://）。
  *
  * 只认自定义协议：http(s)、data、javascript 都不算，file/mailto/tel 这类也不是「唤起客户端」。
