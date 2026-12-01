@@ -137,7 +137,11 @@ function captureVsEnv(vcvars) {
   // runner 里静默返回非零,`VsDevCmd.bat` 是它上游的主脚本,留作最后一条可走的路。
   // 这里**不**把 vcvars 的 stdout 丢进 nul:失败时那段提示就是唯一能定位的线索。
   const attempts = [
-    { cwd: buildDir, command: 'chcp 65001 >nul && call vcvars64.bat && set' },
+    {
+      cwd: buildDir,
+      // VSCMD_DEBUG=1 只在失败时有用;成功路径清掉它,避免把调试变量带进构建环境。
+      command: 'chcp 65001 >nul && set VSCMD_DEBUG=1 && call vcvars64.bat && set VSCMD_DEBUG= && set',
+    },
     { cwd: buildDir, command: 'chcp 65001 >nul && call vcvarsall.bat x64 && set' },
     {
       cwd: path.join(vsRoot, 'Common7', 'Tools'),
@@ -158,7 +162,7 @@ function captureVsEnv(vcvars) {
     } catch (e) {
       const stderr = typeof e?.stderr === 'string' ? e.stderr.trim() : ''
       const stdout = typeof e?.stdout === 'string' ? e.stdout.trim() : ''
-      const tail = [stderr && `stderr=${stderr}`, stdout && `stdout=${stdout.slice(-1500)}`].filter(Boolean).join(' ')
+      const tail = [stderr && `stderr=${stderr}`, stdout && `stdout=${stdout.slice(-4000)}`].filter(Boolean).join(' ')
       errors.push(`[${attempt.cwd}] ${attempt.command} → exit=${e?.status ?? '?'}${tail ? ` ${tail}` : ''}`)
     }
   }

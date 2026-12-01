@@ -93,12 +93,22 @@ jobs:
 
       - name: Build desktop bundle (tauri build)
         working-directory: apps/desktop
-        # 2026-10-10 修:updater 签名私钥注入(历史 dispatch/tag run 三平台全挂的唯一根因——
-        # bundle 全部构建成功后缺 TAURI_SIGNING_PRIVATE_KEY 而失败,secret 建了却从未接线)
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
-        run: pnpm build
+        # 桌面端按用户口径不签名:CI 走 tauri.ci.json 关掉 updater 产物,不再依赖签名 secret。
+        run: pnpm build:ci
+
+      - name: Package macOS dmg (hdiutil, no Finder scripting)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(find apps/desktop/src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP" ]; then
+            echo "未找到 macOS .app 产物"
+            exit 1
+          fi
+          OUT="${APP%.app}.dmg"
+          hdiutil create -volname "IHUI-AI" -srcfolder "$APP" -ov -format UDZO "$OUT"
+          ls -lh "$OUT"
 
       - name: Upload Linux artifacts (deb + AppImage)
         if: matrix.os == 'ubuntu-latest'
@@ -115,7 +125,7 @@ jobs:
         with:
           name: ihui-ai-${{ matrix.artifact }}
           path: |
-            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/macos/*.dmg
 
       - name: Upload Windows artifact (nsis exe)
         if: matrix.os == 'windows-latest'
