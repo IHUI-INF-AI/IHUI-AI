@@ -27,6 +27,8 @@ from fastapi.testclient import TestClient
 
 from app.routers import voice_stream
 
+_CANNED_REPLY = "你好,我是小汇。今天想聊点什么?"
+
 
 def _make_app() -> FastAPI:
     app = FastAPI()
@@ -45,6 +47,11 @@ def client(monkeypatch):
     async def _fake_engine(_thread_id: str, _text: str, _user_id: str, _role_id: int) -> str:
         return "你好,我是小汇。今天想聊点什么?"
 
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        """默认直连:整段吐一次。测试不触网 —— 本机 .env 里配了真凭据,
+        不拦住的话 _direct_stream 会真的打 8812 网关。"""
+        yield _CANNED_REPLY
+
     async def _fake_tts(_text: str, _voice: str) -> bytes:
         return b"ID3-fake-mp3"
 
@@ -53,6 +60,7 @@ def client(monkeypatch):
 
     monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
     monkeypatch.setattr(voice_stream, "_engine_prompt", _fake_engine)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
     monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
     monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
     return TestClient(_make_app())
@@ -139,14 +147,78 @@ def test_happy_path_commit_and_stream(client):
         assert metrics["frames"] == 2  # 两帧音频都过了审计并落账
 
 
+def test_filler_audio_while_waiting(client, monkeypatch):
+    """首字迟迟不来时先补一声"嗯":体感首响靠它,不是靠假装模型变快。
+
+    判据不是"一定有 filler",而是"filler 只出现在等待期":
+    这里把直连改成 3 秒后才吐,0.9 秒的填充音就必须先到。
+    """
+
+    async def _slow_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        await asyncio.sleep(3)
+        yield "迟到的回复,但用户早听到嗯了。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        assert ws.receive_json()["type"] == "stt"
+
+        first = ws.receive_json()
+        assert first["type"] == "segment_start", f"等待期第一个事件应是填充段,实际 {first}"
+        assert first["index"] == -1, "填充段用 -1,不占真实段序号"
+        assert first["text"] == voice_stream._FILLER_TEXT, "填充段的文本就是那声'嗯'"
+        ws.receive_bytes()
+        assert ws.receive_json() == {"type": "segment_end", "index": -1}
+
+        # 真实回复随后照常出段,index 从 0 开始,不被填充段挤位
+        seen_zero = False
+        while True:
+            msg = ws.receive()
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev["type"] == "segment_start":
+                    assert ev["index"] >= 0, f"真实段不得是负数: {ev}"
+                    seen_zero = seen_zero or ev["index"] == 0
+                if ev["type"] == "turn_end":
+                    break
+        assert seen_zero, "填充音之后真实段必须从 0 开始编号"
+
+
+def test_no_filler_when_reply_is_fast(client, monkeypatch):
+    """首字很快时不补"嗯":已经在听了,再插一声反而打断。"""
+
+    async def _fast_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "马上就有答案了。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fast_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        assert ws.receive_json()["type"] == "stt"
+        while True:
+            msg = ws.receive()
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                assert ev.get("index") != -1, f"快回复不该有填充段: {ev}"
+                if ev["type"] == "turn_end":
+                    break
+
+
 def test_interrupt_cancels_turn(client, monkeypatch):
     """turn 在飞时 interrupt:连接不回错误、回 interrupted,turn 被取消。"""
 
-    async def _slow_engine(_thread_id: str, _text: str, _user_id: str, _role_id: int) -> str:
+    async def _slow_direct(thread_id: str, text: str, user_id: str, role_id: int):
         await asyncio.sleep(5)
-        return "迟到的回复"
+        yield "迟到的回复"
 
-    monkeypatch.setattr(voice_stream, "_engine_prompt", _slow_engine)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_direct)
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
         ws.receive_json()  # ready
         ws.send_json({"type": "start"})

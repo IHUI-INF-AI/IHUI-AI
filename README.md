@@ -87,6 +87,13 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 工程/其他:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
+- 🚀 新功能/改进:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
+- 🔧 工程/其他:image_generate 接免费直连通道，真出图闭环 (8e342440b)
+- 🚀 新功能/改进:真跑 BFCL 多轮基准（第六十三轮） (581709640)
+- 🚀 新功能/改进:preToolCall 认三态应答，补上覆盖窄的硬缺口（第六十二轮） (dbc73c715)
+- 🔧 工程/其他:补齐撤销测试文件的版权水印 (7fe69fee6)
+- 🚀 新功能/改进:补上图像生成工具入口（第六十一轮） (66002783b)
 - 🔧 工程/其他:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
 - 🔧 工程/其他:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
 - 🔧 工程/其他:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)

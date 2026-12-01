@@ -99,6 +99,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
+- 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
+- 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b)
+- 🚀 Feature/Improvement:真跑 BFCL 多轮基准（第六十三轮） (581709640)
+- 🚀 Feature/Improvement:preToolCall 认三态应答，补上覆盖窄的硬缺口（第六十二轮） (dbc73c715)
+- 🔧 Chore/Other:补齐撤销测试文件的版权水印 (7fe69fee6)
+- 🚀 Feature/Improvement:补上图像生成工具入口（第六十一轮） (66002783b)
 - 🔧 Chore/Other:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
 - 🔧 Chore/Other:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
 - 🔧 Chore/Other:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)
