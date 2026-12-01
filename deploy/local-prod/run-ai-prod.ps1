@@ -24,11 +24,17 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
-$AiDir = Join-Path $Root 'apps\ai-service'
-$Python = Join-Path $AiDir '.venv\Scripts\python.exe'
-$PythonW = Join-Path $AiDir '.venv\Scripts\pythonw.exe'
-if (Test-Path -LiteralPath $PythonW) { $Python = $PythonW }
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
+$AiDir = if ($env:IHUI_AI_ROOT) { $env:IHUI_AI_ROOT } else { Join-Path $Root 'apps\ai-service' }
+$VenvRoot = if ($env:IHUI_AI_VENV) { $env:IHUI_AI_VENV } else { Join-Path $AiDir '.venv' }
+$Python = Join-Path $VenvRoot 'Scripts\python.exe'
+$PythonW = Join-Path $VenvRoot 'Scripts\pythonw.exe'
+# 不再优先 pythonw：无控制台时 sys.stdout 为 None，uvicorn 的 logging StreamHandler 初始化即抛，
+# 进程静默退出、ai-prod.err.log 一片空白，外部只看到 80 秒后 exit 1（2026-12-01 现场：
+# 同一份 venv 用 python.exe + cmd 重定向 50 秒就 /health 200，换成 pythonw 就起不来）。
+# 改用 python.exe——cmd 文件重定向 + CreateNoWindow 下控制台不会被创建，同样不弹窗，
+# 且 stdout/stderr 有真实句柄，启动失败能在 ai-prod.err.log 里留下 traceback。
+if (-not (Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $PythonW)) { $Python = $PythonW }
 $LogDir = Join-Path $Root 'logs'
 $Port = 8803
 
@@ -87,5 +93,6 @@ for ($i = 1; $i -le 40; $i++) {
         # 还在加载依赖，继续等；40 轮约 80 秒，超过就交给看门狗下一轮。
     }
 }
+Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} run-ai 启动失败: 80 秒内 /health 未就绪, python={1}, err 尾部={2}" -f (Get-Date), $Python, ((Get-Content -LiteralPath $err -Tail 6 -ErrorAction SilentlyContinue) -join ' | '))
 exit 1
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
