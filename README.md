@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 新功能/改进:加四家活动中心信源，新闻首页抓不出活动 (1c62c8c27)
+- 🐞 修复:腾讯判据收紧到 TokenHub 本体，文案写明开通前须实名 (9561a401b)
 - 🚀 新功能/改进:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 工程/其他:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ 重构:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)

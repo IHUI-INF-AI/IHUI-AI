@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 기능/개선:加四家活动中心信源，新闻首页抓不出活动 (1c62c8c27)
+- 🐞 수정:腾讯判据收紧到 TokenHub 本体，文案写明开通前须实名 (9561a401b)
 - 🚀 기능/개선:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 기타:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ 리팩터:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)

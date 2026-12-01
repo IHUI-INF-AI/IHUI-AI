@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 Feature/Improvement:加四家活动中心信源，新闻首页抓不出活动 (1c62c8c27)
+- 🐞 Fix:腾讯判据收紧到 TokenHub 本体，文案写明开通前须实名 (9561a401b)
 - 🚀 Feature/Improvement:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 Chore/Other:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ Refactor:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)

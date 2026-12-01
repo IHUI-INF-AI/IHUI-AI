@@ -2227,6 +2227,8 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 機能/改善:加四家活动中心信源，新闻首页抓不出活动 (1c62c8c27)
+- 🐞 修正:腾讯判据收紧到 TokenHub 本体，文案写明开通前须实名 (9561a401b)
 - 🚀 機能/改善:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 その他:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ リファクタ:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)

@@ -381,5 +381,48 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     tier: 3,
     fetchIntervalMinutes: 240,
   },
+  // ---- 境外官方文档页（2026-12-01 实测静态可抓，正文有 free/credit/token 关键词）。
+  // 境外厂商的控制台首页几乎全是前端渲染空壳，真正写免费额度的是文档与定价页。
+  // 这几条 tier=1，抓到的原文由模型判定后才上架，宁可不上也不放水。
+  {
+    slug: 'openai-pricing',
+    name: 'OpenAI 定价与免费额度',
+    sourceType: 'official_page',
+    url: 'https://platform.openai.com/docs/pricing',
+    homepageUrl: 'https://openai.com/',
+    vendorName: 'OpenAI',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'gemini-pricing',
+    name: 'Google Gemini API 定价与免费层',
+    sourceType: 'official_page',
+    url: 'https://ai.google.dev/gemini-api/docs/pricing',
+    homepageUrl: 'https://ai.google.dev/',
+    vendorName: 'Google Gemini',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'anthropic-rate-limits',
+    name: 'Anthropic API 速率与免费额度',
+    sourceType: 'official_page',
+    url: 'https://docs.anthropic.com/en/api/rate-limits',
+    homepageUrl: 'https://www.anthropic.com/',
+    vendorName: 'Anthropic',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'groq-rate-limits',
+    name: 'Groq 速率限制与免费档',
+    sourceType: 'official_page',
+    url: 'https://console.groq.com/docs/rate-limits',
+    homepageUrl: 'https://groq.com/',
+    vendorName: 'Groq',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
