@@ -1,0 +1,224 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""agent_task_worker 单测(2026-12-01)。
+
+测试隔离(AGENTS §5):不连库、不起真执行器;存储换成内存假体,
+断言的是"租约丢即停手 / 异常必落终态 / 收尾 CAS 失败不计成功"这三条语义。
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+import app.services.agent_task_worker as w
+from app.services.agent_task_store import TASK_QUEUED, AgentTask
+
+
+def _task(task_id: str = "t-1", **overrides) -> AgentTask:
+    base = dict(
+        task_id=task_id,
+        owner_id="u-1",
+        goal="整理资料出一份报告",
+        session_id="s-1",
+        state=TASK_QUEUED,
+        attempt=0,
+        max_attempts=3,
+        task_type="echo",
+        task_args={"message": "ok"},
+    )
+    base.update(overrides)
+    return AgentTask(**base)
+
+
+class _FakeStore:
+    """内存版任务存储(只实现 worker 用到的 6 个方法)。"""
+
+    def __init__(self, queued: list[AgentTask] | None = None) -> None:
+        self.queued = list(queued or [])
+        self.orphans: list[AgentTask] = []
+        self.finished: list[dict] = []
+        self.heartbeats = 0
+        self.lose_after: int | None = None
+        self.finish_result = True
+        self.requeue_result = True
+        self.exhaust_result = True
+
+    async def claim_next(self, *, worker_id: str, lease_seconds: int):
+        if not self.queued:
+            return None
+        task = self.queued.pop(0)
+        task.state = "running"
+        task.lease_owner = worker_id
+        return task
+
+    async def heartbeat(self, *, task_id: str, worker_id: str, lease_seconds: int) -> bool:
+        self.heartbeats += 1
+        if self.lose_after is not None and self.heartbeats >= self.lose_after:
+            return False
+        return True
+
+    async def finish(self, *, task_id, worker_id, state, result=None,
+                     error_code=None, error_message=None) -> bool:
+        self.finished.append({
+            "task_id": task_id, "state": state, "result": result,
+            "error_code": error_code, "error_message": error_message,
+        })
+        return self.finish_result
+
+    async def reap_orphans(self) -> list[AgentTask]:
+        return list(self.orphans)
+
+    async def requeue(self, task_id: str):
+        return _task(task_id) if self.requeue_result else None
+
+    async def exhaust(self, task_id: str, *, error_code="", error_message="") -> bool:
+        return self.exhaust_result
+
+
+# ---------------- 正常路径 ----------------
+
+async def test_run_once_executes_and_finishes_succeeded():
+    store = _FakeStore([_task()])
+    seen: list[AgentTask] = []
+
+    async def executor(task: AgentTask) -> dict:
+        seen.append(task)
+        return {"artifact": "https://x/report.md"}
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    task = await worker.run_once()
+
+    assert task is not None and task.task_id == "t-1"
+    assert seen and seen[0].task_id == "t-1"
+    assert store.finished[0]["state"] == "succeeded"
+    assert store.finished[0]["result"] == {"artifact": "https://x/report.md"}
+    assert worker.stats["claimed"] == 1 and worker.stats["succeeded"] == 1
+
+
+async def test_run_once_returns_none_on_empty_queue():
+    worker = w.AgentTaskWorker(_FakeStore(), lambda t: None, heartbeat_interval=0.01)
+    assert await worker.run_once() is None
+
+
+async def test_non_dict_result_is_wrapped_not_lost():
+    store = _FakeStore([_task()])
+
+    async def executor(task: AgentTask):
+        return "纯文本产物"
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+    assert store.finished[0]["result"] == {"output": "纯文本产物"}
+
+
+# ---------------- 失败路径 ----------------
+
+async def test_executor_exception_lands_failed_terminal_state():
+    store = _FakeStore([_task()])
+
+    async def executor(task: AgentTask) -> dict:
+        raise RuntimeError("模型返回空内容")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.finished[0]["state"] == "failed"
+    assert store.finished[0]["error_code"] == "EXECUTOR_ERROR"
+    assert "模型返回空内容" in store.finished[0]["error_message"]
+    assert worker.stats["failed"] == 1
+
+
+async def test_finish_cas_miss_is_not_counted_as_success():
+    store = _FakeStore([_task()])
+    store.finish_result = False
+
+    async def executor(task: AgentTask) -> dict:
+        return {"ok": True}
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.finished[0]["state"] == "succeeded"  # 写了,但 CAS 没命中
+    assert worker.stats["succeeded"] == 0            # 记账不认它
+
+
+# ---------------- 租约语义 ----------------
+
+async def test_lease_lost_aborts_and_writes_no_terminal_state():
+    store = _FakeStore([_task()])
+    store.lose_after = 1
+
+    started = asyncio.Event()
+
+    async def slow_executor(task: AgentTask) -> dict:
+        started.set()
+        await asyncio.sleep(10)  # 足够长,必然被心跳取消
+        return {"never": True}
+
+    worker = w.AgentTaskWorker(store, slow_executor, heartbeat_interval=0.01)
+    task = await asyncio.wait_for(worker.run_once(), timeout=5)
+
+    assert started.is_set()
+    assert task is not None
+    assert store.finished == []                    # 不写终态:已被换手或回收
+    assert worker.stats["lease_lost"] == 1
+
+
+async def test_heartbeat_keeps_renewing_while_long_task_runs():
+    store = _FakeStore([_task()])
+
+    async def slow_executor(task: AgentTask) -> dict:
+        await asyncio.sleep(0.25)
+        return {"ok": True}
+
+    worker = w.AgentTaskWorker(store, slow_executor, heartbeat_interval=0.05)
+    await worker.run_once()
+
+    assert store.heartbeats >= 2                   # 长任务期间确实在续租
+    assert store.finished[0]["state"] == "succeeded"
+
+
+# ---------------- 巡检 ----------------
+
+async def test_reap_once_requeues_then_exhausts():
+    store = _FakeStore()
+    store.orphans = [_task("t-ok", attempt=1), _task("t-dead", attempt=3)]
+    store.requeue_result = True
+
+    # 第二枚:requeue 返回 None(次数用尽),走 exhaust
+    original = store.requeue
+
+    async def requeue(task_id: str):
+        if task_id == "t-dead":
+            return None
+        return await original(task_id)
+
+    store.requeue = requeue  # type: ignore[method-assign]
+
+    worker = w.AgentTaskWorker(store, lambda t: None, heartbeat_interval=0.01)
+    stats = await worker.reap_once()
+
+    assert stats == {"orphaned": 2, "requeued": 1, "exhausted": 1}
+
+
+async def test_reap_once_no_orphans_is_noop():
+    worker = w.AgentTaskWorker(_FakeStore(), lambda t: None, heartbeat_interval=0.01)
+    assert await worker.reap_once() == {"orphaned": 0, "requeued": 0, "exhausted": 0}
+
+
+# ---------------- 默认执行器 ----------------
+
+async def test_registry_executor_requires_task_type():
+    with pytest.raises(ValueError):
+        await w.execute_by_registry(_task(task_type=None))
+
+
+async def test_worker_id_is_stable_per_instance():
+    worker = w.AgentTaskWorker(_FakeStore(), lambda t: None, worker_id="w-test")
+    assert worker.worker_id == "w-test"
+    assert "w-test" == worker.worker_id
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
