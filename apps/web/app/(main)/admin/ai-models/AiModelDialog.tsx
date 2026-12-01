@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 import { API_FORMATS } from './helpers'
 import type { FormState } from './types'
 
@@ -95,9 +96,8 @@ export function AiModelDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="apiKey">API Key {editingId ? '(留空不修改)' : '(加密存储)'}</Label>
-            <Input
+            <PasswordInput
               id="apiKey"
-              type="password"
               value={form.apiKey}
               onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
               placeholder="sk-..."

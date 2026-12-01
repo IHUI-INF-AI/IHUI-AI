@@ -6,6 +6,7 @@
 
 import { Loader2, Save, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 import { SOURCE_TEXT, type PlatformMeta, type TenantApp } from './types'
 
 interface Props {
@@ -46,8 +47,7 @@ export default function TenantAppCard({
           placeholder={meta.appIdLabel}
           aria-label={`${meta.label} ${meta.appIdLabel}`}
         />
-        <Input
-          type="password"
+        <PasswordInput
           value={secret}
           onChange={(e) => onSecretChange(e.target.value)}
           placeholder={app.configured ? `已配置（${app.appSecretMasked}），留空沿用` : 'App Secret'}

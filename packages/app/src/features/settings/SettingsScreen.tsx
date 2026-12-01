@@ -19,7 +19,7 @@ import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { PasswordField } from '../../components/PasswordField'
 
 type NotifKey = keyof SharedNotificationToggles
 
@@ -252,6 +252,8 @@ export function SettingsScreen({
               onChange={setOldPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <PwdInput
               placeholder={t('settings.newPassword')}
@@ -259,6 +261,8 @@ export function SettingsScreen({
               onChange={setNewPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <PwdInput
               placeholder={t('settings.confirmPassword')}
@@ -266,6 +270,8 @@ export function SettingsScreen({
               onChange={setConfirmPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -426,22 +432,27 @@ function PwdInput({
   onChange,
   styles,
   colorScheme,
+  showLabel,
+  hideLabel,
 }: {
   placeholder: string
   value: string
   onChange: (v: string) => void
   styles: ThemedStyles
   colorScheme: 'light' | 'dark'
+  showLabel: string
+  hideLabel: string
 }) {
   return (
-    <TextField
+    <PasswordField
       colorScheme={colorScheme}
       style={styles.pwdInput}
       placeholder={placeholder}
       value={value}
       onChangeText={onChange}
-      secureTextEntry
-      autoCapitalize="none"
+      showLabel={showLabel}
+      hideLabel={hideLabel}
+      textContentType="password"
     />
   )
 }

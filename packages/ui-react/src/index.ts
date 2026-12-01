@@ -18,6 +18,10 @@ export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-
 export * from 'lucide-react'
 export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
+// PasswordInput 全项目密码/密钥输入框的唯一实现(2026-11-30 统一)
+// 自带唯一一枚可切换眼睛 + 键盘可达 + 切换 type 后保持光标;文案由调用方注入 i18n。
+export { PasswordInput } from './components/password-input'
+export type { PasswordInputProps } from './components/password-input'
 // SearchInput 全项目统一搜索框(2026-09-15 立,圆角输入井唯一视觉来源,web + extension 共用)
 export { SearchInput, searchInputWellClassName } from './components/search-input'
 export type { SearchInputProps } from './components/search-input'

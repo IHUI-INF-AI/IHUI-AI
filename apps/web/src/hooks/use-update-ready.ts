@@ -50,6 +50,11 @@ export function useUpdateReady() {
   // 下载完成后（verify/stage/ready）置回 null —— 进度条只在“正在下载”时出现，
   // 一旦就绪就只剩“立即重启”胶囊，绝不两块 UI 同时挂。
   const [downloadPercent, setDownloadPercent] = React.useState<number | null>(null)
+  // 包体/已下载/速率：与 percent 同一批 download 事件到达，供桌面卡显示
+  // “4.2 / 96.1 MB · 1.1 MB/秒 · 剩余约 00:18”。三者清空时机与 percent 一致。
+  const [downloadBytes, setDownloadBytes] = React.useState(0)
+  const [downloadTotalBytes, setDownloadTotalBytes] = React.useState(0)
+  const [downloadBytesPerSecond, setDownloadBytesPerSecond] = React.useState(0)
   const mounted = React.useRef(true)
   const lastReadyProbe = React.useRef(0)
 
@@ -113,23 +118,43 @@ export function useUpdateReady() {
       unlisten = await listen<UpdateV2Event>('update-v2', (event) => {
         const payload = event.payload
         if (payload.phase === 'ready') {
-          if (mounted.current) setDownloadPercent(null)
+          if (mounted.current) {
+            setDownloadPercent(null)
+            setDownloadBytes(0)
+            setDownloadTotalBytes(0)
+            setDownloadBytesPerSecond(0)
+          }
           void refreshLocal()
           return
         }
         if (payload.phase === 'download') {
-          // 后台下载进行中：更新细进度条，不弹窗、不抢焦点。
-          if (mounted.current) setDownloadPercent(payload.percent ?? null)
+          // 后台下载进行中：更新细进度条与包体/速率读数，不弹窗、不抢焦点。
+          if (mounted.current) {
+            setDownloadPercent(payload.percent ?? null)
+            setDownloadBytes(payload.downloadBytes ?? 0)
+            setDownloadTotalBytes(payload.totalBytes ?? 0)
+            setDownloadBytesPerSecond(payload.bytesPerSecond ?? 0)
+          }
           return
         }
         if (payload.phase === 'verify' || payload.phase === 'stage') {
           // 下载已结束，进入校验/暂存：进度条退场（这几个阶段很快，不值得单独展示）。
-          if (mounted.current) setDownloadPercent(null)
+          if (mounted.current) {
+            setDownloadPercent(null)
+            setDownloadBytes(0)
+            setDownloadTotalBytes(0)
+            setDownloadBytesPerSecond(0)
+          }
           return
         }
         if (payload.phase === 'error') {
           // 这里只留诊断日志：失败不打扰用户，也不在界面上制造“更新失败”红条。
-          if (mounted.current) setDownloadPercent(null)
+          if (mounted.current) {
+            setDownloadPercent(null)
+            setDownloadBytes(0)
+            setDownloadTotalBytes(0)
+            setDownloadBytesPerSecond(0)
+          }
           const noisy = payload.code === 'rollout' || payload.code === 'up-to-date'
           if (!noisy) {
             console.warn(`[update-v2] ${payload.code ?? 'error'}: ${payload.message ?? ''}`)
@@ -195,6 +220,9 @@ export function useUpdateReady() {
     rollbackNotice,
     dismissRollbackNotice,
     downloadPercent,
+    downloadBytes,
+    downloadTotalBytes,
+    downloadBytesPerSecond,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

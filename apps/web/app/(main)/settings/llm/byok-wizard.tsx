@@ -18,8 +18,6 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   Wand2,
-  Eye,
-  EyeOff,
   ClipboardPaste,
   Loader2,
   Check,
@@ -38,9 +36,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  Input,
   Label,
 } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
 import { createProviderV2 } from './helpers-v2'
@@ -384,41 +382,31 @@ export function ByokWizard() {
                         <HelpCircle className="h-3.5 w-3.5 cursor-help text-muted-foreground" />
                       </Tooltip>
                     </div>
-                    <div className="relative">
-                      <Input
-                        type={showKey ? 'text' : 'password'}
+                    <div>
+                      <PasswordInput
+                        visible={showKey}
+                        onVisibleChange={setShowKey}
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-20"
+                        endAdornment={
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const text = await navigator.clipboard.readText()
+                                setApiKey(text.trim())
+                              } catch {
+                                toast.error(t('pasteFailed'))
+                              }
+                            }}
+                            className="rounded-md p-1 text-muted-foreground hover:bg-accent"
+                          >
+                            <ClipboardPaste className="h-3.5 w-3.5" />
+                          </button>
+                        }
                       />
-                      <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setShowKey(!showKey)}
-                          className="rounded-md p-1 text-muted-foreground hover:bg-accent"
-                        >
-                          {showKey ? (
-                            <EyeOff className="h-3.5 w-3.5" />
-                          ) : (
-                            <Eye className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const text = await navigator.clipboard.readText()
-                              setApiKey(text.trim())
-                            } catch {
-                              toast.error(t('pasteFailed'))
-                            }
-                          }}
-                          className="rounded-md p-1 text-muted-foreground hover:bg-accent"
-                        >
-                          <ClipboardPaste className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
                     </div>
                     <a
                       href={selected.signupUrl}

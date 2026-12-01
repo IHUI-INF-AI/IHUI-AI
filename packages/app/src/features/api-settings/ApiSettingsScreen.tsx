@@ -8,8 +8,9 @@ import { useMemo } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
-import { Eye, EyeOff, Check, X } from 'lucide-react-native'
+import { Check, X } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -61,32 +62,19 @@ export function ApiSettingsScreen({
         <Text style={styles.sectionTitle}>{t('apiSettings.capabilitiesTitle')}</Text>
 
         <Text style={styles.label}>{t('apiSettings.apiToken')}</Text>
-        <View style={styles.inputRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.inputFlex]}
-            value={config.token}
-            secureTextEntry={!showToken}
-            placeholder={t('apiSettings.tokenPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={(v) => onConfigChange({ token: v })}
-          />
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.eyeBtn}
-            accessibilityLabel={showToken ? t('common.hide') : t('common.show')}
-            onPress={onToggleShowToken}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            {showToken ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.inputRow}
+          style={[styles.input, styles.inputFlex]}
+          value={config.token}
+          placeholder={t('apiSettings.tokenPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          onChangeText={(v) => onConfigChange({ token: v })}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visible={showToken}
+          onVisibleChange={() => onToggleShowToken()}
+        />
 
         <Text style={styles.label}>{t('apiSettings.baseUrl')}</Text>
         <TextField

@@ -12,8 +12,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, Eye, EyeOff, QrCode, X } from 'lucide-react-native'
+import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -973,40 +974,24 @@ function PasswordTabContent({
             </TouchableOpacity>
           ) : null}
         </View>
-        <View style={styles.passwordRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.passwordInput]}
-            focusedStyle={styles.inputFocused}
-            value={password}
-            onChangeText={onPasswordChange}
-            placeholder={t('auth.passwordPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-          />
-          <TouchableOpacity
-            style={styles.eyeBtn}
-            onPress={onToggleShowPassword}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t(showPassword ? 'a11y.hidePassword' : 'a11y.showPassword')}
-          >
-            {eyeIconShow || eyeIconHide ? (
-              showPassword ? (
-                eyeIconHide
-              ) : (
-                eyeIconShow
-              )
-            ) : showPassword ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.passwordRow}
+          style={[styles.input, styles.passwordInput]}
+          focusedStyle={styles.inputFocused}
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={t('auth.passwordPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          visible={showPassword}
+          onVisibleChange={() => onToggleShowPassword()}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visibleIcon={eyeIconHide}
+          hiddenIcon={eyeIconShow}
+          toggleTestID="login-password-toggle"
+          textContentType="password"
+        />
       </View>
       <AgreementRow
         t={t}

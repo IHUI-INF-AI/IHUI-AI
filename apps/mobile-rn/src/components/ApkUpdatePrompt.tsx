@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
  * APK 整包更新提示卡(2026-11-04 立,机主:「程序内推更新按钮 下载更新自动拉起安装」)。
  *
@@ -9,23 +8,21 @@
  * 但**优先级更高** —— 整包能带新的原生能力,而热更只能改 JS。两卡互斥由 UpdatePrompt 决定
  * (见那边的渲染顺序),本文件只管 APK 这一档怎么画。
  *
- * 为什么不把两者塞进同一个组件:OTA 那张卡已经因为「点完更新灰屏」「读条不可见」被机主
- * 连打两轮,把 APK 的逻辑并进去等于让 APK 的新状态去干扰一条已经调稳的链路。这里只新增
- * 文件,不动 OTA 的既有分支。
- *
- * 交互只有三条,且都如实反映状态机(lib/apk-update.ts 是唯一真值):
- *   available    → [下载并安装] / [前往下载](能力缺失时)+ [关闭]
- *   downloading  → 读条 + 百分比 + [取消](绝不假装下载完)
- *   installing   → 转圈 + 「正在打开安装程序…」(应用内)或「已交给浏览器」(降级)
- *                 + [取消] + [关闭]:安装器可能解析失败/被用户取消,绝不留一个关不掉的转圈
- *                 (2026-11-11 真机事故,状态机出口见 lib/apk-update.ts 的 settleApkInstall)
+ * 2026-11-30 第二版：卡片上半区改成「图标 + 标题行 + 说明/动作行」两段式，
+ * 下载/安装/取消/重启这些动作和左侧提示都收进上半区，不再单独占一条 footer。
+ * 进度、包体/速率读数、更新说明依次排在下方，整卡高度比旧版少一大截。
  */
 
 import * as React from 'react'
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native'
 import { Download, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  UPDATE_PROMPT,
+  formatUpdateEta,
+  formatUpdateSpeed,
+  formatUpdateTransfer,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
@@ -37,33 +34,13 @@ import {
   dismissApkPrompt,
   type ApkStore,
 } from '../lib/apk-update'
+import { UPDATE_CARD_STYLES } from './update-card-styles'
+import { UpdateCardGlow } from './update-card-glow'
 
 /** 只有查到更新、或正在下载/安装时才该占住浮层;up-to-date/error 一律静默。 */
 export function isApkPromptVisible(apk: ApkStore): boolean {
   if (apk.dismissed) return false
   return apk.state === 'available' || apk.state === 'downloading' || apk.state === 'installing'
-}
-
-/**
- * 字节数按 1024 进制折算(MB 而不是 MiB:用户只认 MB)。
- * 单位不翻译 —— MB/KB 在五语里同形,翻译反而会让读数与系统下载器对不上。
- */
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB'
-  const mb = bytes / (1024 * 1024)
-  if (mb >= 1) return `${mb.toFixed(1)} MB`
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`
-}
-
-/** 剩余时间:mm:ss。超过 1 小时给 h:mm:ss。取整到秒,不假装比这更准。 */
-function formatEta(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--'
-  const total = Math.round(seconds)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
 }
 
 export function ApkUpdatePromptView({
@@ -80,12 +57,13 @@ export function ApkUpdatePromptView({
 
   // 顶部下滑入场(2026-11-13):与 OTA 卡一致,从屏幕外上方滑入挂住顶部。
   // 必须放在条件 return 之前,否则触发 rules-of-hooks(钩子调用顺序不一致)。
-  // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住。
-  // render 控制挂载:退场(shouldShow 变 false)时先滑出、结束后才卸载,与 OTA 卡的 render 对称。
   const slideAnim = React.useRef(new Animated.Value(-320)).current
   const cardH = React.useRef(0)
   const shouldShow = isApkPromptVisible(apk)
   const [render, setRender] = React.useState(shouldShow)
+  const [cardHeight, setCardHeight] = React.useState(0)
+  const downloading = apk.state === 'downloading'
+  const installing = apk.state === 'installing'
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
@@ -109,10 +87,7 @@ export function ApkUpdatePromptView({
 
   if (!render) return null
 
-  const downloading = apk.state === 'downloading'
-  const installing = apk.state === 'installing'
   // 能力探测每次都现读:原生模块有没有随包进来,决定按钮写「下载并安装」还是「前往下载」。
-  // 不缓存 —— 缓存会让"这次明明能直装"仍显示浏览器文案(二者体验差别很大)。
   const inApp = canInstallInApp()
 
   const title = apk.latestVersion
@@ -131,225 +106,173 @@ export function ApkUpdatePromptView({
           })
         : t('appUpdate.readyBody')
 
+  const speed = formatUpdateSpeed(apk.bytesPerSecond)
+  const etaSeconds =
+    apk.bytesPerSecond > 0 && apk.totalBytes > apk.downloadedBytes
+      ? (apk.totalBytes - apk.downloadedBytes) / apk.bytesPerSecond
+      : 0
+  const eta = formatUpdateEta(etaSeconds)
+  const stats = [
+    formatUpdateTransfer(apk.downloadedBytes, apk.totalBytes),
+    speed,
+    eta ? t('appUpdate.apkEta', { eta }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const hasStats = apk.downloadedBytes > 0 || apk.totalBytes > 0
+
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        { top: insets.top + rnSpacing.sm },
-        { transform: [{ translateY: slideAnim }] },
-      ]}
-      onLayout={(e) => {
-        cardH.current = e.nativeEvent.layout.height
-      }}
-      accessibilityRole="alert"
-      accessibilityLabel={title}
-    >
-      <View style={styles.header}>
-        <View style={styles.iconBadge}>
-          {installing ? (
-            <ActivityIndicator size="small" color={tokens.brandAccent.deep} />
-          ) : (
-            <Download size={16} color={tokens.brandAccent.deep} />
-          )}
-        </View>
-        <View style={styles.titleWrap}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.body}>{body}</Text>
-        </View>
-        {/* 只有下载读条期间不给关闭;installing 必须给 —— 安装器无结果时旧实现
-            把 X / 取消 / 重试全藏了,用户只能对着转圈发呆(2026-11-11 真机事故) */}
-        {downloading ? null : (
-          <Tappable
-            onPress={dismissApkPrompt}
-            hitSlop={10}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.close')}
-          >
-            <X size={16} color={tokens.text.secondary} />
-          </Tappable>
-        )}
-      </View>
+    <View pointerEvents="box-none" style={styles.layer}>
+      {/* 辉光与卡片同一个 translateY：滑入时不能只先看到一圈光。 */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[styles.slide, { transform: [{ translateY: slideAnim }] }]}
+      >
+        <UpdateCardGlow
+          top={insets.top + UPDATE_PROMPT.mobile.top}
+          height={cardHeight}
+          active={downloading || installing}
+        />
+        <Animated.View
+          style={[
+            styles.card,
+            UPDATE_CARD_STYLES.cardSurface,
+            { top: insets.top + UPDATE_PROMPT.mobile.top },
+          ]}
+          onLayout={(e) => {
+            const height = e.nativeEvent.layout.height
+            cardH.current = height
+            setCardHeight((prev) => (prev === height ? prev : height))
+          }}
+          accessibilityRole="alert"
+          accessibilityLabel={title}
+        >
+          <View style={UPDATE_CARD_STYLES.header}>
+            <View style={UPDATE_CARD_STYLES.iconBadge}>
+              {installing ? (
+                <ActivityIndicator size="small" color={tokens.brandAccent.deep} />
+              ) : (
+                <Download size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+              )}
+            </View>
+            <View style={UPDATE_CARD_STYLES.headerMain}>
+              <View style={UPDATE_CARD_STYLES.titleRow}>
+                <Text style={UPDATE_CARD_STYLES.title} numberOfLines={1}>
+                  {title}
+                </Text>
+                {/* 下载读条期间不给关闭;installing 必须给 —— 安装器无结果时必须留出口。 */}
+                {downloading ? null : (
+                  <Tappable
+                    onPress={dismissApkPrompt}
+                    hitSlop={10}
+                    style={UPDATE_CARD_STYLES.closeBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('appUpdate.close')}
+                  >
+                    <X size={16} color={tokens.text.secondary} />
+                  </Tappable>
+                )}
+              </View>
+              <View style={UPDATE_CARD_STYLES.infoRow}>
+                <View style={UPDATE_CARD_STYLES.infoCopy}>
+                  <Text style={UPDATE_CARD_STYLES.body} numberOfLines={2}>
+                    {body}
+                  </Text>
+                  {!downloading && !installing ? (
+                    <Text style={UPDATE_CARD_STYLES.hint} numberOfLines={2}>
+                      {t('appUpdate.apkHint')}
+                    </Text>
+                  ) : null}
+                </View>
+                {downloading ? (
+                  <Tappable
+                    onPress={() => void cancelApkDownload()}
+                    style={UPDATE_CARD_STYLES.ghostBtn}
+                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('appUpdate.apkCancel')}
+                  >
+                    <Text style={UPDATE_CARD_STYLES.ghostText}>{t('appUpdate.apkCancel')}</Text>
+                  </Tappable>
+                ) : installing ? (
+                  <Tappable
+                    onPress={cancelApkInstall}
+                    style={UPDATE_CARD_STYLES.ghostBtn}
+                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('appUpdate.apkCancel')}
+                  >
+                    <Text style={UPDATE_CARD_STYLES.ghostText}>{t('appUpdate.apkCancel')}</Text>
+                  </Tappable>
+                ) : (
+                  <Tappable
+                    onPress={() => void applyApkUpdate()}
+                    style={UPDATE_CARD_STYLES.actionBtn}
+                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')
+                    }
+                  >
+                    <Text style={UPDATE_CARD_STYLES.actionText}>
+                      {inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')}
+                    </Text>
+                  </Tappable>
+                )}
+              </View>
+            </View>
+          </View>
 
-      {downloading ? (
-        <View style={styles.track}>
-          <View style={[styles.trackBar, { width: `${apk.progress}%` }]} />
-        </View>
-      ) : null}
+          {downloading ? (
+            <View style={UPDATE_CARD_STYLES.track}>
+              <View style={[UPDATE_CARD_STYLES.trackBar, { width: `${apk.progress}%` }]} />
+            </View>
+          ) : null}
 
-      {/* 速率与剩余时间是"几十 B/s 到底有没有在动"的正面回答:
-          没有它,用户只能看着百分比发呆;有了它,慢是慢、但一眼看得出还在下。
-          速率取 4 秒滚动窗口,首片到货前记 0 ⇒ 此时只显示已下/总量,不显示假的 "--:--"。 */}
-      {downloading ? (
-        <Text style={styles.stats} numberOfLines={1}>
-          {`${formatBytes(apk.downloadedBytes)} / ${formatBytes(apk.totalBytes)}`}
-          {apk.bytesPerSecond > 0
-            ? ` · ${formatBytes(apk.bytesPerSecond)}/s · ${t('appUpdate.apkEta', {
-                eta: formatEta(
-                  (apk.totalBytes - apk.downloadedBytes) / Math.max(1, apk.bytesPerSecond),
-                ),
-              })}`
-            : ''}
-          {apk.connections > 1 ? ` · ${apk.connections}` : ''}
-        </Text>
-      ) : null}
-
-      {/* 更新说明:服务端有就贴出来,没有就不占高度 */}
-      {!downloading && !installing && apk.releaseNotes ? (
-        <View style={styles.notesBox}>
-          <Text style={styles.notesText} numberOfLines={4}>
-            {apk.releaseNotes}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={styles.footer}>
-        <Text style={styles.hint} numberOfLines={2}>
-          {installing ? '' : t('appUpdate.apkHint')}
-        </Text>
-        {downloading ? (
-          <Tappable
-            onPress={() => void cancelApkDownload()}
-            style={styles.ghostBtn}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.apkCancel')}
-          >
-            <Text style={styles.ghostText}>{t('appUpdate.apkCancel')}</Text>
-          </Tappable>
-        ) : installing ? (
-          <Tappable
-            onPress={cancelApkInstall}
-            style={styles.ghostBtn}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.apkCancel')}
-          >
-            <Text style={styles.ghostText}>{t('appUpdate.apkCancel')}</Text>
-          </Tappable>
-        ) : (
-          <Tappable
-            onPress={() => void applyApkUpdate()}
-            style={styles.actionBtn}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
-            accessibilityLabel={inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')}
-          >
-            <Text style={styles.actionText}>
-              {inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')}
+          {/* 速率与剩余时间：慢也看得出还在下；首片到货前只显示包体。 */}
+          {downloading && hasStats ? (
+            <Text style={UPDATE_CARD_STYLES.stats} numberOfLines={1}>
+              {stats}
             </Text>
-          </Tappable>
-        )}
-      </View>
-    </Animated.View>
+          ) : null}
+
+          {/* 更新说明：服务端有就贴出来，没有就不占高度。 */}
+          {!downloading && !installing && apk.releaseNotes ? (
+            <View style={UPDATE_CARD_STYLES.notesBox}>
+              <Text style={UPDATE_CARD_STYLES.notesText} numberOfLines={3}>
+                {apk.releaseNotes}
+              </Text>
+            </View>
+          ) : null}
+        </Animated.View>
+      </Animated.View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  // 位置/层级与 OTA 卡完全一致(两者互斥,不会同屏出现):见 UpdatePrompt.tsx 的渲染顺序
-  // 2026-11-13:同改为顶部横幅(bottom:18% → top),下滑挂住逻辑见 ApkUpdatePromptView 内的 Animated
+  layer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  // 辉光与卡片共用的滑动容器：同一 translateY，避免光圈先露出再等卡片。
+  slide: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  // 位置/层级与 OTA 卡完全一致(两者互斥,不会同屏出现):见 UpdatePrompt.tsx 的渲染顺序。
+  // 卡片皮肤(圆角/内边距/间距/边框)统一取 UPDATE_CARD_STYLES.cardSurface。
   card: {
     position: 'absolute',
-    top: rnSpacing.sm,
-    left: rnSpacing.lg,
-    right: rnSpacing.lg,
-    gap: rnSpacing.md,
-    padding: rnSpacing.md,
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
-    // 投影:更新提示浮层卡 → 档位 lg
-    ...ELEVATION_STEPS.lg,
+    top: UPDATE_PROMPT.mobile.top,
+    left: UPDATE_PROMPT.mobile.side,
+    right: UPDATE_PROMPT.mobile.side,
+    zIndex: 2,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-  iconBadge: {
-    width: rnSpacing.xl * 2,
-    height: rnSpacing.xl * 2,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
-  },
-  titleWrap: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
-  body: { color: tokens.text.secondary, fontSize: rnType.label.size },
-  closeBtn: {
-    width: rnSpacing.xl + rnSpacing.sm,
-    height: rnSpacing.xl + rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  track: {
-    height: rnSpacing.xs,
-    borderRadius: rnRadius.xs,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  trackBar: {
-    height: '100%',
-    borderRadius: rnRadius.xs,
-    backgroundColor: tokens.brandAccent.deep,
-  },
-  stats: {
-    marginTop: rnSpacing.xs,
-    color: tokens.text.medium,
-    fontSize: rnType.caption.size,
-  },
-  notesBox: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-  },
-  notesText: {
-    color: tokens.text.secondary,
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.bodySm.lineHeight,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: rnSpacing.sm,
-  },
-  hint: {
-    flex: 1,
-    minWidth: rnSpacing.none,
-    color: tokens.text.medium,
-    fontSize: rnType.caption.size,
-  },
-  ghostBtn: {
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.medium,
-  },
-  ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-  actionBtn: {
-    flexShrink: 0,
-    minWidth: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.medium,
-    // 投影:主行动按钮(小控件)→ 档位 sm
-    ...ELEVATION_STEPS.sm,
-  },
-  actionText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  btnPressed: { opacity: 0.85 },
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

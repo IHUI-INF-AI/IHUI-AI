@@ -8,8 +8,8 @@ import { Check, KeyRound, Wand2, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -195,27 +195,19 @@ export function LlmSettingsScreen({
                 ) : null}
                 {/* G-978007:裸 TextInput → 共享 TextField(聚焦墨档描边);style 自带常态描边
                     原样生效,聚焦只换色不改宽(变粗会压缩内容区令文字挪位) */}
-                <TextField
+                <PasswordField
                   colorScheme={colorScheme}
                   value={apiKey}
                   onChangeText={onApiKeyChange}
                   placeholder={t('byok.keyPlaceholder')}
                   placeholderTextColor={tk.text.secondary}
-                  secureTextEntry={!keyVisible}
-                  autoCapitalize="none"
-                  autoCorrect={false}
                   style={styles.input}
                   accessibilityLabel={t('byok.keyPlaceholder')}
+                  showLabel={t('a11y.showPassword')}
+                  hideLabel={t('a11y.hidePassword')}
+                  visible={keyVisible}
+                  onVisibleChange={setKeyVisible}
                 />
-                <Tappable
-                  onPress={() => setKeyVisible((v) => !v)}
-                  style={styles.linkBtn}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.linkText}>
-                    {keyVisible ? t('byok.hideKey') : t('byok.showKey')}
-                  </Text>
-                </Tappable>
               </View>
             ) : null}
 
