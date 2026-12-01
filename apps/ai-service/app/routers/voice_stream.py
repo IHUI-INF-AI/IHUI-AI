@@ -124,6 +124,56 @@ async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) 
     return str(response["result"].get("finalResponse") or "")
 
 
+# 语音直连对话历史(2026-12-01):按引擎线程 id 存,只留最近 6 轮。
+# 为什么自己管:直连路径不经过引擎,历史没人替我们记;而语音的多轮指代
+# ("再具体点""那个呢")全靠它。进程重启即丢,语音会话本来就是短时的。
+_VOICE_HISTORY: dict[str, list[dict[str, str]]] = {}
+_VOICE_HISTORY_TURNS = 12  # 12 条消息 = 6 轮问答
+
+
+async def _direct_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
+    """直连 LLM 生成回复,失败回落到引擎线程。
+
+    为什么直连优先:实测同一网关同一模型,直连首字 1734ms、经 LiteLLM 5251ms,
+    引擎再加一圈(记忆注入/checkpoint/出口闭环)到 8~10 秒。实时语音的首响是产品
+    生命线,所以这条链路只留"system + 历史 + 本轮"三段,别的都不带。
+
+    回落口径:配置缺失 / 上游报错 / 正文为空 —— 三种情况都交给引擎,用户至少能听到
+    回答,不会因为直连挂掉就静音。
+    """
+    from app.core import llm_direct
+    from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+    if not llm_direct.available():
+        return await _engine_prompt(thread_id, text, user_id, role_id)
+
+    history = _VOICE_HISTORY.setdefault(thread_id, [])
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
+        *history,
+        {"role": "user", "content": text},
+    ]
+    parts: list[str] = []
+    try:
+        async for piece in llm_direct.stream_reply(messages):
+            parts.append(piece)
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001 - 直连失败即回落,不让用户白等
+        logger.warning("[voice-stream] 直连失败,回落引擎: %s", e)
+        return await _engine_prompt(thread_id, text, user_id, role_id)
+
+    reply = "".join(parts).strip()
+    if not reply:
+        logger.warning("[voice-stream] 直连返回空正文,回落引擎")
+        return await _engine_prompt(thread_id, text, user_id, role_id)
+
+    history.append({"role": "user", "content": text})
+    history.append({"role": "assistant", "content": reply})
+    del history[:-_VOICE_HISTORY_TURNS]
+    return reply
+
+
 async def _warm_engines() -> None:
     """预热本地合成与本地转写(后台跑,不占会话建立)。
 
@@ -185,11 +235,21 @@ async def _tts(text: str, voice: str) -> bytes:
 
 
 async def _new_thread(user_id: str, role_id: int) -> str:
-    """建一条引擎线程(语音会话不绑线程时用)。"""
+    """建一条引擎线程(语音会话不绑线程时用)。
+
+    2026-12-01:`lightMode=true` 让引擎走语音轻对话档 —— 不带工具(号池渠道不支持
+    function calling)、system 换成约 150 token 的短 prompt(通用 prompt 实测 2.2 万
+    token,单这一项就把首响推到十几秒)。
+    """
     from .engine_voice import _engine_call
 
     started = await _engine_call(
-        {"jsonrpc": "2.0", "id": 1, "method": "thread.start", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "thread.start",
+            "params": {"lightMode": True},
+        },
         user_id,
         role_id,
     )
@@ -329,7 +389,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms})
 
         try:
-            reply = await _engine_prompt(thread_id, transcript, user_id, role_id)
+            reply = await _direct_prompt(thread_id, transcript, user_id, role_id)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001 - 引擎失败回错误帧

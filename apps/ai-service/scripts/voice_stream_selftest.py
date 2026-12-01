@@ -80,11 +80,13 @@ async def main() -> int:
         return 2
 
     print("[selftest] 3/5 新建引擎线程")
-    thread = await _engine_call("thread.start", {})
+    # lightMode 必须与产品路径(voice_stream._new_thread)一致:否则自测量到的是
+    # "通用 prompt + 8 轮迭代"的十几秒,不是实时语音真实档位。
+    thread = await _engine_call("thread.start", {"lightMode": True})
     thread_id = str(thread["threadId"])
     print(f"        threadId={thread_id}")
 
-    print("[selftest] 4/5 引擎一轮回复(AgentEngine thread.prompt)")
+    print("[selftest] 4/5 一轮回复(产品同路径 voice_stream._direct_prompt)")
     if "--skip-engine" in sys.argv:
         # LLM 号池全 429 时引擎回空。合成时序不需要 LLM 参与,用固定文案照测,
         # 把 engineMs 记成 -1,不把"没调通模型"混进首响数字里。
@@ -94,15 +96,15 @@ async def main() -> int:
             "关键是别在睡前两小时内做剧烈运动,不然容易睡不着。"
         )
         engine_ms = -1
-        print("        跳过引擎(号池 429),用固定文案测合成时序,engineMs 记为 -1")
+        print("        跳过模型(号池 429),用固定文案测合成时序,engineMs 记为 -1")
     else:
         t = time.perf_counter()
-        result = await _engine_call(
-            "thread.prompt",
-            {"threadId": thread_id, "input": ev._voice_wrap_delegation(transcript, first_turn=True)},
+        # 走产品函数本身:直连优先、失败自动回落引擎 —— 量到的就是线上真实首响。
+        reply = await vs._direct_prompt(
+            thread_id, ev._voice_wrap_delegation(transcript, first_turn=True),
+            SELFTEST_USER, SELFTEST_ROLE,
         )
         engine_ms = _ms(time.perf_counter() - t)
-        reply = str(result.get("finalResponse") or "")
         print(f"        回复 {len(reply)} 字,用时 {engine_ms} 毫秒")
         print(f"        回复正文={reply!r}")
     if not reply.strip():
