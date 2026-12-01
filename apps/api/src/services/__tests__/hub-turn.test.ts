@@ -11,7 +11,7 @@ import {
   HUB_TURN_TEXT_MAX,
   InvalidHubTurn,
   buildHubTrigger,
-  hubMainThread,
+  hubTurnThread,
 } from '../hub-turn.js'
 
 const ctx = { ownerUserId: 'user-1' }
@@ -47,9 +47,12 @@ describe('buildHubTrigger', () => {
     expect(ids.size).toBe(3)
   })
 
-  it('线程缺省落每人一条主线,指定则用指定的', () => {
-    const trigger = buildHubTrigger({ text: '记一下' }, { ...ctx, nonce: () => 'n4' })
-    expect(trigger.threadId).toBe(hubMainThread('user-1'))
+  it('线程缺省按轮次独立,不同的话各建一张票;指定线程则复用', () => {
+    const a = buildHubTrigger({ text: '改轮播间距' }, { ...ctx, nonce: () => 'n4a' })
+    const b = buildHubTrigger({ text: '修登录白屏' }, { ...ctx, nonce: () => 'n4b' })
+    expect(a.threadId).toBe(hubTurnThread('user-1', 'n4a'))
+    expect(b.threadId).toBe(hubTurnThread('user-1', 'n4b'))
+    expect(a.threadId).not.toBe(b.threadId)
     expect(
       buildHubTrigger({ text: '记一下', threadId: 'thread-x' }, { ...ctx, nonce: () => 'n5' }).threadId,
     ).toBe('thread-x')

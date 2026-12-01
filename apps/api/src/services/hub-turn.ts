@@ -13,8 +13,10 @@
 //  2. **归属只从令牌主体来**。ownerUserId 由路由从已鉴权的请求里取出,本层不接受
 //     任何来自 body 的归属字段;actorId 必须等于 ownerUserId,否则引擎的
 //     sessionIsAllowlist 会直接按 actor_mismatch 过滤掉。
-//  3. **线程缺省落到每人一条主线** `hub-main:<ownerUserId>`。批次 1 还没有"多线程"
-//     的概念,先让同一个人说的话进同一条线,避免每次说话都开一条新线程。
+//  3. **线程缺省按轮次独立** `hub-turn:<ownerUserId>:<轮次>`。中枢收件箱是"一件事一行":
+//     同一句话重发靠 clientTurnId 幂等,不同的话必须各建一张票;要让后续话挂到同一条线,
+//     由端上显式传 threadId。批次 1 还没有多线程 UI,但不能让"改轮播间距"和"修登录白屏"
+//     悄悄并进同一张票 —— 那会让收件箱只看见第一句,其余四句变成看不见的分流输入。
 //
 // 本文件是纯函数层:随机数发生器可注入,不碰 db、不碰引擎实例,能离线单测。
 
@@ -31,9 +33,9 @@ export const HUB_TURN_TEXT_MAX = 8000
 /** 客户端轮次号上限。过长会撑爆 trigger_id 与工单输入表。 */
 export const HUB_TURN_CLIENT_ID_MAX = 120
 
-/** 每人一条主线线程名。 */
-export function hubMainThread(ownerUserId: string): string {
-  return `hub-main:${ownerUserId}`
+/** 每条入口轮次自己的线程名。同一 clientTurnId 重发时轮次相同,线程也相同。 */
+export function hubTurnThread(ownerUserId: string, turnKey: string): string {
+  return `hub-turn:${ownerUserId}:${turnKey}`
 }
 
 export interface HubTurnInput {
@@ -78,8 +80,8 @@ export function buildHubTrigger(input: HubTurnInput, ctx: HubTurnContext): Incom
   if (clientTurnId.length > HUB_TURN_CLIENT_ID_MAX) throw new InvalidHubTurn('client_id_too_long')
 
   const channel: HubTurnChannel = input.channel ?? 'web'
-  const threadId = (input.threadId ?? '').trim() || hubMainThread(ctx.ownerUserId)
   const suffix = clientTurnId.length > 0 ? clientTurnId : (ctx.nonce ?? randomUUID)()
+  const threadId = (input.threadId ?? '').trim() || hubTurnThread(ctx.ownerUserId, suffix)
   const triggerId = `hub:${ctx.ownerUserId}:${suffix}`
 
   return {
