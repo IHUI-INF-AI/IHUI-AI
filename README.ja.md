@@ -2227,6 +2227,15 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修正:黑名单连接命中就绪再判，消掉冷启动首个请求的假 401 (7325a98c5)
+- 🚀 機能/改善:重生成小程序语言包，纳入 freeAi 新增文案 (729833be3)
+- 📚 ドキュメント:数据段改为六表与信源分档口径 (6ce24e40e)
+- 🔧 その他:登记 RN 更新卡「一会再说」键，修键集判据漏项 (c3e5d3109)
+- 🐞 修正:提报链接只收 http/https，拦掉抓不到的协议 (d30bda49d)
+- 🐞 修正:自愈 mutex 降级 Global->Local, 修 null WaitOne 导致 ensure 静默 exit 0 空跑 (b441dbb83)
+- 🐞 修正:run-ai-prod 改用 python.exe 并补启动失败诊断(不再优先 pythonw) (47eb3be73)
+- 🚀 機能/改善:用户提报入口、客户端一键唤起与社区信源双来源验真 (5684efc74)
+- 🚀 機能/改善:免费额度雷达补用户提报与客户端唤起文案 (0991727c8)
 - 📚 ドキュメント:同步 AI 世界页签修复的近期更新条目 (982343d3e)
 - 🐞 修正:补齐 AI 世界页签与 Star 数文案 (46ef58dea)
 - 🔧 その他:登记 @levischuck/tiny-cbor 0.2.11 补丁级碎片(13 条) (905a7d76c)
