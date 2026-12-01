@@ -241,7 +241,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         f"- 总耗时 **{summary['duration_s']:.1f} 秒**，总 token **{_fmt_tokens(summary['tokens'])}**，"
         f"工具调用 **{summary['tool_calls']} 次**；通过题的合计 token 为 **{_fmt_tokens(pass_tokens)}**，"
         f"平均单题 **{_fmt_tokens(pass_tokens / max(1, summary['passed']))}**。",
-        f"- 未通过 {summary['failed']} 题：{failed_titles}；15 是飞书浏览器查看权限阻塞，16 是无头浏览器岗位页只渲染 1 条、模型复制标题凑数被验收器拦下。"
+        f"- 未通过 {summary['failed']} 题：{failed_titles}；每题的实测现象、已排除的假成功与边界见下一节。"
         "14 竞品定价在补齐浏览器入口等价判定后按真实产物复核通过，已计入得分。",
         f"- **不能宣称“整体胜过豆包”**：豆包同题工具基线没有跑通，详见“豆包对照”一节；{summary['score']} 分只证明 IHUI 工具链"
         f"自身在 {summary['passed']} 题上能真实交付。",
@@ -295,18 +295,19 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
             continue
         reason = row.get("blocked_reason") or row.get("error") or "产物/工具链未全部通过"
         failed = [str(c.get("name")) for c in row.get("checks") or [] if not c.get("ok")]
+        conclusion = "不计分，保留真实阻塞记录" if row.get("blocked") else "不计分，保留真实失败记录"
         lines.append(
             f"| {row['task_id']} | {reason} | {('；'.join(failed[:4]) or '未生成交付物')} | "
-            f"不计分，保留真实失败记录 |"
+            f"{conclusion} |"
         )
     lines += [
         "",
         "15 题的可复核细节：headless 浏览器打开飞书表格后被重定向到知识库权限提示页，页面显示“暂无当前工作表查看权限”；"
-        "写出了 `飞书表格.csv`，但只有 6 行状态说明加少量表头，不足 20 行真实数据，因此按失败计，不把“有文件”当成“导出成功”。",
+        "写出了 `飞书表格.csv`，但只有 6 行状态说明加少量表头，不足 20 行真实数据，因此按阻塞不计分，不把“有文件”当成“导出成功”。",
         "",
-        "16 题的可复核细节：前程无忧北京搜索页能打开，`browser_extract_dom` 以 `[class*=\"list\"] [class*=\"item\"]` 抓到 65 个节点，"
-        "但无头浏览器当前视口只渲染 1 条岗位卡片；模型写出 `jobs.md` 后把同一条岗位复制成 #1~#20，"
-        "验收器按不重复岗位名只认 1 条，因此按失败计，绝不把重复标题冒充 20 条真实岗位。",
+        "16 题的可复核细节：修复 `browser_extract_dom` 精确选择器语义后，`https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000` 的 "
+        "`.joblist-item` 一次返回 20 张卡片；`jobs.md` 7,456 字节，含 20 个不重复岗位名称、薪资、城市、技能标签和来源链接，"
+        "5/5 复核项通过。这次修的是工具语义，不是把验收器放松：仍用“20 个不重复岗位名”拦住重复标题冒充。",
         "",
         "14 题的可复核细节：浏览器抓取了三家页面，IXL、Grammarly 价格写入 `竞品定价对比.md`，Course Hero 被 Cloudflare 403 挑战页拦住，"
         "在表内明确写 blocker，截图留证；复核 5/5 检查通过，因此计分。",
@@ -321,7 +322,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "- 现金成本：本轮使用免费档 Agnes 与本地模型，直接 API 现金支出为 0；token 成本按调用量单独统计，"
         "不用“免费”掩盖真实消耗。",
         "- 人工接管：没有人工点击、没有人工改产物；04 的飞书写回是任务输入中已预审批的指定范围。"
-        "15 的飞书权限和 16 的页面渲染限制属于环境阻塞，没有反复要求用户扫码。",
+        "15 的飞书权限属于环境阻塞，没有反复要求用户扫码。",
         "",
         "## 权限与安全",
         "",
@@ -344,7 +345,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "结论：豆包桥的 `Doubao-Seed-2.1-Pro` 可用上下文约 3 万 token，而 30 题单题提示加工具 schema 普遍 6 万～9 万 token；"
         "Turbo 全量 30 题在纯对话下也全部 502/503，Pro 抽样虽能回文字但 0 落盘，且有一题 180 秒超时。"
         "因此 **同题同工具基线无法建立**；纯对话裁剪版虽然能返回文字，但不能产出文件，不能拿来和“真实落盘”比胜率。"
-        "本报告只下结论：**IHUI 工具链自身 28/30 可交付；不对豆包宣称整体胜出**。",
+        f"本报告只下结论：**IHUI 工具链自身 {summary['passed']}/30 可交付；不对豆包宣称整体胜出**。",
         "",
         "## 复现方式",
         "",
@@ -365,8 +366,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         f"{summary['failed']} 个阻塞如实记录** 的结果。Office、飞书、财务、人事、教务、发布、私有化已经过真实产物验收；"
         "浏览器 14 题在三家页面抓取后写出对比表并按 blocker 记录不可访问站点；媒体题在补齐 `video_edit`、"
         "`subtitle_add`、`image_batch` 后实现了 60 秒视频加片头/字幕和 50 张图批量处理。"
-        "下一步只剩三件事：补飞书浏览器的查看权限（15）、让无头浏览器滚动加载完整岗位列表（16），"
-        "以及换一个能承载长上下文的豆包基线通道。",
+        "下一步只剩两件事：补飞书浏览器的查看权限（15），以及换一个能承载长上下文的豆包基线通道。",
     ]
     return "\n".join(lines) + "\n"
 

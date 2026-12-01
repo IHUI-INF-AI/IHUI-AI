@@ -94,3 +94,11 @@ def test_job_names_reject_duplicated_titles():
         f"| AI岗位{i} | 1-2万 | 北京 | 本科 |" for i in range(20)
     )
     assert len(_job_names(table)) == 20
+
+
+def test_job_names_accept_numbered_short_label():
+    numbered = "\n".join(
+        f"{i}. 岗位名：AI智能体岗位{i}\n   薪资：1-2万\n   城市：北京\n   技能标签：Python"
+        for i in range(1, 21)
+    )
+    assert len(_job_names(numbered)) == 20

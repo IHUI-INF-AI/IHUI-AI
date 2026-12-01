@@ -2329,8 +2329,9 @@ class BrowserSession:
                         if (selector === 'all') {
                             nodes = Array.from(document.querySelectorAll('*'));
                         } else if (selector) {
-                            const root = document.querySelector(selector);
-                            nodes = root ? [root, ...root.querySelectorAll('*')] : [];
+                            // 精确选择器应返回全部命中的顶层节点（如招聘卡片 .joblist-item），
+                            // 不能只取第一个元素再把它的后代摊平，否则 20 张卡片会被误判成 65 个嵌套节点。
+                            nodes = Array.from(document.querySelectorAll(selector));
                         } else {
                             nodes = Array.from(document.body ? document.body.querySelectorAll('*') : []);
                         }

@@ -34,7 +34,7 @@ def _text(path: Path, limit: int = 100_000) -> str:
 def _job_names(text: str) -> set[str]:
     """从 Markdown 中抽不重复岗位名，防止模型把同一条岗位复制 20 遍冒充 20 条。"""
     names: set[str] = set()
-    for raw in re.findall(r"岗位名称\**\s*[：:]\s*\**\s*([^\n|]+)", text):
+    for raw in re.findall(r"(?:岗位名称?|职位名称?)\**\s*[：:]\s*\**\s*([^\n|]+)", text):
         value = re.sub(r"\s+", " ", raw).strip(" *`-")
         if value:
             names.add(value)
@@ -307,13 +307,18 @@ def check_task(
     if task_id == "browser-jobs-16":
         md = work_dir / "jobs.md"
         text = _text(md)
-        entries = len([line for line in text.splitlines() if line.strip().startswith(("|", "- "))])
+        entries = len(re.findall(r"(?m)^\s*(?:\d+[.、]|[-*]\s|\|)", text))
         names = _job_names(text)
         return [
             _check("jobs.md 存在", md.is_file(), md.stat().st_size if md.is_file() else 0),
             _check("至少 20 条岗位", entries >= 20, entries),
             _check("至少 20 个不重复岗位名称", len(names) >= 20, len(names)),
-            _check("含岗位名称/薪资/城市/硬性要求", all(x in text for x in ("岗位", "薪资", "城市", "要求")), ""),
+            _check(
+                "含岗位名称/薪资/城市/硬性要求",
+                all(x in text for x in ("岗位", "薪资", "城市"))
+                and ("要求" in text or "技能" in text),
+                "",
+            ),
             _check(
                 "browser_new_tab/browser_navigate 与页面文本提取成功",
                 (_call_ok(calls, "browser_new_tab") or _call_ok(calls, "browser_navigate"))

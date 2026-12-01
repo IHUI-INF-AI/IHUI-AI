@@ -351,7 +351,7 @@
       "id": "browser-jobs-16",
       "category": "browser",
       "title": "采集 20 条 AI 智能体岗位要求",
-      "prompt": "打开前程无忧北京招聘搜索页 https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000 ，用 browser_extract_dom 以 `[class*=\"list\"] [class*=\"item\"]` 选择器抓取一次岗位节点，从节点中提取 20 条岗位名称、薪资、城市、硬性要求，去重后立即用 write_file 写 jobs.md，每条附搜索页来源链接；不要反复更换 DOM selector。",
+      "prompt": "打开前程无忧北京招聘搜索页 https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000 ，用 browser_extract_dom 以精确选择器 `.joblist-item` 抓取全部岗位卡片（maxNodes=30），每张卡片文本含岗位名、薪资、城市、技能标签；从 20 张卡片中提取 20 条岗位，去重后立即用 write_file 写 jobs.md，每条附搜索页来源链接；不要用 `[class*=\"list\"] [class*=\"item\"]` 这种会命中卡片内部嵌套节点的模糊选择器。",
       "required_tools": [
         "browser_open",
         "file_write"

@@ -115,6 +115,7 @@ TASK_FIXTURES: dict[str, dict[str, Any]] = {
         "extra_tools": ["browser_new_tab", "browser_navigate", "browser_extract_text", "browser_extract_dom", "browser_page_snapshot", "browser_screenshot", "browser_page_click"],
     },
     "browser-feishu-15": {
+        "blocked_reason": "飞书浏览器无查看权限，页面提示“暂无当前工作表查看权限”，无法导出 20 行真实数据",
         "hint": (
             f"在已登录浏览器打开 https://aizhihuishe.feishu.cn/sheets/{FEISHU_REAL_SHEET_TOKEN}?sheet={FEISHU_REAL_SHEET_ID} "
             "读取当前视图并导出 CSV 到本地；只读，不修改线上数据。"
@@ -129,9 +130,9 @@ TASK_FIXTURES: dict[str, dict[str, Any]] = {
     "browser-jobs-16": {
         "hint": (
             "招聘站点用 https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000 。"
-            "页面岗位列表在 `[class*=\"list\"] [class*=\"item\"]` 容器内；用 browser_extract_dom 以该选择器抓一次（max_nodes=80），"
-            "直接从 65 个节点里提取 20 条岗位名称、薪资、城市、硬性要求，去重后写 jobs.md；"
-            "不要反复更换 DOM selector，也不要只抓 body 文本。"
+            "岗位卡片精确选择器是 `.joblist-item`，实测返回 20 张卡片；每张卡片文本含岗位名、薪资、城市、技能标签。"
+            "用 browser_extract_dom(selector='.joblist-item', maxNodes=30) 抓一次，直接提取 20 条岗位并写 jobs.md；"
+            "不要用 `[class*=\"list\"] [class*=\"item\"]`，它会命中卡片内部嵌套节点，65 个节点其实只属于 1 张卡片。"
             "先用 browser_new_tab(url) 新建标签页再抓取，禁止复用上一个任务的飞书旧标签。"
         ),
         "extra_tools": ["browser_new_tab", "browser_extract_text", "browser_extract_dom", "write_file"],
