@@ -75,10 +75,10 @@
     {
       "gateId": "195",
       "script": "check-txn-cancel-boundary.mjs",
-      "timeoutMs": 600000,
-      "measuredMs": 256006,
+      "timeoutMs": 750000,
+      "measuredMs": 253214,
       "measuredAt": "2026-12-01",
-      "note": "2026-12-01 单跑 256.0s(rc=0,多为未判定条目但门按现行口径 exit 0);CI 300s 看门狗杀(timing ms=300007)。600s = 2.34×;判据未改。"
+      "note": "2026-12-01 本机单跑 253.2s(rc=0,14668 文件/177 事务体/0 命中/20 未判定,门按现行口径 exit 0);同 CI 并发 8 臂下 600s 看门狗仍在 600103ms 处终止(timing),即 600s 已被真实并发负载击穿。750s = 253.2s ×2.96(≤3× 上限),只把预算对齐实测并发耗时;判据一字未改,超时仍落 undetermined,不判红不洗绿。"
     }
   ]
 }
