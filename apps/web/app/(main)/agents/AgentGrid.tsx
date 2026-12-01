@@ -42,7 +42,7 @@ function AgentAvatarImage({ src, name }: { src?: string | null; name: string }) 
       src={toMediaImageUrl(src)}
       alt=""
       onError={() => setFailed(true)}
-      className="h-16 w-16 rounded-[14px] object-cover"
+      className="h-16 w-16 rounded-xl object-cover"
     />
   )
 }

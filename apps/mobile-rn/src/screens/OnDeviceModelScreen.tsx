@@ -13,7 +13,7 @@ import {
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: 16,
+    borderRadius: rnRadius['2xl'],
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   progressFill: { height: 8, borderRadius: 4, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.brandAccent.deep,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.card,

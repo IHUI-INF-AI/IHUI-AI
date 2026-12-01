@@ -28,16 +28,14 @@ import signal
 import sys
 from pathlib import Path
 
-# Windows 上的事件循环选择,是这一层最关键的一行:
-# 主进程(app/main.py)强制 Proactor 是为了 Playwright 能起 Chromium;
-# 但**异步 psycopg 只接受 SelectorEventLoop**,Proactor 下第一条连接就抛
-# InterfaceError("Psycopg cannot use the 'ProactorEventLoop'")。
-# worker 不跑 Playwright,只需要数据库,所以这里选 Selector——这是实测结论,
-# 2026-12-01 生产库端到端冒烟(建表→入队→领取→执行→收尾)即跑在这个循环下。
-# 代价:Selector 不支持 asyncio 子进程,需要 subprocess 的任务类型由 worker 侧
-# 显式拒绝(见 agent_task_worker 的 SUBCPROCESS_TASK_TYPES),绝不假装支持。
+# Windows 上的事件循环选择(2026-12-01 第二次改,别再改回去):
+# 早先为了"异步 psycopg 只接受 SelectorEventLoop"选了 Selector,代价是 Worker
+# 跑不了需要 asyncio 子进程的任务(Selector 下 subprocess_exec 直接 NotImplementedError)。
+# 存储层换成同步连接池 + `asyncio.to_thread` 之后,Proactor 下连库已经没有问题,
+# 于是这里改用 **Proactor**:既能连库,也能跑 long_running_command 这类子进程任务,
+# 任务类型覆盖完整。app/main.py 为 Playwright 用 Proactor,worker 与它同策略、行为一致。
 if sys.platform == "win32":
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:  # 直接 `python scripts/run_agent_task_worker.py` 也能跑

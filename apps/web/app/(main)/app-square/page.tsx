@@ -199,7 +199,7 @@ export default function AppSquarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <header className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-sm sm:p-9">
+      <header className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-sm sm:p-9">
         <div className="flex items-center gap-2 text-xs font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
           IHUI 应用广场
