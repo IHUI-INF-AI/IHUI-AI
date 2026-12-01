@@ -89,7 +89,7 @@ KNOWN_NON_DRIZZLE_TABLES: frozenset[str] = frozenset({
 #       库里必然没有它 —— 与"TS schema 有定义待补 migration"是两件事,故归懒建表族)
 #   publish_style_check                       -> app/services/publish/metrics_collector.py
 #   publish_auto_retry                        -> app/routers/publish.py
-#   agent_tasks                             -> app/services/agent_task_store.py
+#   agent_job_tasks                         -> app/services/agent_task_store.py
 #      (2026-12-01 立,7×24 交付地基:任务单据 + 租约 + CAS 状态机;首次调用 ensure_tables()
 #       才建,与 background_tasks 的 jsonl 终态日志分工见该模块 docstring)
 LAZY_SELF_CREATED_TABLES: frozenset[str] = frozenset({
@@ -113,7 +113,7 @@ LAZY_SELF_CREATED_TABLES: frozenset[str] = frozenset({
     "approval_grants",
     "publish_style_check",
     "publish_auto_retry",
-    "agent_tasks",
+    "agent_job_tasks",
 })
 
 # packages/database/src/schema 目录(用于解析 TS schema)

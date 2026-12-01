@@ -182,6 +182,29 @@ async def test_heartbeat_keeps_renewing_while_long_task_runs():
     assert store.finished[0]["state"] == "succeeded"
 
 
+async def test_executor_timeout_lands_timeout_terminal_state():
+    store = _FakeStore([_task(budget={"timeout_s": 0.2})])
+
+    async def stuck_executor(task: AgentTask) -> dict:
+        await asyncio.sleep(5)          # 远超 budget 上限
+        return {"never": True}
+
+    worker = w.AgentTaskWorker(store, stuck_executor, heartbeat_interval=0.01)
+    await asyncio.wait_for(worker.run_once(), timeout=3)
+
+    assert store.finished[0]["state"] == "timeout"
+    assert store.finished[0]["error_code"] == "TASK_TIMEOUT"
+    assert worker.stats["timeout"] == 1
+    assert worker.stats["succeeded"] == 0
+
+
+def test_task_timeout_seconds_reads_budget_and_falls_back():
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 42})) == 42.0
+    assert w.task_timeout_seconds(_task(budget=None)) == 300.0
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": "bad"})) == 300.0
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 0})) == 1.0
+
+
 # ---------------- 巡检 ----------------
 
 async def test_reap_once_requeues_then_exhausts():
@@ -215,6 +238,22 @@ async def test_reap_once_no_orphans_is_noop():
 async def test_registry_executor_requires_task_type():
     with pytest.raises(ValueError):
         await w.execute_by_registry(_task(task_type=None))
+
+
+async def test_subprocess_type_rejected_when_loop_cannot_spawn(monkeypatch):
+    # worker 在 Windows 上跑 Selector(为了 psycopg),它不支持 asyncio 子进程;
+    # 这类任务必须在领取时就明确拒绝,而不是执行到一半抛 NotImplementedError
+    monkeypatch.setattr(w, "loop_supports_subprocess", lambda: False)
+    with pytest.raises(RuntimeError) as ctx:
+        await w.execute_by_registry(_task(task_type="long_running_command"))
+    assert "不支持" in str(ctx.value)
+
+
+async def test_subprocess_guard_does_not_block_other_types(monkeypatch):
+    monkeypatch.setattr(w, "loop_supports_subprocess", lambda: False)
+    # echo 不在子进程清单里,不能被误伤(它要走真正的注册表分派)
+    result = await w.execute_by_registry(_task(task_type="echo"))
+    assert result["ok"] is True
 
 
 async def test_worker_id_is_stable_per_instance():

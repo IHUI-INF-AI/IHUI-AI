@@ -36,11 +36,13 @@ from typing import Any
 
 from .agent_task_store import (
     DEFAULT_LEASE_SECONDS,
+    DEFAULT_TASK_TIMEOUT_SECONDS,
     AgentTask,
     AgentTaskStore,
     TASK_CANCELLED,
     TASK_FAILED,
     TASK_SUCCEEDED,
+    TASK_TIMEOUT,
     agent_task_store,
 )
 
@@ -48,6 +50,31 @@ logger = logging.getLogger(__name__)
 
 # 执行器签名:拿到单据,返回结果字典(落进 result jsonb)
 Executor = Callable[[AgentTask], Awaitable[dict[str, Any]]]
+
+
+def task_timeout_seconds(task: AgentTask) -> float:
+    """从 budget.timeout_s 读单枚上限;缺失/脏值一律落默认,绝不放行无上限执行。"""
+    raw = (task.budget or {}).get("timeout_s") if isinstance(task.budget, dict) else None
+    try:
+        value = float(raw) if raw is not None else DEFAULT_TASK_TIMEOUT_SECONDS
+    except (TypeError, ValueError):
+        value = DEFAULT_TASK_TIMEOUT_SECONDS
+    return max(1.0, value)
+
+
+# 需要 asyncio 子进程的任务类型。Windows 的 SelectorEventLoop(worker 为了 psycopg
+# 必须用这个)不支持子进程;这里显式拒绝并给出可诊断的错误码,不让它变成一条
+# NotImplementedError 被当成"执行器偶发故障"反复重试。
+SUBPROCESS_TASK_TYPES: frozenset[str] = frozenset({"long_running_command"})
+
+
+def loop_supports_subprocess() -> bool:
+    """当前事件循环能否起 asyncio 子进程(Windows Selector 下为 False)。"""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return True
+    return not isinstance(loop, asyncio.SelectorEventLoop)
 
 
 def default_worker_id() -> str:
@@ -59,6 +86,13 @@ async def execute_by_registry(task: AgentTask) -> dict[str, Any]:
     """默认执行器:按 task_type 走既有注册表(与 background_tasks 同一张)。"""
     if not task.task_type:
         raise ValueError(f"任务 {task.task_id} 缺少 task_type,无法交给注册表")
+    if task.task_type in SUBPROCESS_TASK_TYPES and not loop_supports_subprocess():
+        # 早失败、说清楚:换到 API 进程(Proactor)去跑,别在这里硬试
+        raise RuntimeError(
+            f"任务类型 {task.task_type} 需要 asyncio 子进程,当前事件循环"
+            f"({type(asyncio.get_running_loop()).__name__})不支持;"
+            "请把该类型交给 API 进程的 background_tasks 执行"
+        )
     # 延迟导入:避免模块级循环依赖,也让单测可以整体替换执行器而不拉起执行器全家桶
     from .task_executors import execute_task
 
@@ -95,7 +129,8 @@ class AgentTaskWorker:
         )
         self._poll_interval = max(0.1, float(poll_interval))
         self.stats: dict[str, int] = {
-            "claimed": 0, "succeeded": 0, "failed": 0, "cancelled": 0, "lease_lost": 0,
+            "claimed": 0, "succeeded": 0, "failed": 0, "cancelled": 0,
+            "lease_lost": 0, "timeout": 0,
         }
 
     @property
@@ -143,6 +178,17 @@ class AgentTaskWorker:
                 error_message="worker 被停止",
             )
             return
+        except TimeoutError as exc:
+            self.stats["timeout"] += 1
+            logger.warning(
+                "[agent-task-worker] 执行超时 task_id=%s timeout_s=%s",
+                task.task_id, task_timeout_seconds(task),
+            )
+            await self._finish_safely(
+                task, TASK_TIMEOUT, error_code="TASK_TIMEOUT",
+                error_message=str(exc)[:500] or "任务超时",
+            )
+            return
         except Exception as exc:  # noqa: BLE001 - 执行体任何异常都要落终态,不能留僵尸
             self.stats["failed"] += 1
             logger.exception(
@@ -170,7 +216,15 @@ class AgentTaskWorker:
                 await hb_task
 
     async def _run_executor(self, task: AgentTask) -> dict[str, Any]:
-        result = await self._executor(task)
+        # 超时必须有上限:只靠心跳续租的话,一个卡死的执行体会把任务钉在 running
+        # 永不回收 —— 那是"七天二十四"最隐蔽的假象。上限来自 budget.timeout_s。
+        try:
+            raw_result = await asyncio.wait_for(
+                self._executor(task), timeout=task_timeout_seconds(task)
+            )
+        except TimeoutError:
+            raise
+        result = raw_result
         if not isinstance(result, dict):
             # 执行器返回非 dict 时包一层,不丢结果也不假定形状
             return {"output": result}
@@ -291,5 +345,8 @@ __test__ = {
     "AgentTaskWorker": AgentTaskWorker,
     "execute_by_registry": execute_by_registry,
     "default_worker_id": default_worker_id,
+    "task_timeout_seconds": task_timeout_seconds,
+    "loop_supports_subprocess": loop_supports_subprocess,
+    "SUBPROCESS_TASK_TYPES": SUBPROCESS_TASK_TYPES,
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
