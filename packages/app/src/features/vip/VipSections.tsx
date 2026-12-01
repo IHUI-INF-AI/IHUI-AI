@@ -82,7 +82,8 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         {plans.options.map((option) => {
           const selected = option.id === plans.selectedId
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={option.id}
               style={[styles.planOption, selected && styles.planOptionActive]}
               onPress={() => plans.onSelect(option.id)}
@@ -111,7 +112,8 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         })}
       </View>
       {plans.autoRenewLabel ? (
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={styles.autoRenewRow}
           onPress={plans.onToggleAutoRenew}
           activeOpacity={0.7}
@@ -167,7 +169,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     benefitIcon: { marginTop: rnSpacing['2xs'] },
     benefitTextWrap: { flex: 1, gap: rnSpacing.xs },
-    benefitTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    benefitTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     benefitDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.body.lineHeight,

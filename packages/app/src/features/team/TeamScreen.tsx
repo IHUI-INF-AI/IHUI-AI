@@ -28,7 +28,14 @@ import type {
   TFunction,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
@@ -291,7 +298,8 @@ export function TeamScreen({
           animationType="fade"
           onRequestClose={() => setDateSheetOpen(false)}
         >
-          <View style={styles.modalRoot}
+          <View
+            style={styles.modalRoot}
             accessibilityViewIsModal
             onAccessibilityEscape={() => setDateSheetOpen(false)}
           >
@@ -696,7 +704,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     statItem: { alignItems: 'center', flex: 1, minWidth: 64 },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
@@ -777,7 +789,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随见方父容器:相对式即几何真圆(不需要标记)
-    avatarInitial: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarInitial: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     rankBadge: {
       position: 'absolute',
       left: 0,
@@ -799,7 +815,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     metricPair: { flexDirection: 'row', alignItems: 'baseline', gap: rnSpacing.xs },
     metricLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    metricValue: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metricFooterRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
     metricJoinText: { flex: 1, fontSize: rnType.caption.size, color: tk.text.medium },
     viewSubordinatesBtn: {
@@ -812,7 +832,12 @@ function createStyles(tk: AppThemeTokens) {
     viewSubordinatesText: { fontSize: rnType.badge.size, color: tk.brand.foreground },
     memberInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    memberName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary, flex: 1 },
+    memberName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      flex: 1,
+    },
     relationBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
@@ -823,7 +848,11 @@ function createStyles(tk: AppThemeTokens) {
     relationText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     memberMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     memberRight: { alignItems: 'flex-end' },
-    contributionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
+    contributionText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     statusBadge: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing['xs-loose'],
@@ -847,7 +876,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.sm,
     },
-    treeTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    treeTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     treeMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     treeStateRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     treeEmpty: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -859,7 +892,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
     },
     treeRetryBtnPressed: { opacity: 0.7 },
-    treeRetryText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
+    treeRetryText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     treeRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
     treeArrow: { width: 20, alignItems: 'center' },
     treeArrowSpacer: { width: 20 },
@@ -879,7 +916,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     treeNameBox: { flex: 1, marginLeft: rnSpacing.sm, marginRight: rnSpacing.sm },
-    treeName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    treeName: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     treeUsername: { marginTop: 1, fontSize: rnType.badge.size, color: tk.text.medium },
     treeLevelBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
@@ -905,7 +946,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.xl,
     },
-    modalTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modalTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     modalList: { marginTop: rnSpacing.sm, maxHeight: 320 },
     modalItem: {
       paddingVertical: rnSpacing.md,

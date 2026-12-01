@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import {
@@ -167,7 +174,11 @@ export function KnowledgeBaseScreen({
       <View style={styles.headerBar}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onCreate}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
         </TouchableOpacity>
       </View>
@@ -299,7 +310,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    toolbarLink: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.brandAccent.deep },
+    toolbarLink: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brandAccent.deep,
+    },
     toolbarCount: { fontSize: rnType.label.size, color: tk.text.secondary },
     batchBtn: {
       height: rnControlHeight.compact,
@@ -310,7 +325,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     batchBtnDisabled: { opacity: 0.4 },
-    batchText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
+    batchText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.onBrand,
+    },
     cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     cardBody: { flex: 1 },
     checkBox: {

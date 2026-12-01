@@ -48,7 +48,11 @@ async function sendOnce(responseCode: string) {
         })
       }
       return new Response(
-        JSON.stringify({ code: responseCode, msg: responseCode === '80000000' ? 'Success' : 'fail', requestId: 'r1' }),
+        JSON.stringify({
+          code: responseCode,
+          msg: responseCode === '80000000' ? 'Success' : 'fail',
+          requestId: 'r1',
+        }),
         { status: 200 },
       )
     }),
@@ -103,14 +107,23 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
     env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
     delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
-    const requests: Array<{ url: string; headers?: HeadersInit; body?: string }> = []
+    // 用 RequestInit['headers'] 而不是全局 HeadersInit：本包 tsconfig lib 只开 ES2023，
+    // 没有 DOM 环境，直接写 HeadersInit 会 TS2304；这条断言只关心抓到的请求快照。
+    const requests: Array<{ url: string; headers?: RequestInit['headers']; body?: string }> = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown, init?: RequestInit) => {
-        requests.push({ url: String(input), headers: init?.headers, body: String(init?.body ?? '') })
-        return new Response(JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr1' }), {
-          status: 200,
+        requests.push({
+          url: String(input),
+          headers: init?.headers,
+          body: String(init?.body ?? ''),
         })
+        return new Response(
+          JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr1' }),
+          {
+            status: 200,
+          },
+        )
       }),
     )
     vi.resetModules()
@@ -157,13 +170,19 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
         const url = String(input)
         requests.push({ url, body: String(init?.body ?? '') })
         if (url.includes('/oauth2/v3/token')) {
-          return new Response(JSON.stringify({ access_token: 'harmony-oauth-at', expires_in: 3600 }), {
-            status: 200,
-          })
+          return new Response(
+            JSON.stringify({ access_token: 'harmony-oauth-at', expires_in: 3600 }),
+            {
+              status: 200,
+            },
+          )
         }
-        return new Response(JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr2' }), {
-          status: 200,
-        })
+        return new Response(
+          JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr2' }),
+          {
+            status: 200,
+          },
+        )
       }),
     )
     vi.resetModules()

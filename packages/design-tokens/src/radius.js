@@ -82,11 +82,26 @@ export const RADIUS_ROLES = {
    * 缺登记导致 rnRadiusFor.popover 两处 TS2339。
    */
   popover: 'md',
+  /**
+   * 几何全圆:正方形盒 / 胶囊容器上当短边一半用。
+   * 2026-12-02 补登:社区首页 5 处(searchBtn 40×40/20、bannerRingLarge 88×88/44、
+   * bannerRingSmall 46×46/23、cardAvatarLarge 64×64/32、cardInitial 64×64/32)写的
+   * 都是"短边一半"的正圆精确值,被档表读成缺位分叉。999 在 RN 里与 width/2 渲染等价
+   * (Yoga 把超过短边一半的圆角钳到真圆),因此换角色是零视觉变化的等价改写。
+   * 不得用于非正方盒 —— 那会渲染成胶囊,项目明令禁止(见 check-radius-single-source B3)。
+   */
+  full: 'full',
 }
+
+/** 全圆哨兵值:RN 圆角超过短边一半即钳成真圆,999 足以覆盖所有盒尺寸 */
+export const RADIUS_FULL = 999
 
 /** 角色 → px 数值(RN StyleSheet / 内联 style 直接按角色取档) */
 export const rnRadiusFor = Object.fromEntries(
-  Object.entries(RADIUS_ROLES).map(([role, step]) => [role, RADIUS_STEPS[step]]),
+  Object.entries(RADIUS_ROLES).map(([role, step]) => [
+    role,
+    step === 'full' ? RADIUS_FULL : RADIUS_STEPS[step],
+  ]),
 )
 
 /** 档位 → rem 字符串(Tailwind theme.borderRadius 消费;1rem = 16px) */

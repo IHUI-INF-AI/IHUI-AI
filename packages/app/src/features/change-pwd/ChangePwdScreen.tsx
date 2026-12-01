@@ -9,7 +9,7 @@ import type { ChangePwdScreenProps, TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
 
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
@@ -168,25 +168,20 @@ function PwdInput({
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.inputBox}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={value}
-          onChangeText={onChange}
-          secureTextEntry={!show}
-          placeholder={`${label}`}
-          placeholderTextColor={tokens.text.secondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={maxLength}
-        />
-        <TouchableOpacity accessibilityRole="button" style={styles.eyeBtn} onPress={onToggle} hitSlop={8}>
-          <Text style={styles.eyeText}>
-            {show ? t('common.hide') || '隐藏' : t('common.show') || '显示'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <PasswordField
+        colorScheme={colorScheme}
+        containerStyle={styles.inputBox}
+        style={styles.input}
+        value={value}
+        onChangeText={onChange}
+        placeholder={label}
+        placeholderTextColor={tokens.text.secondary}
+        showLabel={t('a11y.showPassword')}
+        hideLabel={t('a11y.hidePassword')}
+        visible={show}
+        onVisibleChange={() => onToggle()}
+        maxLength={maxLength}
+      />
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   )
@@ -220,8 +215,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    eyeBtn: { paddingVertical: rnSpacing.sm, paddingHorizontal: rnSpacing.xs },
-    eyeText: { fontSize: rnType.body.size, color: tk.text.secondary },
     fieldError: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
     forgotText: { fontSize: rnType.body.size, color: tk.brandAccent.deep },
@@ -234,7 +227,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     submitDisabled: { opacity: 0.6 },
-    submitText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    submitText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

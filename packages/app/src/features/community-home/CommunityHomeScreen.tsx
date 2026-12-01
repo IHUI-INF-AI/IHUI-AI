@@ -30,6 +30,7 @@ import {
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnRadius,
+  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
@@ -201,6 +202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.regular,
@@ -235,15 +237,18 @@ const styles = StyleSheet.create({
     height: rnControlHeight.medium,
     minHeight: rnControlHeight.medium,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingLeft: 36,
     paddingRight: rnSpacing.md,
     fontSize: rnType.body.size,
   },
   searchBtn: {
+    backgroundColor: rnCssLight.cta,
+    color: rnCssLight.ctaForeground,
     width: 40,
     height: rnControlHeight.medium,
-    borderRadius: 20,
+    borderRadius: rnRadiusFor.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,6 +277,7 @@ const styles = StyleSheet.create({
   banner: {
     borderRadius: rnRadius.lg,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -297,7 +303,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 88,
     height: 88,
-    borderRadius: 44,
+    borderRadius: rnRadiusFor.full,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
     right: -22,
@@ -307,7 +313,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: rnRadiusFor.full,
     borderWidth: 1,
     borderColor: rnCssLight.white12,
     right: 30,
@@ -332,6 +338,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.compact,
@@ -346,6 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
@@ -374,22 +382,25 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 264,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     overflow: 'hidden',
   },
   cardCover: { height: 128, width: '100%' },
   cardCoverImg: { width: '100%', height: '100%' },
   cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-  cardAvatarLarge: { width: 64, height: 64, borderRadius: 32 },
+  cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.full },
   cardInitial: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: rnRadiusFor.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
   vipBadge: {
+    backgroundColor: rnCssLight.cta,
+    color: rnCssLight.ctaForeground,
     position: 'absolute',
     top: 8,
     left: 8,
@@ -443,14 +454,10 @@ export function CommunityHomeScreen({
   const txt = tk.text
   const surface = tk.surface
   const [failedBanners, setFailedBanners] = useState<Record<string, boolean>>({})
-  const { width, fontScale } = useWindowDimensions()
+  const { width } = useWindowDimensions()
   const isWide = width >= 700
-  const largeText = fontScale >= 1.5
-  // 2× 字号下双列只剩半屏宽,长智能体名必然截断:退成单列让标题完整换行。
-  const cardWidth = largeText ? '100%' : isWide ? '32%' : '48%'
-  const cardMaxWidth = largeText ? '100%' : isWide ? '32.5%' : '49%'
-  // 2× 字号下 16px 正文实际 32px,固定 40 高的输入框会把 placeholder 与光标裁掉上半截。
-  const searchInputHeight = largeText ? 56 : rnControlHeight.medium
+  const cardWidth = isWide ? '32%' : '48%'
+  const cardMaxWidth = isWide ? '32.5%' : '49%'
   // 桌面面板实测约 790px:三张 240 宽的 banner + 两条 8px 缝正好落在 744px 内容区,
   // 不会再出现「第三张被右缘切一半」;移动端一张满宽,避免固定 260 宽在 390 屏的露边。
   const bannerWidth = isWide ? 240 : Math.max(240, width - 32)
@@ -499,7 +506,6 @@ export function CommunityHomeScreen({
               style={[
                 styles.input,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
-                { height: searchInputHeight, minHeight: searchInputHeight },
                 { color: txt.primary },
                 onVoiceHint || onImageHint ? { paddingRight: 76 } : null,
               ]}
@@ -518,7 +524,6 @@ export function CommunityHomeScreen({
                 {onVoiceHint ? (
                   <TouchableOpacity
                     style={styles.glyphBtn}
-                    hitSlop={{ top: 2, bottom: 2, left: 6, right: 6 }}
                     onPress={onVoiceHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.voiceHint}
@@ -529,7 +534,6 @@ export function CommunityHomeScreen({
                 {onImageHint ? (
                   <TouchableOpacity
                     style={styles.glyphBtn}
-                    hitSlop={{ top: 2, bottom: 2, left: 6, right: 6 }}
                     onPress={onImageHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.imageHint}
@@ -541,7 +545,7 @@ export function CommunityHomeScreen({
             ) : null}
           </View>
           <TouchableOpacity
-            style={[styles.searchBtn, { backgroundColor: tk.brand.cta }]}
+            style={styles.searchBtn}
             onPress={onSearch}
             accessibilityRole="button"
             accessibilityLabel={labels.searchPlaceholder}
@@ -586,8 +590,8 @@ export function CommunityHomeScreen({
                       <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
                         <Sparkle
                           size={36}
-                          color={rnCssLight.white98}
-                          fill={rnCssLight.white98}
+                          color={rnCssLight.ctaForeground}
+                          fill={rnCssLight.ctaForeground}
                           strokeWidth={0}
                         />
                       </View>
@@ -608,11 +612,11 @@ export function CommunityHomeScreen({
                     />
                   ) : null}
                   <View style={styles.bannerText}>
-                    <Text style={styles.bannerTitle} numberOfLines={2}>
+                    <Text style={styles.bannerTitle} numberOfLines={1}>
                       {b.title || labels.banners}
                     </Text>
                     {b.description ? (
-                      <Text style={styles.bannerSubtitle} numberOfLines={2}>
+                      <Text style={styles.bannerSubtitle} numberOfLines={1}>
                         {b.description}
                       </Text>
                     ) : null}
@@ -800,7 +804,7 @@ export function CommunityHomeScreen({
                     </View>
                   )}
                   {a.isVipExclusive ? (
-                    <View style={[styles.vipBadge, { backgroundColor: tk.brand.cta }]}>
+                    <View style={styles.vipBadge}>
                       <Text
                         style={{
                           fontSize: rnType.badge.size,

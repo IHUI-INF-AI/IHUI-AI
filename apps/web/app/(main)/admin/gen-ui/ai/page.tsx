@@ -787,7 +787,9 @@ export default function GenUiAiPage() {
           </Button>
         </div>
 
-        {message && <p className="font-[weight:inherit] text-label text-muted-foreground">{message}</p>}
+        {message && (
+          <p className="font-[weight:inherit] text-label text-muted-foreground">{message}</p>
+        )}
 
         {parsed?.ok && (
           <p data-testid="gen-ui-ai-provenance" className="text-size-caption text-muted-foreground">

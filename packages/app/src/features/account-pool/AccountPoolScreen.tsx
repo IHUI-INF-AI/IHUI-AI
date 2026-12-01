@@ -139,7 +139,8 @@ export function AccountPoolScreen({
           </View>
           <View style={styles.chips}>
             {ACCOUNT_POOL_PROVIDERS.map((p) => (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 key={p}
                 style={[styles.chip, draft.providerCode === p && styles.chipOn]}
                 onPress={() => onDraftChange({ providerCode: p })}
@@ -178,7 +179,8 @@ export function AccountPoolScreen({
             numberOfLines={2}
             style={styles.tokenInput}
           />
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.submit, !canSave && styles.submitOff]}
             disabled={!canSave}
             onPress={onSave}

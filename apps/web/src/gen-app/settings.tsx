@@ -55,7 +55,8 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 
-type TabKey = 'basic' | 'pages' | 'data' | 'permissions' | 'notify' | 'versions' | 'network' | 'code'
+type TabKey =
+  'basic' | 'pages' | 'data' | 'permissions' | 'notify' | 'versions' | 'network' | 'code'
 
 type NotifyDraft = {
   to: string
@@ -73,9 +74,19 @@ function notifyKey(role: string, channel: string): string {
 function draftFromConfig(config: Record<string, unknown> | undefined): NotifyDraft {
   const provider = config?.provider
   return {
-    to: typeof config?.to === 'string' ? config.to : Array.isArray(config?.to) ? config.to.join(',') : '',
+    to:
+      typeof config?.to === 'string'
+        ? config.to
+        : Array.isArray(config?.to)
+          ? config.to.join(',')
+          : '',
     provider: provider === 'feishu' || provider === 'wechat' ? provider : 'dingtalk',
-    url: typeof config?.url === 'string' ? config.url : typeof config?.webhookUrl === 'string' ? config.webhookUrl : '',
+    url:
+      typeof config?.url === 'string'
+        ? config.url
+        : typeof config?.webhookUrl === 'string'
+          ? config.webhookUrl
+          : '',
     secret: typeof config?.secret === 'string' ? config.secret : '',
   }
 }
@@ -133,7 +144,11 @@ const SAMPLE_HTML = `<section style="padding:24px;font-family:system-ui">
 </section>`
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>{children}</div>
+  return (
+    <div className={cn('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>
+      {children}
+    </div>
+  )
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -145,13 +160,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-export function AppSettings({
-  app,
-  onRefresh,
-}: {
-  app: GenAppDetail
-  onRefresh: () => void
-}) {
+export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: () => void }) {
   const [tab, setTab] = React.useState<TabKey>('basic')
   const [name, setName] = React.useState(app.name)
   const [description, setDescription] = React.useState(app.description ?? '')
@@ -189,34 +198,40 @@ export function AppSettings({
   )
   const [codeManifest, setCodeManifest] = React.useState(DEFAULT_MANIFEST)
 
-  const loadTab = React.useCallback(async (key: TabKey) => {
-    setBusy(`load-${key}`)
-    setError(null)
-    try {
-      if (key === 'versions') setVersions(await listVersions(app.id))
-      if (key === 'permissions') setPermissions(await listPermissions(app.id))
-      if (key === 'notify') {
-        const [configs, items] = await Promise.all([listNotifyConfigs(app.id), listNotifications(app.id)])
-        setNotifyConfigs(configs)
-        setNotifyDrafts((current) => {
-          const next = { ...current }
-          for (const config of configs) {
-            if (config.channel === 'site') continue
-            const draftKey = notifyKey(config.role, config.channel)
-            next[draftKey] = draftFromConfig(config.config)
-          }
-          return next
-        })
-        setNotifications(items)
+  const loadTab = React.useCallback(
+    async (key: TabKey) => {
+      setBusy(`load-${key}`)
+      setError(null)
+      try {
+        if (key === 'versions') setVersions(await listVersions(app.id))
+        if (key === 'permissions') setPermissions(await listPermissions(app.id))
+        if (key === 'notify') {
+          const [configs, items] = await Promise.all([
+            listNotifyConfigs(app.id),
+            listNotifications(app.id),
+          ])
+          setNotifyConfigs(configs)
+          setNotifyDrafts((current) => {
+            const next = { ...current }
+            for (const config of configs) {
+              if (config.channel === 'site') continue
+              const draftKey = notifyKey(config.role, config.channel)
+              next[draftKey] = draftFromConfig(config.config)
+            }
+            return next
+          })
+          setNotifications(items)
+        }
+        if (key === 'network') setExternalRequests(await listExternalRequests(app.id))
+        if (key === 'code') setCodeBlocks(await listCodeBlocks(app.id))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '加载失败')
+      } finally {
+        setBusy(null)
       }
-      if (key === 'network') setExternalRequests(await listExternalRequests(app.id))
-      if (key === 'code') setCodeBlocks(await listCodeBlocks(app.id))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
-    } finally {
-      setBusy(null)
-    }
-  }, [app.id])
+    },
+    [app.id],
+  )
 
   React.useEffect(() => {
     void loadTab(tab)
@@ -239,7 +254,11 @@ export function AppSettings({
 
   const saveBasic = () =>
     run('basic', async () => {
-      await updateGenApp(app.id, { name: name.trim(), description: description.trim(), category: category.trim() })
+      await updateGenApp(app.id, {
+        name: name.trim(),
+        description: description.trim(),
+        category: category.trim(),
+      })
     })
 
   const publish = () =>
@@ -278,7 +297,9 @@ export function AppSettings({
       })
       setCodeBlocks(await listCodeBlocks(app.id))
       if (saved.checkStatus !== 'passed') {
-        throw new Error('静态检查未通过：' + JSON.stringify(saved.checkResult.issues ?? saved.checkResult))
+        throw new Error(
+          '静态检查未通过：' + JSON.stringify(saved.checkResult.issues ?? saved.checkResult),
+        )
       }
     })
 
@@ -322,14 +343,25 @@ export function AppSettings({
             disabled={busy === 'publish'}
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            {busy === 'publish' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+            {busy === 'publish' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Rocket className="h-4 w-4" />
+            )}
             发布
           </button>
         </div>
       </header>
 
       {(notice || error) && (
-        <div className={cn('flex items-center gap-2 rounded-xl border px-4 py-3 text-sm', error ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}>
+        <div
+          className={cn(
+            'flex items-center gap-2 rounded-xl border px-4 py-3 text-sm',
+            error
+              ? 'border-rose-200 bg-rose-50 text-rose-700'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700',
+          )}
+        >
           {error ? <CircleAlert className="h-4 w-4" /> : <Check className="h-4 w-4" />}
           {error || notice}
         </div>
@@ -344,7 +376,9 @@ export function AppSettings({
               onClick={() => setTab(item.key)}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition',
-                tab === item.key ? 'bg-[var(--gen-primary-soft,#ecfdf5)] text-[var(--gen-primary-text,#134e4a)]' : 'text-slate-600 hover:bg-slate-50',
+                tab === item.key
+                  ? 'bg-[var(--gen-primary-soft,#ecfdf5)] text-[var(--gen-primary-text,#134e4a)]'
+                  : 'text-slate-600 hover:bg-slate-50',
               )}
             >
               {item.icon}
@@ -367,31 +401,68 @@ export function AppSettings({
                 className="min-h-28 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[var(--gen-primary,#0f766e)]"
               />
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void generate()} disabled={busy === 'generate'} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-                  {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                <button
+                  type="button"
+                  onClick={() => void generate()}
+                  disabled={busy === 'generate'}
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {busy === 'generate' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
                   生成新版本
                 </button>
-                <span className="self-center text-xs text-slate-400">生成后先预览，再点右上角发布</span>
+                <span className="self-center text-xs text-slate-400">
+                  生成后先预览，再点右上角发布
+                </span>
               </div>
 
               <div className="border-t border-slate-100 pt-4" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="应用名称">
-                  <input value={name} onChange={(event) => setName(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                  />
                 </Field>
                 <Field label="分类">
-                  <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="教育 / 活动 / 工具" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                  <input
+                    value={category}
+                    onChange={(event) => setCategory(event.target.value)}
+                    placeholder="教育 / 活动 / 工具"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                  />
                 </Field>
               </div>
               <Field label="简介">
-                <textarea value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-24 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                <textarea
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  className="min-h-24 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
               </Field>
               <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" checked={listed} onChange={(event) => setListed(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={listed}
+                  onChange={(event) => setListed(event.target.checked)}
+                />
                 发布后自动上架应用广场
               </label>
-              <button type="button" onClick={() => void saveBasic()} disabled={busy === 'basic'} className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-                {busy === 'basic' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              <button
+                type="button"
+                onClick={() => void saveBasic()}
+                disabled={busy === 'basic'}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {busy === 'basic' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
                 保存基本信息
               </button>
             </Card>
@@ -400,20 +471,30 @@ export function AppSettings({
           {tab === 'pages' && (
             <Card>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">页面（{app.spec.pages.length}）</h2>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  页面（{app.spec.pages.length}）
+                </h2>
                 <span className="text-xs text-slate-400">页面路径可在 AppSpec 里由 AI 修改</span>
               </div>
               <div className="divide-y divide-slate-100">
                 {app.spec.pages.map((page) => (
-                  <div key={page.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div
+                    key={page.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
                     <div>
                       <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
                         {page.title}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{page.kind}</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                          {page.kind}
+                        </span>
                       </div>
                       <div className="mt-1 font-mono text-xs text-slate-400">/{page.path}</div>
                     </div>
-                    <a href={`/apps/${app.id}/${page.path}`} className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gen-primary,#0f766e)] hover:underline">
+                    <a
+                      href={`/apps/${app.id}/${page.path}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gen-primary,#0f766e)] hover:underline"
+                    >
                       打开
                       <ExternalLink className="h-3 w-3" />
                     </a>
@@ -427,21 +508,34 @@ export function AppSettings({
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">数据集合</h2>
-                <a href={`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`} className="text-xs font-medium text-[var(--gen-primary,#0f766e)] hover:underline">
+                <a
+                  href={`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`}
+                  className="text-xs font-medium text-[var(--gen-primary,#0f766e)] hover:underline"
+                >
                   打开数据管理
                 </a>
               </div>
               <div className="space-y-2">
                 {app.spec.collections.map((collection) => (
-                  <a key={collection.key} href={`/apps/${app.id}/data/${collection.key}`} className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm hover:bg-slate-50">
+                  <a
+                    key={collection.key}
+                    href={`/apps/${app.id}/data/${collection.key}`}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm hover:bg-slate-50"
+                  >
                     <span>
                       <span className="font-medium text-slate-800">{collection.name}</span>
-                      <span className="ml-2 font-mono text-xs text-slate-400">{collection.key}</span>
+                      <span className="ml-2 font-mono text-xs text-slate-400">
+                        {collection.key}
+                      </span>
                     </span>
-                    <span className="text-xs text-slate-400">{collection.fields.length} 个字段</span>
+                    <span className="text-xs text-slate-400">
+                      {collection.fields.length} 个字段
+                    </span>
                   </a>
                 ))}
-                {app.spec.collections.length === 0 && <p className="text-sm text-slate-500">还没有数据集合</p>}
+                {app.spec.collections.length === 0 && (
+                  <p className="text-sm text-slate-500">还没有数据集合</p>
+                )}
               </div>
             </Card>
           )}
@@ -450,18 +544,33 @@ export function AppSettings({
             <Card className="space-y-4">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">协作权限</h2>
-                <p className="mt-1 text-xs text-slate-500">创建者可以改页面；数据协作者只能管理数据，不能改页面。</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  创建者可以改页面；数据协作者只能管理数据，不能改页面。
+                </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="输入用户 ID" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                <input
+                  value={userId}
+                  onChange={(event) => setUserId(event.target.value)}
+                  placeholder="输入用户 ID"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                />
                 <button
                   type="button"
-                  onClick={() => void run('permission-add', async () => {
-                    if (!userId.trim()) throw new Error('请输入用户 ID')
-                    const item = await setPermission(app.id, { userId: userId.trim(), role: 'data_manager' })
-                    setPermissions((current) => [...current.filter((entry) => entry.userId !== item.userId), item])
-                    setUserId('')
-                  })}
+                  onClick={() =>
+                    void run('permission-add', async () => {
+                      if (!userId.trim()) throw new Error('请输入用户 ID')
+                      const item = await setPermission(app.id, {
+                        userId: userId.trim(),
+                        role: 'data_manager',
+                      })
+                      setPermissions((current) => [
+                        ...current.filter((entry) => entry.userId !== item.userId),
+                        item,
+                      ])
+                      setUserId('')
+                    })
+                  }
                   className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
                 >
                   <Plus className="h-4 w-4" />
@@ -470,19 +579,37 @@ export function AppSettings({
               </div>
               <div className="divide-y divide-slate-100">
                 {permissions.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                  >
                     <div>
                       <span className="font-mono text-xs text-slate-700">{item.userId}</span>
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{item.role === 'data_manager' ? '数据协作者' : item.role}</span>
+                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                        {item.role === 'data_manager' ? '数据协作者' : item.role}
+                      </span>
                     </div>
                     {item.role !== 'owner' && (
-                      <button type="button" onClick={() => void run(`permission-del-${item.userId}`, async () => { await removePermission(app.id, item.userId); setPermissions((current) => current.filter((entry) => entry.userId !== item.userId)) })} className="text-slate-400 hover:text-rose-600">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void run(`permission-del-${item.userId}`, async () => {
+                            await removePermission(app.id, item.userId)
+                            setPermissions((current) =>
+                              current.filter((entry) => entry.userId !== item.userId),
+                            )
+                          })
+                        }
+                        className="text-slate-400 hover:text-rose-600"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
                 ))}
-                {permissions.length === 0 && <p className="py-3 text-sm text-slate-500">暂无协作者</p>}
+                {permissions.length === 0 && (
+                  <p className="py-3 text-sm text-slate-500">暂无协作者</p>
+                )}
               </div>
             </Card>
           )}
@@ -491,72 +618,151 @@ export function AppSettings({
             <div className="space-y-4">
               <Card>
                 <h2 className="text-sm font-semibold text-slate-900">通知规则</h2>
-                <p className="mt-1 text-xs text-slate-500">新提交、审核通过、审核驳回、状态变更会通知对应角色。重要事件即时，普通事件汇总。</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  新提交、审核通过、审核驳回、状态变更会通知对应角色。重要事件即时，普通事件汇总。
+                </p>
                 <div className="mt-4 space-y-3">
                   {(['visitor', 'data_manager', 'owner'] as const).map((role) => (
                     <div key={role} className="rounded-xl border border-slate-200 p-3">
-                      <div className="mb-2 text-xs font-medium text-slate-500">{role === 'visitor' ? '访客' : role === 'data_manager' ? '数据协作者' : '创建者'}</div>
+                      <div className="mb-2 text-xs font-medium text-slate-500">
+                        {role === 'visitor'
+                          ? '访客'
+                          : role === 'data_manager'
+                            ? '数据协作者'
+                            : '创建者'}
+                      </div>
                       <div className="flex flex-wrap gap-2">
                         {(['site', 'email', 'sms', 'im'] as const).map((channel) => {
-                          const existing = notifyConfigs.find((config) => config.role === role && config.channel === channel)
+                          const existing = notifyConfigs.find(
+                            (config) => config.role === role && config.channel === channel,
+                          )
                           return (
                             <button
                               key={channel}
                               type="button"
-                              onClick={() => void run(`notify-${role}-${channel}`, async () => {
-                                const draftKey = notifyKey(role, channel)
-                                const draft = notifyDrafts[draftKey] ?? EMPTY_NOTIFY_DRAFT
-                                const item = await setNotifyConfig(app.id, {
-                                  role,
-                                  channel,
-                                  enabled: !existing?.enabled,
-                                  config: channel === 'site' ? undefined : draftToConfig(channel, draft),
-                                })
-                                setNotifyConfigs((current) => [...current.filter((config) => !(config.role === role && config.channel === channel)), item])
-                                if (!existing?.enabled && channel !== 'site') {
-                                  setNotifyDrafts((current) => ({ ...current, [draftKey]: draftFromConfig(item.config) }))
-                                }
-                              }, { refresh: false })}
-                              className={cn('rounded-full border px-3 py-1.5 text-xs font-medium', existing?.enabled ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500')}
+                              onClick={() =>
+                                void run(
+                                  `notify-${role}-${channel}`,
+                                  async () => {
+                                    const draftKey = notifyKey(role, channel)
+                                    const draft = notifyDrafts[draftKey] ?? EMPTY_NOTIFY_DRAFT
+                                    const item = await setNotifyConfig(app.id, {
+                                      role,
+                                      channel,
+                                      enabled: !existing?.enabled,
+                                      config:
+                                        channel === 'site'
+                                          ? undefined
+                                          : draftToConfig(channel, draft),
+                                    })
+                                    setNotifyConfigs((current) => [
+                                      ...current.filter(
+                                        (config) =>
+                                          !(config.role === role && config.channel === channel),
+                                      ),
+                                      item,
+                                    ])
+                                    if (!existing?.enabled && channel !== 'site') {
+                                      setNotifyDrafts((current) => ({
+                                        ...current,
+                                        [draftKey]: draftFromConfig(item.config),
+                                      }))
+                                    }
+                                  },
+                                  { refresh: false },
+                                )
+                              }
+                              className={cn(
+                                'rounded-full border px-3 py-1.5 text-xs font-medium',
+                                existing?.enabled
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-white text-slate-500',
+                              )}
                             >
-                              {channel === 'site' ? '站内' : channel === 'email' ? '邮件' : channel === 'sms' ? '短信' : 'IM'}
+                              {channel === 'site'
+                                ? '站内'
+                                : channel === 'email'
+                                  ? '邮件'
+                                  : channel === 'sms'
+                                    ? '短信'
+                                    : 'IM'}
                             </button>
                           )
                         })}
                       </div>
                       <div className="mt-3 space-y-3">
                         {notifyConfigs
-                          .filter((config) => config.role === role && config.channel !== 'site' && config.enabled)
+                          .filter(
+                            (config) =>
+                              config.role === role && config.channel !== 'site' && config.enabled,
+                          )
                           .map((config) => {
                             const draftKey = notifyKey(config.role, config.channel)
                             const draft = notifyDrafts[draftKey] ?? draftFromConfig(config.config)
                             const update = (patch: Partial<NotifyDraft>) =>
-                              setNotifyDrafts((current) => ({ ...current, [draftKey]: { ...draft, ...patch } }))
+                              setNotifyDrafts((current) => ({
+                                ...current,
+                                [draftKey]: { ...draft, ...patch },
+                              }))
                             return (
-                              <div key={draftKey} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                              <div
+                                key={draftKey}
+                                className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                              >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-slate-700">
-                                    {config.channel === 'email' ? '邮件投递目标' : config.channel === 'sms' ? '短信投递目标' : 'IM 机器人'}
+                                    {config.channel === 'email'
+                                      ? '邮件投递目标'
+                                      : config.channel === 'sms'
+                                        ? '短信投递目标'
+                                        : 'IM 机器人'}
                                   </span>
                                   <button
                                     type="button"
-                                    disabled={busy === `save-notify-${draftKey}` || (config.channel === 'im' && !draft.url.trim())}
-                                    onClick={() => void run(`save-notify-${draftKey}`, async () => {
-                                      if (config.channel === 'im' && !/^https?:\/\//.test(draft.url.trim())) {
-                                        throw new Error('Webhook 地址必须以 http:// 或 https:// 开头')
-                                      }
-                                      const item = await setNotifyConfig(app.id, {
-                                        role: config.role,
-                                        channel: config.channel,
-                                        enabled: true,
-                                        config: draftToConfig(config.channel, draft),
-                                      })
-                                      setNotifyConfigs((current) => [...current.filter((row) => !(row.role === config.role && row.channel === config.channel)), item])
-                                      setNotice('通知投递目标已保存')
-                                    }, { refresh: false })}
+                                    disabled={
+                                      busy === `save-notify-${draftKey}` ||
+                                      (config.channel === 'im' && !draft.url.trim())
+                                    }
+                                    onClick={() =>
+                                      void run(
+                                        `save-notify-${draftKey}`,
+                                        async () => {
+                                          if (
+                                            config.channel === 'im' &&
+                                            !/^https?:\/\//.test(draft.url.trim())
+                                          ) {
+                                            throw new Error(
+                                              'Webhook 地址必须以 http:// 或 https:// 开头',
+                                            )
+                                          }
+                                          const item = await setNotifyConfig(app.id, {
+                                            role: config.role,
+                                            channel: config.channel,
+                                            enabled: true,
+                                            config: draftToConfig(config.channel, draft),
+                                          })
+                                          setNotifyConfigs((current) => [
+                                            ...current.filter(
+                                              (row) =>
+                                                !(
+                                                  row.role === config.role &&
+                                                  row.channel === config.channel
+                                                ),
+                                            ),
+                                            item,
+                                          ])
+                                          setNotice('通知投递目标已保存')
+                                        },
+                                        { refresh: false },
+                                      )
+                                    }
                                     className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 disabled:opacity-40"
                                   >
-                                    {busy === `save-notify-${draftKey}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                                    {busy === `save-notify-${draftKey}` ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Check className="h-3 w-3" />
+                                    )}
                                     保存
                                   </button>
                                 </div>
@@ -565,16 +771,32 @@ export function AppSettings({
                                     <input
                                       value={draft.to}
                                       onChange={(event) => update({ to: event.target.value })}
-                                      placeholder={config.channel === 'email' ? '接收邮箱，多个用逗号分隔；留空使用成员资料邮箱' : '接收手机号，多个用逗号分隔；留空使用成员资料手机号'}
+                                      placeholder={
+                                        config.channel === 'email'
+                                          ? '接收邮箱，多个用逗号分隔；留空使用成员资料邮箱'
+                                          : '接收手机号，多个用逗号分隔；留空使用成员资料手机号'
+                                      }
                                       className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
                                     />
-                                    <p className="mt-1 text-[11px] text-slate-500">留空时按“{config.role === 'owner' ? '创建者' : config.role === 'data_manager' ? '数据协作者' : '访客'}”的成员资料发送；填写后固定发给该目标。</p>
+                                    <p className="mt-1 text-[11px] text-slate-500">
+                                      留空时按“
+                                      {config.role === 'owner'
+                                        ? '创建者'
+                                        : config.role === 'data_manager'
+                                          ? '数据协作者'
+                                          : '访客'}
+                                      ”的成员资料发送；填写后固定发给该目标。
+                                    </p>
                                   </>
                                 ) : (
                                   <div className="mt-2 grid gap-2 sm:grid-cols-[110px_1fr]">
                                     <select
                                       value={draft.provider}
-                                      onChange={(event) => update({ provider: event.target.value as NotifyDraft['provider'] })}
+                                      onChange={(event) =>
+                                        update({
+                                          provider: event.target.value as NotifyDraft['provider'],
+                                        })
+                                      }
                                       className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
                                     >
                                       <option value="dingtalk">钉钉</option>
@@ -610,12 +832,16 @@ export function AppSettings({
                     <div key={item.id} className="py-3">
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <span className="font-medium text-slate-800">{item.title}</span>
-                        <span className="text-xs text-slate-400">{new Date(item.createdAt).toLocaleString('zh-CN')}</span>
+                        <span className="text-xs text-slate-400">
+                          {new Date(item.createdAt).toLocaleString('zh-CN')}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">{item.body}</p>
                     </div>
                   ))}
-                  {notifications.length === 0 && <p className="py-3 text-sm text-slate-500">暂无通知</p>}
+                  {notifications.length === 0 && (
+                    <p className="py-3 text-sm text-slate-500">暂无通知</p>
+                  )}
                 </div>
               </Card>
             </div>
@@ -625,29 +851,51 @@ export function AppSettings({
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">版本历史</h2>
-                <button type="button" onClick={() => void loadTab('versions')} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
-                  <RefreshCw className={cn('h-3.5 w-3.5', busy === 'load-versions' && 'animate-spin')} />
+                <button
+                  type="button"
+                  onClick={() => void loadTab('versions')}
+                  className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
+                >
+                  <RefreshCw
+                    className={cn('h-3.5 w-3.5', busy === 'load-versions' && 'animate-spin')}
+                  />
                   刷新
                 </button>
               </div>
               <div className="divide-y divide-slate-100">
                 {versions.map((version) => (
-                  <div key={version.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div
+                    key={version.id}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                  >
                     <div>
                       <span className="font-medium text-slate-800">v{version.version}</span>
-                      {version.version === app.publishedVersion && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700">当前线上</span>}
-                      <div className="mt-1 text-xs text-slate-400">{new Date(version.createdAt).toLocaleString('zh-CN')}</div>
+                      {version.version === app.publishedVersion && (
+                        <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700">
+                          当前线上
+                        </span>
+                      )}
+                      <div className="mt-1 text-xs text-slate-400">
+                        {new Date(version.createdAt).toLocaleString('zh-CN')}
+                      </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => void run(`rollback-${version.version}`, async () => { await rollbackGenApp(app.id, version.version); setNotice(`已回滚到 v${version.version}`) })}
+                      onClick={() =>
+                        void run(`rollback-${version.version}`, async () => {
+                          await rollbackGenApp(app.id, version.version)
+                          setNotice(`已回滚到 v${version.version}`)
+                        })
+                      }
                       className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
                     >
                       回滚到此版
                     </button>
                   </div>
                 ))}
-                {versions.length === 0 && <p className="py-3 text-sm text-slate-500">还没有版本记录</p>}
+                {versions.length === 0 && (
+                  <p className="py-3 text-sm text-slate-500">还没有版本记录</p>
+                )}
               </div>
             </Card>
           )}
@@ -663,18 +911,32 @@ export function AppSettings({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="区块 ID">
-                    <input value={codeBlockId} onChange={(event) => setCodeBlockId(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+                    <input
+                      value={codeBlockId}
+                      onChange={(event) => setCodeBlockId(event.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                    />
                   </Field>
                   <Field label="类型">
-                    <select value={codeKind} onChange={(event) => setCodeKind(event.target.value as 'html' | 'react')} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                    <select
+                      value={codeKind}
+                      onChange={(event) => setCodeKind(event.target.value as 'html' | 'react')}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                    >
                       <option value="html">HTML</option>
                       <option value="react">React（发布前服务端编译）</option>
                     </select>
                   </Field>
                   <Field label="插入页面">
-                    <select value={codePagePath} onChange={(event) => setCodePagePath(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                    <select
+                      value={codePagePath}
+                      onChange={(event) => setCodePagePath(event.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                    >
                       {app.spec.pages.map((page) => (
-                        <option key={page.id} value={page.path}>{page.title}（/{page.path}）</option>
+                        <option key={page.id} value={page.path}>
+                          {page.title}（/{page.path}）
+                        </option>
                       ))}
                     </select>
                   </Field>
@@ -696,47 +958,95 @@ export function AppSettings({
                   />
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => void saveCode()} disabled={busy === 'code-save'} className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-                    {busy === 'code-save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Code2 className="h-4 w-4" />}
+                  <button
+                    type="button"
+                    onClick={() => void saveCode()}
+                    disabled={busy === 'code-save'}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    {busy === 'code-save' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Code2 className="h-4 w-4" />
+                    )}
                     保存并检查
                   </button>
-                  <span className="text-xs text-slate-400">保存后自动插入页面；React 区块还要点“编译”才能预览</span>
+                  <span className="text-xs text-slate-400">
+                    保存后自动插入页面；React 区块还要点“编译”才能预览
+                  </span>
                 </div>
               </Card>
 
               <Card>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-slate-900">已保存区块（{codeBlocks.length}）</h2>
-                  <button type="button" onClick={() => void loadTab('code')} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
-                    <RefreshCw className={cn('h-3.5 w-3.5', busy === 'load-code' && 'animate-spin')} />
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    已保存区块（{codeBlocks.length}）
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => void loadTab('code')}
+                    className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
+                  >
+                    <RefreshCw
+                      className={cn('h-3.5 w-3.5', busy === 'load-code' && 'animate-spin')}
+                    />
                     刷新
                   </button>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {codeBlocks.map((block) => (
-                    <div key={block.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div
+                      key={block.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3"
+                    >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                           <span className="font-mono text-xs text-slate-700">{block.blockId}</span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{block.kind === 'html' ? 'HTML' : 'React'}</span>
-                          <span className={cn('rounded-full px-2 py-0.5 text-[11px]', block.checkStatus === 'passed' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                            {block.kind === 'html' ? 'HTML' : 'React'}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[11px]',
+                              block.checkStatus === 'passed'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700',
+                            )}
+                          >
                             {block.checkStatus === 'passed' ? '检查通过' : '检查未通过'}
                           </span>
-                          {!block.signature && <span className="text-[11px] text-rose-600">未签名</span>}
+                          {!block.signature && (
+                            <span className="text-[11px] text-rose-600">未签名</span>
+                          )}
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => loadCode(block)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50">载入</button>
+                        <button
+                          type="button"
+                          onClick={() => loadCode(block)}
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+                        >
+                          载入
+                        </button>
                         {block.kind === 'react' && (
-                          <button type="button" onClick={() => void compileCode(block.blockId)} disabled={busy === `code-compile-${block.blockId}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50">
-                            {busy === `code-compile-${block.blockId}` && <Loader2 className="h-3 w-3 animate-spin" />}
+                          <button
+                            type="button"
+                            onClick={() => void compileCode(block.blockId)}
+                            disabled={busy === `code-compile-${block.blockId}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            {busy === `code-compile-${block.blockId}` && (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            )}
                             编译
                           </button>
                         )}
                       </div>
                     </div>
                   ))}
-                  {codeBlocks.length === 0 && <p className="py-3 text-sm text-slate-500">还没有自定义代码区块</p>}
+                  {codeBlocks.length === 0 && (
+                    <p className="py-3 text-sm text-slate-500">还没有自定义代码区块</p>
+                  )}
                 </div>
               </Card>
             </div>
@@ -746,30 +1056,73 @@ export function AppSettings({
             <Card>
               <div className="mb-4">
                 <h2 className="text-sm font-semibold text-slate-900">外网请求</h2>
-                <p className="mt-1 text-xs text-slate-500">自定义代码不允许直连外网。每次请求都要管理方确认，超时自动拒绝。</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  自定义代码不允许直连外网。每次请求都要管理方确认，超时自动拒绝。
+                </p>
               </div>
               <div className="space-y-2">
                 {externalRequests.map((item) => (
                   <div key={item.id} className="rounded-xl border border-slate-200 p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className={cn('rounded-full border px-2 py-0.5 text-[11px]', item.status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-700' : item.status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500')}>
-                        {item.status === 'pending' ? '待确认' : item.status === 'approved' ? '已通过' : item.status === 'expired' ? '已超时' : '已拒绝'}
+                      <span
+                        className={cn(
+                          'rounded-full border px-2 py-0.5 text-[11px]',
+                          item.status === 'pending'
+                            ? 'border-amber-200 bg-amber-50 text-amber-700'
+                            : item.status === 'approved'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                              : 'border-slate-200 bg-slate-50 text-slate-500',
+                        )}
+                      >
+                        {item.status === 'pending'
+                          ? '待确认'
+                          : item.status === 'approved'
+                            ? '已通过'
+                            : item.status === 'expired'
+                              ? '已超时'
+                              : '已拒绝'}
                       </span>
-                      <span className="font-mono text-xs text-slate-700">{item.method} {item.url}</span>
+                      <span className="font-mono text-xs text-slate-700">
+                        {item.method} {item.url}
+                      </span>
                     </div>
                     {item.status === 'pending' && (
                       <div className="mt-2 flex gap-2">
-                        <button type="button" onClick={() => void run(`net-approve-${item.id}`, async () => { const next = await decideExternal(app.id, item.id, 'approve'); setExternalRequests((current) => current.map((entry) => entry.id === next.id ? next : entry)) })} className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-700">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void run(`net-approve-${item.id}`, async () => {
+                              const next = await decideExternal(app.id, item.id, 'approve')
+                              setExternalRequests((current) =>
+                                current.map((entry) => (entry.id === next.id ? next : entry)),
+                              )
+                            })
+                          }
+                          className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-700"
+                        >
                           通过
                         </button>
-                        <button type="button" onClick={() => void run(`net-reject-${item.id}`, async () => { const next = await decideExternal(app.id, item.id, 'reject'); setExternalRequests((current) => current.map((entry) => entry.id === next.id ? next : entry)) })} className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void run(`net-reject-${item.id}`, async () => {
+                              const next = await decideExternal(app.id, item.id, 'reject')
+                              setExternalRequests((current) =>
+                                current.map((entry) => (entry.id === next.id ? next : entry)),
+                              )
+                            })
+                          }
+                          className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-700"
+                        >
                           拒绝
                         </button>
                       </div>
                     )}
                   </div>
                 ))}
-                {externalRequests.length === 0 && <p className="text-sm text-slate-500">还没有外网请求</p>}
+                {externalRequests.length === 0 && (
+                  <p className="text-sm text-slate-500">还没有外网请求</p>
+                )}
               </div>
             </Card>
           )}

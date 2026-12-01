@@ -38,6 +38,44 @@ const EXEMPT_USER_IDS = new Set(
 let redis: IORedis | null = null
 let initFailed = false
 
+/**
+ * 等连接真正就绪(2026-12-01 立,与 packages/auth 的 token 黑名单同根因)。
+ *
+ * 这里的连接是懒创建 + `enableOfflineQueue:false`(见 FAST_FAIL_REDIS_OPTIONS):
+ * 冷启动后第一个带登录态的请求到达时,ioredis 还停在 CONNECTING,`incr` 立刻抛
+ * "Stream isn't writeable",被 checkUserRateLimit 的 catch 读成「计数失败」并放行 ——
+ * 冷启动头一分钟的按用户限流实际失效,还白刷一条 error 日志。
+ * 给一小段就绪窗口(默认 800ms,不影响连接超时 2000ms 的判定),等不到仍按原语义放行。
+ */
+async function waitReady(client: IORedis, timeoutMs = 800): Promise<boolean> {
+  // 用函数读状态:直接两次比较 client.status 会被 TS 控制流收窄成不可能分支
+  const probe = client as unknown as {
+    status?: string
+    once?: (...args: unknown[]) => unknown
+    off?: (...args: unknown[]) => unknown
+  }
+  // 测试替身 / 非 ioredis 实现没有 status 或事件口:不做就绪等待,行为与改造前一致
+  if (typeof probe.status !== 'string' || typeof probe.once !== 'function') return true
+  const isReady = (): boolean => probe.status === 'ready'
+  if (isReady()) return true
+  await new Promise<void>((resolve) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const finish = () => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      client.off('ready', finish)
+      client.off('error', finish)
+      resolve()
+    }
+    timer = setTimeout(finish, timeoutMs)
+    client.once('ready', finish)
+    client.once('error', finish)
+  })
+  return isReady()
+}
+
 function getRedis(): IORedis | null {
   if (redis) return redis
   if (initFailed) return null
@@ -67,6 +105,8 @@ export async function checkUserRateLimit(userId: string): Promise<boolean> {
   if (EXEMPT_USER_IDS.has(userId.trim().toLowerCase())) return true
   const client = getRedis()
   if (!client) return true
+  // 冷启动首个请求先等连接就绪,别把「还在连」当成「计数失败」放行
+  if (!(await waitReady(client))) return true
   const bucket = Math.floor(Date.now() / (WINDOW_SECONDS * 1000))
   const key = `ihui:url:${userId}:${bucket}`
   try {

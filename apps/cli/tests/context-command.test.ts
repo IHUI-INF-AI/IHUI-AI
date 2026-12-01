@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatContextStats } from '../src/commands/repl.js'
 import { estimateMessagesTokens } from '../src/context.js'
+import { planContextBudget } from '../src/context-budget.js'
 
 describe('formatContextStats', () => {
   it('空 history 返回"暂无对话历史"', () => {
@@ -113,6 +114,40 @@ describe('formatContextStats', () => {
     const out = formatContextStats(history, { maxTokens: 100 })
     expect(out).toContain('/ 100')
     expect(out).toContain('压缩阈值: 100')
+  })
+
+  it('传入 budget 时展示分区预算 / 剩余额度 / 单条上限 / 压力档（2026-11-30）', () => {
+    const history = [{ role: 'user', content: 'hello' }]
+    const budget = planContextBudget({
+      contextLimitTokens: 64_000,
+      messagesTokens: 1_000,
+      memoryBytes: 300,
+    })
+    const out = formatContextStats(history, { maxTokens: 64_000, budget })
+    expect(out).toContain('分区预算')
+    expect(out).toContain('系统提示')
+    expect(out).toContain('未采集') // system/tools 未接线采集时不许编造
+    expect(out).toContain('单条工具结果上限')
+    expect(out).toContain('压力:')
+    expect(out).toContain('calm')
+  })
+
+  it('传入 memory 统计时展示记忆分层（纳入 / 裁掉 / 截断）（2026-11-30）', () => {
+    const history = [{ role: 'user', content: 'hello' }]
+    const out = formatContextStats(history, {
+      memory: { bytes: 420, included: 3, dropped: 2, truncated: true, budgetBytes: 2400 },
+    })
+    expect(out).toContain('记忆分层')
+    expect(out).toContain('纳入 3 条')
+    expect(out).toContain('裁掉 2 条')
+    expect(out).toContain('含截断')
+  })
+
+  it('不传 budget / memory 时不出现新分区行（旧契约逐字不变）', () => {
+    const history = [{ role: 'user', content: 'hello' }]
+    const out = formatContextStats(history, { planFirst: false })
+    expect(out).not.toContain('分区预算')
+    expect(out).not.toContain('记忆分层')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -71,7 +71,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.badge.size,
     lineHeight: rpx(16),
     color: tokens.text.secondary,
-    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
   },
 })
 

@@ -49,6 +49,7 @@ import {
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 import { useI18n } from '../i18n'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { UpdateReadyMini } from './UpdateReadyMini'
 export interface NavBarAction {
   /** emoji 字符 / 图片 URL(http:// / / 开头)/ lucide 图标组件引用(统一图标) */
   icon: AppIcon | string
@@ -287,6 +288,8 @@ export function NavBar({
               }}
             />
           ) : null}
+          {/* “一会再说”后的重启小钮：菜单钮右侧，和桌面蓝胶囊同源。 */}
+          <UpdateReadyMini />
           {leftActions?.map((action, index) => (
             <NavBarActionButton key={index} action={action} />
           ))}

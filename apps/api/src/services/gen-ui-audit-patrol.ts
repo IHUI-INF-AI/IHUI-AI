@@ -83,13 +83,11 @@ function parsePatrolState(raw: string | null | undefined): AuditPatrolState | nu
     if (value['version'] !== 1) return null
     const trigger = value['trigger'] === 'scheduler' ? 'scheduler' : 'manual'
     const issues = Array.isArray(value['issues'])
-      ? value['issues']
-          .filter(isRecord)
-          .map((issue) => ({
-            specId: typeof issue['specId'] === 'string' ? issue['specId'] : null,
-            status: typeof issue['status'] === 'string' ? issue['status'] : 'corrupt',
-            message: typeof issue['message'] === 'string' ? issue['message'] : '',
-          }))
+      ? value['issues'].filter(isRecord).map((issue) => ({
+          specId: typeof issue['specId'] === 'string' ? issue['specId'] : null,
+          status: typeof issue['status'] === 'string' ? issue['status'] : 'corrupt',
+          message: typeof issue['message'] === 'string' ? issue['message'] : '',
+        }))
       : []
     return {
       version: 1,

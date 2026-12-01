@@ -26,7 +26,12 @@ import {
   type DriftTablePayloadLike,
   type SpecDriftReport,
 } from '@ihui/shared/spec/gen-ui-drift'
-import { findConfigByKey, createConfig, updateConfig, findConfigsByKeyPrefix } from '../db/system-queries.js'
+import {
+  findConfigByKey,
+  createConfig,
+  updateConfig,
+  findConfigsByKeyPrefix,
+} from '../db/system-queries.js'
 import { logger } from '../utils/logger.js'
 import { getProcessRole } from '../utils/process-role.js'
 
@@ -101,7 +106,9 @@ function parseDriftPatrolState(raw: string | null | undefined): DriftPatrolState
       ? value['items'].filter(isRecord).map((item) => ({
           specId: typeof item['specId'] === 'string' ? item['specId'] : '(unknown)',
           table: typeof item['table'] === 'string' ? item['table'] : null,
-          status: (item['status'] === 'warning' || item['status'] === 'error' || item['status'] === 'unavailable'
+          status: (item['status'] === 'warning' ||
+          item['status'] === 'error' ||
+          item['status'] === 'unavailable'
             ? item['status']
             : 'ok') as DriftStatus,
           blocking: item['blocking'] === true,
@@ -127,7 +134,9 @@ function parseDriftPatrolState(raw: string | null | undefined): DriftPatrolState
       okCount: Number.isFinite(value['okCount']) ? Number(value['okCount']) : 0,
       warningCount: Number.isFinite(value['warningCount']) ? Number(value['warningCount']) : 0,
       errorCount: Number.isFinite(value['errorCount']) ? Number(value['errorCount']) : 0,
-      unavailableCount: Number.isFinite(value['unavailableCount']) ? Number(value['unavailableCount']) : 0,
+      unavailableCount: Number.isFinite(value['unavailableCount'])
+        ? Number(value['unavailableCount'])
+        : 0,
       blockingCount: Number.isFinite(value['blockingCount']) ? Number(value['blockingCount']) : 0,
       issueCount: Number.isFinite(value['issueCount']) ? Number(value['issueCount']) : 0,
       items,
@@ -231,7 +240,9 @@ export async function loadTablePayload(tableName: string): Promise<DriftTablePay
   )
 
   const dictTypes = Array.from(
-    new Set(columns.map((column) => column.dictType).filter((type): type is string => Boolean(type))),
+    new Set(
+      columns.map((column) => column.dictType).filter((type): type is string => Boolean(type)),
+    ),
   )
   const dictionaries: Record<string, Array<{ value: string; label: string }>> = {}
   if (dictTypes.length > 0) {
@@ -317,7 +328,8 @@ export async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> 
     }
 
     if (!isRecord(parsed)) continue
-    const specId = typeof parsed['id'] === 'string' ? parsed['id'] : row.key.slice(PAGE_SPEC_KEY_PREFIX.length)
+    const specId =
+      typeof parsed['id'] === 'string' ? parsed['id'] : row.key.slice(PAGE_SPEC_KEY_PREFIX.length)
     let table: string | null
     try {
       table = sourceTableFromSpec(parsed as unknown as DriftSpecLike)
@@ -360,7 +372,9 @@ export async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> 
   }
 }
 
-function summarize(items: DriftPatrolItem[]): Pick<
+function summarize(
+  items: DriftPatrolItem[],
+): Pick<
   DriftPatrolState,
   'okCount' | 'warningCount' | 'errorCount' | 'unavailableCount' | 'blockingCount' | 'issueCount'
 > {
@@ -384,8 +398,7 @@ function errorMessage(error: unknown): string {
 
 async function sendDriftWebhook(state: DriftPatrolState): Promise<void> {
   const webhook =
-    process.env.GEN_UI_DRIFT_ALERT_WEBHOOK?.trim() ||
-    process.env.GEN_UI_AUDIT_ALERT_WEBHOOK?.trim()
+    process.env.GEN_UI_DRIFT_ALERT_WEBHOOK?.trim() || process.env.GEN_UI_AUDIT_ALERT_WEBHOOK?.trim()
   if (!webhook) return
   try {
     const response = await fetch(webhook, {

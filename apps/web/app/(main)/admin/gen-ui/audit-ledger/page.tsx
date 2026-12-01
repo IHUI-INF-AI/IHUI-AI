@@ -172,9 +172,7 @@ export default function GenUiAuditLedgerPage() {
         data-testid="gen-ui-ledger-patrol"
         className={cn(
           'rounded-lg border bg-shell-panel p-4',
-          lastPatrol?.issueCount && !lastPatrol.error
-            ? 'border-red-200'
-            : 'border-stroke-field',
+          lastPatrol?.issueCount && !lastPatrol.error ? 'border-red-200' : 'border-stroke-field',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -244,9 +242,7 @@ export default function GenUiAuditLedgerPage() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">
-                发现 {lastPatrol.issueCount} 条账本异常
-              </p>
+              <p className="font-medium">发现 {lastPatrol.issueCount} 条账本异常</p>
               {firstIssue && (
                 <p className="mt-0.5 leading-5">
                   {firstIssue.specId ?? '(无法识别 specId)'} ·{' '}
@@ -413,8 +409,8 @@ export default function GenUiAuditLedgerPage() {
           </section>
 
           <p className="text-[11px] leading-5 text-muted-foreground">
-            本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问 API
-            主机文件系统的人仍可把账本一起删除，这不是外部 WORM。
+            本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问
+            API 主机文件系统的人仍可把账本一起删除，这不是外部 WORM。
           </p>
         </>
       )}

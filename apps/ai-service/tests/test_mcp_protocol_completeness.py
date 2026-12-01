@@ -741,6 +741,20 @@ class TestToolAnnotations:
         assert PROXIED_TOOL in names_narrow
         assert "run_command" in names_broad and "run_command" not in names_narrow
 
+    def test_desktop_browser_is_registered_and_listed(self) -> None:
+        """桌面内置浏览器必须在能力目录登记,否则 check_tool_access 会把 tools/list 整条摘掉。
+
+        2026-12-01 线上实测:工具代码与 handler 都在,但 capabilities.json 没有
+        desktop_browser → 带用户 JWT 的 tools/list 只有 88 条,模型永远选不到该工具。
+        """
+        catalog = _real_catalog()
+        assert catalog["toolScopeMap"].get("desktop_browser") == "browser:operate"
+        broad = {
+            t["name"]
+            for t in _send("tools/list", headers=_headers([cg.ALL_SCOPES])).json()["result"]["tools"]
+        }
+        assert "desktop_browser" in broad
+
     def test_no_output_schema_without_structured_content(self) -> None:
         """带内层只回 text content,故一个 outputSchema 都不许声明(声明即虚报)。"""
         assert all("outputSchema" not in t for t in mcp_official._handle_tools_list()["tools"])

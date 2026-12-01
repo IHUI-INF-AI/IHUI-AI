@@ -10,12 +10,7 @@ import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles, Trash2 } from 'luci
 
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import {
-  deleteGenApp,
-  listMyApps,
-  listTrashApps,
-  restoreGenApp,
-} from '@/gen-app/client'
+import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -44,7 +39,9 @@ export function GenAppsPanel() {
   const [q, setQ] = React.useState('')
   const [status, setStatus] = React.useState('')
   const [trashOpen, setTrashOpen] = React.useState(false)
-  const [trash, setTrash] = React.useState<Array<{ id: string; name: string; deletedAt: string; purgeAt: string; expired: boolean }>>([])
+  const [trash, setTrash] = React.useState<
+    Array<{ id: string; name: string; deletedAt: string; purgeAt: string; expired: boolean }>
+  >([])
   const [trashLoading, setTrashLoading] = React.useState(false)
 
   const load = React.useCallback(async () => {
@@ -164,11 +161,15 @@ export function GenAppsPanel() {
           ) : (
             <ul className="space-y-2">
               {trash.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background px-3 py-2">
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background px-3 py-2"
+                >
                   <div>
                     <p className="text-caption font-medium">{item.name}</p>
                     <p className="text-caption text-muted-foreground">
-                      删除于 {fmtDate(item.deletedAt)} · {item.expired ? '已到期，等待清理' : `清理于 ${fmtDate(item.purgeAt)}`}
+                      删除于 {fmtDate(item.deletedAt)} ·{' '}
+                      {item.expired ? '已到期，等待清理' : `清理于 ${fmtDate(item.purgeAt)}`}
                     </p>
                   </div>
                   <button
@@ -177,7 +178,11 @@ export function GenAppsPanel() {
                     onClick={() => void onRestore(item.id)}
                     className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
-                    {busyId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArchiveRestore className="h-3.5 w-3.5" />}
+                    {busyId === item.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ArchiveRestore className="h-3.5 w-3.5" />
+                    )}
                     恢复
                   </button>
                 </li>
@@ -198,7 +203,10 @@ export function GenAppsPanel() {
           <p className="mt-1 text-caption text-muted-foreground">
             打开对话，描述你要的表单、报名页或数据看板，AI 会直接生成并放进这里。
           </p>
-          <Link href="/chat" className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-caption font-medium text-primary-foreground">
+          <Link
+            href="/chat"
+            className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-caption font-medium text-primary-foreground"
+          >
             去对话创建
           </Link>
         </div>
@@ -213,7 +221,12 @@ export function GenAppsPanel() {
                     {app.description || '暂无简介'}
                   </p>
                 </div>
-                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_STYLE[app.status] ?? STATUS_STYLE.archived)}>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                    STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
+                  )}
+                >
                   {STATUS_LABEL[app.status] ?? app.status}
                 </span>
               </div>
@@ -222,7 +235,9 @@ export function GenAppsPanel() {
                 {app.pageCount} 个页面 · {app.collectionCount ?? 0} 个数据表 · v{app.version}
                 {app.status === 'published' ? ` · 线上 v${app.publishedVersion}` : ''}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">更新于 {fmtDate(app.updatedAt)}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                更新于 {fmtDate(app.updatedAt)}
+              </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link
@@ -252,7 +267,11 @@ export function GenAppsPanel() {
                   onClick={() => void onDelete(app)}
                   className="ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                 >
-                  {busyId === app.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  {busyId === app.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
                 </button>
               </div>
             </article>

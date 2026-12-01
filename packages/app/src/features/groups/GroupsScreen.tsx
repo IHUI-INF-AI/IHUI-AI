@@ -235,7 +235,8 @@ export function GroupsScreen({
           style={styles.input}
         />
         {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
@@ -266,7 +267,8 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
@@ -274,7 +276,8 @@ export function GroupsScreen({
             >
               <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[
                 styles.button,
                 styles.actionGrow,
@@ -293,7 +296,8 @@ export function GroupsScreen({
       {currentUserId ? (
         <View style={styles.filterRow}>
           {(['all', 'mine'] as const).map((item) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={item}
               style={[styles.chip, filter === item && styles.chipOn]}
               onPress={() => setFilter(item)}
@@ -313,7 +317,11 @@ export function GroupsScreen({
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity accessibilityRole="button" onPress={() => void onRefresh()} activeOpacity={0.7}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => void onRefresh()}
+              activeOpacity={0.7}
+            >
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           ) : null}
@@ -396,7 +404,8 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <TouchableOpacity accessibilityRole="button"
+                        <TouchableOpacity
+                          accessibilityRole="button"
                           style={[
                             styles.smallButton,
                             (adding || !memberId.trim()) && styles.buttonDisabled,
@@ -417,7 +426,8 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                       activeOpacity={0.7}
@@ -472,7 +482,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardSubtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     input: {
       minHeight: rnControlHeight.medium,
@@ -494,7 +508,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    buttonText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     secondaryButton: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -542,7 +560,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.secondary },
+    avatarText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.secondary,
+    },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {
@@ -607,7 +629,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,10 +4,11 @@
 
 // @vitest-environment jsdom
 //
-// 更新胶囊的渲染锁（2026-11-24）：
+// 更新胶囊的渲染锁（2026-11-24，2026-12-01 增加“一会再说”）：
 //   ① ready=true 才出现；没有 ready 时一个像素都不许有；
-//   ② 只有“立即重启”一个按钮，没有关闭/稍后/倒计时；
-//   ③ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
+//   ② 动作是“立即重启” + “一会再说”，没有关闭/倒计时；
+//   ③ 点“一会再说”后卡片缩走，只在顶栏槽位留下蓝色重启小钮；
+//   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
@@ -25,7 +26,8 @@ const hoisted = vi.hoisted(() => ({
     ready: true,
     mandatory: false,
     requiresBootstrap: false,
-    notes: null,
+    notes: null as string | null,
+    size: 0,
     reason: 'staged',
   },
 }))
@@ -53,7 +55,15 @@ afterEach(() => {
   hoisted.restart.mockReset()
   hoisted.dismiss.mockReset()
   hoisted.notice = null
-  hoisted.status = { ...hoisted.status, kind: 'update', ready: true, requiresBootstrap: false }
+  hoisted.status = {
+    ...hoisted.status,
+    kind: 'update',
+    ready: true,
+    mandatory: false,
+    requiresBootstrap: false,
+    notes: null,
+    size: 0,
+  }
 })
 
 describe('UpdatePrompt：常驻胶囊', () => {
@@ -63,17 +73,54 @@ describe('UpdatePrompt：常驻胶囊', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('就绪后只有一个重启按钮，没有关闭/稍后', () => {
+  it('就绪后有立即重启和“一会再说”，没有关闭钮', () => {
     render(<UpdatePrompt />)
     expect(screen.getByTestId('update-ready-pill')).toBeTruthy()
     expect(screen.getByText('readyTitle')).toBeTruthy()
     expect(screen.getByText('readyBody(0.1.94)')).toBeTruthy()
     const buttons = screen.getAllByRole('button')
-    expect(buttons).toHaveLength(1)
-    const button = buttons[0]!
+    expect(buttons).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'later' })).toBeTruthy()
+    const button = screen.getByRole('button', { name: 'readyRestart' })
     expect(button.textContent).toBe('readyRestart')
     fireEvent.click(button)
     expect(hoisted.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('就绪卡展示包体与更新说明，两个动作在底部一行', () => {
+    hoisted.status = {
+      ...hoisted.status,
+      size: 6_363_750,
+      notes: '优化启动速度与消息推送稳定性',
+    }
+    render(<UpdatePrompt />)
+    expect(screen.getByText('packageSize(6.1 MB)')).toBeTruthy()
+    expect(screen.getByText('优化启动速度与消息推送稳定性')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'readyRestart' }).textContent).toBe('readyRestart')
+  })
+
+  it('点“一会再说”后卡片收起，置顶钮左侧只剩蓝色重启小钮', () => {
+    const slot = document.createElement('div')
+    slot.id = 'update-ready-mini-slot'
+    document.body.appendChild(slot)
+    try {
+      render(<UpdatePrompt />)
+      fireEvent.click(screen.getByRole('button', { name: 'later' }))
+      expect(screen.queryByTestId('update-ready-pill')).toBeNull()
+      const mini = screen.getByTestId('update-ready-mini')
+      expect(mini.getAttribute('aria-label')).toBe('readyRestart')
+      fireEvent.click(mini)
+      expect(hoisted.restart).toHaveBeenCalledTimes(1)
+    } finally {
+      slot.remove()
+    }
+  })
+
+  it('强制更新不给“一会再说”，只留立即重启', () => {
+    hoisted.status = { ...hoisted.status, mandatory: true }
+    render(<UpdatePrompt />)
+    expect(screen.getByRole('button', { name: 'readyRestart' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'later' })).toBeNull()
   })
 
   it('回退态用回退文案，仍是同一个交棒按钮', () => {
@@ -81,7 +128,7 @@ describe('UpdatePrompt：常驻胶囊', () => {
     render(<UpdatePrompt />)
     expect(screen.getByText('readyRollbackTitle')).toBeTruthy()
     expect(screen.getByText('readyRollbackBody(0.1.93)')).toBeTruthy()
-    expect(screen.getByRole('button').textContent).toBe('rollbackNow')
+    expect(screen.getByRole('button', { name: 'rollbackNow' }).textContent).toBe('rollbackNow')
   })
 
   it('启动器太旧时出可操作的引导胶囊，不假装能 zip 自举', () => {

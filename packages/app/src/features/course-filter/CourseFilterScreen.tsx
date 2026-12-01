@@ -92,7 +92,8 @@ export function CourseFilterScreen({
           <Text style={styles.axisNotice}>{t('courseFilter.noCategories')}</Text>
         ) : (
           <View style={styles.chipRow}>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => onCategoryChange(ALL_CATEGORIES)}
               style={[styles.chip, categoryId === ALL_CATEGORIES && styles.chipActive]}
             >
@@ -103,7 +104,8 @@ export function CourseFilterScreen({
               </Text>
             </TouchableOpacity>
             {categories.map((c) => (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 key={c.id}
                 onPress={() => onCategoryChange(c.id)}
                 style={[styles.chip, categoryId === c.id && styles.chipActive]}
@@ -119,7 +121,8 @@ export function CourseFilterScreen({
         <Text style={styles.filterLabel}>{t('courseFilter.difficultyRange')}</Text>
         <View style={styles.chipRow}>
           {DIFFICULTY_TABS.map((d) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={d}
               onPress={() => onDifficultyTabChange(d)}
               style={[styles.chip, difficultyTab === d && styles.chipActive]}
@@ -134,7 +137,8 @@ export function CourseFilterScreen({
         <Text style={styles.filterLabel}>{t('courseFilter.priceRange')}</Text>
         <View style={styles.chipRow}>
           {PRICE_TABS.map((p) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={p}
               onPress={() => onPriceTabChange(p)}
               style={[styles.chip, priceTab === p && styles.chipActive]}
@@ -147,10 +151,18 @@ export function CourseFilterScreen({
         </View>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.resetBtn]} onPress={onReset}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.actionBtn, styles.resetBtn]}
+            onPress={onReset}
+          >
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.applyBtn]} onPress={onApply}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.actionBtn, styles.applyBtn]}
+            onPress={onApply}
+          >
             <Text style={styles.applyText}>{t('courseFilter.apply')}</Text>
           </TouchableOpacity>
         </View>
@@ -228,7 +240,11 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     filterSection: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -287,14 +303,22 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     cardMetaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       marginTop: rnSpacing['xs-loose'],
     },
-    priceText: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
+    priceText: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

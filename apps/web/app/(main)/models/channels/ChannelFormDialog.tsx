@@ -20,6 +20,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { createKeyPool, updateKeyPool, type RelayKeyPoolItem } from './channels-api'
+import { PasswordInput } from '@/components/ui/password-input'
 
 interface ChannelFormDialogProps {
   open: boolean
@@ -177,9 +178,8 @@ export default function ChannelFormDialog({
               <Label htmlFor="ch-key" className="text-label">
                 API Key
               </Label>
-              <Input
+              <PasswordInput
                 id="ch-key"
-                type="password"
                 value={form.apiKey}
                 onChange={(e) => update('apiKey', e.target.value)}
                 placeholder="sk-..."

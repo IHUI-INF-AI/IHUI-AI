@@ -25,7 +25,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// v2 更新包的信任锚（迁移期双钥匙）：
@@ -76,6 +76,9 @@ pub struct UpdateStatus {
     pub mandatory: bool,
     pub requires_bootstrap: bool,
     pub notes: Option<String>,
+    /// 本次待下载/已下载的 zip 包体（字节）。legacy feed 可能为 0，前端据此不显示分母。
+    #[serde(default)]
+    pub size: u64,
     pub reason: String,
 }
 
@@ -90,6 +93,7 @@ impl UpdateStatus {
             mandatory: false,
             requires_bootstrap: false,
             notes: None,
+            size: 0,
             reason: reason.into(),
         }
     }
@@ -104,17 +108,24 @@ impl UpdateStatus {
             mandatory: false,
             requires_bootstrap: false,
             notes: None,
+            size: 0,
             reason: reason.into(),
         }
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct UpdateEvent {
     phase: String,
     version: Option<String>,
     percent: Option<u8>,
+    /// 已下载字节；只在 download 阶段有值。
+    download_bytes: Option<u64>,
+    /// 总包体；legacy feed 无 size 时为 None。
+    total_bytes: Option<u64>,
+    /// 本次下载的平均速率（字节/秒）；首片到货前为 0/None。
+    bytes_per_second: Option<u64>,
     message: Option<String>,
     code: Option<String>,
 }
@@ -127,6 +138,9 @@ struct ReadyMark {
     kind: String,
     #[serde(default)]
     notes: Option<String>,
+    /// 本次更新的 zip 包体（字节）；旧 ready 文件没有该字段时按 0。
+    #[serde(default)]
+    size: u64,
     #[serde(default)]
     mandatory: bool,
     at: u64,
@@ -339,6 +353,7 @@ pub async fn update_v2_stage(app: AppHandle) -> Result<(), String> {
                     percent: None,
                     message: Some(message),
                     code: Some(code),
+                    ..UpdateEvent::default()
                 },
             );
         }
@@ -462,6 +477,7 @@ pub fn update_v2_rollback(app: AppHandle) -> Result<UpdateStatus, String> {
             version: target.clone(),
             kind: "rollback".into(),
             notes: Some("已准备好退回上一版，重启后生效。".into()),
+            size: 0,
             mandatory: false,
             at: now_secs(),
         },
@@ -533,6 +549,7 @@ fn stage_rollback(
             version: target.clone(),
             kind: "rollback".into(),
             notes: eval.notes.clone(),
+            size: 0,
             mandatory: false,
             at: now_secs(),
         },
@@ -545,6 +562,7 @@ fn stage_rollback(
             percent: None,
             message: Some("rollback ready".into()),
             code: None,
+            ..UpdateEvent::default()
         },
     );
     Ok(())
@@ -605,6 +623,9 @@ async fn stage_offer(
             phase: "download".into(),
             version: Some(target.clone()),
             percent: Some(0),
+            download_bytes: Some(0),
+            total_bytes: (payload.size > 0).then_some(payload.size),
+            bytes_per_second: Some(0),
             message: None,
             code: None,
         },
@@ -639,6 +660,7 @@ async fn stage_offer(
     let mut hasher = Sha256::new();
     let mut total = 0u64;
     let mut last_pct = 0u8;
+    let started_at = Instant::now();
     while let Some(chunk) = response
         .chunk()
         .await
@@ -661,12 +683,21 @@ async fn stage_offer(
         if let Some(pct) = pct {
             if pct >= last_pct.saturating_add(5) || pct == 100 {
                 last_pct = pct;
+                let elapsed = started_at.elapsed().as_secs_f64();
+                let speed = if elapsed >= 0.25 {
+                    (total as f64 / elapsed).round() as u64
+                } else {
+                    0
+                };
                 emit(
                     app,
                     UpdateEvent {
                         phase: "download".into(),
                         version: Some(target.clone()),
                         percent: Some(pct),
+                        download_bytes: Some(total),
+                        total_bytes: (payload.size > 0).then_some(payload.size),
+                        bytes_per_second: Some(speed),
                         message: None,
                         code: None,
                     },
@@ -700,6 +731,7 @@ async fn stage_offer(
             percent: Some(100),
             message: None,
             code: None,
+            ..UpdateEvent::default()
         },
     );
     let zip_bytes = fs::read(&part).map_err(|e| ("disk".into(), e.to_string()))?;
@@ -715,6 +747,7 @@ async fn stage_offer(
             percent: None,
             message: None,
             code: None,
+            ..UpdateEvent::default()
         },
     );
     let tmp = updates.join(format!(
@@ -777,6 +810,7 @@ async fn stage_offer(
             version: target.clone(),
             kind: "update".into(),
             notes: eval.notes.clone(),
+            size: zip_bytes.len() as u64,
             mandatory: eval.mandatory,
             at: now_secs(),
         },
@@ -794,6 +828,9 @@ async fn stage_offer(
             phase: "ready".into(),
             version: Some(target.clone()),
             percent: Some(100),
+            download_bytes: Some(zip_bytes.len() as u64),
+            total_bytes: Some(zip_bytes.len() as u64),
+            bytes_per_second: None,
             message: eval.notes.clone(),
             code: None,
         },
@@ -925,6 +962,7 @@ fn local_status(ctx: &Context) -> UpdateStatus {
         ready: true,
         mandatory: ready.as_ref().map(|r| r.mandatory).unwrap_or(false),
         requires_bootstrap: false,
+        size: ready.as_ref().map(|r| r.size).unwrap_or(0),
         notes: ready.and_then(|r| r.notes),
         reason: "staged".into(),
     }
@@ -940,6 +978,7 @@ fn status_from_eval(ctx: &Context, eval: &Evaluation) -> UpdateStatus {
             ready: false,
             mandatory: eval.mandatory,
             requires_bootstrap: eval.requires_bootstrap,
+            size: eval.payload.as_ref().map(|payload| payload.size).unwrap_or(0),
             notes: eval.notes.clone(),
             reason: eval.reason.clone(),
         },
@@ -951,6 +990,7 @@ fn status_from_eval(ctx: &Context, eval: &Evaluation) -> UpdateStatus {
             ready: false,
             mandatory: false,
             requires_bootstrap: false,
+            size: 0,
             notes: eval.notes.clone(),
             reason: eval.reason.clone(),
         },

@@ -8,7 +8,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -105,7 +112,11 @@ export function OrderRefundScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.outlineBtn}
+            onPress={onRefresh}
+          >
             <Text style={styles.outlineBtnText}>{t('orderRefund.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -183,7 +194,8 @@ export function OrderRefundScreen({
                   />
                   {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[
                         styles.formBtn,
                         styles.formPrimaryBtn,
@@ -196,7 +208,8 @@ export function OrderRefundScreen({
                         {submitting ? t('common.loading') : t('orderRefund.submit')}
                       </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.formBtn, styles.formOutlineBtn]}
                       onPress={onCancel}
                       disabled={submitting}
@@ -207,7 +220,8 @@ export function OrderRefundScreen({
                 </View>
               ) : (
                 <View style={styles.applyRow}>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.formBtn, styles.formOutlineBtn, styles.applyBtn]}
                     onPress={() => onSelectOrder(item.id)}
                   >
@@ -284,7 +298,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.muted,
     },
-    formLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    formLabel: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     reasonRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

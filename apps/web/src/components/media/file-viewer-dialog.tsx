@@ -214,7 +214,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">{t('aiAnalyze')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiAnalyze')}
+                  </span>
                 </Button>
               ) : null}
               {aiAvailable ? (
@@ -228,7 +230,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <Wand2 className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">{t('aiRevise')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiRevise')}
+                  </span>
                 </Button>
               ) : null}
               {target?.fileId ? (
@@ -241,7 +245,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <History className="h-4 w-4" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">{t('versionHistory')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('versionHistory')}
+                  </span>
                 </Button>
               ) : null}
               {aiAvailable ? (
@@ -255,7 +261,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">{t('aiContinueChat')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiContinueChat')}
+                  </span>
                 </Button>
               ) : null}
               <Button

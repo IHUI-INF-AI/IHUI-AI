@@ -240,7 +240,6 @@ scrape_configs:
           service: 'promtail'
           layer: 'infra'
 
-
   # RSSHub(自建国内媒体 RSS 聚合器,IHUI-RSSHUB 服务,监听 127.0.0.1:12000,LISTEN_INADDR_ANY=false)
   # 消费方:apps/api jobs/ai-world-sync 的 RSS_FEEDS_CHINA 五个国内源(每日 0/12 点)。
   # 立因(2026-09-27):该服务自 09-11 起停机(nssm Application 指向的 .workbuddy 那份 node.exe

@@ -1,0 +1,65 @@
+{
+  "bench": "artifact-recoverability",
+  "round": 54,
+  "startedAt": "2026-12-01T11:44:50.682Z",
+  "elapsedMs": 58,
+  "pass": 11,
+  "total": 11,
+  "checks": [
+    {
+      "name": "真实 48KB 产物可取回",
+      "ok": true,
+      "detail": "ok a1.txt"
+    },
+    {
+      "name": "产物被删除后判 missing",
+      "ok": true,
+      "detail": "missing"
+    },
+    {
+      "name": "0 字节产物判 empty",
+      "ok": true,
+      "detail": "empty"
+    },
+    {
+      "name": "目录判 not-a-file",
+      "ok": true,
+      "detail": "not-a-file"
+    },
+    {
+      "name": "越界路径一律拒绝（相对 .. 与绝对路径）",
+      "ok": true,
+      "detail": "outside-workspace / outside-workspace"
+    },
+    {
+      "name": "超 24h 保留期判 expired",
+      "ok": true,
+      "detail": "expired"
+    },
+    {
+      "name": "产物在时折叠、产物被删后退全量",
+      "ok": true,
+      "detail": "第一次 折叠，删除后 artifact-unrecoverable"
+    },
+    {
+      "name": "退全量计数如实累加",
+      "ok": true,
+      "detail": "retreats=1 records=0"
+    },
+    {
+      "name": "统计行如实写退全量次数",
+      "ok": true,
+      "detail": "[结果复用] 记录 0 条 ｜ 命中 1 次 ｜ 省下 12005 字符 ｜ 白名单 6 枚工具 ｜ 产物取不回退回全量 1 次"
+    },
+    {
+      "name": "五种失败原因都有中文说明",
+      "ok": true,
+      "detail": "产物已不存在（可能被清理或删除） / 产物已超过保留期 / 产物路径越出工作区 / 产物路径不是普通文件 / 产物是 0 字节"
+    },
+    {
+      "name": "1000 次真查盘 < 200ms",
+      "ok": true,
+      "detail": "41ms"
+    }
+  ]
+}

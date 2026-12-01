@@ -153,6 +153,61 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 
 证据:同目录 JSON + 同名 `.png`(截图里能直接看到输入值与"结果:"文本)。
 
+**生产端到端绿证(2026-12-01,真实线上包 + 真实登录态)**:
+
+`ok=true`,全程 28,943ms;十五项全过,其中最关键的是最后一条
+
+| 步骤 | 结果 | 耗时 |
+|---|---|---|
+| 十四项浏览器动作(含 IPC/挂起唤醒/标签页) | 全 ok | 18,000ms 级 |
+| **api_chain_probe**(`origin=https://api.aizhs.top`) | ok,`desktopBrowserActions=15`,`success=true`,`executedBy=desktop`,回执 37ms | 12,687ms(含 10s 等 WS 落定) |
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.json` 与同名
+`.png`(154,989 字节);另有同目录 `desktop-browser-ai-manual-2026-12-01.png`,是直接对
+线上 `/execute` 下发 `navigate https://aizhs.top` 后由桌面 WebView2 真机截回的整窗画面。
+
+这一轮同时修复了导致 524 的部署分裂:`api.aizhs.top` 与 `aizhs.top` 现在落到**同一个
+绿色 API 实例**(同一 uptime),桌面 WebSocket 和 REST `/execute` 不再各连各的实例。
+
+**模型工具面验收(2026-12-01,生产 AI 服务真实 JWT)**:
+
+生产 `IHUI-AI-SERVICE`(8803)的 `tools/list` 起初只有 **88** 个工具,`desktop_browser=false`。
+源码里的 `MCPTool` 与 handler 都在,缺的是能力目录登记:`capability_gate.check_tool_access`
+查 `capabilities.json` 的 `toolScopeMap`,没有 `desktop_browser` 就返回
+`TOOL_NOT_REGISTERED`;`tool_view_for_principal` 再把这个拒绝翻译成“不列出”,于是模型
+永远选不到该工具。这不是进程旧、也不是工具预算,是**能力目录漏登记**。
+
+修复与复验:
+
+| 项 | 结果 |
+|---|---|
+| `packages/types/src/capability-catalog.ts` 的 `browser:operate` 工具表补 `desktop_browser` | 能力目录导出 99 条工具映射 |
+| 重建 `@ihui/types` → `pnpm capabilities:export` / `capabilities:check` | 产物一致,目录守门通过 |
+| 生产 `packages/types/generated/capabilities.json` 更新 + 重启 `IHUI-AI-SERVICE` | 服务 Running,8803 正常 |
+| 生产 `tools/list`(用户 JWT) | **89** 个工具,`desktop_browser=true`,带 annotations |
+| `tools/call desktop_browser action=state` | `success=true`,`executedBy=desktop`,窗口已开、tab 1 |
+| `tools/call desktop_browser action=navigate url=https://aizhs.top` | `success=true`,`executedBy=desktop`,63ms,URL 已切换 |
+| `tools/call desktop_browser action=screenshot` | `success=true`,`executedBy=desktop`,1942×1280,296,929 字节 PNG |
+| 新增回归测试 `test_desktop_browser_is_registered_and_listed` | 1 passed(生产 venv 实跑) |
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.json` 与同名
+`.png`(371,795 字节,模型工具面 navigate 后由桌面 WebView2 真机截回)。
+
+**双桥择端修复(2026-12-01,生产真实模型连续两步验收)**:
+
+同一桌面壳会同时注册两条 `desktop` WS:页面 `useAgentControl` 钩子
+(`desktop-bc...`)和 Rust 原生桥(`desktop-native-<pid>`),两者都申报 15 个
+`desktopBrowserActions`。旧 `findEndpointByCategory` 只比 `lastSeen`,页面钩子每次心跳
+晚 1~3 秒就会把同一轮模型的第二次调用抢走,表现为 `navigate` 成功、
+`screenshot` 回执 `UNKNOWN` 或整单 60 秒 `TIMEOUT`。
+
+修复后 `desktop_browser` 候选端优先 `desktop-native-` 前缀实例,前提是它仍在
+90 秒心跳窗口内;超出窗口才回落页面钩子,避免原生桥进程已死时把指令钉在死 socket。
+回归用例 `agent-control-ui.test.ts::㉗` 钉住"页面钩子更晚心跳仍不能抢";2026-12-01
+生产 27/27 通过,真实模型 `agnes/agnes-3.0-flash` 在同一轮连续调用
+`navigate` + `screenshot`,两次回执均为 `desktop-native-22996`、`executedBy=desktop`
+(trace `de7e890b4845d225008c4c857551ff89`,截图 298,520 字节)。
+
 ## 发布边界(必须知道)
 
 桌面壳是薄壳,主窗加载 `https://aizhs.top/`,所以这条通路要**四个面同时更新**才在生产可用:
@@ -160,7 +215,9 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 1. `packages/types` 构建并随 web/api 发布(新 category/能力字段);
 2. `apps/web` 发布(`use-agent-control.ts` 才会接收 `desktop_browser` 并调用 IPC);
 3. `apps/api` 发布(category→endpoint 映射与 schema 才认这个族);
-4. `apps/ai-service` 发布(`desktop_browser` 工具才出现在模型工具面);
+4. `apps/ai-service` 发布(`desktop_browser` 工具才出现在模型工具面),同时重新生成并随发布
+   带 `packages/types/generated/capabilities.json` —— 工具登记在 `browser:operate` 的
+   `tools` 列表里,缺这一条 `tools/list` 会静默摘掉该工具;
 5. 桌面端重新出包(Rust 命令在壳里,老壳没有 `embedded_browser_agent`)。
    桌面壳侧还要三处同时登记,少一处线上页就报 `not allowed. Plugin not found`:
    `lib.rs` 的 `invoke_handler`、`build.rs` 的 `AppManifest::commands`、
@@ -175,14 +232,19 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 - 新旧桌面壳同时在线:api 的择端对 `desktop_browser` 只认申报了
   `desktopBrowserActions` 的实例(旧壳不申报),所以不会把指令投进旧壳的
   黑洞等超时;全都未升级时直接返回 `TARGET_NOT_CONNECTED`,提示升级桌面端。
+- 页面钩子与原生桥同时在线:api 优先心跳窗口内的 `desktop-native-*` 原生桥;
+  页面钩子只作兜底,不能凭更晚心跳抢走同轮第二次工具调用。
 
 自检里的 `api_chain_probe`(环境变量 `IHUI_DESKTOP_BROWSER_SELFTEST_API=1`)就是给
 发布后复验用的:它用主窗真实 `auth_token` 走 JWT,先查 `/status` 断言
 `desktopBrowserActions≥15`,再发一条 `category='desktop_browser'` 的 `state`,
 断言回执 `success=true` 且 `executedBy='desktop'`。
+生产主域走 EdgeOne 时 Bearer 头会被边缘折叠,复验可加
+`IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`,让探针直连同一
+绿色 API 实例;自检内部还会等 10 秒让 WebSocket 握手落定,避免“有端点、无连接”的假超时。
 
 > 2026-11-30 本机实测:该探针在**生产前端未发布**时如实报
 > `desktopBrowserActions=0` 而失败 —— 这是发布边界,不是代码缺陷。
-> 发布 web 后重跑同一命令即可拿到端到端绿证。
+> 2026-12-01 生产 web/api 上线后重跑,已拿到 `success=true`、`executedBy=desktop` 的绿证。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

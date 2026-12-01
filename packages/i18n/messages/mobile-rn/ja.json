@@ -7639,6 +7639,7 @@
     "readyBody": "更新のダウンロードが完了しました。アプリを再起動すると反映されます。",
     "installingHint": "アプリは自動的に再起動します（通常は数秒）。",
     "restartNow": "今すぐ再起動",
+    "later": "あとで",
     "apkTitle": "新しいバージョン {{version}} があります",
     "apkBody": "現在 {{current}} → 最新 {{latest}}",
     "apkAction": "ダウンロードしてインストール",

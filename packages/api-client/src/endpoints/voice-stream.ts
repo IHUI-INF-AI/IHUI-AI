@@ -1,0 +1,243 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 实时语音流式会话客户端(三端共用) —— 对应主 API `GET /ws/voice/stream`。
+ *
+ * 为什么不用包内的 `WebSocketClient`:它只发文本帧(`send(data: string)`)，
+ * 而语音链路的输入是**二进制 PCM 帧**。这里单独写一个轻客户端，
+ * 只做"连 / 发音频 / 收事件与音频块 / 断"，重连交给调用方按业务决定
+ * (语音会话不适合无脑重连:重连即新会话,上下文要重建)。
+ *
+ * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
+ *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?} / commit / interrupt / close
+ *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
+ *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
+ *             turn_end / interrupted / closed / error
+ *   下行二进制: 逐段 mp3 音频块
+ *
+ * 关键指标:`turn_end.metrics.firstAudioMs` = commit → 第一段音频下发的毫秒数,
+ * 由服务端实测,客户端不估算。
+ */
+
+/** 下行二进制音频块(每块是完整一段 mp3,可直接交给播放器) */
+export interface VoiceAudioChunk {
+  /** 段序号(与 segment_start 的 index 对齐) */
+  index: number
+  /** mp3 字节 */
+  data: Uint8Array
+}
+
+/** 一轮结束时的实测指标 */
+export interface VoiceTurnMetrics {
+  /** commit → 转写完成 */
+  sttMs: number
+  /** commit → 引擎回复完成 */
+  engineMs: number
+  /** commit → 第一段音频下发(首响),null 表示本轮没有音频 */
+  firstAudioMs: number | null
+  /** commit → 本轮全部结束 */
+  totalMs: number
+  /** 实际下发的音频段数 */
+  segments: number
+  /** 本轮累计通过审计的音频帧数 */
+  frames: number
+}
+
+/** 服务端下发的帧审计结果(只有被拒时才推送,通过是静默的) */
+export interface VoiceFrameVerdict {
+  seq: number | null
+  verdict: string
+  reason: string
+}
+
+export type VoiceStreamEvent =
+  | { type: 'ready'; sessionId: string; sampleRate: number; frameMs: number; frameBytes: number }
+  | { type: 'started'; threadId: string }
+  | { type: 'frame'; verdict: VoiceFrameVerdict }
+  | { type: 'stt'; text: string; sttMs: number; note?: string }
+  | { type: 'final'; text: string; engineMs: number }
+  | { type: 'segment_start'; index: number; text: string }
+  | { type: 'segment_end'; index: number }
+  | { type: 'turn_end'; metrics: VoiceTurnMetrics }
+  | { type: 'interrupted'; reason: string }
+  | { type: 'closed'; sessionId: string }
+  | { type: 'error'; stage: string; message: string }
+
+/** 浏览器/RN 通用 WebSocket 的最小形状(只取本客户端用到的成员) */
+export interface VoiceSocketLike {
+  readyState: number
+  binaryType?: string
+  send(data: string | ArrayBuffer | Uint8Array): void
+  close(code?: number, reason?: string): void
+  onopen: ((ev: unknown) => void) | null
+  onmessage: ((ev: { data: unknown }) => void) | null
+  onclose: ((ev: unknown) => void) | null
+  onerror: ((ev: unknown) => void) | null
+}
+
+export interface VoiceStreamOptions {
+  /** API 基址(如 https://api.aizhs.top 或 http://localhost:8802) */
+  baseUrl: string
+  /** 取当前 access token(每次建连调用一次,不抄快照) */
+  tokenProvider: () => string | null
+  /** WebSocket 工厂(测试/特殊宿主注入;不传用全局 WebSocket) */
+  webSocketFactory?: (url: string) => VoiceSocketLike
+}
+
+export type VoiceStreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
+
+function buildVoiceWsUrl(baseUrl: string, token: string): string {
+  const url = new URL(baseUrl)
+  const proto = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${proto}//${url.host}/ws/voice/stream?token=${encodeURIComponent(token)}`
+}
+
+function isVoiceEvent(value: unknown): value is VoiceStreamEvent {
+  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string'
+}
+
+export class VoiceStreamClient {
+  private socket: VoiceSocketLike | null = null
+  private readonly listeners = new Set<(ev: VoiceStreamEvent) => void>()
+  private readonly audioListeners = new Set<(chunk: VoiceAudioChunk) => void>()
+  private status: VoiceStreamStatus = 'idle'
+  private sessionId = ''
+  private currentIndex = 0
+
+  constructor(private readonly options: VoiceStreamOptions) {}
+
+  getStatus(): VoiceStreamStatus {
+    return this.status
+  }
+
+  getSessionId(): string {
+    return this.sessionId
+  }
+
+  /** 订阅事件,返回退订函数 */
+  onEvent(handler: (ev: VoiceStreamEvent) => void): () => void {
+    this.listeners.add(handler)
+    return () => this.listeners.delete(handler)
+  }
+
+  /** 订阅音频块(每块是一整段 mp3) */
+  onAudio(handler: (chunk: VoiceAudioChunk) => void): () => void {
+    this.audioListeners.add(handler)
+    return () => this.audioListeners.delete(handler)
+  }
+
+  /** 建连(不自动重连:语音会话重连即新会话,由调用方决定) */
+  connect(): Promise<void> {
+    if (this.socket) {
+      throw new Error('语音连接已存在,先 close 再 connect')
+    }
+    const token = this.options.tokenProvider()
+    if (!token) {
+      this.status = 'error'
+      return Promise.reject(new Error('缺少登录凭据'))
+    }
+    const factory = this.options.webSocketFactory ?? ((url: string) => new WebSocket(url) as unknown as VoiceSocketLike)
+    const socket = factory(buildVoiceWsUrl(this.options.baseUrl, token))
+    try {
+      socket.binaryType = 'arraybuffer'
+    } catch {
+      /* 某些宿主只读,忽略 */
+    }
+    this.socket = socket
+    this.status = 'connecting'
+    return new Promise<void>((resolve, reject) => {
+      let settled = false
+      socket.onopen = () => {
+        this.status = 'open'
+        if (!settled) {
+          settled = true
+          resolve()
+        }
+      }
+      socket.onerror = () => {
+        this.status = 'error'
+        if (!settled) {
+          settled = true
+          reject(new Error('语音连接失败'))
+        }
+      }
+      socket.onclose = () => {
+        this.status = 'closed'
+        this.socket = null
+        if (!settled) {
+          settled = true
+          reject(new Error('语音连接已关闭'))
+        }
+      }
+      socket.onmessage = (ev: { data: unknown }) => this.handleMessage(ev.data)
+    })
+  }
+
+  private handleMessage(data: unknown): void {
+    if (typeof data === 'string') {
+      try {
+        const parsed: unknown = JSON.parse(data)
+        if (isVoiceEvent(parsed)) {
+          if (parsed.type === 'ready') this.sessionId = parsed.sessionId
+          if (parsed.type === 'segment_start') this.currentIndex = parsed.index
+          for (const listener of this.listeners) listener(parsed)
+        }
+      } catch {
+        /* 非 JSON 文本帧:忽略(协议里不存在这类帧) */
+      }
+      return
+    }
+    let bytes: Uint8Array | null = null
+    if (data instanceof ArrayBuffer) bytes = new Uint8Array(data)
+    else if (typeof Blob !== 'undefined' && data instanceof Blob) {
+      void data.arrayBuffer().then((buf) => {
+        for (const listener of this.audioListeners) listener({ index: this.currentIndex, data: new Uint8Array(buf) })
+      })
+      return
+    } else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+    if (bytes) {
+      for (const listener of this.audioListeners) listener({ index: this.currentIndex, data: bytes })
+    }
+  }
+
+  /** 开始一场会话(必须在 connect 成功后调用) */
+  start(input: { threadId?: string; sttLanguage?: string; ttsVoice?: string; autoCommit?: boolean } = {}): void {
+    this.sendText({ type: 'start', ...input })
+  }
+
+  /** 发一帧 PCM(16kHz mono s16le);建议每 100ms 一帧 */
+  sendAudio(pcm: Uint8Array | ArrayBuffer): void {
+    if (!this.socket || this.socket.readyState !== 1) return
+    this.socket.send(pcm)
+  }
+
+  /** 说完了,提交当前缓冲 */
+  commit(): void {
+    this.sendText({ type: 'commit' })
+  }
+
+  /** 打断当前回复 */
+  interrupt(): void {
+    this.sendText({ type: 'interrupt' })
+  }
+
+  /** 正常收尾 */
+  close(): void {
+    this.sendText({ type: 'close' })
+    try {
+      this.socket?.close(1000, 'client close')
+    } catch {
+      /* 已关闭 */
+    }
+    this.socket = null
+    this.status = 'closed'
+  }
+
+  private sendText(payload: Record<string, unknown>): void {
+    if (!this.socket || this.socket.readyState !== 1) return
+    this.socket.send(JSON.stringify(payload))
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

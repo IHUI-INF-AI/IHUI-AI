@@ -682,7 +682,8 @@ async function callOss(
   options: OssCallOptions = {},
 ): Promise<OssCallResult> {
   const config = getOssObjectConfig()
-  if (!config) throw new Error('OSS 对象存储配置缺失(OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET)')
+  if (!config)
+    throw new Error('OSS 对象存储配置缺失(OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET)')
 
   const queryParams = options.queryParams ?? {}
   const resource = `/${config.bucket}/${key}`

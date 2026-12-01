@@ -9,7 +9,12 @@ import { describe, expect, it } from 'vitest'
 
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const
 const read = (app: string, locale: string) =>
-  JSON.parse(readFileSync(join(process.cwd(), '..', '..', 'packages', 'i18n', 'messages', app, `${locale}.json`), 'utf8')) as Record<string, any>
+  JSON.parse(
+    readFileSync(
+      join(process.cwd(), '..', '..', 'packages', 'i18n', 'messages', app, `${locale}.json`),
+      'utf8',
+    ),
+  ) as Record<string, any>
 
 describe('XUI-058/XUI-060/XUI-059 mobile-rn i18n key 补齐', () => {
   it('订单页 order.pay 五语齐全', () => {

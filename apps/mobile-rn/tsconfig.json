@@ -20,5 +20,7 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "nativewind-env.d.ts"],
-  "exclude": ["node_modules", "**/node_modules.*"]
+  // harmony/ 是 DevEco(hvigor) 鸿蒙工程骨架，构建脚本依赖 @ohos/hvigor-ohos-plugin，
+  // 不走 RN 这套 tsc；混进来会让 typecheck 恒 TS2307。ArkTS 侧由 DevEco 自己的编译链负责。
+  "exclude": ["node_modules", "**/node_modules.*", "harmony"]
 }

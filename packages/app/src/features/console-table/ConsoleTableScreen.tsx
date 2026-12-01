@@ -183,7 +183,12 @@ function createStyles(tk: AppThemeTokens) {
     cellLabel: { flexShrink: 0, fontSize: rnType.label.size, color: tk.text.medium },
     cellValue: { flexShrink: 1, ...rnType.body, color: tk.text.primary, textAlign: 'right' },
     cellMono: { fontVariant: ['tabular-nums'] },
-    cellBadge: { flexShrink: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, textAlign: 'right' },
+    cellBadge: {
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      textAlign: 'right',
+    },
     moreBtn: {
       alignItems: 'center',
       justifyContent: 'center',

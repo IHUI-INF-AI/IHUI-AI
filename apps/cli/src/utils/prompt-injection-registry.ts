@@ -44,8 +44,10 @@ export interface PromptInjectionEntry {
  * 登记面:判据的输入。刻意**只登记已改接的项** ——
  * 登记了没人生产就是门的 R1 红,而"表上先占个位"的写法正是本仓反复出现的第二真相源。
  *
- * 尚未入库的注入面(AGENTS.md / memory / 工具目录 / plan-first 段 / fs 事件 / 工具连续失败 /
- * 压缩摘要 / subagent persona)在案待接,清单与阻塞原因见交付报告,不得把本表读成"已全部收口"。
+ * 尚未入库的注入面**只剩压缩摘要**：它由压缩器直接拼进 messages、不经 `recordInjection` 出口，
+ * 接它需要先把压缩器产物改成可记账形态（成本大于收益，在案待接）。
+ * AGENTS.md / memory / 工具目录 / plan-first 段 / fs 事件 / 工具连续失败 / subagent persona
+ * 均已入库（见下表），但本表仍不得读成"已全部收口"。
  */
 export const PROMPT_INJECTION_ENTRIES: readonly PromptInjectionEntry[] = [
   {

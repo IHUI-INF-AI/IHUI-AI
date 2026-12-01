@@ -2258,6 +2258,14 @@ class LLMGateway:
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
+        if m.startswith("ihui_relay/"):
+            # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
+            # 本机 API 网关的 /v1(client/model 按 model_id 精确查号池渠道)。
+            # 与 workbuddy/ 分支的差别:那边模型串要**保留**前缀(中转站按前缀二次路由),
+            # 这边必须**去掉**(网关只认裸 model_id,带前缀会查不到渠道行)。
+            real_model = model.split("/", 1)[1]
+            cfg = settings.get_provider_config("ihui_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{real_model}"
         if m.startswith("groq/"):
             cfg = settings.get_provider_config("groq")
             return cfg.api_key, cfg.api_base or None, model

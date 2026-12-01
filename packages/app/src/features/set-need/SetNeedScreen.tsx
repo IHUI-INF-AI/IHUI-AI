@@ -292,7 +292,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     } as ViewStyle,
     fieldGroup: { gap: rnSpacing.sm } as ViewStyle,
-    label: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary } as TextStyle,
+    label: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    } as TextStyle,
     required: { fontSize: rnType.title.size, color: tk.danger.deepText } as TextStyle,
     input: {
       backgroundColor: tk.surface.muted,

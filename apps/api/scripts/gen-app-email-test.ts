@@ -14,8 +14,7 @@ const result = await sendEmail({
   to,
   subject: '【智汇AI】生成式应用通知通道联调',
   text: '这是一次生成式应用外部通知通道的联调测试。收到即表示邮件投递链路可用。',
-  html:
-    '<p>这是一次生成式应用外部通知通道的联调测试。</p><p style="color:#64748b">收到即表示邮件投递链路可用。</p>',
+  html: '<p>这是一次生成式应用外部通知通道的联调测试。</p><p style="color:#64748b">收到即表示邮件投递链路可用。</p>',
   scene: 'gen_app_notify',
   metadata: { source: 'gen-app-email-test', at: new Date().toISOString() },
 })

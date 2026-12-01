@@ -338,7 +338,7 @@
   --color-danger-bright: #f87171;
   /* RN success.deep(green-700,充值/开通成功结果页图标与标题;dark 覆盖见 .dark 块 #16a34a)
    * 2026-11-30 由 #16a34a 调深至 #15803D:旧值在 surface.muted(#EBEBEB) 仅 2.76,图形门槛 3.0 不过 */
-  --color-success-deep: #15803D;
+  --color-success-deep: #15803d;
   /* RN success.lighter(green-100 #d1fae5,live/detail 已订阅卡片底色;dark 覆盖见 .dark 块 #064e3b) */
   --color-success-lighter: #d1fae5;
   /* ── 状态色「文字」角色档(2026-10-21 立)──────────────────────────────

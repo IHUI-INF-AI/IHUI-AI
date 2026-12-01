@@ -112,7 +112,11 @@ export function VipCard({
           // 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
           // 整份内联样式静默消失。按钮盒含底色/圆角(有绘制),整盒下移到子 View 数组形态;
           // alignSelf flex-start 是纯布局档,留在外层槽位;宽度原本由内容决定,不补百分比宽。
-          <Pressable accessibilityRole="button" style={styles.purchaseBtnSlot} onPress={onPurchasePress}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.purchaseBtnSlot}
+            onPress={onPurchasePress}
+          >
             {({ pressed }) => (
               <View style={[styles.purchaseBtn, pressed && styles.pressed]}>{purchaseInner}</View>
             )}
@@ -169,10 +173,22 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    vipBadgeText: { color: tk.warning.onAmber, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    vipBadgeText: {
+      color: tk.warning.onAmber,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     expireWrap: { alignItems: 'flex-end', gap: rnSpacing.xs },
-    daysText: { fontSize: rnType.body.size, color: tk.warning.amberText, fontWeight: FONT_WEIGHTS.semibold },
+    daysText: {
+      fontSize: rnType.body.size,
+      color: tk.warning.amberText,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     expireText: { fontSize: rnType.body.size, color: tk.text.secondary },
     benefitsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     benefitTag: {
@@ -190,7 +206,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
     },
-    purchaseBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
+    purchaseBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     footer: { marginTop: rnSpacing.sm },
   })
 }

@@ -106,7 +106,8 @@ export function WithdrawScreen({
               <Text style={styles.label}>{tx.methodLabel ?? '提现方式'}</Text>
               <View style={styles.methodRow}>
                 {methods.map((m) => (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     key={m.id}
                     style={[styles.methodItem, method === m.id && styles.methodItemActive]}
                     onPress={() => onMethodChange?.(m.id)}
@@ -127,7 +128,8 @@ export function WithdrawScreen({
                 {bankCards.map((card) => {
                   const active = card.id === selectedBankCardId
                   return (
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       key={card.id}
                       style={[styles.bankCardItem, active && styles.bankCardItemActive]}
                       onPress={() => onSelectBankCard(card.id)}
@@ -139,7 +141,8 @@ export function WithdrawScreen({
                   )
                 })}
                 {selectedBankCardId ? (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={styles.bankCardItem}
                     onPress={() => onSelectBankCard('')}
                   >
@@ -180,7 +183,8 @@ export function WithdrawScreen({
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.submitBtn, busy && styles.btnDisabled]}
             onPress={onSubmit}
             disabled={busy}
@@ -193,7 +197,11 @@ export function WithdrawScreen({
           </TouchableOpacity>
           <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           {seg.showRecords ? (
-            <TouchableOpacity accessibilityRole="button" onPress={onRecords} style={styles.recordsRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onRecords}
+              style={styles.recordsRow}
+            >
               <Text style={styles.recordsText}>{recordsLabel}</Text>
             </TouchableOpacity>
           ) : null}

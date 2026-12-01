@@ -21,11 +21,10 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { desc, eq } from 'drizzle-orm'
 
 import { config } from '../config/index.js'
-import { authenticate } from '../plugins/auth.js'
+import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { db } from '../db/index.js'
 import { aiTutorLogs } from '@ihui/database'
 import { error, success } from '../utils/response.js'
-import { toUserFriendlyMessage } from '@ihui/shared'
 
 interface AiTutorBody {
   subject?: string
@@ -103,15 +102,10 @@ async function proxyToAiService(
 
 export const aiTutorRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      // 2026-08-06 修复:必须 return reply,防止 handler 在未认证时继续执行
-      return reply
-        .status(statusCode)
-        .send(error(statusCode, toUserFriendlyMessage(e) || '需要登录'))
-    }
+    // AI 助教既接受用户 JWT，也接受 ai-service 的短期内部票：
+    // MCP 的 ai_tutor 工具需要用内部票代理到本路由；身份仍由票面 + x-user-id 注入，
+    // 不接受请求体自报 userId。
+    await checkAuthOrInternalService(request, reply)
   })
 
   server.post('/ai-tutor/explain', async (request, reply) => {

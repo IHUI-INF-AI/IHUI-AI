@@ -261,9 +261,14 @@ export function classifyRadiusGeometry(lines, i, radiusText, anchor) {
     .filter((x) => x && x.unit === r.unit && x.v > 0)
     .map((x) => x.v)
   if (!sides.length) return 'tier'
+  const uniq = new Set(sides)
+  // 2026-12-02:全圆哨兵(999)进射程。
+  // 圆角库把"超过短边一半"钳成真圆(Yoga 与 CSS 同规则),所以正方盒上的 999 与
+  // "边长 / 2" 渲染等价,不能当作绕档写死数字。这里只对**正方盒**放宽到"≥ 短边一半",
+  // 非正方盒仍要求精确等于一半 —— 否则 999 在非正方盒上会被读成圆头端点而漏判胶囊。
+  if (uniq.size === 1 && sides.length >= 2 && r.v * 2 >= Math.min(...sides)) return 'circle'
   const hit = sides.find((s) => s === r.v * 2)
   if (hit === undefined) return 'tier'
-  const uniq = new Set(sides)
   // "正方"要求**两条边都量到**且同值:只量到一条(如 `h-[12rpx] w-full`)时,另一条可能是 100% 宽,
   // 那它就是胶囊而不是圆 —— 单侧证据永远不足以判"圆"。
   if (uniq.size === 1 && sides.length >= 2) return 'circle'

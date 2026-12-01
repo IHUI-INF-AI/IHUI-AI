@@ -12,6 +12,7 @@ import { AGENT_READY_CAPABILITIES, CAPABILITY_CATALOG } from '../src/capabilitie
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const TOOLS_INIT = join(REPO_ROOT, 'apps/ai-service/app/tools/__init__.py')
+const MCP_SERVER = join(REPO_ROOT, 'apps/ai-service/app/services/mcp_server.py')
 
 describe('能力目录 v0', () => {
   it('恰好 38 条能力', () => {
@@ -26,13 +27,17 @@ describe('能力目录 v0', () => {
     }
   })
 
-  it('agent-ready 与 agentTool 双向一致，且工具名真实导出', () => {
-    const toolsInit = readFileSync(TOOLS_INIT, 'utf8')
+  it('agent-ready 与 agentTool 双向一致，且工具名真实注册', () => {
+    // 工具名可以来自 tools 包的导出，也可以来自 mcp_server 的 _TOOLS 注册表
+    // （image_generation / video_generation 属于后者）；两处合起来才是完整工具面。
+    const toolSource = [readFileSync(TOOLS_INIT, 'utf8'), readFileSync(MCP_SERVER, 'utf8')].join(
+      '\n',
+    )
     for (const capability of CAPABILITY_CATALOG) {
       if (capability.status === 'agent-ready') {
         expect(capability.agentTool).toBeTruthy()
         expect(capability.surfaces).toContain('agent')
-        expect(toolsInit).toContain(capability.agentTool ?? '<missing>')
+        expect(toolSource).toContain(capability.agentTool ?? '<missing>')
       } else {
         expect(capability.agentTool).toBeNull()
         expect(capability.surfaces).not.toContain('agent')

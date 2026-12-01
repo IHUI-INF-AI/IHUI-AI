@@ -204,24 +204,8 @@ async function renderLogin(): Promise<void> {
 
 // 端内原生渠道成员集：有原生 SDK 的平台参与「国内优先 / 海外优先」排序，
 // 无原生能力的网页端 SSO 渠道不在此表内。
-const DOMESTIC = [
-  'wechat',
-  'enterpriseWechat',
-  'dingtalk',
-  'feishu',
-  'alipay',
-  'google',
-  'github',
-]
-const OVERSEAS = [
-  'google',
-  'github',
-  'wechat',
-  'feishu',
-  'dingtalk',
-  'enterpriseWechat',
-  'alipay',
-]
+const DOMESTIC = ['wechat', 'enterpriseWechat', 'dingtalk', 'feishu', 'alipay', 'google', 'github']
+const OVERSEAS = ['google', 'github', 'wechat', 'feishu', 'dingtalk', 'enterpriseWechat', 'alipay']
 
 describe('票 L28754 RN 端第三方登录优先级(共享判据)', () => {
   beforeEach(() => {

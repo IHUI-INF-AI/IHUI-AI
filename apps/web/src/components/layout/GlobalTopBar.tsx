@@ -786,6 +786,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
           {/* 4.5 窗口置顶开关(2026-11-18 立):桌面端专属,状态由宿主偏好持久化。
               放在标签栏之后、窗口控制按钮之前,跟 Min/Max/Close 同一簇 36×36 按钮。
               宿主不支持该偏好 / 偏好未就绪时组件自己返回 null(不占位)。 */}
+          {/* 更新重启迷你按钮的挂载点:置顶钮左侧。空时 display:contents 不占宽/不插 gap。 */}
+          <div id="update-ready-mini-slot" className="contents" />
           <TopBarPinButton />
 
           {/* 窗口控制按钮(Min/Max/Close),仅桌面端 isDesktop

@@ -163,7 +163,8 @@ export function compileSpec(spec: CrudSpec, t: Translate): CompiledCrud {
       kind: field.kind,
       required: field.required,
       hint: fieldHint(field.key, label, field.kind),
-      placeholder: resolveLabel(field.placeholder, t) ?? fieldPlaceholder(field.key, label, field.kind),
+      placeholder:
+        resolveLabel(field.placeholder, t) ?? fieldPlaceholder(field.key, label, field.kind),
       options: compileOptions(field.options, t),
       defaultValue: field.defaultValue ?? (field.kind === 'boolean' ? false : ''),
       mono: field.mono,

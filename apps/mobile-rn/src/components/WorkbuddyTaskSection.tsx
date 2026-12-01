@@ -432,7 +432,11 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   headLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, flexShrink: 1 },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
   body: { gap: rnSpacing.sm, paddingTop: rnSpacing['2xs'] },
   muted: {
@@ -520,7 +524,11 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],
   },
-  resultTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  resultTitle: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   claimed: { fontSize: rnType.caption.size, color: tokens.success.deepText },
 })
 

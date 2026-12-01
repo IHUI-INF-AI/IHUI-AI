@@ -335,7 +335,10 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   if (!canAnalyze) {
     return (
       <div
-        className={cn('font-[weight:inherit] rounded-xl border bg-muted/30 p-4 text-body text-muted-foreground', className)}
+        className={cn(
+          'font-[weight:inherit] rounded-xl border bg-muted/30 p-4 text-body text-muted-foreground',
+          className,
+        )}
       >
         {t('aiUnsupported')}
       </div>

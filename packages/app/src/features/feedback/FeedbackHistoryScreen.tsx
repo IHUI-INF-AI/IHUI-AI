@@ -105,7 +105,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    cardType: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
+    cardType: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     cardStatus: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     cardTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },

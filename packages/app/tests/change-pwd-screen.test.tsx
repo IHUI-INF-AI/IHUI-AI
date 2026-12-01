@@ -15,9 +15,10 @@ import { render, fireEvent } from '@testing-library/react'
 
 import { ChangePwdScreen } from '../src/features/change-pwd/ChangePwdScreen'
 
-vi.mock('lucide-react-native', () => ({
-  ChevronLeft: (p: Record<string, unknown>) => createElement('i', p),
-}))
+vi.mock('lucide-react-native', () => {
+  const Glyph = (p: Record<string, unknown>) => createElement('i', p)
+  return { ChevronLeft: Glyph, Eye: Glyph, EyeOff: Glyph }
+})
 
 vi.mock('react-native', () => {
   const flatten = (style: unknown): Record<string, unknown> => {
@@ -36,8 +37,18 @@ vi.mock('react-native', () => {
       onChange: (e: { target: { value: string } }) =>
         (props.onChangeText as ((v: string) => void) | undefined)?.(e.target.value),
     })
-  const View = (p: Record<string, unknown>) => createElement('div', p)
-  const Text = (p: Record<string, unknown>) => createElement('span', p)
+  const View = (p: Record<string, unknown>) =>
+    createElement(
+      'div',
+      { ...p, style: flatten(p.style), children: undefined },
+      p.children as never,
+    )
+  const Text = (p: Record<string, unknown>) =>
+    createElement(
+      'span',
+      { ...p, style: flatten(p.style), children: undefined },
+      p.children as never,
+    )
   const TouchableOpacity = (p: Record<string, unknown>) =>
     createElement('div', { onClick: p.onPress as never }, p.children as never)
   const Pressable = TouchableOpacity

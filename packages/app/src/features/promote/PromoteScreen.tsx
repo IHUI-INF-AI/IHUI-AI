@@ -109,12 +109,20 @@ export function PromoteScreen({
               {info.referralLink}
             </Text>
             <View style={styles.linkActions}>
-              <TouchableOpacity accessibilityRole="button" style={[styles.linkBtn, styles.copyBtn]} onPress={onCopy}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.linkBtn, styles.copyBtn]}
+                onPress={onCopy}
+              >
                 <Text style={styles.copyBtnText}>
                   {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" style={[styles.linkBtn, styles.shareBtn]} onPress={onShare}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.linkBtn, styles.shareBtn]}
+                onPress={onShare}
+              >
                 <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
               </TouchableOpacity>
             </View>
@@ -191,7 +199,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     statItem: { alignItems: 'center', flex: 1, minWidth: 80 },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -205,7 +217,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    linkLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    linkLabel: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     linkText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.success.deepText },
     linkActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
     linkBtn: {
@@ -258,7 +274,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     recordInfo: { flex: 1, marginRight: rnSpacing.sm },
-    recordName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    recordName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     recordDate: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     recordRight: { alignItems: 'flex-end' },
     recordContribution: {

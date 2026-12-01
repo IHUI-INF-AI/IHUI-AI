@@ -82,7 +82,7 @@ import {
 } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
-import { TextField } from '@ihui/rn-app'
+import { PasswordField, TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
@@ -348,14 +348,16 @@ export function LoginPopUp({
                         placeholderTextColor={tokens.text.secondary}
                         autoCapitalize="none"
                       />
-                      <TextField
+                      <PasswordField
                         colorScheme={currentRnTheme()}
                         style={styles.pwdInput}
                         value={password}
                         onChangeText={setPassword}
                         placeholder={t('login.passwordPlaceholder')}
                         placeholderTextColor={tokens.text.secondary}
-                        secureTextEntry
+                        showLabel={t('a11y.showPassword')}
+                        hideLabel={t('a11y.hidePassword')}
+                        textContentType="password"
                       />
                       <Pressable
                         style={styles.primaryButton}

@@ -110,7 +110,11 @@ export interface GenAppPlan {
   prompt: string
   summary: string
   pages: Array<{ id: string; path: string; title: string; kind: string; blocks: string[] }>
-  collections: Array<{ key: string; name: string; fields: Array<{ key: string; name: string; type: string; required: boolean }> }>
+  collections: Array<{
+    key: string
+    name: string
+    fields: Array<{ key: string; name: string; type: string; required: boolean }>
+  }>
   permissions: GenAppPermissions
   spec: GenAppSpec
   permissionManifest: Record<string, unknown>

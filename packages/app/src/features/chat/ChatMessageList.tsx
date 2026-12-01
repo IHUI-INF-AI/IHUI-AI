@@ -187,7 +187,8 @@ export function ChatMessageBubble({
 
   return (
     <View style={isUser ? styles.rowUser : styles.rowAi}>
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity
+        accessibilityRole="button"
         activeOpacity={0.9}
         delayLongPress={500}
         onLongPress={onLongPress}
@@ -224,7 +225,8 @@ export function ChatMessageBubble({
                       <Text style={styles.codeAction}>{t('ai.chatMessageItem.copy')}</Text>
                     </TouchableOpacity>
                   ) : null}
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
                     <Text style={styles.codeAction}>

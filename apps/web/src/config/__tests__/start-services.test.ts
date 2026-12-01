@@ -28,9 +28,11 @@ describe('/start 八卡配置', () => {
     for (const href of hrefs) expect(href.startsWith('/')).toBe(true)
   })
 
-  it('每张卡先上 UI 面，agentTool 与主能力一致', () => {
+  it('每张卡都能交给 Agent：有起始指令，工具与主能力一致', () => {
     for (const service of START_SERVICES) {
       expect(service.surfaces).toContain('web')
+      expect(service.agentPrompt.trim().length).toBeGreaterThan(0)
+      expect(typeof service.agentAutoSend).toBe('boolean')
       const primary = getCapability(service.capabilityIds[0] ?? '')
       expect(service.agentTool).toBe(primary?.agentTool ?? null)
     }

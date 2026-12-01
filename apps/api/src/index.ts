@@ -51,6 +51,14 @@ import {
 } from './jobs/authoritative-leaderboard.js'
 import { startSourceProbeScheduler, stopSourceProbeScheduler } from './jobs/portal-source-probe.js'
 import {
+  startFreeTokenRadarScheduler,
+  stopFreeTokenRadarScheduler,
+} from './jobs/free-tokens-radar.js'
+import {
+  startFreeTokenWatchScheduler,
+  stopFreeTokenWatchScheduler,
+} from './jobs/free-tokens-watch.js'
+import {
   startPiiRetentionScheduler,
   stopPiiRetentionScheduler,
 } from './jobs/pii-retention-cleanup.js'
@@ -343,6 +351,16 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startSourceProbeScheduler()
   }
 
+  // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
+  if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
+    startFreeTokenRadarScheduler()
+  }
+
+  // 启动免费额度巡查(每天 09:05/21:05 比对原话、到期下架,ENABLE_FREE_TOKEN_WATCH=false 禁用)
+  if (process.env.ENABLE_FREE_TOKEN_WATCH !== 'false') {
+    startFreeTokenWatchScheduler()
+  }
+
   // 启动 PII 保留期清理定时任务(每天 03:30 滚动删除过期的 crash/behavior/visit 日志类 PII;
   // 默认开启,ENABLE_PII_RETENTION=false 禁用)
   if (process.env.ENABLE_PII_RETENTION !== 'false') {
@@ -524,6 +542,8 @@ async function start() {
       syncStopPhase('stopRankingScheduler', stopRankingScheduler),
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
+      syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
+      syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
       syncStopPhase('stopLiteLLMPriceSyncScheduler', stopLiteLLMPriceSyncScheduler),
       syncStopPhase('stopHotWordsScheduler', stopHotWordsScheduler),
       syncStopPhase('stopPiiRetentionScheduler', stopPiiRetentionScheduler),

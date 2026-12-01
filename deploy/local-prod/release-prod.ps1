@@ -1,0 +1,145 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# © 2026 IHUI AI · 生产单源发布脚本（本机 Windows）
+# 口径：C:\IHUI-AI-deploy2 是唯一生产源；只允许 deploy2 的 web/api 契约进程占用 8801/8802。
+# 用法：
+#   pwsh -File deploy/local-prod/release-prod.ps1
+#   pwsh -File deploy/local-prod/release-prod.ps1 -SkipBuild   # 用已构建的 .next-main 切流
+#   pwsh -File deploy/local-prod/release-prod.ps1 -SkipFetch   # 不拉远端，按当前工作树构建
+param(
+  [switch]$SkipBuild,
+  [switch]$SkipFetch,
+  [switch]$NoVerify
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = 'C:\IHUI-AI-deploy2'
+$Web = Join-Path $Root 'apps\web'
+$LogDir = Join-Path $Root 'logs'
+$LogPath = Join-Path $LogDir 'release-prod.log'
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+function Write-ReleaseLog([string]$Message) {
+  $line = ('{0:o} {1}' -f (Get-Date), $Message)
+  Add-Content -LiteralPath $LogPath -Value $line
+}
+
+function Invoke-Git([string[]]$Arguments) {
+  $git = 'C:\Program Files\Git\cmd\git.exe'
+  if (-not (Test-Path -LiteralPath $git)) { throw "git 不存在: $git" }
+  $out = & $git -C $Root @Arguments 2>&1
+  if ($LASTEXITCODE -ne 0) { throw "git $($Arguments -join ' ') 失败: $out" }
+  return ($out | Out-String).Trim()
+}
+
+function Get-BuildId([string]$Dist) {
+  $idFile = Join-Path $Dist 'BUILD_ID'
+  if (-not (Test-Path -LiteralPath $idFile)) { throw "缺少 BUILD_ID: $idFile" }
+  return (Get-Content -LiteralPath $idFile -Raw).Trim()
+}
+
+function Stop-PortOwner([int]$Port) {
+  $owners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+  foreach ($owner in $owners) {
+    Stop-Process -Id $owner -Force -ErrorAction SilentlyContinue
+    Write-ReleaseLog "stop port $Port pid=$owner"
+  }
+  Start-Sleep -Milliseconds 800
+}
+
+try {
+  Set-Location $Root
+  Write-ReleaseLog '===== release start ====='
+
+  if (-not $SkipFetch) {
+    [void](Invoke-Git @('fetch', 'origin', 'main'))
+    [void](Invoke-Git @('fetch', 'gitee', 'main'))
+    $origin = Invoke-Git @('rev-parse', 'origin/main')
+    $gitee = Invoke-Git @('rev-parse', 'gitee/main')
+    if ($origin -ne $gitee) {
+      throw "双远端 main 不同源: origin=$origin gitee=$gitee"
+    }
+    Write-ReleaseLog "remote main same: $origin"
+  }
+
+  $head = Invoke-Git @('rev-parse', 'HEAD')
+  Write-ReleaseLog "worktree HEAD: $head"
+
+  if (-not $SkipBuild) {
+    $distMain = Join-Path $Web '.next-main'
+    if (Test-Path -LiteralPath $distMain) { Remove-Item -LiteralPath $distMain -Recurse -Force }
+    $env:IHUI_BUILD_DIST = '.next-main'
+    $env:NODE_ENV = 'production'
+    $pnpm = (Get-Command pnpm -ErrorAction Stop).Source
+    Push-Location $Web
+    try {
+      & $pnpm run build 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'release-prod-build.log')
+      if ($LASTEXITCODE -ne 0) { throw "web build 失败 exit=$LASTEXITCODE" }
+    } finally {
+      Pop-Location
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $distMain 'BUILD_ID'))) { throw '构建完成但没有 .next-main/BUILD_ID' }
+    Write-ReleaseLog "build ok: $(Get-BuildId $distMain)"
+  }
+
+  $newBuild = Get-BuildId (Join-Path $Web '.next-main')
+  $oldBuild = Get-BuildId (Join-Path $Web '.next')
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+  $prevDir = Join-Path $Web ".next-prev-$stamp"
+
+  Stop-PortOwner 8801
+  Move-Item -LiteralPath (Join-Path $Web '.next') -Destination $prevDir -Force
+  Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next') -Force
+  Write-ReleaseLog "switch: old=$oldBuild new=$newBuild backup=$prevDir"
+
+  $auth = Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1'
+  if (-not (Test-Path -LiteralPath $auth)) { throw "缺少 web 生产启动器: $auth" }
+  $webOut = Join-Path $LogDir 'web-prod.out.log'
+  $webErr = Join-Path $LogDir 'web-prod.err.log'
+  # 构建期的 IHUI_BUILD_DIST=.next-main 会被 Start-Process 继承；启动前必须清掉。
+  Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+  $pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
+  $proc = Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr -PassThru
+  Write-ReleaseLog "web launcher pid=$($proc.Id)"
+
+  $ok = $false
+  for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Seconds 2
+    try {
+      $r = Invoke-WebRequest 'http://127.0.0.1:8801/start' -UseBasicParsing -TimeoutSec 5
+      if ($r.StatusCode -eq 200 -and $r.Content.Contains($newBuild)) { $ok = $true; break }
+    } catch { }
+  }
+  if (-not $ok) {
+    Write-ReleaseLog 'new build health failed; rollback'
+    Stop-PortOwner 8801
+    if (Test-Path -LiteralPath (Join-Path $Web '.next')) { Remove-Item -LiteralPath (Join-Path $Web '.next') -Recurse -Force }
+    Move-Item -LiteralPath $prevDir -Destination (Join-Path $Web '.next') -Force
+    Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+    Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
+    throw "新构建未通过本机健康检查，已回滚到 $oldBuild"
+  }
+  Write-ReleaseLog "local health ok: $newBuild"
+
+  if (-not $NoVerify) {
+    $api = Invoke-WebRequest 'http://127.0.0.1:8801/api/health' -UseBasicParsing -TimeoutSec 10
+    if ($api.StatusCode -ne 200) { throw "本机 /api/health=$($api.StatusCode)" }
+    $ready = Invoke-WebRequest 'http://127.0.0.1:8801/api/health/ready' -UseBasicParsing -TimeoutSec 10
+    if ($ready.StatusCode -ne 200) { throw "本机 /api/health/ready=$($ready.StatusCode)" }
+    Write-ReleaseLog "local api health/ready ok"
+  }
+
+  # 只保留最近两份回滚构建，防磁盘无限增长。
+  Get-ChildItem -LiteralPath $Web -Directory -Filter '.next-prev-*' |
+    Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | Remove-Item -Recurse -Force
+
+  Write-ReleaseLog "===== release done: $newBuild ====="
+  Write-Output "RELEASE_OK build=$newBuild backup=$prevDir"
+} catch {
+  Write-ReleaseLog "RELEASE_FAILED: $($_.Exception.Message)"
+  throw
+}
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

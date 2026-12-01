@@ -94,7 +94,11 @@ export function PaymentScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.outlineBtn}
+            onPress={onRefresh}
+          >
             <Text style={styles.outlineBtnText}>{t('payment.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -159,7 +163,8 @@ export function PaymentScreen({
               ) : null}
               {isPending ? (
                 <View style={styles.actionWrap}>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.primaryBtn, isActioning && styles.btnDisabled]}
                     onPress={() => onPay(item)}
                     disabled={isActioning}
@@ -169,14 +174,16 @@ export function PaymentScreen({
                     </Text>
                   </TouchableOpacity>
                   <View style={styles.secondaryActions}>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onSync(item.orderNo)}
                       disabled={isActioning}
                     >
                       <Text style={styles.outlineBtnText}>{t('payment.syncStatus')}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onCancel(item.orderNo)}
                       disabled={isActioning}
@@ -287,7 +294,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    primaryBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    primaryBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     secondaryActions: { flexDirection: 'row', gap: rnSpacing.sm },
     flexBtn: { flex: 1 },
     btnDisabled: { opacity: 0.5 },

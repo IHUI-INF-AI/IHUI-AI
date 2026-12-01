@@ -645,9 +645,11 @@ export default function GenUiConsolePage() {
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
           <p className="text-body text-muted-foreground">
             spec 存在 system_configs：
-            <code className="font-[weight:inherit] font-mono text-label">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
-            <code className="font-[weight:inherit] font-mono text-label">_draft</code>（草稿）。保存前强制校验，非法 spec
-            不会落库。
+            <code className="font-[weight:inherit] font-mono text-label">
+              admin_page_spec.&lt;id&gt;
+            </code>
+            （生产）与 <code className="font-[weight:inherit] font-mono text-label">_draft</code>
+            （草稿）。保存前强制校验，非法 spec 不会落库。
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1089,7 +1091,9 @@ export default function GenUiConsolePage() {
                         selected === id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/40',
                       )}
                     >
-                      <span className="font-[weight:inherit] truncate font-mono text-label">{id}</span>
+                      <span className="font-[weight:inherit] truncate font-mono text-label">
+                        {id}
+                      </span>
                       {hasDraft && (
                         <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
                           草稿

@@ -80,6 +80,7 @@ import {
 import { EChart } from '@/components/charts/EChart'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { AuthGatePrompt } from '@/components/common'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -3289,17 +3290,18 @@ export default function CheckinPage() {
                         )}
                       </label>
                       {item.encrypted && wbCapturedSelected.has(key) && (
-                        <input
-                          data-testid={`wb-token-input:${key}`}
-                          type="password"
-                          autoComplete="off"
-                          value={wbTokenDrafts[key] ?? ''}
-                          onChange={(e) =>
-                            setWbTokenDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                          }
-                          placeholder={t('captureWbTokenPlaceholder')}
-                          className="ml-6 h-8 w-[calc(100%-1.5rem)] rounded-md border bg-background px-2 font-mono text-label"
-                        />
+                        <div className="ml-6 w-[calc(100%-1.5rem)]">
+                          <PasswordInput
+                            data-testid={`wb-token-input:${key}`}
+                            autoComplete="off"
+                            value={wbTokenDrafts[key] ?? ''}
+                            onChange={(e) =>
+                              setWbTokenDrafts((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            placeholder={t('captureWbTokenPlaceholder')}
+                            className="h-8 font-mono text-label"
+                          />
+                        </div>
                       )}
                     </div>
                   )

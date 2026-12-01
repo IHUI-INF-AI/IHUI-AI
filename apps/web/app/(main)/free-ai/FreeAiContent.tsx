@@ -16,6 +16,9 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Cloud, Cpu, ExternalLink, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
 
+import { FreeTokenRadar } from './FreeTokenRadar'
+import { FreeTokenCards } from './FreeTokenCards'
+
 interface PathCard {
   icon: 'cloud' | 'cpu'
   titleKey: string
@@ -73,6 +76,9 @@ export function FreeAiContent() {
         </p>
       </div>
 
+      {/* 免费额度雷达：今天能白拿什么，全部来自官方信源，带原话快照 */}
+      <FreeTokenRadar />
+
       {/* 三条路径 */}
       <div className="grid gap-4 md:grid-cols-3">
         {CARDS.map((card) => (
@@ -125,6 +131,9 @@ export function FreeAiContent() {
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
         <p>{t('securityNote')}</p>
       </div>
+
+      {/* 我的额度卡册：领一次亮一张，活动结束变绝版 */}
+      <FreeTokenCards />
 
       {/* 完成后 */}
       <div className="mt-6 text-center">

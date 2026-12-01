@@ -83,7 +83,8 @@ export function AgentSettingScreen({
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
           onPress={onSave}
           disabled={saving}
@@ -138,7 +139,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     saveBtnDisabled: { opacity: 0.5 },
-    saveBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    saveBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     center: {
       flex: 1,
       alignItems: 'center',

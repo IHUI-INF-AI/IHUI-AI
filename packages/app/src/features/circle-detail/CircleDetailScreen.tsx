@@ -90,24 +90,34 @@ export function CircleDetailScreen({
       <View style={styles.actions}>
         {item.isJoined ? (
           <>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.actionBtn, styles.actionBtnSecondary]}
               onPress={onPressMembers}
             >
               <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.actionBtn, styles.actionBtnPrimary]}
               onPress={onPressPost}
             >
               <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.actionBtnOutline]} onPress={onLeave}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.actionBtn, styles.actionBtnOutline]}
+              onPress={onLeave}
+            >
               <Text style={styles.actionBtnOutlineText}>{t('circleDetail.leave')}</Text>
             </TouchableOpacity>
           </>
         ) : (
-          <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={onJoin}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.actionBtn, styles.actionBtnPrimary]}
+            onPress={onJoin}
+          >
             <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.join')}</Text>
           </TouchableOpacity>
         )}

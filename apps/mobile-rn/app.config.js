@@ -248,7 +248,10 @@ module.exports = ({ config }) => {
       './plugins/withPushClick.cjs',
       // HMS Push：华为设备用 HMS token，其它 Android 保持 FCM；appId 不是 secret，
       // 不把应用级 Client Secret 写进仓库或 manifest。
-      ['./plugins/withHuaweiPush.cjs', { appId: process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745' }],
+      [
+        './plugins/withHuaweiPush.cjs',
+        { appId: process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745' },
+      ],
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
       ...(config.plugins || []),

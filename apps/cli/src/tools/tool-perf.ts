@@ -16,7 +16,7 @@
  * 超界的输入都不允许把 O(命令长度) 的成本带进遥测路径(8MB heredoc 也必须常数时间出结论)。
  *
  * 我方落点说明:本文件是纯函数模块(与上游同名的 tool-perf 同型)。CLI 的遥测发射点在
- * `commands/agent.ts` 的 `tool_call_completed`(该文件属并行车道,不在此接线);
+ * `commands/agent.ts` 的 `tool_call_completed`(**第十五轮已接线,仅 run_command 携带**);
  * 接入即把 `buildBashCommandTelemetry(command)` 的四个字段(category/count/name/hash)
  * 并进该事件的 props —— 字段口径与上游 `bash-output.ts` 的 command telemetry 对齐。
  */
@@ -287,7 +287,7 @@ export function classifySafeCommandIdentity(command: string): SafeCommandIdentit
 /**
  * 组装一条 bash 命令遥测(上游 `bash-output.ts` command telemetry 的字段口径):
  * `category`(有界分类)+ `count`/`name`(安全身份)+ `hash`(有界指纹)。
- * 发射点:`commands/agent.ts` 的 `tool_call_completed`(接线由该文件持有人完成)。
+ * 发射点:`commands/agent.ts` 的 `tool_call_completed`(第十五轮已接线,仅 run_command 携带)。
  */
 export function buildBashCommandTelemetry(command: string): SafeCommandIdentity & { category: string; hash: string } {
   return {
@@ -295,5 +295,26 @@ export function buildBashCommandTelemetry(command: string): SafeCommandIdentity 
     category: classifyCommand(command),
     hash: commandHash(command),
   };
+}
+
+/**
+ * 遥测事件 props 的自适应取数(第十五轮)。
+ *
+ * 只认 `run_command` 且 `command` 为字符串这一种形态:其它工具、缺参数、
+ * 参数类型不对 ⇒ 返回空对象(调用方用展开语法并入 props,等于原样不变)。
+ * 单独抽出来是为了能被单测钉住 —— 写在 `agent.ts` 的循环体里就只能靠集成跑。
+ *
+ * 刻意**返回与入参同名的 `command` 以外的字段**:原始命令文本永不上报,
+ * 只上传判得出的静态身份(category/count/name/hash)。
+ */
+export function bashTelemetryPropsFor(
+  toolName: string,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  if (toolName !== 'run_command') return {};
+  const command = args?.command;
+  if (typeof command !== 'string') return {};
+  // 展开成普通字面量对象:交叉类型的索引签名不能直接赋给 Record<string, unknown>。
+  return { ...buildBashCommandTelemetry(command) };
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

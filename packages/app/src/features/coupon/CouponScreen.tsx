@@ -68,7 +68,8 @@ export function CouponScreen({
         {TABS.map((s) => {
           const active = s === activeTab
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={s}
               onPress={() => onSelectTab(s)}
               style={[styles.tab, active && styles.tabActive]}
@@ -115,7 +116,11 @@ export function CouponScreen({
                   {t('coupon.validUntil')}: {item.validUntil}
                 </Text>
                 {onUseCoupon && item.status === 'available' ? (
-                  <TouchableOpacity accessibilityRole="button" style={styles.useBtn} onPress={() => onUseCoupon(item)}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={styles.useBtn}
+                    onPress={() => onUseCoupon(item)}
+                  >
                     <Text style={styles.useBtnText}>{t('coupon.use')}</Text>
                   </TouchableOpacity>
                 ) : (
@@ -134,7 +139,11 @@ export function CouponScreen({
       {/* 底部「领券中心」:宿主传入 onOpenCouponCenter 才渲染(RN 暂无领券列表页 ⇒ 不传即零变化)。
           absolute + alignSelf center 在 flex 容器内水平居中,不依赖具体屏宽。 */}
       {onOpenCouponCenter ? (
-        <TouchableOpacity accessibilityRole="button" style={styles.couponCenterBtn} onPress={onOpenCouponCenter}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.couponCenterBtn}
+          onPress={onOpenCouponCenter}
+        >
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
         </TouchableOpacity>
       ) : null}
@@ -147,7 +156,11 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     tabs: {
       flexDirection: 'row',
@@ -193,7 +206,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    amountText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    amountText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     minText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -201,7 +218,11 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     cardRight: { flex: 1, padding: rnSpacing.md },
-    cardName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     statusBadge: {
       alignSelf: 'flex-start',
