@@ -28,6 +28,29 @@
       "home"
     ]
   },
+  "releaseBuild": {
+    "binary": "D:\\DevEnv\\cargo-target\\release\\ihui-desktop.exe",
+    "bytes": 17070592,
+    "builtAt": "2026-12-01T14:22:32+08:00",
+    "instanceId": "desktop-native-46692",
+    "state": {
+      "success": true,
+      "executedBy": "desktop"
+    },
+    "navigate": {
+      "success": true,
+      "executedBy": "desktop",
+      "url": "https://example.com"
+    },
+    "screenshot": {
+      "success": true,
+      "executedBy": "desktop",
+      "width": 1942,
+      "height": 1346,
+      "pngBytes": 277802,
+      "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-release-2026-12-01.png"
+    }
+  },
   "mcp": {
     "endpoint": "http://127.0.0.1:8803/api/mcp",
     "tools": 89,
