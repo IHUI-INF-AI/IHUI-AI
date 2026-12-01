@@ -14,6 +14,33 @@
  * 数据传输:截图统一用 base64 dataURL(无 'data:image/png;base64,' 前缀),避免二进制传输复杂度。
  */
 
+// ================== Desktop Built-in Browser Control(category='desktop_browser')==================
+/**
+ * 桌面端**原生内置浏览器**(Tauri WebView2 窗口)的 AI 动作(2026-11-30 立)。
+ *
+ * 为什么不能复用 `browser`:那一族按 1:1 择端固定映射到 endpoint='extension'
+ * (用户日常 Chrome + 扩展),而这里要操作的是桌面 App 自己的浏览器窗口 ——
+ * 登录态不同源(内置浏览器是 App 独立 profile,用户在里面登过企鹅号/知乎),
+ * 执行机制也不同(WebView2 ExecuteScript vs content script)。若共用 category,
+ * `findEndpointByCategory('browser')` 会给两边随机投递,点击会落到错误的浏览器。
+ */
+export type DesktopBrowserActionType =
+  | 'state'
+  | 'navigate'
+  | 'click'
+  | 'type'
+  | 'extract_dom'
+  | 'scroll'
+  | 'wait_for_element'
+  | 'screenshot'
+  | 'new_tab'
+  | 'switch_tab'
+  | 'close_tab'
+  | 'back'
+  | 'forward'
+  | 'reload'
+  | 'home'
+
 // ================== Browser Control(由 extension 执行)==================
 
 export type BrowserControlActionType =
@@ -428,7 +455,14 @@ export interface AgentActionRequest {
   /** 唯一请求 ID,用于结果回传配对 */
   requestId: string
   /** 控制类别 */
-  category: 'browser' | 'computer' | 'ui' | 'app_ui' | 'miniapp_ui' | 'ext_ui' | 'ext_ui'
+  category:
+    | 'browser'
+    | 'computer'
+    | 'ui'
+    | 'app_ui'
+    | 'miniapp_ui'
+    | 'ext_ui'
+    | 'desktop_browser'
   /** 具体 action 类型 */
   action:
     | BrowserControlActionType
@@ -437,6 +471,7 @@ export interface AgentActionRequest {
     | AppUiActionType
     | TaroUiActionType
     | ExtUiActionType
+    | DesktopBrowserActionType
   /** action 参数(根据 action 类型不同) */
   params: Record<string, unknown>
   /** 来源 MCP tool 调用 ID */
@@ -574,6 +609,11 @@ export interface AgentControlCapability {
   instanceId: string
   /** 支持的 browser action 列表 */
   browserActions?: BrowserControlActionType[]
+  /**
+   * 桌面端原生内置浏览器支持的 action 列表(2026-11-30 立,endpoint='desktop' 上报)。
+   * 与 `browserActions` 分列:后者语义是"扩展操纵用户 Chrome 的网页",两者登录态/执行面不同源。
+   */
+  desktopBrowserActions?: DesktopBrowserActionType[]
   /**
    * 支持的句柄族(页内快照)action 列表 —— 与 `browserActions` 分列而非合并上报,
    * 因为两族错误码/定位方式不同形(见 `BrowserPageControlActionType` 的说明),

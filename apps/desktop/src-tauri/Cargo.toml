@@ -92,6 +92,8 @@ real-machine-tests = ["tauri/test"]
 devtools = ["tauri/devtools"]
 # R8 真机自检:只在显式 --features r8-selftest 时编译;生产默认不带。
 r8-selftest = []
+# 内置浏览器 AI 执行面真机自检(2026-11-30):只在显式 --features desktop-browser-selftest 时编译。
+desktop-browser-selftest = []
 
 [target.'cfg(windows)'.dependencies]
 # 2026-10-16 省内存:WebView2 的内存目标档位。wry 的 WebViewExtWindows 暴露了
