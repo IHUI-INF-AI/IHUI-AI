@@ -5,11 +5,12 @@
 import type { ReactNode } from 'react'
 
 /**
- * 平台口号字标(2026-12-01 定稿)
+ * 平台口号科技字标(2026-12-01 科技版定稿)
  *
  * 口径:全站只此一处排版实现,首页 WELCOME 下方与 AI 面板欢迎空态共用。
- * 结构 =「品牌名」+「·」+「主张尾句」三段:前缀墨黑立骨,尾句品牌深蓝并压一道
- * 粗下划线,把一句话做成可识别的字标,而不是一行普通说明文字。
+ * 结构 =「中文品牌前缀」+「AI 光刻芯片」+「信号点」+「主张尾句」:
+ * 中文用得意黑 Smiley Sans 的窄斜几何骨;AI 用 Orbitron 700 收进深色芯片,
+ * 青色渐变只给机器智能这一块;尾句用深墨蓝,不再用粗下划线。
  * 文案来自 common.brandSlogan(五语言同键),组件只负责排版,不持词条。
  */
 export interface BrandSloganProps {
@@ -21,38 +22,43 @@ export interface BrandSloganProps {
 }
 
 export function BrandSlogan({ text, size = 'hero', className }: BrandSloganProps): ReactNode {
-  const [brandPart, ...tailParts] = text.split('·')
-  const brand = brandPart?.trim() ?? text
+  const slogan = text.trim()
+  if (!slogan) return null
+
+  const [headPart, ...tailParts] = slogan.split('·')
+  const head = (headPart ?? slogan).trim()
   const tail = tailParts.join('·').trim()
+
+  // 只把品牌名里的「AI」抽出来做光刻芯片;其它语言同键也走同一结构。
+  const aiMatch = head.match(/AI/i)
+  const prefix = aiMatch?.index !== undefined ? head.slice(0, aiMatch.index).trimEnd() : head
+  const suffix = aiMatch?.index !== undefined ? head.slice(aiMatch.index + 2).trimStart() : ''
+  const hasAI = Boolean(aiMatch)
 
   return (
     <span
+      role="img"
+      aria-label={slogan}
       className={[
-        'flex flex-wrap items-baseline justify-center font-bold',
-        size === 'hero'
-          ? 'gap-x-3 text-display-xl leading-[1.15] tracking-wider min-[768px]:text-hero-sm min-[1024px]:text-hero min-[1280px]:text-[56px]'
-          : 'gap-x-2 text-display tracking-wide',
+        'ihui-brand-slogan',
+        size === 'hero' ? 'ihui-brand-slogan--hero' : 'ihui-brand-slogan--panel',
         className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <span className="sr-only">{text}</span>
-      <span aria-hidden="true" className="contents">
-        <span className="text-foreground">{brand}</span>
+      <span aria-hidden="true" className="ihui-brand-slogan__visual">
+        {prefix ? <span className="ihui-brand-slogan__prefix">{prefix}</span> : null}
+        {hasAI ? (
+          <span className="ihui-brand-slogan__chip">
+            <span className="ihui-brand-slogan__ai">AI</span>
+          </span>
+        ) : null}
+        {suffix ? <span className="ihui-brand-slogan__prefix">{suffix}</span> : null}
         {tail ? (
           <>
-            <span className="font-medium text-brand-accent-deep">·</span>
-            <span
-              className={[
-                'text-brand-accent-deep underline decoration-brand-accent-deep',
-                size === 'hero'
-                  ? 'decoration-[6px] underline-offset-[10px]'
-                  : 'decoration-[3px] underline-offset-[6px]',
-              ].join(' ')}
-            >
-              {tail}
-            </span>
+            <span className="ihui-brand-slogan__dot" />
+            <span className="ihui-brand-slogan__tail">{tail}</span>
           </>
         ) : null}
       </span>

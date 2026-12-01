@@ -28,13 +28,12 @@ const BASE = {
 describe('EmptyState · 平台口号', () => {
   it('brandSlogan 存在时渲染口号', () => {
     render(<EmptyState {...BASE} brandSlogan="智汇AI · 不止于办公" showTemplates={false} />)
-    expect(screen.getByText('智汇AI')).toBeTruthy()
-    expect(screen.getByText('不止于办公')).toBeTruthy()
+    expect(screen.getByRole('img', { name: '智汇AI · 不止于办公' })).toBeTruthy()
   })
 
   it('未传 brandSlogan 时不渲染口号(异常空态不冒品牌话术)', () => {
     render(<EmptyState {...BASE} showTemplates={false} />)
-    expect(screen.queryByText('不止于办公')).toBeNull()
+    expect(screen.queryByRole('img', { name: '智汇AI · 不止于办公' })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
