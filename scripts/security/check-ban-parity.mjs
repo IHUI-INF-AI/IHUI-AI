@@ -152,7 +152,7 @@ else {
   if (record.missingOnFw.length) console.log(`   防火墙漏封: ${record.missingOnFw.slice(0, 8).join(', ')}${record.missingOnFw.length > 8 ? ` …共 ${record.missingOnFw.length}` : ''}`)
 }
 
-if (wantAlert && record.state !== BAN_PARITY_STATE.OK) {
+if (wantAlert && record.state === BAN_PARITY_STATE.DRIFT) {
   // 唯一邮件出口(§5e,禁止自拼 SMTP)。--alert-id 用稳定语义身份:只拼状态,不拼条数与时刻。
   const mail = sendParityMail(record)
   record.alerted = mail.ok
@@ -161,6 +161,9 @@ if (wantAlert && record.state !== BAN_PARITY_STATE.OK) {
   // 走 stderr:stdout 在 --json 档只许留一行 JSON —— 派发器取末行解析,
   // 混一行人读文案进去就会把它打成 undetermined(线上实测过一次)。
   console.error(`   --alert:${mail.ok ? '已投递' : `投递失败(${mail.reason})`}`)
+} else if (wantAlert && record.state === BAN_PARITY_STATE.UNDETERMINED) {
+  // 未判定只留痕:边缘读不出/规则面不完整不是"发现漂移",不能冒充事故。
+  console.error('   --alert:本轮未判定,只留痕,不寄信')
 }
 
 process.exit(record.state === BAN_PARITY_STATE.DRIFT ? 1 : record.state === BAN_PARITY_STATE.UNDETERMINED ? 2 : 0)

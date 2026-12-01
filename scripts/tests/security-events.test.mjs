@@ -98,6 +98,28 @@ test('judgeEventBatch:maxSample 截断样本但不截断原因汇总', () => {
   assert.match(r.reason, /账号被锁定×30/)
 })
 
+test('judgeEventBatch:4697 系统目录/每用户服务安装降级,不判红', () => {
+  const r = judgeEventBatch([
+    { id: 4697, recordId: 1, ServiceName: 'AarSvc_41e67c' },
+    { id: 4697, recordId: 2, ServiceName: 'BluetoothUserService_41e67c' },
+    { id: 4697, recordId: 3, ServiceName: 'svchost', ServiceFileName: 'C:\\Windows\\System32\\svchost.exe -k netsvcs' },
+  ])
+  assert.equal(r.state, 'ok')
+  assert.equal(r.breaches.length, 0)
+  assert.equal(r.benignServiceInstalls, 3)
+  assert.match(r.reason, /误报 3 条已降级/)
+})
+
+test('judgeEventBatch:4697 用户可写目录装服务仍判 breach', () => {
+  const r = judgeEventBatch([
+    { id: 4697, recordId: 4, ServiceName: 'EvilSvc', ServiceFileName: 'C:\\Users\\Public\\evil.exe' },
+  ])
+  assert.equal(r.state, 'breach')
+  assert.equal(r.breaches.length, 1)
+  assert.equal(r.benignServiceInstalls, 0)
+  assert.match(r.reason, /服务安装×1/)
+})
+
 test('summarizeWindow:窗口 4.6 小时(<6)⇒ warn', () => {
   const r = summarizeWindow({
     oldestTs: '2026-11-26T01:55:00Z',

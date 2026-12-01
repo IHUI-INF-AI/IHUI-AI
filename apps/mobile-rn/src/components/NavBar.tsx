@@ -20,6 +20,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextStyle,
@@ -111,6 +112,25 @@ export interface NavBarProps {
 /// 返回键本体走共享 `<BackChevron>`(与小程序端 NavBar 同一个核心),本文件不再自绘箭头与方块。
 const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 } as const
 
+/**
+ * 标题/侧钮文字在大字号下的可用宽度。
+ *
+ * 150 / 60 是 1× 字号下的跨端截断档;系统字号 200% 时文字实际排版宽度翻倍,
+ * 仍按 1× 档截断就会出省略号 —— 这是可访问性缺陷,不是跨端几何档。
+ * 这里只把「可用多少屏宽」按视口算出来(标题至多 240,侧钮文字至多 140),
+ * 1× 字号下实际文字远小于该上限,渲染不变;2× / 浏览器放大时按屏宽让位,
+ * 不再制造 `…`。侧槽仍是绝对定位,标题区左右各留 72 的安全边。
+ */
+const TITLE_MAX_WIDTH_FLOOR_PX = NAVBAR_TITLE_MAX_WIDTH_PX
+const ACTION_LABEL_MAX_WIDTH_FLOOR_PX = NAVBAR_ACTION_LABEL_MAX_WIDTH_PX
+
+function titleMaxWidthFor(viewportWidth: number): number {
+  return Math.max(TITLE_MAX_WIDTH_FLOOR_PX, Math.min(240, Math.round(viewportWidth * 0.62)))
+}
+function actionLabelMaxWidthFor(viewportWidth: number): number {
+  return Math.max(ACTION_LABEL_MAX_WIDTH_FLOOR_PX, Math.min(140, Math.round(viewportWidth * 0.35)))
+}
+
 /// 骨架唯一源在 @ihui/shared/ui/navbar-core;本端只注入 RN 原语与样式/内容槽。
 /// 行高、左右槽、标题/副标题字号与主题色仍全部住在本文件,核心不重取数。
 function CoreBox({ style, children }: NavBarCoreBoxProps<StyleProp<ViewStyle>, string>) {
@@ -172,6 +192,14 @@ export function NavBar({
   onActiveNav,
 }: NavBarProps) {
   const { t } = useI18n()
+  const { width: viewportWidth, fontScale } = useWindowDimensions()
+  const titleMaxWidth = titleMaxWidthFor(viewportWidth)
+  const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
+  const largeText = fontScale >= 1.5
+  // 2× 字号下右侧多个带文字按钮会把中槽挤穿:只保留图标,语义交给 a11yLabel。
+  const hideActionLabels = largeText && (rightActions?.length ?? 0) >= 2
+  // 6 字以上标题在 2× 下居中会与右槽重叠:改为靠左起排,给右槽让出确定宽度。
+  const startAlignTitle = largeText && (title?.length ?? 0) >= 6
   const aiHome = variant === 'ai-home'
   const contentHeight = subtitle ? NAVBAR_ROW_HEIGHT_SUBTITLE_PX : NAVBAR_ROW_HEIGHT_PX
   const ink = textColor ?? tokens.text.primary
@@ -268,7 +296,7 @@ export function NavBar({
           {!hasLeftContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
       }
-      centerStyle={styles.center}
+      centerStyle={[styles.center, startAlignTitle ? styles.centerStart : null]}
       center={
         onActiveNav ? (
           <View style={styles.titleSwitch}>
@@ -306,7 +334,11 @@ export function NavBar({
         ) : undefined
       }
       title={title}
-      titleStyle={[styles.title, { color: ink }]}
+      titleStyle={[
+        styles.title,
+        startAlignTitle ? styles.titleStart : null,
+        { color: ink, maxWidth: titleMaxWidth },
+      ]}
       subtitle={subtitle}
       subtitleStyle={[styles.subtitle, { color: subInk }]}
       rightStyle={styles.rightSection}
@@ -352,7 +384,7 @@ export function NavBar({
             </TouchableOpacity>
           ) : null}
           {rightActions?.map((action, index) => (
-            <NavBarActionButton key={index} action={action} />
+            <NavBarActionButton key={index} action={action} showLabel={!hideActionLabels} />
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
@@ -362,7 +394,10 @@ export function NavBar({
               accessibilityRole="button"
               style={styles.rightTextBtn}
             >
-              <Text style={[styles.actionLabel, { color: ink }]} numberOfLines={1}>
+              <Text
+                style={[styles.actionLabel, { color: ink, maxWidth: actionLabelMaxWidth }]}
+                numberOfLines={1}
+              >
                 {rightText}
               </Text>
             </TouchableOpacity>
@@ -377,9 +412,13 @@ export function NavBar({
 
 interface NavBarActionButtonProps {
   action: NavBarAction
+  /** 大字号下侧槽空间不足时只留图标;语义仍由 a11yLabel 保留 */
+  showLabel?: boolean
 }
 
-function NavBarActionButton({ action }: NavBarActionButtonProps) {
+function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProps) {
+  const { width: viewportWidth } = useWindowDimensions()
+  const labelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
   const renderIcon = (): ReactNode => {
     if (typeof action.icon === 'string') {
       if (isImageUrl(action.icon)) {
@@ -408,8 +447,8 @@ function NavBarActionButton({ action }: NavBarActionButtonProps) {
       accessibilityLabel={action.a11yLabel ?? action.label}
     >
       {renderIcon()}
-      {action.label ? (
-        <Text style={styles.actionLabel} numberOfLines={1}>
+      {showLabel && action.label ? (
+        <Text style={[styles.actionLabel, { maxWidth: labelMaxWidth }]} numberOfLines={1}>
           {action.label}
         </Text>
       ) : null}
@@ -451,6 +490,14 @@ const styles = StyleSheet.create({
     minWidth: NAVBAR_CENTER_MIN_WIDTH_PX,
     // 覆盖整行但自身不接收点击:侧钮仍可穿透点到
     pointerEvents: 'box-none',
+  },
+  // 2× 字号 + 长标题:让标题从左侧按钮之后起排,避免与右侧操作区在屏心相撞。
+  centerStart: {
+    alignItems: 'flex-start',
+    paddingLeft: NAVBAR_SIDE_PADDING_PX + 34,
+  },
+  titleStart: {
+    textAlign: 'left',
   },
   title: {
     // 字号唯一源 navbar-spec(2026-09-23 P1 定格 16,防"智汇AI"截断;与小程序端同档)
@@ -523,6 +570,7 @@ const styles = StyleSheet.create({
     ...navbarActionBoxStyle((px: number) => px),
     paddingHorizontal: rnSpacing['xs-loose'],
     justifyContent: 'center',
+    flexShrink: 0,
   },
   notification: {
     flexDirection: 'row',
@@ -545,6 +593,8 @@ const styles = StyleSheet.create({
     ...navbarActionBoxStyle((px: number) => px),
     paddingHorizontal: rnSpacing['xs-loose'],
     gap: rnSpacing.xs,
+    // 2× 字号下文字变宽,侧钮不得被右槽压扁成「意...」;按内容撑开,优先保住完整文案。
+    flexShrink: 0,
   },
   actionImage: {
     width: NAVBAR_ACTION_GLYPH_PX,

@@ -263,7 +263,8 @@ function main() {
    * 开发端口都会命中。把它按 critical 寄出去就是假报警。新增只进台账和 --json,
    * 由人按需查;删除(防守面被削)才立即到人。
    */
-  if (alert && result.state !== SERVICE_STATE.OK && result.removedAll.length > 0) sendAlert(result, remediation)
+  if (alert && result.state === SERVICE_STATE.BREACH && result.removedAll.length > 0) sendAlert(result, remediation)
+  else if (alert && result.state !== SERVICE_STATE.OK) console.error('   --alert:本轮未判定或仅新增项,只留痕,不寄信')
   if (alert) return 0
   if (result.state === SERVICE_STATE.OK) return 0
   if (result.state === SERVICE_STATE.BREACH) return 1

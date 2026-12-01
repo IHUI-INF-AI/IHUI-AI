@@ -286,12 +286,22 @@ function enrich(task, now) {
     const dtM = xml.match(/<Date>(.+?)<\/Date>/)
     const trM = xml.match(/<(BootTrigger|CalendarTrigger|TimeTrigger|LogonTrigger|EventTrigger)/)
     const trigger = trM ? trM[1] : ''
+    /*
+     * 2026-11-30 二次收口:区分「一次性任务」与「周期任务」。
+     * 一次性任务(TimeTrigger 且无 <Repetition>/<ScheduleBy*>)没有 Next Run,
+     * 它的 Last Result 是**历史手工动作**的结果,不是周期哨兵的失效面。
+     * 本机残留 IHUI-BUILD-WEB-TEMP / Build16 / FINAL-DEPLOY2 等一次性构建任务,
+     * 失败时曾把 scheduler-health 判成 breach 并触发告警 —— 纯假报警。
+     * 一次性任务失败由它自己的构建/部署日志承担,这里只跳过,不静默周期故障。
+     */
+    const oneTime = trigger === 'TimeTrigger' && !/<Repetition>/.test(xml) && !/<ScheduleBy/.test(xml)
     return {
       ...task,
       intervalMin: ivM ? parseIsoDurationMin(ivM[1]) : null,
       registeredAt: dtM ? dtM[1] : null,
       trigger,
       scheduleType: trigger,
+      oneTime,
     }
   } catch {
     return { ...task, trigger: '', scheduleType: '' }
@@ -454,6 +464,9 @@ function main() {
       triggerKinds: e.triggerKinds ?? null,
       expectedEveryMin: cad?.everyMinutes ?? null,
       expectedDailyAt: cad?.dailyAt ?? '',
+      oneTime: e.oneTime === true,
+      ignoreFailure: cfg.ignoreFailure === true,
+      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : [],
     }
   })
 
@@ -517,8 +530,10 @@ function main() {
     } else {
       sendAlert(result, remediation)
     }
-  } else if (alert && result.state !== SCHEDULER_STATE.OK) {
-    sendAlert(result, remediation)
+  } else if (alert) {
+    // 2026-11-30 二次收口:undetermined(枚举失败/0 任务/读不出)只留痕,不寄信。
+    // 过去这一支会立即发信 —— 采集面抖一下就是一封假报警。
+    console.error('   --alert:本轮未判定(采集面不完整),只留痕,不寄信')
   }
 
   /*

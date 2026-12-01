@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: cbdcb997faa5265c43b035edb095cb6777557576
-// inputsSha256: 85a372d51c2d29ac6eab0352eb29397d17751970edb6d1f94be3b32294191b6b
+// sourceCommit: f6e64cccf32779b1d75ebc238a5cd11c933f118b
+// inputsSha256: ba4c9264bdff6935beeb40df159c9e26c6090c7e77ff53c9bff14b62fa5b0458
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -365,6 +365,7 @@
 // input: apps/web/app/(main)/admin/user-margin/page.tsx 8e3ff15587b69d2ae0ff6da7c87786ec26aed878d50fbd7f2af6467390af0e9a
 // input: apps/web/app/(main)/admin/user-stat/page.tsx 118c2fb873342ba161e06763e86a505a923f14cf413e96bc6798e9588cdcd39d
 // input: apps/web/app/(main)/admin/users/page.tsx 487b5c4f398febdc7a4ab0a5fbd4be8cafea1c8051f7cd44e79e1e111035ffd5
+// input: apps/web/app/(main)/admin/variables/page.tsx f6d725f8df9e1b97ce6d63ee0a24866becf375123ff6d567177bcb931aa84b73
 // input: apps/web/app/(main)/admin/video-logs/page.tsx 3e3bed309da78091dd6c471f7fed1eb28f8af6ea2dc3d5273fc625d1dc6ec465
 // input: apps/web/app/(main)/admin/visit-tracking/page.tsx 1910bdbf32c4b91401e6459dc0f1e134d257b19c29beb75b6ae1bd4b5eb9ca31
 // input: apps/web/app/(main)/admin/visit-trend/page.tsx b0b3422de4941877f54aa2bb61423b707d3c387950a7921d394a707b22ded423
@@ -471,6 +472,7 @@
 // input: apps/web/app/(main)/compare/ihui-vs-bolt-new/page.tsx 7ec4ce0eb20069a5b7a70a348de01c6708038dde69a7df366bc1e0bc4616d832
 // input: apps/web/app/(main)/compare/ihui-vs-claude-code/page.tsx a7909fab2b1dc57d5435572e9188a430f04d39ef59fe5ae747671e4c32e272b2
 // input: apps/web/app/(main)/compare/ihui-vs-copilot-studio/page.tsx 5fd4882dbc5e2f254a446a1cf22610a0cdc0ff2cead0738953358e0146f81611
+// input: apps/web/app/(main)/compare/ihui-vs-coze/page.tsx 059bb5caac77b0026571db967db04da0e5a9ff64c8c8c4d9d38406c9e9346671
 // input: apps/web/app/(main)/compare/ihui-vs-crewai/page.tsx 50ac297771ea5af124fdbe821bf1ab3b280799183a07d47932095f32676604c1
 // input: apps/web/app/(main)/compare/ihui-vs-cursor/page.tsx 0dd380a3f83578717ca935c7d67deb916317c73c1664c3d22c294f450c3e3c98
 // input: apps/web/app/(main)/compare/ihui-vs-deepseek-platform/page.tsx bc9bda6d650703e95036920f32536c1089bac761d387113cc6b8895a384c6171
@@ -989,7 +991,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx bf75df2bfcad093f6ec6405984b9a3fa2e7cba0c353f405066f6809c382bceca
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-01T09:50:48.119Z
+// generatedAt: 2026-12-01T14:37:39.323Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1342,6 +1344,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/user-margin', param: false, group: 'admin' },
   { path: '/admin/user-stat', param: false, group: 'admin' },
   { path: '/admin/users', param: false, group: 'admin' },
+  { path: '/admin/variables', param: false, group: 'admin' },
   { path: '/admin/video-logs', param: false, group: 'admin' },
   { path: '/admin/visit-tracking', param: false, group: 'admin' },
   { path: '/admin/visit-trend', param: false, group: 'admin' },
@@ -1452,6 +1455,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/compare/ihui-vs-bolt-new', param: false, group: 'compare' },
   { path: '/compare/ihui-vs-claude-code', param: false, group: 'compare' },
   { path: '/compare/ihui-vs-copilot-studio', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-coze', param: false, group: 'compare' },
   { path: '/compare/ihui-vs-crewai', param: false, group: 'compare' },
   { path: '/compare/ihui-vs-cursor', param: false, group: 'compare' },
   { path: '/compare/ihui-vs-deepseek-platform', param: false, group: 'compare' },

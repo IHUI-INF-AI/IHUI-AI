@@ -250,7 +250,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'] },
     searchInput: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,

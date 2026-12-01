@@ -649,7 +649,7 @@ export function PlazaScreen() {
         </Tappable>
       </Modal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="plaza" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} />
+      <TabBar activeTab="plaza" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </View>
   )
 }

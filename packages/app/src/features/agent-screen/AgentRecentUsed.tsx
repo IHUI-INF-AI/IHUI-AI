@@ -10,7 +10,15 @@
  */
 
 import { useMemo } from 'react'
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
@@ -25,6 +33,9 @@ export function AgentRecentUsed({
   colorScheme,
   defaultAvatar,
 }: AgentRecentUsedProps) {
+  const { fontScale } = useWindowDimensions()
+  /** 2× 字号:卡片若仍按 1× 的 60dp 最小宽,12 字标题会压成「[图]书...」;撑到 160dp 两行。 */
+  const largeText = fontScale >= 1.5
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
   if (!items || items.length === 0) return null
 
@@ -43,7 +54,7 @@ export function AgentRecentUsed({
           return (
             <TouchableOpacity
               key={key}
-              style={styles.item}
+              style={[styles.item, largeText && styles.itemLarge]}
               onPress={() => onItemClick(item, index)}
               accessibilityRole="button"
               accessibilityLabel={name}
@@ -57,7 +68,7 @@ export function AgentRecentUsed({
                   </Text>
                 </View>
               )}
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={[styles.name, largeText && styles.nameLarge]} numberOfLines={2}>
                 {name}
               </Text>
             </TouchableOpacity>
@@ -92,6 +103,9 @@ function createStyles(colorScheme: AppThemeMode) {
       borderRadius: rnRadius.xl,
       backgroundColor: tokens.surface.muted,
     },
+    itemLarge: {
+      width: 176,
+    },
     avatar: {
       width: 40,
       height: 40,
@@ -109,10 +123,13 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     name: {
       marginTop: rnSpacing['xs-loose'],
-      maxWidth: 80,
+      maxWidth: 160,
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',
+    },
+    nameLarge: {
+      width: 160,
     },
   })
 }

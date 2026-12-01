@@ -68,7 +68,8 @@ function collectRows(paths) {
       const diskR = git(['hash-object', '--no-filters', p], 30000)
       disk = diskR.ok && diskR.out.trim() ? diskR.out.trim() : null
     }
-    rows.push({ path: p, head, disk })
+    // 文件在、hash 算不出来 = 读不出(锁/权限/瞬时 IO),不是"缺失";交给判据层落 undetermined。
+    rows.push({ path: p, head, disk, unreadable: exists && disk === null })
   }
   return rows
 }

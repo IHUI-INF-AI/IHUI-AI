@@ -422,7 +422,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
         }}
       />
 
-      <TabBar activeTab="home" onChange={handleTabChange} blurTarget={blurTargetRef} />
+      <TabBar activeTab="home" onChange={handleTabChange} blurTarget={blurTargetRef} docked />
     </View>
   )
 }

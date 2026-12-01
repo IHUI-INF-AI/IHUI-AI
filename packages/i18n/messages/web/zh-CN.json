@@ -31125,7 +31125,9 @@
     "themeSkinObsidian": "黑曜石",
     "presetBuiltinPink": "樱花粉",
     "themeSkinLabel": "主题皮肤",
-    "presetBuiltinPinkDesc": "柔和的粉色点缀，界面更温暖轻盈"
+    "presetBuiltinPinkDesc": "柔和的粉色点缀，界面更温暖轻盈",
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣纸白墙、灰瓦墨山，一幅会呼吸的中国山水"
   },
   "checkinAssistant": {
     "taskPanelTitle": "任务面板",

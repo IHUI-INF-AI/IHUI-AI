@@ -269,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     inputField: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,

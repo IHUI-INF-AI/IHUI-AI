@@ -573,7 +573,7 @@ export default function NewsScreenWrapper() {
         />
       </BlurTargetView>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="news" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} />
+      <TabBar activeTab="news" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </View>
   )
 }

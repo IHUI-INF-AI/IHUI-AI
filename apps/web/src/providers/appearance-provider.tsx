@@ -22,6 +22,7 @@
 
 import * as React from 'react'
 
+import { InkScenery } from '@/components/skin/ink-scenery'
 import { useAppearanceCloudSync } from '@/hooks/use-appearance-cloud-sync'
 import { useResolvedAppearanceConfig } from '@/hooks/use-resolved-appearance'
 import {
@@ -32,6 +33,7 @@ import {
   LINE_HEIGHTS,
 } from '@/lib/appearance-tokens'
 import { contrastForeground } from '@/lib/color-contrast'
+import { resolveSkinPresetId } from '@/lib/theme-skins'
 import { useAppearanceScopeStore } from '@/stores/appearance-scope'
 import {
   CHAT_FONT_SCALE_MAX,
@@ -419,8 +421,23 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     root.dataset.chatFontScaleMax = String(CHAT_FONT_SCALE_MAX)
   }, [])
 
+  /**
+   * 内置皮肤 → html[data-skin](2026-12-01)。
+   * 皮肤色板本身走上面的 --custom-* 通道;**装饰纹样**需要独立开关(CSS 只认 data-skin),
+   * 所以这里只多挂一个属性:水墨山河 → 'ink',其它 → 不挂。
+   * 判定与设置页/头像菜单共用 theme-skins 的 resolveSkinPresetId,不在端内另立字符串。
+   */
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement
+    const preset = resolveSkinPresetId(config.customTheme)
+    if (preset) root.dataset.skin = preset
+    else delete root.dataset.skin
+  }, [config.customTheme])
+
   return (
     <>
+      <InkScenery active={resolveSkinPresetId(config.customTheme) === 'ink'} />
       {children}
       <ColorVisionFilters />
     </>

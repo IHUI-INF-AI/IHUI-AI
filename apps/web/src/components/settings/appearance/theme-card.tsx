@@ -5,11 +5,11 @@
 'use client'
 
 /**
- * ThemeCard — 主题(2026-11-27 三字主题色版)
+ * ThemeCard — 主题(2026-12-01 五字主题色版)
  *
- * 主题色 = 随系统 / 珍珠白 / 曜石黑 / 樱花粉,一行选完:前三个是中性皮肤的明暗档
- * (随系统跟随设备、珍珠白固定浅色、曜石黑固定深色),樱花粉 = 粉色皮肤(亮暗自适应)。
- * 主题色走既有 customTheme 通道(粉色 = 亮/暗两套色板),不新增第二套主题系统。
+ * 主题色 = 随系统 / 珍珠白 / 曜石黑 / 樱花粉 / 水墨山河:前三个是中性皮肤的明暗档
+ * (随系统跟随设备、珍珠白固定浅色、曜石黑固定深色),樱花粉与水墨山河是整屏皮肤。
+ * 主题色走既有 customTheme 通道(皮肤 = 亮/暗两套色板),不新增第二套主题系统。
  * 细调仍走下方「自定义主题」。
  */
 
@@ -39,7 +39,7 @@ export function ThemeCard() {
 
   // 四选一的生效判定与写入逻辑与头像菜单共用 theme-skins 的同一份实现(单一真相源)
   const activeChoice = mounted ? resolveSkinChoice(config.customTheme, theme) : null
-  const apply = (choice: 'system' | 'pearl' | 'obsidian' | 'pink') =>
+  const apply = (choice: 'system' | 'pearl' | 'obsidian' | 'pink' | 'ink') =>
     applySkinChoice(choice, {
       update: config.update,
       setTheme,
@@ -92,6 +92,22 @@ export function ThemeCard() {
         />
       ),
     },
+    {
+      id: 'ink',
+      label: t('presetBuiltinInk'),
+      active: activeChoice === 'ink',
+      onClick: () => apply('ink'),
+      swatch: (
+        <span
+          className="block h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+          style={{
+            background:
+              'linear-gradient(135deg, #F6F2E7 0%, #707A7D 52%, #2A322F 78%, #9E3B2E 100%)',
+          }}
+          aria-hidden="true"
+        />
+      ),
+    },
   ]
 
   return (
@@ -121,6 +137,9 @@ export function ThemeCard() {
         </div>
         {activeChoice === 'pink' ? (
           <p className="text-label text-muted-foreground">{t('presetBuiltinPinkDesc')}</p>
+        ) : null}
+        {activeChoice === 'ink' ? (
+          <p className="text-label text-muted-foreground">{t('presetBuiltinInkDesc')}</p>
         ) : null}
       </div>
 

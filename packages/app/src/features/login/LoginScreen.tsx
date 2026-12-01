@@ -299,7 +299,7 @@ function AgreementRow({
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
         <TouchableOpacity
-          hitSlop={10}
+          hitSlop={14}
           style={[
             styles.checkbox,
             agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
@@ -1693,7 +1693,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderWidth: 1,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
@@ -2042,10 +2042,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       gap: rnSpacing.sm,
     },
-    // 按钮容器:固定宽度 48(适配 36×36 大图标 + padding)
+    // 按钮容器:最小 48(适配 36×36 大图标),200% 字号下随内容长高
     thirdPartyBtn: {
-      width: rnControlHeight.touch,
-      height: rnControlHeight.touch,
+      minWidth: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -2053,8 +2053,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       opacity: 0.5,
     },
     thirdPartyIconText: {
-      width: 36,
-      height: 36,
+      minWidth: 36,
+      minHeight: 36,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -2063,7 +2063,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
       textAlign: 'center',
       lineHeight: 34,
-      overflow: 'hidden',
+      textAlignVertical: 'center',
     },
     // ===== QR tab =====
     qrContainer: {

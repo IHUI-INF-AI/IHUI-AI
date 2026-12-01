@@ -30845,7 +30845,9 @@
     "themeSkinObsidian": "옵시디언",
     "presetBuiltinPink": "사쿠라 핑크",
     "themeSkinLabel": "테마 스킨",
-    "presetBuiltinPinkDesc": "부드러운 핑크 포인트로 더 따뜻하고 가벼운 화면"
+    "presetBuiltinPinkDesc": "부드러운 핑크 포인트로 더 따뜻하고 가벼운 화면",
+    "presetBuiltinInk": "수묵 산하",
+    "presetBuiltinInkDesc": "선지 벽과 회색 기와, 먹빛 산하 — 살아 숨 쉬는 중국 산수"
   },
   "checkinAssistant": {
     "taskPanelTitle": "태스크 패널",

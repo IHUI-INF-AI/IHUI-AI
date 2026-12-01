@@ -30845,7 +30845,9 @@
     "themeSkinObsidian": "オブシディアン",
     "presetBuiltinPink": "サクラピンク",
     "themeSkinLabel": "テーマスキン",
-    "presetBuiltinPinkDesc": "柔らかなピンクのアクセントで、より温かく軽やかな画面に"
+    "presetBuiltinPinkDesc": "柔らかなピンクのアクセントで、より温かく軽やかな画面に",
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣紙と白壁、灰色瓦と墨の山——息づく中国山水"
   },
   "checkinAssistant": {
     "taskPanelTitle": "タスクパネル",

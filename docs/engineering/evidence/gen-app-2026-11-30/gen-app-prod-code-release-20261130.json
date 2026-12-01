@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-11-30T16:31:00+08:00",
+  "scope": "gen-app production code release and production smoke (desktop code signing excluded by user decision)",
+  "releaseWorktree": "D:\\DevEnv\\ihui-prod-genapp",
+  "productionCheckoutBaseHead": "61d987fb12",
+  "mainHeadMerged": "fa7fe2e46b",
+  "mergeCommit": "34c2f5c113",
+  "web": {
+    "buildId": "oBHRqPA_9GEeQroAikDD_",
+    "buildCommand": "next build --webpack (clean .next, exit 0)",
+    "slot": "IHUI-WEB-BLUE",
+    "slotPort": 8851,
+    "distDir": ".next-blue",
+    "assetBytes": 6857058621,
+    "routerPort": 8801,
+    "activeColor": "blue"
+  },
+  "api": {
+    "slot": "IHUI-API-GREEN",
+    "slotPort": 8843,
+    "routerPort": 8802,
+    "activeColor": "green",
+    "envFix": "AGENT_WEBHOOK_SECRET added to production api/root .env (64 hex, value not recorded)"
+  },
+  "productionApiSmoke": {
+    "base": "http://127.0.0.1:8802",
+    "login": 200,
+    "genAppsList": 200,
+    "appSquare": 200,
+    "genAppDetail": 200,
+    "adminReports": 200,
+    "publicGenApp": 200
+  },
+  "productionUiSmoke": {
+    "base": "http://127.0.0.1:8801",
+    "steps": [
+      "我的应用列表加载",
+      "打开应用工作区",
+      "应用设置页",
+      "公开分享页",
+      "应用广场"
+    ],
+    "passed": 5,
+    "failed": 0,
+    "consoleErrors": [
+      "i18n MISSING_MESSAGE chat.charCount (zh-CN), pre-existing, unrelated to gen-app"
+    ]
+  },
+  "productionAssetSmoke": {
+    "uploadStatus": 201,
+    "assetId": "9bf411e2-db0c-450c-affc-5c92e945631d",
+    "bytes": 129594,
+    "sha256": "067a808a74375ed468567e304b5fd4b17eb04b6c595141f7323b8de2ab4cd405",
+    "signedDownloadStatus": 200,
+    "sha256Match": true,
+    "scanStatus": "passed",
+    "avEngine": "clamav",
+    "avVerdict": "passed",
+    "cleanup": "test asset row and stored file removed after verification"
+  },
+  "productionSecuritySmoke": {
+    "eicarBytes": 68,
+    "eicarMd5": "44D88612FEA8A8F36DE82E1278ABB02F",
+    "uploadStatus": 400,
+    "message": "文件未通过安全扫描：Eicar-Test-Signature"
+  },
+  "pageProbe": {
+    "apps": 200,
+    "appSquare": 200,
+    "publicShortCode": 200,
+    "root": 200,
+    "webProxyLogin": 200
+  },
+  "notes": [
+    "Public share pages require login by product design: anonymous /s/zdb8ms shows 请先登录后打开生成式应用, not an anonymous view.",
+    "Production checkout is concurrently advanced by another release line; deployment used isolated blue/green slots instead of overwriting that checkout.",
+    "Rollback: api-bluegreen.json active=blue (8842 old API) and web-bluegreen.json active=green (8852 previous web) are retained as rollback lanes."
+  ]
+}

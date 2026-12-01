@@ -90,6 +90,15 @@ test('盘上缺失 ⇒ drift(基准有、盘上没有 = 能判死)', () => {
   assert.deepEqual(c.differing, [])
 })
 
+test('文件存在但 hash 读不出 ⇒ undetermined,绝不冒成"盘上缺失"', () => {
+  const r = judgeSelfIntegrity([
+    { path: 'scripts/security/a.mjs', head: A, disk: null, unreadable: true },
+  ])
+  assert.equal(r.state, 'undetermined')
+  assert.deepEqual(r.drift, [])
+  assert.match(r.reason, /读不出/)
+})
+
 test('只有 HEAD 取不到且无漂移 ⇒ undetermined,不冒绿也不冒红', () => {
   const r = judgeSelfIntegrity([
     { path: 'scripts/security/a.mjs', head: A, disk: A },

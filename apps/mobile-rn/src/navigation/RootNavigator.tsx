@@ -925,9 +925,14 @@ function RootNavigatorInner() {
   useEffect(() => {
     setUnauthorizedHandler((ctx) => {
       if (!token) return
-      // 后台心跳/能力上报的 401 只告警,不得由后台请求裁定整个会话失效
-      if (ctx.url.includes('/api/agent-control/')) {
-        console.warn(`[rn-auth] agent-control 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
+      // 后台心跳/能力上报的 401 只告警,不得由后台请求裁定整个会话失效。
+      // 「我的」页统计接口 401 同理:它只影响该页数字,无权把整场会话判死
+      // (2026-11-30 真机:该接口 401 触发 expireAuth,连带清 token,整页跳登录)。
+      if (
+        ctx.url.includes('/api/agent-control/') ||
+        ctx.url.includes('/api/statistics/user-center')
+      ) {
+        console.warn(`[rn-auth] 非会话级 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
         return
       }
       console.warn(`[rn-auth] 会话失效 → 打开登录页(来源 ${ctx.method} ${ctx.url})`)

@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,

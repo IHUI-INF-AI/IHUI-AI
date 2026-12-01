@@ -68,7 +68,7 @@ export default function SettingsScreen() {
   const { t, locale, setLocale } = useI18n()
   const { user, logout } = useAuth()
   const navigation = useNavigation<NavigationProp>()
-  const { themeMode, setThemeMode, resolvedTheme } = useTheme()
+  const { themeMode, resolvedTheme, skin, setThemeWithSkin } = useTheme()
   const [notifications, setNotifications] = useState<SharedNotificationToggles>({
     push: true,
     message: true,
@@ -147,6 +147,8 @@ export default function SettingsScreen() {
     { value: 'light', label: t('settings.theme_light') },
     { value: 'dark', label: t('settings.theme_dark') },
     { value: 'system', label: t('settings.theme_system') },
+    // 整屏皮肤(2026-12-01):与 web「外观-主题皮肤-水墨山河」同一套色板
+    { value: 'ink', label: t('settings.theme_ink') },
   ]
 
   // 菜单项分组:账号与安全 / 通用设置 / 帮助与反馈 / 隐私与权限 / 关于
@@ -249,7 +251,12 @@ export default function SettingsScreen() {
   }
 
   const onSelectTheme = (v: string) => {
-    setThemeMode(v as 'light' | 'dark' | 'system')
+    // 皮肤行:整屏色板(与明暗档互斥),一次提交只重载一次(见 ThemeContext.setThemeWithSkin)
+    if (v === 'ink') {
+      setThemeWithSkin(themeMode, 'ink')
+    } else {
+      setThemeWithSkin(v as 'light' | 'dark' | 'system', null)
+    }
     appAlert(t('settings.themeChanged'))
   }
 
@@ -402,7 +409,7 @@ export default function SettingsScreen() {
         locale={locale}
         localeOptions={localeOptions}
         onSelectLocale={onSelectLocale}
-        theme={themeMode}
+        theme={skin === 'ink' ? 'ink' : themeMode}
         themeOptions={themeOptions}
         onSelectTheme={onSelectTheme}
         colorScheme={resolvedTheme}

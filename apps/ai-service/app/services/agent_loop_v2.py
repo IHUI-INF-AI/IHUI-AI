@@ -9734,7 +9734,15 @@ class AgentLoopV2:
         }
 
     def _build_tools_schema(self) -> list[dict[str, Any]]:
-        """构建 tools schema(给 LLM 的 function calling 格式)。"""
+        """构建 tools schema(给 LLM 的 function calling 格式)。
+
+        无工具时返回空表(2026-12-01):此前无条件追加 get_context_remaining,
+        于是"零工具线程"(语音轻对话、装配层过滤后为空)仍会向模型发一个 tools 数组 ——
+        号池渠道不支持 function calling,带 tools 直接 400;模型还会浪费一轮去调它。
+        零工具就该是零工具。
+        """
+        if not self._tools:
+            return []
         schemas = [
             {
                 "type": "function",

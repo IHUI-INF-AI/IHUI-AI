@@ -234,4 +234,32 @@ describe('alert-notification-service · 邮件通道', () => {
       generic: false,
     })
   })
+
+  // ⑦ 防的是:旧生产者(如尚未同步的号池调度器)绕过生产者侧修复继续寄假告警。
+  //    共同出口必须按标题拦下,且不建 transport、不发任何渠道。
+  it('⑦ 号池保活摘除/SLO/外锚/自测标题在共同出口被硬拦,所有渠道 false', async () => {
+    const titles = [
+      '号池保活摘除: trae/23457307',
+      '基础设施告警 — SloApiAvailabilityBudgetLow',
+      '基础设施告警 — SloAiServiceAvailabilityBudgetLow',
+      '[无视] 证据链外锚 seq=501',
+      '凭据巡检通道自测',
+    ]
+
+    for (const title of titles) {
+      const res = await pushAlertWithResult(alert({ title }))
+      expect(res, title).toEqual({
+        dingtalk: false,
+        wechat: false,
+        feishu: false,
+        email: false,
+        pagerduty: false,
+        slack: false,
+        teams: false,
+        generic: false,
+      })
+    }
+    expect(mockCreateTransport, '命中只记账标题时不得建立 SMTP 连接').not.toHaveBeenCalled()
+    expect(mockSendMail).not.toHaveBeenCalled()
+  })
 })

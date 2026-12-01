@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

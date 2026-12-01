@@ -81,20 +81,25 @@ const viewStyles = {
     justifyContent: 'space-around',
     height: TAB_BAR_HEIGHT_PX + safeAreaBottom,
     paddingBottom: safeAreaBottom,
+    overflowX: 'auto',
+    overflowY: 'hidden',
     // 液态玻璃底(2026-10-16 用户定稿):半透明 + backdrop blur,与 mobile-rn TabBar 同档
     backgroundColor: tk.glass.bg,
     backdropFilter: 'blur(24px)',
     WebkitBackdropFilter: 'blur(24px)',
   }),
   item: (): CSSProperties => ({
-    flex: 1,
+    flex: '1 0 auto',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
+    minWidth: 64,
     height: TAB_BAR_HEIGHT_PX,
     paddingTop: rnSpacing.xs,
     paddingBottom: rnSpacing.xs,
+    paddingLeft: 4,
+    paddingRight: 4,
     cursor: 'pointer',
   }),
   itemPressed: (): CSSProperties => ({
@@ -119,10 +124,8 @@ const textStyles = {
     lineHeight: `${TAB_BAR_FONT_SIZE_PX + 2}px`,
     marginTop: 2,
     color,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-    maxWidth: '100%',
+    flexShrink: 0,
   }),
 }
 

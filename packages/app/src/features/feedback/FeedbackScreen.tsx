@@ -159,7 +159,7 @@ export function FeedbackScreen({
                       accessibilityRole="button"
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       accessibilityLabel={t('common.remove')}
                     >
                       <Text style={styles.imageRemoveText}>×</Text>
@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,

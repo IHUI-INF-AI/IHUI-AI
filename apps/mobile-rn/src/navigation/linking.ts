@@ -54,7 +54,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       CheckIn: 'checkin',
       TaskCenter: 'points/tasks',
       ProfileEdit: 'user/profile',
-      SecuritySettings: 'settings/login-security',
       NotificationSettings: 'settings/notifications',
       Devices: 'settings/devices',
       ApiKeys: 'settings/api-keys',
@@ -161,6 +160,10 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // 放在手写段之后覆盖同名项,保证手写路径永远不丢参数段;生成器门禁见
       // scripts/generate-rn-linking.mjs --check + gate 330。
       ...LINKING_SCREENS,
+      // 生成器把 SecuritySettings 写成 'settings'，与手写的 Settings: 'settings' 撞同一 pattern，
+      // React Navigation 会报 "Found conflicting screens" 并影响 getPathFromState。登录安全页
+      // 归手写的 /settings/login-security，生成值在此覆盖。
+      SecuritySettings: 'settings/login-security',
       // 契约行 /plaza 的 RN 目标是 CircleIndexScreen，生成器因此产出 CircleIndex: 'plaza'，
       // 与 Main 下的 PlazaMain: 'plaza' 重复，React Navigation 会判定整份 linking 冲突并白屏。
       // /plaza 归底部广场 tab；CircleIndex 保持手写的 /circle，并把 /circles 并成 alias。

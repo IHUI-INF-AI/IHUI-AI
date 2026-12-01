@@ -30964,7 +30964,9 @@
     "themeSkinObsidian": "Obsidian",
     "presetBuiltinPink": "Sakura pink",
     "themeSkinLabel": "Theme skin",
-    "presetBuiltinPinkDesc": "Soft pink accents for a warmer, lighter interface"
+    "presetBuiltinPinkDesc": "Soft pink accents for a warmer, lighter interface",
+    "presetBuiltinInk": "Ink landscape",
+    "presetBuiltinInkDesc": "Rice-paper walls, grey tiles and ink-wash mountains — a living Chinese landscape"
   },
   "checkinAssistant": {
     "taskPanelTitle": "Task Panel",
