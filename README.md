@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- ⚡ 性能:STT 支持显卡推理并对齐预热,转写 3556ms→714ms(5x) (931e19b55)
 - 🚀 新功能/改进:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 工程/其他:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ 重构:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)
