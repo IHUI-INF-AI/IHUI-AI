@@ -100,7 +100,8 @@ const SILICONFLOW: ClaimRecipe = {
   level: 'auto',
   loginWall: {
     urlIncludes: ['login', 'account.siliconflow'],
-    candidates: ['text=微信登录', 'text=注册 / 登录'],
+    // 2026-12-01 真机探测：登录页实际可见「微信登录」「邮箱登录」「注册 / 登录」，三条都已核。
+    candidates: ['text=微信登录', 'text=邮箱登录', 'text=注册 / 登录'],
     hint: '在刚弹出的窗口里扫码或收验证码登录硅基流动，登录完它会自己往下走',
   },
   success: {
@@ -154,7 +155,9 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
   level: 'auto',
   loginWall: {
     urlIncludes: ['/login', 'cloud.tencent.com/login'],
-    candidates: ['text=微信登录', 'text=QQ登录'],
+    // 2026-12-01 真机探测：真实登录页上是「微信登录」「邮箱登录」，QQ 是独立按钮（
+    // 左侧写的是「其他登录方式」），原来的「text=QQ登录」一个字都匹配不到，已换成 QQ。
+    candidates: ['text=微信登录', 'text=邮箱登录', 'text=QQ'],
     hint: '在刚弹出的窗口里登录腾讯云（扫码或账号密码），登录完它会自己往下走',
   },
   success: {
@@ -194,7 +197,9 @@ const MINIMAX: ClaimRecipe = {
   level: 'auto',
   loginWall: {
     urlIncludes: ['login', 'account.minimax'],
-    candidates: ['text=微信扫码登录', 'text=手机号登录'],
+    // 2026-12-01 真机探测：入口会跳到 account.minimax.cn/unified-login，
+    // 页面实际有「微信扫码登录」「手机号登录」「账号密码登录」三种。
+    candidates: ['text=微信扫码登录', 'text=手机号登录', 'text=账号密码登录'],
     hint: '在刚弹出的窗口里扫码或手机号登录 MiniMax，登录完它会自己往下走',
   },
   success: {
