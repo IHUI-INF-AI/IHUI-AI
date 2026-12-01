@@ -170,6 +170,30 @@ python -m bench.run_bench --executor loop_v2 --tasks-file tasks_convo_golden.jso
 原始数据 → 读回 → 写汇总 → 读回 → 生成 xlsx → 删除临时表。它走 8825 的
 `/api/mcp/tools/call`，验证的是连接器 + 七个高层工具的真实链路，不是 mock。
 
+### 真实模型跑分执行器（2026-12-01）
+
+`run_company_tools.py` 不 mock 模型、不 mock 工具：每个任务经模型拿
+`tool_calls`，再经 8825 `/api/mcp/tools/call` 执行，最后校验磁盘产物。
+
+```bash
+cd apps/ai-service
+# 1) 导出数据库里的真实业务数据到 C:\IHUI-AI\.tmp\company-bench
+python bench/fixtures/company/export_company_data.py --out-dir C:\IHUI-AI\.tmp\company-bench
+# 2) 直连 Agnes（LiteLLM 路由故障时可用），只跑 Office 两题
+python -m bench.run_company_tools --direct agnes --model agnes/agnes-3.0-flash \
+  --task-ids office-fee-reconcile-09,office-attendance-10 --out bench/reports/company-office.json
+# 3) 按题集评分；--task-ids 表示只评本次跑到的题，不拿 28 道未跑题拉低分母
+python -m bench.score_company_tools --run bench/reports/company-office.json \
+  --task-ids office-fee-reconcile-09,office-attendance-10 --report bench/reports/company-office.md
+```
+
+- `required_tools_any` 允许一题有多条合格工具链，例如出勤题用
+  `excel_report` 或 `excel_write` 都能记工具链通过。
+- Pollinations 免费档单次提示上限约 16000 字符、每 45 秒一条；跑大表会被截断，
+  只适合连通性验证，不适合作为正式跑分模型。
+- 正式口径必须是“同一模型 + 同一题库 + 真实产物校验”；只跑抽样时报告要标明
+  抽样范围，不能把 2/2 写成 30 题总胜率。
+
 ## KB 检索金标集(2026-10-26 归档)
 
 - `fixtures_golden/golden_retrieval_kb.jsonl`:264 条 KB 检索金标问答(源自 4 篇真实仓库文档,`expected_chunk_ids` 为父块 ID,schema 校验走 `app.services.retrieval_eval.validate_golden_set`;常驻尺子:`tests/test_bench_golden_retrieval.py`)。

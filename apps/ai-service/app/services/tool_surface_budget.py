@@ -494,17 +494,17 @@ _LEAN_TIERS: tuple[BudgetTier, ...] = (
     ),
     BudgetTier(
         name="plan",
-        always_exact=(SCHEMA_RETRIEVAL_TOOL, "read_file", "list_files", "knowledge_lookup", "excel_read", "pdf_read"),
+        always_exact=(SCHEMA_RETRIEVAL_TOOL, "read_file", "list_files", "knowledge_lookup", "excel_read", "excel_aggregate", "pdf_read"),
         priority_prefixes=("feishu_", "excel_", "pdf_", "read", "search", "find_", "list_", "file", "index", "context", "analyze"),
     ),
     BudgetTier(
         name="review",
-        always_exact=(SCHEMA_RETRIEVAL_TOOL, "read_file", "list_files", "knowledge_lookup", "excel_read", "pdf_read"),
+        always_exact=(SCHEMA_RETRIEVAL_TOOL, "read_file", "list_files", "knowledge_lookup", "excel_read", "excel_aggregate", "pdf_read"),
         priority_prefixes=("feishu_", "excel_", "pdf_", "read", "search", "find_", "list_", "file", "review", "git", "analyze"),
     ),
     BudgetTier(
         name="ask",
-        always_exact=(SCHEMA_RETRIEVAL_TOOL, "knowledge_lookup", "context_recall", "excel_read", "pdf_read"),
+        always_exact=(SCHEMA_RETRIEVAL_TOOL, "knowledge_lookup", "context_recall", "excel_read", "excel_aggregate", "pdf_read"),
         priority_prefixes=("feishu_", "excel_", "pdf_", "read", "search", "find_", "list_", "fetch", "extract"),
     ),
 )

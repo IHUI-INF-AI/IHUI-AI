@@ -1,11 +1,12 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-"""Office 六个高层工具契约测试(2026-12-01 立)。
+"""Office 九个高层工具契约测试(2026-12-01 立)。
 
 覆盖:
 - 注册幂等与 _TOOLS/_TOOL_HANDLERS 双射
-- 六个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
+- 九个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
 - xlsx 写入/读取/公式/金额格式/覆盖保护/更新追加
+- excel_aggregate 分组、筛选、多聚合与未知列报错
 - docx 标题/段落/表格可被 python-docx 回读
 - pptx 页数/图片/备注可被 python-pptx 回读
 - chart_create 输出 PNG 可被 Pillow 打开
@@ -49,8 +50,8 @@ def office_dir() -> Path:
         shutil.rmtree(base, ignore_errors=True)
 
 
-def test_setup_registers_six_tools_and_is_idempotent():
-    assert office.setup_office_skill_tools() == 6
+def test_setup_registers_nine_tools_and_is_idempotent():
+    assert office.setup_office_skill_tools() == 9
     assert office.setup_office_skill_tools() == 0
     names = {t.name for t in mcp_server._TOOLS}
     assert set(office.OFFICE_ALL_TOOLS) <= names
@@ -139,6 +140,149 @@ async def test_excel_read_csv(office_dir: Path):
     assert result["format"] == "csv"
     assert result["sheets"][0]["headers"] == ["姓名", "金额"]
     assert result["sheets"][0]["values"] == [["张三", "10.00"]]
+
+
+@pytest.mark.asyncio
+async def test_excel_aggregate_groups_filters_and_sums(office_dir: Path):
+    path = office_dir / "attendance.xlsx"
+    rows = [
+        ["月份", "班级", "学生", "状态", "课时"],
+        ["2026-03", "幼儿园", "甲", "present", 2],
+        ["2026-03", "幼儿园", "乙", "absent", 0],
+        ["2026-03", "托管班", "丙", "present", 2],
+        ["2026-04", "幼儿园", "甲", "present", 2],
+        ["2026-04", "幼儿园", "乙", "leave", 0],
+        ["2026-04", "托管班", "丙", "absent", 0],
+    ]
+    assert (await office._excel_write({"path": str(path), "rows": rows}))["ok"] is True
+    result = await office._excel_aggregate(
+        {
+            "path": str(path),
+            "group_by": ["月份", "班级"],
+            "aggregations": [
+                {"column": "课时", "op": "sum", "as": "总课时"},
+                {"column": "状态", "op": "count", "as": "记录数"},
+                {"column": "学生", "op": "count_distinct", "as": "人数"},
+            ],
+            "sort_by": "总课时",
+            "sort_desc": True,
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["scanned_rows"] == 6
+    assert result["filtered_rows"] == 6
+    assert result["group_count"] == 4
+    top = result["rows"][0]
+    assert top == {"月份": "2026-03", "班级": "幼儿园", "总课时": 2.0, "记录数": 2, "人数": 2}
+
+    absent = await office._excel_aggregate(
+        {
+            "path": str(path),
+            "filters": {"状态": "absent"},
+            "aggregations": [{"column": "学生", "op": "count", "as": "缺勤人数"}],
+        }
+    )
+    assert absent["ok"] is True, absent
+    assert absent["filtered_rows"] == 2
+    assert absent["rows"] == [{"缺勤人数": 2}]
+
+    detail = await office._excel_aggregate(
+        {"path": str(path), "filters": {"状态": "absent"}, "detail": True}
+    )
+    assert detail["ok"] is True, detail
+    assert len(detail["detail_rows"]) == 2
+    assert detail["detail_columns"][0] == "月份"
+    assert detail["detail_rows"][0][3] == "absent"
+
+
+@pytest.mark.asyncio
+async def test_excel_aggregate_rejects_unknown_column(office_dir: Path):
+    path = office_dir / "small.xlsx"
+    assert (await office._excel_write({"path": str(path), "rows": [["月份", "金额"], ["1月", 10]]}))["ok"] is True
+    result = await office._excel_aggregate({"path": str(path), "group_by": ["不存在的列"]})
+    assert result["ok"] is False
+    assert result["errorCode"] == "COLUMN_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_excel_report_builds_detail_and_summary(office_dir: Path):
+    source = office_dir / "report-source.xlsx"
+    rows = [
+        ["月份", "班级", "状态", "金额"],
+        ["2026-03", "幼儿园", "present", 100],
+        ["2026-03", "幼儿园", "absent", 0],
+        ["2026-03", "托管班", "present", 200],
+        ["2026-04", "幼儿园", "present", 300],
+    ]
+    assert (await office._excel_write({"path": str(source), "rows": rows}))["ok"] is True
+    out = office_dir / "report.xlsx"
+    result = await office._excel_report(
+        {
+            "source_path": str(source),
+            "output_path": str(out),
+            "detail": {"sheet_name": "明细"},
+            "overview_sum_columns": ["金额"],
+            "summaries": [
+                {
+                    "sheet_name": "按月",
+                    "group_by": ["月份"],
+                    "aggregations": [
+                        {"column": "金额", "op": "sum", "as": "金额合计"},
+                        {"column": "状态", "op": "count_where", "equals": "present", "as": "出勤次数"},
+                        {"op": "count", "as": "记录数"},
+                        {"column": "状态", "op": "ratio", "equals": "present", "as": "出勤率"},
+                    ],
+                    "money_columns": ["金额合计"],
+                    "percent_columns": ["出勤率"],
+                },
+                {
+                    "sheet_name": "按班级",
+                    "group_by": ["班级"],
+                    "aggregations": [{"column": "金额", "op": "sum", "as": "金额合计"}],
+                },
+            ],
+            "extra_details": [{"sheet_name": "缺勤", "filters": {"状态": "absent"}}],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["detail_rows"] == 4
+    from openpyxl import load_workbook
+
+    wb = load_workbook(str(out), data_only=False)
+    assert {"总览", "明细", "按月", "按班级", "缺勤"} <= set(wb.sheetnames)
+    assert wb["明细"].max_row == 5
+    month_sheet = wb["按月"]
+    assert month_sheet.max_row == 4
+    assert month_sheet["A4"].value == "合计"
+    assert str(month_sheet["B4"].value).startswith("=SUM(")
+    assert wb["缺勤"].max_row == 2
+    wb.close()
+
+
+@pytest.mark.asyncio
+async def test_excel_filter_write_exports_matching_rows(office_dir: Path):
+    source = office_dir / "filter-source.xlsx"
+    rows = [["月份", "状态", "金额"], ["2026-03", "present", 100], ["2026-03", "absent", 0], ["2026-04", "absent", 0]]
+    assert (await office._excel_write({"path": str(source), "rows": rows}))["ok"] is True
+    out = office_dir / "absent.xlsx"
+    result = await office._excel_filter_write(
+        {
+            "source_path": str(source),
+            "output_path": str(out),
+            "filters": {"状态": "absent"},
+            "columns": ["月份", "状态", "金额"],
+            "money_columns": ["金额"],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["row_count"] == 2
+    from openpyxl import load_workbook
+
+    wb = load_workbook(str(out), data_only=True)
+    ws = wb.active
+    assert ws.max_row == 3
+    assert ws["A2"].value == "2026-03"
+    wb.close()
 
 
 @pytest.mark.asyncio

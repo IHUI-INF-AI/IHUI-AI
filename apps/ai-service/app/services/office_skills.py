@@ -42,15 +42,20 @@ from .mcp_server import (
 logger = logging.getLogger(__name__)
 
 EXCEL_READ_TOOL = "excel_read"
+EXCEL_AGGREGATE_TOOL = "excel_aggregate"
 EXCEL_WRITE_TOOL = "excel_write"
+EXCEL_REPORT_TOOL = "excel_report"
+EXCEL_FILTER_TOOL = "excel_filter_write"
 WORD_CREATE_TOOL = "word_create"
 PPT_CREATE_TOOL = "ppt_create"
 CHART_CREATE_TOOL = "chart_create"
 PDF_READ_TOOL = "pdf_read"
 
-OFFICE_READ_TOOLS: tuple[str, ...] = (EXCEL_READ_TOOL, PDF_READ_TOOL)
+OFFICE_READ_TOOLS: tuple[str, ...] = (EXCEL_READ_TOOL, EXCEL_AGGREGATE_TOOL, PDF_READ_TOOL)
 OFFICE_WRITE_TOOLS: tuple[str, ...] = (
     EXCEL_WRITE_TOOL,
+    EXCEL_REPORT_TOOL,
+    EXCEL_FILTER_TOOL,
     WORD_CREATE_TOOL,
     PPT_CREATE_TOOL,
     CHART_CREATE_TOOL,
@@ -397,6 +402,520 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         wb.close()
         if cached_wb is not None:
             cached_wb.close()
+
+
+def _normalize_headers(raw_headers: list[Any]) -> list[str]:
+    return [
+        str(h).strip() if h is not None and str(h).strip() else f"列{idx + 1}"
+        for idx, h in enumerate(raw_headers)
+    ]
+
+
+def _matches_filter(cell: Any, wanted: Any) -> bool:
+    candidates = wanted if isinstance(wanted, list) else [wanted]
+    for value in candidates:
+        if isinstance(value, bool) and isinstance(cell, bool):
+            if cell == value:
+                return True
+        elif isinstance(value, (int, float, Decimal)) and isinstance(cell, (int, float, Decimal)):
+            if float(cell) == float(value):
+                return True
+        elif str(cell).strip() == str(value).strip():
+            return True
+    return False
+
+
+def _filter_values(headers: list[str], values: list[list[Any]], filters: Any) -> list[list[Any]]:
+    if not isinstance(filters, dict) or not filters:
+        return values
+    col_index = {name: idx for idx, name in enumerate(headers)}
+    unknown = [name for name in filters if name not in col_index]
+    if unknown:
+        raise ValueError(f"filters 列不存在: {unknown}")
+    return [
+        row
+        for row in values
+        if isinstance(row, list)
+        and any(row[col_index[name]] is not None and row[col_index[name]] != "" for name in filters)
+        and all(_matches_filter(row[col_index[name]], wanted) for name, wanted in filters.items())
+    ]
+
+
+def _column_letters(headers: list[str], names: Any) -> list[str]:
+    from openpyxl.utils import get_column_letter
+
+    if not isinstance(names, list):
+        return []
+    return [get_column_letter(headers.index(str(n)) + 1) for n in names if str(n) in headers]
+
+
+def _read_source_table(path: Path, sheet: Any) -> tuple[str, list[str], list[list[Any]]]:
+    read_args: dict[str, Any] = {
+        "__tool_name": EXCEL_READ_TOOL,
+        "header": True,
+        "include_formulas": False,
+        "max_rows": _MAX_SHEET_ROWS,
+        "max_cols": 100,
+    }
+    if sheet:
+        read_args["sheet"] = sheet
+    parsed = _excel_read_sync(path, read_args)
+    if not parsed.get("ok"):
+        raise ValueError(str(parsed.get("error") or "读取源表失败"))
+    sheets = parsed.get("sheets") or []
+    if not sheets:
+        raise ValueError("源表没有可读工作表")
+    first = sheets[0]
+    return (
+        str(first.get("name") or ""),
+        _normalize_headers(first.get("headers") or []),
+        list(first.get("values") or []),
+    )
+
+
+def _aggregate_table(
+    headers: list[str],
+    values: list[list[Any]],
+    group_by: list[str],
+    aggregations: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[str], int]:
+    """按分组列算聚合；ratio 的分母是该组全部行数。"""
+    col_index = {name: idx for idx, name in enumerate(headers)}
+    prepared: list[dict[str, Any]] = []
+    allowed = {"sum", "count", "count_where", "count_distinct", "avg", "min", "max", "ratio"}
+    for pos, item in enumerate(aggregations):
+        if not isinstance(item, dict):
+            raise ValueError(f"aggregations[{pos}] 必须是对象")
+        op = str(item.get("op") or "count").strip().lower()
+        if op not in allowed:
+            raise ValueError(f"不支持的聚合 {op}")
+        column = str(item.get("column") or "")
+        if column and column not in col_index:
+            raise ValueError(f"聚合列不存在: {column}")
+        alias = str(item.get("as") or f"{op}_{column or '行数'}").strip() or f"{op}_{pos + 1}"
+        prepared.append(
+            {
+                "op": op,
+                "idx": col_index.get(column) if column else None,
+                "equals": item.get("equals"),
+                "as": alias,
+            }
+        )
+    buckets: dict[tuple[str, ...], dict[str, Any]] = {}
+    for row in values:
+        if not isinstance(row, list) or all(v is None or v == "" for v in row):
+            continue
+        key = tuple(str(row[col_index[name]]) if row[col_index[name]] is not None else "" for name in group_by)
+        bucket = buckets.setdefault(key, {"count": 0, "aggs": [{"sum": 0.0, "n": 0, "distinct": set(), "min": None, "max": None, "where": 0} for _ in prepared]})
+        bucket["count"] += 1
+        for pos, agg in enumerate(prepared):
+            target = bucket["aggs"][pos]
+            if agg["idx"] is None:
+                continue
+            raw = row[agg["idx"]]
+            if agg["op"] in {"count_where", "ratio"}:
+                if _matches_filter(raw, agg["equals"]):
+                    target["where"] += 1
+                continue
+            if agg["op"] == "count_distinct":
+                target["distinct"].add(str(raw))
+                continue
+            if raw is None or raw == "":
+                continue
+            try:
+                num = float(raw)
+            except (TypeError, ValueError):
+                continue
+            target["sum"] += num
+            target["n"] += 1
+            target["min"] = num if target["min"] is None else min(target["min"], num)
+            target["max"] = num if target["max"] is None else max(target["max"], num)
+
+    rows_out: list[dict[str, Any]] = []
+    total_by_alias: dict[str, float] = {agg["as"]: 0.0 for agg in prepared}
+    total_rows = 0
+    for key, bucket in buckets.items():
+        item: dict[str, Any] = {name: key[idx] for idx, name in enumerate(group_by)}
+        total_rows += bucket["count"]
+        for pos, agg in enumerate(prepared):
+            target = bucket["aggs"][pos]
+            op = agg["op"]
+            if op == "count":
+                value: Any = bucket["count"]
+            elif op == "count_where":
+                value = target["where"]
+            elif op == "ratio":
+                value = round(target["where"] / bucket["count"], 4) if bucket["count"] else 0
+            elif op == "count_distinct":
+                value = len(target["distinct"])
+            elif op == "sum":
+                value = round(target["sum"], 2)
+            elif op == "avg":
+                value = round(target["sum"] / target["n"], 4) if target["n"] else 0
+            elif op == "min":
+                value = target["min"]
+            else:
+                value = target["max"]
+            item[agg["as"]] = value
+            if isinstance(value, (int, float)):
+                if op in {"count", "count_where", "sum"}:
+                    total_by_alias[agg["as"]] += float(value)
+        rows_out.append(item)
+    if prepared and prepared[0]["op"] == "ratio":
+        # ratio 的合计不累加各组分，按全体行数重算更真实
+        for agg in prepared:
+            if agg["op"] == "ratio" and total_rows:
+                total_by_alias[agg["as"]] = 0.0
+    return rows_out, [a["as"] for a in prepared], len(buckets)
+
+
+def _build_summary_sheet(
+    spec: dict[str, Any],
+    headers: list[str],
+    values: list[list[Any]],
+) -> dict[str, Any]:
+    name = str(spec.get("sheet_name") or "汇总")
+    group_by = [str(x) for x in spec.get("group_by") or []]
+    missing = [x for x in group_by if x not in headers]
+    if missing:
+        raise ValueError(f"分组列不存在: {missing}")
+    aggregations = spec.get("aggregations") or [{"op": "count", "as": "行数"}]
+    rows, aliases, _ = _aggregate_table(headers, values, group_by, aggregations)
+    header_row = group_by + aliases
+    sheet_rows: list[list[Any]] = [header_row]
+    for item in rows:
+        sheet_rows.append([item.get(col) for col in header_row])
+    if spec.get("total_row", True) and rows:
+        from openpyxl.utils import get_column_letter
+
+        total_row: list[Any] = ["合计"] + [""] * (len(header_row) - 1)
+        first_data = 2
+        last_data = len(sheet_rows)
+        for pos, _alias in enumerate(aliases):
+            col_letter = get_column_letter(len(group_by) + pos + 1)
+            op = str((aggregations[pos] or {}).get("op") or "count").lower() if pos < len(aggregations) else "count"
+            if op in {"sum", "count", "count_where"}:
+                total_row[len(group_by) + pos] = f"=SUM({col_letter}{first_data}:{col_letter}{last_data})"
+            elif op == "avg":
+                total_row[len(group_by) + pos] = f"=AVERAGE({col_letter}{first_data}:{col_letter}{last_data})"
+            else:
+                total_row[len(group_by) + pos] = ""
+        sheet_rows.append(total_row)
+    money_columns = _column_letters(header_row, spec.get("money_columns"))
+    percent_columns = _column_letters(header_row, spec.get("percent_columns"))
+    return {
+        "name": name,
+        "rows": sheet_rows,
+        "header": True,
+        "money_columns": money_columns,
+        "formats": ({f"{c}2:{c}{len(sheet_rows)}": "0.00%" for c in percent_columns} if percent_columns else {}),
+    }
+
+
+def _excel_report_sync(source_path: Path, out_path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    tool = EXCEL_REPORT_TOOL
+    sheet_name, headers, values = _read_source_table(source_path, arguments.get("source_sheet"))
+    detail_spec = arguments.get("detail") or {}
+    if not isinstance(detail_spec, dict):
+        return _error(tool, "INVALID_INPUT", "detail 必须是对象")
+    detail_name = str(detail_spec.get("sheet_name") or "明细")
+    detail_filters = detail_spec.get("filters") or arguments.get("filters") or {}
+    try:
+        detail_values = _filter_values(headers, values, detail_filters)
+    except ValueError as exc:
+        return _error(tool, "COLUMN_NOT_FOUND", str(exc))
+    detail_columns = [str(x) for x in detail_spec.get("columns") or headers]
+    missing_cols = [x for x in detail_columns if x not in headers]
+    if missing_cols:
+        return _error(tool, "COLUMN_NOT_FOUND", f"detail.columns 不存在: {missing_cols}")
+    projected = [[row[headers.index(col)] if headers.index(col) < len(row) else None for col in detail_columns] for row in detail_values]
+
+    sheets: list[dict[str, Any]] = []
+    if arguments.get("overview", True) is not False:
+        overview_rows: list[list[Any]] = [
+            ["指标", "数值"],
+            ["源工作表", sheet_name],
+            ["源表行数", len(values)],
+            ["明细行数", len(projected)],
+        ]
+        for money_col in arguments.get("overview_sum_columns") or []:
+            if str(money_col) in detail_columns:
+                idx = detail_columns.index(str(money_col))
+                overview_rows.append([f"{money_col}合计", f"=SUM('{detail_name}'!{get_column_letter_from_header(detail_columns, idx)}2:{get_column_letter_from_header(detail_columns, idx)}{len(projected) + 1})"])
+        sheets.append({"name": "总览", "rows": overview_rows, "header": True})
+    sheets.append(
+        {
+            "name": detail_name,
+            "rows": [detail_columns] + projected,
+            "header": True,
+            "money_columns": _column_letters(detail_columns, arguments.get("money_columns")),
+            "formats": _percent_formats(detail_columns, arguments.get("percent_columns"), len(projected) + 1),
+        }
+    )
+    for spec in arguments.get("summaries") or []:
+        if not isinstance(spec, dict):
+            return _error(tool, "INVALID_INPUT", "summaries 每项必须是对象")
+        try:
+            sheets.append(_build_summary_sheet(spec, headers, values))
+        except ValueError as exc:
+            return _error(tool, "INVALID_INPUT", str(exc))
+    for spec in arguments.get("extra_details") or []:
+        if not isinstance(spec, dict):
+            return _error(tool, "INVALID_INPUT", "extra_details 每项必须是对象")
+        extra_name = str(spec.get("sheet_name") or "明细2")
+        try:
+            extra_values = _filter_values(headers, values, spec.get("filters") or {})
+        except ValueError as exc:
+            return _error(tool, "COLUMN_NOT_FOUND", str(exc))
+        cols = [str(x) for x in spec.get("columns") or headers]
+        extra_rows = [[row[headers.index(col)] if headers.index(col) < len(row) else None for col in cols] for row in extra_values]
+        sheets.append(
+            {
+                "name": extra_name,
+                "rows": [cols] + extra_rows,
+                "header": True,
+                "money_columns": _column_letters(cols, spec.get("money_columns") or arguments.get("money_columns")),
+            }
+        )
+    write_args = {"sheets": sheets, "__tool_name": EXCEL_WRITE_TOOL, "overwrite": True}
+    result = _excel_write_sync(out_path, write_args)
+    if not result.get("ok"):
+        return result
+    return _ok(
+        tool,
+        file=str(out_path),
+        source=str(source_path),
+        sheets=[s["name"] for s in sheets],
+        detail_rows=len(projected),
+        summary_count=len(arguments.get("summaries") or []),
+        bytes=result.get("bytes"),
+    )
+
+
+def _excel_filter_write_sync(source_path: Path, out_path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    tool = EXCEL_FILTER_TOOL
+    _sheet_name, headers, values = _read_source_table(source_path, arguments.get("source_sheet"))
+    try:
+        filtered = _filter_values(headers, values, arguments.get("filters") or {})
+    except ValueError as exc:
+        return _error(tool, "COLUMN_NOT_FOUND", str(exc))
+    columns = [str(x) for x in arguments.get("columns") or headers]
+    missing = [x for x in columns if x not in headers]
+    if missing:
+        return _error(tool, "COLUMN_NOT_FOUND", f"columns 不存在: {missing}")
+    rows = [[row[headers.index(col)] if headers.index(col) < len(row) else None for col in columns] for row in filtered]
+    result = _excel_write_sync(
+        out_path,
+        {
+            "sheets": [
+                {
+                    "name": str(arguments.get("sheet_name") or "明细"),
+                    "rows": [columns] + rows,
+                    "header": True,
+                    "money_columns": _column_letters(columns, arguments.get("money_columns")),
+                }
+            ],
+            "__tool_name": EXCEL_WRITE_TOOL,
+            "overwrite": True,
+        },
+    )
+    if not result.get("ok"):
+        return result
+    return _ok(
+        tool,
+        file=str(out_path),
+        source=str(source_path),
+        row_count=len(rows),
+        columns=columns,
+        bytes=result.get("bytes"),
+    )
+
+
+def get_column_letter_from_header(headers: list[str], idx: int) -> str:
+    from openpyxl.utils import get_column_letter
+
+    return get_column_letter(idx + 1)
+
+
+def _percent_formats(headers: list[str], names: Any, last_row: int) -> dict[str, str]:
+    letters = _column_letters(headers, names)
+    return {f"{c}2:{c}{last_row}": "0.00%" for c in letters} if letters else {}
+
+
+def _excel_aggregate_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    """对工作簿做分组统计，避免把 2000+ 行原样塞进模型上下文。"""
+    tool = EXCEL_AGGREGATE_TOOL
+    read_args: dict[str, Any] = {
+        "__tool_name": EXCEL_READ_TOOL,
+        "header": True,
+        "include_formulas": False,
+        "max_rows": _MAX_SHEET_ROWS,
+        "max_cols": 100,
+    }
+    if arguments.get("sheet"):
+        read_args["sheet"] = arguments.get("sheet")
+    parsed = _excel_read_sync(path, read_args)
+    if not parsed.get("ok"):
+        return _error(tool, str(parsed.get("errorCode") or "READ_FAILED"), str(parsed.get("error") or "读取失败"))
+    sheets = parsed.get("sheets") or []
+    if not sheets:
+        return _error(tool, "SHEET_NOT_FOUND", "工作簿没有可读工作表")
+    sheet = sheets[0]
+    raw_headers = sheet.get("headers") or []
+    headers = [
+        str(h).strip() if h is not None and str(h).strip() else f"列{idx + 1}"
+        for idx, h in enumerate(raw_headers)
+    ]
+    values = sheet.get("values") or []
+    col_index = {name: idx for idx, name in enumerate(headers)}
+
+    filters = arguments.get("filters") or {}
+    if not isinstance(filters, dict):
+        return _error(tool, "INVALID_INPUT", "filters 必须是对象，键为列名")
+    unknown = [name for name in filters if name not in col_index]
+    if unknown:
+        return _error(tool, "COLUMN_NOT_FOUND", f"filters 列不存在: {unknown}；可用: {headers}")
+
+    group_by = arguments.get("group_by") or []
+    if not isinstance(group_by, list) or not all(isinstance(x, str) for x in group_by):
+        return _error(tool, "INVALID_INPUT", "group_by 必须是列名数组")
+    missing_groups = [name for name in group_by if name not in col_index]
+    if missing_groups:
+        return _error(tool, "COLUMN_NOT_FOUND", f"group_by 列不存在: {missing_groups}；可用: {headers}")
+
+    aggregations = arguments.get("aggregations") or [{"op": "count", "as": "行数"}]
+    detail = bool(arguments.get("detail", False))
+    detail_limit = max(1, min(int(arguments.get("detail_limit") or 5000), 10_000))
+    detail_rows: list[list[Any]] = []
+    if not isinstance(aggregations, list) or not aggregations:
+        return _error(tool, "INVALID_INPUT", "aggregations 必须是非空数组")
+    normalized_aggs: list[dict[str, Any]] = []
+    allowed_ops = {"sum", "count", "count_distinct", "avg", "min", "max"}
+    for pos, item in enumerate(aggregations):
+        if not isinstance(item, dict):
+            return _error(tool, "INVALID_INPUT", f"aggregations[{pos}] 必须是对象")
+        op = str(item.get("op") or "count").strip().lower()
+        if op not in allowed_ops:
+            return _error(tool, "INVALID_INPUT", f"不支持的聚合 {op}，可用: {sorted(allowed_ops)}")
+        column = item.get("column")
+        if op != "count" and not column:
+            return _error(tool, "INVALID_INPUT", f"{op} 必须传 column")
+        idx = None
+        if column:
+            if str(column) not in col_index:
+                return _error(tool, "COLUMN_NOT_FOUND", f"聚合列不存在: {column}；可用: {headers}")
+            idx = col_index[str(column)]
+        alias = str(item.get("as") or f"{op}_{column or '行数'}").strip() or f"{op}_{pos + 1}"
+        normalized_aggs.append({"op": op, "column": str(column) if column else "", "idx": idx, "as": alias})
+
+    def match_filter(cell: Any, wanted: Any) -> bool:
+        candidates = wanted if isinstance(wanted, list) else [wanted]
+        for value in candidates:
+            if isinstance(value, bool) and isinstance(cell, bool):
+                if cell == value:
+                    return True
+            elif isinstance(value, (int, float, Decimal)) and isinstance(cell, (int, float, Decimal)):
+                if float(cell) == float(value):
+                    return True
+            elif str(cell).strip() == str(value).strip():
+                return True
+        return False
+
+    buckets: dict[tuple[str, ...], dict[str, Any]] = {}
+    scanned = 0
+    filtered = 0
+    for row in values:
+        if not isinstance(row, list) or all(v is None or v == "" for v in row):
+            continue
+        scanned += 1
+        if any(not match_filter(row[col_index[name]], wanted) for name, wanted in filters.items()):
+            continue
+        filtered += 1
+        if detail and len(detail_rows) < detail_limit:
+            detail_rows.append([_json_value(v) for v in row[: len(headers)]])
+        key = tuple(str(row[col_index[name]]) if row[col_index[name]] is not None else "" for name in group_by)
+        bucket = buckets.get(key)
+        if bucket is None:
+            bucket = {
+                "count": 0,
+                "aggs": [
+                    {"sum": 0.0, "n": 0, "distinct": set(), "min": None, "max": None}
+                    for _ in normalized_aggs
+                ],
+            }
+            buckets[key] = bucket
+        bucket["count"] += 1
+        for pos, agg in enumerate(normalized_aggs):
+            target = bucket["aggs"][pos]
+            if agg["idx"] is None:
+                continue
+            raw = row[agg["idx"]]
+            if agg["op"] == "count_distinct":
+                target["distinct"].add(str(raw))
+                continue
+            if raw is None or raw == "":
+                continue
+            try:
+                num = float(raw)
+            except (TypeError, ValueError):
+                continue
+            target["sum"] += num
+            target["n"] += 1
+            if target["min"] is None or num < target["min"]:
+                target["min"] = num
+            if target["max"] is None or num > target["max"]:
+                target["max"] = num
+
+    rows_out: list[dict[str, Any]] = []
+    for key, bucket in buckets.items():
+        item: dict[str, Any] = {name: key[idx] for idx, name in enumerate(group_by)}
+        for pos, agg in enumerate(normalized_aggs):
+            target = bucket["aggs"][pos]
+            op = agg["op"]
+            if op == "count":
+                value: Any = bucket["count"]
+            elif op == "count_distinct":
+                value = len(target["distinct"])
+            elif op == "sum":
+                value = round(target["sum"], 2)
+            elif op == "avg":
+                value = round(target["sum"] / target["n"], 4) if target["n"] else 0
+            elif op == "min":
+                value = target["min"]
+            else:
+                value = target["max"]
+            item[agg["as"]] = value
+        rows_out.append(item)
+
+    sort_by = _as_text(arguments.get("sort_by") or "").strip()
+    if sort_by:
+        if rows_out and sort_by not in rows_out[0]:
+            return _error(tool, "COLUMN_NOT_FOUND", f"sort_by 不存在: {sort_by}")
+        non_null = [r[sort_by] for r in rows_out if r.get(sort_by) is not None]
+        numeric = all(isinstance(v, (int, float)) for v in non_null) if non_null else False
+        rows_out.sort(
+            key=lambda r: float(r.get(sort_by) or 0) if numeric else str(r.get(sort_by) or ""),
+            reverse=bool(arguments.get("sort_desc", False)),
+        )
+    limit = max(1, min(int(arguments.get("limit") or 200), 5000))
+    truncated = len(rows_out) > limit
+    rows_out = rows_out[:limit]
+    return _ok(
+        tool,
+        file=str(path),
+        sheet=sheet.get("name"),
+        group_by=group_by,
+        columns=(group_by + [a["as"] for a in normalized_aggs]),
+        rows=rows_out,
+        row_count=len(rows_out),
+        group_count=len(buckets),
+        scanned_rows=scanned,
+        filtered_rows=filtered,
+        truncated=truncated or bool(sheet.get("truncated")),
+        detail_columns=headers if detail else [],
+        detail_rows=detail_rows,
+        detail_truncated=bool(detail and filtered > len(detail_rows)),
+    )
 
 
 def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1029,6 +1548,33 @@ async def _excel_read(arguments: dict[str, Any]) -> dict[str, Any]:
     return await asyncio.to_thread(_excel_read_sync, path, arguments)
 
 
+async def _excel_aggregate(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_read_path(arguments, "path", _EXCEL_EXTS, EXCEL_AGGREGATE_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_aggregate_sync, path, arguments)
+
+
+async def _excel_report(arguments: dict[str, Any]) -> dict[str, Any]:
+    source, err = _resolve_read_path(arguments, "source_path", _EXCEL_EXTS, EXCEL_REPORT_TOOL)
+    if err:
+        return err
+    out, err = _resolve_write_path(arguments, "output_path", _EXCEL_EXTS, EXCEL_REPORT_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_report_sync, source, out, arguments)
+
+
+async def _excel_filter_write(arguments: dict[str, Any]) -> dict[str, Any]:
+    source, err = _resolve_read_path(arguments, "source_path", _EXCEL_EXTS, EXCEL_FILTER_TOOL)
+    if err:
+        return err
+    out, err = _resolve_write_path(arguments, "output_path", _EXCEL_EXTS, EXCEL_FILTER_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_filter_write_sync, source, out, arguments)
+
+
 async def _excel_write(arguments: dict[str, Any]) -> dict[str, Any]:
     write_args = dict(arguments)
     if _as_text(arguments.get("mode") or "create").strip().lower() == "update":
@@ -1089,6 +1635,185 @@ def _excel_read_tool() -> MCPTool:
                 "encoding": {"type": "string", "description": "CSV 编码，默认 utf-8-sig，可传 gbk"},
             },
             "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _excel_aggregate_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_AGGREGATE_TOOL,
+        description=(
+            "对 Excel/CSV 做分组统计，只返回结果行，不把原始大表塞进上下文。"
+            "支持 filters 精确筛选、group_by 分组、sum/count/count_distinct/avg/min/max 聚合、排序和 limit。"
+            "传 detail=true 可同时拿筛选后的明细行（缺勤清单/差异清单），只读，不需要审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "工作簿绝对路径或工作区内相对路径"},
+                "sheet": {"type": "string", "description": "工作表名或从 1 开始的序号；不传用第一张"},
+                "filters": {
+                    "type": "object",
+                    "description": "精确筛选，键为列名，值为单值或数组；如 {'状态':'absent'}",
+                    "additionalProperties": True,
+                },
+                "group_by": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "分组列名数组；不传则全表汇总成一行",
+                },
+                "aggregations": {
+                    "type": "array",
+                    "description": "聚合数组；不传默认统计行数",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "column": {"type": "string", "description": "参与聚合的列名"},
+                            "op": {
+                                "type": "string",
+                                "enum": ["sum", "count", "count_distinct", "avg", "min", "max"],
+                            },
+                            "as": {"type": "string", "description": "结果列名"},
+                        },
+                        "required": ["op"],
+                        "additionalProperties": False,
+                    },
+                },
+                "sort_by": {"type": "string", "description": "按哪个结果列排序"},
+                "sort_desc": {"type": "boolean", "description": "是否降序，默认升序"},
+                "limit": {"type": "integer", "description": "最多返回多少组，默认 200，上限 5000"},
+                "detail": {
+                    "type": "boolean",
+                    "description": "是否同时返回筛选后的明细行；做缺勤清单/差异清单时用，默认 false",
+                },
+                "detail_limit": {
+                    "type": "integer",
+                    "description": "明细最多返回多少行，默认 5000，上限 10000",
+                },
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _excel_report_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_REPORT_TOOL,
+        description=(
+            "从一张明细表一次性生成多页 Excel 报表：总览、明细、按任意列分组汇总、过滤清单，汇总行自带 SUM/AVERAGE 公式。"
+            "适合把 139 条缴费流水做成对账工作簿、把 2458 条出勤做成月报；只写 output_path，不修改源表。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source_path": {"type": "string", "description": "源工作簿绝对路径或工作区内相对路径"},
+                "source_sheet": {"type": "string", "description": "源工作表名或序号；不传用第一张"},
+                "output_path": {"type": "string", "description": "生成的报表工作簿路径"},
+                "overwrite": {"type": "boolean", "description": "覆盖已有输出文件时必须显式 true"},
+                "detail": {
+                    "type": "object",
+                    "description": "明细页设置；不传则输出全部行",
+                    "properties": {
+                        "sheet_name": {"type": "string", "description": "明细页名，默认 明细"},
+                        "filters": {"type": "object", "description": "只保留匹配行，键为列名"},
+                        "columns": {"type": "array", "items": {"type": "string"}, "description": "明细只保留哪些列"},
+                    },
+                    "additionalProperties": False,
+                },
+                "summaries": {
+                    "type": "array",
+                    "description": "分组汇总页数组",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "sheet_name": {"type": "string"},
+                            "group_by": {"type": "array", "items": {"type": "string"}},
+                            "aggregations": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "column": {"type": "string"},
+                                        "op": {
+                                            "type": "string",
+                                            "enum": [
+                                                "sum",
+                                                "count",
+                                                "count_where",
+                                                "count_distinct",
+                                                "avg",
+                                                "min",
+                                                "max",
+                                                "ratio",
+                                            ],
+                                        },
+                                        "equals": {"description": "count_where/ratio 的匹配值"},
+                                        "as": {"type": "string"},
+                                    },
+                                    "required": ["op"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "total_row": {"type": "boolean", "description": "是否加合计行，默认 true"},
+                            "money_columns": {"type": "array", "items": {"type": "string"}},
+                            "percent_columns": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["sheet_name", "group_by"],
+                        "additionalProperties": False,
+                    },
+                },
+                "extra_details": {
+                    "type": "array",
+                    "description": "额外过滤明细页，如“未匹配流水”“缺勤清单”",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "sheet_name": {"type": "string"},
+                            "filters": {"type": "object"},
+                            "columns": {"type": "array", "items": {"type": "string"}},
+                            "money_columns": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["sheet_name"],
+                        "additionalProperties": False,
+                    },
+                },
+                "overview": {"type": "boolean", "description": "是否生成总览页，默认 true"},
+                "overview_sum_columns": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "总览页用公式求和的金额列，如 ['金额']",
+                },
+                "money_columns": {"type": "array", "items": {"type": "string"}, "description": "金额列名，套两位小数"},
+                "percent_columns": {"type": "array", "items": {"type": "string"}, "description": "百分比列名，套 0.00%"},
+            },
+            "required": ["source_path", "output_path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _excel_filter_write_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_FILTER_TOOL,
+        description=(
+            "把源表按条件筛出明细，另存成新的 Excel；不修改源表。"
+            "例如出勤表筛 状态=absent 生成缺勤清单，缴费表筛 报名匹配=未匹配 生成差异清单。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source_path": {"type": "string", "description": "源工作簿路径"},
+                "source_sheet": {"type": "string", "description": "源工作表名或序号"},
+                "output_path": {"type": "string", "description": "输出工作簿路径"},
+                "overwrite": {"type": "boolean", "description": "覆盖已有文件时必须显式 true"},
+                "filters": {"type": "object", "description": "精确筛选，键为列名，值为单值或数组"},
+                "columns": {"type": "array", "items": {"type": "string"}, "description": "只保留哪些列"},
+                "sheet_name": {"type": "string", "description": "输出工作表名，默认 明细"},
+                "money_columns": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["source_path", "output_path"],
             "additionalProperties": False,
         },
     )
@@ -1247,6 +1972,9 @@ def _pdf_read_tool() -> MCPTool:
 
 _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]], ...] = (
     (_excel_read_tool(), _excel_read),
+    (_excel_aggregate_tool(), _excel_aggregate),
+    (_excel_report_tool(), _excel_report),
+    (_excel_filter_write_tool(), _excel_filter_write),
     (_excel_write_tool(), _excel_write),
     (_word_create_tool(), _word_create),
     (_ppt_create_tool(), _ppt_create),
@@ -1256,7 +1984,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
 
 
 def setup_office_skill_tools() -> int:
-    """注册六个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册九个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:
@@ -1270,7 +1998,10 @@ def setup_office_skill_tools() -> int:
 
 __all__ = [
     "EXCEL_READ_TOOL",
+    "EXCEL_AGGREGATE_TOOL",
     "EXCEL_WRITE_TOOL",
+    "EXCEL_REPORT_TOOL",
+    "EXCEL_FILTER_TOOL",
     "WORD_CREATE_TOOL",
     "PPT_CREATE_TOOL",
     "CHART_CREATE_TOOL",

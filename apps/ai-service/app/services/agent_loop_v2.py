@@ -554,9 +554,12 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     "feishu_sheet_write",
     "feishu_bitable_query",
     "feishu_message_send",
-    # Office 六个成品工具同样在 lifespan 注入,静态快照看不到。
+    # Office 九个成品工具同样在 lifespan 注入,静态快照看不到。
     "excel_read",
+    "excel_aggregate",
     "excel_write",
+    "excel_report",
+    "excel_filter_write",
     "word_create",
     "ppt_create",
     "chart_create",

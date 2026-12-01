@@ -1,0 +1,620 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+"""公司真实任务工具基线：真实模型 + 真实 MCP 工具跑分。
+
+不 mock 模型，不 mock 工具；每个任务都经 ``/api/llm/complete`` 拿真实
+``tool_calls``，再经 ``/api/mcp/tools/call`` 执行，最后对磁盘产物做校验。
+
+用法：
+    python -m bench.run_company_tools --task-ids office-fee-reconcile-09
+    python -m bench.run_company_tools --categories office --out bench/reports/company-office.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+BENCH_ROOT = Path(__file__).resolve().parent
+DEFAULT_TASKS = BENCH_ROOT / "tasks_company_tools_v1.json"
+DEFAULT_WORK_ROOT = Path(r"C:\IHUI-AI\.tmp\company-bench")
+DEFAULT_JWT = Path(r"D:\IHUI-Work\ma-api\.tmp\jwt-long.txt")
+
+# 题库里的“人类说法”到真实工具名；跑分时两套名字都认。
+TOOL_ALIASES: dict[str, str] = {
+    "file_write": "write_file",
+    "file_list": "list_files",
+    "file_move": "move_file",
+    "shell": "run_command",
+    "browser_open": "browser_navigate",
+    "browser_snapshot": "browser_page_snapshot",
+    "desktop_launch": "computer_active_window",
+    "audio_transcribe": "audio_transcription",
+}
+
+# 第一轮只跑 Office 两题，输入用数据库导出的真实数据，不造样本。
+OFFICE_FIXTURES: dict[str, dict[str, Any]] = {
+    "office-fee-reconcile-09": {
+        "files": {"payments": DEFAULT_WORK_ROOT / "缴费流水_139.xlsx"},
+        "hint": "缴费流水源表 139 条，金额合计 107929.72；报名记录在 报名记录_97.xlsx。",
+    },
+    "office-attendance-10": {
+        "files": {"attendance": DEFAULT_WORK_ROOT / "出勤记录_2458.xlsx"},
+        "hint": "出勤源表 2458 条、48 名学生、9 个班级；状态 present/absent/leave 分别对应出勤/缺勤/请假。",
+    },
+}
+
+
+class DirectAgnesClient:
+    """直连 Agnes 的 OpenAI 兼容端点；MCP 工具仍走 IHUI 8825。"""
+
+    def __init__(
+        self,
+        base_url: str,
+        jwt: str,
+        direct_base: str,
+        direct_key: str,
+        direct_model: str,
+        interval_s: float = 0.0,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.jwt = jwt
+        self.timeout = 180.0
+        self.interval_s = interval_s
+        self._last_complete_at = 0.0
+        self.direct_base = direct_base.rstrip("/")
+        self.direct_key = direct_key
+        self.direct_model = direct_model
+
+    def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments})
+
+    def tools(self) -> list[dict[str, Any]]:
+        return list(self._get("/api/mcp/tools").get("tools") or [])
+
+    def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers={"Authorization": f"Bearer {self.jwt}", "Content-Type": "application/json; charset=utf-8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def _get(self, path: str) -> dict[str, Any]:
+        req = urllib.request.Request(
+            f"{self.base_url}{path}", headers={"Authorization": f"Bearer {self.jwt}"}, method="GET"
+        )
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def complete(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if self.interval_s > 0:
+            elapsed = time.time() - self._last_complete_at
+            if self._last_complete_at and elapsed < self.interval_s:
+                time.sleep(self.interval_s - elapsed)
+        self._last_complete_at = time.time()
+        body = dict(payload)
+        body["model"] = self.direct_model
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.direct_base}/chat/completions",
+            data=data,
+            headers={
+                "Authorization": f"Bearer {self.direct_key}",
+                "Content-Type": "application/json; charset=utf-8",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:2000]
+            raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
+        choice = (raw.get("choices") or [{}])[0]
+        message = choice.get("message") or {}
+        return {
+            "content": message.get("content") or "",
+            "tool_calls": message.get("tool_calls") or [],
+            "usage": raw.get("usage") or {},
+            "finish_reason": choice.get("finish_reason"),
+        }
+
+
+class ApiClient:
+    def __init__(self, base_url: str, jwt: str, timeout: float = 180.0, interval_s: float = 0.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.jwt = jwt
+        self.timeout = timeout
+        self.interval_s = interval_s
+        self._last_complete_at = 0.0
+
+    def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers={
+                "Authorization": f"Bearer {self.jwt}",
+                "Content-Type": "application/json; charset=utf-8",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")[:2000]
+            raise RuntimeError(f"HTTP {exc.code}: {body}") from exc
+
+    def _get(self, path: str) -> dict[str, Any]:
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            headers={"Authorization": f"Bearer {self.jwt}"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")[:2000]
+            raise RuntimeError(f"HTTP {exc.code}: {body}") from exc
+
+    def complete(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if self.interval_s > 0:
+            elapsed = time.time() - self._last_complete_at
+            if self._last_complete_at and elapsed < self.interval_s:
+                time.sleep(self.interval_s - elapsed)
+        self._last_complete_at = time.time()
+        return self._post("/api/llm/complete", payload)
+
+    def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments})
+
+    def tools(self) -> list[dict[str, Any]]:
+        return list(self._get("/api/mcp/tools").get("tools") or [])
+
+
+def _read_env_value(name: str) -> str:
+    for line in (SERVICE_ROOT / ".env").read_text(encoding="utf-8").splitlines():
+        if line.startswith(f"{name}="):
+            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
+def _load_tasks(path: Path) -> list[dict[str, Any]]:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return list(doc.get("tasks") or [])
+
+
+def _to_openai_tool(tool: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "type": "function",
+        "function": {
+            "name": tool["name"],
+            "description": tool.get("description") or "",
+            "parameters": tool.get("input_schema") or {"type": "object", "properties": {}},
+        },
+    }
+
+
+def _safe_json(value: str, fallback: Any) -> Any:
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _tool_text(result: dict[str, Any], max_chars: int = 20_000) -> str:
+    text = json.dumps(result, ensure_ascii=False)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "…[工具结果已截断]"
+    return text
+
+
+def _tool_names_for_task(task: dict[str, Any], available: set[str]) -> list[str]:
+    names: set[str] = set()
+    for raw in task.get("required_tools") or []:
+        names.add(TOOL_ALIASES.get(str(raw), str(raw)))
+    # 任务必备的落盘/读文件和 Office 辅助入口；不把 259 个工具全塞进上下文。
+    names.update({"write_file", "read_file", "list_files"})
+    if task.get("id") in OFFICE_FIXTURES:
+        names.update({"excel_read", "excel_aggregate", "excel_write", "excel_report", "excel_filter_write"})
+    return sorted(names & available)
+
+
+def _check_workbook(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {"ok": False, "reason": "文件不存在"}
+    try:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(str(path), data_only=True, read_only=True)
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+        sheet_count = len(wb.sheetnames)
+        wb.close()
+        return {"ok": True, "sheets": sheet_count, "rows": len(rows), "size": path.stat().st_size}
+    except Exception as exc:  # noqa: BLE001 - 校验失败要写入报告
+        return {"ok": False, "reason": f"打不开: {exc}"}
+
+
+def _collect_numbers(path: Path) -> list[float]:
+    try:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(str(path), data_only=True, read_only=True)
+        numbers: list[float] = []
+        for ws in wb.worksheets:
+            for row in ws.iter_rows(values_only=True):
+                for value in row:
+                    if isinstance(value, (int, float)):
+                        numbers.append(float(value))
+        wb.close()
+        return numbers
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _formula_count(path: Path) -> int:
+    try:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(str(path), data_only=False, read_only=False)
+        count = 0
+        for ws in wb.worksheets:
+            for row in ws.iter_rows():
+                for cell in row:
+                    if cell.data_type == "f":
+                        count += 1
+        wb.close()
+        return count
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _money_format_count(path: Path) -> int:
+    try:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(str(path), data_only=True, read_only=False)
+        count = 0
+        for ws in wb.worksheets:
+            for row in ws.iter_rows():
+                for cell in row:
+                    if isinstance(cell.value, (int, float)) and "0.00" in (cell.number_format or ""):
+                        count += 1
+        wb.close()
+        return count
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _sheet_rows(path: Path, required_headers: set[str] | None = None) -> list[list[Any]]:
+    """返回第一张表头包含 required_headers 的工作表全部行；找不到返回空。"""
+    try:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(str(path), data_only=True, read_only=True)
+        best: list[list[Any]] = []
+        for ws in wb.worksheets:
+            rows = list(ws.iter_rows(values_only=True))
+            if not rows:
+                continue
+            headers = {str(x).strip() for x in rows[0] if x is not None}
+            if required_headers and not (required_headers <= headers):
+                continue
+            if len(rows) > len(best):
+                best = rows
+        wb.close()
+        return best
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _sum_column(rows: list[list[Any]], header: str) -> float:
+    if not rows:
+        return 0.0
+    headers = [str(x).strip() if x is not None else "" for x in rows[0]]
+    if header not in headers:
+        return 0.0
+    idx = headers.index(header)
+    total = 0.0
+    for row in rows[1:]:
+        value = row[idx] if idx < len(row) else None
+        if isinstance(value, (int, float)):
+            total += float(value)
+    return round(total, 2)
+
+
+def _artifact_checks(task_id: str, work_dir: Path) -> list[dict[str, Any]]:
+    if task_id == "office-fee-reconcile-09":
+        path = work_dir / "缴费对账.xlsx"
+        info = _check_workbook(path)
+        detail_rows = _sheet_rows(path, {"金额", "学生"}) if info["ok"] else []
+        detail_count = max(0, len(detail_rows) - 1)
+        total = _sum_column(detail_rows, "金额")
+        formulas = _formula_count(path) if info["ok"] else 0
+        money_cells = _money_format_count(path) if info["ok"] else 0
+        return [
+            {"name": "缴费对账.xlsx 存在且可打开", "ok": bool(info["ok"])},
+            {"name": "明细表含 139 条流水", "ok": detail_count == 139},
+            {"name": "明细金额合计 107929.72", "ok": abs(total - 107929.72) < 0.01},
+            {"name": "金额单元格有两位小数格式", "ok": money_cells > 0},
+            {"name": "工作簿含 Excel 公式可复核", "ok": formulas > 0},
+        ]
+    if task_id == "office-attendance-10":
+        report = work_dir / "出勤月报.xlsx"
+        absent = work_dir / "缺勤清单.xlsx"
+        report_info = _check_workbook(report)
+        absent_info = _check_workbook(absent)
+        report_rows = _sheet_rows(report, {"月份", "出勤次数", "缺勤次数", "请假次数"}) if report_info["ok"] else []
+        absent_rows = _sheet_rows(absent, {"日期", "学生", "班级"}) if absent_info["ok"] else []
+        expected = round(
+            _sum_column(report_rows, "出勤次数")
+            + _sum_column(report_rows, "缺勤次数")
+            + _sum_column(report_rows, "请假次数"),
+            2,
+        )
+        absent_count = _sum_column(report_rows, "缺勤次数")
+        absent_detail_count = max(0, len(absent_rows) - 1)
+        return [
+            {"name": "出勤月报.xlsx 存在且可打开", "ok": bool(report_info["ok"])},
+            {"name": "缺勤清单.xlsx 存在且可打开", "ok": bool(absent_info["ok"])},
+            {"name": "月报应到人次合计 2458", "ok": abs(expected - 2458) < 0.01},
+            {"name": "月报缺勤人次合计 307", "ok": abs(absent_count - 307) < 0.01},
+            {"name": "缺勤清单含 307 条明细", "ok": absent_detail_count == 307},
+        ]
+    if task_id == "office-word-contract-11":
+        path = work_dir / "培训服务合同.docx"
+        if not path.is_file():
+            return [{"name": "培训服务合同.docx 存在", "ok": False}]
+        try:
+            from docx import Document
+
+            doc = Document(str(path))
+            text = "\n".join(p.text for p in doc.paragraphs)
+            table_text = "\n".join(cell.text for table in doc.tables for row in table.rows for cell in row.cells)
+            full = text + "\n" + table_text
+            keywords = ["培训服务合同", "服务内容", "付款", "违约", "保密"]
+            has_uppercase = any(ch in full for ch in "壹贰叁肆伍陆柒捌玖拾佰仟万")
+            has_money = any(token in full for token in ("元", "￥", "¥"))
+            return [
+                {"name": "培训服务合同.docx 存在且可打开", "ok": True},
+                {"name": "包含合同必备条款", "ok": all(k in full for k in keywords)},
+                {"name": "金额大写与小写同时出现", "ok": has_uppercase and has_money},
+                {"name": "正文段落不少于 15 段", "ok": len([p for p in doc.paragraphs if p.text.strip()]) >= 15},
+                {"name": "含付款节点表格", "ok": len(doc.tables) >= 1},
+            ]
+        except Exception as exc:  # noqa: BLE001
+            return [{"name": "培训服务合同.docx 可打开", "ok": False, "reason": str(exc)}]
+    return [{"name": "按任务验收清单人工复核", "ok": False}]
+
+
+def _required_tools(task: dict[str, Any]) -> set[str]:
+    return {TOOL_ALIASES.get(str(x), str(x)) for x in task.get("required_tools") or []}
+
+
+def _tool_chain_ok(task: dict[str, Any], used: set[str]) -> bool:
+    required = _required_tools(task)
+    if required and not required <= used:
+        return False
+    for group in task.get("required_tools_any") or []:
+        alternatives = {TOOL_ALIASES.get(str(x), str(x)) for x in group}
+        if alternatives and not (alternatives & used):
+            return False
+    return True
+
+
+def _run_one(
+    client: ApiClient,
+    task: dict[str, Any],
+    work_dir: Path,
+    tool_schemas: dict[str, dict[str, Any]],
+    model: str,
+    max_turns: int,
+) -> dict[str, Any]:
+    task_id = str(task["id"])
+    fixture = OFFICE_FIXTURES.get(task_id) or {}
+    files = fixture.get("files") or {}
+    prompt = str(task["prompt"])
+    if files:
+        prompt += "\n\n输入文件：\n" + "\n".join(f"- {name}: {path}" for name, path in files.items())
+    if fixture.get("hint"):
+        prompt += f"\n数据提示：{fixture['hint']}"
+    artifacts = [str(x) for x in task.get("required_artifacts") or []]
+    if artifacts:
+        prompt += (
+            "\n交付物文件名必须一字不差：" + "、".join(artifacts)
+            + "。金额合计/核对单元格必须用 Excel 公式，不能只写死数值。"
+        )
+    prompt += f"\n\n产物目录：{work_dir}\n所有交付物必须真实写到这个目录，不要只回复方案。"
+
+    system = (
+        "你是 IHUI-AI 的公司任务执行助手。必须真实调用提供的工具完成工作，不能编造文件、数字或执行结果。"
+        "大表统计优先用 excel_aggregate，不要一次读几千行。"
+        "要做多页报表（明细+汇总+总览）优先用 excel_report 一次生成；只筛清单用 excel_filter_write。"
+        "需要明细表时给 excel_aggregate 传 detail=true，拿 detail_rows 直接写 excel_write；"
+        "汇总工作簿不能只有表头或空公式，必须把明细和汇总都填满。"
+        "交付物文件名必须与用户要求完全一致。工具报错时要修正参数重试；"
+        "完成后用一句中文说明产物文件名和关键数字，不要展开长篇解释。"
+    )
+    available = set(tool_schemas)
+    tool_names = _tool_names_for_task(task, available)
+    tools = [_to_openai_tool(tool_schemas[name]) for name in tool_names]
+
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": prompt},
+    ]
+    calls: list[dict[str, Any]] = []
+    usage_total = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    started = time.time()
+    final_answer = ""
+    error = ""
+
+    for _turn in range(max_turns):
+        payload = {
+            "model": model,
+            "messages": messages,
+            "tools": tools,
+            "tool_choice": "auto",
+            "temperature": 0.2,
+            "max_tokens": 4096,
+        }
+        try:
+            response = client.complete(payload)
+        except Exception as exc:  # noqa: BLE001 - 单题失败不能中断整轮
+            error = f"模型调用失败: {exc}"
+            break
+        usage = response.get("usage") or {}
+        for key in usage_total:
+            if isinstance(usage.get(key), (int, float)):
+                usage_total[key] += int(usage[key])
+        tool_calls = response.get("tool_calls") or []
+        content = response.get("content") or ""
+        if tool_calls:
+            messages.append({"role": "assistant", "content": content, "tool_calls": tool_calls})
+            for call in tool_calls:
+                name = str((call.get("function") or {}).get("name") or call.get("name") or "")
+                raw_args = (call.get("function") or {}).get("arguments") or call.get("arguments") or "{}"
+                args = _safe_json(raw_args, {}) if isinstance(raw_args, str) else raw_args
+                if not isinstance(args, dict):
+                    args = {}
+                record: dict[str, Any] = {"name": name, "arguments": args, "ok": False}
+                if name not in available:
+                    record["error"] = f"工具不可用: {name}"
+                else:
+                    try:
+                        result = client.call_tool(name, args)
+                        record["ok"] = bool(result.get("ok")) if "ok" in result else True
+                        record["result_preview"] = _tool_text(result, 1200)
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call.get("id") or "",
+                                "content": _tool_text(result),
+                            }
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        record["error"] = f"工具执行失败: {exc}"
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call.get("id") or "",
+                                "content": json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False),
+                            }
+                        )
+                calls.append(record)
+            continue
+        final_answer = content
+        break
+
+    if not final_answer:
+        final_answer = f"未在 {max_turns} 轮内收尾；已执行 {len(calls)} 次工具调用。"
+    checks = _artifact_checks(task_id, work_dir)
+    used = {c["name"] for c in calls if c.get("ok")}
+    required = _required_tools(task)
+    chain_ok = _tool_chain_ok(task, used)
+    success = chain_ok and all(c["ok"] for c in checks) and not error
+    return {
+        "task_id": task_id,
+        "category": task.get("category"),
+        "model": model,
+        "success": success,
+        "error": error,
+        "tool_calls": calls,
+        "artifact_checks": checks,
+        "final_answer": final_answer[:4000],
+        "usage": usage_total,
+        "duration_s": round(time.time() - started, 1),
+        "work_dir": str(work_dir),
+        "required_tools": sorted(required),
+        "used_tools": sorted(used),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="公司真实任务工具基线真实跑分")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8825")
+    parser.add_argument("--jwt-file", type=Path, default=DEFAULT_JWT)
+    parser.add_argument("--model", default="agnes/agnes-3.0-flash")
+    parser.add_argument("--tasks", type=Path, default=DEFAULT_TASKS)
+    parser.add_argument("--task-ids", default="")
+    parser.add_argument("--categories", default="")
+    parser.add_argument("--work-root", type=Path, default=DEFAULT_WORK_ROOT)
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--max-turns", type=int, default=10)
+    parser.add_argument("--interval", type=float, default=0.0, help="两次模型调用最小间隔秒数；Pollinations 免费档建议 48")
+    parser.add_argument("--direct", choices=["", "agnes"], default="", help="直连 provider，绕过当前故障的 LiteLLM 路由")
+    parser.add_argument("--direct-model", default="agnes-3.0-flash")
+    args = parser.parse_args()
+
+    jwt = args.jwt_file.read_text(encoding="utf-8").strip()
+    tasks = _load_tasks(args.tasks)
+    if args.task_ids:
+        wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
+        tasks = [t for t in tasks if t["id"] in wanted]
+    if args.categories:
+        wanted = {x.strip() for x in args.categories.split(",") if x.strip()}
+        tasks = [t for t in tasks if t.get("category") in wanted]
+    if not tasks:
+        raise SystemExit("没有匹配的任务")
+    for task in tasks:
+        if task["id"] in OFFICE_FIXTURES:
+            for path in (OFFICE_FIXTURES[task["id"]].get("files") or {}).values():
+                if not Path(path).is_file():
+                    raise SystemExit(f"输入文件不存在: {path}")
+
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    run_dir = args.work_root / f"run-{stamp}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    client: ApiClient | DirectAgnesClient
+    if args.direct == "agnes":
+        client = DirectAgnesClient(
+            args.base_url,
+            jwt,
+            _read_env_value("AGNES_API_BASE"),
+            _read_env_value("AGNES_API_KEY"),
+            args.direct_model,
+            interval_s=args.interval,
+        )
+        args.model = f"direct/agnes/{args.direct_model}"
+    else:
+        client = ApiClient(args.base_url, jwt, interval_s=args.interval)
+    tool_schemas = {str(t.get("name")): t for t in client.tools()}
+    print(f"模型 {args.model}；任务 {len(tasks)} 个；产物目录 {run_dir}")
+
+    results: list[dict[str, Any]] = []
+    for task in tasks:
+        print(f"[{task['id']}] {task['title']} ...", end="", flush=True)
+        result = _run_one(client, task, run_dir, tool_schemas, args.model, args.max_turns)
+        results.append(result)
+        print(f" {'成功' if result['success'] else '未通过'} ({result['duration_s']}s)")
+
+    run_doc = {
+        "model": args.model,
+        "started_at": stamp,
+        "work_dir": str(run_dir),
+        "results": results,
+    }
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(run_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"run.json -> {args.out}")
+    else:
+        print(json.dumps(run_doc, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

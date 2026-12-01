@@ -992,11 +992,11 @@ async def lifespan(app: FastAPI) -> Any:
         _n_office_skill = setup_office_skill_tools()
         if _n_office_skill == 0:
             logger.error(
-                "[office-skill] Office 六个高层工具全部注册失败(0/6):对话无 Office 成品入口;"
+                "[office-skill] Office 九个高层工具全部注册失败(0/9):对话无 Office 成品入口;"
                 "服务降级但继续启动,请检查 register_external_tool 同名冲突"
             )
         else:
-            logger.info("[office-skill] 启动注册 Office 高层工具: %d/6", _n_office_skill)
+            logger.info("[office-skill] 启动注册 Office 高层工具: %d/9", _n_office_skill)
     except Exception as e:
         logger.error("[office-skill] 启动注册异常(降级不阻断): %s", e)
     try:

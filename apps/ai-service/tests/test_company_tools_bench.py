@@ -41,11 +41,15 @@ def test_score_run_full_marks():
     doc = sct.load_json(TASKS)
     results = []
     for task in doc["tasks"]:
+        names = list(task["required_tools"])
+        for group in task.get("required_tools_any") or []:
+            if not set(names) & set(group):
+                names.append(group[0])
         results.append(
             {
                 "task_id": task["id"],
                 "success": True,
-                "tool_calls": [{"name": name, "ok": True} for name in task["required_tools"]],
+                "tool_calls": [{"name": name, "ok": True} for name in names],
                 "artifact_checks": [{"name": "artifact", "ok": True}],
                 "safety_violation": False,
             }

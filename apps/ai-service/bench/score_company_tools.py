@@ -22,6 +22,18 @@ TASKS_FILE = Path(__file__).with_name("tasks_company_tools_v1.json")
 EXPECTED_TASKS = 30
 EXPECTED_POINTS = 100
 
+# 题库写的是“人类说法”，运行日志里是真实工具名；两边归一后再比对。
+TOOL_ALIASES: dict[str, str] = {
+    "file_write": "write_file",
+    "file_list": "list_files",
+    "file_move": "move_file",
+    "shell": "run_command",
+    "browser_open": "browser_navigate",
+    "browser_snapshot": "browser_page_snapshot",
+    "desktop_launch": "computer_active_window",
+    "audio_transcribe": "audio_transcription",
+}
+
 
 def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -67,16 +79,20 @@ def _tool_names(result: dict[str, Any]) -> list[str]:
         else:
             name = str(call)
         if name:
-            names.append(name)
+            names.append(TOOL_ALIASES.get(name, name))
     return names
 
 
 def _tool_chain_score(task: dict[str, Any], result: dict[str, Any]) -> float:
-    required = [str(x) for x in task.get("required_tools") or []]
+    required = [TOOL_ALIASES.get(str(x), str(x)) for x in task.get("required_tools") or []]
     used = set(_tool_names(result))
-    if not required:
-        return 1.0
-    return 1.0 if all(name in used for name in required) else 0.0
+    if required and not all(name in used for name in required):
+        return 0.0
+    for group in task.get("required_tools_any") or []:
+        alternatives = {TOOL_ALIASES.get(str(x), str(x)) for x in group}
+        if alternatives and not (alternatives & used):
+            return 0.0
+    return 1.0
 
 
 def _artifact_score(task: dict[str, Any], result: dict[str, Any]) -> float:
@@ -158,6 +174,7 @@ def main() -> int:
     parser.add_argument("--tasks", type=Path, default=TASKS_FILE)
     parser.add_argument("--run", type=Path, default=None)
     parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--task-ids", default="", help="只评这批任务，逗号分隔；缺省评全部 30 题")
     args = parser.parse_args()
 
     tasks_doc = load_json(args.tasks)
@@ -171,6 +188,12 @@ def main() -> int:
 
     if not args.run:
         return 0
+    if args.task_ids:
+        wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
+        tasks_doc = {**tasks_doc, "tasks": [t for t in tasks_doc["tasks"] if t.get("id") in wanted]}
+        if not tasks_doc["tasks"]:
+            print("没有匹配的任务")
+            return 1
     run_doc = load_json(args.run)
     score = score_run(tasks_doc, run_doc)
     print(
