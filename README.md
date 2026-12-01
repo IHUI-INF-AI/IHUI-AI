@@ -85,7 +85,10 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 工程/其他:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
+- 🔧 工程/其他:门自动产物同步 (9957379d1)
 - 🐞 修复:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
+- 🐞 修复:按用户限流等连接就绪再计数，冷启动首请求不再被误判放行 (2f5c80237)
 - 🔧 工程/其他:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
 - 🚀 新功能/改进:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
 - 🔧 工程/其他:同步更新日志四语言(门自动产物) (fb6bcf7c9)
