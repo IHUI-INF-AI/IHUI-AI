@@ -33,7 +33,7 @@ import type {
 import { FreeTokenRadar } from '../app/(main)/free-ai/FreeTokenRadar'
 import { FreeTokenCards } from '../app/(main)/free-ai/FreeTokenCards'
 
-const { mockApi } = vi.hoisted(() => ({
+const { mockApi, gate } = vi.hoisted(() => ({
   mockApi: {
     listFreeTokenOffers: vi.fn(),
     getFreeTokenSummary: vi.fn(),
@@ -42,9 +42,22 @@ const { mockApi } = vi.hoisted(() => ({
     listFreeTokenCards: vi.fn(),
     createFreeTokenReport: vi.fn(),
   },
+  // 登录态门：默认「已就绪且已登录」，未登录场景由用例自己关掉。
+  gate: { ready: true, allow: true },
 }))
 
-vi.mock('@ihui/api-client', () => mockApi)
+// 卡册组件现在先过登录态门（useAuthGate → stores/auth → lib/api），lib/api 在导入期
+// 会调 api-client 的多个注册口（setTokenProvider / setBaseUrl / setStreamBaseUrl / …）。
+// 整体替换 mock 会逐个缺失，这里展开真实模块、只覆盖测试要打的 6 个接口。
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ihui/api-client')>()
+  return { ...actual, ...mockApi }
+})
+
+// 登录态门固定成可控值，免得渲染测试依赖真实 auth store 的启动时序。
+vi.mock('../src/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: gate.ready, allow: gate.allow }),
+}))
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const zh = JSON.parse(
@@ -142,6 +155,8 @@ function card(over: Partial<FreeTokenCard> = {}): FreeTokenCard {
 }
 
 beforeEach(() => {
+  gate.ready = true
+  gate.allow = true
   mockApi.listFreeTokenOffers.mockResolvedValue({
     success: true,
     data: offersPayload([offer()]),
@@ -285,10 +300,11 @@ describe('FreeTokenCards 渲染', () => {
     expect((await screen.findAllByText('绝版')).length).toBeGreaterThan(0)
   })
 
-  it('未登录时整块收起', async () => {
-    mockApi.listFreeTokenCards.mockResolvedValue({ success: false, error: '请先登录' })
+  it('未登录时整块收起，且不发注定 401 的请求', async () => {
+    gate.allow = false
     render(wrap(<FreeTokenCards />))
     await waitFor(() => expect(screen.queryByTestId('free-token-cards')).toBeNull())
+    expect(mockApi.listFreeTokenCards).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
