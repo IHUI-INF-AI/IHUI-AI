@@ -352,14 +352,125 @@ export function countOccurrences(content: string, needle: string): number {
   return count;
 }
 
-/** 歧义命中文案(必须带命中数:模型要知道往上下文里加多少才算唯一) */
-function createAmbiguousReplaceMessage(matchCount: number, searchText: string): string {
-  return (
+/** 一处命中的定位结果：行号 + 该行原文 + 可唯一定位这一处的上下文块。 */
+export interface AmbiguousHitDiagnosis {
+  /** 1-based 行号（SEARCH 起点所在行） */
+  line: number;
+  /** 该行原文（超长截断，只用于给人看） */
+  lineText: string;
+  /** 扩到上限仍不唯一时为 null */
+  uniqueSnippet: string | null;
+  /** uniqueSnippet 相对原 SEARCH 向上/向下多带的行数 */
+  expandUp: number | null;
+  expandDown: number | null;
+}
+
+export interface AmbiguousReplaceDiagnosis {
+  count: number;
+  /** 命中所在行（1-based，升序） */
+  lines: number[];
+  hits: AmbiguousHitDiagnosis[];
+  /** 扩到上限、每一处仍然重复出现 —— 只有 replace_all 或更大的锚点能解 */
+  noUniqueContext: boolean;
+}
+
+/** 扩行上限：再往外扩，块就长到模型没法直接复用，也会把无关代码卷进来。 */
+const MAX_EXPAND_LINES = 3;
+/** 行原文展示上限（只影响给人看的那一行，不影响可复制的块）。 */
+const LINE_TEXT_LIMIT = 120;
+
+function buildLineStarts(content: string): number[] {
+  const starts: number[] = [0];
+  for (let i = 0; i < content.length; i += 1) {
+    if (content.charAt(i) === '\n') starts.push(i + 1);
+  }
+  return starts;
+}
+
+/** 偏移 → 1-based 行号。二分：大文件（几 MB）下线性扫会拖慢错误路径。 */
+function offsetToLine(lineStarts: readonly number[], offset: number): number {
+  let lo = 0;
+  let hi = lineStarts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    const value = lineStarts[mid] ?? 0;
+    if (value <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
+/**
+ * 诊断一次"多处命中"：告诉模型**具体在哪几行**，并给出**能直接替换回 SEARCH 位置的唯一块**。
+ *
+ * 立因（第三十轮）：旧文案只有 `Found N matches ... provide more surrounding context`，
+ * 模型只知道"多了"，不知道"多在哪、要加多少上下文才算唯一"，于是下一轮常常猜错方向
+ * ——把 SEARCH 改得更短（更歧义）或换一处不相干的代码。更狠的是它没法判断这两处是不是
+ * 同一个模板复制出来的：若是，唯一的解法是 `replace_all`，扩上下文永远不唯一。
+ *
+ * 这里把三件事一起算出来：每处命中的行号、该行原文、以及**向上/向下各扩几行就能唯一**。
+ * 扩到上限仍不唯一时把 `noUniqueContext` 置 true，文案直接劝 `replace_all`，不让模型白试。
+ */
+export function diagnoseAmbiguousReplace(content: string, searchText: string): AmbiguousReplaceDiagnosis {
+  const lineStarts = buildLineStarts(content);
+  const lines = content.split('\n');
+
+  const spans: Array<{ start: number; end: number }> = [];
+  let position = 0;
+  while (position <= content.length) {
+    const index = content.indexOf(searchText, position);
+    if (index === -1) break;
+    spans.push({ start: index, end: index + searchText.length });
+    position = index + Math.max(1, searchText.length);
+  }
+
+  const hits: AmbiguousHitDiagnosis[] = spans.map((span) => {
+    const startLine = offsetToLine(lineStarts, span.start);
+    const endLine = offsetToLine(lineStarts, Math.max(span.start, span.end - 1));
+    const lineText = (lines[startLine - 1] ?? '').slice(0, LINE_TEXT_LIMIT);
+
+    let uniqueSnippet: string | null = null;
+    let expandUp: number | null = null;
+    let expandDown: number | null = null;
+    for (let k = 1; k <= MAX_EXPAND_LINES && uniqueSnippet === null; k += 1) {
+      const from = Math.max(0, startLine - 1 - k);
+      const to = Math.min(lines.length - 1, endLine - 1 + k);
+      const block = lines.slice(from, to + 1).join('\n');
+      if (countOccurrences(content, block) === 1) {
+        uniqueSnippet = block;
+        expandUp = startLine - 1 - from;
+        expandDown = to - (endLine - 1);
+      }
+    }
+    return { line: startLine, lineText, uniqueSnippet, expandUp, expandDown };
+  });
+
+  return {
+    count: hits.length,
+    lines: hits.map((hit) => hit.line),
+    hits,
+    noUniqueContext: hits.length > 0 && hits.every((hit) => hit.uniqueSnippet === null),
+  };
+}
+
+/** 歧义命中文案(必须带命中数与行号:模型要知道往哪里加、加多少才算唯一) */
+function createAmbiguousReplaceMessage(matchCount: number, searchText: string, content: string): string {
+  const diagnosis = diagnoseAmbiguousReplace(content, searchText);
+  const head =
     `Found ${matchCount} matches of the string to replace, but replace_all is false. ` +
-    'To replace all occurrences, set replace_all to true. ' +
-    'To replace only one occurrence, provide more surrounding context to uniquely identify the instance.\n' +
-    `SEARCH: ${searchText.slice(0, 200)}`
-  );
+    `Lines: ${diagnosis.lines.join(', ')}.\n` +
+    'To replace all occurrences, set replace_all to true. ';
+  const blocks = diagnosis.hits
+    .filter((hit) => hit.uniqueSnippet !== null)
+    .map(
+      (hit) =>
+        `--- line ${hit.line} (expand up ${hit.expandUp}, down ${hit.expandDown})\n${hit.uniqueSnippet}`,
+    )
+    .join('\n\n');
+  const advice = diagnosis.noUniqueContext
+    ? 'Every surrounding block repeats too — widening SEARCH will not make it unique. Set replace_all to true, or rewrite a larger span that contains a unique anchor.'
+    : `To replace only one occurrence, reissue with SEARCH set to one of these blocks (each occurs exactly once):\n\n${blocks}`;
+  return `${head}${advice}\nSEARCH: ${searchText.slice(0, 200)}`;
 }
 
 /**
@@ -391,7 +502,7 @@ function applySearchReplace(
     // 三态之一:**多** —— 逐字命中 >1 且未开 replace_all,歧义硬错(带命中数)
     const exactCount = countOccurrences(result, searchText);
     if (exactCount > 1 && !replaceAll) {
-      return { error: createAmbiguousReplaceMessage(exactCount, searchText), errorCode: 'AMBIGUOUS_REPLACE' };
+      return { error: createAmbiguousReplaceMessage(exactCount, searchText, result), errorCode: 'AMBIGUOUS_REPLACE' };
     }
     // 三态之二:**1**(或 replace_all 放行的多命中)—— 逐字替换
     if (exactCount > 0) {
