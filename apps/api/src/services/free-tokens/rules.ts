@@ -80,6 +80,42 @@ export const PREFILTER_TERMS: readonly string[] = [
   'quota',
 ]
 
+/**
+ * 强词（动作类）：只有出现了「能领」的动作，才值得送模型。
+ *
+ * 2026-12-01 加：新闻源与社区源改用强词闸门。实测抓 IT之家/量子位/什么值得买
+ * 首页，44 条线索里 34 条判 not_wool（理由是「原文没有可领的活动」）——那些标题
+ * 只是正文里凑巧出现「免费」「限时」，并没有任何可领取的动作，白烧模型配额，
+ * 真活动反而排不上队。官方源不走这道闸。
+ */
+export const STRONG_ACTIVITY_TERMS: readonly string[] = [
+  '领取',
+  '领券',
+  '免费领',
+  '开通',
+  '注册即',
+  '注册送',
+  '新用户',
+  '新客',
+  '首月',
+  '试用',
+  '申请',
+  '活动',
+  '公测',
+  '内测',
+  '邀请',
+  '兑换',
+  '充值',
+  'api',
+  'token',
+  '密钥',
+  '额度',
+  'claim',
+  'redeem',
+  'signup',
+  'get started',
+]
+
 /** 预筛结果。terms 用于回溯误判，落库到 prefilter_terms。 */
 export interface PrefilterResult {
   hit: boolean
@@ -88,15 +124,22 @@ export interface PrefilterResult {
 
 /**
  * 关键词预筛。大小写不敏感；返回命中的词（原样，便于人工核对）。
+ *
+ * strict=true 时要求撒网词与强词同时命中，用于 tier>=2 的新闻/社区源。
  */
-export function prefilter(text: string): PrefilterResult {
+export function prefilter(text: string, opts: { strict?: boolean } = {}): PrefilterResult {
   const haystack = (text ?? '').toLowerCase()
   if (!haystack) return { hit: false, terms: [] }
   const terms: string[] = []
   for (const term of PREFILTER_TERMS) {
     if (haystack.includes(term.toLowerCase())) terms.push(term)
   }
-  return { hit: terms.length > 0, terms }
+  if (terms.length === 0) return { hit: false, terms: [] }
+  if (opts.strict) {
+    const strongHit = STRONG_ACTIVITY_TERMS.some((t) => haystack.includes(t.toLowerCase()))
+    if (!strongHit) return { hit: false, terms }
+  }
+  return { hit: true, terms }
 }
 
 // =============================================================================

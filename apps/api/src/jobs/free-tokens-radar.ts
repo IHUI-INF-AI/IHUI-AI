@@ -448,7 +448,8 @@ export async function syncFreeTokenRadar(
         if (insertedThisSource >= perSourceCap) break
         const rawText = `${item.title}\n${item.text}`.slice(0, MAX_PROMPT_TEXT)
         const rawHash = hashText(`${source.id}|${rawText}`)
-        const pf = prefilter(`${item.title} ${item.text}`)
+        // tier>=2 的新闻/社区源走强词闸门：只有「免费+能领」同时出现才进队。
+        const pf = prefilter(`${item.title} ${item.text}`, { strict: source.tier !== 1 })
         if (!pf.hit) continue
         result.prefiltered++
         if (opts.dry) continue
