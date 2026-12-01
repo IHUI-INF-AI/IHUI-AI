@@ -473,6 +473,127 @@ function createAmbiguousReplaceMessage(matchCount: number, searchText: string, c
   return `${head}${advice}\nSEARCH: ${searchText.slice(0, 200)}`;
 }
 
+/** 零命中时给出的"最像的一处":行号 + 可整段替换的窗口原文 + 第一处对不上的行。 */
+export interface ClosestMatchSuggestion {
+  /** 1-based 起点行 */
+  line: number;
+  /** 0..1,行级相似度(首行占一半权重) */
+  score: number;
+  /** 窗口原文 —— 可直接替换成 SEARCH */
+  block: string;
+  /** 窗口起点行的原文(超长截断) */
+  lineText: string;
+  /** 第一处对不上的行:SEARCH 里写的 vs 文件里实际写的 */
+  mismatch: { offset: number; expected: string; actual: string } | null;
+}
+
+/**
+ * 单行相似度:两边 trim 后比较。
+ *
+ * 用"公共前缀占比"而不是编辑距离:模型改错行的两种典型形态是**行号数错**
+ * (指到相邻行)和**值写错**(把 3000 写成 3001)。前者靠"整行内容是否认得出来"区分,
+ * 后者靠"前缀全对、尾部几个字符不同"给高分 —— 前缀占比对这两种都敏感,而 Levensthein
+ * 在几百字符的行上会把"改一个数字"算成很小的差异,反而失去区分力。
+ */
+function lineSimilarity(expected: string, actual: string): number {
+  const a = expected.trim();
+  const b = actual.trim();
+  if (a === b) return 1;
+  if (a === '' || b === '') return 0;
+  let i = 0;
+  const max = Math.min(a.length, b.length);
+  while (i < max && a.charAt(i) === b.charAt(i)) i += 1;
+  return i / Math.max(a.length, b.length);
+}
+
+/** 低于这个相似度就不给建议 —— 指错地方比不给建议更坏。 */
+const CLOSEST_MIN_SCORE = 0.35;
+/** 粗筛保留的起点数:大文件里不展开 O(行数 × SEARCH 行数) 的全量细算。 */
+const CLOSEST_MAX_CANDIDATES = 20;
+
+/**
+ * 零命中时找"最像的一处"。
+ *
+ * 立因(第三十一轮实测):给全文件内容 + "只改第 6 行",模型仍有**一半**把 SEARCH 指到
+ * 相邻行。它数错行之后拿到的旧文案是"未找到匹配的文本(已尝试 4 级模糊匹配)"——只知道
+ * 没命中,不知道**它想改的那段其实在第 5 行、差在哪几个字符**,于是下一轮常常把 SEARCH
+ * 改得更短(更歧义)或者换一段无关代码。
+ *
+ * 这里回的是三件事:最像的**行号**、可直接整段贴回去的**窗口原文**、以及**第一处对不上的行**
+ * (你要的 vs 文件里实际的)。模型只要把 SEARCH 换成那一段,或者照着差异改一个字符就能命中。
+ *
+ * 粗筛按首行相似度取前 20 个起点再细算:首行认不出来的窗口,后面几行再像也不是它。
+ */
+export function suggestClosestMatch(content: string, searchText: string): ClosestMatchSuggestion | null {
+  const needleLines = searchText.split('\n');
+  const haystack = content.split('\n');
+  const width = needleLines.length;
+  const firstNeedle = needleLines[0];
+  if (searchText === '' || width === 0 || firstNeedle === undefined) return null;
+  if (haystack.length < width) return null;
+
+  const coarse: Array<{ start: number; first: number }> = [];
+  for (let start = 0; start + width <= haystack.length; start += 1) {
+    coarse.push({ start, first: lineSimilarity(firstNeedle, haystack[start] ?? '') });
+  }
+  coarse.sort((x, y) => y.first - x.first || x.start - y.start);
+
+  let best: ClosestMatchSuggestion | null = null;
+  for (const candidate of coarse.slice(0, CLOSEST_MAX_CANDIDATES)) {
+    const window = haystack.slice(candidate.start, candidate.start + width);
+    const rest: number[] = [];
+    for (let i = 1; i < width; i += 1) {
+      rest.push(lineSimilarity(needleLines[i] ?? '', window[i] ?? ''));
+    }
+    const restMean = rest.length === 0 ? candidate.first : rest.reduce((sum, v) => sum + v, 0) / rest.length;
+    // 首行占三成、其余行占七成:块已整体错位一行时,后面几行**逐行完全一致**是更强的证据,
+    // 只按首行算会把"开头像、后面全错"的窗口排到前面(第三十一轮的错行场景正是这一种)。
+    const score = width === 1 ? candidate.first : 0.3 * candidate.first + 0.7 * restMean;
+    if (score < CLOSEST_MIN_SCORE) continue;
+    if (best !== null && score <= best.score) continue;
+
+    let mismatch: ClosestMatchSuggestion['mismatch'] = null;
+    for (let i = 0; i < width; i += 1) {
+      const expected = needleLines[i] ?? '';
+      const actual = window[i] ?? '';
+      if (lineSimilarity(expected, actual) < 0.95) {
+        mismatch = {
+          offset: i + 1,
+          expected: expected.slice(0, LINE_TEXT_LIMIT),
+          actual: actual.slice(0, LINE_TEXT_LIMIT),
+        };
+        break;
+      }
+    }
+    best = {
+      line: candidate.start + 1,
+      score,
+      block: window.join('\n'),
+      lineText: (window[0] ?? '').slice(0, LINE_TEXT_LIMIT),
+      mismatch,
+    };
+  }
+  return best;
+}
+
+/** 零命中文案(必须指路:只说"没找到"等于让模型再猜一次) */
+function createNotFoundMessage(content: string, searchText: string): string {
+  const head = `未找到匹配的文本(已尝试 4 级模糊匹配 exact/rstrip/trim/unicode):\n${searchText.slice(0, 100)}`;
+  const suggestion = suggestClosestMatch(content, searchText);
+  if (suggestion === null) {
+    return `${head}\n\n文件里也没有相近的段落。先 read_file 看看这段现在长什么样,再按原文逐字重发。`;
+  }
+  const percent = (suggestion.score * 100).toFixed(0);
+  const mismatch =
+    suggestion.mismatch === null
+      ? ''
+      : `\n对不上的是窗口第 ${suggestion.mismatch.offset} 行:\n  你要的: ${suggestion.mismatch.expected}\n  文件里: ${suggestion.mismatch.actual}`;
+  return (
+    `${head}\n\n最像的是第 ${suggestion.line} 行(相似度 ${percent}%),原文:\n${suggestion.block}` +
+    `${mismatch}\n把 SEARCH 换成上面这段原文,或先照着差异修正那一行,再重发。`
+  );
+}
+
 /**
  * search-and-replace 的三态命中处置(吸收 G-937970):
  *   - **多**(SEARCH 文本逐字命中 >1 且未开 replace_all)⇒ AMBIGUOUS_REPLACE 硬错,
@@ -528,7 +649,7 @@ function applySearchReplace(
     const seek = seekSequence(result, searchText);
     if (!seek) {
       return {
-        error: `未找到匹配的文本(已尝试 4 级模糊匹配 exact/rstrip/trim/unicode):\n${searchText.slice(0, 100)}...`,
+        error: createNotFoundMessage(result, searchText),
         errorCode: 'OLD_STRING_NOT_FOUND',
       };
     }
