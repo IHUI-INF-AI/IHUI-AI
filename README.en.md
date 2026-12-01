@@ -99,6 +99,22 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:mask-fade 豁免续期至 2027-06-30, E2 到期门归零 (3aec436f1)
+- 🚀 Feature/Improvement:未核实条目标注未核实；候选产出数初始记 0 (231d9a3f8)
+- 🚀 Feature/Improvement:免费额度雷达补「未核实」文案（5 语言） (8928e3a4e)
+- 🔧 Chore/Other:登记 12 条 webpack 双 peer 子树碎片,check:dedupe 归零(不动 lockfile) (80cffba18)
+- 🐞 Fix:信源连续失败 8 次自动停抓；补免费额度公开面回归锁 (6fb56d22d)
+- 🔧 Chore/Other:PG 备份 UTF-8 修复 + 服务开机自启脚本 (a3fe6ee36)
+- 🐞 Fix:登录页补全局重启小钮兜底 (d0b489119)
+- ♻️ Refactor:统一密码输入组件 + 修复 Edge 双眼睛重叠 (5e1e53ee4)
+- 🐞 Fix:聊天侧按桌面申报注入内置浏览器工具 (d5906a969)
+- 🔧 Chore/Other:登记 9 处分叉 + 2 个缺位值,decide-style-tier-forks --check 归零 (803a81176)
+- 🐞 Fix:免费额度匿名面登记公开与免租户名单，列表分离在架/已结束，候选加 30 天清理 (a6462cf3e)
+- 🚀 Feature/Improvement:跨端统一更新卡与重启小钮，补齐后台下载读数 (4407a158e)
+- 🚀 Feature/Improvement:更新卡补一会再说、包体与剩余时间文案 (5fe427d91)
+- 🐞 Fix:桌面内置浏览器登记能力目录并补模型工具面回归 (63d7950af)
+- 🚀 Feature/Improvement:额度雷达到点自动重拉与倒计时自走；接口与库表文档补免费额度 (625c49e56)
+- 🐞 Fix:上架不再用空原话覆盖已有判据，缺原话下架走两次阈值；上架结果分离新增与合并 (992a41b73)
 - 🔧 Chore/Other:生产端到端自检补齐 API 域覆盖与 WS 落定等待 (ee6f5d275)
 - 🔧 Chore/Other:免费额度雷达说明补 provenance 头 (567e5bb80)
 - 📚 Docs:web 钱包/会员登录态实拍补齐(30 条全绿 pending 0) (0f30fbbb3)
@@ -107,8 +123,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🚀 Feature/Improvement:免费额度雷达补结束态分组与标签文案（5 语言） (2d3278b18)
 - 🐞 Fix:免费额度上架/巡查/领取三处逻辑收口 (0b675b49f)
 - 📚 Docs:小程序余下 7 屏全部签收(miniapp 3 抬到 10/10) (826ee385a)
-- 🐞 Fix:免费额度雷达接通真实判定与上架 (f562ac179)
 - 📚 Docs:小程序补签 live/settings 两屏(miniapp 1 抬到 3) (2d46cc820)
+- 🐞 Fix:免费额度雷达接通真实判定与上架 (f562ac179)
 - 📚 Docs:构建环境修复后模拟器首屏实拍(无 fetch 报错/无通用兜底文案) (70078dca2)
 - 🔧 Chore/Other:小程序设计令牌派生同步 brandAccentDeep #456f88 (87c2bef47)
 - 🐞 Fix:构建期校验 TARO_APP_API_BASE_URL,缺键不再产出不可运行包 (f7399ae1c)
@@ -116,6 +132,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🐞 Fix:包络401回灌状态码,登录失效不再显示操作失败 (ace5c0876)
 
 **2026-11-30**
+- 🐞 Fix:修复永久保活签到链路 (734fc6c2d)
 - 📚 Docs:同步最近更新条目 (847ee068b)
 - 🐞 Fix:本地自测包可用独立包名,不再与商店包签名/版本互撞 (cd7253332)
 - 📚 Docs:小程序端首屏签收（miniapp 0 → 1） (51f8c9acd)

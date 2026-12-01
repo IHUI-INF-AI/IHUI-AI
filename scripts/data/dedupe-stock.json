@@ -1,6 +1,12 @@
 {
   "entries": [
     {
+      "pkg": "@levischuck/tiny-cbor",
+      "version": "0.2.11",
+      "reason": "@simplewebauthn/server@13.3.2 的传递依赖,pnpm dedupe 建议 0.2.11→0.2.13(同族补丁级);单独跑 dedupe 会把 12 条 webpack 跨大版本碎片一并应用,故与整体 lockfile 刷新一起收",
+      "reviewBy": "2027-06-30"
+    },
+    {
       "pkg": "@pmmmwh/react-refresh-webpack-plugin",
       "version": "0.5.17(react-refresh@0.14.2)(type-fest@2.19.0)(webpack-dev-server@5.2.6(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(webpack@5.91.0(@swc/core@1.16.0(@swc/helpers@0.5.23))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.26))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.26)(uglify-js@3.19.3)))(webpack-hot-middleware@2.26.1)(webpack@5.91.0(@swc/core@1.16.0(@swc/helpers@0.5.23))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.26))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.26)(uglify-js@3.19.3))",
       "reason": "webpack 5.91(storybook 链)与 5.109(Taro 链)两套 peer 子树并存,合并等于跨大版本升级,风险高于收益",
