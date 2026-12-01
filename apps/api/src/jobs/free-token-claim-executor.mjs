@@ -152,6 +152,30 @@ function killEdgeTree(pid) {
   }
 }
 
+/**
+ * 清掉还占着同一个 user-data-dir 的残留 Edge。
+ *
+ * 上一场任务被强杀（或用户直接关掉执行器进程）时，Edge 是独立进程、不会跟着死；
+ * 下一次拿同一个 profile 再起，会连不上调试端口，表现就是「窗口没反应」。
+ * 按 profile 路径精确匹配，只杀我们自己那份，不碰用户日常用的 Edge。
+ */
+function killStaleProfileEdge(profileDir) {
+  const script = [
+    'Get-CimInstance Win32_Process -Filter "Name=\'msedge.exe\'"',
+    `| Where-Object { $_.CommandLine -like '*${profileDir}*' -and $_.CommandLine -notlike '*--type=*' }`,
+    '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
+  ].join(' ')
+  try {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      windowsHide: true,
+      timeout: 15_000,
+      stdio: 'ignore',
+    })
+  } catch {
+    /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
+  }
+}
+
 function nowIso() {
   return new Date().toISOString()
 }
@@ -250,6 +274,9 @@ async function main() {
 
     const { chromium } = await import(pathToFileURL(pwPath).href)
 
+    // 上一场如果被强杀，Edge 会残留并占着同一个 user-data-dir；新进程连 CDP
+    // 端口都拿不到，表现是「窗口没反应」。启动前先按 profile 路径清一次。
+    killStaleProfileEdge(profileDir)
     logLine(`启动浏览器（profile=${profileDir}）`)
     const launched = await launchEdgeWithCdp(chromium, edge, profileDir, recipe.entryUrl)
     const ctx = launched.ctx
@@ -368,6 +395,19 @@ async function main() {
         result.recovered ? `${result.detail}（重载后成功；首次：${result.firstDetail}）` : result.detail,
       )
       if (!result.ok && !step.optional) {
+        // 先留一张现场图再决定怎么收场：真实站点上「点不到」到底是改版、
+        // 引导浮层还是登录态丢了，只有图能说清。截图失败不影响后续分支。
+        try {
+          if (shotDir) {
+            mkdirSync(shotDir, { recursive: true })
+            await page
+              .screenshot({ path: join(shotDir, `claim-${runId}-step${stepIndex}.png`) })
+              .catch(() => {})
+          }
+        } catch {
+          /* 排查辅助，失败就算了 */
+        }
+        logLine(`第 ${stepIndex} 步失败现场已截图（如有）`)
         if (result.hitLoginWall) {
           await finish('failed', {
             error: `第 ${stepIndex} 步「${step.label}」重试时回到了登录页，登录态可能已失效，请重新发起一次代领`,

@@ -67,6 +67,10 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   // 领取/撤销/卡册不在名单里,仍走兜底闸要求登录,路由内另有 requireUserId 兜底。
   '/api/free-tokens/offers',
   '/api/free-tokens/summary',
+  // 配方体检结论(2026-12-01):只有「三家入口可不可达、停没停在登录墙」这类
+  // 站点级事实,不含任何用户数据与密钥。它存在的意义是让配方腐烂能被提前看见,
+  // 藏到登录后面反而没人看。同一条读取链路里没有任何 DB 查询。
+  '/api/free-tokens/recipe-health',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
