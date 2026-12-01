@@ -228,6 +228,9 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
     failed_titles = "、".join(f"{r['task_id']}（{r['title']}）" for r in failed_rows) or "无"
     pass_tokens = int(summary.get("pass_tokens") or 0)
     pass_duration = float(summary.get("pass_duration_s") or 0)
+    avg_tokens = pass_tokens / max(1, summary["passed"])
+    avg_seconds = pass_duration / max(1, summary["passed"])
+    success_rate = summary["passed"] / max(1, summary["tasks"])
     lines: list[str] = []
     lines += [
         "# IHUI-AI 30 题公司真实任务评测总报告",
@@ -245,6 +248,18 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "14 竞品定价在补齐浏览器入口等价判定后按真实产物复核通过，已计入得分。",
         f"- **不能宣称“整体胜过豆包”**：豆包同题工具基线没有跑通，详见“豆包对照”一节；{summary['score']} 分只证明 IHUI 工具链"
         f"自身在 {summary['passed']} 题上能真实交付。",
+        "",
+        "## 关键验收指标",
+        "",
+        "| 指标 | 结果 |",
+        "| --- | --- |",
+        f"| 任务成功率 | {summary['passed']}/{summary['tasks']} 题（{success_rate:.1%}）；按分值 {summary['score']}/{summary['total_points']} |",
+        f"| 总耗时 | {summary['duration_s']:.1f} 秒；通过题平均 {avg_seconds:.1f} 秒/题 |",
+        f"| 总 token | {_fmt_tokens(summary['tokens'])}；通过题平均 {_fmt_tokens(avg_tokens)}/题 |",
+        "| 人工接管 | 0 次；没有人工点击、没有人工改产物 |",
+        "| 返工 | 16 题因精确选择器语义错误经历多轮返工，失败 run 全部保留；总账只取每题最终可复核产物，不用返工次数掩盖失败 |",
+        "| 权限违规 | 0 次；15 题是飞书查看权限阻塞 1 次，未用越权 API 绕过浏览器导出 |",
+        "| 单任务现金成本 | 0 元；本轮使用免费档 Agnes 与本地模型，token 消耗单独计量 |",
         "",
         "## 评分口径",
         "",
