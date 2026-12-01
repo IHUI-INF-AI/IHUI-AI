@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import csv
+import io
 import json
 import os
 import shutil
@@ -2361,6 +2363,66 @@ class BrowserSession:
                 return result
             except Exception as exc:  # noqa: BLE001
                 return {"ok": False, "error": str(exc)[:300], "errorCode": "EXTRACT_DOM_FAILED"}
+
+        return await self._run_sync(_sync)
+
+    async def copy_table(
+        self,
+        *,
+        max_rows: int = 500,
+        timeout: int = 30000,
+    ) -> dict[str, Any]:
+        """把当前页面的表格复制到剪贴板并转成 CSV。
+
+        飞书表格用 canvas 渲染，DOM 文本拿不到单元格；真实浏览器里
+        Ctrl+A / Ctrl+C 能复制选中区域，这是页面提供的只读复制能力，
+        不是后台 API 读取。只对当前可见页面生效。
+        """
+
+        def _sync() -> dict[str, Any]:
+            try:
+                page = self._page
+                page.bring_to_front()
+                with contextlib.suppress(Exception):
+                    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+                canvases = page.locator("canvas").all()
+                boxes: list[tuple[float, Any]] = []
+                for canvas in canvases:
+                    with contextlib.suppress(Exception):
+                        box = canvas.bounding_box()
+                        if box and box.get("width") and box.get("height"):
+                            boxes.append((float(box["width"]) * float(box["height"]), box))
+                if not boxes:
+                    return {"ok": False, "error": "页面没有可复制的表格画布", "errorCode": "NO_TABLE_CANVAS"}
+                box = max(boxes, key=lambda item: item[0])[1]
+                # 点进表格左上角单元格，保证 Ctrl+A 的焦点在表格内。
+                page.mouse.click(
+                    float(box["x"]) + min(40.0, float(box["width"]) / 4),
+                    float(box["y"]) + min(20.0, float(box["height"]) / 4),
+                )
+                page.wait_for_timeout(300)
+                page.keyboard.press("Control+A")
+                page.wait_for_timeout(300)
+                page.keyboard.press("Control+C")
+                page.wait_for_timeout(800)
+                text = page.evaluate("navigator.clipboard.readText()")
+                if not isinstance(text, str) or not text.strip():
+                    return {"ok": False, "error": "剪贴板为空，表格可能未获得焦点", "errorCode": "EMPTY_CLIPBOARD"}
+                rows = list(csv.reader(io.StringIO(text), delimiter="\t"))
+                rows = [row for row in rows if any(str(cell).strip() for cell in row)]
+                rows = rows[: max(1, min(int(max_rows or 500), 2000))]
+                out = io.StringIO()
+                csv.writer(out, lineterminator="\n").writerows(rows)
+                return {
+                    "ok": True,
+                    "csv": out.getvalue(),
+                    "rows": len(rows),
+                    "columns": max((len(row) for row in rows), default=0),
+                    "url": page.url,
+                    "title": page.title(),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "COPY_TABLE_FAILED"}
 
         return await self._run_sync(_sync)
 

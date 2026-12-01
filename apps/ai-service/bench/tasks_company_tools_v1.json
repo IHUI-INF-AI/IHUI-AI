@@ -343,7 +343,8 @@
         [
           "browser_snapshot",
           "browser_extract_text",
-          "browser_extract_dom"
+          "browser_extract_dom",
+          "browser_copy_table"
         ]
       ]
     },

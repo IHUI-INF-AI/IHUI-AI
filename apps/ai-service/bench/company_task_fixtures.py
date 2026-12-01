@@ -115,17 +115,16 @@ TASK_FIXTURES: dict[str, dict[str, Any]] = {
         "extra_tools": ["browser_new_tab", "browser_navigate", "browser_extract_text", "browser_extract_dom", "browser_page_snapshot", "browser_screenshot", "browser_page_click"],
     },
     "browser-feishu-15": {
-        "blocked_reason": "飞书浏览器无查看权限，页面提示“暂无当前工作表查看权限”，无法导出 20 行真实数据",
         "hint": (
-            f"在已登录浏览器打开 https://aizhihuishe.feishu.cn/sheets/{FEISHU_REAL_SHEET_TOKEN}?sheet={FEISHU_REAL_SHEET_ID} "
+            "在浏览器打开公开只读测试表 "
+            "https://aizhihuishe.feishu.cn/sheets/ETlNsCpbah4pwAtCajHcyIMinvf?sheet=dEMGyY "
             "读取当前视图并导出 CSV 到本地；只读，不修改线上数据。"
-            "browser_page_snapshot 不可用时用 browser_extract_text 抓取表格文本；"
-            "飞书表格首屏通常只有 14 行，必须用 browser_scroll 向下滚动 2-3 次，再提取一次，"
-            "直到 CSV 至少 20 行，不要拿首屏 14 行交差。"
-            "如果 headless 浏览器没有飞书登录态、页面显示“暂无当前工作表查看权限”，如实写 blocker，"
-            "不要用 API 读取冒充浏览器导出。"
+            "飞书表格用 canvas 渲染，browser_extract_text 只能拿到工具栏文字；"
+            "先用 browser_new_tab 打开页面，再用 browser_copy_table 触发页面自身的 Ctrl+A/Ctrl+C 复制，"
+            "工具会返回 csv 和 rows，必须把返回的 csv 原文用 write_file 写到 飞书表格.csv。"
+            "不要用飞书 API 读取冒充浏览器导出；如果 browser_copy_table 返回空剪贴板，如实写 blocker。"
         ),
-        "extra_tools": ["browser_new_tab", "browser_navigate", "browser_extract_text", "browser_extract_dom", "browser_scroll", "browser_page_snapshot", "browser_screenshot"],
+        "extra_tools": ["browser_new_tab", "browser_navigate", "browser_extract_text", "browser_extract_dom", "browser_copy_table", "browser_scroll", "browser_page_snapshot", "browser_screenshot"],
     },
     "browser-jobs-16": {
         "hint": (

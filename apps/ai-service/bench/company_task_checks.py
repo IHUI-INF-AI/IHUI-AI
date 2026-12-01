@@ -300,7 +300,8 @@ def check_task(
                 "browser_page_snapshot 或文本提取成功",
                 _call_ok(calls, "browser_page_snapshot")
                 or _call_ok(calls, "browser_extract_text")
-                or _call_ok(calls, "browser_extract_dom"),
+                or _call_ok(calls, "browser_extract_dom")
+                or _call_ok(calls, "browser_copy_table"),
                 "",
             ),
         ]

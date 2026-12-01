@@ -7253,6 +7253,7 @@ _BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
     "wait_for_element",
     "get_attribute",
     "extract_dom",
+    "copy_table",
     "console_messages",
     "network_requests",
     "new_tab",
@@ -7483,6 +7484,11 @@ async def _browser_hub_fallback(
                 selector,
                 attributes=[str(item) for item in attributes],
                 max_nodes=int(params.get("maxNodes") or 100),
+            )
+        elif action == "copy_table":
+            res = await session.copy_table(
+                max_rows=int(params.get("maxRows") or params.get("max_rows") or 500),
+                timeout=int(params.get("timeout") or 30000),
             )
         elif action == "new_tab":
             res = await session.new_tab(
@@ -16147,6 +16153,16 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        name="browser_copy_table",
+        description="把当前浏览器页面里的表格用 Ctrl+A/Ctrl+C 复制出来并转成 CSV；适用于飞书表格等 canvas 渲染页面，只读不写线上数据",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "maxRows": {"type": "integer", "default": 500, "description": "最多导出的行数"},
+            },
+        },
+    ),
+    MCPTool(
         name="browser_navigate",
         description="浏览器导航到指定 URL",
         input_schema={
@@ -20639,6 +20655,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_scroll": _make_agent_control_handler("browser", "scroll"),
     "browser_extract_dom": _make_agent_control_handler("browser", "extract_dom"),
     "browser_extract_text": _tool_browser_extract_text,
+    "browser_copy_table": _make_agent_control_handler("browser", "copy_table"),
     "browser_navigate": _make_agent_control_handler("browser", "navigate"),
     "browser_wait_for_element": _make_agent_control_handler("browser", "wait_for_element"),
     "browser_get_attribute": _make_agent_control_handler("browser", "get_attribute"),
