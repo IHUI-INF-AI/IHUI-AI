@@ -364,15 +364,18 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "| 探测 | 结果 | 证据 |",
         "| --- | --- | --- |",
         "| 8808 桥简单消息 `Doubao-Seed-2.1-Pro` | 200，`prompt_tokens=20531` | 简单“只回复 OK”回执 |",
+        "| 同工具单题 `hr-onboarding-25` | 13.4 秒，502 `doubao bridge: ConnectionResetError`，0 次工具调用 | `company-baseline-doubao-tool-smoke.json` |",
+        "| 同工具单题 `private-deploy-30` | 180.6 秒，502 `doubao bridge: TimeoutError`，0 次工具调用 | `company-baseline-doubao-task30.json` |",
+        "| 同题纯文本 `feishu-doc-summary-01` | 180.08 秒超时，0 字返回 | `doubao-pro3.out.log` |",
         "| 12,000 字长文（约 27,318 prompt tokens） | 200 | 仍能返回 OK |",
         "| 20,000 字以上（约 45k+ tokens） | 503，上游报 422 | 超过该桥模型上下文窗口 |",
-        "| 30 题真实任务 prompt（带工具） | 全部 502/503，`doubao bridge: URLError` | `company-baseline-doubao-chat.json` |",
-        "| 30 题纯对话、`Doubao-Seed-2.1-Turbo` | 0/30 成功，全部 502/503，平均 2.13 秒 | `company-baseline-doubao-text.json` |",
-        "| 3 题纯对话、`Doubao-Seed-2.1-Pro` 抽样 | 2/3 返回文字（1,744 / 3,942 字），第 3 题 180 秒超时；0 个文件 | `company-baseline-doubao-pro-smoke.json` |",
+        "| 30 题纯对话、`Doubao-Seed-2.1-Turbo`（旧） | 0/30 成功，全部 502/503，平均 2.13 秒 | `company-baseline-doubao-text.json` |",
+        "| 3 题纯对话、`Doubao-Seed-2.1-Pro` 抽样（旧） | 2/3 返回文字（1,744 / 3,942 字），第 3 题 180 秒超时；0 个文件 | `company-baseline-doubao-pro-smoke.json` |",
         "",
-        "结论：豆包桥的 `Doubao-Seed-2.1-Pro` 可用上下文约 3 万 token，而 30 题单题提示加工具 schema 普遍 6 万～9 万 token；"
-        "Turbo 全量 30 题在纯对话下也全部 502/503，Pro 抽样虽能回文字但 0 落盘，且有一题 180 秒超时。"
-        "因此 **同题同工具基线无法建立**；纯对话裁剪版虽然能返回文字，但不能产出文件，不能拿来和“真实落盘”比胜率。"
+        "结论：这次不是“旧基线文件没更新”，而是重新拉起 8802/8825 后做了两次同工具实测：`hr-onboarding-25` 在 13.4 秒被上游重置连接，"
+        "`private-deploy-30` 在 180 秒超时，两次都是 **0 次工具调用、0 个产物**；纯文本单题同样 180 秒超时。"
+        "简单“只回复 OK”能 200，说明桥和账号是通的；一旦带工具或长上下文，豆包 web 通道就重置/超时。"
+        "因此 **同题同工具基线无法建立**；不是脚本没跑，也不是验收器放水，而是这条通道不返回 `tool_calls`。"
         f"本报告只下结论：**IHUI 工具链自身 {summary['passed']}/30 可交付；不对豆包宣称整体胜出**。",
         "",
         "## 复现方式",
