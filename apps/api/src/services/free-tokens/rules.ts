@@ -523,6 +523,9 @@ export const OFFICIAL_VENDOR_HOSTS: readonly string[] = [
   'kimi.com',
   'minimaxi.com',
   'minimax.io',
+  // 国内控制台 platform.minimax.cn：代领配方（claim-recipes）就是用这个入口，
+  // 之前漏收，导致 MiniMax 那条 offer 的官方链接验真会判假、配方自检不过。
+  'minimax.cn',
   'bigmodel.cn',
   'zhipuai.cn',
   'z.ai',

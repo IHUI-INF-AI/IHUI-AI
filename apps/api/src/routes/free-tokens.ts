@@ -34,7 +34,6 @@ import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import {
-  LEVEL_WEIGHT,
   cardSortKey,
   cycleKeyFor,
   levelFor,
@@ -42,6 +41,9 @@ import {
   type CardLevel,
   type Cadence,
 } from '../services/free-tokens/rules.js'
+import { matchRecipe } from '../services/free-tokens/claim-recipes.js'
+import { recordOfferClaim } from '../services/free-tokens/claim-record.js'
+import { getClaimRun, requestClaimResume, startClaimRun } from '../services/free-tokens/claim-runner.js'
 
 const listQuerySchema = z.object({
   cadence: z.enum(['daily', 'weekly', 'monthly', 'once']).optional(),
@@ -106,6 +108,42 @@ interface OfferView {
   cardLevel: CardLevel
   /** 当前用户累计有效领取次数 */
   streakCount: number
+  /**
+   * 「让 AI 帮我领」能不能用（2026-12-01）。
+   *
+   * 只有登记过配方的厂商才回 available:true。没登记的一律 false，
+   * 前端就只显示「去官方页领」——宁可少一个按钮，也不要给一个点了必然失败的入口。
+   */
+  agentClaim: {
+    available: boolean
+    recipeKey?: string
+    level?: 'guided' | 'auto'
+    capability?: string
+    /** 这一档能替人做到哪一步；如实给前端展示，不吹成「全自动」 */
+    loginHint?: string
+  }
+}
+
+/**
+ * 一条 offer 的代领可用性。
+ *
+ * 已结束的活动一律不可代领：点开一个已经关掉的活动页，只会让用户白等一分钟。
+ */
+function describeAgentClaim(
+  provider: string,
+  title: string,
+  status: string,
+): OfferView['agentClaim'] {
+  if (status !== 'active') return { available: false }
+  const recipe = matchRecipe(provider, title)
+  if (!recipe) return { available: false }
+  return {
+    available: true,
+    recipeKey: recipe.key,
+    level: recipe.level,
+    capability: recipe.capability,
+    loginHint: recipe.loginWall.hint,
+  }
 }
 
 /** 各节奏当前周期键，供领取状态判断。 */
@@ -116,13 +154,6 @@ function currentCycleKeys(now: Date): Record<Cadence, string> {
     monthly: cycleKeyFor('monthly', now),
     once: 'once',
   }
-}
-
-/** 取更大的等级。 */
-function betterLevel(a: string, b: string): CardLevel {
-  const wa = LEVEL_WEIGHT[(a as CardLevel) ?? 'paper'] ?? 0
-  const wb = LEVEL_WEIGHT[(b as CardLevel) ?? 'paper'] ?? 0
-  return (wa >= wb ? a : b) as CardLevel
 }
 
 /** 本月起点（北京时间 1 号 0 点）。 */
@@ -289,6 +320,7 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
         claimed,
         cardLevel: (card?.bestLevel as CardLevel) ?? (claimed ? 'lit' : 'paper'),
         streakCount: card?.streakCount ?? (claimed ? 1 : 0),
+        agentClaim: describeAgentClaim(r.provider, r.title, r.status),
       }
     })
 
@@ -386,122 +418,18 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) return reply.status(400).send(error(400, '条目 ID 不合法'))
     const userId = requireUserId(request, reply)
     if (!userId) return
-    const now = new Date()
-
-    const [offer] = await db
-      .select()
-      .from(freeTokenOffers)
-      .where(eq(freeTokenOffers.id, parsed.data.id))
-      .limit(1)
-    if (!offer) return reply.status(404).send(error(404, '条目不存在'))
-    if (offer.status !== 'active') {
+    const result = await recordOfferClaim(userId, parsed.data.id)
+    if (result.kind === 'not_found') {
+      return reply.status(404).send(error(404, '条目不存在'))
+    }
+    if (result.kind === 'ended') {
       return reply.status(409).send(error(409, '这个活动已经结束了，领不了'))
     }
-
-    const cadence = (offer.cadence as Cadence) ?? 'once'
-    const cycleKey = cycleKeyFor(cadence, now)
-
-    const result = await db.transaction(async (tx) => {
-      const [existingClaim] = await tx
-        .select()
-        .from(freeTokenClaims)
-        .where(
-          and(
-            eq(freeTokenClaims.userId, userId),
-            eq(freeTokenClaims.offerId, offer.id),
-            eq(freeTokenClaims.cycleKey, cycleKey),
-          ),
-        )
-        .limit(1)
-
-      // 本周期确实领着（没撤销过）：直接返回现状，不重复计数
-      if (existingClaim && !existingClaim.revokedAt) {
-        const [card] = await tx
-          .select()
-          .from(freeTokenCards)
-          .where(and(eq(freeTokenCards.userId, userId), eq(freeTokenCards.offerId, offer.id)))
-          .limit(1)
-        return {
-          alreadyClaimed: true,
-          level: (card?.bestLevel as CardLevel) ?? 'lit',
-          streakCount: card?.streakCount ?? 1,
-        }
-      }
-
-      if (existingClaim) {
-        // 撤销过又点了一次：把同一行复活，而不是被唯一索引挡成「你已经领过了」——
-        // 那样页面显示已领、按撤销又告诉你没领过，用户直接卡死。
-        await tx
-          .update(freeTokenClaims)
-          .set({ revokedAt: null, claimedAt: now, amountCents: offer.amountCents })
-          .where(eq(freeTokenClaims.id, existingClaim.id))
-      } else {
-        await tx.insert(freeTokenClaims).values({
-          userId,
-          offerId: offer.id,
-          cycleKey,
-          claimedAt: now,
-          amountCents: offer.amountCents,
-        })
-      }
-
-      const counted = await tx
-        .select({ count: sql<number>`COUNT(*)` })
-        .from(freeTokenClaims)
-        .where(
-          and(
-            eq(freeTokenClaims.userId, userId),
-            eq(freeTokenClaims.offerId, offer.id),
-            isNull(freeTokenClaims.revokedAt),
-          ),
-        )
-      const streakCount = Number(counted[0]?.count ?? 1)
-      const level = levelFor({
-        cadence,
-        streakCount,
-        amountCents: offer.amountCents,
-        claimed: true,
-      })
-
-      const [existing] = await tx
-        .select()
-        .from(freeTokenCards)
-        .where(and(eq(freeTokenCards.userId, userId), eq(freeTokenCards.offerId, offer.id)))
-        .limit(1)
-
-      if (existing) {
-        const best = betterLevel(existing.bestLevel, level)
-        await tx
-          .update(freeTokenCards)
-          .set({
-            level,
-            bestLevel: best,
-            streakCount,
-            lastLitAt: now,
-            endedAt: offer.status === 'active' ? null : existing.endedAt,
-            updatedAt: now,
-          })
-          .where(eq(freeTokenCards.id, existing.id))
-      } else {
-        await tx.insert(freeTokenCards).values({
-          userId,
-          offerId: offer.id,
-          level,
-          bestLevel: level,
-          streakCount,
-          firstLitAt: now,
-          lastLitAt: now,
-        })
-      }
-
-      return { alreadyClaimed: false, level, streakCount }
-    })
-
     return success({
-      claimed: true,
+      claimed: result.claimed,
       alreadyClaimed: result.alreadyClaimed,
-      amountCents: offer.amountCents,
-      cardLevel: result.level,
+      amountCents: result.amountCents,
+      cardLevel: result.cardLevel,
       streakCount: result.streakCount,
     })
   })
@@ -584,6 +512,73 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       cardLevel: result.level,
       streakCount: result.streakCount,
     })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 让 AI 帮我去领（2026-12-01）
+  //
+  // 这不是「代用户点任意厂商按钮」的通用能力，而是配方白名单的执行入口：
+  // 只有登记过配方的厂商才走到这里，配方里的地址全部落在官方域名内，
+  // 步骤里每一步都写死了「找不到怎么办」。没配方的厂商在上面的列表里就已经是
+  // agentClaim.available=false，前端根本不会给按钮。
+  // ---------------------------------------------------------------------------
+  server.post('/offers/:id/agent-claim', async (request, reply) => {
+    const parsed = idParamSchema.safeParse(request.params ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '条目 ID 不合法'))
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+
+    const result = await startClaimRun({ userId, offerId: parsed.data.id })
+    if (result.kind === 'unsupported') {
+      // 422 而不是 500：这是我们主动不做，不是坏了
+      return reply.status(422).send(error(422, result.message))
+    }
+    if (result.kind === 'busy') {
+      return reply.status(409).send(error(409, result.message))
+    }
+    return success({
+      runId: result.runId,
+      recipeKey: result.recipeKey,
+      level: result.level,
+      capability: result.capability,
+    })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 代领任务进度（前端每 2 秒轮一次）
+  // ---------------------------------------------------------------------------
+  server.get('/agent-claim/:runId', async (request, reply) => {
+    const parsed = z.object({ runId: z.uuid() }).safeParse(request.params ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '任务 ID 不合法'))
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+
+    const result = await getClaimRun(parsed.data.runId, userId)
+    // 别人的任务一律按「不存在」处理：不暴露这条任务属于谁
+    if (result.kind === 'not_found' || result.kind === 'forbidden') {
+      return reply.status(404).send(error(404, '任务不存在'))
+    }
+    return success(result.run)
+  })
+
+  // ---------------------------------------------------------------------------
+  // 「我已经处理好了，继续」
+  //
+  // 人在那个浏览器窗口里扫完码、填完验证码、做完实名之后点这一下。
+  // 执行器看到信号就立刻往下走，不再靠「页面上的字消失没有」去猜。
+  // ---------------------------------------------------------------------------
+  server.post('/agent-claim/:runId/resume', async (request, reply) => {
+    const parsed = z.object({ runId: z.uuid() }).safeParse(request.params ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '任务 ID 不合法'))
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+
+    const result = await requestClaimResume(parsed.data.runId, userId)
+    if (result === 'not_found') return reply.status(404).send(error(404, '任务不存在'))
+    if (result === 'not_waiting') {
+      return reply.status(409).send(error(409, '这条任务现在不在等人，没有可继续的步骤'))
+    }
+    return success({ resumed: true })
   })
 
   // ---------------------------------------------------------------------------
