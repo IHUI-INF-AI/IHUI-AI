@@ -351,7 +351,7 @@
       "id": "browser-jobs-16",
       "category": "browser",
       "title": "采集 20 条 AI 智能体岗位要求",
-      "prompt": "在招聘网站搜索 AI 智能体/AI 应用岗位,采集 20 条岗位名称、薪资、城市、硬性要求,去重后输出 jobs.md。",
+      "prompt": "打开前程无忧北京招聘搜索页 https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000 ，用 browser_extract_dom 以 `[class*=\"list\"] [class*=\"item\"]` 选择器抓取一次岗位节点，从节点中提取 20 条岗位名称、薪资、城市、硬性要求，去重后立即用 write_file 写 jobs.md，每条附搜索页来源链接；不要反复更换 DOM selector。",
       "required_tools": [
         "browser_open",
         "file_write"

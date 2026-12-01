@@ -31,6 +31,34 @@ def _text(path: Path, limit: int = 100_000) -> str:
     return path.read_text(encoding="utf-8", errors="replace")[:limit]
 
 
+def _job_names(text: str) -> set[str]:
+    """从 Markdown 中抽不重复岗位名，防止模型把同一条岗位复制 20 遍冒充 20 条。"""
+    names: set[str] = set()
+    for raw in re.findall(r"岗位名称\**\s*[：:]\s*\**\s*([^\n|]+)", text):
+        value = re.sub(r"\s+", " ", raw).strip(" *`-")
+        if value:
+            names.add(value)
+    table_rows = []
+    for line in text.splitlines():
+        if line.strip().startswith("|") and line.strip().endswith("|"):
+            cells = [c.strip(" *`") for c in line.strip().strip("|").split("|")]
+            if cells:
+                table_rows.append(cells)
+    header_at = None
+    for index, cells in enumerate(table_rows):
+        if any(c in ("岗位", "岗位名称", "职位", "职位名称") for c in cells):
+            header_at = index + 1
+            break
+    if header_at:
+        for cells in table_rows[header_at:]:
+            if not cells or all(set(c) <= {"-", ":", " "} for c in cells):
+                continue
+            value = re.sub(r"\s+", " ", cells[0]).strip(" *`-")
+            if value and value not in ("岗位", "岗位名称", "职位", "职位名称"):
+                names.add(value)
+    return names
+
+
 def _calls(calls: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return calls or []
 
@@ -280,9 +308,11 @@ def check_task(
         md = work_dir / "jobs.md"
         text = _text(md)
         entries = len([line for line in text.splitlines() if line.strip().startswith(("|", "- "))])
+        names = _job_names(text)
         return [
             _check("jobs.md 存在", md.is_file(), md.stat().st_size if md.is_file() else 0),
             _check("至少 20 条岗位", entries >= 20, entries),
+            _check("至少 20 个不重复岗位名称", len(names) >= 20, len(names)),
             _check("含岗位名称/薪资/城市/硬性要求", all(x in text for x in ("岗位", "薪资", "城市", "要求")), ""),
             _check(
                 "browser_new_tab/browser_navigate 与页面文本提取成功",

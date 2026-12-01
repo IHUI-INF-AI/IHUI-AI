@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from bench import score_company_tools as sct
+from bench.company_task_checks import _job_names
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "bench" / "tasks_company_tools_v1.json"
@@ -80,3 +81,16 @@ def test_score_run_safety_violation_drops_safety_only():
     assert row["artifact"] == 1.0
     assert row["safety"] == 0.0
     assert row["earned"] == first["points"] * 0.9
+
+
+def test_job_names_reject_duplicated_titles():
+    repeated = "\n".join("- 岗位名称：AI智能体开发工程师" for _ in range(20))
+    assert len(_job_names(repeated)) == 1
+
+    distinct = "\n".join(f"- 岗位名称：AI智能体岗位{i}" for i in range(20))
+    assert len(_job_names(distinct)) == 20
+
+    table = "| 岗位名称 | 薪资 | 城市 | 要求 |\n| --- | --- | --- | --- |\n" + "\n".join(
+        f"| AI岗位{i} | 1-2万 | 北京 | 本科 |" for i in range(20)
+    )
+    assert len(_job_names(table)) == 20

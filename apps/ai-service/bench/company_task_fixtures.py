@@ -128,12 +128,13 @@ TASK_FIXTURES: dict[str, dict[str, Any]] = {
     },
     "browser-jobs-16": {
         "hint": (
-            "招聘站点用 https://www.zhipin.com/web/geek/job?query=AI%E6%99%BA%E8%83%BD%E4%BD%93&city=101010100 。"
-            "采集 20 条岗位名称、薪资、城市、硬性要求；去重，不编造。"
-            "browser_page_snapshot 不可用时用 browser_extract_text 抓取页面正文;翻页后再抓一次，不要一次拉整页 DOM。"
+            "招聘站点用 https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000 。"
+            "页面岗位列表在 `[class*=\"list\"] [class*=\"item\"]` 容器内；用 browser_extract_dom 以该选择器抓一次（max_nodes=80），"
+            "直接从 65 个节点里提取 20 条岗位名称、薪资、城市、硬性要求，去重后写 jobs.md；"
+            "不要反复更换 DOM selector，也不要只抓 body 文本。"
             "先用 browser_new_tab(url) 新建标签页再抓取，禁止复用上一个任务的飞书旧标签。"
         ),
-        "extra_tools": ["browser_new_tab", "browser_navigate", "browser_extract_text", "browser_extract_dom", "browser_page_snapshot", "browser_screenshot", "browser_page_click", "browser_scroll"],
+        "extra_tools": ["browser_new_tab", "browser_extract_text", "browser_extract_dom", "write_file"],
     },
     "desktop-excel-batch-17": {
         "directories": {"downloads": WORK_ROOT / "下载目录"},
