@@ -161,7 +161,13 @@ import { CONTEXT_BUDGET_THRESHOLD, DEFAULT_TRIGGER_RATIO } from '@ihui/context-c
 import { ContextGuards } from '../context-guards.js';
 import { isPromptTooLongErrorMessage, recoverAfterOverflow } from '../context-guards.js';
 import { envelopeToolResult, DEFAULT_SPILL_TTL_MS, ReadStateTracker } from '../tools/result-envelope/index.js';
-import { ReadResultDedup } from '../tools/result-dedup.js';
+import { ReadResultDedup, fingerprintArgs } from '../tools/result-dedup.js';
+import {
+  diffLineSets,
+  readPriorArtifact,
+  renderDiffView,
+  shouldUseDiffView,
+} from '../tools/result-diff-view.js';
 
 // 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
 const readResultDedup = new ReadResultDedup();
@@ -3842,6 +3848,24 @@ async function runToolLoopInner(
             resultBudget: getTool(call.name)?.contract?.resultBudget,
           });
           budgetedOutput = budgeted.output;
+          // 第五十轮：同键但内容变了 —— 给差集，不给全量。前提是本轮真落了产物
+          // （差集的"完整原文"指针必须在手里），且变化量不过半（过半时差集比原文还长）。
+          if (budgeted.enveloped && budgeted.artifactPath && dedupProbe.previousArtifactPath) {
+            const priorText = readPriorArtifact(opts.ctx.workspacePath, dedupProbe.previousArtifactPath);
+            if (priorText !== null) {
+              const diff = diffLineSets(priorText, effectiveResult.output ?? '');
+              if (shouldUseDiffView(diff)) {
+                budgetedOutput = renderDiffView({
+                  toolName: call.name,
+                  argLine: fingerprintArgs(call.arguments),
+                  diff,
+                  turn: iterations,
+                  firstTurn: dedupProbe.previousFirstTurn ?? 0,
+                  artifactPath: budgeted.artifactPath,
+                });
+              }
+            }
+          }
           // 只有真落了产物才登记 —— 没有产物指针可回读时，登记等于给未来的自己去
           // 挖一个"折叠后看不到原文"的坑。
           if (budgeted.enveloped && budgeted.artifactPath) {

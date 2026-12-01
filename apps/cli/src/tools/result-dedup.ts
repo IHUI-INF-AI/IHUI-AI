@@ -52,6 +52,10 @@ export type DedupProbe =
   | {
       hit: false;
       reason: 'ineligible' | 'failed' | 'empty' | 'first' | 'changed' | 'no-artifact';
+      /** reason='changed' 时给出上一次的产物路径：差集视图要回读它才不会少给内容 */
+      previousArtifactPath?: string;
+      /** reason='changed' 时给出上一次首次登记的轮次：差集文案要写"相对第几轮" */
+      previousFirstTurn?: number;
     }
   | {
       hit: true;
@@ -158,7 +162,14 @@ export class ReadResultDedup {
     const hash = hashOutput(output);
     const previous = this.records.get(key);
     if (!previous) return { hit: false, reason: 'first' };
-    if (previous.hash !== hash) return { hit: false, reason: 'changed' };
+    if (previous.hash !== hash) {
+      return {
+        hit: false,
+        reason: 'changed',
+        previousArtifactPath: previous.artifactPath,
+        previousFirstTurn: previous.firstTurn,
+      };
+    }
     if (!previous.artifactPath) return { hit: false, reason: 'no-artifact' };
 
     // LRU：命中即移到队尾
