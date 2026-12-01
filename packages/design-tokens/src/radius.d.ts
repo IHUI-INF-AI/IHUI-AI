@@ -7,12 +7,22 @@ export type RadiusStep = 'xs' | 'DEFAULT' | 'md' | 'lg' | 'xl' | '2xl'
 
 /** 元素角色名(与 radius.js 的 RADIUS_ROLES 键一致)——"这个元素该用哪档"的唯一记录 */
 export type RadiusRole =
-  'tiny' | 'control' | 'chip' | 'card' | 'panel' | 'hero' | 'bubble' | 'popover'
+  | 'tiny'
+  | 'control'
+  | 'chip'
+  | 'card'
+  | 'panel'
+  | 'hero'
+  | 'bubble'
+  | 'popover'
+  | 'full'
 
 /** 档位 → px 数值 */
 export declare const RADIUS_STEPS: Record<RadiusStep, number>
-/** 角色 → 档位名 */
-export declare const RADIUS_ROLES: Record<RadiusRole, RadiusStep>
+/** 角色 → 档位名;full 是几何全圆哨兵,不对应任何档位 */
+export declare const RADIUS_ROLES: Record<Exclude<RadiusRole, 'full'>, RadiusStep> & { full: 'full' }
+/** 全圆哨兵值(999):RN 里超过短边一半即钳成真圆 */
+export declare const RADIUS_FULL: number
 /** 角色 → px 数值(RN StyleSheet 按角色取档) */
 export declare const rnRadiusFor: Record<RadiusRole, number>
 /** 档位 → rem 字符串(Tailwind theme 消费) */

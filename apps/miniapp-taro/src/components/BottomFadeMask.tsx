@@ -5,6 +5,15 @@
 import { View } from '@tarojs/components'
 import { useAppTheme } from '@/lib/theme'
 import { COLORS } from '@/constants/style'
+import {
+  EDGE_FADE_HEIGHT_PX,
+  CAPSULE_FADE_HEIGHT_PX,
+  CAPSULE_FADE_CLEAR_UNTIL,
+  CAPSULE_FADE_MID_AT,
+} from '@ihui/shared/ui/bottom-fade-spec'
+
+/** 多端一致规格的淡出条高度(px):Web/RN/小程序三端同值,单一源在 bottom-fade-spec */
+export { EDGE_FADE_HEIGHT_PX }
 
 /**
  * 滚动边缘淡出遮罩(小程序端),两种形态:
@@ -28,10 +37,7 @@ import { COLORS } from '@/constants/style'
  * 关键字在渐变里产生「透明黑」插值灰带(硬边同源病)。页面树内消费同理(见 Web 端
  * color-mix 注释:透明端必须是同色 alpha 0)。
  */
-const BOTTOM_FADE_HEIGHT_PX = 90
-
-/** 多端一致规格的淡出条高度(px):Web/RN/小程序三端同值(非必要不要改) */
-export const EDGE_FADE_HEIGHT_PX = 24
+/** 旧形态渐变段默认高度:单一源在 bottom-fade-spec(CAPSULE_FADE_HEIGHT_PX,2026-12-01 收口) */
 
 /** `hsl(H S% L%)` → `rgba(r,g,b,a)`。微信内联 style 不解析 var(--color-*) 与斜杠 alpha,
  *  这里把 tokens 的 hsl 值手动转 rgba,以便渐变停点带正确透明度(同 hue/sat/light 保证无灰带)。 */
@@ -133,7 +139,7 @@ export interface BottomFadeMaskProps {
 
 export default function BottomFadeMask({
   bottomOffsetCss = '0px',
-  height = BOTTOM_FADE_HEIGHT_PX,
+  height = CAPSULE_FADE_HEIGHT_PX,
   edge = 'bottom',
   heightPx,
   pureGradient = false,
@@ -184,7 +190,7 @@ export default function BottomFadeMask({
         height: `calc(${bottomOffsetCss} + ${h}px)`,
         pointerEvents: 'none',
         zIndex,
-        backgroundImage: `linear-gradient(to bottom, ${c0} 0px, ${c0} ${h * 0.22}px, ${c70} ${h * 0.55}px, ${c100} ${h}px, ${c100} 100%)`,
+        backgroundImage: `linear-gradient(to bottom, ${c0} 0px, ${c0} ${h * CAPSULE_FADE_CLEAR_UNTIL}px, ${c70} ${h * CAPSULE_FADE_MID_AT}px, ${c100} ${h}px, ${c100} 100%)`,
       }}
     />
   )

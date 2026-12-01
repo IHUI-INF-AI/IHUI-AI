@@ -1,0 +1,469 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""Agent 任务持久存储与租约(2026-12-01 立,7×24 交付地基)。
+
+为什么要有这一格:
+`app/services/background_tasks.py` 的任务注册表是**进程内 dict**,`submit()`
+直接 `asyncio.create_task`,进程重启/部署换版/容器驱逐时运行中的任务全部消失;
+`task_run_journal` 只按行派生**终态**,跑在中间的任务不会被恢复。本模块把"任务"
+从进程内协程提升为**可持久、可领取、可续租、可回收**的一等公民。
+
+边界(与既有能力的单一真相源约定,禁止再造第二份):
+- 本模块**只管存储与租约**,不管执行、不管通知、不管预算;
+  执行归 worker,通知沿用 `message_bus`,预算沿用 `cost_ledger`。
+- 与 `app/services/sandbox_task_queue.py` **不同域**:那边是容器镜像任务道
+  (按镜像分道、进程内、满即 429);本模块是 agent 任务单据,落 PG、跨进程可见。
+  两者不互相替代,也不共享状态。
+- 与 `app/services/agent_resume_semantics.py` 分工:那边判"这一步该 REPLAY 还是
+  EXECUTE",本模块判"这个任务该归谁、还活着没有"。回执读写在 checkpoint 侧,不在这里。
+
+设计取舍:
+- PG + `FOR UPDATE SKIP LOCKED` 领取,不引消息队列 —— PG 已在跑,少一个组件。
+- 租约(lease)而非心跳即活:worker 必须持续续租,租约到期即视为失联,
+  由巡检器标 `orphaned` 再按 `max_attempts` 决定重投或判死。
+- 所有状态变更走 **CAS**(WHERE 带期望旧态 + 期望 lease_owner),
+  同一行第二次调用必然 0 行受影响 —— 幂等由存储层兜住,不靠内存判断。
+- 池不可用 ⇒ 抛 `TaskStoreUnavailable`,**绝不返回假成功**(AGENTS §0.3)。
+
+表归属:非 Drizzle 管理表,运行期懒建(`CREATE TABLE IF NOT EXISTS`),
+已登记在 `app/core/schema_check.py` 的 `LAZY_SELF_CREATED_TABLES`。
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import logging
+import os
+import uuid
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+# 状态封闭集(唯一真源 = 本模块;新增值必须同时进终态/活动态集合与测试)
+TASK_QUEUED = "queued"
+TASK_RUNNING = "running"
+TASK_SUCCEEDED = "succeeded"
+TASK_FAILED = "failed"
+TASK_TIMEOUT = "timeout"
+TASK_CANCELLED = "cancelled"
+TASK_ORPHANED = "orphaned"
+TASK_WAITING_APPROVAL = "waiting_approval"
+
+ACTIVE_STATES: frozenset[str] = frozenset({TASK_RUNNING, TASK_WAITING_APPROVAL})
+TERMINAL_STATES: frozenset[str] = frozenset(
+    {TASK_SUCCEEDED, TASK_FAILED, TASK_TIMEOUT, TASK_CANCELLED}
+)
+
+# 默认租约与尝试上限(秒/次);调用方可逐次覆盖
+DEFAULT_LEASE_SECONDS = 90
+DEFAULT_MAX_ATTEMPTS = 3
+# 单枚任务默认执行上限。与 background_tasks 的 300 秒对齐的是"默认值",不是天花板:
+# 持久化任务可以按单写更长(见 budget.timeout_s),但绝不能无限——没有上限的任务
+# 靠心跳永久续租,永远不会被巡检捡回来,七天二十四小时会变成"永远九天的假象"。
+DEFAULT_TASK_TIMEOUT_SECONDS = 300.0
+
+# 软依赖 psycopg(与 agent_checkpoint 同族,缺失时模块仍可导入,调用时显式不可用)
+_psycopg_rows = None
+_psycopg_pool_mod = None
+dict_row: Any = None
+AsyncConnectionPool: Any = None
+try:  # pragma: no cover - 依赖缺失时的降级分支由单测覆盖
+    _psycopg_rows = importlib.import_module("psycopg.rows")
+    _psycopg_pool_mod = importlib.import_module("psycopg_pool")
+    dict_row = _psycopg_rows.dict_row
+    AsyncConnectionPool = _psycopg_pool_mod.AsyncConnectionPool
+    _PSYCOPG_AVAILABLE = True
+except ImportError:
+    _PSYCOPG_AVAILABLE = False
+
+
+class TaskStoreUnavailable(RuntimeError):
+    """存储不可用:显式失败,调用方按"不可用"处理,不得当作"已入队"。"""
+
+
+# ---------------------------------------------------------------------------
+# DDL(幂等;部署流程已建时 no-op)
+# ---------------------------------------------------------------------------
+
+_ENSURE_TABLE_SQLS: tuple[str, ...] = (
+    "CREATE TABLE IF NOT EXISTS agent_job_tasks ("
+    "task_id varchar(64) PRIMARY KEY, "
+    "owner_id varchar(100) NOT NULL, "
+    "session_id varchar(100), "
+    "goal text NOT NULL, "
+    "acceptance jsonb, "
+    "plan_snapshot jsonb, "
+    "budget jsonb, "
+    "artifacts_spec jsonb, "
+    "task_type varchar(64), "
+    "task_args jsonb, "
+    "priority integer NOT NULL DEFAULT 0, "
+    "state varchar(24) NOT NULL, "
+    "attempt integer NOT NULL DEFAULT 0, "
+    "max_attempts integer NOT NULL DEFAULT 3, "
+    "lease_owner varchar(100), "
+    "lease_until timestamptz, "
+    "heartbeat_at timestamptz, "
+    "deadline timestamptz, "
+    "result jsonb, "
+    "error_code varchar(64), "
+    "error_message text, "
+    "created_at timestamptz NOT NULL DEFAULT now(), "
+    "updated_at timestamptz NOT NULL DEFAULT now(), "
+    "started_at timestamptz, "
+    "finished_at timestamptz)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_claim_idx "
+    "ON agent_job_tasks (state, priority DESC, created_at ASC)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_owner_idx "
+    "ON agent_job_tasks (owner_id, created_at DESC)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_lease_idx "
+    "ON agent_job_tasks (lease_until)",
+    # 早期建过的表没有执行字段:补列(与 services/publish.py 同款防旧表)
+    "ALTER TABLE agent_job_tasks ADD COLUMN IF NOT EXISTS task_type varchar(64)",
+    "ALTER TABLE agent_job_tasks ADD COLUMN IF NOT EXISTS task_args jsonb",
+)
+
+_COLUMNS = (
+    "task_id, owner_id, session_id, goal, acceptance, plan_snapshot, budget, "
+    "artifacts_spec, task_type, task_args, priority, state, attempt, "
+    "max_attempts, lease_owner, "
+    "lease_until, heartbeat_at, deadline, result, error_code, error_message, "
+    "created_at, updated_at, started_at, finished_at"
+)
+
+# 领取:候选行先按优先级取一枚并加行锁,SKIP LOCKED 让多 worker 互不阻塞。
+_CLAIM_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, lease_owner = %s, "
+    "lease_until = now() + make_interval(secs => %s), heartbeat_at = now(), "
+    "attempt = attempt + 1, started_at = COALESCE(started_at, now()), "
+    "updated_at = now() "
+    "WHERE task_id = ("
+    "  SELECT task_id FROM agent_job_tasks "
+    "  WHERE state = %s AND (deadline IS NULL OR deadline > now()) "
+    "  ORDER BY priority DESC, created_at ASC "
+    "  FOR UPDATE SKIP LOCKED LIMIT 1"
+    ") RETURNING " + _COLUMNS
+)
+
+# 续租:CAS 双条件(仍是 running ∧ 仍是本人持有),换手后旧 worker 续不上。
+_HEARTBEAT_SQL = (
+    "UPDATE agent_job_tasks SET lease_until = now() + make_interval(secs => %s), "
+    "heartbeat_at = now(), updated_at = now() "
+    "WHERE task_id = %s AND state = %s AND lease_owner = %s"
+)
+
+# 收尾:CAS 同上;用于成功/失败/超时/取消。
+_FINISH_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, result = %s::jsonb, error_code = %s, "
+    "error_message = %s, finished_at = now(), updated_at = now(), "
+    "lease_owner = NULL, lease_until = NULL "
+    "WHERE task_id = %s AND state = %s AND lease_owner = %s"
+)
+
+# 回收:只回收"运行中且租约已过期"的行;返列表供巡检器逐条决定重投或判死。
+_REAP_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, updated_at = now(), "
+    "lease_owner = NULL, lease_until = NULL "
+    "WHERE state = %s AND lease_until IS NOT NULL AND lease_until < now() "
+    "RETURNING " + _COLUMNS
+)
+
+# 重投:orphaned 且仍有剩余尝试次数 ⇒ 回队列;否则判死。
+_REQUEUE_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, lease_owner = NULL, lease_until = NULL, "
+    "updated_at = now() "
+    "WHERE task_id = %s AND state = %s AND attempt < max_attempts "
+    "RETURNING " + _COLUMNS
+)
+
+# 判死:orphaned 且尝试次数用尽。
+_EXHAUST_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, error_code = %s, error_message = %s, "
+    "finished_at = now(), updated_at = now() "
+    "WHERE task_id = %s AND state = %s AND attempt >= max_attempts"
+)
+
+_GET_SQL = "SELECT " + _COLUMNS + " FROM agent_job_tasks WHERE task_id = %s"
+
+_LIST_BY_OWNER_SQL = (
+    "SELECT " + _COLUMNS + " FROM agent_job_tasks WHERE owner_id = %s "
+    "ORDER BY created_at DESC LIMIT %s"
+)
+
+_STATS_SQL = "SELECT state, count(*) AS n FROM agent_job_tasks GROUP BY state"
+
+
+@dataclass
+class AgentTask:
+    """任务单据(与 PG 列一一对应;不在此处做业务判定)。"""
+
+    task_id: str
+    owner_id: str
+    goal: str
+    session_id: str | None = None
+    acceptance: dict[str, Any] | None = None
+    plan_snapshot: dict[str, Any] | None = None
+    budget: dict[str, Any] | None = None
+    artifacts_spec: dict[str, Any] | None = None
+    task_type: str | None = None
+    task_args: dict[str, Any] | None = None
+    priority: int = 0
+    state: str = TASK_QUEUED
+    attempt: int = 0
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS
+    lease_owner: str | None = None
+    lease_until: datetime | None = None
+    heartbeat_at: datetime | None = None
+    deadline: datetime | None = None
+    result: dict[str, Any] | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        for key in ("lease_until", "heartbeat_at", "deadline", "created_at",
+                    "updated_at", "started_at", "finished_at"):
+            value = data.get(key)
+            if isinstance(value, datetime):
+                data[key] = value.astimezone(UTC).isoformat()
+        return data
+
+
+def _row_to_task(row: Any) -> AgentTask:
+    """psycopg 行 → AgentTask(dict_row 形态;未声明的列一律忽略)。"""
+    data = dict(row)
+    allowed = set(AgentTask.__dataclass_fields__)
+    return AgentTask(**{k: v for k, v in data.items() if k in allowed})
+
+
+class AgentTaskStore:
+    """agent 任务的持久存储 + 租约管理(不执行任务)。"""
+
+    def __init__(self, dsn: str | None = None) -> None:
+        self._dsn = dsn
+        self._pool: Any = None
+
+    # ---------------- 连接 ----------------
+
+    def _resolve_dsn(self) -> str | None:
+        return self._dsn or os.environ.get("IHUI_AGENT_TASK_DSN") or os.environ.get(
+            "DATABASE_URL"
+        )
+
+    async def _get_pool(self) -> Any:
+        if not _PSYCOPG_AVAILABLE:
+            raise TaskStoreUnavailable("psycopg 未安装:agent 任务存储不可用")
+        if self._pool is not None:
+            return self._pool
+        dsn = self._resolve_dsn()
+        if not dsn:
+            raise TaskStoreUnavailable("未配置 IHUI_AGENT_TASK_DSN / DATABASE_URL")
+        # 参数对齐 agent_checkpoint:L306-310(autocommit + prepare_threshold=0)
+        self._pool = AsyncConnectionPool(
+            conninfo=dsn,
+            min_size=1,
+            max_size=4,
+            kwargs={
+                "autocommit": True,
+                "prepare_threshold": 0,
+                "row_factory": dict_row,
+            },
+            open=False,
+        )
+        await self._pool.open()
+        return self._pool
+
+    async def close(self) -> None:
+        if self._pool is not None:
+            await self._pool.close()
+            self._pool = None
+
+    async def ensure_tables(self) -> None:
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            for ddl in _ENSURE_TABLE_SQLS:
+                await conn.execute(ddl)
+        logger.info("[agent_task_store] 建表/索引就绪")
+
+    # ---------------- 写入 ----------------
+
+    async def enqueue(
+        self,
+        *,
+        owner_id: str,
+        goal: str,
+        session_id: str | None = None,
+        acceptance: dict[str, Any] | None = None,
+        plan_snapshot: dict[str, Any] | None = None,
+        budget: dict[str, Any] | None = None,
+        artifacts_spec: dict[str, Any] | None = None,
+        task_type: str | None = None,
+        task_args: dict[str, Any] | None = None,
+        priority: int = 0,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+        deadline: datetime | None = None,
+        task_id: str | None = None,
+    ) -> AgentTask:
+        """入队。返回落库后的单据;存储不可用抛 TaskStoreUnavailable(不吞)。"""
+        pool = await self._get_pool()
+        tid = task_id or uuid.uuid4().hex
+
+        def _j(value: dict[str, Any] | None) -> str | None:
+            return json.dumps(value, ensure_ascii=False) if value is not None else None
+
+        async with pool.connection() as conn:
+            await conn.execute(
+                "INSERT INTO agent_job_tasks (task_id, owner_id, session_id, goal, "
+                "acceptance, plan_snapshot, budget, artifacts_spec, task_type, "
+                "task_args, priority, "
+                "max_attempts, deadline, state) "
+                "VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, "
+                "%s, %s::jsonb, %s, %s, %s, %s) ON CONFLICT (task_id) DO NOTHING",
+                (
+                    tid, owner_id, session_id, goal,
+                    _j(acceptance), _j(plan_snapshot), _j(budget), _j(artifacts_spec),
+                    task_type, _j(task_args),
+                    priority, max_attempts, deadline, TASK_QUEUED,
+                ),
+            )
+        task = await self.get(tid)
+        if task is None:
+            raise TaskStoreUnavailable("入队后读不回记录")
+        if task.owner_id != owner_id:
+            # 幂等键撞上他人任务:不返回别人的单据,也不覆盖
+            raise TaskStoreUnavailable("task_id 已被其他 owner 占用")
+        return task
+
+    # ---------------- 领取 / 续租 / 收尾 ----------------
+
+    async def claim_next(
+        self, *, worker_id: str, lease_seconds: int = DEFAULT_LEASE_SECONDS
+    ) -> AgentTask | None:
+        """领取一枚待执行任务;队列空返回 None。"""
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(
+                _CLAIM_SQL, (TASK_RUNNING, worker_id, lease_seconds, TASK_QUEUED)
+            )
+            row = await result.fetchone()
+        return _row_to_task(row) if row else None
+
+    async def heartbeat(
+        self, *, task_id: str, worker_id: str, lease_seconds: int = DEFAULT_LEASE_SECONDS
+    ) -> bool:
+        """续租。返回 True 表示仍由本人持有;False 表示已被回收/换手。"""
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(
+                _HEARTBEAT_SQL, (lease_seconds, task_id, TASK_RUNNING, worker_id)
+            )
+            return bool(result.rowcount)
+
+    async def finish(
+        self,
+        *,
+        task_id: str,
+        worker_id: str,
+        state: str,
+        result: dict[str, Any] | None = None,
+        error_code: str | None = None,
+        error_message: str | None = None,
+    ) -> bool:
+        """收尾(CAS:仍是 running 且仍是本人)。False = 回执过期,调用方不得当成功。"""
+        if state not in TERMINAL_STATES:
+            raise ValueError(f"finish 只接受终态,得到 {state!r}")
+        pool = await self._get_pool()
+        payload = (
+            json.dumps(result, ensure_ascii=False) if result is not None else None
+        )
+        async with pool.connection() as conn:
+            res = await conn.execute(
+                _FINISH_SQL,
+                (
+                    state, payload, error_code, error_message,
+                    task_id, TASK_RUNNING, worker_id,
+                ),
+            )
+            return bool(res.rowcount)
+
+    # ---------------- 巡检 ----------------
+
+    async def reap_orphans(self) -> list[AgentTask]:
+        """把租约过期的运行中任务标 orphaned,返回被回收的清单。"""
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(_REAP_SQL, (TASK_ORPHANED, TASK_RUNNING))
+            rows = await result.fetchall()
+        return [_row_to_task(r) for r in rows]
+
+    async def requeue(self, task_id: str) -> AgentTask | None:
+        """orphaned 且还有尝试次数 ⇒ 回队列;次数用尽返回 None(由 exhaust 判死)。"""
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(
+                _REQUEUE_SQL, (TASK_QUEUED, task_id, TASK_ORPHANED)
+            )
+            row = await result.fetchone()
+        return _row_to_task(row) if row else None
+
+    async def exhaust(
+        self,
+        task_id: str,
+        *,
+        error_code: str = "ATTEMPTS_EXHAUSTED",
+        error_message: str = "",
+    ) -> bool:
+        """orphaned 且尝试次数用尽 ⇒ 判死。返回是否真的落了终态。"""
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(
+                _EXHAUST_SQL,
+                (TASK_FAILED, error_code, error_message, task_id, TASK_ORPHANED),
+            )
+            return bool(result.rowcount)
+
+    # ---------------- 查询 ----------------
+
+    async def get(self, task_id: str) -> AgentTask | None:
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(_GET_SQL, (task_id,))
+            row = await result.fetchone()
+        return _row_to_task(row) if row else None
+
+    async def list_by_owner(self, owner_id: str, limit: int = 50) -> list[AgentTask]:
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(_LIST_BY_OWNER_SQL, (owner_id, limit))
+            rows = await result.fetchall()
+        return [_row_to_task(r) for r in rows]
+
+    async def stats(self) -> dict[str, int]:
+        pool = await self._get_pool()
+        async with pool.connection() as conn:
+            result = await conn.execute(_STATS_SQL)
+            rows = await result.fetchall()
+        return {str(dict(r)["state"]): int(dict(r)["n"]) for r in rows}
+
+
+agent_task_store = AgentTaskStore()
+
+__test__ = {
+    "AgentTaskStore": AgentTaskStore,
+    "AgentTask": AgentTask,
+    "TaskStoreUnavailable": TaskStoreUnavailable,
+    "TASK_STATES": (
+        TASK_QUEUED, TASK_RUNNING, TASK_SUCCEEDED, TASK_FAILED,
+        TASK_TIMEOUT, TASK_CANCELLED, TASK_ORPHANED, TASK_WAITING_APPROVAL,
+    ),
+}
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -78,7 +78,7 @@ $err = Join-Path $LogDir 'ai-prod.err.log'
 # 控制台从根上不会被创建；重定向由 cmd 持有，本脚本退出后日志照旧持续写入。
 $psi = [System.Diagnostics.ProcessStartInfo]::new()
 $psi.FileName = "$env:ComSpec"
-$psi.Arguments = '/d /c ""{0}" -m uvicorn app.main:app --host 127.0.0.1 --port {1} 1>>"{2}" 2>>"{3}""' -f $Python, $Port, $out, $err
+$psi.Arguments = '/d /c ""{0}" -m uvicorn app.main:app --app-dir "{2}" --host 127.0.0.1 --port {1} 1>>"{3}" 2>>"{4}""' -f $Python, $Port, $AiDir, $out, $err
 $psi.WorkingDirectory = $AiDir
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true

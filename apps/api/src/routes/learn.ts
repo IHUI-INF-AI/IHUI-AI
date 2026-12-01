@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { desc } from 'drizzle-orm'
-import { authenticate, checkAuth } from '../plugins/auth.js'
+import { authenticate, checkAuth, checkAuthOrInternalService } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import {
   findPublishedCategories,
@@ -824,9 +824,9 @@ export const learnRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ ok: true }))
   })
 
-  // GET /learn/lessons/:id/progress - 获取学习进度(需登录,合并章节追踪数据)
+  // GET /learn/lessons/:id/progress - 获取学习进度(需登录或 ai-service 内部票,合并章节追踪数据)
   server.get('/learn/lessons/:id/progress', async (request, reply) => {
-    if (!(await checkAuth(request, reply))) return
+    if (!(await checkAuthOrInternalService(request, reply))) return
     const parsed = idParamSchema.safeParse(request.params)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
