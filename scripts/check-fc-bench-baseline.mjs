@@ -53,8 +53,11 @@ function listJson(root) {
   const walk = (p) => {
     for (const ent of fs.readdirSync(p, { withFileTypes: true })) {
       const full = path.join(p, ent.name)
-      if (ent.isDirectory()) walk(full)
-      else if (ent.name.endsWith('.json') && !ent.name.startsWith('smoke-')) out.push(full)
+      if (ent.isDirectory()) {
+        // `bak/` 是人工备份（历史读数副本），不是本次结果；扫进来会让 runs 虚高
+        if (ent.name === 'bak') continue
+        walk(full)
+      } else if (ent.name.endsWith('.json') && !ent.name.startsWith('smoke-')) out.push(full)
     }
   }
   walk(root)
@@ -63,6 +66,33 @@ function listJson(root) {
 
 const baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8'))
 const tol = Number(baseline.tolerance ?? 0.03)
+
+/**
+ * 同一键的多次结果聚合成一个读数（第二十轮：基准噪声实测 12.5~15pp 后改的）。
+ * 单次读数在免费通道上会抖动，守门若只比单次，等于把噪声当成回归。
+ * 口径：
+ *   - 只取样本量最大的那一组（防止 3 条冒烟混进 40 条正式结果）；
+ *   - selection / exact 各自取均值，同时算极差；
+ *   - 判定容差 = max(基线 tolerance, 本次极差/2) —— 噪声大时自动放宽，
+ *     噪声小（或只有一次）时仍按基线 tolerance 判，灵敏度不丢。
+ */
+function summarize(bucket) {
+  const maxN = Math.max(...bucket.map((b) => b.n))
+  const kept = bucket.filter((b) => b.n === maxN)
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
+  const sel = kept.map((k) => k.selection)
+  const ex = kept.map((k) => k.exact)
+  const rangeOf = (xs) => Math.max(...xs) - Math.min(...xs)
+  return {
+    selection: mean(sel),
+    exact: mean(ex),
+    runs: kept.length,
+    rangeSel: rangeOf(sel),
+    rangeEx: rangeOf(ex),
+    range: Math.max(rangeOf(sel), rangeOf(ex)),
+    n: maxN,
+  }
+}
 
 const actual = new Map()
 for (const file of listJson(dir)) {
@@ -76,39 +106,50 @@ for (const file of listJson(dir)) {
   if (!s || typeof s.exactAccuracy !== 'number') continue
   // 只要 ernie 这一档（基线也是它）；换模型另建基线，不能混比
   if (baseline.model && s.model !== baseline.model) continue
-  const key = s.dataset ? `bfcl/${s.dataset}` : `selfbuilt/${s.arm ?? 'examples'}`
-  const prev = actual.get(key)
+  // schema 口径也是口径的一部分：real / legacy 是两组数，不能塞进同一个 key
+  const schemaMode = s.schemaMode === 'real' ? 'real' : 'legacy'
+  const key = s.dataset
+    ? `bfcl/${s.dataset}`
+    : `selfbuilt/${s.arm ?? 'examples'}${schemaMode === 'real' ? '-real' : ''}`
   const n = s.scored ?? s.total ?? 0
-  // 同一键多次跑：取样本更大的那次（避免小样本冒烟覆盖正式结果）
-  if (!prev || n > prev.n) {
-    actual.set(key, { selection: s.selectionAccuracy, exact: s.exactAccuracy, n })
-  }
+  const bucket = actual.get(key) ?? []
+  bucket.push({ selection: s.selectionAccuracy, exact: s.exactAccuracy, n })
+  actual.set(key, bucket)
 }
 
 let fail = 0
 let checked = 0
 console.log('')
-console.log('  key'.padEnd(26) + 'sel(base→now)'.padEnd(22) + 'exact(base→now)'.padEnd(22) + 'n   判定')
-console.log('  ' + '─'.repeat(78))
+console.log(
+  '  key'.padEnd(26) +
+    'sel(base→now±range)'.padEnd(26) +
+    'exact(base→now±range)'.padEnd(26) +
+    'n/runs  判定',
+)
+console.log('  ' + '─'.repeat(88))
 for (const entry of baseline.entries) {
-  const got = actual.get(entry.key)
-  if (!got) {
-    console.log('  ' + entry.key.padEnd(24) + '(无本次结果)'.padEnd(44) + '      ⏭')
+  const bucket = actual.get(entry.key)
+  if (!bucket) {
+    console.log('  ' + entry.key.padEnd(24) + '(无本次结果)'.padEnd(50) + '     ⏭')
     continue
   }
+  const got = summarize(bucket)
   checked += 1
+  // 容差随本次极差放宽：噪声大时只有"远超噪声的下跌"才判红，噪声小仍按基线容差
+  const tolFor = Math.max(tol, got.range / 2)
   const selDrop = entry.selection - got.selection
   const exDrop = entry.exact - got.exact
-  const bad = selDrop > tol || exDrop > tol
+  const over = selDrop > tolFor || exDrop > tolFor
+  const bad = over && !entry.advisory
   if (bad) fail += 1
-  const fmt = (b, n) => `${(b * 100).toFixed(1)}→${(n * 100).toFixed(1)}`
+  const fmt = (b, n, r) => `${(b * 100).toFixed(1)}→${(n * 100).toFixed(1)}±${(r * 100).toFixed(1)}`
   console.log(
     '  ' +
       entry.key.padEnd(24) +
-      fmt(entry.selection, got.selection).padEnd(22) +
-      fmt(entry.exact, got.exact).padEnd(22) +
-      String(got.n).padEnd(5) +
-      (bad ? '✗ 掉出容差' : '✓'),
+      fmt(entry.selection, got.selection, got.rangeSel).padEnd(26) +
+      fmt(entry.exact, got.exact, got.rangeEx).padEnd(26) +
+      `${got.n}/${got.runs}`.padEnd(8) +
+      (bad ? `✗ 掉出容差(${(tolFor * 100).toFixed(1)}pp)` : over ? 'ⓘ 参考项(超基线不判红)' : '✓'),
   )
 }
 

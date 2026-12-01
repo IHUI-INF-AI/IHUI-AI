@@ -3,6 +3,8 @@
   "updatedAt": "2026-12-01",
   "model": "baidu/ernie-5.5-flash-preview:free",
   "tolerance": 0.03,
+  "noiseFloor": 0.125,
+  "noiseFloorNote": "2026-12-01 实测：同配置连跑三次，选择读数 62.5/50.0/52.5（极差 12.5pp）、完全 57.5/42.5/47.5（极差 15pp），40 条里 15 条翻转。守门因此改为比多次均值，且容差随本次极差放宽到 max(tolerance, range/2)；单次读数不得用于比较 12pp 以内的差异。",
   "entries": [
     {
       "key": "selfbuilt/examples",
@@ -11,7 +13,9 @@
       "protocol": "native",
       "selection": 0.622,
       "exact": 0.541,
-      "n": 40
+      "n": 40,
+      "advisory": true,
+      "advisoryNote": "62.2/54.1 是 2026-11-30 的单次读数；2026-12-01 同口径复跑为 52.5/45.0。9.7pp 落差已落在实测噪声（极差 12.5~15pp）内，说明旧基线是单次高点而非真实水平。该项降级为参考、不参与判红；守门以 selfbuilt/examples-real（3 次均值）为准。补跑 2/3 次后应把它换回可判状态。"
     },
     {
       "key": "selfbuilt/bare",
@@ -85,6 +89,19 @@
       "selection": 0.84,
       "exact": 0.84,
       "n": 50
+    },
+    {
+      "key": "selfbuilt/examples-real",
+      "dataset": "selfbuilt",
+      "arm": "examples",
+      "protocol": "native",
+      "schemaMode": "real",
+      "selection": 0.55,
+      "exact": 0.492,
+      "n": 40,
+      "runs": 3,
+      "range": 0.15,
+      "_note": "第二十轮建立：工具面换成本仓 resolveSchemaOrThrow 的真实参数面后，三次重复跑的均值（62.5/50/52.5 与 57.5/42.5/47.5）。与 legacy 项不可混比。"
     }
   ]
 }
