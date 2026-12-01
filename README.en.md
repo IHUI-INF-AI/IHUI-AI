@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77d799b4e)
+- 🚀 Feature/Improvement:新增 full 全圆角色，社区首页 5 处正方形正圆改走角色（零视觉变化） (7332dade4)
 - 🚀 Feature/Improvement:agent 任务 worker 闭环(领取-心跳续租-收尾-巡检)与任务类型字段 (32cc51ad8)
 - 🔧 Chore/Other:门自动产物同步（README 更新日志四语言 + ui-routes/icons 重生成） (3b55727ad)
 - 🔧 Chore/Other:删除 28px 圆角僵尸决策条目（唯一消费点已改走 rnGeometry.fabBox/2，代码中已无该值） (49115dd52)
