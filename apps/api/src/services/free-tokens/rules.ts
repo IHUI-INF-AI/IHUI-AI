@@ -501,4 +501,100 @@ export function offerSlug(provider: string, cadence: Cadence, title: string): st
     .slice(0, 80)
   return `${base}-${hashText(base).slice(0, 8)}`
 }
+
+/**
+ * 已知厂商的官方域名白名单。
+ *
+ * 用途：核实「这条页面真是厂商自己的吗」。假官网上的活动页不少，光看页面长得像不算数，
+ * 至少 host 得落在厂商自己的域名上（含其子域）。
+ *
+ * 收录纪律：只收实测确认过的域名，宁缺勿错。表里没有的厂商不阻断上架，
+ * 但核实等级降一档（cross_only / unverified），页面会如实标出来。
+ */
+export const OFFICIAL_VENDOR_HOSTS: readonly string[] = [
+  // 国内
+  'siliconflow.cn',
+  'siliconflow.com',
+  'cloud.tencent.com',
+  'hunyuan.tencent.com',
+  'tencent.com',
+  'moonshot.cn',
+  'moonshot.ai',
+  'kimi.com',
+  'minimaxi.com',
+  'minimax.io',
+  'bigmodel.cn',
+  'zhipuai.cn',
+  'z.ai',
+  'volcengine.com',
+  'volces.com',
+  'aliyun.com',
+  'alibabacloud.com',
+  'dashscope.aliyuncs.com',
+  'baidubce.com',
+  'qianfan.baidubce.com',
+  'xfyun.cn',
+  'iflytek.com',
+  'modelscope.cn',
+  'deepseek.com',
+  // 海外
+  'openai.com',
+  'anthropic.com',
+  'claude.ai',
+  'openrouter.ai',
+  'mistral.ai',
+  'groq.com',
+  'together.ai',
+  'fireworks.ai',
+  'perplexity.ai',
+  'x.ai',
+  'google.com',
+] as const
+
+/** URL 的 host 是否落在某个已知厂商的官方域名上（含子域）。 */
+export function isOfficialHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '').toLowerCase()
+    if (!host) return false
+    return OFFICIAL_VENDOR_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 一段文本里是否直接链到厂商官方页面。
+ *
+ * 这是「社区帖子直链厂商页面」这条放行规则的判据：博主转述不算证据，
+ * 但他把厂商自己的活动页贴出来了，那条链接本身就是证据。
+ */
+export function hasOfficialLink(text: string): boolean {
+  const urls = text.match(/https?:\/\/[^\s"'<>）)]+/gi) ?? []
+  return urls.some((u) => isOfficialHost(u))
+}
+
+/**
+ * 「同一个活动」的指纹：核实页 + 厂商 + 额度里的数字。
+ *
+ * 不能只按页面判：同一个厂商的定价页常同时挂着好几个活动（语音按字符、图片按张）。
+ * 也不能只按标题判：模型对同一条活动每次措辞都不同——「前 5 张图片免费」和
+ * 「前 5 张图片输入免费」会算出两个 slug，页面就凭空多出一行一模一样的羊毛（实测踩过）。
+ * 取额度里的数字是有意为之：措辞可以变，5 张还是 5 张。一个数字都没有时退回标题前十字，
+ * 避免所有「免费体验」被并成同一条。
+ */
+export function activityFingerprint(
+  provider: string,
+  verifyUrl: string,
+  amountText: string | null,
+  title: string,
+): string {
+  const nums = (amountText ?? '').match(/\d+(?:\.\d+)?/g) ?? []
+  const numKey =
+    nums.length > 0
+      ? nums.join(',')
+      : normalizeText(title)
+          .replace(/[^a-z0-9\u4e00-\u9fa5]/g, '')
+          .slice(0, 10)
+  return `${normalizeText(provider)}|${verifyUrl}|${numKey}`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

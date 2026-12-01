@@ -43,6 +43,10 @@ export interface FreeTokenOffer {
   deadline: string | null
   claimUrl: string | null
   claimMode: string | null
+  /** 客户端深链（如 workbuddy://）：非空时先尝试唤起本机客户端 */
+  deepLink: string | null
+  /** 官网下载页：深链唤不起时的兜底落点 */
+  downloadUrl: string | null
   verifyStatus: string
   verifyUrl: string | null
   /** 官方页原话快照（巡查用它判断活动是否还在） */
@@ -177,5 +181,54 @@ export async function revokeFreeTokenClaim(
 /** 我的收集册（后端已按亮度排序，绝版垫底）。 */
 export async function listFreeTokenCards(): Promise<ApiResult<FreeTokenCardsResponse>> {
   return fetchApi<FreeTokenCardsResponse>('/api/free-tokens/cards')
+}
+
+/** 提报的处理状态：pending 排队中 / processing 抓取中 / accepted 已收录 / rejected 已驳回。 */
+export type FreeTokenReportStatus = 'pending' | 'processing' | 'accepted' | 'rejected'
+
+/** 一条我提报的线索。 */
+export interface FreeTokenReport {
+  id: string
+  url: string
+  note: string | null
+  providerHint: string | null
+  status: FreeTokenReportStatus
+  /** 驳回原因：提报人最需要看到的就是这一句，别只说「没通过」 */
+  rejectReason: string | null
+  candidateId: string | null
+  createdAt: string
+  reviewedAt: string | null
+}
+
+/** POST /reports 响应。 */
+export interface FreeTokenReportCreateResponse {
+  id: string | null
+  status: 'pending'
+  message: string
+  createdAt: string
+}
+
+/**
+ * 提报一条羊毛。
+ *
+ * 要登录才收：不是为了挡人，是为了能回答「你报的这条为什么没收录」。
+ * 提报不等于收录——它只进队列，预筛、硬毙、模型判定、准入门一个都不少。
+ */
+export async function createFreeTokenReport(input: {
+  url: string
+  note?: string
+  providerHint?: string
+}): Promise<ApiResult<FreeTokenReportCreateResponse>> {
+  return fetchApi<FreeTokenReportCreateResponse>('/api/free-tokens/reports', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 我提报过的线索（含处理结果与驳回理由）。 */
+export async function listMyFreeTokenReports(): Promise<
+  ApiResult<{ reports: FreeTokenReport[] }>
+> {
+  return fetchApi<{ reports: FreeTokenReport[] }>('/api/free-tokens/reports/mine')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

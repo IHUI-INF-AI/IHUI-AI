@@ -21,9 +21,14 @@
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 
-import { freeTokenCards, freeTokenClaims, freeTokenOffers } from '@ihui/database'
+import {
+  freeTokenCards,
+  freeTokenClaims,
+  freeTokenOffers,
+  freeTokenReports,
+} from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
@@ -49,6 +54,17 @@ const idParamSchema = z.object({ id: z.uuid() })
 /** 已结束条目最多回传多少条：够用户回看，又不至于把响应和历史一起无限撑大。 */
 const MAX_ENDED_IN_LIST = 60
 
+const reportBodySchema = z.object({
+  url: z.string().trim().min(8).max(500),
+  note: z.string().trim().max(300).optional().nullable(),
+  providerHint: z.string().trim().max(120).optional().nullable(),
+})
+
+/** 每人每天最多提报几条：防刷，也防一个人把队列塞满。 */
+const MAX_REPORTS_PER_USER_DAY = 5
+/** 「我提报的」最多回多少条。 */
+const MAX_MY_REPORTS = 20
+
 /** 一条对外条目。 */
 interface OfferView {
   id: string
@@ -66,6 +82,10 @@ interface OfferView {
   deadline: string | null
   claimUrl: string | null
   claimMode: string | null
+  /** 客户端深链：非空时前端先尝试唤起本机客户端 */
+  deepLink: string | null
+  /** 官网下载页：深链唤不起时的兜底落点 */
+  downloadUrl: string | null
   verifyStatus: string
   verifyUrl: string | null
   quote: string | null
@@ -250,6 +270,8 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
         deadline: r.deadline ? r.deadline.toISOString() : null,
         claimUrl: r.claimUrl,
         claimMode: r.claimMode,
+        deepLink: r.deepLink,
+        downloadUrl: r.downloadUrl,
         verifyStatus: r.verifyStatus,
         verifyUrl: r.verifyUrl,
         quote: r.quoteSnapshot,
@@ -621,6 +643,114 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
     }
 
     return success({ cards, stats })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 提报一条羊毛
+  //
+  // 提报要登录：不是为了挡人，而是为了能回话。「你报的这条为什么没收录」必须能答，
+  // 匿名提报答不了，最后就变成一个人往黑洞里扔链接。也不要绕过判定：
+  // 提报只进队列，预筛/硬毙/模型判定/准入门一个不少。
+  // ---------------------------------------------------------------------------
+  server.post('/reports', async (request, reply) => {
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+    const parsed = reportBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '参数不合法'))
+
+    let target: URL
+    try {
+      target = new URL(parsed.data.url)
+    } catch {
+      return reply.status(400).send(error(400, '链接格式不对，要带 https://'))
+    }
+    if (!/^https?:$/.test(target.protocol)) {
+      return reply.status(400).send(error(400, '只收 http/https 链接'))
+    }
+
+    const now = new Date()
+    const [recent] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(freeTokenReports)
+      .where(
+        and(
+          eq(freeTokenReports.userId, userId),
+          gte(freeTokenReports.createdAt, new Date(now.getTime() - 24 * 3600_000)),
+        ),
+      )
+    if (Number(recent?.count ?? 0) >= MAX_REPORTS_PER_USER_DAY) {
+      return reply.status(429).send(error(429, '提报得太频繁了，等这批审完再来'))
+    }
+
+    // 已经在队列里的同一条链接不再重复收：重复提报只会让核实队列变长，不会更快出结果
+    const [dup] = await db
+      .select({ id: freeTokenReports.id })
+      .from(freeTokenReports)
+      .where(
+        and(
+          eq(freeTokenReports.url, parsed.data.url),
+          or(eq(freeTokenReports.status, 'pending'), eq(freeTokenReports.status, 'processing')),
+        ),
+      )
+      .limit(1)
+    if (dup) return reply.status(409).send(error(409, '这条链接已经在核实队列里了'))
+
+    const [created] = await db
+      .insert(freeTokenReports)
+      .values({
+        userId,
+        url: parsed.data.url,
+        note: parsed.data.note?.trim() || null,
+        providerHint: parsed.data.providerHint?.trim() || null,
+        status: 'pending',
+      })
+      .returning({ id: freeTokenReports.id, createdAt: freeTokenReports.createdAt })
+
+    return success({
+      id: created?.id ?? null,
+      status: 'pending',
+      message: '收到，核实通过后会自动出现在列表里',
+      createdAt: created?.createdAt ? created.createdAt.toISOString() : now.toISOString(),
+    })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 我提报的（含处理结果与驳回理由）
+  // ---------------------------------------------------------------------------
+  server.get('/reports/mine', async (request, reply) => {
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+
+    const rows = await db
+      .select({
+        id: freeTokenReports.id,
+        url: freeTokenReports.url,
+        note: freeTokenReports.note,
+        providerHint: freeTokenReports.providerHint,
+        status: freeTokenReports.status,
+        rejectReason: freeTokenReports.rejectReason,
+        candidateId: freeTokenReports.candidateId,
+        createdAt: freeTokenReports.createdAt,
+        reviewedAt: freeTokenReports.reviewedAt,
+      })
+      .from(freeTokenReports)
+      .where(eq(freeTokenReports.userId, userId))
+      .orderBy(desc(freeTokenReports.createdAt))
+      .limit(MAX_MY_REPORTS)
+
+    return success({
+      reports: rows.map((r) => ({
+        id: r.id,
+        url: r.url,
+        note: r.note,
+        providerHint: r.providerHint,
+        status: r.status,
+        rejectReason: r.rejectReason,
+        candidateId: r.candidateId,
+        createdAt: r.createdAt.toISOString(),
+        reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+      })),
+    })
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

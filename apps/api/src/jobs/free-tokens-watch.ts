@@ -17,26 +17,36 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { and, asc, eq, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, lt, lte, or, sql } from 'drizzle-orm'
 
 import {
   freeTokenCandidates,
   freeTokenCards,
   freeTokenOffers,
+  freeTokenReports,
   freeTokenSources,
 } from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
-import { fetchHtmlDirect, readablePageText } from '../services/free-tokens/http.js'
 import {
+  extractDeepLink,
+  extractDownloadUrl,
+  fetchHtmlDirect,
+  readablePageText,
+} from '../services/free-tokens/http.js'
+import {
+  activityFingerprint,
   amountKey,
   baseLevelFor,
   hashText,
+  hasOfficialLink,
+  isOfficialHost,
   normalizeText,
   offerSlug,
   parseAmountCny,
+  prefilter,
 } from '../services/free-tokens/rules.js'
 
 /** 单轮上架最多处理多少条线索。 */
@@ -233,6 +243,50 @@ function woolOffersOf(payload: unknown): WoolPayload[] {
   return out
 }
 
+/** 交叉验证的回看窗口：两周内的线索参与「是否被第二个独立来源提到过」。 */
+const CROSS_SOURCE_WINDOW_DAYS = 14
+
+/**
+ * 算出「每个额度指纹被多少个不同信源提到过」。
+ *
+ * 社区源（tier>=2）的证据强度不够，一条博客转述不能当结论；但两个互不相干的源
+ * 都指向同一个额度（指纹相同）就够了。所以按指纹聚合，统计触达的 sourceId 数量。
+ * 只取两周窗口：再久远的线索，活动本身多半已经换了一轮。
+ */
+export async function countSourcesBySlug(now = new Date()): Promise<Map<string, Set<string>>> {
+  const cutoff = new Date(now.getTime() - CROSS_SOURCE_WINDOW_DAYS * 24 * 3600_000)
+  const rows = await db
+    .select({ sourceId: freeTokenCandidates.sourceId, payload: freeTokenCandidates.llmPayload })
+    .from(freeTokenCandidates)
+    .where(
+      and(
+        eq(freeTokenCandidates.llmVerdict, 'wool'),
+        or(
+          eq(freeTokenCandidates.status, 'promoted'),
+          eq(freeTokenCandidates.status, 'published'),
+        ),
+        gte(freeTokenCandidates.discoveredAt, cutoff),
+      ),
+    )
+    .limit(2000)
+
+  const map = new Map<string, Set<string>>()
+  for (const row of rows) {
+    const key = row.sourceId ?? 'unknown'
+    for (const wool of woolOffersOf(row.payload)) {
+      const slug = offerSlug(
+        wool.provider,
+        wool.cadence,
+        amountKey(wool.amountText) ?? wool.title,
+      )
+      const set = map.get(slug) ?? new Set<string>()
+      set.add(key)
+      map.set(slug, set)
+    }
+  }
+  return map
+}
+
 /**
  * 上架：把判成羊毛的线索转成对外条目。
  *
@@ -269,9 +323,36 @@ export async function promoteWoolCandidates(
     (await db.select({ slug: freeTokenOffers.slug }).from(freeTokenOffers)).map((r) => r.slug),
   )
 
+  // 「同一个活动」按核实页 + 厂商 + 额度数字认，不按标题认。
+  // 实测踩过：用户提报同一张定价页，模型这次把额度写成「前 5 张图片免费」（上次是
+  // 「前 5 张图片输入免费」），标题不同 → slug 不同 → 页面凭空多出一条一模一样的羊毛。
+  const existingRows = await db
+    .select({
+      slug: freeTokenOffers.slug,
+      provider: freeTokenOffers.provider,
+      verifyUrl: freeTokenOffers.verifyUrl,
+      amountText: freeTokenOffers.amountText,
+      title: freeTokenOffers.title,
+    })
+    .from(freeTokenOffers)
+  const existingByActivity = new Map<string, { slug: string }>()
+  for (const row of existingRows) {
+    if (!row.verifyUrl) continue
+    const key = activityFingerprint(
+      row.provider,
+      row.verifyUrl,
+      row.amountText,
+      row.title,
+    )
+    if (!existingByActivity.has(key)) existingByActivity.set(key, { slug: row.slug })
+  }
+
+  // 一次性算好「每个指纹被几个独立来源提到」，用于社区源的交叉验证。
+  const slugSources = await countSourcesBySlug()
+
   for (const candidate of pending) {
     const src = candidate.sourceId ? sourceById.get(candidate.sourceId) : undefined
-    if (!src || src.tier !== 1) {
+    if (!src) {
       skipped++
       continue
     }
@@ -285,32 +366,73 @@ export async function promoteWoolCandidates(
       continue
     }
 
-    // 抓一次页面，供这批条目共用原话快照
+    // 三条准入路径，满足其一才上架：
+    //   a) tier=1 官方源；
+    //   b) 线索指向的页面本身就是厂商官方域名（用户提报官方活动页走这条）；
+    //   c) 社区源里出现了第二个独立来源，或帖子里直链了官方活动页。
+    // 都不满足就停在 promoted 等下一轮——不放过，也不硬上。
+    const officialPage = isOfficialHost(candidate.sourceUrl)
+    const crossOk = wool.some((w) => {
+      const slug = offerSlug(w.provider, w.cadence, amountKey(w.amountText) ?? w.title)
+      return (slugSources.get(slug)?.size ?? 0) >= 2
+    })
+    const linkedOfficial = hasOfficialLink(candidate.rawText ?? '')
+    if (src.tier !== 1 && !officialPage && !crossOk && !linkedOfficial) {
+      skipped++
+      continue
+    }
+
+    // 抓一次页面，供这批条目共用原话快照与唤起信息
+    let pageHtml = ''
     let pageText = ''
     let fetchOk = false
     try {
-      pageText = readablePageText(await fetchHtmlDirect(candidate.sourceUrl))
+      pageHtml = await fetchHtmlDirect(candidate.sourceUrl)
+      pageText = readablePageText(pageHtml)
       fetchOk = true
     } catch (err) {
-      logger.warn('free-token: 上架时抓取原话失败，退回模型摘录', {
+      logger.warn('free-token: 上架时抓取原话失败，本条按未核实处理', {
         candidateId: candidate.id,
         err: String(err),
       })
     }
 
+    // 客户端唤起信息只在候选级抽一次：同一页面上的多条活动共用一个客户端。
+    // 抽不到就是 null，前端不会显示点了没反应的按钮。
+    const deepLink = pageHtml ? extractDeepLink(pageHtml) : null
+    const downloadUrl = pageHtml ? extractDownloadUrl(pageHtml, candidate.sourceUrl) : null
+
     for (const offer of wool) {
       const amount = parseAmountCny(offer.amountText ?? '', offer.amountBasis)
-      // 去重键用额度指纹：模型对同一个活动每次措辞都不同，拿标题当键会把它繁殖成多行。
-      const slug = offerSlug(offer.provider, offer.cadence, amountKey(offer.amountText) ?? offer.title)
-      if (knownSlugs.has(slug)) merged++
-      else knownSlugs.add(slug)
+      // 先认「同一个活动」：核实页 + 厂商 + 额度数字一致，就并进已有那条，不新建行。
+      const activityKey = activityFingerprint(
+        offer.provider,
+        candidate.sourceUrl,
+        offer.amountText,
+        offer.title,
+      )
+      const existingSame = existingByActivity.get(activityKey)
+      // 再去重键用额度指纹：模型对同一个活动每次措辞都不同，拿标题当键会把它繁殖成多行。
+      const slug =
+        existingSame?.slug ??
+        offerSlug(offer.provider, offer.cadence, amountKey(offer.amountText) ?? offer.title)
+      // published 只记「真新增」，merged 记「并进已有」；两个数加起来才是本轮写入条数。
+      const isNew = !existingSame && !knownSlugs.has(slug)
+      if (isNew) knownSlugs.add(slug)
+      else merged++
       // 抓不到页面时不拿模型摘录顶替：页面标注的是「官方原话」，就必须真的来自官方页。
       // 模型复述再像也是二手转述，被用户抓到一次，整个入口的可信度就没了。
       const quote = fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : null
-      const verifyStatus =
-        fetchOk && quote && pageText && quoteStillPresent(quote, pageText)
+      const quoteAlive = Boolean(quote && pageText && quoteStillPresent(quote, pageText))
+      // 核实等级三档：官方域名页 + 原话仍在 = verified；页面不是官方域名、但有第二来源
+      // 或直链官方页 = cross_only；其余一律 unverified，页面会显式标「未核实」。
+      const verifyStatus = !quoteAlive
+        ? 'unverified'
+        : officialPage
           ? 'verified'
-          : 'unverified'
+          : crossOk || linkedOfficial
+            ? 'cross_only'
+            : 'unverified'
       const now = new Date()
 
       await db
@@ -331,7 +453,9 @@ export async function promoteWoolCandidates(
           verifyUrl: candidate.sourceUrl,
           verifySourceId: candidate.sourceId,
           claimUrl: offer.claimUrl ?? candidate.sourceUrl,
-          claimMode: 'web',
+          claimMode: deepLink ? 'client' : 'web',
+          deepLink,
+          downloadUrl,
           quoteSnapshot: quote,
           quoteHash: quote ? hashText(quote) : null,
           verifyStatus,
@@ -351,6 +475,10 @@ export async function promoteWoolCandidates(
             deadline: offer.deadline ? new Date(`${offer.deadline}T15:59:59Z`) : null,
             verifyUrl: candidate.sourceUrl,
             claimUrl: offer.claimUrl ?? candidate.sourceUrl,
+            claimMode: deepLink ? 'client' : 'web',
+            // 唤起信息与其它字段同纪律：抽到了才覆盖，抽不到别把上一轮抽到的抹掉。
+            ...(deepLink ? { deepLink } : {}),
+            ...(downloadUrl ? { downloadUrl } : {}),
             // 只有这次真抓到原话才覆盖。抓取失败或抽不到对应句子时把旧原话写成空，
             // 巡查就失去唯一判据，下一次页面出现「活动结束」字样便把好条目误杀。
             ...(quote
@@ -362,7 +490,7 @@ export async function promoteWoolCandidates(
             updatedAt: now,
           },
         })
-      published++
+      if (isNew) published++
     }
 
     await db
@@ -515,6 +643,223 @@ export async function expireOffersByDeadline(now = new Date()): Promise<number> 
   return due.length
 }
 
+/** 用户提报走的内置信源 slug：提报本身只是线索，tier 3，单条不构成上架依据。 */
+const USER_REPORT_SLUG = 'user-report'
+
+/** 一条提报最多抓几次：临时故障不该立刻驳回，连试三次都打不开才收尾。 */
+const MAX_REPORT_ATTEMPTS = 3
+
+/** 确保「用户提报」这条内置信源存在。 */
+async function ensureUserReportSource(): Promise<string> {
+  const [existing] = await db
+    .select({ id: freeTokenSources.id })
+    .from(freeTokenSources)
+    .where(eq(freeTokenSources.slug, USER_REPORT_SLUG))
+    .limit(1)
+  if (existing) return existing.id
+
+  const [inserted] = await db
+    .insert(freeTokenSources)
+    .values({
+      name: '用户提报',
+      slug: USER_REPORT_SLUG,
+      sourceType: 'community',
+      url: 'https://aizhs.top/free-ai',
+      tier: 3,
+      enabled: true,
+      fetchIntervalMinutes: 60,
+    })
+    .onConflictDoNothing({ target: freeTokenSources.slug })
+    .returning({ id: freeTokenSources.id })
+  if (inserted) return inserted.id
+
+  // 并发插入被唯一索引挡下时回查一次，不要在这里抛错中断整轮
+  const [again] = await db
+    .select({ id: freeTokenSources.id })
+    .from(freeTokenSources)
+    .where(eq(freeTokenSources.slug, USER_REPORT_SLUG))
+    .limit(1)
+  if (!again) throw new Error('无法建立「用户提报」信源')
+  return again.id
+}
+
+/**
+ * 处理用户提报。
+ *
+ * 提报不绕过任何一关：预筛、七类硬毙、模型判定一个都不少；判成羊毛也要过 promote 的
+ * 准入门（官方域名 / 双来源 / 直链官方页）。用户报的是线索，不是结论，不收「人情分」。
+ */
+export async function processUserReports(
+  opts: { limit?: number } = {},
+): Promise<{ accepted: number; rejected: number; failed: number }> {
+  const rows = await db
+    .select()
+    .from(freeTokenReports)
+    .where(eq(freeTokenReports.status, 'pending'))
+    .orderBy(asc(freeTokenReports.createdAt))
+    .limit(opts.limit ?? 8)
+
+  if (rows.length === 0) return { accepted: 0, rejected: 0, failed: 0 }
+
+  // 动态导入而不是顶层 import：radar 与 watch 互相依赖（radar 判完要上架、处理提报要判定），
+  // 顶层互相 import 会形成初始化环，等真正用到再解析最稳。
+  const { judgeCandidate, storeJudgement } = await import('./free-tokens-radar.js')
+  const sourceId = await ensureUserReportSource()
+  let accepted = 0
+  let rejected = 0
+  let failed = 0
+
+  for (const report of rows) {
+    const now = new Date()
+    let html = ''
+    let text = ''
+    try {
+      html = await fetchHtmlDirect(report.url)
+      text = readablePageText(html)
+    } catch (err) {
+      const attempts = report.attemptCount + 1
+      const giveUp = attempts >= MAX_REPORT_ATTEMPTS
+      await db
+        .update(freeTokenReports)
+        .set({
+          attemptCount: attempts,
+          status: giveUp ? 'rejected' : 'pending',
+          rejectReason: giveUp
+            ? '链接打不开（HTTP 错误或超时），请确认是能公开访问的厂商活动页'
+            : null,
+          reviewedAt: giveUp ? now : null,
+        })
+        .where(eq(freeTokenReports.id, report.id))
+      if (giveUp) rejected++
+      else failed++
+      logger.warn('free-token: 提报页面抓取失败', {
+        reportId: report.id,
+        attempts,
+        err: String(err),
+      })
+      continue
+    }
+
+    // 纯前端渲染的页面 SSR 正文几乎是空的，这时给一个明确理由，而不是含糊地说「不是羊毛」：
+    // 提报人看到理由才知道下次该报什么链接。
+    if (text.trim().length < 40) {
+      await db
+        .update(freeTokenReports)
+        .set({
+          status: 'rejected',
+          rejectReason: '页面正文几乎为空（多半是纯前端渲染），抓不到活动说明',
+          reviewedAt: now,
+        })
+        .where(eq(freeTokenReports.id, report.id))
+      rejected++
+      continue
+    }
+
+    const title = (html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? report.url).trim()
+    const rawText = `${report.note ?? ''}\n${text}`.slice(0, 1800).trim()
+    // 同一条链接被同一个人或不同的人报多次：hash 相同，天然去重
+    const rawHash = hashText(`${sourceId}|${report.url}`)
+
+    const [candidate] = await db
+      .insert(freeTokenCandidates)
+      .values({
+        sourceId,
+        sourceUrl: report.url,
+        rawTitle: title.slice(0, 500),
+        rawText,
+        rawHash,
+        prefilterHit: false,
+        offerCount: 0,
+        status: 'pending',
+      })
+      .onConflictDoNothing({ target: freeTokenCandidates.rawHash })
+      .returning()
+
+    if (!candidate) {
+      const [existing] = await db
+        .select({ id: freeTokenCandidates.id })
+        .from(freeTokenCandidates)
+        .where(eq(freeTokenCandidates.rawHash, rawHash))
+        .limit(1)
+      await db
+        .update(freeTokenReports)
+        .set({
+          status: 'accepted',
+          candidateId: existing?.id ?? null,
+          rejectReason: '这条链接之前已经进过流水线，已并入同一条线索',
+          reviewedAt: now,
+        })
+        .where(eq(freeTokenReports.id, report.id))
+      accepted++
+      continue
+    }
+
+    const pf = prefilter(`${title} ${rawText}`)
+    if (!pf.hit) {
+      await db
+        .update(freeTokenCandidates)
+        .set({
+          status: 'rejected',
+          llmReason: '提报页面里没有出现额度类关键词',
+          prefilterTerms: pf.terms.join(',').slice(0, 300),
+          processedAt: now,
+        })
+        .where(eq(freeTokenCandidates.id, candidate.id))
+      await db
+        .update(freeTokenReports)
+        .set({
+          status: 'rejected',
+          candidateId: candidate.id,
+          rejectReason: '页面里没看出免费额度：没有出现免费/赠送/额度这类说法',
+          reviewedAt: now,
+        })
+        .where(eq(freeTokenReports.id, report.id))
+      rejected++
+      continue
+    }
+
+    await db
+      .update(freeTokenCandidates)
+      .set({
+        prefilterHit: true,
+        prefilterTerms: pf.terms.join(',').slice(0, 300),
+      })
+      .where(eq(freeTokenCandidates.id, candidate.id))
+
+    const judged = await judgeCandidate(candidate, '用户提报', report.providerHint)
+    await storeJudgement(candidate.id, judged)
+
+    if (judged.verdict === 'wool') {
+      await db
+        .update(freeTokenReports)
+        .set({ status: 'accepted', candidateId: candidate.id, reviewedAt: now })
+        .where(eq(freeTokenReports.id, report.id))
+      accepted++
+    } else if (judged.verdict === 'error') {
+      // 模型这次没判出来，不等于不是羊毛：留在待处理，下一轮重判
+      await db
+        .update(freeTokenReports)
+        .set({ status: 'pending', candidateId: candidate.id })
+        .where(eq(freeTokenReports.id, report.id))
+      failed++
+    } else {
+      await db
+        .update(freeTokenReports)
+        .set({
+          status: 'rejected',
+          candidateId: candidate.id,
+          rejectReason: judged.reason ?? '判定不构成可领的免费额度',
+          reviewedAt: now,
+        })
+        .where(eq(freeTokenReports.id, report.id))
+      rejected++
+    }
+  }
+
+  logger.info('free-token: 用户提报处理结束', { accepted, rejected, failed })
+  return { accepted, rejected, failed }
+}
+
 /** 候选保留 30 天。rejected 的噪音逐小时累积，留着只让待判队列越来越慢，追溯价值有限。 */
 const CANDIDATE_KEEP_DAYS = 30
 
@@ -537,15 +882,18 @@ export async function pruneOldCandidates(now = new Date()): Promise<number> {
 /** 跑一整轮维护：先上架，再巡查，处理到期，最后清超期候选。 */
 export async function runFreeTokenWatch(): Promise<{
   promote: { published: number; skipped: number; merged: number }
+  reports: { accepted: number; rejected: number; failed: number }
   check: { checked: number; missing: number; ended: number; paused: number }
   expired: number
   pruned: number
 }> {
+  // 顺序：先把用户提报处理成候选，再上架——提报的线索在同一轮就能走完判定与上架。
+  const reports = await processUserReports()
   const promote = await promoteWoolCandidates()
   const check = await checkOfferQuotes()
   const expired = await expireOffersByDeadline()
   const pruned = await pruneOldCandidates()
-  return { promote, check, expired, pruned }
+  return { promote, reports, check, expired, pruned }
 }
 
 /** 每天 09:05 与 21:05 各一次。 */

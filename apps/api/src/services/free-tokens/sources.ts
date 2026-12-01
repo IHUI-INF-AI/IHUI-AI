@@ -5,9 +5,9 @@
 /**
  * 免费额度雷达 —— 默认信源种子（2026-11-30 实测校准版）。
  *
- * 与 AIHOT 的做法刻意分开：不拿别人的信源名单，只收录厂商自己的公开页。
- * 所有条目都是「厂商官方域名」，tier=1；抓不到就是抓不到，记 failCount 等运营修，
- * 不去接社区二手搬运，避免把可靠性押在别人的帖子上。
+ * 信源分两档：tier=1 是厂商自己的公开页，单独一条就能上架；tier 2/3 是垂类媒体与社区，
+ * 只当线索——要么有第二个独立来源印证，要么帖子里直链了官方活动页，否则永远不上架。
+ * 不拿别人的信源名单，也不把可靠性押在二手搬运上。
  *
  * 为什么这份清单看起来「不像官网首页」：2026-11-30 实测过一轮，
  * 智谱、火山、ModelScope、讯飞、MonkeyCode 的首页是纯前端渲染的空壳（SSR 正文 0 字），
@@ -16,7 +16,7 @@
  *
  * 维护约定：
  * - 官方活动页改版很频繁，url 失效属于常态，换了直接改这里，别在库里手改（ensureSeedSources 会同步）
- * - tier 只写 1（官方）或 3（社区线索）；2 留给后续接入的垂类媒体
+ * - tier 1 官方 / 2 垂类媒体 / 3 社区线索；2 和 3 都不会单独上架，别指望它们救场
  * - 需要登录才能看到的活动页不要放进来，抓取端没有登录态，放进来只会天天失败
  * - 新增信源前先跑 `syncFreeTokenRadar({ limit: 1, dry: true })` 验一遍，别拿生产库试
  */
@@ -177,6 +177,50 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     homepageUrl: 'https://open.bigmodel.cn/',
     vendorName: '智谱 AI',
     tier: 1,
+    fetchIntervalMinutes: 180,
+  },
+  // ---- 社区与垂类（tier 2/3）：只当线索，绝不单独上架 ----
+  //
+  // 这四条都是实测能抓到可读正文的。linux.do / V2EX / Hacker News / Reddit 在境内直接
+  // fetch 全部超时（25 秒后失败），收了只是每轮空转，不如先不收——真能连通那天再加也不迟。
+  {
+    slug: 'ithome-news',
+    name: 'IT之家 首页',
+    sourceType: 'blogger',
+    url: 'https://www.ithome.com/',
+    homepageUrl: 'https://www.ithome.com/',
+    vendorName: 'IT之家',
+    tier: 2,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'qbitai-news',
+    name: '量子位 首页',
+    sourceType: 'blogger',
+    url: 'https://www.qbitai.com/',
+    homepageUrl: 'https://www.qbitai.com/',
+    vendorName: '量子位',
+    tier: 2,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'smzdm-free',
+    name: '什么值得买 首页',
+    sourceType: 'community',
+    url: 'https://www.smzdm.com/',
+    homepageUrl: 'https://www.smzdm.com/',
+    vendorName: '什么值得买',
+    tier: 3,
+    fetchIntervalMinutes: 180,
+  },
+  {
+    slug: 'sspai-news',
+    name: '少数派 首页',
+    sourceType: 'community',
+    url: 'https://sspai.com/',
+    homepageUrl: 'https://sspai.com/',
+    vendorName: '少数派',
+    tier: 3,
     fetchIntervalMinutes: 180,
   },
 ] as const

@@ -22,6 +22,7 @@ import {
   BadgeCheck,
   CalendarClock,
   ChevronDown,
+  Download,
   ExternalLink,
   Gauge,
   Gift,
@@ -29,6 +30,7 @@ import {
   LogIn,
   RefreshCw,
   RotateCcw,
+  Send,
   ShieldAlert,
   Sparkles,
   Undo2,
@@ -36,6 +38,7 @@ import {
 
 import {
   claimFreeTokenOffer,
+  createFreeTokenReport,
   getFreeTokenSummary,
   listFreeTokenOffers,
   revokeFreeTokenClaim,
@@ -117,6 +120,14 @@ export function FreeTokenRadar() {
   const [filter, setFilter] = useState<Filter>('all')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportUrl, setReportUrl] = useState('')
+  const [reportProvider, setReportProvider] = useState('')
+  const [reportNote, setReportNote] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
+  const [reportMsg, setReportMsg] = useState<string | null>(null)
+  /** 唤不起客户端时记下是哪一条，只在那一条下面挂「去下载」兜底 */
+  const [launchHint, setLaunchHint] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -239,6 +250,50 @@ export function FreeTokenRadar() {
     [patchOffer, refreshSummary, t],
   )
 
+  /**
+   * 试着唤起本机客户端。
+   *
+   * 自定义协议没有「成功回调」：唤起来了页面会被切到后台，唤不起来页面还在原地。
+   * 所以拿 visibility 当判据——1.2 秒后还看得见，就当没唤起来，挂出下载页兜底。
+   * 不这么做的话，用户点一下没反应，只会以为按钮坏了。
+   */
+  const tryDeepLink = useCallback((offer: FreeTokenOffer) => {
+    if (!offer.deepLink) return
+    setLaunchHint(null)
+    try {
+      window.location.href = offer.deepLink
+    } catch {
+      // 个别浏览器对未知协议直接抛错，忽略即可，下面照样给兜底
+    }
+    setTimeout(() => {
+      if (document.visibilityState === 'visible') setLaunchHint(offer.id)
+    }, 1200)
+  }, [])
+
+  /** 提交一条提报。成功后清空表单并把服务端那句话原样回给用户，别自己编。 */
+  const submitReport = useCallback(async () => {
+    const url = reportUrl.trim()
+    if (!url) return
+    setReportBusy(true)
+    setReportMsg(null)
+    const res = await createFreeTokenReport({
+      url,
+      note: reportNote.trim() || undefined,
+      providerHint: reportProvider.trim() || undefined,
+    })
+    setReportBusy(false)
+    if (!res.success) {
+      const msg = res.error ?? t('radarReportFailed')
+      setNeedLogin(/登录|401|unauthor|forbidden/i.test(msg))
+      setReportMsg(msg)
+      return
+    }
+    setReportMsg(res.data.message)
+    setReportUrl('')
+    setReportNote('')
+    setReportProvider('')
+  }, [reportUrl, reportNote, reportProvider, t])
+
   const cadenceLabel = useCallback(
     (cadence: FreeTokenCadence) =>
       t(
@@ -269,19 +324,29 @@ export function FreeTokenRadar() {
             {t('radarSub')}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-        >
-          {loading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-          {t('radarRetry')}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setReportOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-violet-400/30 px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {t('radarReportOpen')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            {loading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            {t('radarRetry')}
+          </button>
+        </div>
       </header>
 
       {/* 汇总条 */}
@@ -344,6 +409,63 @@ export function FreeTokenRadar() {
           </span>
         )}
       </div>
+
+      {/* 提报 */}
+      {reportOpen && (
+        <form
+          className="mt-3 rounded-lg border border-violet-500/25 bg-background/40 p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submitReport()
+          }}
+          data-testid="free-token-report-form"
+        >
+          <div className="text-label font-medium">{t('radarReportTitle')}</div>
+          <p className="mt-0.5 text-size-badge text-muted-foreground">{t('radarReportDesc')}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_14rem]">
+            <input
+              value={reportUrl}
+              onChange={(e) => setReportUrl(e.target.value)}
+              placeholder={t('radarReportUrlPlaceholder')}
+              aria-label={t('radarReportUrlPlaceholder')}
+              className="rounded-md border bg-background/60 px-2.5 py-1.5 text-label outline-none focus:border-violet-400/50"
+              required
+            />
+            <input
+              value={reportProvider}
+              onChange={(e) => setReportProvider(e.target.value)}
+              placeholder={t('radarReportProviderPlaceholder')}
+              aria-label={t('radarReportProviderPlaceholder')}
+              className="rounded-md border bg-background/60 px-2.5 py-1.5 text-label outline-none focus:border-violet-400/50"
+            />
+          </div>
+          <textarea
+            value={reportNote}
+            onChange={(e) => setReportNote(e.target.value)}
+            placeholder={t('radarReportNotePlaceholder')}
+            aria-label={t('radarReportNotePlaceholder')}
+            rows={2}
+            className="mt-2 w-full rounded-md border bg-background/60 px-2.5 py-1.5 text-label outline-none focus:border-violet-400/50"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              disabled={reportBusy || !reportUrl.trim()}
+              className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {reportBusy ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Send className="h-3 w-3" />
+              )}
+              {t('radarReportSubmit')}
+            </button>
+            {reportMsg && (
+              <span className="text-size-badge text-muted-foreground">{reportMsg}</span>
+            )}
+          </div>
+        </form>
+      )}
 
       {/* 错误 / 未登录 */}
       {error && (
@@ -505,20 +627,47 @@ export function FreeTokenRadar() {
                   </div>
                 )}
 
-                <footer className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2">
-                  {offer.claimUrl ? (
-                    <a
-                      href={offer.claimUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-size-badge font-medium text-primary hover:underline"
-                    >
-                      {t('radarGoClaim')}
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
-                  ) : (
-                    <span />
-                  )}
+                <footer className="mt-2.5 flex items-start justify-between gap-2 border-t pt-2">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {offer.deepLink ? (
+                      <button
+                        type="button"
+                        onClick={() => tryDeepLink(offer)}
+                        className="inline-flex items-center gap-1 text-size-badge font-medium text-primary hover:underline"
+                      >
+                        {t('radarOpenClient')}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </button>
+                    ) : offer.claimUrl ? (
+                      <a
+                        href={offer.claimUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-size-badge font-medium text-primary hover:underline"
+                      >
+                        {t('radarGoClaim')}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : null}
+                    {/* 唤不起来时给下载页，而不是让用户对着一个点了没反应的按钮发呆 */}
+                    {launchHint === offer.id && (
+                      <span className="inline-flex flex-wrap items-center gap-1 text-size-badge text-amber-300/90">
+                        <Download className="h-2.5 w-2.5" />
+                        {offer.downloadUrl ? (
+                          <a
+                            href={offer.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline hover:text-amber-200"
+                          >
+                            {t('radarClientMissing')}
+                          </a>
+                        ) : (
+                          t('radarClientMissingNoLink')
+                        )}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => void toggleClaim(offer)}
