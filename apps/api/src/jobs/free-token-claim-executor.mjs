@@ -118,6 +118,11 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       // 渲染区，随后自己退出——实测就是这样丢了两次运行。显式给位置和尺寸。
       '--window-position=0,0',
       '--window-size=1440,900',
+      // 代领目标全是国内官方域（cloud.siliconflow.cn / console.cloud.tencent.com /
+      // platform.minimax.cn），直连最稳。本机若开着 Clash 这类代理，规则一旦把
+      // 这些域甩到坏节点，OAuth 跳转就会变成 chrome-error 错误页——实测 MiniMax
+      // 就是这样"登录成功"了一秒又崩掉。Edge 直连不受系统代理影响。
+      '--no-proxy-server',
       // 不在这里带 entryUrl：Edge 会把 URL 和 Playwright 随后的 goto 当成两次导航，
       // 结果是两个标签页都停在登录页。开一个空白页，交给下面统一 goto。
       'about:blank',
