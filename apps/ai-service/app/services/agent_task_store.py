@@ -170,6 +170,24 @@ _FINISH_SQL = (
     "WHERE task_id = %s AND state = %s AND lease_owner = %s"
 )
 
+# 撤销:用户主动撤回(2026-12-01 撤销刀)。
+#
+# 两个判据缺一不可:
+#   · 只认 queued/running —— 终态不能倒回去,已经结束的任务没有"撤销"可言;
+#   · owner_id 给了就校验归属 —— 给了空值表示内部调用不限人,给了值就不许撤别人的活。
+#
+# 为什么不需要额外的"通知 worker"通道:改完状态后,worker 下一次续租走 _HEARTBEAT_SQL,
+# 那条 SQL 的 CAS 条件带着 `state = running`,状态一变就续不上,返回 False;
+# 心跳循环据此判「租约丢失」并掐掉执行体。撤销因此是零改动的,复用已有的失联感知。
+_CANCEL_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, error_code = %s, error_message = %s, "
+    "finished_at = now(), updated_at = now(), "
+    "lease_owner = NULL, lease_until = NULL "
+    "WHERE task_id = %s AND state IN (%s, %s) "
+    "AND (%s::text IS NULL OR owner_id = %s) "
+    "RETURNING " + _COLUMNS
+)
+
 # 回收:只回收"运行中且租约已过期"的行;返列表供巡检器逐条决定重投或判死。
 _REAP_SQL = (
     "UPDATE agent_job_tasks SET state = %s, updated_at = now(), "
@@ -513,6 +531,31 @@ class AgentTaskStore:
             return bool(res.rowcount)
 
     # ---------------- 巡检 ----------------
+
+    async def cancel(
+        self, task_id: str, *, owner_id: str | None = None, reason: str = ""
+    ) -> AgentTask | None:
+        """撤销一枚任务。返回被撤销的票据;不存在、已结束、或不属于该归属人返回 None。
+
+        `owner_id` 传 None 表示内部调用不校验归属(运维通道用);传具体值则只撤
+        该归属人自己的任务,防止越权撤别人的活。
+        """
+        return await self._call(self._cancel_sync, task_id, owner_id, reason)
+
+    def _cancel_sync(
+        self, task_id: str, owner_id: str | None, reason: str
+    ) -> AgentTask | None:
+        pool = self._pool_sync()
+        with pool.connection() as conn:
+            result = conn.execute(
+                _CANCEL_SQL,
+                (
+                    TASK_CANCELLED, "USER_CANCELLED", reason[:300],
+                    task_id, TASK_QUEUED, TASK_RUNNING, owner_id, owner_id,
+                ),
+            )
+            row = result.fetchone()
+        return _row_to_task(row) if row else None
 
     async def reap_orphans(self) -> list[AgentTask]:
         """把租约过期的运行中任务标 orphaned,返回被回收的清单。"""
