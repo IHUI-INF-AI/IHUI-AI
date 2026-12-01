@@ -292,6 +292,9 @@ importers:
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@types/sql.js@1.4.11)(postgres@3.4.9)(sql.js@1.14.2)
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
