@@ -57,6 +57,8 @@ import {
   SubagentBudgetExceeded,
   SubagentBudgetLedger,
 } from '../subagents/subagent-budget.js';
+// 第四十三轮：worktree 产出收割（删除之前把改动落成 patch/清单/摘要三件套）
+import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js';
 import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
 import { resolveEffectiveOverrides } from '../subagents/precedence.js';
 import type {
@@ -756,8 +758,34 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           const summary = text.length > 2000 ? text.slice(0, 2000) + '\n...(子 agent 输出超过 2000 字符,已截断)' : text;
 
           // WorktreeManager 隔离:任务完成后输出 worktree diff,供主 agent 审阅合并
+          //
+          // 第四十三轮改口:先把产出**收割落盘**(patch/清单/摘要),再把一行结论并进输出。
+          // 此前只有 manager 路径把整段 diff 塞进 output（几千行一起吃上下文），
+          // 非 manager 路径则连 diff 都没有 —— 收尾直接 remove 等于白干。
+          // harvest 失败或不可用时**回退到旧 diffSection**,不因新机制缺席而丢信息。
+          let harvestSection = '';
+          let harvestPatchPath: string | null = null;
+          if (worktreeCreated && isolation === 'worktree') {
+            try {
+              const harvest = harvestWorktreeChanges({
+                worktreePath: effectiveWorkspace,
+                sourcePath: parentOpts.workspacePath,
+                agentId: subagentId,
+              });
+              harvestSection = `\n\n${formatHarvestLine(harvest)}`;
+              harvestPatchPath = harvest.patchPath;
+              if (harvest.summaryPath !== null) {
+                harvestSection += `\n[产出摘要] ${harvest.summaryPath}`;
+              }
+            } catch (harvestError) {
+              harvestSection = `\n\n[产出收割异常] ${
+                harvestError instanceof Error ? harvestError.message : String(harvestError)
+              }`;
+            }
+          }
+
           let diffSection = '';
-          if (usedWorktreeManager && parentOpts.worktreeManager) {
+          if (harvestPatchPath === null && usedWorktreeManager && parentOpts.worktreeManager) {
             try {
               const wtDiff = parentOpts.worktreeManager.diff(subagentId);
               if (wtDiff.trim().length > 0) {
@@ -767,6 +795,11 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               // diff 失败不阻塞子 agent 结果返回
             }
           }
+
+          return {
+            success: result.stopReason !== 'error',
+            output: `[子 agent 完成 — ${result.iterations} 轮, stopReason: ${result.stopReason}]\n${summary}${diffSection}${harvestSection}`,
+          };
 
           return {
             success: result.stopReason !== 'error',
