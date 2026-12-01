@@ -61,6 +61,8 @@ import {
 import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js';
 // 第四十四轮：扇出产出合并计划（多份产物能不能一起合、按什么顺序）
 import { formatMergePlanLine, loadArtifacts, planMerge } from '../subagents/merge-plan.js';
+// 第四十六轮：交付卡（一行里同时给磁盘证据与合并判定，替代只有"跑了/没跑"的清单）
+import { renderFanoutSummary } from '../subagents/delivery-card.js';
 import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
 import { resolveEffectiveOverrides } from '../subagents/precedence.js';
 import type {
@@ -1178,12 +1180,33 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           maxWorkers,
         });
 
-        const summary = results
-          .map(
-            (r, i) =>
-              `[${i + 1}] ${r.subagentId} (PID ${r.pid}) — ${r.status}${r.error ? ` ERROR: ${r.error}` : ''}`,
-          )
-          .join('\n');
+        // 第四十六轮：交付卡。只取**本轮**这几个 subagentId 的 artifacts ——
+        // 父工作区里可能躺着前几轮留下的产出，混进来会让"这份能不能合"指向错的补丁。
+        const thisRunIds = new Set(results.map((r) => r.subagentId));
+        let summary: string;
+        try {
+          const artifacts = loadArtifacts(parentOpts.workspacePath).filter((artifact) =>
+            thisRunIds.has(artifact.agentId),
+          );
+          summary = renderFanoutSummary(
+            results.map((r) => ({
+              agentId: r.subagentId,
+              status: r.status,
+              pid: r.pid,
+              ...(r.error === undefined ? {} : { error: r.error }),
+            })),
+            artifacts,
+            planMerge(artifacts),
+          );
+        } catch {
+          // 卡片算不出来就回退到最朴素的清单，不因为新机制缺席而丢结果
+          summary = results
+            .map(
+              (r, i) =>
+                `[${i + 1}] ${r.subagentId} (PID ${r.pid}) — ${r.status}${r.error ? ` ERROR: ${r.error}` : ''}`,
+            )
+            .join('\n');
+        }
 
         const allCompleted = results.every((r) => r.status === 'completed');
         if (taskBoard !== undefined) {
