@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl'
 import { Layers, Loader2, Sparkles, Stamp } from 'lucide-react'
 
 import { listFreeTokenCards, type FreeTokenCard, type FreeTokenCardLevel } from '@ihui/api-client'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
@@ -62,6 +63,7 @@ function levelKey(level: FreeTokenCardLevel): string {
 
 export function FreeTokenCards() {
   const t = useTranslations('freeAi')
+  const { ready, allow } = useAuthGate()
 
   const [cards, setCards] = useState<FreeTokenCard[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -82,8 +84,17 @@ export function FreeTokenCards() {
   }, [])
 
   useEffect(() => {
+    // 登录态门（2026-12-01）：卡册是登录专属数据，匿名访客一进页面就请求，
+    // 拿回的 401 会被全局 401 钩子读成「会话过期」并弹登录框——把公开页的第一步
+    // 变成了拦注册。这里先等登录态判完，未登录就整块收起，一个字节都不发。
+    if (!ready) return
+    if (!allow) {
+      setHidden(true)
+      setLoading(false)
+      return
+    }
     void load()
-  }, [load])
+  }, [ready, allow, load])
 
   const stats = useMemo(() => {
     const list = cards ?? []
@@ -96,7 +107,8 @@ export function FreeTokenCards() {
     }
   }, [cards])
 
-  if (hidden) return null
+  // 登录态还没判完就别先挂一坨骨架：匿名访客会看到「加载中」闪一下又整块消失。
+  if (!ready || hidden) return null
 
   return (
     <section className="mt-8" data-testid="free-token-cards">
