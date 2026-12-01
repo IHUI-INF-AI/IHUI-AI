@@ -170,6 +170,7 @@ import {
 } from '../tools/result-diff-view.js';
 import { formatInjectionBanner, scanForInjection } from '../tools/result-injection-guard.js';
 import { verifyArtifactRecoverable } from '../tools/artifact-recoverability.js';
+import { formatFailureGuidance } from '../tools/tool-failure-guidance.js';
 
 // 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
 // 第五十四轮：折叠前加可取回性闸 —— 产物被清理/删除/越界/过期时退回全量，不再"折叠后原文永久丢失"。
@@ -3898,8 +3899,23 @@ async function runToolLoopInner(
           const injectionBanner = formatInjectionBanner(scanForInjection(budgetedOutput));
           if (injectionBanner) budgetedOutput = `${injectionBanner}\n\n${budgetedOutput}`;
         }
+        // 第五十五轮：失败的可执行建议。只认能确证的形态（ENOENT / EISDIR / EACCES / 命令缺失 /
+        // 超时 / 体积 / 编码），认不出就一个字都不加；原文不动，建议另起一行。
+        const failureGuidance =
+          effectiveResult.success === false && effectiveResult.error
+            ? formatFailureGuidance({
+                toolName: call.name,
+                args: call.arguments,
+                errorText: effectiveResult.error,
+              })
+            : '';
+        const effectiveError =
+          failureGuidance && effectiveResult.error
+            ? `${effectiveResult.error}\n${failureGuidance}`
+            : effectiveResult.error;
         const formattedToolResult = formatToolResult(call, {
           ...effectiveResult,
+          ...(effectiveError ? { error: effectiveError } : {}),
           output: neutralizeBoundaries(budgetedOutput),
         });
         promptParts.push(formattedToolResult);
@@ -3909,7 +3925,7 @@ async function runToolLoopInner(
           content: neutralizeBoundaries(
             effectiveResult.success
               ? budgetedOutput || '(no output)'
-              : effectiveResult.error ?? (budgetedOutput || 'tool failed'),
+              : effectiveError ?? (budgetedOutput || 'tool failed'),
           ),
           tool_call_id: call.id,
           ...(effectiveResult.content ? { contentBlocks: effectiveResult.content } : {}),

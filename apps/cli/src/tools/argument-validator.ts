@@ -25,6 +25,7 @@
  */
 
 import type { Tool, ToolParameter, ToolSchema } from './index.js';
+import { guidanceFor } from './arg-error-guidance.js';
 import { appendArgRejectionLedger } from './argument-validation-report.js';
 
 // ==================== 类型定义 ====================
@@ -652,13 +653,22 @@ function describeType(value: unknown): string {
  *   ])
  *   // → "参数校验失败:\n- 字段 'path' 缺失(期望 string)\n- 字段 'timeout' 类型不匹配(期望 number,实际 string)"
  */
-export function formatValidationErrors(errors: readonly ValidationError[]): string {
+export function formatValidationErrors(
+  errors: readonly ValidationError[],
+  params?: Record<string, ToolParameter>,
+): string {
   if (errors.length === 0) return '';
   const lines: string[] = [];
   lines.push('参数校验失败:');
   for (const e of errors) {
     const reasonText = REASON_TEXT[e.reason] ?? e.reason;
     lines.push(`- 字段 '${e.field}' ${reasonText}(期望 ${e.expected},实际 ${e.actual})`);
+    // 第五十五轮：诊断之后补一行处方。只在调用方给了 schema 参数表时补 ——
+    // 没有 schema 就只能说"哪里错"，说"怎么改"会变成猜测。诊断行一个字不改。
+    if (params) {
+      const guidance = guidanceFor(e, params[e.field]);
+      if (guidance) lines.push(`  建议：${guidance}`);
+    }
   }
   return lines.join('\n');
 }
