@@ -13,12 +13,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from bench.company_task_checks import check_task
+from bench.company_task_fixtures import BLOCKED_TASKS, TASK_FIXTURES
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 BENCH_ROOT = Path(__file__).resolve().parent
@@ -32,9 +36,10 @@ TOOL_ALIASES: dict[str, str] = {
     "file_list": "list_files",
     "file_move": "move_file",
     "shell": "run_command",
-    "browser_open": "browser_navigate",
+    "browser_open": "browser_new_tab",
     "browser_snapshot": "browser_page_snapshot",
     "desktop_launch": "computer_active_window",
+    "desktop_click": "computer_mouse_click",
     "audio_transcribe": "audio_transcription",
 }
 
@@ -73,6 +78,7 @@ OFFICE_FIXTURES: dict[str, dict[str, Any]] = {
     },
 }
 INVOICE_EXPECTED = DEFAULT_WORK_ROOT / "发票PDF" / "expected_invoices.json"
+FIXTURES: dict[str, dict[str, Any]] = {**OFFICE_FIXTURES, **TASK_FIXTURES}
 
 
 class DirectAgnesClient:
@@ -86,23 +92,26 @@ class DirectAgnesClient:
         direct_key: str,
         direct_model: str,
         interval_s: float = 0.0,
+        direct_secret: str = "",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.jwt = jwt
-        self.timeout = 180.0
+        self.timeout = 600.0
+        self.tool_timeout = 900.0
         self.interval_s = interval_s
         self._last_complete_at = 0.0
         self.direct_base = direct_base.rstrip("/")
         self.direct_key = direct_key
         self.direct_model = direct_model
+        self.direct_secret = direct_secret
 
     def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments})
+        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments}, timeout=self.tool_timeout)
 
     def tools(self) -> list[dict[str, Any]]:
         return list(self._get("/api/mcp/tools").get("tools") or [])
 
-    def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, path: str, payload: dict[str, Any], timeout: float | None = None) -> dict[str, Any]:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             f"{self.base_url}{path}",
@@ -110,7 +119,7 @@ class DirectAgnesClient:
             headers={"Authorization": f"Bearer {self.jwt}", "Content-Type": "application/json; charset=utf-8"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     def _get(self, path: str) -> dict[str, Any]:
@@ -129,13 +138,16 @@ class DirectAgnesClient:
         body = dict(payload)
         body["model"] = self.direct_model
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "Authorization": f"Bearer {self.direct_key}",
+            "Content-Type": "application/json; charset=utf-8",
+        }
+        if self.direct_secret:
+            headers["X-Api-Secret"] = self.direct_secret
         req = urllib.request.Request(
             f"{self.direct_base}/chat/completions",
             data=data,
-            headers={
-                "Authorization": f"Bearer {self.direct_key}",
-                "Content-Type": "application/json; charset=utf-8",
-            },
+            headers=headers,
             method="POST",
         )
         try:
@@ -159,10 +171,11 @@ class ApiClient:
         self.base_url = base_url.rstrip("/")
         self.jwt = jwt
         self.timeout = timeout
+        self.tool_timeout = max(timeout, 900.0)
         self.interval_s = interval_s
         self._last_complete_at = 0.0
 
-    def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, path: str, payload: dict[str, Any], timeout: float | None = None) -> dict[str, Any]:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             f"{self.base_url}{path}",
@@ -174,7 +187,7 @@ class ApiClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")[:2000]
@@ -202,7 +215,7 @@ class ApiClient:
         return self._post("/api/llm/complete", payload)
 
     def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments})
+        return self._post("/api/mcp/tools/call", {"name": name, "arguments": arguments}, timeout=self.tool_timeout)
 
     def tools(self) -> list[dict[str, Any]]:
         return list(self._get("/api/mcp/tools").get("tools") or [])
@@ -215,9 +228,44 @@ def _read_env_value(name: str) -> str:
     return ""
 
 
+def _provider_config(name: str) -> dict[str, Any]:
+    raw = _read_env_value("LLM_PROVIDERS")
+    if not raw:
+        return {}
+    try:
+        providers = json.loads(raw)
+    except ValueError:
+        return {}
+    value = providers.get(name) if isinstance(providers, dict) else {}
+    return value if isinstance(value, dict) else {}
+
+
 def _load_tasks(path: Path) -> list[dict[str, Any]]:
     doc = json.loads(path.read_text(encoding="utf-8"))
     return list(doc.get("tasks") or [])
+
+
+def _sanitize_tool_schema(value: Any) -> Any:
+    """把响应脱敏误伤后的 "***" 恢复成可用 JSON Schema。
+
+    `/api/mcp/tools` 的 schema 里 `spreadsheet_token` 会被全局响应脱敏打成
+    `"***"`，OpenAI 兼容模型会报 `properties.spreadsheet_token is not of type
+    object`。schema 不是业务数据，这里做兜底；服务端也已跳过该端点的脱敏。
+    """
+    if isinstance(value, list):
+        return [_sanitize_tool_schema(item) for item in value]
+    if isinstance(value, dict):
+        result: dict[str, Any] = {}
+        for key, item in value.items():
+            if key == "properties" and isinstance(item, dict):
+                result[key] = {
+                    prop: (prop_value if isinstance(prop_value, dict) else {"type": "string"})
+                    for prop, prop_value in item.items()
+                }
+            else:
+                result[key] = _sanitize_tool_schema(item)
+        return result
+    return value
 
 
 def _to_openai_tool(tool: dict[str, Any]) -> dict[str, Any]:
@@ -226,7 +274,9 @@ def _to_openai_tool(tool: dict[str, Any]) -> dict[str, Any]:
         "function": {
             "name": tool["name"],
             "description": tool.get("description") or "",
-            "parameters": tool.get("input_schema") or {"type": "object", "properties": {}},
+            "parameters": _sanitize_tool_schema(
+                tool.get("input_schema") or {"type": "object", "properties": {}}
+            ),
         },
     }
 
@@ -251,9 +301,9 @@ def _tool_names_for_task(task: dict[str, Any], available: set[str]) -> list[str]
         names.add(TOOL_ALIASES.get(str(raw), str(raw)))
     # 任务必备的落盘/读文件和 Office 辅助入口；不把 259 个工具全塞进上下文。
     names.update({"write_file", "read_file", "list_files"})
-    fixture = OFFICE_FIXTURES.get(str(task.get("id"))) or {}
+    fixture = FIXTURES.get(str(task.get("id"))) or {}
     names.update(str(x) for x in fixture.get("extra_tools") or [])
-    if task.get("id") in OFFICE_FIXTURES:
+    if task.get("id") in FIXTURES:
         names.update({"excel_read", "excel_aggregate", "excel_write", "excel_report", "excel_filter_write"})
     return sorted(names & available)
 
@@ -372,7 +422,14 @@ def _num(value: Any) -> float | None:
         return None
 
 
-def _artifact_checks(task_id: str, work_dir: Path) -> list[dict[str, Any]]:
+def _artifact_checks(
+    task_id: str,
+    work_dir: Path,
+    calls: list[dict[str, Any]] | None = None,
+    final_answer: str = "",
+) -> list[dict[str, Any]]:
+    if task_id not in OFFICE_FIXTURES:
+        return check_task(task_id, work_dir, calls, final_answer)
     if task_id == "office-fee-reconcile-09":
         path = work_dir / "缴费对账.xlsx"
         info = _check_workbook(path)
@@ -504,6 +561,11 @@ def _required_tools(task: dict[str, Any]) -> set[str]:
 
 def _tool_chain_ok(task: dict[str, Any], used: set[str]) -> bool:
     required = _required_tools(task)
+    # 浏览器入口有两种等价实现：旧 navigate 与新标签 new_tab。题目只要求
+    # “打开页面”，不能因为模型选了另一种同样真实的入口就判工具链失败。
+    browser_aliases = {"browser_navigate", "browser_new_tab"}
+    if browser_aliases & required and browser_aliases & used:
+        required -= browser_aliases
     if required and not required <= used:
         return False
     for group in task.get("required_tools_any") or []:
@@ -520,9 +582,10 @@ def _run_one(
     tool_schemas: dict[str, dict[str, Any]],
     model: str,
     max_turns: int,
+    max_tokens: int = 8192,
 ) -> dict[str, Any]:
     task_id = str(task["id"])
-    fixture = OFFICE_FIXTURES.get(task_id) or {}
+    fixture = FIXTURES.get(task_id) or {}
     files = fixture.get("files") or {}
     directories = fixture.get("directories") or {}
     prompt = str(task["prompt"])
@@ -532,6 +595,8 @@ def _run_one(
         prompt += "\n\n输入目录：\n" + "\n".join(f"- {name}: {path}" for name, path in directories.items())
     if fixture.get("hint"):
         prompt += f"\n数据提示：{fixture['hint']}"
+    if task.get("category") == "feishu":
+        prompt += "\n飞书工具统一传 connector_key='feishu:local-test'，否则会命中只读能力清单拒绝。"
     artifacts = [str(x) for x in task.get("required_artifacts") or []]
     if artifacts:
         prompt += (
@@ -542,12 +607,17 @@ def _run_one(
 
     system = (
         "你是 IHUI-AI 的公司任务执行助手。必须真实调用提供的工具完成工作，不能编造文件、数字或执行结果。"
-        "大表统计优先用 excel_aggregate，不要一次读几千行。"
-        "要做多页报表（明细+汇总+总览）优先用 excel_report 一次生成；只筛清单用 excel_filter_write。"
-        "需要明细表时给 excel_aggregate 传 detail=true，拿 detail_rows 直接写 excel_write；"
-        "汇总工作簿不能只有表头或空公式，必须把明细和汇总都填满。"
-        "交付物文件名必须与用户要求完全一致。工具报错时要修正参数重试；"
-        "完成后用一句中文说明产物文件名和关键数字，不要展开长篇解释。"
+        "大表统计优先用 excel_aggregate，不要一次读几千行。要做多页报表（明细+汇总+总览）优先用 "
+        "excel_report 一次生成；只筛清单用 excel_filter_write。需要明细表时给 excel_aggregate "
+        "传 detail=true，拿 detail_rows 直接写 excel_write。"
+        "不要用 Excel 工具冒充视频编辑、字幕、图片批处理或文件移动；缺少工具时如实说明阻塞。"
+        "浏览器题优先用 browser_extract_text 抓正文（默认 main、6000 字符上限），一次调用就能拿全页文本；"
+        "每个浏览器任务先用 browser_new_tab 新建标签页，禁止复用上一个任务的旧标签；"
+        "只有需要节点结构时才用 browser_extract_dom，且 maxNodes<=80，禁止一次拉取整页 800+ 节点把上下文撑爆。"
+        "任何测试假设都必须在交付物里标注；不能把假设写成生产事实，也不能编造客户、工资、作业分数。"
+        "任务说明里的数据提示是硬约束：提示要求 write_file、run_command 或其他工具必须调用的，不能拿已有的 Word/Excel/说明文字代替；"
+        "提示要求第一张表是某张明细表时，excel_write 的 sheets 顺序必须照办；材料清单必须单独落盘。"
+        "交付物文件名必须与用户要求完全一致。工具报错时要修正参数重试；完成后用一句中文说明产物文件名和关键数字。"
     )
     available = set(tool_schemas)
     tool_names = _tool_names_for_task(task, available)
@@ -567,11 +637,12 @@ def _run_one(
         payload = {
             "model": model,
             "messages": messages,
-            "tools": tools,
-            "tool_choice": "auto",
             "temperature": 0.2,
-            "max_tokens": 4096,
+            "max_tokens": max_tokens,
         }
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
         try:
             response = client.complete(payload)
         except Exception as exc:  # noqa: BLE001 - 单题失败不能中断整轮
@@ -591,6 +662,14 @@ def _run_one(
                 args = _safe_json(raw_args, {}) if isinstance(raw_args, str) else raw_args
                 if not isinstance(args, dict):
                     args = {}
+                # 模型常把交付物写成相对文件名（如 `竞品定价对比.md`），
+                # 而 MCP 的写盘白名单只看绝对路径；在跑分器里统一按本题目录补全，
+                # 避免“模型写对了文件名却被白名单判失败”的假失败。
+                if name in {"write_file", "read_file", "list_files", "move_file"}:
+                    for key in ("path", "source", "destination"):
+                        value = args.get(key)
+                        if isinstance(value, str) and value and not os.path.isabs(value):
+                            args[key] = str(work_dir / value)
                 record: dict[str, Any] = {"name": name, "arguments": args, "ok": False}
                 if name not in available:
                     record["error"] = f"工具不可用: {name}"
@@ -622,7 +701,7 @@ def _run_one(
 
     if not final_answer:
         final_answer = f"未在 {max_turns} 轮内收尾；已执行 {len(calls)} 次工具调用。"
-    checks = _artifact_checks(task_id, work_dir)
+    checks = _artifact_checks(task_id, work_dir, calls, final_answer)
     used = {c["name"] for c in calls if c.get("ok")}
     required = _required_tools(task)
     chain_ok = _tool_chain_ok(task, used)
@@ -633,6 +712,7 @@ def _run_one(
         "model": model,
         "success": success,
         "error": error,
+        "blocked_reason": fixture.get("blocked_reason") or "",
         "tool_calls": calls,
         "artifact_checks": checks,
         "final_answer": final_answer[:4000],
@@ -654,10 +734,14 @@ def main() -> int:
     parser.add_argument("--categories", default="")
     parser.add_argument("--work-root", type=Path, default=DEFAULT_WORK_ROOT)
     parser.add_argument("--out", type=Path, default=None)
-    parser.add_argument("--max-turns", type=int, default=10)
+    parser.add_argument("--max-turns", type=int, default=12)
+    parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--interval", type=float, default=0.0, help="两次模型调用最小间隔秒数；Pollinations 免费档建议 48")
-    parser.add_argument("--direct", choices=["", "agnes"], default="", help="直连 provider，绕过当前故障的 LiteLLM 路由")
+    parser.add_argument("--direct", choices=["", "agnes", "doubao"], default="", help="直连 provider，绕过当前故障的 LiteLLM 路由")
     parser.add_argument("--direct-model", default="agnes-3.0-flash")
+    parser.add_argument("--skip-blocked", action="store_true", help="跳过缺少真实工具的题，写入 blocked 结果")
+    parser.add_argument("--no-tools", action="store_true", help="基线用：不给任何工具，只让模型纯文本作答")
+    parser.add_argument("--run-id", default="", help="自定义产物目录名后缀")
     args = parser.parse_args()
 
     jwt = args.jwt_file.read_text(encoding="utf-8").strip()
@@ -671,17 +755,19 @@ def main() -> int:
     if not tasks:
         raise SystemExit("没有匹配的任务")
     for task in tasks:
-        if task["id"] in OFFICE_FIXTURES:
-            fixture = OFFICE_FIXTURES[task["id"]]
-            for path in (fixture.get("files") or {}).values():
-                if not Path(path).is_file():
-                    raise SystemExit(f"输入文件不存在: {path}")
-            for path in (fixture.get("directories") or {}).values():
-                if not Path(path).is_dir():
-                    raise SystemExit(f"输入目录不存在: {path}")
+        if task["id"] in BLOCKED_TASKS and args.skip_blocked:
+            continue
+        fixture = FIXTURES.get(task["id"]) or {}
+        for path in (fixture.get("files") or {}).values():
+            if not Path(path).is_file():
+                raise SystemExit(f"输入文件不存在: {path}")
+        for path in (fixture.get("directories") or {}).values():
+            if not Path(path).is_dir():
+                raise SystemExit(f"输入目录不存在: {path}")
 
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    run_dir = args.work_root / f"run-{stamp}"
+    suffix = f"-{args.run_id}" if args.run_id else ""
+    run_dir = args.work_root / f"run-{stamp}{suffix}"
     run_dir.mkdir(parents=True, exist_ok=True)
     client: ApiClient | DirectAgnesClient
     if args.direct == "agnes":
@@ -694,15 +780,56 @@ def main() -> int:
             interval_s=args.interval,
         )
         args.model = f"direct/agnes/{args.direct_model}"
+    elif args.direct == "doubao":
+        provider = _provider_config("doubao_web")
+        direct_model = args.direct_model
+        if direct_model == "agnes-3.0-flash":
+            direct_model = "Doubao-Seed-2.1-Pro"
+        client = DirectAgnesClient(
+            args.base_url,
+            jwt,
+            str(provider.get("api_base") or "http://127.0.0.1:8808/v1"),
+            str(provider.get("api_key") or ""),
+            direct_model,
+            interval_s=args.interval,
+            direct_secret=_read_env_value("DOUBAO_WEB_API_SECRET"),
+        )
+        args.model = f"direct/doubao/{direct_model}"
     else:
         client = ApiClient(args.base_url, jwt, interval_s=args.interval)
     tool_schemas = {str(t.get("name")): t for t in client.tools()}
+    if args.no_tools:
+        tool_schemas = {}
     print(f"模型 {args.model}；任务 {len(tasks)} 个；产物目录 {run_dir}")
 
     results: list[dict[str, Any]] = []
     for task in tasks:
         print(f"[{task['id']}] {task['title']} ...", end="", flush=True)
-        result = _run_one(client, task, run_dir, tool_schemas, args.model, args.max_turns)
+        if task["id"] in BLOCKED_TASKS and args.skip_blocked:
+            reason = BLOCKED_TASKS[task["id"]]
+            result = {
+                "task_id": str(task["id"]),
+                "category": task.get("category"),
+                "model": args.model,
+                "success": False,
+                "error": "",
+                "blocked": True,
+                "blocked_reason": reason,
+                "tool_calls": [],
+                "artifact_checks": [{"name": "缺少真实工具，未执行", "ok": False, "detail": reason}],
+                "final_answer": f"未执行：{reason}",
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+                "duration_s": 0.0,
+                "work_dir": str(run_dir),
+                "required_tools": sorted(_required_tools(task)),
+                "used_tools": [],
+            }
+            results.append(result)
+            print(" 阻塞跳过")
+            continue
+        result = _run_one(
+            client, task, run_dir, tool_schemas, args.model, args.max_turns, args.max_tokens
+        )
         results.append(result)
         print(f" {'成功' if result['success'] else '未通过'} ({result['duration_s']}s)")
 

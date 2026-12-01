@@ -54,6 +54,7 @@ CHART_CREATE_TOOL = "chart_create"
 PDF_READ_TOOL = "pdf_read"
 PDF_BATCH_TOOL = "pdf_batch_read"
 PPT_REPORT_TOOL = "ppt_report"
+CONTENT_PLAN_TOOL = "content_plan"
 
 OFFICE_READ_TOOLS: tuple[str, ...] = (
     EXCEL_READ_TOOL,
@@ -116,13 +117,15 @@ def _as_list(value: Any) -> list[Any] | None:
     if isinstance(value, str) and value.lstrip().startswith("["):
         text = value.strip()
         try:
-            parsed, end = json.JSONDecoder().raw_decode(text)
+            parsed, _ = json.JSONDecoder().raw_decode(text)
         except (TypeError, ValueError):
             return None
-        # 模型偶尔在 JSON 数组末尾多补一个右花括号；只容忍这一种多余闭合符。
-        if text[end:].strip() not in {"", "}"}:
-            return None
-        return parsed if isinstance(parsed, list) else None
+        # 模型偶尔在 JSON 数组末尾多补 `}`、`]`，或把数组塞进
+        # `, "blocks2": []}]` 这类外层对象残片。数组本身已经由 raw_decode
+        # 完整闭合，尾部残留不是内容；只接受数组前缀，其他类型仍返回 None。
+        if isinstance(parsed, list):
+            return parsed
+        return None
     return None
 
 
@@ -2372,6 +2375,106 @@ def _pdf_batch_tool() -> MCPTool:
     )
 
 
+async def _content_plan(arguments: dict[str, Any]) -> dict[str, Any]:
+    """校验 8 账号选题矩阵并补齐排期。
+
+    这个入口只做“结构化规划”的可验证收口：账号数、选题数、主题唯一性、
+    每条钩子/口播结构/配图要求/发布时间是否齐全。它不替模型编选题，
+    避免把模板文案冒充真实内容规划。
+    """
+    accounts = arguments.get("accounts")
+    topics = arguments.get("topics")
+    if not isinstance(accounts, list) or not accounts:
+        return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": "accounts 必须是非空数组"}
+    if not isinstance(topics, list) or not topics:
+        return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": "topics 必须是非空数组"}
+    if len(accounts) != len(topics):
+        return {
+            "tool": CONTENT_PLAN_TOOL,
+            "ok": False,
+            "error": f"账号数与选题数不一致: accounts={len(accounts)} topics={len(topics)}",
+        }
+    plan: list[dict[str, Any]] = []
+    seen_topics: set[str] = set()
+    seen_accounts: set[str] = set()
+    for index, item in enumerate(topics):
+        if not isinstance(item, dict):
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"topics[{index}] 不是对象"}
+        account = str(item.get("account") or accounts[index]).strip()
+        topic = str(item.get("topic") or item.get("title") or "").strip()
+        hook = str(item.get("hook") or "").strip()
+        structure = str(item.get("structure") or "").strip()
+        image = str(item.get("image") or item.get("image_requirement") or "").strip()
+        publish_time = str(item.get("publish_time") or item.get("time") or "").strip()
+        if not topic:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"topics[{index}] 缺 topic"}
+        if not hook:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"topics[{index}] 缺 hook"}
+        if not structure:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"topics[{index}] 缺 structure"}
+        if not image:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"topics[{index}] 缺 image"}
+        key = re.sub(r"\s+", "", topic).lower()
+        if key in seen_topics:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"选题重复: {topic}"}
+        if account in seen_accounts:
+            return {"tool": CONTENT_PLAN_TOOL, "ok": False, "error": f"账号重复: {account}"}
+        seen_topics.add(key)
+        seen_accounts.add(account)
+        plan.append(
+            {
+                "account": account,
+                "topic": topic,
+                "hook": hook,
+                "structure": structure,
+                "image": image,
+                "publish_time": publish_time or f"第{index + 1}天 19:00",
+                "status": "待发布",
+            }
+        )
+    return {
+        "tool": CONTENT_PLAN_TOOL,
+        "ok": True,
+        "accounts_count": len(accounts),
+        "topics_count": len(plan),
+        "unique_topics": len(seen_topics),
+        "plan": plan,
+        "message": "8 账号选题矩阵校验通过，可写入排期表。",
+    }
+
+
+def _content_plan_tool() -> MCPTool:
+    return MCPTool(
+        name=CONTENT_PLAN_TOOL,
+        description=(
+            "校验 8 账号内容矩阵：账号数、选题数、主题唯一性，以及每条选题的钩子、"
+            "口播结构、配图要求、发布时间是否齐全；返回可直接写排期表的结构化 plan。"
+            "它不替模型编选题，只负责把内容规划收口成可验收结构。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "accounts": {
+                    "type": "array",
+                    "description": "账号名数组，如 8 个矩阵账号",
+                    "items": {"type": "string"},
+                },
+                "topics": {
+                    "type": "array",
+                    "description": (
+                        "每个账号一条选题：[{account,topic,hook,structure,image,publish_time}]；"
+                        "account 可省略，按 accounts 顺序对应"
+                    ),
+                    "items": {"type": "object"},
+                },
+                "theme": {"type": "string", "description": "本周主题，可选"},
+            },
+            "required": ["accounts", "topics"],
+            "additionalProperties": False,
+        },
+    )
+
+
 _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]], ...] = (
     (_excel_read_tool(), _excel_read),
     (_excel_aggregate_tool(), _excel_aggregate),
@@ -2385,6 +2488,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
     (_chart_create_tool(), _chart_create),
     (_pdf_read_tool(), _pdf_read),
     (_pdf_batch_tool(), _pdf_batch_read),
+    (_content_plan_tool(), _content_plan),
 )
 
 
@@ -2414,6 +2518,7 @@ __all__ = [
     "CHART_CREATE_TOOL",
     "PDF_READ_TOOL",
     "PDF_BATCH_TOOL",
+    "CONTENT_PLAN_TOOL",
     "OFFICE_READ_TOOLS",
     "OFFICE_WRITE_TOOLS",
     "OFFICE_ALL_TOOLS",

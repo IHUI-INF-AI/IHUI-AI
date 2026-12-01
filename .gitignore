@@ -1229,3 +1229,7 @@ apps/web/public/images/xiaofang-assets/
 !**/.env.template
 
 
+
+# 本机语音模型权重（483MB，放 D 盘本地，不入库）
+/models/
+

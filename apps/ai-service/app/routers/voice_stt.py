@@ -123,6 +123,7 @@ def _get_whisper_model() -> Any:
             model_ref,
             device="cpu",
             compute_type="int8",
+            cpu_threads=8,
         )
         logger.info("faster-whisper 模型加载完成: %s", model_ref)
         return _whisper_model
@@ -136,6 +137,9 @@ def _transcribe_sync(model: Any, tmp_path: str, language: str | None) -> str:
         tmp_path,
         language=language,
         vad_filter=True,  # 过滤静音段,提升速度
+        beam_size=1,
+        best_of=1,
+        condition_on_previous_text=False,
     )
     # 拼接所有段文本
     return "".join(segment.text for segment in segments).strip()
@@ -167,6 +171,9 @@ def iter_transcribe_segments(
         tmp_path,
         language=language,
         vad_filter=True,
+        beam_size=1,
+        best_of=1,
+        condition_on_previous_text=False,
     )
     segment_count = 0
     parts: list[str] = []

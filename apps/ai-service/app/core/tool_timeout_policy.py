@@ -56,6 +56,11 @@ SUBAGENT_DEFAULT_TIMEOUT_S: Final = 300
 OFFICE_TOOL_NAME: Final = "office_document"
 OFFICE_DOCUMENT_BUDGET_S: Final = 330.0
 
+# audio_transcription:本地 faster-whisper CPU 转写 10 分钟会议录音实测约 6–9 分钟,
+# 并行/首次加载时更久;360s 会在推理结束前被切断。按工具声明预算给 900s,不放大其它工具。
+AUDIO_TOOL_NAME: Final = "audio_transcription"
+AUDIO_BUDGET_S: Final = 900.0
+
 
 def _env_seconds(name: str, fallback: int) -> int:
     """读正整数秒的环境变量;缺失 / 非法 / 非正数 → 回落 ``fallback``。"""
@@ -206,6 +211,9 @@ def resolve_tool_timeout_budget(
         )
     elif name == OFFICE_TOOL_NAME:
         budget = OFFICE_DOCUMENT_BUDGET_S
+        source = "declared"
+    elif name == AUDIO_TOOL_NAME:
+        budget = AUDIO_BUDGET_S
         source = "declared"
     else:
         budget = base

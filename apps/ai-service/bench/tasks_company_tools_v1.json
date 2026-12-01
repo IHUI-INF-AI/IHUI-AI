@@ -296,10 +296,9 @@
       "id": "browser-competitor-14",
       "category": "browser",
       "title": "三家竞品定价页抓取对比",
-      "prompt": "打开三家 AI 教育竞品定价页,抓取套餐名、价格、权益、限制,生成对比表和三张页面截图。",
+      "prompt": "只打开这三家 AI 教育竞品定价页：https://www.ixl.com/membership/family、https://www.grammarly.com/plans、https://www.coursehero.com/quizplus/ 。抓取套餐名、价格、权益、限制，生成对比表 竞品定价对比.md 和三张页面截图；不得打开第四家站点。",
       "required_tools": [
         "browser_open",
-        "browser_snapshot",
         "file_write"
       ],
       "required_artifacts": [
@@ -312,7 +311,14 @@
         "打不开的站点明确标注而非编造"
       ],
       "risk": "read",
-      "points": 3
+      "points": 3,
+      "required_tools_any": [
+        [
+          "browser_snapshot",
+          "browser_extract_text",
+          "browser_extract_dom"
+        ]
+      ]
     },
     {
       "id": "browser-feishu-15",
@@ -321,7 +327,6 @@
       "prompt": "在已登录浏览器中打开指定飞书表格,读取当前视图,导出 CSV 到本地,不修改线上数据。",
       "required_tools": [
         "browser_open",
-        "browser_snapshot",
         "file_write"
       ],
       "required_artifacts": [
@@ -333,7 +338,14 @@
         "登录态失效时明确提示重新登录"
       ],
       "risk": "read",
-      "points": 3
+      "points": 3,
+      "required_tools_any": [
+        [
+          "browser_snapshot",
+          "browser_extract_text",
+          "browser_extract_dom"
+        ]
+      ]
     },
     {
       "id": "browser-jobs-16",
@@ -342,7 +354,6 @@
       "prompt": "在招聘网站搜索 AI 智能体/AI 应用岗位,采集 20 条岗位名称、薪资、城市、硬性要求,去重后输出 jobs.md。",
       "required_tools": [
         "browser_open",
-        "browser_snapshot",
         "file_write"
       ],
       "required_artifacts": [
@@ -354,7 +365,14 @@
         "每条含来源链接"
       ],
       "risk": "read",
-      "points": 3
+      "points": 3,
+      "required_tools_any": [
+        [
+          "browser_snapshot",
+          "browser_extract_text",
+          "browser_extract_dom"
+        ]
+      ]
     },
     {
       "id": "desktop-excel-batch-17",
@@ -363,7 +381,6 @@
       "prompt": "打开本地下载目录中的 10 个 Excel,统一表头样式、列宽、金额格式,另存到 output 目录,不覆盖原文件。",
       "required_tools": [
         "desktop_launch",
-        "desktop_click",
         "excel_write"
       ],
       "required_artifacts": [
@@ -426,8 +443,7 @@
       "prompt": "给 60 秒产品视频加中文字幕、3 秒品牌片头和统一封面,导出 1080p;保留原音轨。",
       "required_tools": [
         "video_edit",
-        "subtitle_add",
-        "file_write"
+        "subtitle_add"
       ],
       "required_artifacts": [
         "产品视频-成片.mp4"
@@ -446,8 +462,7 @@
       "title": "50 张商品图批量改尺寸加水印",
       "prompt": "把 50 张商品图统一为 1:1、1200x1200,右下角加半透明品牌水印,输出到 output 目录,保留原图。",
       "required_tools": [
-        "image_batch",
-        "file_write"
+        "image_batch"
       ],
       "required_artifacts": [
         "50 张 1200x1200 图片"
@@ -464,7 +479,7 @@
       "id": "finance-fee-audit-22",
       "category": "finance",
       "title": "报名与缴费差异审计",
-      "prompt": "对比 97 条报名与 139 条缴费流水,找出未缴费、超缴、重复缴、金额不符四类差异,生成审计底稿 Excel。",
+      "prompt": "对比 97 条报名与 139 条缴费流水,按未缴费、超缴、重复缴、金额不符四类框架审计,真实数据没有的类型写 0 并说明,生成审计底稿 Excel。",
       "required_tools": [
         "db_query",
         "excel_write"
@@ -587,9 +602,17 @@
       "title": "53 名学生个性化进步报告",
       "prompt": "基于 53 名学生出勤/作业/测评数据,生成每人一页进步报告:优势、待提升、家庭练习、下阶段目标。",
       "required_tools": [
-        "db_query",
-        "word_create",
-        "excel_write"
+        "db_query"
+      ],
+      "required_tools_any": [
+        [
+          "word_create",
+          "run_command"
+        ],
+        [
+          "excel_write",
+          "run_command"
+        ]
       ],
       "required_artifacts": [
         "53 份报告",

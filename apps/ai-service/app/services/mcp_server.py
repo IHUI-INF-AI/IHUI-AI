@@ -3382,6 +3382,77 @@ async def _tool_read_file(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "read_file", "path": resolved_path, "content": "", "ok": False, "error": str(e)}
 
 
+async def _tool_move_file(arguments: dict[str, Any]) -> dict[str, Any]:
+    """move_file: 在工作区白名单内移动/重命名文件或目录。
+
+    安全约束：源和目标都必须落在工作区；目标目录默认必须不存在，若已存在
+    需要显式 overwrite=true。只做 move，不删除任何文件，便于桌面归档题复核。
+    """
+    import os as _os
+    import shutil as _shutil
+
+    src = str(arguments.get("source") or arguments.get("src") or "").strip()
+    dst = str(arguments.get("destination") or arguments.get("dest") or "").strip()
+    overwrite = bool(arguments.get("overwrite", False))
+    if not src or not dst:
+        return {
+            "tool": "move_file", "ok": False, "error": "缺少 source 或 destination",
+            "errorCode": "MISSING_PARAMS",
+        }
+    ok_src, src_path = _validate_path_in_workspace(src)
+    if not ok_src:
+        return {
+            "tool": "move_file", "ok": False, "error": f"源路径不允许: {src_path}",
+            "errorCode": "SOURCE_NOT_ALLOWED",
+        }
+    ok_dst, dst_path = _validate_write_path_in_workspace(dst)
+    if not ok_dst:
+        return {
+            "tool": "move_file", "ok": False, "error": f"目标路径不允许: {dst_path}",
+            "errorCode": "DEST_NOT_ALLOWED",
+        }
+    if not _os.path.exists(src_path):
+        return {
+            "tool": "move_file", "ok": False, "error": f"源不存在: {src_path}",
+            "errorCode": "SOURCE_NOT_FOUND",
+        }
+    src_abs = _os.path.abspath(src_path)
+    dst_abs = _os.path.abspath(dst_path)
+    if src_abs == dst_abs:
+        return {
+            "tool": "move_file", "ok": False, "error": "源和目标是同一路径",
+            "errorCode": "SAME_PATH",
+        }
+    target_is_dir = _os.path.isdir(dst_abs) or dst_abs.endswith(("/", "\\"))
+    if target_is_dir:
+        _os.makedirs(dst_abs, exist_ok=True)
+        final_dst = _os.path.join(dst_abs, _os.path.basename(src_abs))
+    else:
+        parent = _os.path.dirname(dst_abs)
+        if parent:
+            _os.makedirs(parent, exist_ok=True)
+        final_dst = dst_abs
+    if _os.path.exists(final_dst) and not overwrite:
+        return {
+            "tool": "move_file", "ok": False,
+            "error": f"目标已存在，拒绝覆盖: {final_dst}（需要覆盖请传 overwrite=true）",
+            "errorCode": "DEST_EXISTS", "source": src_abs, "destination": final_dst,
+        }
+    existed = _os.path.exists(final_dst)
+    try:
+        _shutil.move(src_abs, final_dst)
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "tool": "move_file", "ok": False, "error": f"移动失败: {exc}",
+            "errorCode": "MOVE_FAILED", "source": src_abs, "destination": final_dst,
+        }
+    return {
+        "tool": "move_file", "ok": True, "source": src_abs, "destination": final_dst,
+        "overwrite": overwrite, "target_existed": existed,
+        "message": "移动完成",
+    }
+
+
 async def _tool_list_files(arguments: dict[str, Any]) -> dict[str, Any]:
     """list_files: 列出目录内容(路径必须在工作区白名单内,防 symlink 穿越)。
 
@@ -7718,6 +7789,56 @@ def _make_agent_control_handler(category: str, action: str) -> Callable[[dict[st
         return await _tool_agent_control(category, action, arguments)
 
     return handler
+
+
+async def _tool_browser_extract_text(arguments: dict[str, Any]) -> dict[str, Any]:
+    """把 visible DOM 压成去重纯文本，避免整页 800+ 节点撑爆上下文。
+
+    这是 browser_extract_dom 的高层封装：只取可见节点文本，按行去重，
+    默认 6000 字符；页面需要更细结构时仍可直接用 browser_extract_dom。
+    """
+    selector = str(arguments.get("selector") or "main").strip() or "main"
+    max_nodes = int(arguments.get("max_nodes") or arguments.get("maxNodes") or 200)
+    max_chars = int(arguments.get("max_chars") or arguments.get("maxChars") or 6000)
+    dom = await _tool_agent_control(
+        "browser",
+        "extract_dom",
+        {"selector": selector, "attributes": ["text"], "maxNodes": max(1, min(max_nodes, 600))},
+    )
+    if not dom.get("ok"):
+        return {
+            "tool": "browser_extract_text",
+            "ok": False,
+            "error": dom.get("error") or "DOM 提取失败",
+            "errorCode": dom.get("errorCode") or "EXTRACT_FAILED",
+            "result": dom.get("result"),
+        }
+    payload = dom.get("result") if isinstance(dom.get("result"), dict) else {}
+    nodes = payload.get("nodes") if isinstance(payload.get("nodes"), list) else []
+    seen: set[str] = set()
+    lines: list[str] = []
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        raw = node.get("text")
+        if raw is None:
+            continue
+        text = re.sub(r"\s+", " ", str(raw)).strip()
+        if len(text) < 2 or text in seen:
+            continue
+        seen.add(text)
+        lines.append(text)
+    merged = "\n".join(lines)
+    return {
+        "tool": "browser_extract_text",
+        "ok": True,
+        "url": payload.get("url") or "",
+        "title": payload.get("title") or "",
+        "text": merged[:max_chars],
+        "chars": len(merged),
+        "truncated": len(merged) > max_chars or bool(payload.get("truncated")),
+        "sessionId": payload.get("sessionId") or "",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -15526,6 +15647,23 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        name="move_file",
+        description=(
+            "在工作区白名单内移动或重命名文件/目录。源和目标都必须在工作区；"
+            "目标已存在默认拒绝，需要显式 overwrite=true；只移动不删除，适合下载目录归档。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source": {"type": "string", "description": "源文件或目录路径，必须在工作区白名单内"},
+                "destination": {"type": "string", "description": "目标文件路径或目标目录路径，必须在工作区白名单内"},
+                "overwrite": {"type": "boolean", "default": False, "description": "目标已存在时是否覆盖；默认 false"},
+            },
+            "required": ["source", "destination"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         name="render_repo_tree",
         description=(
             "按 token 预算渲染仓库目录骨架(不是文件清单):预算不足时先保目录树、削掉的文件与"
@@ -15993,6 +16131,18 @@ _TOOLS: list[MCPTool] = [
                 "selector": {"type": "string", "description": "空=visible;'all'=全文档;其他=选择器"},
                 "attributes": {"type": "array", "items": {"type": "string"}, "default": ["text", "href", "src", "value"]},
                 "maxNodes": {"type": "integer", "default": 100},
+            },
+        },
+    ),
+    MCPTool(
+        name="browser_extract_text",
+        description="把浏览器可见页面压成去重纯文本(默认取 main，6000 字符上限)，适合定价页/招聘页/表格页快速阅读；需要原始节点结构时再用 browser_extract_dom",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "selector": {"type": "string", "default": "main", "description": "默认 main；没有 main 时传 body"},
+                "max_nodes": {"type": "integer", "default": 200, "description": "最多取多少个可见节点，1-600"},
+                "max_chars": {"type": "integer", "default": 6000, "description": "返回文本字符上限"},
             },
         },
     ),
@@ -16750,6 +16900,77 @@ _TOOLS: list[MCPTool] = [
                 },
             },
             "required": ["image", "prompt"],
+        },
+    ),
+    MCPTool(
+        name="image_batch",
+        description=(
+            "批量图片处理(真实落盘,2026-12-01 新增):把目录内所有图片等比缩放并补白到统一尺寸,"
+            "可选右下角半透明水印,输出到独立目录,原图不覆盖。"
+            "返回逐文件宽高/字节数/失败清单;适合 50 张商品图统一 1:1、1200x1200、加水印。"
+            "只处理真实图片文件,不生成图片。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "input_dir": {"type": "string", "description": "输入图片目录(绝对路径,必填)"},
+                "output_dir": {"type": "string", "description": "输出目录(绝对路径,必填;不能位于输入目录内)"},
+                "width": {"type": "integer", "description": "目标宽度,默认 1200", "default": 1200},
+                "height": {"type": "integer", "description": "目标高度,默认 1200", "default": 1200},
+                "watermark_text": {"type": "string", "description": "半透明水印文字,空字符串=不加", "default": ""},
+                "watermark_opacity": {"type": "number", "description": "水印不透明度 0~1,默认 0.18", "default": 0.18},
+                "watermark_position": {
+                    "type": "string",
+                    "enum": ["bottom-right", "bottom-left", "top-right", "top-left", "center"],
+                    "default": "bottom-right",
+                },
+                "output_format": {"type": "string", "enum": ["PNG", "JPEG", "WEBP"], "default": "PNG"},
+                "max_images": {"type": "integer", "description": "本次最多处理张数,默认 200", "default": 200},
+            },
+            "required": ["input_dir", "output_dir"],
+        },
+    ),
+    MCPTool(
+        name="video_edit",
+        description=(
+            "给现成视频做真实剪辑(2026-12-01 新增):加图片片头(默认 3 秒)、统一 1080p/帧率、"
+            "保留原音轨、可选附加封面;输出 .mp4。内部用本机 ffmpeg 编码,返回时长/分辨率/音轨回执。"
+            "不负责生成视频内容,也不负责烧字幕(烧字幕用 subtitle_add)。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "input_video": {"type": "string", "description": "输入视频绝对路径(必填)"},
+                "output_video": {"type": "string", "description": "输出 .mp4 绝对路径(必填)"},
+                "intro_image": {"type": "string", "description": "片头图片绝对路径(可选;不传则只转码)"},
+                "intro_seconds": {"type": "number", "description": "片头时长秒,默认 3", "default": 3},
+                "cover_image": {"type": "string", "description": "封面图绝对路径(可选,作为 attached_pic 附加)"},
+                "width": {"type": "integer", "default": 1920},
+                "height": {"type": "integer", "default": 1080},
+                "fps": {"type": "integer", "default": 30},
+                "keep_audio": {"type": "boolean", "description": "是否保留原音轨,默认 true", "default": True},
+            },
+            "required": ["input_video", "output_video"],
+        },
+    ),
+    MCPTool(
+        name="subtitle_add",
+        description=(
+            "把 SRT/ASS/VTT 字幕真实烧录进视频(2026-12-01 新增),保留原音轨,输出 .mp4。"
+            "字幕文件支持中文,内部会复制到临时 ASCII 文件名规避 Windows 滤镜转义;"
+            "返回成片时长/分辨率/音轨回执。只烧字幕,不生成字幕。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "input_video": {"type": "string", "description": "输入视频绝对路径(必填)"},
+                "subtitle_path": {"type": "string", "description": "字幕文件绝对路径(.srt/.ass/.vtt,必填)"},
+                "output_video": {"type": "string", "description": "输出 .mp4 绝对路径(必填)"},
+                "font_size": {"type": "integer", "default": 44},
+                "font_name": {"type": "string", "default": "Microsoft YaHei"},
+                "margin_v": {"type": "integer", "description": "字幕距底部像素", "default": 48},
+            },
+            "required": ["input_video", "subtitle_path", "output_video"],
         },
     ),
     MCPTool(
@@ -20187,6 +20408,177 @@ async def _tool_tool_pack(arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _media_tool_path(
+    arguments: dict[str, Any],
+    key: str,
+    *,
+    tool: str,
+    write: bool = False,
+    suffixes: tuple[str, ...] = (),
+    must_exist: bool = True,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    """媒体工具统一路径闸门;只放行工作区白名单内的真实路径。"""
+    raw = str(arguments.get(key) or "").strip()
+    if not raw:
+        return None, {
+            "tool": tool,
+            "ok": False,
+            "error": f"{key} 必填",
+            "errorCode": "MISSING_ARGUMENTS",
+        }
+    validator = _validate_write_path_in_workspace if write else _validate_path_in_workspace
+    ok, info = validator(raw)
+    if not ok:
+        return None, {
+            "tool": tool,
+            "ok": False,
+            "error": info,
+            "errorCode": "PATH_NOT_ALLOWED",
+        }
+    path = Path(info)
+    if suffixes and path.suffix.lower() not in suffixes:
+        return None, {
+            "tool": tool,
+            "ok": False,
+            "error": f"{key} 只支持 {', '.join(suffixes)}",
+            "errorCode": "UNSUPPORTED_FORMAT",
+        }
+    if must_exist and not path.exists():
+        return None, {
+            "tool": tool,
+            "ok": False,
+            "error": f"{key} 不存在: {info}",
+            "errorCode": "FILE_NOT_FOUND",
+        }
+    return path, None
+
+
+async def _tool_image_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+    from .media_skills import batch_images
+
+    input_dir, err = _media_tool_path(arguments, "input_dir", tool="image_batch")
+    if err:
+        return err
+    output_dir, err = _media_tool_path(
+        arguments, "output_dir", tool="image_batch", write=True, must_exist=False
+    )
+    if err:
+        return err
+    assert input_dir is not None and output_dir is not None
+    if not input_dir.is_dir():
+        return {"tool": "image_batch", "ok": False, "error": f"输入目录不存在: {input_dir}"}
+    width = arguments.get("width", 1200)
+    height = arguments.get("height", 1200)
+    size = str(arguments.get("size") or "").strip().lower()
+    if size and "x" in size:
+        try:
+            width, height = (int(x) for x in size.split("x", 1))
+        except (TypeError, ValueError):
+            return {"tool": "image_batch", "ok": False, "error": "size 形如 1200x1200"}
+    try:
+        width_i, height_i = int(width), int(height)
+        opacity = float(arguments.get("watermark_opacity", 0.18))
+        max_images = int(arguments.get("max_images", 200))
+    except (TypeError, ValueError):
+        return {"tool": "image_batch", "ok": False, "error": "width/height/opacity/max_images 必须是数字"}
+    return await asyncio.to_thread(
+        batch_images,
+        input_dir,
+        output_dir,
+        width=width_i,
+        height=height_i,
+        watermark_text=str(arguments.get("watermark_text") or ""),
+        watermark_opacity=opacity,
+        watermark_position=str(arguments.get("watermark_position") or "bottom-right"),
+        output_format=str(arguments.get("output_format") or "PNG"),
+        max_images=max(1, min(1000, max_images)),
+    )
+
+
+async def _tool_video_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+    from .media_skills import edit_video
+
+    input_video, err = _media_tool_path(
+        arguments, "input_video", tool="video_edit", suffixes=(".mp4", ".mov", ".mkv", ".avi", ".webm")
+    )
+    if err:
+        return err
+    output_video, err = _media_tool_path(
+        arguments, "output_video", tool="video_edit", write=True, suffixes=(".mp4",), must_exist=False
+    )
+    if err:
+        return err
+    assert input_video is not None and output_video is not None
+    intro_image = None
+    if arguments.get("intro_image"):
+        intro_image, err = _media_tool_path(
+            arguments, "intro_image", tool="video_edit", suffixes=(".png", ".jpg", ".jpeg", ".webp")
+        )
+        if err:
+            return err
+    cover_image = None
+    if arguments.get("cover_image"):
+        cover_image, err = _media_tool_path(
+            arguments, "cover_image", tool="video_edit", suffixes=(".png", ".jpg", ".jpeg", ".webp")
+        )
+        if err:
+            return err
+    try:
+        intro_seconds = float(arguments.get("intro_seconds", 3))
+        width = int(arguments.get("width", 1920))
+        height = int(arguments.get("height", 1080))
+        fps = int(arguments.get("fps", 30))
+    except (TypeError, ValueError):
+        return {"tool": "video_edit", "ok": False, "error": "intro_seconds/width/height/fps 必须是数字"}
+    return await asyncio.to_thread(
+        edit_video,
+        input_video,
+        output_video,
+        intro_image=intro_image,
+        intro_seconds=intro_seconds,
+        cover_image=cover_image,
+        width=width,
+        height=height,
+        fps=fps,
+        keep_audio=bool(arguments.get("keep_audio", True)),
+    )
+
+
+async def _tool_subtitle_add(arguments: dict[str, Any]) -> dict[str, Any]:
+    from .media_skills import add_subtitles
+
+    input_video, err = _media_tool_path(
+        arguments, "input_video", tool="subtitle_add", suffixes=(".mp4", ".mov", ".mkv", ".avi", ".webm")
+    )
+    if err:
+        return err
+    subtitle_path, err = _media_tool_path(
+        arguments, "subtitle_path", tool="subtitle_add", suffixes=(".srt", ".ass", ".vtt")
+    )
+    if err:
+        return err
+    output_video, err = _media_tool_path(
+        arguments, "output_video", tool="subtitle_add", write=True, suffixes=(".mp4",), must_exist=False
+    )
+    if err:
+        return err
+    assert input_video is not None and subtitle_path is not None and output_video is not None
+    try:
+        font_size = int(arguments.get("font_size", 44))
+        margin_v = int(arguments.get("margin_v", 48))
+    except (TypeError, ValueError):
+        return {"tool": "subtitle_add", "ok": False, "error": "font_size/margin_v 必须是整数"}
+    return await asyncio.to_thread(
+        add_subtitles,
+        input_video,
+        subtitle_path,
+        output_video,
+        font_size=font_size,
+        font_name=str(arguments.get("font_name") or "Microsoft YaHei"),
+        margin_v=margin_v,
+    )
+
+
 _TOOL_HANDLERS: dict[str, Any] = {
     # ===== 工具定义 deferral 反查工具(2026-09-02 立)=====
     "get_tool_schema": _tool_get_tool_schema,
@@ -20211,6 +20603,10 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "read_image": _tool_read_image,
     "read_tool_output": _tool_read_tool_output,
     "list_files": _tool_list_files,
+    "move_file": _tool_move_file,
+    "image_batch": _tool_image_batch,
+    "video_edit": _tool_video_edit,
+    "subtitle_add": _tool_subtitle_add,
     "render_repo_tree": _tool_render_repo_tree,
     "write_file": _tool_write_file,
     "apply_patch_set": _tool_apply_patch_set,
@@ -20242,6 +20638,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_type_text": _make_agent_control_handler("browser", "type_text"),
     "browser_scroll": _make_agent_control_handler("browser", "scroll"),
     "browser_extract_dom": _make_agent_control_handler("browser", "extract_dom"),
+    "browser_extract_text": _tool_browser_extract_text,
     "browser_navigate": _make_agent_control_handler("browser", "navigate"),
     "browser_wait_for_element": _make_agent_control_handler("browser", "wait_for_element"),
     "browser_get_attribute": _make_agent_control_handler("browser", "get_attribute"),
@@ -20758,9 +21155,17 @@ class MCPServer:
             # 的主体发布过,这里传 None 只表示"这条通道没带主体",不该把已证明的降回无。
             with security_principal_scope(user_id):
                 # 2026-07-22 P1 鲁棒性加固:全局超时,防 handler 无限挂起
+                # 2026-12-01:按工具声明预算取守卫,audio_transcription 的本地
+                # faster-whisper CPU 转写需要 360s;其它工具仍是默认 120s + 2s。
+                from app.core.tool_timeout_policy import resolve_tool_timeout_budget
+
+                _timeout_budget = resolve_tool_timeout_budget(
+                    name, arguments, default_s=float(MCP_GLOBAL_TIMEOUT)
+                )
+                _handler_timeout_s = _timeout_budget.mcp_guard_s
                 try:
                     result = await asyncio.wait_for(
-                        handler(args_with_role), timeout=MCP_GLOBAL_TIMEOUT
+                        handler(args_with_role), timeout=_handler_timeout_s
                     )
                 finally:
                     _ACTIVE_SESSION_EXTRA_ROOTS.reset(_extra_roots_token)
@@ -20782,11 +21187,11 @@ class MCPServer:
             return _truncate_tool_output(result, tool_name=name, session_id=session_id)
         except TimeoutError:
             logger.warning(
-                "[mcp] 工具执行超时: tool=%s timeout=%ss", name, MCP_GLOBAL_TIMEOUT
+                "[mcp] 工具执行超时: tool=%s timeout=%ss", name, _handler_timeout_s
             )
             return {
                 "ok": False,
-                "error": f"工具 {name} 执行超时({MCP_GLOBAL_TIMEOUT}s)",
+                "error": f"工具 {name} 执行超时({_handler_timeout_s:g}s)",
                 "errorCode": "TIMEOUT",
             }
         except Exception:
