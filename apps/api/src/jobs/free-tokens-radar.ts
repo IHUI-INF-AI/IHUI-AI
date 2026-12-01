@@ -21,7 +21,7 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { and, asc, eq, or, sql } from 'drizzle-orm'
+import { and, asc, eq, or } from 'drizzle-orm'
 
 import {
   freeTokenCandidates,
@@ -50,6 +50,8 @@ const MAX_LLM_CALLS_PER_RUN = 30
 const MAX_PROMPT_TEXT = 1800
 /** 每轮最多抓几个信源。 */
 const MAX_SOURCES_PER_RUN = 8
+/** 同一信源连续失败多少次自动停抓。每轮只抓 8 个，恒失败的源会一直占名额。 */
+const MAX_SOURCE_FAILS = 8
 
 /** 判定模型，可留空走服务端默认；建议在环境里指定便宜的小模型。 */
 const JUDGE_MODEL = process.env.FREE_TOKEN_JUDGE_MODEL?.trim() || undefined
@@ -446,17 +448,33 @@ export async function syncFreeTokenRadar(
         .where(eq(freeTokenSources.id, source.id))
     } catch (err) {
       result.failed++
+      // 连续失败的源要能自己停下来：每轮只抓 8 个，一个恒 403 的源长期占着名额，
+      // 别的源就轮不到。成功一次即清零（上面成功分支），所以这里的计数是「连续」。
+      const failCount = (source.failCount ?? 0) + 1
+      const shouldDisable = failCount >= MAX_SOURCE_FAILS
       await db
         .update(freeTokenSources)
         .set({
           lastFetchedAt: new Date(),
           lastStatus: 'fail',
-          failCount: sql`${freeTokenSources.failCount} + 1`,
+          failCount,
           lastError: (err instanceof Error ? err.message : String(err)).slice(0, 500),
+          ...(shouldDisable ? { enabled: false } : {}),
           updatedAt: new Date(),
         })
         .where(eq(freeTokenSources.id, source.id))
-      logger.warn('free-token: 信源抓取失败', { slug: source.slug, err: String(err) })
+      logger.warn('free-token: 信源抓取失败', {
+        slug: source.slug,
+        failCount,
+        disabled: shouldDisable,
+        err: String(err),
+      })
+      if (shouldDisable) {
+        logger.warn('free-token: 信源连续失败已自动停抓，修复后把 enabled 置回 true 即可', {
+          slug: source.slug,
+          failCount,
+        })
+      }
     }
   }
 

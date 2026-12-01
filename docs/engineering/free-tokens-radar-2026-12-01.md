@@ -63,6 +63,7 @@
 
 - 误降级：`update free_token_offers set status='active', miss_count=0 where id=...`
 - 临时停抓某信源：`update free_token_sources set enabled=false where slug=...`
+- 信源连续失败 8 次会**自动停抓**（每轮只抓 8 个，恒失败的源长期占名额，别的源轮不到）；修好后把 `enabled` 置回 `true`、`fail_count` 归零。成功抓一次即自动清零，所以计数是「连续」而非累计。
 - 关雷达 / 关巡查：环境变量 `ENABLE_FREE_TOKEN_RADAR=false` / `ENABLE_FREE_TOKEN_WATCH=false`
 - 单轮预算：雷达每轮最多 30 次模型调用、8 个信源；上架每轮最多 20 条；巡查每轮最多 24 条。
 
