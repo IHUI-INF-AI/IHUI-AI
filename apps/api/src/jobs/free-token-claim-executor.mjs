@@ -112,7 +112,11 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       '--remote-debugging-port=0',
       '--no-first-run',
       '--no-default-browser-check',
-      '--start-maximized',
+      // 不写 --start-maximized：这个 profile 一旦记住过屏幕外的窗口位置，
+      // Edge 会原样恢复成 -21333 那种负坐标、107x19 的极窄窗口，页面几乎没有
+      // 渲染区，随后自己退出——实测就是这样丢了两次运行。显式给位置和尺寸。
+      '--window-position=0,0',
+      '--window-size=1440,900',
       // 不在这里带 entryUrl：Edge 会把 URL 和 Playwright 随后的 goto 当成两次导航，
       // 结果是两个标签页都停在登录页。开一个空白页，交给下面统一 goto。
       'about:blank',
@@ -323,6 +327,7 @@ async function main() {
     const waitForGate = async (poll, maxMs, origin) => {
       const deadline = Date.now() + maxMs
       const since = new Date(origin).toISOString()
+      let emptyTimes = 0
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 3000))
         if (!(await poll())) return 'cleared'
@@ -336,14 +341,24 @@ async function main() {
         } catch {
           /* 查不到信号不算错误，继续按页面状态判断 */
         }
-        // CDP 连接下浏览器被关掉时 pages() 会抛异常，别让这句把流程带崩
+        // CDP 连接下浏览器被关掉时 pages() 会抛异常，别让这句把流程带崩。
+        // 而且要连续几次都空才算「窗口被关」：页面崩了之后浏览器会自己重开一个，
+        // 单次归零就判死会把「崩一下又回来」误判成「用户关了窗口」。
         let alive = 0
         try {
           alive = ctx.pages().length
         } catch {
           alive = 0
         }
-        if (alive === 0) return 'closed'
+        if (alive === 0) {
+          emptyTimes += 1
+          if (emptyTimes >= 3) {
+            logLine('窗口连续三次探测为空，判定浏览器已退出')
+            return 'closed'
+          }
+        } else {
+          emptyTimes = 0
+        }
       }
       return 'timeout'
     }
@@ -353,7 +368,13 @@ async function main() {
       logLine('停在登录墙，等用户扫码')
       await persist('needs_login', { needsHumanReason: recipe.loginWall.hint })
       const gate = await waitForGate(() => loginBlocked(), maxLoginWaitMs, Date.now())
-      if (gate === 'timeout' || gate === 'closed') {
+      if (gate === 'closed') {
+        // 与超时分开报：前者是窗口没了（崩溃或被关），后者是人一直没扫。
+        // 混成一句「等了 10 分钟」会让排查方向完全错。
+        await finish('failed', { error: '浏览器窗口在登录完成前就消失了（进程退出或被手动关闭），请重新发起一次' })
+        return
+      }
+      if (gate === 'timeout') {
         await finish('failed', { error: `等了 ${Math.round(maxLoginWaitMs / 60_000)} 分钟仍没完成登录` })
         return
       }
@@ -377,7 +398,11 @@ async function main() {
           maxHumanWaitMs,
           Date.now(),
         )
-        if (gate === 'timeout' || gate === 'closed') {
+        if (gate === 'closed') {
+          await finish('failed', { error: `人工步骤「${wallHit}」进行时浏览器窗口消失了（进程退出或被关闭）` })
+          return
+        }
+        if (gate === 'timeout') {
           await finish('failed', { error: `人工步骤「${wallHit}」等了 ${Math.round(maxHumanWaitMs / 60_000)} 分钟仍未完成` })
           return
         }
@@ -424,7 +449,13 @@ async function main() {
           maxHumanWaitMs,
           Date.now(),
         )
-        if (gate === 'timeout' || gate === 'closed') {
+        if (gate === 'closed') {
+          await finish('failed', {
+            error: `第 ${stepIndex} 步「${step.label}」等你手动完成时浏览器窗口消失了（进程退出或被关闭）`,
+          })
+          return
+        }
+        if (gate === 'timeout') {
           await finish('failed', {
             error: `第 ${stepIndex} 步「${step.label}」自动操作失败，等你在窗口里手动完成 ${Math.round(maxHumanWaitMs / 60_000)} 分钟仍未见到密钥`,
           })
