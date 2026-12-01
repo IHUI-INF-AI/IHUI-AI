@@ -99,10 +99,6 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
-<<<<<<< HEAD
-- 🔧 Chore/Other:补齐撤销测试文件的版权水印 (7fe69fee6)
-=======
->>>>>>> origin/main
 - 🔧 Chore/Other:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
 - 🔧 Chore/Other:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
 - 🔧 Chore/Other:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)
