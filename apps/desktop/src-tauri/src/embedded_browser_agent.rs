@@ -44,8 +44,9 @@ use tauri::{AppHandle, Manager};
 
 use crate::embedded_browser::{
     active_webview, embedded_browser_state, handle_sentinel, is_browsable_url, set_memory_low,
-    set_suspend, SentinelAction, BROWSER_WINDOW_LABEL, HOME_URL,
+    set_suspend, SentinelAction, BROWSER_WINDOW_LABEL,
 };
+use crate::embedded_browser_dock as dock;
 
 /// 动作白名单。新增动作必须同步:
 /// ① `apps/web/src/hooks/use-agent-control.ts` 的 `DESKTOP_BROWSER_ACTIONS`
@@ -94,7 +95,12 @@ fn require_enabled() -> Result<(), String> {
 /// 唤醒当前活动标签:失焦时 webview 会被 TrySuspend,`handle_sentinel` 的
 /// eval/navigate 不会自己 Resume —— 动作前不唤醒 = 命令投进去没反应。
 fn resume_active(app: &AppHandle) {
-    if let Some(wv) = active_webview(app) {
+    let wv = if dock::has_tabs(app) {
+        dock::active_webview(app)
+    } else {
+        active_webview(app)
+    };
+    if let Some(wv) = wv {
         set_suspend(&wv, false);
         set_memory_low(&wv, false);
     }
@@ -144,7 +150,12 @@ fn truncate(s: &str, max: usize) -> String {
 
 /// 在活动标签顶层帧执行一段同步 JS,返回其 JSON 结果(超时即失败,绝不无限等)。
 async fn eval_json(app: &AppHandle, script: &str, timeout: Duration) -> Result<Value, String> {
-    let wv = active_webview(app).ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    let wv = if dock::has_tabs(app) {
+        dock::active_webview(app)
+    } else {
+        active_webview(app)
+    }
+    .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
     // 失焦时 lib.rs 会把浏览器 webview 挂起(TrySuspend)。AI 动作在后台发起,
     // 不先 Resume 会表现为"脚本投进去没反应",必须显式唤醒。
     crate::embedded_browser::set_suspend(&wv, false);
@@ -413,6 +424,46 @@ fn capture_window(_app: &AppHandle) -> Result<Value, String> {
     Err("内置浏览器截图仅支持 Windows".to_string())
 }
 
+#[cfg(windows)]
+fn capture_dock(app: &AppHandle) -> Result<Value, String> {
+    use base64::Engine;
+    use screenshots::Screen;
+    use std::io::Cursor;
+
+    let (pos, size) = dock::active_region(app)?;
+    if size.width == 0 || size.height == 0 {
+        return Err("停靠浏览器尺寸为 0,无法截图".to_string());
+    }
+    if let Some(main) = app.get_window("main") {
+        let _ = main.show();
+        let _ = main.set_focus();
+        std::thread::sleep(Duration::from_millis(140));
+    }
+    let screen = Screen::from_point(pos.x + (size.width as i32) / 2, pos.y + (size.height as i32) / 2)
+        .map_err(|e| format!("定位显示器失败: {e}"))?;
+    let img = screen
+        .capture_area(pos.x, pos.y, size.width, size.height)
+        .map_err(|e| format!("截取停靠浏览器失败: {e}"))?;
+    let dyn_img = image::DynamicImage::ImageRgba8(img);
+    let mut buf = Cursor::new(Vec::new());
+    dyn_img
+        .write_to(&mut buf, image::ImageFormat::Png)
+        .map_err(|e| format!("PNG 编码失败: {e}"))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "width": size.width,
+        "height": size.height,
+        "docked": true,
+    }))
+}
+
+#[cfg(not(windows))]
+fn capture_dock(_app: &AppHandle) -> Result<Value, String> {
+    Err("内置浏览器截图仅支持 Windows".to_string())
+}
+
 async fn wait_for_element(
     app: &AppHandle,
     selector: &str,
@@ -443,18 +494,6 @@ async fn wait_for_element(
     }
 }
 
-fn tab_id_by_index(app: &AppHandle, index: usize) -> Option<u64> {
-    app.state::<crate::embedded_browser::BrowserManager>()
-        .tab_id_at(index)
-}
-
-fn tab_id_by_param(app: &AppHandle, params: &Value) -> Option<u64> {
-    if let Some(id) = p_u64(params, "tabId") {
-        return Some(id);
-    }
-    p_u64(params, "index").and_then(|i| tab_id_by_index(app, i as usize))
-}
-
 /// AI 操控内置浏览器的统一入口(桌面端 webview 通过 IPC 调用)。
 ///
 /// `action` 必须在 [`AGENT_ACTIONS`] 内;`params` 的字段按动作取,未知字段忽略。
@@ -471,21 +510,25 @@ pub async fn embedded_browser_agent(
         return Err(format!("不支持的内置浏览器动作: {action}"));
     }
 
-    // 任何动作前先确认窗口存在(除 state 外,state 自己会回答"没开")。
+    // 停靠层优先:有 dock 标签时,所有页面级动作都落 main 窗右侧工作区的子 webview。
+    let dock_tabs = dock::has_tabs(&app);
     let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
-    if !window_open && action != "state" && action != "navigate" && action != "new_tab" {
+    if !dock_tabs && !window_open && action != "state" && action != "navigate" && action != "new_tab" {
         return Err("内置浏览器窗口未打开".to_string());
     }
-    // 窗口在但失焦 ⇒ webview 已被 TrySuspend。所有动作先唤醒当前标签,
-    // 不依赖各分支自己记得 Resume(handle_sentinel 那条路不会 Resume)。
-    if window_open {
+    if dock_tabs || window_open {
         resume_active(&app);
     }
 
     match action.as_str() {
         "state" => {
-            let state = embedded_browser_state(app.clone());
-            let page = if state.open {
+            let state = if dock_tabs {
+                dock::state_json(&app)
+            } else {
+                serde_json::to_value(embedded_browser_state(app.clone())).unwrap_or(Value::Null)
+            };
+            let open = state.get("open").and_then(Value::as_bool).unwrap_or(false);
+            let page = if open {
                 match eval_json(&app, &page_info_script(), Duration::from_millis(5000)).await {
                     Ok(v) => v,
                     Err(e) => json!({"ok": false, "error": e}),
@@ -497,13 +540,11 @@ pub async fn embedded_browser_agent(
         }
         "navigate" => {
             let url = p_str(&params, "url").ok_or_else(|| "navigate 缺少 url".to_string())?;
-            crate::embedded_browser::open_or_navigate(app.clone(), url.clone(), None)
-                .await
-                .map_err(|e| e.to_string())?;
-            // open_or_navigate 在"窗口不在"时会新建 webview;失焦挂起同样可能发生,
-            // 收口后再唤醒一次,保证随后 click/type 能直接落进新页面。
+            if !is_browsable_url(&url) {
+                return Err("内置浏览器只支持 http/https 地址".to_string());
+            }
+            let state = dock::open_default(app.clone(), url.clone()).await?;
             resume_active(&app);
-            let state = embedded_browser_state(app.clone());
             Ok(json!({"ok": true, "action": "navigate", "url": url, "window": state}))
         }
         "click" => {
@@ -576,7 +617,13 @@ pub async fn embedded_browser_agent(
                 .clamp(500, 25000);
             wait_for_element(&app, &selector, timeout).await
         }
-        "screenshot" => capture_window(&app),
+        "screenshot" => {
+            if dock_tabs {
+                capture_dock(&app)
+            } else {
+                capture_window(&app)
+            }
+        }
         "new_tab" => {
             let url = p_str(&params, "url");
             if let Some(ref u) = url {
@@ -584,28 +631,19 @@ pub async fn embedded_browser_agent(
                     return Err("内置浏览器只支持 http/https 地址".to_string());
                 }
             }
-            // 窗口不在时 handle_sentinel 会直接 return(它开头 `get_window` 失败即退),
-            // 旧实现会回 ok:true 但什么都没发生。这里必须先建窗 + 首标签。
-            if !window_open {
-                let target = url.clone().unwrap_or_else(|| HOME_URL.to_string());
-                crate::embedded_browser::open_or_navigate(app.clone(), target, None)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                resume_active(&app);
-                return Ok(json!({
-                    "ok": true,
-                    "action": "new_tab",
-                    "openedWindow": true,
-                    "window": embedded_browser_state(app.clone())
-                }));
-            }
-            handle_sentinel(app.clone(), SentinelAction::NewTab(url)).await;
+            let state = dock::new_tab(&app, url)?;
             resume_active(&app);
-            Ok(json!({"ok": true, "action": "new_tab", "window": embedded_browser_state(app.clone())}))
+            Ok(json!({"ok": true, "action": "new_tab", "window": state}))
         }
         "switch_tab" => {
-            let id = tab_id_by_param(&app, &params)
+            let id = p_u64(&params, "tabId")
+                .or_else(|| p_u64(&params, "index").and_then(|i| dock::tab_id_at(&app, i as usize)))
                 .ok_or_else(|| "switch_tab 需要 tabId 或 index".to_string())?;
+            if dock_tabs {
+                dock::switch_tab(&app, id)?;
+                resume_active(&app);
+                return Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": dock::state_json(&app)}));
+            }
             if !app
                 .state::<crate::embedded_browser::BrowserManager>()
                 .has_tab(id)
@@ -617,26 +655,47 @@ pub async fn embedded_browser_agent(
             Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": embedded_browser_state(app.clone())}))
         }
         "close_tab" => {
-            let id = tab_id_by_param(&app, &params)
+            let id = p_u64(&params, "tabId")
+                .or_else(|| p_u64(&params, "index").and_then(|i| dock::tab_id_at(&app, i as usize)))
                 .ok_or_else(|| "close_tab 需要 tabId 或 index".to_string())?;
+            if dock_tabs {
+                dock::close_tab(&app, id)?;
+                resume_active(&app);
+                return Ok(json!({"ok": true, "action": "close_tab", "tabId": id, "window": dock::state_json(&app)}));
+            }
             handle_sentinel(app.clone(), SentinelAction::CloseTab(id)).await;
-            // 关掉活动标签后会切到 last tab;新活动标签可能仍是悬挂状态。
             resume_active(&app);
             Ok(json!({"ok": true, "action": "close_tab", "tabId": id, "window": embedded_browser_state(app.clone())}))
         }
         "back" => {
+            if dock_tabs {
+                dock::back_active(&app)?;
+                return Ok(json!({"ok": true, "action": "back", "window": dock::state_json(&app)}));
+            }
             handle_sentinel(app.clone(), SentinelAction::Back).await;
             Ok(json!({"ok": true, "action": "back", "window": embedded_browser_state(app.clone())}))
         }
         "forward" => {
+            if dock_tabs {
+                dock::forward_active(&app)?;
+                return Ok(json!({"ok": true, "action": "forward", "window": dock::state_json(&app)}));
+            }
             handle_sentinel(app.clone(), SentinelAction::Forward).await;
             Ok(json!({"ok": true, "action": "forward", "window": embedded_browser_state(app.clone())}))
         }
         "reload" => {
+            if dock_tabs {
+                dock::reload_active(&app)?;
+                return Ok(json!({"ok": true, "action": "reload", "window": dock::state_json(&app)}));
+            }
             handle_sentinel(app.clone(), SentinelAction::Reload).await;
             Ok(json!({"ok": true, "action": "reload", "window": embedded_browser_state(app.clone())}))
         }
         "home" => {
+            if dock_tabs {
+                dock::home_active(&app)?;
+                return Ok(json!({"ok": true, "action": "home", "window": dock::state_json(&app)}));
+            }
             handle_sentinel(app.clone(), SentinelAction::Home).await;
             Ok(json!({"ok": true, "action": "home", "window": embedded_browser_state(app.clone())}))
         }

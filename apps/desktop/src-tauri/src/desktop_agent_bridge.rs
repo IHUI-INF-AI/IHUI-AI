@@ -22,7 +22,7 @@
 use std::{
     collections::{HashMap, HashSet},
     env,
-    sync::OnceLock,
+    sync::{Mutex, OnceLock},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -78,20 +78,44 @@ fn api_base() -> String {
         .unwrap_or_else(|| "http://127.0.0.1:8802".to_string())
 }
 
+/// 主窗 `auth_token` cookie 在 main webview 旁边再挂子 webview(dock)后，`win.cookies()`
+/// 会间歇性返回空；桥不能因此把自己判成“未登录”。首次取到的 token 缓存住，
+/// 后续 cookie 读不到时继续用缓存（登出/换号时 cookie 仍会覆盖缓存）。
+fn token_cache() -> &'static Mutex<Option<String>> {
+    static CACHE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn cached_token() -> Option<String> {
+    token_cache().lock().ok().and_then(|g| g.clone())
+}
+
+fn remember_token(token: &str) {
+    if let Ok(mut g) = token_cache().lock() {
+        *g = Some(token.to_string());
+    }
+}
+
 fn agent_token(app: &AppHandle) -> Option<String> {
     if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_TOKEN") {
         let v = v.trim().to_string();
         if !v.is_empty() {
+            remember_token(&v);
             return Some(v);
         }
     }
-    let win = app.get_webview_window("main")?;
-    let cookies = win.cookies().ok()?;
-    cookies
-        .iter()
-        .find(|c| c.name() == "auth_token")
-        .map(|c| c.value().to_string())
-        .filter(|v| !v.is_empty())
+    if let Some(win) = app.get_webview_window("main") {
+        if let Ok(cookies) = win.cookies() {
+            if let Some(c) = cookies.iter().find(|c| c.name() == "auth_token") {
+                let v = c.value().trim().to_string();
+                if !v.is_empty() {
+                    remember_token(&v);
+                    return Some(v);
+                }
+            }
+        }
+    }
+    cached_token()
 }
 
 fn http_client() -> Result<reqwest::Client, String> {
