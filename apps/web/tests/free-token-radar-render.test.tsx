@@ -196,6 +196,16 @@ describe('FreeTokenRadar 渲染', () => {
     expect(await screen.findByText('雷达正在扫描')).toBeTruthy()
   })
 
+  it('没核实过的条目标「未核实」，不冒充已核实', async () => {
+    mockApi.listFreeTokenOffers.mockResolvedValue({
+      success: true,
+      data: offersPayload([offer({ verifyStatus: 'unverified', verifiedAt: null, quote: null })]),
+    })
+    render(wrap(<FreeTokenRadar />))
+    expect(await screen.findByText('未核实')).toBeTruthy()
+    expect(screen.queryByText(/核实于/)).toBeNull()
+  })
+
   it('已结束的条目单独成组，不偷偷消失', async () => {
     mockApi.listFreeTokenOffers.mockResolvedValue({
       success: true,

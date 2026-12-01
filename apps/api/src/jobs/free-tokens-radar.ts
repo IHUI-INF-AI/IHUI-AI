@@ -428,6 +428,8 @@ export async function syncFreeTokenRadar(
             rawHash,
             prefilterHit: true,
             prefilterTerms: pf.terms.join(',').slice(0, 300),
+            // 还没上架，产出数就是 0；默认值 1 会让台账在判定前就显示「已产出 1 条」。
+            offerCount: 0,
             status: 'pending',
           })
           .onConflictDoNothing({ target: freeTokenCandidates.rawHash })

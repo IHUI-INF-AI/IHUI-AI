@@ -29,6 +29,7 @@ import {
   LogIn,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Undo2,
 } from 'lucide-react'
@@ -466,10 +467,17 @@ export function FreeTokenRadar() {
                       {t('radarDeadline')} {fmtDay(offer.deadline)}
                     </span>
                   )}
-                  {offer.verifiedAt && (
+                  {offer.verifyStatus === 'verified' && offer.verifiedAt ? (
                     <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 px-1.5 py-0.5 text-size-badge text-emerald-300">
                       <BadgeCheck className="h-2.5 w-2.5" />
                       {t('radarVerifiedAt')} {fmtDay(offer.verifiedAt)}
+                    </span>
+                  ) : (
+                    // 没核实就明写「未核实」：页面标了「官方原话」，就得让人一眼看出
+                    // 这条是不是真的回页面比对过，不能默认都当成核过。
+                    <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 px-1.5 py-0.5 text-size-badge text-amber-300/90">
+                      <ShieldAlert className="h-2.5 w-2.5" />
+                      {t('radarUnverified')}
                     </span>
                   )}
                 </div>
