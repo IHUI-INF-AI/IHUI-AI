@@ -36,6 +36,14 @@ describe('apiFailureToText —— ApiResult 失败分支的可显示出口', () 
     expect(apiFailureToText({ error: '库存不足,无法下单' }, '兜底')).toBe('库存不足,无法下单')
   })
 
+  it('⑤-2 上游网关裸错误页（error code: 502）不得把英文技术串贴到界面', () => {
+    // 2026-12-01 2× 真机:Cloudflare 502 的纯文本体没有 status,经 ApiResult.error 直达登录横幅。
+    expect(toUserFriendlyMessage('error code: 502')).toBe('服务暂不可用,请稍后重试')
+    expect(toUserFriendlyMessage('error code: 503')).toBe('服务暂不可用,请稍后重试')
+    // 4xx 裸字串不能误报成"服务不可用"；交给通用兜底,方向仍可重试。
+    expect(toUserFriendlyMessage('error code: 404')).toBe('操作失败,请稍后重试')
+  })
+
   it('⑥ 与 apiFailureToError 严格同答(两出口不得各算一遍)', () => {
     const cases = [
       EXPIRED_SESSION,

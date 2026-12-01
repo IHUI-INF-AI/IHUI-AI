@@ -595,6 +595,7 @@
     "qrLoadFailed": "QR 코드 로드에 실패했습니다",
     "qrLoading": "QR 코드 로드 중...",
     "qrLogin": "QR 코드 로그인",
+    "qrLoginShort": "QR",
     "qrNotConfigured": "{platform} QR 로그인이 설정되지 않았습니다. 관리자에게 문의해 주십시오.",
     "qrOpenWeb": "웹사이트에서 스캔",
     "qrRefresh": "QR 코드 새로고침",

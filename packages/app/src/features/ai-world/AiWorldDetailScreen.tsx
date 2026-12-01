@@ -203,6 +203,7 @@ export function AiWorldDetailScreen({
                 <TouchableOpacity
                   style={styles.infoCell}
                   activeOpacity={0.85}
+                  accessibilityRole="link"
                   onPress={() => void Linking.openURL(world.officialUrl!)}
                 >
                   <Text style={styles.infoLabel}>官网</Text>

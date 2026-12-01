@@ -33,7 +33,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnCssLight,
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
@@ -157,9 +156,11 @@ export interface CommunityHomeScreenProps {
 function AvatarDot({
   agent,
   colorScheme,
+  styles,
 }: {
   agent: CommunityHomeAgent
   colorScheme: 'light' | 'dark'
+  styles: ReturnType<typeof createStyles>
 }) {
   const tk = getTokens(colorScheme)
   if (agent.avatar) {
@@ -185,245 +186,245 @@ function AvatarDot({
   )
 }
 
-const styles = StyleSheet.create({
-  // 底部留白必须覆盖悬浮 TabBar(约 62)+ 呼吸区(32):只留 20 时最后一行卡片在
-  // 滚到底后仍有半张压在 TabBar 下面,三端横向对比时会被读成"卡片被截断"。
-  container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] },
-  header: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.lg },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: FONT_WEIGHTS.bold },
-  subtitle: {
-    marginTop: rnSpacing.xs,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-  },
-  postsBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.md,
-    height: rnControlHeight.regular,
-    // 标题 24/32 的字形上缘比行盒低约 6px;按钮若贴行盒顶会显得浮在标题上方,
-    // 统一下移 4px,让按钮视觉中心落到标题首行(web 同位置)。
-    marginTop: rnSpacing.xs,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
-    marginTop: rnSpacing.sm,
-  },
-  searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  searchLeading: {
-    position: 'absolute',
-    left: rnSpacing.md,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-  },
-  searchTrailing: {
-    position: 'absolute',
-    right: rnSpacing.xs,
-    top: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['2xs'],
-  },
-  input: {
-    height: rnControlHeight.medium,
-    minHeight: rnControlHeight.medium,
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    borderRadius: rnRadius.md,
-    paddingLeft: 36,
-    paddingRight: rnSpacing.md,
-    fontSize: rnType.body.size,
-  },
-  searchBtn: {
-    backgroundColor: rnCssLight.cta,
-    color: rnCssLight.ctaForeground,
-    width: 40,
-    height: rnControlHeight.medium,
-    borderRadius: rnRadiusFor.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glyphBtn: {
-    width: 32,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadius.md,
-  },
-  section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacing.lg },
-  sectionHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: rnSpacing.md,
-  },
-  sectionTitle: {
-    fontSize: rnType.heading.size,
-    lineHeight: 28,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-  moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-  bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
-  banner: {
-    borderRadius: rnRadius.lg,
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
-  bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  bannerMask: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-  },
-  bannerSparkle: {
-    position: 'absolute',
-    right: rnSpacing.lg,
-    top: rnSpacing.xs,
-    fontSize: GLYPH_BOX_SIZES.lg,
-    fontWeight: FONT_WEIGHTS.semibold,
-    opacity: 0.1,
-  },
-  bannerRingLarge: {
-    position: 'absolute',
-    width: 88,
-    height: 88,
-    borderRadius: rnRadiusFor.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    right: -22,
-    top: -26,
-  },
-  bannerRingSmall: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: rnRadiusFor.full,
-    borderWidth: 1,
-    borderColor: rnCssLight.white12,
-    right: 30,
-    top: 26,
-  },
-  bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
-  bannerTitle: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: rnCssLight.white98,
-  },
-  bannerSubtitle: {
-    marginTop: rnSpacing['2xs'],
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: rnCssLight.white85,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.md,
-    height: rnControlHeight.compact,
-  },
-  chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-  empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-  avatar: { width: 32, height: 32, borderRadius: 16 },
-  recentRow: { gap: rnSpacing.sm },
-  recentCard: {
-    width: 224,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    borderRadius: rnRadius.lg,
-    padding: rnSpacing.sm,
-  },
-  recentName: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
-  recentHintRow: {
-    marginTop: rnSpacing['2xs'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-  },
-  recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'stretch',
-    justifyContent: 'space-between',
-    rowGap: rnSpacing.lg,
-  },
-  card: {
-    flexGrow: 0,
-    flexShrink: 1,
-    minWidth: 0,
-    minHeight: 264,
-    borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
-    borderRadius: rnRadius.lg,
-    overflow: 'hidden',
-  },
-  cardCover: { height: 128, width: '100%' },
-  cardCoverImg: { width: '100%', height: '100%' },
-  cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-  cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.full },
-  cardInitial: {
-    width: 64,
-    height: 64,
-    borderRadius: rnRadiusFor.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
-  vipBadge: {
-    backgroundColor: rnCssLight.cta,
-    color: rnCssLight.ctaForeground,
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-  },
-  priceBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 'auto',
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-  },
-  cardName: {
-    minWidth: 0,
-    minHeight: 44,
-    fontSize: rnType.title.size,
-    lineHeight: 22,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  cardDesc: { minHeight: 36, minWidth: 0, fontSize: rnType.bodySm.size, lineHeight: 18 },
-})
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // 底部留白必须覆盖悬浮 TabBar(约 62)+ 呼吸区(32):只留 20 时最后一行卡片在
+    // 滚到底后仍有半张压在 TabBar 下面,三端横向对比时会被读成"卡片被截断"。
+    container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] },
+    header: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.lg },
+    headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+    title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: FONT_WEIGHTS.bold },
+    subtitle: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
+    postsBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['xs-loose'],
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      height: rnControlHeight.regular,
+      // 标题 24/32 的字形上缘比行盒低约 6px;按钮若贴行盒顶会显得浮在标题上方,
+      // 统一下移 4px,让按钮视觉中心落到标题首行(web 同位置)。
+      marginTop: rnSpacing.xs,
+    },
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
+    searchLeading: {
+      position: 'absolute',
+      left: rnSpacing.md,
+      top: 0,
+      bottom: 0,
+      justifyContent: 'center',
+    },
+    searchTrailing: {
+      position: 'absolute',
+      right: rnSpacing.xs,
+      top: 0,
+      bottom: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+    },
+    input: {
+      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadius.md,
+      paddingLeft: 36,
+      paddingRight: rnSpacing.md,
+      fontSize: rnType.body.size,
+    },
+    searchBtn: {
+      backgroundColor: tk.brand.cta,
+      width: 40,
+      height: rnControlHeight.medium,
+      borderRadius: rnRadiusFor.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    glyphBtn: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.md,
+    },
+    section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacing.lg },
+    sectionHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: rnSpacing.md,
+    },
+    sectionTitle: {
+      fontSize: rnType.heading.size,
+      lineHeight: 28,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
+    banner: {
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      overflow: 'hidden',
+      justifyContent: 'flex-end',
+    },
+    bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+    bannerMask: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: '100%',
+      height: '100%',
+    },
+    bannerSparkle: {
+      position: 'absolute',
+      right: rnSpacing.lg,
+      top: rnSpacing.xs,
+      fontSize: GLYPH_BOX_SIZES.lg,
+      fontWeight: FONT_WEIGHTS.semibold,
+      opacity: 0.1,
+    },
+    bannerRingLarge: {
+      position: 'absolute',
+      width: 88,
+      height: 88,
+      borderRadius: rnRadiusFor.full,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.16)',
+      right: -22,
+      top: -26,
+    },
+    bannerRingSmall: {
+      position: 'absolute',
+      width: 46,
+      height: 46,
+      borderRadius: rnRadiusFor.full,
+      borderWidth: 1,
+      borderColor: tk.stroke.inverse,
+      right: 30,
+      top: 26,
+    },
+    bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+    bannerTitle: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.gray['50'],
+    },
+    bannerSubtitle: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.gray['200'],
+    },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['xs-loose'],
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      height: rnControlHeight.compact,
+    },
+    chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    avatar: { width: 32, height: 32, borderRadius: 16 },
+    recentRow: { gap: rnSpacing.sm },
+    recentCard: {
+      width: 224,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadius.lg,
+      padding: rnSpacing.sm,
+    },
+    recentName: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    recentHintRow: {
+      marginTop: rnSpacing['2xs'],
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'stretch',
+      justifyContent: 'space-between',
+      rowGap: rnSpacing.lg,
+    },
+    card: {
+      flexGrow: 0,
+      flexShrink: 1,
+      minWidth: 0,
+      minHeight: 264,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      borderRadius: rnRadius.lg,
+      overflow: 'hidden',
+    },
+    cardCover: { height: 128, width: '100%' },
+    cardCoverImg: { width: '100%', height: '100%' },
+    cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
+    cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.full },
+    cardInitial: {
+      width: 64,
+      height: 64,
+      borderRadius: rnRadiusFor.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
+    vipBadge: {
+      backgroundColor: tk.brand.cta,
+      position: 'absolute',
+      top: 8,
+      left: 8,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing['2xs'],
+    },
+    priceBadge: {
+      alignSelf: 'flex-start',
+      marginTop: 'auto',
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing['2xs'],
+    },
+    cardName: {
+      minWidth: 0,
+      minHeight: 44,
+      fontSize: rnType.title.size,
+      lineHeight: 22,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    cardDesc: { minHeight: 36, minWidth: 0, fontSize: rnType.bodySm.size, lineHeight: 18 },
+  })
+}
 
 export function CommunityHomeScreen({
   labels,
@@ -451,6 +452,7 @@ export function CommunityHomeScreen({
   contentPaddingBottom,
 }: CommunityHomeScreenProps) {
   const tk: AppThemeTokens = useMemo(() => getTokens(colorScheme), [colorScheme])
+  const styles = useMemo(() => createStyles(tk), [tk])
   const txt = tk.text
   const surface = tk.surface
   const [failedBanners, setFailedBanners] = useState<Record<string, boolean>>({})
@@ -590,8 +592,8 @@ export function CommunityHomeScreen({
                       <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
                         <Sparkle
                           size={36}
-                          color={rnCssLight.ctaForeground}
-                          fill={rnCssLight.ctaForeground}
+                          color={tk.gray['50']}
+                          fill={tk.gray['50']}
                           strokeWidth={0}
                         />
                       </View>
@@ -697,7 +699,7 @@ export function CommunityHomeScreen({
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <AvatarDot agent={a} colorScheme={colorScheme} />
+                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
                     {a.name}

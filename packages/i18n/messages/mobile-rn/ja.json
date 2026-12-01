@@ -516,6 +516,7 @@
     "loginNowBtn": "今すぐログイン",
     "laterBtn": "あとで",
     "profileSaved": "プロフィールを保存しました",
+    "avatarA11y": "プロフィール画像",
     "avatarNeedPerm": "アバター変更にフォトライブラリ権限が必要です",
     "avatarUploading": "アバターアップロード中...",
     "avatarUploadFail": "アバターアップロード失敗",

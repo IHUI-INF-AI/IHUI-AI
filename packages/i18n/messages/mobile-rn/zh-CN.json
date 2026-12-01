@@ -516,6 +516,7 @@
     "loginNowBtn": "立即登录",
     "laterBtn": "稍后再说",
     "profileSaved": "资料已保存",
+    "avatarA11y": "个人头像",
     "avatarNeedPerm": "需要相册权限才能更换头像",
     "avatarUploading": "头像上传中...",
     "avatarUploadFail": "头像上传失败",

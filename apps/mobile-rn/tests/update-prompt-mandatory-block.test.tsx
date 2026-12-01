@@ -108,6 +108,12 @@ vi.mock('@ihui/ui-native', () => ({
     return createElement('button', { ...rest, ...extra, onClick: onPress }, children)
   },
 }))
+// 登录页隐藏更新浮层是 2026-12-01 新增行为;本套件钉的是已登录态的 mandatory 呈现,
+// 故给 auth store 一个恒登录的替身,避免真实 SecureStore hydrate 影响用例。
+vi.mock('../src/stores/auth-store', () => ({
+  selectIsAuthenticated: (s: { token: string | null }) => s.token !== null,
+  useAuthStore: (selector: (s: { token: string }) => unknown) => selector({ token: 'test-token' }),
+}))
 
 import { UpdatePrompt } from '../src/components/UpdatePrompt'
 

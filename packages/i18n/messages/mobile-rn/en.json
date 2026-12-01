@@ -516,6 +516,7 @@
     "loginNowBtn": "Sign in now",
     "laterBtn": "Later",
     "profileSaved": "Profile saved",
+    "avatarA11y": "Profile avatar",
     "avatarNeedPerm": "Photo access needed to change avatar",
     "avatarUploading": "Uploading avatar...",
     "avatarUploadFail": "Avatar upload failed",

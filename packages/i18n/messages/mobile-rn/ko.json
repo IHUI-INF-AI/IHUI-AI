@@ -516,6 +516,7 @@
     "loginNowBtn": "지금 로그인",
     "laterBtn": "나중에",
     "profileSaved": "정보가 저장되었습니다",
+    "avatarA11y": "프로필 사진",
     "avatarNeedPerm": "프로필 사진 변경에 사진 권한이 필요합니다",
     "avatarUploading": "사진 업로드 중...",
     "avatarUploadFail": "사진 업로드 실패",

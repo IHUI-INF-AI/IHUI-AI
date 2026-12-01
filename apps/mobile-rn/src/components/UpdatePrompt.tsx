@@ -60,6 +60,7 @@ import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
 import { Tappable } from '@ihui/ui-native'
+import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
 const CHECK_DELAY_MS = 3000
@@ -71,6 +72,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
   const { state, dismissed, downloadProgress: progress, mandatory } = useOtaUpdate()
   // 整包(APK)通道的状态;与 OTA 是两份独立 store,由下面的渲染顺序决定谁占浮层
   const apk = useApkUpdate()
+  /**
+   * 登录页不挂任何更新浮层：2× 字号下「开启全自动更新」卡会把账号/密码/登录按钮整块盖住，
+   * 首次安装的用户连登录都完成不了（2026-12-01 真机复现）。更新检查同样推迟到登录后，
+   * 避免未登录时在后台下载整包 APK。登录成功 → isAuthenticated 变 true → effect 自动补查。
+   */
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   // 2026-11-23:绝对定位浮层不吃父级 SafeAreaView 的 paddingTop,顶部卡片会压住状态栏。
   // 顶部横幅的 top 一律 = insets.top + 间距(与 AutoInstallGuide 同一口径)。
   const insets = useSafeAreaInsets()
@@ -87,6 +94,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
   }, [apk.state, apk.dismissed])
 
   React.useEffect(() => {
+    if (!isAuthenticated) return
     const timer = setTimeout(() => {
       void checkOtaUpdate()
       // 整包:查到就自动开始下载并拉起安装器(2026-11-05「完全自动」)。
@@ -100,11 +108,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
         })
     }, CHECK_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [])
+  }, [isAuthenticated])
 
   // 冷启动只查一次是不够的:app 长期挂在后台,OTA 推了也不会被看见。
   // 回到前台且距上次检查超过 30 分钟就补查一次(已有 ready 在等用户时跳过,见 shouldAutoRecheck)。
   React.useEffect(() => {
+    if (!isAuthenticated) return
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') return
       // 从系统安装器返回(取消/解析失败):把无结果的 installing 复位成可重试,
@@ -123,7 +132,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
       }
     })
     return () => sub.remove()
-  }, [])
+  }, [isAuthenticated])
 
   // 点击后到 reload 之间必须先让遮罩真正画出来(2026-10-27 机主「点完更新直接跳到灰屏页」):
   // reloadAsync 会当场拆掉当前 JS 面,不等这一拍用户看到的就是"点完就消失",而不是"正在更新"。
@@ -252,6 +261,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
   }, [windowWidth, insets.top, miniX, miniY, miniScale, miniOpacity, handleUpdate])
 
   // 重启窗口(2026-10-27 机主实拍「点完更新直接调到灰屏页,一直不动」):
+  // 未登录一律不渲染：更新卡/自动安装引导不得遮挡登录表单（2026-12-01 2× 真机事故）。
+  if (!isAuthenticated) return null
+
   // 进程重启前有一段空白,没有任何反馈 ⇒ 被当成卡死。改成整幅「正在重启…」遮罩,
   // 点下去必须有反应,直到新包接管(常驻上限见 ota-update 的 reload 看门狗)。
   if (applying) {

@@ -150,7 +150,9 @@ export function OrderScreen({
                   </View>
                 </View>
                 <View style={styles.metaRow}>
-                  <Text style={styles.orderNo}>{item.orderNo}</Text>
+                  <Text style={styles.orderNo} numberOfLines={2}>
+                    {item.orderNo}
+                  </Text>
                   <Text style={styles.metaTime}>{item.createdAt}</Text>
                 </View>
                 <View style={styles.amountRow}>
@@ -227,7 +229,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     searchInput: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.xs,
@@ -291,7 +297,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    orderNo: { fontSize: rnType.caption.size, color: tk.text.medium },
+    orderNo: {
+      flexShrink: 1,
+      marginRight: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
     metaTime: { fontSize: rnType.caption.size, color: tk.text.medium },
     amountRow: {
       flexDirection: 'row',
@@ -306,7 +317,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    payBtnText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    payBtnText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     amountLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     amountValue: {
       fontSize: rnType.subtitle.size,

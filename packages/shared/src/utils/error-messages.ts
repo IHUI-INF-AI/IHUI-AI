@@ -123,6 +123,9 @@ const ENGLISH_PATTERNS: ReadonlyArray<{ pattern: RegExp; zh: string }> = [
   // 参数类
   { pattern: /invalid|missing|required|must be|expected/i, zh: '提交的信息有误,请检查后重试' },
   // 服务类
+  // 上游/网关裸错误页（Cloudflare 常见 `error code: 502`）在 ApiResult.error 里没有 status，
+  // 只能按语义串识别；排在 internal server 之前，避免落到通用“操作失败”。
+  { pattern: /\berror code:\s*5\d{2}\b/i, zh: '服务暂不可用,请稍后重试' },
   { pattern: /internal server error|server error/i, zh: '服务器开小差了,请稍后重试' },
   { pattern: /service unavailable|unavailable/i, zh: '服务暂不可用,请稍后重试' },
   { pattern: /upstream|bad gateway|gateway/i, zh: '上游服务异常,请稍后重试' },
