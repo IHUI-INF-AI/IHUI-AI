@@ -1,7 +1,6 @@
 {
   "counts": {
     "BottomActionBar": 13,
-    "BottomFadeMask": 6,
     "Carousel": 3,
     "DrawerComponent": 12,
     "InputArea": 16,
@@ -17,7 +16,6 @@
   },
   "radiusCounts": {
     "BottomActionBar": 3,
-    "BottomFadeMask": 0,
     "Carousel": 0,
     "DrawerComponent": 2,
     "InputArea": 2,
@@ -32,7 +30,6 @@
   },
   "elementRadiusCounts": {
     "BottomActionBar": 0,
-    "BottomFadeMask": 0,
     "Carousel": 0,
     "DrawerComponent": 0,
     "InputArea": 0,
@@ -639,10 +636,6 @@
     "SectionHeader": {
       "reason": "2026-11-06 逐条回源码核过的等价写法差,不是视觉分叉:箭头左距两端同一个常量 —— 小程序 apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx:177 用 marginLeft: toRpx(SECTION_HEADER_ARROW_MARGIN_LEFT_PX)(JSX 行内 style),RN 侧 packages/app/src/components/MoreLink.tsx:16 import as GAP / :139 gap: GAP(StyleSheet 键)。取值同源、书写语言与属性名不同 ⇒ 几何维固定 1 处、取用形态维固定 1 处(className vs StyleSheet,该端结构性差异,与同族 10 条同型)。销账条件:两侧改为同名角色档出口(如共用 SECTION_HEADER 间距档)后本条应删除,而不是把数改掉。",
       "until": "2027-06-30"
-    },
-    "BottomFadeMask": {
-      "reason": "量纲误读型读数伪差,与 NavBar waiver 里那条 13 逐字同型(门按小程序裸数字=rpx 折半,而该值实为运行时 CSS px)。取证链:① 两端常量逐字同值 BOTTOM_FADE_HEIGHT_PX=90 / EDGE_FADE_HEIGHT_PX=24(apps/miniapp-taro/src/components/BottomFadeMask.tsx:31/34 ↔ apps/mobile-rn/src/components/BottomFadeMask.tsx:19/21);② 小程序端无配套 .css,90/24 全部经 JS 模板串 `${h}px` 落到 JSX 内联 style(:150/:172),pxtransform 是构建期 postcss 插件只折 CSS 文件的 px→rpx、不碰运行时 JS 字符串(utils/rpx.ts:46-53 的 px(n) 助手注释明确:裸模板串 px 是「纯 px 值,不参与 rpx 转换」),故渲染物理像素与 Web/RN 的 ScrollEdgeFades(DEFAULT_FADE_HEIGHT_PX=24)三端一致;③ readGeometry 的 named 采集支对裸数字常量 toPx(...,side) 按 where='css' 强制折半,把 90 读成 45、24 读成 12(单点实测 MINI named={BOTTOM_FADE_HEIGHT_PX:45,EDGE_FADE_HEIGHT_PX:12} vs RN {..:90,..:24})。门禁头注自述这一型(IntelligentAssistant 的 0.5 幽灵档、LABEL_LETTER_SPACING=0.2、NavBar 的 13)均属读数噪音。不改渲染代码 —— 给单端补 ×2 才会真把小程序遮罩放大一倍。关于裸模板串 ${h}px 是否会被 SWC 剥离(rpx.ts:48 的 2026-08-12 NavBar 旧案)已排查排除:裸 `${var}px` 内联在仓内 20+ 处核心生产组件普遍使用(custom-tab-bar TAB_BAR_HEIGHT、CustomerServiceFloat、InputArea、DrawerComponent、ProgressBar/ProgressCircle、pages/index 等),若真剥离这些会全塌陷,而实测均正常渲染;该注释属历史记录、现版 SWC 不再剥离,故非运行时风险,本豁免只对账门 128 的量纲误读读数。",
-      "until": "2027-11-11"
     }
   },
   "webWaivers": {
