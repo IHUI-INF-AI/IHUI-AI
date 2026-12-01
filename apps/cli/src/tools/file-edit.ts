@@ -28,6 +28,7 @@ import * as crypto from 'node:crypto';
 import { type Tool, type ToolResult, type ToolContext, checkPathWritePermission } from './index.js';
 import { deleteFileOnToolHost, writeFileOnToolHost } from '../sandbox/tool-host.js';
 import { seekSequence, type MatchLevel } from './seek-sequence.js';
+import { locateSymbol, reindentBlock, type SymbolBlock } from './symbol-locate.js';
 import type { CheckpointManager } from '../checkpoints/index.js';
 import type { HunkTracker } from '../checkpoints/hunk-tracker.js';
 import {
@@ -321,8 +322,20 @@ interface AppliedBlock {
   line: number;
 }
 
-/** 应用失败的三态错误码(稳定字面量,调用方/测试读 errorType,不读中文短句) */
-export type SearchReplaceErrorCode = 'OLD_STRING_NOT_FOUND' | 'AMBIGUOUS_REPLACE';
+/**
+ * 应用失败的错误码(稳定字面量,调用方/测试读 errorType,不读中文短句)。
+ *
+ * 前三态是 search-and-replace 的老三样;后四态是第三十六轮按符号定位新增的 ——
+ * SYMBOL_* 三类失败都意味着"模型给的定位信息不足",不是"文本没抄对",
+ * 两者该走的自修路径完全不同(symbol 失败要改名字或改回 search,search 失败要抄原文)。
+ */
+export type SearchReplaceErrorCode =
+  | 'OLD_STRING_NOT_FOUND'
+  | 'AMBIGUOUS_REPLACE'
+  | 'SYMBOL_NOT_FOUND'
+  | 'SYMBOL_AMBIGUOUS'
+  | 'SYMBOL_UNCLOSED'
+  | 'SYMBOL_USAGE';
 
 interface ApplyResult {
   result: string;
@@ -753,10 +766,97 @@ function fuzzyMatchWarning(blocks: AppliedBlock[]): string {
   );
 }
 
+/** 符号块内零命中:给的指路必须落在**块内**,不能把模型又引回整份文件里瞎找 */
+function createScopedNotFoundMessage(block: SymbolBlock, searchText: string): string {
+  const lineCount = block.text.split('\n').length;
+  const head =
+    `在 "${block.symbol}" 块内(第 ${block.startLine}–${block.endLine} 行,共 ${lineCount} 行)没有找到这段 SEARCH` +
+    ' —— 逐字 0 处,4 级模糊也够不着。';
+  const suggestion = suggestClosestMatch(block.text, searchText);
+  if (!suggestion) {
+    return (
+      `${head}\n块内没有相近的段落。两条路:① 先用 read_file 看第 ${block.startLine}–${block.endLine} 行,` +
+      '把真实原文抄进 SEARCH;② 只给 symbol+replace,整体替换这一块。'
+    );
+  }
+  const absLine = block.startLine + suggestion.line - 1;
+  const mismatch = suggestion.mismatch
+    ? `\n第一处对不上:SEARCH 里是 ${JSON.stringify(suggestion.mismatch.expected)},块里是 ${JSON.stringify(
+        suggestion.mismatch.actual,
+      )}`
+    : '';
+  return `${head}\n块内第 ${absLine} 行(${(suggestion.score * 100).toFixed(0)}%)最接近,可以逐字改成这段:\n${suggestion.block}\n${mismatch}`;
+}
+
+/** 块内多处命中:只在块内报(整份文件的数量在这里没有意义,块外那几处本来就不该动) */
+function createScopedAmbiguousMessage(matchCount: number, searchText: string, block: SymbolBlock): string {
+  const hitLines: number[] = [];
+  let pos = block.text.indexOf(searchText);
+  while (pos !== -1 && hitLines.length < 6) {
+    hitLines.push(block.startLine + block.text.slice(0, pos).split('\n').length - 1);
+    pos = block.text.indexOf(searchText, pos + searchText.length);
+  }
+  const shown = hitLines.map((line) => `  第 ${line} 行`).join('\n');
+  return (
+    `"${block.symbol}" 块内(第 ${block.startLine}–${block.endLine} 行)这段文本命中 ${matchCount} 处:\n${shown}\n` +
+    '按块内替换不会替你挑。要么把 SEARCH 扩到块内唯一,要么确实要全改时把 replace_all 设成 true。'
+  );
+}
+
+/**
+ * 按符号执行编辑:两种形态共用一次"块定位"。
+ *
+ * 形态一 symbol+replace:整体替换该块,模型不必知道块里有什么(改整个函数就靠这条)。
+ * 形态二 symbol+search+replace:只在块内替换,唯一性**只在块内**判 ——
+ * 这就是 symbol 参数存在的理由:`return 1` 在 f 和 g 里各有一份时,整份文件判歧义,
+ * 而 "g 里的 return 1" 在 g 的块里是唯一的。
+ */
+function applySymbolEdit(
+  original: string,
+  block: SymbolBlock,
+  args: Record<string, unknown>,
+): ApplyResult | { error: string; errorCode: SearchReplaceErrorCode } {
+  const replace = args.replace as string;
+  const searchRaw = args.search;
+  const replaceAll = args.replace_all === true;
+
+  if (typeof searchRaw !== 'string') {
+    const body = reindentBlock(replace, block.indent);
+    const result = original.slice(0, block.startOffset) + body + original.slice(block.endOffset);
+    return { result, replacements: 1, blocks: [{ level: 'exact', line: block.startLine }], located: [] };
+  }
+
+  const search = searchRaw;
+  const localIndex = block.text.indexOf(search);
+  if (localIndex >= 0) {
+    const hits = countOccurrences(block.text, search);
+    const hitLine = block.startLine + block.text.slice(0, localIndex).split('\n').length - 1;
+    const nextBlock = replaceAll
+      ? block.text.split(search).join(replace)
+      : block.text.slice(0, localIndex) + replace + block.text.slice(localIndex + search.length);
+    const result = original.slice(0, block.startOffset) + nextBlock + original.slice(block.endOffset);
+    return {
+      result,
+      replacements: replaceAll ? hits : 1,
+      blocks: [{ level: 'exact', line: hitLine }],
+      located: [],
+    };
+  }
+
+  const seek = seekSequence(block.text, search);
+  if (!seek) {
+    return { error: createScopedNotFoundMessage(block, search), errorCode: 'OLD_STRING_NOT_FOUND' };
+  }
+  const hitLine = block.startLine + block.text.slice(0, seek.index).split('\n').length - 1;
+  const nextBlock = block.text.slice(0, seek.index) + replace + block.text.slice(seek.index + seek.length);
+  const result = original.slice(0, block.startOffset) + nextBlock + original.slice(block.endOffset);
+  return { result, replacements: 1, blocks: [{ level: seek.level, line: hitLine }], located: [] };
+}
+
 export function createEditFileTool(ctx: EditToolContext): Tool {
   return {
     name: 'edit_file',
-    description: '编辑文件(search-and-replace)。参数:path(文件路径),search(搜索文本),replace(替换文本),replace_all(可选,多处命中时替换全部)。或用 patch 参数传入多个 SEARCH/REPLACE 块。',
+    description: '编辑文件。两种定位方式:① search-and-replace: path + search(原文,精确匹配) + replace;② 按符号定位: path + symbol(函数名/类名/方法名,支持 Class.method) —— 只给 symbol+replace 就整体替换该块,symbol+search+replace 只在块内替换(唯一性只在块内判)。多个块用 patch。不确定原文长什么样时优先用 symbol:不用逐字复制,位置由代码结构算出来。',
     dangerLevel: 'write',
     parameters: {
       path: { type: 'string', description: '文件路径' },
@@ -764,16 +864,23 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
       replace: { type: 'string', description: '替换为的文本' },
       replace_all: { type: 'boolean', description: 'SEARCH 文本多处命中时替换全部(默认 false:多处命中报 AMBIGUOUS_REPLACE)' },
       patch: { type: 'string', description: '多个 SEARCH/REPLACE 块(格式: <<<<<<< SEARCH\\n...\\n=======\\n...\\n>>>>>>> REPLACE)' },
+      symbol: {
+        type: 'string',
+        description:
+          '符号名(function/const 函数表达式/class/interface/type/enum,或类内方法写 Class.method)。' +
+          'symbol+replace 整体替换该块;symbol+search+replace 只在块内替换。与 patch 互斥。',
+      },
     },
     required: ['path'],
     // 第二十二轮：执行期（本文件 523 行）本来就要求"search+replace 或 patch"，但那是在
     // 权限检查、读基线、拍快照**之后**才判 —— 模型只发一个 path，代价是一次快照 + 一次
     // 权限往返。把同一条规则提到校验器：shadow 档能记到"模型有多常漏组"，enforce 档直接
     // 在进工具之前拒掉并回灌修复提示。
+    // 第三十六轮补第三种合法形态 symbol+replace（整体替换一个符号块）。
     argGroups: [
       {
-        anyOf: [['search', 'replace'], ['patch']],
-        hint: 'edit_file 要 search+replace 两个都填，或者改用一个 patch（多个 SEARCH/REPLACE 块）',
+        anyOf: [['search', 'replace'], ['patch'], ['symbol', 'replace']],
+        hint: 'edit_file 要 search+replace 两个都填,或者 patch(多个块),或者 symbol+replace(按符号整体替换)',
       },
     ],
     contract: {
@@ -820,12 +927,39 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
           };
         }
         original = baseline.content;
+
+        // 按符号定位(第三十六轮)。放在所有检查之前先解析一次:
+        // 定位失败就不该继续往下走 —— 后面的 precheck 是按"整份文件"判唯一性的,
+        // 而 symbol 的语义是"只在这个块里判",两套判据不能互相代管。
+        const symbolArg = typeof args.symbol === 'string' ? args.symbol.trim() : '';
+        let symbolBlock: SymbolBlock | null = null;
+        if (symbolArg) {
+          if (args.patch) {
+            return {
+              success: false,
+              output: '',
+              error: 'symbol 与 patch 不能同时使用：patch 里的每个块自带定位，再叠一个 symbol 会打架。二选一。',
+              errorType: 'SYMBOL_USAGE',
+            };
+          }
+          const loc = locateSymbol(original, symbolArg);
+          if (!loc.ok) {
+            return { success: false, output: '', error: loc.message, errorType: loc.code };
+          }
+          symbolBlock = loc.block;
+        }
+
         // 单块预检(第三十三轮):失败路径不该先付一次快照的成本。
         // 快照 = 把整份文件复制进快照目录,大文件下是实打实的写盘;而 SEARCH 命中 0 处
         // (连 4 级模糊也够不着)或多处命中时,这份快照下一秒就被丢掉 —— 白写一次磁盘。
         // 判据与执行期完全同源(countOccurrences / seekSequence / 同一个文案函数),不另起一套。
         // 多块 patch 不预检:第 N 块的 SEARCH 可能依赖第 N-1 块替换后的结果,拿原文判会误报。
-        if (!args.patch && typeof args.search === 'string' && typeof args.replace === 'string') {
+        if (
+          symbolBlock === null &&
+          !args.patch &&
+          typeof args.search === 'string' &&
+          typeof args.replace === 'string'
+        ) {
           const preHits = countOccurrences(original, args.search);
           if (preHits === 0) {
             if (
@@ -848,20 +982,63 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
             };
           }
         }
+        // 符号块内的预检:唯一性只在块内判 —— 这本来就是 symbol 参数存在的理由。
+        // 同一段 `return 1` 在 f 和 g 里各有一份时,整份文件判"歧义",
+        // 而"g 里的 return 1"在 g 的块里是唯一的那一处。
+        if (symbolBlock !== null && typeof args.search === 'string' && typeof args.replace === 'string') {
+          const inBlock = countOccurrences(symbolBlock.text, args.search);
+          if (inBlock === 0) {
+            if (seekSequence(symbolBlock.text, args.search) === null) {
+              return {
+                success: false,
+                output: '',
+                error: createScopedNotFoundMessage(symbolBlock, args.search),
+                errorType: 'OLD_STRING_NOT_FOUND',
+              };
+            }
+          } else if (inBlock > 1 && args.replace_all !== true) {
+            return {
+              success: false,
+              output: '',
+              error: createScopedAmbiguousMessage(inBlock, args.search, symbolBlock),
+              errorType: 'AMBIGUOUS_REPLACE',
+            };
+          }
+        }
+        if (symbolBlock !== null && typeof args.replace !== 'string') {
+          return {
+            success: false,
+            output: '',
+            error:
+              `已定位到 "${symbolBlock.symbol}"(第 ${symbolBlock.startLine}–${symbolBlock.endLine} 行),但缺少 replace:` +
+              '整体替换该块要给 replace,块内替换要给 search+replace。',
+            errorType: 'SYMBOL_USAGE',
+          };
+        }
         const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
 
-        let patchStr: string;
-        if (args.patch) {
-          patchStr = args.patch as string;
-        } else if (args.search !== undefined && args.replace !== undefined) {
-          patchStr = `<<<<<<< SEARCH\n${args.search}\n=======\n${args.replace}\n>>>>>>> REPLACE`;
+        let applied: ApplyResult;
+        if (symbolBlock !== null) {
+          const symbolic = applySymbolEdit(original, symbolBlock, args);
+          if ('error' in symbolic) {
+            return { success: false, output: '', error: symbolic.error, errorType: symbolic.errorCode };
+          }
+          applied = symbolic;
         } else {
-          return { success: false, output: '', error: '需要 search+replace 或 patch 参数' };
-        }
+          let patchStr: string;
+          if (args.patch) {
+            patchStr = args.patch as string;
+          } else if (args.search !== undefined && args.replace !== undefined) {
+            patchStr = `<<<<<<< SEARCH\n${args.search}\n=======\n${args.replace}\n>>>>>>> REPLACE`;
+          } else {
+            return { success: false, output: '', error: '需要 search+replace 或 patch 参数' };
+          }
 
-        const applied = applySearchReplace(original, patchStr, args.replace_all === true);
-        if ('error' in applied) {
-          return { success: false, output: '', error: applied.error, errorType: applied.errorCode };
+          const appliedSearch = applySearchReplace(original, patchStr, args.replace_all === true);
+          if ('error' in appliedSearch) {
+            return { success: false, output: '', error: appliedSearch.error, errorType: appliedSearch.errorCode };
+          }
+          applied = appliedSearch;
         }
 
         const { startLine, endLine } = computeChangedRange(original, applied.result);
@@ -887,10 +1064,17 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
                 .map((hit) => `第 ${hit.line} 行(${(hit.score * 100).toFixed(0)}%)`)
                 .join('、')}并已替换该行 —— 若不是你要改的位置,看下面的 diff 决定要不要 undo。\n\n`
             : '';
+        // 按符号定位时把范围回给模型:它下次才好判断"是不是改对了块"
+        const symbolNote =
+          symbolBlock !== null
+            ? `, 定位 "${symbolBlock.symbol}" 第 ${symbolBlock.startLine}–${symbolBlock.endLine} 行(${
+                typeof args.search === 'string' ? '块内替换' : '整体替换'
+              })`
+            : '';
         // 弱等级命中:告警放在**最前面**,不能让它在 diff 之后被划过去看不见
         return {
           success: true,
-          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${diff}${snapshotNote}`,
+          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${symbolNote}${diff}${snapshotNote}`,
         };
       } catch (e) {
         const mapped = writeFailure(e);
