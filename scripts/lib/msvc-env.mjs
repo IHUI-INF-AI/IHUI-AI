@@ -151,7 +151,10 @@ function fromInstallDirVars(env) {
     const base = normSegment(all)
     const parts = segmentParts(all)
     const leaf = parts.length ? parts[parts.length - 1].toLowerCase() : ''
-    if (leaf === 'vcvarsall.bat' || leaf === 'vcvars64.bat') out.push(join(parts.slice(0, -1).join('\\'), ...VCVARS_REL))
+    // 指到 .bat 本体时不能再拼一次 `VC\Auxiliary\Build`,否则会得到
+    // `…\Build\VC\Auxiliary\Build\vcvars64.bat` 这种不存在的候选。
+    if (leaf === 'vcvars64.bat') out.push(parts.join('\\'))
+    else if (leaf === 'vcvarsall.bat') out.push([...parts.slice(0, -1), 'vcvars64.bat'].join('\\'))
     else out.push(join(base, ...VCVARS_REL))
   }
   return out
