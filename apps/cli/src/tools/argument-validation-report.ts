@@ -96,6 +96,9 @@ const REASONS: readonly ArgRejectionReason[] = [
   'unknown_field',
   'array_item_type_mismatch',
   'object_missing_required',
+  // 第二十四轮:参数组约束(第二十二轮新增的 reason)。之前漏在这一行,写侧照落、
+  // 读侧 `parseRecordLine` 按白名单判坏行丢弃 ⇒ 漏组记录写了也读不回来。
+  'missing_group',
 ];
 
 function isArgRejectionReason(v: string): v is ArgRejectionReason {
@@ -132,6 +135,10 @@ export const OBSERVED_SHAPES = [
   'symbol',
   'bigint',
   'unresolved',
+  // 组约束维度的形态,不是 JS 类型:一个 `argGroups` 都没凑齐时校验器给的 actual 是结论词
+  // `none-of-groups-satisfied`,套进 observedShapeOf 会被折成 'string' ⇒ 把"取舍没讲清"
+  // 报成"类型不符"。列进闭集是为了让这类值有名字可查,而不是被静默折平。
+  'no-group',
 ] as const;
 
 export type ObservedShape = (typeof OBSERVED_SHAPES)[number];
@@ -215,7 +222,11 @@ export function recordsForValidation(
 
 function recordOne(schema: ToolSchema, args: unknown, err: ValidationError): ArgRejectionRecord {
   let observed: string;
-  if (err.reason === 'enum_mismatch') {
+  if (err.reason === 'missing_group') {
+    // 这一支的 actual 是结论词 `none-of-groups-satisfied`,不是 JS 类型;过 observedShapeOf
+    // 会被折成 'string' ⇒ 报告把"字段间取舍没讲清"说成"类型不符"。直接落专门形态。
+    observed = 'no-group';
+  } else if (err.reason === 'enum_mismatch') {
     // 这一支的 err.actual 就是原值 ⇒ 一律不看它,从参数树取形态。
     const hit = valueAtPath(args, err.field);
     observed = hit.found ? observedShapeOf(hit.value) : 'unresolved';
@@ -223,7 +234,13 @@ function recordOne(schema: ToolSchema, args: unknown, err: ValidationError): Arg
     // 其余分支的 actual 已是形态类(describeType / 'undefined');集外值再过一次形态函数。
     observed = OBSERVED_SET.has(err.actual) ? err.actual : observedShapeOf(err.actual);
   }
-  const declared = err.expected !== '' ? err.expected : declaredTypeOf(schema, err.field);
+  // 组约束的期望面只留"有几组"这个量:argGroups.hint 是给模型的提示词整句,不进台账。
+  const declared =
+    err.reason === 'missing_group'
+      ? `groups(count=${schema.argGroups?.length ?? 0})`
+      : err.expected !== ''
+        ? err.expected
+        : declaredTypeOf(schema, err.field);
   return {
     tool: schema.name,
     field: err.field,
@@ -564,6 +581,10 @@ function suspectClue(b: Bucket, dominantShape: string): string {
   if (reason === 'missing_required' || reason === 'object_missing_required') {
     return `all ${b.rejections} records say "never filled" (observed always ${dominantShape}) - either the required flag is wrong or the description gives the model nothing to fill from; CHECK WHETHER THE HANDLER READS THIS FIELD BEFORE EDITING EITHER SIDE`;
   }
+  if (reason === 'missing_group') {
+    // 组约束的修法和"必填缺失"不同:字段都在描述里,缺的是"哪两个字段必须同行"这句话。
+    return `all ${b.rejections} records leave a required group half-filled (observed always ${dominantShape}) - the model keeps supplying only part of the pair; state which fields travel together in the description, do NOT loosen the validator`;
+  }
   if (reason === 'enum_mismatch') {
     return `observed shape is single (${dominantShape}) while the enum table rejects it - the enum list is likely missing this value or diverges from what callers actually send; fix by editing the description, NOT by loosening validation`;
   }
@@ -891,6 +912,17 @@ export function runSelfTest(): number {
     'aggregate: never-filled required => suspect with a handler-check hint',
     aggMissing.rows[0]?.verdict === 'description-suspect' &&
       /HANDLER/.test(aggMissing.rows[0]?.clue ?? ''),
+  );
+
+  const groupMiss = [1, 2, 3].map(() =>
+    rec('edit_file', '(args)', 'missing_group', 'groups(count=1)', 'no-group'),
+  );
+  const aggGroup = aggregateArgRejections(groupMiss, {});
+  t(
+    'aggregate: group never satisfied => suspect with a field-pair hint (not a type hint)',
+    aggGroup.rows[0]?.verdict === 'description-suspect' &&
+      /pair/.test(aggGroup.rows[0]?.clue ?? '') &&
+      aggGroup.rows[0]?.reasons.missing_group === 3,
   );
 
   const excludedAgg = aggregateArgRejections(same, { excludedTools: ['file_edit'] });
