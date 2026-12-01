@@ -1,166 +1,80 @@
 /*
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+  [IHUI-AI-PROVENANCE]:纯路径品牌字标；运行时零字体文件。
 */
 
-/* 平台口号科技字标 — 2026-12-01
- * 中文:得意黑 Smiley Sans(OFL-1.1,已按口号用字子集化并改名为 IHUI Slogan CJK,仅 1.4KB)
- * 拉丁「AI」:Orbitron 700(OFL-1.1)
- * 设计意图:中文窄斜几何立骨,AI 收进深色光刻芯片,青色只给机器智能这一块;
- * 尾句用深墨蓝,不再使用粗下划线。全站只由 BrandSlogan 一处实现。 */
-
-@font-face {
-  font-family: 'IHUI Slogan CJK';
-  src: url('/fonts/SmileySans-Slogan.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  /* 仅中文用得意黑;拉丁与日韩文回退 HarmonyOS,避免品牌英文被窄斜中文字面带偏 */
-  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
-}
-
-@font-face {
-  font-family: 'Orbitron';
-  src: url('/fonts/Orbitron-700.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0020-007F;
-}
+/* 平台口号纯路径字标 — 2026-12-02
+ * 主句与副句全部为 SVG 路径，页面不加载任何字体包。
+ * 主句紧字距、重笔画；AI 为定制 A/I 字形，青色只落在 I 上。
+ * 首页 480px 主标，AI 面板 177px；全站只由 BrandSlogan 一处实现。 */
 
 .ihui-brand-slogan {
-  --ihui-slogan-tail: #123847;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.16em;
-  white-space: nowrap;
+  --ihui-slogan-accent: #087f99;
+  display: block;
+  color: var(--color-foreground, #0b1118);
   line-height: 1;
   max-width: 100%;
 }
 
-.ihui-brand-slogan__visual {
-  display: contents;
+.ihui-brand-slogan__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  shape-rendering: geometricPrecision;
 }
 
-.ihui-brand-slogan__prefix {
-  font-family: 'IHUI Slogan CJK', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 1em;
-  font-weight: 400;
-  font-style: normal;
-  letter-spacing: 0.005em;
-  color: var(--color-foreground, #0a0a0a);
-  transform: translateY(0.015em);
+.ihui-brand-slogan__accent {
+  fill: var(--ihui-slogan-accent);
 }
 
-.ihui-brand-slogan__chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 1.06em;
-  min-width: 1.55em;
-  padding: 0 0.17em;
-  background: #06121a;
-  border: 1px solid rgba(111, 227, 255, 0.55);
-  border-radius: 0.07em;
-  box-shadow:
-    0 0 0 1px rgba(6, 18, 26, 0.06),
-    0 0.16em 0.42em rgba(4, 45, 64, 0.24),
-    inset 0 0 0.35em rgba(111, 227, 255, 0.08);
-  overflow: hidden;
-  flex: none;
+.ihui-brand-slogan__tailpath {
+  opacity: 0.62;
 }
 
-.ihui-brand-slogan__chip::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    112deg,
-    transparent 22%,
-    rgba(111, 227, 255, 0.16) 48%,
-    transparent 72%
-  );
-  pointer-events: none;
+/* 非中文语言保留文本回退；不加载品牌字体，使用系统字体。 */
+.ihui-brand-slogan--fallback .ihui-brand-slogan__fallback-text {
+  display: block;
+  max-width: 100%;
+  font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(15px, 2.4vw, 28px);
+  line-height: 1.22;
+  letter-spacing: 0.01em;
+  white-space: normal;
 }
 
-.ihui-brand-slogan__chip::after {
-  content: '';
-  position: absolute;
-  left: 0.06em;
-  right: 0.06em;
-  top: 0.06em;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(236, 253, 255, 0.7), transparent);
-  opacity: 0.75;
-}
-
-.ihui-brand-slogan__ai {
-  position: relative;
-  z-index: 1;
-  font-family: 'Orbitron', 'HarmonyOS Sans SC', sans-serif;
-  font-weight: 700;
-  font-size: 0.9em;
-  letter-spacing: 0.035em;
-  line-height: 1;
-  background: linear-gradient(180deg, #f2feff 0%, #8ceaff 42%, #23a9cf 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 0.08em rgba(111, 227, 255, 0.35));
-}
-
-.ihui-brand-slogan__dot {
-  width: 0.085em;
-  height: 0.085em;
-  border-radius: 50%;
-  background: #1b8fb8;
-  box-shadow: 0 0 0.13em rgba(111, 227, 255, 0.95);
-  margin: 0 0.03em;
-  flex: none;
-}
-
-.ihui-brand-slogan__tail {
-  font-family: 'IHUI Slogan CJK', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 0.54em;
-  font-weight: 400;
-  font-style: normal;
-  letter-spacing: 0.14em;
-  color: var(--ihui-slogan-tail);
-  transform: translateY(0.03em);
-}
-
-/* 首页主标尺度:1280+ 76px,1024–1279 56px,768–1023 48px,手机 36px。
- * 面板尺度单独 28px,保证 480px 宽欢迎空态不挤模板 chips。 */
 .ihui-brand-slogan--hero {
-  font-size: 36px;
+  width: 480px;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 1279px) {
   .ihui-brand-slogan--hero {
-    font-size: 48px;
+    width: 430px;
   }
 }
 
-@media (min-width: 1024px) {
+@media (max-width: 1023px) {
   .ihui-brand-slogan--hero {
-    font-size: 56px;
+    width: 360px;
   }
 }
 
-@media (min-width: 1280px) {
+@media (max-width: 767px) {
   .ihui-brand-slogan--hero {
-    font-size: 76px;
+    width: 300px;
   }
 }
 
 .ihui-brand-slogan--panel {
-  font-size: 28px;
+  width: 177px;
+}
+
+.ihui-brand-slogan--panel .ihui-brand-slogan__fallback-text {
+  font-size: 12px;
 }
 
 .dark .ihui-brand-slogan {
-  --ihui-slogan-tail: #b7dce8;
+  --ihui-slogan-accent: #5de3ff;
+  color: var(--color-foreground, #f1f7fb);
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

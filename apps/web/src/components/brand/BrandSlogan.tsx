@@ -3,20 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ReactNode } from 'react'
+import { BrandSloganMark, type BrandSloganMarkVariant } from './BrandSloganMark'
 
 /**
- * 平台口号科技字标(2026-12-01 科技版定稿)
+ * 平台口号纯路径字标（2026-12-02）
  *
- * 口径:全站只此一处排版实现,首页 WELCOME 下方与 AI 面板欢迎空态共用。
- * 结构 =「中文品牌前缀」+「AI 光刻芯片」+「信号点」+「主张尾句」:
- * 中文用得意黑 Smiley Sans 的窄斜几何骨;AI 用 Orbitron 700 收进深色芯片,
- * 青色渐变只给机器智能这一块;尾句用深墨蓝,不再用粗下划线。
- * 文案来自 common.brandSlogan(五语言同键),组件只负责排版,不持词条。
+ * 口径：全站只此一处排版实现，首页 WELCOME 下方与 AI 面板欢迎空态共用。
+ * 主句「智汇AI」与副句「不止于办公」都转成矢量路径，页面不加载任何字体包；
+ * 主句为紧字距黑体骨架，AI 为定制 A/I 字形，单一青色只落在 I 上。
+ * 简中 / 繁中各一套路径；英日韩等非中文语言保留文本回退，不硬套中文。
  */
 export interface BrandSloganProps {
-  /** 已翻译的整句口号,形如「智汇AI · 不止于办公」 */
+  /** 已翻译的整句口号，形如「智汇AI · 不止于办公」 */
   text: string
-  /** hero=首页大标题尺度;panel=AI 面板窄栏尺度 */
+  /** hero=首页大标题尺度；panel=AI 面板窄栏尺度 */
   size?: 'hero' | 'panel'
   className?: string
 }
@@ -25,15 +25,11 @@ export function BrandSlogan({ text, size = 'hero', className }: BrandSloganProps
   const slogan = text.trim()
   if (!slogan) return null
 
-  const [headPart, ...tailParts] = slogan.split('·')
-  const head = (headPart ?? slogan).trim()
-  const tail = tailParts.join('·').trim()
-
-  // 只把品牌名里的「AI」抽出来做光刻芯片;其它语言同键也走同一结构。
-  const aiMatch = head.match(/AI/i)
-  const prefix = aiMatch?.index !== undefined ? head.slice(0, aiMatch.index).trimEnd() : head
-  const suffix = aiMatch?.index !== undefined ? head.slice(aiMatch.index + 2).trimStart() : ''
-  const hasAI = Boolean(aiMatch)
+  const variant: BrandSloganMarkVariant | null = slogan.includes('智汇')
+    ? 'cn'
+    : slogan.includes('智匯')
+      ? 'tw'
+      : null
 
   return (
     <span
@@ -42,26 +38,19 @@ export function BrandSlogan({ text, size = 'hero', className }: BrandSloganProps
       className={[
         'ihui-brand-slogan',
         size === 'hero' ? 'ihui-brand-slogan--hero' : 'ihui-brand-slogan--panel',
+        variant ? 'ihui-brand-slogan--mark' : 'ihui-brand-slogan--fallback',
         className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <span aria-hidden="true" className="ihui-brand-slogan__visual">
-        {prefix ? <span className="ihui-brand-slogan__prefix">{prefix}</span> : null}
-        {hasAI ? (
-          <span className="ihui-brand-slogan__chip">
-            <span className="ihui-brand-slogan__ai">AI</span>
-          </span>
-        ) : null}
-        {suffix ? <span className="ihui-brand-slogan__prefix">{suffix}</span> : null}
-        {tail ? (
-          <>
-            <span className="ihui-brand-slogan__dot" />
-            <span className="ihui-brand-slogan__tail">{tail}</span>
-          </>
-        ) : null}
-      </span>
+      {variant ? (
+        <BrandSloganMark variant={variant} className="ihui-brand-slogan__svg" />
+      ) : (
+        <span aria-hidden="true" className="ihui-brand-slogan__fallback-text">
+          {slogan}
+        </span>
+      )}
     </span>
   )
 }
