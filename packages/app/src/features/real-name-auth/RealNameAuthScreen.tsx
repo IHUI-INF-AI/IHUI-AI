@@ -94,7 +94,8 @@ export function RealNameAuthScreen({
               placeholderTextColor={tk.text.secondary}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
               disabled={submitting}
@@ -143,7 +144,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

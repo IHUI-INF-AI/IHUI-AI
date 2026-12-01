@@ -47,41 +47,84 @@ function AppCard({
         <div className="relative h-32 overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
           {item.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.cover} alt="" className="h-full w-full object-cover opacity-80 transition group-hover:scale-[1.03]" loading="lazy" />
+            <img
+              src={item.cover}
+              alt=""
+              className="h-full w-full object-cover opacity-80 transition group-hover:scale-[1.03]"
+              loading="lazy"
+            />
           ) : (
             <div className="flex h-full items-center justify-center text-white/30">
               <Compass className="h-10 w-10" />
             </div>
           )}
-          {item.category && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">{item.category}</span>}
+          {item.category && (
+            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+              {item.category}
+            </span>
+          )}
         </div>
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/s/${item.shortCode}`} className="line-clamp-1 font-semibold text-slate-900 hover:text-[var(--gen-primary,#0f766e)]">
+          <Link
+            href={`/s/${item.shortCode}`}
+            className="line-clamp-1 font-semibold text-slate-900 hover:text-[var(--gen-primary,#0f766e)]"
+          >
             {item.name}
           </Link>
-          <button type="button" onClick={() => onFavorite(item)} className={cn('shrink-0 rounded-full p-1.5 transition', item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400')} title={item.favorited ? '取消收藏' : '收藏'}>
+          <button
+            type="button"
+            onClick={() => onFavorite(item)}
+            className={cn(
+              'shrink-0 rounded-full p-1.5 transition',
+              item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
+            )}
+            title={item.favorited ? '取消收藏' : '收藏'}
+          >
             <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
           </button>
-          <button type="button" onClick={() => onReport(item)} className="shrink-0 rounded-full p-1.5 text-slate-300 transition hover:text-amber-500" title="举报应用">
+          <button
+            type="button"
+            onClick={() => onReport(item)}
+            className="shrink-0 rounded-full p-1.5 text-slate-300 transition hover:text-amber-500"
+            title="举报应用"
+          >
             <Flag className="h-4 w-4" />
           </button>
         </div>
-        {item.shortDescription && <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">{item.shortDescription}</p>}
+        {item.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
+            {item.shortDescription}
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-1">
           {item.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-500">{tag}</span>
+            <span
+              key={tag}
+              className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
+            >
+              {tag}
+            </span>
           ))}
         </div>
-        <div className="mt-auto flex items-center justify-between pt-4 text-caption text-slate-400">
-          <Link href={`/app-square/authors/${item.ownerId ?? ''}`} className="inline-flex items-center gap-1 hover:text-slate-700">
+        <div className="mt-auto flex items-center justify-between pt-4 text-[11px] text-slate-400">
+          <Link
+            href={`/app-square/authors/${item.ownerId ?? ''}`}
+            className="inline-flex items-center gap-1 hover:text-slate-700"
+          >
             <UserRound className="h-3 w-3" />
             {item.ownerName || '作者'}
           </Link>
           <span className="inline-flex items-center gap-2">
-            <span className="inline-flex items-center gap-0.5"><Star className="h-3 w-3" />{item.favoritesCount}</span>
-            <span className="inline-flex items-center gap-0.5"><Bookmark className="h-3 w-3" />{item.submissionsCount}</span>
+            <span className="inline-flex items-center gap-0.5">
+              <Star className="h-3 w-3" />
+              {item.favoritesCount}
+            </span>
+            <span className="inline-flex items-center gap-0.5">
+              <Bookmark className="h-3 w-3" />
+              {item.submissionsCount}
+            </span>
           </span>
         </div>
       </div>
@@ -101,7 +144,14 @@ export default function AppSquarePage() {
     setLoading(true)
     setError(null)
     try {
-      setData(await getSquare({ q: query || undefined, category: category || undefined, sort, pageSize: 48 }))
+      setData(
+        await getSquare({
+          q: query || undefined,
+          category: category || undefined,
+          sort,
+          pageSize: 48,
+        }),
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : '广场加载失败')
     } finally {
@@ -154,8 +204,12 @@ export default function AppSquarePage() {
           <Compass className="h-4 w-4" />
           IHUI 应用广场
         </div>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">用一句话，发现别人做出来的应用</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。</p>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          用一句话，发现别人做出来的应用
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+          所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
+        </p>
         <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 shadow-lg">
           <Search className="ml-2 h-5 w-5 text-slate-400" />
           <input
@@ -164,7 +218,13 @@ export default function AppSquarePage() {
             placeholder="搜索应用名、简介、标签"
             className="min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm text-slate-800 outline-none"
           />
-          <button type="button" onClick={() => void load()} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white">搜索</button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          >
+            搜索
+          </button>
         </div>
       </header>
 
@@ -173,16 +233,49 @@ export default function AppSquarePage() {
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
-              <button key={item.key} type="button" onClick={() => setSort(item.key)} className={cn('inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition', sort === item.key ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-50')}>
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setSort(item.key)}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  sort === item.key
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-500 hover:bg-slate-50',
+                )}
+              >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
               </button>
             )
           })}
         </div>
-        <button type="button" onClick={() => setCategory('')} className={cn('rounded-full border px-3 py-1.5 text-xs', !category ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-500')}>全部</button>
+        <button
+          type="button"
+          onClick={() => setCategory('')}
+          className={cn(
+            'rounded-full border px-3 py-1.5 text-xs',
+            !category
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-200 bg-white text-slate-500',
+          )}
+        >
+          全部
+        </button>
         {categories.map((item) => (
-          <button key={item} type="button" onClick={() => setCategory(item)} className={cn('rounded-full border px-3 py-1.5 text-xs', category === item ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-500')}>{item}</button>
+          <button
+            key={item}
+            type="button"
+            onClick={() => setCategory(item)}
+            className={cn(
+              'rounded-full border px-3 py-1.5 text-xs',
+              category === item
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-500',
+            )}
+          >
+            {item}
+          </button>
         ))}
         <span className="ml-auto text-xs text-slate-400">{data?.total ?? 0} 个应用</span>
       </div>
@@ -193,14 +286,18 @@ export default function AppSquarePage() {
           正在加载广场…
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">{error}</div>
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+          {error}
+        </div>
       ) : (data?.items.length ?? 0) === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center text-sm text-slate-500">
           还没有应用。回对话里说一句“给我做一个应用”就能开始。
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {data?.items.map((item) => <AppCard key={item.id} item={item} onFavorite={favorite} onReport={report} />)}
+          {data?.items.map((item) => (
+            <AppCard key={item.id} item={item} onFavorite={favorite} onReport={report} />
+          ))}
         </div>
       )}
     </div>

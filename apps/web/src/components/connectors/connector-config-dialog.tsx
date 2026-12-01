@@ -37,6 +37,7 @@ import {
 } from '@ihui/ui-react'
 
 import { CAPABILITY_LABEL_KEY, countCapabilities, toSlug } from './connector-utils'
+import { PasswordInput } from '@/components/ui/password-input'
 
 const AUTH_OPTIONS: { value: ConnectorAuthKind; key: string }[] = [
   { value: 'none', key: 'authNone' },
@@ -447,8 +448,7 @@ export function ConnectorConfigDialog({
                       <Label className="text-label text-muted-foreground">
                         {mode === 'custom' ? 'Token / Secret' : t('appSecretLabel')}
                       </Label>
-                      <Input
-                        type="password"
+                      <PasswordInput
                         value={appSecret}
                         onChange={(e) => setAppSecret(e.target.value)}
                         placeholder={editing ? t('secretKeepHint') : t('appSecretPlaceholder')}

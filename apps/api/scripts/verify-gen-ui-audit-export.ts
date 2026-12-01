@@ -96,7 +96,9 @@ export async function verifyExportFile(
   }
 
   let total = 0
-  for (const page of pkg.pages as Array<Partial<{ specId: string; total: number; events: unknown[] }>>) {
+  for (const page of pkg.pages as Array<
+    Partial<{ specId: string; total: number; events: unknown[] }>
+  >) {
     if (!page || typeof page.specId !== 'string' || !Array.isArray(page.events)) {
       return { valid: false, reason: 'page_invalid', computedHash: null, keyId: null }
     }
@@ -110,7 +112,13 @@ export async function verifyExportFile(
   }
 
   const computedHash = createHash('sha256')
-    .update(stableStringify({ exportedAt: pkg.exportedAt, totalEvents: pkg.totalEvents, pages: pkg.pages }))
+    .update(
+      stableStringify({
+        exportedAt: pkg.exportedAt,
+        totalEvents: pkg.totalEvents,
+        pages: pkg.pages,
+      }),
+    )
     .digest('hex')
   if (pkg.exportHash !== computedHash) {
     return { valid: false, reason: 'hash_mismatch', computedHash, keyId: null }

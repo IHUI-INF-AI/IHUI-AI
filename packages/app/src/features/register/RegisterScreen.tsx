@@ -7,9 +7,17 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RegisterScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -161,7 +169,8 @@ export function RegisterScreen({
             maxLength={6}
             autoCapitalize="none"
           />
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[
               styles.codeBtn,
               (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -177,47 +186,38 @@ export function RegisterScreen({
         {codeSendErrorProp || codeSendError ? (
           <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
         ) : null}
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>{t('register.password')}</Text>
-          {onTogglePasswordVisible ? (
-            <TouchableOpacity
-              hitSlop={10}
-              onPress={onTogglePasswordVisible}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={passwordVisible ? t('a11y.hidePassword') : t('a11y.showPassword')}
-            >
-              <Text style={styles.passwordToggle}>
-                {passwordVisible ? t('register.hide') : t('register.show')}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        <TextField
+        <Text style={styles.label}>{t('register.password')}</Text>
+        <PasswordField
           colorScheme={colorScheme}
           style={styles.input}
           value={password}
           onChangeText={onPasswordChange}
           placeholder={t('register.passwordPlaceholder')}
           placeholderTextColor={tk.text.secondary}
-          secureTextEntry={!passwordVisible}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visible={onTogglePasswordVisible ? passwordVisible : undefined}
+          onVisibleChange={onTogglePasswordVisible ? () => onTogglePasswordVisible() : undefined}
+          textContentType="newPassword"
         />
         <Text style={styles.label}>{t('register.confirmPassword')}</Text>
-        <TextField
+        <PasswordField
           colorScheme={colorScheme}
           style={styles.input}
           value={confirmPassword}
           onChangeText={onConfirmPasswordChange}
           placeholder={t('register.confirmPasswordPlaceholder')}
           placeholderTextColor={tk.text.secondary}
-          secureTextEntry
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          textContentType="newPassword"
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {enableAgreement ? (
           <View style={styles.agreementRow}>
             <View style={styles.agreementRowMain}>
               <TouchableOpacity
-                hitSlop={10}
+                hitSlop={14}
                 style={[
                   styles.checkbox,
                   agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
@@ -257,7 +257,8 @@ export function RegisterScreen({
             ) : null}
           </View>
         ) : null}
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onRegister}
           disabled={loading}
@@ -303,7 +304,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -333,7 +334,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     codeBtnDisabled: { opacity: 0.5 },
-    codeBtnText: { color: tk.brand.DEFAULT, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    codeBtnText: {
+      color: tk.brand.DEFAULT,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.md },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },

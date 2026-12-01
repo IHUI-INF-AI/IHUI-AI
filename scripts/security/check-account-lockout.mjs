@@ -278,7 +278,8 @@ function main(argv = process.argv.slice(2)) {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== LOCKOUT_STATE.OK) sendAlert(result, remediation)
+  if (alert && result.state === LOCKOUT_STATE.BREACH) sendAlert(result, remediation)
+  else if (alert && result.state !== LOCKOUT_STATE.OK) console.error('   --alert:本轮未判定,只留痕,不寄信')
 
   /* --alert 档退出码恒 0:监控器不替被监控对象承担失败(与 scheduler-health 同一口径)。 */
   if (alert) return 0

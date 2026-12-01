@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=4938124973621974e8292a61d1ad99953485ac4d57ce8306c6c7a33d5442994b navigator=96ae2b9010b346aab61a4008da72fd37ad0e890f38c467eb1ac6c49a9b2a71b4 overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
+// inputSha256: contract=adee61d129a9d986a5210e89365e5e88f136d2b359947cdc02ed7a00e0f642a1 navigator=ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -184,7 +184,6 @@ export const LINKING_SCREENS: Record<
   "Payment": {"path":"payment","alias":["learn/payment/confirm","payment/checkout"]},
   "PdfTools": "tools/pdf",
   "PdfToolsHub": {"path":"tools/pdf/merge","alias":["tools/pdf/split","tools/pdf/watermark"]},
-  "PersonalHub": "super-agent",
   "Plan": "plan",
   "PlanDetail": "plan/:id",
   "PlanNew": "plan/new",
@@ -192,6 +191,7 @@ export const LINKING_SCREENS: Record<
   "Points": "points",
   "PointsMall": "points/mall",
   "Privacy": "settings/privacy",
+  "ProfileAllFunctions": "all",
   "ProfileEdit": "user/profile",
   "Publish": {"path":"publish","alias":["publish/history"]},
   "PublishAccounts": "publish/accounts",
@@ -217,7 +217,6 @@ export const LINKING_SCREENS: Record<
   "SignUp": "user/sign-up",
   "SkillMarketDetail": "skills-market/:name",
   "SkillMarketList": "skills-market",
-  "SkillMarketPurchases": "skills-market/purchases",
   "Spec": {"path":"spec/generate","alias":["spec/:id"]},
   "Status": "status",
   "Student": "student",

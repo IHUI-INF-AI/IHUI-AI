@@ -25,8 +25,7 @@
  */
 import { existsSync, mkdirSync, appendFileSync, readFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 import {
@@ -36,7 +35,6 @@ import {
   LIVENESS_STATE,
 } from './lib/endpoint-liveness.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = 'D:/IHUI-AI'
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const LEDGER = join(STATE_DIR, 'endpoint-liveness.jsonl')
@@ -114,7 +112,7 @@ function sendAlert(result, remediation) {
       process.execPath,
       [tsx, NOTIFY, '--subject', `[IHUI 入口] ${result.state} — ${result.dead.length} 个端点不应答`,
         '--message', body,
-        '--alert-id', `endpoint-liveness-${result.dead.length > 0 ? result.dead.sort().join('+') : result.state}`,
+        '--alert-id', `endpoint-liveness-${result.state}`,
         '--dedupe-hours', '2'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
@@ -143,6 +141,22 @@ function healByName(names) {
   return done
 }
 
+/**
+ * 带一次重试的探测(2026-11-30 立)。
+ *
+ * 立因:蓝绿切流/服务重启的窗口里,路由会在 1~3 秒内返回 502;原实现一次判死,
+ * 部署门禁立刻按 breach 记一笔并寄「部署失败」。一次抖动不该等于一次事故:
+ * 第一次判死/判不出时,隔 1.5 秒再打一次,以第二次为准。真实宕机两次都过不了,
+ * 只多花 1.5 秒;演练端点不重试(它本来就只用来证明判死链路)。
+ */
+async function probeOneStable(ep) {
+  const first = await probeOne(ep)
+  const firstLooksDead = first.error !== null || (first.status !== null && first.status >= 500)
+  if (!firstLooksDead || ep.counted === false) return first
+  await new Promise((r) => setTimeout(r, 1500))
+  return probeOne(ep)
+}
+
 async function main() {
   const argv = process.argv.slice(2)
   const json = argv.includes('--json')
@@ -156,7 +170,7 @@ async function main() {
     ? [...ENDPOINTS, { name: 'extra', url: extra, timeoutMs: 5_000, counted: false }]
     : ENDPOINTS
 
-  const probes = await Promise.all(targets.map(probeOne))
+  const probes = await Promise.all(targets.map(probeOneStable))
   const result = judgeLiveness(probes, { prevConsecutiveFail: prevConsecutiveFail() })
   const remediation = remediationForLiveness(result)
 
@@ -192,7 +206,19 @@ async function main() {
     for (const h of healed) console.log(`   ⟳ ${h}`)
   }
 
-  if (alert && result.state !== LIVENESS_STATE.OK) sendAlert(result, remediation)
+  /*
+   * 2026-11-30 二次收口:连续两轮失败才发信。
+   *
+   * 首轮 dead/5xx 已经 1.5 秒重试过;仍失败只是"这一格没答",可能是部署切流、
+   * 上游瞬断、证书重载。单轮就寄信 = 假报警。`consecutiveFail` 由台账跨轮累计,
+   * 到 2 说明不是单点抖动,这时才到人。
+   *
+   * 2026-12-01 再收口:蓝绿切色时旧色先停、router 状态文件晚几秒才落绿,
+   * 5 分钟内会 502 但随后自愈;2 次阈值仍在 2:05 寄出「入口 breach」。
+   * 连续 4 轮(约 15–20 分钟)仍不应答才算真实持续故障,切色抖动不再发信。
+   */
+  if (alert && result.state === LIVENESS_STATE.BREACH && result.consecutiveFail >= 4) sendAlert(result, remediation)
+  else if (alert && result.state !== LIVENESS_STATE.OK) console.error('   --alert:本轮未判定或仅首轮失败,只留痕,不寄信')
 
   /* 与调度哨兵同一口径:--alert 档退出码恒 0,不让监控器替被监控者背失败。 */
   if (alert) return 0

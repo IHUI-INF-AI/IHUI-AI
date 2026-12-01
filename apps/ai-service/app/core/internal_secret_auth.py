@@ -186,7 +186,12 @@ def verify_internal_ticket_signature(raw: str, expected_scope: str) -> str | Non
     try:
         return _decode_and_check(raw, expected_scope)[0]
     except TicketRejected as exc:
-        logger.warning("[internal-secret] signature-only ticket rejected: %s", exc.reason)
+        # scope_mismatch 是**常态**:携带授权票(如 checkin-pool)的内部请求路过免扫描判据,
+        # 本就不是 bypass 票,不该刷 WARNING;只有签名/时效类异常才值得告警。
+        if exc.reason in ("scope_mismatch", "bad_scope"):
+            logger.debug("[internal-secret] signature-only ticket not for this scope: %s", exc.reason)
+        else:
+            logger.warning("[internal-secret] signature-only ticket rejected: %s", exc.reason)
         return None
 
 

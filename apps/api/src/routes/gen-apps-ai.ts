@@ -7,20 +7,20 @@
 import type { FastifyInstance } from 'fastify'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import {
-  genAppCollections,
-  genAppJobs,
-  genApps,
-  tenantMembers,
-  withTenant,
-} from '@ihui/database'
+import { genAppCollections, genAppJobs, genApps, tenantMembers, withTenant } from '@ihui/database'
 import { db } from '../db/index.js'
 import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { planGenApp } from '../services/gen-app-planner.js'
-import { currentUser, findOwnerApp, specOf, tenantOf, type Tx } from '../services/gen-app-helpers.js'
+import {
+  currentUser,
+  findOwnerApp,
+  specOf,
+  tenantOf,
+  type Tx,
+} from '../services/gen-app-helpers.js'
 import { resolveVerifiedTenantIdForUser } from '../plugins/tenant.js'
 
 const planBodySchema = z.object({
@@ -78,7 +78,8 @@ export async function genAppAiRoutes(server: FastifyInstance) {
       // 次选:request.tenantId 头/子域;最后按 tenant_members 最早加入的归属反查。
       // 明确租户必须做成员校验:内部票可由 ai-service 代发,不能只信头。
       const rawPreferred = (request.query as Record<string, unknown> | undefined)?.tenantId
-      const preferred = typeof rawPreferred === 'string' && rawPreferred.trim() ? rawPreferred.trim() : null
+      const preferred =
+        typeof rawPreferred === 'string' && rawPreferred.trim() ? rawPreferred.trim() : null
       if (preferred) {
         const [member] = await db
           .select({ role: tenantMembers.role })
@@ -91,7 +92,8 @@ export async function genAppAiRoutes(server: FastifyInstance) {
         return success({ tenantId: preferred })
       }
       const tenantId = tenantOf(request) ?? (await resolveVerifiedTenantIdForUser(user.userId))
-      if (!tenantId) return reply.status(409).send(error(409, '当前用户还没有加入任何租户', 'TENANT_NOT_FOUND'))
+      if (!tenantId)
+        return reply.status(409).send(error(409, '当前用户还没有加入任何租户', 'TENANT_NOT_FOUND'))
       return success({ tenantId })
     },
   )

@@ -330,7 +330,7 @@ progress {
   --color-warning-light: #fffbeb;
   --color-danger-light: #fee2e2;
   --color-danger-bright: #f87171;
-  --color-success-deep: #15803D;
+  --color-success-deep: #15803d;
   --color-success-lighter: #d1fae5;
   --color-black: #000000;
   --color-screen-canvas: #171717;
@@ -814,7 +814,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-warning-light: #fffbeb;
   --color-danger-light: #fee2e2;
   --color-danger-bright: #f87171;
-  --color-success-deep: #15803D;
+  --color-success-deep: #15803d;
   --color-success-lighter: #d1fae5;
   --color-black: #000000;
   --color-screen-canvas: #171717;
@@ -1640,4 +1640,81 @@ image {
   background-color: color-mix(in srgb, var(--color-card) 92%, transparent) !important;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+}
+
+/* ==========================================================================
+   「水墨山河」皮肤(小程序端,2026-12-01)
+   - 色板唯一真相源: packages/design-tokens/src/skins.ts(INK_SKIN / INK_MOTIF)
+   - 生效方式: ThemeRoot 挂 .skin-ink 类(见 src/lib/skin.ts),与 .dark 可叠加;
+     不引入第二套主题系统,只覆盖六键语义 + 宣纸/瓦边两处纹理。
+   - 与 web 差异: 小程序没有 SVG 纹样层(成本/兼容),装饰压到背景渐变与瓦线边框,
+     远山/龙纹只保留在 web 与 RN;三端一致的仍然是"宣纸底 + 白墙卡 + 灰瓦线 + 朱砂主色"。
+   ========================================================================== */
+
+.skin-ink {
+  --color-primary: #9e3b2e;
+  --color-background: #f6f2e7;
+  --color-foreground: #202623;
+  --color-card: #fcfaf2;
+  --color-muted: #ebe5d6;
+  --color-border: #c7c0af;
+  --color-muted-foreground: #59625f;
+  --color-secondary: #ebe5d6;
+  --ink-tile: #707a7d;
+  --ink-vermilion: #9e3b2e;
+}
+
+.skin-ink.theme-root,
+.theme-root.skin-ink {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(420px 220px at 6% -8%, rgba(185, 199, 194, 0.22), transparent 70%),
+    radial-gradient(360px 200px at 96% 6%, rgba(74, 122, 103, 0.10), transparent 72%);
+  background-attachment: fixed;
+}
+
+.dark.skin-ink {
+  --color-primary: #c25a49;
+  --color-background: #14181a;
+  --color-foreground: #e9e4d8;
+  --color-card: #1b2023;
+  --color-muted: #232a2d;
+  --color-border: #3a4348;
+  --color-muted-foreground: #b6b1a5;
+  --color-secondary: #232a2d;
+  --ink-tile: #6b7578;
+  --ink-vermilion: #c25a49;
+}
+
+/* 灰瓦线:卡片顶沿的一条青灰发丝线,小程序侧唯一"园林"暗示(不占布局) */
+.skin-ink .ink-card-cap {
+  position: relative;
+}
+
+.skin-ink .ink-card-cap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12rpx;
+  right: 12rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, var(--ink-tile), transparent);
+  opacity: 0.5;
+}
+
+/* 印章红点:主按钮/标签的方形印章角(只用伪元素,不改尺寸) */
+.skin-ink .ink-seal {
+  position: relative;
+}
+
+.skin-ink .ink-seal::after {
+  content: '';
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 8rpx;
+  height: 8rpx;
+  background: var(--ink-vermilion);
+  opacity: 0.55;
+  border-radius: 2rpx;
 }

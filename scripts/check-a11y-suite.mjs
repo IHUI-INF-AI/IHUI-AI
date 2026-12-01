@@ -4,8 +4,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Q2-A3 无障碍八门一键复跑。
- * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 8/8。
+ * Q2-A3 无障碍十二门一键复跑。
+ * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 12/12。
  * 退出码:0 全过 / 1 有门失败。
  */
 import { spawnSync } from 'node:child_process'
@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GATES = [
   ['裸色', 'scripts/check-shared-screen-raw-colors.mjs', []],
+  ['静态明暗色档', 'scripts/check-shared-screen-static-theme-colors.mjs', []],
   ['对比度', 'scripts/audit-app-text-contrast.mjs', ['--strict']],
   ['反白配底', 'scripts/check-contrast-token-pairs.mjs', []],
   ['200% 字号', 'scripts/check-shared-screen-font-scale.mjs', []],
@@ -22,6 +23,9 @@ const GATES = [
   ['Top 50 屏读屏', 'scripts/check-top50-screen-a11y.mjs', []],
   ['全量共享屏读屏', 'scripts/check-shared-screen-a11y.mjs', []],
   ['弹层焦点契约', 'scripts/check-shared-screen-focus.mjs', []],
+  ['200% 文字盒', 'scripts/check-shared-screen-text-box.mjs', []],
+  ['输入框 200%', 'scripts/check-shared-screen-text-input-height.mjs', []],
+  ['触控目标 44', 'scripts/check-shared-screen-touch-target.mjs', []],
 ]
 
 let passed = 0

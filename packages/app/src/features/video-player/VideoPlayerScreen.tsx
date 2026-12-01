@@ -8,7 +8,14 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
@@ -249,6 +256,7 @@ export function VideoPlayerScreen({
               <View style={styles.actionsRow}>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onLike}
                   accessibilityRole="button"
                   accessibilityLabel={t('articleDetail.likes')}
@@ -263,6 +271,7 @@ export function VideoPlayerScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onFavorite}
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.image.favorite')}
@@ -277,6 +286,7 @@ export function VideoPlayerScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onShare}
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.video.share')}
@@ -318,7 +328,8 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
                     disabled={completing}
@@ -365,7 +376,8 @@ export function VideoPlayerScreen({
 
       {paySheet?.visible ? (
         <Modal visible transparent animationType="fade" onRequestClose={paySheet.onClose}>
-          <View style={styles.sheetBackdrop}
+          <View
+            style={styles.sheetBackdrop}
             accessibilityViewIsModal
             onAccessibilityEscape={paySheet.onClose}
           >
@@ -505,7 +517,11 @@ function createStyles(tk: AppThemeTokens) {
       borderTopRightRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
     },
-    sheetTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sheetTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sheetDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -519,8 +535,16 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sheetPayText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
-    progressTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sheetPayText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    progressTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     progressWrap: { marginTop: rnSpacing.sm },
     progressTrack: {
       height: 8,
@@ -546,7 +570,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     completeBtnDisabled: { backgroundColor: tk.text.secondary },
-    completeBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    completeBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

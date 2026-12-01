@@ -81,19 +81,25 @@ def _make_loop_factory() -> Any:
         # `spec["user_id"]` 与 role_id 同源,都只可能来自承载层绑定的已验证身份
         # (`agent_engine._spec(thread)` ← `_bind_principal`),不是请求里的自报值。
         # 取不到 ⇒ 空串 ⇒ 只看得到部署级 server(fail-closed),不是"没限制"。
-        tools = await _build_loop_v2_tools(
-            spec.get("tool_names"),
-            user_role=user_role,
-            user_id=str(spec.get("user_id") or ""),
-            # D201(2026-10-02):会话键过桥,工具执行期注入该线程的附加目录覆盖层
-            session_key=str(spec.get("session_id") or ""),
-        )
+        # 语音轻对话(2026-12-01):零工具装配。tool_names=None / [] 在
+        # _build_loop_v2_tools 里都表示"全开",所以这里必须整段跳过装配。
+        # 号池渠道不支持 function calling,带 tools 就是上游 400;实时通话也不需要工具。
+        if spec.get("light_mode"):
+            tools = []
+        else:
+            tools = await _build_loop_v2_tools(
+                spec.get("tool_names"),
+                user_role=user_role,
+                user_id=str(spec.get("user_id") or ""),
+                # D201(2026-10-02):会话键过桥,工具执行期注入该线程的附加目录覆盖层
+                session_key=str(spec.get("session_id") or ""),
+            )
         # 负向工具过滤(2026-09-18 第二批,遵循统一工程规范)
         deny = spec.get("deny_tools") or []
         if deny:
             deny_set = {str(x) for x in deny}
             tools = [t for t in tools if getattr(t, "name", "") not in deny_set]
-        if host_tools:
+        if host_tools and not spec.get("light_mode"):
             # 宿主注入工具与内置同名时以宿主为准(客户端显式覆盖内置实现)
             host_names = {getattr(t, "name", "") for t in host_tools}
             tools = [t for t in tools if getattr(t, "name", "") not in host_names]

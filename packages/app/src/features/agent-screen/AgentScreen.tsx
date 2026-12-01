@@ -196,7 +196,7 @@ export function AgentScreen({
       )}
       <View style={styles.cardMain}>
         <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={2}>
             {item.name}
           </Text>
           {item.isVipExclusive ? (

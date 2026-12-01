@@ -570,7 +570,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     hint: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.label.lineHeight,
@@ -605,7 +609,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sourceCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
-    sourceLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    sourceLabel: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     sourceLabelActive: { color: tk.text.primary },
     sourceHint: { fontSize: rnType.badge.size, lineHeight: 14, color: tk.text.medium },
     pickButton: {
@@ -632,7 +640,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    rowTitle: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    rowTitle: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rowMeta: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
     commitButton: {
       flexDirection: 'row',
@@ -695,7 +708,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultBtnOutlineText: { fontSize: rnType.label.size, color: tk.text.medium },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },
-    historyFile: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    historyFile: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statusBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],

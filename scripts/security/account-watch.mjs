@@ -28,10 +28,8 @@
  * 退出码: 0 与基线一致 | 1 有新增 | 2 未判定(无基线或采集失败)
  */
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
 import {
   judgeAccountDrift,
@@ -39,7 +37,6 @@ import {
   ACCOUNT_STATE,
 } from './lib/account-drift.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = 'D:/IHUI-AI'
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'account-baseline.json')
@@ -97,7 +94,7 @@ function collect() {
   const parsed = JSON.parse(last)
   /* ConvertTo-Json 对单元素会退化成字符串而不是数组 —— 统一成数组。 */
   for (const id of ['local-user', 'admin-group', 'ssh-key']) {
-    if (!Array.isArray(parsed[id])) parsed[id] = parsed[id] == null ? [] : [parsed[id]]
+    if (!Array.isArray(parsed[id])) parsed[id] = parsed[id] === null || parsed[id] === undefined ? [] : [parsed[id]]
   }
   return parsed
 }
@@ -148,7 +145,7 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY,
         '--subject', `[IHUI 账号] ${result.state} — ${result.addedAll.length} 条新增`,
         '--message', body,
-        '--alert-id', `account-drift-${result.state}-${createHash('sha256').update(result.addedAll.join('|')).digest('hex').slice(0, 8)}`,
+        '--alert-id', `account-drift-${result.state}`,
         '--dedupe-hours', '6'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -221,7 +218,8 @@ function main() {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== ACCOUNT_STATE.OK) sendAlert(result, remediation)
+  if (alert && result.state === ACCOUNT_STATE.BREACH && result.addedAll.length > 0) sendAlert(result, remediation)
+  else if (alert && result.state !== ACCOUNT_STATE.OK) console.error('   --alert:本轮未判定或仅消失项,只留痕,不寄信')
 
   if (alert) return 0
   if (result.state === ACCOUNT_STATE.OK) return 0

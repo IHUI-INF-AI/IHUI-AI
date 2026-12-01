@@ -40,7 +40,10 @@ vi.mock('react-native', async (importOriginal) => {
   }
 })
 
-import { FLOAT_BOX_FONT_SIZE_PX, FLOAT_BOX_TEXT_LINE_HEIGHT_PX } from '@ihui/shared/ui/float-box-spec'
+import {
+  FLOAT_BOX_FONT_SIZE_PX,
+  FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
+} from '@ihui/shared/ui/float-box-spec'
 import { FloatBox } from '../src/components/FloatBox'
 
 const MAX_CLAMP = 2.0
@@ -80,7 +83,9 @@ describe('FloatBox 文字随系统字号同比放大', () => {
       // 放大后的字就不会被行高切掉)。这里不比"系数之差"—— 小整数取整会让 ±0.5px 抖到 3%,
       // 那条阈值本身就是把取整当缺陷(实测 0.0286 > 0.02 就是这么来的)。
       expect(lh).toBeGreaterThan(fs)
-      expect(lh - fs).toBeGreaterThanOrEqual(FLOAT_BOX_TEXT_LINE_HEIGHT_PX - FLOAT_BOX_FONT_SIZE_PX - 1)
+      expect(lh - fs).toBeGreaterThanOrEqual(
+        FLOAT_BOX_TEXT_LINE_HEIGHT_PX - FLOAT_BOX_FONT_SIZE_PX - 1,
+      )
     } finally {
       spy.mockRestore()
     }

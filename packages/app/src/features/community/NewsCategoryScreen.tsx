@@ -177,7 +177,8 @@ export function NewsCategoryScreen({
           <View style={styles.pagination}>
             <Text style={styles.muted}>{t('newsCategoryPage.total', { total })}</Text>
             <View style={styles.pagerBtns}>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={page <= 1 ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onPrevPage}
                 disabled={page <= 1}
@@ -188,7 +189,8 @@ export function NewsCategoryScreen({
               <Text style={styles.muted}>
                 {page} / {totalPages}
               </Text>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={page >= totalPages ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onNextPage}
                 disabled={page >= totalPages}
@@ -221,7 +223,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.secondary },
     scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
     centerBlock: {
@@ -279,7 +286,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 1,
       borderRadius: rnRadius.md,
     },
-    pinnedText: { fontSize: rnType.caption.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.medium },
+    pinnedText: {
+      fontSize: rnType.caption.size,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     articleTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

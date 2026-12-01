@@ -116,14 +116,18 @@ export function LiveHostScreen({
         />
         {stream ? (
           <View style={styles.streamInfo}>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
             >
               <Text style={styles.streamInfoText} numberOfLines={1}>
                 {t('liveHost.pushUrl')}:{stream.pushUrl || '—'}({t('liveHost.copyHint')})
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}
+            >
               <Text style={styles.streamInfoText} numberOfLines={1}>
                 {t('liveHost.streamKey')}:{stream.streamKey}({t('liveHost.copyHint')})
               </Text>
@@ -133,7 +137,8 @@ export function LiveHostScreen({
       </View>
 
       <View style={styles.actionRow}>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.actionBtn,
             styles.btnSuccess,
@@ -146,7 +151,8 @@ export function LiveHostScreen({
             {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.actionBtn,
             styles.btnDanger,
@@ -176,7 +182,11 @@ export function LiveHostScreen({
       <View style={[styles.sectionBox, styles.lastSection]}>
         <View style={styles.productHeader}>
           <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onAddProduct} style={styles.productAddBtn}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onAddProduct}
+            style={styles.productAddBtn}
+          >
             <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
           </TouchableOpacity>
         </View>
@@ -214,7 +224,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     badge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -295,7 +309,11 @@ function createStyles(tk: AppThemeTokens) {
     statsRow: { flexDirection: 'row', flexWrap: 'wrap' },
     statItem: { width: '50%', marginBottom: rnSpacing.sm },
     statLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     productHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -333,7 +351,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
-    productPrice: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    productPrice: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

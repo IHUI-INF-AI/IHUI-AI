@@ -501,7 +501,11 @@
 {"version":"7","idx":499,"when":1796010422294,"tag": "20261130120000_push_retry_and_device_metadata","breakpoints":true},
 {"version":"7","idx":500,"when":1796023200000,"tag": "20261130140000_notification_preferences_user_unique","breakpoints":true},
 {"version":"7","idx":501,"when":1796023200001,"tag": "20261128220000_gen_app_platform","breakpoints":true},
-{"version":"7","idx":502,"when":1796034000000,"tag": "20261130180000_add_device_push_provider","breakpoints":true}
-,{"version":"7","idx":503,"when":1796043748322,"tag": "20261130190000_personal_hub_b0","breakpoints":true}
-,{"version":"7","idx":504,"when":1796045575321,"tag": "20261130200000_personal_hub_b05","breakpoints":true}
+{"version":"7","idx":502,"when":1796034000000,"tag": "20261130180000_add_device_push_provider","breakpoints":true},
+{"version":"7","idx":503,"when":1796043748322,"tag": "20261130190000_personal_hub_b0","breakpoints":true},
+{"version":"7","idx":504,"when":1796045575321,"tag": "20261130200000_personal_hub_b05","breakpoints":true},
+{"version":"7","idx":505,"when":1796046000000,"tag": "20261130210000_free_token_welfare","breakpoints":true},
+{"version":"7","idx":506,"when":1796133600000,"tag": "20261201120000_free_token_reports_links","breakpoints":true},
+{"version":"7","idx":507,"when":1796148000000,"tag": "20261201160000_free_token_claim_runs","breakpoints":true},
+{"version":"7","idx":508,"when":1796162400000,"tag": "20261201180000_free_token_claim_resume","breakpoints":true}
 ]}

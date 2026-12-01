@@ -411,6 +411,60 @@ describe('② enforce 档 executor 边界', () => {
   });
 });
 
+// ==================== ②b 校验失败时回灌示例入参(第十六轮) ====================
+
+describe('②b 拒绝文案回灌 inputExamples(第十六轮)', () => {
+  beforeEach(() => {
+    process.env[TOOL_ARG_VALIDATION_ENV] = 'enforce';
+  });
+
+  function registerDemo(
+    name: string,
+    examples?: ReadonlyArray<{ readonly when: string; readonly input: Record<string, unknown> }>,
+  ): void {
+    clearTools();
+    registerTools([makeTool({ name, ...(examples === undefined ? {} : { inputExamples: examples }) })]);
+  }
+
+  it('声明了示例 ⇒ 拒绝文案带上第一条参考入参,且仍是单行', async () => {
+    registerDemo('example_demo', [{ when: '写一个 payload', input: { payload: { a: 7 } } }]);
+    const r = await executeToolCall({ name: 'example_demo', arguments: { nope: 1 } }, ctx);
+    expect(r.success).toBe(false);
+    expect(r.errorType).toBe('invalid_arguments');
+    expect(r.error).toContain('example_input -> {"payload":{"a":7}}');
+    expect(r.error).not.toMatch(/[\r\n]/);
+    expect(r.error).toMatch(/^arg_validation_failed \(1\/3\):/);
+  });
+
+  it('没有声明示例 ⇒ 文案与改前逐字一致(不含 example_input)', async () => {
+    registerDemo('example_demo');
+    const r = await executeToolCall({ name: 'example_demo', arguments: { nope: 1 } }, ctx);
+    expect(r.errorType).toBe('invalid_arguments');
+    expect(r.error).not.toContain('example_input');
+  });
+
+  it('repair 窗耗尽后不再给示例(此时判据是"别再这样发了")', async () => {
+    registerDemo('example_demo', [{ when: 'w', input: { payload: { a: 1 } } }]);
+    for (let i = 1; i <= TOOL_ARG_REPAIR_MAX_ATTEMPTS; i++) {
+      const r = await executeToolCall({ name: 'example_demo', arguments: { nope: 1 } }, ctx);
+      expect(r.error).toContain('example_input');
+    }
+    const exhausted = await executeToolCall({ name: 'example_demo', arguments: { nope: 1 } }, ctx);
+    expect(exhausted.errorType).toBe('invalid_arguments_exhausted');
+    expect(exhausted.error).not.toContain('example_input');
+  });
+
+  it('超长示例截断到 200 字符并加省略号,不让 repair 文案自己变成大结果', async () => {
+    const long = 'x'.repeat(400);
+    registerDemo('example_demo', [{ when: 'w', input: { payload: { a: 1 }, note: long } }]);
+    const r = await executeToolCall({ name: 'example_demo', arguments: { nope: 1 } }, ctx);
+    const json = (r.error ?? '').split('example_input -> ')[1] ?? '';
+    expect(json.endsWith('...')).toBe(true);
+    expect(json.length).toBeLessThanOrEqual(204);
+    expect(r.error).not.toMatch(/[\r\n]/);
+  });
+});
+
 // ==================== ③ 默认档与 shadow 档不被波及 ====================
 
 describe('③ 默认档/shadow 档行为与改前逐字一致', () => {

@@ -309,6 +309,31 @@ export const OUT_OF_SCOPE = [
     re: /^craft-rebuild\//,
     why: '逆向研究用的独立重建沙箱(clean-room 复刻对照产品的 UI,不是本仓 8 端应用界面:不参与 pnpm workspace 构建、不进发布产物、无跨端视觉一致性要求)。2026-11-19 判据 C 报出 3 个文件未归类,按"贴本仓架构"口径声明为范围外;若该沙箱将来并入端内,本条须随批摘除',
   },
+  {
+    re: /^apps\/web\/src\/gen-app\//,
+    why: '生成式应用的运行时渲染层:这里的圆角不是端内 UI 的档位取用,是用户/模型生成的 app spec 主题值 —— 值域单点定义在 gen-app/spec.ts 的 themeStyle(输出 --gen-radius),blocks/custom-sandbox 只是消费这一个 CSS 变量。硬落端内档位会把 10px/24px 这类主题值压成 6/16,改变已生成应用的外观,等于拿档位表改别人的成品。登记于 2026-12-01(实读 27 处 <var(--gen-radius)> 与 settings.tsx 一处 8px 量纲);若将来 gen-app 承载非 spec 驱动的端内固定 UI,本条须随该批改动摘除',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/web\/src\/gen-ui\/preview\/static-preview\.ts$/,
+    why: '生成式 UI 的静态预览导出件:整份内容是自包含的 HTML/CSS 字符串模板(写入的是导出件的 border-radius),与 ai-service 内容渲染分支同一口径,不是端内应用界面,圆角只影响导出件外观。登记于 2026-12-01(实读 9 处 B3/B3-off:12px/8px/10px/4px/999px)',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/desktop\/src-tauri\/offline\//,
+    why: '桌面端离线壳的构建产物:index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 是 Tailwind 编译产物(内容里的 <rounded-[2px]> / <rounded-[14px]> 这类规则,本身就是扫描源码后生成的编译结果)。产物随源码重生成即自动收敛,门该审的是源码不是产物。登记于 2026-12-01(实读 6 处:index.html 4 + shell.css 2)',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/api\/src\/routes\/landing\.ts$/,
+    why: '落地页的自包含 HTML/CSS 模板字符串:服务端直接吐给浏览器的独立页面(同 ai-service 内容渲染分支口径),不是端内应用界面;CSS 里没有 :root 变量表,写 var(--radius-*) 也无处解析,硬改只能改成第二个数字。登记于 2026-12-01(实读 1 处 border-radius:8px)',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/api\/src\/services\/gen-app-planner\.ts$/,
+    why: '生成式应用的预置 custom_html 模板(小游戏、计算器等内置代码字符串,18px/10px/12px 写在整段 <style> 里):属生成产物内容,与 gen-app 运行时同一口径,不是端内 UI 的圆角取用。登记于 2026-12-01(实读 5 处)',
+    bExempt: true,
+  },
 ]
 
 const RADIUS_TOKEN_RE =

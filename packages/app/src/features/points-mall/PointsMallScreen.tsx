@@ -96,7 +96,8 @@ export function PointsMallScreen({
                   {item.pointsCost} {t('pointsMall.pointsUnit')}
                 </Text>
                 <Text style={styles.stockText}>{t('pointsMall.stock', { count: item.stock })}</Text>
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.redeemBtn, !canRedeem && styles.redeemBtnDisabled]}
                   onPress={() => onRedeem(item)}
                   disabled={!canRedeem || isRedeeming}

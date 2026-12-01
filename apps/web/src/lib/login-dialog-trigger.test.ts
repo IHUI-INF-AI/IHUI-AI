@@ -92,8 +92,8 @@ describe('isPublicPath 公开路径白名单', () => {
     expect(isPublicPath('')).toBe(true)
   })
 
-  it('PUBLIC_PATHS 白名单包含所有 12 条公开路径', () => {
-    expect(PUBLIC_PATHS.size).toBe(12)
+  it('PUBLIC_PATHS 白名单包含所有 13 条公开路径', () => {
+    expect(PUBLIC_PATHS.size).toBe(13)
     expect(Array.from(PUBLIC_PATHS).sort()).toEqual(
       [
         '/',
@@ -102,6 +102,7 @@ describe('isPublicPath 公开路径白名单', () => {
         '/contact',
         '/docs',
         '/forgot-password',
+        '/free-ai',
         '/login',
         '/pricing',
         '/register',

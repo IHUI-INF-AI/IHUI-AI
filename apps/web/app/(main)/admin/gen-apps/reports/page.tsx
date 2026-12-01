@@ -54,7 +54,9 @@ export default function GenAppReportsPage() {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['admin', 'gen-app-reports', status],
     queryFn: async () => {
-      const res = await fetchApi<ReportList>(`/api/admin/gen-apps/reports?status=${status}&pageSize=100`)
+      const res = await fetchApi<ReportList>(
+        `/api/admin/gen-apps/reports?status=${status}&pageSize=100`,
+      )
       if (!res.success) throw new Error(res.error)
       return res.data as ReportList
     },
@@ -62,7 +64,11 @@ export default function GenAppReportsPage() {
   })
 
   const resolve = useMutation({
-    mutationFn: async (input: { reportId: string; action: 'dismiss' | 'takedown'; note?: string }) => {
+    mutationFn: async (input: {
+      reportId: string
+      action: 'dismiss' | 'takedown'
+      note?: string
+    }) => {
       const res = await fetchApi<{ reportId: string; action: string; listed: boolean }>(
         `/api/admin/gen-apps/reports/${input.reportId}/resolve`,
         {
@@ -135,11 +141,15 @@ export default function GenAppReportsPage() {
       ) : null}
 
       {isLoading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">加载中…</div>
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">
+          加载中…
+        </div>
       ) : (data?.items.length ?? 0) === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-3 text-sm text-slate-500">当前没有{status === 'pending' ? '待处置' : ''}举报。</p>
+          <p className="mt-3 text-sm text-slate-500">
+            当前没有{status === 'pending' ? '待处置' : ''}举报。
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -159,16 +169,22 @@ export default function GenAppReportsPage() {
                   <td className="px-4 py-4">
                     <div className="font-medium text-slate-900">{item.appName}</div>
                     <div className="mt-1 text-xs text-slate-500">短码 {item.shortCode}</div>
-                    <div className="mt-1 text-xs text-slate-500">{item.listed ? '广场展示中' : '已不在广场'}</div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {item.listed ? '广场展示中' : '已不在广场'}
+                    </div>
                   </td>
-                  <td className="max-w-[220px] px-4 py-4 text-slate-700">{item.reason || '未填写原因'}</td>
+                  <td className="max-w-[220px] px-4 py-4 text-slate-700">
+                    {item.reason || '未填写原因'}
+                  </td>
                   <td className="px-4 py-4 text-slate-600">
                     <div>{item.reporterName ?? '匿名 / 已注销'}</div>
                     <div className="mt-1 text-xs text-slate-500">{fmt(item.createdAt)}</div>
                   </td>
                   <td className="px-4 py-4">
                     {item.status === 'pending' ? (
-                      <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-700">待处置</span>
+                      <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-700">
+                        待处置
+                      </span>
                     ) : (
                       <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">
                         {item.result?.action === 'takedown' ? '已下架' : '已驳回'}
@@ -201,7 +217,9 @@ export default function GenAppReportsPage() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="text-right text-xs text-slate-500">{fmt(item.finishedAt)}</div>
+                      <div className="text-right text-xs text-slate-500">
+                        {fmt(item.finishedAt)}
+                      </div>
                     )}
                   </td>
                 </tr>

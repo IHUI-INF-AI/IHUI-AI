@@ -55,7 +55,6 @@ import {
   generateSnapshot,
   drainLlmBacklog,
 } from '../services/ai-feed-service.js'
-import { syncAihotNews } from '../jobs/aihot-news.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import {
   externalDeliveryMissed,
@@ -105,6 +104,15 @@ import { capAlertMessage, flattenUntrustedText, untrustedErrorField } from '../u
  * 一封也压不住 —— 现象是"去重加了,邮件没少",比不去重更难查。
  * 取 24h:坏源持续未修时人每天仍收到一封"还在坏",新坏源永远即时到人。
  */
+/**
+ * 采集连续失败轮次(2026-12-01 最终收口)。
+ *
+ * 6:04 的 36/42 源失败是一次全出口网络抖动:单轮 0 条、下一轮即恢复。
+ * 单轮 ≥2 源失败仍按真实故障处理,但必须先连续两轮命中才寄信 ——
+ * 与端点哨兵的 consecutiveFail 阈值同一口径,避免把一次瞬断当故障报人。
+ */
+let aiFeedFailureStreak = 0
+
 export const AI_FEED_ALERT_COOLDOWN_SEC = 24 * 60 * 60
 
 /**
@@ -731,8 +739,26 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             // P0 修复：采集存在失败源时主动告警，避免"靠人发现故障"。
             // 一旦某源连续失败需人工介入调整；全量或超半数失败按 critical 升级。
             // 按身份去重见上方 decideAiFeedCollectAlert(同一源在窗口内只喊一次,新坏源即时到人)。
-            if (failed.length > 0) {
-              const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
+            // 2026-11-30 二次收口:单个源失败(且不是全量/过半)只落日志,不寄信。
+            // 42 个源里 1 个源抖一下是常态,按 warning 寄出去就是假报警;两个以上
+            // 或全量失败才是需要人介入的采集故障。
+            const collectFailure =
+              failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)
+            if (!collectFailure) {
+              aiFeedFailureStreak = 0
+            } else {
+              aiFeedFailureStreak += 1
+              if (aiFeedFailureStreak < 2) {
+                server.log.warn(
+                  {
+                    failedSources: failed.length,
+                    fetchedSources: result.fetchedSources,
+                    streak: aiFeedFailureStreak,
+                  },
+                  'ai-feed-collect 首轮失败,未达连续两轮阈值,只记日志',
+                )
+              } else {
+                const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
               const severity =
                 ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
               const failedList = failed
@@ -768,6 +794,7 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
                 })
               } catch (err) {
                 server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
+              }
               }
             }
             try {
@@ -894,24 +921,6 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               server.recordJobExecution(name, 'success')
             } catch {
               /* 指标采集失败不影响业务 */
-            }
-            return result
-          }
-          case 'aihot-news-sync': {
-            const result = await syncAihotNews()
-            server.log.info(
-              {
-                fetched: result.fetched,
-                unique: result.unique,
-                upserted: result.upserted,
-                selected: result.selected,
-                latestAt: result.latestAt,
-                errors: result.errors,
-              },
-              'aihot-news-sync done',
-            )
-            if (result.errors.length > 0 && result.unique === 0) {
-              throw new Error(`AIHOT 同步失败: ${result.errors.join(' | ')}`)
             }
             return result
           }

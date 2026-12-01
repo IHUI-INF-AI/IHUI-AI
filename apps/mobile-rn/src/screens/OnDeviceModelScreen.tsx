@@ -13,7 +13,7 @@ import {
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -263,13 +263,13 @@ const styles = StyleSheet.create({
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   progressTrack: {
     height: 8,
-    borderRadius: rnRadius.xs,
+    borderRadius: 4,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
   progressFill: { height: 8, borderRadius: 4, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
-    minHeight: rnControlHeight.touch,
+    minHeight: 48,
     borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   secondaryBtn: {
-    minHeight: rnControlHeight.touch,
+    minHeight: 46,
     borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
   },
   secondaryText: { ...rnType.body, color: tokens.text.primary },
-  deleteBtn: { minHeight: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
+  deleteBtn: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },
   disabledBtn: { opacity: 0.45 },
   footnote: {

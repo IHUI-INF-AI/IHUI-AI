@@ -2,30 +2,14 @@
   "sourceUrl": "https://www.aizhs.top/",
   "capturedAt": "2026-11-30T11:39:12.864Z",
   "viewports": {
-    "compact": [
-      1024,
-      567
-    ],
-    "wide": [
-      1440,
-      900
-    ]
+    "compact": [1024, 567],
+    "wide": [1440, 900]
   },
   "cssUrls": [
     "https://www.aizhs.top/_next/static/css/53a5e35a5afa753a.css",
     "https://www.aizhs.top/_next/static/css/14c3451a030fd05e.css",
     "https://www.aizhs.top/_next/static/css/3fca68dca075678d.css"
   ],
-  "compactMainRect": [
-    160,
-    50,
-    856,
-    509
-  ],
-  "wideMainRect": [
-    646,
-    50,
-    786,
-    842
-  ]
+  "compactMainRect": [160, 50, 856, 509],
+  "wideMainRect": [646, 50, 786, 842]
 }

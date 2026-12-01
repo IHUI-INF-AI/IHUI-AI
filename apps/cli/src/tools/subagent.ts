@@ -57,6 +57,12 @@ import {
   SubagentBudgetExceeded,
   SubagentBudgetLedger,
 } from '../subagents/subagent-budget.js';
+// 第四十三轮：worktree 产出收割（删除之前把改动落成 patch/清单/摘要三件套）
+import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js';
+// 第四十四轮：扇出产出合并计划（多份产物能不能一起合、按什么顺序）
+import { formatMergePlanLine, loadArtifacts, planMerge } from '../subagents/merge-plan.js';
+// 第四十六轮：交付卡（一行里同时给磁盘证据与合并判定，替代只有"跑了/没跑"的清单）
+import { renderFanoutSummary } from '../subagents/delivery-card.js';
 import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
 import { resolveEffectiveOverrides } from '../subagents/precedence.js';
 import type {
@@ -88,8 +94,9 @@ const SUBAGENT_MAX_ITERATIONS = 10;
  * 子代理内跑的是**整条 agent loop**(最多 10 轮 × 每轮 1 次采样 + N 枚工具调用),
  * 而 loop 里的每一枚工具调用已经各自被 `executeWithinExecBudget` 收口了 —— 外层再套一个
  * 30 分钟,就会把"10 个正常慢调用叠起来"的合法子代理判成超时(把现有能跑通的功能改红);
- * 但完全不给上限又等于放行本票要消灭的那个形态:provider 挂起时 `runToolLoop` 里的采样
- * 拿不到取消信号(外层父信号目前尚未接进 `setupAgentTools`,见 tools/index.ts 的 ctx.signal 注释)。
+ * 但完全不给上限又等于放行本票要消灭的那个形态:若调用点没传父 signal(部分 headless/服务端
+ * 宿主),provider 挂起时 `runToolLoop` 里的采样就没有取消通道(父信号已由 `runToolLoop` 注入
+ * `ctx.signal`,G-424;无父信号时靠这条封顶兜底)。
  * 所以取封顶档 60 分钟:显著高于"10 轮 × 单枚工具默认档"的合理规模,同时保证一定结算。
  */
 const SUBAGENT_EXEC_BUDGET_MS = 60 * 60_000;
@@ -755,8 +762,42 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           const summary = text.length > 2000 ? text.slice(0, 2000) + '\n...(子 agent 输出超过 2000 字符,已截断)' : text;
 
           // WorktreeManager 隔离:任务完成后输出 worktree diff,供主 agent 审阅合并
+          //
+          // 第四十三轮改口:先把产出**收割落盘**(patch/清单/摘要),再把一行结论并进输出。
+          // 此前只有 manager 路径把整段 diff 塞进 output（几千行一起吃上下文），
+          // 非 manager 路径则连 diff 都没有 —— 收尾直接 remove 等于白干。
+          // harvest 失败或不可用时**回退到旧 diffSection**,不因新机制缺席而丢信息。
+          let harvestSection = '';
+          let harvestPatchPath: string | null = null;
+          if (worktreeCreated && isolation === 'worktree') {
+            try {
+              const harvest = harvestWorktreeChanges({
+                worktreePath: effectiveWorkspace,
+                sourcePath: parentOpts.workspacePath,
+                agentId: subagentId,
+              });
+              harvestSection = `\n\n${formatHarvestLine(harvest)}`;
+              harvestPatchPath = harvest.patchPath;
+              if (harvest.summaryPath !== null) {
+                harvestSection += `\n[产出摘要] ${harvest.summaryPath}`;
+              }
+              // 第四十四轮:父工作区里若已经堆了多份产出,同一条结论里告诉主 agent 它们能不能合。
+              // 少于两份时闭嘴 —— 单份自己就是全部,再喊一句"可以合"只是噪声。
+              try {
+                const plan = planMerge(loadArtifacts(parentOpts.workspacePath));
+                if (plan.artifacts.length > 1) harvestSection += `\n${formatMergePlanLine(plan)}`;
+              } catch {
+                // 计划算不出来不影响收割本身的结论
+              }
+            } catch (harvestError) {
+              harvestSection = `\n\n[产出收割异常] ${
+                harvestError instanceof Error ? harvestError.message : String(harvestError)
+              }`;
+            }
+          }
+
           let diffSection = '';
-          if (usedWorktreeManager && parentOpts.worktreeManager) {
+          if (harvestPatchPath === null && usedWorktreeManager && parentOpts.worktreeManager) {
             try {
               const wtDiff = parentOpts.worktreeManager.diff(subagentId);
               if (wtDiff.trim().length > 0) {
@@ -766,6 +807,11 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               // diff 失败不阻塞子 agent 结果返回
             }
           }
+
+          return {
+            success: result.stopReason !== 'error',
+            output: `[子 agent 完成 — ${result.iterations} 轮, stopReason: ${result.stopReason}]\n${summary}${diffSection}${harvestSection}`,
+          };
 
           return {
             success: result.stopReason !== 'error',
@@ -890,6 +936,69 @@ import { spawnParallel as spawnParallelTopology, type Topology } from '../comman
 // 并发档位单一出口:模型填入值的钳制与默认值都只写在那里
 import { resolveMaxConcurrency, MAX_CONCURRENCY, MIN_CONCURRENCY } from '../subagents/concurrency-budget.js';
 import type { SubagentSpawnRequest, SubagentSpawnResponse } from '@ihui/types';
+import {
+  assignTeamTask,
+  createTeamTaskBoard,
+  readTeamTaskSpecs,
+  renderTeamTaskBoard,
+  settleTeamTask,
+  type TeamTaskBoard,
+} from '../subagents/shared-task-board.js';
+import { sendSubagentFollowup } from '../subagents/worker-pool.js';
+
+/**
+ * 创建 subagent_message 工具 —— 双向消息的「主 → 子」那一半（2026-11-30）。
+ *
+ * 语义边界（不冒充实时插话）：指令投递到子进程 IPC 队列，在它的**轮次边界**消费，
+ * 不会切开正在跑的工具循环。子代理会把上一段的结论带进新一轮，所以是"接着干"，
+ * 不是"重头再来"。目标 id 已退出时明确报错，不静默丢弃。
+ */
+export function createSubagentMessageTool(): Tool {
+  return {
+    name: 'subagent_message',
+    description:
+      '给仍在运行的子代理追加一条指令(双向消息)。子代理会在当前回合结束后带着上一段结论继续执行;目标已退出/不存在会明确报错。',
+    dangerLevel: 'write',
+    contract: {
+      shape: { visibleToProvider: true, input: { type: 'object' } },
+      permission: {
+        permissionKey: 'agent.messageSubagent',
+        reason: '向运行中的子代理追加指令,改变其后续动作',
+        riskLevel: 'write',
+        effectScope: 'none',
+        requiresApproval: false,
+      },
+      resultBudget: {
+        inlineLimitBytes: 2048,
+        providerVisibleLimitBytes: 1024,
+        policy: 'truncate',
+        preview: { bytes: 512, lines: 8, from: 'head' },
+      },
+    },
+    parameters: {
+      subagentId: {
+        type: 'string',
+        description: '目标子代理 id(spawn_parallel / dispatch_subagent 返回的那个)',
+      },
+      text: { type: 'string', description: '追加指令原文(一句话交代要补什么)' },
+    },
+    required: ['subagentId', 'text'],
+    async execute(args): Promise<ToolResult> {
+      const subagentId = typeof args.subagentId === 'string' ? args.subagentId.trim() : '';
+      const text = typeof args.text === 'string' ? args.text.trim() : '';
+      if (subagentId === '') return { success: false, output: '', error: '缺少 subagentId' };
+      if (text === '') return { success: false, output: '', error: '缺少 text(追加指令不能为空)' };
+      const sent = sendSubagentFollowup(subagentId, text);
+      if (!sent.ok) {
+        return { success: false, output: '', error: sent.reason ?? '投递失败' };
+      }
+      return {
+        success: true,
+        output: `已向 ${subagentId} 投递追加指令(轮次边界生效): ${text}`,
+      };
+    },
+  };
+}
 
 /**
  * 创建 spawn_parallel 工具 — 让 Agent 能并行 fork N 个子进程跑子 agent。
@@ -946,7 +1055,9 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             isolation: {
               type: 'string',
               enum: ['none', 'worktree'],
-              description: '隔离模式(默认 none)',
+              // 第四十四轮曾误判此参数不生效(只 grep 了协作层,隔离实现在 worker 池里),第四十五轮已纠正
+              description:
+                '隔离模式(默认 none)。worktree 会为该子代理建独立工作区(在源仓库的 .worktrees 下),完成后产出自动收割到 .ihui-agent/subagent-artifacts 并回收工作区',
             },
             maxIterations: { type: 'number', description: '最大迭代数(可选)' },
             timeoutSeconds: {
@@ -982,6 +1093,20 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
         type: 'number',
         description: `最大并发 worker 数(未传按 CPU 推导;传入会被钳到 ${MIN_CONCURRENCY} 至 ${MAX_CONCURRENCY})`,
       },
+      tasks: {
+        type: 'array',
+        description:
+          '团队任务清单(可选)。数量必须与 requests 一致;结果按 id 回填 completed/failed,并在输出尾部给出任务板。',
+        items: {
+          type: 'object',
+          description: '一条团队任务',
+          properties: {
+            id: { type: 'string', description: '任务 id(唯一)' },
+            title: { type: 'string', description: '任务标题(一句话)' },
+          },
+          required: ['id', 'title'],
+        },
+      },
     },
     required: ['requests'],
     async execute(args): Promise<ToolResult> {
@@ -995,6 +1120,25 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
       const maxWorkers = resolveMaxConcurrency(
         typeof args.maxWorkers === 'number' ? args.maxWorkers : undefined,
       );
+
+      // 团队任务板（2026-11-30）：可选。数量必须与 requests 一致，否则下标错位会把
+      // A 的结果记到 B 头上 —— 这种情况直接拒收，不降级成"忽略 tasks"。
+      let taskBoard: TeamTaskBoard | undefined;
+      if (args.tasks !== undefined) {
+        try {
+          taskBoard = createTeamTaskBoard(
+            `board-${Date.now().toString(36)}`,
+            readTeamTaskSpecs(args.tasks),
+            requests.length,
+          );
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `tasks 非法: ${err instanceof Error ? err.message : String(err)}`,
+          };
+        }
+      }
 
       // 注入默认 workspacePath 和 model(子 agent 默认在主 agent 工作区跑,用主 agent 模型)
       // W4-09:预算在父侧先解析/拒绝，不把非法值静默放给子进程；maxTurns 直接收紧
@@ -1036,17 +1180,57 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           maxWorkers,
         });
 
-        const summary = results
-          .map(
-            (r, i) =>
-              `[${i + 1}] ${r.subagentId} (PID ${r.pid}) — ${r.status}${r.error ? ` ERROR: ${r.error}` : ''}`,
-          )
-          .join('\n');
+        // 第四十六轮：交付卡。只取**本轮**这几个 subagentId 的 artifacts ——
+        // 父工作区里可能躺着前几轮留下的产出，混进来会让"这份能不能合"指向错的补丁。
+        const thisRunIds = new Set(results.map((r) => r.subagentId));
+        let summary: string;
+        try {
+          const artifacts = loadArtifacts(parentOpts.workspacePath).filter((artifact) =>
+            thisRunIds.has(artifact.agentId),
+          );
+          summary = renderFanoutSummary(
+            results.map((r) => ({
+              agentId: r.subagentId,
+              status: r.status,
+              pid: r.pid,
+              ...(r.error === undefined ? {} : { error: r.error }),
+            })),
+            artifacts,
+            planMerge(artifacts),
+          );
+        } catch {
+          // 卡片算不出来就回退到最朴素的清单，不因为新机制缺席而丢结果
+          summary = results
+            .map(
+              (r, i) =>
+                `[${i + 1}] ${r.subagentId} (PID ${r.pid}) — ${r.status}${r.error ? ` ERROR: ${r.error}` : ''}`,
+            )
+            .join('\n');
+        }
 
         const allCompleted = results.every((r) => r.status === 'completed');
+        if (taskBoard !== undefined) {
+          results.forEach((r, index) => {
+            assignTeamTask(taskBoard!, index, r.subagentId);
+            // 备注优先级：失败原因 > 进度摘要（进度来自子进程 IPC，双向消息的「子 → 主」面）。
+            const lastTool = r.progress?.[r.progress.length - 1]?.tool;
+            const note =
+              r.error ??
+              (r.progress !== undefined && r.progress.length > 0
+                ? `进度 ${r.progress.length} 步${lastTool === undefined ? '' : `，最后 ${lastTool}`}`
+                : undefined);
+            settleTeamTask(
+              taskBoard!,
+              index,
+              r.status === 'completed' ? 'completed' : 'failed',
+              note,
+            );
+          });
+        }
+        const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`;
         return {
           success: allCompleted,
-          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}`,
+          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}`,
           error: allCompleted
             ? undefined
             : `${results.filter((r) => r.status !== 'completed').length} 个子 agent 失败`,

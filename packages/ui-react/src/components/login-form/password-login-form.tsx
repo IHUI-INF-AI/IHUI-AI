@@ -5,11 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, RefreshCw, Eye, EyeOff, AlertTriangle, Check } from 'lucide-react'
+import { Loader2, RefreshCw, AlertTriangle, Check } from 'lucide-react'
 
 import { Button } from '../button'
-import { IconButton } from '../icon-button'
 import { Input } from '../input'
+import { PasswordInput } from '../password-input'
 import { Label } from '../label'
 import { cn } from '../../lib/utils'
 import { AgreementCheckbox } from './agreement-checkbox'
@@ -133,7 +133,6 @@ export function PasswordLoginForm({
   const [savePassword, setSavePassword] = React.useState(
     remembered?.account ? hasRememberedPasswordForAccount(remembered.account) : false,
   )
-  const [showPassword, setShowPassword] = React.useState(false)
   const [captcha, setCaptcha] = React.useState('')
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
   const [captchaSvg, setCaptchaSvg] = React.useState<string | null>(null)
@@ -336,34 +335,24 @@ export function PasswordLoginForm({
             </button>
           )}
         </div>
-        <div className="relative">
-          <Input
-            id="login-form-password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            aria-required
-            placeholder={t('auth.passwordPlaceholder')}
-            className={cn('h-10 pr-10', inputClassName)}
-            value={password}
-            onChange={(e) => {
-              passwordSourceRef.current = 'user'
-              setPassword(e.target.value)
-            }}
-            disabled={submitting}
-            data-testid="login-password-input"
-          />
-          {/* 2026-09-17:统一样式 token 化 — IconButton md(32×32),尺寸/交互单一来源 icon-button.ts */}
-          <IconButton
-            onClick={() => setShowPassword((s) => !s)}
-            aria-label={showPassword ? t('a11y.hidePassword') : t('a11y.showPassword')}
-            className="absolute right-2 top-1/2 -translate-y-1/2"
-            tabIndex={-1}
-          >
-            {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          </IconButton>
-        </div>
+        <PasswordInput
+          id="login-form-password"
+          name="password"
+          autoComplete="current-password"
+          required
+          aria-required
+          placeholder={t('auth.passwordPlaceholder')}
+          className={cn('h-10', inputClassName)}
+          value={password}
+          onChange={(e) => {
+            passwordSourceRef.current = 'user'
+            setPassword(e.target.value)
+          }}
+          disabled={submitting}
+          data-testid="login-password-input"
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+        />
       </div>
 
       {captchaEnabled && (

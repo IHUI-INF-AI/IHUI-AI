@@ -72,6 +72,8 @@ console.log(
       url,
       tenantId: tenantId || null,
       total,
+      // 实际走完一轮的请求数：并发闸下可能少于 total，压测报告需要能看出差额
+      completed: finished,
       concurrency,
       elapsedSeconds: Number(elapsed.toFixed(2)),
       rps: Number((total / elapsed).toFixed(1)),

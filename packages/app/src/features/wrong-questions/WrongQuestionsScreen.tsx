@@ -13,7 +13,14 @@ import {
   View,
 } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -269,7 +276,8 @@ export function WrongQuestionsScreen({
         animationType="slide"
         onRequestClose={onCloseExplanation}
       >
-        <View style={styles.overlay}
+        <View
+          style={styles.overlay}
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseExplanation}
         >
@@ -314,7 +322,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
@@ -369,7 +381,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
-    actionText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    actionText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     moreBtn: {
       height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
@@ -398,7 +414,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sheetTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sheetTitle: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     explainText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,

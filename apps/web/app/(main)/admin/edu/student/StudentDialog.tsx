@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
+import { PasswordInput } from '@/components/ui/password-input'
 import { LEVEL_MAP, LEVEL_KEY } from './helpers'
 import type { Student, SForm } from './types'
 
@@ -70,9 +71,8 @@ export function StudentDialog({
           {!editing && (
             <div className="space-y-2">
               <Label htmlFor="s-pwd">{t('fieldPassword')}</Label>
-              <Input
+              <PasswordInput
                 id="s-pwd"
-                type="password"
                 placeholder={t('fieldPasswordPlaceholder')}
                 value={form.password}
                 onChange={(e) => onFormChange({ password: e.target.value })}

@@ -768,7 +768,11 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
     return <span className="text-caption text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value !== 'number') {
-    return <span className="font-[weight:inherit] text-label text-muted-foreground">{String(value)}</span>
+    return (
+      <span className="font-[weight:inherit] text-label text-muted-foreground">
+        {String(value)}
+      </span>
+    )
   }
   if (!Number.isFinite(value)) {
     return <span className="text-muted-foreground">—</span>
@@ -914,7 +918,9 @@ function BoardsTable({ data }: { data: Data }) {
           </TableBody>
         </Table>
       </div>
-      {rows.length === 0 ? <p className="font-[weight:inherit] text-label text-muted-foreground">没有匹配的模型。</p> : null}
+      {rows.length === 0 ? (
+        <p className="font-[weight:inherit] text-label text-muted-foreground">没有匹配的模型。</p>
+      ) : null}
       {visible < rows.length ? (
         <button
           type="button"

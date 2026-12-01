@@ -423,6 +423,31 @@ describe('Memory 持久记忆', () => {
       expect(result).not.toContain('全局记忆');
       expect(result).toContain('项目记忆');
     });
+
+    it('不传预算时输出逐字不变（旧契约不动）', () => {
+      const entries: MemoryEntry[] = [
+        { raw: '- 全局1', text: '全局1', source: 'global', category: 'A' },
+        { raw: '- 项目1', text: '项目1', source: 'project', category: 'B' },
+      ];
+      const legacy = formatMemoryForPrompt(entries);
+      expect(legacy).toBe('## Memory(跨会话记忆)\n### 全局记忆(1 条)\n- [A] 全局1\n### 项目记忆(1 条)\n- [B] 项目1');
+    });
+
+    it('预算档（2026-12-01）：超预算整条省略并留一行说明，输出不超上限', () => {
+      const text = '这是一条很长的记忆'.repeat(2); // 18 字 / 54 字节
+      const entries: MemoryEntry[] = [
+        { raw: '- 甲', text: `${text}甲`, source: 'global', category: '甲' },
+        { raw: '- 乙', text: `${text}乙`, source: 'global', category: '乙' },
+        { raw: '- 丙', text: `${text}丙`, source: 'global', category: '丙' },
+      ];
+      const maxBytes = 220;
+      const result = formatMemoryForPrompt(entries, { maxBytes });
+      expect(result).toContain('## Memory');
+      expect(result).toContain('全局记忆(1 条)');
+      expect(result).toContain('省略 2 条');
+      expect(result).not.toContain('项目记忆');
+      expect(Buffer.byteLength(result, 'utf8')).toBeLessThanOrEqual(maxBytes);
+    });
   });
 
   describe('集成场景', () => {

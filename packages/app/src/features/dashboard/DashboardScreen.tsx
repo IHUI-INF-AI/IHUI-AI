@@ -103,9 +103,7 @@ export function DashboardScreen({
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {statusText ? (
-        <Text style={styles.statusText}>{statusText}</Text>
-      ) : null}
+      {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
 
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
@@ -138,7 +136,8 @@ export function DashboardScreen({
                   </View>
                 )
                 return onOpen ? (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     key={metric.id}
                     style={styles.cell}
                     activeOpacity={0.7}

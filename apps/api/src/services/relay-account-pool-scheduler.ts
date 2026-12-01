@@ -29,7 +29,20 @@
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { and, eq, gt, gte, isNotNull, isNull, lt, lte, or, inArray, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  inArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayAccountPool, type AiRelayAccountPool } from '@ihui/database'
 import {
@@ -1302,7 +1315,7 @@ async function refreshOneLocked(
       extraLayers.push(
         sql`jsonb_build_object(
           'unschedulableSource', 'auto',
-          'keepalive', jsonb_build_object(
+          'keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(
             'lastFailureAt', ${failedAt.toISOString()}::text,
             'failureCount', ${failures}::int,
             'lastError', ${reason.slice(0, 200)}::text
@@ -1354,33 +1367,20 @@ async function refreshOneLocked(
       return false
     }
     if (enteringRemove) {
-      try {
-        const { pushAlertWithResult } = await import('./alert-notification-service.js')
-        await pushAlertWithResult({
-          title: `号池保活摘除: ${row.providerCode}/${String(row.uid).slice(0, 8)}`,
-          message: [
-            `账号: ${row.name ?? '-'}`,
-            `provider/uid: ${row.providerCode}/${row.uid}`,
-            `连续刷新失败: ${failures}/${REFRESH_FAILURE_LIMIT}`,
-            `最近原因: ${reason.slice(0, 200)}`,
-            '',
-            '该号已自动摘除、不再参与选路;台账已写入 extraMetadata.keepalive。',
-            '复核: node scripts/relay-account-keepalive.mjs --status',
-          ].join('\n'),
-          severity: 'warning',
-          source: 'relay-account-pool-scheduler',
-          metadata: {
-            poolAccountId: row.id,
-            providerCode: row.providerCode,
-            failureCount: failures,
-          },
-        })
-      } catch (alertErr) {
-        logger.warn('[relay-account-pool] 保活摘除告警投递失败(台账已留痕)', {
-          accountId: row.id,
-          err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
-        })
-      }
+      /*
+       * 2026-12-01 最终收口:保活摘除是调度器的自动处置结果,不是故障。
+       * 无论账号有没有 refreshToken,都会因 cookie 缺失/上游临时拒绝而进入这里;
+       * 把"进程内自动摘除"当告警发信,只会制造 24h 一次的重复噪音(13:50 / 01:30
+       * 那几封都是这种号)。从此只留日志与 extraMetadata 台账,永不发信。
+       * 真故障(刷新失败导致服务不可用)由端点/服务/上游健康哨兵另行判定。
+       */
+      logger.info('[relay-account-pool] 保活摘除属自动处置,只留台账不寄信', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        failures,
+        reason: reason.slice(0, 200),
+        hasRenewableCredential: hasRenewableCredentialOf(row),
+      })
     }
     return false
   }

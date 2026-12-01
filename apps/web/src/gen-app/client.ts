@@ -44,12 +44,14 @@ function jsonInit(method: string, body?: unknown): RequestInit {
   }
 }
 
-export async function listMyApps(params: {
-  page?: number
-  pageSize?: number
-  status?: string
-  q?: string
-} = {}): Promise<{
+export async function listMyApps(
+  params: {
+    page?: number
+    pageSize?: number
+    status?: string
+    q?: string
+  } = {},
+): Promise<{
   items: GenAppDetail[]
   total: number
   page: number
@@ -72,7 +74,14 @@ export async function restoreGenApp(id: string): Promise<GenAppDetail> {
 }
 
 export async function listTrashApps(): Promise<{
-  items: Array<{ id: string; name: string; deletedAt: string; cover?: string | null; purgeAt: string; expired: boolean }>
+  items: Array<{
+    id: string
+    name: string
+    deletedAt: string
+    cover?: string | null
+    purgeAt: string
+    expired: boolean
+  }>
 }> {
   return apiOrThrow(`${BASE}/trash`)
 }
@@ -124,10 +133,7 @@ export async function publishGenApp(
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/publish`, jsonInit('POST', input))
 }
 
-export async function rollbackGenApp(
-  id: string,
-  version: number,
-): Promise<GenAppDetail> {
+export async function rollbackGenApp(id: string, version: number): Promise<GenAppDetail> {
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/rollback`, jsonInit('POST', { version }))
 }
 
@@ -140,7 +146,10 @@ export async function listCollections(id: string): Promise<GenAppApiCollection[]
 }
 
 /** 编辑态/管理方：重新签发资产地址（签名 10 分钟，不长期落库）。 */
-export async function getGenAppAssetUrl(id: string, assetId: string): Promise<{ url: string; expiresAt: number }> {
+export async function getGenAppAssetUrl(
+  id: string,
+  assetId: string,
+): Promise<{ url: string; expiresAt: number }> {
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/assets/${encodeURIComponent(assetId)}/url`)
 }
 
@@ -149,7 +158,9 @@ export async function getPublicGenAppAssetUrl(
   code: string,
   assetId: string,
 ): Promise<{ url: string; expiresAt: number }> {
-  return apiOrThrow(`${PUBLIC_BASE}/${encodeURIComponent(code)}/assets/${encodeURIComponent(assetId)}/url`)
+  return apiOrThrow(
+    `${PUBLIC_BASE}/${encodeURIComponent(code)}/assets/${encodeURIComponent(assetId)}/url`,
+  )
 }
 
 export async function listRecords(
@@ -257,10 +268,7 @@ export async function requestExternal(
   id: string,
   input: { blockId: string; url: string; method?: string },
 ): Promise<GenAppExternalRequestItem> {
-  return apiOrThrow(
-    `${BASE}/${encodeURIComponent(id)}/external-requests`,
-    jsonInit('POST', input),
-  )
+  return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/external-requests`, jsonInit('POST', input))
 }
 
 export async function decideExternal(
@@ -294,7 +302,12 @@ export async function saveCodeBlock(
     manifest: Record<string, unknown>
     pagePath?: string
   },
-): Promise<{ id: string; checkStatus: string; checkResult: Record<string, unknown>; signature: string }> {
+): Promise<{
+  id: string
+  checkStatus: string
+  checkResult: Record<string, unknown>
+  signature: string
+}> {
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/code-blocks`, jsonInit('POST', input))
 }
 
@@ -383,19 +396,30 @@ export async function getSquare(
   return apiOrThrow(`${SQUARE_BASE}${qs(params)}`)
 }
 
-export async function toggleFavorite(appId: string): Promise<{ favorited: boolean; favoritesCount: number }> {
+export async function toggleFavorite(
+  appId: string,
+): Promise<{ favorited: boolean; favoritesCount: number }> {
+  return apiOrThrow(`${SQUARE_BASE}/${encodeURIComponent(appId)}/favorite`, jsonInit('POST'))
+}
+
+export async function reportSquareApp(
+  appId: string,
+  reason: string,
+): Promise<{ reportId: string | null }> {
   return apiOrThrow(
-    `${SQUARE_BASE}/${encodeURIComponent(appId)}/favorite`,
-    jsonInit('POST'),
+    `${SQUARE_BASE}/${encodeURIComponent(appId)}/report`,
+    jsonInit('POST', { reason }),
   )
 }
 
-export async function reportSquareApp(appId: string, reason: string): Promise<{ reportId: string | null }> {
-  return apiOrThrow(`${SQUARE_BASE}/${encodeURIComponent(appId)}/report`, jsonInit('POST', { reason }))
-}
-
-export async function takeDownSquareApp(appId: string, reason?: string): Promise<{ listed: boolean }> {
-  return apiOrThrow(`${SQUARE_BASE}/${encodeURIComponent(appId)}/take-down`, jsonInit('POST', { reason }))
+export async function takeDownSquareApp(
+  appId: string,
+  reason?: string,
+): Promise<{ listed: boolean }> {
+  return apiOrThrow(
+    `${SQUARE_BASE}/${encodeURIComponent(appId)}/take-down`,
+    jsonInit('POST', { reason }),
+  )
 }
 
 export async function getSquareAuthor(userId: string): Promise<GenAppSquareAuthor> {

@@ -46,9 +46,12 @@ import { fileURLToPath } from 'node:url';
 import { DENIED_HOST_NAMES, DENIED_HOST_SUFFIXES } from '@ihui/shared/utils/ssrf-guard';
 import { EGRESS_ENV } from '../sandbox/egress/policy.js';
 import { createWorktree, removeWorktree, type WorktreeInfo } from './worktree.js';
+// 第四十五轮：池内 worktree 回收前的产出收割（与 dispatch_subagent 同一套三件套）
+import { formatHarvestLine, harvestWorktreeChanges } from './worktree-harvest.js';
 import { decodeWorkerLines } from './worker-protocol.js';
 import type {
   NetworkEgressPolicy,
+  SubagentProgressEvent,
   SubagentSpawnRequest,
   SubagentSpawnResponse,
   WorkerPoolConfig,
@@ -213,7 +216,17 @@ export function boundedRedactedTail(
 /** 子进程 → 父进程 IPC 消息 */
 type WorkerIPCMessage =
   | { type: 'heartbeat'; rss?: number; heapUsed?: number }
-  | { type: 'progress'; payload?: Record<string, unknown> };
+  | { type: 'progress'; tool?: string; call?: number; at?: number; payload?: Record<string, unknown> };
+
+/** 每个子代理保留的进度条数上限（任务板只需"最近在干什么"）。 */
+const SUBAGENT_PROGRESS_LOG_MAX = 12;
+
+/** 父进程 → 子进程的追加指令（双向消息，2026-11-30）。 */
+export interface FollowupIPCMessage {
+  type: 'followup';
+  /** 追加指令原文（子进程在轮次边界消费） */
+  text: string;
+}
 
 /** 父进程 → 子进程 IPC 消息 */
 interface StartIPCMessage {
@@ -258,6 +271,12 @@ interface WorkerEntry {
   finalResolvers: Array<(resp: SubagentSpawnResponse) => void>;
   state: WorkerState;
   worktree?: WorktreeInfo;
+  /**
+   * 第四十五轮：worktree 的源仓库路径（父工作区）。
+   * `WorktreeInfo.parentId` 是个标签（池里固定写 'pool'），不是路径；收割产物要落到父工作区，
+   * 只能在这里单独记一份，不能从 parentId 反推。
+   */
+  workspaceSourcePath?: string;
   resolver?: (resp: SubagentSpawnResponse) => void;
   timeoutTimer?: NodeJS.Timeout;
   heartbeatTimer?: NodeJS.Timeout;
@@ -282,6 +301,8 @@ interface WorkerEntry {
   terminationKind?: TerminationKind;
   /** G-998115:首因锁定 —— 首次 cleanup 写入归因后,后续幂等回收不得改写。 */
   terminationKindLocked: boolean;
+  /** 子代理上报的进度（有界 12 条，供任务板实时回填与终态摘要）。 */
+  progressLog: SubagentProgressEvent[];
 }
 
 // ───────────────────────────── SubagentWorkerPool ─────────────────────────────
@@ -357,6 +378,7 @@ export class SubagentWorkerPool {
     this.idleTimeoutMs = resolveSubagentIdleTimeoutMs(process.env[SUBAGENT_IDLE_TIMEOUT_ENV]);
     // 可观测:并发总量 = 各池 maxWorkers 之和,池数是那个"2×maxWorkers"放大倍数的来源
     notePoolCreated();
+    registerLivePool(this);
   }
 
   /**
@@ -611,6 +633,7 @@ export class SubagentWorkerPool {
     // 只数首次 shutdown(重复调用不得把 activePools 打成负数)
     if (!this.shutDown) notePoolClosed();
     this.shutDown = true;
+    dropLivePool(this);
     // P0-4 修复:shutdown 时先遍历 queue 调 resolve(failed) 再清空
     // 原实现直接 this.queue.length = 0 → 调用方 await pool.spawn(req) 永远 hang → Promise 泄漏
     // 在 spawnParallel 场景下 Promise.all 永不 resolve,调用方整个 await hang 住
@@ -648,9 +671,28 @@ export class SubagentWorkerPool {
     // 清理 worktree
     for (const w of entries) {
       if (w.worktree) {
+        // 第四十五轮:整体关闭时还活着的 worker 也可能已经改了文件 —— 回收前先收割
+        if (w.workspaceSourcePath !== undefined) {
+          try {
+            harvestWorktreeChanges({
+              worktreePath: w.worktree.path,
+              sourcePath: w.workspaceSourcePath,
+              agentId: w.subagentId,
+            });
+          } catch {
+            /* 收割失败不阻塞关闭 */
+          }
+        }
         try {
-          removeWorktree(w.worktree.path, { sourcePath: w.worktree.parentId, force: true });
-        } catch { /* ignore */ }
+          // 第四十五轮:此前这里传的是 parentId(池里固定写 'pool',是标签不是路径),
+          // 回收被 containment 判拒后又落进 catch ⇒ 每次并行都静默漏一个 worktree。
+          removeWorktree(w.worktree.path, {
+            sourcePath: w.workspaceSourcePath ?? w.worktree.parentId,
+            force: true,
+          });
+        } catch {
+          /* ignore */
+        }
       }
     }
     this.workers.clear();
@@ -786,6 +828,7 @@ export class SubagentWorkerPool {
     const entry: WorkerEntry = {
       subagentId,
       proc,
+      progressLog: [],
       startedAt,
       lastHeartbeatAt: startedAt,
       lastActivityAt: startedAt,
@@ -803,6 +846,7 @@ export class SubagentWorkerPool {
         lastHeartbeatAt: new Date(startedAt).toISOString(),
       },
       worktree,
+      ...(worktree === undefined ? {} : { workspaceSourcePath: sourcePath }),
       resolver: resolve,
       stdoutBuf: '',
       stderrBuf: '',
@@ -841,6 +885,19 @@ export class SubagentWorkerPool {
       } else if (msg.type === 'progress') {
         // progress IPC = 真实任务事件(状态变更),计活动
         this.markActivity(entry);
+        // 结构化进度（2026-11-30）：工具名 + 第几次调用。有界 12 条，超了丢最旧的一条
+        // —— 任务板只需要"最近在干什么"，不需要全量流水（全量在 stdout NDJSON 里）。
+        if (typeof msg.tool === 'string' && msg.tool !== '') {
+          const at = typeof msg.at === 'number' && msg.at > 0 ? msg.at : Date.now();
+          entry.progressLog.push({
+            id: subagentId,
+            phase: 'tool_call',
+            timestamp: new Date(at).toISOString(),
+            iteration: typeof msg.call === 'number' && msg.call > 0 ? msg.call : entry.progressLog.length + 1,
+            tool: msg.tool,
+          });
+          if (entry.progressLog.length > SUBAGENT_PROGRESS_LOG_MAX) entry.progressLog.shift();
+        }
       }
     });
 
@@ -926,10 +983,16 @@ export class SubagentWorkerPool {
       // G-654①:摘出集合就是减一格(旧写法这里 ++/-- 一只管自己,现在没有那只手了)。
       this.publishActiveCountIfChanged();
       // 清理 worktree(spawn 失败时 worktree 已创建但子进程未启动)
+      // 第四十五轮:sourcePath 用真正的父工作区路径(parentId 是 'pool' 这个标签,不是路径)
       if (entry.worktree) {
         try {
-          removeWorktree(entry.worktree.path, { sourcePath: entry.worktree.parentId, force: true });
-        } catch { /* ignore */ }
+          removeWorktree(entry.worktree.path, {
+            sourcePath: entry.workspaceSourcePath ?? sourcePath,
+            force: true,
+          });
+        } catch {
+          /* ignore */
+        }
       }
       void this.drainQueue();
     });
@@ -1178,13 +1241,36 @@ export class SubagentWorkerPool {
       this.emitUnexpectedExitLog(subagentId, code, signal, entry);
     }
 
+    // 第四十五轮:池内 worktree 的产出在回收之前收割。
+    // 与 dispatch_subagent 同一条纪律 —— 否则并行隔离干完活,removeWorktree 一删就只剩"干过但没留下";
+    // 而 artifacts 是 merge-plan 的唯一输入,不落盘则扇出产出根本无法合并。
+    // 失败任务照样收割:干了一半的改动也是改动,丢掉只是让调用方连"改到哪了"都不知道。
+    let harvestLine = '';
+    if (entry.worktree !== undefined && entry.workspaceSourcePath !== undefined) {
+      try {
+        const harvest = harvestWorktreeChanges({
+          worktreePath: entry.worktree.path,
+          sourcePath: entry.workspaceSourcePath,
+          agentId: subagentId,
+        });
+        if (harvest.ok) harvestLine = `\n${formatHarvestLine(harvest)}`;
+      } catch {
+        // 收割失败不阻塞退出处理;worktree 仍按原策略回收
+      }
+    }
+
     // 解析 stdout NDJSON 提取结果
     const parsed = parseWorkerStdout(entry.stdoutBuf);
     // b76-04 票3(下游判定侧):回灌 output 超 cap ⇒ 结构化拒绝点名恢复动作,不交半截结果
     const outputBytes = Buffer.byteLength(parsed.assistantText, 'utf8');
     const outputOverCap = outputBytes > WORKER_RESULT_CAPS.resultOutputMaxBytes.cap;
     // b76-04 票3(审计侧):error/stderr 尾巴有界化 + truncated 标记(不许静默夹半截)
-    const output = outputOverCap ? undefined : parsed.assistantText || boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap) || undefined;
+    // 第四十五轮:收割结论并进同一段 output —— 子代理只改文件不说话时,这一行就是它唯一的交付说明
+    const textPart = outputOverCap
+      ? ''
+      : parsed.assistantText || boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap);
+    const joinedOutput = `${textPart}${harvestLine}`.trim();
+    const output = outputOverCap || joinedOutput === '' ? undefined : joinedOutput;
 
     // 生命周期终态落档:'running' / 'detached_idle' 都只在此处收口为 completed/failed。
     // 已转后台的条目 spawn Promise 早以 'running' resolve 过,真终态只走
@@ -1208,6 +1294,9 @@ export class SubagentWorkerPool {
                 : (boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap) || `exit code ${code} signal ${signal}`))
         : undefined,
       durationMs,
+      // 进度摘要随终态一起交出去（双向消息的「子 → 主」面）：任务板与调用方
+      // 都能看到"它跑到哪一步"，而不只是成/败。
+      ...(entry.progressLog.length > 0 ? { progress: [...entry.progressLog] } : {}),
     };
     if (entry.idleDetached) {
       this.detachedFinalResults.set(subagentId, resp);
@@ -1226,8 +1315,15 @@ export class SubagentWorkerPool {
     const shouldCleanWorktree = entry.worktree && (!isFailed || !this.config.keepWorktreeOnFailure);
     if (shouldCleanWorktree && entry.worktree) {
       try {
-        removeWorktree(entry.worktree.path, { sourcePath: entry.worktree.parentId, force: true });
-      } catch { /* ignore */ }
+        // 第四十五轮:sourcePath 必须是父工作区路径。parentId 是 'pool' 这个标签,
+        // 拿它当 containment 根 ⇒ 判拒 ⇒ 落进 catch ⇒ 工作区没删也没人说(实测在测试里现形)
+        removeWorktree(entry.worktree.path, {
+          sourcePath: entry.workspaceSourcePath ?? entry.worktree.parentId,
+          force: true,
+        });
+      } catch {
+        /* ignore */
+      }
     } else if (isFailed && entry.worktree && this.config.keepWorktreeOnFailure) {
       // 保留失败任务的 worktree 供调试,记录路径供用户查找
       process.stderr.write(
@@ -1248,11 +1344,78 @@ export class SubagentWorkerPool {
       pid: w.proc.pid ?? 0,
       status,
       durationMs: Date.now() - w.startedAt,
+      ...(w.progressLog.length > 0 ? { progress: [...w.progressLog] } : {}),
     };
+  }
+
+  /**
+   * 向仍在运行的子代理追加指令（双向消息，2026-11-30）。
+   *
+   * 生效时机（2026-11-30 升级为**轮内实时**）：子进程把队列挂到 runAgent 的
+   * drainInterjections，模型每次调用前 drain ⇒ 追加指令在**下一次模型调用**进上下文，
+   * 不再等整轮工具循环跑完；轮次边界只做剩余兜底。工具调用本身原子，不被打断。
+   *
+   * @returns `{ok:true}` = 已投递；`{ok:false, reason}` = 子代理不在本池 / 已退出 / IPC 断开
+   */
+  sendFollowup(subagentId: string, text: string): { ok: boolean; reason?: string } {
+    const trimmed = typeof text === 'string' ? text.trim() : '';
+    if (trimmed === '') return { ok: false, reason: '追加指令为空' };
+    const worker = this.workers.get(subagentId);
+    if (worker === undefined) return { ok: false, reason: `subagent ${subagentId} 不在本池（可能已退出）` };
+    if (worker.proc.exitCode !== null || worker.proc.killed) {
+      return { ok: false, reason: `subagent ${subagentId} 进程已退出` };
+    }
+    if (typeof worker.proc.send !== 'function' || !worker.proc.connected) {
+      return { ok: false, reason: `subagent ${subagentId} IPC 通道不可用` };
+    }
+    try {
+      worker.proc.send({ type: 'followup', text: trimmed } satisfies FollowupIPCMessage);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, reason: `投递失败: ${err instanceof Error ? err.message : String(err)}` };
+    }
   }
 }
 
 // ───────────────────────────── 辅助函数 ─────────────────────────────
+
+/**
+ * 活着的 worker 池注册表（2026-11-30）。
+ *
+ * 立因：池对象此前是 `spawn_parallel` 里的局部变量，`shutdown` 后连引用都不留 ——
+ * 主 agent 想给某个 subagentId 补一句话，只能靠"再 spawn 一个"，那不是双向消息。
+ * 这里只登记**活着的**池（构造即入、shutdown 即出），查找按 subagentId 精确命中，
+ * 不做前缀/模糊匹配（错发指令比不发更坏）。
+ */
+const LIVE_POOLS = new Set<SubagentWorkerPool>();
+
+export function registerLivePool(pool: SubagentWorkerPool): void {
+  LIVE_POOLS.add(pool);
+}
+
+export function dropLivePool(pool: SubagentWorkerPool): void {
+  LIVE_POOLS.delete(pool);
+}
+
+/** 按 subagentId 找到持有它的活池；没有则 undefined。 */
+export function findLiveSubagentPool(subagentId: string): SubagentWorkerPool | undefined {
+  for (const pool of LIVE_POOLS) {
+    if (pool.activeSubagentIds().includes(subagentId)) return pool;
+  }
+  return undefined;
+}
+
+/** 主 → 子追加指令的唯一出口（工具层只调它，不自己摸池）。 */
+export function sendSubagentFollowup(
+  subagentId: string,
+  text: string,
+): { ok: boolean; reason?: string } {
+  const pool = findLiveSubagentPool(subagentId);
+  if (pool === undefined) {
+    return { ok: false, reason: `没有存活的子代理持有 ${subagentId}（可能已完成或已回收）` };
+  }
+  return pool.sendFollowup(subagentId, text);
+}
 
 /** 生成子 agent ID */
 function generateSubagentId(): string {

@@ -39,6 +39,44 @@ export class TokenBlacklist {
   constructor(private readonly redis: IORedis) {}
 
   /**
+   * 等连接就绪（上限 800ms），仅用于把「首条命令撞上 connecting」这一种假阳性消掉。
+   *
+   * 背景（2026-12-01 实测）：黑名单是懒建的，而 api 侧给这条连接用的是
+   * FAST_FAIL 档（`enableOfflineQueue: false`）。冷启动后第一个带 token 的请求到达时，
+   * ioredis 还在 'connecting'，命令直接抛 "Stream isn't writeable and enableOfflineQueue
+   * options is false"，`has()` 的 fail-closed 就把它读成「token 已吊销」⇒ 用户看到假 401，
+   * 点两次才正常。真故障的安全口径不变：等不到 ready 依旧按 failClosed 返回。
+   */
+  private async waitReady(timeoutMs = 800): Promise<boolean> {
+    // 用函数读状态：直接两次比较 this.redis.status 会被 TS 控制流分析收窄成不可能分支
+    const client = this.redis as unknown as {
+      status?: string
+      once?: (...args: unknown[]) => unknown
+      off?: (...args: unknown[]) => unknown
+    }
+    // 测试替身 / 非 ioredis 实现没有 status 或事件口：不做就绪等待，行为与改造前一致
+    if (typeof client.status !== 'string' || typeof client.once !== 'function') return true
+    const isReady = (): boolean => client.status === 'ready'
+    if (isReady()) return true
+    await new Promise<void>((resolve) => {
+      let settled = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const finish = () => {
+        if (settled) return
+        settled = true
+        if (timer) clearTimeout(timer)
+        this.redis.off('ready', finish)
+        this.redis.off('error', finish)
+        resolve()
+      }
+      timer = setTimeout(finish, timeoutMs)
+      this.redis.once('ready', finish)
+      this.redis.once('error', finish)
+    })
+    return isReady()
+  }
+
+  /**
    * 把单个 token 加入黑名单。
    * TTL 自动取 expiresAt 距现在的秒数；已过期则跳过。
    * 只存 token 摘要(SHA256),不存原始 JWT。
@@ -61,6 +99,8 @@ export class TokenBlacklist {
    */
   async has(token: string, failClosed = true): Promise<boolean> {
     if (!token) return false
+    // 连接尚未就绪时先等（最多 800ms）；等不到就按 failClosed 走，不放行。
+    if (!(await this.waitReady())) return failClosed
     try {
       return (await this.redis.exists(`${BLACKLIST_PREFIX}${fingerprint(token)}`)) === 1
     } catch {

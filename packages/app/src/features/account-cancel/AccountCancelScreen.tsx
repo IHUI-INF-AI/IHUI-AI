@@ -7,7 +7,14 @@ import { View, Text, TouchableOpacity, ScrollView, Modal, StyleSheet } from 'rea
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AccountCancelScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -98,7 +105,8 @@ export function AccountCancelScreen({
               keyboardType="number-pad"
               maxLength={6}
             />
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
               onPress={onSendSms}
               disabled={countdown > 0}
@@ -122,7 +130,8 @@ export function AccountCancelScreen({
           />
         </View>
 
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -144,7 +153,8 @@ export function AccountCancelScreen({
         animationType="fade"
         onRequestClose={onCloseModal}
       >
-        <View style={styles.modalOverlay}
+        <View
+          style={styles.modalOverlay}
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseModal}
         >
@@ -152,10 +162,15 @@ export function AccountCancelScreen({
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity accessibilityRole="button" style={styles.modalCancel} onPress={onCloseModal}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.modalCancel}
+                onPress={onCloseModal}
+              >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}
@@ -229,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
       borderWidth: 1,

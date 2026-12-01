@@ -83,7 +83,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   text: { color: rnTokens.error.onBg, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
-  slowText: { color: rnTokens.warning.amberText, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
-  mutedText: { color: rnTokens.text.secondary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+  slowText: {
+    color: rnTokens.warning.amberText,
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  mutedText: {
+    color: rnTokens.text.secondary,
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

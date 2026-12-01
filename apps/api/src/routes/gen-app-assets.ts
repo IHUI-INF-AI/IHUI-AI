@@ -24,12 +24,16 @@ const assetParamSchema = z.object({ assetId: z.uuid({ error: '无效的资产 ID
 const IMAGE_MIME = /^image\/(jpeg|png|gif|webp|bmp)$/i
 
 function assetSecret(): string {
-  return process.env.GEN_APP_ASSET_SECRET || process.env.JWT_SECRET || 'dev-only-gen-app-asset-secret'
+  return (
+    process.env.GEN_APP_ASSET_SECRET || process.env.JWT_SECRET || 'dev-only-gen-app-asset-secret'
+  )
 }
 
 export function signAsset(assetId: string): { expiresAt: number; sig: string } {
   const expiresAt = Math.floor(Date.now() / 1000) + 600
-  const sig = createHmac('sha256', assetSecret()).update(`${assetId}:${expiresAt}`).digest('base64url')
+  const sig = createHmac('sha256', assetSecret())
+    .update(`${assetId}:${expiresAt}`)
+    .digest('base64url')
   return { expiresAt, sig }
 }
 
@@ -65,12 +69,18 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
 
       const maxSize = IMAGE_MIME.test(file.mimetype) ? 10 * 1024 * 1024 : 50 * 1024 * 1024
       if (file.size > maxSize) {
-        return reply.status(400).send(error(400, IMAGE_MIME.test(file.mimetype) ? '图片不能超过 10MB' : '文档不能超过 50MB'))
+        return reply
+          .status(400)
+          .send(
+            error(400, IMAGE_MIME.test(file.mimetype) ? '图片不能超过 10MB' : '文档不能超过 50MB'),
+          )
       }
 
       return withTenant(db, tenantId, async (tx) => {
         let app = await findReadableApp(tx, id, tenantId, user.userId)
-        let role: 'owner' | 'data_manager' | 'visitor' = app ? await roleForUser(tx, app, user.userId) : 'visitor'
+        let role: 'owner' | 'data_manager' | 'visitor' = app
+          ? await roleForUser(tx, app, user.userId)
+          : 'visitor'
         if (!app) {
           // 公开页登录访客不是 tenant_members 里的协作者，findReadableApp 会返回 null；
           // 这里只放行“已发布”应用，草稿仍不可见。
@@ -107,8 +117,13 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
           return reply.status(503).send(error(503, '文件安全扫描暂不可用，请稍后重试'))
         }
         if (scan.verdict === 'infected') {
-          request.log.warn({ appId: id, signature: scan.signature }, '生成式应用资产命中病毒特征，已拒绝上传')
-          return reply.status(400).send(error(400, `文件未通过安全扫描${scan.signature ? `：${scan.signature}` : ''}`))
+          request.log.warn(
+            { appId: id, signature: scan.signature },
+            '生成式应用资产命中病毒特征，已拒绝上传',
+          )
+          return reply
+            .status(400)
+            .send(error(400, `文件未通过安全扫描${scan.signature ? `：${scan.signature}` : ''}`))
         }
 
         await writeAssetObject(storageKey, file.buffer, file.mimetype)
@@ -156,7 +171,10 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
       const user = currentUser(request)
       const tenantId = tenantOf(request)
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
-      const { id, assetId } = parseOrThrow(z.object({ id: z.uuid(), assetId: z.uuid() }), request.params)
+      const { id, assetId } = parseOrThrow(
+        z.object({ id: z.uuid(), assetId: z.uuid() }),
+        request.params,
+      )
 
       return withTenant(db, tenantId, async (tx) => {
         const app = await findReadableApp(tx, id, tenantId, user.userId)
@@ -166,7 +184,13 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
         const [asset] = await tx
           .select({ id: genAppAssets.id })
           .from(genAppAssets)
-          .where(and(eq(genAppAssets.id, assetId), eq(genAppAssets.appId, id), eq(genAppAssets.tenantId, tenantId)))
+          .where(
+            and(
+              eq(genAppAssets.id, assetId),
+              eq(genAppAssets.appId, id),
+              eq(genAppAssets.tenantId, tenantId),
+            ),
+          )
           .limit(1)
         if (!asset) return reply.status(404).send(error(404, '资产不存在'))
         const { expiresAt, sig } = signAsset(asset.id)
@@ -188,20 +212,31 @@ export async function publicGenAppAssetRoutes(server: FastifyInstance) {
       if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000) || !sig) {
         return reply.status(403).send(error(403, '签名链接无效或已过期'))
       }
-      const expected = createHmac('sha256', assetSecret()).update(`${assetId}:${exp}`).digest('base64url')
-      if (!safeEqual(sig, expected)) return reply.status(403).send(error(403, '签名链接无效或已过期'))
+      const expected = createHmac('sha256', assetSecret())
+        .update(`${assetId}:${exp}`)
+        .digest('base64url')
+      if (!safeEqual(sig, expected))
+        return reply.status(403).send(error(403, '签名链接无效或已过期'))
 
       const [asset] = await db
         .select()
         .from(genAppAssets)
-        .where(and(eq(genAppAssets.id, assetId), inArray(genAppAssets.scanStatus, ['passed', 'skipped'])))
+        .where(
+          and(
+            eq(genAppAssets.id, assetId),
+            inArray(genAppAssets.scanStatus, ['passed', 'skipped']),
+          ),
+        )
         .limit(1)
       if (!asset) return reply.status(404).send(error(404, '资产不存在'))
       try {
         const buffer = await readAssetObject(asset.storageKey)
         return reply
           .header('Cache-Control', 'private, max-age=300')
-          .header('Content-Disposition', `inline; filename="${encodeURIComponent(String((asset.metadata as { originalName?: string }).originalName ?? 'asset'))}"`)
+          .header(
+            'Content-Disposition',
+            `inline; filename="${encodeURIComponent(String((asset.metadata as { originalName?: string }).originalName ?? 'asset'))}"`,
+          )
           .type(asset.mime)
           .send(buffer)
       } catch {

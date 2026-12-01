@@ -232,7 +232,8 @@ function main(argv = process.argv.slice(2)) {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== AUDIT_POLICY_STATE.OK) sendAlert(result, remediation)
+  if (alert && result.state === AUDIT_POLICY_STATE.BREACH) sendAlert(result, remediation)
+  else if (alert && result.state !== AUDIT_POLICY_STATE.OK) console.error('   --alert:本轮未判定,只留痕,不寄信')
   if (alert) return 0
   if (result.state === AUDIT_POLICY_STATE.OK) return 0
   if (result.state === AUDIT_POLICY_STATE.BREACH) return 1

@@ -28,7 +28,10 @@ export interface GenAppPlanResult {
   permissionManifest: Record<string, unknown>
 }
 
-const FIELD_LABELS: Record<string, { name: string; type: GenAppField['type']; required?: boolean }> = {
+const FIELD_LABELS: Record<
+  string,
+  { name: string; type: GenAppField['type']; required?: boolean }
+> = {
   姓名: { name: '姓名', type: 'text', required: true },
   名字: { name: '姓名', type: 'text', required: true },
   手机: { name: '手机号', type: 'phone', required: true },
@@ -54,10 +57,15 @@ function cleanPrompt(prompt: string): string {
 }
 
 function inferName(prompt: string): string {
-  const quoted = prompt.match(/(?:叫|名为|名字叫|名称是|标题是)[「“"']?([^，。,.!?！？」”"']{2,32})/)
+  const quoted = prompt.match(
+    /(?:叫|名为|名字叫|名称是|标题是)[「“"']?([^，。,.!?！？」”"']{2,32})/,
+  )
   if (quoted?.[1]) return quoted[1].trim()
   let cleaned = prompt
-    .replace(/^(帮我|请|给我|我想|我要|想要)?\s*(做|创建|生成|搭建|建|弄)\s*(一个|个|一款|套)?/u, '')
+    .replace(
+      /^(帮我|请|给我|我想|我要|想要)?\s*(做|创建|生成|搭建|建|弄)\s*(一个|个|一款|套)?/u,
+      '',
+    )
     .replace(/^(一个|个|一款|套)/u, '')
     .replace(/[，,。；;！!].*$/u, '')
     .replace(/(应用|项目|网页|页面|网站|小程序|工具|系统|平台)$/u, '')
@@ -66,7 +74,12 @@ function inferName(prompt: string): string {
   return cleaned.slice(0, 24)
 }
 
-function block(id: string, type: GenAppBlock['type'], props: Record<string, unknown>, extra: Partial<GenAppBlock> = {}): GenAppBlock {
+function block(
+  id: string,
+  type: GenAppBlock['type'],
+  props: Record<string, unknown>,
+  extra: Partial<GenAppBlock> = {},
+): GenAppBlock {
   return { id, type, props, hidden: false, ...extra }
 }
 
@@ -108,7 +121,10 @@ function buildCollection(prompt: string, name: string): GenAppCollection {
   // “家长手机号”被并成一条没有归属的“手机号”。
   const childSubject = /孩子|学生|儿童|宝宝|小朋友/.test(prompt)
   add(childSubject ? 'childName' : 'name', childSubject ? '孩子姓名' : '姓名', 'text', true)
-  if (/家长手机|联系电话|手机号|手机|电话|联系/.test(prompt) || /报名|登记|预约|签到|申请/.test(prompt)) {
+  if (
+    /家长手机|联系电话|手机号|手机|电话|联系/.test(prompt) ||
+    /报名|登记|预约|签到|申请/.test(prompt)
+  ) {
     add('phone', /家长手机/.test(prompt) ? '家长手机号' : '手机号', 'phone', true)
   }
   if (/年龄/.test(prompt)) add('age', '年龄', 'integer')
@@ -146,10 +162,34 @@ function dataPages(specName: string, collection: GenAppCollection, prompt: strin
   const isRegister = /报名|登记/.test(prompt)
   const isSurvey = /问卷|调查|收集/.test(prompt)
   const isBooking = /预约/.test(prompt)
-  const action = isSurvey ? '填写问卷' : isBooking ? '立即预约' : isRegister ? '立即报名' : '立即填写'
-  const formTitle = isSurvey ? '填写问卷' : isBooking ? '在线预约' : isRegister ? '在线报名' : collection.name
-  const successTitle = isSurvey ? '提交成功' : isBooking ? '预约成功' : isRegister ? '报名成功' : '提交成功'
-  const recordsTitle = isSurvey ? '问卷记录' : isBooking ? '预约记录' : isRegister ? '报名记录' : collection.name
+  const action = isSurvey
+    ? '填写问卷'
+    : isBooking
+      ? '立即预约'
+      : isRegister
+        ? '立即报名'
+        : '立即填写'
+  const formTitle = isSurvey
+    ? '填写问卷'
+    : isBooking
+      ? '在线预约'
+      : isRegister
+        ? '在线报名'
+        : collection.name
+  const successTitle = isSurvey
+    ? '提交成功'
+    : isBooking
+      ? '预约成功'
+      : isRegister
+        ? '报名成功'
+        : '提交成功'
+  const recordsTitle = isSurvey
+    ? '问卷记录'
+    : isBooking
+      ? '预约记录'
+      : isRegister
+        ? '报名记录'
+        : collection.name
 
   return [
     {
@@ -163,11 +203,15 @@ function dataPages(specName: string, collection: GenAppCollection, prompt: strin
           title: specName,
           subtitle: '在线提交，管理方审核后确认',
           description: '填一份信息，管理方审核通过后会在记录页展示。',
-          actions: [{ label: action, page: 'signup' }, { label: '查看记录', page: 'records' }],
+          actions: [
+            { label: action, page: 'signup' },
+            { label: '查看记录', page: 'records' },
+          ],
         }),
         block('intro', 'text', {
           title: '活动说明',
-          content: '这是由 AI 生成的多页面应用：报名页收集数据，成功页给出提交回执，记录页展示审核结果。',
+          content:
+            '这是由 AI 生成的多页面应用：报名页收集数据，成功页给出提交回执，记录页展示审核结果。',
         }),
         block('steps', 'card_grid', {
           title: '三步完成',
@@ -207,7 +251,10 @@ function dataPages(specName: string, collection: GenAppCollection, prompt: strin
           title: successTitle,
           subtitle: '我们已经收到你的信息',
           description: '审核结果会显示在记录页；如果被驳回，可以修改后重新提交。',
-          actions: [{ label: '查看我的提交', page: 'records' }, { label: '返回首页', page: '' }],
+          actions: [
+            { label: '查看我的提交', page: 'records' },
+            { label: '返回首页', page: '' },
+          ],
         }),
         block('success-text', 'text', {
           title: '接下来',
@@ -322,7 +369,15 @@ function websitePages(name: string, prompt: string): GenAppPage[] {
       kind: 'home',
       nav: { order: 0, hidden: false },
       blocks: [
-        block('hero', 'hero', { title: name, subtitle: 'AI 生成的多页面网站', description: prompt.slice(0, 200), actions: [{ label: '了解我们', page: 'about' }, { label: '联系', page: 'contact' }] }),
+        block('hero', 'hero', {
+          title: name,
+          subtitle: 'AI 生成的多页面网站',
+          description: prompt.slice(0, 200),
+          actions: [
+            { label: '了解我们', page: 'about' },
+            { label: '联系', page: 'contact' },
+          ],
+        }),
         block('features', 'card_grid', {
           title: '我们做什么',
           items: [
@@ -339,7 +394,9 @@ function websitePages(name: string, prompt: string): GenAppPage[] {
       title: '关于',
       kind: 'custom',
       nav: { order: 1, hidden: false },
-      blocks: [block('about-text', 'rich_text', { title: '关于我们', content: prompt.slice(0, 300) })],
+      blocks: [
+        block('about-text', 'rich_text', { title: '关于我们', content: prompt.slice(0, 300) }),
+      ],
     },
     {
       id: 'contact',
@@ -347,7 +404,12 @@ function websitePages(name: string, prompt: string): GenAppPage[] {
       title: '联系',
       kind: 'custom',
       nav: { order: 2, hidden: false },
-      blocks: [block('contact-text', 'text', { title: '联系方式', content: '在对话里告诉 AI 你的电话、地址和邮箱，它会补到这里。' })],
+      blocks: [
+        block('contact-text', 'text', {
+          title: '联系方式',
+          content: '在对话里告诉 AI 你的电话、地址和邮箱，它会补到这里。',
+        }),
+      ],
     },
   ]
 }
@@ -363,7 +425,9 @@ function pickPalette(prompt: string): string {
 function mergePlan(prompt: string, current: GenAppSpec): GenAppSpec {
   const cleaned = cleanPrompt(prompt)
   const hasData = /报名|登记|预约|问卷|申请|收集|记录/.test(cleaned)
-  const pageTitle = (cleaned.match(/(?:增加|新增|添加|加)(一个|个)?([^，。,.!?]{2,24})(?:页面|页)/)?.[2] ?? '新页面').trim()
+  const pageTitle = (
+    cleaned.match(/(?:增加|新增|添加|加)(一个|个)?([^，。,.!?]{2,24})(?:页面|页)/)?.[2] ?? '新页面'
+  ).trim()
   const pathBase =
     pageTitle
       .toLowerCase()
@@ -372,11 +436,27 @@ function mergePlan(prompt: string, current: GenAppSpec): GenAppSpec {
   const existingCollection = current.collections.find((collection) => collection.key === 'signups')
   const collection = existingCollection ?? buildCollection(cleaned, '报名记录')
   const newBlocks: GenAppBlock[] = [
-    block('hero', 'hero', { title: pageTitle, subtitle: 'AI 新增页面', description: cleaned.slice(0, 180) }),
+    block('hero', 'hero', {
+      title: pageTitle,
+      subtitle: 'AI 新增页面',
+      description: cleaned.slice(0, 180),
+    }),
   ]
   if (hasData) {
-    newBlocks.push(block('form', 'form', { collection: collection.key, title: collection.name, submitText: '提交' }))
-    newBlocks.push(block('list', 'record_list', { collection: collection.key, title: `${collection.name}列表`, layout: 'grid' }))
+    newBlocks.push(
+      block('form', 'form', {
+        collection: collection.key,
+        title: collection.name,
+        submitText: '提交',
+      }),
+    )
+    newBlocks.push(
+      block('list', 'record_list', {
+        collection: collection.key,
+        title: `${collection.name}列表`,
+        layout: 'grid',
+      }),
+    )
   } else {
     newBlocks.push(block('text', 'rich_text', { title: pageTitle, content: cleaned.slice(0, 300) }))
   }
@@ -386,7 +466,9 @@ function mergePlan(prompt: string, current: GenAppSpec): GenAppSpec {
       ...current.pages,
       {
         id: `page-${current.pages.length + 1}`,
-        path: current.pages.some((page) => page.path === pathBase) ? `${pathBase}-${current.pages.length + 1}` : pathBase,
+        path: current.pages.some((page) => page.path === pathBase)
+          ? `${pathBase}-${current.pages.length + 1}`
+          : pathBase,
         title: pageTitle,
         kind: hasData ? 'form' : 'custom',
         nav: { order: current.pages.length, hidden: false },
@@ -394,7 +476,10 @@ function mergePlan(prompt: string, current: GenAppSpec): GenAppSpec {
       },
     ],
     collections: existingCollection ? current.collections : [...current.collections, collection],
-    permissions: { ...current.permissions, visitor: { ...current.permissions.visitor, submit: true } },
+    permissions: {
+      ...current.permissions,
+      visitor: { ...current.permissions.visitor, submit: true },
+    },
   })
 }
 
@@ -409,12 +494,20 @@ export function planGenApp(prompt: string, current?: GenAppSpec): GenAppPlanResu
   if (current) {
     spec = mergePlan(cleaned, current)
   } else {
-    const collection = hasData ? buildCollection(cleaned, cleaned.match(/报名|登记|预约|问卷|申请|收集|名单/)?.[0] ? `${cleaned.match(/报名|登记|预约|问卷|申请|收集|名单/)?.[0]}记录` : '报名记录') : null
-    const pages = hasData && collection
-      ? dataPages(name, collection, cleaned)
-      : isGameOrTool
-        ? toolPages(name, cleaned)
-        : websitePages(name, cleaned)
+    const collection = hasData
+      ? buildCollection(
+          cleaned,
+          cleaned.match(/报名|登记|预约|问卷|申请|收集|名单/)?.[0]
+            ? `${cleaned.match(/报名|登记|预约|问卷|申请|收集|名单/)?.[0]}记录`
+            : '报名记录',
+        )
+      : null
+    const pages =
+      hasData && collection
+        ? dataPages(name, collection, cleaned)
+        : isGameOrTool
+          ? toolPages(name, cleaned)
+          : websitePages(name, cleaned)
     spec = genAppSpecSchema.parse({
       schemaVersion: 1,
       name,
@@ -426,7 +519,13 @@ export function planGenApp(prompt: string, current?: GenAppSpec): GenAppPlanResu
         visitor: { submit: true, editOwn: true, viewOwn: true, viewOthers: false },
         dataManager: { viewAll: true, review: true, updateStatus: true, export: false },
       },
-      ai: { dataAccess: 'aggregate', allowStatusChange: true, requireStatusConfirm: true, requirePublishConfirm: true, showTablesInChat: true },
+      ai: {
+        dataAccess: 'aggregate',
+        allowStatusChange: true,
+        requireStatusConfirm: true,
+        requirePublishConfirm: true,
+        showTablesInChat: true,
+      },
     })
   }
 
@@ -447,12 +546,21 @@ export function planGenApp(prompt: string, current?: GenAppSpec): GenAppPlanResu
     collections: spec.collections.map((collection) => ({
       key: collection.key,
       name: collection.name,
-      fields: collection.fields.map((field) => ({ key: field.key, name: field.name, type: field.type, required: field.required })),
+      fields: collection.fields.map((field) => ({
+        key: field.key,
+        name: field.name,
+        type: field.type,
+        required: field.required,
+      })),
     })),
     permissions: spec.permissions,
     spec,
     permissionManifest: {
-      dataScopes: spec.collections.map((collection) => ({ collection: collection.key, fields: collection.fields.map((field) => field.key), mode: 'readwrite' })),
+      dataScopes: spec.collections.map((collection) => ({
+        collection: collection.key,
+        fields: collection.fields.map((field) => field.key),
+        mode: 'readwrite',
+      })),
       network: { enabled: false, allowedHosts: [], requireApproval: true },
       actions: ['submit', 'editOwn', 'navigate'],
       storage: 'none',

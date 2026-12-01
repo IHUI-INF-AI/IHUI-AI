@@ -186,7 +186,9 @@ export default function AssetsPage() {
                   >
                     {card.value}
                   </div>
-                  <div className="font-[weight:inherit] text-muted-foreground mt-1.5 text-label">{card.hint}</div>
+                  <div className="font-[weight:inherit] text-muted-foreground mt-1.5 text-label">
+                    {card.hint}
+                  </div>
                 </CardContent>
               </Card>
             </Link>

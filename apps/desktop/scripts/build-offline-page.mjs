@@ -46,7 +46,10 @@ function renderIcons(html) {
 const logoLight = dataUri(path.join(WEB, 'public', 'images', 'logo.svg'), 'image/svg+xml')
 const logoDark = dataUri(path.join(WEB, 'public', 'images', 'logo-dark.svg'), 'image/svg+xml')
 const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/png')
-const logoIcon = dataUri(path.join(WEB, 'public', 'images', 'logo-icon.svg'), 'image/svg+xml')
+// 品牌图唯一来源 = 官方方形 Logo(logo.png:黑底蝴蝶 + IHUI INF)。
+// 2026-11-30 根治:离线页 AI 面板头图/空态头像曾读 logo-icon.svg(绿底“智”字占位图),
+// 每次重建都会把占位图重新编进 exe,造成“智”图标反复出现。此处起禁止再引用任何“智”字占位图。
+const logoIcon = logoPng
 
 const font400 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-400.woff2'), 'font/woff2')
 const font500 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-500.woff2'), 'font/woff2')
@@ -89,11 +92,32 @@ html, body { height: 100%; }
 body { margin: 0; overflow: hidden; }
 button, a { -webkit-tap-highlight-color: transparent; }
 
-/* 两套真实快照按项目真实断点切换：<1280 用 1024 紧凑态，>=1280 用 1440 停靠态。 */
+/* 两套真实快照按界面真实可用宽度切换：
+   1024–1279 用 1440 真壳并保留真实 AI 面板（视口面板收窄到 272，面板靠右，
+   工作区仍有 586px），>=1280 恢复 1440 原生的 480px 停靠 AI 面板；
+   <1024 才退回 1024 紧凑快照（应用最小宽度为 1024，正常到不了这一档）。 */
 #offline-shell-wide { display: none; }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   #offline-shell-compact { display: none !important; }
   #offline-shell-wide { display: flex !important; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  #offline-shell-wide [data-testid="ai-panel-root"] {
+    display: block !important;
+    width: 272px !important;
+    margin-right: 6px;
+  }
+  #offline-shell-wide [data-testid="ai-panel-root"] header .status-chip { display: none; }
+  #offline-shell-wide [data-testid="ai-panel-root"] header { padding-left: 12px; padding-right: 12px; }
+  #offline-shell-wide [data-testid="ai-panel-root"] h2 { font-size: 16px; line-height: 1.35; }
+  #offline-shell-wide [data-testid="ai-panel-root"] .flex.min-h-0.flex-1 { padding-left: 12px; padding-right: 12px; }
+  #offline-shell-wide .page-grid { grid-template-columns: minmax(0, 1fr); }
+  #offline-shell-wide .assure-card { justify-content: flex-start; gap: 8px; padding: 12px; }
+  #offline-shell-wide .assure-title { font-size: 11px; }
+  #offline-shell-wide .assure-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #offline-shell-wide .assure-list > div { gap: 8px; }
+  #offline-shell-wide .assure-list > div > div.min-w-0 > .mt-1 { display: none; }
+  #offline-shell-wide .assure-list .text-body { font-size: 12px; line-height: 1.35; }
 }
 
 /* 状态内容排版：沿用页面自己的间距节奏，不另造视觉语言。 */
@@ -145,13 +169,22 @@ function shellWithStatus(sourceFile, { wide = false } = {}) {
   return html
 }
 
-const compact = shellWithStatus(path.join(SOURCE, 'shell-compact.html'), { wide: false }).replace(
-  /<div class="flex h-dvh /,
-  '<div id="offline-shell-compact" class="flex h-dvh ',
+function tagShellRoot(html, id) {
+  // 快照文件可能带仓库统一的版权/溯源头注释，不能用 ^ 锚定首字符。
+  // 只替换真实工作区根 div 的 class 前缀，保留其余 DOM 原样。
+  const needle = '<div class="flex h-dvh '
+  const at = html.indexOf(needle)
+  if (at < 0) throw new Error(`真实壳缺少工作区根节点：${id}`)
+  return html.slice(0, at) + `<div id="${id}" class="flex h-dvh ` + html.slice(at + needle.length)
+}
+
+const compact = tagShellRoot(
+  shellWithStatus(path.join(SOURCE, 'shell-compact.html'), { wide: false }),
+  'offline-shell-compact',
 )
-const wide = shellWithStatus(path.join(SOURCE, 'shell-wide.html'), { wide: true }).replace(
-  /<div class="flex h-dvh /,
-  '<div id="offline-shell-wide" class="flex h-dvh ',
+const wide = tagShellRoot(
+  shellWithStatus(path.join(SOURCE, 'shell-wide.html'), { wide: true }),
+  'offline-shell-wide',
 )
 
 const css = stripExternalFonts(read(path.join(SOURCE, 'shell.css')))
@@ -177,8 +210,17 @@ ${wide}
 </html>
 `
 
-writeFileSync(OUT, html, 'utf8')
-console.log(`[offline-page] written ${OUT} ${html.length}B`)
+// 品牌回归闸门(2026-11-30 根治):离线页不得出现任何 <text> 纯文字 SVG 图标
+// (旧 logo-icon.svg / favicon.svg / icon.svg / ai-world ihui-ai.svg 同款都是“智”字标),
+// 且官方方形 Logo 必须真实注入头图与空态头像两处。项目统一品牌图只认 logo.png。
+const textGlyphMark = /<text[\s>]/i
+if (textGlyphMark.test(html)) {
+  throw new Error('离线页仍在渲染纯文字 SVG 图标 —— 品牌图只能来自 apps/web/public/images/logo.png')
+}
+const officialLogoUses = html.split(`src="${logoPng}"`).length - 1
+if (officialLogoUses < 2) {
+  throw new Error(`离线页官方 Logo 注入数量异常:${officialLogoUses}(预期 ≥2)`)
+}
 
 for (const marker of [
   '{{OFFLINE_THEME}}',
@@ -201,4 +243,7 @@ if (html.includes('url(/') || html.includes('url(../')) throw new Error('离线�
 if (!html.includes('id="offline-shell-compact"') || !html.includes('id="offline-shell-wide"')) {
   throw new Error('离线页缺少真实快照双壳根节点')
 }
+
+writeFileSync(OUT, html, 'utf8')
+console.log(`[offline-page] written ${OUT} ${html.length}B`)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

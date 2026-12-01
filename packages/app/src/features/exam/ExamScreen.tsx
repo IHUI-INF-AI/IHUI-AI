@@ -147,7 +147,8 @@ export function ExamScreen({
                 </Text>
               ) : null}
               <View style={styles.actionRow}>
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
                   onPress={() => onStart(item)}
                   disabled={!canStart}

@@ -47,7 +47,9 @@ export function specSha256(raw: string): string {
   return createHash('sha256').update(raw, 'utf8').digest('hex')
 }
 
-export function specTokenTtlSeconds(raw: string | undefined = process.env.GEN_UI_TOKEN_TTL): number {
+export function specTokenTtlSeconds(
+  raw: string | undefined = process.env.GEN_UI_TOKEN_TTL,
+): number {
   const parsed = raw === undefined || raw === '' ? Number.NaN : Number(raw)
   if (!Number.isFinite(parsed)) return DEFAULT_TTL_SECONDS
   return Math.min(Math.max(Math.floor(parsed), MIN_TTL_SECONDS), MAX_TTL_SECONDS)
@@ -63,16 +65,10 @@ export interface SpecTokenClaims {
 }
 
 export type SpecTokenFailureReason =
-  | 'secret_unavailable'
-  | 'malformed'
-  | 'expired'
-  | 'wrong_audience'
-  | 'wrong_type'
-  | 'missing_claim'
+  'secret_unavailable' | 'malformed' | 'expired' | 'wrong_audience' | 'wrong_type' | 'missing_claim'
 
 export type SpecTokenVerifyResult =
-  | { ok: true; claims: SpecTokenClaims }
-  | { ok: false; reason: SpecTokenFailureReason }
+  { ok: true; claims: SpecTokenClaims } | { ok: false; reason: SpecTokenFailureReason }
 
 async function secret(): Promise<Uint8Array> {
   const { getJwtSecret } = await import('@ihui/auth')
@@ -153,7 +149,10 @@ export async function verifySpecToken(raw: string): Promise<SpecTokenVerifyResul
     const remainingSeconds = typeof exp === 'number' ? Math.max(0, exp - nowSeconds) : 0
     if (!exp) return { ok: false, reason: 'missing_claim' }
 
-    return { ok: true, claims: { specId, rootTable: table, specSha: sha, userId: subject, remainingSeconds } }
+    return {
+      ok: true,
+      claims: { specId, rootTable: table, specSha: sha, userId: subject, remainingSeconds },
+    }
   } catch (err) {
     const code = (err as { code?: string }).code
     if (code === 'ERR_JWT_EXPIRED') return { ok: false, reason: 'expired' }
@@ -168,7 +167,9 @@ export async function verifySpecToken(raw: string): Promise<SpecTokenVerifyResul
 }
 
 /** 读生产 spec 并解析出来源表；404/409 的语义与写接口保持一致。 */
-export async function loadPublishedSpec(specId: string): Promise<
+export async function loadPublishedSpec(
+  specId: string,
+): Promise<
   | { ok: true; raw: string; spec: DriftSpecLike; rootTable: string; specSha: string }
   | { ok: false; status: number; message: string }
 > {
@@ -194,7 +195,13 @@ export async function loadPublishedSpec(specId: string): Promise<
   }
   if (!rootTable) return { ok: false, status: 409, message: `spec ${specId} 没有可识别的来源表` }
 
-  return { ok: true, raw: row.value, spec: parsed as unknown as DriftSpecLike, rootTable, specSha: specSha256(row.value) }
+  return {
+    ok: true,
+    raw: row.value,
+    spec: parsed as unknown as DriftSpecLike,
+    rootTable,
+    specSha: specSha256(row.value),
+  }
 }
 
 const bodySchema = z.object({ specId: z.string().regex(SPEC_ID_RE, 'specId 不合法') })
@@ -208,7 +215,9 @@ export async function genUiSpecTokenRoutes(server: FastifyInstance) {
   server.post('/spec-token', { preHandler: requireAdmin }, async (request, reply) => {
     const parsed = bodySchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+      return reply
+        .code(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
     }
 
     const actor = request.userId ?? request.jwtPayload?.userId ?? ''
@@ -216,7 +225,9 @@ export async function genUiSpecTokenRoutes(server: FastifyInstance) {
 
     const loaded = await loadPublishedSpec(parsed.data.specId)
     if (!loaded.ok) {
-      return reply.code(loaded.status).send(error(loaded.status, loaded.message, 'GEN_SPEC_TOKEN_UNAVAILABLE'))
+      return reply
+        .code(loaded.status)
+        .send(error(loaded.status, loaded.message, 'GEN_SPEC_TOKEN_UNAVAILABLE'))
     }
 
     try {
@@ -226,21 +237,19 @@ export async function genUiSpecTokenRoutes(server: FastifyInstance) {
         specSha: loaded.specSha,
         userId: actor,
       })
-      return reply
-        .header('Cache-Control', 'no-store')
-        .send(
-          success({
-            // 字段名不能叫 token：response-sanitizer 对键名做**子串**匹配，
-            // 任何含 "token" 的键都会被整值替换成 "***"（长度 3），浏览器拿到的
-            // 就不是可验签的票据。`ticket` 不在敏感键表里，且语义就是“一次写票据”。
-            ticket: minted.token,
-            specId: parsed.data.specId,
-            rootTable: loaded.rootTable,
-            specSha: loaded.specSha,
-            expiresAt: minted.expiresAt,
-            ttlSeconds: minted.ttlSeconds,
-          }),
-        )
+      return reply.header('Cache-Control', 'no-store').send(
+        success({
+          // 字段名不能叫 token：response-sanitizer 对键名做**子串**匹配，
+          // 任何含 "token" 的键都会被整值替换成 "***"（长度 3），浏览器拿到的
+          // 就不是可验签的票据。`ticket` 不在敏感键表里，且语义就是“一次写票据”。
+          ticket: minted.token,
+          specId: parsed.data.specId,
+          rootTable: loaded.rootTable,
+          specSha: loaded.specSha,
+          expiresAt: minted.expiresAt,
+          ttlSeconds: minted.ttlSeconds,
+        }),
+      )
     } catch (err) {
       request.log.error(err)
       // 密钥不可用属于服务端配置问题，不把原因回给浏览器

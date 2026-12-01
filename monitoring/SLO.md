@@ -10,12 +10,12 @@
 
 ## 一、目标
 
-| 维度 | SLO(30 天) | 预算 | 判据 |
-|---|---|---|---|
-| API 成功率 | 99.9% | 错误率 0.1% | `http_requests_by_status{job="api",status=~"5.."}` |
-| API 延迟 | 99% ≤ 1000ms | 慢请求 1% | `http_response_time_ms_bucket{le="1000.0"}` |
-| API 可用性 | 99.9% | 不可用 0.1% | `up{job="api",role="router"}` |
-| AI 服务可用性 | 99.5% | 不可用 0.5% | `up{job="ai-service"}` |
+| 维度          | SLO(30 天)   | 预算        | 判据                                               |
+| ------------- | ------------ | ----------- | -------------------------------------------------- |
+| API 成功率    | 99.9%        | 错误率 0.1% | `http_requests_by_status{job="api",status=~"5.."}` |
+| API 延迟      | 99% ≤ 1000ms | 慢请求 1%   | `http_response_time_ms_bucket{le="1000.0"}`        |
+| API 可用性    | 99.9%        | 不可用 0.1% | `up{job="api",role="router"}`                      |
+| AI 服务可用性 | 99.5%        | 不可用 0.5% | `up{job="ai-service"}`                             |
 
 > 延迟桶的 `le` 必须写 `1000.0`。端点原样输出 `1000`,Prometheus 解析成 float 后会统一重写成 `1000.0`;写 `1000` 会静默匹配不到序列。
 

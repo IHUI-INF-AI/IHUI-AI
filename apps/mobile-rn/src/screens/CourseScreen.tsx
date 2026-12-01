@@ -222,7 +222,7 @@ export function CourseScreenView({
         />
       </BlurTargetView>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
-      {showTabBar ? <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} /> : null}
+      {showTabBar ? <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked /> : null}
     </View>
   )
 }

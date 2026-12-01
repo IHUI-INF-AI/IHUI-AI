@@ -24,7 +24,10 @@ export interface ClamScanResult {
 function config() {
   const host = process.env.GEN_APP_CLAMAV_HOST?.trim()
   const port = Number(process.env.GEN_APP_CLAMAV_PORT ?? 3310)
-  const timeoutMs = Math.min(Math.max(Number(process.env.GEN_APP_CLAMAV_TIMEOUT_MS ?? 10_000), 2_000), 60_000)
+  const timeoutMs = Math.min(
+    Math.max(Number(process.env.GEN_APP_CLAMAV_TIMEOUT_MS ?? 10_000), 2_000),
+    60_000,
+  )
   const required = process.env.GEN_APP_CLAMAV_REQUIRED === '1'
   return { host, port: Number.isFinite(port) ? port : 3310, timeoutMs, required }
 }
@@ -39,7 +42,11 @@ export async function scanGenAppAsset(buffer: Buffer): Promise<ClamScanResult> {
     if (required) {
       throw new Error('病毒扫描器未配置：GEN_APP_CLAMAV_HOST 缺失，且 GEN_APP_CLAMAV_REQUIRED=1')
     }
-    return { verdict: 'skipped', engine: 'none', detail: '未配置 ClamAV，仅执行上传魔数与危险特征校验' }
+    return {
+      verdict: 'skipped',
+      engine: 'none',
+      detail: '未配置 ClamAV，仅执行上传魔数与危险特征校验',
+    }
   }
 
   const response = await withTimeout(
@@ -49,7 +56,10 @@ export async function scanGenAppAsset(buffer: Buffer): Promise<ClamScanResult> {
   )
   const text = response.trim()
   if (/FOUND/i.test(text)) {
-    const signature = text.replace(/^stream:\s*/i, '').replace(/\s+FOUND.*$/i, '').trim()
+    const signature = text
+      .replace(/^stream:\s*/i, '')
+      .replace(/\s+FOUND.*$/i, '')
+      .trim()
     return {
       verdict: 'infected',
       engine: 'clamav',

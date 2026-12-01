@@ -70,7 +70,8 @@ export function NotificationListScreen({
       {/* D195 分区开关:隐藏必须可撤销,所以「返回动态 / 已归档」常驻在同一屏面上。 */}
       {onPartitionChange ? (
         <View style={styles.segment}>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.segmentItem, !isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('active')}
           >
@@ -78,7 +79,8 @@ export function NotificationListScreen({
               {t('notificationList.viewActive')}
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.segmentItem, isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('archived')}
           >
@@ -142,7 +144,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,

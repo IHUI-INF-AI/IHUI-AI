@@ -31,10 +31,16 @@ function ossKey(storageKey: string): string {
 }
 
 /** 写入资产。本地模式拒绝覆盖已存在文件；OSS 模式同 key 覆盖由随机 UUID 规避。 */
-export async function writeAssetObject(storageKey: string, buffer: Buffer, mime: string): Promise<void> {
+export async function writeAssetObject(
+  storageKey: string,
+  buffer: Buffer,
+  mime: string,
+): Promise<void> {
   if (assetStorageMode() === 'oss') {
     if (!getOssObjectConfig()) {
-      throw new Error('GEN_APP_ASSET_STORAGE=oss，但 OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET 未配置')
+      throw new Error(
+        'GEN_APP_ASSET_STORAGE=oss，但 OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET 未配置',
+      )
     }
     await putOssObject(ossKey(storageKey), buffer, mime)
     return

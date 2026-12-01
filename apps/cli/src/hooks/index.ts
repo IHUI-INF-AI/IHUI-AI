@@ -56,6 +56,9 @@
  */
 
 import * as fs from 'node:fs';
+// 第五十八轮：第三方 hooks 配置互操作（Cursor .cursor/hooks.json / Claude settings.json）。
+// 只 import 值；interop 侧对本文件的引用是 `import type`，运行时无环。
+import { normalizeHooksConfig } from './interop.js';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { spawn } from 'node:child_process';
@@ -699,8 +702,20 @@ const CONFIG_SOURCE_DIRS = ['.ihui', '.claude', '.cursor'];
 function listHooksConfigPaths(cwd: string): string[] {
   const home = os.homedir();
   const paths: string[] = [];
+  // 第五十八轮：第三方配置的真实文件名。
+  // `.cursor/hooks.json` 本就在 CONFIG_SOURCE_DIRS 的扫描表里（`<dir>/hooks.json`），
+  // 缺的是 Claude Code 用的 `settings.json` / `settings.local.json` —— 这两份才有 hooks 段。
+  // 关闭开关（只关归一，不关扫描）：IHUI_HOOKS_INTEROP=0。
+  const interopOn = process.env.IHUI_HOOKS_INTEROP !== '0';
   for (const d of CONFIG_SOURCE_DIRS) paths.push(path.join(cwd, d, 'hooks.json'));
+  if (interopOn) {
+    paths.push(path.join(cwd, '.claude', 'settings.json'));
+    paths.push(path.join(cwd, '.claude', 'settings.local.json'));
+  }
   for (const d of CONFIG_SOURCE_DIRS) paths.push(path.join(home, d, 'hooks.json'));
+  if (interopOn) {
+    paths.push(path.join(home, '.claude', 'settings.json'));
+  }
   return paths;
 }
 
@@ -822,7 +837,35 @@ function readHooksConfigBundle(p: string, stat?: (path: string) => fs.Stats): Ho
   const parsed = tryParseJson(text);
   // 损坏文件返回 null,由调用方继续下一源(与旧行为一致)
   if (!isRecord(parsed)) return null;
-  return { configFile: p, config: sanitizeDiskHooksConfig(parsed), raw: parsed };
+  return { configFile: p, config: sanitizeDiskHooksConfig(externalShapedToNative(parsed)), raw: parsed };
+}
+
+/**
+ * 第三方 hooks 配置的形状识别（第五十八轮）。
+ *
+ * 判据：顶层 `hooks` 是我方事件集以外的键（Cursor 的 `preToolUse` / Claude 的 `PreToolUse`）
+ * 且**一个本仓事件名都没有** —— 这时才走归一。只要有一个键是本仓事件名，就当 native 处理，
+ * 旧行为逐字不变（这条是硬边界：本仓 700+ 条既有测试依赖 native 路径零变化）。
+ *
+ * 归一后返回 `{...config}`，形状与本仓磁盘格式一致，交给既有的 sanitize。
+ */
+function externalShapedToNative(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (process.env.IHUI_HOOKS_INTEROP === '0') return parsed;
+  const hooks = parsed.hooks;
+  if (!isRecord(hooks)) return parsed;
+  const keys = Object.keys(hooks);
+  if (keys.length === 0) return parsed;
+  if (keys.some((k) => HOOK_EVENT_KEY_SET.has(k))) return parsed;
+  // 第六十轮：Cursor 三态事件的保真落点默认关 —— preToolCall(全覆盖) 与 permissionRequest(仅确认窗)
+  // 覆盖面不同，默默换落点等于用隐藏的漏覆盖换看得见的三态。显式 IHUI_HOOKS_CURSOR_TRIPLE=1 才开。
+  const normalized = normalizeHooksConfig(parsed, undefined, {
+    cursorTripleState: process.env.IHUI_HOOKS_CURSOR_TRIPLE === '1',
+  });
+  const out: Record<string, unknown> = { ...normalized.config };
+  // 认不出的事件名不丢：留一张只读清单在配置里，`hooksDoctor` 之类可以显示
+  if (normalized.unknownEvents.length > 0) out.__unknownEvents = normalized.unknownEvents;
+  if (normalized.degraded.length > 0) out.__degraded = normalized.degraded;
+  return out;
 }
 
 function readHooksConfigFile(p: string, stat?: (path: string) => fs.Stats): HooksConfig | null {
@@ -2211,6 +2254,9 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
   const feedbackLines: string[] = [];
   const contextLines: string[] = [];
   let worst: HookTerminalState = 'succeeded';
+  // 第六十二轮:preToolCall 面的三态应答累积(仅 deny/ask;allow 恒不构成批准)。
+  let strongestPermission: PermissionHookDecision | undefined;
+  let strongestPermissionSource: string | undefined;
   for (const entry of hooks) {
     if (!matchesTool(entry, toolName)) continue;
     const blockOnError = entry.blockOnError ?? true;
@@ -2231,8 +2277,46 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
       worst = worseTerminal(worst, state);
       feedbackLines.push(feedbackForEntry('preToolCall', entry, state, r));
     } else if (r.stdout !== '') {
-      // G-424 ③:成功钩子的 stdout 进 additionalContext 通道(不再无去处)。
-      contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      // 第六十二轮：preToolCall 也认三态应答。Cursor 的 `beforeShellExecution` 语义是
+      // “每次执行前都问”，对应本仓 preToolCall（全覆盖），而不是只在确认窗前跑的
+      // permissionRequest（覆盖窄）。此前把三态事件挪到 permissionRequest，等于拿
+      // “只在要确认时才看得见”去换“看得见三态”，普通读文件这类调用钩子根本无从拒绝。
+      //
+      // 本处只消费两形状，且**不削弱任何既有闸**：
+      //  - deny  直接阻断（proceed:false，与退出码阻断同一出口）；
+      //  - ask   仅标记 strongestPermission='ask'，由调用方决定是否强制人工窗；
+      //  - allow **不构成批准**：钩子不得凭一行 stdout 绕过 dangerous 的人工确认，
+      //          这里只记事实、进 context，权限结论仍由 rules + 双轴闸 + 批准闸裁决；
+      //  - modify 在这一点上没有可落地的改写面（45 个调用点不接改后输入），
+      //          按“想改但无人接”降级成 ask，不静默放行。
+      // 解析只在 stdout 是 JSON 且显式带 decision/permission 键时进行 —— 普通 stdout
+      // （一行日志、一段说明）仍走原来的 additionalContext 通道，逐字不变。
+      const answer = peekPermissionAnswer(r.stdout);
+      if (answer !== null && !answer.ok) {
+        // 残缺应答（decision=modify 但 modifiedInput 不是对象等）：留痕但不阻断，
+        // 与 permissionRequest 面“按无应答处理”同向。
+        feedbackLines.push(`钩子 "${entry.name}" 的应答不可解析：${answer.error ?? '未给出原因'}`);
+      }
+      if (answer !== null && answer.ok && answer.decision === 'deny') {
+        const ctx = joinHookContext(contextLines);
+        return {
+          proceed: false,
+          terminal: 'blocked',
+          reason: hookBlockReason(`钩子 "${entry.name}" 拒绝`, r) + (answer.reason ? `：${answer.reason}` : ''),
+          feedback: joinHookFeedback(feedbackLines),
+          permission: 'deny',
+          permissionSource: entry.name,
+          ...(ctx !== undefined ? { additionalContext: ctx } : {}),
+        };
+      }
+      if (answer !== null && answer.ok && (answer.decision === 'ask' || answer.decision === 'modify')) {
+        strongestPermission = 'ask';
+        strongestPermissionSource = entry.name;
+        contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      } else {
+        // allow 与“不是应答协议”的普通 stdout 同路：进上下文，不改权限结论。
+        contextLines.push(contextLineForEntry('preToolCall', entry, r));
+      }
     }
     // 阻断条件:blockOnError && 非零退出(语义逐字保持),另加上游约定 exit 2 = 本次阻断
     // (与 blockOnError 无关;终端态已由 classifyHookTerminal 落 'blocked')。
@@ -2250,7 +2334,15 @@ export async function runPreToolCall(toolName: string, input: unknown, signal?: 
     if (signal?.aborted) break;
   }
   const ctx = joinHookContext(contextLines);
-  return { proceed: true, terminal: worst, feedback: joinHookFeedback(feedbackLines), ...(ctx !== undefined ? { additionalContext: ctx } : {}) };
+  return {
+    proceed: true,
+    terminal: worst,
+    feedback: joinHookFeedback(feedbackLines),
+    ...(strongestPermission !== undefined
+      ? { permission: strongestPermission, permissionSource: strongestPermissionSource }
+      : {}),
+    ...(ctx !== undefined ? { additionalContext: ctx } : {}),
+  };
 }
 
 // ============================================================================
@@ -2270,7 +2362,7 @@ const PERMISSION_DECISION_SEVERITY: Readonly<Record<PermissionHookDecision, numb
 };
 
 /** 应答解析产出:ok=识别到合法应答;error=残缺应答的原因(按"无应答"处理前先喊出来)。 */
-type ParsedPermissionAnswer =
+export type ParsedPermissionAnswer =
   | { ok: true; decision: PermissionHookDecision; reason?: string; modifiedInput?: Record<string, unknown> }
   | { ok: false; error?: string };
 
@@ -2282,14 +2374,17 @@ type ParsedPermissionAnswer =
  * 非零退出/超时/没跑到**永远**不产生应答(三态不混流 —— 失败折成 deny 会把
  * "钩子坏了"变成"钩子说不",折成 allow 则更糟)。
  */
-function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
+export function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
   const parsed = tryParseJson(stdout);
   if (!isRecord(parsed)) {
     return { ok: false, error: 'stdout 不是 JSON 对象,permissionRequest 应答不可解析,按无应答处理' };
   }
-  const decision = parsed.decision;
+  // 第六十轮：兼容 Cursor `beforeShellExecution` / `beforeMCPExecution` 的应答协议
+  // （`{"permission":"allow"|"deny"|"ask"}`，见 cursor.com/docs/reference/third-party-hooks）。
+  // `decision` 优先；两者同时出现时只取 `decision`，不合并、不猜 —— 一次应答只能有一个结论。
+  const decision = parsed.decision ?? parsed.permission;
   if (decision !== 'deny' && decision !== 'allow' && decision !== 'ask' && decision !== 'modify') {
-    return { ok: false, error: 'decision 不在 deny/allow/ask/modify 闭集内,按无应答处理' };
+    return { ok: false, error: 'decision/permission 不在 deny/allow/ask/modify 闭集内,按无应答处理' };
   }
   if (decision === 'modify') {
     const modified = parsed.modifiedInput;
@@ -2300,6 +2395,23 @@ function parsePermissionAnswer(stdout: string): ParsedPermissionAnswer {
     return { ok: true, decision, ...(typeof parsed.reason === 'string' ? { reason: parsed.reason } : {}), modifiedInput: modified };
   }
   return { ok: true, decision, ...(typeof parsed.reason === 'string' ? { reason: parsed.reason } : {}) };
+}
+
+/**
+ * 第六十二轮：preToolCall 面的**应答探测**——只在 stdout 是 JSON 对象且显式带
+ * `decision` 或 `permission` 键时才交给 `parsePermissionAnswer`；其余 stdout
+ * 一律返回 null，走原来的上下文通道。
+ *
+ * 为什么要这一层而不是直接 `parsePermissionAnswer`：preToolCall 的 stdout 原本是
+ * “随便打什么都能进模型上下文”，直接解析会把每一行普通日志都判成“残缺应答”并
+ * 写进 feedback，等于给所有既有钩子加噪声。只有主动写了这两个键的钩子才算在
+ * 应答协议里说话。
+ */
+function peekPermissionAnswer(stdout: string): ParsedPermissionAnswer | null {
+  const parsed = tryParseJson(stdout);
+  if (!isRecord(parsed)) return null;
+  if (parsed.decision === undefined && parsed.permission === undefined) return null;
+  return parsePermissionAnswer(stdout);
 }
 
 /**

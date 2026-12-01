@@ -33,6 +33,7 @@ import { evaluateFileAccess, toAclPath, announceGuardUnjudged } from '../sandbox
 // 本文件只消费 —— 形态表里关掉/未登记的能力面,在该形态下不得被启用,且**出声**(不静默丢工具)。
 import { announceProductFormGate, resolveProductForm } from '../lib/product-form.js';
 import { gateToolForProductForm } from './product-form-gate.js';
+import { recordPathSanitize, sanitizePathArgs } from './path-arg-sanitizer.js';
 // 79 号票运行时的唯一装配点(判定本体在 @ihui/types,本文件只消费).
 import {
   authorizeWritePath,
@@ -75,8 +76,9 @@ import {
   type ToolCallDenial,
 } from '../utils/tool-denial.js';
 import { injectHostSection } from '../utils/prompt-injection-registry.js';
-import { buildToolSurface, renderStablePrefix, renderToolSchema } from './tool-surface.js';
-import { resolveToolName, suggestToolNames } from './tool-name-resolve.js';
+import { buildToolSurface, deprecationNotice, renderStablePrefix, renderToolSchema } from './tool-surface.js'
+import { isToolExamplesEnabled, lookupToolInputExamples, renderToolExampleBlock } from './tool-examples.js';
+import { normalizeToolName, resolveToolName, suggestToolNames } from './tool-name-resolve.js';
 import { auditToolRegistrationDecision, normalizeToolRegistration, permissionDecisionForRegistration, type ToolRegistration } from './tool-registration.js';
 import { BROWSER_TOOLS } from './browser.js';
 import { BROWSER_PAGE_TOOLS } from './browser-page.js';
@@ -123,6 +125,27 @@ export interface ToolParameter {
   additionalProperties?: boolean | ToolParameter;
 }
 
+/**
+ * 参数组约束（2026-12-01，第二十二轮）。
+ *
+ * 立因：`edit_file` 的 `search` / `replace` / `patch` 全不是 required —— 模型只发一个
+ * `path` 也能"通过"校验，到执行期才发现没给替换内容。类型面表达不了"这两组必须二选一"，
+ * 而往 schema 里加 `minLength` / `minItems` 一类结构约束会撞 A13 投影等价性（第十九轮实测
+ * 判红、已回滚）。所以组约束做成**校验器自己的判据**，不进 provider schema：
+ *   - 不投影 ⇒ A13 逐字节等价不受影响；
+ *   - shadow 档只记账（能观测"模型有多常漏组"），enforce 档才拦；
+ *   - 缺省（不声明）= 该工具的行为与引入前逐字相同。
+ *
+ * 语义：`anyOf` 里每组是一串字段名，组内字段必须**同时在场**（`key in args` 且不为
+ * `undefined` / `null`），任意一组满足即通过。空串算"在场"——`replace: ""` 是合法的删除动作，
+ * 不能因为"看着像没填"被判成漏组。
+ */
+export interface ToolArgGroup {
+  readonly anyOf: ReadonlyArray<ReadonlyArray<string>>;
+  /** 违反时回给模型的单行修复提示（只写字段名与组结构，绝不带入参值）。 */
+  readonly hint: string;
+}
+
 export interface ToolSchema {
   name: string;
   description: string;
@@ -133,6 +156,11 @@ export interface ToolSchema {
     /** 顶层闭合声明(G-937978 起收编;嵌套层在 ToolParameter 各自声明) */
     additionalProperties?: boolean;
   };
+  /**
+   * 参数组约束（第二十二轮）。**只走校验器、不投影**：`resolveSchemaOrThrow` 原样带过来，
+   * `projectToolInputSchema` 一个字都不输出，所以 A13 投影等价性不受影响。
+   */
+  argGroups?: ReadonlyArray<ToolArgGroup>;
 }
 
 /**
@@ -187,6 +215,21 @@ export interface ToolResult {
    * 本字段不改变任何判定 —— fail-closed 语义与引入前逐字相同。
    */
   denial?: ToolCallDenial;
+  /**
+   * 第三十九轮：这条结果不是本次执行产出的，是幂等账本复用的上一次成功结果。
+   * 结构写在这里而不是 import `tool-replay.ts` —— 那个模块反过来依赖本文件，
+   * 双向 import 会在 ESM 下把类型擦除后的初始化顺序变脆。
+   */
+  replayed?: {
+    key: string;
+    tool: string;
+    /** 命中的是哪把钥匙：调用 id，还是参数指纹 */
+    by: 'id' | 'args';
+    /** 原结果完成的时间戳 */
+    at: number;
+    /** 复用的是被截断过的快照（结果不全） */
+    truncated: boolean;
+  };
   /**
    * 该结果不是 handler 自己产出的,而是**执行链边界**在"墙钟到点"或"外层取消"时代为结算的。
    *
@@ -388,6 +431,21 @@ export interface Tool extends ToolContractMount {
    */
   strictSchema?: boolean;
   /**
+   * Tool Use Examples（2026-11-30）：只由 `registerTools` 从 `tool-examples.ts` 注入，
+   * 工具定义本身不写。语义 = 「什么时候该填哪个可选参数」的少量范式，
+   * 消费方两处：`toolsToProviderSchema()`（折进 description，所有厂商都吃）与
+   * `renderToolSchema()`（prompt 模式与 tool_search 命中后返回）。
+   * 缺省（省略）= 逐字节回到未引入示例前的行为。
+   */
+  inputExamples?: ReadonlyArray<{ readonly when: string; readonly input: Readonly<Record<string, unknown>> }>;
+  /**
+   * 参数组约束（第二十二轮）：声明"这些字段必须成组出现，任意组满足即通过"。
+   * 唯一消费方是 `argument-validator` 的 `runValidation`；不进 provider schema，
+   * 也不进 description —— 遵守的是"校验器能判、投影面不动"这条线（A13 之后立的）。
+   * 缺省（省略）= 该工具行为与引入前逐字相同。
+   */
+  argGroups?: ReadonlyArray<ToolArgGroup>;
+  /**
    * 延迟装载自述位(2026-11 拍板):true = 参数 schema 默认不进常驻 prompt,只进延迟目录,
    * 由 `tool_search` 按需揭示;false = 强制常驻。
    * 缺省(省略)= 交给 `tools/defer-policy.ts` 按名字族判断 —— 注册点不必逐个改,
@@ -395,6 +453,16 @@ export interface Tool extends ToolContractMount {
    * (危险动作必须让模型直接看到参数,不得先检索再确认)。
    */
   deferLoading?: boolean;
+  /**
+   * 第四十二轮：弃用声明。声明了的工具**默认不进常驻面**（仍留在 `tool_search` 目录里、
+   * 仍可被显式调用），目录行会标出建议的替代工具。目的是不让旧工具长期占着最显眼的
+   * 位置、把新工具挡住 —— 但也不硬删（硬删会打断正在依赖旧工具的工作流）。
+   */
+  deprecation?: {
+    since?: string;
+    replacement?: string;
+    reason?: string;
+  };
   execute(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult>;
 }
 
@@ -650,9 +718,10 @@ export interface ToolContext {
    *
    * 为什么不是可选形参了还留 `?`:`commands/agent.ts` 构造 ctx 的那一处(以及 hub 适配器、
    * server/agent-core 等 4 处构造点)不在本票文件清单内,收紧成必填会在别人的文件上产红。
-   * 所以本票装的是"接收端 + 下发端"两段,父级注入那一行由主会话补;在补上之前,
-   * **墙钟预算仍然生效**(它不依赖父信号),即挂死已被收口,只有"取消能走多深"这一半待接线。
-   * 该缺口由守门 `scripts/check-tool-exec-budget.mjs` 的 S2 按 HEAD 棘轮点名,不会静默。
+   * 所以本票装的是"接收端 + 下发端"两段；父级注入那一行已由 `commands/agent.ts#runToolLoop`
+   * 补上（G-424：`opts.signal` 派生进 ToolContext）。没传 signal 的调用点（部分 headless /
+   * 服务端宿主）仍靠墙钟预算兜底 —— 它不依赖父信号，挂死已被收口。
+   * 守门 `scripts/check-tool-exec-budget.mjs` 的 S2 继续按 HEAD 棘轮点名，不会静默。
    */
   signal?: AbortSignal;
   /**
@@ -866,6 +935,26 @@ function registerTool(tool: Tool): void {
   }
   // 同归属 = 同一台服务器重连后刷新:必须允许覆盖,否则旧对象会一直挂在表上
   registry.set(tool.name, tool);
+  // 第四十二轮:归一化同名检测。完全同名已在上面拦掉;这一档此前完全静默 ——
+  // `read_file` / `readFile` 都注册成功,但模型调用时 resolveToolName 归一后命中多枚,
+  // 按"歧义不猜"的纪律返回 undefined,于是**两个名字全都不可用**,用户只看到"工具不存在"。
+  reportNormalizedNameCollision(tool);
+}
+
+/** 归一化同名的运行期检测(注册后调用;同键多枚 ⇒ 运行时必然歧义) */
+function reportNormalizedNameCollision(tool: Tool): void {
+  const key = normalizeToolName(tool.name);
+  if (!key) return;
+  const peers: string[] = [];
+  for (const other of registry.values()) {
+    if (other.name !== tool.name && normalizeToolName(other.name) === key) peers.push(other.name);
+  }
+  if (peers.length === 0) return;
+  const line =
+    `工具名归一化冲突:'${tool.name}' 与 ${peers.join(' / ')} 归一化后同名(\`${key}\`)` +
+    '—— 模型发这几个变体中的任何一个都会被判歧义、解析不到(精确名仍可用,变体名永久失败)。请改名区分。';
+  registrationConflicts.push(line);
+  console.error(`[tools] ${line}`);
 }
 
 /** 已登记的注册冲突(只读副本)。 */
@@ -886,12 +975,35 @@ export function registerTools(tools: Tool[]): void {
       announceProductFormGate(gate.verdict, `tools:${t.name}`);
       continue;
     }
-    registerTool(t);
+    // 示例只在**注册入口**注入（2026-11-30）：按名字查表，键必须全在 parameters 里，
+    // 脏示例直接丢弃。测试里手工构造的假工具不经此入口，因此不会被误挂示例。
+    const withExamples = withToolInputExamples(t);
+    registerTool(withExamples);
     // 如果 hub 已启用,同步注册到 hub local registry(后续 MCP 工具接入时也走这条路径)
     if (hubEnabled) {
-      hubLocalRegistry.register(wrapTool(t));
+      hubLocalRegistry.register(wrapTool(withExamples));
     }
   }
+}
+
+/**
+ * 给真实工具挂上 `inputExamples`（唯一注入点，见 `registerTools`）。
+ *
+ * 守三条：① 表里没有该名字 → 原对象返回（不改引用）；
+ * ② 任何一条示例出现 schema 里没有的键 → 整条丢弃（假示例比没示例更坏）；
+ * ③ **原地挂载**，不复制对象 —— 「注册后取到的必须是同一实例」是既有契约
+ *   （`tool-family-registration-after-setup` 按 `===` 校验），复制会破坏它。
+ */
+function withToolInputExamples(tool: Tool): Tool {
+  if (tool.inputExamples !== undefined) return tool;
+  const examples = lookupToolInputExamples(tool.name);
+  if (examples.length === 0) return tool;
+  const valid = examples.filter((example) =>
+    Object.keys(example.input).every((key) => Object.prototype.hasOwnProperty.call(tool.parameters, key)),
+  );
+  if (valid.length === 0) return tool;
+  tool.inputExamples = valid;
+  return tool;
 }
 
 /** 注册浏览器自动化工具(幂等,重复调用仅覆盖同名工具) */
@@ -1074,6 +1186,163 @@ function clipByBytes(text: string, maxBytes: number, from: 'head' | 'tail'): str
   return clipped.toString('utf8');
 }
 
+/**
+ * 相关性回收（2026-11-30）：从**被裁掉的中段**里挑回几行与本次调用最相关的片段。
+ *
+ * 立因：头 4K 保留对小结果够用，对 build 日志/大 grep 是灾难 —— 真正要看的
+ * `FAIL ... / error TS####` 往往在中段，被一刀裁掉后模型只能再跑一次同样的命令。
+ * 前沿做法是"按本次调用的关键词挑窗口"；这里做最小可用版：只在被裁量足够大时，
+ * 最多回收 5 行、512B，并如实标注来源，绝不冒充完整输出。
+ *
+ * 纪律：
+ *  - 只在 `preview.from === 'head'` 且被裁段 ≥ 2KB 时启用（tail 档本来就是留结局，不需要）；
+ *  - 回收块计入 `providerVisibleLimitBytes` 硬上限，超了就把主文本再压，绝不越界；
+ *  - 关键词只取本次调用的**短字符串参数**（pattern/command/query/path…），
+ *    不取 content/patch 这类大文本，避免把待写入内容当查询词。
+ */
+const FOCUS_BLOCK_MAX_BYTES = 512;
+const FOCUS_BLOCK_MAX_LINES = 5;
+const FOCUS_BLOCK_MIN_OMITTED_BYTES = 2048;
+const FOCUS_TERM_LIMIT = 6;
+const FOCUS_TERM_MIN_LENGTH = 3;
+
+/** 从工具入参里抽取用于回收的关键词（短、可读、非大文本）。 */
+function extractFocusTerms(args: Record<string, unknown>): string[] {
+  const terms: string[] = [];
+  const skipKeys = new Set(['content', 'patch', 'text', 'body', 'code']);
+  for (const [key, value] of Object.entries(args)) {
+    if (skipKeys.has(key)) continue;
+    if (typeof value !== 'string') continue;
+    const raw = value.trim();
+    if (raw.length < FOCUS_TERM_MIN_LENGTH) continue;
+    // 正则/命令里的转义符号不进关键词（`TODO\\(` 在正文里通常写 `TODO(`）
+    const tokens = raw
+      .replace(/\\/g, '')
+      .split(/[\s,;，；|/\\"'`(){}[\]]+/)
+      .filter((token) => token.length >= FOCUS_TERM_MIN_LENGTH && token.length <= 40);
+    for (const token of tokens) {
+      if (terms.length >= FOCUS_TERM_LIMIT) return terms;
+      if (!terms.includes(token)) terms.push(token);
+    }
+  }
+  return terms;
+}
+
+/** 被裁段里按关键词命中数挑最多 5 行；无命中返回空串（不产出"猜的片段"）。 */
+function buildFocusBlock(original: string, kept: string, focus: readonly string[]): string {
+  if (focus.length === 0 || kept.length >= original.length) return '';
+  const omitted = original.slice(kept.length);
+  if (Buffer.byteLength(omitted, 'utf8') < FOCUS_BLOCK_MIN_OMITTED_BYTES) return '';
+  const lowerTerms = focus.map((term) => term.toLowerCase());
+  const lines = omitted.split('\n');
+  const hits: Array<{ line: string; score: number; index: number }> = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const lower = line.toLowerCase();
+    let score = 0;
+    for (const term of lowerTerms) if (lower.includes(term)) score += 1;
+    if (score > 0) hits.push({ line: trimmed, score, index });
+  }
+  if (hits.length === 0) return '';
+  hits.sort((a, b) => b.score - a.score || a.index - b.index);
+  const picked: string[] = [];
+  let bytes = 0;
+  for (const hit of hits) {
+    if (picked.length >= FOCUS_BLOCK_MAX_LINES) break;
+    const lineBytes = Buffer.byteLength(hit.line, 'utf8');
+    if (bytes + lineBytes > FOCUS_BLOCK_MAX_BYTES - 64) break;
+    picked.push(hit.line);
+    bytes += lineBytes;
+  }
+  if (picked.length === 0) return '';
+  return (
+    `\n\n[tool-result-budget] 被裁剪段中与本次调用最相关的 ${picked.length} 行` +
+    `（仍是部分视图，完整内容请按 budget 注记续读或重跑）:\n${picked.join('\n')}`
+  );
+}
+
+/**
+ * 进上下文前的**行级筛选**（2026-11-30 立，第五轮）。
+ *
+ * 立因：旧链路是"全量进上下文 → 头 40 行 + 被裁段回捞 5 行"。对 grep/build 日志这种
+ * 几百行动辄几十 KB 的结果，头 40 行往往是无关样板，真正要的那几行散在中段 ——
+ * 回捞 5 行是"补救"，不是"筛选"。前沿做法（Claude Code / Cursor）是**在结果进入
+ * 上下文之前**就按本次调用的查询词做行级选择，把无关行根本不放进去。
+ *
+ * 只替换第①道闸（按 preview 形状裁剪）里的 head 档，且必须满足：
+ *   - 关键词非空；
+ *   - 命中行 ≥ 2（单命中等于没筛，交给旧的"回捞"路径更省）；
+ *   - 总行数 > 行预算（小结果不需要筛）。
+ * 不满足任一条返回 `null`，调用方逐字回退旧路径 —— 零行为漂移。
+ *
+ * 选行规则：命中行按命中词数排序优先，命中行 ±1 行作上下文；额外保留头 3 行
+ * （结果开头通常是命令回显/表头，模型需要知道"这是什么"）。段间插 `…[省略 N 行]`，
+ * 让模型对"哪里跳过了"有准确感知。
+ */
+const SELECT_HEAD_GUARD_LINES = 3;
+const SELECT_CONTEXT_RADIUS = 1;
+const SELECT_MIN_HIT_LINES = 2;
+const SELECT_NOTE_RESERVE_BYTES = 96;
+
+function selectRelevantLines(
+  output: string,
+  focus: readonly string[],
+  maxBytes: number,
+  maxLines: number,
+): string | null {
+  if (focus.length === 0) return null;
+  const lines = output.split('\n');
+  if (lines.length <= maxLines) return null;
+  const terms = focus.map((term) => term.toLowerCase());
+  const scores = new Array<number>(lines.length).fill(0);
+  let hitLines = 0;
+  for (let index = 0; index < lines.length; index += 1) {
+    const lower = (lines[index] ?? '').toLowerCase();
+    let score = 0;
+    for (const term of terms) if (lower.includes(term)) score += 1;
+    if (score > 0) {
+      scores[index] = score;
+      hitLines += 1;
+    }
+  }
+  if (hitLines < SELECT_MIN_HIT_LINES) return null;
+  const wanted = new Set<number>();
+  for (let index = 0; index < lines.length; index += 1) {
+    if (scores[index] === 0) continue;
+    const from = Math.max(0, index - SELECT_CONTEXT_RADIUS);
+    const to = Math.min(lines.length - 1, index + SELECT_CONTEXT_RADIUS);
+    for (let neighbor = from; neighbor <= to; neighbor += 1) wanted.add(neighbor);
+  }
+  for (let index = 0; index < Math.min(SELECT_HEAD_GUARD_LINES, lines.length); index += 1) {
+    wanted.add(index);
+  }
+  const ranked = Array.from(wanted).sort((a, b) => (scores[b]! - scores[a]!) || (a - b));
+  const chosen = new Set<number>();
+  let bytes = 0;
+  for (const index of ranked) {
+    if (chosen.size >= maxLines) break;
+    const lineBytes = Buffer.byteLength(lines[index] ?? '', 'utf8') + 1;
+    if (bytes + lineBytes > maxBytes - SELECT_NOTE_RESERVE_BYTES) break;
+    chosen.add(index);
+    bytes += lineBytes;
+  }
+  // 至少要有 2 条**命中行**真的被选上，否则这次"筛选"等于只留了头
+  const chosenHits = Array.from(chosen).filter((index) => scores[index]! > 0).length;
+  if (chosenHits < SELECT_MIN_HIT_LINES) return null;
+  const sorted = Array.from(chosen).sort((a, b) => a - b);
+  const out: string[] = [];
+  let previous = -1;
+  for (const index of sorted) {
+    if (previous >= 0 && index > previous + 1) out.push(`…[省略 ${index - previous - 1} 行]`);
+    out.push(lines[index] ?? '');
+    previous = index;
+  }
+  if (previous < lines.length - 1) out.push(`…[省略 ${lines.length - 1 - previous} 行]`);
+  return out.join('\n');
+}
+
 /** 按 preview 形状裁剪:行数与字节数两个上限同时生效(取交集),from 决定保留头还是尾。 */
 function clipByPreview(output: string, preview: ToolResultBudgetContract['preview']): string {
   const lines = output.split('\n');
@@ -1103,6 +1372,7 @@ function clipByPreview(output: string, preview: ToolResultBudgetContract['previe
 export function applyToolResultBudget(
   result: ToolResult,
   budget: ToolResultBudgetContract,
+  focus: readonly string[] = [],
 ): ToolResult {
   const original = result.output;
   if (original === '') return result;
@@ -1111,9 +1381,20 @@ export function applyToolResultBudget(
   let text = original;
   let policyNote: string = budget.policy;
   let truncated = false;
+  // 第五轮：head 档先做行级筛选（关键词 ≥2 行命中才生效），不生效再退回旧的头尾裁剪。
+  let preFiltered = false;
 
   if (totalBytes > budget.inlineLimitBytes && budget.policy !== 'inline') {
-    text = clipByPreview(original, budget.preview);
+    const selection =
+      budget.preview.from === 'head'
+        ? selectRelevantLines(original, focus, budget.preview.bytes, budget.preview.lines)
+        : null;
+    if (selection !== null) {
+      text = selection;
+      preFiltered = true;
+    } else {
+      text = clipByPreview(original, budget.preview);
+    }
     truncated = true;
     if (budget.policy === 'artifact') {
       policyNote = 'artifact (no artifact storage wired; truncate fallback)';
@@ -1130,11 +1411,39 @@ export function applyToolResultBudget(
   }
 
   if (!truncated) return result;
-  const keptBytes = Buffer.byteLength(text, 'utf8');
-  const note =
-    `[tool-result-budget] output truncated: original ${totalBytes} bytes, showing ${keptBytes} bytes ` +
-    `(policy: ${policyNote}, preview from ${budget.preview.from}). ` +
+  const noteFor = (kept: number): string =>
+    `[tool-result-budget] output truncated: original ${totalBytes} bytes, showing ${kept} bytes ` +
+    `(policy: ${policyNote}, preview from ${budget.preview.from}` +
+    `${preFiltered ? ', 已按本次调用关键词筛选最相关行' : ''}). ` +
     `This is a partial view, not the complete tool output.`;
+  // 硬上限总收口（第五轮，**只对行级筛选路径**）：`output = note + text`，note 本身也占字节。
+  // 旧的头尾裁剪路径维持既有契约（正文 ≤ min(preview.bytes, providerVisibleLimitBytes)，note 另计，
+  // 由 `tool-result-budget-contract-wiring` 的"声明不自洽"用例钉着 —— 不动别人的验收面）。
+  if (preFiltered) {
+    const noteReserve = Buffer.byteLength(noteFor(0), 'utf8') + 32;
+    const textRoom = budget.providerVisibleLimitBytes - noteReserve;
+    if (textRoom > 0 && Buffer.byteLength(text, 'utf8') > textRoom) {
+      text = clipByBytes(text, textRoom, budget.preview.from);
+    }
+  }
+  // 相关性回收（2026-11-30）：只对 head 档、且被裁段 ≥2KB 时生效。
+  // 回收块计入硬上限：先按最坏情况（note 用当前 text 字节）算剩余空间，
+  // 不够就整块放弃 —— 宁可少给，也不越过 providerVisibleLimitBytes。
+  // 第五轮：行级筛选已生效时不回捞（命中行已在正文里，再补一段是重复标注）。
+  let focusBlock =
+    !preFiltered && budget.preview.from === 'head' ? buildFocusBlock(original, text, focus) : '';
+  if (focusBlock !== '') {
+    const worstNoteBytes = Buffer.byteLength(noteFor(Buffer.byteLength(text, 'utf8')), 'utf8');
+    const room =
+      budget.providerVisibleLimitBytes - worstNoteBytes - Buffer.byteLength(focusBlock, 'utf8') - 1;
+    if (room <= 64) {
+      focusBlock = '';
+    } else if (Buffer.byteLength(text, 'utf8') > room) {
+      text = clipByBytes(text, room, 'head');
+    }
+  }
+  const keptBytes = Buffer.byteLength(text, 'utf8');
+  const note = noteFor(keptBytes);
   // G-720:同一次裁剪的两个量落成可判字段。散文注记**原样保留** —— 它对模型仍是第一眼的事实,
   // 且 `tool-result-budget-contract-wiring.test.ts` 把它当契约钉着(动它属改别人的验收面)。
   // 记的是**实际施加**的策略:本仓 artifact 存储未接线 ⇒ 声明 artifact 时运行期降级为裁剪,
@@ -1157,7 +1466,7 @@ export function applyToolResultBudget(
     budgetStrategy: 'truncate',
     ...(displayReturned < totalBytes ? { truncated: true as const } : {}),
   };
-  const next: ToolResult = { ...result, output: `${note}\n${text}`, display };
+  const next: ToolResult = { ...result, output: `${note}\n${text}${focusBlock}`, display };
   return account ? { ...next, truncation: account } : next;
 }
 
@@ -1166,9 +1475,13 @@ export function applyToolResultBudget(
  * 唯一调用点 = `executeToolCall` 本地路径收口;hub 分支拿不到本地 Tool 对象,与
  * `shadowValidateToolArguments` 的已知覆盖面缺口同型,本票不扩面。
  */
-export function withToolResultBudget(tool: Tool, result: ToolResult): ToolResult {
+export function withToolResultBudget(
+  tool: Tool,
+  result: ToolResult,
+  focus: readonly string[] = [],
+): ToolResult {
   const budget = tool.contract?.resultBudget;
-  return budget ? applyToolResultBudget(result, budget) : result;
+  return budget ? applyToolResultBudget(result, budget, focus) : result;
 }
 
 // ==================== G-109 三条独立投影的唯一装配点 ====================
@@ -1443,19 +1756,55 @@ function applyToolRegistration(
   return null;
 }
 
+/**
+ * 校验失败时回灌的「参考入参」。
+ *
+ * 立因：模型把参数写错后，能看见的只有一行 violations（字段名 + 期望类型），
+ * 往往要在同一个字段上再错一两次才摸对形状。工具自己声明过正确入参（`inputExamples`），
+ * 那就把第一条示例原样回给模型——一次就够，不额外占回合。
+ *
+ * 三条边界：
+ *   - 没有示例 ⇒ 空串（绝大多数工具走这条，文案与改前逐字相同）；
+ *   - 示例序列化失败（循环引用）⇒ 空串，绝不让坏示例把拒绝路径带崩；
+ *   - 超过 200 字符 ⇒ 截断加省略号，不让 repair 文案自己变成一个大结果。
+ * 调用方只在**未耗尽**的窗口里拼接它：窗口已满时判据是「别再这样发了」，给样例等于鼓励重发。
+ */
+function formatRepairExample(tool: Tool): string {
+  const example = tool.inputExamples?.[0];
+  if (example === undefined) return '';
+  let json: string;
+  try {
+    json = JSON.stringify(example.input);
+  } catch {
+    return '';
+  }
+  if (json.length > 200) json = `${json.slice(0, 200)}...`;
+  // 单行:拒绝文案要能安全进 tool_result 的 error 字段(既有断言钉着"不含 CR/LF"),
+  // 所以这里用空格分隔而不是换行,示例本身也因此不会把错误变成多行块。
+  return ` ; example_input -> ${json}`;
+}
+
 function applyToolArgValidation(tool: Tool, call: ParsedToolCall): ToolResult | null {
+  // 第五十一轮：路径卫生。**无条件执行**（不受 IHUI_TOOL_ARG_VALIDATION 三档影响）——
+  // 它不改语义、只剥畸形外壳（引号 / file:// / 反斜杠 / 多重斜杠 / 尾随斜杠 / 首尾空白），
+  // 放进"默认关掉的 enforce 档"里等于白做。判序在校验之前：校验器看到的是规范化之后的参数。
+  const pathFix = recordPathSanitize(sanitizePathArgs(call.arguments));
+  if (pathFix.fields.length > 0) {
+    call.arguments = pathFix.args;
+  }
   const toolArgMode = resolveToolArgValidationMode();
   if (toolArgMode === 'enforce') {
     const decision = enforceValidateToolArguments(tool, call.arguments);
     if (decision.status === 'reject') {
       const repair = noteEnforceRepairRejection(tool.name);
       const violations = formatValidationErrorsLine(decision.errors);
+      const exampleHint = repair.exhausted ? '' : formatRepairExample(tool);
       return {
         success: false,
         output: '',
         error: repair.exhausted
           ? `arg_validation_exhausted: rejection #${repair.attempt} exceeds the ${repair.max}-attempt repair window; do not re-issue this call without new information. last violations -> ${violations}`
-          : `arg_validation_failed (${repair.attempt}/${repair.max}): fix these fields and retry. violations -> ${violations}`,
+          : `arg_validation_failed (${repair.attempt}/${repair.max}): fix these fields and retry. violations -> ${violations}${exampleHint}`,
         errorType: repair.exhausted ? 'invalid_arguments_exhausted' : 'invalid_arguments',
       };
     }
@@ -1968,7 +2317,8 @@ async function executeToolCallInner(
   // H-5:ToolResultBudgetContract 在 executor 边界消费 —— handler 产出回灌模型之前按声明预算
   // 裁剪/标注。契约缺席 ⇒ 原样返回(零行为变更);hub 分支拿不到本地 Tool 对象,与上方
   // shadowValidateToolArguments 的已知覆盖面缺口同型,本票不扩面。
-  return withToolResultBudget(tool, executed);
+  // 2026-11-30:额外传本次调用的关键词，裁剪时从被裁段回收最相关的少量行（见 buildFocusBlock）。
+  return withToolResultBudget(tool, executed, extractFocusTerms(call.arguments));
 }
 
 /**
@@ -2097,8 +2447,25 @@ export async function executeToolCall(
         // 上报是旁路:不得因它改变工具结果。
       }
     }
+    // 第四十二轮:弃用工具被真的调用了,就在结果尾部补一句「建议改用 X」。
+    // 不改 output 的结构、只在尾部追加一行文本:模型读到的是同一次调用结果 + 一条迁移提示。
+    // 未声明 deprecation 的工具零行为变化(当前内置工具都没有声明)。
+    const deprecated = deprecationNoticeOf(call.name);
+    if (deprecated !== null && result.success) {
+      result = { ...result, output: `${result.output}\n\n[提示] ${deprecated}` };
+    }
     return result;
   });
+}
+
+/** 按名字(含归一化兜底)找工具的弃用提示;找不到或没声明都返回 null */
+function deprecationNoticeOf(name: string): string | null {
+  const direct = registry.get(name);
+  if (direct) return deprecationNotice(direct);
+  const resolved = resolveToolName(name, Array.from(registry.keys()));
+  if (!resolved) return null;
+  const tool = registry.get(resolved);
+  return tool ? deprecationNotice(tool) : null;
 }
 
 /**
@@ -2383,6 +2750,12 @@ export interface ProviderToolSchema {
       properties: Record<string, unknown>;
       required: string[];
     };
+    /**
+     * Tool Use Examples（2026-11-30）：Anthropic 原生面字段；OpenAI 兼容面不认识它，
+     * 因此本字段只在 adapter 显式声明支持时发射，缺省不发（不污染 OpenAI 请求体）。
+     * 所有厂商都能吃到的那份示例，走 description 尾部折叠（见 toolsToProviderSchema）。
+     */
+    input_examples?: ReadonlyArray<{ input: Readonly<Record<string, unknown>> }>;
   };
 }
 
@@ -2475,11 +2848,17 @@ export function toolsToProviderSchema(tools: Tool[]): ProviderToolSchema[] {
   return tools
     .filter((tool) => tool.contract?.shape?.visibleToProvider !== false)
     .map((tool) => {
+    // Tool Use Examples：只有登记了示例的高频工具才会多这一小段（≤600B/工具）。
+    // 示例来源是 `tool.inputExamples`（注册时注入），不再按名字二次查表 ——
+    // 保证「同名假工具」不会被误挂。
+    const exampleBlock = isToolExamplesEnabled()
+      ? renderToolExampleBlock(tool.name, { examples: tool.inputExamples ?? [] })
+      : '';
     const entry: ProviderToolSchema = {
       type: 'function' as const,
       function: {
         name: tool.name,
-        description: tool.description,
+        description: exampleBlock === '' ? tool.description : `${tool.description}${exampleBlock}`,
         parameters: projectToolInputSchema(tool.parameters, tool.required),
       },
     };

@@ -12,8 +12,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, Eye, EyeOff, QrCode, X } from 'lucide-react-native'
+import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -298,7 +299,7 @@ function AgreementRow({
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
         <TouchableOpacity
-          hitSlop={10}
+          hitSlop={14}
           style={[
             styles.checkbox,
             agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
@@ -973,40 +974,24 @@ function PasswordTabContent({
             </TouchableOpacity>
           ) : null}
         </View>
-        <View style={styles.passwordRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.passwordInput]}
-            focusedStyle={styles.inputFocused}
-            value={password}
-            onChangeText={onPasswordChange}
-            placeholder={t('auth.passwordPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-          />
-          <TouchableOpacity
-            style={styles.eyeBtn}
-            onPress={onToggleShowPassword}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t(showPassword ? 'a11y.hidePassword' : 'a11y.showPassword')}
-          >
-            {eyeIconShow || eyeIconHide ? (
-              showPassword ? (
-                eyeIconHide
-              ) : (
-                eyeIconShow
-              )
-            ) : showPassword ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.passwordRow}
+          style={[styles.input, styles.passwordInput]}
+          focusedStyle={styles.inputFocused}
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={t('auth.passwordPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          visible={showPassword}
+          onVisibleChange={() => onToggleShowPassword()}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visibleIcon={eyeIconHide}
+          hiddenIcon={eyeIconShow}
+          toggleTestID="login-password-toggle"
+          textContentType="password"
+        />
       </View>
       <AgreementRow
         t={t}
@@ -1708,7 +1693,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderWidth: 1,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
@@ -2057,10 +2042,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       gap: rnSpacing.sm,
     },
-    // 按钮容器:固定宽度 48(适配 36×36 大图标 + padding)
+    // 按钮容器:最小 48(适配 36×36 大图标),200% 字号下随内容长高
     thirdPartyBtn: {
-      width: rnControlHeight.touch,
-      height: rnControlHeight.touch,
+      minWidth: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -2068,8 +2053,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       opacity: 0.5,
     },
     thirdPartyIconText: {
-      width: 36,
-      height: 36,
+      minWidth: 36,
+      minHeight: 36,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -2078,7 +2063,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
       textAlign: 'center',
       lineHeight: 34,
-      overflow: 'hidden',
+      textAlignVertical: 'center',
     },
     // ===== QR tab =====
     qrContainer: {

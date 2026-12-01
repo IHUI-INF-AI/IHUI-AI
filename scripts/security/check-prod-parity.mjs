@@ -54,9 +54,11 @@ export function headBlobSha(relPath) {
 export function prodBlobSha(absPath) {
   if (!existsSync(absPath)) return null
   try {
-    return git(['hash-object', '--no-filters', absPath]) || null
+    // 文件存在但 hash 读不出(锁/权限/瞬时 IO)必须与"缺失"分开:
+    // 缺失才会触发邮件,读不出只算内容不可判,不能冒充"生产少了一件防线"。
+    return git(['hash-object', '--no-filters', absPath]) || 'UNREADABLE'
   } catch {
-    return null
+    return 'UNREADABLE'
   }
 }
 
@@ -140,7 +142,17 @@ async function main() {
 
   const verdict = judgeParity(collectRows())
   const probe = withProbe ? runProbe() : null
-  const alert = withAlert && verdict.state === PARITY_STATE.DRIFT ? sendAlert(verdict) : null
+  /*
+   * 2026-11-30 二次收口:只有**生产副本缺失**才发信。
+   *
+   * 内容不同是"源刚改完、生产还没同步"的施工窗口;把它当告警就是假报警。
+   * 缺失意味着生产上真少了一件防线,那才必须到人。内容差异仍进 JSON/台账。
+   */
+  const missingInProd = classifyDrift(verdict.drift).missing
+  const alert =
+    withAlert && verdict.state === PARITY_STATE.DRIFT && missingInProd.length > 0
+      ? sendAlert(verdict)
+      : null
 
   let code = verdict.state === PARITY_STATE.OK ? 0 : verdict.state === PARITY_STATE.DRIFT ? 1 : 2
   // 内容一致但服务死了,不算"生产就绪":探针判红/未判定都抬档(只抬不放)。

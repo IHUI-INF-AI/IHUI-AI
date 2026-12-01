@@ -5,7 +5,6 @@
 'use client'
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
-import { fetchApi } from '@ihui/api-client'
 
 type VerifyResult = {
   valid: boolean
@@ -62,17 +61,22 @@ export function VerifyClient() {
         throw new Error('导出包根节点必须是对象')
       }
 
-      const response = await fetchApi<VerifyResult>('/api/gen-ui/spec-events/public/verify', {
+      const response = await fetch('/api/gen-ui/spec-events/public/verify', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ package: parsed }),
       })
+      const payload = (await response.json().catch(() => null)) as {
+        code?: number
+        message?: string
+        data?: VerifyResult
+      } | null
 
-      if (!response.success || !response.data) {
-        throw new Error(response.error || `验签接口返回 HTTP ${response.status}`)
+      if (!response.ok || !payload || payload.code !== 0 || !payload.data) {
+        throw new Error(payload?.message || `验签接口返回 HTTP ${response.status}`)
       }
-      setResult(response.data)
+      setResult(payload.data)
     } catch (err) {
       setError(err instanceof Error ? err.message : '验签失败')
     } finally {
@@ -98,13 +102,16 @@ export function VerifyClient() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-10 md:px-8">
       <header className="space-y-3">
-        <p className="text-xs font-medium tracking-wide text-primary">GEN-UI AUDIT / PUBLIC VERIFY</p>
+        <p className="text-xs font-medium tracking-wide text-primary">
+          GEN-UI AUDIT / PUBLIC VERIFY
+        </p>
         <h1 className="text-2xl font-semibold text-foreground md:text-3xl">
           生成式 UI 审计导出包 · 公开验签
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-          不需要登录，也不需要服务端 HMAC 密钥。上传由管理台导出的 JSON，页面会把文件发送到本站公开验签接口，
-          用 Ed25519 公钥复算稳定序列化哈希并校验签名；请求不携带 Cookie 与 CSRF token。
+          不需要登录，也不需要服务端 HMAC 密钥。上传由管理台导出的
+          JSON，页面会把文件发送到本站公开验签接口， 用 Ed25519
+          公钥复算稳定序列化哈希并校验签名；请求不携带 Cookie 与 CSRF token。
         </p>
       </header>
 
@@ -112,7 +119,8 @@ export function VerifyClient() {
         <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
           <h2 className="text-sm font-semibold text-foreground">1. 选择导出包</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            从管理台「导出全部」下载的 <code className="rounded bg-muted px-1">.json</code> 原样上传，不要手改。
+            从管理台「导出全部」下载的 <code className="rounded bg-muted px-1">.json</code>{' '}
+            原样上传，不要手改。
           </p>
 
           <input
@@ -162,7 +170,8 @@ export function VerifyClient() {
 
           {!result && !error && !busy && (
             <p className="mt-6 text-sm leading-6 text-muted-foreground">
-              还没有选择文件。校验结果会显示：是否通过、失败原因、复算 sha256、签名类型与公钥 keyId。
+              还没有选择文件。校验结果会显示：是否通过、失败原因、复算 sha256、签名类型与公钥
+              keyId。
             </p>
           )}
 
@@ -190,10 +199,22 @@ export function VerifyClient() {
                     : 'rounded-lg border border-red-200 bg-red-50 px-4 py-4'
                 }
               >
-                <p className={result.valid ? 'text-base font-semibold text-emerald-700' : 'text-base font-semibold text-red-700'}>
+                <p
+                  className={
+                    result.valid
+                      ? 'text-base font-semibold text-emerald-700'
+                      : 'text-base font-semibold text-red-700'
+                  }
+                >
                   {result.valid ? '校验通过' : '校验失败'}
                 </p>
-                <p className={result.valid ? 'mt-1 text-xs text-emerald-700/80' : 'mt-1 text-xs text-red-700/80'}>
+                <p
+                  className={
+                    result.valid
+                      ? 'mt-1 text-xs text-emerald-700/80'
+                      : 'mt-1 text-xs text-red-700/80'
+                  }
+                >
                   {reasonText(result.reason)}
                 </p>
               </div>
@@ -215,8 +236,9 @@ export function VerifyClient() {
                 </div>
               </dl>
 
-              <p className="text-caption leading-5 text-muted-foreground">
-                公开验签不替代外部权威时间戳或 WORM 存证；它只证明“这个导出包与对应私钥签出的内容一致”。
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                公开验签不替代外部权威时间戳或 WORM
+                存证；它只证明“这个导出包与对应私钥签出的内容一致”。
               </p>
             </div>
           )}
@@ -229,7 +251,7 @@ export function VerifyClient() {
           不信任本站时，用同一份公钥在本地跑 CLI；不需要 API、数据库或 HMAC secret。
         </p>
         <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/60 p-4 text-xs leading-6 text-foreground">
-{`pnpm --filter @ihui/api verify:gen-ui-audit-export \\
+          {`pnpm --filter @ihui/api verify:gen-ui-audit-export \\
   --package <导出包.json> \\
   --public-key <ed25519-public.pem>`}
         </pre>

@@ -19,7 +19,7 @@ import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { PasswordField } from '../../components/PasswordField'
 
 type NotifKey = keyof SharedNotificationToggles
 
@@ -197,12 +197,17 @@ export function SettingsScreen({
         </Section>
 
         <Section title={t('settings.account')} styles={styles}>
-          <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.plainRow}
+            onPress={openPwdModal}
+          >
             <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
             <ChevronRight size={20} color={tk.text.secondary} />
           </TouchableOpacity>
           {menuItems.map((item) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
               onPress={() => onMenuPress(item.key)}
@@ -213,7 +218,11 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={onLogoutPress}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.logoutBtn}
+          onPress={onLogoutPress}
+        >
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </TouchableOpacity>
 
@@ -230,7 +239,8 @@ export function SettingsScreen({
         animationType="fade"
         onRequestClose={() => setPwdModalVisible(false)}
       >
-        <View style={styles.modalOverlay}
+        <View
+          style={styles.modalOverlay}
           accessibilityViewIsModal
           onAccessibilityEscape={() => setPwdModalVisible(false)}
         >
@@ -242,6 +252,8 @@ export function SettingsScreen({
               onChange={setOldPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <PwdInput
               placeholder={t('settings.newPassword')}
@@ -249,6 +261,8 @@ export function SettingsScreen({
               onChange={setNewPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <PwdInput
               placeholder={t('settings.confirmPassword')}
@@ -256,16 +270,20 @@ export function SettingsScreen({
               onChange={setConfirmPwd}
               styles={styles}
               colorScheme={colorScheme}
+              showLabel={t('a11y.showPassword')}
+              hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -414,22 +432,27 @@ function PwdInput({
   onChange,
   styles,
   colorScheme,
+  showLabel,
+  hideLabel,
 }: {
   placeholder: string
   value: string
   onChange: (v: string) => void
   styles: ThemedStyles
   colorScheme: 'light' | 'dark'
+  showLabel: string
+  hideLabel: string
 }) {
   return (
-    <TextField
+    <PasswordField
       colorScheme={colorScheme}
       style={styles.pwdInput}
       placeholder={placeholder}
       value={value}
       onChangeText={onChange}
-      secureTextEntry
-      autoCapitalize="none"
+      showLabel={showLabel}
+      hideLabel={hideLabel}
+      textContentType="password"
     />
   )
 }
@@ -476,7 +499,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.brandAccent.foreground,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
-    nickname: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    nickname: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subText: { fontSize: rnType.body.size, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
@@ -507,7 +534,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     /** 副行容器(仅 description 存在时渲染;RN 不传 ⇒ 这两格不进布局) */
     rowMeta: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     rowSubLabel: { fontSize: rnType.label.size, color: tk.text.medium },
-    checkMark: { fontSize: rnType.title.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.bold },
+    checkMark: {
+      fontSize: rnType.title.size,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -525,7 +556,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    logoutText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    logoutText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     versionText: {
       textAlign: 'center',
       fontSize: rnType.label.size,
@@ -555,7 +590,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

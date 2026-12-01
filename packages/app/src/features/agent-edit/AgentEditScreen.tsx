@@ -222,7 +222,11 @@ export function AgentEditScreen({
           accessibilityViewIsModal
           onAccessibilityEscape={() => setPicker(null)}
         >
-          <TouchableOpacity accessibilityRole="button" style={styles.modalScrim} onPress={() => setPicker(null)}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.modalScrim}
+            onPress={() => setPicker(null)}
+          >
             <View style={styles.modalPanel}>
               <Text style={styles.modalTitle}>
                 {picker === 'status'
@@ -232,7 +236,8 @@ export function AgentEditScreen({
               <ScrollView style={styles.modalList}>
                 {picker === 'status'
                   ? statusOptions.map((s) => (
-                      <TouchableOpacity accessibilityRole="button"
+                      <TouchableOpacity
+                        accessibilityRole="button"
                         key={s}
                         onPress={() => {
                           onChange('status', s)
@@ -254,7 +259,8 @@ export function AgentEditScreen({
                       </TouchableOpacity>
                     ))
                   : categories.map((c) => (
-                      <TouchableOpacity accessibilityRole="button"
+                      <TouchableOpacity
+                        accessibilityRole="button"
                         key={c.id}
                         style={[
                           styles.modalItem,
@@ -276,7 +282,11 @@ export function AgentEditScreen({
                       </TouchableOpacity>
                     ))}
               </ScrollView>
-              <TouchableOpacity accessibilityRole="button" style={styles.modalCancel} onPress={() => setPicker(null)}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.modalCancel}
+                onPress={() => setPicker(null)}
+              >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
             </View>
@@ -350,7 +360,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     toggleLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    toggleValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    toggleValue: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     submitBtn: {
       marginTop: rnSpacing.xl,
       height: rnControlHeight.touch,

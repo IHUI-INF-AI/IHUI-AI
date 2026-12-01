@@ -490,7 +490,10 @@ async function getHuaweiAccessToken(): Promise<string | null> {
     const expiresIn = Number(data.expires_in)
     cachedHuaweiAccessToken = {
       token: data.access_token,
-      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+      expireAt:
+        now +
+        (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 -
+        HUAWEI_TOKEN_REFRESH_AHEAD_MS,
     }
     return data.access_token
   } catch {
@@ -533,7 +536,10 @@ async function getHuaweiHarmonyOAuthToken(): Promise<string | null> {
     const expiresIn = Number(data.expires_in)
     cachedHuaweiHarmonyOAuthToken = {
       token: data.access_token,
-      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+      expireAt:
+        now +
+        (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 -
+        HUAWEI_TOKEN_REFRESH_AHEAD_MS,
     }
     return data.access_token
   } catch {
@@ -553,9 +559,7 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
 
   // Huawei Push V2 的 android.notification.click_action 是必填对象；没有深链时
   // 用 type=3（打开应用首页），有深链时用 type=2（打开 URL）。
-  const clickAction = message.clickUrl
-    ? { type: 2, url: message.clickUrl }
-    : { type: 3 }
+  const clickAction = message.clickUrl ? { type: 2, url: message.clickUrl } : { type: 3 }
 
   const payload: Record<string, unknown> = {
     validate_only: false,
@@ -563,7 +567,12 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
       token: [target.token],
       notification: { title: message.title, body: message.body },
       ...(message.data
-        ? { data: JSON.stringify({ ...message.data, ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}) }) }
+        ? {
+            data: JSON.stringify({
+              ...message.data,
+              ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}),
+            }),
+          }
         : {}),
       android: {
         collapse_key: 0,
@@ -643,10 +652,10 @@ let cachedHuaweiHarmonyJwt: { token: string; expireAt: number } | null = null
 export function isHuaweiHarmonyPushConfigured(): boolean {
   return Boolean(
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID &&
-      (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
-        env.HUAWEI_HARMONY_PUSH_TOKEN ||
-        (env.HUAWEI_HARMONY_PUSH_APP_ID && env.HUAWEI_HARMONY_PUSH_APP_SECRET) ||
-        (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
+    (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
+      env.HUAWEI_HARMONY_PUSH_TOKEN ||
+      (env.HUAWEI_HARMONY_PUSH_APP_ID && env.HUAWEI_HARMONY_PUSH_APP_SECRET) ||
+      (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
   )
 }
 
@@ -656,7 +665,8 @@ function decodeHuaweiServiceAccount(): HuaweiServiceAccount | null {
   try {
     const json = isBase64(raw) ? Buffer.from(raw, 'base64').toString('utf8') : raw
     const parsed = JSON.parse(json) as Partial<HuaweiServiceAccount>
-    if (!parsed.key_id || !parsed.private_key || !parsed.sub_account || !parsed.token_uri) return null
+    if (!parsed.key_id || !parsed.private_key || !parsed.sub_account || !parsed.token_uri)
+      return null
     return parsed as HuaweiServiceAccount
   } catch {
     return null
@@ -714,18 +724,31 @@ async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
 async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Promise<PushResult> {
   const projectId = env.HUAWEI_HARMONY_PUSH_PROJECT_ID
   if (!projectId) {
-    return { provider: 'huawei-harmony', success: false, error: 'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置' }
+    return {
+      provider: 'huawei-harmony',
+      success: false,
+      error: 'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置',
+    }
   }
   const accessToken = await getHuaweiHarmonyAccessToken()
   if (!accessToken) {
-    return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）' }
+    return {
+      provider: 'huawei-harmony',
+      success: false,
+      error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）',
+    }
   }
 
   // HarmonyOS 的点击行为：actionType=1 进入应用内页面，需要 module.json5 里
   // 同时声明 action/uris；actionType=0 回首页。深链统一走 `ihui://push`，
   // 页面收到的 Want.uri 里带 clickUrl，避免把 https URL 直接塞进 Want 匹配。
   const clickAction = message.clickUrl
-    ? { actionType: 1, action: 'ihui.push.open', uri: 'ihui://push', data: { clickUrl: message.clickUrl } }
+    ? {
+        actionType: 1,
+        action: 'ihui.push.open',
+        uri: 'ihui://push',
+        data: { clickUrl: message.clickUrl },
+      }
     : { actionType: 0 }
 
   const payload: Record<string, unknown> = {

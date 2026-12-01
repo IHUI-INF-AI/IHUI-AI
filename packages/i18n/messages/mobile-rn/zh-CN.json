@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "微信",
     "platformLark": "飞书",
     "platformDingTalk": "钉钉",
@@ -988,6 +987,7 @@
     "theme_light": "浅色",
     "theme_dark": "深色",
     "theme_system": "跟随系统",
+    "theme_ink": "水墨山河",
     "languageChanged": "语言已切换",
     "themeChanged": "主题已切换",
     "checkUpdateTitle": "检查更新",
@@ -4616,7 +4616,18 @@
     "save": "保存",
     "saveFailed": "保存失败",
     "textRequired": "请输入记忆内容",
-    "uncategorized": "未分类"
+    "uncategorized": "未分类",
+    "tab": {
+      "interactive": "交互记忆",
+      "longterm": "长期记忆"
+    },
+    "longTerm": {
+      "empty": "暂无长期记忆",
+      "emptyHint": "AI 会自动从对话里抽取值得记住的事，抽取后落在这里",
+      "loadFailed": "长期记忆加载失败",
+      "upgrade": "标为重要",
+      "upgradeFailed": "标记失败"
+    }
   },
   "aiWorld": {
     "title": "AI 世界",
@@ -4631,15 +4642,6 @@
     "apps": "应用",
     "news": "资讯",
     "rankings": "榜单",
-    "papers": "论文",
-    "projects": "项目",
-    "benchmark": "全球模型榜",
-    "regionAll": "全部",
-    "regionCn": "国内",
-    "regionGlobal": "海外",
-    "stars": "Stars",
-    "benchmarkHint": "全球模型榜汇聚 AA、LMArena、OpenRouter 等 9 个来源的 624 个模型，指标口径较复杂，移动端打开 Web 完整视图查看。",
-    "openBenchmark": "打开完整模型榜",
     "searchPlaceholder": "搜索 AI 工具 / 应用 / 资讯…",
     "categoryAll": "全部",
     "rank": "排名",
@@ -7648,6 +7650,7 @@
     "readyBody": "更新已下载完成，重启应用后生效",
     "installingHint": "应用会自动重启，通常只需几秒",
     "restartNow": "立即重启",
+    "later": "一会再说",
     "apkTitle": "发现新版本 {{version}}",
     "apkBody": "当前 {{current}} → 最新 {{latest}}",
     "apkAction": "下载并安装",

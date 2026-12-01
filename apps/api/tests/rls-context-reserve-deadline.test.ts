@@ -50,7 +50,11 @@ describe('F-221 根治:reserve 有界等待与迟到归还', () => {
   it('④ reserve 快速失败原样抛出,不误判为 deadline', async () => {
     await expect(
       reserveWithDeadline(
-        { reserve: async () => { throw new Error('pool closed') } },
+        {
+          reserve: async () => {
+            throw new Error('pool closed')
+          },
+        },
         1000,
       ),
     ).rejects.toThrow('pool closed')

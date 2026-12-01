@@ -113,7 +113,12 @@ export function DistributionOrderListScreen({
 
   const renderItem: ListRenderItem<(typeof orders)[number]> = ({ item }) =>
     onPressItem ? (
-      <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} onPress={() => onPressItem(item.orderId)} accessibilityLabel={t('common.viewDetail')}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        activeOpacity={0.8}
+        onPress={() => onPressItem(item.orderId)}
+        accessibilityLabel={t('common.viewDetail')}
+      >
         {renderCard(item)}
       </TouchableOpacity>
     ) : (
@@ -138,7 +143,8 @@ export function DistributionOrderListScreen({
       <View style={styles.tabsBar}>
         <View style={styles.tabsRow}>
           {TABS.map((tab) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={tab.key}
               style={[styles.tab, activeTab === tab.key && styles.tabActive]}
               onPress={() => onTabChange(tab.key)}
@@ -198,7 +204,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     searchWrap: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing.sm },
     searchInputWrap: {
       flexDirection: 'row',
@@ -258,7 +268,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    statusText: { fontSize: rnType.caption.size, color: tk.surface.light, fontWeight: FONT_WEIGHTS.medium },
+    statusText: {
+      fontSize: rnType.caption.size,
+      color: tk.surface.light,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     buyerText: { fontSize: rnType.body.size, color: tk.text.secondary },
     orderFooter: {
       flexDirection: 'row',
@@ -266,7 +280,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     footerLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    amountText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    amountText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rateTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -276,7 +294,11 @@ function createStyles(tk: AppThemeTokens) {
     rateText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     footerRight: { alignItems: 'flex-end' },
     commissionLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    commissionValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    commissionValue: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     timeText: { fontSize: rnType.body.size, color: tk.text.medium },
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' },
   })

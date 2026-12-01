@@ -72,7 +72,7 @@ export function AgentMyApps({
                     </Text>
                   </View>
                 )}
-                <Text style={styles.name} numberOfLines={1}>
+                <Text style={styles.name} numberOfLines={2}>
                   {name}
                 </Text>
               </TouchableOpacity>
@@ -139,7 +139,7 @@ function createStyles(colorScheme: AppThemeMode) {
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',
-      maxWidth: 80,
+      maxWidth: 160,
     },
     emptyItem: {
       flex: 1,

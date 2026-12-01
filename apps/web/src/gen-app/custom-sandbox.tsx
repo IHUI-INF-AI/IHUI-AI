@@ -7,10 +7,10 @@
 'use client'
 
 import * as React from 'react'
-import { toast } from 'sonner'
 import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
+import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { useGenAppRender } from './render-context'
 
@@ -112,7 +112,7 @@ function bridgeScript(nonce?: string): string {
 
 function buildDocument(block: GenAppBlock, nonce?: string): string {
   const baseStyle = `<style>
-    *{box-sizing:border-box} body{margin:0;font-family:var(--font-sans);color:#0f172a;background:#fff;line-height:1.6}
+    *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#fff;line-height:1.6}
     button,input,select,textarea{font:inherit} a{color:inherit}
   </style>`
   const source = applyScriptNonce(block.code ?? '', nonce)
@@ -130,7 +130,7 @@ function buildDocument(block: GenAppBlock, nonce?: string): string {
   }
   const compiled = typeof block.meta?.compiledCode === 'string' ? block.meta.compiledCode : ''
   if (!compiled) {
-    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body)">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
+    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:14px">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
   }
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
 }
@@ -208,6 +208,9 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           return
         }
         if (data.type === 'toast') {
+          // 直接走平台统一 toast(sonner 代理),不再派发无人消费的自定义事件:
+          // 之前 dispatchEvent('ihui:toast') 在 apps/web/src 全量没有 addEventListener,
+          // 区块点了「提示」等于零副作用(桌面事件链路守门规则 D)。
           toast(String(payload.message ?? ''))
           reply(id, true, { ok: true })
           return
@@ -266,7 +269,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
     'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads'
 
   return (
-    <section className="overflow-hidden rounded-xl border border-[var(--gen-border)] bg-white shadow-sm">
+    <section className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--gen-border)] bg-slate-50 px-4 py-2 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <Shield className="h-3.5 w-3.5" />

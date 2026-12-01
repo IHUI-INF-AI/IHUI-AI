@@ -16,7 +16,7 @@
 import { Appearance, DevSettings } from 'react-native'
 import RNRestart from 'react-native-restart'
 import { File, Paths } from '@/platform/fs'
-import { rnDarkTokens, rnLightTokens, type RnThemeTokens } from '@ihui/design-tokens'
+import { INK_MOTIF, SKIN_PRESETS, rnDarkTokens, rnLightTokens, type RnThemeTokens, type SkinPresetId } from '@ihui/design-tokens'
 
 export type RnThemeMode = 'light' | 'dark'
 /** 与 @ihui/shared/stores theme-store 的 ThemeMode 对齐(system = 跟随系统) */
@@ -48,6 +48,108 @@ const PALETTES: Record<RnThemeMode, TokenBag> = {
 /** 对外暴露的 token 对象引用恒定(95 个文件 import 它),内容随主题就地覆写 */
 export const tokens = mutableTokens as unknown as RnThemeTokens
 
+/* ---------------------------------------------------------------------------
+ * 整屏皮肤(RN 侧,2026-12-01 随「水墨山河」落地)
+ *
+ * 为什么是"覆盖层"而不是第二张 rn-tokens:
+ *   rn-tokens.ts 由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(勿手改),
+ *   皮肤是在基准档之上的一次**语义重映射**(primary→朱砂、background→宣纸、border→瓦边…),
+ *   与 web 端 --custom-* 通道同一口径:基准表不动,皮肤只覆盖,切回基准即恢复。
+ * 色板唯一真相源:packages/design-tokens/src/skins.ts(INK_SKIN / INK_MOTIF)。
+ * 生效方式沿用本文件既有约定:写盘偏好 → 下次 apply 时叠加 → 切档重载 JS 后全端一致。
+ * ------------------------------------------------------------------------- */
+const SKIN_FILE_SCHEMA = 'v1:'
+
+const skinFile: File | null = (() => {
+  try {
+    return new File(Paths.document, 'ihui-rn-skin')
+  } catch {
+    return null
+  }
+})()
+
+function persistedSkin(): SkinPresetId | null {
+  try {
+    if (!skinFile?.exists) return null
+    const raw = skinFile.textSync()
+    if (!raw.startsWith(SKIN_FILE_SCHEMA)) return null
+    return raw.slice(SKIN_FILE_SCHEMA.length) === 'ink' ? 'ink' : null
+  } catch {
+    return null
+  }
+}
+
+let appliedSkin: SkinPresetId | null = persistedSkin()
+
+/** 当前生效的整屏皮肤(null = 基准档,与 web 的「珍珠白/曜石黑」等价) */
+export function currentRnSkin(): SkinPresetId | null {
+  return appliedSkin
+}
+
+/**
+ * 把皮肤语义色叠到基准 token 之上(改档时先 apply 基准,再叠这一层)。
+ *
+ * 只覆盖"面/字/边/主色/强调色"五族:状态色(成功/警告/危险)是语义,不随皮肤变,
+ * 否则错误提示会从红变成墨绿,用户会读错。
+ */
+function applySkinOverrides(mode: RnThemeMode): void {
+  if (!appliedSkin) return
+  const palette = SKIN_PRESETS[appliedSkin][mode]
+  const isLight = mode === 'light'
+  const brand = mutableTokens.brand
+  const surface = mutableTokens.surface
+  const text = mutableTokens.text
+  const border = mutableTokens.border
+  const accent = mutableTokens.brandAccent
+  if (brand) {
+    brand.DEFAULT = palette.primary
+    brand.cta = palette.primary
+    // 朱砂底上的前景是白字(亮档 primary #9E3B2E 对白字 ≥7:1;暗档 #C25A49 对白字 ≥4.6:1)
+    brand.foreground = '#FFFFFF'
+    brand.ctaForeground = '#FFFFFF'
+  }
+  if (surface) {
+    surface.light = palette.background
+    surface.card = palette.card
+    surface.muted = palette.muted
+    surface.inputBg = palette.muted
+  }
+  if (text) {
+    text.primary = palette.foreground
+    // 次要/三级文字按墨色降权,不用透明度(RN 的 opacity 会连带图标底一起变淡)
+    text.secondary = isLight ? '#59625F' : '#B6B1A5'
+    text.tertiary = isLight ? '#8A8578' : '#8F8A80'
+    text.medium = isLight ? '#414A47' : '#CFCABE'
+  }
+  if (border) {
+    border.light = palette.border
+    border.medium = isLight ? '#A9A192' : '#4A5459'
+  }
+  if (accent) {
+    // 强调色取山水青绿(石青),与朱砂主色形成"印章 + 山色"的中国画对位
+    accent.DEFAULT = isLight ? INK_MOTIF.jade : '#5E8C79'
+    accent.light = isLight ? '#E7EFE9' : '#1F2B27'
+    accent.deep = isLight ? '#2F5A4A' : '#7FB09B'
+  }
+}
+
+/**
+ * 切换整屏皮肤(null = 回到基准档)。
+ * @returns 是否真的变了(false = 调用方无需重载)
+ */
+export function commitRnSkin(skin: SkinPresetId | null): boolean {
+  if (skin === appliedSkin) return false
+  appliedSkin = skin
+  // 必须先落基准档:皮肤是叠加层,直接换皮肤会把上一套皮肤的值留在没被覆盖的键上
+  apply(applied)
+  try {
+    skinFile?.write(SKIN_FILE_SCHEMA + (skin ?? 'none'))
+  } catch {
+    // 落盘失败只影响下次冷启动,本次已在内存生效
+  }
+  return true
+}
+
 /**
  * 构造必须容错:网页预览下 expo-file-system 不支持(`Paths.document` 为 undefined),
  * `new File()` 在**模块求值期**抛 `this.validatePath is not a function`,而本文件被
@@ -70,6 +172,8 @@ function apply(mode: RnThemeMode): void {
     if (!target || !values) continue
     Object.assign(target, values)
   }
+  // 皮肤是基准档之上的叠加层:每次换档都必须重铺一次(否则切明暗会丢掉皮肤语义色)
+  applySkinOverrides(mode)
 }
 
 function systemMode(): RnThemeMode {

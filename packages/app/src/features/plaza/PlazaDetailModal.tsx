@@ -69,7 +69,11 @@ export function PlazaDetailModal({
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
       >
-        <Pressable accessibilityRole="button" style={styles.card} onPress={(e) => e.stopPropagation()}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.card}
+          onPress={(e) => e.stopPropagation()}
+        >
           <Text style={styles.title} numberOfLines={2}>
             {item.title}
           </Text>

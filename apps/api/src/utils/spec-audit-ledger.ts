@@ -152,7 +152,10 @@ async function readEntries(specId: string): Promise<{
   }
 }
 
-export async function appendAuditLedgerEntry(specId: string, event: AuditLedgerEventRef): Promise<void> {
+export async function appendAuditLedgerEntry(
+  specId: string,
+  event: AuditLedgerEventRef,
+): Promise<void> {
   const current = await readEntries(specId)
   if (current.corrupt) {
     throw new Error(`audit ledger corrupt for ${specId}`)
@@ -309,7 +312,9 @@ export async function listAuditLedgerOverview(): Promise<AuditLedgerOverviewItem
       corrupt,
     })
   }
-  return items.sort((a, b) => (a.specId ?? '').localeCompare(b.specId ?? '') || a.file.localeCompare(b.file))
+  return items.sort(
+    (a, b) => (a.specId ?? '').localeCompare(b.specId ?? '') || a.file.localeCompare(b.file),
+  )
 }
 
 export function auditLedgerRoot(): string {

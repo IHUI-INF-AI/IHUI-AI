@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-11-30T23:17:53.875Z",
+  "generatedAt": "2026-12-01T08:49:38.078Z",
   "inputSha256": {
-    "contract": "4938124973621974e8292a61d1ad99953485ac4d57ce8306c6c7a33d5442994b",
-    "navigator": "96ae2b9010b346aab61a4008da72fd37ad0e890f38c467eb1ac6c49a9b2a71b4",
+    "contract": "adee61d129a9d986a5210e89365e5e88f136d2b359947cdc02ed7a00e0f642a1",
+    "navigator": "ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea",
     "overrides": "7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86"
   },
-  "contractRowsWithRn": 303,
-  "coveredRows": 303,
-  "resolvedRows": 302,
+  "contractRowsWithRn": 302,
+  "coveredRows": 302,
+  "resolvedRows": 301,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 242,
+  "screenCount": 241,
   "aliasRows": 60,
   "nestedTabs": 1,
   "unresolved": [],
@@ -56,6 +56,7 @@
     "AiWorldEdit": "ai-world/edit/:id",
     "AiWorldFavorites": "ai-world/favorites",
     "AiWorldHistory": "ai-world/history",
+    "ProfileAllFunctions": "all",
     "Announcement": "announcements",
     "AnnouncementDetail": "announcements/:id",
     "AppPermission": "app-permissions",
@@ -430,7 +431,6 @@
     "Privacy": "settings/privacy",
     "SkillMarketList": "skills-market",
     "SkillMarketDetail": "skills-market/:name",
-    "SkillMarketPurchases": "skills-market/purchases",
     "Spec": {
       "path": "spec/generate",
       "alias": [
@@ -455,7 +455,6 @@
     "MyResources": "student/my-resources",
     "OfflineRecords": "student/offline-records",
     "MyPapers": "student/papers",
-    "PersonalHub": "super-agent",
     "Support": "support",
     "Tags": "tags",
     "TagDetail": "tags/:slug",

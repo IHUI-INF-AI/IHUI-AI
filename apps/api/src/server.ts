@@ -99,6 +99,8 @@ import wsPayment from './plugins/ws-payment.js'
 import { wsBroadcast } from './plugins/ws-broadcast.js'
 import { wsRelayOps } from './plugins/ws-relay-ops.js'
 import { wsRelayChat } from './plugins/ws-relay-chat.js'
+// 实时语音整轮编排入口:/ws/voice/stream(音频帧上行 / 分句 TTS 逐段下发 / 逐帧审计)
+import { wsVoiceStream } from './plugins/ws-voice-stream.js'
 import { wsMessages } from './plugins/ws-messages.js'
 import { wsTasks } from './plugins/ws-tasks.js'
 import otelPlugin from './plugins/otel.js'
@@ -968,6 +970,9 @@ async function registerPlugins(server: FastifyInstance) {
   await server.register(wsRelayOps)
   // WebSocket 号池长连接入口:/ws/relay/chat (一条连接多轮复用,端到端贯通到上游长连接)
   await server.register(wsRelayChat)
+  // WebSocket 实时语音整轮编排:/ws/voice/stream (音频帧 → ASR → 引擎 → 分句 TTS 逐段下发,
+  // 与 /ws/realtime/pcm 的分工见插件文件头:后者是 ASR/TTS 能力通道,前者是端到端编排 + 帧审计)
+  await server.register(wsVoiceStream)
   // WebSocket IM 消息推送:/ws/messages (Redis Pub/Sub 多实例,频道 im:user:{userId})
   await server.register(wsMessages)
   // WebSocket 任务进度推送:/ws/tasks/:taskId (Redis Pub/Sub 多实例,频道 task:{taskId})

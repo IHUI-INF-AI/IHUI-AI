@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "WeChat",
     "platformLark": "Lark",
     "platformDingTalk": "DingTalk",
@@ -988,6 +987,7 @@
     "theme_light": "Light",
     "theme_dark": "Dark",
     "theme_system": "System",
+    "theme_ink": "Ink landscape",
     "languageChanged": "Language changed",
     "themeChanged": "Theme changed",
     "checkUpdateTitle": "Check Update",
@@ -4616,7 +4616,18 @@
     "save": "Save",
     "saveFailed": "Save failed",
     "textRequired": "Memory text is required",
-    "uncategorized": "Uncategorized"
+    "uncategorized": "Uncategorized",
+    "tab": {
+      "interactive": "Interactive",
+      "longterm": "Long-term"
+    },
+    "longTerm": {
+      "empty": "No long-term memories",
+      "emptyHint": "AI extracts noteworthy facts from conversations and stores them here",
+      "loadFailed": "Failed to load long-term memories",
+      "upgrade": "Mark important",
+      "upgradeFailed": "Mark failed"
+    }
   },
   "aiWorld": {
     "title": "AI World",
@@ -4631,15 +4642,6 @@
     "apps": "Apps",
     "news": "News",
     "rankings": "Rankings",
-    "papers": "Papers",
-    "projects": "Projects",
-    "benchmark": "Global Models",
-    "regionAll": "All",
-    "regionCn": "China",
-    "regionGlobal": "Global",
-    "stars": "Stars",
-    "benchmarkHint": "Global Models aggregates 624 models from 9 sources including AA, LMArena and OpenRouter. Open the full web view on mobile for the complete metrics.",
-    "openBenchmark": "Open full leaderboard",
     "searchPlaceholder": "Search AI tools / apps / news…",
     "categoryAll": "All",
     "rank": "Rank",
@@ -7648,6 +7650,7 @@
     "readyBody": "Update downloaded. Restart the app to apply it.",
     "installingHint": "The app restarts automatically — usually within seconds.",
     "restartNow": "Restart now",
+    "later": "Later",
     "apkTitle": "New version {{version}} available",
     "apkBody": "Current {{current}} → latest {{latest}}",
     "apkAction": "Download & install",

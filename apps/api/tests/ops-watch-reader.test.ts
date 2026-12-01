@@ -83,6 +83,15 @@ describe('scanUndeliveredDir — 标记扫描三态', () => {
     expect(r[0]!.detail).toContain('mail dispatch throw')
   })
 
+  it('欠账清偿台账不是未送达标记 —— 常驻文件不得每轮重报', () => {
+    writeFileSync(
+      join(dir, 'undelivered-debt-settlements.json'),
+      JSON.stringify({ entries: [{ alert: '历史欠账', settledAt: '2026-11-04T05:10:48.622Z' }] }),
+    )
+    const r = scanUndeliveredDir(dir)
+    expect(r).toEqual([])
+  })
+
   it('JSON 坏 ⇒ undetermined 口径 finding 且不静默不洗成通过', () => {
     writeFileSync(join(dir, 'broken-alert-UNDELIVERED.json'), '{broken')
     const r = scanUndeliveredDir(dir)
@@ -143,7 +152,7 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
     expect(pushed).toHaveLength(2)
   })
 
-  it('冷却窗口边界:恰好 ALERT_COOLDOWN_MS 后同指纹重发', async () => {
+  it('同一未送达标记在清除前只发一次(跨过 1h 冷却边界也不重发)', async () => {
     writeFileSync(join(dir, '.ihui-agent', 'state', 'b-alert-UNDELIVERED.json'), undel({}))
     let t = 2_000_000
     let count = 0
@@ -163,7 +172,7 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
     expect(count).toBe(1)
     t += 1
     await runOpsWatchTick(deps)
-    expect(count).toBe(2)
+    expect(count, '同一笔债未清除前不得复读(2026-11-30 收口)').toBe(1)
   })
 
   it('push 失败不外抛且不写冷却(下一轮重试)', async () => {
@@ -303,7 +312,9 @@ describe('去重记录读不到不覆盖', () => {
     const blocked = join(dir, 'dedup-dir')
     mkdirSync(blocked)
     const store = new OpsWatchDedupStore(blocked)
-    expect(() => store.set('cdn:1', { at: 1, fp: 'a', failures: 1, alerted: false })).toThrow(/读不到/)
+    expect(() => store.set('cdn:1', { at: 1, fp: 'a', failures: 1, alerted: false })).toThrow(
+      /读不到/,
+    )
     expect(statSync(blocked).isDirectory()).toBe(true)
   })
 
@@ -311,7 +322,9 @@ describe('去重记录读不到不覆盖', () => {
     const file = join(dir, 'dedup-bad.json')
     writeFileSync(file, '{', 'utf8')
     const store = new OpsWatchDedupStore(file)
-    expect(() => store.set('cdn:1', { at: 1, fp: 'a', failures: 1, alerted: false })).toThrow(/读不到/)
+    expect(() => store.set('cdn:1', { at: 1, fp: 'a', failures: 1, alerted: false })).toThrow(
+      /读不到/,
+    )
     expect(readFileSync(file, 'utf8')).toBe('{')
   })
 })

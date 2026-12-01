@@ -87,11 +87,15 @@ $guard | ConvertTo-Json -Depth 8 | Set-Content $guardPath -Encoding utf8
 
 if (Test-Path $bootPath) {
   $boot = Get-Content $bootPath -Raw | ConvertFrom-Json
-  $boot.updatedAt = $now
-  $boot.lastCheckAt = $now
+  if ($null -eq $boot) {
+    $boot = [pscustomobject]@{ schema = 1; bootAt = $now; phase = 'unknown'; checks = @(); problems = @(); summary = @{} }
+  }
+  $boot | Add-Member -NotePropertyName updatedAt -NotePropertyValue $now -Force
+  $boot | Add-Member -NotePropertyName lastCheckAt -NotePropertyValue $now -Force
   try {
     $bootAt = [datetime]$boot.bootAt
-    $boot.uptimeSec = [int]((New-TimeSpan -Start $bootAt -End (Get-Date)).TotalSeconds)
+    $uptimeSec = [int]((New-TimeSpan -Start $bootAt -End (Get-Date)).TotalSeconds)
+    $boot | Add-Member -NotePropertyName uptimeSec -NotePropertyValue $uptimeSec -Force
   } catch { }
   $boot | ConvertTo-Json -Depth 8 | Set-Content $bootPath -Encoding utf8
 }

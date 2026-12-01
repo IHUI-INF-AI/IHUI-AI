@@ -147,6 +147,36 @@ describe('PasswordInput 密码显隐切换', () => {
     expect(ref.current?.type).toBe('password')
   })
 
+  it('受控 visible:点击只回调 onVisibleChange,状态由调用方决定', () => {
+    const onVisibleChange = vi.fn()
+    render(<PasswordInput data-testid="pwd" visible={false} onVisibleChange={onVisibleChange} />)
+    const input = screen.getByTestId('pwd') as HTMLInputElement
+    const toggle = screen.getByTestId('password-toggle')
+    fireEvent.click(toggle)
+    expect(onVisibleChange).toHaveBeenCalledWith(true)
+    // 父组件没更新 visible,输入框保持密文
+    expect(input.type).toBe('password')
+  })
+
+  it('endAdornment 与眼睛共存:粘贴等尾部操作不抢切换,眼睛仍可正常切换', () => {
+    render(
+      <PasswordInput
+        data-testid="pwd"
+        endAdornment={
+          <button type="button" aria-label="粘贴">
+            粘贴
+          </button>
+        }
+      />,
+    )
+    const input = screen.getByTestId('pwd') as HTMLInputElement
+    expect(screen.getByLabelText('粘贴')).not.toBeNull()
+    fireEvent.click(screen.getByTestId('password-toggle'))
+    expect(input.type).toBe('text')
+    fireEvent.click(screen.getByTestId('password-toggle'))
+    expect(input.type).toBe('password')
+  })
+
   it('外层 className 与默认 pr-10 共存(input 留出右侧切换按钮空间)', () => {
     render(<PasswordInput data-testid="pwd" className="h-10" />)
     const input = screen.getByTestId('pwd')

@@ -107,7 +107,9 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
     env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
     delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
-    const requests: Array<{ url: string; headers?: unknown; body?: string }> = []
+    // 用 RequestInit['headers'] 而不是全局 HeadersInit：本包 tsconfig lib 只开 ES2023，
+    // 没有 DOM 环境，直接写 HeadersInit 会 TS2304；这条断言只关心抓到的请求快照。
+    const requests: Array<{ url: string; headers?: RequestInit['headers']; body?: string }> = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown, init?: RequestInit) => {

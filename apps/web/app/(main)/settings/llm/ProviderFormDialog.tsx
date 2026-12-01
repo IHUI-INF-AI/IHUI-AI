@@ -21,7 +21,7 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ClipboardPaste, Eye, EyeOff, Loader2, Star } from 'lucide-react'
+import { ClipboardPaste, Loader2, Star } from 'lucide-react'
 
 import {
   Button,
@@ -39,6 +39,7 @@ import {
   SelectValue,
   Switch,
 } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 
 import {
   createProviderV2,
@@ -246,24 +247,17 @@ export function ProviderFormDialog({
             <Label htmlFor="apiKey">{t('apiKey')}</Label>
             <div className="flex gap-1.5">
               <div className="relative flex-1">
-                <Input
+                <PasswordInput
                   id="apiKey"
-                  type={showKey ? 'text' : 'password'}
+                  visible={showKey}
+                  onVisibleChange={setShowKey}
+                  showLabel={t('showKey')}
+                  hideLabel={t('hideKey')}
                   value={form.apiKey}
                   onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
                   placeholder={isEdit ? t('keyPlaceholderEdit') : t('keyPlaceholderNew')}
-                  className="flex-1 pr-9 font-mono"
+                  className="font-mono"
                 />
-                <Tooltip content={showKey ? t('hideKey') : t('showKey')}>
-                  <button
-                    type="button"
-                    onClick={() => setShowKey((s) => !s)}
-                    aria-label={showKey ? t('hideKey') : t('showKey')}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                  >
-                    {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  </button>
-                </Tooltip>
               </div>
               <Tooltip content={t('pasteFromClipboard')}>
                 <Button

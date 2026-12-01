@@ -172,9 +172,7 @@ export default function GenUiAuditLedgerPage() {
         data-testid="gen-ui-ledger-patrol"
         className={cn(
           'rounded-lg border bg-shell-panel p-4',
-          lastPatrol?.issueCount && !lastPatrol.error
-            ? 'border-red-200'
-            : 'border-stroke-field',
+          lastPatrol?.issueCount && !lastPatrol.error ? 'border-red-200' : 'border-stroke-field',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -184,7 +182,7 @@ export default function GenUiAuditLedgerPage() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
-              <span className="inline-flex rounded-full border border-stroke-field bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="inline-flex rounded-full border border-stroke-field bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                 {patrolQuery.isLoading
                   ? '读取中'
                   : patrol?.enabled
@@ -215,7 +213,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol ? (
           <div
             data-testid="gen-ui-ledger-patrol-last"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-xs text-muted-foreground"
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground"
           >
             <span>上次巡检 {formatTime(lastPatrol.checkedAt)}</span>
             <span>{lastPatrol.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -226,7 +224,7 @@ export default function GenUiAuditLedgerPage() {
             </span>
           </div>
         ) : (
-          <p className="mt-3 border-t border-stroke-field pt-3 text-xs text-muted-foreground">
+          <p className="mt-3 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -244,9 +242,7 @@ export default function GenUiAuditLedgerPage() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">
-                发现 {lastPatrol.issueCount} 条账本异常
-              </p>
+              <p className="font-medium">发现 {lastPatrol.issueCount} 条账本异常</p>
               {firstIssue && (
                 <p className="mt-0.5 leading-5">
                   {firstIssue.specId ?? '(无法识别 specId)'} ·{' '}
@@ -375,10 +371,10 @@ export default function GenUiAuditLedgerPage() {
                       return (
                         <tr
                           key={`${item.specId ?? 'unknown'}-${index}`}
-                          className="border-b border-stroke-field last:border-0"
+                          className="border-b border-stroke-field/60 last:border-0"
                           data-testid="gen-ui-ledger-overview-row"
                         >
-                          <td className="px-4 py-3 font-mono text-caption">
+                          <td className="px-4 py-3 font-mono text-[11px]">
                             {item.specId ?? '(无法识别 specId)'}
                           </td>
                           <td className="px-3 py-3 tabular-nums">{item.eventCount}</td>
@@ -386,13 +382,13 @@ export default function GenUiAuditLedgerPage() {
                           <td className="px-3 py-3 tabular-nums">
                             {item.latestLedgerVersion ?? '—'}
                           </td>
-                          <td className="px-3 py-3 text-caption text-muted-foreground">
+                          <td className="px-3 py-3 text-[11px] text-muted-foreground">
                             {formatTime(item.latestLedgerAt)}
                           </td>
                           <td className="px-3 py-3">
                             <span
                               className={cn(
-                                'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-caption',
+                                'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px]',
                                 meta.className,
                               )}
                               data-testid="gen-ui-ledger-overview-status"
@@ -400,7 +396,7 @@ export default function GenUiAuditLedgerPage() {
                               {meta.label}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-caption leading-5 text-muted-foreground">
+                          <td className="px-4 py-3 text-[11px] leading-5 text-muted-foreground">
                             {item.message}
                           </td>
                         </tr>
@@ -412,9 +408,9 @@ export default function GenUiAuditLedgerPage() {
             )}
           </section>
 
-          <p className="text-caption leading-5 text-muted-foreground">
-            本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问 API
-            主机文件系统的人仍可把账本一起删除，这不是外部 WORM。
+          <p className="text-[11px] leading-5 text-muted-foreground">
+            本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问
+            API 主机文件系统的人仍可把账本一起删除，这不是外部 WORM。
           </p>
         </>
       )}

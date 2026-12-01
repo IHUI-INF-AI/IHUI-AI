@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Eye, EyeOff, ClipboardPaste, Eraser, Info } from 'lucide-react'
+import { ClipboardPaste, Eraser, Info } from 'lucide-react'
 import {
   Input,
   Label,
@@ -28,6 +28,7 @@ import {
   SelectItem,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { PasswordInput } from '@/components/ui/password-input'
 import { getPlatformSchema, type PlatformCredentialField } from '@/lib/publish/platform-schemas'
 import { BrowserAuthHelper } from './BrowserAuthHelper'
 
@@ -205,35 +206,62 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
     )
   }
 
+  if (isPassword) {
+    return (
+      <div className="space-y-1">
+        {labelEl}
+        <PasswordInput
+          visible={show}
+          onVisibleChange={setShow}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          placeholder={field.placeholder}
+          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-28' : 'pr-20')}
+          endAdornment={
+            <>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={onPaste}
+                disabled={disabled}
+                aria-label="粘贴"
+              >
+                <ClipboardPaste className="h-3 w-3" />
+              </Button>
+              {hasValue && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={onClear}
+                  disabled={disabled}
+                  aria-label="清空"
+                >
+                  <Eraser className="h-3 w-3" />
+                </Button>
+              )}
+            </>
+          }
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-1">
       {labelEl}
       <div className="relative">
         <Input
-          type={isPassword && !show ? 'password' : 'text'}
+          type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           placeholder={field.placeholder}
-          className={cn(
-            'font-[weight:inherit] h-8 text-label',
-            isPassword && 'pr-16',
-            hasValue && 'pr-20',
-          )}
+          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-20' : 'pr-10')}
         />
         <div className="absolute right-1 top-1/2 flex -translate-y-1/2 gap-0.5">
-          {isPassword && (
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              onClick={() => setShow((s) => !s)}
-              disabled={disabled}
-              aria-label={show ? '隐藏' : '显示'}
-            >
-              {show ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-            </Button>
-          )}
           <Button
             type="button"
             size="icon"

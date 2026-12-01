@@ -72,6 +72,8 @@ interface CapabilityBody {
   browserActions?: string[]
   /** 句柄族(页内快照)动词的申报栏(2026-09-25 登记,㉕ 按此断言) */
   browserPageActions?: string[]
+  /** 内置浏览器族(2026-11-30 立,category='desktop_browser')的动作申报栏。 */
+  desktopBrowserActions?: string[]
   computerActions?: string[]
   uiActions?: string[]
   appUiActions?: string[]
@@ -1002,10 +1004,17 @@ describe('agent-control ui category — /api/agent-control/*', () => {
     const seeds: ReadonlyArray<{
       endpoint: AgentControlCapability['endpoint']
       instanceId: string
+      desktopBrowserActions?: string[]
     }> = [
       { endpoint: 'extension', instanceId: 'seed-ext-a' },
       { endpoint: 'extension', instanceId: 'seed-ext-b' },
-      { endpoint: 'desktop', instanceId: 'seed-desktop' },
+      // 第五族的真实形态:desktop 端必须申报 desktopBrowserActions,
+      // 旧壳不带这栏 ⇒ 择端时被 endpointSupportsCategory 过滤掉。
+      {
+        endpoint: 'desktop',
+        instanceId: 'seed-desktop',
+        desktopBrowserActions: ['state', 'navigate'],
+      },
       { endpoint: 'web', instanceId: 'seed-web' },
       { endpoint: 'rn', instanceId: 'seed-rn' },
       { endpoint: 'miniapp', instanceId: 'seed-miniapp' },
@@ -1019,13 +1028,14 @@ describe('agent-control ui category — /api/agent-control/*', () => {
     // (1) 键集与 executeSchema 的 category 值域双向等值:少一项 ⇒ 该族无端可投;
     //     多一项 ⇒ 冒出 schema 不收却会被择端的幽灵族。改 z.enum 必须同改这份字面量。
     expect(Object.keys(table).sort()).toEqual(
-      ['app_ui', 'browser', 'computer', 'ext_ui', 'miniapp_ui', 'ui'].sort(),
+      ['app_ui', 'browser', 'computer', 'desktop_browser', 'ext_ui', 'miniapp_ui', 'ui'].sort(),
     )
 
     // (2) 全表取值逐位钉死(可读的回归哨兵,优于"值落在端点值域里"的弱判据)
     expect({ ...table }).toEqual({
       browser: 'extension',
       computer: 'desktop',
+      desktop_browser: 'desktop',
       ui: 'web',
       app_ui: 'rn',
       miniapp_ui: 'miniapp',
@@ -1074,6 +1084,77 @@ describe('agent-control ui category — /api/agent-control/*', () => {
     })
     expect(bad.statusCode).toBe(400)
     expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('㉖ 旧桌面壳未申报 desktopBrowserActions 时,desktop_browser 不投递(避免混部黑洞)', async () => {
+    // 旧壳只报 computerActions,WS 过滤器不认 desktop_browser:
+    // 若按"最近活跃 desktop 端"投进去,端侧既不执行也不回执,只能等整单超时。
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'old-shell', computerActions: ['mouse_click'] },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)).toBeNull()
+    // 同一台旧壳仍能接 computer 族,过滤只针对它没申报的那一族。
+    expect(__test__.findEndpointByCategory('computer', USER_A)?.capability.instanceId).toBe(
+      'old-shell',
+    )
+
+    // 新壳上线后,择端立刻切到申报了动作的新实例。
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'new-shell',
+        desktopBrowserActions: ['state'],
+      },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'new-shell',
+    )
+  })
+
+  it('㉗ desktop_browser 双桥在线时优先原生 Rust 桥,不被页面桥更晚心跳抢走', async () => {
+    const actions = ['state', 'navigate', 'screenshot']
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-page-uuid',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-native-12345',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-native-12345',
+    )
+
+    // 页面桥在这一秒更晚心跳:旧实现按 lastSeen 择端会切回页面桥,真实模型的连续两次
+    // desktop_browser 调用就会一半落原生、一半落页面,出现 navigate 成功、screenshot 超时。
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-page-uuid',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-native-12345',
+    )
+
+    // 原生桥超过优先窗口(疑似进程已死)才回落页面桥;不能让"优先"变成钉死死 socket。
+    const native = __test__.endpoints.get('desktop-native-12345')
+    if (native) native.lastSeen -= 120_000
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-page-uuid',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

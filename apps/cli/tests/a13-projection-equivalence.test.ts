@@ -36,7 +36,7 @@ import { projectToolInputSchema } from '@ihui/types'
 import { SKILL_INVOCATION_TOOL_NAME } from '../src/skills/index.js'
 import { createFileEditTools } from '../src/tools/file-edit.js'
 import { createMcpSkillTools, mcpSkillToolName } from '../src/tools/mcp-skills.js'
-import { createSpawnParallelTool, createSubagentTool } from '../src/tools/subagent.js'
+import { createSpawnParallelTool, createSubagentMessageTool, createSubagentTool } from '../src/tools/subagent.js'
 import { legacyBuildParameters, type LegacyProjectableTool } from './fixtures/toJsonProperty.legacy.js'
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url))
@@ -193,6 +193,9 @@ function materializeFactoryTools(into: Map<string, ProjectableTool>): string[] {
     ...createFileEditTools(editCtx),
     createSubagentTool(subagentOpts),
     createSpawnParallelTool(subagentOpts),
+    // 2026-11-30：双向消息工具（主 → 子追加指令）由工厂产出，门在函数内连字面量,
+    // 必须在这里显式物化,否则运行时枚举到而门数不到 ⇒ onlyInRuntime 当场红。
+    createSubagentMessageTool(),
     ...createMcpSkillTools(mcpSkillHost),
   ]
   const added: string[] = []

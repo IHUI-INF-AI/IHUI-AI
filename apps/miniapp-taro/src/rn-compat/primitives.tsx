@@ -265,7 +265,8 @@ function clickHandler(
 ): ((event: Parameters<NonNullable<EventHandler>>[0]) => void) | undefined {
   const onPress =
     (props.onPress as EventHandler | undefined) ??
-    ((props as unknown as { onClick?: EventHandler }).onClick ?? undefined)
+    (props as unknown as { onClick?: EventHandler }).onClick ??
+    undefined
   if (props.disabled === true) return undefined
   if (!onPress && !extra) return undefined
   return (event) => {

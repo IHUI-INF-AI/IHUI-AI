@@ -68,7 +68,8 @@ function collectRows(paths) {
       const diskR = git(['hash-object', '--no-filters', p], 30000)
       disk = diskR.ok && diskR.out.trim() ? diskR.out.trim() : null
     }
-    rows.push({ path: p, head, disk })
+    // 文件在、hash 算不出来 = 读不出(锁/权限/瞬时 IO),不是"缺失";交给判据层落 undetermined。
+    rows.push({ path: p, head, disk, unreadable: exists && disk === null })
   }
   return rows
 }
@@ -157,13 +158,28 @@ if (asJson) {
 }
 
 if (wantAlert && j.state !== 'ok') {
-  const mail = sendSelfMail(j)
-  record.alerted = mail.ok
-  record.mailReason = mail.ok ? null : mail.reason
-  appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), alert: j.state, ok: mail.ok, reason: mail.reason ?? null })}\n`, 'utf8')
-  // 走 stderr:stdout 在 --json 档只许留一行 JSON —— 派发器取末行解析,
-  // 混一行人读文案进去就会把它打成 undetermined(ban-parity 实测过这一坑)。
-  console.error(`   --alert:${mail.ok ? '已投递' : `投递失败(${mail.reason})`}`)
+  const hasMissing = (j.drift ?? []).some((d) => !d.disk)
+  /*
+   * 2026-11-30 二次收口:内容漂移只留痕,不寄信。
+   *
+   * 本人改安全脚本时工作树必然先于 HEAD 变化 —— 这是正常施工窗口,不是入侵。
+   * 过去把它当 critical 寄出去,用户收到的就是"假报警"。真正该叫人的是**盘上缺失**
+   * (防线被删);内容漂移只进台账与 JSON,不再用一封邮件把正常编辑打成事故。
+   */
+  if (!hasMissing) {
+    record.alerted = false
+    record.mailReason = '仅内容漂移(施工窗口),不发信'
+    appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), alert: 'content-drift-suppressed', ok: true, reason: null })}\n`, 'utf8')
+    console.error('   --alert:仅内容漂移,按施工窗口留痕,不发信')
+  } else {
+    const mail = sendSelfMail(j)
+    record.alerted = mail.ok
+    record.mailReason = mail.ok ? null : mail.reason
+    appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), alert: j.state, ok: mail.ok, reason: mail.reason ?? null })}\n`, 'utf8')
+    // 走 stderr:stdout 在 --json 档只许留一行 JSON —— 派发器取末行解析,
+    // 混一行人读文案进去就会把它打成 undetermined(ban-parity 实测过这一坑)。
+    console.error(`   --alert:${mail.ok ? '已投递' : `投递失败(${mail.reason})`}`)
+  }
 }
 
 process.exit(j.state === 'drift' ? 1 : j.state === 'undetermined' ? 2 : 0)

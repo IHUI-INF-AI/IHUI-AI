@@ -179,8 +179,9 @@ function sendAlert(result, remediation) {
     const out = execFileSync(process.execPath,
       [tsx, NOTIFY,
         '--subject', `[IHUI 配置面] ${result.state} — ${result.addedAll.length} 处新增/变更`,
+        '--severity', result.removedAll.length > 0 ? 'critical' : 'warning',
         '--message', body,
-        '--alert-id', `service-drift-${result.state}-${result.addedAll.length}`,
+        '--alert-id', `service-drift-${result.state}`,
         '--dedupe-hours', '6'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -255,7 +256,15 @@ function main() {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== SERVICE_STATE.OK) sendAlert(result, remediation)
+  /*
+   * 2026-11-30 二次收口:只有**消失**才发信。
+   *
+   * 新增服务/端口/环境变量是"配置发生变化",不等于"被入侵":装一个正常软件、开一个
+   * 开发端口都会命中。把它按 critical 寄出去就是假报警。新增只进台账和 --json,
+   * 由人按需查;删除(防守面被削)才立即到人。
+   */
+  if (alert && result.state === SERVICE_STATE.BREACH && result.removedAll.length > 0) sendAlert(result, remediation)
+  else if (alert && result.state !== SERVICE_STATE.OK) console.error('   --alert:本轮未判定或仅新增项,只留痕,不寄信')
   if (alert) return 0
   if (result.state === SERVICE_STATE.OK) return 0
   if (result.state === SERVICE_STATE.BREACH) return 1

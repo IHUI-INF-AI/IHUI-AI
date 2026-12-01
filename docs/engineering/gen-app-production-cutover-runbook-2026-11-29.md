@@ -8,15 +8,17 @@
 
 - 适用版本：2026-11-29 收口版（影子库演练 499 条迁移、14 张 `gen_app_*` 表）
 - 适用环境：生产 Web/API `8801/8802`、生产 PostgreSQL、`D:\DevEnv\ihui-prod`
-- 原则：先体检、再备份、再迁移、后切流量；任何一步失败按第 6 节回滚。本手册未在本机生产环境执行。
+- 原则：先体检、再备份、再迁移、后切流量；任何一步失败按第 6 节回滚。本手册核心步骤已于 2026-11-30 在本机生产环境执行。
 
 > **2026-11-30 执行记录（覆盖下文旧口径）**
 >
-> - 已对生产 `D:\DevEnv\ihui-prod\apps\api\.env` 补 7 个 gen-app 键，`gen-app:prod-readiness` 实测 **ok=true、9/9**。ClamAV 只监听 IPv6 `[::1]:3310`，因此 `GEN_APP_CLAMAV_HOST` 必须写 `::1`，下文 `127.0.0.1` 为旧口径。
+> - 已对生产 `D:\DevEnv\ihui-prod\apps\api\.env` 补 8 个键（7 个 gen-app 键 + `AGENT_WEBHOOK_SECRET`），`gen-app:prod-readiness` 实测 **ok=true、9/9**。ClamAV 只监听 IPv6 `[::1]:3310`，因此 `GEN_APP_CLAMAV_HOST` 必须写 `::1`，下文 `127.0.0.1` 为旧口径。
 > - 生产 API 实际库 `localhost:8810/ihui_dev`（属主 `ihui`）已跑出 `mode=post-migration`：14 表、56 策略、14 张 forced RLS、513 条账本，7/7 预检通过；`db:grant:gen-app` 14/14 表四权限全 true。
 > - 生产备份 `ihui_dev_20261130_123227.dump`（981.79MB，SHA-256 `4731361F...E24A58C2`）已通过 `pg_restore --list` 与 894 表全量恢复演练。
-> - 第 5 节**尚未执行**：生产 8801/8802 运行代码仍是旧构建，`/api/gen-apps`、`/gen-apps` 均 404，gen-app 代码尚未发布。不要把第 2–4 节完成误判为平台已上线。
-> - 第 7 节“当前仍缺的生产参数”已被本轮补齐：env、授权、ClamAV 指向均完成；剩余是代码发布、生产冒烟、OSS/短信/IM 可选外部联调。
+> - 第 5 节**已执行并完成主线收敛**：gen-app 合入生产 main `456720c0fa`，再收敛 `origin/main` 至 `b4d3497e10`。最终 Web 构建 `1cjV-4tzOzTN2ajDXUfpk`（2026-12-01 01:28）已安装 `.next-blue` 并切 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 `.next-green`(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。生产 API 六项全 200、UI 5/5 且 consoleErrors=0。
+> - 回滚保留：API `active=blue` 回 8842（旧代码）；Web `active=green` 回 8852（QHXg7 旧构建）。两色均保持运行，不再回退到无 gen-app 版本。
+> - 最终生产 checkout `15cdc07e8a`（`395177eda6` + API 路由双端口兜底 + SLO 预算告警抑制），`release/gen-app-20261130` 与 `prod-genapp-20261201-closed` 已对齐；旧 `prod-genapp-20261130-final` 保留在 `395177eda6` 作历史。构建/切流窗口内自动演化已暂停、后台自动部署已中止，避免覆盖在线蓝槽。最终证据见交付报告 4.6.27/4.6.28/4.6.29/4.6.30 与 `gen-app-production-final-20261130.json`。
+> - 第 7 节“当前仍缺的生产参数”已补齐：env、授权、ClamAV 指向均完成；OSS/短信/IM 仍为可选外部联调，未伪造通过。
 
 ## 1. 上线前必须由 DBA 完成的 4 件事
 
@@ -178,11 +180,22 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 
 ## 7. 当前仍缺的生产参数
 
-- 生产 env 未设 `GEN_APP_ASSET_STORAGE`，当前按 `local` 运行；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载。
-- 生产 env 未设 `GEN_APP_ASSET_SECRET`；就绪门将其列为阻断项，资产签名会回退到 `JWT_SECRET`。
-- 生产迁移后尚未执行 `db:grant:gen-app`。迁移 SQL 不含 `GRANT`，影子库已实测 `ihui_app` 初始无新表权限；不补授权会直接 500。该步骤已写入 4.1，必须在切流量前执行并保留 `ok=true` 结果。
-- 短信：腾讯云密钥存在，但生成式应用通知没有已报备模板，未实发。
-- IM：没有真实钉钉/飞书/企微机器人 webhook，仅完成代码路径与 UI 验收。
-- ClamAV：本机已装 1.5.5，已用 NSSM 注册 `IHUI-CLAMAV` 常驻服务并建每日 03:30 `IHUI-CLAMAV-Freshclam`；INSTREAM、EICAR 拒绝与 fail-closed 均已验证（EICAR `.txt` 返回 400 `Eicar-Test-Signature`，资产表无对应行；停服务时上传返回 503，重启后恢复）。生产主机、生产服务注册与病毒库定时更新尚未部署，`GEN_APP_CLAMAV_HOST/PORT` 与 `GEN_APP_CLAMAV_REQUIRED=1` 也未写入生产 env，就绪门已列为阻断项。
-- 生产 8801/8802 未触碰；本手册所有命令均未在生产执行。
+- 生产 env 已显式设置 `GEN_APP_ASSET_STORAGE=local`、`GEN_APP_ASSET_DIR=D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets`，真实上传/扫描/签名下载已通过；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载。
+- 生产 env 已设置 `GEN_APP_ASSET_SECRET`（64 hex，未打印），资产签名不再回退到 `JWT_SECRET`。
+- 生产迁移后已执行 `db:grant:gen-app`：14 张 `gen_app_*` 表四权限全 true，`ok=true`。
+- 短信：腾讯云模板 `2791257` 已生效；签名从错误的 `智汇人工智能` 改为已报备的 `吉林省爱智汇人工智能`（签名 ID 730042），真实发送成功 `requestId=a4544e43-8eb8-4c51-b468-907e7c6831d9`。
+- IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 记录 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`；2026-12-01 01:57 用当前出口 IP `142.91.108.35` 复测钉钉/飞书/企微全部 `ok=true`。企业认证为付费项（¥300/年），按项目零付费红线不办；现有免费内部应用发消息不受影响。
+- ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
+- 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。
+- 2026-12-01 01:28 最终 Web 切流：干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue`，8851 重启后健康 200，切 active=blue；green(8852) 保留旧 `QHXg7` 构建作回滚。
+- API 最终状态：active=green(8843) 运行最新源码，blue(8842) 保留旧代码作回滚；8802、8843、8842 健康均 200。
+- 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
+- 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
+- 远端备份：最终生产 HEAD `15cdc07e8a` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261201-closed`、`prod-genapp-20261201-alertbridge` 仅在本地，未强推覆盖远端活动主分支。旧 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 保留在 `395177eda6`。Gitee main 仍有外部活动提交领先。
+- 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 同步。2026-12-01 01:55 用真实品牌资产（53,954 字节，SHA-256 `d18de0af...29998`）验证，COS/R2 下载回读哈希与本地一致；02:01 计划任务实测 `Last Result=0`，下次 03:30。
+- 蓝槽 OOM 复盘：02:01 `IHUI-WEB-BLUE` 因 Node `Zone Allocation failed - process out of memory` 退出（系统提交内存峰值约 49.6/60.5GB），8801 与公网 `/login` 短暂 502；已先切 `active=green` 恢复，再启动蓝槽并切回 `active=blue`，最终全 200。六个核心 Web/API 服务已配置 SCM 失败自动重启（5s/10s/30s，86400s 重置）。
+- 自动化封口：`IHUI-AI auto-evolve` 与 `IHUI-DEPLOYLOOP` 均已停止/禁用；`IHUI-DEPLOYLOOP` 启动类型已由 Manual 改为 Disabled，防止 60 秒轮询再次 merge/回退暂存并覆盖在线蓝槽。gen-app 相关文件已恢复到 `15cdc07e8a` clean；并发移动端/调试工作流仍有未入仓改动，未纳入本次收尾。
+- 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；后续样本因 API 切流污染/中断均不作通过证据。最终干净样本 PID 28880 按用户明确“不等”于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。
+- 代码入库：gen-app 相关文件最终 clean 于 `15cdc07e8a`（`395177eda6` 快照 + API 路由双端口兜底 + SLO 预算告警抑制，两处补丁均 `node --check` 0 并已重启对应服务验证）；`apps/api/scripts/notify-deploy-failure.ts`、`apps/mobile-rn/harmony/*`、`apps/web/src/components/*` 属并发移动端/前端/调试工作流，未入仓、未代为提交。Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
+- 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

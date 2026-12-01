@@ -54,11 +54,31 @@ import {
   type ToolContentBlock,
 } from '../tools/index.js';
 import { materializeToolContent } from '../tools/result-envelope/tool-content.js';
+// 第四十轮：工具结果的时效契约 —— 模型手里的旧读数，下一轮就先核对一遍。
+import {
+  createFreshnessLedger,
+  formatFreshnessNotice,
+  freshnessEnabled,
+  nodeFreshnessProbe,
+  recordToolObservation,
+  recheckLedger,
+} from '../tools/result-freshness.js';
 import {
   MAX_PARALLEL_TOOL_CALLS_ENV,
-  executeToolCallsInBatches,
+  executeToolCallsWithDependencyGraph,
   resolveMaxParallelToolCalls,
 } from '../tools/tool-call-scheduler.js';
+import {
+  ToolCallRateBudget,
+  classifyToolCallKind,
+} from '../tools/tool-call-rate-budget.js';
+import { classifyCallResources } from '../tools/tool-resources.js';
+
+// 第四十八轮：窗口级调用预算。进程级一个实例（一次 CLI 会话就是一条工作流），
+// 不按回合重置 —— 真正要防的是"跨回合慢慢打到现在已经上百次"。
+const toolCallBudget = new ToolCallRateBudget();
+// 第十五轮：bash 命令遥测此前只有纯函数、没有发射点 —— 这里把它接进 tool_call_completed。
+import { bashTelemetryPropsFor } from '../tools/tool-perf.js';
 import { toolCrashResult } from '../tools/tool-crash.js';
 import {
   buildNativeToolsBody,
@@ -66,7 +86,10 @@ import {
   type ToolChoice,
 } from '../tools/native-tools-body.js';
 import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } from '../tools/tool-executor.js';
+import { createReplayToolExecutor } from '../tools/tool-replay.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
+import { recordToolSurfaceUsage } from '../tools/tool-surface.js';
+import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
 import { parseWelcomeMode, parseInteractionMode } from '../prompts/mode-matrix.js';
 import { BUILTIN_TOOLS } from '../tools/builtins.js';
@@ -99,7 +122,7 @@ import { CODEGRAPH_TOOLS, enableCodegraphIncremental, persistCodegraphCache } fr
 // 会被本函数首行 clearTools() 整族抹掉(2026-10-31 回归:tool-family-registration-after-setup)。
 import { LSP_TOOLS } from '../tools/lsp.js';
 import { MEMORY_TOOLS } from '../tools/memory.js';
-import { createSubagentTool } from '../tools/subagent.js';
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../tools/subagent.js';
 import { type DangerGate } from '../tools/danger-gate.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
 import {
@@ -138,6 +161,27 @@ import { CONTEXT_BUDGET_THRESHOLD, DEFAULT_TRIGGER_RATIO } from '@ihui/context-c
 import { ContextGuards } from '../context-guards.js';
 import { isPromptTooLongErrorMessage, recoverAfterOverflow } from '../context-guards.js';
 import { envelopeToolResult, DEFAULT_SPILL_TTL_MS, ReadStateTracker } from '../tools/result-envelope/index.js';
+import { ReadResultDedup, fingerprintArgs, DEDUP_DEFAULT_CAPACITY } from '../tools/result-dedup.js';
+import {
+  diffLineSets,
+  readPriorArtifact,
+  renderDiffView,
+  shouldUseDiffView,
+} from '../tools/result-diff-view.js';
+import { formatInjectionBanner, scanForInjection } from '../tools/result-injection-guard.js';
+import { verifyArtifactRecoverable } from '../tools/artifact-recoverability.js';
+import { formatFailureGuidance } from '../tools/tool-failure-guidance.js';
+import { redactSecrets as redactToolSecrets, formatRedactionNotice } from '../tools/secret-redaction.js';
+
+// 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
+// 第五十四轮：折叠前加可取回性闸 —— 产物被清理/删除/越界/过期时退回全量，不再"折叠后原文永久丢失"。
+// 工作区路径要等回合开始才知道，所以这里用一个懒绑定变量，默认空串 = 不校验（保持旧行为）。
+let dedupWorkspacePath = '';
+const readResultDedup = new ReadResultDedup(DEDUP_DEFAULT_CAPACITY, {
+  recoverable: (artifactPath) =>
+    dedupWorkspacePath !== '' &&
+    verifyArtifactRecoverable(artifactPath, { workspacePath: dedupWorkspacePath }).ok,
+});
 // 流式期工具登记账本:登记 + 提前执行 + 恢复锚点(机制在 stream-tool-ledger.ts)
 import {
   StreamToolLedger,
@@ -163,7 +207,9 @@ import { setSkillCatalog, resetLoadedSkills } from '../skills/session.js';
 import { SKILL_TOOLS } from '../tools/skill-tool.js';
 import { frameSystemReminder, neutralizeBoundaries } from '../utils/prompt-boundary.js';
 import { injectHostSection, injectReminderSection } from '../utils/prompt-injection-registry.js';
+import { bindToolCallIds } from '../utils/tool-call-id-binding.js';
 import { loadMemoryForPrompt, type MemoryEntry } from '../memory/index.js';
+import { DEFAULT_MEMORY_PROMPT_MAX_BYTES } from '../memory-budget.js';
 import { auditLog } from '../audit.js';
 import { loadHooks, runSessionStartHooks, runSessionEndHooks, runHook, onHookRunEvent } from '../hooks/index.js';
 import { loadSettings, type SamplerSettings, type Settings } from './settings.js';
@@ -328,6 +374,13 @@ export interface AgentOptions {
   toolExecutor?: ToolExecutor;
   /** 执行器模式;ptc 时只广告 run_code,原生工具仅供只读绑定使用。 */
   toolExecutorKind?: ToolExecutorKind;
+  /**
+   * P0-2 Interject 的生产接线（2026-11-30 补齐）：运行中追加指令的排水口。
+   * runToolLoop 在每轮迭代开始与 end_turn 时各 drain 一次，把内容作为新 user 消息追加
+   * （不取消当前回合）。如实登记：补接线之前该字段只在 RunToolLoopOptions 里有定义，
+   * runAgent 从未透传 —— 子代理 worker 的"轮内实时插话"挂在它上面后才有生产调用点。
+   */
+  drainInterjections?: () => InterjectionBlock[];
   jsonMode?: boolean;
   /** P1-5 输出格式:覆盖 jsonMode(若设置)。--output-format 显式传入,默认 undefined 走 jsonMode 路径 */
   outputFormat?: OutputFormat;
@@ -717,12 +770,17 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // revealed 必须是**会话局部**:tool_search 命中后写入,新会话重新开始,且不落盘。
   // 放模块级 Set 会让同进程两个会话互相污染工具面。
   const revealedTools = new Set<string>();
+  // 语义向量通道（第五轮）：三要素（端点/密钥/模型）齐了才构造，缺一即 null ⇒ 纯词法。
+  // 配置只在环境变量里（IHUI_TOOL_EMBED_ENDPOINT / _KEY / _MODEL），不在命令行参数、
+  // 不落任何文件；这样"默认零网络"，谁配了谁享受。
+  const toolEmbedder = createToolEmbedder();
   registerTools([createToolSearchTool({
     revealed: revealedTools,
     // 受限模式也要能"按需揭示",但只能揭示**本模式白名单内**的工具:
     // 直接把全量 listTools 当检索源,会让只读档通过检索拿到 write_file/run_command 的 schema
     // (条款上仍不可执行,但"看不到"的边界已经被捅破)。
     tools: () => applyCodeMode(listTools(), opts.codeMode).allowed,
+    ...(toolEmbedder === null ? {} : { embed: toolEmbedder }),
   })]);
   // 会话级 worktree 隔离(enter_worktree / exit_worktree):与子代理隔离腿同一套创建/回收实现。
   // 无条件注册:是否真的需要隔离由模型按任务决定,注册面不能替它预判(与 git 族同档)。
@@ -731,7 +789,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // 不把「配置里写了但没连上」冒充成已加载能力。
   let mcpServers: string[] = [];
   if (opts.subagentParent) {
-    registerTools([createSubagentTool({
+    const subagentParentOpts = {
       modelId: opts.subagentParent.modelId,
       apiUrl: opts.subagentParent.apiUrl,
       apiKey: opts.subagentParent.apiKey,
@@ -744,7 +802,15 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
       worktreeFastPathEnabled: settings.worktreeFastPath?.enabled === true,
       hunkTracker: opts.subagentParent.hunkTracker,
       precedenceEnabled: settings.subagentPrecedence?.enabled === true,
-    })]);
+    };
+    registerTools([
+      createSubagentTool(subagentParentOpts),
+      // 2026-11-30：spawn_parallel 此前只有工厂、没有注册点 —— 模型面永远看不到它，
+      // 第三轮加进它的 tasks/任务板因此是"测试绿、生产不可达"。这里补上真实接线，
+      // 并同时注册双向消息工具 subagent_message（主 → 子追加指令）。
+      createSpawnParallelTool(subagentParentOpts),
+      createSubagentMessageTool(),
+    ]);
   }
   if (opts.enableMcp) {
     // P1-5 hub mcp-adapter:flag 启用时走 hub adapter 路径(MCP 工具注册到 hub remote registry);
@@ -890,7 +956,11 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   if (skills.length > 0 && !opts.silent) {
     console.info(chalk.dim(`  📚 已加载 ${skills.length} 个 skill(/skills 查看,/skill <name> 调用)`));
   }
-  const memoryPrompt = loadMemoryForPrompt(opts.workspacePath, 'session-start');
+  // 记忆注入带上字节预算（2026-12-01）：MEMORY.md 涨到几百条时不允许整段撑大系统提示；
+  // 超出部分由 formatMemoryForPrompt 的预算档整条省略并留一行说明（不静默丢）。
+  const memoryPrompt = loadMemoryForPrompt(opts.workspacePath, 'session-start', {
+    maxPromptBytes: DEFAULT_MEMORY_PROMPT_MAX_BYTES,
+  });
   if (memoryPrompt.reasons.includes('text-unreadable') && !opts.silent) {
     console.info(chalk.yellow('memory 读不到,不能把它说成没有条目'));
   }
@@ -965,6 +1035,8 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
     // 与 tool_search 命中共用同一份 revealed 与同一套预算。
     noteToolUsage: (toolName) => {
       noteRevealedToolUsage(toolName, listTools(), revealedTools);
+      // 第四十二轮:同一份"用过"事实再喂给可见面预算 —— 预算不够时优先保住这台会话真在用的工具。
+      recordToolSurfaceUsage(toolName);
     },
     // 有审批人否:缺省不传(undefined)⇒ 工具层沿用旧归因(user-declined / no-confirmation-channel)。
     approverAvailable: opts.approverAvailable,
@@ -2356,6 +2428,21 @@ function finishTurnTrace(params: {
   }
 }
 
+/**
+ * 第三十九轮：给原生执行器套一层幂等/续跑。
+ *
+ * 只换"这条调用要不要真的执行"；权限、超时、钩子、审计仍全部走内层 executeToolCall。
+ * `IHUI_TOOL_REPLAY=0` 时逐字节回到改造前的行为（排查/对比用，默认开）。
+ */
+function maybeReplayToolExecutor(inner: ToolExecutor, workspacePath: string | undefined): ToolExecutor {
+  if (process.env.IHUI_TOOL_REPLAY === '0') return inner;
+  return createReplayToolExecutor(inner, {
+    ...(workspacePath === undefined
+      ? {}
+      : { stateDir: path.join(workspacePath, '.ihui-agent', 'state') }),
+  });
+}
+
 export async function runToolLoop(opts: RunToolLoopOptions): Promise<RunToolLoopResult> {
   let owned: ToolExecutor | undefined
   try {
@@ -2378,6 +2465,8 @@ async function runToolLoopInner(
   // runPreToolCall/runPostToolCall 的钩子子进程。这里一次性派生注入:有 opts.signal 才
   // 展开新对象(无 signal 时原样复用 opts.ctx,行为逐零差异);opts.ctx 在本函数内只读
   // 不写(已全量核点),浅拷贝无漂移面。
+  // 第五十四轮：可取回性闸的工作区基准（一次赋值，本回合内所有折叠判定都用它）
+  dedupWorkspacePath = opts.ctx.workspacePath
   const baseToolCtx: ToolContext = {
     ...opts.ctx,
     ...(opts.signal ? { signal: opts.signal } : {}),
@@ -2429,7 +2518,7 @@ async function runToolLoopInner(
             ? {}
             : { osSandboxRoot: opts.ptcOsSandboxRoot }),
         })
-      : createNativeToolExecutor());
+      : maybeReplayToolExecutor(createNativeToolExecutor(), baseToolCtx.workspacePath));
   if (opts.toolExecutor === undefined) onOwnedToolExecutor?.(toolExecutor)
   // G-632:异步解算启动即捕获当下分支代数 —— 解算期间 /fork、/branch、/sessions resume
   // 任何一次分支装配都会使代数 +1,落地口比对不等即作废本轮结果。
@@ -2437,6 +2526,10 @@ async function runToolLoopInner(
   let assistantText = '';
   let hadError = false;
   let iterations = 0;
+  // 第四十轮：本回合的"看见过什么"台账。开关 IHUI_RESULT_FRESHNESS=0 时不建，
+  // 整条路径逐字节回到旧行为（连一次 stat 都不做）。
+  const freshnessLedger = freshnessEnabled() ? createFreshnessLedger() : null;
+  const freshnessProbe = freshnessLedger ? nodeFreshnessProbe() : null;
   // G-633(2026-09-29):回合起点预留号。每轮循环开始时向进程级分配器原子预留,
   // 账本 turn/streamId 前缀都用它 —— 并发回合(多会话/多 agent)绝不复用同一 turnId。
   // 0 = 尚无预留(0 号永不发出,循环未启动时预建账本不会带号落盘)。
@@ -2563,8 +2656,11 @@ async function runToolLoopInner(
   const admissionKey = requestAdmission
     ? admissionBucketKey(localProvider.kind ?? 'remote', opts.modelId)
     : undefined;
-  /** tool 结果消息的 tool_call_id 队列(与 OpenAI 协议对齐,按流内 tool_calls 顺序消费) */
-  const pendingToolCallIds: string[] = [];
+  /**
+   * tool_call_id 的配对已迁到 `bindToolCallIds`（按"最近一条 assistant 的 tool_calls 顺序"
+   * 逐条绑定）。这里的全局 FIFO 队列已删除：它跨轮不重置、且只在"消息自身没 id"时消费，
+   * 会在中断残留与会话恢复两种场景下把上一轮的 id 贴到本轮结果上。
+   */
 
   /** 把内部消息列表映射为 OpenAI 兼容消息(role 'tool' 补 tool_call_id) */
   function toOpenAiMessages(
@@ -2575,14 +2671,17 @@ async function runToolLoopInner(
       tool_call_id?: string;
     }>,
   ): ChatCompletionMessage[] {
-    return msgs.map((m) => {
+    // 绑定判据是"它响应的那条 assistant 的第几个调用",不是全局 FIFO——后者在跨轮残留
+    // 与会话恢复(历史 tool 消息丢 id)两种场景下都会错配,见 utils/tool-call-id-binding.ts。
+    const bound = bindToolCallIds(msgs);
+    return bound.map(({ message: m }) => {
       const role = m.role as ChatCompletionMessage['role'];
       if (role === 'tool') {
         return {
           role,
           content: m.content,
-          // 原生闭环优先用消息自带的 id；旧文本回灌路径没有 id，才按队列兜底。
-          tool_call_id: m.tool_call_id ?? pendingToolCallIds.shift() ?? '',
+          // 绑定器只在缺失时补;补不出来是空串(bound=false 已在绑定器标记),不在这里编造。
+          tool_call_id: m.tool_call_id ?? '',
         };
       }
       // assistant 的原生 tool_calls 必须原样回传，否则下一轮 provider 看不到调用与结果的配对。
@@ -3008,7 +3107,6 @@ async function runToolLoopInner(
         }
         for (const tc of result.toolCalls) {
           nativeToolEvents.push({ name: tc.name, arguments: tc.arguments, id: tc.id });
-          pendingToolCallIds.push(tc.id);
           // 本地 provider 的 tool_calls 在流读完才拿到:登记仍要做(账本是对账依据),
           // 但提前执行没有意义,所以不传 run。
           ledger.register({ toolCallId: tc.id, toolName: tc.name, args: tc.arguments });
@@ -3521,7 +3619,12 @@ async function runToolLoopInner(
         });
       }
       const mode = opts.ctx.permissionMode ?? 'default';
-      const parallelResults = await executeToolCallsInBatches(
+      // 读写分离（2026-11-30）：只读调用成批并行，非只读单独串行，
+      // 且非只读必须等它之前的所有只读结束（读后写前提不再靠运气）。
+      // 资源依赖图调度（2026-11-30）：把"读写分离"从全局档位细化到同一份资源 ——
+      // 写 a 之后的读 a 必须等，写 a 与写 b 可并行，纯读之间一律并行；命令/git/浏览器
+      // 族记全局屏障键，与一切资源相交（保守串行，不做投机）。结果顺序与输入一致。
+      const parallelResults = await executeToolCallsWithDependencyGraph(
         toolCalls,
         () =>
           resolveMaxParallelToolCalls(
@@ -3537,6 +3640,21 @@ async function runToolLoopInner(
           // 'dangerous',白名单内 'read',见 hub/mcp-adapter.ts 的 MCP_READONLY_TOOL_ALLOWLIST)。
           // 末位 `?? 'read'` 是本函数对"两面都查不到"的既有缺省,本票不动(翻缺省属另一票)。
           const dangerLevel = tool?.dangerLevel ?? getHubRemoteToolDangerLevel(call.name) ?? 'read';
+          // 第四十八轮：窗口级调用预算。判序刻意放在权限之前 —— 已经被预算拒掉的调用
+          // 不该再去问人（问完再拒是最差的体验），也不该在权限链上留痕。
+          const budgetVerdict = toolCallBudget.tryAcquire(classifyToolCallKind(call.name, dangerLevel));
+          if (!budgetVerdict.ok) {
+            return {
+              call,
+              result: {
+                success: false,
+                output: '',
+                error: budgetVerdict.message,
+                errorType: 'tool_call_rate_limited',
+              },
+              durationMs: Date.now() - startTime,
+            };
+          }
           const decision = checkPermission(
             call.name,
             opts.ctx.permissions,
@@ -3607,6 +3725,8 @@ async function runToolLoopInner(
             return { call, result: toolCrashResult(call, error), durationMs: Date.now() - startTime };
           }
         },
+        // 资源指纹：危险等级判"能不能跑"（在 worker 内），资源键判"跟谁有顺序"（在这里）。
+        (call) => classifyCallResources(call),
       );
       for (const { call, result, durationMs } of parallelResults) {
         // 多段内容先落盘再进预算：图片/文档的 base64 不进上下文，只留相对路径说明。
@@ -3635,6 +3755,18 @@ async function runToolLoopInner(
           durationMs,
           error: effectiveResult.error,
         });
+        // 第四十轮：记下"模型现在手里这份读数，观察时对象长什么样"。
+        // 失败的调用不登记（没读到东西）；`replayed` 的快照照样登记，但观察时刻取
+        // 快照产时刻 —— 这正是模型需要知道的"这条不是现在的读数"。
+        if (freshnessLedger && freshnessProbe) {
+          recordToolObservation(freshnessLedger, {
+            call,
+            result: effectiveResult,
+            workspacePath: opts.ctx.workspacePath,
+            turn: iterations,
+            probe: freshnessProbe,
+          });
+        }
         // 自动复审触发(2026-11-12):旁路,默认关闭。只判"该不该跑",不在此执行诊断本身
         // —— 诊断要起 tsc/eslint,放在工具循环内会拖住回合。这里只累计状态并把
         // "该审了"的事实记下,由调用方(ACP/命令层)在回合外执行。
@@ -3650,10 +3782,15 @@ async function runToolLoopInner(
           if (decision.review) reviewDue = true;
         }
         // P3-2 Telemetry:工具调用完成后上报(失败忽略,不影响主流程)
+        // 第十五轮接线:run_command 的类别/段数/静态命令名/指纹随事件上报。
+        // 四个字段都是**有界**的(commandHash 只吃首尾各 4096 字符、classifyCommand 只看前 2048、
+        // 身份解析超 8k 直接降级 other),所以它不会把 O(命令长度) 的成本带进遥测路径;
+        // 原始命令文本**不上报**,只报判得出的静态名,判不准一律 'other'。
         trackTelemetry('tool_call_completed', {
           toolName: call.name,
           success: effectiveResult.success,
           durationMs,
+          ...bashTelemetryPropsFor(call.name, call.arguments),
         });
         if (effectiveResult.success) {
           failureStreak.record(call.name, true);
@@ -3698,20 +3835,95 @@ async function runToolLoopInner(
         // WP-3 预算信封:超限结果**不得整段进上下文** —— 落盘到项目内会话产物目录,
         // 这里只回灌"路径 + 前 K 字符预览 + 已截断说明"的信封(已信封的结果幂等跳过)。
         // 预算优先取工具**声明的**契约结果档(A13 / ToolContractMount),没有才落回登记表。
-        const budgeted = envelopeToolResult({
-          call,
-          result: effectiveResult,
-          workspacePath: opts.ctx.workspacePath,
-          sessionId: opts.sessionId,
+        // 第四十九轮：只读结果复用。同一工具、同一组参数、输出逐字节一致 ⇒ 正文不再
+        // 落新产物、不再占一遍预算，只回一句带"上次产物路径"的引用；内容随时可 read_file 取回。
+        // 折叠的前提就是那份产物还在 —— 取不回就不折叠（见 result-dedup.ts 头注）。
+        // 第五十六轮：凭据打码。位置刻意选在**进上下文与落盘之前** ——
+        // 结果是 `cat .env` / `git log -p` / CI 日志时，key 会被原样带进上下文、
+        // 还会原样写进产物长期留着。宿主回调（onToolResult）仍看原文，那是外部观察者。
+        const redaction = redactToolSecrets(effectiveResult.output ?? '');
+        const contextOutput = redaction.text;
+        if (redaction.hits.length > 0) metaParts.push(formatRedactionNotice(redaction.hits));
+        const dedupProbe = readResultDedup.probe({
+          toolName: call.name,
+          args: call.arguments,
+          output: contextOutput,
+          ok: effectiveResult.success,
           turn: iterations,
-          tracker: readState,
-          // W4-12:生产信封默认 24h 保留；过期由保存路径的 TTL 扫描真正删除。
-          spillTtlMs: DEFAULT_SPILL_TTL_MS,
-          resultBudget: getTool(call.name)?.contract?.resultBudget,
         });
+        let budgetedOutput: string;
+        if (dedupProbe.hit) {
+          budgetedOutput = dedupProbe.note;
+        } else {
+          const budgeted = envelopeToolResult({
+            call,
+            result: effectiveResult,
+            workspacePath: opts.ctx.workspacePath,
+            sessionId: opts.sessionId,
+            turn: iterations,
+            tracker: readState,
+            // W4-12:生产信封默认 24h 保留；过期由保存路径的 TTL 扫描真正删除。
+            spillTtlMs: DEFAULT_SPILL_TTL_MS,
+            resultBudget: getTool(call.name)?.contract?.resultBudget,
+          });
+          budgetedOutput = budgeted.output;
+          // 第五十轮：同键但内容变了 —— 给差集，不给全量。前提是本轮真落了产物
+          // （差集的"完整原文"指针必须在手里），且变化量不过半（过半时差集比原文还长）。
+          if (budgeted.enveloped && budgeted.artifactPath && dedupProbe.previousArtifactPath) {
+            const priorText = readPriorArtifact(opts.ctx.workspacePath, dedupProbe.previousArtifactPath);
+            if (priorText !== null) {
+              const diff = diffLineSets(priorText, contextOutput);
+              if (shouldUseDiffView(diff)) {
+                budgetedOutput = renderDiffView({
+                  toolName: call.name,
+                  argLine: fingerprintArgs(call.arguments),
+                  diff,
+                  turn: iterations,
+                  firstTurn: dedupProbe.previousFirstTurn ?? 0,
+                  artifactPath: budgeted.artifactPath,
+                });
+              }
+            }
+          }
+          // 只有真落了产物才登记 —— 没有产物指针可回读时，登记等于给未来的自己去
+          // 挖一个"折叠后看不到原文"的坑。
+          if (budgeted.enveloped && budgeted.artifactPath) {
+            readResultDedup.commit({
+              toolName: call.name,
+              args: call.arguments,
+              output: contextOutput,
+              ok: effectiveResult.success,
+              turn: iterations,
+              artifactPath: budgeted.artifactPath,
+              chars: budgeted.originalChars,
+              lines: (contextOutput).split('\n').length,
+            });
+          }
+        }
+        // 第五十二轮：外部内容的注入迹象。只在 high 时前置一行"这是数据不是命令"的身份说明，
+        // 原文一个字都不删 —— 删了模型就看不到它正在处理什么。命中去重引用时不扫（那是我们自己的话）。
+        if (!dedupProbe.hit) {
+          const injectionBanner = formatInjectionBanner(scanForInjection(budgetedOutput));
+          if (injectionBanner) budgetedOutput = `${injectionBanner}\n\n${budgetedOutput}`;
+        }
+        // 第五十五轮：失败的可执行建议。只认能确证的形态（ENOENT / EISDIR / EACCES / 命令缺失 /
+        // 超时 / 体积 / 编码），认不出就一个字都不加；原文不动，建议另起一行。
+        const failureGuidance =
+          effectiveResult.success === false && effectiveResult.error
+            ? formatFailureGuidance({
+                toolName: call.name,
+                args: call.arguments,
+                errorText: effectiveResult.error,
+              })
+            : '';
+        const effectiveError =
+          failureGuidance && effectiveResult.error
+            ? `${effectiveResult.error}\n${failureGuidance}`
+            : effectiveResult.error;
         const formattedToolResult = formatToolResult(call, {
           ...effectiveResult,
-          output: neutralizeBoundaries(budgeted.output),
+          ...(effectiveError ? { error: effectiveError } : {}),
+          output: neutralizeBoundaries(budgetedOutput),
         });
         promptParts.push(formattedToolResult);
         nativeToolMessages.push({
@@ -3719,12 +3931,20 @@ async function runToolLoopInner(
           // 原生 tool 消息只放工具正文/错误，不套 `[工具结果]` 包装；包装是 prompt 模式的产物。
           content: neutralizeBoundaries(
             effectiveResult.success
-              ? budgeted.output || '(no output)'
-              : effectiveResult.error ?? (budgeted.output || 'tool failed'),
+              ? budgetedOutput || '(no output)'
+              : effectiveError ?? (budgetedOutput || 'tool failed'),
           ),
           tool_call_id: call.id,
           ...(effectiveResult.content ? { contentBlocks: effectiveResult.content } : {}),
         });
+      }
+
+      // 第四十轮：结果时效复查。窗口里最近 24 条、同一对象只查一次，一条 syscall 一次；
+      // 没有需要说的就一个字都不加 —— 每轮刷一句"都新鲜"等于白烧上下文。
+      if (freshnessLedger && freshnessProbe) {
+        const findings = recheckLedger(freshnessLedger, { probe: freshnessProbe, now: Date.now() });
+        const notice = formatFreshnessNotice(findings, iterations);
+        if (notice) metaParts.push(notice);
       }
 
       // P1-2 Reminders:工具结果后自动注入系统提醒(context budget / iteration progress)
@@ -4260,6 +4480,9 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       toolExecutorKind: opts.toolExecutorKind,
       signal: opts.signal,
       sessionId: opts.session?.id,
+      // 轮内实时插话（2026-11-30）：把调用方的排水口透进工具循环；不传时零开销，
+      // 与 onPlanUpdate 等同一条纪律（未传不建空数组、不占轮次）。
+      ...(opts.drainInterjections === undefined ? {} : { drainInterjections: opts.drainInterjections }),
       planFirst: opts.planFirst,
       welcomeMode: opts.welcomeMode,
       interactionMode: opts.interactionMode,

@@ -105,7 +105,8 @@ export function ModelIncomeScreen({
             {t('modelIncome.accumulated')}{' '}
             <Text style={styles.sumAmount}>{accumulated.toFixed(2)}</Text> {t('modelIncome.yuan')}
           </Text>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.withdrawBtn, withdrawDisabled && styles.withdrawBtnDisabled]}
             onPress={onOpenWithdraw}
             disabled={withdrawDisabled}
@@ -142,7 +143,8 @@ export function ModelIncomeScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={tab}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onSelectTab(tab)}
@@ -237,14 +239,16 @@ export function ModelIncomeScreen({
         animationType="slide"
         onRequestClose={onCloseWithdraw}
       >
-        <View style={styles.modalMask}
+        <View
+          style={styles.modalMask}
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseWithdraw}
         >
           <View style={styles.modalBody}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{t('modelIncome.withdrawModal.title')}</Text>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 onPress={onCloseWithdraw}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -270,7 +274,8 @@ export function ModelIncomeScreen({
               <View style={styles.payRadio} />
             </View>
             <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={styles.modalBtn}
               onPress={onConfirmWithdraw}
               activeOpacity={0.8}
@@ -294,7 +299,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     summaryCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
@@ -303,14 +312,22 @@ function createStyles(tk: AppThemeTokens) {
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sumLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    sumAmount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sumAmount: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     withdrawBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    withdrawBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    withdrawBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     withdrawBtnDisabled: { opacity: 0.5 },
     sumRow: { flexDirection: 'row', marginTop: rnSpacing.lg },
     sumCol: { flex: 1 },
@@ -383,11 +400,23 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],
     },
-    cardAvatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardAvatarText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardInfo: { flex: 1 },
-    cardName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    cardAmount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.deep },
+    cardAmount: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brandAccent.deep,
+    },
     footer: {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',
@@ -402,7 +431,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.xl,
     },
     modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    modalTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modalTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     modalClose: { fontSize: rnType.body.size, color: tk.text.secondary },
     modalSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
     payOption: {
@@ -422,7 +455,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing.md,
     },
-    payIconText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    payIconText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     payName: { fontSize: rnType.title.size, color: tk.text.primary },
     payRadio: {
       width: 18,
@@ -441,7 +478,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    modalBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    modalBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

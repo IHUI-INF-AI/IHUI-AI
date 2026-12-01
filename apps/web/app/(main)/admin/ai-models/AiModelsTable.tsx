@@ -117,7 +117,7 @@ function GradeCell({ metric, ready }: { metric: ConfigTelemetry | undefined; rea
     >
       <button
         type="button"
-        className="inline-flex cursor-default rounded-md border-0 bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        className="inline-flex cursor-default rounded-none border-0 bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
       >
         <GradeBadge grade={grade} />
       </button>

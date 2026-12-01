@@ -32,14 +32,69 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
 const SOURCE_DIR = path.join(ROOT, 'apps', 'desktop', 'src-tauri', 'offline', 'source')
+const META_FILE = path.join(SOURCE_DIR, 'meta.json')
 const DEFAULT_URL = 'https://www.aizhs.top/'
 const SOURCE_URL = process.env.IHUI_OFFLINE_SHELL_URL || DEFAULT_URL
+const AUTO = process.argv.includes('--auto')
+const MAX_STALE_MS = 30 * 24 * 60 * 60 * 1000
 
 const requireFromWeb = createRequire(path.join(WEB, 'package.json'))
 const { chromium } = requireFromWeb('@playwright/test')
 
 const MARK_MAIN = '<!--IHUI_OFFLINE_MAIN-->'
 const MARK_AI = '<!--IHUI_OFFLINE_AI-->'
+
+async function readMeta() {
+  try {
+    return JSON.parse(await readFile(META_FILE, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 构建前自动比对线上当前实际加载的 CSS chunk。
+ *
+ * Next 的 CSS 文件名带内容 hash：外壳布局/类名一变，chunk 名就变。因此这份
+ * 清单就是“线上壳是否换版”的低成本判据，不需要每次构建都开 Playwright 抓图。
+ * 同一版且快照未超过 30 天 ⇒ 直接复用，构建可完全离线；一旦换版 ⇒ 重新抓真实
+ * DOM；线上暂时不可达 ⇒ 沿用已入仓快照并打印告警，不让本地构建被网络卡死。
+ */
+async function autoCheck() {
+  if (!AUTO || process.env.IHUI_OFFLINE_SHELL_FORCE === '1') return false
+  const meta = await readMeta()
+  if (!meta?.cssUrls?.length) return false
+
+  try {
+    const res = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(20_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const html = await res.text()
+    const found = [...html.matchAll(/\/_next\/static\/css\/[a-z0-9]+\.css/g)].map((m) =>
+      new URL(m[0], SOURCE_URL).href,
+    )
+    const normalize = (urls) => [...new Set(urls.map((u) => new URL(u, SOURCE_URL).href))].sort()
+    const remote = normalize(found)
+    const local = normalize(meta.cssUrls)
+    const same = remote.length > 0 && remote.length === local.length && remote.every((u, i) => u === local[i])
+    const age = Date.now() - Date.parse(meta.capturedAt || '')
+    if (same && Number.isFinite(age) && age < MAX_STALE_MS) {
+      console.log(
+        `[offline-shell] 线上壳与快照同版（${remote.length} 个 CSS chunk，快照 ${meta.capturedAt}），跳过抓取`,
+      )
+      return true
+    }
+  } catch (error) {
+    const age = Date.now() - Date.parse(meta.capturedAt || '')
+    if (Number.isFinite(age) && age < MAX_STALE_MS) {
+      console.warn(
+        `[offline-shell] 无法核对线上版本（${error?.message || error}），沿用 ${meta.capturedAt} 的真实壳快照`,
+      )
+      return true
+    }
+    throw error
+  }
+  return false
+}
 
 async function capture(page, { width, height, compact }) {
   await page.setViewportSize({ width, height })
@@ -117,6 +172,7 @@ async function capture(page, { width, height, compact }) {
 }
 
 async function main() {
+  if (await autoCheck()) return
   await mkdir(SOURCE_DIR, { recursive: true })
 
   const browser = await chromium.launch({ headless: true })

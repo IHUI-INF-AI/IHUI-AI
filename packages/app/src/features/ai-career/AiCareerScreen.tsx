@@ -75,7 +75,8 @@ export function AiCareerScreen({
                 const active = formData[q.key] === opt.value
                 if (q.type === 'score') {
                   return (
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       key={opt.value}
                       style={[styles.scoreItem, active && styles.optionItemActive]}
                       onPress={() => onSelectOption(q.key, opt.value)}
@@ -88,7 +89,8 @@ export function AiCareerScreen({
                   )
                 }
                 return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     key={opt.value}
                     style={[styles.optionItem, active && styles.optionItemActive]}
                     onPress={() => onSelectOption(q.key, opt.value)}
@@ -122,7 +124,8 @@ export function AiCareerScreen({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <View style={styles.submitContainer}>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={styles.submitBtn}
           onPress={onSubmit}
           disabled={submitting}
@@ -139,7 +142,8 @@ export function AiCareerScreen({
           <View style={styles.reportHeader}>
             <Text style={styles.reportTitle}>AI 学业建议</Text>
             {onExport ? (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
                 onPress={onExport}
                 disabled={!result || exporting}
@@ -162,7 +166,8 @@ export function AiCareerScreen({
               {REPORT_FORMATS.map((item) => {
                 const active = format === item.value
                 return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     key={item.value}
                     style={[styles.formatChip, active && styles.formatChipActive]}
                     onPress={() => onFormatChange(item.value)}
@@ -195,7 +200,11 @@ function createStyles(tk: AppThemeTokens) {
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
     header: { paddingTop: rnSpacing.xs, paddingBottom: rnSpacing.lg },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     headerSub: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -254,9 +263,13 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    scoreText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    scoreText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     inputField: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
@@ -312,7 +325,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    reportTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    reportTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     exportBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.md,
@@ -320,7 +337,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     exportBtnDisabled: { opacity: 0.5 },
-    exportBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    exportBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     exportBtnTextDisabled: { color: tk.text.inverse },
     formatRow: {
       flexDirection: 'row',

@@ -197,11 +197,6 @@ export default function ForgotPassword() {
                   <PasswordVisibilityToggle
                     visible={showNew}
                     onToggle={() => setShowNew((v) => !v)}
-                    label={
-                      showNew
-                        ? tt('forgot.hidePassword', '隐藏')
-                        : tt('forgot.showPassword', '显示')
-                    }
                   />
                 </View>
               </View>
@@ -222,11 +217,6 @@ export default function ForgotPassword() {
                   <PasswordVisibilityToggle
                     visible={showConfirm}
                     onToggle={() => setShowConfirm((v) => !v)}
-                    label={
-                      showConfirm
-                        ? tt('forgot.hidePassword', '隐藏')
-                        : tt('forgot.showPassword', '显示')
-                    }
                   />
                 </View>
               </View>

@@ -88,10 +88,21 @@ def decide_barge_in(
     return start <= run_start and now_ms_into_segment <= end
 
 
-def split_speech_segments(text: str, *, max_chars: int = MAX_SEGMENT_CHARS) -> list[str]:
+def split_speech_segments(
+    text: str,
+    *,
+    max_chars: int = MAX_SEGMENT_CHARS,
+    first_segment_max_chars: int | None = None,
+) -> list[str]:
     """把待朗读文本切成逐段合成的单位(按句读,碎句前并,超长句硬切)。
 
     纯文本处理,不触网不依赖 edge_tts;空文本返回空列表(调用方据此报 400)。
+
+    `first_segment_max_chars` 是给「首响」用的可选上限:定长文本合成里,第一段音频的
+    到达时间只取决于首段字数(本机实测 8 字首字节约 1.2-1.4 秒、21 字首字节 1.4-3.4 秒),
+    所以把首段压短是唯一不换 TTS 引擎就能提前开口的办法。只在该段内部找软断点,
+    找不到(或断点太靠前会切出碎段)就保持原样 —— 绝不硬切,避免把首段变成半句话。
+    默认 None ⇒ 与改动前逐字节等价。
     """
     raw = re.sub(r"\s+", " ", (text or "").strip())
     if not raw:
@@ -110,6 +121,18 @@ def split_speech_segments(text: str, *, max_chars: int = MAX_SEGMENT_CHARS) -> l
             chunks[-1] += buf
         else:
             chunks.append(buf)
+
+    if first_segment_max_chars and chunks and len(chunks[0]) > first_segment_max_chars:
+        head = chunks[0]
+        window = head[:first_segment_max_chars]
+        cut = max(window.rfind(mark) for mark in _SOFT_BREAKS)
+        # 断点要落在 MIN_SEGMENT_CHARS 之后:首段 7 字以内开口快不了多少,反而多一次
+        # 段间静默与一次合成往返,综合更差。
+        if cut >= MIN_SEGMENT_CHARS - 1:
+            chunks[0] = head[: cut + 1].strip()
+            rest = head[cut + 1 :].strip()
+            if rest:
+                chunks.insert(1, rest)
 
     wrapped: list[str] = []
     for chunk in chunks:

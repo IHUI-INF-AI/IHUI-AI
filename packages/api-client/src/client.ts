@@ -166,10 +166,11 @@ function createAuthRuntimeState(): AuthRuntimeState {
 const authRuntimeGlobal = globalThis as typeof globalThis & {
   __IHUI_API_AUTH_RUNTIME_V1__?: AuthRuntimeState
 }
-const authRuntime: AuthRuntimeState =
-  typeof window !== 'undefined'
-    ? (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??= createAuthRuntimeState())
-    : createAuthRuntimeState()
+// 不再用 `typeof window` 做分支:RN/Hermes 没有 window 时,分包会各自新建 runtime,
+// 出现「A 份 setTokenProvider、B 份 fetch 读 tokenProvider=null」⇒ 所有鉴权请求 401。
+// globalThis 在所有端(浏览器/RN/worker/Tauri)都稳定存在,统一收敛即可。
+const authRuntime: AuthRuntimeState = (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??=
+  createAuthRuntimeState())
 // 2026-09-04 根治刷新风暴:刷新失败后的冷却窗口(毫秒)。
 // refresh token 已失效时,每次 401 都会触发一次 refresh(后端单次轮转 + RFC 6749 §10.4
 // family 吊销),并发业务请求各 401 → 各触发一次 → 形成 6+ 次串行 /auth/refresh 风暴,
@@ -675,6 +676,36 @@ export function isStepUpRejection(errorCode: string | undefined): boolean {
 }
 
 /**
+ * 包络内 `code` 携带的 HTTP 身份 → 回灌成 ApiResult 的 `status`。
+ *
+ * 2026-12-01 真机取证(小程序游客态):所有要登录的数据页整屏显示「操作失败,请稍后重试」。
+ * 根因不在页面 —— 服务端对过期会话回的是 **HTTP 200 + `{code:401, message:'操作失败,请稍后重试'}`**,
+ * fetchOnce 原样把 `status` 记成 200,下游 `toUserFriendlyMessage` 的 `STATUS_TO_ZH` 没有 200 档,
+ * 只能吐回服务端那句通用兜底,用户看不出"该去登录"。
+ *
+ * 只回灌三档:401(凭据失效)/403(无权限)/429(限流)。其余业务码(如 404 表示"没有这条记录")
+ * 保留服务端原话更贴切,不能一律当 HTTP 语义。
+ *
+ * 401 仍守着与 HTTP 401 同一条闸门:验证码错、2FA step-up 拒绝都不是会话死亡,
+ * 剥掉身份后服务点名的那句原话才能上屏(见 {@link isVerificationCodeFailure} /
+ * {@link isStepUpRejection} 上方的 G-1121553 记录)。
+ */
+export function resolveEnvelopeFailureStatus(
+  code: number,
+  errorCode: string | undefined,
+  message: string | undefined,
+): number | undefined {
+  if (code !== 401 && code !== 403 && code !== 429) return undefined
+  if (
+    code === 401 &&
+    (isVerificationCodeFailure(errorCode, message) || isStepUpRejection(errorCode))
+  ) {
+    return undefined
+  }
+  return code
+}
+
+/**
  * 合并多个 AbortSignal 为一个(ES2022+ 兼容 polyfill)。
  * AbortSignal.any() 需要 ES2024 lib,mobile-rn(ES2023)不可用。
  * 任一 signal abort 时,合并 signal 也 abort。
@@ -1081,10 +1112,17 @@ async function fetchOnce<T>(
   }
 
   if (inbound.envelope.code !== 0) {
+    // 2026-12-01:包络内 code 可能是 HTTP 身份(服务端会话过期走 HTTP 200 + code:401)。
+    // 不回灌就会把"该去登录"退化成「操作失败,请稍后重试」,见 resolveEnvelopeFailureStatus。
+    const envelopeStatus = resolveEnvelopeFailureStatus(
+      inbound.envelope.code,
+      inbound.envelope.errorCode,
+      inbound.envelope.message,
+    )
     return {
       success: false,
       error: inbound.envelope.message.trim() || '请求失败',
-      status: response.status,
+      status: envelopeStatus ?? response.status,
       errorCode: inbound.envelope.errorCode,
     }
   }
@@ -2255,8 +2293,7 @@ export async function runResumableSSEStream(opts: ResumableSSEStreamOptions): Pr
       // 2026-11-28:4xx 默认都是业务错误。尤其 409 REQUEST_IN_PROGRESS —— 服务端积分
       // hold 已存在,重试同一 assistantId 只会反复撞同一把锁,等再久也不会变 200;
       // 只有 408(请求超时)属于传输层可重试。5xx/网络错误仍按原策略退避重连。
-      const retryableClientStatus =
-        code === 408 || (code === 429 && info?.retryAfter !== undefined)
+      const retryableClientStatus = code === 408 || (code === 429 && info?.retryAfter !== undefined)
       const isBusinessError =
         code === 401 ||
         code === 403 ||
