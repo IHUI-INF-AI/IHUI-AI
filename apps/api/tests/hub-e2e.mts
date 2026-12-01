@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import Fastify from 'fastify'
 import postgres from 'postgres'
+import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { signAccessToken } from '@ihui/auth'
 
@@ -55,6 +56,8 @@ if (!/(e2e|test)/i.test(dbName)) {
   throw new Error(`拒绝在非隔离库上跑端到端验收: ${dbName}`)
 }
 const PORT = Number(process.env.E2E_PORT ?? 8807)
+// 每次运行独立轮次前缀:同一隔离库允许反复复跑,不会撞上一轮遗留的引擎/笔记幂等键。
+const RUN_KEY = randomUUID().replace(/-/g, '').slice(0, 8)
 const sql = postgres(DB_URL, { max: 2 })
 
 function percentile(values: number[], p: number): number {
@@ -133,11 +136,27 @@ interface TurnResponse {
   }
 }
 
-const initial = await call<{ data?: { counts?: { total?: number } } }>('GET', '/api/hub/inbox')
+// 鉴权黑名单的 Redis 客户端是懒建的:进程刚起时第一次请求可能读到"建不起来"的
+// 空黑名单并按失败闭合回 401。这里先做一次带重试的预热,避免把冷启动竞态误记成
+// 业务鉴权失败;连续 4 次仍 401 才判环境不可用。
+async function warmupInbox() {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const r = await call<{ data?: { counts?: { total?: number } } }>('GET', '/api/hub/inbox')
+    if (r.status !== 401) return r
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw new Error('鉴权黑名单 Redis 未就绪:预热连续 4 次 401')
+}
+
+const initial = await warmupInbox()
 const initialTotal = initial.json.data?.counts?.total ?? 0
 
 // Idempotency pre-check: same clientTurnId twice must produce one note row.
-const idemBody = { text: '记一下：E2E 幂等锚点', channel: 'web', clientTurnId: 'e2e-idem-anchor' }
+const idemBody = {
+  text: '记一下：E2E 幂等锚点',
+  channel: 'web',
+  clientTurnId: `e2e-idem-anchor-${RUN_KEY}`,
+}
 const idem1 = await call<TurnResponse>('POST', '/api/hub/turn', idemBody)
 const idem2 = await call<TurnResponse>('POST', '/api/hub/turn', idemBody)
 const idemSameItem =
@@ -164,13 +183,13 @@ const falseWorkOrders: Array<{ text: string; expected: string; actual: string }>
 
 for (let i = 0; i < CASES.length; i += 1) {
   const item = CASES[i]
-  const body = { text: item.text, channel: 'web', clientTurnId: `e2e-${i + 1}` }
+  const body = { text: item.text, channel: 'web', clientTurnId: `e2e-${RUN_KEY}-${i + 1}` }
   const res = await call<TurnResponse>('POST', '/api/hub/turn', body)
   const data = res.json.data
   const actual =
     res.status === 409
       ? 'cloud'
-      : data?.destination ?? data?.disposition ?? (res.status === 200 ? 'unknown' : 'error')
+      : (data?.destination ?? data?.disposition ?? (res.status === 200 ? 'unknown' : 'error'))
   const match = actual === item.expected
   allDurations.push(res.ms)
   if (item.expected !== 'self') decisionDurations.push(res.ms)
@@ -202,12 +221,13 @@ const totalItems = (counts.total as number | undefined) ?? 0
 const expectedTotal = CASES.length - CASES.filter((c) => c.expected === 'cloud').length + 1
 const perTurnWorking = counts.working === CASES.filter((c) => c.expected === 'self').length
 const perTurnIdle = counts.idle === CASES.filter((c) => c.expected === 'defer').length
-const perTurnEnded =
-  counts.ended ===
-  CASES.filter((c) => c.expected === 'record').length + 1 // +1 idempotency note
+const perTurnEnded = counts.ended === CASES.filter((c) => c.expected === 'record').length + 1 // +1 idempotency note
 const itemCountPass = totalItems === expectedTotal
 const distinctSelfTickets = new Set(
-  rows.filter((r) => r.expected === 'self').map((r) => r.ticketId).filter(Boolean),
+  rows
+    .filter((r) => r.expected === 'self')
+    .map((r) => r.ticketId)
+    .filter(Boolean),
 ).size
 const distinctSelfTicketsPass = distinctSelfTickets === 5
 const dispatchedWorkers = rows.reduce((n, r) => n + (r.dispatched?.length ?? 0), 0)
@@ -244,10 +264,15 @@ if (firstItemId) {
 }
 
 // Sync twice must be idempotent (no new rows).
-const sync1 = await call<{ data?: { counts?: Record<string, number> } }>('POST', '/api/hub/inbox/sync')
-const sync2 = await call<{ data?: { counts?: Record<string, number> } }>('POST', '/api/hub/inbox/sync')
-const syncSame =
-  JSON.stringify(sync1.json.data?.counts) === JSON.stringify(sync2.json.data?.counts)
+const sync1 = await call<{ data?: { counts?: Record<string, number> } }>(
+  'POST',
+  '/api/hub/inbox/sync',
+)
+const sync2 = await call<{ data?: { counts?: Record<string, number> } }>(
+  'POST',
+  '/api/hub/inbox/sync',
+)
+const syncSame = JSON.stringify(sync1.json.data?.counts) === JSON.stringify(sync2.json.data?.counts)
 const afterSyncDb = await sql`
   SELECT COUNT(*)::int AS n FROM work_items WHERE owner_user_id = ${user.id}
 `
