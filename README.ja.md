@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 機能/改善:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
 - 🔧 その他:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
 - ♻️ リファクタ:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)
 - 🚀 機能/改善:实时语音流式会话客户端(三端共用,二进制音频帧上行+分句TTS音频回调+首响指标) (3a53f1e3e)
