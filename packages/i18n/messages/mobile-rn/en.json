@@ -4615,7 +4615,18 @@
     "save": "Save",
     "saveFailed": "Save failed",
     "textRequired": "Memory text is required",
-    "uncategorized": "Uncategorized"
+    "uncategorized": "Uncategorized",
+    "tab": {
+      "interactive": "Interactive",
+      "longterm": "Long-term"
+    },
+    "longTerm": {
+      "empty": "No long-term memories",
+      "emptyHint": "AI extracts noteworthy facts from conversations and stores them here",
+      "loadFailed": "Failed to load long-term memories",
+      "upgrade": "Mark important",
+      "upgradeFailed": "Mark failed"
+    }
   },
   "aiWorld": {
     "title": "AI World",

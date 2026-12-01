@@ -15,7 +15,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { createMemoryEntry, deleteMemoryEntry, listMemoryEntries } from '@ihui/api-client'
+import {
+  createMemoryEntry,
+  deleteMemoryEntry,
+  listMemoryEntries,
+  listLongTermMemories,
+  deleteLongTermMemory,
+  markLongTermMemoryImportant,
+} from '@ihui/api-client'
+import type { LongTermMemoryEntry } from '@ihui/api-client'
 import type {
   MemoryEntry,
   MemoryEntryType,
@@ -65,6 +73,23 @@ export function MemoryScreen() {
   const [newCategory, setNewCategory] = useState('')
   const [newType, setNewType] = useState<MemoryEntryType>('fact')
   const [newScope, setNewScope] = useState<MemoryScope>('user')
+  // —— 长期记忆(/api/longterm-memory):自动抽取的落库面,与上面交互记忆并列 ——
+  const [longTermEntries, setLongTermEntries] = useState<LongTermMemoryEntry[]>([])
+  const [longTermLoading, setLongTermLoading] = useState(false)
+  const [longTermError, setLongTermError] = useState('')
+
+  const loadLongTerm = useCallback(async () => {
+    setLongTermError('')
+    setLongTermLoading(true)
+    try {
+      const res = await listLongTermMemories()
+      setLongTermEntries(res.items)
+    } catch {
+      setLongTermError(t('memory.longTerm.loadFailed'))
+    } finally {
+      setLongTermLoading(false)
+    }
+  }, [t])
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
@@ -148,6 +173,35 @@ export function MemoryScreen() {
     ])
   }
 
+  const onLongTermDelete = (memoryId: string) => {
+    appAlert(t('memory.deleteTitle'), t('memory.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.confirm'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteLongTermMemory(memoryId)
+            setLongTermEntries((prev) => prev.filter((e) => e.memory_id !== memoryId))
+          } catch {
+            appAlert(t('memory.deleteFailed'))
+          }
+        },
+      },
+    ])
+  }
+
+  const onLongTermImportant = async (memoryId: string) => {
+    try {
+      const updated = await markLongTermMemoryImportant(memoryId)
+      setLongTermEntries((prev) =>
+        prev.map((e) => (e.memory_id === memoryId ? updated : e)),
+      )
+    } catch {
+      appAlert(t('memory.longTerm.upgradeFailed'))
+    }
+  }
+
   return (
     <SharedMemoryScreen
       t={t}
@@ -194,6 +248,12 @@ export function MemoryScreen() {
         void load()
       }}
       onBack={() => navigation.goBack()}
+      longTermEntries={longTermEntries}
+      longTermLoading={longTermLoading}
+      longTermError={longTermError}
+      onLongTermRefresh={() => void loadLongTerm()}
+      onLongTermDelete={onLongTermDelete}
+      onLongTermImportant={(id: string) => void onLongTermImportant(id)}
       colorScheme={resolvedTheme}
     />
   )
