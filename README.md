@@ -85,6 +85,12 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:worker 启动器改直启(CreateNoWindow)+崩溃兜底日志,入口补 .env 加载 (b87d99121)
+- 🚀 新功能/改进:八张服务卡补齐 Agent 工具与生产单源发布 (bdedcbe26)
+- 🔧 工程/其他:同步更新日志四语言(门自动产物) (ced158a0b)
+- 🚀 新功能/改进:7x24 第三刀 持久提交+worker 常驻+执行超时上限,队列表改名 agent_job_tasks 避让 Node 派单表 (14f976275)
+- 🚀 新功能/改进:几何判定认全圆哨兵——正方盒上 >= 短边一半即真圆，非正方盒仍拦胶囊（门自检 90 例全过） (d0c1200e9)
+- 🚀 新功能/改进:原生桥支持生产 wss 并回归 ws (b4eeee1db)
 - 🔧 工程/其他:同步更新日志四语言(门自动产物) (ef451ddda)
 - 🔧 工程/其他:同步更新日志四语言(门自动产物) (77d799b4e)
 - 🚀 新功能/改进:新增 full 全圆角色，社区首页 5 处正方形正圆改走角色（零视觉变化） (7332dade4)
