@@ -61,7 +61,7 @@ export function RankingScreen({
   const formatAmount = amountFormatter ?? ((value: number) => String(value))
 
   const rankColor = (rank: number) => {
-    if (rank === 1) return tk.warning.amber
+    if (rank === 1) return tk.warning.amberText
     if (rank === 2) return tk.text.secondary
     if (rank === 3) return tk.warning.amberText
     return tk.text.secondary
@@ -197,7 +197,11 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius.lg },
-    avatarInitial: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarInitial: {
+      fontSize: rnType.headline.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     podiumName: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -240,9 +244,17 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     listInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
-    listName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    listName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     listMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    listPoints: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    listPoints: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

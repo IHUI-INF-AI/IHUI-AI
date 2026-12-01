@@ -103,14 +103,12 @@ export function DashboardScreen({
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {statusText ? (
-        <Text style={styles.statusText}>{statusText}</Text>
-      ) : null}
+      {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
 
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -139,9 +137,11 @@ export function DashboardScreen({
                 )
                 return onOpen ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={metric.id}
                     style={styles.cell}
                     activeOpacity={0.7}
+                    accessibilityLabel={metric.label}
                     onPress={() => onOpen(metric.id)}
                   >
                     {card}

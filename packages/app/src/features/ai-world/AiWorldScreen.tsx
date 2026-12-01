@@ -5,7 +5,6 @@
 import { useMemo } from 'react'
 import {
   FlatList,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { AiWorldBrandImage } from './AiWorldBrandImage'
 
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
@@ -211,10 +211,14 @@ export function AiWorldScreen({
           {t('aiWorld.title')}
         </Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={onPressFavorites} hitSlop={HIT_SLOP}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onPressFavorites}
+            hitSlop={HIT_SLOP}
+          >
             <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onPressHistory} hitSlop={HIT_SLOP}>
+          <TouchableOpacity accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
             <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
           </TouchableOpacity>
         </View>
@@ -231,6 +235,7 @@ export function AiWorldScreen({
           const active = key === tab
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
               onPress={() => onSwitchTab(key)}
@@ -346,7 +351,11 @@ export function AiWorldScreen({
                 returnKeyType="search"
               />
               {filterActive || filterLoading ? (
-                <TouchableOpacity onPress={onClearFilter} hitSlop={HIT_SLOP}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={onClearFilter}
+                  hitSlop={HIT_SLOP}
+                >
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -447,6 +456,7 @@ function Chip({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={[styles.chip, active ? styles.chipActive : null]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -479,7 +489,7 @@ function EntryCard({
   const body = (
     <View style={styles.entryRow}>
       {item.coverImage ? (
-        <Image source={{ uri: item.coverImage }} style={styles.entryCover} />
+        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="contain" />
       ) : (
         <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
           <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>

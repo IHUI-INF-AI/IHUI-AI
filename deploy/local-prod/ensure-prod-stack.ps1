@@ -18,13 +18,26 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $Pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
 $LogDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
-$mutex = New-Object System.Threading.Mutex($false, 'Global\IHUIProdStackEnsure')
-if (-not $mutex.WaitOne(0)) { exit 0 }
+# 重入保护。`Global\` 命名 mutex 需要 SeCreateGlobalPrivilege，普通用户上下文会抛
+# "Access to the path 'Global\IHUIProdStackEnsure' is denied"，一旦为 null，
+# 下一行 `-not $mutex.WaitOne(0)` 就是对 null 取反 = $true ⇒ 整个自愈脚本静默 exit 0、
+# 什么都不拉（2026-12-01 现场：8803 掉了、8801 也掉过，ensure 每五分钟一次全空跑）。
+# 这里降级到 `Local\`（同一会话命名空间，够挡重入），再兜底为「无锁照跑」——宁可偶发并跑，
+# 也不能静默空跑。`$held` 决定 finally 里是否释放，避免再次碰 null。
+$mutex = $null
+$held = $false
+try { $mutex = New-Object System.Threading.Mutex($false, 'Global\IHUIProdStackEnsure') } catch {
+  try { $mutex = New-Object System.Threading.Mutex($false, 'Local\IHUIProdStackEnsure') } catch { $mutex = $null }
+}
+if ($mutex) {
+  try { $held = $mutex.WaitOne(0) } catch { $held = $false }
+  if (-not $held) { exit 0 }
+}
 try {
   function Test-Port([int]$port) {
     return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
@@ -92,7 +105,7 @@ try {
     $apiOut = Join-Path $LogDir 'api-prod.out.log'
     $apiErr = Join-Path $LogDir 'api-prod.err.log'
     Rotate-LogPair 'api'
-    Start-HiddenLauncher (Join-Path $Root 'deploy\local-prod\run-api-prod.ps1') $apiOut $apiErr
+    Start-HiddenLauncher (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-api-prod-auth.ps1') $apiOut $apiErr
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start api (8802)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} api ok (8802)" -f (Get-Date))
@@ -112,7 +125,7 @@ try {
     $webOut = Join-Path $LogDir 'web-prod.out.log'
     $webErr = Join-Path $LogDir 'web-prod.err.log'
     Rotate-LogPair 'web'
-    Start-HiddenLauncher (Join-Path $Root 'deploy\local-prod\run-web-prod.ps1') $webOut $webErr
+    Start-HiddenLauncher (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-web-prod-auth.ps1') $webOut $webErr
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start web (8801)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web ok (8801)" -f (Get-Date))
@@ -145,15 +158,15 @@ try {
     # 输出统一由 run-ai-prod.ps1 自己接管（pythonw + cmd 文件重定向，全程无控制台）。
     Start-Process -FilePath $Pwsh -ArgumentList @(
       '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-      '-File', (Join-Path $Root 'deploy\local-prod\run-ai-prod.ps1')
-    ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
+      '-File', (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-ai-prod-auth.ps1')
+    ) -WorkingDirectory 'C:\IHUI-AI-deploy2' -WindowStyle Hidden | Out-Null
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service ok (8803)" -f (Get-Date))
   }
 } finally {
-  $mutex.ReleaseMutex()
-  $mutex.Dispose()
+  if ($mutex -and $held) { try { $mutex.ReleaseMutex() } catch { } }
+  if ($mutex) { try { $mutex.Dispose() } catch { } }
 }
 
 # 收尾回收：把用完不走的遗留收掉（可见控制台窗口 / 孤儿进程 / 过期临时日志 /

@@ -70,7 +70,7 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
-    badgeOn: { color: tk.success.deep, backgroundColor: tk.success.light },
+    badgeOn: { color: tk.success.deepText, backgroundColor: tk.success.light },
     badgePending: { color: tk.warning.amberText, backgroundColor: tk.warning.light },
     summary: {
       fontSize: rnType.body.size,
@@ -111,7 +111,11 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
     /* 禁用态换底色+换字色,不用整体 opacity:半透明会让底与字同时变灰,
        亮档实测落成「灰底白字」(对比约 2.3:1,WCAG 不合格)。 */
     submitOff: { backgroundColor: tk.surface.muted },
-    submitText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    submitText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     submitTextOff: { color: tk.text.secondary },
   })
 }

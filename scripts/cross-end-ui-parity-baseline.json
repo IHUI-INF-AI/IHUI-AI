@@ -1,7 +1,6 @@
 {
   "counts": {
     "BottomActionBar": 13,
-    "BottomFadeMask": 6,
     "Carousel": 3,
     "DrawerComponent": 12,
     "InputArea": 16,
@@ -17,7 +16,6 @@
   },
   "radiusCounts": {
     "BottomActionBar": 3,
-    "BottomFadeMask": 0,
     "Carousel": 0,
     "DrawerComponent": 2,
     "InputArea": 2,
@@ -32,7 +30,6 @@
   },
   "elementRadiusCounts": {
     "BottomActionBar": 0,
-    "BottomFadeMask": 0,
     "Carousel": 0,
     "DrawerComponent": 0,
     "InputArea": 0,
@@ -84,6 +81,18 @@
     "VideoPlayer": 0
   },
   "waivers": {
+    "ScreenStates": {
+      "reason": "2026-11-29 复核:小程序 `<LineIcon size={52}>` 按 750 稿换算为 26px,等同 RN `GLYPH_BOX_SIZES.sm=26`;门只解析到小程序字面量、未解析 RN 的常量引用,onlyMiniapp=[26] 是量具盲区而非视觉差。到 2027-03-27 前补解析器常量求值,或届时按实测复核。",
+      "until": "2027-03-27"
+    },
+    "BusinessFormCard": {
+      "reason": "2026-11-30 复核:小程序 `.bfc-attendee` / `.bfc-fold-btn` 的 `font-size: var(--text-label)` 与 Web `text-size-caption` 同为 11px;门只在小程序侧读到 11、Web 侧 class 词表未解值,onlyMiniapp=[11] 是取词不对称而非视觉分叉。六枚 bfc 具名圆角同属 CSS class 侧,Web 走 Tailwind 具名档,归同一条豁免。",
+      "until": "2027-03-27"
+    },
+    "CategoryBar": {
+      "reason": "2026-11-30 复核:小程序 badge 字号 20rpx=10、item 字号 26rpx=13;Web badge `text-size-badge`=10、item `text-size-caption`=13,逐值同;门只在小程序侧读到 10/13、Web 侧 class 词表未解值,onlyMiniapp=[10,13] 是取词不对称而非视觉分叉。",
+      "until": "2027-03-27"
+    },
     "BottomActionBar": {
       "reason": "O02 票④(2026-10-25)复核并下调 16→13:卡盒 80×75 / 卡内墨迹 35 / 标文字号 10 / 图文距 6 / 行衬 0-10-5 已从端内搬进 packages/shared/src/ui/bottom-action-bar-spec.ts 并由 bottom-action-bar-core 渲染,两端壳不再各持一份(证据:两端组件都 import @ihui/shared/ui 的同一核心;两壳内已无 rpx(160)/rpx(150)/'0 20rpx 10rpx' 与卡盒数字,别的文件里的同值属别的元素)。余 13 全属一端多元素、非同一元素双值:小程序 6 = 切换 chip 纵向衬(12rpx),RN 用固定高 TOGGLE_CHIP_HEIGHT=32 表达,机制不同;RN 独有 2/3(图片预览删除钮偏移、录音浮层波形条)、18(emoji 图标档)、20(次级按钮 lineHeight)、24(面板项图标墨迹,小程序同功能是 AddPanel 内联 PNG 卡)、28(模型条高 + 配置钮)、36(rnGeometry.tapBox 次级按钮)、44(actions 旧模式行 ACTION_BUTTON_HEIGHT/ICON_BUTTON_SIZE/INPUT_MIN_HEIGHT;OrderDetailScreen:245 真传 actions)、48(IMAGE_PREVIEW_SIZE,小程序该元素属 InputArea)、100(多行输入生长上限,机制量非档)、200(面板 maxWidth);10 在 HEAD 被小程序 '0 20rpx 10rpx' 的同值遮住,该串收编后显形,是 RN 独有行的 gap:10,不是新增端内数字。",
       "until": "2027-03-27"
@@ -627,13 +636,17 @@
     "SectionHeader": {
       "reason": "2026-11-06 逐条回源码核过的等价写法差,不是视觉分叉:箭头左距两端同一个常量 —— 小程序 apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx:177 用 marginLeft: toRpx(SECTION_HEADER_ARROW_MARGIN_LEFT_PX)(JSX 行内 style),RN 侧 packages/app/src/components/MoreLink.tsx:16 import as GAP / :139 gap: GAP(StyleSheet 键)。取值同源、书写语言与属性名不同 ⇒ 几何维固定 1 处、取用形态维固定 1 处(className vs StyleSheet,该端结构性差异,与同族 10 条同型)。销账条件:两侧改为同名角色档出口(如共用 SECTION_HEADER 间距档)后本条应删除,而不是把数改掉。",
       "until": "2027-06-30"
-    },
-    "BottomFadeMask": {
-      "reason": "量纲误读型读数伪差,与 NavBar waiver 里那条 13 逐字同型(门按小程序裸数字=rpx 折半,而该值实为运行时 CSS px)。取证链:① 两端常量逐字同值 BOTTOM_FADE_HEIGHT_PX=90 / EDGE_FADE_HEIGHT_PX=24(apps/miniapp-taro/src/components/BottomFadeMask.tsx:31/34 ↔ apps/mobile-rn/src/components/BottomFadeMask.tsx:19/21);② 小程序端无配套 .css,90/24 全部经 JS 模板串 `${h}px` 落到 JSX 内联 style(:150/:172),pxtransform 是构建期 postcss 插件只折 CSS 文件的 px→rpx、不碰运行时 JS 字符串(utils/rpx.ts:46-53 的 px(n) 助手注释明确:裸模板串 px 是「纯 px 值,不参与 rpx 转换」),故渲染物理像素与 Web/RN 的 ScrollEdgeFades(DEFAULT_FADE_HEIGHT_PX=24)三端一致;③ readGeometry 的 named 采集支对裸数字常量 toPx(...,side) 按 where='css' 强制折半,把 90 读成 45、24 读成 12(单点实测 MINI named={BOTTOM_FADE_HEIGHT_PX:45,EDGE_FADE_HEIGHT_PX:12} vs RN {..:90,..:24})。门禁头注自述这一型(IntelligentAssistant 的 0.5 幽灵档、LABEL_LETTER_SPACING=0.2、NavBar 的 13)均属读数噪音。不改渲染代码 —— 给单端补 ×2 才会真把小程序遮罩放大一倍。关于裸模板串 ${h}px 是否会被 SWC 剥离(rpx.ts:48 的 2026-08-12 NavBar 旧案)已排查排除:裸 `${var}px` 内联在仓内 20+ 处核心生产组件普遍使用(custom-tab-bar TAB_BAR_HEIGHT、CustomerServiceFloat、InputArea、DrawerComponent、ProgressBar/ProgressCircle、pages/index 等),若真剥离这些会全塌陷,而实测均正常渲染;该注释属历史记录、现版 SWC 不再剥离,故非运行时风险,本豁免只对账门 128 的量纲误读读数。",
-      "until": "2027-11-11"
     }
   },
   "webWaivers": {
+    "BusinessFormCard": {
+      "reason": "2026-11-30 复核:小程序 `.bfc-attendee` / `.bfc-fold-btn` 的 `font-size: var(--text-label)` 与 Web `text-size-caption` 同为 11px;门只在小程序侧读到 11、Web 侧 class 词表未解值,onlyMiniapp=[11] 是取词不对称而非视觉分叉。六枚 bfc 具名圆角同属 CSS class 侧,Web 走 Tailwind 具名档,归同一条豁免。",
+      "until": "2027-03-27"
+    },
+    "CategoryBar": {
+      "reason": "2026-11-30 复核:小程序 badge 字号 20rpx=10、item 字号 26rpx=13;Web badge `text-size-badge`=10、item `text-size-caption`=13,逐值同;门只在小程序侧读到 10/13、Web 侧 class 词表未解值,onlyMiniapp=[10,13] 是取词不对称而非视觉分叉。",
+      "until": "2027-03-27"
+    },
     "AgentRuntimePanel": {
       "reason": "web 面板本体刻意无壳:卡片圆角由消费页外包,现读 `git grep -n \"rounded-lg\" HEAD:\"apps/web/app/(main)/agents/[id]/PageClient.tsx\"` 命中 :375(=8,与小程序根容器 :28 ui-card rounded-lg 同档),而组件文件自身 rounded 计数 小程序 1 / web 0 ⇒ 差的是档值住在哪个文件,不是取值分叉。禁止为凑集合给 web 组件根补圆角(会和消费页壳叠两层)。",
       "until": "2027-03-30"

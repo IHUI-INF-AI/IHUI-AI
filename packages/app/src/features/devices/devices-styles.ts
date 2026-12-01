@@ -211,12 +211,12 @@ export function createStyles(tokens: AppThemeTokens) {
     checkBox: {
       width: 18,
       height: 18,
-      borderRadius: 4,
+      borderRadius: rnRadius.xs,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
     },
     checkBoxOn: {
       backgroundColor: tokens.brand.cta,

@@ -80,7 +80,11 @@ export function ModelEditScreen({
     <View style={styles.container}>
       <View style={styles.header}>
         {showCancel ? (
-          <TouchableOpacity onPress={onCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onCancel}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
             <Text style={styles.backText}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         ) : (
@@ -123,6 +127,7 @@ export function ModelEditScreen({
             const active = fields.categories.includes(c.id)
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={c.id}
                 style={[
                   styles.chip,
@@ -149,6 +154,7 @@ export function ModelEditScreen({
             const active = fields.dept === d.id
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={d.id}
                 style={[
                   styles.chip,
@@ -172,6 +178,7 @@ export function ModelEditScreen({
             const active = fields.saleType === opt.id
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={opt.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => onChange('saleType', opt.id)}
@@ -196,6 +203,7 @@ export function ModelEditScreen({
                 const active = fields.cycle === c.value
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={c.value}
                     style={[
                       styles.chip,
@@ -238,6 +246,7 @@ export function ModelEditScreen({
                     const active = fields.freeDur === d
                     return (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         key={d}
                         style={[
                           styles.chip,
@@ -265,6 +274,7 @@ export function ModelEditScreen({
                 const active = fields.discount === d.id
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={d.id}
                     style={[
                       styles.chip,
@@ -299,6 +309,7 @@ export function ModelEditScreen({
             const active = fields.audience === a.value
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={a.value}
                 style={[
                   styles.chip,
@@ -317,6 +328,7 @@ export function ModelEditScreen({
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSave}
           disabled={submitting}
@@ -342,7 +354,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     headerSpacer: { width: 40 },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
@@ -355,9 +371,17 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing.md,
     },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    avatarText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     baseMain: { flex: 1 },
-    baseName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    baseName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     baseSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     loadingRow: { alignItems: 'center', paddingVertical: rnSpacing.md },
     loadingText: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -425,7 +449,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     btnDisabled: { opacity: 0.6 },
-    btnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    btnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

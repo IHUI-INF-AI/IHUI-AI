@@ -29,7 +29,7 @@ function AgentAvatarImage({ src, name }: { src?: string | null; name: string }) 
   const initial = (name || '?').trim().charAt(0).toUpperCase()
   if (!src || failed) {
     return (
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-display font-semibold text-foreground">
         {initial}
       </div>
     )
@@ -42,7 +42,7 @@ function AgentAvatarImage({ src, name }: { src?: string | null; name: string }) 
       src={toMediaImageUrl(src)}
       alt=""
       onError={() => setFailed(true)}
-      className="h-16 w-16 rounded-[14px] object-cover"
+      className="h-16 w-16 rounded-xl object-cover"
     />
   )
 }
@@ -53,7 +53,7 @@ function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
   if (!src || failed) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-display font-semibold text-foreground">
           {initial}
         </div>
       </div>
@@ -128,7 +128,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
                   {a.avatar ? (
                     <AgentAvatarImage src={a.avatar} name={a.name} />
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-display font-semibold text-foreground">
                       {(a.name || '?').trim().charAt(0).toUpperCase()}
                     </div>
                   )}

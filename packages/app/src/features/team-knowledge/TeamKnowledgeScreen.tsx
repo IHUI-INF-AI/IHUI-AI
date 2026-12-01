@@ -301,6 +301,7 @@ export function TeamKnowledgeScreen({
             autoCorrect={false}
           />
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.primaryBtn, !canOperate && styles.disabled]}
             disabled={!canOperate}
             onPress={() => {
@@ -318,6 +319,7 @@ export function TeamKnowledgeScreen({
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.outlineBtn, styles.selfStart, !canOperate && styles.disabled]}
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
@@ -342,6 +344,7 @@ export function TeamKnowledgeScreen({
             />
             <View style={styles.toggleRow}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.toggle, !restricted && styles.toggleActive]}
                 onPress={() => setRestricted(false)}
                 activeOpacity={0.7}
@@ -351,6 +354,7 @@ export function TeamKnowledgeScreen({
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.toggle, restricted && styles.toggleActive]}
                 onPress={() => setRestricted(true)}
                 activeOpacity={0.7}
@@ -363,6 +367,7 @@ export function TeamKnowledgeScreen({
             {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.primaryBtn, (savingSpace || !spaceName.trim()) && styles.disabled]}
                 disabled={savingSpace || !spaceName.trim()}
                 onPress={() => {
@@ -376,6 +381,7 @@ export function TeamKnowledgeScreen({
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.outlineBtn, savingSpace && styles.disabled]}
                 disabled={savingSpace}
                 onPress={() => {
@@ -404,6 +410,7 @@ export function TeamKnowledgeScreen({
             ) : (
               spaces.map((space) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={space.id}
                   style={[styles.card, selectedSpaceId === space.id && styles.cardActive]}
                   onPress={() => onSelectSpace(space.id)}
@@ -458,6 +465,7 @@ export function TeamKnowledgeScreen({
                   <Text style={styles.sectionTitle}>{t('teamKnowledge.itemsTitle')}</Text>
                   {onCreateItem ? (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
                       disabled={!canEdit || loading}
                       onPress={() => setItemForm((open) => !open)}
@@ -490,6 +498,7 @@ export function TeamKnowledgeScreen({
                     {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
                     <View style={styles.actions}>
                       <TouchableOpacity
+                        accessibilityRole="button"
                         style={[
                           styles.primaryBtn,
                           (savingItem || !itemTitle.trim()) && styles.disabled,
@@ -506,6 +515,7 @@ export function TeamKnowledgeScreen({
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
+                        accessibilityRole="button"
                         style={[styles.outlineBtn, savingItem && styles.disabled]}
                         disabled={savingItem}
                         onPress={() => {
@@ -524,6 +534,7 @@ export function TeamKnowledgeScreen({
                   <View style={styles.toggleRow}>
                     {KINDS.map((value) => (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         key={value || 'all'}
                         style={[styles.toggle, kind === value && styles.toggleActive]}
                         onPress={() => onSelectKind(value)}
@@ -572,6 +583,7 @@ export function TeamKnowledgeScreen({
                       {onSetItemStatus && onConfirm ? (
                         <View style={styles.actions}>
                           <TouchableOpacity
+                            accessibilityRole="button"
                             style={[
                               styles.primaryBtn,
                               (busyId === item.id || !canEdit) && styles.disabled,
@@ -592,6 +604,7 @@ export function TeamKnowledgeScreen({
                             </Text>
                           </TouchableOpacity>
                           <TouchableOpacity
+                            accessibilityRole="button"
                             style={[
                               styles.outlineBtn,
                               (busyId === item.id || !canEdit) && styles.disabled,
@@ -670,7 +683,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    dangerText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     selfStart: { alignSelf: 'flex-start' },
     disabled: { opacity: 0.5 },
     sectionHead: {
@@ -680,7 +697,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },
-    sectionTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -733,7 +754,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     toggleText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    toggleTextActive: { fontSize: rnType.badge.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    toggleTextActive: {
+      fontSize: rnType.badge.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     formCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -742,7 +767,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    formTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    formTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

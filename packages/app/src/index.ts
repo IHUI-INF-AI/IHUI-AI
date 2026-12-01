@@ -73,7 +73,10 @@ export { NoteListScreen } from './features/note-list/NoteListScreen'
 export { NoteDetailScreen } from './features/note-detail/NoteDetailScreen'
 export { ArticleListScreen } from './features/article-list/ArticleListScreen'
 export { CircleIndexScreen } from './features/circle-index/CircleIndexScreen'
-export type { CircleListItem, CircleListScreenProps } from './features/circle-index/CircleIndexScreen'
+export type {
+  CircleListItem,
+  CircleListScreenProps,
+} from './features/circle-index/CircleIndexScreen'
 export { AnnouncementScreen } from './features/announcement/AnnouncementScreen'
 export { LivePlaybackListScreen } from './features/live-playback/LivePlaybackListScreen'
 export { RefundHistoryScreen } from './features/refund-history/RefundHistoryScreen'
@@ -471,6 +474,9 @@ export type { SearchInputProps } from './components'
  */
 export { TextField } from './components'
 export type { TextFieldProps } from './components'
+
+export { PasswordField } from './components'
+export type { PasswordFieldProps } from './components'
 
 /**
  * 容器级(WRAP)聚焦描边 —— 描边画在整行/整井容器上(搜索框、输入行)时的唯一状态与取值出口。
@@ -1464,5 +1470,3 @@ export type {
   GroupFormValues,
   GroupConfirmOptions,
 } from './features/groups/GroupsScreen'
-
-

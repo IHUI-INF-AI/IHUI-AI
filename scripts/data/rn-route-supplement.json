@@ -18,6 +18,48 @@
       "rn": "apps/mobile-rn/src/screens/CircleIndexScreen.tsx",
       "miniapp": "pkg-user/circle-index/index",
       "why": "圈子广场 group 列表(web /circles 同物)。登记表已收 shared↔rn↔miniapp 三元组,但生成器只读 HEAD 登记表;本批未提交时 route-map 看不到它。补进第三桶让小程序端所有 navigate('CircleIndex') 立即有落点,提交后登记表命中即自动跳过本补充条(map.has 去重)。"
+    },
+    {
+      "route": "DeepResearch",
+      "rn": "apps/mobile-rn/src/screens/DeepResearchScreen.tsx",
+      "miniapp": "pkg-ai/deep-research/index",
+      "why": "深度研究页。小程序薄壳直接 `@rn-shells/DeepResearchScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-ai/deep-research/index.tsx:4-8`),RN 导航器也真的挂在 `DeepResearchScreen.tsx`(`RootNavigator.tsx` `RootStack.Screen name=\"DeepResearch\"`);登记表按 shared 三元组口径收不进 RN 独有屏,故补第三桶。"
+    },
+    {
+      "route": "Addresses",
+      "rn": "apps/mobile-rn/src/screens/AddressesScreen.tsx",
+      "miniapp": "pkg-user/addresses/index",
+      "why": "收货地址管理页。小程序薄壳直接 `@rn-shells/AddressesScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/addresses/index.tsx:4-8`),RN 导航器挂 `Addresses`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "DataRights",
+      "rn": "apps/mobile-rn/src/screens/DataRightsScreen.tsx",
+      "miniapp": "pkg-user/data-rights/index",
+      "why": "数据权利/隐私请求页。小程序薄壳直接 `@rn-shells/DataRightsScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/data-rights/index.tsx:4-8`),RN 导航器挂 `DataRights`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "Invoices",
+      "rn": "apps/mobile-rn/src/screens/InvoicesScreen.tsx",
+      "miniapp": "pkg-user/invoices/index",
+      "why": "发票管理页。小程序薄壳直接 `@rn-shells/InvoicesScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/invoices/index.tsx:4-8`),RN 导航器挂 `Invoices`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "ModelsPrompts",
+      "rn": "apps/mobile-rn/src/screens/ModelsPromptsScreen.tsx",
+      "miniapp": "pkg-user/models-prompts/index",
+      "why": "模型与提示词管理页。小程序薄壳直接 `@rn-shells/ModelsPromptsScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/models-prompts/index.tsx:4-8`),RN 导航器挂 `ModelsPrompts`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "MyPapers",
+      "rn": "apps/mobile-rn/src/screens/MyPapersScreen.tsx",
+      "miniapp": "pkg-user/my-papers/index",
+      "why": "我的论文/试卷页。小程序薄壳直接 `@rn-shells/MyPapersScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/my-papers/index.tsx:4-8`),RN 导航器挂 `MyPapers`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "Subagents",
+      "rn": "apps/mobile-rn/src/screens/SubagentsScreen.tsx",
+      "miniapp": "pkg-user/subagents/index",
+      "why": "子智能体管理页。小程序薄壳直接 `@rn-shells/SubagentsScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/subagents/index.tsx:4-8`),RN 导航器挂 `Subagents`;登记表未收该三元组,故补第三桶。"
     }
   ]
 }

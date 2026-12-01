@@ -162,7 +162,11 @@ export function AiWorldEditScreen({
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <TouchableOpacity onPress={onRetryCategories} activeOpacity={0.7}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={onRetryCategories}
+                  activeOpacity={0.7}
+                >
                   <Text style={styles.retryText}>{t('common.retry')}</Text>
                 </TouchableOpacity>
               </View>
@@ -263,7 +267,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -276,7 +284,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     field: { gap: 5 },
     label: { fontSize: rnType.label.size, color: tk.text.secondary },
     input: {
@@ -294,7 +306,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
-    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     chipRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

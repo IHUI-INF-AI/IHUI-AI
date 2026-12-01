@@ -50,6 +50,7 @@ export function CircleChatScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -108,6 +109,7 @@ export function CircleChatScreen({
           placeholderTextColor={tk.text.secondary}
         />
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
           onPress={onSend}
           disabled={!input.trim() || sending}
@@ -132,7 +134,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     list: { flex: 1 },
     msg: {
       maxWidth: '85%',
@@ -178,7 +185,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     sendBtnDisabled: { opacity: 0.5 },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    sendBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     center: {
       flex: 1,
       alignItems: 'center',

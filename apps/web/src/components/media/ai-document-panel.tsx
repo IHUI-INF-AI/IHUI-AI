@@ -335,7 +335,10 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   if (!canAnalyze) {
     return (
       <div
-        className={cn('rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground', className)}
+        className={cn(
+          'font-[weight:inherit] rounded-xl border bg-muted/30 p-4 text-body text-muted-foreground',
+          className,
+        )}
       >
         {t('aiUnsupported')}
       </div>
@@ -362,7 +365,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <Sparkles className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold leading-5">{t('aiTitle')}</h3>
+            <h3 className="text-body font-semibold leading-5">{t('aiTitle')}</h3>
             <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
@@ -402,14 +405,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {t('aiReading')}
           </div>
         ) : null}
 
         {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+          <div className="font-[weight:inherit] rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
             <p>{error}</p>
             <button
               type="button"
@@ -426,7 +429,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <div className="rounded-xl border bg-background/80 p-3 shadow-elevation-sm">
               <MarkdownBody
                 content={answer.answer}
-                className="prose-sm max-w-none text-xs leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                className="font-[weight:inherit] prose-sm max-w-none text-label leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-size-caption text-muted-foreground">
@@ -446,7 +449,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {!loading && !answer && !error ? (
-          <div className="space-y-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
             <button
               type="button"
@@ -473,7 +476,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={t('aiQuestionPlaceholder')}
-            className="min-w-0 flex-1 bg-transparent px-1 text-xs outline-none placeholder:text-muted-foreground"
+            className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
           <button

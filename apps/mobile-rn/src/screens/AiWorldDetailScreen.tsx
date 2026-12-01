@@ -21,7 +21,7 @@ import {
   checkFavorite,
   deleteFavorite,
   getAiWorldCategories,
-  getAiWorldItem,
+  getAiWorldPublicItem,
 } from '@ihui/api-client'
 import type { AiWorldCategoryRow, AiWorldDetailItem } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
@@ -32,10 +32,18 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'AiWorldDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 详情接口返回 /brands/... 相对封面;原生渲染前补成绝对 URL */
+function toAbsoluteAssetUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  if (/^https?:\/\//i.test(raw)) return raw
+  return `${WEB_BASE_URL.replace(/\/+$/, '')}/${raw.replace(/^\/+/, '')}`
+}
 
 export function AiWorldDetailScreen() {
   const { t } = useI18n()
@@ -58,12 +66,15 @@ export function AiWorldDetailScreen() {
       if (!silent) setLoading(true)
       setError('')
       try {
-        const [worldRes, catRes] = await Promise.all([getAiWorldItem(id), getAiWorldCategories()])
+        const [worldRes, catRes] = await Promise.all([
+          getAiWorldPublicItem(id),
+          getAiWorldCategories(),
+        ])
         if (!worldRes.success) {
           setError(apiFailureToText(worldRes, t('aiWorldDetailPage.fetchFailed')))
           return
         }
-        setWorld(worldRes.data.world)
+        setWorld(worldRes.data)
         if (catRes.success && Array.isArray(catRes.data)) setCategories(catRes.data)
         if (user) {
           const favRes = await checkFavorite('aiworld', id)
@@ -114,14 +125,32 @@ export function AiWorldDetailScreen() {
 
   const data = useMemo<AiWorldDetailData | null>(() => {
     if (!world) return null
+    const metadata = (world.metadata ?? {}) as Record<string, unknown>
+    const readText = (key: string): string | null => {
+      const value = metadata[key]
+      return typeof value === 'string' && value.trim() ? value.trim() : null
+    }
+    const rawStars = metadata.githubStars
+    const stars = typeof rawStars === 'number' && Number.isFinite(rawStars) ? rawStars : null
+    const rawTopics = metadata.topics
+    const topics = Array.isArray(rawTopics)
+      ? rawTopics.filter((topic): topic is string => typeof topic === 'string')
+      : []
     return {
       id: world.id,
       title: world.title,
+      summary: world.summary ?? null,
       content: world.content,
-      coverImage: world.coverImage,
+      coverImage: toAbsoluteAssetUrl(world.coverImage),
       categoryName: world.categoryId
         ? (categories.find((c) => c.id === world.categoryId)?.name ?? null)
         : null,
+      officialUrl: readText('homepage') ?? world.url ?? null,
+      source: world.source ?? null,
+      language: readText('language'),
+      license: readText('license'),
+      stars,
+      topics,
       viewCount: world.viewCount,
       createdAt: world.createdAt,
       updatedAt: world.updatedAt,

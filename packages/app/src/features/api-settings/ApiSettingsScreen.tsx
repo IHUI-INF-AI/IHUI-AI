@@ -8,8 +8,9 @@ import { useMemo } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
-import { Eye, EyeOff, Check, X } from 'lucide-react-native'
+import { Check, X } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -61,31 +62,19 @@ export function ApiSettingsScreen({
         <Text style={styles.sectionTitle}>{t('apiSettings.capabilitiesTitle')}</Text>
 
         <Text style={styles.label}>{t('apiSettings.apiToken')}</Text>
-        <View style={styles.inputRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.inputFlex]}
-            value={config.token}
-            secureTextEntry={!showToken}
-            placeholder={t('apiSettings.tokenPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={(v) => onConfigChange({ token: v })}
-          />
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.eyeBtn}
-            onPress={onToggleShowToken}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            {showToken ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.inputRow}
+          style={[styles.input, styles.inputFlex]}
+          value={config.token}
+          placeholder={t('apiSettings.tokenPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          onChangeText={(v) => onConfigChange({ token: v })}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visible={showToken}
+          onVisibleChange={() => onToggleShowToken()}
+        />
 
         <Text style={styles.label}>{t('apiSettings.baseUrl')}</Text>
         <TextField
@@ -128,6 +117,7 @@ export function ApiSettingsScreen({
 
       <View style={styles.btnRow}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -138,6 +128,7 @@ export function ApiSettingsScreen({
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.btn, styles.btnGhost]}
           onPress={onReset}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -151,6 +142,7 @@ export function ApiSettingsScreen({
         <View style={styles.testRow}>
           <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
             onPress={onTest}
             disabled={testing === 'testing'}
@@ -255,7 +247,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    btnTextGhost: { color: tk.text.medium, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    btnTextGhost: {
+      color: tk.text.medium,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     testRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -269,7 +265,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     testBtnRunning: { opacity: 0.6 },
-    testBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    testBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     statusOk: { fontSize: rnType.body.size, color: tk.success.deepText, marginTop: rnSpacing.sm },
     statusErr: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     toast: {

@@ -219,7 +219,7 @@ function MetricCard({ label, value, detail }: { label: string; value: string; de
       <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
-      <div className="mt-1 truncate text-sm font-semibold" title={value}>
+      <div className="mt-1 truncate text-body font-semibold" title={value}>
         {value}
       </div>
       <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={detail}>
@@ -247,7 +247,7 @@ function OverallAllTable({ data }: { data: Data }) {
   const firstLongtail = shown.findIndex((row) => row.tier === 'longtail')
   if (all.length === 0) {
     return (
-      <div className="rounded-md border bg-muted/20 px-3 py-4 text-xs text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
         全源平均总榜正在生成；九源快照刷新后自动出现。
       </div>
     )
@@ -268,7 +268,7 @@ function OverallAllTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="h-7 w-44 rounded-md border bg-card px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
         />
         <span className="text-[11px] text-muted-foreground">
           {rows.length === all.length
@@ -294,7 +294,7 @@ function OverallAllTable({ data }: { data: Data }) {
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={5} className="bg-muted/30 py-2">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-xs font-semibold text-foreground">长尾参考</span>
+                        <span className="text-label font-semibold text-foreground">长尾参考</span>
                         <span className="text-[11px] text-muted-foreground">
                           覆盖不足 5 家，按覆盖数优先，仅作补充，不参与主榜排名
                         </span>
@@ -315,7 +315,7 @@ function OverallAllTable({ data }: { data: Data }) {
                     />
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm font-semibold tabular-nums">
+                    <span className="text-body font-semibold tabular-nums">
                       {row.averagePercentile.toFixed(1)}
                     </span>
                     <span className="ml-1 text-[10px] text-muted-foreground">/100</span>
@@ -362,7 +362,7 @@ function OverallAllTable({ data }: { data: Data }) {
           <button
             type="button"
             onClick={() => setVisible((value) => value + 50)}
-            className="rounded-md border border-stroke-default bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label text-muted-foreground hover:text-foreground"
           >
             加载更多（还有 {rows.length - visible} 个）
           </button>
@@ -449,7 +449,7 @@ function DetailMetric({ label, value }: { label: string; value: string | null })
   return (
     <div className="rounded-md border bg-muted/20 px-2.5 py-2">
       <div className="text-[10px] text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold tabular-nums">{value ?? '—'}</div>
+      <div className="mt-0.5 text-body font-semibold tabular-nums">{value ?? '—'}</div>
     </div>
   )
 }
@@ -560,7 +560,7 @@ function AaTable({ data }: { data: Data }) {
 
               <div>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <h3 className="text-xs font-semibold">全部单项评测</h3>
+                  <h3 className="text-label font-semibold">全部单项评测</h3>
                   <span className="text-[10px] text-muted-foreground">
                     百分比项为 0-100，Elo 等原始分原样展示；不是本站自建分
                   </span>
@@ -629,7 +629,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <select
           value={active?.id ?? 'overall'}
           onChange={(e) => setScope(e.target.value)}
-          className="h-7 rounded-md border bg-card px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
           aria-label="LMArena 分类榜"
         >
           {categories.map((c) => (
@@ -699,7 +699,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {shown.length} / {rows.length}）
         </button>
@@ -762,13 +762,17 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
     return <span className="text-[11px] text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value === 'string') {
-    return <span className="text-xs text-muted-foreground">{value}</span>
+    return <span className="font-[weight:inherit] text-label text-muted-foreground">{value}</span>
   }
   if (typeof value === 'boolean') {
     return <span className="text-[11px] text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value !== 'number') {
-    return <span className="text-xs text-muted-foreground">{String(value)}</span>
+    return (
+      <span className="font-[weight:inherit] text-label text-muted-foreground">
+        {String(value)}
+      </span>
+    )
   }
   if (!Number.isFinite(value)) {
     return <span className="text-muted-foreground">—</span>
@@ -810,7 +814,7 @@ function BoardsTable({ data }: { data: Data }) {
   }, [boardId])
   if (!active) {
     return (
-      <div className="rounded-md border bg-muted/20 px-3 py-4 text-xs text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
         新增平台快照尚未就绪；接口恢复后会自动出现。
       </div>
     )
@@ -830,7 +834,7 @@ function BoardsTable({ data }: { data: Data }) {
         <select
           value={active.id}
           onChange={(event) => setBoardId(event.target.value)}
-          className="h-7 max-w-[260px] rounded-md border bg-card px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
           aria-label="更多分榜选择"
         >
           {boards.map((board) => (
@@ -869,7 +873,7 @@ function BoardsTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="h-7 w-44 rounded-md border bg-card px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
         />
         <span className="text-[11px] text-muted-foreground">
           {rows.length === active.rows.length
@@ -914,12 +918,14 @@ function BoardsTable({ data }: { data: Data }) {
           </TableBody>
         </Table>
       </div>
-      {rows.length === 0 ? <p className="text-xs text-muted-foreground">没有匹配的模型。</p> : null}
+      {rows.length === 0 ? (
+        <p className="font-[weight:inherit] text-label text-muted-foreground">没有匹配的模型。</p>
+      ) : null}
       {visible < rows.length ? (
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {visible} / {rows.length}）
         </button>
@@ -956,7 +962,7 @@ function SourcesFooter({ data }: { data: Data }) {
             className="group min-w-0 rounded-md border bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-xs font-medium">{s.name}</span>
+              <span className="truncate text-label font-medium">{s.name}</span>
               <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground group-hover:text-foreground" />
             </div>
             <div className="mt-0.5 truncate text-[10px] text-muted-foreground">{s.metric}</div>
@@ -1089,7 +1095,7 @@ export function AuthoritativeBenchmark() {
                 key={v.key}
                 type="button"
                 onClick={() => setView(v.key)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-colors ${
+                className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label transition-colors ${
                   active
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'

@@ -148,6 +148,7 @@ export function NotificationSettingsScreen({
           </View>
         ) : null}
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -171,7 +172,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: { padding: rnSpacing.lg },
     card: {
       padding: rnSpacing.md,

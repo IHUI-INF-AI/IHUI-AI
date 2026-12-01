@@ -49,7 +49,14 @@ import {
   type DeviceRow,
   type DeviceTaskRow,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -794,12 +801,20 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    emptyTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     button: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -856,7 +871,11 @@ function makeStyles() {
     },
     badgeOn: { borderColor: tokens.success.deep },
     badgeOff: { borderColor: tokens.border.medium },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.secondary,
+    },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     actions: {
       flexDirection: 'row',
@@ -865,8 +884,16 @@ function makeStyles() {
       marginTop: rnSpacing['2xs'],
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    link: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    dangerLink: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     panel: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
@@ -930,12 +957,13 @@ function makeStyles() {
     checkBox: {
       width: 18,
       height: 18,
-      borderRadius: 4,
+      // 18×18 不是正圆盒(半边 9);4 已不在档表(2026-11-26 删 4px 档),最近档 2 与 6 等距,平手取小落 xs。
+      borderRadius: rnRadius.xs,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
     },
     checkBoxOn: {
       backgroundColor: tokens.brand.cta,

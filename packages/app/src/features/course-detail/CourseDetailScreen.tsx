@@ -117,6 +117,7 @@ export function CourseDetailScreen({
               </View>
             ) : (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.btn, enrolling && styles.btnDisabled]}
                 onPress={onEnroll}
                 disabled={enrolling}
@@ -199,7 +200,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cardTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.medium },
     actionRow: {
@@ -208,7 +213,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.md,
     },
-    price: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
+    price: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
     enrolledBadge: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,

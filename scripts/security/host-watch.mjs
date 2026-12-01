@@ -183,7 +183,15 @@ function main() {
   const seen = Array.isArray(state.seen) ? state.seen.slice() : []
   for (const f of fresh) seen.push(f.fp)
 
-  const pending = [...(state.pending ?? []), ...fresh.map((f) => ({ fp: f.fp, finding: f.finding, at: new Date().toISOString() }))]
+  // 邮件只送「高可疑 + 已确认攻击形态」:webshell 落地与 C2 外连是实打实的入口/通道,
+  // 照常立即告警;新增服务/计划任务(host-persistence,含 high)只是状态变化,可能是本人
+  // 装的正常软件 —— 只进报告和台账,不再冒充严重告警。过滤的是噪声,不是防线。
+  const isMailWorthy = (f) =>
+    String(f?.finding?.severity ?? '').toLowerCase() === 'high' &&
+    (f?.finding?.type === 'host-webshell' || f?.finding?.type === 'host-c2')
+  const pendingPrev = (state.pending ?? []).filter((p) => isMailWorthy(p))
+  const mailWorthy = fresh.filter((f) => isMailWorthy(f))
+  const pending = [...pendingPrev, ...mailWorthy.map((f) => ({ fp: f.fp, finding: f.finding, at: new Date().toISOString() }))]
   const gate = noAlert
     ? { send: false, reason: '--no-alert(只记台账,不发信)' }
     : forceAlert
@@ -218,6 +226,7 @@ function main() {
         state: verdict,
         triageVerdict: triage.report.verdict,
         newCount: fresh.length,
+        mailWorthyCount: mailWorthy.length,
         pending: remaining.length,
         alerted: sent ? sent.ok : null,
         alertReason: sent ? sent.reason : gate.reason,
@@ -226,7 +235,7 @@ function main() {
     )
   } else {
     const icon = { [WATCH_STATE.OK]: '✅', [WATCH_STATE.NEW]: '🔴', [WATCH_STATE.UNDETERMINED]: '⚠️' }[verdict]
-    console.log(`${icon} [host-watch] ${verdict} · 新增 ${fresh.length} · 待发 ${remaining.length} · 三查=${triage.report.verdict}`)
+    console.log(`${icon} [host-watch] ${verdict} · 新增 ${fresh.length} · 待发 ${remaining.length} · 仅记录 ${fresh.length - mailWorthy.length} · 三查=${triage.report.verdict}`)
     for (const f of fresh.slice(0, 20)) console.log(`   + [${f.finding?.severity ?? '?'}] ${f.finding?.type ?? '?'}: ${f.finding?.detail ?? ''}`)
     if (sent) console.log(`   邮件告警: ${sent.ok ? '已投递' : `未投递(${sent.reason})`}`)
     else if (gate.send && dryRun) console.log('   dry-run:未发信')

@@ -64,8 +64,13 @@ describe('SidebarRailActions', () => {
   it('③ 接线锁:SidebarUserRow 在 collapsed 态挂载动作组(否则病象复现)', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('{collapsed && <SidebarRailActions actions={railActions} />}')
-    // 折叠条底部不得再回到"只有头像"的形态:railActions 必须由 actionItems 派生
-    expect(src).toContain(".filter((item) => item.key !== 'displayCurrency' && item.icon)")
+    // 折叠条底部不得再回到"只有头像"的形态:railActions 必须由菜单条目 key 派生
+    expect(src).toContain('const railActions: SidebarRailAction[] = [')
+    expect(src).toContain('key: messagesItem.key')
+    expect(src).toContain('key: appearanceItem.key')
+    expect(src).toContain('key: downloadItem.key')
+    expect(src).toContain('key: settingsItem.key')
+    expect(src).toContain('...(showAuthed')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -32,6 +32,7 @@
     "create_task": "task_management",
     "dalle": "image_gen",
     "delete_file": "file_delete",
+    "desktop_browser": "preview",
     "dispatch_subagent": "task_management",
     "done": "end",
     "edit_file": "file_modify",

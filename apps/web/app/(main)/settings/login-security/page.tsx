@@ -39,6 +39,7 @@ import {
   purgeRememberedPasswordVault,
 } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   fetchLoginPreferences,
   saveLoginPreferences,
@@ -970,9 +971,8 @@ export default function LoginSecurityPage() {
           <div className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="mfa-password">{s('enterPassword')}</Label>
-              <Input
+              <PasswordInput
                 id="mfa-password"
-                type="password"
                 value={disablePassword}
                 onChange={(e) => setDisablePassword(e.target.value)}
                 disabled={mfaBusy}

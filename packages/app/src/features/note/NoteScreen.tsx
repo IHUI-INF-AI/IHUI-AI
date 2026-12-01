@@ -84,6 +84,7 @@ export function NoteScreen({
 
       <View style={styles.actionRow}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.addBtn}
           onPress={onOpenCreate}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -116,6 +117,7 @@ export function NoteScreen({
             </Text>
             <View style={styles.cardActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -123,6 +125,7 @@ export function NoteScreen({
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -135,7 +138,11 @@ export function NoteScreen({
       />
 
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={onCloseModal}>
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseModal}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{editing ? t('note.edit') : t('note.add')}</Text>
             <TextField
@@ -158,6 +165,7 @@ export function NoteScreen({
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={onCloseModal}
                 disabled={saving}
@@ -166,6 +174,7 @@ export function NoteScreen({
                 <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                 onPress={onSave}
                 disabled={saving}
@@ -205,7 +214,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
-    addBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    addBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -227,7 +240,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.md,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     cardActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
@@ -305,7 +322,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },
-    saveBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    saveBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

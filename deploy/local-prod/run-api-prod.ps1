@@ -20,7 +20,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $ApiRoot = if ($env:IHUI_API_ROOT) {
   $env:IHUI_API_ROOT
 } elseif (Test-Path -LiteralPath 'C:\IHUI-AI\.tmp\prod-api-wt\apps\api\src\index.ts') {
@@ -37,25 +37,44 @@ if (-not (Test-Path -LiteralPath $Node)) {
 }
 
 $envFile = Join-Path $ApiRoot '.env.production.local'
-if (Test-Path -LiteralPath $envFile) {
-  Get-Content -LiteralPath $envFile | ForEach-Object {
-    $line = $_.Trim()
-    if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
-      $idx = $line.IndexOf('=')
-      $key = $line.Substring(0, $idx).Trim()
-      $value = $line.Substring($idx + 1).Trim()
-      [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+$baseEnvFile = Join-Path $ApiRoot '.env'
+# 启动前先清掉调用方可能带进来的旧鉴权/连接变量。否则 Node 的 dotenv 不会覆盖
+# 已存在的进程变量,生产进程会继承旧 JWT_SECRET,和 ai-service 签不出同一张内部票。
+foreach ($key in @('JWT_SECRET', 'AGENT_WEBHOOK_SECRET', 'INTERNAL_SERVICE_AUTH_MODE', 'DATABASE_URL', 'DATABASE_APP_URL', 'REDIS_URL')) {
+  [Environment]::SetEnvironmentVariable($key, $null, 'Process')
+}
+# 先读开发档 .env(数据库、JWT、Redis 等共用配置),再读生产档覆盖。
+# 两个文件都按“文件值优先”写入进程环境,避免继承旧值。
+foreach ($file in @($baseEnvFile, $envFile)) {
+  if (Test-Path -LiteralPath $file) {
+    Get-Content -LiteralPath $file | ForEach-Object {
+      $line = $_.Trim()
+      if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+        $idx = $line.IndexOf('=')
+        $key = $line.Substring(0, $idx).Trim()
+        $value = $line.Substring($idx + 1).Trim()
+        [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+      }
     }
   }
 }
 
 $env:NODE_ENV = 'production'
 $env:ZCODE_RUNTIME_ENV = 'production'
+# .env 里这一项可能是空值；空字符串会绕过 zod 的默认值，生产档必须在
+# ticket/dual/legacy 中选一个。生产启动器固定落 ticket（与 ai-service 内部票同档）。
+if (-not $env:INTERNAL_SERVICE_AUTH_MODE) {
+  $env:INTERNAL_SERVICE_AUTH_MODE = 'ticket'
+}
 $port = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
 $env:PORT = "$port"
 
+$indexTs = Join-Path $ApiRoot 'src\index.ts'
+if (-not (Test-Path -LiteralPath $indexTs)) {
+  throw "run-api-prod.ps1: API 入口不存在: $indexTs"
+}
 Set-Location $ApiRoot
-Write-Host "[IHUI-API] production start port=$port node=$Node"
-& $Node --import tsx src/index.ts
+Write-Host "[IHUI-API] production start root=$ApiRoot port=$port node=$Node"
+& $Node --import tsx $indexTs
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

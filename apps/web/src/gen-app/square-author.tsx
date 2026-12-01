@@ -1,0 +1,128 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 应用广场作者主页。
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+
+import { getSquareAuthor, toggleFavorite } from './client'
+import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
+
+function AuthorAppCard({ item }: { item: GenAppSquareItem }) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <Link
+        href={`/s/${item.shortCode}`}
+        className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900"
+      >
+        {item.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.cover}
+            alt=""
+            className="h-full w-full object-cover opacity-80"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-white/30">应用</div>
+        )}
+      </Link>
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            href={`/s/${item.shortCode}`}
+            className="font-semibold text-slate-900 hover:text-emerald-700"
+          >
+            {item.name}
+          </Link>
+          <button
+            type="button"
+            onClick={() => void toggleFavorite(item.id)}
+            className="text-slate-300 hover:text-rose-500"
+          >
+            ♥
+          </button>
+        </div>
+        {item.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-sm text-slate-500">{item.shortDescription}</p>
+        )}
+        <div className="mt-3 text-xs text-slate-400">
+          {item.favoritesCount} 收藏 · {item.submissionsCount} 提交
+        </div>
+      </div>
+    </article>
+  )
+}
+
+export function AppSquareAuthorPage() {
+  const params = useParams<{ userId?: string }>()
+  const userId = typeof params?.userId === 'string' ? params.userId : ''
+  const [data, setData] = React.useState<GenAppSquareAuthor | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    setLoading(true)
+    getSquareAuthor(userId)
+      .then((result) => {
+        if (!cancelled) setData(result)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : '作者主页加载失败')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <Link
+        href="/app-square"
+        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        应用广场
+      </Link>
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          加载中…
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+          {error}
+        </div>
+      ) : data ? (
+        <>
+          <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 text-xl font-bold text-white">
+              {(data.user.name || 'A').slice(0, 1)}
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900">{data.user.name || '应用作者'}</h1>
+              <p className="mt-1 text-sm text-slate-500">{data.total} 个公开应用</p>
+            </div>
+          </header>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.items.map((item) => (
+              <AuthorAppCard key={item.id} item={item} />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

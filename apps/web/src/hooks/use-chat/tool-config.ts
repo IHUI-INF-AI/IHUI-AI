@@ -124,6 +124,17 @@ export const AGENT_TOOLS = [
  * 仅 prompt 意图类无映射,不参与 mergeAgentTools(避免污染 AGENT_TOOLS)。
  */
 export const PLUGIN_ID_TO_TOOLS: Record<string, readonly string[]> = {
+  // /start 八卡直接把能力工具名写进 selectedTools：这里做名字自映射，
+  // 否则 mergeAgentTools 只认插件 id，会让卡片点了却把工具静默丢掉。
+  prepare_publish_draft: ['prepare_publish_draft'],
+  create_publish_draft: ['create_publish_draft'],
+  get_publish_stats: ['get_publish_stats'],
+  list_publish_accounts: ['list_publish_accounts'],
+  search_knowledge: ['search_knowledge'],
+  image_generation: ['image_generation'],
+  video_generation: ['video_generation'],
+  ai_tutor: ['ai_tutor'],
+  parse_document: ['parse_document'],
   // 12 browser tools(所有浏览器类插件共用同一组 browser_* 工具)
   'playwright-mcp': [
     'browser_screenshot',

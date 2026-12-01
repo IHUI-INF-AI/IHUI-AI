@@ -469,3 +469,19 @@ describe('指标抓取面免租户(2026-11-16)', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('免费额度面公开/租户登记(2026-12-01)', () => {
+  it('列表与汇总匿名可读,领取与卡册仍要求登录', () => {
+    expect(isAuthPublicPath('/api/free-tokens/offers')).toBe(true)
+    expect(isAuthPublicPath('/api/free-tokens/summary')).toBe(true)
+    // 领取/撤销/卡册不在公开名单:兜底闸拦未登录,路由内另有 requireUserId
+    expect(isAuthPublicPath('/api/free-tokens/offers/abc/claim')).toBe(false)
+    expect(isAuthPublicPath('/api/free-tokens/cards')).toBe(false)
+  })
+
+  it('整面免租户(浏览器不发 X-Tenant-Id),且段边界安全', () => {
+    expect(isTenantBypassPath('/api/free-tokens/offers')).toBe(true)
+    expect(isTenantBypassPath('/api/free-tokens/cards')).toBe(true)
+    expect(isTenantBypassPath('/api/free-tokensXYZ')).toBe(false)
+  })
+})

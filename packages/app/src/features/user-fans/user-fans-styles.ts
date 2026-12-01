@@ -23,7 +23,11 @@ export function createUserFansStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: { padding: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacing['3xl'] },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
     total: {
@@ -49,16 +53,28 @@ export function createUserFansStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarText: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     rowMain: { flex: 1, gap: 3 },
-    nickname: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    nickname: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     followedTag: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.xs,
     },
-    followedText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deep },
+    followedText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     followBtn: {
       flexDirection: 'row',
       alignItems: 'center',

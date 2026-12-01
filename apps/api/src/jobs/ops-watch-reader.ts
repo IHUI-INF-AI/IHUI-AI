@@ -54,6 +54,15 @@ const DEFAULT_CDN_FAIL_THRESHOLD = 3
 /** 标记文件名形态:与 check-ops-patrol P8 同一条正则(两族生产者都盖住)。 */
 const UNDELIVERED_RE = /UNDELIVERED.*\.json$/i
 
+/**
+ * 不是「一枚告警的未送达标记」而是**欠账清偿台账**的文件(2026-11-30 立)。
+ * 台账长期存在是设计:它记录的是已经注销的历史欠账,不是当前有一封告警没送到。
+ * 原先把 `undelivered-debt-settlements.json` 也当标记,于是每 10 分钟一轮、冷却 1 小时
+ * 就重新告警一次「有告警从未到人:undelivered-debt-settlements.json」——一条永远
+ * 不会消失的元告警,两天刷了 24 封。台账不参与「未送达」扫描。
+ */
+const UNDELIVERED_LEDGER_FILES = new Set(['undelivered-debt-settlements.json'])
+
 export interface WatchFinding {
   /** 去重键:标记文件按文件名+内容指纹,CDN 按端点。 */
   key: string
@@ -224,7 +233,9 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
   }
   let files: string[]
   try {
-    files = readdirSync(dir).filter((n) => UNDELIVERED_RE.test(n))
+    files = readdirSync(dir).filter(
+      (n) => UNDELIVERED_RE.test(n) && !UNDELIVERED_LEDGER_FILES.has(n.toLowerCase()),
+    )
   } catch (e) {
     return [
       {
@@ -413,9 +424,14 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
       }
       continue
     }
-    // 标记类:冷却去重(内容变 = 新故障立即重报)
+    // 标记类:冷却去重(内容变 = 新故障立即重报)。
+    // 2026-11-30 二次收口:「有告警从未到人」是**同一笔未送达欠账**时只发一次。
+    // 它过去按 1h 冷却每轮重寄,credential-health 连续失败时 9 封、debt 台账 13 封,
+    // 收件人拿不到任何新动作 = 假报警。标记被成功投递清除后 key 会被 442 行清掉,
+    // 下一次再出现才会重新报 —— 不是静默,是同一笔债不再复读。
     const prev = store.get(f.key)
-    if (prev && prev.fp === fp && t - prev.at < ALERT_COOLDOWN_MS) continue
+    const onceUntilCleared = f.key.startsWith('undelivered:')
+    if (prev && prev.fp === fp && (onceUntilCleared || t - prev.at < ALERT_COOLDOWN_MS)) continue
     try {
       await push(f)
       store.set(f.key, { at: t, fp, failures: 0, alerted: false })

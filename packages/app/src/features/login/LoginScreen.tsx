@@ -12,8 +12,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, Eye, EyeOff, QrCode, X } from 'lucide-react-native'
+import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -973,40 +974,24 @@ function PasswordTabContent({
             </TouchableOpacity>
           ) : null}
         </View>
-        <View style={styles.passwordRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.passwordInput]}
-            focusedStyle={styles.inputFocused}
-            value={password}
-            onChangeText={onPasswordChange}
-            placeholder={t('auth.passwordPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-          />
-          <TouchableOpacity
-            style={styles.eyeBtn}
-            onPress={onToggleShowPassword}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t(showPassword ? 'a11y.hidePassword' : 'a11y.showPassword')}
-          >
-            {eyeIconShow || eyeIconHide ? (
-              showPassword ? (
-                eyeIconHide
-              ) : (
-                eyeIconShow
-              )
-            ) : showPassword ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.passwordRow}
+          style={[styles.input, styles.passwordInput]}
+          focusedStyle={styles.inputFocused}
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={t('auth.passwordPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          visible={showPassword}
+          onVisibleChange={() => onToggleShowPassword()}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visibleIcon={eyeIconHide}
+          hiddenIcon={eyeIconShow}
+          toggleTestID="login-password-toggle"
+          textContentType="password"
+        />
       </View>
       <AgreementRow
         t={t}
@@ -1557,7 +1542,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 对齐 web 端 .dark --color-card = hsl(0 0% 10%);浅色 surface.light 纯白,无需硬编码)
   const surface = colorScheme === 'dark' ? tk.surface.card : tk.surface.light
   // 品牌按钮文字:浅色品牌=黑底→白字,深色品牌=白底→黑字
-  const onBrandText = colorScheme === 'dark' ? tk.gray.black : tk.surface.light
+  const onBrandText = tk.brand.foreground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
   // 靠边框区分层级,已不再使用 surface.muted 填充(2026-09-06 对齐 web 移除 inputBg)
   const inputBorder = colorScheme === 'dark' ? tk.border.medium : tk.border.light

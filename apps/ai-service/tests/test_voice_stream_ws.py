@@ -1,0 +1,152 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""WS 实时语音流式会话的协议级测试(不跑真模型 / 不触网 / 不做真合成)。
+
+覆盖:
+    · 未鉴权:握手直接 1008 关闭
+    · 主链路:ready(带 policy)→ start(started)→ 音频帧(逐帧审计落账)→ commit →
+      stt → final → segment_start/二进制/segment_end → turn_end(含 firstAudioMs)
+    · 打断:turn 在飞时 interrupt → 收 interrupted,turn 被取消
+    · 协议错误:未知文本帧类型回 error 而不是断连
+
+刻意不测什么:不测 whisper 转写质量、不测 edge-tts 音质、不测真实引擎回复内容
+——那三件属于集成测试,本文件只钉「协议与时序」。
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.routers import voice_stream
+
+
+def _make_app() -> FastAPI:
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    return app
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    # 鉴权:任何 token 都当成已登录用户(真实验签在 jwt_auth,不在本文件射程)
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": "u1", "roleId": 1})
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_engine(_thread_id: str, _text: str, _user_id: str, _role_id: int) -> str:
+        return "你好,我是小汇。今天想聊点什么?"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_test"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_engine_prompt", _fake_engine)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    return TestClient(_make_app())
+
+
+def test_requires_auth(monkeypatch):
+    """无 token:握手被拒(1008),不进入会话循环。"""
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: None)
+    client = TestClient(_make_app())
+    with pytest.raises(Exception):
+        with client.websocket_connect("/api/voice/stream") as ws:
+            ws.receive_json()
+
+
+def test_happy_path_commit_and_stream(client):
+    """主链路:ready → started → 音频帧 → commit → stt/final/逐段音频/turn_end。"""
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ready = ws.receive_json()
+        assert ready["type"] == "ready"
+        # policy 数字单一源:必须来自 voice_barge_in,不能在这里另写一份
+        assert ready["policy"]["policy"] == "silence_gap_only"
+        assert ready["policy"]["minVoicedMs"] == 300
+        assert ready["sampleRate"] == 16000
+        assert ready["frameBytes"] == 3200
+
+        ws.send_json({"type": "start", "ttsVoice": "zh-CN-XiaoxiaoNeural", "autoCommit": False})
+        started = ws.receive_json()
+        assert started == {"type": "started", "threadId": "th_test"}
+
+        # 两帧非静音 PCM(0x7FFF 满幅),应逐帧通过审计并落账
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+
+        stt = ws.receive_json()
+        assert stt["type"] == "stt" and stt["text"] == "你好"
+        final = ws.receive_json()
+        assert final["type"] == "final" and "今天想聊点什么" in final["text"]
+
+        seg = ws.receive_json()
+        assert seg["type"] == "segment_start"
+        assert seg["index"] == 0
+        audio = ws.receive_bytes()
+        assert audio == b"ID3-fake-mp3"
+        seg_end = ws.receive_json()
+        assert seg_end == {"type": "segment_end", "index": 0}
+
+        # 分句流水:第二条句子应有自己的段(不合并成一整段一次性合成)
+        seg2 = ws.receive_json()
+        assert seg2["type"] == "segment_start" and seg2["index"] == 1
+        ws.receive_bytes()
+        assert ws.receive_json()["type"] == "segment_end"
+
+        turn_end = ws.receive_json()
+        assert turn_end["type"] == "turn_end"
+        metrics = turn_end["metrics"]
+        assert isinstance(metrics["firstAudioMs"], (int, float))
+        assert metrics["segments"] == 2
+        assert metrics["frames"] == 2  # 两帧音频都过了审计并落账
+
+
+def test_interrupt_cancels_turn(client, monkeypatch):
+    """turn 在飞时 interrupt:连接不回错误、回 interrupted,turn 被取消。"""
+
+    async def _slow_engine(_thread_id: str, _text: str, _user_id: str, _role_id: int) -> str:
+        await asyncio.sleep(5)
+        return "迟到的回复"
+
+    monkeypatch.setattr(voice_stream, "_engine_prompt", _slow_engine)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        assert ws.receive_json()["type"] == "stt"
+        ws.send_json({"type": "interrupt"})
+        got = ws.receive_json()
+        assert got["type"] == "interrupted" and got["reason"] == "interrupt"
+
+
+def test_unknown_text_frame_reports_error(client):
+    """未知文本帧:回 error,连接存活(不静默丢弃也不断连)。"""
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "whatever"})
+        err = ws.receive_json()
+        assert err["type"] == "error" and err["stage"] == "protocol"
+
+
+def test_close_marks_session_closed(client):
+    """close:回 closed 并正常收尾会话(账本状态置 closed 后才退出循环)。"""
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "close"})
+        closed = ws.receive_json()
+        assert closed["type"] == "closed"
+        assert closed["sessionId"].startswith("vsl_")
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

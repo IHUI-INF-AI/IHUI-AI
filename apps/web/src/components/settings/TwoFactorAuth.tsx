@@ -11,6 +11,7 @@ import { ShieldCheck, Loader2, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 import { fetchApi } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -199,9 +200,8 @@ export function TwoFactorAuth() {
                   <Label htmlFor="tfa-disable-pwd" className="sr-only">
                     {t('oldPassword')}
                   </Label>
-                  <Input
+                  <PasswordInput
                     id="tfa-disable-pwd"
-                    type="password"
                     autoComplete="current-password"
                     placeholder={t('oldPassword')}
                     value={disablePassword}

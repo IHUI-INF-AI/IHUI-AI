@@ -73,8 +73,8 @@ export default function AllFeaturesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <header className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">全部功能</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
+        <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
           共 {total} 个入口。常用的五个在侧栏,其余按分类放这;搜不到就直接回开始页说一句话。
         </p>
         <div className="relative mt-4 max-w-md">
@@ -83,20 +83,20 @@ export default function AllFeaturesPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="搜功能名或路径,如 素材 / image-gen"
-            className="border-border bg-background focus:border-foreground w-full rounded-md border py-2 pr-3 pl-9 text-sm outline-none"
+            className="font-[weight:inherit] border-border bg-background focus:border-foreground w-full rounded-md border py-2 pr-3 pl-9 text-body outline-none"
           />
         </div>
       </header>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground py-10 text-sm">
+        <p className="font-[weight:inherit] text-muted-foreground py-10 text-body">
           没有匹配的入口。换个词,或回 /start 直接说你要做什么。
         </p>
       ) : (
         <div className="space-y-8">
           {filtered.map((group) => (
             <section key={group.label}>
-              <h2 className="text-muted-foreground mb-3 text-xs font-medium tracking-wide uppercase">
+              <h2 className="text-muted-foreground mb-3 text-label font-medium tracking-wide uppercase">
                 {t(group.label)}
                 {group.suffixKey ? ` · ${t(group.suffixKey)}` : ''}
               </h2>
@@ -108,10 +108,10 @@ export default function AllFeaturesPage() {
                       <Link href={item.href} className="group flex items-start gap-2.5">
                         <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">
+                          <span className="block truncate text-body font-medium">
                             {item.dynamicLabel ?? t(item.labelKey)}
                           </span>
-                          <span className="text-muted-foreground block truncate text-xs">
+                          <span className="font-[weight:inherit] text-muted-foreground block truncate text-label">
                             {item.href}
                           </span>
                         </span>
@@ -122,7 +122,7 @@ export default function AllFeaturesPage() {
                             <Link
                               key={child.href}
                               href={child.href}
-                              className="bg-muted text-muted-foreground hover:text-foreground rounded px-2 py-0.5 text-xs"
+                              className="font-[weight:inherit] bg-muted text-muted-foreground hover:text-foreground rounded px-2 py-0.5 text-label"
                             >
                               {child.dynamicLabel ?? t(child.labelKey)}
                             </Link>
@@ -140,3 +140,4 @@ export default function AllFeaturesPage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

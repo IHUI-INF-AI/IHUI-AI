@@ -81,7 +81,10 @@ export function MoreCourseScreen({
     // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡面底色/圆角/overflow 裁切
     // 静默消失。这份表里 card 是**纯视觉档**(无 margin/flex),外层在列表 column 里默认撑满宽度
     // ⇒ 整档下移到内层,盒子宽高与封面圆角裁切范围逐像素不变。
-    <Pressable onPress={() => onPressItem({ id: String(item.id), title: item.title })}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onPressItem({ id: String(item.id), title: item.title })}
+    >
       {({ pressed }) => (
         <View style={[styles.card, pressed ? styles.cardPressed : null]}>
           {item.cover ? (

@@ -4,21 +4,32 @@
 
 import { useMemo } from 'react'
 import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
   title: string
+  summary?: string | null
   content: string | null
   coverImage: string | null
   /** 分类名(wrapper 用 categories 按 categoryId 解析;未命中传 null) */
   categoryName: string | null
+  /** 官网/产品页 */
+  officialUrl?: string | null
+  /** 数据来源(source 字段) */
+  source?: string | null
+  language?: string | null
+  license?: string | null
+  /** 工具 GitHub Stars;应用为 null */
+  stars?: number | null
+  topics?: string[]
   viewCount: number
   createdAt: string
   updatedAt: string
@@ -113,7 +124,13 @@ export function AiWorldDetailScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
           {world.coverImage ? (
-            <Image source={{ uri: world.coverImage }} style={styles.cover} resizeMode="cover" />
+            <View style={styles.coverStage}>
+              <AiWorldBrandImage
+                uri={world.coverImage}
+                style={styles.coverLogo}
+                resizeMode="contain"
+              />
+            </View>
           ) : (
             <View style={styles.coverFallback}>
               <Sparkles size={36} color={tk.text.secondary} strokeWidth={1.5} />
@@ -149,6 +166,10 @@ export function AiWorldDetailScreen({
             ) : null}
           </View>
 
+          {world.summary && world.summary !== world.content ? (
+            <Text style={styles.summary}>{world.summary}</Text>
+          ) : null}
+
           {favoriteError ? <Text style={styles.favErrorText}>{favoriteError}</Text> : null}
 
           <View style={styles.metaRow}>
@@ -171,6 +192,65 @@ export function AiWorldDetailScreen({
               </Text>
             </View>
           </View>
+
+          {(world.officialUrl ||
+            world.source ||
+            world.language ||
+            world.license ||
+            (world.stars ?? 0) > 0) && (
+            <View style={styles.infoGrid}>
+              {world.officialUrl ? (
+                <TouchableOpacity
+                  style={styles.infoCell}
+                  activeOpacity={0.85}
+                  onPress={() => void Linking.openURL(world.officialUrl!)}
+                >
+                  <Text style={styles.infoLabel}>官网</Text>
+                  <Text style={styles.infoValue} numberOfLines={1}>
+                    {world.officialUrl}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              {world.source ? (
+                <View style={styles.infoCell}>
+                  <Text style={styles.infoLabel}>来源</Text>
+                  <Text style={styles.infoValue}>{world.source}</Text>
+                </View>
+              ) : null}
+              {world.language ? (
+                <View style={styles.infoCell}>
+                  <Text style={styles.infoLabel}>语言 / 技术栈</Text>
+                  <Text style={styles.infoValue}>{world.language}</Text>
+                </View>
+              ) : null}
+              {world.license ? (
+                <View style={styles.infoCell}>
+                  <Text style={styles.infoLabel}>许可证</Text>
+                  <Text style={styles.infoValue}>{world.license}</Text>
+                </View>
+              ) : null}
+              {(world.stars ?? 0) > 0 ? (
+                <View style={styles.infoCell}>
+                  <Text style={styles.infoLabel}>GitHub Stars</Text>
+                  <Text style={styles.infoValue}>
+                    {Number(world.stars).toLocaleString('zh-CN')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          )}
+
+          {world.topics && world.topics.length > 0 ? (
+            <View style={styles.topicRow}>
+              {world.topics.slice(0, 8).map((topic) => (
+                <View key={topic} style={styles.topicChip}>
+                  <Text style={styles.topicText}>#{topic}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          <Text style={styles.sectionTitle}>详细介绍</Text>
 
           {world.content ? (
             <Text style={styles.content}>{world.content}</Text>

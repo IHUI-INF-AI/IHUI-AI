@@ -51,8 +51,20 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 故直接取共享 spec 的 `SECTION_HEADER_MORE_FONT_PX`(别名 LABEL_FONT_SIZE),端内不再各写一个 12。
  */
 const ICON_SIZE = LABEL_FONT_SIZE
-/** 与 RN `Text.maxFontSizeMultiplier` 同义的上限,防超大系统字体下按钮撑破行高 */
-const MAX_FONT_MULTIPLIER = 1.4
+/**
+ * 与 RN `Text.maxFontSizeMultiplier` 同义的上限。
+ *
+ * 2026-11-30(Q2-A3 200% 字号):上限从 1.4 提到 2.0。旧上限会让手动缩放通道在系统
+ * 字号 200% 时只放大 1.4 倍,等于把“已接入无障碍”的 26 处内容文字又截断一次。
+ * 2.0 只封顶超大字号(>200%)防极端撑破,不再牺牲 WCAG 要求的 200%。
+ */
+const MAX_FONT_MULTIPLIER = 2
+
+/** 纯取值:把系统倍率夹在 [1, MAX_FONT_MULTIPLIER];非法值退回 1。测试直接量这条。 */
+export function fontMultiplierFor(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 1
+  return Math.min(Math.max(raw, 1), MAX_FONT_MULTIPLIER)
+}
 
 /**
  * 标签与箭头必须**同比长大**。迁移前箭头写着 `allowFontScaling={false}` 而标签允许缩放,
@@ -69,9 +81,7 @@ const MAX_FONT_MULTIPLIER = 1.4
  * 所以把**取值**下沉成本函数,`useFontMultiplier()` 留作既有调用面与替身(mocks 按名导出)的别名。
  */
 export function fontMultiplier(): number {
-  const raw = PixelRatio.getFontScale()
-  if (!Number.isFinite(raw) || raw <= 0) return 1
-  return Math.min(Math.max(raw, 1), MAX_FONT_MULTIPLIER)
+  return fontMultiplierFor(PixelRatio.getFontScale())
 }
 
 /** 历史调用名(组件内读值)。语义与 `fontMultiplier()` 逐字相同,保留以不破既有调用面与替身。 */

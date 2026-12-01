@@ -116,7 +116,10 @@ export function AgentDetailScreen({
                 <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.capabilitiesValue}>
                   {p.name ?? '—'}
                   {p.tools.length > 0
-                    ? ` · ${p.tools.map((tool) => tool.name).filter(Boolean).join(', ')}`
+                    ? ` · ${p.tools
+                        .map((tool) => tool.name)
+                        .filter(Boolean)
+                        .join(', ')}`
                     : ''}
                 </Text>
               ))}
@@ -146,7 +149,10 @@ export function AgentDetailScreen({
             <>
               <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesShortcuts')}</Text>
               {item.agentPublic.shortcutCommands.map((s, idx) => (
-                <Text key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`} style={styles.capabilitiesValue}>
+                <Text
+                  key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`}
+                  style={styles.capabilitiesValue}
+                >
                   {s.command ? `/${s.command}` : (s.name ?? '—')}
                   {s.description ? ` · ${s.description}` : ''}
                 </Text>
@@ -156,7 +162,11 @@ export function AgentDetailScreen({
         </View>
       ) : null}
       {onStartChat ? (
-        <TouchableOpacity style={styles.cta} onPress={() => onStartChat(item.id, item.name)}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.cta}
+          onPress={() => onStartChat(item.id, item.name)}
+        >
           <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
         </TouchableOpacity>
       ) : null}
@@ -214,8 +224,16 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
-    capabilitiesLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
-    capabilitiesValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
+    capabilitiesLabel: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
+    capabilitiesValue: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.title.size,
+      color: tk.text.primary,
+    },
     chipRow: { marginTop: rnSpacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       borderRadius: rnRadius.md,
@@ -241,7 +259,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    ctaText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    ctaText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

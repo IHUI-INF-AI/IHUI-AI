@@ -32,7 +32,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.xs,
     },
-    headerIcon: { color: tk.brandAccent.DEFAULT },
+    headerIcon: { color: tk.brandAccent.deep },
     headerTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -54,7 +54,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardIcon: { color: tk.brandAccent.DEFAULT },
+    cardIcon: { color: tk.brandAccent.deep },
     cardTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -67,7 +67,11 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
 
-    fieldLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    fieldLabel: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
@@ -98,7 +102,10 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       backgroundColor: FINANCE_AI_PALETTE.emerald.bg,
     },
     targetChipText: { fontSize: rnType.label.size, color: tk.text.primary },
-    targetChipTextActive: { color: FINANCE_AI_PALETTE.emerald.fg, fontWeight: FONT_WEIGHTS.semibold },
+    targetChipTextActive: {
+      color: FINANCE_AI_PALETTE.emerald.fg,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
 
     cta: {
       flexDirection: 'row',
@@ -110,23 +117,31 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     ctaDisabled: { opacity: 0.5 },
-    ctaText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold, fontSize: rnType.body.size },
+    ctaText: {
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.body.size,
+    },
     note: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
 
     // 进度回显
     progressHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    progressTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    progressTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
     stepDot: {
       marginTop: rnSpacing.xs,
       width: 6,
       height: 6,
       borderRadius: 3,
-      backgroundColor: tk.text.tertiary,
+      backgroundColor: tk.text.secondary,
     },
     stepDotActive: { backgroundColor: FINANCE_AI_PALETTE.emerald.fg },
     stepText: {
@@ -137,7 +152,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
     emptyText: {
       fontSize: rnType.body.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       paddingVertical: rnSpacing.sm,
     },
   })

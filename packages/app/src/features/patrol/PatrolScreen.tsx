@@ -473,11 +473,16 @@ export function PatrolScreen({
         }
       >
         <View style={styles.toolbar}>
-          <TouchableOpacity style={styles.primaryBtn} onPress={formOpen ? closeForm : openCreate}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.primaryBtn}
+            onPress={formOpen ? closeForm : openCreate}
+          >
             <Plus size={14} color={tk.brand.ctaForeground} />
             <Text style={styles.primaryBtnText}>{t('patrol.create')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.outlineBtn, (loading || refreshing) && styles.disabled]}
             disabled={loading || refreshing || !onRefresh}
             onPress={() => {
@@ -512,6 +517,7 @@ export function PatrolScreen({
                 const active = form.patrolType === k
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={k}
                     style={[styles.chip, active && styles.chipOn]}
                     onPress={() => setForm((f) => ({ ...f, patrolType: k }))}
@@ -549,6 +555,7 @@ export function PatrolScreen({
                 const active = parts.frequency === k
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={k}
                     style={[styles.chip, active && styles.chipOn]}
                     onPress={() => setFrequency(k)}
@@ -582,6 +589,7 @@ export function PatrolScreen({
                     const active = parts.days.includes(code)
                     return (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         key={code}
                         style={[styles.chip, active && styles.chipOn]}
                         onPress={() => toggleDay(code)}
@@ -608,6 +616,7 @@ export function PatrolScreen({
 
             <View style={styles.formActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.primaryBtn, saving && styles.disabled]}
                 disabled={saving}
                 onPress={() => {
@@ -617,7 +626,12 @@ export function PatrolScreen({
                 {saving ? <ActivityIndicator size="small" color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('patrol.save')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.outlineBtn} disabled={saving} onPress={closeForm}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.outlineBtn}
+                disabled={saving}
+                onPress={closeForm}
+              >
                 <Text style={styles.outlineBtnText}>{t('patrol.cancel')}</Text>
               </TouchableOpacity>
             </View>
@@ -636,6 +650,7 @@ export function PatrolScreen({
             <Text style={styles.error}>{error}</Text>
             {onRefresh ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.outlineBtn}
                 disabled={refreshing}
                 onPress={() => {
@@ -687,6 +702,7 @@ export function PatrolScreen({
                   <Text style={styles.resultSummary}>{task.lastResult.summary}</Text>
                   {task.lastResult.conversationId && onOpenConversation ? (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       style={styles.inlineLink}
                       onPress={() => onOpenConversation(task.lastResult?.conversationId as string)}
                     >
@@ -699,6 +715,7 @@ export function PatrolScreen({
 
               <View style={styles.actions}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -714,6 +731,7 @@ export function PatrolScreen({
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -731,6 +749,7 @@ export function PatrolScreen({
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.actionBtn}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -747,6 +766,7 @@ export function PatrolScreen({
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.actionBtn}
                   disabled={busyId === task.id}
                   onPress={() => openEdit(task)}
@@ -756,6 +776,7 @@ export function PatrolScreen({
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -790,6 +811,7 @@ export function PatrolScreen({
                           <Text style={styles.muted}>{formatDateTime(run.createdAt)}</Text>
                           {run.status === 'issue' && run.conversationId && onOpenConversation ? (
                             <TouchableOpacity
+                              accessibilityRole="button"
                               style={styles.inlineLink}
                               onPress={() => onOpenConversation(run.conversationId as string)}
                             >
@@ -862,8 +884,16 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    label: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
@@ -896,7 +926,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
-    taskName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    taskName: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statusBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
@@ -905,7 +939,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusOn: { borderColor: tk.success.DEFAULT },
     statusOff: { borderColor: tk.border.medium },
-    statusText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    statusText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     statusTextOn: { color: tk.success.deepText },
     resultRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     resultSummary: {
@@ -914,7 +952,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     inlineLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-    linkText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    linkText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     actions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -923,7 +965,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-    actionText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    actionText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     dangerText: { color: tk.danger.deepText },
     historyBox: {
       marginTop: rnSpacing.sm,

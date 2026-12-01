@@ -7339,7 +7339,12 @@ async def _tool_agent_control(
     import httpx
 
     # 从 arguments 提取参数(去掉 MCP tool 的元数据字段)
-    timeout_ms = int(arguments.pop("timeout", 30000))
+    try:
+        timeout_ms = int(arguments.pop("timeout", 30000))
+    except (TypeError, ValueError):
+        timeout_ms = 30000
+    # 模型可填面,必须钳位:过小会在端侧动作完成前就判超时,过大则白占连接。
+    timeout_ms = max(1000, min(120000, timeout_ms))
     # `__` 前缀是宿主注入的元数据(身份/会话),不是业务参数 ⇒ 不再下发到端侧
     params = {k: v for k, v in arguments.items() if not k.startswith("__")}
 
@@ -7439,6 +7444,75 @@ def _make_agent_control_handler(category: str, action: str) -> Callable[[dict[st
         return await _tool_agent_control(category, action, arguments)
 
     return handler
+
+
+# 桌面端原生内置浏览器动作白名单(2026-11-30 立)。
+# 必须与 Rust `embedded_browser_agent::AGENT_ACTIONS`、web
+# `use-agent-control.ts::DESKTOP_BROWSER_ACTIONS` 三处逐项一致;
+# 少一项 = 模型看得见调不动,多一项 = 端侧明确 UNSUPPORTED_ACTION。
+_DESKTOP_BROWSER_ACTIONS = frozenset(
+    {
+        "state",
+        "navigate",
+        "click",
+        "type",
+        "extract_dom",
+        "scroll",
+        "wait_for_element",
+        "screenshot",
+        "new_tab",
+        "switch_tab",
+        "close_tab",
+        "back",
+        "forward",
+        "reload",
+        "home",
+    }
+)
+
+
+async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
+    """桌面端原生内置浏览器(单工具多动作,转发 category='desktop_browser')。
+
+    与 browser_* 的 12 个分工具不同,这里合成一个工具:动作多但共享同一组
+    selector/url/text 参数,拆成十几个 MCPTool 只会把工具面预算吃光。
+    参数面仍逐项校验白名单,非法动作在服务端就拒,不浪费一次端侧往返。
+    """
+    action = str(arguments.get("action") or "").strip().lower()
+    if action not in _DESKTOP_BROWSER_ACTIONS:
+        return {
+            "tool": "desktop_browser",
+            "ok": False,
+            "error": f"不支持的内置浏览器动作: {action or '(空)'}",
+            "errorCode": "UNSUPPORTED_ACTION",
+            "supported": sorted(_DESKTOP_BROWSER_ACTIONS),
+        }
+    payload = {k: v for k, v in arguments.items() if k != "action"}
+    # wait_for_element 有两个语义完全不同的超时:
+    #   waitMs   = 端侧等元素出现的时长(下发给 Rust)
+    #   timeout  = 整单 HTTP/API 超时(被 `_tool_agent_control` 消费,不下发端侧)
+    # 旧实现把 waitMs 改名成 timeout,结果整单超时恰好等于等元素时长,端侧还没
+    # 返回 API 就先判 TIMEOUT。这里保留 waitMs,并保证整单超时至少比它多 5s。
+    if action == "wait_for_element":
+        raw_wait = payload.get("waitMs")
+        if raw_wait is not None:
+            try:
+                wait_ms = int(raw_wait)
+            except (TypeError, ValueError):
+                return {
+                    "tool": "desktop_browser",
+                    "ok": False,
+                    "error": f"waitMs 不是整数: {raw_wait!r}",
+                    "errorCode": "INVALID_ARGUMENT",
+                }
+            wait_ms = max(500, min(25000, wait_ms))
+            payload["waitMs"] = wait_ms
+            try:
+                service_timeout = int(payload.get("timeout", 30000))
+            except (TypeError, ValueError):
+                service_timeout = 30000
+            payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    return await _tool_agent_control("desktop_browser", action, payload)
 
 
 # ---------------------------------------------------------------------------
@@ -10518,6 +10592,12 @@ from ..tools import (
 # 只读数据库与本地适配器,不解密凭据、不创建发布任务、不打开浏览器。
 from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
+)
+from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
+)
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
 )
 from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
@@ -15292,6 +15372,76 @@ _TOOLS: list[MCPTool] = [
         description="关闭当前浏览器标签页",
         input_schema={"type": "object", "properties": {}},
     ),
+    # ===== 桌面端原生内置浏览器(2026-11-30 立,WebView2 页面级动作)=====
+    # 与上面的 browser_* 分属两条产品线:browser_* 走 Chrome 扩展(用户日常 Chrome 的
+    # 网页),本工具走桌面 App 自己的内置浏览器窗口 —— 登录态是用户在里面登的
+    # (企鹅号/知乎等),执行机制是 WebView2 ExecuteScript,不是 content script。
+    # 选错族的表现:扩展没装/没连上时 browser_* 报 TARGET_NOT_CONNECTED,而用户要操作的
+    # 恰恰是内置浏览器里那个已登录页面 —— 此时必须用本工具。
+    MCPTool(
+        name="desktop_browser",
+        description=(
+            "操控桌面端 App 的原生内置浏览器(Tauri WebView2 窗口,保留用户已登录状态)。"
+            "先用 action='state' 看窗口/标签/当前 URL,再 click/type/extract_dom;"
+            "页面加载慢用 wait_for_element;要视觉确认用 screenshot(会短暂把浏览器窗提到前台);"
+            "navigate 只接受 http/https。"
+            "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
+            "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
+            "默认开启;需要关闭时在桌面端进程环境设 IHUI_DESKTOP_BROWSER_CONTROL=0,"
+            "关闭后工具会返回明确错误。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "state",
+                        "navigate",
+                        "click",
+                        "type",
+                        "extract_dom",
+                        "scroll",
+                        "wait_for_element",
+                        "screenshot",
+                        "new_tab",
+                        "switch_tab",
+                        "close_tab",
+                        "back",
+                        "forward",
+                        "reload",
+                        "home",
+                    ],
+                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,其余为标签/前进后退",
+                },
+                "selector": {
+                    "type": "string",
+                    "description": "CSS 选择器;click/type/wait_for_element 必填,extract_dom 可填根节点(默认 body)",
+                },
+                "text": {"type": "string", "description": "type 动作要写入的文本"},
+                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值"},
+                "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https)"},
+                "direction": {
+                    "type": "string",
+                    "enum": ["up", "down", "left", "right"],
+                    "default": "down",
+                    "description": "scroll 方向",
+                },
+                "amount": {"type": "integer", "default": 300, "description": "scroll 像素(1-5000)"},
+                "attributes": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "extract_dom 要带的属性名;特殊值 text=可见文字,value=表单值",
+                },
+                "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200)"},
+                "tabId": {"type": "integer", "description": "switch_tab/close_tab 的目标标签 id(state 里可见)"},
+                "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用)"},
+                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element 最长等待毫秒(500-25000)"},
+                "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
+            },
+            "required": ["action"],
+        },
+    ),
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP)=====
     MCPTool(
         name="browser_console_messages",
@@ -16569,6 +16719,65 @@ _TOOLS: list[MCPTool] = [
                     "maximum": 500,
                     "description": "最多返回多少个,默认 100",
                 },
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-01(超级 App 入口执行链):知识库检索/入库。只读写当前用户资料,
+        # 归属由内部服务凭据注入,不接受参数指定 owner。
+        name="search_knowledge",
+        description=(
+            "检索当前用户的知识库并返回命中片段/相似度；action=ingest 把一段文本入库，"
+            "action=docs 列文档，action=rag_context 生成可直接用于回答的上下文。"
+            "只使用已入库资料，不编造引用；知识库为空时先 ingest。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["search", "ingest", "docs", "rag_context"],
+                    "description": "默认 search",
+                },
+                "query": {"type": "string", "description": "检索问题或关键词"},
+                "title": {"type": "string", "description": "入库标题（ingest 必填）"},
+                "text": {"type": "string", "description": "入库正文（ingest 必填）"},
+                "collectionName": {"type": "string", "description": "集合名，默认 default"},
+                "topK": {"type": "integer", "minimum": 1, "maximum": 50, "description": "召回条数，默认 5"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "docs 返回条数"},
+                "offset": {"type": "integer", "minimum": 0, "description": "docs 分页偏移"},
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-01(超级 App 入口执行链):AI 助教。复用 api/ai-tutor 与 api/learn,
+        # 只读取平台已发布课程/进度;不虚构内容。
+        name="ai_tutor",
+        description=(
+            "AI 助教：explain 讲清学科概念、hint 给提示、quiz 按知识点出题；"
+            "courses/course_detail 查平台已发布课程，progress 看某门课学习进度。"
+            "课程内容以学习平台数据为准，不虚构课程或进度。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["explain", "hint", "quiz", "courses", "course_detail", "progress"],
+                    "description": "默认 explain",
+                },
+                "subject": {"type": "string", "description": "学科，如数学/语文"},
+                "question": {"type": "string", "description": "要讲解或出题的问题/知识点"},
+                "context": {"type": "object", "description": "可选的上下文对象"},
+                "count": {"type": "integer", "minimum": 1, "maximum": 20, "description": "quiz 题量"},
+                "search": {"type": "string", "description": "courses 检索关键词"},
+                "categoryId": {"type": "integer", "description": "courses 分类 id"},
+                "difficulty": {"type": "string", "description": "courses 难度"},
+                "page": {"type": "integer", "minimum": 1, "description": "courses 页码"},
+                "pageSize": {"type": "integer", "minimum": 1, "maximum": 100, "description": "courses 每页条数"},
+                "lessonId": {"type": "string", "description": "课程 id（UUID，来自 courses 返回的 id）"},
             },
             "additionalProperties": False,
         },
@@ -19232,6 +19441,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_select_option": _make_agent_control_handler("browser", "select_option"),
     "browser_switch_tab": _make_agent_control_handler("browser", "switch_tab"),
     "browser_close_tab": _make_agent_control_handler("browser", "close_tab"),
+    # 桌面端原生内置浏览器(2026-11-30 立):单工具多动作,走 category='desktop_browser'。
+    "desktop_browser": _tool_desktop_browser,
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP;非 extension 动作面)=====
     "browser_console_messages": _tool_browser_console_messages,
     "browser_network_requests": _tool_browser_network_requests,
@@ -19287,6 +19498,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "generate_content": _generate_content,
     "precheck_content": _precheck_content,
     "list_publish_accounts": _list_publish_accounts,
+    "search_knowledge": _search_knowledge,
+    "ai_tutor": _ai_tutor,
     "list_publish_tasks": _list_publish_tasks,
     "publish_preflight": _publish_preflight,
     "create_publish_draft": _create_publish_draft,

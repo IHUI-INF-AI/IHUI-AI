@@ -28,11 +28,13 @@ function tempTable(t) {
   return join(dir, 'host-port-equivalence.json')
 }
 
-test('真实等价表完整 ⇒ 绿，且覆盖 onNavigate/onToast/onAudio', () => {
+test('真实等价表完整 ⇒ 绿，且覆盖 onNavigate/onToast/onAudio/onAsyncKv/onMedia', () => {
   const result = validateHostPortEquivalence()
   assert.equal(result.ok, true)
-  assert.ok(result.entries >= 5)
-  assert.deepEqual(result.portKeys, ['onAudio', 'onNavigate', 'onToast'])
+  assert.ok(result.entries >= 7)
+  assert.equal(result.reserved, 4)
+  assert.deepEqual(result.portKeys, ['onAsyncKv', 'onAudio', 'onMedia', 'onNavigate', 'onToast'])
+  assert.deepEqual(result.reservedPortKeys, ['onKv', 'onList', 'onSession', 'onUi'])
   assert.deepEqual(result.issues, [])
 })
 
@@ -56,6 +58,45 @@ test('实现文件不存在 ⇒ 红（missing-impl）', (t) => {
   const result = validateHostPortEquivalence({ tablePath: file, root: REPO })
   assert.equal(result.ok, false)
   assert.ok(result.issues.some((item) => item.code === 'missing-impl'))
+})
+
+test('reserved 条目的 status 不是 capability-off ⇒ 红（invalid-reserved-status）', (t) => {
+  const table = JSON.parse(readFileSync(DEFAULT_TABLE, 'utf8'))
+  table.reserved[0].status = 'noop'
+  const file = tempTable(t)
+  writeFileSync(file, JSON.stringify(table, null, 2), 'utf8')
+
+  const result = validateHostPortEquivalence({ tablePath: file, root: REPO })
+  assert.equal(result.ok, false)
+  assert.ok(result.issues.some((item) => item.code === 'invalid-reserved-status'))
+})
+
+test('端口类型既无实现也无 reserved ⇒ 红（uncovered-port-type）', (t) => {
+  const table = JSON.parse(readFileSync(DEFAULT_TABLE, 'utf8'))
+  table.reserved = table.reserved.filter((entry) => entry.port !== 'onUi')
+  const file = tempTable(t)
+  writeFileSync(file, JSON.stringify(table, null, 2), 'utf8')
+
+  const result = validateHostPortEquivalence({ tablePath: file, root: REPO })
+  assert.equal(result.ok, false)
+  assert.ok(result.issues.some((item) => item.code === 'uncovered-port-type'))
+})
+
+test('同一端口既实现又标 reserved ⇒ 红（reserved-port-implemented）', (t) => {
+  const table = JSON.parse(readFileSync(DEFAULT_TABLE, 'utf8'))
+  table.reserved.push({
+    port: 'onAudio',
+    type: 'AudioPort',
+    status: 'capability-off',
+    reason: 'fixture',
+    evidence: 'fixture',
+  })
+  const file = tempTable(t)
+  writeFileSync(file, JSON.stringify(table, null, 2), 'utf8')
+
+  const result = validateHostPortEquivalence({ tablePath: file, root: REPO })
+  assert.equal(result.ok, false)
+  assert.ok(result.issues.some((item) => item.code === 'reserved-port-implemented'))
 })
 
 test('CLI 缺项 ⇒ exit 1，--json 输出可机读', (t) => {

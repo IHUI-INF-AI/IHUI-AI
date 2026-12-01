@@ -44,7 +44,10 @@ export class AgentApiError extends Error {
 export interface AgentClient {
   createChat(opts: AgentCreateChatOptions): Promise<AgentChatCreated>
   retrieveChat(conversationId: string, chatId: string): Promise<AgentChatStatus>
-  listChatMessages(conversationId: string, chatId: string): Promise<{ data: AgentChatMessageItem[] }>
+  listChatMessages(
+    conversationId: string,
+    chatId: string,
+  ): Promise<{ data: AgentChatMessageItem[] }>
   pollChatComplete(
     conversationId: string,
     chatId: string,
@@ -110,6 +113,10 @@ function buildUrl(
   const s = qs.toString()
   return s ? `${url}?${s}` : url
 }
+
+/** 旧命名兼容：Coze 页面与测试仍按 createCozeClient 调用，实际走 Agent 官方 API。 */
+export const createCozeClient = (config: AgentConfig): AgentClient => createAgentClient(config)
+export type CozeClient = AgentClient
 
 /** 创建 Agent 客户端(config.token 必填,其余字段缺省时使用默认值) */
 export function createAgentClient(config: AgentConfig): AgentClient {
@@ -325,7 +332,11 @@ export function createAgentClient(config: AgentConfig): AgentClient {
           signal: controller.signal,
         })
         if (!res.ok || !res.body) {
-          throw new AgentApiError(`HTTP ${res.status}`, res.status, await res.text().catch(() => ''))
+          throw new AgentApiError(
+            `HTTP ${res.status}`,
+            res.status,
+            await res.text().catch(() => ''),
+          )
         }
         const reader = res.body.getReader()
         const decoder = new TextDecoder()

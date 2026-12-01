@@ -122,7 +122,7 @@ export function ItemCard({ item, layout = 'grid', rank }: Props) {
         )
       ) : isLogoCover ? (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky-500/25 via-violet-500/15 to-amber-500/25">
-          <span className="text-xl font-semibold tracking-tight text-foreground">
+          <span className="text-heading font-semibold tracking-tight text-foreground">
             {item.title.slice(0, 2)}
           </span>
         </div>
@@ -133,7 +133,7 @@ export function ItemCard({ item, layout = 'grid', rank }: Props) {
       )}
       {rank ? (
         <span
-          className={`absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-xs font-semibold shadow-sm ${rankStyle(rank)}`}
+          className={`absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-label font-semibold shadow-sm ${rankStyle(rank)}`}
         >
           #{rank}
         </span>

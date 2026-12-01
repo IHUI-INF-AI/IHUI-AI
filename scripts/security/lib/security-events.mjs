@@ -82,6 +82,31 @@ export function describeEvent(id) {
 }
 
 /**
+ * 4697「服务安装」的误报闸门(2026-11-30 立)。
+ *
+ * 背景:Windows 每次登录/系统维护都会装一批**每用户服务**(名字形如
+ * `AarSvc_41e67c`、`BluetoothUserService_41e67c`),二进制是 System32 下的
+ * svchost.exe。原判据把 4697 一刀切判 breach,一次登录就 22 条,部署门禁连续
+ * 失败并每半小时发一封告警——告警疲劳比漏报更致命。
+ *
+ * 收敛口径:只有「服务二进制不在 Windows 系统目录」才算 breach;历史记录
+ * 没带 ServiceFileName 时,退到「每用户服务名后缀」这一条窄判据。
+ * 攻击者在用户可写目录装服务仍然判红,判据没有被整体放宽。
+ */
+const SYSTEM_SERVICE_PATH_RE = /^(?:[A-Za-z]:\\Windows\\(?:System32|SysWOW64)\\|%SystemRoot%\\(?:System32|SysWOW64)\\)/i
+const PER_USER_SERVICE_NAME_RE = /_[0-9a-f]{4,8}$/i
+
+export function isBenignServiceInstall(record) {
+  if (Number(record?.id) !== 4697) return false
+  const rawPath = String(record?.ServiceFileName ?? '').trim().replace(/^"+|"+$/g, '')
+  if (rawPath) {
+    const normalized = rawPath.replace(/^\\\\\?\\/, '')
+    return SYSTEM_SERVICE_PATH_RE.test(normalized)
+  }
+  return PER_USER_SERVICE_NAME_RE.test(String(record?.ServiceName ?? '').trim())
+}
+
+/**
  * 判一批已落盘/新抽取的事件。
  * @param {Array<{id:number, recordId?:number, ts?:string}>} records
  * @param {{ maxSample?: number }} [opts]
@@ -102,24 +127,33 @@ export function judgeEventBatch(records, opts = {}) {
   const counts = {}
   const breaches = []
   const watches = []
+  const breachCounts = {}
+  let benignServiceInstalls = 0
   for (const r of list) {
     const d = describeEvent(r.id)
     counts[d.id] = (counts[d.id] || 0) + 1
-    if (d.level === EVENT_LEVEL.BREACH) breaches.push({ ...r, name: d.name, why: d.why })
-    else if (d.level === EVENT_LEVEL.WATCH) watches.push({ ...r, name: d.name, why: d.why })
+    if (d.level === EVENT_LEVEL.BREACH) {
+      if (isBenignServiceInstall(r)) {
+        benignServiceInstalls += 1
+        continue
+      }
+      breaches.push({ ...r, name: d.name, why: d.why })
+      breachCounts[d.id] = (breachCounts[d.id] || 0) + 1
+    } else if (d.level === EVENT_LEVEL.WATCH) {
+      watches.push({ ...r, name: d.name, why: d.why })
+    }
   }
-  const breachSummary = Object.entries(counts)
-    .filter(([id]) => describeEvent(id).level === EVENT_LEVEL.BREACH)
-    .map(([id, n]) => `${describeEvent(id).name}×${n}`)
+  const breachSummary = Object.entries(breachCounts).map(([id, n]) => `${describeEvent(id).name}×${n}`)
   return {
     state: breaches.length ? 'breach' : 'ok',
     total: list.length,
     breaches: breaches.slice(0, maxSample),
     watches: watches.slice(0, maxSample),
     counts,
+    benignServiceInstalls,
     reason: breaches.length
       ? `命中 ${breaches.length} 条高危事件:${breachSummary.join(' / ')}`
-      : `本次 ${list.length} 条,无高危(watch ${watches.length} 条)`,
+      : `本次 ${list.length} 条,无高危(watch ${watches.length} 条${benignServiceInstalls ? `,系统服务安装误报 ${benignServiceInstalls} 条已降级` : ''})`,
   }
 }
 

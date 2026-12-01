@@ -8,8 +8,8 @@ import { Check, KeyRound, Wand2, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -145,7 +145,11 @@ export function LlmSettingsScreen({
       </ScrollView>
 
       <Modal visible={wizardOpen} animationType="slide" onRequestClose={onWizardClose}>
-        <View style={styles.wizardContainer}>
+        <View
+          style={styles.wizardContainer}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onWizardClose}
+        >
           <View style={styles.header}>
             <Text style={styles.title}>{t('byok.title')}</Text>
             <Tappable
@@ -191,27 +195,19 @@ export function LlmSettingsScreen({
                 ) : null}
                 {/* G-978007:裸 TextInput → 共享 TextField(聚焦墨档描边);style 自带常态描边
                     原样生效,聚焦只换色不改宽(变粗会压缩内容区令文字挪位) */}
-                <TextField
+                <PasswordField
                   colorScheme={colorScheme}
                   value={apiKey}
                   onChangeText={onApiKeyChange}
                   placeholder={t('byok.keyPlaceholder')}
                   placeholderTextColor={tk.text.secondary}
-                  secureTextEntry={!keyVisible}
-                  autoCapitalize="none"
-                  autoCorrect={false}
                   style={styles.input}
                   accessibilityLabel={t('byok.keyPlaceholder')}
+                  showLabel={t('a11y.showPassword')}
+                  hideLabel={t('a11y.hidePassword')}
+                  visible={keyVisible}
+                  onVisibleChange={setKeyVisible}
                 />
-                <Tappable
-                  onPress={() => setKeyVisible((v) => !v)}
-                  style={styles.linkBtn}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.linkText}>
-                    {keyVisible ? t('byok.hideKey') : t('byok.showKey')}
-                  </Text>
-                </Tappable>
               </View>
             ) : null}
 
@@ -318,7 +314,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    fabText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    fabText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     body: { padding: rnSpacing.lg },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     list: { gap: rnSpacing.md },
@@ -333,7 +333,11 @@ function createStyles(tk: AppThemeTokens) {
     cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: { ...rnType.title, color: tk.text.primary },
     cardUrl: { fontSize: rnType.label.size, color: tk.text.medium },
-    badgeOn: { fontSize: rnType.label.size, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    badgeOn: {
+      fontSize: rnType.label.size,
+      color: tk.success.deepText,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     badgeOff: { fontSize: rnType.label.size, color: tk.text.medium },
     wizardContainer: { flex: 1, backgroundColor: tk.surface.bg, paddingTop: rnSpacing.xl },
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
@@ -354,7 +358,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     linkBtn: { alignSelf: 'flex-end' },
-    linkText: { fontSize: rnType.label.size, color: tk.brand.cta, fontWeight: FONT_WEIGHTS.semibold },
+    linkText: {
+      fontSize: rnType.label.size,
+      color: tk.brand.cta,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
@@ -389,7 +397,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    primaryBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    primaryBtnText: {
+      ...rnType.body,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     wizardFooter: { padding: rnSpacing.lg },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.8 },

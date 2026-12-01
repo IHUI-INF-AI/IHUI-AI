@@ -105,6 +105,15 @@ html {
   font-size: var(--text-body);
 }
 
+/* 2026-11-30 修复(用户反馈"密码输入框有两个眼睛图标",与 apps/web/app/globals.css 同一规则):
+   Edge / WebView2 会给 input[type=password] 自动注入原生"显示密码"眼睛(::-ms-reveal),
+   与共享 LoginForm 自绘的眼睛叠成两个。扩展端 popup/sidepanel 也可能跑在 Edge 里,同样隐藏。
+   ::-ms-clear 是同一族 IE/Edge 私有伪元素(清除按钮),一并清掉。 */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* ===== 登录外壳样式 =====
  * 2026-07-26 根治 web/extension 登录界面不一致:全部抽到 packages/ui-react/src/styles/auth-shell.css
  * 通过 @ihui/ui-react 包的 index.ts 自动加载(import './styles/auth-shell.css'),此处不再重复定义。

@@ -115,6 +115,13 @@ function toRanking(r: AiWorldRanking): AiWorldRankingItem {
   }
 }
 
+/** 后端返回的封面/Logo 是 /brands/... 相对路径;原生 Image 必须拿到绝对 URL */
+function toAbsoluteAssetUrl(raw: string | null): string | null {
+  if (!raw) return null
+  if (/^https?:\/\//i.test(raw)) return raw
+  return `${WEB_BASE_URL.replace(/\/+$/, '')}/${raw.replace(/^\/+/, '')}`
+}
+
 /** AiWorldEntryDto → 共享层 AiWorldEntry(保留地域/Stars 供卡片展示) */
 function toEntry(e: AiWorldEntryDto): AiWorldEntry {
   const metadata = e.metadata ?? {}
@@ -125,7 +132,7 @@ function toEntry(e: AiWorldEntryDto): AiWorldEntry {
     kind: e.kind,
     title: e.title,
     summary: e.summary,
-    coverImage: e.coverImage,
+    coverImage: toAbsoluteAssetUrl(e.coverImage),
     source: e.source,
     viewCount: e.viewCount,
     region: metadata.region === 'cn' ? 'cn' : metadata.region === 'global' ? 'global' : null,

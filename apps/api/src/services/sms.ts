@@ -679,6 +679,7 @@ const ALIYUN_NOTICE_TEMPLATE_ENV_KEYS: Record<SmsNoticeTemplateKey, string> = {
   'content-reject': 'ALI_SMS_TEMPLATE_NOTICE_CONTENT_REJECT',
   'security-limit': 'ALI_SMS_TEMPLATE_NOTICE_SECURITY_LIMIT',
   'service-restore': 'ALI_SMS_TEMPLATE_NOTICE_SERVICE_RESTORE',
+  'gen-app-activity': 'ALI_SMS_TEMPLATE_NOTICE_GEN_APP',
 }
 
 /** 阿里云营销模板 → env 键(与 TENCENT_MARKETING_TEMPLATE_ENV_KEYS 同构)。 */

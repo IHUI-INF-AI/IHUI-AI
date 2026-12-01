@@ -101,6 +101,7 @@ export function AigcListScreen({
     if (item.fileType === 4) {
       return (
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.textCard}
           onPress={() => onPressItem(item)}
           activeOpacity={0.7}
@@ -127,6 +128,7 @@ export function AigcListScreen({
     if (item.fileType === 3) {
       return (
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.audioCard}
           onPress={() => onPressItem(item)}
           activeOpacity={0.7}
@@ -138,6 +140,7 @@ export function AigcListScreen({
             </Text>
             <Text style={styles.audioDuration}>{item.duration ?? '--:--'}</Text>
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.audioPlayBtn}
               activeOpacity={0.7}
               onPress={(event) => {
@@ -157,6 +160,7 @@ export function AigcListScreen({
     const isVideoPlaying = item.fileType === 1 && video?.playingId === item.id
     return (
       <TouchableOpacity
+        accessibilityRole="button"
         style={styles.mediaCard}
         onPress={() => {
           if (item.fileType === 1 && video) {
@@ -207,6 +211,7 @@ export function AigcListScreen({
             const Icon = FILE_TYPE_ICON[item.fileType] ?? Sparkles
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={item.id}
                 testID={`aigc-carousel-${item.id}`}
                 style={styles.carouselCard}
@@ -246,6 +251,7 @@ export function AigcListScreen({
       >
         {categories.map((c) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={c.key}
             style={[styles.categoryChip, category === c.key && styles.categoryChipActive]}
             onPress={() => onSelectCategory(c.key)}
@@ -282,7 +288,12 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <TouchableOpacity style={styles.fab} onPress={onPublish} activeOpacity={0.85}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={styles.fab}
+        onPress={onPublish}
+        activeOpacity={0.85}
+      >
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </TouchableOpacity>
     </View>
@@ -314,7 +325,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     carouselInfo: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
-    carouselTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    carouselTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     carouselFree: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
@@ -369,7 +384,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     videoBadgeText: { fontSize: rnType.caption.size, color: tk.surface.light },
     mediaFooter: { padding: rnSpacing.md },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     textCard: {
       flex: 2,
@@ -420,7 +439,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.light,
     },
-    audioPlayText: { fontSize: rnType.body.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    audioPlayText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     fab: {
@@ -436,7 +459,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       ...ELEVATION_STEPS.lg,
     },
-    fabText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    fabText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

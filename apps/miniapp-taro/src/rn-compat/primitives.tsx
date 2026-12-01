@@ -84,6 +84,15 @@ export interface RNCompatProps {
   accessibilityRole?: AccessibilityRole
   accessibilityLabel?: string
   accessibilityHint?: string
+  /**
+   * 焦点/弹层契约的 RN 原生 props。小程序没有等价能力:
+   * 这里只补类型面,让共享屏(Modal 内容节点)在小程序宿主可编译;
+   * 运行时不落到 Taro 节点,不伪造小程序端并不存在的焦点陷阱。
+   */
+  accessibilityViewIsModal?: boolean
+  onAccessibilityEscape?: () => void
+  accessibilityElementsHidden?: boolean
+  importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants'
   accessibilityState?: {
     disabled?: boolean
     selected?: boolean
@@ -256,7 +265,8 @@ function clickHandler(
 ): ((event: Parameters<NonNullable<EventHandler>>[0]) => void) | undefined {
   const onPress =
     (props.onPress as EventHandler | undefined) ??
-    ((props as unknown as { onClick?: EventHandler }).onClick ?? undefined)
+    (props as unknown as { onClick?: EventHandler }).onClick ??
+    undefined
   if (props.disabled === true) return undefined
   if (!onPress && !extra) return undefined
   return (event) => {

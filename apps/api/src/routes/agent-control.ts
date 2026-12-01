@@ -159,6 +159,20 @@ const ENDPOINT_TTL_MS = 5 * 60 * 1000
 const PIN_STALE_GAP_MS = 60 * 1000
 
 /**
+ * 原生桌面桥的实例前缀(`desktop_agent_bridge.rs` 的 instance_id 固定形态)。
+ * 同一桌面壳会同时有两条桌面 WS:页面 `useAgentControl` 桥和 Rust 原生桥。页面桥也会
+ * 申报 `desktopBrowserActions`,但它的 WS 可能先断;若按最近心跳择端,真实模型的连续
+ * 两次工具调用会被 60s 心跳交替送去两条桥,表现为 navigate 成功、screenshot 超时。
+ */
+const NATIVE_DESKTOP_INSTANCE_PREFIX = 'desktop-native-'
+
+/**
+ * 原生桥优先窗口:原生桥也按 60s 保活,留 30s 抖动余量。超过该窗口仍未心跳才回落
+ * 到页面桥,避免原生桥进程已死时把指令钉在一条死 socket 上。
+ */
+const NATIVE_DESKTOP_PREFERENCE_GAP_MS = 90 * 1000
+
+/**
  * category → 执行端映射(穷举 Record,新增 category 必须同步登记,
  * 否则 tsc 直接报错)。此前是 `category === 'browser' ? 'extension' : 'desktop'`
  * 三元硬编码,加入第三种 category='ui' 后会把 web 指令误配到 desktop。
@@ -169,6 +183,9 @@ const CATEGORY_ENDPOINT: Record<
 > = {
   browser: 'extension',
   computer: 'desktop',
+  // 桌面端原生内置浏览器(2026-11-30 立):与 computer 同 endpoint('desktop'),
+  // 但执行面完全不同(页面 DOM vs 键鼠/屏幕),单开 category 才不会互抢指令。
+  desktop_browser: 'desktop',
   ui: 'web',
   app_ui: 'rn',
   // 扩展自有界面:与 browser 共用 endpoint='extension',但 category 必须分开
@@ -181,6 +198,7 @@ const CATEGORY_ENDPOINT: Record<
 const CATEGORY_LABEL: Record<AgentActionRequest['category'], string> = {
   browser: '浏览器扩展',
   computer: '桌面端',
+  desktop_browser: '桌面端内置浏览器',
   ui: 'Web 前端',
   app_ui: '移动端',
   miniapp_ui: '小程序端',
@@ -194,6 +212,30 @@ function cleanupStaleEndpoints(): void {
       _endpoints.delete(id)
     }
   }
+}
+
+/**
+ * category 对应的端是否**真的申报了**这一族动作。
+ *
+ * 目前只对 `desktop_browser` 严格:这是 2026-11-30 新加的族,旧桌面壳的
+ * `/capability` 不会带 `desktopBrowserActions`。若按"最近活跃的 desktop 端"
+ * 直接投递,指令会落到旧壳:它整条 WS 过滤器不认这个 category,既不执行也不回执,
+ * API 只能等到整单超时 —— 表现是"AI 调了但一直转到 TIMEOUT",根因却藏在混部里。
+ * 因此宁可提前返回"未连接",让用户升级桌面端,也不把指令投进黑洞。
+ */
+function endpointSupportsCategory(
+  ep: RegisteredEndpoint,
+  category: AgentActionRequest['category'],
+): boolean {
+  if (category === 'desktop_browser') {
+    return (ep.capability.desktopBrowserActions?.length ?? 0) > 0
+  }
+  return true
+}
+
+/** 是否为 Rust 原生桌面桥实例(`desktop-native-<pid>`)。 */
+function isNativeDesktopEndpoint(ep: RegisteredEndpoint): boolean {
+  return ep.capability.instanceId.startsWith(NATIVE_DESKTOP_INSTANCE_PREFIX)
 }
 
 /** 根据 category 找到最近活跃的端(可选按实例 ID 钉定) */
@@ -211,6 +253,7 @@ function findEndpointByCategory(
     if (
       pinned &&
       pinned.capability.endpoint === targetEndpoint &&
+      endpointSupportsCategory(pinned, category) &&
       (!userId || pinned.userId === userId)
     ) {
       // **必须再验活性**:页面重载/关闭后该 instance 不会再来心跳,但注册表按
@@ -228,17 +271,33 @@ function findEndpointByCategory(
       if (newestSeen - pinned.lastSeen < PIN_STALE_GAP_MS) return pinned
     }
   }
-  let best: RegisteredEndpoint | null = null
+  // 先收集全部合法候选,再按"原生桥优先、否则最近心跳"定序。
+  // 不能边走边只留 best:原生桥可能比页面桥晚 3s 心跳,只比较 lastSeen 会把它丢掉。
+  const candidates: RegisteredEndpoint[] = []
   for (const ep of _endpoints.values()) {
     if (ep.capability.endpoint !== targetEndpoint) continue
     // 2026-08-16 修复:多用户隔离——指令带 userId 时只匹配该用户的端点,
     // 避免同一 api 实例上 LLM 指令被推送到其他用户的 desktop/extension/web。
     if (userId && ep.userId !== userId) continue
-    if (!best || ep.lastSeen > best.lastSeen) {
-      best = ep
-    }
+    if (!endpointSupportsCategory(ep, category)) continue
+    candidates.push(ep)
   }
-  return best
+  if (candidates.length === 0) return null
+
+  const newestSeen = Math.max(...candidates.map((ep) => ep.lastSeen))
+  if (category === 'desktop_browser') {
+    const freshestNative = candidates
+      .filter(
+        (ep) =>
+          isNativeDesktopEndpoint(ep) &&
+          newestSeen - ep.lastSeen <= NATIVE_DESKTOP_PREFERENCE_GAP_MS,
+      )
+      .sort((a, b) => b.lastSeen - a.lastSeen)[0]
+    // 原生桥是独立 Rust WS,不依赖页面 hydration/ACL;同族两个宿主演申报时优先它。
+    // 页面桥只在原生桥已超出优先窗口(疑似进程已死)时兜底。
+    if (freshestNative) return freshestNative
+  }
+  return candidates.sort((a, b) => b.lastSeen - a.lastSeen)[0] ?? null
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +308,12 @@ const capabilitySchema = z.object({
   endpoint: z.enum(['extension', 'desktop', 'web', 'rn', 'miniapp']),
   instanceId: z.string().min(1).max(100),
   browserActions: z.array(z.string()).max(100).optional(),
+  /**
+   * 桌面端原生内置浏览器动作(2026-11-30 立,category='desktop_browser')。
+   * 与 browserActions 分列:后者是扩展操纵用户 Chrome 的网页,本栏是 App 自己的
+   * WebView2 窗口(登录态不同源)。上限同档 100。
+   */
+  desktopBrowserActions: z.array(z.string()).max(100).optional(),
   // 句柄族(页内语义快照)动词单独一栏:与 browserActions 分列的原因见
   // packages/types/src/agent-control.ts 的 BrowserPageControlActionType 注释。
   // 上限与 uiActions/extUiActions 同档(20):当前 7 条,留余量给下一次扩动词,
@@ -266,7 +331,15 @@ const capabilitySchema = z.object({
 
 const executeSchema = z.object({
   requestId: z.string().min(1).max(100),
-  category: z.enum(['browser', 'computer', 'ui', 'app_ui', 'miniapp_ui', 'ext_ui']),
+  category: z.enum([
+    'browser',
+    'computer',
+    'ui',
+    'app_ui',
+    'miniapp_ui',
+    'ext_ui',
+    'desktop_browser',
+  ]),
   action: z.string().min(1).max(100),
   params: z.record(z.string(), z.unknown()).default({}),
   toolCallId: z.string().optional(),
@@ -618,6 +691,7 @@ export const agentControlRoutes: FastifyPluginAsync = async (server) => {
         version: ep.capability.version,
         lastSeen: new Date(ep.lastSeen).toISOString(),
         browserActions: ep.capability.browserActions?.length ?? 0,
+        desktopBrowserActions: ep.capability.desktopBrowserActions?.length ?? 0,
         browserPageActions: ep.capability.browserPageActions?.length ?? 0,
         computerActions: ep.capability.computerActions?.length ?? 0,
         uiActions: ep.capability.uiActions?.length ?? 0,

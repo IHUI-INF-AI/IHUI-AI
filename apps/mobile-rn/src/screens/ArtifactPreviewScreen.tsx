@@ -62,7 +62,7 @@ export function ArtifactPreviewScreen() {
       </View>
       {error ? (
         <View style={styles.center}>
-          <Text style={[styles.errorText, { color: tokens.error.text }]}>
+          <Text style={[styles.errorText, { color: tokens.error.onBg }]}>
             {t('artifacts.previewFailed')}
           </Text>
         </View>

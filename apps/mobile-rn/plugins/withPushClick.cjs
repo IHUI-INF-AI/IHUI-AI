@@ -32,6 +32,8 @@ const TEMPLATE_FILES = [
   'PushClickModule.kt',
   'PushClickPackage.kt',
   'NotificationDiagnosticsModule.kt',
+  'HuaweiPushModule.kt',
+  'HuaweiPushService.kt',
 ]
 
 function renderTemplate(name, androidPackage) {

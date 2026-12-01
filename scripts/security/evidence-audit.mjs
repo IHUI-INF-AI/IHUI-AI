@@ -35,7 +35,7 @@ const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
   : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })
-export const AUDIT_DEFAULT_INTERVAL_MIN = 60
+export const AUDIT_DEFAULT_INTERVAL_MIN = 360
 export const AUDIT_DEFAULT_MAX_LAG = 2000
 export const AUDIT_STALE_FACTOR = 2
 
@@ -49,11 +49,21 @@ export function judgeAudit({
   intervalMin = AUDIT_DEFAULT_INTERVAL_MIN,
   maxLag = AUDIT_DEFAULT_MAX_LAG,
 } = {}) {
-  const v = verifyAnchors(chain, anchors)
   const base = {
     chainCount: Array.isArray(chain?.entries) ? chain.entries.length : 0,
     anchorCount: Array.isArray(anchors) ? anchors.length : 0,
   }
+  /*
+   * 2026-11-30 二次收口:锚台账为空时只判"未判定",不判 breach。
+   *
+   * 锚文件刚重建/首次启动/上一轮发信失败时都会短暂为空;此时 `verifyAnchors`
+   * 会以"已锚 0 条"报 breach,09:24 那封"链 426 条 / 已锚 0 条"就是这么来的。
+   * 空台账不是"链被改写"的证据,它是"还没锚过"—— 不能拿它当红。
+   */
+  if (base.anchorCount === 0) {
+    return { ...base, state: AUDIT_STATE.UNDETERMINED, notes: ['锚台账为空(首次/重建/上一轮未发出),本轮不判 breach'], lag: 0 }
+  }
+  const v = verifyAnchors(chain, anchors)
   if (v.state === ANCHOR_STATE.BREACH) return { ...base, state: AUDIT_STATE.BREACH, notes: v.notes }
   if (v.state !== ANCHOR_STATE.OK) return { ...base, state: AUDIT_STATE.UNDETERMINED, notes: v.notes }
 

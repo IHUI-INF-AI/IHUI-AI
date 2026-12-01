@@ -17,7 +17,14 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
@@ -129,7 +136,11 @@ export function VipScreen({
                 <Text style={styles.membershipLevel}>{membership.levelName}</Text>
               </View>
               {introduce ? (
-                <TouchableOpacity onPress={introduce.onPress} activeOpacity={0.7}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={introduce.onPress}
+                  activeOpacity={0.7}
+                >
                   <Text style={styles.introduceLink}>{introduce.label}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -163,6 +174,7 @@ export function VipScreen({
             })}
             {viewBenefits ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
                 activeOpacity={0.7}
@@ -195,7 +207,12 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <TouchableOpacity style={styles.buyBtn} onPress={buyBar.onPress} activeOpacity={0.7}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.buyBtn}
+            onPress={buyBar.onPress}
+            activeOpacity={0.7}
+          >
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
           </TouchableOpacity>
         </View>
@@ -208,7 +225,11 @@ export function VipScreen({
             <View style={styles.overlayHead}>
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
-                <TouchableOpacity onPress={overlay.onClose}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.close')}
+                  onPress={overlay.onClose}
+                >
                   <Text style={styles.overlayClose}>×</Text>
                 </TouchableOpacity>
               ) : null}
@@ -253,6 +274,7 @@ export function VipScreen({
             ))}
             {overlay.agree ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.agreeRow}
                 onPress={overlay.agree.onToggle}
                 activeOpacity={0.7}
@@ -267,6 +289,7 @@ export function VipScreen({
               <View style={styles.methods}>
                 {overlay.methods.map((method) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={method.id}
                     style={[styles.methodCard, method.active && styles.methodCardActive]}
                     onPress={method.onPress}
@@ -281,6 +304,7 @@ export function VipScreen({
               </View>
             ) : null}
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.overlayPrimary}
               onPress={overlay.onPrimary}
               activeOpacity={0.7}
@@ -302,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     membershipHead: {
       flexDirection: 'row',
@@ -313,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
     introduceLink: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     featuresSection: {
       marginHorizontal: rnSpacing.lg,
@@ -337,7 +361,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     featureTextWrap: { flex: 1 },
-    featureTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    featureTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     featureDesc: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -356,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
     viewBenefitsText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     checkbox: {
       width: 18,
@@ -382,13 +410,13 @@ function createStyles(tk: AppThemeTokens) {
     buyPriceSymbol: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
       marginBottom: rnSpacing.xs,
     },
     buyPriceNumber: {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     buyBtn: {
       minWidth: 140,
@@ -399,7 +427,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: baseTokens.vip.gold,
       paddingHorizontal: rnSpacing.lg,
     },
-    buyBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    buyBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     overlay: {
       position: 'absolute',
       top: 0,
@@ -446,11 +478,15 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     overlayPlanRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    overlayPlanName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    overlayPlanName: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     overlayPlanPrice: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     overlayPlanMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
     overlayPlanStrike: {
@@ -467,7 +503,11 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.border.light,
     },
     overlayBenefitTextWrap: { flex: 1 },
-    overlayBenefitTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    overlayBenefitTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     overlayBenefitDesc: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -513,7 +553,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: baseTokens.vip.gold,
     },
-    overlayPrimaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    overlayPrimaryText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: { paddingBottom: rnSpacing['3xl'] },
     header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
     title: {

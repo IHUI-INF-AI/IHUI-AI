@@ -72,6 +72,7 @@ export function AvatarEditor({
         <View style={styles.avatarActions}>
           {onPickFromAlbum ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.avatarActionBtn, uploading && styles.btnDisabled]}
               onPress={onPickFromAlbum}
               disabled={uploading}
@@ -82,6 +83,7 @@ export function AvatarEditor({
           ) : null}
           {onPickFromCamera ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
               onPress={onPickFromCamera}
               disabled={uploading}
@@ -110,6 +112,7 @@ export function AvatarEditor({
             autoCorrect={false}
           />
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.avatarUrlBtn, uploading && styles.btnDisabled]}
             onPress={() => onUpload(urlInput.trim())}
             disabled={uploading}
@@ -181,7 +184,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      minHeight: 50,
       backgroundColor: tk.surface.light,
       fontSize: rnType.body.size,
       color: tk.text.primary,
@@ -193,7 +196,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    avatarError: { fontSize: rnType.caption.size, color: tk.error.text },
+    avatarError: { fontSize: rnType.caption.size, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {
       position: 'absolute',
@@ -302,6 +305,7 @@ export function ProfileEditScreen({
         <View style={styles.genderRow}>
           {GENDERS.map((g) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={g.value}
               onPress={() => onGenderChange(g.value)}
               style={[styles.genderItem, gender === g.value && styles.genderItemActive]}
@@ -337,6 +341,7 @@ export function ProfileEditScreen({
       ) : null}
 
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.saveBtn, saving && styles.btnDisabled]}
         onPress={onSave}
         disabled={saving}
@@ -408,7 +413,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       padding: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text },
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     saveBtn: {
       height: rnControlHeight.touch,
       justifyContent: 'center',

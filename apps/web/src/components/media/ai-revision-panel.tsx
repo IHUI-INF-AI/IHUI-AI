@@ -486,7 +486,7 @@ export function AiRevisionPanel({
             <Wand2 className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold leading-5">{t('reviseTitle')}</h3>
+            <h3 className="text-body font-semibold leading-5">{t('reviseTitle')}</h3>
             <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
@@ -524,7 +524,7 @@ export function AiRevisionPanel({
           rows={2}
           maxLength={800}
           placeholder={t('reviseInstructionPlaceholder')}
-          className="w-full resize-y rounded-lg border bg-background px-2 py-1.5 text-xs leading-relaxed outline-none focus:border-violet-400"
+          className="font-[weight:inherit] w-full resize-y rounded-lg border bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-violet-400"
         />
 
         <div className="flex flex-wrap gap-1.5">
@@ -575,7 +575,7 @@ export function AiRevisionPanel({
       </div>
 
       {error ? (
-        <div className="m-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+        <div className="font-[weight:inherit] m-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
           <p>{error}</p>
           <button
             type="button"
@@ -588,14 +588,14 @@ export function AiRevisionPanel({
       ) : null}
 
       {running ? (
-        <div className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+        <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('reviseReading')}
         </div>
       ) : null}
 
       {!running && !result && !error ? (
-        <div className="m-3 space-y-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+        <div className="font-[weight:inherit] m-3 space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
           <p>{t('reviseHint')}</p>
           <p className="text-size-caption">{t('reviseSteps')}</p>
         </div>
@@ -691,7 +691,7 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-${index}`}>
                       <div
                         className={cn(
-                          'grid grid-cols-2 gap-px border-b border-border/40 text-xs leading-relaxed',
+                          'font-[weight:inherit] grid grid-cols-2 gap-px border-b border-border/40 text-label leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
@@ -766,7 +766,7 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-u-${index}`}>
                       <div
                         className={cn(
-                          'flex gap-2 border-b border-border/40 px-3 py-1 text-xs leading-relaxed',
+                          'font-[weight:inherit] flex gap-2 border-b border-border/40 px-3 py-1 text-label leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}

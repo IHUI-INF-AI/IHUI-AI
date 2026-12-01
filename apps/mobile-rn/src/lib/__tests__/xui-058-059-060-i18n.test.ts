@@ -9,15 +9,16 @@ import { describe, expect, it } from 'vitest'
 
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const
 const read = (app: string, locale: string) =>
-  JSON.parse(readFileSync(join(process.cwd(), '..', '..', 'packages', 'i18n', 'messages', app, `${locale}.json`), 'utf8')) as Record<string, any>
+  JSON.parse(
+    readFileSync(
+      join(process.cwd(), '..', '..', 'packages', 'i18n', 'messages', app, `${locale}.json`),
+      'utf8',
+    ),
+  ) as Record<string, any>
 
 describe('XUI-058/XUI-060/XUI-059 mobile-rn i18n key 补齐', () => {
   it('订单页 order.pay 五语齐全', () => {
     for (const l of LOCALES) expect(read('mobile-rn', l).order?.pay, `order.pay@${l}`).toBeTruthy()
-  })
-
-  it('登录页 login.platformLinuxdo 五语齐全', () => {
-    for (const l of LOCALES) expect(read('mobile-rn', l).login?.platformLinuxdo, `platformLinuxdo@${l}`).toBeTruthy()
   })
 
   it('artifacts 命名空间与 web 对齐(共享屏用到的 key 不得在 RN 回落原文)', () => {

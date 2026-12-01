@@ -1,0 +1,166 @@
+{
+  "schema": "ihui.desktop-browser.agent-control.evidence/v1",
+  "date": "2026-12-01",
+  "scope": "原生桌面桥经线上 https API + wss WebSocket 实际执行;NSIS 安装包构建完成",
+  "status": "passed",
+  "desktop": {
+    "endpoint": "desktop",
+    "instanceId": "desktop-native-21248",
+    "desktopBrowserActions": 15,
+    "registeredBy": "rust:desktop_agent_bridge",
+    "apiBase": "https://api.aizhs.top",
+    "ws": "wss://api.aizhs.top/ws/notifications",
+    "wsTransport": "wss"
+  },
+  "productionWss": {
+    "login": "POST https://api.aizhs.top/api/auth/login -> 200",
+    "status": "GET https://api.aizhs.top/api/agent-control/status -> desktop-native-21248, desktopBrowserActions=15",
+    "state": {
+      "requestId": "prod-wss-state-6f92fba1",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "windowOpen": false
+    },
+    "navigate": {
+      "requestId": "prod-wss-nav-a1f7c530",
+      "url": "https://example.com",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "tabUrl": "https://example.com/"
+    },
+    "screenshot": {
+      "requestId": "prod-wss-shot-e712e620",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "width": 1942,
+      "height": 1346,
+      "pngBytes": 276557,
+      "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png"
+    }
+  },
+  "multiEndpointSelection": {
+    "issue": "生产 API 同时存在 Rust 原生桥 desktop-native-22996 与页面钩子 desktop-bc09110c-8f27-4664-94a8-58bb68cffb08,两者都申报 15 个 desktopBrowserActions;旧择端按 lastSeen 取最新,页面钩子每次心跳晚 1~3 秒,导致同一轮真实模型的 navigate 落原生、screenshot 落死页面钩子,回执为 UNKNOWN 或 60 秒 TIMEOUT。",
+    "fix": {
+      "file": "apps/api/src/routes/agent-control.ts",
+      "function": "findEndpointByCategory",
+      "behavior": "desktop_browser 候选端中,instanceId 以 desktop-native- 开头的 Rust 原生桥在 90 秒心跳窗口内优先;原生桥超出窗口未心跳才回落页面钩子。其他 category 行为不变。",
+      "regressionTest": "apps/api/tests/agent-control-ui.test.ts::㉗ desktop_browser 双桥在线时优先原生 Rust 桥,不被页面桥更晚心跳抢走",
+      "testResult": "27/27 passed"
+    },
+    "deploy": {
+      "apiRoot": "C:\\IHUI-AI-deploy2\\apps\\api",
+      "entry": "src/index.ts",
+      "nodePid": 13248,
+      "port": 8802,
+      "health": "ok"
+    },
+    "statusSnapshot": {
+      "native": {
+        "instanceId": "desktop-native-22996",
+        "lastSeen": "2026-12-01T08:26:17.542Z",
+        "desktopBrowserActions": 15
+      },
+      "pageHook": {
+        "instanceId": "desktop-bc09110c-8f27-4664-94a8-58bb68cffb08",
+        "lastSeen": "2026-12-01T08:26:18.582Z",
+        "desktopBrowserActions": 15
+      },
+      "note": "页面钩子心跳仍比原生晚 1.08 秒;修复后择端仍必须选原生。"
+    },
+    "realModel": {
+      "endpoint": "POST https://api.aizhs.top/api/ai/chat/stream",
+      "model": "agnes/agnes-3.0-flash",
+      "agentTools": ["desktop_browser"],
+      "mode": "build",
+      "permissionMode": "bypass-permissions",
+      "traceId": "de7e890b4845d225008c4c857551ff89",
+      "totalCalls": 2,
+      "toolResult": [
+        {
+          "action": "navigate",
+          "url": "https://example.com",
+          "ok": true,
+          "executedBy": "desktop",
+          "respondedInstance": "desktop-native-22996",
+          "durationMs": 485
+        },
+        {
+          "action": "screenshot",
+          "ok": true,
+          "executedBy": "desktop",
+          "respondedInstance": "desktop-native-22996",
+          "width": 1942,
+          "height": 1346,
+          "imageBytes": 298520,
+          "durationMs": 264
+        }
+      ],
+      "sse": "C:\\caches\\temp\\prod-model-two-step-sse.txt"
+    }
+  },
+  "authState": {
+    "envTokenInjected": false,
+    "ssoCodeEndpoint": "POST https://api.aizhs.top/api/auth/sso/code (clientId=desktop, expiresIn=90)",
+    "deepLinkScheme": "ihui://sso?sso_code=<redacted>",
+    "instanceId": "desktop-native-7648",
+    "registeredAfterSso": true,
+    "desktopBrowserActions": 15,
+    "state": {
+      "requestId": "prod-cookie-state-4bfd0ffc",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-7648"
+    },
+    "note": "安装版壳未注入 IHUI_DESKTOP_AGENT_TOKEN;通过主窗内 SSO 深链写入 auth_token httpOnly cookie 后,原生桥自行注册并完成 state。"
+  },
+  "installer": {
+    "file": "C:\\IHUI-Build\\target\\release\\bundle\\nsis\\智汇AI_1.28.5_x64-setup.exe",
+    "bytes": 37303953,
+    "sha256": "2884F7B1FCF3EF3D9911C9CA44ADCA9DF0508052204245ADB50A883E81AA5A75",
+    "version": "1.28.5",
+    "unsigned": true,
+    "builtAt": "2026-12-01T15:43:05+08:00",
+    "packagedRelease": {
+      "file": "C:\\IHUI-Build\\target\\release\\ihui-desktop.exe",
+      "bytes": 17277952,
+      "sha256": "BBD6C8907D4BF6FDEAFE5637C4BBD8F381E090D25D385ACA53DB651583C2CB06"
+    },
+    "installVerification": {
+      "mode": "silent temp install",
+      "exitCode": 0,
+      "installDir": "C:\\caches\\temp\\ihui-install-test",
+      "installedExe": "C:\\caches\\temp\\ihui-install-test\\versions\\1.28.5\\ihui-app.exe",
+      "installedBytes": 17277952,
+      "installedVersion": "1.28.5",
+      "installedSha256": "5FA4746D9370C7EA06A929DEE6FB3380A1A6C72CE90B15F0044E1501D38B1225",
+      "instanceId": "desktop-native-29548",
+      "state": {"requestId": "prod-installer-state-c9d373a6", "success": true, "executedBy": "desktop"},
+      "navigate": {"requestId": "prod-installer-nav-a5646a97", "url": "https://example.com", "success": true, "executedBy": "desktop", "tabUrl": "https://example.com/"},
+      "screenshot": {"requestId": "prod-installer-shot-ee8e4298", "success": true, "executedBy": "desktop", "width": 1942, "height": 1346, "pngBytes": 276557, "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-installer-2026-12-01.png"}
+    }
+  },
+  "permanentInstall": {
+    "mode": "silent default install",
+    "exitCode": 0,
+    "installDir": "D:\\software\\智汇AI",
+    "launcher": "D:\\software\\智汇AI\\智汇AI.exe",
+    "app": "D:\\software\\智汇AI\\versions\\1.28.5\\ihui-app.exe",
+    "version": "1.28.5",
+    "currentState": "1.28.5",
+    "instanceId": "desktop-native-22996",
+    "desktopBrowserActions": 15,
+    "envTokenInjected": false,
+    "state": {"requestId": "prod-perm-state-670684c1", "success": true, "executedBy": "desktop"},
+    "navigate": {"requestId": "prod-perm-nav-e880610d", "url": "https://example.com", "success": true, "executedBy": "desktop", "tabUrl": "https://example.com/"},
+    "screenshot": {"requestId": "prod-perm-shot-0bb5a31d", "success": true, "executedBy": "desktop", "width": 1942, "height": 1346, "pngBytes": 279935, "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png"}
+  },
+  "notes": [
+    "wss 线上实测使用真实账号登录 + 真实 https API 能力上报 + 真实 wss WebSocket 指令下发,三步回执均为 executedBy=desktop。",
+    "安装包按项目既有策略不签名;DESKTOP_ALLOW_UNSIGNED=1 只用于本地构建,产物不得进更新源或下载 CDN。",
+    "安装包静默安装到临时目录首次因正式壳仍在运行返回 exit=5;停止运行后重试 exit=0,安装目录内 1.28.5 版本壳已完成 state/navigate/screenshot 三步 executedBy=desktop。",
+    "默认静默安装升级了 D:\\software\\智汇AI,启动器选择 1.28.5;未注入环境变量令牌,沿用主窗 SSO cookie,实例 desktop-native-22996 三步动作均成功。"
+  ]
+}

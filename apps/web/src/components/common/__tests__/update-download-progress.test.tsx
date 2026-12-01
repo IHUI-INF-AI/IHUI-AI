@@ -18,6 +18,9 @@ const hoisted = vi.hoisted(() => ({
   dismiss: vi.fn(),
   notice: null as null | { from: string; to: string; at: number; reason: string },
   downloadPercent: null as number | null,
+  downloadBytes: 0,
+  downloadTotalBytes: 0,
+  downloadBytesPerSecond: 0,
   status: {
     supported: true,
     current: '0.1.93',
@@ -26,7 +29,8 @@ const hoisted = vi.hoisted(() => ({
     ready: false,
     mandatory: false,
     requiresBootstrap: false,
-    notes: null,
+    notes: null as string | null,
+    size: 0,
     reason: 'downloading',
   },
 }))
@@ -45,6 +49,9 @@ vi.mock('@/hooks/use-update-ready', () => ({
     rollbackNotice: hoisted.notice,
     dismissRollbackNotice: hoisted.dismiss,
     downloadPercent: hoisted.downloadPercent,
+    downloadBytes: hoisted.downloadBytes,
+    downloadTotalBytes: hoisted.downloadTotalBytes,
+    downloadBytesPerSecond: hoisted.downloadBytesPerSecond,
   }),
 }))
 
@@ -56,24 +63,35 @@ afterEach(() => {
   hoisted.dismiss.mockReset()
   hoisted.notice = null
   hoisted.downloadPercent = null
+  hoisted.downloadBytes = 0
+  hoisted.downloadTotalBytes = 0
+  hoisted.downloadBytesPerSecond = 0
   hoisted.status = {
     ...hoisted.status,
     kind: 'update',
     ready: false,
     requiresBootstrap: false,
+    notes: null,
+    size: 0,
   }
 })
 
 describe('UpdatePrompt：下载细进度条', () => {
-  it('下载中（percent 有值、未 ready）渲染进度条，且没有任何操作按钮', () => {
+  it('下载中（percent 有值、未 ready）渲染进度条、包体/速率/剩余时间和更新说明，且没有任何操作按钮', () => {
     hoisted.downloadPercent = 42
+    hoisted.downloadBytes = 2_800_000
+    hoisted.downloadTotalBytes = 6_363_750
+    hoisted.downloadBytesPerSecond = 1_100_000
+    hoisted.status = { ...hoisted.status, size: 6_363_750, notes: '优化启动速度与消息推送稳定性' }
     render(<UpdatePrompt />)
     expect(screen.getByTestId('update-download-progress')).toBeTruthy()
-    expect(screen.getByText('downloading')).toBeTruthy()
+    expect(screen.getByText(/available/)).toBeTruthy()
     // 不打扰：进度条阶段没有可点按钮。
     expect(screen.queryAllByRole('button')).toHaveLength(0)
-    // 百分比展示。
-    expect(screen.getByText('42%')).toBeTruthy()
+    // 百分比、包体、速率、剩余时间同卡展示，不画假进度。
+    expect(screen.getByText(/42%/)).toBeTruthy()
+    expect(screen.getByText('2.7 MB / 6.1 MB · 1.0 MB/秒 · eta(00:03)')).toBeTruthy()
+    expect(screen.getByText('优化启动速度与消息推送稳定性')).toBeTruthy()
   })
 
   it('ready 后进度条退场，只剩就绪胶囊（两块 UI 互斥）', () => {

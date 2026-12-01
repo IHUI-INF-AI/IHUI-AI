@@ -46,6 +46,7 @@ export function CertVerifyScreen({
         onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
       />
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
         onPress={() => canSubmit && onVerify(certNo.trim())}
         disabled={!canSubmit}
@@ -127,7 +128,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     btnDisabled: { backgroundColor: tk.text.secondary },
-    verifyText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    verifyText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     muted: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,

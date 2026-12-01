@@ -16,7 +16,14 @@ import { ChevronLeft, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePlaybackScreenItem, LivePlaybackScreenProps } from '../../types'
 
-import { GLYPH_BOX_SIZES, rnCssLight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import {
+  GLYPH_BOX_SIZES,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -100,6 +107,7 @@ export function LivePlaybackScreen({
             </View>
             <View style={styles.cardFooter}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
@@ -119,7 +127,11 @@ export function LivePlaybackScreen({
         transparent
         onRequestClose={onClosePlayer}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClosePlayer}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{activeItem?.title}</Text>
             <View style={styles.playerArea}>
@@ -132,6 +144,7 @@ export function LivePlaybackScreen({
               ) : null}
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.closeBtn}
               onPress={onClosePlayer}
               accessibilityLabel={t('common.back')}

@@ -34,6 +34,7 @@
     "@ihui/types": "workspace:*",
     "lucide-react": "^1.37.0",
     "lucide-react-native": "^1.37.0",
+    "react-native-svg": "^15.15.5",
     "@ihui/shared": "workspace:*",
     "@ihui/ui-native": "workspace:*"
   },

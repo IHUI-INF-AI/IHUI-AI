@@ -61,7 +61,11 @@ export function AskListScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('askList.title')}</Text>
-        <TouchableOpacity onPress={onCreate}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onCreate}
+          accessibilityLabel={t('common.add')}
+        >
           <Text style={styles.action}>+</Text>
         </TouchableOpacity>
       </View>
@@ -108,8 +112,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    action: { fontSize: rnType.display.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    action: {
+      fontSize: rnType.display.size,
+      color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -118,7 +131,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.md,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: rnSpacing.sm },
     author: { fontSize: rnType.caption.size, color: tk.text.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

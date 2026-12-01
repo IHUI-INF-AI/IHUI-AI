@@ -79,14 +79,14 @@ export interface GenericCrudPageProps {
 function SpecFallback({ result }: { result: ValidateResult }) {
   return (
     <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4">
-      <p className="text-sm font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
-      <ul className="mt-2 space-y-1 text-xs text-destructive">
+      <p className="text-body font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
+      <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (
           <li key={error}>· {error}</li>
         ))}
       </ul>
       {result.warnings.length > 0 && (
-        <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+        <ul className="font-[weight:inherit] mt-3 space-y-1 text-label text-muted-foreground">
           {result.warnings.slice(0, 12).map((warning) => (
             <li key={warning}>· {warning}</li>
           ))}
@@ -105,22 +105,26 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
   switch (column.format) {
     case 'code':
       return (
-        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+        <code className="font-[weight:inherit] rounded bg-muted px-1.5 py-0.5 font-mono text-label text-foreground">
           {String(raw)}
         </code>
       )
 
     case 'truncate':
       return (
-        <span className="line-clamp-2 text-sm text-muted-foreground" title={String(raw)}>
+        <span
+          className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground"
+          title={String(raw)}
+        >
           {String(raw)}
         </span>
       )
 
     case 'badge': {
-      const text = column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
+      const text =
+        column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-xs text-foreground">
+        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}
         </span>
       )
@@ -132,7 +136,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
       return (
         <span
           className={cn(
-            'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs',
+            'font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-label',
             truthy ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
         >
@@ -163,7 +167,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
     }
 
     default:
-      return <span className="text-sm">{String(raw)}</span>
+      return <span className="font-[weight:inherit] text-body">{String(raw)}</span>
   }
 }
 
@@ -365,7 +369,7 @@ export function GenericCrudPage({
     !permissions.includes(compiled.permission)
   if (denied) {
     return (
-      <div className="rounded-lg border border-stroke-field bg-muted/30 p-6 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-muted/30 p-6 text-body text-muted-foreground">
         当前账号没有访问此页的权限（{compiled.permission}）。
       </div>
     )
@@ -414,7 +418,7 @@ export function GenericCrudPage({
                     type="button"
                     onClick={() => setFilterState((prev) => ({ ...prev, [filter.key]: '' }))}
                     className={cn(
-                      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                      'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
                       !filterState[filter.key]
                         ? 'bg-background text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -430,7 +434,7 @@ export function GenericCrudPage({
                         setFilterState((prev) => ({ ...prev, [filter.key]: option.value }))
                       }
                       className={cn(
-                        'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                        'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
                         filterState[filter.key] === option.value
                           ? 'bg-background text-foreground shadow-elevation-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -601,7 +605,7 @@ export function GenericCrudPage({
       </div>
 
       {compiled.pagination.mode === 'client' && totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center justify-end gap-2 text-body text-muted-foreground">
           <span className="tabular-nums">
             {page + 1} / {totalPages}
           </span>
@@ -638,7 +642,7 @@ export function GenericCrudPage({
               </DialogTitle>
             </DialogHeader>
             {formError && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
                 {formError}
               </div>
             )}
@@ -683,7 +687,7 @@ export function GenericCrudPage({
             <DialogTitle>{deleteAction?.confirm ?? deleteAction?.label ?? '删除'}</DialogTitle>
           </DialogHeader>
           {formError && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
               {formError}
             </div>
           )}

@@ -607,6 +607,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: MessageSquare,
         dynamicLabel: '用户反馈',
       },
+      {
+        href: '/admin/gen-apps/reports',
+        labelKey: 'dashboard',
+        icon: ShieldCheck,
+        dynamicLabel: '广场举报',
+      },
     ],
   },
   // 财务管理

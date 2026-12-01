@@ -1154,9 +1154,7 @@ export function Drawer(props: DrawerProps) {
                       className="mx-2.5 mt-2 rounded-md p-2"
                       style={{ backgroundColor: tokens.surface.muted }}
                     >
-                      <Text
-                        style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
-                      >
+                      <Text style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}>
                         {t('drawer.selectedCount', { count: selectedIds.length })}
                       </Text>
                       <View className="mt-2 flex-row flex-wrap items-center gap-2">
@@ -1366,42 +1364,41 @@ export function Drawer(props: DrawerProps) {
             ) : null}
           </View>
         </Animated.View>
-
-      {renameTarget ? (
-        <View style={styles.renameOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
-          <View style={styles.renameCard}>
-            <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
-            <TextInput
-              value={renameText}
-              onChangeText={setRenameText}
-              autoFocus
-              onFocus={() => setRenameFocused(true)}
-              onBlur={() => setRenameFocused(false)}
-              style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
-              placeholderTextColor={tokens.text.medium}
-            />
-            <View className="mt-3 flex-row justify-end gap-3">
-              <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
-                  {t('drawer.cancel')}
-                </Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text
-                  style={{
-                    color: tokens.brand.DEFAULT,
-                    fontSize: rnType.body.size,
-                    fontWeight: FONT_WEIGHTS.semibold,
-                  }}
-                >
-                  {t('common.confirm')}
-                </Text>
-              </Pressable>
+        {renameTarget ? (
+          <View style={styles.renameOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
+            <View style={styles.renameCard}>
+              <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
+              <TextInput
+                value={renameText}
+                onChangeText={setRenameText}
+                autoFocus
+                onFocus={() => setRenameFocused(true)}
+                onBlur={() => setRenameFocused(false)}
+                style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
+                placeholderTextColor={tokens.text.medium}
+              />
+              <View className="mt-3 flex-row justify-end gap-3">
+                <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
+                  <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
+                    {t('drawer.cancel')}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={confirmRename} className="px-3 py-2">
+                  <Text
+                    style={{
+                      color: tokens.brand.DEFAULT,
+                      fontSize: rnType.body.size,
+                      fontWeight: FONT_WEIGHTS.semibold,
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
       </KeyboardAvoidingView>
     </Modal>
   )
@@ -1484,7 +1481,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   renameInputFocused: {
-    borderColor: tokens.border.medium,
+    borderColor: tokens.text.secondary,
   },
   drawer: {
     position: 'absolute',

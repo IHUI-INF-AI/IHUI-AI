@@ -28,16 +28,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  XCircle,
-} from 'lucide-react'
+import { CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 
 import {
   Button,
@@ -51,7 +42,7 @@ import {
 } from '@ihui/ui-react'
 
 import { BrandIcon } from '@/components/ai/brand-icon'
-import { Tooltip } from '@/components/feedback'
+import { PasswordInput } from '@/components/ui/password-input'
 import { previewTest } from '@/lib/user-llm-configs'
 // (v2-migration): v2 暂无 preview-test 端点,沿用 v1 previewTest;v2 提供后切换
 import { providerToTemplateCode } from '@/lib/llm-templates'
@@ -275,30 +266,18 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
                   <KeyRound className="h-3.5 w-3.5" />
                   {t('quickKey.apiKeyLabel')}
                 </Label>
-                <div className="relative">
-                  <Input
-                    id="qk-key"
-                    type={showKey ? 'text' : 'password'}
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder={t('quickKey.apiKeyPlaceholder')}
-                    autoComplete="off"
-                    className="pr-10 font-mono text-body"
-                  />
-                  <Tooltip content={showKey ? t('quickKey.hideKey') : t('quickKey.showKey')}>
-                    <button
-                      type="button"
-                      onClick={() => setShowKey((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      {showKey ? (
-                        <EyeOff className="h-3.5 w-3.5" />
-                      ) : (
-                        <Eye className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </Tooltip>
-                </div>
+                <PasswordInput
+                  id="qk-key"
+                  visible={showKey}
+                  onVisibleChange={setShowKey}
+                  showLabel={t('quickKey.showKey')}
+                  hideLabel={t('quickKey.hideKey')}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={t('quickKey.apiKeyPlaceholder')}
+                  autoComplete="off"
+                  className="font-mono text-body"
+                />
               </div>
 
               {/* 模型 ID 输入 */}

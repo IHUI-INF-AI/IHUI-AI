@@ -41,6 +41,7 @@ export function VipCompareScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -55,6 +56,7 @@ export function VipCompareScreen({
       <View style={styles.center}>
         <Text style={styles.muted}>{t('common.empty')}</Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}

@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Input, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Modal } from '@/components/feedback'
 import type { AdminUser } from './types'
 
@@ -62,10 +63,9 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
           <label htmlFor="reset-pwd" className="text-body font-medium">
             新密码(6-20 位, 需含字母和数字)
           </label>
-          <Input
+          <PasswordInput
             id="reset-pwd"
             ref={inputRef}
-            type="password"
             value={pwd}
             onChange={(e) => setPwd(e.target.value)}
             placeholder="请输入新密码"
@@ -75,9 +75,8 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
           <label htmlFor="reset-pwd-confirm" className="text-body font-medium">
             确认新密码
           </label>
-          <Input
+          <PasswordInput
             id="reset-pwd-confirm"
-            type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             placeholder="请再次输入"
