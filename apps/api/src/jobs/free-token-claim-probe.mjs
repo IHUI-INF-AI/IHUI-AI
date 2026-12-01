@@ -19,7 +19,7 @@
  * 退出码：入口全通返回 0；有站点打不开返回 1（选择器没命中只报 warn，不算失败）。
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -221,6 +221,27 @@ async function main() {
     const loaded = Boolean(r.excerpt) && r.excerpt.length >= 20 && !/正在加载|Loading/i.test(r.excerpt)
     return !loaded
   })
+
+  // 结构化结果写文件：巡查任务（free-tokens-watch）靠这个文件判断配方有没有烂，
+  // 而不是去解析人读的那段控制台输出。
+  const outPath = process.argv[3]
+  if (outPath) {
+    const summary = {
+      at: new Date().toISOString(),
+      total: reports.length,
+      reachable: reports.length - bad.length,
+      atLoginWall: wallHit.length,
+      inconclusive: inconclusive.length,
+      unreachable: bad.map((r) => ({ key: r.key, provider: r.provider, status: r.status, error: r.err })),
+      notAtWall: reports
+        .filter((r) => !r.atLoginWall && !bad.includes(r) && !inconclusive.includes(r))
+        .map((r) => ({ key: r.key, provider: r.provider, finalUrl: r.finalUrl })),
+      inconclusiveList: inconclusive.map((r) => ({ key: r.key, provider: r.provider, finalUrl: r.finalUrl })),
+      reports,
+    }
+    writeFileSync(outPath, JSON.stringify(summary, null, 2), 'utf8')
+  }
+
   console.log(
     `\n合计 ${reports.length} 家：入口可达 ${reports.length - bad.length}，确认停在登录墙 ${wallHit.length}，不确定 ${inconclusive.length}`,
   )
