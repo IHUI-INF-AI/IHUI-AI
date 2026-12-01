@@ -130,18 +130,28 @@ const USAGE = `用法:node scripts/desktop-build.mjs [--debug | --dev] [--no-art
  * @returns {string} `set` 输出原文(UTF-8)
  */
 function captureVsEnv(vcvars) {
-  return execFileSync(
-    'cmd.exe',
-    ['/d', '/s', '/c', 'chcp 65001 >nul && call vcvars64.bat >nul 2>&1 && set'],
-    {
-      cwd: path.dirname(vcvars),
-      encoding: 'utf8',
-      windowsHide: true,
-      // §12g:派生必须显式接管 stdio;这一档不吃 stdin、不靠 stdout 之外的任何东西拿结论
-      stdio: ['ignore', 'pipe', 'pipe'],
-      maxBuffer: 8 << 20,
-    },
-  )
+  const base = ['/d', '/s', '/c']
+  const attempts = [
+    'chcp 65001 >nul && call vcvars64.bat >nul && set',
+    'chcp 65001 >nul && call vcvarsall.bat x64 >nul && set',
+  ]
+  const errors = []
+  for (const command of attempts) {
+    try {
+      return execFileSync('cmd.exe', [...base, command], {
+        cwd: path.dirname(vcvars),
+        encoding: 'utf8',
+        windowsHide: true,
+        // §12g:派生必须显式接管 stdio;这一档不吃 stdin、不靠 stdout 之外的任何东西拿结论
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 8 << 20,
+      })
+    } catch (e) {
+      const stderr = typeof e?.stderr === 'string' ? e.stderr.trim() : ''
+      errors.push(`${command}${stderr ? ` → ${stderr}` : ''}`)
+    }
+  }
+  throw new Error(`vcvars64.bat 与 vcvarsall.bat x64 均失败: ${errors.join(' | ')}`)
 }
 
 /**
