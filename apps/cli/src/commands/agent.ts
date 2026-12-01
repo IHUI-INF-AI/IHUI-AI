@@ -167,6 +167,7 @@ import { setSkillCatalog, resetLoadedSkills } from '../skills/session.js';
 import { SKILL_TOOLS } from '../tools/skill-tool.js';
 import { frameSystemReminder, neutralizeBoundaries } from '../utils/prompt-boundary.js';
 import { injectHostSection, injectReminderSection } from '../utils/prompt-injection-registry.js';
+import { bindToolCallIds } from '../utils/tool-call-id-binding.js';
 import { loadMemoryForPrompt, type MemoryEntry } from '../memory/index.js';
 import { DEFAULT_MEMORY_PROMPT_MAX_BYTES } from '../memory-budget.js';
 import { auditLog } from '../audit.js';
@@ -2592,8 +2593,11 @@ async function runToolLoopInner(
   const admissionKey = requestAdmission
     ? admissionBucketKey(localProvider.kind ?? 'remote', opts.modelId)
     : undefined;
-  /** tool 结果消息的 tool_call_id 队列(与 OpenAI 协议对齐,按流内 tool_calls 顺序消费) */
-  const pendingToolCallIds: string[] = [];
+  /**
+   * tool_call_id 的配对已迁到 `bindToolCallIds`（按"最近一条 assistant 的 tool_calls 顺序"
+   * 逐条绑定）。这里的全局 FIFO 队列已删除：它跨轮不重置、且只在"消息自身没 id"时消费，
+   * 会在中断残留与会话恢复两种场景下把上一轮的 id 贴到本轮结果上。
+   */
 
   /** 把内部消息列表映射为 OpenAI 兼容消息(role 'tool' 补 tool_call_id) */
   function toOpenAiMessages(
@@ -2604,14 +2608,17 @@ async function runToolLoopInner(
       tool_call_id?: string;
     }>,
   ): ChatCompletionMessage[] {
-    return msgs.map((m) => {
+    // 绑定判据是"它响应的那条 assistant 的第几个调用",不是全局 FIFO——后者在跨轮残留
+    // 与会话恢复(历史 tool 消息丢 id)两种场景下都会错配,见 utils/tool-call-id-binding.ts。
+    const bound = bindToolCallIds(msgs);
+    return bound.map(({ message: m }) => {
       const role = m.role as ChatCompletionMessage['role'];
       if (role === 'tool') {
         return {
           role,
           content: m.content,
-          // 原生闭环优先用消息自带的 id；旧文本回灌路径没有 id，才按队列兜底。
-          tool_call_id: m.tool_call_id ?? pendingToolCallIds.shift() ?? '',
+          // 绑定器只在缺失时补;补不出来是空串(bound=false 已在绑定器标记),不在这里编造。
+          tool_call_id: m.tool_call_id ?? '',
         };
       }
       // assistant 的原生 tool_calls 必须原样回传，否则下一轮 provider 看不到调用与结果的配对。
@@ -3037,7 +3044,6 @@ async function runToolLoopInner(
         }
         for (const tc of result.toolCalls) {
           nativeToolEvents.push({ name: tc.name, arguments: tc.arguments, id: tc.id });
-          pendingToolCallIds.push(tc.id);
           // 本地 provider 的 tool_calls 在流读完才拿到:登记仍要做(账本是对账依据),
           // 但提前执行没有意义,所以不传 run。
           ledger.register({ toolCallId: tc.id, toolName: tc.name, args: tc.arguments });
