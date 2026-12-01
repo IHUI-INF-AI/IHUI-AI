@@ -4622,7 +4622,18 @@
     "save": "保存",
     "saveFailed": "保存失败",
     "textRequired": "请输入记忆内容",
-    "uncategorized": "未分类"
+    "uncategorized": "未分类",
+    "tab": {
+      "interactive": "交互记忆",
+      "longterm": "长期记忆"
+    },
+    "longTerm": {
+      "empty": "暂无长期记忆",
+      "emptyHint": "AI 会自动从对话里抽取值得记住的事，抽取后落在这里",
+      "loadFailed": "长期记忆加载失败",
+      "upgrade": "标为重要",
+      "upgradeFailed": "标记失败"
+    }
   },
   "aiWorld": {
     "title": "AI 世界",
