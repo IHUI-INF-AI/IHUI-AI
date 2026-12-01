@@ -137,7 +137,7 @@ async def test_enqueue_writes_document_and_returns_row():
     assert task.task_id == "t-1"
     assert task.state == "queued"
     insert_sql, insert_params = conn.executed[0]
-    assert "INSERT INTO agent_tasks" in insert_sql
+    assert "INSERT INTO agent_job_tasks" in insert_sql
     assert "ON CONFLICT (task_id) DO NOTHING" in insert_sql
     assert insert_params[1] == "u-1"
     assert insert_params[8] is None          # task_type 未传

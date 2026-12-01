@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (ef451ddda)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77d799b4e)
 - 🚀 Feature/Improvement:新增 full 全圆角色，社区首页 5 处正方形正圆改走角色（零视觉变化） (7332dade4)
 - 🚀 Feature/Improvement:agent 任务 worker 闭环(领取-心跳续租-收尾-巡检)与任务类型字段 (32cc51ad8)
