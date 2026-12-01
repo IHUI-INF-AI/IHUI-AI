@@ -20,21 +20,25 @@ import app.services.agent_task_store as m
 
 
 class _FakeCursor:
-    """psycopg cursor 最小 fake(fetchone / fetchall / rowcount)。"""
+    """psycopg cursor 最小 fake(fetchone / fetchall / rowcount)。
+
+    2026-12-01:存储层换同步池 + to_thread,这里的方法也跟着去 async ——
+    被测代码在线程里同步调用它们,不能再是协程。
+    """
 
     def __init__(self, rows: list | None = None, rowcount: int = 0):
         self._rows = rows or []
         self.rowcount = rowcount
 
-    async def fetchone(self):
+    def fetchone(self):
         return self._rows[0] if self._rows else None
 
-    async def fetchall(self):
+    def fetchall(self):
         return list(self._rows)
 
 
 class _FakeConn:
-    """psycopg 异步连接最小 fake(记录 execute 调用,可注入行集/异常/影响行数)。"""
+    """psycopg 同步连接最小 fake(记录 execute 调用,可注入行集/异常/影响行数)。"""
 
     def __init__(self, rows: list | None = None, rowcount: int = 0,
                  error: Exception | None = None):
@@ -43,21 +47,21 @@ class _FakeConn:
         self._rowcount = rowcount
         self._error = error
 
-    async def execute(self, sql: str, params=None):
+    def execute(self, sql: str, params=None):
         if self._error is not None:
             raise self._error
         self.executed.append((sql, tuple(params) if params is not None else ()))
         return _FakeCursor(self._rows, self._rowcount)
 
-    async def __aenter__(self):
+    def __enter__(self):
         return self
 
-    async def __aexit__(self, *exc):
+    def __exit__(self, *exc):
         return False
 
 
 class _FakePool:
-    """psycopg AsyncConnectionPool 最小 fake(connection() 返回预置 conn)。"""
+    """psycopg ConnectionPool 最小 fake(connection() 返回预置 conn)。"""
 
     def __init__(self, conn: _FakeConn):
         self._conn = conn
@@ -66,7 +70,7 @@ class _FakePool:
     def connection(self):
         return self._conn
 
-    async def close(self):
+    def close(self):
         self.closed = True
 
 
