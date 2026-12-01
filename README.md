@@ -85,7 +85,12 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 工程/其他:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
+- ♻️ 重构:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)
+- 🚀 新功能/改进:实时语音流式会话客户端(三端共用,二进制音频帧上行+分句TTS音频回调+首响指标) (3a53f1e3e)
+- 🚀 新功能/改进:主API实时语音编排代理 /ws/voice/stream(上游 ai-service 已完成帧审计/分句TTS/打断) (370e24154)
 - 🔧 工程/其他:收编更新日志自动产物(含 792726124 与近期多枚) (cbdcb997f)
+- 🚀 新功能/改进:实时语音WS链路落地(音频帧上行/分句TTS逐段下发/可打断/逐帧审计,49例全过) (56d5a3f02)
 - 🚀 新功能/改进:超时预算随重试放大并封顶,队列水位补 retrying (792726124)
 - 🚀 新功能/改进:7x24 第二刀 失败归因与重排(可重试错误用满重试次数, 参数/磁盘满类一次判死) (d01dfdac5)
 - 🔧 工程/其他:长期记忆两端点文件补版权头与溯源水印 (541bb18c8)
