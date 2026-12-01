@@ -40,6 +40,10 @@ tauri-plugin-notification = "2.3"
 # 2026-09-17 薄壳化配套:auto_refresh 模块(线上前端构建指纹轮询 + 断网健康检查)
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 tokio = { version = "1", features = ["time", "net", "io-util", "sync"] }
+# 2026-12-01 原生桌面桥支持生产 wss://:用 tungstenite 统一 WS 握手/帧/心跳,
+# TLS 根证书走 webpki-roots,不额外引入系统证书依赖。
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
 tauri-plugin-os = "2.3"
 tauri-plugin-shell = "2.3"
 tauri-plugin-store = "2.4"
