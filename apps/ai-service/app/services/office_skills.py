@@ -1,0 +1,1282 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+"""Office 成品工具(2026-12-01 立)。
+
+把模型最容易做砸的 Office 任务收窄成六个固定入口：
+- excel_read / excel_write：xlsx/xlsm/csv 读写，支持公式、金额格式与多工作表。
+- word_create：按结构化 blocks 生成 docx，支持标题/段落/列表/表格/分页。
+- ppt_create：按结构化 slides 生成 16:9 pptx，支持要点/表格/配图/备注。
+- chart_create：按数据生成 PNG 图表，供 ppt_create 引用。
+- pdf_read：抽取 PDF 正文与表格，供发票/合同等场景使用。
+
+设计边界：
+- 所有路径必须落在工作区白名单内，读路径额外拒绝凭据/密钥类文件。
+- 写工具默认拒绝覆盖已有文件，调用方必须显式 overwrite=true；
+  父目录自动创建，产物先写临时文件再原子替换，避免半截文件。
+- 不执行宏、不运行 Office 进程、不接触外部网络；只生成标准 OOXML。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import csv
+import logging
+import os
+import re
+import tempfile
+from collections.abc import Awaitable, Callable
+from datetime import date, datetime, time
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from .mcp_server import (
+    MCPTool,
+    _get_workspace_roots,
+    _is_sensitive_file,
+    _validate_path_in_workspace,
+    _validate_write_path_in_workspace,
+    register_external_tool,
+)
+
+logger = logging.getLogger(__name__)
+
+EXCEL_READ_TOOL = "excel_read"
+EXCEL_WRITE_TOOL = "excel_write"
+WORD_CREATE_TOOL = "word_create"
+PPT_CREATE_TOOL = "ppt_create"
+CHART_CREATE_TOOL = "chart_create"
+PDF_READ_TOOL = "pdf_read"
+
+OFFICE_READ_TOOLS: tuple[str, ...] = (EXCEL_READ_TOOL, PDF_READ_TOOL)
+OFFICE_WRITE_TOOLS: tuple[str, ...] = (
+    EXCEL_WRITE_TOOL,
+    WORD_CREATE_TOOL,
+    PPT_CREATE_TOOL,
+    CHART_CREATE_TOOL,
+)
+OFFICE_ALL_TOOLS: tuple[str, ...] = OFFICE_READ_TOOLS + OFFICE_WRITE_TOOLS
+
+_EXCEL_EXTS = frozenset({".xlsx", ".xlsm", ".csv"})
+_WORD_EXTS = frozenset({".docx"})
+_PPT_EXTS = frozenset({".pptx"})
+_CHART_EXTS = frozenset({".png"})
+_PDF_EXTS = frozenset({".pdf"})
+
+_MAX_READ_BYTES = 50 * 1024 * 1024
+_MAX_SHEET_ROWS = 100_000
+_MAX_SHEET_CELLS = 2_000_000
+_MAX_PPT_SLIDES = 80
+_RANGE_RE = re.compile(r"^([A-Za-z]+)(\d+):([A-Za-z]+)(\d+)$")
+_SHEET_PREFIX_RE = re.compile(r"^([^!]{1,80})!(.+)$")
+
+
+def _tool_name(arguments: dict[str, Any], fallback: str) -> str:
+    return str(arguments.get("__tool_name") or fallback)
+
+
+def _error(tool: str, code: str, message: str, **extra: Any) -> dict[str, Any]:
+    return {"tool": tool, "ok": False, "errorCode": code, "error": message, **extra}
+
+
+def _ok(tool: str, **payload: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {"tool": tool, "ok": True}
+    out.update(payload)
+    return out
+
+
+def _as_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def _json_value(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date, time)):
+        return value.isoformat()
+    return str(value)
+
+
+def _with_workspace_root(raw: str) -> str:
+    """相对路径按工作区根补全，模型不用猜 C:\\IHUI-AI 这类部署路径。"""
+    path = Path(raw)
+    if path.is_absolute():
+        return raw
+    roots = _get_workspace_roots()
+    if not roots:
+        return raw
+    return str(Path(roots[0]) / raw)
+
+
+def _resolve_read_path(
+    arguments: dict[str, Any], field: str, allowed_exts: frozenset[str], fallback_tool: str
+) -> tuple[Path | None, dict[str, Any] | None]:
+    tool = _tool_name(arguments, fallback_tool)
+    raw = _as_text(arguments.get(field)).strip()
+    if not raw:
+        return None, _error(tool, "INVALID_INPUT", f"{field} 必填")
+    if "\x00" in raw:
+        return None, _error(tool, "INVALID_INPUT", f"{field} 含非法空字符")
+    raw = _with_workspace_root(raw)
+    ok, info = _validate_path_in_workspace(raw)
+    if not ok:
+        return None, _error(tool, "PATH_NOT_ALLOWED", str(info))
+    path = Path(info)
+    if _is_sensitive_file(str(path)):
+        return None, _error(tool, "SENSITIVE_FILE_DENIED", "不能读取凭据/密钥类文件")
+    if not path.is_file():
+        return None, _error(tool, "FILE_NOT_FOUND", f"文件不存在: {path}")
+    if path.suffix.lower() not in allowed_exts:
+        allowed = "/".join(sorted(allowed_exts))
+        return None, _error(tool, "BAD_FILE_TYPE", f"仅支持 {allowed}，收到 {path.suffix}")
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        return None, _error(tool, "UNREADABLE", f"文件读不到: {exc}")
+    if size > _MAX_READ_BYTES:
+        return None, _error(
+            tool,
+            "FILE_TOO_LARGE",
+            f"文件 {size / 1024 / 1024:.1f} MB，超过 {_MAX_READ_BYTES / 1024 / 1024:.0f} MB 上限",
+        )
+    return path, None
+
+
+def _resolve_write_path(
+    arguments: dict[str, Any],
+    field: str,
+    allowed_exts: frozenset[str],
+    fallback_tool: str,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    tool = _tool_name(arguments, fallback_tool)
+    raw = _as_text(arguments.get(field)).strip()
+    if not raw:
+        return None, _error(tool, "INVALID_INPUT", f"{field} 必填")
+    if "\x00" in raw:
+        return None, _error(tool, "INVALID_INPUT", f"{field} 含非法空字符")
+    raw = _with_workspace_root(raw)
+    ok, info = _validate_write_path_in_workspace(raw)
+    if not ok:
+        return None, _error(tool, "PATH_NOT_ALLOWED", str(info))
+    path = Path(info)
+    if path.suffix.lower() not in allowed_exts:
+        allowed = "/".join(sorted(allowed_exts))
+        return None, _error(tool, "BAD_FILE_TYPE", f"仅支持 {allowed}，收到 {path.suffix}")
+    overwrite = bool(arguments.get("overwrite", False))
+    if path.exists() and not overwrite:
+        return None, _error(
+            tool,
+            "FILE_EXISTS",
+            f"文件已存在: {path}；确认覆盖请显式传 overwrite=true",
+        )
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return None, _error(tool, "WRITE_FAILED", f"父目录创建失败: {exc}")
+    return path, None
+
+
+def _atomic_save(path: Path, save: Callable[[str], None]) -> None:
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.stem}.", suffix=path.suffix, dir=str(path.parent))
+    os.close(fd)
+    try:
+        save(tmp_name)
+        os.replace(tmp_name, path)
+    finally:
+        try:
+            os.unlink(tmp_name)
+        except FileNotFoundError:
+            pass
+
+
+def _normalize_rows(raw: Any, tool: str, *, max_rows: int = _MAX_SHEET_ROWS) -> tuple[list[list[Any]], dict[str, Any] | None]:
+    if not isinstance(raw, list):
+        return [], _error(tool, "INVALID_INPUT", "rows 必须是二维数组")
+    if len(raw) > max_rows:
+        return [], _error(tool, "TOO_MANY_ROWS", f"rows 超过 {max_rows} 行上限")
+    rows: list[list[Any]] = []
+    cells = 0
+    for idx, row in enumerate(raw, start=1):
+        if not isinstance(row, (list, tuple)):
+            return [], _error(tool, "INVALID_INPUT", f"第 {idx} 行不是数组")
+        cells += len(row)
+        if cells > _MAX_SHEET_CELLS:
+            return [], _error(tool, "TOO_MANY_CELLS", f"单元格超过 {_MAX_SHEET_CELLS} 上限")
+        clean: list[Any] = []
+        for cell in row:
+            if isinstance(cell, (dict, list, tuple, set)):
+                return [], _error(tool, "INVALID_INPUT", f"第 {idx} 行含嵌套对象，单元格只能是标量")
+            clean.append(cell)
+        rows.append(clean)
+    return rows, None
+
+
+def _sheet_names(raw: Any) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    names: list[str] = []
+    for item in raw:
+        if isinstance(item, dict):
+            names.append(_as_text(item.get("name") or item.get("title") or "Sheet"))
+        else:
+            names.append(str(item))
+    return names
+
+
+def _apply_number_format(ws: Any, spec: str, fmt: str) -> None:
+    from openpyxl.utils import range_boundaries
+
+    text = spec.strip()
+    if not text:
+        return
+    if _RANGE_RE.match(text):
+        min_col, min_row, max_col, max_row = range_boundaries(text)
+        for row in ws.iter_rows(min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col):
+            for cell in row:
+                cell.number_format = fmt
+        return
+    if re.fullmatch(r"[A-Za-z]{1,3}", text):
+        from openpyxl.utils import column_index_from_string
+
+        col = column_index_from_string(text.upper())
+        for cell in ws.iter_cols(min_col=col, max_col=col, min_row=1, max_row=ws.max_row):
+            for item in cell:
+                item.number_format = fmt
+        return
+
+
+def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from openpyxl import load_workbook
+    from openpyxl.utils import get_column_letter
+
+    tool = EXCEL_READ_TOOL
+    suffix = path.suffix.lower()
+    max_rows = int(arguments.get("max_rows") or 5000)
+    max_rows = max(1, min(max_rows, 100_000))
+    max_cols = int(arguments.get("max_cols") or 100)
+    max_cols = max(1, min(max_cols, 500))
+    header = bool(arguments.get("header", True))
+    include_formulas = bool(arguments.get("include_formulas", True))
+
+    if suffix == ".csv":
+        encoding = _as_text(arguments.get("encoding") or "utf-8-sig")
+        rows = []
+        truncated = False
+        try:
+            with path.open("r", encoding=encoding, newline="") as fh:
+                reader = csv.reader(fh)
+                for idx, row in enumerate(reader):
+                    if idx >= max_rows + (1 if header else 0):
+                        truncated = True
+                        break
+                    rows.append([_json_value(c) for c in row[:max_cols]])
+        except UnicodeDecodeError:
+            return _error(tool, "DECODE_FAILED", f"CSV 编码 {encoding} 读不出，可传 encoding=gbk")
+        headers = rows[0] if header and rows else []
+        values = rows[1:] if header and rows else rows
+        return _ok(
+            tool,
+            file=str(path),
+            format="csv",
+            sheets=[{"name": "CSV", "headers": headers, "values": values, "truncated": truncated}],
+            row_count=len(values),
+            sheet_count=1,
+        )
+
+    try:
+        wb = load_workbook(str(path), data_only=False, read_only=True)
+    except Exception as exc:  # noqa: BLE001 - openpyxl 抛多种底层异常
+        return _error(tool, "READ_FAILED", f"工作簿打不开: {exc}")
+    try:
+        names = list(wb.sheetnames)
+        wanted = _as_text(arguments.get("sheet") or "").strip()
+        if wanted:
+            if wanted.isdigit():
+                idx = int(wanted) - 1
+                if idx < 0 or idx >= len(names):
+                    return _error(tool, "SHEET_NOT_FOUND", f"工作表序号 {wanted} 超出 1-{len(names)}")
+                selected = [names[idx]]
+            elif wanted in names:
+                selected = [wanted]
+            else:
+                return _error(tool, "SHEET_NOT_FOUND", f"工作表不存在: {wanted}；可用: {names}")
+        else:
+            selected = names
+
+        range_arg = _as_text(arguments.get("range") or "").strip()
+        cached_wb = None
+        if include_formulas:
+            try:
+                cached_wb = load_workbook(str(path), data_only=True, read_only=False)
+            except Exception:  # noqa: BLE001 - 缓存值读不到不影响公式读取
+                cached_wb = None
+
+        sheets_out: list[dict[str, Any]] = []
+        for sheet_name in selected:
+            ws = wb[sheet_name]
+            ws_cached = cached_wb[sheet_name] if cached_wb is not None else None
+            if range_arg:
+                match = _RANGE_RE.match(range_arg)
+                if not match:
+                    return _error(tool, "INVALID_RANGE", "range 必须形如 A1:C10")
+                from openpyxl.utils import range_boundaries
+
+                min_col, min_row, max_col, max_row = range_boundaries(range_arg.upper())
+            else:
+                min_col, min_row = 1, 1
+                max_col = min(max_cols, max(1, int(ws.max_column or 1)))
+                max_row = min(max_rows + (1 if header else 0), max(1, int(ws.max_row or 1)))
+            max_col = min(max_col, max_cols)
+            max_row = min(max_row, max_rows + (1 if header else 0))
+            values: list[list[Any]] = []
+            formulas: list[dict[str, Any]] = []
+            truncated = False
+            actual_rows = 0
+            for r_idx, row in enumerate(
+                ws.iter_rows(min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col),
+                start=0,
+            ):
+                if r_idx >= (max_rows + (1 if header else 0)):
+                    truncated = True
+                    break
+                actual_rows += 1
+                vals: list[Any] = []
+                for cell in row:
+                    raw = _json_value(cell.value)
+                    vals.append(raw)
+                    if include_formulas and cell.data_type == "f":
+                        cached = None
+                        if ws_cached is not None:
+                            try:
+                                cached = _json_value(ws_cached[cell.coordinate].value)
+                            except Exception:  # noqa: BLE001
+                                cached = None
+                        formulas.append(
+                            {"cell": cell.coordinate, "formula": raw, "value": cached}
+                        )
+                values.append(vals)
+            if int(ws.max_row or 0) > max_row:
+                truncated = True
+            # read_only 模式下 max_row 可能包含仅被样式触达的空白尾行；
+            # 输出前裁掉全空尾行，避免把 [None, None] 当成真实记录。
+            while values and all(_json_value(v) in (None, "") for v in values[-1]):
+                values.pop()
+            effective_max_row = min_row + max(0, len(values) - 1)
+            headers = values[0] if header and values else []
+            data_values = values[1:] if header and values else values
+            sheets_out.append(
+                {
+                    "name": sheet_name,
+                    "headers": headers,
+                    "values": data_values,
+                    "max_row": effective_max_row,
+                    "max_col": int(ws.max_column or 0),
+                    "range": f"{get_column_letter(min_col)}{min_row}:{get_column_letter(max_col)}{effective_max_row}",
+                    "formulas": formulas[:500],
+                    "truncated": truncated,
+                }
+            )
+            if actual_rows == 0:
+                sheets_out[-1]["truncated"] = False
+        return _ok(
+            tool,
+            file=str(path),
+            format=suffix.lstrip("."),
+            sheets=sheets_out,
+            sheet_count=len(sheets_out),
+            row_count=sum(len(s["values"]) for s in sheets_out),
+            formula_count=sum(len(s["formulas"]) for s in sheets_out),
+        )
+    finally:
+        wb.close()
+        if cached_wb is not None:
+            cached_wb.close()
+
+
+def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    tool = EXCEL_WRITE_TOOL
+    mode = _as_text(arguments.get("mode") or "create").strip().lower()
+    if mode not in {"create", "update"}:
+        return _error(tool, "INVALID_INPUT", "mode 只能是 create 或 update")
+    if mode == "update" and not path.exists():
+        return _error(tool, "FILE_NOT_FOUND", f"update 需要已有文件: {path}")
+    if mode == "create" and path.exists() and not bool(arguments.get("overwrite", False)):
+        return _error(tool, "FILE_EXISTS", "目标已存在，确认覆盖请传 overwrite=true")
+
+    specs: list[dict[str, Any]] = []
+    sheets_arg = arguments.get("sheets")
+    if isinstance(sheets_arg, list) and sheets_arg:
+        for item in sheets_arg:
+            if not isinstance(item, dict):
+                return _error(tool, "INVALID_INPUT", "sheets 每项必须是对象")
+            specs.append(dict(item))
+    else:
+        rows, err = _normalize_rows(arguments.get("rows"), tool)
+        if err:
+            return err
+        specs.append({"name": _as_text(arguments.get("sheet_name") or "Sheet1"), "rows": rows})
+
+    if mode == "create":
+        wb = Workbook()
+        wb.remove(wb.active)
+    else:
+        try:
+            wb = load_workbook(str(path))
+        except Exception as exc:  # noqa: BLE001
+            return _error(tool, "READ_FAILED", f"现有工作簿打不开: {exc}")
+
+    total_cells = 0
+    sheet_receipts: list[dict[str, Any]] = []
+    for spec in specs:
+        name = re.sub(r"[\[\]:*?/\\]", "_", _as_text(spec.get("name") or "Sheet1"))[:31] or "Sheet1"
+        rows, err = _normalize_rows(spec.get("rows"), tool)
+        if err:
+            return err
+        if not rows:
+            return _error(tool, "INVALID_INPUT", f"工作表 {name} 的 rows 不能为空")
+        if name in wb.sheetnames:
+            ws = wb[name]
+            replace = bool(spec.get("replace", False))
+            if replace:
+                ws.delete_rows(1, ws.max_row)
+            start_row = 1 if ws.max_row == 1 and ws["A1"].value is None else ws.max_row + 1
+        else:
+            ws = wb.create_sheet(title=name)
+            start_row = 1
+        header = bool(spec.get("header", arguments.get("header", True)))
+        for r_off, row in enumerate(rows):
+            for c_off, value in enumerate(row, start=1):
+                ws.cell(row=start_row + r_off, column=c_off, value=value)
+        total_cells += sum(len(row) for row in rows)
+        first_row = start_row
+        last_row = start_row + len(rows) - 1
+        max_col = max(len(row) for row in rows)
+
+        if header:
+            for cell in ws[first_row]:
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="1F4E79")
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+            ws.freeze_panes = ws.cell(row=first_row + 1, column=1)
+            if max_col > 0 and last_row >= first_row:
+                ws.auto_filter.ref = f"A{first_row}:{get_column_letter(max_col)}{last_row}"
+
+        widths = spec.get("column_widths") or arguments.get("column_widths")
+        if isinstance(widths, dict):
+            for col_key, width in widths.items():
+                if re.fullmatch(r"[A-Za-z]{1,3}", str(col_key)):
+                    ws.column_dimensions[str(col_key).upper()].width = float(width)
+        elif isinstance(widths, list):
+            for idx, width in enumerate(widths, start=1):
+                ws.column_dimensions[get_column_letter(idx)].width = float(width)
+        else:
+            for col_idx in range(1, max_col + 1):
+                sample = [ws.cell(row=r, column=col_idx).value for r in range(first_row, min(last_row, first_row + 50) + 1)]
+                longest = max((len(str(x)) for x in sample if x is not None), default=8)
+                ws.column_dimensions[get_column_letter(col_idx)].width = min(40, max(10, longest + 2))
+
+        money_cols = spec.get("money_columns") or arguments.get("money_columns") or []
+        for col in money_cols if isinstance(money_cols, list) else []:
+            _apply_number_format(ws, str(col), "#,##0.00")
+        formats = spec.get("formats") or arguments.get("formats")
+        if isinstance(formats, dict):
+            for cell_range, fmt in formats.items():
+                _apply_number_format(ws, str(cell_range), str(fmt))
+
+        sheet_receipts.append(
+            {
+                "name": name,
+                "rows": len(rows),
+                "columns": max_col,
+                "start_row": first_row,
+                "end_row": last_row,
+                "header": header,
+            }
+        )
+
+    def save(tmp: str) -> None:
+        wb.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"工作簿保存失败: {exc}")
+    return _ok(
+        tool,
+        file=str(path),
+        mode=mode,
+        sheets=sheet_receipts,
+        cells_written=total_cells,
+        bytes=path.stat().st_size,
+    )
+
+
+def _markdown_blocks(content: str) -> list[dict[str, Any]]:
+    blocks: list[dict[str, Any]] = []
+    for line in content.splitlines():
+        raw = line.rstrip()
+        if not raw.strip():
+            continue
+        if raw.startswith("### "):
+            blocks.append({"type": "heading", "level": 3, "text": raw[4:].strip()})
+        elif raw.startswith("## "):
+            blocks.append({"type": "heading", "level": 2, "text": raw[3:].strip()})
+        elif raw.startswith("# "):
+            blocks.append({"type": "heading", "level": 1, "text": raw[2:].strip()})
+        elif raw.lstrip().startswith(("- ", "* ")):
+            text = raw.lstrip()[2:].strip()
+            if blocks and blocks[-1].get("type") == "bullet":
+                blocks[-1]["items"].append(text)
+            else:
+                blocks.append({"type": "bullet", "items": [text]})
+        elif re.match(r"^\d+\.\s+", raw.lstrip()):
+            text = re.sub(r"^\d+\.\s+", "", raw.lstrip())
+            if blocks and blocks[-1].get("type") == "numbered":
+                blocks[-1]["items"].append(text)
+            else:
+                blocks.append({"type": "numbered", "items": [text]})
+        else:
+            blocks.append({"type": "paragraph", "text": raw.strip()})
+    return blocks
+
+
+def _rpr_fonts(element: Any) -> Any:
+    from docx.oxml import OxmlElement
+
+    rpr = element.get_or_add_rPr()
+    rfonts = rpr.rFonts
+    if rfonts is None:
+        rfonts = OxmlElement("w:rFonts")
+        rpr.append(rfonts)
+    return rfonts
+
+
+def _set_run_font(run: Any, name: str, size: float | None = None, bold: bool | None = None, color: str | None = None) -> None:
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+
+    run.font.name = name
+    _rpr_fonts(run._element).set(qn("w:eastAsia"), name)
+    if size is not None:
+        run.font.size = Pt(size)
+    if bold is not None:
+        run.font.bold = bold
+    if color:
+        run.font.color.rgb = RGBColor.from_string(color.replace("#", "").upper())
+
+
+def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+
+    tool = WORD_CREATE_TOOL
+    title = _as_text(arguments.get("title") or "").strip()
+    blocks = arguments.get("blocks")
+    if not isinstance(blocks, list):
+        blocks = []
+    content = _as_text(arguments.get("content") or "")
+    if content.strip():
+        blocks = _markdown_blocks(content) + blocks
+    if not blocks and not title:
+        return _error(tool, "INVALID_INPUT", "至少提供 title、blocks 或 content")
+
+    doc = Document()
+    sections = doc.sections
+    for section in sections:
+        section.top_margin = Cm(2.2)
+        section.bottom_margin = Cm(2.2)
+        section.left_margin = Cm(2.4)
+        section.right_margin = Cm(2.4)
+
+    normal = doc.styles["Normal"]
+    normal.font.name = "微软雅黑"
+    normal.font.size = Pt(10.5)
+    _rpr_fonts(normal.element).set(qn("w:eastAsia"), "微软雅黑")
+    for style_name, size in (("Title", 22), ("Heading 1", 16), ("Heading 2", 14), ("Heading 3", 12)):
+        style = doc.styles[style_name]
+        style.font.name = "微软雅黑"
+        style.font.size = Pt(size)
+        _rpr_fonts(style.element).set(qn("w:eastAsia"), "微软雅黑")
+
+    if title:
+        doc.core_properties.title = title
+        paragraph = doc.add_paragraph()
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        _set_run_font(paragraph.add_run(title), "微软雅黑", 22, True, "1F4E79")
+        paragraph.paragraph_format.space_after = Pt(14)
+
+    align_map = {
+        "left": WD_ALIGN_PARAGRAPH.LEFT,
+        "center": WD_ALIGN_PARAGRAPH.CENTER,
+        "right": WD_ALIGN_PARAGRAPH.RIGHT,
+        "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
+    }
+    paragraphs = tables = 0
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        btype = _as_text(block.get("type") or "paragraph").strip().lower()
+        text = _as_text(block.get("text") or "")
+        if btype == "heading":
+            level = max(1, min(int(block.get("level") or 1), 3))
+            doc.add_heading(text, level=level)
+            paragraphs += 1
+        elif btype in {"paragraph", "quote"}:
+            paragraph = doc.add_paragraph()
+            align = align_map.get(_as_text(block.get("align") or "left").lower())
+            if align is not None:
+                paragraph.alignment = align
+            run = paragraph.add_run(text)
+            _set_run_font(
+                run,
+                "微软雅黑",
+                float(block.get("size") or 10.5),
+                bool(block.get("bold", False)),
+                _as_text(block.get("color") or "") or None,
+            )
+            if block.get("italic"):
+                run.font.italic = True
+            if btype == "quote":
+                paragraph.paragraph_format.left_indent = Cm(0.8)
+                run.font.italic = True
+            paragraphs += 1
+        elif btype in {"bullet", "numbered"}:
+            items = block.get("items") or []
+            if isinstance(items, str):
+                items = [items]
+            style = "List Bullet" if btype == "bullet" else "List Number"
+            for item in items if isinstance(items, list) else []:
+                doc.add_paragraph(_as_text(item), style=style)
+                paragraphs += 1
+        elif btype == "table":
+            headers = block.get("headers") or []
+            rows = block.get("rows") or []
+            if not isinstance(headers, list) or not isinstance(rows, list):
+                return _error(tool, "INVALID_INPUT", "table.headers/rows 必须是数组")
+            cols = max([len(headers)] + [len(r) for r in rows if isinstance(r, list)] + [1])
+            table = doc.add_table(rows=len(rows) + (1 if headers else 0), cols=cols)
+            table.style = "Table Grid"
+            if headers:
+                for col, value in enumerate(headers[:cols]):
+                    cell = table.cell(0, col)
+                    cell.text = _as_text(value)
+                    shading = OxmlElement("w:shd")
+                    shading.set(qn("w:fill"), "D9E2F3")
+                    cell._tc.get_or_add_tcPr().append(shading)
+                    for run in cell.paragraphs[0].runs:
+                        _set_run_font(run, "微软雅黑", 9.5, True)
+            for r_off, row in enumerate(rows, start=1 if headers else 0):
+                if not isinstance(row, list):
+                    continue
+                for c_off, value in enumerate(row[:cols]):
+                    cell = table.cell(r_off, c_off)
+                    cell.text = _as_text(value)
+                    for run in cell.paragraphs[0].runs:
+                        _set_run_font(run, "微软雅黑", 9.5)
+            tables += 1
+        elif btype == "page_break":
+            doc.add_page_break()
+        elif btype == "spacer":
+            doc.add_paragraph("")
+
+    def save(tmp: str) -> None:
+        doc.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"Word 保存失败: {exc}")
+    return _ok(
+        tool,
+        file=str(path),
+        paragraphs=paragraphs,
+        tables=tables,
+        blocks=len(blocks),
+        bytes=path.stat().st_size,
+    )
+
+
+def _fit_image(path: str, max_w: float, max_h: float) -> tuple[float, float]:
+    from PIL import Image
+
+    with Image.open(path) as img:
+        w, h = img.size
+    ratio = min(max_w / max(w, 1), max_h / max(h, 1))
+    return max(w * ratio, 1), max(h * ratio, 1)
+
+
+def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.util import Inches, Pt
+
+    tool = PPT_CREATE_TOOL
+    title = _as_text(arguments.get("title") or "").strip()
+    subtitle = _as_text(arguments.get("subtitle") or "")
+    slides = arguments.get("slides")
+    if not isinstance(slides, list) or not slides:
+        return _error(tool, "INVALID_INPUT", "slides 必须是非空数组")
+    if len(slides) > _MAX_PPT_SLIDES:
+        return _error(tool, "TOO_MANY_SLIDES", f"slides 超过 {_MAX_PPT_SLIDES} 页上限")
+
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+    blank = prs.slide_layouts[6]
+    navy = RGBColor(0x0F, 0x17, 0x2A)
+    white = RGBColor(0xFF, 0xFF, 0xFF)
+    gray = RGBColor(0x94, 0xA3, 0xB8)
+    accent = RGBColor(0x38, 0xBD, 0xF8)
+
+    def add_text(slide: Any, left: float, top: float, width: float, height: float,
+                 text: str, size: float, bold: bool = False, color: RGBColor = white,
+                 align: Any = PP_ALIGN.LEFT) -> Any:
+        box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+        frame = box.text_frame
+        frame.clear()
+        frame.word_wrap = True
+        frame.vertical_anchor = MSO_ANCHOR.TOP
+        paragraph = frame.paragraphs[0]
+        paragraph.alignment = align
+        run = paragraph.add_run()
+        run.text = text
+        run.font.name = "微软雅黑"
+        run.font.size = Pt(size)
+        run.font.bold = bold
+        run.font.color.rgb = color
+        return box
+
+    if title:
+        slide = prs.slides.add_slide(blank)
+        bg = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+        bg.fill.solid()
+        bg.fill.fore_color.rgb = navy
+        bg.line.fill.background()
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.9), Inches(2.05), Inches(0.12), Inches(1.9))
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = accent
+        bar.line.fill.background()
+        add_text(slide, 1.2, 1.9, 10.8, 1.2, title, 34, True, white)
+        if subtitle:
+            add_text(slide, 1.2, 3.15, 10.8, 1.0, subtitle, 18, False, gray)
+        add_text(slide, 1.2, 6.6, 11, 0.4, "IHUI-AI · 智汇AI", 11, False, gray)
+
+    for idx, item in enumerate(slides, start=1):
+        if not isinstance(item, dict):
+            return _error(tool, "INVALID_INPUT", f"第 {idx} 页不是对象")
+        slide = prs.slides.add_slide(blank)
+        bg = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+        bg.fill.solid()
+        bg.fill.fore_color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        bg.line.fill.background()
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.18), prs.slide_height)
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = navy
+        bar.line.fill.background()
+        slide_title = _as_text(item.get("title") or f"第 {idx} 页")
+        add_text(slide, 0.45, 0.28, 12.2, 0.7, slide_title, 24, True, navy)
+        line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.45), Inches(1.02), Inches(12.3), Inches(0.02))
+        line.fill.solid()
+        line.fill.fore_color.rgb = accent
+        line.line.fill.background()
+
+        bullets = item.get("bullets") or item.get("points") or []
+        if isinstance(bullets, str):
+            bullets = [bullets]
+        bullets = [str(x) for x in bullets] if isinstance(bullets, list) else []
+        if len(bullets) > 9:
+            bullets = bullets[:9]
+        image_path = _as_text(item.get("image_path") or "").strip()
+        table = item.get("table")
+        body_width = 7.1 if image_path else 12.1
+        body = slide.shapes.add_textbox(Inches(0.55), Inches(1.28), Inches(body_width), Inches(5.6))
+        frame = body.text_frame
+        frame.clear()
+        frame.word_wrap = True
+        size = 18 if len(bullets) <= 5 else 15
+        for b_idx, text in enumerate(bullets):
+            paragraph = frame.paragraphs[0] if b_idx == 0 else frame.add_paragraph()
+            paragraph.space_after = Pt(8)
+            paragraph.line_spacing = 1.15
+            run = paragraph.add_run()
+            run.text = f"• {text}"
+            run.font.name = "微软雅黑"
+            run.font.size = Pt(size)
+            run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
+
+        if image_path:
+            image_abs, err = _resolve_read_path(
+                {"path": image_path, "__tool_name": tool}, "path", frozenset({".png", ".jpg", ".jpeg"}), tool
+            )
+            if err:
+                return err
+            w, h = _fit_image(str(image_abs), 5.1, 4.9)
+            slide.shapes.add_picture(str(image_abs), Inches(8.0), Inches(1.45), width=Inches(w), height=Inches(h))
+
+        if isinstance(table, dict):
+            headers = table.get("headers") or []
+            rows = table.get("rows") or []
+            if isinstance(headers, list) and isinstance(rows, list) and (headers or rows):
+                cols = max([len(headers)] + [len(r) for r in rows if isinstance(r, list)] + [1])
+                n_rows = len(rows) + (1 if headers else 0)
+                shape = slide.shapes.add_table(n_rows, cols, Inches(0.6), Inches(3.0), Inches(12.0), Inches(0.4 * n_rows))
+                tbl = shape.table
+                for c, value in enumerate(headers[:cols]):
+                    tbl.cell(0, c).text = _as_text(value)
+                for r_off, row in enumerate(rows, start=1 if headers else 0):
+                    if isinstance(row, list):
+                        for c, value in enumerate(row[:cols]):
+                            tbl.cell(r_off, c).text = _as_text(value)
+
+        notes = _as_text(item.get("notes") or "").strip()
+        if notes:
+            slide.notes_slide.notes_text_frame.text = notes
+        add_text(slide, 12.2, 7.05, 0.8, 0.3, str(idx), 10, False, gray, PP_ALIGN.RIGHT)
+
+    def save(tmp: str) -> None:
+        prs.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"PPT 保存失败: {exc}")
+    return _ok(tool, file=str(path), slides=len(prs.slides), bytes=path.stat().st_size)
+
+
+def _chart_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    tool = CHART_CREATE_TOOL
+    chart_type = _as_text(arguments.get("chart_type") or "bar").strip().lower()
+    if chart_type not in {"bar", "line", "pie"}:
+        return _error(tool, "INVALID_INPUT", "chart_type 仅支持 bar/line/pie")
+    title = _as_text(arguments.get("title") or "")
+    categories = arguments.get("categories") or []
+    series = arguments.get("series") or []
+    if not isinstance(categories, list) or not categories:
+        return _error(tool, "INVALID_INPUT", "categories 必须是非空数组")
+    if not isinstance(series, list) or not series:
+        return _error(tool, "INVALID_INPUT", "series 必须是非空数组")
+    width = max(4.0, min(float(arguments.get("width") or 10), 30.0))
+    height = max(3.0, min(float(arguments.get("height") or 6), 20.0))
+    dpi = max(80, min(int(arguments.get("dpi") or 160), 300))
+
+    try:
+        from cycler import cycler
+
+        plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial Unicode MS", "DejaVu Sans"]
+        plt.rcParams["axes.unicode_minus"] = False
+        palette = ["#0F172A", "#38BDF8", "#22C55E", "#F59E0B", "#EF4444", "#8B5CF6"]
+        plt.rcParams["axes.prop_cycle"] = cycler(color=palette)
+        plt.rcParams["axes.edgecolor"] = "#CBD5E1"
+        plt.rcParams["axes.linewidth"] = 0.8
+        fig, ax = plt.subplots(figsize=(width, height), dpi=dpi)
+        labels = [str(x) for x in categories]
+        if chart_type == "pie":
+            first = series[0] if isinstance(series[0], dict) else {"values": series[0]}
+            values = first.get("values")
+            if not isinstance(values, list):
+                return _error(tool, "INVALID_INPUT", "pie 的 series[0].values 必须是数组")
+            nums = [float(v or 0) for v in values]
+            ax.pie(
+                nums,
+                labels=labels[: len(nums)],
+                autopct="%1.1f%%",
+                startangle=90,
+                colors=palette[: len(nums)],
+                wedgeprops={"edgecolor": "white", "linewidth": 2},
+                textprops={"fontsize": 11},
+            )
+            ax.axis("equal")
+        else:
+            for item in series:
+                if not isinstance(item, dict):
+                    return _error(tool, "INVALID_INPUT", "series 每项必须是对象")
+                values = item.get("values") or []
+                if not isinstance(values, list):
+                    return _error(tool, "INVALID_INPUT", "series.values 必须是数组")
+                nums = [float(v or 0) for v in values]
+                label = str(item.get("name") or "系列")
+                if chart_type == "bar":
+                    bars = ax.bar(labels[: len(nums)], nums, label=label, width=0.62)
+                    ax.bar_label(
+                        bars,
+                        labels=[f"{v:,.0f}" for v in nums],
+                        padding=4,
+                        fontsize=9,
+                        color="#334155",
+                    )
+                else:
+                    ax.plot(labels[: len(nums)], nums, label=label, marker="o", linewidth=2.2)
+            ax.legend(frameon=False)
+            ax.grid(axis="y", linestyle="--", alpha=0.35)
+            ax.tick_params(axis="x", rotation=30 if len(labels) > 8 else 0)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        if title:
+            ax.set_title(title, fontsize=16, fontweight="bold", pad=14)
+        fig.tight_layout()
+
+        def save(tmp: str) -> None:
+            fig.savefig(tmp, dpi=dpi, bbox_inches="tight", facecolor="white")
+
+        try:
+            _atomic_save(path, save)
+        finally:
+            plt.close(fig)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"图表生成失败: {exc}")
+    return _ok(tool, file=str(path), chart_type=chart_type, bytes=path.stat().st_size)
+
+
+def _parse_pages(raw: Any) -> list[int] | None:
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, int):
+        return [raw]
+    if isinstance(raw, list):
+        return [int(x) for x in raw if str(x).isdigit()]
+    text = _as_text(raw).strip()
+    pages: set[int] = set()
+    for part in text.split(","):
+        part = part.strip()
+        if "-" in part:
+            start, end = part.split("-", 1)
+            if start.isdigit() and end.isdigit():
+                pages.update(range(int(start), int(end) + 1))
+        elif part.isdigit():
+            pages.add(int(part))
+    return sorted(p for p in pages if p > 0) or None
+
+
+def _pdf_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    import pdfplumber
+
+    tool = PDF_READ_TOOL
+    pages_arg = _parse_pages(arguments.get("pages"))
+    max_pages = max(1, min(int(arguments.get("max_pages") or 100), 500))
+    max_chars = max(1000, min(int(arguments.get("max_chars") or 300_000), 2_000_000))
+    include_tables = bool(arguments.get("include_tables", True))
+    password = _as_text(arguments.get("password") or "") or None
+
+    try:
+        pdf = pdfplumber.open(str(path), password=password)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "READ_FAILED", f"PDF 打不开: {exc}")
+    try:
+        total = len(pdf.pages)
+        wanted = pages_arg or list(range(1, min(total, max_pages) + 1))
+        pages_out: list[dict[str, Any]] = []
+        chars = 0
+        truncated = False
+        for page_no in wanted:
+            if page_no > total:
+                continue
+            page = pdf.pages[page_no - 1]
+            text = page.extract_text() or ""
+            if chars + len(text) > max_chars:
+                text = text[: max(0, max_chars - chars)]
+                truncated = True
+            chars += len(text)
+            item: dict[str, Any] = {"page": page_no, "text": text}
+            if include_tables:
+                try:
+                    item["tables"] = page.extract_tables()[:50]
+                except Exception:  # noqa: BLE001
+                    item["tables"] = []
+            pages_out.append(item)
+            if chars >= max_chars:
+                truncated = True
+                break
+        text_all = "\n\n".join(f"[第 {p['page']} 页]\n{p['text']}" for p in pages_out)
+        scanned = total > 0 and not any(p["text"].strip() for p in pages_out)
+        return _ok(
+            tool,
+            file=str(path),
+            page_count=total,
+            pages=pages_out,
+            text=text_all,
+            char_count=chars,
+            truncated=truncated or (pages_arg is None and total > max_pages),
+            is_scanned_hint=scanned,
+        )
+    finally:
+        pdf.close()
+
+
+async def _excel_read(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_read_path(arguments, "path", _EXCEL_EXTS, EXCEL_READ_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_read_sync, path, arguments)
+
+
+async def _excel_write(arguments: dict[str, Any]) -> dict[str, Any]:
+    write_args = dict(arguments)
+    if _as_text(arguments.get("mode") or "create").strip().lower() == "update":
+        # update 本来就是改已有文件，不把“已存在”当成覆盖事故；
+        # 是否替换工作表仍由 sheets[].replace 控制。
+        write_args["overwrite"] = True
+    path, err = _resolve_write_path(write_args, "path", _EXCEL_EXTS, EXCEL_WRITE_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_write_sync, path, arguments)
+
+
+async def _word_create(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_write_path(arguments, "path", _WORD_EXTS, WORD_CREATE_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_word_create_sync, path, arguments)
+
+
+async def _ppt_create(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_write_path(arguments, "path", _PPT_EXTS, PPT_CREATE_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_ppt_create_sync, path, arguments)
+
+
+async def _chart_create(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_write_path(arguments, "path", _CHART_EXTS, CHART_CREATE_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_chart_create_sync, path, arguments)
+
+
+async def _pdf_read(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_read_path(arguments, "path", _PDF_EXTS, PDF_READ_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_pdf_read_sync, path, arguments)
+
+
+def _excel_read_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_READ_TOOL,
+        description=(
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记。"
+            "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "工作簿绝对路径或工作区内相对路径"},
+                "sheet": {"type": "string", "description": "工作表名或从 1 开始的序号；不传读全部"},
+                "range": {"type": "string", "description": "可选 A1:C10；传了 range 时 sheet 也需匹配"},
+                "header": {"type": "boolean", "description": "是否把第一行当表头，默认 true"},
+                "include_formulas": {"type": "boolean", "description": "是否返回公式与缓存值，默认 true"},
+                "max_rows": {"type": "integer", "description": "最多读取行数，默认 5000"},
+                "max_cols": {"type": "integer", "description": "最多读取列数，默认 100"},
+                "encoding": {"type": "string", "description": "CSV 编码，默认 utf-8-sig，可传 gbk"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _excel_write_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_WRITE_TOOL,
+        description=(
+            "生成或更新 Excel 工作簿。rows 是二维数组，字符串以 = 开头会写成公式；"
+            "money_columns 对指定列套两位小数格式；formats 可按 B 或 D2:D10 套数字格式。"
+            "默认新建且拒绝覆盖已有文件；更新已有文件传 mode=update。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "输出 .xlsx 绝对路径或工作区内相对路径"},
+                "mode": {"type": "string", "enum": ["create", "update"], "description": "默认 create"},
+                "rows": {
+                    "type": "array",
+                    "description": "单工作表的二维数组；与 sheets 二选一",
+                    "items": {"type": "array", "items": {}},
+                },
+                "sheet_name": {"type": "string", "description": "单表模式的工作表名，默认 Sheet1"},
+                "sheets": {
+                    "type": "array",
+                    "description": "多工作表：[{name, rows, replace?, header?, money_columns?, formats?, column_widths?}]",
+                    "items": {"type": "object"},
+                },
+                "header": {"type": "boolean", "description": "是否格式化表头并冻结，默认 true"},
+                "overwrite": {"type": "boolean", "description": "create 模式下确认覆盖已有文件"},
+                "money_columns": {
+                    "type": "array",
+                    "description": "需要两位小数格式的列字母，如 ['C','F']",
+                    "items": {"type": "string"},
+                },
+                "formats": {
+                    "type": "object",
+                    "description": "数字格式映射，如 {'B':'0.00%','D2:D10':'#,##0.00'}",
+                },
+                "column_widths": {
+                    "type": "object",
+                    "description": "列宽映射，如 {'A': 18, 'B': 30}；也可传数组按列顺序",
+                },
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _word_create_tool() -> MCPTool:
+    return MCPTool(
+        name=WORD_CREATE_TOOL,
+        description=(
+            "生成 Word(.docx)。传 title 与 blocks；blocks 支持 heading/paragraph/bullet/numbered/"
+            "table/page_break/spacer。也可直接传 Markdown 风格 content。默认拒绝覆盖。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "输出 .docx 绝对路径或工作区内相对路径"},
+                "title": {"type": "string", "description": "文档标题，可空"},
+                "content": {"type": "string", "description": "Markdown 风格正文（# 标题、- 列表、1. 编号）"},
+                "blocks": {
+                    "type": "array",
+                    "description": "结构化内容块，兼容 content",
+                    "items": {"type": "object"},
+                },
+                "overwrite": {"type": "boolean", "description": "确认覆盖已有文件"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _ppt_create_tool() -> MCPTool:
+    return MCPTool(
+        name=PPT_CREATE_TOOL,
+        description=(
+            "生成 16:9 PowerPoint(.pptx)。slides 每页支持 title/bullets/table/image_path/notes；"
+            "image_path 可传 chart_create 生成的 PNG。默认拒绝覆盖。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "输出 .pptx 绝对路径或工作区内相对路径"},
+                "title": {"type": "string", "description": "封面标题；传了会额外生成封面页"},
+                "subtitle": {"type": "string", "description": "封面副标题"},
+                "slides": {
+                    "type": "array",
+                    "description": "正文页：[{title, bullets, table?, image_path?, notes?}]",
+                    "items": {"type": "object"},
+                },
+                "overwrite": {"type": "boolean", "description": "确认覆盖已有文件"},
+            },
+            "required": ["path", "slides"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _chart_create_tool() -> MCPTool:
+    return MCPTool(
+        name=CHART_CREATE_TOOL,
+        description=(
+            "把数据画成 PNG 图表。chart_type 支持 bar/line/pie；categories 是横轴标签，"
+            "series 是 [{name, values}]。输出路径可直接传给 ppt_create 的 image_path。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "输出 .png 绝对路径或工作区内相对路径"},
+                "chart_type": {"type": "string", "enum": ["bar", "line", "pie"], "description": "默认 bar"},
+                "title": {"type": "string", "description": "图表标题"},
+                "categories": {"type": "array", "description": "横轴标签", "items": {}},
+                "series": {
+                    "type": "array",
+                    "description": "[{name:'系列名', values:[...]}]",
+                    "items": {"type": "object"},
+                },
+                "width": {"type": "number", "description": "英寸宽，默认 10"},
+                "height": {"type": "number", "description": "英寸高，默认 6"},
+                "dpi": {"type": "integer", "description": "清晰度，默认 160"},
+                "overwrite": {"type": "boolean", "description": "确认覆盖已有文件"},
+            },
+            "required": ["path", "categories", "series"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _pdf_read_tool() -> MCPTool:
+    return MCPTool(
+        name=PDF_READ_TOOL,
+        description=(
+            "读取 PDF 文本与表格。pages 可传 1、'1-5,8' 或数组；返回逐页 text/tables 和汇总 text。"
+            "扫描版没有文本层时 is_scanned_hint=true，不要编造发票字段。只读，不需要审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "PDF 绝对路径或工作区内相对路径"},
+                "pages": {"description": "页码：整数、'1-5,8' 或数组；不传读前 max_pages 页"},
+                "include_tables": {"type": "boolean", "description": "是否抽表格，默认 true"},
+                "password": {"type": "string", "description": "加密 PDF 的密码，可空"},
+                "max_pages": {"type": "integer", "description": "最多页数，默认 100"},
+                "max_chars": {"type": "integer", "description": "最多字符数，默认 300000"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+_TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]], ...] = (
+    (_excel_read_tool(), _excel_read),
+    (_excel_write_tool(), _excel_write),
+    (_word_create_tool(), _word_create),
+    (_ppt_create_tool(), _ppt_create),
+    (_chart_create_tool(), _chart_create),
+    (_pdf_read_tool(), _pdf_read),
+)
+
+
+def setup_office_skill_tools() -> int:
+    """注册六个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    count = 0
+    for tool, handler in _TOOL_DEFS:
+        try:
+            if register_external_tool(tool, handler):
+                count += 1
+        except Exception as exc:  # noqa: BLE001 - 单工具失败不影响其余
+            logger.warning("[office-skill] 注册失败 %s: %s", tool.name, exc)
+    logger.info("[office-skill] 工具注册完成: %d/%d", count, len(_TOOL_DEFS))
+    return count
+
+
+__all__ = [
+    "EXCEL_READ_TOOL",
+    "EXCEL_WRITE_TOOL",
+    "WORD_CREATE_TOOL",
+    "PPT_CREATE_TOOL",
+    "CHART_CREATE_TOOL",
+    "PDF_READ_TOOL",
+    "OFFICE_READ_TOOLS",
+    "OFFICE_WRITE_TOOLS",
+    "OFFICE_ALL_TOOLS",
+    "setup_office_skill_tools",
+]

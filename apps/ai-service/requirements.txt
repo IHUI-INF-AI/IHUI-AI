@@ -62,4 +62,8 @@ fakeredis>=2.37.0
 # --- 自媒体 content_engine 技能(2026-09-14 补声明) ---
 # publish_pipeline→build_gpt56_sol DOCX 构建 + 封面图渲染
 python-docx>=1.2.0
+# Office 成品工具(2026-12-01):xlsx/docx/pptx 生成与图表渲染
+openpyxl>=3.1.5
+python-pptx>=1.0.2
+matplotlib>=3.11.2
 pillow>=12.0.0

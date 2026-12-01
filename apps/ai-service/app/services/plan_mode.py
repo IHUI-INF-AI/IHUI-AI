@@ -124,6 +124,9 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         "feishu_sheet_info",
         "feishu_sheet_read",
         "feishu_bitable_query",
+        # Office 只读入口(2026-12-01):读 Excel 与 PDF 不改变外部状态。
+        "excel_read",
+        "pdf_read",
     }
 )
 
@@ -145,6 +148,11 @@ _WRITE_OR_EXEC_TOOLS: frozenset[str] = frozenset(
         "feishu_doc_create",
         "feishu_sheet_write",
         "feishu_message_send",
+        # Office 产出入口(2026-12-01):会写本地文件,计划/询问模式不得直接执行。
+        "excel_write",
+        "word_create",
+        "ppt_create",
+        "chart_create",
     }
 )
 

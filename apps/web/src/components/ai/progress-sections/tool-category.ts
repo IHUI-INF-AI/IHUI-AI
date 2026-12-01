@@ -201,6 +201,12 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   feishu_sheet_write: 'mcp',
   feishu_bitable_query: 'mcp',
   feishu_message_send: 'mcp',
+  excel_read: 'mcp',
+  excel_write: 'mcp',
+  word_create: 'mcp',
+  ppt_create: 'mcp',
+  chart_create: 'mcp',
+  pdf_read: 'mcp',
   // 任务管理
   create_task: 'task_management',
   update_task: 'task_management',

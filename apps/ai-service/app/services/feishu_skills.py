@@ -2,15 +2,15 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌‌​‌​‌‍‍‌​‌‌​‌‌‌‍‌​‌‌​​‌‍‌​‌​‌​‌‌‌‍​‌​‌‌‍‌​‌​‌‌‍​‌​​​‌‌‌‍‌​‌‌‌‌‍​‌​​‌‌‌‌‍​‌​‌‌‌‍​‌‌‌‌‌‍​‌‌​‌‌‌‍‌​​‌‌‌‍‌​‌‌​‌‌‍​‌‌​‌‌‍‌​​‌‌‌‍‌‌​‌‌‌‍‌​​‌‌‌‍​‌​​‌‌‌‍‌​​​‌‌‍​‌​​‌‌‌‍​​​‌‌‌‍⁠
 
-"""飞书六个高层工具（2026-12-01 立）。
+"""飞书七个高层工具（2026-12-01 立）。
 
 目的：把“读飞书表、写回结果、生成 Excel”这类任务从“模型自己拼
-connector_capabilities + operation_id + params”收窄成六个固定入口。
+connector_capabilities + operation_id + params”收窄成七个固定入口。
 底层仍走 ``connector_call_read`` / ``connector_call_write`` 同一条
 ASGI 自调用链，权限、令牌刷新、写审计、审批门全部复用，不重写安全逻辑。
 
 工具面：
-- 只读：feishu_doc_read / feishu_sheet_read / feishu_bitable_query
+- 只读：feishu_doc_read / feishu_sheet_info / feishu_sheet_read / feishu_bitable_query
 - 写：feishu_doc_create / feishu_sheet_write / feishu_message_send
 
 连接器约定：
@@ -685,7 +685,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
 
 
 def setup_feishu_skill_tools() -> int:
-    """注册六个飞书高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册七个飞书高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:
