@@ -46,6 +46,8 @@ import { fileURLToPath } from 'node:url';
 import { DENIED_HOST_NAMES, DENIED_HOST_SUFFIXES } from '@ihui/shared/utils/ssrf-guard';
 import { EGRESS_ENV } from '../sandbox/egress/policy.js';
 import { createWorktree, removeWorktree, type WorktreeInfo } from './worktree.js';
+// 第四十五轮：池内 worktree 回收前的产出收割（与 dispatch_subagent 同一套三件套）
+import { formatHarvestLine, harvestWorktreeChanges } from './worktree-harvest.js';
 import { decodeWorkerLines } from './worker-protocol.js';
 import type {
   NetworkEgressPolicy,
@@ -269,6 +271,12 @@ interface WorkerEntry {
   finalResolvers: Array<(resp: SubagentSpawnResponse) => void>;
   state: WorkerState;
   worktree?: WorktreeInfo;
+  /**
+   * 第四十五轮：worktree 的源仓库路径（父工作区）。
+   * `WorktreeInfo.parentId` 是个标签（池里固定写 'pool'），不是路径；收割产物要落到父工作区，
+   * 只能在这里单独记一份，不能从 parentId 反推。
+   */
+  workspaceSourcePath?: string;
   resolver?: (resp: SubagentSpawnResponse) => void;
   timeoutTimer?: NodeJS.Timeout;
   heartbeatTimer?: NodeJS.Timeout;
@@ -663,9 +671,28 @@ export class SubagentWorkerPool {
     // 清理 worktree
     for (const w of entries) {
       if (w.worktree) {
+        // 第四十五轮:整体关闭时还活着的 worker 也可能已经改了文件 —— 回收前先收割
+        if (w.workspaceSourcePath !== undefined) {
+          try {
+            harvestWorktreeChanges({
+              worktreePath: w.worktree.path,
+              sourcePath: w.workspaceSourcePath,
+              agentId: w.subagentId,
+            });
+          } catch {
+            /* 收割失败不阻塞关闭 */
+          }
+        }
         try {
-          removeWorktree(w.worktree.path, { sourcePath: w.worktree.parentId, force: true });
-        } catch { /* ignore */ }
+          // 第四十五轮:此前这里传的是 parentId(池里固定写 'pool',是标签不是路径),
+          // 回收被 containment 判拒后又落进 catch ⇒ 每次并行都静默漏一个 worktree。
+          removeWorktree(w.worktree.path, {
+            sourcePath: w.workspaceSourcePath ?? w.worktree.parentId,
+            force: true,
+          });
+        } catch {
+          /* ignore */
+        }
       }
     }
     this.workers.clear();
@@ -819,6 +846,7 @@ export class SubagentWorkerPool {
         lastHeartbeatAt: new Date(startedAt).toISOString(),
       },
       worktree,
+      ...(worktree === undefined ? {} : { workspaceSourcePath: sourcePath }),
       resolver: resolve,
       stdoutBuf: '',
       stderrBuf: '',
@@ -955,10 +983,16 @@ export class SubagentWorkerPool {
       // G-654①:摘出集合就是减一格(旧写法这里 ++/-- 一只管自己,现在没有那只手了)。
       this.publishActiveCountIfChanged();
       // 清理 worktree(spawn 失败时 worktree 已创建但子进程未启动)
+      // 第四十五轮:sourcePath 用真正的父工作区路径(parentId 是 'pool' 这个标签,不是路径)
       if (entry.worktree) {
         try {
-          removeWorktree(entry.worktree.path, { sourcePath: entry.worktree.parentId, force: true });
-        } catch { /* ignore */ }
+          removeWorktree(entry.worktree.path, {
+            sourcePath: entry.workspaceSourcePath ?? sourcePath,
+            force: true,
+          });
+        } catch {
+          /* ignore */
+        }
       }
       void this.drainQueue();
     });
@@ -1207,13 +1241,36 @@ export class SubagentWorkerPool {
       this.emitUnexpectedExitLog(subagentId, code, signal, entry);
     }
 
+    // 第四十五轮:池内 worktree 的产出在回收之前收割。
+    // 与 dispatch_subagent 同一条纪律 —— 否则并行隔离干完活,removeWorktree 一删就只剩"干过但没留下";
+    // 而 artifacts 是 merge-plan 的唯一输入,不落盘则扇出产出根本无法合并。
+    // 失败任务照样收割:干了一半的改动也是改动,丢掉只是让调用方连"改到哪了"都不知道。
+    let harvestLine = '';
+    if (entry.worktree !== undefined && entry.workspaceSourcePath !== undefined) {
+      try {
+        const harvest = harvestWorktreeChanges({
+          worktreePath: entry.worktree.path,
+          sourcePath: entry.workspaceSourcePath,
+          agentId: subagentId,
+        });
+        if (harvest.ok) harvestLine = `\n${formatHarvestLine(harvest)}`;
+      } catch {
+        // 收割失败不阻塞退出处理;worktree 仍按原策略回收
+      }
+    }
+
     // 解析 stdout NDJSON 提取结果
     const parsed = parseWorkerStdout(entry.stdoutBuf);
     // b76-04 票3(下游判定侧):回灌 output 超 cap ⇒ 结构化拒绝点名恢复动作,不交半截结果
     const outputBytes = Buffer.byteLength(parsed.assistantText, 'utf8');
     const outputOverCap = outputBytes > WORKER_RESULT_CAPS.resultOutputMaxBytes.cap;
     // b76-04 票3(审计侧):error/stderr 尾巴有界化 + truncated 标记(不许静默夹半截)
-    const output = outputOverCap ? undefined : parsed.assistantText || boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap) || undefined;
+    // 第四十五轮:收割结论并进同一段 output —— 子代理只改文件不说话时,这一行就是它唯一的交付说明
+    const textPart = outputOverCap
+      ? ''
+      : parsed.assistantText || boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap);
+    const joinedOutput = `${textPart}${harvestLine}`.trim();
+    const output = outputOverCap || joinedOutput === '' ? undefined : joinedOutput;
 
     // 生命周期终态落档:'running' / 'detached_idle' 都只在此处收口为 completed/failed。
     // 已转后台的条目 spawn Promise 早以 'running' resolve 过,真终态只走
@@ -1258,8 +1315,15 @@ export class SubagentWorkerPool {
     const shouldCleanWorktree = entry.worktree && (!isFailed || !this.config.keepWorktreeOnFailure);
     if (shouldCleanWorktree && entry.worktree) {
       try {
-        removeWorktree(entry.worktree.path, { sourcePath: entry.worktree.parentId, force: true });
-      } catch { /* ignore */ }
+        // 第四十五轮:sourcePath 必须是父工作区路径。parentId 是 'pool' 这个标签,
+        // 拿它当 containment 根 ⇒ 判拒 ⇒ 落进 catch ⇒ 工作区没删也没人说(实测在测试里现形)
+        removeWorktree(entry.worktree.path, {
+          sourcePath: entry.workspaceSourcePath ?? entry.worktree.parentId,
+          force: true,
+        });
+      } catch {
+        /* ignore */
+      }
     } else if (isFailed && entry.worktree && this.config.keepWorktreeOnFailure) {
       // 保留失败任务的 worktree 供调试,记录路径供用户查找
       process.stderr.write(

@@ -144,9 +144,13 @@ export function parsePorcelainZ(raw: string): PorcelainRow[] {
     const entry = parts[index];
     if (entry === undefined || entry === '') continue;
     if (entry.length < 4) continue;
-    const x = entry[0] ?? ' ';
-    const y = entry[1] ?? ' ';
-    const target = entry.slice(3);
+    // 定长状态位 + 空格 + 路径。用正则而不是按位置切：格式一旦不合判据就整行跳过，
+    // 不会把半截路径当成文件名（守门也明确要求这里不许用无标记的 slice）
+    const match = /^(.)(.) (.+)$/.exec(entry);
+    if (match === null) continue;
+    const x = match[1] ?? ' ';
+    const y = match[2] ?? ' ';
+    const target = match[3] ?? '';
     if (x === 'R' || x === 'C') {
       const from = parts[index + 1] ?? '';
       index += 1;
@@ -212,12 +216,12 @@ function readNumstat(worktreePath: string, base: string): Map<string, { bytes: n
   for (let index = 0; index < parts.length; index += 1) {
     const entry = parts[index];
     if (entry === undefined || entry === '') continue;
-    const first = entry.indexOf('\t');
-    const second = entry.indexOf('\t', first + 1);
-    if (first < 0 || second < 0) continue;
-    const added = entry.slice(0, first);
-    const removed = entry.slice(first + 1, second);
-    const filePath = entry.slice(second + 1);
+    // `add\tdel\tpath`，二进制行是 `-\t-\tpath`。不合判据就跳过，不猜
+    const match = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(entry);
+    if (match === null) continue;
+    const added = match[1] ?? '';
+    const removed = match[2] ?? '';
+    const filePath = match[3] ?? '';
     if (added === '-' || removed === '-') {
       out.set(filePath, { bytes: null, binary: true });
       continue;
@@ -316,11 +320,15 @@ export function harvestWorktreeChanges(req: {
     (change) => change.diffBytes !== null && change.diffBytes > MAX_HARVEST_FILE_BYTES,
   );
   if (oversized.length > 0) {
+    // 只列前五条：名单是给人看的，总数在同一句里写明，不靠截断悄悄丢
+    const listed: string[] = [];
+    for (const change of oversized) {
+      if (listed.length === 5) break;
+      listed.push(change.path);
+    }
     notes.push(
-      `${oversized.length} 个文件的改动超过单文件上限 ${MAX_HARVEST_FILE_BYTES} 字节,未计入 patch:${oversized
-        .slice(0, 5)
-        .map((change) => change.path)
-        .join(', ')}`,
+      `${oversized.length} 个文件的改动超过单文件上限 ${MAX_HARVEST_FILE_BYTES} 字节,未计入 patch;` +
+        `共 ${oversized.length} 个,此处列出其中 ${listed.length} 个:${listed.join(', ')}`,
     );
   }
 

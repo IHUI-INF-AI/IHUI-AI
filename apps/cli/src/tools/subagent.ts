@@ -1053,9 +1053,9 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             isolation: {
               type: 'string',
               enum: ['none', 'worktree'],
-              // 第四十四轮:并行路径没有 worktree 实现,这里必须写明,不能让人以为传了就隔离了
+              // 第四十四轮曾误判此参数不生效(只 grep 了协作层,隔离实现在 worker 池里),第四十五轮已纠正
               description:
-                '隔离模式(默认 none)。并行路径暂不建独立 worktree:传 worktree 会在输出里告警且仍共享父工作区;需要真隔离请用 dispatch_subagent 的 isolation=worktree',
+                '隔离模式(默认 none)。worktree 会为该子代理建独立工作区(在源仓库的 .worktrees 下),完成后产出自动收割到 .ihui-agent/subagent-artifacts 并回收工作区',
             },
             maxIterations: { type: 'number', description: '最大迭代数(可选)' },
             timeoutSeconds: {
@@ -1205,15 +1205,9 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           });
         }
         const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`;
-        // 第四十四轮:声明了 worktree 却没有实现 —— 出声,不让模型以为隔离了
-        const ignoredIsolation = requests.filter((r) => r.isolation === 'worktree').length;
-        const isolationNote =
-          ignoredIsolation > 0
-            ? `\n\n[告警] ${ignoredIsolation} 个请求声明了 isolation=worktree,但并行路径未建独立 worktree —— 本次 worker 共享父工作区,同时改同一文件会互相覆盖。需要真隔离请改用 dispatch_subagent(isolation=worktree,收尾会自动收割产出)。`
-            : '';
         return {
           success: allCompleted,
-          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}${isolationNote}`,
+          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}`,
           error: allCompleted
             ? undefined
             : `${results.filter((r) => r.status !== 'completed').length} 个子 agent 失败`,
