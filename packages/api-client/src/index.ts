@@ -436,6 +436,8 @@ export * from './endpoints/lsp.js'
 export * from './endpoints/knowledge-rag.js'
 export * from './endpoints/member.js'
 export * from './endpoints/memory.js'
+// 长期记忆端点(2026-12-02):自动抽取的落库面此前只有 web 有客户端,三端共用从这里起
+export * from './endpoints/longterm-memory.js'
 export * from './endpoints/misc.js'
 // MCP 商店端点(2026-09-01 立,directory/register/external-servers)
 export * from './endpoints/mcp.js'

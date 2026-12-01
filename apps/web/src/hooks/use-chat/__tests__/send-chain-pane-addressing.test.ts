@@ -79,6 +79,12 @@ describe('mergeAgentTools 按 store 实例寻址', () => {
     useChatStore.setState({ webSearchEnabled: true })
     expect(mergeAgentTools()).toEqual(['web_search'])
   })
+
+  it('/start 服务卡直接写工具名时也能进入 agentTools', () => {
+    useChatStore.setState({ selectedTools: ['search_knowledge'], webSearchEnabled: false })
+    const tools = mergeAgentTools()
+    expect(tools).toContain('search_knowledge')
+  })
 })
 
 describe('persistMessageSafe 失败草稿按 store 实例寻址', () => {

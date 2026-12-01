@@ -1,0 +1,90 @@
+{
+  "schema": "ihui.desktop-browser.agent-control.evidence/v1",
+  "date": "2026-12-01",
+  "scope": "原生桌面桥经线上 https API + wss WebSocket 实际执行;NSIS 安装包构建完成",
+  "status": "passed",
+  "desktop": {
+    "endpoint": "desktop",
+    "instanceId": "desktop-native-21248",
+    "desktopBrowserActions": 15,
+    "registeredBy": "rust:desktop_agent_bridge",
+    "apiBase": "https://api.aizhs.top",
+    "ws": "wss://api.aizhs.top/ws/notifications",
+    "wsTransport": "wss"
+  },
+  "productionWss": {
+    "login": "POST https://api.aizhs.top/api/auth/login -> 200",
+    "status": "GET https://api.aizhs.top/api/agent-control/status -> desktop-native-21248, desktopBrowserActions=15",
+    "state": {
+      "requestId": "prod-wss-state-6f92fba1",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "windowOpen": false
+    },
+    "navigate": {
+      "requestId": "prod-wss-nav-a1f7c530",
+      "url": "https://example.com",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "tabUrl": "https://example.com/"
+    },
+    "screenshot": {
+      "requestId": "prod-wss-shot-e712e620",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-21248",
+      "width": 1942,
+      "height": 1346,
+      "pngBytes": 276557,
+      "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png"
+    }
+  },
+  "authState": {
+    "envTokenInjected": false,
+    "ssoCodeEndpoint": "POST https://api.aizhs.top/api/auth/sso/code (clientId=desktop, expiresIn=90)",
+    "deepLinkScheme": "ihui://sso?sso_code=<redacted>",
+    "instanceId": "desktop-native-7648",
+    "registeredAfterSso": true,
+    "desktopBrowserActions": 15,
+    "state": {
+      "requestId": "prod-cookie-state-4bfd0ffc",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-7648"
+    },
+    "note": "安装版壳未注入 IHUI_DESKTOP_AGENT_TOKEN;通过主窗内 SSO 深链写入 auth_token httpOnly cookie 后,原生桥自行注册并完成 state。"
+  },
+  "installer": {
+    "file": "C:\\IHUI-Build\\target\\release\\bundle\\nsis\\智汇AI_1.28.5_x64-setup.exe",
+    "bytes": 37303953,
+    "sha256": "2884F7B1FCF3EF3D9911C9CA44ADCA9DF0508052204245ADB50A883E81AA5A75",
+    "version": "1.28.5",
+    "unsigned": true,
+    "builtAt": "2026-12-01T15:43:05+08:00",
+    "packagedRelease": {
+      "file": "C:\\IHUI-Build\\target\\release\\ihui-desktop.exe",
+      "bytes": 17277952,
+      "sha256": "BBD6C8907D4BF6FDEAFE5637C4BBD8F381E090D25D385ACA53DB651583C2CB06"
+    },
+    "installVerification": {
+      "mode": "silent temp install",
+      "exitCode": 0,
+      "installDir": "C:\\caches\\temp\\ihui-install-test",
+      "installedExe": "C:\\caches\\temp\\ihui-install-test\\versions\\1.28.5\\ihui-app.exe",
+      "installedBytes": 17277952,
+      "installedVersion": "1.28.5",
+      "installedSha256": "5FA4746D9370C7EA06A929DEE6FB3380A1A6C72CE90B15F0044E1501D38B1225",
+      "instanceId": "desktop-native-29548",
+      "state": {"requestId": "prod-installer-state-c9d373a6", "success": true, "executedBy": "desktop"},
+      "navigate": {"requestId": "prod-installer-nav-a5646a97", "url": "https://example.com", "success": true, "executedBy": "desktop", "tabUrl": "https://example.com/"},
+      "screenshot": {"requestId": "prod-installer-shot-ee8e4298", "success": true, "executedBy": "desktop", "width": 1942, "height": 1346, "pngBytes": 276557, "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-installer-2026-12-01.png"}
+    }
+  },
+  "notes": [
+    "wss 线上实测使用真实账号登录 + 真实 https API 能力上报 + 真实 wss WebSocket 指令下发,三步回执均为 executedBy=desktop。",
+    "安装包按项目既有策略不签名;DESKTOP_ALLOW_UNSIGNED=1 只用于本地构建,产物不得进更新源或下载 CDN。",
+    "安装包静默安装到临时目录首次因正式壳仍在运行返回 exit=5;停止运行后重试 exit=0,安装目录内 1.28.5 版本壳已完成 state/navigate/screenshot 三步 executedBy=desktop。"
+  ]
+}
