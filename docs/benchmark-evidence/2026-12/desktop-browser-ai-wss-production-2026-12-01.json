@@ -82,9 +82,25 @@
       "screenshot": {"requestId": "prod-installer-shot-ee8e4298", "success": true, "executedBy": "desktop", "width": 1942, "height": 1346, "pngBytes": 276557, "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-installer-2026-12-01.png"}
     }
   },
+  "permanentInstall": {
+    "mode": "silent default install",
+    "exitCode": 0,
+    "installDir": "D:\\software\\智汇AI",
+    "launcher": "D:\\software\\智汇AI\\智汇AI.exe",
+    "app": "D:\\software\\智汇AI\\versions\\1.28.5\\ihui-app.exe",
+    "version": "1.28.5",
+    "currentState": "1.28.5",
+    "instanceId": "desktop-native-22996",
+    "desktopBrowserActions": 15,
+    "envTokenInjected": false,
+    "state": {"requestId": "prod-perm-state-670684c1", "success": true, "executedBy": "desktop"},
+    "navigate": {"requestId": "prod-perm-nav-e880610d", "url": "https://example.com", "success": true, "executedBy": "desktop", "tabUrl": "https://example.com/"},
+    "screenshot": {"requestId": "prod-perm-shot-0bb5a31d", "success": true, "executedBy": "desktop", "width": 1942, "height": 1346, "pngBytes": 279935, "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png"}
+  },
   "notes": [
     "wss 线上实测使用真实账号登录 + 真实 https API 能力上报 + 真实 wss WebSocket 指令下发,三步回执均为 executedBy=desktop。",
     "安装包按项目既有策略不签名;DESKTOP_ALLOW_UNSIGNED=1 只用于本地构建,产物不得进更新源或下载 CDN。",
-    "安装包静默安装到临时目录首次因正式壳仍在运行返回 exit=5;停止运行后重试 exit=0,安装目录内 1.28.5 版本壳已完成 state/navigate/screenshot 三步 executedBy=desktop。"
+    "安装包静默安装到临时目录首次因正式壳仍在运行返回 exit=5;停止运行后重试 exit=0,安装目录内 1.28.5 版本壳已完成 state/navigate/screenshot 三步 executedBy=desktop。",
+    "默认静默安装升级了 D:\\software\\智汇AI,启动器选择 1.28.5;未注入环境变量令牌,沿用主窗 SSO cookie,实例 desktop-native-22996 三步动作均成功。"
   ]
 }
