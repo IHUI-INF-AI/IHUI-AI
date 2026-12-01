@@ -13,6 +13,7 @@ from fastapi import APIRouter
 
 from . import (
     agent,
+    agent_tasks,
     chat,
     external_import,
     knowledge_fs,
@@ -36,4 +37,6 @@ api_v1_router.include_router(external_import.router, prefix="/ai/external-import
 api_v1_router.include_router(knowledge_write.router, prefix="/ai/knowledge-write", tags=["v1-knowledge-write"])
 # SAG2 词法多跳检索通道(2026-11-08,复现 SAG Wiki 行为与设计并超越:零模型建库 + 查询时关联 + 显式降级留痕)
 api_v1_router.include_router(sag2_lexical.router, prefix="/ai/sag2", tags=["v1-sag2-lexical"])
+# 持久任务队列(2026-12-01,7×24 交付第四刀的对外门:提交/查询/水位,执行由常驻 worker 领)
+api_v1_router.include_router(agent_tasks.router, prefix="/ai/agent-tasks", tags=["v1-agent-tasks"])
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

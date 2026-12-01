@@ -99,6 +99,16 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
+- 🔧 Chore/Other:门自动产物同步 (9957379d1)
+- 🐞 Fix:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
+- 🐞 Fix:按用户限流等连接就绪再计数，冷启动首请求不再被误判放行 (2f5c80237)
+- 🔧 Chore/Other:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
+- 🚀 Feature/Improvement:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (fb6bcf7c9)
+- 🚀 Feature/Improvement:长期记忆五个调用收口为三端共用端点，web 改薄适配层（此前移动端/小程序够不到 /api/longterm-memory） (a84a64737)
+- 🐞 Fix:卡册等登录态判完再渲染，游客不再看到骨架闪现 (6a29612d9)
+- 🐞 Fix:游客进 /free-ai 不再弹登录框，卡册未登录整块收起 (bed962686)
 - 🐞 Fix:worker 启动器改直启(CreateNoWindow)+崩溃兜底日志,入口补 .env 加载 (b87d99121)
 - 🚀 Feature/Improvement:八张服务卡补齐 Agent 工具与生产单源发布 (bdedcbe26)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (ced158a0b)

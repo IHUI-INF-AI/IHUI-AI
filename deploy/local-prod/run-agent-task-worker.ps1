@@ -6,19 +6,27 @@
 #
 # 为什么要有这一层：worker 是独立常驻进程，但"能起"和"一直在"是两件事。
 # 这一层解决三件事：
-#   1) 零弹窗：python.exe 走 cmd 文件重定向 + CreateNoWindow，全程不亮控制台；
+#   1) 零弹窗：CreateProcess + CreateNoWindow 直起 python，不套 cmd、不亮控制台；
 #   2) 单实例：多开只会重复抢同一批任务，白烧 CPU，所以先查命令行再启动；
 #   3) 可守护：加 -RegisterAutostart 会注册一个每分钟检查的计划任务，
 #      worker 崩了 60 秒内被拉回来——这才是"七天二十四"而不是"起过一次"。
 #
+# 2026-12-01 补的坑：这台机器上 `IHUI_AI_ROOT` 被另一个部署副本
+# （C:\IHUI-AI-deploy2）占着，照环境变量走会拉起**不含修复的旧代码**，
+# 看起来"起了"其实第一条 DB 连接就抛。所以这里给了 -BindRepo：
+# 强制跟随本脚本所在的仓库，计划任务默认就带这个开关。
+#
 # 用法：
 #   pwsh -File run-agent-task-worker.ps1                    # 起一次（已在跑则 no-op）
+#   pwsh -File run-agent-task-worker.ps1 -BindRepo           # 强制用本脚本所在仓库
 #   pwsh -File run-agent-task-worker.ps1 -RegisterAutostart  # 装机：注册自愈计划任务
 #   pwsh -File run-agent-task-worker.ps1 -Stop              # 停掉当前 worker
 
 param(
     [switch]$RegisterAutostart,
-    [switch]$Stop
+    [switch]$Stop,
+    [switch]$BindRepo,
+    [string]$AiRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,12 +43,19 @@ try {
     if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
-$AiDir = if ($env:IHUI_AI_ROOT) { $env:IHUI_AI_ROOT } else { Join-Path $Root 'apps\ai-service' }
+# 仓库根 = 本脚本往上两级（deploy/local-prod → 仓库）。这是"正确的那份代码"的锚点，
+# 不依赖任何可能被别的部署改写的环境变量。
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { $RepoRoot }
+$AiDir =
+    if ($AiRoot) { $AiRoot }
+    elseif ($BindRepo) { Join-Path $RepoRoot 'apps\ai-service' }
+    elseif ($env:IHUI_AI_ROOT) { $env:IHUI_AI_ROOT }
+    else { Join-Path $Root 'apps\ai-service' }
 $VenvRoot = if ($env:IHUI_AI_VENV) { $env:IHUI_AI_VENV } else { Join-Path $AiDir '.venv' }
 $Python = Join-Path $VenvRoot 'Scripts\python.exe'
 $Entry = Join-Path $AiDir 'scripts\run_agent_task_worker.py'
-$LogDir = Join-Path $Root 'logs'
+$LogDir = Join-Path $AiDir 'logs'   # worker 自己的 FileHandler 也写这里,路径必须一致
 $TaskName = 'IHUI-AgentTaskWorker'
 
 if (-not (Test-Path -LiteralPath $Python)) { throw "run-agent-task-worker.ps1: Python 未找到：$Python" }
@@ -65,7 +80,7 @@ if ($RegisterAutostart) {
     # 每分钟触发一次，脚本内部幂等：在跑就退出，崩了就拉起来。
     # 用当前用户交互式登录上下文运行（不需要密码），窗口不可见由 CreateNoWindow 保证。
     $action = New-ScheduledTaskAction -Execute 'pwsh.exe' `
-        -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f (Join-Path $Root 'deploy\local-prod\run-agent-task-worker.ps1'))
+        -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -BindRepo' -f (Join-Path $RepoRoot 'deploy\local-prod\run-agent-task-worker.ps1'))
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
         -RepetitionInterval (New-TimeSpan -Minutes 1)
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
