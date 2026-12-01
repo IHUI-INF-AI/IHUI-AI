@@ -60,6 +60,8 @@ import {
   resolveMaxParallelToolCalls,
 } from '../tools/tool-call-scheduler.js';
 import { classifyCallResources } from '../tools/tool-resources.js';
+// 第十五轮：bash 命令遥测此前只有纯函数、没有发射点 —— 这里把它接进 tool_call_completed。
+import { bashTelemetryPropsFor } from '../tools/tool-perf.js';
 import { toolCrashResult } from '../tools/tool-crash.js';
 import {
   buildNativeToolsBody,
@@ -3684,10 +3686,15 @@ async function runToolLoopInner(
           if (decision.review) reviewDue = true;
         }
         // P3-2 Telemetry:工具调用完成后上报(失败忽略,不影响主流程)
+        // 第十五轮接线:run_command 的类别/段数/静态命令名/指纹随事件上报。
+        // 四个字段都是**有界**的(commandHash 只吃首尾各 4096 字符、classifyCommand 只看前 2048、
+        // 身份解析超 8k 直接降级 other),所以它不会把 O(命令长度) 的成本带进遥测路径;
+        // 原始命令文本**不上报**,只报判得出的静态名,判不准一律 'other'。
         trackTelemetry('tool_call_completed', {
           toolName: call.name,
           success: effectiveResult.success,
           durationMs,
+          ...bashTelemetryPropsFor(call.name, call.arguments),
         });
         if (effectiveResult.success) {
           failureStreak.record(call.name, true);

@@ -19,6 +19,7 @@ import { performance } from 'node:perf_hooks'
 
 import {
   buildBashCommandTelemetry,
+  bashTelemetryPropsFor,
   classifyCommand,
   classifySafeCommandIdentity,
   commandHash,
@@ -169,6 +170,41 @@ describe('buildBashCommandTelemetry 字段口径(与上游 command telemetry 对
     const telemetry = buildBashCommandTelemetry('./my-secret-tool.sh upload $CREDS')
     expect(telemetry).toEqual({ name: 'other', category: 'other', hash: commandHash('./my-secret-tool.sh upload $CREDS') })
     expect(JSON.stringify(telemetry)).not.toContain('my-secret-tool')
+  })
+})
+
+describe('bashTelemetryPropsFor 接线取数(第十五轮)', () => {
+  it('run_command + 字符串 command ⇒ 四字段齐,与 buildBashCommandTelemetry 逐字一致', () => {
+    expect(bashTelemetryPropsFor('run_command', { command: 'pnpm install' })).toEqual(
+      buildBashCommandTelemetry('pnpm install'),
+    )
+  })
+
+  it('非 run_command 工具 ⇒ 空对象(props 原样不变)', () => {
+    expect(bashTelemetryPropsFor('read_file', { path: '/tmp/a.txt', command: 'git status' })).toEqual({})
+    expect(bashTelemetryPropsFor('grep', { command: 'rm -rf /' })).toEqual({})
+  })
+
+  it('command 缺失或不是字符串 ⇒ 空对象(不让坏参数把埋点带崩)', () => {
+    expect(bashTelemetryPropsFor('run_command', {})).toEqual({})
+    expect(bashTelemetryPropsFor('run_command', { command: 42 })).toEqual({})
+    expect(bashTelemetryPropsFor('run_command', { command: ['git', 'status'] })).toEqual({})
+  })
+
+  it('原始命令文本绝不上报(只报静态身份与指纹)', () => {
+    const props = bashTelemetryPropsFor('run_command', { command: './secret-deploy.sh --token abc123' })
+    expect(JSON.stringify(props)).not.toContain('secret-deploy')
+    expect(JSON.stringify(props)).not.toContain('abc123')
+    expect(props).toMatchObject({ name: 'other', category: 'other' })
+  })
+
+  it('空命令 ⇒ name="empty"(不抛错,也不吞掉事件本身)', () => {
+    expect(bashTelemetryPropsFor('run_command', { command: '' })).toEqual({
+      count: 0,
+      name: 'empty',
+      category: 'empty',
+      hash: commandHash(''),
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
