@@ -68,7 +68,15 @@ import {
   executeToolCallsWithDependencyGraph,
   resolveMaxParallelToolCalls,
 } from '../tools/tool-call-scheduler.js';
+import {
+  ToolCallRateBudget,
+  classifyToolCallKind,
+} from '../tools/tool-call-rate-budget.js';
 import { classifyCallResources } from '../tools/tool-resources.js';
+
+// 第四十八轮：窗口级调用预算。进程级一个实例（一次 CLI 会话就是一条工作流），
+// 不按回合重置 —— 真正要防的是"跨回合慢慢打到现在已经上百次"。
+const toolCallBudget = new ToolCallRateBudget();
 // 第十五轮：bash 命令遥测此前只有纯函数、没有发射点 —— 这里把它接进 tool_call_completed。
 import { bashTelemetryPropsFor } from '../tools/tool-perf.js';
 import { toolCrashResult } from '../tools/tool-crash.js';
@@ -3609,6 +3617,21 @@ async function runToolLoopInner(
           // 'dangerous',白名单内 'read',见 hub/mcp-adapter.ts 的 MCP_READONLY_TOOL_ALLOWLIST)。
           // 末位 `?? 'read'` 是本函数对"两面都查不到"的既有缺省,本票不动(翻缺省属另一票)。
           const dangerLevel = tool?.dangerLevel ?? getHubRemoteToolDangerLevel(call.name) ?? 'read';
+          // 第四十八轮：窗口级调用预算。判序刻意放在权限之前 —— 已经被预算拒掉的调用
+          // 不该再去问人（问完再拒是最差的体验），也不该在权限链上留痕。
+          const budgetVerdict = toolCallBudget.tryAcquire(classifyToolCallKind(call.name, dangerLevel));
+          if (!budgetVerdict.ok) {
+            return {
+              call,
+              result: {
+                success: false,
+                output: '',
+                error: budgetVerdict.message,
+                errorType: 'tool_call_rate_limited',
+              },
+              durationMs: Date.now() - startTime,
+            };
+          }
           const decision = checkPermission(
             call.name,
             opts.ctx.permissions,
