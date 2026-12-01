@@ -91,6 +91,43 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Expose MSVC toolset paths (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        # VS18 的 vcvars64.bat 在这张镜像上返回成功但 PATH 里没有 MSVC;把工具集与 SDK
+        # 的绝对路径显式交给下游,desktop-build 的 VCToolsInstallDir 兜底就能定位 link.exe。
+        run: |
+          $vs = $env:VSINSTALLDIR
+          $tool = Get-ChildItem (Join-Path $vs 'VC\Tools\MSVC') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $tool) { throw 'MSVC toolset not found under VSINSTALLDIR' }
+          $bin = Join-Path $tool.FullName 'bin\Hostx64\x64'
+          if (-not (Test-Path (Join-Path $bin 'link.exe'))) { throw "link.exe not found: $bin" }
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $ver = Get-ChildItem (Join-Path $sdk 'Include') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $ver) { throw 'Windows SDK include directory not found' }
+          $lib = @(
+            (Join-Path $tool.FullName 'lib\x64'),
+            (Join-Path $sdk "Lib\$($ver.Name)\ucrt\x64"),
+            (Join-Path $sdk "Lib\$($ver.Name)\um\x64")
+          ) | Where-Object { Test-Path $_ }
+          $inc = @(
+            (Join-Path $tool.FullName 'include'),
+            (Join-Path $sdk "Include\$($ver.Name)\ucrt"),
+            (Join-Path $sdk "Include\$($ver.Name)\shared"),
+            (Join-Path $sdk "Include\$($ver.Name)\um"),
+            (Join-Path $sdk "Include\$($ver.Name)\winrt"),
+            (Join-Path $sdk "Include\$($ver.Name)\cppwinrt")
+          ) | Where-Object { Test-Path $_ }
+          "VCToolsInstallDir=$($tool.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VCINSTALLDIR=$vs\VC" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "LIB=$($lib -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "INCLUDE=$($inc -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WindowsSdkDir=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "UniversalCRTSdkDir=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "UCRTVersion=$($ver.Name)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WindowsSDKVersion=$($ver.Name)\" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "MSVC toolset: $($tool.FullName); Windows SDK: $($ver.Name)"
+
       - name: Disable broken VS optional ext scripts (Windows)
         if: matrix.os == 'windows-latest'
         shell: pwsh
