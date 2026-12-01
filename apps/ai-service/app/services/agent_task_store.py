@@ -96,6 +96,8 @@ _ENSURE_TABLE_SQLS: tuple[str, ...] = (
     "plan_snapshot jsonb, "
     "budget jsonb, "
     "artifacts_spec jsonb, "
+    "task_type varchar(64), "
+    "task_args jsonb, "
     "priority integer NOT NULL DEFAULT 0, "
     "state varchar(24) NOT NULL, "
     "attempt integer NOT NULL DEFAULT 0, "
@@ -117,11 +119,15 @@ _ENSURE_TABLE_SQLS: tuple[str, ...] = (
     "ON agent_tasks (owner_id, created_at DESC)",
     "CREATE INDEX IF NOT EXISTS agent_tasks_lease_idx "
     "ON agent_tasks (lease_until)",
+    # 早期建过的表没有执行字段:补列(与 services/publish.py 同款防旧表)
+    "ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS task_type varchar(64)",
+    "ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS task_args jsonb",
 )
 
 _COLUMNS = (
     "task_id, owner_id, session_id, goal, acceptance, plan_snapshot, budget, "
-    "artifacts_spec, priority, state, attempt, max_attempts, lease_owner, "
+    "artifacts_spec, task_type, task_args, priority, state, attempt, "
+    "max_attempts, lease_owner, "
     "lease_until, heartbeat_at, deadline, result, error_code, error_message, "
     "created_at, updated_at, started_at, finished_at"
 )
@@ -200,6 +206,8 @@ class AgentTask:
     plan_snapshot: dict[str, Any] | None = None
     budget: dict[str, Any] | None = None
     artifacts_spec: dict[str, Any] | None = None
+    task_type: str | None = None
+    task_args: dict[str, Any] | None = None
     priority: int = 0
     state: str = TASK_QUEUED
     attempt: int = 0
@@ -294,6 +302,8 @@ class AgentTaskStore:
         plan_snapshot: dict[str, Any] | None = None,
         budget: dict[str, Any] | None = None,
         artifacts_spec: dict[str, Any] | None = None,
+        task_type: str | None = None,
+        task_args: dict[str, Any] | None = None,
         priority: int = 0,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         deadline: datetime | None = None,
@@ -309,13 +319,15 @@ class AgentTaskStore:
         async with pool.connection() as conn:
             await conn.execute(
                 "INSERT INTO agent_tasks (task_id, owner_id, session_id, goal, "
-                "acceptance, plan_snapshot, budget, artifacts_spec, priority, "
+                "acceptance, plan_snapshot, budget, artifacts_spec, task_type, "
+                "task_args, priority, "
                 "max_attempts, deadline, state) "
                 "VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, "
-                "%s, %s, %s, %s) ON CONFLICT (task_id) DO NOTHING",
+                "%s, %s::jsonb, %s, %s, %s, %s) ON CONFLICT (task_id) DO NOTHING",
                 (
                     tid, owner_id, session_id, goal,
                     _j(acceptance), _j(plan_snapshot), _j(budget), _j(artifacts_spec),
+                    task_type, _j(task_args),
                     priority, max_attempts, deadline, TASK_QUEUED,
                 ),
             )

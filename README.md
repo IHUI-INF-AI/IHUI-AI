@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 工程/其他:删除 28px 圆角僵尸决策条目（唯一消费点已改走 rnGeometry.fabBox/2，代码中已无该值） (49115dd52)
+- ♻️ 重构:抽出 BottomFadeMask 几何单一源, 移动双端同名组件 14/14 全部接入 @ihui/shared (351ce8cd8)
 - 🔧 工程/其他:mask-fade 豁免续期至 2027-06-30, E2 到期门归零 (3aec436f1)
 - 🚀 新功能/改进:未核实条目标注未核实；候选产出数初始记 0 (231d9a3f8)
 - 🚀 新功能/改进:免费额度雷达补「未核实」文案（5 语言） (8928e3a4e)

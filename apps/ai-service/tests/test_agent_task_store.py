@@ -80,6 +80,8 @@ def _row(**overrides) -> dict:
         "plan_snapshot": None,
         "budget": None,
         "artifacts_spec": None,
+        "task_type": None,
+        "task_args": None,
         "priority": 5,
         "state": "queued",
         "attempt": 0,
@@ -138,8 +140,25 @@ async def test_enqueue_writes_document_and_returns_row():
     assert "INSERT INTO agent_tasks" in insert_sql
     assert "ON CONFLICT (task_id) DO NOTHING" in insert_sql
     assert insert_params[1] == "u-1"
-    assert insert_params[8] == 5  # priority 位次
+    assert insert_params[8] is None          # task_type 未传
+    assert insert_params[9] is None          # task_args 未传
+    assert insert_params[10] == 5            # priority 位次(新增两列后移)
     assert json.loads(insert_params[4]) == {"must": ["有产物"]}
+
+
+async def test_enqueue_carries_task_type_and_args():
+    conn = _FakeConn(rows=[_row(task_type="batch_llm", task_args={"n": 3})])
+    store = _store_with(conn)
+
+    task = await store.enqueue(
+        owner_id="u-1", goal="跑批", task_type="batch_llm", task_args={"n": 3}
+    )
+
+    _, params = conn.executed[0]
+    assert params[8] == "batch_llm"
+    assert json.loads(params[9]) == {"n": 3}
+    assert task.task_type == "batch_llm"
+    assert task.task_args == {"n": 3}
 
 
 async def test_enqueue_rejects_task_id_owned_by_someone_else():
