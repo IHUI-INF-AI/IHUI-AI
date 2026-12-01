@@ -755,6 +755,31 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
           };
         }
         original = baseline.content;
+        // 单块预检(第三十三轮):失败路径不该先付一次快照的成本。
+        // 快照 = 把整份文件复制进快照目录,大文件下是实打实的写盘;而 SEARCH 命中 0 处
+        // (连 4 级模糊也够不着)或多处命中时,这份快照下一秒就被丢掉 —— 白写一次磁盘。
+        // 判据与执行期完全同源(countOccurrences / seekSequence / 同一个文案函数),不另起一套。
+        // 多块 patch 不预检:第 N 块的 SEARCH 可能依赖第 N-1 块替换后的结果,拿原文判会误报。
+        if (!args.patch && typeof args.search === 'string' && typeof args.replace === 'string') {
+          const preHits = countOccurrences(original, args.search);
+          if (preHits === 0) {
+            if (seekSequence(original, args.search) === null) {
+              return {
+                success: false,
+                output: '',
+                error: createNotFoundMessage(original, args.search),
+                errorType: 'OLD_STRING_NOT_FOUND',
+              };
+            }
+          } else if (preHits > 1 && args.replace_all !== true) {
+            return {
+              success: false,
+              output: '',
+              error: createAmbiguousReplaceMessage(preHits, args.search, original),
+              errorType: 'AMBIGUOUS_REPLACE',
+            };
+          }
+        }
         const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
 
         let patchStr: string;
