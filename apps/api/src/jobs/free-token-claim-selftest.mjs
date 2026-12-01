@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 代领执行器自测（2026-12-01 立）。
@@ -23,7 +24,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
 
-import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep } from './free-token-claim-page.mjs'
+import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep, runStepWithRecovery } from './free-token-claim-page.mjs'
 
 // 从 apps/api/src/jobs/ 上溯四级到仓库根（node_modules 在根上）。
 const ROOT = new URL('../../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
@@ -107,6 +108,38 @@ function startFakeVendor() {
     if (url.pathname === '/wall') {
       // 人工墙专用：正文里带关键词。
       res.end(html('<h1>安全校验</h1><p>请输入验证码完成验证</p>'))
+      return
+    }
+
+    // 真实控制台第一次进去常常只有骨架屏，刷新一次才有内容。
+    // 这里用 cookie 区分「首访」与「重载」：首访不给按钮并种 cookie，重载时给。
+    if (url.pathname === '/console/lazy') {
+      const cookie = req.headers.cookie || ''
+      if (!/\blazy=1\b/.test(cookie)) {
+        res.setHeader('set-cookie', 'lazy=1; Path=/')
+        res.end(html('<h1>API 控制台</h1><div id="skeleton">加载中…</div>'))
+        return
+      }
+      res.end(
+        html('<h1>API 控制台</h1><button id="create-key">创建 API 密钥</button><div id="key-slot"></div>'),
+      )
+      return
+    }
+
+    if (url.pathname === '/console/empty') {
+      res.end(html('<h1>API 控制台</h1><div id="skeleton">一直没渲染出来</div>'))
+      return
+    }
+
+    // 重载把登录态弄丢：重载后跳回 /login，执行器必须如实回报 hitLoginWall。
+    if (url.pathname === '/console/relogin') {
+      const cookie = req.headers.cookie || ''
+      if (!/\brelogin=1\b/.test(cookie)) {
+        res.setHeader('set-cookie', 'relogin=1; Path=/')
+        res.end(html('<h1>API 控制台</h1>'))
+        return
+      }
+      res.end(html('<h1>会话已过期</h1><script>location.href="/login"</script>'))
       return
     }
 
@@ -213,6 +246,55 @@ async function main() {
     await page.waitForTimeout(600)
     const wall = await detectHumanWall(page, ['验证码', '实名认证', '绑定银行卡'])
     check('人工墙关键词命中', wall === '验证码', `命中=${wall}`)
+
+    // ---------- 9. 重载重试：首访缺元素，刷新后成功 ----------
+    await page.goto(`${base}/console/lazy`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+    await page.waitForTimeout(500)
+    const rec = await runStepWithRecovery(page, {
+      action: 'click',
+      label: '点创建密钥',
+      candidates: ['#create-key', 'text=创建 API 密钥'],
+      timeoutMs: 3000,
+    })
+    check(
+      '重载后重试：首次缺元素、刷新后成功',
+      rec.ok === true && rec.recovered === true,
+      `ok=${rec.ok} recovered=${rec.recovered} detail=${rec.detail} 首次=${rec.firstDetail ?? '-'}`,
+    )
+
+    // ---------- 10. 重载后仍找不到：如实失败，不假装成功 ----------
+    await page.goto(`${base}/console/empty`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+    await page.waitForTimeout(500)
+    const rec2 = await runStepWithRecovery(page, {
+      action: 'click',
+      label: '找一个不存在的按钮',
+      candidates: ['text=这个按钮不存在'],
+      timeoutMs: 2500,
+    })
+    check(
+      '重载后仍找不到：如实返回失败',
+      rec2.ok === false && rec2.recovered === true,
+      `ok=${rec2.ok} recovered=${rec2.recovered}`,
+    )
+
+    // ---------- 11. 重载后回到登录墙：必须报 hitLoginWall ----------
+    await page.goto(`${base}/console/relogin`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+    await page.waitForTimeout(500)
+    const rec3 = await runStepWithRecovery(
+      page,
+      {
+        action: 'click',
+        label: '重载后应该回到登录页',
+        candidates: ['text=创建 API 密钥'],
+        timeoutMs: 2500,
+      },
+      { loginWallCheck: async () => urlProbeHit(page.url(), ['login']) },
+    )
+    check(
+      '重载后回到登录墙：如实回报 hitLoginWall',
+      rec3.ok === false && rec3.hitLoginWall === true,
+      `hit=${rec3.hitLoginWall} url=${page.url()}`,
+    )
   } finally {
     await ctx.close().catch(() => {})
     await browser.close().catch(() => {})
@@ -228,3 +310,4 @@ main().catch((e) => {
   console.error(`自测异常: ${e.stack ?? e.message}`)
   process.exit(1)
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

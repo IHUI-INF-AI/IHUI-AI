@@ -44,7 +44,7 @@ import {
   waitForPageSettled,
   detectHumanWall,
   detectSuccess,
-  runStep,
+  runStepWithRecovery,
 } from './free-token-claim-page.mjs'
 
 /** 定位 playwright 的入口文件：版本号会变，所以扫 `.pnpm` 目录而不是写死。 */
@@ -358,10 +358,40 @@ async function main() {
         await page.waitForTimeout(1500)
       }
 
-      const result = await runStep(page, step)
-      pushLog(stepIndex, step.label, result.ok, result.detail)
+      const result = await runStepWithRecovery(page, step, {
+        loginWallCheck: async () => Boolean(await loginBlocked()),
+      })
+      pushLog(
+        stepIndex,
+        step.label,
+        result.ok,
+        result.recovered ? `${result.detail}（重载后成功；首次：${result.firstDetail}）` : result.detail,
+      )
       if (!result.ok && !step.optional) {
-        await finish('failed', { error: `第 ${stepIndex} 步「${step.label}」失败：${result.detail}` })
+        if (result.hitLoginWall) {
+          await finish('failed', {
+            error: `第 ${stepIndex} 步「${step.label}」重试时回到了登录页，登录态可能已失效，请重新发起一次代领`,
+          })
+          return
+        }
+        // 点不到不等于这场就废了：把窗口留给用户自己点一下，建没建成由成功判据认。
+        pushLog(stepIndex, '转人工', true, result.detail)
+        await persist('needs_human', {
+          needsHumanReason: `第 ${stepIndex} 步「${step.label}」没点到（${result.detail}），请在窗口里手动完成这一步，完成后点「我已经处理好了」`,
+        })
+        const gate = await waitForGate(
+          async () => Boolean(await detectSuccess(page, recipe, loginBlocked)),
+          maxHumanWaitMs,
+          Date.now(),
+        )
+        if (gate === 'timeout' || gate === 'closed') {
+          await finish('failed', {
+            error: `第 ${stepIndex} 步「${step.label}」自动操作失败，等你在窗口里手动完成 ${Math.round(maxHumanWaitMs / 60_000)} 分钟仍未见到密钥`,
+          })
+          return
+        }
+        pushLog(stepIndex, '人工完成后命中成功判据', true, page.url())
+        await finish('succeeded', { stepLabel: recipe.success.hint, stepIndex })
         return
       }
     }
@@ -370,7 +400,27 @@ async function main() {
     const ok = await detectSuccess(page, recipe, loginBlocked)
     if (ok) {
       pushLog(stepTotal + 1, '成功判据命中', true, page.url())
-      await finish('succeeded', { stepLabel: recipe.success.hint, stepIndex: stepTotal })
+      await finish('succeeded', {
+        stepLabel: '密钥窗口只显示这一次，复制走再用；窗口 5 分钟后自动关闭',
+        stepIndex: stepTotal,
+      })
+      // 密钥是一次性展示，关掉就再也拿不到。留 5 分钟给用户复制；
+      // 用户自己关了窗口（pages 归零）就提前收工。
+      logLine('成功，窗口保留 5 分钟供复制密钥')
+      const holdUntil = Date.now() + 5 * 60_000
+      while (Date.now() < holdUntil) {
+        await new Promise((r) => setTimeout(r, 10_000))
+        let alive = 0
+        try {
+          alive = ctxHolder.ctx?.pages().length ?? 0
+        } catch {
+          alive = 0
+        }
+        if (alive === 0) {
+          logLine('窗口已被用户关闭，提前收工')
+          break
+        }
+      }
     } else {
       await finish('failed', {
         error: `走完了所有步骤，但没看到成功判据（${recipe.success.hint}）`,
