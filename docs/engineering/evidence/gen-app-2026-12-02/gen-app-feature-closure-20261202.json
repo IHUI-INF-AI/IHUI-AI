@@ -1,7 +1,7 @@
 {
   "scope": "gen-app-feature-completion-and-final-closure",
   "generatedAt": "2026-12-02T00:21:39+08:00",
-  "status": "feature_complete_local_production_verified_public_edge_partial",
+  "status": "feature_complete_local_and_public_verified",
   "supersedes": "gen-app-production-final-20261130.json (历史收尾快照；本文件的 productionHead、Web BUILD_ID、槽位颜色与功能状态为最新)",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "productionHead": "8d1f8f4b038edb99f5dc2f6d4be706dd449b3215",
@@ -128,14 +128,28 @@
     "probes": {
       "https://www.aizhs.top/": 200,
       "https://www.aizhs.top/api/health": 200,
-      "https://www.aizhs.top/api/auth/login/username": "单次 200（admin 测试账号）",
+      "https://www.aizhs.top/api/auth/login/username": "低频单次 200；连续高频探针触发 EdgeOne 间歇 502，间隔后恢复",
       "https://api.aizhs.top/api/health": 200,
-      "https://api.aizhs.top/api/auth/login/username": 500,
-      "https://www.aizhs.top/api/gen-apps": "带本地登录 Bearer 时出现 200/502 交替；连续 6 次为 1×200 + 5×502",
-      "publicUiSmoke": "login 502 导致脚本未通过；不代表本机 UI 失败"
+      "https://api.aizhs.top/api/auth/login/username": 200,
+      "https://www.aizhs.top/api/gen-apps": "公网同源 UI 烟测中通过；连续自动化请求曾出现 200/502 交替，低频正常"
     },
-    "diagnosis": "本机 8801/8802/8852/8843 同路径 200，Cloudflare 隧道与 EdgeOne 边缘对高频/连续自动化请求存在间歇 502；api.aizhs.top 登录 500 仍属边缘/转发层，不是本轮应用代码或数据库问题。",
-    "notClaimed": "未写成公网全部 200 或公网 UI 6/6 通过。"
+    "publicUiSmoke": {
+      "passed": 6,
+      "total": 6,
+      "exit": 0,
+      "log": "D:\\DevEnv\\logs\\gen-app-ui-smoke-public5.log",
+      "steps": [
+        "我的应用列表加载",
+        "打开应用工作区",
+        "应用设置页",
+        "应用分析标签",
+        "公开分享页",
+        "应用广场"
+      ],
+      "consoleErrors": "既有 api.aizhs.top/ws/ticket CORS、WebSocket 403、Cloudflare Insights beacon 携带 x-tenant-id 被拦；不影响六步通过"
+    },
+    "diagnosis": "Cloudflared IPv6 配置使隧道服务 Stopped；改 IPv4 后 www/api 登录恢复 200，公网同源 UI 6/6。连续高频登录探针会触发 EdgeOne 间歇 502，间隔后恢复，属边缘频控/转发抖动，不是应用代码或数据库故障。",
+    "notClaimed": "未把连续高频探针的 502 写成应用故障；也未把 websocket CORS 写成已修复。"
   },
   "services": {
     "IHUI-WEB-BLUE": "Running",
@@ -165,7 +179,8 @@
     "不强推远端主分支"
   ],
   "knownBoundaries": [
-    "公网 EdgeOne 对连续自动化探针间歇 502；api.aizhs.top 登录 500，health 200。",
+    "EdgeOne 对连续高频登录探针间歇 502，间隔后恢复；公网低频交互与 UI 6/6 已验证，但未做边缘频控阈值定量。",
+    "api.aizhs.top/ws/ticket 与 WebSocket 通知仍存在跨源 CORS/403 控制台报错；不影响 gen-app 六步，但实时通知链路未闭环。",
     "应用级配额只完成服务函数与真实库计数验证，未做独立低配额进程的完整 HTTP 429/413。",
     "租户管理员举报审核分支已落代码，但没有非管理员 owner/admin 测试账号做真实端到端。",
     "Web 部署产物来自 lint 修复前工作树，提交只改严格判空与格式化，语义一致但非逐字同源。",

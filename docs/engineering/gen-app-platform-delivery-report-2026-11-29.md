@@ -9,7 +9,7 @@
 - 交付日期：2026-11-29（2026-11-30 续修生产预上线面，2026-12-01 最终构建与切流收尾，2026-12-02 功能补齐与最终收口）
 - 交付范围：`D:\IHUI-AI` 内的生成式应用平台完整纵向切片（Phase 0-7）
 - 运行环境：Windows 本机，隔离 API `127.0.0.1:8900`（开发档），本地 PostgreSQL `ihui_dev`
-- 生产环境（本轮最终，2026-12-02 00:21）：`D:\DevEnv\ihui-prod` HEAD `8d1f8f4b03`（`feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核`），gen-app 相关文件 clean；Web 新构建 `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13967 文件）已安装 `.next-green` 并热切为 active=green(8852)，`.next-blue` 保留上一轮 `1cjV-4tzOzTN2ajDXUfpk` 作回滚；API green(8843) 与 blue(8842) 均在运行，均为含本轮功能的代码。本机 UI 烟测 6/6（新增“分析”标签）、应用分析接口 200、应用级配额服务与真实库计数实测通过；公网 `https://www.aizhs.top` 根路径、`/api/health`、单次用户名登录均 200，但 EdgeOne 对高频自动化探针存在间歇 502，`https://api.aizhs.top` 的登录仍为 500，属于边缘转发层边界，见 4.6.31。
+- 生产环境（本轮最终，2026-12-02 00:21）：`D:\DevEnv\ihui-prod` HEAD `8d1f8f4b03`（`feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核`），gen-app 相关文件 clean；Web 新构建 `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13967 文件）已安装 `.next-green` 并热切为 active=green(8852)，`.next-blue` 保留上一轮 `1cjV-4tzOzTN2ajDXUfpk` 作回滚；API green(8843) 与 blue(8842) 均在运行，均为含本轮功能的代码。本机 UI 烟测 6/6（新增“分析”标签）、公网 UI 烟测 6/6（`https://www.aizhs.top` 同源 API）、应用分析接口 200、应用级配额服务与真实库计数实测通过；`https://www.aizhs.top/`、`/api/health`、用户名登录与 `https://api.aizhs.top/api/health`、登录均 200。连续高频登录探针会触发 EdgeOne 间歇 502，低频/正常交互正常；控制台仅余既有 websocket CORS 与 Cloudflare beacon 报错，不影响 gen-app 步骤，见 4.6.31。
 
 > 证据归档说明：本轮根目录 `.gen-app-*` 的 JSON/CSV 证据已统一移入 `docs/engineering/evidence/gen-app-2026-11-30/`；正文中裸文件名均指该目录。`.log` 仍可能留在根目录，已被 git 忽略。
 
@@ -33,7 +33,7 @@
 
 验证结果：本机 `GET http://127.0.0.1:8843/api/gen-apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/analytics` 返回 200，`views=1`、`publicSubmissions=101`、`conversionRate=null`、`favorites=1`、`recordsTotal=2`、`pending=0`、`approved=2`，集合 `signups` 2 条；配额服务用真实库验证记录 `{limit:3,current:2}`、资产 `{limit:1048576,current:54294}`。新 Web 构建 `Gn4aLR23jtEq0enR3dEEF`（Node22 + Turbopack + 独立 `.next-ga-build`，`Compiled successfully in 4.2min`，TypeScript 通过，13,967 文件/1.02GB）安装 `.next-green`，8852 健康 200，`web-bluegreen.json` 原子切 active=green，router 日志出现 `active upstream switched from blue:8851 to green:8852`；本机 UI 烟测 6/6 全绿（我的应用、工作区、设置、分析标签、公开分享页、应用广场），分析页截图显示访问量 1、提交记录 2、转化率“—”、收藏 1。API blue(8842) 已启动为健康 standby，green(8843) 保持 active。提交 `8d1f8f4b03` 只把 `== null` 收紧为严格判空并做格式化，运行语义与已部署构建一致；本地 tag `prod-genapp-20261202-feature-closure` 与 `release/gen-app-20261130` 已指向该提交，未强推远端。
 
-公网边界：Cloudflared 两个服务原为 `--edge-ip-version 6`，本机无可用 IPv6 边缘地址，服务处于 Stopped，导致 `api.aizhs.top` 与 `www` 的 API 跳转异常；改为 `--edge-ip-version 4` 后两条隧道均注册成功（日志出现 `Registered tunnel connection`），`https://www.aizhs.top/api/auth/login/username` 单次实测 200，`https://www.aizhs.top/api/health` 200。`https://api.aizhs.top/api/auth/login/username` 仍返回 500，且 EdgeOne 对连续自动化请求出现间歇 502；本机 8801/8802/8843 同路径均 200，说明不是应用代码或数据库问题，而是公网边缘/隧道转发层尚未完全收敛。该项作为生产边界记录，不写成“公网全绿”。
+公网边界：Cloudflared 两个服务原为 `--edge-ip-version 6`，本机无可用 IPv6 边缘地址，服务处于 Stopped，导致 `api.aizhs.top` 与 `www` 的 API 跳转异常；改为 `--edge-ip-version 4` 后两条隧道均注册成功（日志出现 `Registered tunnel connection`），`https://www.aizhs.top/api/auth/login/username` 与 `https://api.aizhs.top/api/auth/login/username` 均实测 200，`/api/health` 均 200。公网同源 UI 烟测 6/6 通过（`gen-app-ui-smoke-public5.log`，exit=0），证明登录 Cookie、我的应用、工作区、设置、分析标签、公开分享页、广场在公网可用。连续高频登录探针会触发 EdgeOne 间歇 502，间隔后的单次请求恢复 200，属边缘频控/转发抖动，不是应用故障；控制台余下报错为既有 `api.aizhs.top/ws/ticket` CORS 与 Cloudflare Insights beacon 携带 `x-tenant-id` 被拦，不影响 gen-app 六步通过。
 
 ## 2. 18 周交付对照
 
@@ -715,5 +715,5 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - API：`IHUI-API-GREEN` 8843 active、`IHUI-API-BLUE` 8842 standby，两者均 Running 且 `/api/health` 200；`api-bluegreen.json` 为 `active=green`。
 - 核心功能实测：分析接口 `GET /api/gen-apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/analytics` 200；配额服务真实库计数通过；设置页“分析”标签进入 6/6 UI 烟测；举报审核台租户管理员分支已落代码。
 - UI 证据：`D:\DevEnv\logs\gen-app-ui-smoke-green.log`（6/6，exit=0）；分析页截图 `D:\IHUI-AI\apps\web\.gen-ui-preview\gen-app-analytics-admin.png`。
-- 公网：`https://www.aizhs.top/`、`/api/health` 200；Cloudflared 由 IPv6 改为 IPv4 后两条隧道均注册成功，`https://www.aizhs.top/api/auth/login/username` 单次 200。EdgeOne 对连续自动化探针存在间歇 502；`https://api.aizhs.top/api/auth/login/username` 仍 500，`/api/health` 200。该边界不影响本机生产验收，但不能写成“公网全绿”。
+- 公网：`https://www.aizhs.top/`、`https://www.aizhs.top/api/health`、`https://www.aizhs.top/api/auth/login/username`、`https://api.aizhs.top/api/health`、`https://api.aizhs.top/api/auth/login/username` 均 200；公网同源 UI 烟测 6/6（`D:\DevEnv\logs\gen-app-ui-smoke-public5.log`，exit=0）。Cloudflared 由 IPv6 改为 IPv4 后两条隧道均注册成功；连续高频登录探针会触发 EdgeOne 间歇 502，低频正常，属边缘频控/转发抖动。控制台仅余既有 websocket CORS 与 Cloudflare beacon 报错，不影响六步。
 - 证据 JSON：`docs/engineering/evidence/gen-app-2026-12-02/gen-app-feature-closure-20261202.json`。
