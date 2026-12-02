@@ -148,8 +148,9 @@ function sendAlert(result, remediation) {
       process.execPath,
       [tsx, NOTIFY, '--subject', `[IHUI 账号锁定] ${result.state} — ${result.breaches.length} 组命中`,
         '--message', body,
+        '--source', 'ihui/account-lockout', '--environment', 'production',
         '--alert-id', `account-lockout-${result.state}`,
-        '--dedupe-hours', '1'],
+        '--dedupe-hours', '24'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
     )

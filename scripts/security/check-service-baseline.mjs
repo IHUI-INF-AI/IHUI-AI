@@ -180,9 +180,10 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY,
         '--subject', `[IHUI 配置面] ${result.state} — ${result.addedAll.length} 处新增/变更`,
         '--severity', result.removedAll.length > 0 ? 'critical' : 'warning',
+        '--source', 'ihui/service-baseline', '--environment', 'production',
         '--message', body,
         '--alert-id', `service-drift-${result.state}`,
-        '--dedupe-hours', '6'],
+        '--dedupe-hours', '24'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
     console.error(`   --alert:已投递 ${String(out).trim().split(/\r?\n/).slice(-1)[0] || ''}`)

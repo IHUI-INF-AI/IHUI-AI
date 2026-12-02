@@ -103,11 +103,13 @@ function Write-Undelivered {
 }
 
 function Send-BrandMail {
-    param([string]$MsgFile, [string]$AlertId, [string]$Body)
+    param([string]$MsgFile, [string]$AlertId, [string]$Body, [string]$Title = '【IHUI 守护】存活腿告警')
     try {
         [System.IO.File]::WriteAllText($MsgFile, $Body, (New-Object System.Text.UTF8Encoding($false)))
         if ($DryRun) { return 'dryrun' }
-        & $tsxEntry $mailScript --alert-id $AlertId --message-file $MsgFile 2>&1 | Out-Null
+        # 2026-12-03:此前只传 --alert-id,来源落到 unknown、标题落到默认「部署失败 — production」,
+        # 守护腿自己判 down 也会被收信人读成"部署失败"。来源/级别/标题必须显式给。
+        & $tsxEntry $mailScript --source 'ihui/guardian-leg-health' --environment 'production' --severity 'warning' --title $Title --alert-id $AlertId --dedupe-hours 24 --message-file $MsgFile 2>&1 | Out-Null
         return [string]$LASTEXITCODE
     } catch {
         Write-Log "❌ 告警异常:$_"
@@ -134,7 +136,7 @@ if ($state -ne 'down') {
             "最近一次未送达原因: $($prevUndel.reason)",
             "本机: $env:COMPUTERNAME  时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
         ) -join "`r`n"
-        $rc = Send-BrandMail -MsgFile (Join-Path $LogDir 'guardian-leg-health-recovered.md') -AlertId 'guardian-leg-health-recovered' -Body $body
+        $rc = Send-BrandMail -MsgFile (Join-Path $LogDir 'guardian-leg-health-recovered.md') -AlertId 'guardian-leg-health-recovered' -Title '【IHUI 守护】存活腿已恢复(补发此前未送达告警)' -Body $body
         Write-Log ("品牌邮件出口(恢复补发)⇒ rc={0}" -f $rc)
         if ($rc -eq '0') { try { Remove-Item -Path $Undelivered -Force } catch {} ; Write-Log "✅ 未送达告警已补发并清账" }
         elseif (-not $DryRun) { Write-Undelivered -Path $Undelivered -Reason ("恢复补发失败 rc=" + $rc) -State $state }
@@ -184,7 +186,7 @@ if ($mailExitUsable) {
         $(if ($prevUndel) { "此前未送达: $($prevUndel.rounds) 轮(自 $($prevUndel.since))" } else { "" }),
         "本机: $env:COMPUTERNAME  时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
     ) -join "`r`n"
-    $mailRc = Send-BrandMail -MsgFile (Join-Path $LogDir 'guardian-leg-health-alert.md') -AlertId 'guardian-leg-health-down' -Body $body
+    $mailRc = Send-BrandMail -MsgFile (Join-Path $LogDir 'guardian-leg-health-alert.md') -AlertId 'guardian-leg-health-down' -Title '【IHUI 守护】存活腿异常(down)' -Body $body
     Write-Log ("品牌邮件出口 ⇒ rc={0}" -f $mailRc)
     if ($mailRc -ne '0') { if (-not $DryRun) { Write-Undelivered -Path $Undelivered -Reason ("投递失败 rc=" + $mailRc) -State $state } }
     elseif ($prevUndel) { if (-not $DryRun) { try { Remove-Item -Path $Undelivered -Force } catch {} }; Write-Log "✅ 本轮告警已含此前未送达轮次,清账" }
