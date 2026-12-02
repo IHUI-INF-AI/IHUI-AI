@@ -39,7 +39,7 @@ route:
   group_by: ['alertname', 'service']
   group_wait: 30s
   group_interval: 5m
-  repeat_interval: 24h
+  repeat_interval: 1d
   routes:
     # critical:直落 bridge,不挂任何静默窗口(半夜的 P0 不许被吞)。
     - matchers: ['severity="critical"']
