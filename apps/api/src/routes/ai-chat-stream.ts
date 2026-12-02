@@ -72,6 +72,7 @@ import { guardModelAdmission } from '../services/org-policy-service.js'
 // 2026-12-02 统一入口:号池通道由服务端判定,执行腿走 relay 转发器(SSE 直吐)
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
+import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
 // 写入函数自带 try/catch 且一律 fire-and-forget —— 账本写失败只进日志,绝不中断转发。
 import {
@@ -600,6 +601,47 @@ async function isConversationOwnedBy(
   return Boolean(conversation && conversation.userId === userId)
 }
 
+/**
+ * A4 顺序倒置根治(2026-11-27):开流前把本轮用户消息钉进 DB。
+ *
+ * 平台腿与号池腿共用这一处,不能各写一份 —— 少写一条腿,助手消息就会先落,
+ * 用户消息补写时被分配到下一 turn,界面表现为"回复挂错轮 / 用户消息重复"。
+ */
+async function ensureUserMessageBarrier(params: {
+  request: FastifyRequest
+  userId: string | undefined
+  metadata: Record<string, unknown> | undefined
+  messages: Array<{ role: string; content?: unknown }>
+}): Promise<{ ok: true } | { ok: false; statusCode: number; message: string }> {
+  const conversationId = params.metadata?.conversationId
+  const userMessageId = params.metadata?.userMessageId
+  if (typeof conversationId !== 'string' || typeof userMessageId !== 'string') {
+    return { ok: true }
+  }
+  const lastUser = [...params.messages].reverse().find((m) => m.role === 'user')
+  const explicitContent = params.metadata?.userMessageContent
+  const content = typeof explicitContent === 'string' ? explicitContent : lastUser?.content
+  if (typeof content !== 'string') return { ok: true }
+  if (!(await isConversationOwnedBy(conversationId, params.userId))) {
+    return { ok: false, statusCode: 404, message: '对话不存在' }
+  }
+  try {
+    await createMessage({
+      id: userMessageId,
+      conversationId,
+      role: 'user',
+      content,
+    })
+  } catch (e) {
+    params.request.log.warn(
+      { err: e, conversationId, userMessageId },
+      '用户消息前置落库失败,拒绝开流(避免助手消息抢到前一 turn)',
+    )
+    return { ok: false, statusCode: 500, message: '会话写入失败,请重试' }
+  }
+  return { ok: true }
+}
+
 const chatStreamSchema = z.object({
   messages: z
     .array(
@@ -634,8 +676,9 @@ const chatStreamSchema = z.object({
   model: z.string().optional(),
   modelId: z.string().optional(), // 向后兼容,优先使用 model
   /** 统一聊天入口的通道声明(2026-12-02 立):选择器从 /api/chat/models 拿到
-   *  channel=pool 的模型时原样带上;服务端仍会用号池账号候选面复核一遍,
-   *  不信任客户端单方面把平台模型塞进号池腿。旧客户端不传 ⇒ 仅平台腿。 */
+   *  channel 后原样带上。platform 显式走平台腿;pool 服务端再用号池候选面复核,
+   *  不信任客户端单方面把平台模型塞进号池腿;缺省(旧客户端)保持原平台腿 ——
+   *  号池 id 与平台 id 可能同形,服务端不能只凭字符串反推归属。 */
   channel: z.enum(['platform', 'pool']).optional(),
   agentId: z.string().optional(),
   materialContent: z.string().optional(),
@@ -937,35 +980,14 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     // 网关就在开流前把这条用户消息落库(turn 序号 = max+1),助手回调随后落库时
     // 只能沿用同一 turn。前端首个增量的补写会因 createMessage 的幂等命中同一条,不重复。
     // 这条写失败必须 fail-closed:否则照样会出现"助手先落、用户后落/用户缺失"的坏时间线。
-    const barrierConversationId = opts.metadata?.conversationId
-    const barrierUserMessageId = opts.metadata?.userMessageId
-    if (barrierConversationId && barrierUserMessageId) {
-      const lastUser = [...finalMessages].reverse().find((m) => m.role === 'user')
-      const barrierContent = opts.metadata?.userMessageContent ?? lastUser?.content
-      // 空正文(纯附件轮)同样是合法用户消息:判"有没有这个字段",不能判真假值。
-      if (typeof barrierContent === 'string') {
-        if (!(await isConversationOwnedBy(barrierConversationId, request.userId))) {
-          return reply.code(404).send(error(404, '对话不存在'))
-        }
-        try {
-          await createMessage({
-            id: barrierUserMessageId,
-            conversationId: barrierConversationId,
-            role: 'user',
-            content: barrierContent,
-          })
-        } catch (e) {
-          request.log.warn(
-            {
-              err: e,
-              conversationId: barrierConversationId,
-              userMessageId: barrierUserMessageId,
-            },
-            '用户消息前置落库失败,拒绝开流(避免助手消息抢到前一 turn)',
-          )
-          return reply.code(500).send(error(500, '会话写入失败,请重试'))
-        }
-      }
+    const barrier = await ensureUserMessageBarrier({
+      request,
+      userId: request.userId,
+      metadata: opts.metadata as Record<string, unknown> | undefined,
+      messages: finalMessages,
+    })
+    if (!barrier.ok) {
+      return reply.code(barrier.statusCode).send(error(barrier.statusCode, barrier.message))
     }
 
     reply.hijack()
@@ -2115,21 +2137,49 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         })
       }
 
-      // 2026-12-02 统一入口:模型目录已显式声明 channel=pool 的模型,在服务端再核一次
-      // 该用户名下确有可调度号池账号;核过 ⇒ 直接走 relay SSE 腿,不再进平台预算/计费。
-      // 客户端伪造 channel 而名下无号 ⇒ 409 明确拒绝,不静默落到平台腿拿一个看不懂的错。
-      if (parsed.data.channel === 'pool' && resolvedModel && request.userId) {
-        const poolReady = await isPoolChatModel(request.userId, resolvedModel)
-        if (!poolReady) {
+      // 2026-12-02 统一入口:模型目录已显式声明 channel 的模型,在服务端按模型归属再核一次。
+      // - channel='platform':显式平台腿,连号池查询都不做(平台目录行可能和号池同 id);
+      // - channel='pool':必须命中该用户名下可调度号池账号,否则 409;
+      // - channel 缺省(旧客户端):保持原平台腿。号池 id 与平台 id 可能同形,服务端
+      //   不能只凭字符串反推归属,通道声明必须由统一目录随行下发。
+      const explicitPlatform = parsed.data.channel === 'platform'
+      const poolReady =
+        !explicitPlatform &&
+        parsed.data.channel === 'pool' &&
+        resolvedModel &&
+        request.userId
+          ? await isPoolChatModel(request.userId, resolvedModel)
+          : false
+      if (parsed.data.channel === 'pool' && !poolReady) {
+        return reply
+          .status(409)
+          .send(
+            error(
+              409,
+              '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
+              'POOL_MODEL_UNAVAILABLE',
+            ),
+          )
+      }
+      if (poolReady && resolvedModel) {
+        // F-03:号池腿会直接写消息表,归属必须先核,不能只依赖 barrier 的 userMessageId 分支
+        // (regenerate 等场景没有用户消息 id,仍可能带着他人 conversationId)。
+        if (
+          metadata?.conversationId &&
+          !(await isConversationOwnedBy(metadata.conversationId, request.userId))
+        ) {
+          return reply.status(404).send(error(404, '对话不存在'))
+        }
+        const poolBarrier = await ensureUserMessageBarrier({
+          request,
+          userId: request.userId,
+          metadata: metadata as Record<string, unknown> | undefined,
+          messages: finalMessages,
+        })
+        if (!poolBarrier.ok) {
           return reply
-            .status(409)
-            .send(
-              error(
-                409,
-                '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
-                'POOL_MODEL_UNAVAILABLE',
-              ),
-            )
+            .code(poolBarrier.statusCode)
+            .send(error(poolBarrier.statusCode, poolBarrier.message))
         }
         await streamPoolChat(request, reply, {
           model: resolvedModel,
@@ -2143,6 +2193,38 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           maxTokens,
           reasoningEffort,
           conversationId: metadata?.conversationId,
+          // 号池上游不会回调网关:助手消息必须由这里落库+广播,否则刷新/换端后本轮消失。
+          onComplete: async (result) => {
+            const conversationId = metadata?.conversationId
+            // 与平台腿同一落库门槛:只有客户端带了本轮助手消息 id 才写库。
+            // 小程序/RN 的普通发送不带 messageId(它们维持端内消息),若这里无条件写,
+            // 会留下只有助手、没有用户的孤儿消息,刷新后时间线断成两截。
+            if (!conversationId || !request.userId || !metadata?.messageId) return
+            const saved = await persistPoolAssistantMessage({
+              conversationId,
+              userId: request.userId,
+              messageId: metadata?.messageId,
+              userMessageId: metadata?.userMessageId,
+              parentMessageId: metadata?.parentMessageId,
+              siblingIndex: metadata?.siblingIndex,
+              content: result.content,
+              reasoning: result.reasoning || undefined,
+              tokens: result.totalTokens || undefined,
+              modelId: resolvedModel,
+              providerCode: result.providerCode,
+              toolCalls: result.toolCalls,
+            })
+            try {
+              server.pushNotification(request.userId, {
+                type: 'ai_response',
+                conversationId,
+                clientMessageId: metadata?.messageId,
+                message: saved,
+              })
+            } catch {
+              /* 推送失败不阻塞已生成的回答 */
+            }
+          },
         })
         return
       }

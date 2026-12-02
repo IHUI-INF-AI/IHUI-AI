@@ -1246,6 +1246,9 @@ export default function ChatPage() {
       // 票 68:把 payload 交出去之前复核一次档位 —— chatStream 内部在触达网关前仍有 await,
       // 这期间用户换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空则退回入口档。
       const roundModel = resolveRoundModel(currentModel, currentModelRef.current)
+      // 2026-12-03 统一目录:通道随模型目录行走,发送时显式声明;平台行由传输层默认 platform。
+      const roundChannel =
+        models.find((m) => m.id === roundModel)?.channel === 'pool' ? ('pool' as const) : undefined
       // 差距①第 ① 腿(2026-11-13):本轮发送的稳定输入 ID。由共享 `createInputId()` 生成
       // (端内不造第二源),服务端凭它回显准入回执并判定 duplicate。
       // 一次 `sendMessage` 调用只生成一次 ⇒ 重连重发沿用同值(不重造,否则服务端会把它当成新的一条)。
@@ -1256,6 +1259,7 @@ export default function ChatPage() {
           sessionId,
           {
             model: roundModel || undefined,
+            channel: roundChannel,
             // 2026-11-16 Web 用户定档:手动 ChatMode 已移除,发送链固定 build。
             mode: 'build',
             agentId: activeAgentId || undefined,

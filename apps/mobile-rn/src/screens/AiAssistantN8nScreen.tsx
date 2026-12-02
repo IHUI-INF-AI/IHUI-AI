@@ -92,8 +92,7 @@ import { AddPanel } from '../components/AddPanel'
 import {
   branchConversation,
   deleteConversation,
-  fetchModels,
-  fetchPoolChatModels,
+  fetchChatModels,
   formatSSEError,
   getMessages,
   getTokenBalance,
@@ -112,8 +111,6 @@ import {
   FALLBACK_MODELS,
   humanizeToolText,
   describeToolCall,
-  normalizeCategory,
-  normalizeTier,
   type ToolCallView,
 } from '@ihui/shared'
 import { applyStreamError, isErrorTurn, resendTargetText } from '@ihui/shared/chat'
@@ -1156,28 +1153,13 @@ export default function AiAssistantN8nScreen() {
   // 模型列表加载(后端 /llm/models 已按可用性+配额过滤,与 ChatScreen 同源)
   // 2026-11-10:并发拉个人号池模型并追加 —— 号池 id 原样可被后端反查
   // (`<平台>/<上游模型名>` 或平台登记行),选中即可用;号池接口失败返回 [] 不拖垮主列表。
+  // 2026-12-03 统一目录:平台 + 个人/运营号池由 GET /chat/models 一次合并。
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchModels().catch(() => null), fetchPoolChatModels()])
-      .then(([res, pool]) => {
+    fetchChatModels()
+      .then((res) => {
         if (cancelled) return
-        const base = res?.models ?? []
-        const seen = new Set(base.map((m) => m.id))
-        const extra: LlmModel[] = pool
-          .filter((p) => !seen.has(p.id))
-          .map((p) => ({
-            id: p.id,
-            name: p.name,
-            provider: p.provider,
-            context_length: 0,
-            input_price: 0,
-            // 2026-11-20 立:号池模型带代次字段(ai-service 模型目录判据下发),
-            // 让 ModelPickerList 能把旧代号池模型折叠进「历史模型」;
-            // 判不了时缺省 ⇒ 共享层兜底 latest+chat,不误藏。
-            ...(p.category ? { category: normalizeCategory(p.category) } : {}),
-            ...(p.modelTier ? { model_tier: normalizeTier(p.modelTier) } : {}),
-          }))
-        const merged = [...base, ...extra]
+        const merged = res?.models ?? []
         if (merged.length) setModelList(merged)
       })
       .catch(() => {
@@ -1554,8 +1536,12 @@ export default function AiAssistantN8nScreen() {
     // 此前无 try/catch 会导致 unhandled rejection 且 sending 永远不复位。补 try/catch 把错误路由到
     // 本屏既有错误状态处理(sending 复位 + 空回复填充错误提示 + toast),对齐 ChatScreen 错误处理写法。
     try {
+      const selectedChannel =
+        modelList?.find((m) => m.id === selectedModelId)?.channel === 'pool' ? 'pool' : undefined
       await streamChat({
         model: selectedModelId,
+        // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
+        channel: selectedChannel ?? 'platform',
         messages: apiMessages,
         agentId,
         // 不命中意图时连字段都不出现,请求体与改造前逐字节一致(api-client 另有 length>0 守卫)
