@@ -141,6 +141,7 @@ export function UpdatePrompt() {
     borderRadius: UPDATE_PROMPT.card.radius,
     padding: UPDATE_PROMPT.card.padding,
     gap: UPDATE_PROMPT.card.gap,
+    // 豁免类别: 更新提示光晕效果(halo 由 UPDATE_PROMPT 定档,非层级投影)
     boxShadow: `0 0 0 1px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.softAlpha}), 0 8px ${UPDATE_PROMPT.halo.blur}px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.strongAlpha})`,
   }
   const iconClass =

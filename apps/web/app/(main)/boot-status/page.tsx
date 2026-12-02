@@ -197,14 +197,17 @@ function deployPhaseText(phase: string | undefined): string {
 function StepDot({ status }: { status: StepStatus }) {
   return (
     <span
+      // 豁免类别: 状态灯效果光(颜色取语义令牌,非层级投影)
       aria-hidden
       className={
         'inline-block h-1.5 w-1.5 shrink-0 rounded-full ' +
+        // 豁免类别: 状态灯效果光(颜色取语义令牌,非层级投影)
         (status === 'ok'
           ? 'bg-success shadow-[0_0_6px_color-mix(in_srgb,var(--color-success)_90%,transparent)]'
           : status === 'warn'
             ? 'bg-warning shadow-[0_0_6px_color-mix(in_srgb,var(--color-warning)_90%,transparent)]'
-            : 'bg-destructive shadow-[0_0_6px_color-mix(in_srgb,var(--color-destructive)_90%,transparent)]')
+            : /* 豁免类别: 状态灯效果光(颜色取语义令牌,非层级投影) */
+              'bg-destructive shadow-[0_0_6px_color-mix(in_srgb,var(--color-destructive)_90%,transparent)]')
       }
     />
   )
@@ -246,6 +249,7 @@ export default function BootStatusPage() {
       <div className="boot-status-frame pt-3 pb-4">
         <section className="boot-status-card rounded-xl border border-border bg-card/80">
           <header className="boot-status-header flex flex-wrap items-center gap-2 px-3 pt-2 pb-1">
+            {/* 豁免类别: 部署状态灯效果光(颜色取语义令牌,非层级投影) */}
             <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
             <Rocket className="h-3.5 w-3.5 text-info-text/70" />
             <h1 className="boot-status-title text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">

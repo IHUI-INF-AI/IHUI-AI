@@ -58,11 +58,13 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-xl">
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-elevation-xl">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className={`inline-block h-2.5 w-2.5 rounded-full ${STATE_DOT[voice.state]}`} />
-            <span className="text-sm font-medium text-foreground">实时语音对话 · {STATE_TEXT[voice.state]}</span>
+            <span className="text-sm font-medium text-foreground">
+              实时语音对话 · {STATE_TEXT[voice.state]}
+            </span>
           </div>
           <button
             type="button"
@@ -82,15 +84,20 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           ) : (
             <p className="text-muted-foreground">还没听到你说的话。</p>
           )}
-          {voice.reply ? <p className="mt-2 whitespace-pre-wrap text-foreground">{voice.reply}</p> : null}
+          {voice.reply ? (
+            <p className="mt-2 whitespace-pre-wrap text-foreground">{voice.reply}</p>
+          ) : null}
         </div>
 
-        {voice.errorText ? <p className="mt-2 text-xs text-destructive">{voice.errorText}</p> : null}
+        {voice.errorText ? (
+          <p className="mt-2 text-xs text-destructive">{voice.errorText}</p>
+        ) : null}
 
         {voice.metrics ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            首响 {firstAudio == null ? '无音频' : `${firstAudio} 毫秒`} · 音频 {voice.metrics.segments} 段 · 全程{' '}
-            {voice.metrics.totalMs} 毫秒 · 帧 {voice.metrics.frames}
+            首响 {firstAudio == null ? '无音频' : `${firstAudio} 毫秒`} · 音频{' '}
+            {voice.metrics.segments} 段 · 全程 {voice.metrics.totalMs} 毫秒 · 帧{' '}
+            {voice.metrics.frames}
           </p>
         ) : null}
 

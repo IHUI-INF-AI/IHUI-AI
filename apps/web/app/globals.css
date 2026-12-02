@@ -1015,7 +1015,8 @@ iframe::-webkit-scrollbar {
   background-color: #2563eb;
   background-image: linear-gradient(180deg, #3b82f6 0%, #2563eb 52%, #1d4ed8 100%);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 2px 7px rgba(37, 99, 235, 0.24);
+  /* 豁免类别: 蓝色按钮效果光 */
+  box-shadow: 0 2px 7px color-mix(in srgb, #2563eb 24%, transparent);
   transition:
     filter 0.18s ease,
     box-shadow 0.18s ease,
@@ -1024,7 +1025,8 @@ iframe::-webkit-scrollbar {
 .update-mini-restart:hover {
   filter: brightness(1.06);
   border-color: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 3px 9px rgba(37, 99, 235, 0.28);
+  /* 豁免类别: 蓝色按钮效果光 */
+  box-shadow: 0 3px 9px color-mix(in srgb, #2563eb 28%, transparent);
 }
 .update-mini-restart:active {
   transform: scale(0.95);

@@ -150,7 +150,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
       aria-label={t('claimAgentTitle')}
       data-testid="free-token-claim-dialog"
     >
-      <div className="w-full max-w-lg rounded-xl border border-violet-400/30 bg-card p-4 shadow-2xl">
+      <div className="w-full max-w-lg rounded-xl border border-violet-400/30 bg-card p-4 shadow-elevation-xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-size-badge text-muted-foreground">{offer.provider}</div>
@@ -178,9 +178,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         {run && run.stepTotal > 0 && active && (
           <div className="mt-3">
             <div className="flex items-center justify-between text-size-badge text-muted-foreground">
-              <span>
-                {t('claimAgentStep', { done: run.stepIndex, total: run.stepTotal })}
-              </span>
+              <span>{t('claimAgentStep', { done: run.stepIndex, total: run.stepTotal })}</span>
               {run.stepLabel && <span className="truncate pl-2">{run.stepLabel}</span>}
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -289,7 +287,10 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         {run && run.logs.length > 0 && (
           <ul className="mt-3 max-h-32 space-y-0.5 overflow-auto rounded-md border bg-background/40 p-2 text-size-badge text-muted-foreground">
             {run.logs.map((l, i) => (
-              <li key={`${l.step ?? i}-${i}`} className={cn('truncate', l.ok === false && 'text-rose-300')}>
+              <li
+                key={`${l.step ?? i}-${i}`}
+                className={cn('truncate', l.ok === false && 'text-rose-300')}
+              >
                 {l.ok === false ? '×' : '·'} {l.label}
                 {l.detail ? ` — ${l.detail}` : ''}
               </li>

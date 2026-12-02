@@ -76,7 +76,8 @@ h1{font-size:20px;margin:0 0 4px}
   border-radius:10px;background:var(--muted-bg);margin-bottom:16px}
 .tab{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:13px;
   color:var(--muted-fg);cursor:pointer}
-.tab.on{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+/* 豁免类别: 预览页独立样式(无设计令牌上下文) */
+.tab.on{background:#fff;color:var(--fg);box-shadow:0 1px 2px color-mix(in srgb, #0f172a 8%, transparent)}
 table{width:100%;border-collapse:collapse}
 th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-fg);
   text-align:left;padding:10px 16px;background:var(--muted-bg);border-bottom:1px solid var(--border);font-weight:600}

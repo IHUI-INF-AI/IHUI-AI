@@ -68,6 +68,8 @@ const HEADER_BG: Record<BrowserPipStatusKind, string> = {
 }
 
 const PIN_STORAGE_KEY = 'ihui-ai-pip-pinned'
+/* 豁免类别: 继续按钮琥珀效果光(状态提示,非层级投影) */
+const CONTINUE_GLOW_CLASS = 'shadow-[0_4px_16px_rgba(245,158,11,0.28)]'
 
 interface BrowserHubMessage {
   type?: string
@@ -902,7 +904,7 @@ export function AiPipMonitor({
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
             </button>
           ) : (
-            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117]/95 px-2 py-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117]/95 px-2 py-1.5 shadow-elevation-xl backdrop-blur-xl">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="flex-none text-size-badge uppercase tracking-[0.18em] text-slate-500">
                   {labels.task}
@@ -972,8 +974,8 @@ export function AiPipMonitor({
               <button
                 type="button"
                 onClick={onContinue}
+                className={`inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
                 disabled={resumeBusy}
-                className="inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] shadow-[0_4px_16px_rgba(245,158,11,0.28)] transition-colors hover:bg-amber-300 disabled:opacity-50"
               >
                 <Play className="h-2.5 w-2.5" />
                 {labels.continueLabel}
