@@ -28,7 +28,7 @@ interface BusinessCard {
   wechat?: string | null
   address?: string | null
   avatar?: string | null
-  bio?: string | null
+  intro?: string | null
   template?: string
   createdAt: string
 }
@@ -68,7 +68,7 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
           {card.company && (
             <p className="truncate text-body text-muted-foreground">{card.company}</p>
           )}
-          {card.bio && <p className="line-clamp-1 text-label text-muted-foreground">{card.bio}</p>}
+          {card.intro && <p className="line-clamp-1 text-label text-muted-foreground">{card.intro}</p>}
           {footer}
         </div>
       </CardContent>

@@ -329,6 +329,11 @@
   },
   "login": {
     "platformWechat": "微信",
+    "loginFailed": "ログインに失敗しました。しばらくしてから再試行してください",
+    "wechatOneClick": "WeChat ワンタップログイン",
+    "webAuthLogin": "智汇AI Web 認証でログイン",
+    "login": "ログイン",
+    "passwordLogin": "アカウントでログイン",
     "platformLark": "飛書",
     "platformDingTalk": "DingTalk",
     "platformWeCom": "WeCom",
@@ -689,6 +694,11 @@
     "fieldDescription": "説明",
     "fieldPrice": "価格",
     "createTitle": "エージェント"
+  },
+  "chatRoom": {
+    "incompleteUserInfo": "先にユーザー情報を完了してください",
+    "wechatOnly": "このリンクは WeChat 内でのみ開けます",
+    "cannotOpenLink": "リンクを開けません"
   },
   "chat": {
     "assetCatText": "文本",
@@ -3478,7 +3488,17 @@
     "qrCodeTooLong": "QR コード URL は最大 {max} 文字です",
     "saveFailed": "保存に失敗しました。しばらくしてから再試行してください",
     "submitting": "保存中…",
-    "submitSave": "名刺を保存"
+    "submitSave": "名刺を保存",
+    "wechatLabel": "WeChat",
+    "wechatPlaceholder": "WeChat IDを入力",
+    "addressLabel": "住所",
+    "addressPlaceholder": "住所を入力",
+    "templateLabel": "名刺テンプレート",
+    "templateMinimal": "ミニマル",
+    "templateBusiness": "ビジネス",
+    "templateCreative": "クリエイティブ",
+    "wechatTooLong": "WeChat IDは{max}文字以内で入力してください",
+    "addressTooLong": "住所は{max}文字以内で入力してください"
   },
   "aiWorldCreate": {
     "title": "AI ワールド項目を作成",
@@ -4626,10 +4646,22 @@
     "save": "保存",
     "saveFailed": "保存に失敗しました",
     "textRequired": "記憶内容を入力してください",
-    "uncategorized": "未分類"
+    "uncategorized": "未分類",
+    "tab": {
+      "interactive": "インタラクティブ記憶",
+      "longterm": "長期記憶"
+    },
+    "longTerm": {
+      "empty": "長期記憶はまだありません",
+      "emptyHint": "AI が会話から覚えておくべきことを自動抽出し、ここに保存します",
+      "loadFailed": "長期記憶の読み込みに失敗",
+      "upgrade": "重要としてマーク",
+      "upgradeFailed": "マークに失敗"
+    }
   },
   "aiWorld": {
     "title": "AI ワールド",
+    "benchmark": "ベンチマーク",
     "empty": "コンテンツがありません",
     "emptyHint": "AI ワールドのコンテンツは近日公開",
     "favorites": "お気に入り",

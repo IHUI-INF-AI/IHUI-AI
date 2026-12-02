@@ -329,6 +329,11 @@
   },
   "login": {
     "platformWechat": "WeChat",
+    "loginFailed": "Login failed. Please try again later.",
+    "wechatOneClick": "One-tap WeChat login",
+    "webAuthLogin": "Sign in via IHUI web authorization",
+    "login": "Sign in",
+    "passwordLogin": "Sign in with account",
     "platformLark": "Lark",
     "platformDingTalk": "DingTalk",
     "platformWeCom": "WeCom",
@@ -689,6 +694,11 @@
     "fieldDescription": "Description",
     "fieldPrice": "Price",
     "createTitle": "Create agent"
+  },
+  "chatRoom": {
+    "incompleteUserInfo": "Please complete your profile first",
+    "wechatOnly": "This link can only be opened in WeChat",
+    "cannotOpenLink": "Unable to open the link"
   },
   "chat": {
     "assetCatText": "Text",
@@ -3478,7 +3488,17 @@
     "qrCodeTooLong": "QR code URL must be at most {max} characters",
     "saveFailed": "Failed to save. Please try again later",
     "submitting": "Saving…",
-    "submitSave": "Save card"
+    "submitSave": "Save card",
+    "wechatLabel": "WeChat",
+    "wechatPlaceholder": "Enter your WeChat ID",
+    "addressLabel": "Address",
+    "addressPlaceholder": "Enter your address",
+    "templateLabel": "Card template",
+    "templateMinimal": "Minimal",
+    "templateBusiness": "Business",
+    "templateCreative": "Creative",
+    "wechatTooLong": "WeChat ID must not exceed {max} characters",
+    "addressTooLong": "Address must not exceed {max} characters"
   },
   "aiWorldCreate": {
     "title": "Create AI World item",
@@ -4641,6 +4661,7 @@
   },
   "aiWorld": {
     "title": "AI World",
+    "benchmark": "Benchmark",
     "empty": "No content",
     "emptyHint": "Great AI World content is on the way",
     "favorites": "Favorites",

@@ -31,26 +31,7 @@ import { businessCards, businessCardFavorites, users } from '@ihui/database'
 import { parseIdParam, parsePagination } from './_shared.js'
 import { logAction } from '../../services/audit-service.js'
 import { batchWriteOutcome } from '../../utils/batch-outcome.js'
-
-// ===== 业务校验(Zod 严格化)=====
-// 手机号:支持 +86 11 位 / 国际格式 7-20 位数字
-const phoneRegex = /^\+?[0-9]{7,20}$/
-
-// 空字符串/null 归一为 undefined,使 optional 校验生效(避免 '' 触发 email/phone 格式错误)
-const optionalNonEmpty = (schema: z.ZodString) =>
-  z.transform((v) => (v === '' || v === null ? undefined : v)).pipe(schema.optional())
-
-const businessCardCreateSchema = z.object({
-  name: z.string().min(1, '名称不能为空').max(100, '名称不超过 100 字符'),
-  title: z.string().max(100).optional(),
-  company: z.string().max(200).optional(),
-  phone: optionalNonEmpty(z.string().max(20).regex(phoneRegex, '手机号格式不正确')),
-  email: optionalNonEmpty(z.string().max(200).email({ message: '邮箱格式不正确' })),
-  avatar: z.string().max(500).optional(),
-  intro: z.string().max(2000).optional(),
-  qrCode: z.string().max(500).optional(),
-  isPublic: z.boolean().optional(),
-})
+import { businessCardCreateSchema } from './business-card-schema.js'
 
 const batchDeleteSchema = z.object({
   ids: z.array(z.uuid()).min(1, '至少选择一条').max(100, '单次最多 100 条'),
@@ -143,8 +124,11 @@ export const businessCardRoutes: FastifyPluginAsync = async (server) => {
           name: businessCards.name,
           title: businessCards.title,
           company: businessCards.company,
+          wechat: businessCards.wechat,
+          address: businessCards.address,
           avatar: businessCards.avatar,
           intro: businessCards.intro,
+          template: businessCards.template,
           viewCount: businessCards.viewCount,
           createdAt: businessCards.createdAt,
           updatedAt: businessCards.updatedAt,

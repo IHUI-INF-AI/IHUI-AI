@@ -329,6 +329,11 @@
   },
   "login": {
     "platformWechat": "위챗",
+    "loginFailed": "로그인에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "wechatOneClick": "위챗 원탭 로그인",
+    "webAuthLogin": "智汇AI 웹 인증 로그인",
+    "login": "로그인",
+    "passwordLogin": "계정으로 로그인",
     "platformLark": "페이스부(Lark)",
     "platformDingTalk": "딩톡",
     "platformWeCom": "위컴",
@@ -689,6 +694,11 @@
     "fieldDescription": "설명",
     "fieldPrice": "가격",
     "createTitle": "에이전트 생성"
+  },
+  "chatRoom": {
+    "incompleteUserInfo": "먼저 사용자 정보를 완성하세요",
+    "wechatOnly": "이 링크는 위챗에서만 열 수 있습니다",
+    "cannotOpenLink": "링크를 열 수 없습니다"
   },
   "chat": {
     "assetCatText": "텍스트",
@@ -3478,7 +3488,17 @@
     "qrCodeTooLong": "QR 코드 URL은 최대 {max}자입니다",
     "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도하세요",
     "submitting": "저장 중…",
-    "submitSave": "명함 저장"
+    "submitSave": "명함 저장",
+    "wechatLabel": "위챗",
+    "wechatPlaceholder": "위챗 ID를 입력하세요",
+    "addressLabel": "주소",
+    "addressPlaceholder": "주소를 입력하세요",
+    "templateLabel": "명함 템플릿",
+    "templateMinimal": "미니멀",
+    "templateBusiness": "비즈니스",
+    "templateCreative": "크리에이티브",
+    "wechatTooLong": "위챗 ID는 {max}자 이내로 입력하세요",
+    "addressTooLong": "주소는 {max}자 이내로 입력하세요"
   },
   "aiWorldCreate": {
     "title": "AI 월드 항목 만들기",
@@ -4626,10 +4646,22 @@
     "save": "저장",
     "saveFailed": "저장 실패",
     "textRequired": "기억 내용을 입력하세요",
-    "uncategorized": "미분류"
+    "uncategorized": "미분류",
+    "tab": {
+      "interactive": "상호작용 메모리",
+      "longterm": "장기 메모리"
+    },
+    "longTerm": {
+      "empty": "장기 메모리가 없습니다",
+      "emptyHint": "AI가 대화에서 기억할 만한 내용을 자동으로 추출해 여기에 저장합니다",
+      "loadFailed": "장기 메모리 로드 실패",
+      "upgrade": "중요 표시",
+      "upgradeFailed": "표시 실패"
+    }
   },
   "aiWorld": {
     "title": "AI 월드",
+    "benchmark": "벤치마크",
     "empty": "콘텐츠가 없습니다",
     "emptyHint": "AI 월드의 멋진 콘텐츠가 곧 공개됩니다",
     "favorites": "즐겨찾기",

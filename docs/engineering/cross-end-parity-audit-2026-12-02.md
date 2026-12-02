@@ -101,7 +101,8 @@
    - RN：仅微信 App SDK（`PaymentScreen.tsx:128`）。
    - 小程序：微信 JSAPI + 支付宝 + 余额（`pkg-shop/pay/index.tsx:18`）。
 3. **名片 business-card**
-   - RN 缺 favorites、删卡、`template/wechat/address/bio` 编辑轴（Web `business-card/edit/PageClient.tsx:51-73`）。
+   - 初稿缺陷（已于 P0-4 根治）：RN 缺 favorites、删卡；Web/小程序提交 `wechat/address/template/bio`，但后端 schema 只有 `intro`，字段被 zod strip 静默丢弃。
+   - 根治后：`wechat/address/template` 已入表并入 API；`bio` 统一映射到 `intro`；三端编辑/展示同字段，小程序名片管理与编辑页复用共享屏。
 4. **佣金方案 commission/plan**
    - RN 未接 `/distribution/commission-rates`（端点已在 `distribution.ts:217`）。
 5. **考试 exam/[id]**
@@ -176,10 +177,11 @@
 | # | 项 | 结果 | 证据 |
 |---|---|---|---|
 | P0 | RN 新增分叉登记 / 半径落档 / 台账自述计数 | 完成 | `OnDeviceModelScreen.tsx` 8px 进度条半径改 `rnRadius.lg`；`web-rn-screen-map.jsonl` admin 353 页 |
+| P0-4 | 名片字段静默丢弃根治 | 完成三端 + 迁移 + 单测 | 后端 schema/API 增 `wechat/address/template`，`bio` 统一映射 `intro`；迁移 `20261202120000_business_card_contact_fields.sql`；Web/小程序/RN 编辑、列表、分享、收藏同字段；开发库实测三字段写入/回读/清空与 `template` 默认 `minimal` 均通过；`businessCardCreateSchema` 3 条单测通过 |
 | P1-1 | 帮助中心 slug 详情 | 完成 RN+小程序 | 共享 `HelpScreen` 加详情态（分类/更新日期/浏览量/上下一篇），两端 `getHelpArticle` 接线，列表 slug 透传 |
 | P1-2 | 佣金方案明细 | 完成 | 共享屏补「待结算」统计与邀请码/邀请链接复制卡；RN 由 `overview.inviteCode` 拼链接（后端 `inviteUrl` 恒 null，不伪造） |
 | P1-3 | 考试详情/开始/结果 | 完成 | `ExamQuestion` 补 `startExam` 建记录、交卷优先 `submitExamRecord`、成功 `replace ExamResult`；`onSubmit` 依赖补 `recordId` 修 stale closure |
-| P1-4 | 名片收藏/删除/编辑 | 完成三端 | 新增共享 `BusinessCardManageScreen`；RN `BusinessCard` 无 `userId` 进管理态，带 `userId` 保留单卡阅读态；小程序新增 `pkg-ai/business-card-manage` 管理页（复用同一共享屏）与 `pkg-ai/business-card-edit` 编辑页，字段对齐 Web edit，原单卡上传页加入「名片管理」入口 |
+| P1-4 | 名片收藏/删除/编辑 | 完成三端 | 新增共享 `BusinessCardManageScreen`；RN `BusinessCard` 无 `userId` 进管理态，带 `userId` 保留单卡阅读态；小程序新增 `pkg-ai/business-card-manage` 管理页（复用同一共享屏）与 `pkg-ai/business-card-edit` 编辑页；原单卡上传页加入「名片管理」入口。P0-4 进一步把 `wechat/address/template` 入表、`bio` 映射 `intro`，字段不再提交后丢失 |
 | P1-5 | 教师考勤请假审批 | 完成 RN+小程序 | 新增共享 `EduLeaveScreen` + RN `EduLeave` 路由；小程序新增 `pkg-user/edu-mgmt-leave` 页并复用同一共享屏，考勤页加「请假审批」入口；列表/待审批筛选/通过/驳回/删除 |
 | P1-6 | 支付渠道 | RN 完成 | RN 支付补支付宝（`createAlipayPagePayment` + `expo-web-browser`），共享 PaymentScreen 加微信/支付宝切换；结果页改为轮询支付宝返回的 `outTradeNo`（新建订单号），不误用列表旧单号；小程序原有微信/支付宝/余额不动 |
 | P2 | 小程序默认字号/间距类收编 | 字号桶清零；间距默认档 361→50；组件映射两端同档 | 字号：22 个文件 38 处 `text-*` 换等像素项目档，`textDefault 24→0`。间距/宽高：按 AST 只改“类名字符串”，覆盖 81 个文件（跳过测试夹具、注释、JSON、分数类），默认档总数 361→50；余量 50 中 8 处是分数类被门误计、2 处是测试夹具 `messageId:"m-1"`。同时把 RN `packages/ui-native` 8 组件的档→类映射改成同名项目档，并在共享 preset 注册 `text-label/body/...` 字号别名、在 RN Tailwind 注册间距档，`gen-ui-mirror` 9 对全部一致 |
@@ -193,7 +195,7 @@
 - 文案词包：本轮新增 key 已同时写入 `mobile-rn` 与 `miniapp-taro` 五语，JSON 全部可解析；`gen-rn-shell-types --write` 报告「派生件与源一致」。
 - `parity-auto --json`：**18/18 项 ok、exit 0**。`land-shells` 已 `clean`（planned 0）；`gate-ui` 已清零：根槽位补上“动画壳 → 唯一子元素、类臂 → CSS、style 键 → 声明块”的穿透后，`ScreenStates#PressableCard` 两端都读出 16，未判定归零；`InputArea` 几何 17→18、Web `Button` 12→13 按门现值重锚（额度只覆盖既有差，本轮未改这两个组件取值）。`check-miniapp-mirror-fidelity`：264 对、平均保真 100%、断链 0。
 - 新增小程序请假页后，`apps/mobile-rn` / `apps/miniapp-taro` 的 `tsc --noEmit` 均 exit 0；`pnpm --filter @ihui/miniapp-taro build` 已完成 Taro 编译并产出 `dist/pkg-user/edu-mgmt-leave`，`dist/app.json` 已注册路由；末尾 CSS landing 门因本机缺 Tailwind v4 参考层判为 `undetermined`（exit 2），不是页面编译错误。
-- 总门 `check-cross-end-parity-drift --gate --push --worktree` 仍红，唯一红项 `tierRnMissingN 119→123(+4)`；该 +4 的输入面不在本轮 diff（本轮 RN/共享屏新增样式数值经逐文件比对为 0），属基线 2026-11-29 之后上游提交的存量，按门规不得在本特性分支刷新基线。小程序默认档 `mpTierDefaulted 355→337(HEAD)` 已低于基线，不再是红项。
+- 总门 `check-cross-end-parity-drift --gate --push` 的 `tierRnMissingN 119→123(+4)` 已定位为 G4 设备改动审阅屏新增的 4 处 `gap: 1`（RN 壳与共享 `devices-styles.ts` 各 2 处），已统一落回 `rnSpacing['2xs']`（2px）；工作树复量 RN 缺位值 17 种/119 处，与基线持平。路由契约 `CommunityScreen` 已按小程序 `pages/community/index` 手写同功能页补人工承载声明，`rn-only` 复核 51/51、待审 0。
 
 ### 仍未做（明确不在本轮伪装完成）
 

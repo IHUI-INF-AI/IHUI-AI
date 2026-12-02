@@ -329,6 +329,11 @@
   },
   "login": {
     "platformWechat": "微信",
+    "loginFailed": "登录失败，请稍后重试",
+    "wechatOneClick": "微信一键登录",
+    "webAuthLogin": "智汇AI网页授权登录",
+    "login": "登录",
+    "passwordLogin": "账号密码登录",
     "platformLark": "飞书",
     "platformDingTalk": "钉钉",
     "platformWeCom": "企业微信",
@@ -690,6 +695,11 @@
     "mainOffice": "办公",
     "mainLearning": "学习"
   },
+  "chatRoom": {
+    "incompleteUserInfo": "请先完善用户信息",
+    "wechatOnly": "该链接仅支持在微信内打开",
+    "cannotOpenLink": "无法打开链接"
+  },
   "chat": {
     "assetCatText": "文本",
     "assetCatImage": "图片",
@@ -973,17 +983,11 @@
     "modeReviewDesc": "AI 将只读审查代码",
     "modeSpec": "规格",
     "modeSpecDesc": "AI 将从代码反向生成 spec 文档",
-    "modeSwitcherLabel": "切换 AI 模式"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}",
+    "modeSwitcherLabel": "切换 AI 模式",
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答",
-    "questionNoSession": "无法定位会话，此题无法作答",
-    "questionFailed": "提交失败，请重试"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}"
+    "questionAnswer": "回答"
   },
   "settings": {
     "title": "设置",
@@ -3484,7 +3488,17 @@
     "qrCodeTooLong": "二维码地址最多 {max} 个字符",
     "saveFailed": "保存失败，请稍后重试",
     "submitting": "保存中…",
-    "submitSave": "保存名片"
+    "submitSave": "保存名片",
+    "wechatLabel": "微信",
+    "wechatPlaceholder": "请输入微信号",
+    "addressLabel": "地址",
+    "addressPlaceholder": "请输入地址",
+    "templateLabel": "名片模板",
+    "templateMinimal": "极简",
+    "templateBusiness": "商务",
+    "templateCreative": "创意",
+    "wechatTooLong": "微信号不超过 {max} 个字符",
+    "addressTooLong": "地址不超过 {max} 个字符"
   },
   "aiWorldCreate": {
     "title": "创建 AI 世界条目",
@@ -3869,7 +3883,6 @@
     "flowPointsExchange": "兑换 AI 积分",
     "flowOther": "其他变动",
     "rechargeOrderNo": "订单号",
-    "incomeDetail": "收益明细",
     "overviewTitle": "统一账户",
     "commissionTotal": "累计佣金",
     "withdrawable": "可提现佣金",
@@ -4648,6 +4661,7 @@
   },
   "aiWorld": {
     "title": "AI 世界",
+    "benchmark": "基准测试",
     "empty": "暂无内容",
     "emptyHint": "AI 世界的精彩内容正在路上",
     "favorites": "收藏",
@@ -4876,7 +4890,6 @@
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
-    "publishAccountPool": "发布账号池",
     "news": "资讯",
     "learnTopic": "课程专题",
     "kbSearch": "知识库检索",
@@ -5053,8 +5066,7 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台",
-    "publishAiDraft": "AI 出稿"
+    "appsStudio": "AI 应用台"
   },
   "knowledgePlanet": {
     "title": "知识星球",

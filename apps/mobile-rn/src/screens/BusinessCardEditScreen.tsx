@@ -32,9 +32,8 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
  *  - `GET  /api/business-card/:id` → data **就是 card 本体**(`success({ ...card })`,不是 `{ card }`)
  *  - `POST /api/business-card/:id` → upsert by `request.userId`,路径 id 解析后不使用,
  *    兜底段用 `me`(`parseIdParam` 只要求 `[a-zA-Z0-9_-]+`);响应 `{ card, created }`
- *  - `businessCardCreateSchema` 的真实字段只有 name/title/company/phone/email/avatar/
- *    intro/qrCode/isPublic。web 表单里的 **wechat / address / bio / template 后端不存在**
- *    (zod 默认 strip,提交会被静默丢弃),本屏不提供这些假字段。
+ *  - `businessCardCreateSchema` 的真实字段:name/title/company/phone/email/wechat/address/
+ *    avatar/intro/template/qrCode/isPublic。`bio` 统一映射到 `intro`,不再提交幽灵字段。
  *  - phone 正则 `^\+?[0-9]{7,20}$`、email 必须合法;空串按未填处理。
  *
  * 路由:`{ id?: string } | undefined`(无 id = 创建)。本波只新增屏幕,不改 RootNavigator
@@ -53,8 +52,11 @@ interface BusinessCard {
   company?: string | null
   phone?: string | null
   email?: string | null
+  wechat?: string | null
+  address?: string | null
   avatar?: string | null
   intro?: string | null
+  template?: string | null
   qrCode?: string | null
   isPublic?: boolean
 }
@@ -65,8 +67,11 @@ interface CardForm {
   company: string
   phone: string
   email: string
+  wechat: string
+  address: string
   avatar: string
   intro: string
+  template: string
   qrCode: string
   isPublic: boolean
 }
@@ -77,8 +82,11 @@ const EMPTY_FORM: CardForm = {
   company: '',
   phone: '',
   email: '',
+  wechat: '',
+  address: '',
   avatar: '',
   intro: '',
+  template: 'minimal',
   qrCode: '',
   isPublic: true,
 }
@@ -88,6 +96,8 @@ const TITLE_MAX = 100
 const COMPANY_MAX = 200
 const PHONE_MAX = 20
 const EMAIL_MAX = 200
+const WECHAT_MAX = 100
+const ADDRESS_MAX = 300
 const AVATAR_MAX = 500
 const INTRO_MAX = 2000
 const QR_MAX = 500
@@ -95,13 +105,24 @@ const PHONE_RE = /^\+?[0-9]{7,20}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 interface CardFieldDef {
-  key: 'name' | 'title' | 'company' | 'phone' | 'email' | 'avatar' | 'qrCode'
+  key:
+    | 'name'
+    | 'title'
+    | 'company'
+    | 'phone'
+    | 'email'
+    | 'wechat'
+    | 'address'
+    | 'avatar'
+    | 'qrCode'
   labelKey: string
   placeholderKey: string
   maxLength: number
   keyboardType?: 'default' | 'phone-pad' | 'email-address'
   autoCapitalize?: 'none'
 }
+
+const TEMPLATE_VALUES = ['minimal', 'business', 'creative'] as const
 
 /** 单行文本字段与后端 `businessCardCreateSchema` 一一对应(顺序即渲染顺序) */
 const CARD_FIELDS: CardFieldDef[] = [
@@ -136,6 +157,20 @@ const CARD_FIELDS: CardFieldDef[] = [
     placeholderKey: 'businessCardEdit.emailPlaceholder',
     maxLength: EMAIL_MAX,
     keyboardType: 'email-address',
+    autoCapitalize: 'none',
+  },
+  {
+    key: 'wechat',
+    labelKey: 'businessCardEdit.wechatLabel',
+    placeholderKey: 'businessCardEdit.wechatPlaceholder',
+    maxLength: WECHAT_MAX,
+    autoCapitalize: 'none',
+  },
+  {
+    key: 'address',
+    labelKey: 'businessCardEdit.addressLabel',
+    placeholderKey: 'businessCardEdit.addressPlaceholder',
+    maxLength: ADDRESS_MAX,
     autoCapitalize: 'none',
   },
   {
@@ -185,8 +220,11 @@ export default function BusinessCardEditScreen() {
         company: card.company ?? '',
         phone: card.phone ?? '',
         email: card.email ?? '',
+        wechat: card.wechat ?? '',
+        address: card.address ?? '',
         avatar: card.avatar ?? '',
         intro: card.intro ?? '',
+        template: card.template ?? 'minimal',
         qrCode: card.qrCode ?? '',
         isPublic: card.isPublic ?? true,
       })
@@ -235,6 +273,14 @@ export default function BusinessCardEditScreen() {
       setError(t('businessCardEdit.emailInvalid'))
       return
     }
+    if (form.wechat.trim().length > WECHAT_MAX) {
+      setError(t('businessCardEdit.wechatTooLong', { max: WECHAT_MAX }))
+      return
+    }
+    if (form.address.trim().length > ADDRESS_MAX) {
+      setError(t('businessCardEdit.addressTooLong', { max: ADDRESS_MAX }))
+      return
+    }
     if (form.avatar.trim().length > AVATAR_MAX) {
       setError(t('businessCardEdit.avatarTooLong', { max: AVATAR_MAX }))
       return
@@ -255,8 +301,11 @@ export default function BusinessCardEditScreen() {
       company: form.company.trim() || undefined,
       phone: phone || undefined,
       email: email || undefined,
+      wechat: form.wechat.trim() || undefined,
+      address: form.address.trim() || undefined,
       avatar: form.avatar.trim() || undefined,
       intro: form.intro.trim() || undefined,
+      template: form.template,
       qrCode: form.qrCode.trim() || undefined,
       isPublic: form.isPublic,
     }
@@ -340,6 +389,20 @@ export default function BusinessCardEditScreen() {
                 maxLength={INTRO_MAX}
                 style={[styles.input, styles.textarea]}
               />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('businessCardEdit.templateLabel')}</Text>
+              <View style={styles.chipRow}>
+                {TEMPLATE_VALUES.map((value) => (
+                  <Chip
+                    key={value}
+                    label={t(`businessCardEdit.template${value.charAt(0).toUpperCase()}${value.slice(1)}`)}
+                    selected={form.template === value}
+                    onPress={() => patch('template', value)}
+                  />
+                ))}
+              </View>
             </View>
 
             <View style={styles.field}>

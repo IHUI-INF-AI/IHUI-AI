@@ -1157,7 +1157,10 @@ function esmEntryOf(pkgDir, pkg) {
  */
 export function resolveTailwindInstall({ root, appDir, wantMajor }) {
   const tried = []
-  for (const anchor of [appDir, root]) {
+  // 真实 weapp 构建由 weapp-tailwindcss 的 @tailwindcss/postcss 引 v4；v4 实体通常落在 apps/web
+  // 的依赖位（pnpm 不会把 v4 提升到仓根，仓根的 tailwindcss 是端内 v3）。锚点必须把 apps/web
+  // 放进来找 v4，否则会像本机一样根锚点读到 3.4.19 而误判"解析不到 v4"。
+  for (const anchor of [appDir, join(root, 'apps', 'web'), root]) {
     try {
       const req = createRequire(join(anchor, 'noop.js'))
       const pkgJsonPath = realpathSync(req.resolve('tailwindcss/package.json'))

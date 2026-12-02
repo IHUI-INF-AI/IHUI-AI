@@ -202,7 +202,7 @@ export function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    checkTextWrap: { flex: 1, gap: 1 },
+    checkTextWrap: { flex: 1, gap: rnSpacing['2xs'] },
     checkLabel: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -224,7 +224,7 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     diffFile: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
     diffFileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    diffFileMeta: { flex: 1, gap: 1 },
+    diffFileMeta: { flex: 1, gap: rnSpacing['2xs'] },
     diffPath: {
       fontSize: rnType.label.size,
       color: tokens.text.primary,

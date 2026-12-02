@@ -329,6 +329,11 @@
   },
   "login": {
     "platformWechat": "微信",
+    "loginFailed": "登入失敗，請稍後再試",
+    "wechatOneClick": "微信一鍵登入",
+    "webAuthLogin": "智匯AI 網頁授權登入",
+    "login": "登入",
+    "passwordLogin": "帳號密碼登入",
     "platformLark": "飛書",
     "platformDingTalk": "釘釘",
     "platformWeCom": "企業微信",
@@ -689,6 +694,11 @@
     "fieldDescription": "描述",
     "fieldPrice": "價格",
     "createTitle": "創建智能體"
+  },
+  "chatRoom": {
+    "incompleteUserInfo": "請先完善使用者資訊",
+    "wechatOnly": "此連結僅支援在微信內開啟",
+    "cannotOpenLink": "無法開啟連結"
   },
   "chat": {
     "assetCatText": "文本",
@@ -3478,7 +3488,17 @@
     "qrCodeTooLong": "二維碼網址最多 {max} 個字元",
     "saveFailed": "儲存失敗，請稍後再試",
     "submitting": "儲存中…",
-    "submitSave": "儲存名片"
+    "submitSave": "儲存名片",
+    "wechatLabel": "微信",
+    "wechatPlaceholder": "請輸入微信號",
+    "addressLabel": "地址",
+    "addressPlaceholder": "請輸入地址",
+    "templateLabel": "名片模板",
+    "templateMinimal": "極簡",
+    "templateBusiness": "商務",
+    "templateCreative": "創意",
+    "wechatTooLong": "微信號不超過 {max} 個字元",
+    "addressTooLong": "地址不超過 {max} 個字元"
   },
   "aiWorldCreate": {
     "title": "建立 AI 世界項目",
@@ -4626,10 +4646,22 @@
     "save": "儲存",
     "saveFailed": "儲存失敗",
     "textRequired": "請輸入記憶內容",
-    "uncategorized": "未分類"
+    "uncategorized": "未分類",
+    "tab": {
+      "interactive": "互動記憶",
+      "longterm": "長期記憶"
+    },
+    "longTerm": {
+      "empty": "暫無長期記憶",
+      "emptyHint": "AI 會自動從對話裡抽取值得記住的事，抽取後會保存在這裡",
+      "loadFailed": "長期記憶載入失敗",
+      "upgrade": "標為重要",
+      "upgradeFailed": "標記失敗"
+    }
   },
   "aiWorld": {
     "title": "AI 世界",
+    "benchmark": "基準測試",
     "empty": "暫無內容",
     "emptyHint": "AI 世界的精彩內容正在路上",
     "favorites": "收藏",

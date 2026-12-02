@@ -38,6 +38,8 @@ interface BusinessCardListItem {
   name: string
   title: string | null
   company: string | null
+  wechat: string | null
+  address: string | null
   authorId: string
   intro: string | null
 }
@@ -216,9 +218,9 @@ function BusinessCardDetail({ userId }: { userId: string }) {
             position: target.title ?? '',
             company: target.company ?? '',
             phone: profile.phone ?? '',
-            wechat: '',
+            wechat: target.wechat ?? '',
             email: profile.email ?? '',
-            location: '',
+            location: target.address ?? '',
             bio: target.intro ?? '',
           })
         } else {

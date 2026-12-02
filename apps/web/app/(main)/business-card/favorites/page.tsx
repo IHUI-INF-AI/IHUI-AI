@@ -27,7 +27,7 @@ interface BusinessCard {
   wechat?: string | null
   address?: string | null
   avatar?: string | null
-  bio?: string | null
+  intro?: string | null
   template?: string
 }
 
