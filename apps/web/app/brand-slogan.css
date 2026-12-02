@@ -22,6 +22,7 @@
   width: min(100%, 520px);
   max-width: 100%;
   color: var(--color-foreground, #0b1118);
+  --ihui-slogan-accent-size: 0.88em;
   font-family: var(--font-sans);
   font-synthesis: none;
   line-height: 1;
@@ -31,7 +32,7 @@
 .ihui-brand-slogan__main {
   display: block;
   font-size: var(--ihui-slogan-main-size);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 0.96;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -40,7 +41,7 @@
 .ihui-brand-slogan__accent {
   margin-left: 0.05em;
   color: inherit;
-  font-size: 0.88em;
+  font-size: var(--ihui-slogan-accent-size);
   letter-spacing: -0.01em;
 }
 
@@ -56,7 +57,7 @@
   display: block;
   margin-top: 14px;
   font-size: var(--ihui-slogan-tail-size);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
   letter-spacing: 0.32em;
   opacity: 0.64;
@@ -70,7 +71,7 @@
   display: block;
   max-width: 100%;
   font-size: clamp(15px, 2.4vw, 28px);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.22;
   letter-spacing: -0.01em;
   white-space: normal;
@@ -91,7 +92,7 @@
 }
 
 .ihui-brand-slogan--panel.ihui-brand-slogan--fallback .ihui-brand-slogan__fallback-text {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 
 @media (max-width: 1279px) {

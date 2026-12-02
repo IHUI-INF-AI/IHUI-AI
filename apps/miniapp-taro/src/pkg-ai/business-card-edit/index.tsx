@@ -278,7 +278,7 @@ export default function BusinessCardEditPage() {
             </View>
 
             <Button
-              className="h-xl rounded-md bg-primary text-primary-foreground text-title"
+              className="h-xl rounded-md bg-cta text-cta-foreground text-title"
               loading={saving}
               disabled={saving}
               onClick={() => void onSave()}

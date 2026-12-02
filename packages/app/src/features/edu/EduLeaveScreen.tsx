@@ -131,9 +131,7 @@ export function EduLeaveScreen({
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}
                 >
-                  <Text style={styles.deleteText}>
-                    {t('eduAttendance.leaveDelete') || '删除'}
-                  </Text>
+                  <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete') || '删除'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -154,7 +152,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     filterRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -170,9 +172,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    filterChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    filterChipActive: {
+      backgroundColor: tk.brand.cta,
+      borderColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
+    },
     filterText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    filterTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
+    filterTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     empty: {
       paddingVertical: rnSpacing['3xl'],
       textAlign: 'center',
@@ -191,7 +197,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      flex: 1,
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     status: { fontSize: rnType.label.size, color: tk.brand.DEFAULT },
     meta: { fontSize: rnType.label.size, color: tk.text.secondary },
     reason: { fontSize: rnType.body.size, color: tk.text.medium, marginTop: rnSpacing.xs },
@@ -204,7 +215,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    approveText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    approveText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     rejectBtn: {
       height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
@@ -215,7 +230,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     rejectText: { fontSize: rnType.body.size, color: tk.text.primary },
-    deleteBtn: { height: rnControlHeight.regular, justifyContent: 'center', paddingHorizontal: rnSpacing.sm },
+    deleteBtn: {
+      height: rnControlHeight.regular,
+      justifyContent: 'center',
+      paddingHorizontal: rnSpacing.sm,
+    },
     deleteText: { fontSize: rnType.body.size, color: tk.danger.deepText },
   })
 }

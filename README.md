@@ -87,6 +87,12 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:补齐个人中枢三端五语词条并重建离线包 (6476222bb)
+- 🐞 修复:自愈脚本改用生产根与端口探测,适配D盘部署 (2f43b07b5)
+- 🐞 修复:语音 WS 直连 8808，不再经 8802 中转 (8587e101e)
+- 🐞 修复:部署门禁公网探测改curl+浏览器UA,根治边缘WAF假502导致的假部署失败 (b51897a8d)
+- 🐞 修复:多 Agent push 单例锁 (c958f755a)
+- 🐞 修复:公网探测改用curl+浏览器UA,根治PowerShell栈被边缘误判为502 (b16b52c64)
 - 🔧 工程/其他:主线删键后刷新 303 基线并摘除两条腐烂裁定 (157bdcf95a)
 - 🐞 修复:统一 RN 登录无关文案与小程序同名键(303p 回归) (9e8ae8be13)
 - 🐞 修复:收口合并后的按钮描边、web↔RN 缺口与小程序 knip 入口 (c27910e7a4)
@@ -3869,3 +3875,20 @@ scan-web-dead-i18n-keys
 - 🐞 修复:补齐元素级允许差异 owner 并重生成深链映射 (c35d454ab)
 - 🔧 工程/其他:合并 origin/main 前暂存本机已跟踪改动 (f0d128731)
 - 🐞 修复:端侧断网兜底接入 N8n/AgentChat 并补分享脱敏 (57855d562)
+
+## 守门脚本补充索引(2026-12-02)
+
+以下门已接线(档位与应急跳过变量以 `scripts/guardian-runner.mjs` 现值为准):
+
+- `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
+- `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
+- `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
+- `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
+- `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。
+- `check-shared-nonde-node-purity.mjs`:共享层非 Node 纯净性;自查 `node scripts/check-shared-nonde-node-purity.mjs`。
+- `check-shared-type-not-redeclared.mjs`:共享类型不得端内重复声明;自查 `node scripts/check-shared-type-not-redeclared.mjs`。
+- `check-sheet-flex-contract.mjs`:表格 flex 布局契约;自查 `node scripts/check-sheet-flex-contract.mjs`。
+- `check-shrinkable-text-button.mjs`:可收缩文字按钮布局;自查 `node scripts/check-shrinkable-text-button.mjs`。
+- `check-sidebar-width-consistency.mjs`:侧栏宽度跨端一致性;自查 `node scripts/check-sidebar-width-consistency.mjs`。
+- `check-typography-tokens.mjs`:字号/字重/字族/字形唯一 token;自查 `node scripts/check-typography-tokens.mjs`。
+- `check-visual-signoff.mjs`:视觉签核留痕判定;自查 `node scripts/check-visual-signoff.mjs`。

@@ -106,9 +106,7 @@ export function PaymentScreen({
               style={[styles.channelChip, channel === key ? styles.channelChipActive : null]}
               onPress={() => onChannelChange(key)}
             >
-              <Text
-                style={[styles.channelText, channel === key ? styles.channelTextActive : null]}
-              >
+              <Text style={[styles.channelText, channel === key ? styles.channelTextActive : null]}>
                 {key === 'wechat'
                   ? t('payment.channelWechat') || '微信支付'
                   : t('payment.channelAlipay') || '支付宝'}
@@ -340,7 +338,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     primaryBtnText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

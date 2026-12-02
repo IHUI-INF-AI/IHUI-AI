@@ -158,10 +158,10 @@
 {"web":"admin/feedbacks","webPath":"/admin/feedbacks","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/fin-accounting","webPath":"/admin/fin-accounting","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/finance-ai","webPath":"/admin/finance-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：AI 财务控制台,管理后台(与 admin/** 同一判决):App/小程序不原生承载,移动端无任何 Admin* 屏。"}
-{"web":"admin/gen-apps/reports","webPath":"/admin/gen-apps/reports","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/gen-apps/reports","webPath":"/admin/gen-apps/reports","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：生成应用报表页，管理后台不原生承载。"}
 {"web":"admin/gen-ui","webPath":"/admin/gen-ui","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/gen-ui/ai","webPath":"/admin/gen-ui/ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/gen-ui/audit-ledger","webPath":"/admin/gen-ui/audit-ledger","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/gen-ui/audit-ledger","webPath":"/admin/gen-ui/audit-ledger","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：生成 UI 审计台账页，管理后台只读面板，App/小程序不原生承载。"}
 {"web":"admin/gen-ui/drift","webPath":"/admin/gen-ui/drift","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/gen-ui/preview","webPath":"/admin/gen-ui/preview","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/gen/[specId]","webPath":"/admin/gen/[specId]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -172,9 +172,9 @@
 {"web":"admin/hr-approval","webPath":"/admin/hr-approval","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/hr-attendance","webPath":"/admin/hr-attendance","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：全员考勤管理面(员工自助面另挂 hr/my-attendance 门户),管理后台不原生承载。"}
 {"web":"admin/hr-data","webPath":"/admin/hr-data","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：HR 主数据维护台,管理后台不原生承载。"}
-{"web":"admin/hr-lifecycle","webPath":"/admin/hr-lifecycle","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/hr-lifecycle","webPath":"/admin/hr-lifecycle","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：员工全生命周期管理台，管理后台不原生承载。"}
 {"web":"admin/i18n-dashboard","webPath":"/admin/i18n-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/i18n-dashboard/compare","webPath":"/admin/i18n-dashboard/compare","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/i18n-dashboard/compare","webPath":"/admin/i18n-dashboard/compare","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：i18n 差异对比面板，管理后台工具页，App/小程序不原生承载。"}
 {"web":"admin/i18n-dashboard/missing","webPath":"/admin/i18n-dashboard/missing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/identity-proportion","webPath":"/admin/identity-proportion","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/im-channels","webPath":"/admin/im-channels","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
