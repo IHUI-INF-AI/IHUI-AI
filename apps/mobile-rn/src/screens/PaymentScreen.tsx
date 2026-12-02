@@ -141,8 +141,11 @@ export function PaymentScreen() {
         }
         const opened = await openAlipayPayment(aliRes.data.payUrl)
         if (opened) {
-          setToast(t('payment.paySuccess'))
-          navigation.navigate('PayResult', { orderNo: order.orderNo })
+          // 网页收银台无法在本端判定支付成功:交给 PayResult 轮询订单真实状态,
+          // 不在这里提示"支付成功",避免把"浏览器已打开"误报为已付款。
+          // createAlipayPagePayment 会按金额新建一笔支付宝订单,结果页必须轮询
+          // 它返回的 outTradeNo(不是列表里那笔旧单),否则永远查不到支付结果。
+          navigation.navigate('PayResult', { orderNo: aliRes.data.outTradeNo })
           void load(true)
         } else {
           navigation.navigate('TopupFail', { reason: t('payment.payCancelled') })

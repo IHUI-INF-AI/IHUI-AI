@@ -36,10 +36,10 @@ import {
  *  2026-11-25 卡片内边距归一到 card-spec 的 12(p-3):此前是 p-4(16),与全站卡片差 4 档。 */
 const CARD ='rounded-lg bg-card p-3 space-y-2'
 /** 读数文字:单行、等宽数字(断行即违规,见 AGENTS「读数不得断行」)。 */
-const READOUT = 'text-xs text-foreground whitespace-nowrap tabular-nums'
-const READOUT_DIM = 'text-xs text-muted-foreground whitespace-nowrap tabular-nums'
+const READOUT = 'text-label text-foreground whitespace-nowrap tabular-nums'
+const READOUT_DIM = 'text-label text-muted-foreground whitespace-nowrap tabular-nums'
 /** 段名文字(与色块同一行,整行可换行,但一格里只有一个读数)。 */
-const SEGMENT_LABEL = 'text-xs text-muted-foreground whitespace-nowrap'
+const SEGMENT_LABEL = 'text-label text-muted-foreground whitespace-nowrap'
 /** 堆叠/占比条的轨道:h-2 与 ProgressBar md 同档,细于 16px ⇒ 不是胶囊形态。 */
 const TRACK = 'h-2 w-full overflow-hidden rounded-xs bg-muted'
 /** 条内一段:只交宽度,颜色走 tone 表。 */

@@ -154,17 +154,17 @@ export default function VoiceInput({
               ))}
             </View>
             <Text
-              className="text-sm text-[var(--color-danger)]"
+              className="text-body text-[var(--color-danger)]"
               style={{ marginRight: toUnit(VOICE_INPUT_RECORD_ROW_GAP_PX) }}
             >
               {mm}:{ss}
             </Text>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-label text-muted-foreground">
               {tt('ai.voice.releaseToSend', '松开发送')}
             </Text>
           </View>
         ) : (
-          <Text className="text-sm text-foreground">
+          <Text className="text-body text-foreground">
             {partial || placeholder || tt('ai.voice.holdToSpeak', '按住说话')}
           </Text>
         )}

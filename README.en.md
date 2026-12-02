@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🚀 Feature/Improvement:落仓佣金/帮助/名片/考试/支付族界面与数据层接入 (c72ea39449)
 - 🚀 Feature/Improvement:补齐佣金/帮助/名片/考试族五语言词条 (e9036f57de)
 - 🔧 Chore/Other:补齐新入库文件水印头与跨端屏登记派生件 (7a3b74b97d)
 - 🚀 Feature/Improvement:接入 AI Horde 文生图，补排队任务追查端点 (355d99ca26)

@@ -77,7 +77,7 @@ export function Button({
       {loading ? (
         <View className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        <Text className="text-sm font-medium leading-none">{children}</Text>
+        <Text className="text-body font-medium leading-none">{children}</Text>
       )}
     </View>
   )

@@ -753,7 +753,7 @@ export default function ModelList({
               <View className="flex items-center">
                 <Text className="text-body font-medium text-foreground truncate">{model.name}</Text>
                 {/* 选中态:U+2713 勾字符改矢量;size 走本族勾字号单一源
-                    MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-xs 同档)× TARO_RPX_PER_PX,
+                    MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-label 同档)× TARO_RPX_PER_PX,
                     端内不另立数字;color = 原类名的 text-primary */}
                 {selected && (
                   <LineIcon

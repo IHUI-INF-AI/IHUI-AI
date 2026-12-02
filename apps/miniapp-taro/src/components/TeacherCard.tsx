@@ -39,7 +39,7 @@ export default function TeacherCard({
           <Image className="w-12 h-12 mr-md rounded-xl bg-muted" src={avatar} mode="aspectFill" />
         ) : (
           <View className="flex items-center justify-center w-12 h-12 mr-md rounded-xl bg-primary/10">
-            <Text className="text-base text-primary">{name.charAt(0)}</Text>
+            <Text className="text-title text-primary">{name.charAt(0)}</Text>
           </View>
         )}
         <View className="flex-1">

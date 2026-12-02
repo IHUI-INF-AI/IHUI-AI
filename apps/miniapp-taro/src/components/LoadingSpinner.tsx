@@ -17,7 +17,7 @@ export default function LoadingSpinner({
   inline = false,
 }: LoadingSpinnerProps) {
   const sizeClass = size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-8 h-8' : 'w-6 h-6'
-  const textClass = size === 'sm' ? 'text-xs' : 'text-sm'
+  const textClass = size === 'sm' ? 'text-label' : 'text-body'
 
   return (
     <View className={`flex items-center justify-center ${inline ? 'inline-flex' : 'py-3xl'}`}>

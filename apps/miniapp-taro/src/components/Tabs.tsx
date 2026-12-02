@@ -26,7 +26,7 @@ import {
  * 故同一组类名在 RN(NativeWind)与小程序(Taro)渲染出完全一致的视觉:
  * - 容器:`flex-row rounded-lg bg-muted h-9 p-1`(分段控件式标签栏;高度 36 档 = RN 同值)
  * - 项:   `flex-1 items-center justify-center rounded-md py-1`,激活态 `bg-background`
- * - 文案: `text-sm font-medium`,激活 `text-foreground` / 未激活 `text-muted-foreground`
+ * - 文案: `text-body font-medium`,激活 `text-foreground` / 未激活 `text-muted-foreground`
  *
  * 与 RN 的分歧(规则6 承载差异,逐条登记):
  * - RN 用 `Pressable` + `accessibilityRole`,本端 `View` 无该属性,改用类型安全的 `role` 等价映射;
@@ -37,7 +37,7 @@ const LIST_RADIUS_CLASS: Record<typeof TABS_LIST_RADIUS_TIER, string> = { lg: 'r
 const LIST_PADDING_CLASS: Record<number, string> = { 4: 'p-1' }
 const LIST_HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
 const TRIGGER_RADIUS_CLASS: Record<typeof TABS_TRIGGER_RADIUS_TIER, string> = { md: 'rounded-md' }
-const TRIGGER_FONT_CLASS: Record<number, string> = { 14: 'text-sm' }
+const TRIGGER_FONT_CLASS: Record<number, string> = { 14: 'text-body' }
 const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-1' }
 
 export interface TabItem {

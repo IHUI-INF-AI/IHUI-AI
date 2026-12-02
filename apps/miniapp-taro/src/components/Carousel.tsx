@@ -299,7 +299,7 @@ export default function Carousel({
                   </View>
                 ) : null}
                 {!hasImg && variant !== 'banner' && (item.title || item.subtitle) ? (
-                  // 守门 128:整块「无图兜底文案」(p-4/text-xl/mb-2/text-sm 折出 16/20/8/14)是
+                  // 守门 128:整块「无图兜底文案」(p-4/text-heading/mb-2/text-body 折出 16/20/8/14)是
                   // 小程序端独有渲染 —— RN 同名文件不渲染逐项兜底,无同一元素可对照。
                   // 数字刻意留在类名里可见、不入 spec、不改走函数(裁决与禁假绿依据见
                   // @ihui/shared/ui/carousel-spec 头注;收口前置 = RN 移植该渲染或台账拆对声明)。
@@ -318,7 +318,7 @@ export default function Carousel({
                   </View>
                 ) : null}
                 {meta ? (
-                  // 守门 128:「course 变体叠加层」(p-3/gap-2/mt-1/px-2/py-[4rpx]/text-sm/text-xs 折出
+                  // 守门 128:「course 变体叠加层」(p-3/gap-2/mt-1/px-2/py-[4rpx]/text-body/text-label 折出
                   // 12/8/4/8/2/14/12)同为小程序端独有渲染:variant='course'/courseMeta 只在小程序
                   // 组件入参存在,RN 侧课程卡是另一枚组件(CourseCarousel),不在本配对面上。
                   // 处置同上方兜底块 —— 数字留在类名可见,收口前置见 carousel-spec 头注。
