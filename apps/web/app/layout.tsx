@@ -21,6 +21,7 @@ import { CurrencyRuntime } from '@/components/common/CurrencyRuntime'
 import { seedServerCurrency } from '@/lib/server-currency'
 
 import './globals.css'
+import './brand-slogan.css'
 // 2026-09-06 修复:KaTeX 数学公式样式改由 JS import 引入(替代 globals.css 的 CSS @import,
 // 后者在 Tailwind v4 + pnpm 软链下生产构建无法解析)。
 import 'katex/dist/katex.min.css'

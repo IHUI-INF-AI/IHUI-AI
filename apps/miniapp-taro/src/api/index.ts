@@ -143,7 +143,11 @@ import {
   sendToolApprovalResponse as _sendToolApprovalResponse,
 } from '@ihui/api-client'
 // 门 300 存量 A 类收口(2026-11-05):等级总览 / 帮助文章走共享端点,端内不再直拼路径。
-import { getCurrentLevel, listHelpArticles } from '@ihui/api-client'
+import {
+  getCurrentLevel,
+  listHelpArticles,
+  getHelpArticle as fetchHelpArticle,
+} from '@ihui/api-client'
 // HTTP 方法助手(get/post/put/patch/del)与 unwrapApi 统一来自 api-bridge,
 // 替代原 utils/request.ts,内部走 @ihui/api-client fetchApi + Taro transport。
 import { unwrapApi, get, post, put, patch, del } from '../utils/api-bridge'
@@ -1727,8 +1731,16 @@ export const getAbout = async (): Promise<{
 }
 export const getHelp = () =>
   unwrapApi(listHelpArticles()).then((r) => ({
-    list: r.list.map((h) => ({ id: h.id, title: h.title, content: h.content ?? '' })),
+    list: r.list.map((h) => ({
+      id: h.id,
+      title: h.title,
+      content: h.content ?? '',
+      slug: h.slug,
+      category: h.category,
+      updatedAt: h.updatedAt,
+    })),
   }))
+export const getHelpArticleDetail = (slug: string) => unwrapApi(fetchHelpArticle(slug))
 export const getPrivacy = () => get<{ content: string }>('/privacy')
 export const getContact = () =>
   get<{ phone: string; email: string; address: string; qq?: string }>('/contact')
@@ -1959,6 +1971,26 @@ export const getBusinessCard = async () => {
   const card = res.list?.[0] ?? {}
   return { ...card, qrcode: (card['qrCode'] as string) ?? '' }
 }
+
+/** 名片管理列表:我的名片 / 收藏的名片(与 RN BusinessCardManage 同一组端点) */
+export const getBusinessCardMine = (params?: { page?: number; pageSize?: number }) =>
+  get<{ list: Array<Record<string, unknown>> }>('/api/business-card/mine', params)
+
+/** 收藏的名片 */
+export const getBusinessCardFavorites = (params?: { page?: number; pageSize?: number }) =>
+  get<{ list: Array<Record<string, unknown>> }>('/api/business-card/favorites', params)
+
+/** 单张名片(编辑态回填) */
+export const getBusinessCardById = (id: string) =>
+  get<Record<string, unknown>>(`/api/business-card/${encodeURIComponent(id)}`)
+
+/** 删除我的名片 */
+export const deleteBusinessCardById = (id: string) =>
+  del(`/api/business-card/${encodeURIComponent(id)}`)
+
+/** 取消收藏 */
+export const unfavoriteBusinessCard = (id: string) =>
+  del(`/api/business-card/favorites/${encodeURIComponent(id)}`)
 
 // 名片保存 —— 对齐后端**唯一**的写入口 `POST /api/business-card/:id`(按 request.userId 做
 // upsert,路径里的 id 被忽略 ⇒ 传 `me` 即可)。web 端 `business-card/edit/PageClient.tsx:130-138`

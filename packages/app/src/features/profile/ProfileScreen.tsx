@@ -79,6 +79,7 @@ export function ProfileScreen({
                 style={styles.avatar}
                 onPress={onAvatarPress}
                 accessibilityRole="button"
+                accessibilityLabel={t('profile.avatarA11y')}
               >
                 {renderAvatar(user?.avatar, user?.nickname, styles)}
               </TouchableOpacity>

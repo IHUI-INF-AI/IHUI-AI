@@ -2438,6 +2438,53 @@ export function runSelfTest() {
     })(),
   )
   t(
+    'KZ 根槽位必须穿透“动画壳 + 类臂/样式键”（ScreenStates#PressableCard 型）: ' +
+      '小程序圆角写在 `.ihui-press-card` 类臂、RN 写在唯一子元素 Pressable 的 `styles.pressCard` 键后；' +
+      '只读根标签会报未判定，穿透后两端都必须读出 [16]',
+    (() => {
+      const tbl = { xs: 2, sm: 4, md: 6, lg: 16, xl: 12, '2xl': 16 }
+      const mini = [
+        'export function PressableCard({ children, className }) {',
+        '  return (',
+        '    <View className={`ihui-press-card ${className ?? ""}`} style={style}>',
+        '      {children}',
+        '    </View>',
+        '  )',
+        '}',
+        '.ihui-press-card {',
+        '  border-radius: var(--radius-lg);',
+        '}',
+        '',
+      ].join('\n')
+      const rn = [
+        'export function PressableCard({ children, style }) {',
+        '  return (',
+        '    <Animated.View style={{ transform: [{ scale }] }}>',
+        '      <Pressable style={[styles.pressCard, style]}>{children}</Pressable>',
+        '    </Animated.View>',
+        '  )',
+        '}',
+        'const styles = StyleSheet.create({',
+        '  pressCard: {',
+        '    borderRadius: rnRadius.lg,',
+        '  },',
+        '})',
+        '',
+      ].join('\n')
+      const opts = { resolveHidden: true, followAnimatedWrapper: true }
+      const a = rootSlotRadiiOf(mini, tbl, 'PressableCard', 0, null, opts)
+      const b = rootSlotRadiiOf(rn, tbl, 'PressableCard', 0, null, opts)
+      return (
+        a.anchored === true &&
+        b.anchored === true &&
+        a.tiers !== null &&
+        b.tiers !== null &&
+        JSON.stringify(a.tiers) === '[16]' &&
+        JSON.stringify(b.tiers) === '[16]'
+      )
+    })(),
+  )
+  t(
     'KX 真仓两型致盲 + 取材错位的回归锁(G-629 阳性对照逼出来的):' +
       '① 参数解构组件必须走出函数体、② 平台宿主 import 不得判成代渲染(跨语句的 import 缠绕不得张冠李戴、' +
       '业务 import 仍须判代渲染)、③ return 与根标签之间夹注释时取材不得错位(pad 等长)',
@@ -2644,7 +2691,11 @@ export function runSelfTest() {
         {},
         table,
       ).findings[0]
-      if (!f || JSON.stringify(f.geometry) !== '{"onlyMiniapp":[8,15],"onlyRn":[4,10]}')
+      if (
+        !f ||
+        JSON.stringify(f.geometry.onlyMiniapp) !== '[8,15]' ||
+        JSON.stringify(f.geometry.onlyRn) !== '[4,10]'
+      )
         return `⑦ 真分叉读数错:${JSON.stringify(f && f.geometry)}`
       if (verdictOf([f], { counts: { LA: 0 } }).red.length !== 1) return '⑦ 真分叉没被锚点问责'
       if (verdictOf([f], { counts: { LA: 4 } }).red.length !== 0) return '⑦ 存量被判成新增'

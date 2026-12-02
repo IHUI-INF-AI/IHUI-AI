@@ -28,9 +28,9 @@ import {
  *  ⇒ 取值档一律取自 tooltip-spec,本文件只做"档 → 本端承载类 / 样式"的映射。
  */
 const RADIUS_CLASS: Record<typeof TOOLTIP_RADIUS_TIER, string> = { md: 'rounded-md' }
-const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
-const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-1.5' }
-const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-xs' }
+const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
+const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-xs-loose' }
+const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-label' }
 const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { md: 'shadow-elevation-md' }
 /**
  * 原生端 `shadow-elevation-*` 类里的 `var(--shadow-elevation-*)` 无法解析(NativeWind 的

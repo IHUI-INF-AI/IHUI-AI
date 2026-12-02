@@ -227,9 +227,9 @@ export default function LoginPopUp({
   )
 
   return (
-    <View className="fixed inset-0 z-[1500] flex items-end" onClick={onClose}>
+    <View className="fixed inset-none z-[1500] flex items-end" onClick={onClose}>
       {/* 遮罩层 */}
-      <View className="absolute inset-0 bg-[var(--color-black-50)]" />
+      <View className="absolute inset-none bg-[var(--color-black-50)]" />
       {/* 抽屉主体 = 角色档 panel → xl(12);圆角只上方,贴底整宽(对齐 RN sheet)。 */}
       <View
         className="relative w-full bg-card ui-panel rounded-t-xl flex flex-col"

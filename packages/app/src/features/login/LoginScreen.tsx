@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Image,
   Linking,
+  PixelRatio,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -122,6 +123,22 @@ function tabLabelKey(tab: LoginTab): string {
       return 'auth.qrLogin'
     default:
       return 'auth.passwordLogin'
+  }
+}
+
+/** tab key → 短标签:仅 2× 字号使用,完整文案仍由 accessibilityLabel 播报 */
+function tabShortLabelKey(tab: LoginTab): string {
+  switch (tab) {
+    case 'email':
+      return 'auth.email'
+    case 'phone':
+      return 'auth.code'
+    case 'password':
+      return 'auth.password'
+    case 'qr':
+      return 'auth.qrLoginShort'
+    default:
+      return 'auth.password'
   }
 }
 
@@ -1288,6 +1305,9 @@ export function LoginScreen(props: LoginScreenProps) {
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  // 2× 字号下 3 等分 tab 每格约 106dp,"验证码登录" 需要 140dp 会折行;
+  // 只换短标签保单行,完整文案交给 TalkBack,不使用 maxFontSizeMultiplier 截字号。
+  const compactTabLabels = PixelRatio.getFontScale() >= 1.8
 
   const tabsList = useMemo<readonly LoginTab[]>(() => tabs ?? ['password'], [tabs])
   const [activeTab, setActiveTab] = useState<LoginTab>(defaultTab ?? tabsList[0] ?? 'password')
@@ -1370,6 +1390,8 @@ export function LoginScreen(props: LoginScreenProps) {
           <View style={styles.tabBar}>
             {tabsList.map((tab) => {
               const active = tab === activeTab
+              const fullLabel = t(tabLabelKey(tab))
+              const visibleLabel = compactTabLabels ? t(tabShortLabelKey(tab)) : fullLabel
               return (
                 <TouchableOpacity
                   key={tab}
@@ -1379,8 +1401,12 @@ export function LoginScreen(props: LoginScreenProps) {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                 >
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {t(tabLabelKey(tab))}
+                  <Text
+                    style={[styles.tabText, active && styles.tabTextActive]}
+                    accessibilityLabel={fullLabel}
+                    numberOfLines={1}
+                  >
+                    {visibleLabel}
                   </Text>
                 </TouchableOpacity>
               )
@@ -1548,7 +1574,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const inputBorder = colorScheme === 'dark' ? tk.border.medium : tk.border.light
   return StyleSheet.create({
     page: {
-      flex: 1,
+      // 2026-12-01:RN 端 2× 字号把整屏套进 ScrollView 后，flex:1（basis 0）会把页面
+      // 固定成视口高、超出部分不参与滚动测量；改成 flexGrow 让页面先按内容取高、
+      // 内容不足时再长满视口，既保留原垂直居中，也让大字号能滚到底。
+      flexGrow: 1,
       backgroundColor: surface,
       paddingHorizontal: rnSpacing['md-loose'],
       // 垂直居中:内容不足一屏时上下留白均衡,避免底部大片空白(2026-09-04)

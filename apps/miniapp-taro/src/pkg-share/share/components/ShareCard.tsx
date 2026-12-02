@@ -70,7 +70,7 @@ export default function ShareCard() {
   }, [result, t])
 
   return (
-    <View className="mx-4 mt-[20rpx] bg-card rounded-lg p-[24rpx]">
+    <View className="mx-lg mt-[20rpx] bg-card rounded-lg p-[24rpx]">
       <Text className="block text-title font-semibold text-foreground">{t('share.title')}</Text>
       <Text className="block mt-[16rpx] text-body-sm leading-[normal] text-muted-foreground">
         {t('share.remark')}

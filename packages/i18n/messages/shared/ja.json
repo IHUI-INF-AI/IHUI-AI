@@ -598,6 +598,7 @@
     "qrLoadFailed": "QR コードの読み込みに失敗しました",
     "qrLoading": "QR コードを読み込み中...",
     "qrLogin": "QR ログイン",
+    "qrLoginShort": "QR",
     "qrNotConfigured": "{platform} QR ログインは未設定です。管理者にお問い合わせください。",
     "qrOpenWeb": "ウェブサイトでスキャン",
     "qrRefresh": "QR コードを更新",

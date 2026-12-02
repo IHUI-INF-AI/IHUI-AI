@@ -1,0 +1,119 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+*/
+
+/* 平台口号字标 — 2026-12-02 统一字体版
+ * 主句「智汇AI」与副句「不止于办公」都使用项目统一字体 var(--font-sans)：
+ * 首页落在 .font-scope-marketing 内即 HarmonyOS Sans SC Home，AI 面板沿用全局
+ * HarmonyOS Sans SC；同源字形，不再加载任何独立字体包。
+ * 版式只做层级：主句 700、紧字距、大字号；副句 500、宽字距、低对比；
+ * 唯一强调色只给 AI。首页与 AI 面板共用这一处实现。 */
+
+.ihui-brand-slogan {
+  --ihui-slogan-accent: #087f99;
+  --ihui-slogan-main-size: clamp(56px, 7vw, 96px);
+  --ihui-slogan-tail-size: clamp(14px, 1.25vw, 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 520px);
+  max-width: 100%;
+  color: var(--color-foreground, #0b1118);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  line-height: 1;
+  text-align: center;
+}
+
+.ihui-brand-slogan__main {
+  display: block;
+  font-size: var(--ihui-slogan-main-size);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.ihui-brand-slogan__accent {
+  margin-left: 0.05em;
+  color: inherit;
+  font-size: 0.88em;
+  letter-spacing: -0.01em;
+}
+
+.ihui-brand-slogan__accent-a {
+  color: inherit;
+}
+
+.ihui-brand-slogan__accent-i {
+  color: var(--ihui-slogan-accent);
+}
+
+.ihui-brand-slogan__tail {
+  display: block;
+  margin-top: 14px;
+  font-size: var(--ihui-slogan-tail-size);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.32em;
+  opacity: 0.64;
+  white-space: nowrap;
+  /* 宽字距会在句尾留下一个字距空档；用负 margin 收回，保持居中视觉。 */
+  margin-right: -0.32em;
+}
+
+/* 非中文语言不硬套中文版式，直接使用项目字体输出整句。 */
+.ihui-brand-slogan--fallback .ihui-brand-slogan__fallback-text {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(15px, 2.4vw, 28px);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  white-space: normal;
+}
+
+.ihui-brand-slogan--hero {
+  width: min(100%, 520px);
+}
+
+.ihui-brand-slogan--panel {
+  --ihui-slogan-main-size: 26px;
+  --ihui-slogan-tail-size: 9.5px;
+  width: 177px;
+}
+
+.ihui-brand-slogan--panel .ihui-brand-slogan__tail {
+  margin-top: 7px;
+}
+
+.ihui-brand-slogan--panel.ihui-brand-slogan--fallback .ihui-brand-slogan__fallback-text {
+  font-size: 12px;
+}
+
+@media (max-width: 1279px) {
+  .ihui-brand-slogan--hero {
+    width: min(100%, 470px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .ihui-brand-slogan--hero {
+    width: min(100%, 400px);
+  }
+}
+
+@media (max-width: 767px) {
+  .ihui-brand-slogan--hero {
+    width: min(100%, 320px);
+  }
+}
+
+.dark .ihui-brand-slogan {
+  --ihui-slogan-accent: #5de3ff;
+  color: var(--color-foreground, #f1f7fb);
+}
+/* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

@@ -12,7 +12,7 @@ export interface PageLoadingProps {
 export default function PageLoading({ text = t('tail.8') }: PageLoadingProps) {
   return (
     <View className="flex flex-col items-center justify-center py-6xl">
-      <View className="w-8 h-8 mb-md rounded-full border-2 border-border border-t-brand-accent-deep animate-spin" />
+      <View className="w-3xl h-3xl mb-md rounded-full border-2 border-border border-t-brand-accent-deep animate-spin" />
       <Text className="text-body text-muted-foreground">{text}</Text>
     </View>
   )

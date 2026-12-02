@@ -306,7 +306,7 @@ export default function NavBar({
     return (
       <NavBarCore
         platform={NAVBAR_PLATFORM}
-        containerClassName="sticky top-0 left-0 right-0 z-[1001] flex flex-col"
+        containerClassName="sticky top-none left-none right-none z-[1001] flex flex-col"
         containerStyle={chromeStyle}
         leading={
           <View
@@ -548,8 +548,8 @@ export default function NavBar({
       platform={NAVBAR_PLATFORM}
       containerClassName={
         sticky
-          ? 'sticky top-0 left-0 right-0 z-[1001] flex flex-col'
-          : 'fixed top-0 left-0 right-0 z-50 flex flex-col'
+          ? 'sticky top-none left-none right-none z-[1001] flex flex-col'
+          : 'fixed top-none left-none right-none z-50 flex flex-col'
       }
       containerStyle={{
         ...chromeStyle,
@@ -558,7 +558,7 @@ export default function NavBar({
       leading={<View style={{ height: px(statusBarHeight) }} />}
       rowClassName="relative flex items-center justify-center"
       rowStyle={{ height: px(rowHeight), ...glassRowStyle }}
-      leftClassName="absolute left-2 flex items-center gap-[8rpx]"
+      leftClassName="absolute left-sm flex items-center gap-[8rpx]"
       leftStyle={{
         ...rowBoxStyle,
         // 中槽标题层铺满整行,侧钮必须压在它之上才点得到
@@ -582,7 +582,7 @@ export default function NavBar({
       titleStyle={{ color: textColor, ...TITLE_STYLE }}
       subtitle={subtitle}
       subtitleStyle={{ color: textColor, ...SUBTITLE_STYLE }}
-      rightClassName="absolute right-3 flex items-center gap-[8rpx]"
+      rightClassName="absolute right-md flex items-center gap-[8rpx]"
       rightStyle={{
         ...rowBoxStyle,
         // 与左槽同一命中口径:侧钮压在中槽之上
@@ -614,7 +614,7 @@ export default function NavBar({
       trailing={
         notification ? (
           <View
-            className="absolute left-0 right-0 flex items-center justify-between px-[32rpx] py-[16rpx]"
+            className="absolute left-none right-none flex items-center justify-between px-[32rpx] py-[16rpx]"
             style={{
               top: px(statusBarHeight + rowHeight),
               backgroundColor: 'var(--color-notification-bg)',

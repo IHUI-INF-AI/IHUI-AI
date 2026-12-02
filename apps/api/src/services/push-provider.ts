@@ -453,8 +453,6 @@ const HUAWEI_PUSH_BASE = 'https://push-api.cloud.huawei.com/v1'
 const HUAWEI_TOKEN_REFRESH_AHEAD_MS = 60_000
 
 let cachedHuaweiAccessToken: { token: string; expireAt: number } | null = null
-/** HarmonyOS 应用与 Android 应用是两套 OAuth 凭据，不能共用 Android token。 */
-let cachedHuaweiHarmonyOAuthToken: { token: string; expireAt: number } | null = null
 
 /** 是否配置了华为 Push（不在日志中暴露 secret）。 */
 export function isHuaweiPushConfigured(): boolean {
@@ -489,52 +487,6 @@ async function getHuaweiAccessToken(): Promise<string | null> {
     if (!data.access_token) return null
     const expiresIn = Number(data.expires_in)
     cachedHuaweiAccessToken = {
-      token: data.access_token,
-      expireAt:
-        now +
-        (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 -
-        HUAWEI_TOKEN_REFRESH_AHEAD_MS,
-    }
-    return data.access_token
-  } catch {
-    return null
-  }
-}
-
-/**
- * HarmonyOS 应用的 OAuth token。2026-11-30 在 AGC 新建 `智汇AI鸿蒙版`
- * （App ID 6917623203991477542 / bundle zh.ai.sq.hm）后，HarmonyOS 与 Android
- * 是两套应用级 secret；v3 必须用 HarmonyOS 自己的凭据换 token，不能拿 Android
- * 的 `115751745` token 冒充，否则真机侧服务端鉴权会错配。
- */
-async function getHuaweiHarmonyOAuthToken(): Promise<string | null> {
-  const now = Date.now()
-  if (cachedHuaweiHarmonyOAuthToken && cachedHuaweiHarmonyOAuthToken.expireAt > now) {
-    return cachedHuaweiHarmonyOAuthToken.token
-  }
-  const appId = env.HUAWEI_HARMONY_PUSH_APP_ID || env.HUAWEI_PUSH_APP_ID
-  const appSecret = env.HUAWEI_HARMONY_PUSH_APP_SECRET || env.HUAWEI_PUSH_APP_SECRET
-  if (!appId || !appSecret) return null
-  try {
-    const body = new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: appId,
-      client_secret: appSecret,
-    })
-    const resp = await fetchWithTimeout(
-      HUAWEI_TOKEN_URL,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body,
-      },
-      20_000,
-    )
-    if (!resp.ok) return null
-    const data = (await resp.json()) as { access_token?: string; expires_in?: number }
-    if (!data.access_token) return null
-    const expiresIn = Number(data.expires_in)
-    cachedHuaweiHarmonyOAuthToken = {
       token: data.access_token,
       expireAt:
         now +
@@ -640,6 +592,7 @@ const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
 const HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS = 60_000
 
 interface HuaweiServiceAccount {
+  project_id?: string
   key_id: string
   private_key: string
   sub_account: string
@@ -697,28 +650,24 @@ async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
   if (cachedHuaweiHarmonyJwt && cachedHuaweiHarmonyJwt.expireAt > now) {
     return cachedHuaweiHarmonyJwt.token
   }
-  // 优先用 HarmonyOS 应用自己的 OAuth 凭据；v3 与 Android v1 的应用级 token 不能混用。
-  const oauth = await getHuaweiHarmonyOAuthToken()
-  if (oauth) {
-    cachedHuaweiHarmonyJwt = { token: oauth, expireAt: now + 55 * 60 * 1000 }
-    return oauth
-  }
-  // 静态 JWT / 服务账号只作 fallback（部分项目要求 5.x 服务账号鉴权）。
-  if (env.HUAWEI_HARMONY_PUSH_TOKEN) {
-    return env.HUAWEI_HARMONY_PUSH_TOKEN
-  }
+  // HarmonyOS 5+ v3 REST API 只支持服务账号 JWT；OAuth Access Token 会返回 80200001。
   const sa = decodeHuaweiServiceAccount()
-  if (!sa) return null
-  try {
-    const token = signHuaweiJwtPS256(sa, now)
-    cachedHuaweiHarmonyJwt = {
-      token,
-      expireAt: now + 3600 * 1000 - HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS,
+  if (sa) {
+    const projectId = env.HUAWEI_HARMONY_PUSH_PROJECT_ID
+    if (sa.project_id && projectId && sa.project_id !== projectId) return null
+    try {
+      const token = signHuaweiJwtPS256(sa, now)
+      cachedHuaweiHarmonyJwt = {
+        token,
+        expireAt: now + 3600 * 1000 - HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS,
+      }
+      return token
+    } catch {
+      return null
     }
-    return token
-  } catch {
-    return null
   }
+  // 静态 JWT 仅作回退；不要再回退到 OAuth Access Token。
+  return env.HUAWEI_HARMONY_PUSH_TOKEN || null
 }
 
 async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Promise<PushResult> {

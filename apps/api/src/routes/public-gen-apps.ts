@@ -30,6 +30,7 @@ import {
   recordOut,
   validateRecordData,
 } from '../services/gen-app-helpers.js'
+import { recordQuotaState } from '../services/gen-app-quota.js'
 import { signAsset, signedUrl } from './gen-app-assets.js'
 
 const codeParamSchema = z.object({
@@ -349,6 +350,19 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
             .send(error(400, err instanceof Error ? err.message : '表单填写不正确'))
         }
         const phoneNormalized = pickPhone(spec.data, values)
+
+        const quota = await recordQuotaState(tx, app.id, tenantId)
+        if (quota.limit > 0 && quota.current >= quota.limit) {
+          return reply
+            .status(429)
+            .send(
+              error(
+                429,
+                '该应用提交数量已达上限，暂时无法继续接收新记录',
+                'APP_RECORD_QUOTA_EXCEEDED',
+              ),
+            )
+        }
 
         if (phoneNormalized) {
           const [existing] = await tx

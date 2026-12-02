@@ -29,8 +29,8 @@ export default function NoteEditor({
   if (!visible) return null
 
   return (
-    <View className="fixed inset-0 z-[2000] flex items-end" onClick={onCancel}>
-      <View className="absolute inset-0 bg-[var(--color-black-40)]" />
+    <View className="fixed inset-none z-[2000] flex items-end" onClick={onCancel}>
+      <View className="absolute inset-none bg-[var(--color-black-40)]" />
       <View
         className="relative bg-card ui-card rounded-t-lg w-full px-lg pb-2xl pt-lg"
         onClick={(e) => e.stopPropagation()}

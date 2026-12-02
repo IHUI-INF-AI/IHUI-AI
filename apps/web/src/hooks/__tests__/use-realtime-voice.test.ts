@@ -98,7 +98,7 @@ describe('useRealtimeVoice', () => {
       await result.current.start()
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     expect(sock.url).toContain('/ws/voice/stream?token=test-token')
     const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
     expect(first.type).toBe('start')
@@ -114,7 +114,7 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       sock.emit({ type: 'stt', text: '帮我查一下今天的日程', sttMs: 420 })
       sock.emit({ type: 'final', text: '你有两个会。', engineMs: 880 })
@@ -134,7 +134,7 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       sock.emit({ type: 'final', text: '这是一段很长的回复……', engineMs: 900 })
     })
@@ -151,7 +151,7 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       result.current.stop()
     })

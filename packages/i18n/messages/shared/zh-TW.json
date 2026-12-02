@@ -712,6 +712,7 @@
     "qrLoadFailed": "QR Code 載入失敗",
     "qrLoading": "QR Code 載入中...",
     "qrLogin": "掃碼登入",
+    "qrLoginShort": "掃碼",
     "qrNotConfigured": "{platform} 掃碼登入未設定,請聯繫管理員",
     "qrOpenWeb": "打開網頁掃碼",
     "qrRefresh": "重新整理 QR Code",

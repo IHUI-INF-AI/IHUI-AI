@@ -712,6 +712,7 @@
     "qrLoadFailed": "Failed to load QR code",
     "qrLoading": "Loading QR code...",
     "qrLogin": "QR code login",
+    "qrLoginShort": "QR",
     "qrNotConfigured": "{platform} QR login is not configured. Please contact the administrator.",
     "qrOpenWeb": "Scan on the website",
     "qrRefresh": "Refresh QR code",

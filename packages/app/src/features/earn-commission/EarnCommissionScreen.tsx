@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
@@ -35,6 +35,9 @@ export function EarnCommissionScreen({
   overview,
   onOpenVip,
   rates = [],
+  inviteCode = '',
+  inviteUrl = '',
+  onCopyInvite,
   loading = false,
   error = null,
   onRetry,
@@ -42,9 +45,17 @@ export function EarnCommissionScreen({
 }: EarnCommissionScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const [copied, setCopied] = useState(false)
 
   const totalEarnings = overview?.totalCommission ?? 0
   const invitedCount = overview?.invitedCount ?? 0
+  const pendingSettlement = overview?.pendingCommission ?? 0
+
+  const handleCopy = (): void => {
+    if (!inviteUrl || !onCopyInvite) return
+    onCopyInvite(inviteUrl)
+    setCopied(true)
+  }
 
   return (
     <View style={styles.root}>
@@ -84,8 +95,46 @@ export function EarnCommissionScreen({
                   {t('earnCommission.invitedCount') || '邀请人数'}
                 </Text>
               </View>
+              <View style={styles.statsItem}>
+                <Text style={styles.statsValue}>{'¥' + (pendingSettlement / 100).toFixed(2)}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.pendingSettlement') || '待结算'}
+                </Text>
+              </View>
             </View>
           </View>
+          {inviteCode ? (
+            <View style={styles.inviteCard}>
+              <View style={styles.inviteHead}>
+                <Text style={styles.inviteTitle}>
+                  {t('earnCommission.inviteTitle') || '邀请码'}
+                </Text>
+                <Text style={styles.inviteCode}>
+                  {t('earnCommission.inviteCode') || '邀请码'}: {inviteCode}
+                </Text>
+              </View>
+              <View style={styles.inviteRow}>
+                <Text style={styles.inviteUrl} numberOfLines={1}>
+                  {inviteUrl || (t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...')}
+                </Text>
+                {onCopyInvite ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('earnCommission.copy') || '复制'}
+                    style={styles.copyBtn}
+                    onPress={handleCopy}
+                    disabled={!inviteUrl}
+                  >
+                    <Text style={styles.copyBtnText}>
+                      {copied
+                        ? t('earnCommission.copied') || '已复制'
+                        : t('earnCommission.copy') || '复制'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>{t('earnCommission.rules') || '分佣规则'}</Text>
             {RULE_KEYS.map((key, index) => (
@@ -184,6 +233,55 @@ function createStyles(tk: AppThemeTokens) {
     statsItem: { alignItems: 'center', gap: rnSpacing['xs-loose'] },
     statsValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     statsLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    inviteCard: {
+      backgroundColor: tk.surface.light,
+      borderRadius: rnRadius.lg,
+      padding: rnSpacing['md-loose'],
+      gap: rnSpacing.md,
+    },
+    inviteHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    inviteTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    inviteCode: {
+      fontSize: rnType.label.size,
+      color: tk.brand.DEFAULT,
+      backgroundColor: tk.surface.bg,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: 2,
+      overflow: 'hidden',
+    },
+    inviteRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    inviteUrl: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      backgroundColor: tk.surface.bg,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+    },
+    copyBtn: {
+      height: rnControlHeight.regular,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.brand.cta,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    copyBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     sectionCard: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,

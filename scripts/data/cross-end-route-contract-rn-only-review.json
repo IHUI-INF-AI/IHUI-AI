@@ -1,8 +1,8 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 63,
-  "totalScreens": 52,
-  "decidedNotApplicable": 52,
+  "totalRoutes": 62,
+  "totalScreens": 51,
+  "decidedNotApplicable": 51,
   "decidedPlatformDifference": 41,
   "needsReview": 0,
   "screens": [
@@ -162,21 +162,6 @@
         "at": "2026-11-27",
         "source": "cross-end-2026-11-27-closure"
       },
-      "disposition": "decided-not-applicable"
-    },
-    {
-      "rn": "apps/mobile-rn/src/screens/BusinessCardScreen.tsx",
-      "routes": [
-        "business-card"
-      ],
-      "priorVerdicts": [
-        {
-          "verdict": "not-applicable",
-          "route": "-",
-          "at": "2026-11-06"
-        }
-      ],
-      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {

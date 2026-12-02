@@ -89,6 +89,7 @@ import ModelsPromptsScreen from '../screens/ModelsPromptsScreen'
 import EduAttendanceScreen from '../screens/EduAttendanceScreen'
 import EduMyAttendanceScreen from '../screens/EduMyAttendanceScreen'
 import EduAttendanceQrScreen, { EduAttendanceScanScreen } from '../screens/EduAttendanceQrScreen'
+import EduLeaveScreen from '../screens/EduLeaveScreen'
 import EduGradesScreen from '../screens/EduGradesScreen'
 import EduParentScreen from '../screens/EduParentScreen'
 import EduParentBindScreen from '../screens/EduParentBindScreen'
@@ -541,6 +542,7 @@ export type RootStackParamList = {
   EduAttendance: undefined
   EduMyAttendance: undefined
   EduAttendanceQr: undefined
+  EduLeave: undefined
   EduAttendanceScan: undefined
   EduGrades: undefined
   EduParent: undefined
@@ -1166,6 +1168,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="EduAttendance" component={EduAttendanceScreen} />
             <RootStack.Screen name="EduMyAttendance" component={EduMyAttendanceScreen} />
             <RootStack.Screen name="EduAttendanceQr" component={EduAttendanceQrScreen} />
+            <RootStack.Screen name="EduLeave" component={EduLeaveScreen} />
             <RootStack.Screen name="EduAttendanceScan" component={EduAttendanceScanScreen} />
             <RootStack.Screen name="EduGrades" component={EduGradesScreen} />
             <RootStack.Screen name="EduParent" component={EduParentScreen} />

@@ -327,7 +327,7 @@ export default function VoicePage() {
       </ScrollView>
 
       <View className="py-[16rpx] px-[32rpx] bg-card">
-        <View className="flex items-center gap-[12rpx] mb-[12rpx] last:mb-0">
+        <View className="flex items-center gap-[12rpx] mb-[12rpx] last:mb-none">
           <Text className="text-label text-muted-foreground w-[64rpx]">
             {tt('ai.voice.speed', '语速')}
           </Text>
@@ -342,7 +342,7 @@ export default function VoicePage() {
             </View>
           ))}
         </View>
-        <View className="flex items-center gap-[12rpx] mb-[12rpx] last:mb-0">
+        <View className="flex items-center gap-[12rpx] mb-[12rpx] last:mb-none">
           <Text className="text-label text-muted-foreground w-[64rpx]">
             {tt('ai.voice.timbre', '音色')}
           </Text>

@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -57,6 +58,11 @@ export function HelpScreen({
   onFeedbackContentChange,
   onSubmitFeedback,
   onToast,
+  onOpenArticle,
+  articleDetail,
+  onCloseArticle,
+  onOpenNeighbor,
+  formatArticleDate,
 }: HelpScreenProps) {
   assertRequiredPort('onToast', onToast)
 
@@ -68,6 +74,74 @@ export function HelpScreen({
   const visibleItems = useMemo(() => filterHelpItems(items, searchValue), [items, searchValue])
   // 首屏失败(无任何数据)走整屏 ErrorState;已有数据时仍保留列表 + 内联错误条,不清空用户已看到的内容
   const firstLoadFailed = Boolean(error) && items.length === 0 && !loading
+
+  // slug 详情态:与 web `help/[slug]` 同一组信息(category/updatedAt/viewCount/prev/next),
+  // 但渲染仍在共享屏内,RN/小程序同一套;返回键回列表而不是退出帮助。
+  if (articleDetail) {
+    const a = articleDetail.article
+    const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <BackChevron
+            onPress={onCloseArticle ?? onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+          />
+          <Text style={styles.title} numberOfLines={1}>
+            {t('help.title')}
+          </Text>
+        </View>
+        <ScrollView contentContainerStyle={styles.articleBody}>
+          <Text style={styles.articleTitle}>{a.title}</Text>
+          <View style={styles.articleMetaRow}>
+            {a.categoryName || a.category ? (
+              <Text style={styles.articleMeta}>{a.categoryName ?? a.category}</Text>
+            ) : null}
+            {dateText ? <Text style={styles.articleMeta}>{dateText}</Text> : null}
+            {typeof a.viewCount === 'number' ? (
+              <Text style={styles.articleMeta}>{a.viewCount}</Text>
+            ) : null}
+          </View>
+          <Text style={styles.articleContent} selectable>
+            {a.content}
+          </Text>
+          {articleDetail.prev || articleDetail.next ? (
+            <View style={styles.neighborRow}>
+              {articleDetail.prev && onOpenNeighbor ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.neighborBtn}
+                  onPress={() => onOpenNeighbor(articleDetail.prev!.slug)}
+                >
+                  <Text style={styles.neighborHint}>‹</Text>
+                  <Text style={styles.neighborTitle} numberOfLines={2}>
+                    {articleDetail.prev.title}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.neighborBtn} />
+              )}
+              {articleDetail.next && onOpenNeighbor ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={[styles.neighborBtn, styles.neighborBtnRight]}
+                  onPress={() => onOpenNeighbor(articleDetail.next!.slug)}
+                >
+                  <Text style={[styles.neighborTitle, styles.neighborTitleRight]} numberOfLines={2}>
+                    {articleDetail.next.title}
+                  </Text>
+                  <Text style={styles.neighborHint}>›</Text>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.neighborBtn} />
+              )}
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+    )
+  }
 
   return (
     <View style={styles.container}>
@@ -183,14 +257,24 @@ export function HelpScreen({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.question}
-              onPress={() => onToggle(item.id)}
+              onPress={() => {
+                if (onOpenArticle && item.slug) {
+                  onOpenArticle(item.slug)
+                  return
+                }
+                onToggle(item.id)
+              }}
             >
               <Text style={styles.questionText} numberOfLines={2}>
                 {item.question}
               </Text>
-              <Text style={styles.toggle}>{expandedId === item.id ? '−' : '+'}</Text>
+              <Text style={styles.toggle}>
+                {onOpenArticle && item.slug ? '›' : expandedId === item.id ? '−' : '+'}
+              </Text>
             </TouchableOpacity>
-            {expandedId === item.id ? <Text style={styles.answerText}>{item.answer}</Text> : null}
+            {!onOpenArticle && expandedId === item.id ? (
+              <Text style={styles.answerText}>{item.answer}</Text>
+            ) : null}
           </View>
         )}
       />
@@ -250,6 +334,53 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       lineHeight: rnType.bodySm.lineHeight,
     },
+    articleBody: {
+      paddingHorizontal: rnSpacing['md-loose'],
+      paddingTop: rnSpacing.md,
+      paddingBottom: rnSpacing['5xl'],
+    },
+    articleTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+      lineHeight: rnType.heading.lineHeight,
+    },
+    articleMetaRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      marginTop: rnSpacing.sm,
+      marginBottom: rnSpacing['md-loose'],
+    },
+    articleMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
+    articleContent: {
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+      lineHeight: rnType.body.lineHeight,
+    },
+    neighborRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.md,
+      marginTop: rnSpacing['2xl'],
+    },
+    neighborBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.surface.light,
+    },
+    neighborBtnRight: { justifyContent: 'flex-end' },
+    neighborHint: { fontSize: rnType.heading.size, color: tk.brand.DEFAULT },
+    neighborTitle: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+    },
+    neighborTitleRight: { textAlign: 'right' },
     sectionTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

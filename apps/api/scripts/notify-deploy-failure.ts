@@ -263,7 +263,9 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
         args.probeDeliver = true
         break
       case '--probe-channel': {
-        const v = String(takeOptValue(argv, i, '--probe-channel') || '').trim().toLowerCase()
+        const v = String(takeOptValue(argv, i, '--probe-channel') || '')
+          .trim()
+          .toLowerCase()
         if (v !== 'smtp' && v !== 'resend') {
           process.stderr.write(`--probe-channel 只接受 smtp / resend,实得 "${v}"(不猜,直接退 2)\n`)
           process.exit(2)
@@ -362,9 +364,17 @@ function normalizeSeverity(raw: string | undefined): Severity {
  * 冒充部署失败 —— 这是 2026-11-30 假警报风暴的直接成因。这里按来源兜底:
  * 只有 source 明确属于部署链时才保留「部署失败」字样,其余一律降成中性「系统告警」。
  */
-function safeAlertTitle(title: string, source: string, environment: string, locale: MailLocale): string {
+function safeAlertTitle(
+  title: string,
+  source: string,
+  environment: string,
+  locale: MailLocale,
+): string {
   const looksDeployFailed = /部署失败|deploy\s*failed/i.test(title)
-  const fromDeployChain = /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(source)
+  const fromDeployChain =
+    /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(
+      source,
+    )
   if (!looksDeployFailed || fromDeployChain) return title
   return locale === 'en' ? `System alert — ${environment}` : `系统告警 — ${environment}`
 }
@@ -1442,7 +1452,12 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
       renderAlertEmail({
         severity,
         source,
-        title: safeAlertTitle(args.title ?? defaultAlertTitle(environment, g.locale), source, environment, g.locale),
+        title: safeAlertTitle(
+          args.title ?? defaultAlertTitle(environment, g.locale),
+          source,
+          environment,
+          g.locale,
+        ),
         message,
         plain: args.plain,
         time,

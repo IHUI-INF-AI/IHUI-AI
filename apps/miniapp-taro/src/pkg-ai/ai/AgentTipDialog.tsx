@@ -51,7 +51,7 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
 
   return (
     <View
-      className="fixed top-0 left-0 right-0 bottom-0 bg-[var(--color-black-40)] flex items-center justify-center z-[100]"
+      className="fixed top-none left-none right-none bottom-none bg-[var(--color-black-40)] flex items-center justify-center z-[100]"
       onClick={onClose}
       hoverClass="opacity-60"
     >

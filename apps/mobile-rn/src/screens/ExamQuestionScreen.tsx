@@ -6,7 +6,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getExamById, submitAnswer } from '@ihui/api-client'
+import {
+  getExamById,
+  startExam,
+  submitAnswer,
+  submitExamRecord,
+  type ExamResult,
+} from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import {
   ExamQuestionScreen as SharedExamQuestionScreen,
@@ -101,6 +107,9 @@ export function ExamQuestionScreen() {
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<AnswersMap>({})
   const [submitting, setSubmitting] = useState(false)
+  // 正式答题记录 id:POST /exam/papers/:id/start 创建,交卷走 /exam/records/:id/submit
+  // (与 web PageClient 同一条链路;无记录时才退回旧的 submit-answers 兼容口)
+  const [recordId, setRecordId] = useState<string | null>(null)
   // 剩余秒数;undefined = 卷面无时长(不渲染倒计时,也不自动交卷)
   const [leftSec, setLeftSec] = useState<number | undefined>(undefined)
   // 截止时刻(毫秒)。倒计时按墙钟推导,切后台再回来不会白送时间
@@ -110,6 +119,8 @@ export function ExamQuestionScreen() {
   answersRef.current = answers
   const submittingRef = useRef(false)
   const autoSubmittedRef = useRef(false)
+  // 同一次进入只 start 一次(重载题目不重复建记录,避免多份进行中答卷)
+  const startedForRef = useRef<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -138,6 +149,18 @@ export function ExamQuestionScreen() {
         const budget = payload.exam.duration > 0 ? payload.exam.duration * 60 : undefined
         deadlineRef.current = budget === undefined ? null : Date.now() + budget * 1000
         setLeftSec(budget)
+        // 开始答题:先落一条正式记录,交卷时按记录 id 提交(与 web 的 startExam 同源)。
+        // 失败不阻断作答,提交时退回 submit-answers 兼容口,但如实把原因留给用户可见的提交错误。
+        if (startedForRef.current !== examId) {
+          startedForRef.current = examId
+          const startRes = await startExam<{ record: { id: string } }>(examId)
+          if (cancelled) return
+          if (startRes.success && startRes.data?.record?.id) {
+            setRecordId(startRes.data.record.id)
+          } else {
+            setRecordId(null)
+          }
+        }
       } else {
         setError(apiFailureToText(res, t('examQuestion.loadFailed')))
       }
@@ -171,18 +194,25 @@ export function ExamQuestionScreen() {
     setSubmitting(true)
     setError('')
     const payload = serializeAnswers(questionsRef.current, answersRef.current)
-    const res = await submitAnswer({
-      examId,
-      answers: payload as unknown as { questionId: string; answer: string | string[] }[],
-    })
+    const res = recordId
+      ? await submitExamRecord<{ result: ExamResult }>(recordId, { answers: payload })
+      : await submitAnswer({
+          examId,
+          answers: payload as unknown as { questionId: string; answer: string | string[] }[],
+        })
     submittingRef.current = false
     setSubmitting(false)
     if (!res.success) {
       setError(apiFailureToText(res, t('examQuestion.submitFailed')))
       return
     }
+    // 交卷即进结果页(与 web 同一条闭环):记录 id 来自 startExam;没有记录时退回列表,不伪造 id
+    if (recordId) {
+      navigation.replace('ExamResult', { id: recordId })
+      return
+    }
     navigation.goBack()
-  }, [examId, navigation, t])
+  }, [examId, recordId, navigation, t])
 
   // 倒计时:按截止时刻逐秒重算;到 0 自动交卷(对齐 web PageClient 的自动交卷),
   // 只触发一次;自动交卷失败后仍可手动交卷

@@ -521,6 +521,7 @@
     "loginNowBtn": "Sign in now",
     "laterBtn": "Later",
     "profileSaved": "Profile saved",
+    "avatarA11y": "Profile avatar",
     "avatarNeedPerm": "Photo access needed to change avatar",
     "avatarUploading": "Uploading avatar...",
     "avatarUploadFail": "Avatar upload failed",
@@ -607,6 +608,8 @@
     "refresh": "Refresh"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "Payment Orders",
     "subtitle": "View and manage your payment orders",
     "loadFailed": "Failed to load orders",
@@ -2089,6 +2092,13 @@
     "colLevel": "Level"
   },
   "earnCommission": {
+
+    "pendingSettlement": "Pending Settlement",
+    "inviteTitle": "Invite Code",
+    "inviteCode": "Invite Code",
+    "inviteLinkPlaceholder": "Generating invite link...",
+    "copy": "Copy",
+    "copied": "Copied",
     "title": "Commission Program",
     "introTitle": "Invite Friends, Earn Commissions",
     "introDesc": "Join the commission program. Invite friends to sign up as members and earn 20% commission on their membership fees",
@@ -6283,6 +6293,16 @@
     "close": "Close comments"
   },
   "businesscard": {
+    "myCards": "My Cards",
+    "create": "Create",
+    "favorites": "Favorite Cards",
+    "emptyMine": "No cards yet. Create one first.",
+    "emptyFavorites": "No favorite cards yet",
+    "edit": "Edit",
+    "share": "Share",
+    "delete": "Delete",
+    "unfavorite": "Unfavorite",
+    "loading": "Loading",
     "unnamed": "Unnamed",
     "loadFailBody": "Load failed",
     "shareWechat": "WeChat friends",
@@ -6292,6 +6312,8 @@
     "updated": "Business card updated",
     "submitFail": "Submit failed",
     "customFail": "Card customization failed. Retry.",
+    "deleteConfirm": "Delete this card?",
+    "deleteFail": "Delete failed",
     "title": "My Business Card"
   },
   "model": {
@@ -6459,6 +6481,19 @@
     "agentAssist": "Agent assist"
   },
   "eduAttendance": {
+    "leaveTitle": "Leave Requests",
+    "leavePending": "Pending",
+    "leaveAll": "All",
+    "leaveApprove": "Approve",
+    "leaveReject": "Reject",
+    "leaveDelete": "Delete",
+    "leaveEmpty": "No leave requests",
+    "leaveStudent": "Student",
+    "leavePeriod": "Period",
+    "leaveReason": "Reason",
+    "leaveLoadFailed": "Load failed",
+    "leaveOpFailed": "Operation failed",
+    "leaveDeleteConfirm": "Delete this leave request?",
     "title": "Attendance",
     "student": "Student",
     "statusTitle": "Status",

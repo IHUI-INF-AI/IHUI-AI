@@ -5,6 +5,7 @@
     "rootDir": "./src",
     "moduleResolution": "Bundler",
     "lib": ["ES2023"],
+    "types": [],
     "composite": false,
     "incremental": false,
     "declaration": true,

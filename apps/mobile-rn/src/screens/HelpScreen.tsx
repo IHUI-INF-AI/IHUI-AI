@@ -7,11 +7,13 @@ import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { HelpScreen as SharedHelpScreen, type HelpListItem } from '@ihui/rn-app'
-import { fetchApi } from '@ihui/api-client'
+import { getHelpArticle, fetchApi } from '@ihui/api-client'
+import type { HelpArticleDetailState } from '@ihui/types'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useRefreshOnFocus } from '../hooks'
 import { useHostPorts } from '../host/use-host-ports'
+import { formatDateByTemplate } from '../utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -33,6 +35,34 @@ export function HelpScreen() {
     'idle' | 'submitting' | 'success' | 'failed'
   >('idle')
   const [feedbackError, setFeedbackError] = useState('')
+  // slug 详情轴:列表点进去取 /help/articles/:slug,同一共享屏切详情/列表
+  const [articleDetail, setArticleDetail] = useState<HelpArticleDetailState | null>(null)
+  const { onToast } = useHostPorts()
+
+  const openArticle = useCallback(
+    async (slug: string) => {
+      const res = await getHelpArticle(slug)
+      if (!res.success) {
+        onToast(res.error || t('help.loadFailed'))
+        return
+      }
+      const d = res.data
+      setArticleDetail({
+        article: {
+          slug,
+          title: d.article.title,
+          content: d.article.content,
+          category: d.article.category,
+          categoryName: d.categoryName,
+          updatedAt: d.article.updatedAt,
+          viewCount: d.article.viewCount,
+        },
+        prev: d.prev ?? null,
+        next: d.next ?? null,
+      })
+    },
+    [onToast, t],
+  )
 
   const load = useCallback(async () => {
     setError('')
@@ -100,8 +130,6 @@ export function HelpScreen() {
     }
   }, [feedbackName, feedbackContact, feedbackContent, t])
 
-  const { onToast } = useHostPorts()
-
   return (
     <SharedHelpScreen
       t={t}
@@ -127,6 +155,15 @@ export function HelpScreen() {
       onFeedbackContentChange={setFeedbackContent}
       onSubmitFeedback={handleSubmitFeedback}
       onToast={onToast}
+      onOpenArticle={(slug) => {
+        void openArticle(slug)
+      }}
+      articleDetail={articleDetail}
+      onCloseArticle={() => setArticleDetail(null)}
+      onOpenNeighbor={(slug) => {
+        void openArticle(slug)
+      }}
+      formatArticleDate={(iso) => formatDateByTemplate(iso, 'YYYY-MM-DD')}
     />
   )
 }

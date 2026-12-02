@@ -261,6 +261,7 @@ export function AiWorldScreen({
             <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
             <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.benchmarkAction}
               onPress={onPressBenchmark}
               activeOpacity={0.8}
@@ -521,7 +522,13 @@ function EntryCard({
 
   if (!onPress) return <View style={styles.entryCard}>{body}</View>
   return (
-    <TouchableOpacity style={styles.entryCard} onPress={onPress} activeOpacity={0.78}>
+    <TouchableOpacity
+      style={styles.entryCard}
+      onPress={onPress}
+      activeOpacity={0.78}
+      accessibilityRole="button"
+      accessibilityLabel={item.title || t('aiWorld.kindLabel')}
+    >
       {body}
     </TouchableOpacity>
   )

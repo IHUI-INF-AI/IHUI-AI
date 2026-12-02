@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import time
 import uuid
 from collections.abc import Callable
@@ -54,6 +55,21 @@ from .prompt_registry import prompt_registry
 from .tool_context_boundary import scan_and_frame_tool_result
 
 logger = logging.getLogger(__name__)
+
+
+def _resolve_parallel_default() -> int:
+    """并行派发默认并发：沿用 SUBAGENT_MAX_CONCURRENT，非法值回落 5。"""
+    raw = (os.getenv("SUBAGENT_MAX_CONCURRENT") or "").strip()
+    if not raw:
+        return 5
+    try:
+        value = int(raw)
+    except ValueError:
+        return 5
+    return value if 1 <= value <= 32 else 5
+
+
+_DEFAULT_PARALLEL_CONCURRENCY = _resolve_parallel_default()
 
 
 @dataclass
@@ -1386,7 +1402,7 @@ class AgentOrchestrator:
     async def invoke_parallel(
         self,
         tasks: list[dict[str, Any]],
-        max_concurrency: int = 5,
+        max_concurrency: int = _DEFAULT_PARALLEL_CONCURRENCY,
         progress_callback: Callable[[dict[str, Any]], None] | None = None,
         tool_allow: list[str] | None = None,
         tool_deny: list[str] | None = None,
@@ -1395,7 +1411,7 @@ class AgentOrchestrator:
 
         Args:
             tasks: [{"name": "agent-name", "task": "任务描述", "context": {...可选}}, ...]
-            max_concurrency: 最大并发数(默认 5,防止资源耗尽)。
+            max_concurrency: 最大并发数(默认取 SUBAGENT_MAX_CONCURRENT,未设时 5)。
             progress_callback: 可选进度回调,每个 task 的进度事件都会调用(含 task_index 用于区分)。
 
         Returns:

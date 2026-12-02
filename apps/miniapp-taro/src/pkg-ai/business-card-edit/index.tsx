@@ -1,0 +1,294 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 名片新建/编辑(小程序)—— 字段与 Web `/business-card/edit` 逐项对齐:
+ * name/title/company/phone/email/wechat/address/avatar/bio/template。
+ * 写入口与 Web 相同:`POST /api/business-card/me`(按登录用户 upsert)。
+ */
+import { useEffect, useState } from 'react'
+import { View, Text, Input, Textarea, Picker, Button } from '@tarojs/components'
+import Taro, { useRouter } from '@tarojs/taro'
+import * as api from '@/api'
+import { useI18n } from '@/i18n'
+import ThemeRoot from '@/components/ThemeRoot'
+import { onToast } from '@/host/on-toast'
+
+type FormState = {
+  name: string
+  title: string
+  company: string
+  phone: string
+  email: string
+  wechat: string
+  address: string
+  avatar: string
+  bio: string
+  template: string
+}
+
+const EMPTY_FORM: FormState = {
+  name: '',
+  title: '',
+  company: '',
+  phone: '',
+  email: '',
+  wechat: '',
+  address: '',
+  avatar: '',
+  bio: '',
+  template: 'minimal',
+}
+
+const TEMPLATE_VALUES = ['minimal', 'business', 'creative'] as const
+
+function textOf(v: unknown): string {
+  return typeof v === 'string' ? v : ''
+}
+
+export default function BusinessCardEditPage() {
+  const { t } = useI18n()
+  const router = useRouter()
+  const editId = router.params.id ? decodeURIComponent(router.params.id) : ''
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [loading, setLoading] = useState(Boolean(editId))
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!editId) return
+    let alive = true
+    void (async () => {
+      try {
+        const row = await api.getBusinessCardById(editId)
+        if (!alive) return
+        setForm({
+          name: textOf(row.name),
+          title: textOf(row.title),
+          company: textOf(row.company),
+          phone: textOf(row.phone),
+          email: textOf(row.email),
+          wechat: textOf(row.wechat),
+          address: textOf(row.address),
+          avatar: textOf(row.avatar),
+          bio: textOf(row.bio),
+          template: textOf(row.template) || 'minimal',
+        })
+      } catch {
+        onToast(t('businessCard.loadFailed'), { kind: 'error' })
+      } finally {
+        if (alive) setLoading(false)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [editId, t])
+
+  const setField = (key: keyof FormState, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const onSave = async () => {
+    if (saving) return
+    if (!form.name.trim()) {
+      onToast(t('businessCard.nameRequired'), { kind: 'error' })
+      return
+    }
+    setSaving(true)
+    try {
+      const body: Record<string, unknown> = { template: form.template }
+      for (const key of [
+        'name',
+        'title',
+        'company',
+        'phone',
+        'email',
+        'wechat',
+        'address',
+        'avatar',
+      ] as const) {
+        const value = form[key].trim()
+        body[key] = value || undefined
+      }
+      body.bio = form.bio.trim() || undefined
+      await api.updateBusinessCard(body)
+      onToast(editId ? t('businessCard.updated') : t('businessCard.created'), { kind: 'success' })
+      setTimeout(() => {
+        Taro.navigateBack()
+      }, 400)
+    } catch {
+      onToast(t('businessCard.saveFailed'), { kind: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const templateIndex = Math.max(
+    0,
+    TEMPLATE_VALUES.indexOf(form.template as (typeof TEMPLATE_VALUES)[number]),
+  )
+  const templateLabels = [
+    t('businessCard.templateMinimal'),
+    t('businessCard.templateBusiness'),
+    t('businessCard.templateCreative'),
+  ]
+
+  return (
+    <ThemeRoot>
+      <View className="min-h-screen bg-background">
+        <View className="flex items-center justify-between px-lg py-md border-b border-border">
+          <Text className="text-title font-semibold text-foreground">
+            {editId ? t('businessCard.editTitle') : t('businessCard.createTitle')}
+          </Text>
+          <Text className="text-body text-muted-foreground" onClick={() => Taro.navigateBack()}>
+            {t('common.back')}
+          </Text>
+        </View>
+
+        {loading ? (
+          <View className="p-lg">
+            <Text className="text-body text-muted-foreground">{t('common.loading')}</Text>
+          </View>
+        ) : (
+          <View className="p-lg flex flex-col gap-md">
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldName')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.name}
+                placeholder={t('businessCard.fieldNamePlaceholder')}
+                onInput={(e) => setField('name', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldTitle')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.title}
+                placeholder={t('businessCard.fieldTitlePlaceholder')}
+                onInput={(e) => setField('title', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldCompany')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.company}
+                placeholder={t('businessCard.fieldCompanyPlaceholder')}
+                onInput={(e) => setField('company', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldPhone')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                type="number"
+                value={form.phone}
+                placeholder={t('businessCard.fieldPhonePlaceholder')}
+                onInput={(e) => setField('phone', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldEmail')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.email}
+                placeholder={t('businessCard.fieldEmailPlaceholder')}
+                onInput={(e) => setField('email', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldWechat')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.wechat}
+                placeholder={t('businessCard.fieldWechatPlaceholder')}
+                onInput={(e) => setField('wechat', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldAddress')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.address}
+                placeholder={t('businessCard.fieldAddressPlaceholder')}
+                onInput={(e) => setField('address', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldAvatar')}
+              </Text>
+              <Input
+                className="h-xl rounded-md border border-border px-md text-body bg-card"
+                value={form.avatar}
+                placeholder={t('businessCard.fieldAvatarPlaceholder')}
+                onInput={(e) => setField('avatar', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">{t('businessCard.fieldBio')}</Text>
+              <Textarea
+                className="h-4xl rounded-md border border-border p-md text-body bg-card"
+                value={form.bio}
+                placeholder={t('businessCard.fieldBioPlaceholder')}
+                onInput={(e) => setField('bio', e.detail.value)}
+              />
+            </View>
+
+            <View className="flex flex-col gap-xs">
+              <Text className="text-label text-muted-foreground">
+                {t('businessCard.fieldTemplate')}
+              </Text>
+              <Picker
+                mode="selector"
+                range={templateLabels}
+                value={templateIndex}
+                onChange={(e) =>
+                  setField('template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
+                }
+              >
+                <View className="h-xl rounded-md border border-border px-md flex items-center text-body bg-card">
+                  {templateLabels[templateIndex]}
+                </View>
+              </Picker>
+            </View>
+
+            <Button
+              className="h-xl rounded-md bg-primary text-primary-foreground text-title"
+              loading={saving}
+              disabled={saving}
+              onClick={() => void onSave()}
+            >
+              {t('businessCard.save')}
+            </Button>
+          </View>
+        )}
+      </View>
+    </ThemeRoot>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

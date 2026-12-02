@@ -127,10 +127,10 @@ export default function MaterialPopup({
                       <Image className="w-full h-full" src={item.thumbnail} mode="aspectFill" />
                     ) : (
                       <View className="w-full h-full flex items-center justify-center text-muted-foreground">
-                        <Image className="w-8 h-8" src={icon('addPicter')} mode="aspectFit" />
+                        <Image className="w-3xl h-3xl" src={icon('addPicter')} mode="aspectFit" />
                       </View>
                     )}
-                    <View className="absolute bottom-0 left-0 right-0 px-xs py-xs bg-[var(--color-black-40)]">
+                    <View className="absolute bottom-none left-none right-none px-xs py-xs bg-[var(--color-black-40)]">
                       <Text className="block text-label text-[var(--color-white-98)] truncate">
                         {item.title}
                       </Text>
@@ -147,10 +147,10 @@ export default function MaterialPopup({
                     onClick={() => onSelect?.(item)}
                     hoverClass="opacity-60"
                   >
-                    <View className="w-12 h-12 mr-md rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                    <View className="w-5xl h-5xl mr-md rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
                       {item.thumbnail ? null : (
                         <Image
-                          className="w-5 h-5"
+                          className="w-xl h-xl"
                           src={
                             isTextTab
                               ? icon('addText')
@@ -162,7 +162,7 @@ export default function MaterialPopup({
                         />
                       )}
                     </View>
-                    <View className="flex-1 min-w-0">
+                    <View className="flex-1 min-w-none">
                       <View className="flex items-center">
                         <Text className="text-body font-medium text-foreground dark:text-muted-foreground truncate">
                           {item.title}

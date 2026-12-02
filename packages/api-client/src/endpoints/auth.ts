@@ -110,10 +110,36 @@ export async function loginByAccount(
 ): Promise<ApiResult<LoginResult>> {
   const body: Record<string, string> = { account, password }
   if (turnstileToken) body.turnstileToken = turnstileToken
-  return fetchApi<LoginResult>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+  return withTransientLoginRetry(() =>
+    fetchApi<LoginResult>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+/**
+ * 登录只在「服务端没有给出任何认证结论」时补打一次：5xx / 网关裸错 / 网络中断。
+ *
+ * 2026-12-01 2× 真机：公网域名偶发命中坏边缘，App 登录横幅直接「服务器错误」；
+ * 同一秒从主机 curl 同一接口 200，说明账号与密码无问题，是入口瞬时故障。
+ * 401/403/429 等带认证或限流结论的响应**绝不重试**——重试只会多消耗密码尝试次数、
+ * 把「密码错」伪装成「网络抖动」，这里只对 5xx 与无 status 的传输失败补一次。
+ */
+async function withTransientLoginRetry(
+  run: () => Promise<ApiResult<LoginResult>>,
+): Promise<ApiResult<LoginResult>> {
+  const first = await run()
+  if (first.success) return first
+  const transient =
+    (typeof first.status === 'number' && first.status >= 500) ||
+    (first.status === undefined &&
+      /网络|超时|服务暂不可用|服务器开小差|网关|failed to fetch|timeout|error code:\s*5\d\d/i.test(
+        first.error ?? '',
+      ))
+  if (!transient) return first
+  await new Promise((resolve) => setTimeout(resolve, 700))
+  return run()
 }
 
 /** 手机号密码登录(小程序别名) — POST /auth/login/password */
@@ -121,10 +147,12 @@ export async function loginByPhone(
   phone: string,
   password: string,
 ): Promise<ApiResult<LoginResult>> {
-  return fetchApi<LoginResult>('/api/auth/login/password', {
-    method: 'POST',
-    body: JSON.stringify({ phone, password }),
-  })
+  return withTransientLoginRetry(() =>
+    fetchApi<LoginResult>('/api/auth/login/password', {
+      method: 'POST',
+      body: JSON.stringify({ phone, password }),
+    }),
+  )
 }
 
 /** 手机号验证码登录 — POST /auth/login/sms */

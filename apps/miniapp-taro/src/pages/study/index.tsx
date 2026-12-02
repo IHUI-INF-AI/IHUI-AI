@@ -98,7 +98,7 @@ export default function StudyIndex() {
   return (
     <ThemeRoot>
       {/* 样式数值移植自 RN 屏 StudyProgressScreen(容器底 surface.bg,paddingH 10dp→20rpx / paddingT 48dp→96rpx / paddingB 32dp→64rpx);措辞不用「对齐/镜像」—— 本页非 StudyProgressScreen 镜像对(见文件头非同源说明),避免触发镜像对账闸 */}
-      <View className="min-h-screen bg-background px-4 pt-[96rpx] pb-[64rpx]">
+      <View className="min-h-screen bg-background px-lg pt-[96rpx] pb-[64rpx]">
         {/* 统计卡网格对齐 RN statGrid/statCard:gap 8dp→16rpx,卡片 p 14dp→28rpx / 圆角 12dp→24rpx / 边框 border.light / 数值 22dp→44rpx/700 success */}
         <View className="flex flex-wrap gap-[16rpx] mb-[32rpx]">
           <View className="w-[calc(50%_-_8rpx)] flex flex-col items-center p-[24rpx] rounded-lg border border-border bg-card">
@@ -187,7 +187,7 @@ export default function StudyIndex() {
 
         {/* FAB 对齐 RN FloatingActionButton:48×48dp→96rpx / 圆角 12dp→24rpx / bg brand / 图标 24dp→48rpx */}
         <View
-          className="fixed bottom-5 right-4 w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-xl flex items-center justify-center text-display shadow-elevation-md"
+          className="fixed bottom-xl right-lg w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-xl flex items-center justify-center text-display shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >

@@ -212,7 +212,7 @@ export default function QueueInteractionBar({
             {editing ? (
               <>
                 <Input
-                  className="min-w-0 flex-1 rounded-md bg-card px-[8rpx] py-[4rpx] text-caption text-foreground"
+                  className="min-w-none flex-1 rounded-md bg-card px-[8rpx] py-[4rpx] text-caption text-foreground"
                   value={editDraft}
                   data-testid={`queue-op-edit-input-${item.id}`}
                   onInput={(e) => setEditDraft(e.detail.value)}
@@ -238,7 +238,7 @@ export default function QueueInteractionBar({
               <>
                 <Text
                   data-testid="queue-item-text"
-                  className="min-w-0 flex-1 text-caption text-foreground"
+                  className="min-w-none flex-1 text-caption text-foreground"
                 >
                   {item.text}
                 </Text>

@@ -54,7 +54,7 @@
     "Tooltip": 0,
     "BusinessFormCard": 1,
     "VideoPlayer": 6,
-    "Button": 12
+    "Button": 13
   },
   "webRadiusCounts": {
     "AgentRuntimePanel": 1,

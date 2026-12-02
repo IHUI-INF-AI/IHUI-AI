@@ -596,7 +596,7 @@ export default function AgentDialogue() {
   return (
     <ThemeRoot className="flex flex-col h-screen bg-background">
       <ScrollView
-        className="flex-1 min-h-0 pb-[180rpx]"
+        className="flex-1 min-h-none pb-[180rpx]"
         scrollY
         scrollTop={scrollTop}
         scrollWithAnimation
@@ -619,7 +619,7 @@ export default function AgentDialogue() {
               {msg.type === 'user' ? (
                 <>
                   <View
-                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-cta text-cta-foreground ${isMedia(msg) ? 'p-0 bg-transparent' : ''}`}
+                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-cta text-cta-foreground ${isMedia(msg) ? 'p-none bg-transparent' : ''}`}
                   >
                     {renderBubble(msg)}
                     {msg.read ? (
@@ -646,7 +646,7 @@ export default function AgentDialogue() {
                     )}
                   </View>
                   <View
-                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-card text-foreground ${isMedia(msg) ? 'p-0 bg-transparent' : ''}`}
+                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-card text-foreground ${isMedia(msg) ? 'p-none bg-transparent' : ''}`}
                   >
                     {renderBubble(msg)}
                   </View>
@@ -660,7 +660,7 @@ export default function AgentDialogue() {
           ))}
         </View>
       </ScrollView>
-      <View className="fixed bottom-0 left-0 right-0 flex items-center gap-[16rpx] pt-[16rpx] px-[20rpx] pb-[calc(env(safe-area-inset-bottom)+16rpx)] bg-card z-[100]">
+      <View className="fixed bottom-none left-none right-none flex items-center gap-[16rpx] pt-[16rpx] px-[20rpx] pb-[calc(env(safe-area-inset-bottom)+16rpx)] bg-card z-[100]">
         <FocusInput
           className="flex-1 h-[100rpx] px-[24rpx] text-title text-foreground bg-[var(--color-muted)] border border-[var(--color-border)] rounded-md"
           placeholderStyle="color: var(--color-text-tertiary)"

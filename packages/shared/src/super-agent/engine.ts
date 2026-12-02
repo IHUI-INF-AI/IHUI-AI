@@ -105,11 +105,16 @@ export interface PolicyEvent {
   detail: string
 }
 
+function resolveDefaultMaxWorkers(): number {
+  const raw = Number(process.env.IHUI_SUPER_AGENT_MAX_WORKERS ?? '')
+  return Number.isInteger(raw) && raw >= 1 && raw <= 20 ? raw : 3
+}
+
 export const DEFAULT_SUPER_AGENT_POLICY: SuperAgentPolicy = {
   version: 'session-v1',
   paused: false,
   acceptMode: 'record',
-  maxWorkers: 3,
+  maxWorkers: resolveDefaultMaxWorkers(),
   sessionIsAllowlist: true,
 }
 

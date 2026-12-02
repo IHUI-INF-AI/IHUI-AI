@@ -135,10 +135,18 @@ const ARTIFACT_MAX_CHARS = 200_000
  *  - low 仍保留 1 档:低优任务不长期霸槽,这是优先级层唯一保留的「更早生效」场景
  *    (同租户 low 已占 1 槽时,第二条 low 直接落 queued,而不是再去挤占 normal/high 的空间)。
  */
-const DEFAULT_MAX_CONCURRENT = 6
+function resolvePositiveIntEnv(name: string, fallback: number): number {
+  const raw = Number(process.env[name] ?? '')
+  return Number.isInteger(raw) && raw >= 1 ? raw : fallback
+}
+
+const DEFAULT_MAX_CONCURRENT = resolvePositiveIntEnv('IHUI_SUBAGENT_MAX_CONCURRENT', 6)
 
 /** 单租户在跑上限(与全局上限取小,是「单租户打满不影响他人」的关键保护) */
-const DEFAULT_TENANT_MAX_CONCURRENT = 3
+const DEFAULT_TENANT_MAX_CONCURRENT = resolvePositiveIntEnv(
+  'IHUI_SUBAGENT_TENANT_MAX_CONCURRENT',
+  3,
+)
 
 /**
  * 单租户在跑上限的外部真相源(2026-11-07 收敛,替代「两套各写一份默认值」)。
@@ -182,9 +190,9 @@ function isHostWorkerSession(sessionId: string | undefined): boolean {
  */
 const TENANT_PRIORITY_MAX_CONCURRENT: Record<DispatchPriority, number> = {
   low: 1,
-  normal: 2,
-  high: 3,
-  urgent: 3,
+  normal: resolvePositiveIntEnv('IHUI_SUBAGENT_NORMAL_MAX_CONCURRENT', 2),
+  high: resolvePositiveIntEnv('IHUI_SUBAGENT_HIGH_MAX_CONCURRENT', 3),
+  urgent: resolvePositiveIntEnv('IHUI_SUBAGENT_URGENT_MAX_CONCURRENT', 3),
 }
 
 /**
@@ -3670,9 +3678,7 @@ export class SubagentDispatchService {
             // 才取消:条件边只是砍掉一条路,仍有其它存活前驱的汇聚节点必须继续跑。
             const predecessors = dag.edges.filter((e) => e.to === edge.to).map((e) => e.from)
             if (
-              predecessors.every(
-                (p) => p === nodeId || isDeadStatus(runtime.dagNodeStatus.get(p)),
-              )
+              predecessors.every((p) => p === nodeId || isDeadStatus(runtime.dagNodeStatus.get(p)))
             ) {
               runtime.dagNodeStatus.set(edge.to, 'cancelled')
             }

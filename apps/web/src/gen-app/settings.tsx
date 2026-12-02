@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import {
+  BarChart3,
   Bell,
   Check,
   CircleAlert,
@@ -27,7 +28,7 @@ import {
   Users,
 } from 'lucide-react'
 
-import type { GenAppDetail } from './types'
+import type { GenAppAnalytics, GenAppDetail } from './types'
 import type {
   GenAppExternalRequestItem,
   GenAppNotificationItem,
@@ -39,6 +40,7 @@ import {
   compileCodeBlock,
   decideExternal,
   generateGenApp,
+  getGenAppAnalytics,
   listCodeBlocks,
   listExternalRequests,
   listNotifications,
@@ -56,7 +58,15 @@ import {
 import { cn } from '@/lib/utils'
 
 type TabKey =
-  'basic' | 'pages' | 'data' | 'permissions' | 'notify' | 'versions' | 'network' | 'code'
+  | 'basic'
+  | 'pages'
+  | 'data'
+  | 'analytics'
+  | 'permissions'
+  | 'notify'
+  | 'versions'
+  | 'network'
+  | 'code'
 
 type NotifyDraft = {
   to: string
@@ -109,6 +119,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'basic', label: '基本', icon: <Settings2 className="h-4 w-4" /> },
   { key: 'pages', label: '页面', icon: <ExternalLink className="h-4 w-4" /> },
   { key: 'data', label: '数据', icon: <Database className="h-4 w-4" /> },
+  { key: 'analytics', label: '分析', icon: <BarChart3 className="h-4 w-4" /> },
   { key: 'code', label: '代码', icon: <Code2 className="h-4 w-4" /> },
   { key: 'permissions', label: '权限', icon: <Users className="h-4 w-4" /> },
   { key: 'notify', label: '通知', icon: <Bell className="h-4 w-4" /> },
@@ -145,12 +156,7 @@ const SAMPLE_HTML = `<section style="padding:24px;font-family:var(--font-sans, s
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        'rounded-2xl border border-slate-200 bg-white p-5 shadow-elevation-sm',
-        className,
-      )}
-    >
+    <div className={cn('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>
       {children}
     </div>
   )
@@ -176,6 +182,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
   const [notice, setNotice] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [versions, setVersions] = React.useState<GenAppVersionItem[]>([])
+  const [analytics, setAnalytics] = React.useState<GenAppAnalytics | null>(null)
   const [permissions, setPermissions] = React.useState<GenAppPermissionItem[]>([])
   const [notifyConfigs, setNotifyConfigs] = React.useState<GenAppNotifyConfigItem[]>([])
   const [notifyDrafts, setNotifyDrafts] = React.useState<Record<string, NotifyDraft>>({})
@@ -209,6 +216,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
       setError(null)
       try {
         if (key === 'versions') setVersions(await listVersions(app.id))
+        if (key === 'analytics') setAnalytics(await getGenAppAnalytics(app.id))
         if (key === 'permissions') setPermissions(await listPermissions(app.id))
         if (key === 'notify') {
           const [configs, items] = await Promise.all([
@@ -543,6 +551,162 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 )}
               </div>
             </Card>
+          )}
+
+          {tab === 'analytics' && (
+            <div className="space-y-4">
+              <Card>
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">基础分析</h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      访问与公开提交为应用广场累计口径，转化率 = 公开提交 / 访问。
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadTab('analytics')}
+                    className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
+                  >
+                    <RefreshCw
+                      className={cn('h-3.5 w-3.5', busy === 'load-analytics' && 'animate-spin')}
+                    />
+                    刷新
+                  </button>
+                </div>
+                {analytics ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="text-xs text-slate-500">访问量</div>
+                        <div className="mt-1 text-2xl font-semibold text-slate-900">
+                          {analytics.summary.views}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="text-xs text-slate-500">提交记录</div>
+                        <div className="mt-1 text-2xl font-semibold text-slate-900">
+                          {analytics.summary.recordsTotal}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="text-xs text-slate-500">转化率</div>
+                        <div className="mt-1 text-2xl font-semibold text-slate-900">
+                          {analytics.summary.conversionRate === null
+                            ? '—'
+                            : `${analytics.summary.conversionRate.toFixed(1)}%`}
+                        </div>
+                        {analytics.summary.conversionRate === null && (
+                          <div className="mt-1 text-[10px] text-slate-400">访问样本不足</div>
+                        )}
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="text-xs text-slate-500">收藏</div>
+                        <div className="mt-1 text-2xl font-semibold text-slate-900">
+                          {analytics.summary.favorites}
+                        </div>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-[11px] text-slate-400">
+                      {analytics.meta.viewsSince
+                        ? `访问统计自 ${new Date(analytics.meta.viewsSince).toLocaleString('zh-CN')} 起累计；`
+                        : '该应用尚未产生广场访问；'}
+                      仅统计应用广场公开页，不含编辑态预览。
+                    </p>
+                  </>
+                ) : (
+                  <p className="py-6 text-sm text-slate-500">
+                    {busy === 'load-analytics' ? '正在读取分析数据…' : '暂无分析数据'}
+                  </p>
+                )}
+              </Card>
+
+              {analytics && (
+                <>
+                  <Card>
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-slate-900">近 14 天提交</h2>
+                      <span className="text-xs text-slate-400">
+                        共 {analytics.summary.recordsTotal} 条记录
+                      </span>
+                    </div>
+                    <div className="flex h-32 items-end gap-1.5">
+                      {analytics.trend.map((point) => {
+                        const max = Math.max(1, ...analytics.trend.map((item) => item.count))
+                        return (
+                          <div
+                            key={point.date}
+                            className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                            title={`${point.date}：${point.count} 条`}
+                          >
+                            <div
+                              className={cn(
+                                'w-full rounded-t-md',
+                                point.count > 0
+                                  ? 'bg-[var(--gen-primary,#0f766e)]'
+                                  : 'bg-slate-100',
+                              )}
+                              style={{ height: `${Math.max(4, (point.count / max) * 100)}%` }}
+                            />
+                            <span className="text-[9px] text-slate-400">{point.date.slice(5)}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </Card>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Card>
+                      <h2 className="text-sm font-semibold text-slate-900">记录状态</h2>
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        {[
+                          ['待审核', analytics.summary.pending],
+                          ['已通过', analytics.summary.approved],
+                          ['已驳回', analytics.summary.rejected],
+                          ['已取消', analytics.summary.cancelled],
+                        ].map(([label, value]) => (
+                          <div
+                            key={String(label)}
+                            className="rounded-xl border border-slate-200 p-3"
+                          >
+                            <div className="text-xs text-slate-500">{label}</div>
+                            <div className="mt-1 text-xl font-semibold text-slate-900">{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+
+                    <Card>
+                      <h2 className="text-sm font-semibold text-slate-900">集合分布</h2>
+                      <div className="mt-3 space-y-2">
+                        {analytics.collections.map((collection) => (
+                          <div
+                            key={collection.key}
+                            className="rounded-xl border border-slate-200 p-3"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-sm">
+                              <span className="truncate font-medium text-slate-800">
+                                {collection.name}
+                              </span>
+                              <span className="shrink-0 text-xs text-slate-500">
+                                {collection.total} 条
+                              </span>
+                            </div>
+                            <div className="mt-1 text-[11px] text-slate-400">
+                              待审 {collection.pending} · 通过 {collection.approved} · 驳回{' '}
+                              {collection.rejected}
+                            </div>
+                          </div>
+                        ))}
+                        {analytics.collections.length === 0 && (
+                          <p className="text-sm text-slate-500">还没有数据集合</p>
+                        )}
+                      </div>
+                    </Card>
+                  </div>
+                </>
+              )}
+            </div>
           )}
 
           {tab === 'permissions' && (

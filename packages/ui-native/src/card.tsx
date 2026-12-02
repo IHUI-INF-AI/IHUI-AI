@@ -22,12 +22,12 @@ import {
  * (原 `border border-border` 已移除;页面底 surface.bg 与卡片 surface.card 的色差负责分层)。
  */
 const RADIUS_CLASS: Record<typeof CARD_RADIUS_TIER, string> = { lg: 'rounded-lg' }
-const PADDING_CLASS: Record<number, string> = { 12: 'p-3' }
-const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
-const PADDING_T_CLASS: Record<number, string> = { 12: 'pt-3' }
-const PADDING_B_CLASS: Record<number, string> = { 12: 'pb-3' }
-const HEADER_GAP_CLASS: Record<number, string> = { 6: 'mb-1.5' }
-const FOOTER_GAP_CLASS: Record<number, string> = { 8: 'mt-2' }
+const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }
+const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
+const PADDING_T_CLASS: Record<number, string> = { 12: 'pt-md' }
+const PADDING_B_CLASS: Record<number, string> = { 12: 'pb-md' }
+const HEADER_GAP_CLASS: Record<number, string> = { 6: 'mb-xs-loose' }
+const FOOTER_GAP_CLASS: Record<number, string> = { 8: 'mt-sm' }
 
 export type CardProps = ComponentProps<typeof View>
 export type CardTitleProps = ComponentProps<typeof Text>

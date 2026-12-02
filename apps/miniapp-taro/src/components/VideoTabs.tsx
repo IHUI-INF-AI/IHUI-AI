@@ -49,7 +49,7 @@ export default function VideoTabs(props: VideoTabsProps) {
             </Text>
             {isActive && (
               <View
-                className="absolute bottom-0"
+                className="absolute bottom-none"
                 style={{ width: '24px', height: '2px', backgroundColor: 'var(--color-primary)' }}
               />
             )}

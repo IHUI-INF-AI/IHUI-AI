@@ -10,7 +10,7 @@
 
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { getHelp, submitFeedback } from '@/api'
+import { getHelp, getHelpArticleDetail, submitFeedback } from '@/api'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -19,7 +19,7 @@ import { onToast } from '@/host/on-toast'
 import { useUiField } from '@/lib/ui-field-registry'
 import { HelpScreen } from '@ihui/rn-app/features/help/HelpScreen'
 // 共享屏的模块声明档(types/rn-shells.generated.d.ts)只声明组件、不透传类型 ⇒ 类型从真相源取
-import type { HelpListItem } from '@ihui/types'
+import type { HelpArticleDetailState, HelpListItem } from '@ihui/types'
 
 interface FeedbackForm {
   username: string
@@ -49,6 +49,31 @@ export default function HelpPage() {
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<FeedbackForm>(DEFAULT_FORM)
   const [feedbackState, setFeedbackState] = useState<FeedbackState>('idle')
+  const [articleDetail, setArticleDetail] = useState<HelpArticleDetailState | null>(null)
+
+  const openArticle = useCallback(
+    async (slug: string) => {
+      try {
+        const d = await getHelpArticleDetail(slug)
+        setArticleDetail({
+          article: {
+            slug,
+            title: d.article.title,
+            content: d.article.content,
+            category: d.article.category,
+            categoryName: d.categoryName,
+            updatedAt: d.article.updatedAt,
+            viewCount: d.article.viewCount,
+          },
+          prev: d.prev ?? null,
+          next: d.next ?? null,
+        })
+      } catch {
+        onToast(tt('common.loadFailed', '加载失败'), { kind: 'info' })
+      }
+    },
+    [tt],
+  )
 
   const updateField = useCallback((field: keyof FeedbackForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -87,7 +112,16 @@ export default function HelpPage() {
     setLoadError('')
     try {
       const res = await getHelp()
-      setList((res.list || []).map((h) => ({ id: h.id, question: h.title, answer: h.content })))
+      setList(
+        (res.list || []).map((h) => ({
+          id: h.id,
+          question: h.title,
+          answer: h.content,
+          slug: h.slug,
+          category: h.category,
+          updatedAt: h.updatedAt,
+        })),
+      )
     } catch {
       setLoadError(t('common.loadFailed'))
     } finally {
@@ -161,6 +195,15 @@ export default function HelpPage() {
           void submit()
         }}
         onToast={onToast}
+        onOpenArticle={(slug) => {
+          void openArticle(slug)
+        }}
+        articleDetail={articleDetail}
+        onCloseArticle={() => setArticleDetail(null)}
+        onOpenNeighbor={(slug) => {
+          void openArticle(slug)
+        }}
+        formatArticleDate={(iso) => iso.slice(0, 10)}
       />
     </ThemeRoot>
   )

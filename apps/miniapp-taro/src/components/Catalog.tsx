@@ -82,7 +82,7 @@ export default function Catalog({
                 </Text>
               </View>
             )}
-            <View className="flex-1 min-w-0">
+            <View className="flex-1 min-w-none">
               <Text className="block text-body font-medium text-foreground truncate">
                 {idx + 1}. {chapter.title}
               </Text>

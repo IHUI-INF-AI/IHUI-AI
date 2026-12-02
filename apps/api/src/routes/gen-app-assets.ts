@@ -16,6 +16,7 @@ import { error, parseOrThrow, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { currentUser, findReadableApp, roleForUser, tenantOf } from '../services/gen-app-helpers.js'
 import { readAssetObject, writeAssetObject } from '../services/gen-app-asset-storage.js'
+import { assetQuotaState } from '../services/gen-app-quota.js'
 import { scanGenAppAsset } from '../services/clamav-scanner.js'
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的应用 ID' }) })
@@ -41,6 +42,12 @@ function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a)
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+  return `${Math.max(0, Math.round(bytes))}B`
 }
 
 export function signedUrl(assetId: string, expiresAt: number, sig: string): string {
@@ -103,6 +110,19 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
         // 已发布应用的公开表单允许登录访客上传附件;草稿/未发布应用仍只对管理方开放。
         if (role === 'visitor' && app.status !== 'published') {
           return reply.status(403).send(error(403, '访客不能向未发布应用上传文件'))
+        }
+
+        const quota = await assetQuotaState(tx, id, tenantId)
+        if (quota.limit > 0 && quota.current + file.size > quota.limit) {
+          return reply
+            .status(413)
+            .send(
+              error(
+                413,
+                `该应用附件空间已用 ${formatBytes(quota.current)} / ${formatBytes(quota.limit)}，本次文件放不下`,
+                'APP_ASSET_QUOTA_EXCEEDED',
+              ),
+            )
         }
 
         const ext = path.extname(file.filename).toLowerCase()

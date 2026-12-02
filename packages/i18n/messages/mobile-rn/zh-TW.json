@@ -521,6 +521,7 @@
     "loginNowBtn": "立即登入",
     "laterBtn": "稍後再說",
     "profileSaved": "資料已儲存",
+    "avatarA11y": "個人頭像",
     "avatarNeedPerm": "需要相簿權限才能更換頭像",
     "avatarUploading": "頭像上傳中...",
     "avatarUploadFail": "頭像上傳失敗",
@@ -607,6 +608,8 @@
     "refresh": "重新整理"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付寶",
     "title": "支付訂單",
     "subtitle": "查看和管理你的支付訂單",
     "loadFailed": "載入訂單失敗",
@@ -2089,6 +2092,13 @@
     "colLevel": "等級"
   },
   "earnCommission": {
+
+    "pendingSettlement": "待結算",
+    "inviteTitle": "邀請碼",
+    "inviteCode": "邀請碼",
+    "inviteLinkPlaceholder": "正在生成邀請鏈接...",
+    "copy": "復制",
+    "copied": "已復制",
     "title": "分傭計畫",
     "introTitle": "邀請好友,賺取佣金",
     "introDesc": "加入分傭計畫,邀請好友註冊成為會員,即可獲得會員費 20% 的佣金收益",
@@ -6283,6 +6293,16 @@
     "close": "關閉評論"
   },
   "businesscard": {
+    "myCards": "我的名片",
+    "create": "新建名片",
+    "favorites": "收藏的名片",
+    "emptyMine": "還沒有名片，先新建一張",
+    "emptyFavorites": "還沒有收藏的名片",
+    "edit": "編輯",
+    "share": "分享",
+    "delete": "刪除",
+    "unfavorite": "取消收藏",
+    "loading": "載入中",
     "unnamed": "未命名",
     "loadFailBody": "載入失敗",
     "shareWechat": "微信好友",
@@ -6292,6 +6312,8 @@
     "updated": "名片已更新",
     "submitFail": "名片提交失敗",
     "customFail": "名片定製失敗，請重試",
+    "deleteConfirm": "確定刪除這張名片嗎？",
+    "deleteFail": "刪除失敗",
     "title": "我的名片"
   },
   "model": {
@@ -6459,6 +6481,19 @@
     "agentAssist": "智能體輔"
   },
   "eduAttendance": {
+    "leaveTitle": "請假審批",
+    "leavePending": "待審批",
+    "leaveAll": "全部",
+    "leaveApprove": "通過",
+    "leaveReject": "駁回",
+    "leaveDelete": "刪除",
+    "leaveEmpty": "暫無請假記錄",
+    "leaveStudent": "學生",
+    "leavePeriod": "時間",
+    "leaveReason": "事由",
+    "leaveLoadFailed": "載入失敗",
+    "leaveOpFailed": "操作失敗",
+    "leaveDeleteConfirm": "刪除這條請假記錄？",
     "title": "考勤管理",
     "student": "學生",
     "statusTitle": "狀態",

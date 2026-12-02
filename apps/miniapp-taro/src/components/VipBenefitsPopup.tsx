@@ -318,8 +318,8 @@ export default function VipBenefitsPopup({
   if (variant === 'default') {
     const list = benefits ?? DEFAULT_BENEFITS
     return (
-      <View className="fixed inset-0 z-[2000] flex items-end" onClick={onClose}>
-        <View className="absolute inset-0 bg-[var(--color-black-50)]" />
+      <View className="fixed inset-none z-[2000] flex items-end" onClick={onClose}>
+        <View className="absolute inset-none bg-[var(--color-black-50)]" />
         <View
           className="relative vip-surface rounded-t-2xl w-full"
           onClick={(e) => e.stopPropagation()}
@@ -336,8 +336,8 @@ export default function VipBenefitsPopup({
             <View className="px-lg py-sm">
               {list.map((b) => (
                 <View key={b.id} className="flex items-start py-md mb-sm">
-                  <View className="flex items-center justify-center w-8 h-8 mr-md rounded-lg bg-[var(--color-brand-accent-light)]">
-                    <Image src={pigeonaImg} mode="aspectFit" className="w-4 h-4" />
+                  <View className="flex items-center justify-center w-3xl h-3xl mr-md rounded-lg bg-[var(--color-brand-accent-light)]">
+                    <Image src={pigeonaImg} mode="aspectFit" className="w-lg h-lg" />
                   </View>
                   <View className="flex-1">
                     <Text className="block text-body font-medium vip-text">{b.title}</Text>
@@ -401,8 +401,8 @@ export default function VipBenefitsPopup({
   const popupBg = cfg.gradient ? 'var(--color-card)' : 'var(--color-muted)'
 
   return (
-    <View className="fixed inset-0 flex items-end" style={{ zIndex: 9999 }} onClick={onClose}>
-      <View className="absolute inset-0 bg-[var(--color-black-50)]" />
+    <View className="fixed inset-none flex items-end" style={{ zIndex: 9999 }} onClick={onClose}>
+      <View className="absolute inset-none bg-[var(--color-black-50)]" />
       <View
         className="relative w-full overflow-hidden"
         style={{
@@ -527,7 +527,7 @@ export default function VipBenefitsPopup({
         {/* advisory variant:服务弹窗(二维码) */}
         {cfg.showServicePopup && servicePopupVisible && (
           <View
-            className="fixed inset-0 flex justify-center items-center"
+            className="fixed inset-none flex justify-center items-center"
             style={{
               zIndex: 99999,
               backgroundColor: 'var(--color-black-45)',

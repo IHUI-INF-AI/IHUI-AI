@@ -127,6 +127,35 @@ export interface GenAppVersionItem {
   createdAt: string
 }
 
+export interface GenAppAnalytics {
+  summary: {
+    views: number
+    publicSubmissions: number
+    conversionRate: number | null
+    favorites: number
+    recordsTotal: number
+    pending: number
+    approved: number
+    rejected: number
+    cancelled: number
+  }
+  trend: Array<{ date: string; count: number }>
+  collections: Array<{
+    key: string
+    name: string
+    total: number
+    pending: number
+    approved: number
+    rejected: number
+    cancelled: number
+  }>
+  meta: {
+    listed: boolean
+    viewsSince: string | null
+    generatedAt: string
+  }
+}
+
 export interface GenAppPermissionItem {
   id: string
   userId: string

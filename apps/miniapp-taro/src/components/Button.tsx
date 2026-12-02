@@ -32,7 +32,7 @@ const BUTTON_BASE = `flex flex-row ${SHARED_BUTTON_BASE_CLASS} rounded-md`
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   ...SHARED_BUTTON_SIZE_CLASSES,
   // md 是 RN 独占档(h-10 px-4),小程序侧对齐同一串,使默认按钮两端同高同宽。
-  md: 'h-10 px-4',
+  md: 'h-4xl px-lg',
 }
 
 export interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
@@ -75,9 +75,9 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <View className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <View className="h-lg w-lg animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        <Text className="text-sm font-medium leading-none">{children}</Text>
+        <Text className="text-body font-medium leading-none">{children}</Text>
       )}
     </View>
   )

@@ -221,7 +221,7 @@ export default function SpecialModelsPage() {
       {/* Banner —— 2026-11-25 卡片内边距归一到 card-spec 的 12(24rpx):此前 32rpx(16),与全站卡片差一档 */}
       <View className="relative mx-[20rpx] mt-[36rpx] mb-[24rpx] p-[24rpx] ui-card rounded-lg overflow-hidden bg-card">
         <View
-          className="absolute top-0 left-0 right-0 bottom-0 z-0"
+          className="absolute top-none left-none right-none bottom-none z-0"
           style={{ background: 'var(--color-secondary)' }}
         />
         <View className="relative z-10">
@@ -297,9 +297,9 @@ export default function SpecialModelsPage() {
               <View className="w-[96rpx] h-[96rpx] flex items-center justify-center bg-muted rounded-xl flex-shrink-0">
                 <Image src={m.icon} className="w-[56rpx] h-[56rpx]" mode="aspectFit" />
               </View>
-              <View className="flex-1 min-w-0 ml-[20rpx] flex flex-col">
+              <View className="flex-1 min-w-none ml-[20rpx] flex flex-col">
                 <View className="flex items-center justify-between gap-[12rpx]">
-                  <Text className="text-title font-semibold text-foreground flex-1 min-w-0 overflow-hidden ihui-ellipsis whitespace-nowrap">
+                  <Text className="text-title font-semibold text-foreground flex-1 min-w-none overflow-hidden ihui-ellipsis whitespace-nowrap">
                     {m.name}
                   </Text>
                   <Text className="text-caption text-[var(--color-text-tertiary)] flex-shrink-0">

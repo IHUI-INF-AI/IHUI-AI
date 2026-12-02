@@ -90,7 +90,7 @@ export default function EduParentPage() {
                 key={c.bindingId}
                 className="rounded-lg bg-card p-lg flex items-center justify-between gap-sm"
               >
-                <View className="flex-1 min-w-0 space-y-xs">
+                <View className="flex-1 min-w-none space-y-xs">
                   <Text className="text-title font-semibold text-foreground truncate">
                     {c.student?.nickname ?? c.studentId}
                   </Text>

@@ -173,7 +173,7 @@ export default function StudyPlan() {
 
       {showAdd && (
         <View
-          className="fixed inset-0 z-[2000] flex items-center justify-center bg-[var(--color-black-40)]"
+          className="fixed inset-none z-[2000] flex items-center justify-center bg-[var(--color-black-40)]"
           onClick={() => setShowAdd(false)}
         >
           <View

@@ -129,7 +129,7 @@ export function ImportAnalysisPanel({
   if (!visible) return null
 
   return (
-    <View className="fixed inset-0 z-[100] flex flex-col bg-black/45">
+    <View className="fixed inset-none z-[100] flex flex-col bg-black/45">
       <ThemeRoot className="mt-auto max-h-[85vh] flex flex-col bg-background rounded-t-lg px-[32rpx] pt-[32rpx] pb-[40rpx]">
         {/* 头部:标题 + 关闭 */}
         <View className="flex items-center justify-between mb-[16rpx]">
@@ -149,7 +149,7 @@ export function ImportAnalysisPanel({
           )}
         </Text>
 
-        <ScrollView className="max-h-[52vh] h-0" scrollY>
+        <ScrollView className="max-h-[52vh] h-none" scrollY>
           {catalog.phase === 'error' && (
             <ThemeRoot className="flex items-start gap-[12rpx] p-[20rpx] mb-[20rpx] bg-card rounded-lg">
               <View className="flex-shrink-0 mt-[4rpx]">

@@ -583,7 +583,7 @@ export default function MessageIndex() {
     }
     if (!filtered.length) return null
     return (
-      <View className="space-y-2 p-[20rpx]">
+      <View className="space-y-sm p-[20rpx]">
         <Text className="block text-body-sm font-semibold text-muted-foreground">
           {t('messageCenter.conversations')}
         </Text>
@@ -617,7 +617,7 @@ export default function MessageIndex() {
                   {(room.name || '?').charAt(0).toUpperCase()}
                 </Text>
               </View>
-              <View className="min-w-0 flex-1">
+              <View className="min-w-none flex-1">
                 <View className="flex flex-row items-center gap-[16rpx]">
                   <Text
                     className={`truncate text-body font-medium ${
@@ -728,12 +728,12 @@ export default function MessageIndex() {
       )}
       {showSettings && (
         <View
-          className="fixed inset-0 z-[2000]"
+          className="fixed inset-none z-[2000]"
           style={{ background: 'var(--color-black-50)' }}
           onClick={() => setShowSettings(false)}
         >
           <View
-            className="absolute bottom-0 left-0 right-0 bg-card ui-panel rounded-t-xl max-h-[80vh] overflow-y-auto"
+            className="absolute bottom-none left-none right-none bg-card ui-panel rounded-t-xl max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
             hoverClass="opacity-60"
           >

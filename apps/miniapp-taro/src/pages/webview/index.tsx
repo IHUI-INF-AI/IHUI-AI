@@ -169,7 +169,7 @@ export default function WebviewIndex() {
   if (!url) {
     return (
       // 对齐 RN WebViewScreen:根容器 bg-white/dark neutral-900 → var(--color-card);
-      // 头部 px-4(32rpx)/pt-3(24rpx)/pb-2(16rpx),标题 text-base(32rpx) font-medium;底部那条 2rpx 描边按 §4 摘除
+      // 头部 px-4(32rpx)/pt-3(24rpx)/pb-2(16rpx),标题 text-title(32rpx) font-medium;底部那条 2rpx 描边按 §4 摘除
       <ThemeRoot>
         <View className="min-h-screen bg-card">
           <View className="px-[32rpx] pt-[24rpx] pb-[16rpx]">

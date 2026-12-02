@@ -4,12 +4,20 @@
 
 // 生成式应用广场举报审核台：管理员查看举报、驳回或强制下架。
 
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import { genAppJobs, genAppSquareMeta, genApps, users, withTenant } from '@ihui/database'
+import {
+  genAppJobs,
+  genAppSquareMeta,
+  genApps,
+  tenantMembers,
+  users,
+  withTenant,
+} from '@ihui/database'
 import { db } from '../db/index.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { authenticate } from '../plugins/auth.js'
+import { ADMIN_ROLE_ID, resolveAdminRoleId } from '../plugins/require-permission.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { notifyUsers } from '../services/gen-app-helpers.js'
@@ -32,8 +40,41 @@ interface ReportPayload {
   reporterId?: string
 }
 
+/**
+ * 举报审核台权限：全局管理员，或当前租户的 owner/admin。
+ * 全局管理员可跨租户处置；租户管理员只能看到/处置 request.tenantId 范围内的举报。
+ */
+async function requireReportAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  try {
+    await authenticate(request)
+  } catch (err) {
+    const statusCode = (err as Error & { statusCode?: number }).statusCode ?? 401
+    return reply.status(statusCode).send(error(statusCode, '需要登录后操作', 'AUTH_REQUIRED'))
+  }
+
+  if (resolveAdminRoleId(request, { includeInternalChannel: false }) >= ADMIN_ROLE_ID) return
+
+  const tenantId = request.tenantId ?? null
+  const userId = request.userId ?? null
+  if (!tenantId || !userId) {
+    return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
+  }
+
+  const member = await withTenant(db, tenantId, async (tx) => {
+    const [row] = await tx
+      .select({ role: tenantMembers.role })
+      .from(tenantMembers)
+      .where(and(eq(tenantMembers.tenantId, tenantId), eq(tenantMembers.userId, userId)))
+      .limit(1)
+    return row ?? null
+  })
+
+  if (member?.role === 'owner' || member?.role === 'admin') return
+  return reply.status(403).send(error(403, '需要管理员或租户管理员权限', 'ADMIN_REQUIRED'))
+}
+
 export async function genAppAdminRoutes(server: FastifyInstance) {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireReportAdmin)
 
   server.get(
     '/reports',

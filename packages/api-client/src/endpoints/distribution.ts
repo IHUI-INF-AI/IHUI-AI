@@ -14,6 +14,8 @@ export interface CommissionOverview {
   withdrawnCommission: number
   pendingCommission: number
   invitedCount: number
+  /** 本人邀请码(后端 routes/distribution.ts:87-99 实回;未生成时为 null) */
+  inviteCode?: string | null
   activeCount: number
   rank: number
   /** 推广订单数(commission_flows 去重非空 orderId;无订单数据时为 null) */

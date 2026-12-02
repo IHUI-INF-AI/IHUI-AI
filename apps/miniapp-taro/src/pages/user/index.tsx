@@ -1178,7 +1178,7 @@ export default function UserIndex() {
 
         {/* ===== 会员权益卡片(对齐 RN ProfileScreen membershipHeader:标题 + chevron-down 旋转) ===== */}
         {!isshow ? (
-          <View className="membership-benefits-container mx-[20rpx] mt-[16rpx] mb-0">
+          <View className="membership-benefits-container mx-[20rpx] mt-[16rpx] mb-none">
             {/* 折叠头:点击展开/收起(对齐 RN membershipHeaderText + membershipArrow) */}
             <View
               className="membership-benefits-header"
@@ -1349,7 +1349,7 @@ export default function UserIndex() {
                             style={{ width: '100%', height: '100%' }}
                           />
                         ) : null}
-                        <View className="absolute inset-0 flex items-center justify-center">
+                        <View className="absolute inset-none flex items-center justify-center">
                           <View className="w-[120rpx] h-[120rpx] rounded-2xl bg-[var(--color-black-50)] flex items-center justify-center">
                             <LineIcon
                               name="play"
@@ -1511,9 +1511,9 @@ export default function UserIndex() {
 
         {/* ===== 视频播放弹窗(对齐 RN videoModalOverlay/videoModalClose) ===== */}
         {showVideoPlayer ? (
-          <View className="fixed inset-0 z-[2000] flex items-center justify-center">
+          <View className="fixed inset-none z-[2000] flex items-center justify-center">
             <View
-              className="absolute inset-0"
+              className="absolute inset-none"
               style={{ background: 'var(--color-black-90)' }}
               hoverClass="opacity-60"
               onClick={closeVideoPlayer}

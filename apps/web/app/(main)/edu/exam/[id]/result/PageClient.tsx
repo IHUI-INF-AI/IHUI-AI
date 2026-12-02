@@ -35,6 +35,26 @@ interface ExamResult {
   results: QuestionResult[]
 }
 
+interface ApiExamResult {
+  score: number
+  totalScore: number
+  isPassed: boolean
+  duration: number
+  submittedAt: string
+  details: Array<{
+    questionId: string
+    title: string
+    userAnswer: string | string[] | null
+    correctAnswer: string | string[] | null
+    isCorrect: boolean
+    score: number
+    analysis?: string | null
+  }>
+}
+
+const answerText = (v: string | string[] | null) =>
+  Array.isArray(v) ? v.join('、') : (v ?? undefined)
+
 export default function EduExamResultPage() {
   const t = useTranslations('eduExamResultPage')
   const { id } = useParams<{ id: string }>()
@@ -48,11 +68,27 @@ export default function EduExamResultPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'exam', id, 'result', recordId],
+    // 结果按答题记录取，标准端点是 /api/exam/records/:recordId；
+    // 旧实现误调 /api/edu/exam/:id/result（后端不存在该路由），且把试卷 ID 当成记录 ID。
     queryFn: () =>
-      apiOrThrow<{ result: ExamResult }>(
-        `/api/edu/exam/${id}/result${recordId && recordId.length > 0 ? `?recordId=${recordId}` : ''}`,
-      ).then((d) => d.result),
-    enabled: allow,
+      apiOrThrow<ApiExamResult>(`/api/exam/records/${recordId}`).then(
+        (d): ExamResult => ({
+          score: d.score,
+          totalScore: d.totalScore,
+          passed: d.isPassed,
+          duration: d.duration,
+          submittedAt: d.submittedAt,
+          results: (d.details ?? []).map((item) => ({
+            questionId: item.questionId,
+            title: item.title,
+            correct: item.isCorrect,
+            score: item.score,
+            myAnswer: answerText(item.userAnswer),
+            correctAnswer: answerText(item.correctAnswer),
+          })),
+        }),
+      ),
+    enabled: allow && !!recordId,
   })
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -79,6 +115,21 @@ export default function EduExamResultPage() {
           {t('backToList')}
         </button>
         <AuthGatePrompt message="请先登录后查看考试成绩" />
+      </div>
+    )
+
+  if (!recordId)
+    return (
+      <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => router.push('/edu/exam')}
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('backToList')}
+        </button>
+        <Alert variant="info" description="缺少答题记录参数，请从考试列表重新进入" />
       </div>
     )
 

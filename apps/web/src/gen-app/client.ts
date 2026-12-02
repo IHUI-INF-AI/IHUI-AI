@@ -8,6 +8,7 @@ import { apiOrThrow, fetchApi } from '@/lib/api'
 import type {
   GenAppApiCollection,
   GenAppApiRecord,
+  GenAppAnalytics,
   GenAppAsset,
   GenAppDetail,
   GenAppExternalRequestItem,
@@ -62,6 +63,10 @@ export async function listMyApps(
 
 export async function getGenApp(id: string): Promise<GenAppDetail> {
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}`)
+}
+
+export async function getGenAppAnalytics(id: string): Promise<GenAppAnalytics> {
+  return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/analytics`)
 }
 
 /** 软删除到回收站；7 天内可恢复。 */

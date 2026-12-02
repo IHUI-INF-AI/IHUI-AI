@@ -861,7 +861,7 @@ export default function InputArea({
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
               <View
                 key={i}
-                className="w-11 h-11 flex items-center justify-center text-2xl"
+                className="w-11 h-11 flex items-center justify-center text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
               >
@@ -928,7 +928,7 @@ export default function InputArea({
           </View>
         ) : (
           <View
-            className={`flex-1 min-h-10 mx-sm rounded-md flex items-center justify-center text-body ${recording ? 'bg-[var(--color-danger-light)] text-destructive' : 'bg-muted text-foreground dark:text-muted-foreground'}`}
+            className={`flex-1 min-h-4xl mx-sm rounded-md flex items-center justify-center text-body ${recording ? 'bg-[var(--color-danger-light)] text-destructive' : 'bg-muted text-foreground dark:text-muted-foreground'}`}
             onTouchStart={handleVoiceStart}
             onTouchEnd={handleVoiceEnd}
             onTouchCancel={handleVoiceCancel}

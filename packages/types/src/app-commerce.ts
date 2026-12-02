@@ -607,8 +607,14 @@ export interface TopupSuccessScreenProps {
 export interface EarnCommissionScreenProps {
   t: TFunction
   onBack: () => void
-  overview: { totalCommission: number; invitedCount: number } | null
+  overview: { totalCommission: number; invitedCount: number; pendingCommission?: number } | null
   onOpenVip: () => void
+  /** 邀请码(与 web commission/plan 同一枚 overview.inviteCode);为空则隐藏邀请卡 */
+  inviteCode?: string
+  /** 邀请链接;后端 inviteUrl 恒 null,由壳用真实 inviteCode 拼(与 RN InviteScreen 同源) */
+  inviteUrl?: string
+  /** 复制邀请链接;不传则不渲染复制钮 */
+  onCopyInvite?: (url: string) => void
   colorScheme?: 'light' | 'dark'
   /**
    * 分佣比例真值(可选,来自 GET /distribution/commission-rates 的 key→value)。

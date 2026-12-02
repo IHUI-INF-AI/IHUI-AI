@@ -1240,4 +1240,7 @@ apps/web/public/images/xiaofang-assets/
 
 # HarmonyOS AGC config contains app keys; never commit
 apps/mobile-rn/harmony/entry/src/main/resources/rawfile/agconnect-services.json
->>>>>>> 9a67101d7
+
+# HarmonyOS / hvigor 本机构建缓存（派生件，不入库）
+apps/mobile-rn/harmony/.hvigor/
+apps/mobile-rn/harmony/.hvigorw/

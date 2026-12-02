@@ -39,6 +39,7 @@ import {
   validateRecordData,
   type Tx,
 } from '../services/gen-app-helpers.js'
+import { recordQuotaState } from '../services/gen-app-quota.js'
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的应用 ID' }) })
 const recordParamSchema = z.object({
@@ -221,6 +222,19 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const collectionRow = await findCollectionRow(tx, id, collection.key)
         if (!collectionRow) return reply.status(404).send(error(404, '数据集合还没有初始化'))
 
+        const quota = await recordQuotaState(tx, id, tenantId)
+        if (quota.limit > 0 && quota.current >= quota.limit) {
+          return reply
+            .status(429)
+            .send(
+              error(
+                429,
+                `该应用记录已达上限（${quota.limit} 条），请先清理旧记录`,
+                'APP_RECORD_QUOTA_EXCEEDED',
+              ),
+            )
+        }
+
         const values = validateRecordData(collection, body.data)
         const [created] = await tx
           .insert(genAppRecords)
@@ -358,6 +372,19 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         if (!collection) return reply.status(404).send(error(404, '数据集合不存在'))
         const collectionRow = await findCollectionRow(tx, id, collection.key)
         if (!collectionRow) return reply.status(404).send(error(404, '数据集合还没有初始化'))
+
+        const quota = await recordQuotaState(tx, id, tenantId)
+        if (quota.limit > 0 && quota.current + body.rows.length > quota.limit) {
+          return reply
+            .status(429)
+            .send(
+              error(
+                429,
+                `该应用记录上限为 ${quota.limit} 条，当前 ${quota.current} 条，本次导入 ${body.rows.length} 条会超限`,
+                'APP_RECORD_QUOTA_EXCEEDED',
+              ),
+            )
+        }
 
         let imported = 0
         let skipped = 0

@@ -169,7 +169,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
     )
   }
   return (
-    <View className="space-y-2 p-[20rpx]">
+    <View className="space-y-sm p-[20rpx]">
       {rows.map((row) => {
         const unread = row.isRead === false
         return (
