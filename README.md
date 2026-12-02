@@ -84,7 +84,20 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-02**
+- 🚀 新功能/改进:内置浏览器渲染抓取通道,补三条 SPA/CF 源 (d9cc8a0dc)
+
 **2026-12-01**
+- 🐞 修复:自愈脚本默认 root 改为脚本自身所在仓库,不再硬编码旧目录 (737c9fc50)
+- 🔧 工程/其他:撤掉 Cloudflare 403 的 OpenAI/Groq 两条,只留实测可抓的 Gemini 与 Anthropic (46449b51c)
+- 🚀 新功能/改进:补 OpenAI/Gemini/Anthropic/Groq 四家官方文档源(实测静态可抓) (973f368cf)
+- 🐞 修复:api 启动器给显式堆上限，默认堆跑 tsx 会 OOM (dee801e7f)
+- 🚀 新功能/改进:接百度搜索发现与markdown清单解析，接全网活动线索 (e504a9197)
+- 🚀 新功能/改进:接RSS源，媒体站文章改从feed取；补天工与三家feed (6a8fb1533)
+- 🐞 修复:无原话条目改用额度数字做弱判据，失效不再永远挂着；补天工信源 (c19c30dec)
+- 🔧 工程/其他:补严格模式三条用例，锁住降噪行为 (28e5e1a0e)
+- 🐞 修复:抽链接先剔导航，整页正文按关键词取窗，不再被站牌占满 (65588cb7f)
+- 🚀 新功能/改进:信源补到八家活动/门户页，社区源改用强词闸门降噪 (15629c0d8)
 - 🚀 新功能/改进:加四家活动中心信源，新闻首页抓不出活动 (1c62c8c27)
 - 🐞 修复:腾讯判据收紧到 TokenHub 本体，文案写明开通前须实名 (9561a401b)
 - 🚀 新功能/改进:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
