@@ -12,13 +12,19 @@ from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from app.core.default_model import default_chat_model
+from app.core.default_model import default_chat_model, default_chat_model_for
 from app.core.llm_gateway import llm_gateway
 from app.services.work_admission import evaluate_host_view, note_worker_finished
 
 # 2026-10-26:原写死 "stepfun/step-3.7-flash"(stepfun 已永久退役,chat 恒定 400),
 # 改走统一解析入口,随运行期配置自动跟随上游换档。
+# 2026-12-02:模块常量只作兼容/测试锚;实际每次按 session_id 稳定选池内模型,
+# 让 32 路会话按权重铺到 Gemini/OpenRouter/Agnes，同时保证同一会话不中途换模型。
 _DEFAULT_MODEL = default_chat_model()
+
+
+def _model_for_state(state: dict[str, Any]) -> str:
+    return default_chat_model_for(str(state.get("session_id") or "") or None)
 
 
 class AgentState(TypedDict, total=False):
@@ -71,7 +77,7 @@ async def plan_node(state: AgentState) -> dict[str, Any]:
     ]
 
     try:
-        result = await llm_gateway.complete(plan_prompt, model=_DEFAULT_MODEL)
+        result = await llm_gateway.complete(plan_prompt, model=_model_for_state(state))
         content = result.get("content", "") if isinstance(result, dict) else str(result)
         return {"plan": content.strip()}
     except Exception as e:
@@ -95,7 +101,7 @@ async def execute_node(state: AgentState) -> dict[str, Any]:
         ]
 
     try:
-        result = await llm_gateway.complete(execute_messages, model=_DEFAULT_MODEL)
+        result = await llm_gateway.complete(execute_messages, model=_model_for_state(state))
         content = result.get("content", "") if isinstance(result, dict) else str(result)
         return {"execution_result": content.strip()}
     except Exception as e:

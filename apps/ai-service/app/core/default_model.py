@@ -19,10 +19,11 @@
 
 解析优先级(靠前者胜):
     1. 调用方显式传入的 explicit(如模块自己的 env 覆盖 AGENT_SELF_HEALING_MODEL)
-    2. settings.litellm_model(= LITELLM_MODEL,运维在主链路预设的档位)
-    3. settings.litellm_fallback_model(= LITELLM_FALLBACK_MODEL)
-    4. COMBO_CHAINS 里 maximize-free 链的首条腿
-    5. 末位常量 _LAST_RESORT_CHAIN[0]
+    2. DEFAULT_CHAT_MODEL_POOL 加权轮转(在线 API 多 provider 分流;空=不启用)
+    3. settings.litellm_model(= LITELLM_MODEL,运维在主链路预设的档位)
+    4. settings.litellm_fallback_model(= LITELLM_FALLBACK_MODEL)
+    5. COMBO_CHAINS 里 maximize-free 链的首条腿
+    6. 末位常量 _LAST_RESORT_CHAIN[0]
 
 退役守卫:
     解析结果若命中 RETIRED_MODEL_PREFIXES(永久退役的 provider 前缀),
@@ -129,6 +130,111 @@ def _combo_chain_head() -> str | None:
     return None
 
 
+# 加权轮转游标：单 worker 契约下进程内单例即可；只影响“选哪条在线 API”，
+# 不改变任何调用参数。多 worker 场景每个 worker 各自轮转，分布仍然均衡。
+_POOL_CURSOR = 0
+
+
+def _model_pool() -> list[tuple[str, int]]:
+    """解析 DEFAULT_CHAT_MODEL_POOL：`model=weight,model=weight`。
+
+    权重省略时按 1；非法权重/退役档整条跳过；权重上限 100，防止单个
+    provider 被一个手误的 9999 权重吃满。格式里刻意用 `=` 而不是 `:`，
+    因为模型 id 本身可能带 `:free` 后缀。
+    """
+    raw = (os.environ.get("DEFAULT_CHAT_MODEL_POOL") or "").strip()
+    if not raw:
+        return []
+    pool: list[tuple[str, int]] = []
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        weight = 1
+        model = part
+        if "=" in part:
+            model, weight_raw = part.rsplit("=", 1)
+            model = model.strip()
+            try:
+                weight = int(weight_raw.strip())
+            except ValueError:
+                continue
+        if not model or is_retired_model(model) or weight < 1:
+            continue
+        pool.append((model, min(weight, 100)))
+    return pool
+
+
+def _pick_pool_model() -> str | None:
+    """按权重轮转返回一个模型；池为空返回 None（回落到原有 LITELLM 逻辑）。"""
+    global _POOL_CURSOR
+    pool = _model_pool()
+    if not pool:
+        return None
+    total = sum(weight for _, weight in pool)
+    index = _POOL_CURSOR % total
+    _POOL_CURSOR += 1
+    for model, weight in pool:
+        if index < weight:
+            return model
+        index -= weight
+    return pool[-1][0]
+
+
+def _pool_models() -> list[str]:
+    """池内全部模型（按配置顺序去重），供 fallback 链使用。"""
+    seen: set[str] = set()
+    result: list[str] = []
+    for model, _ in _model_pool():
+        if model not in seen:
+            seen.add(model)
+            result.append(model)
+    return result
+
+
+# 会话 → 模型 的稳定分配表。按“已分配数/权重”最低者选下一个，保证
+# 前 32 个会话严格按 16:4:12 落位，而不是哈希随机出现 14:3:15 让 Agnes 排队。
+_SESSION_MODEL_ASSIGNMENTS: dict[str, str] = {}
+_MODEL_ASSIGNED_COUNTS: dict[str, int] = {}
+_MAX_SESSION_ASSIGNMENTS = 10000
+
+
+def _reset_pool_assignments_for_test() -> None:
+    """测试用：清空稳定分配表，不影响生产调用。"""
+    _SESSION_MODEL_ASSIGNMENTS.clear()
+    _MODEL_ASSIGNED_COUNTS.clear()
+
+
+def default_chat_model_for(key: str | None) -> str:
+    """按稳定键（会话/智能体 id）选池内模型。
+
+    Agent 的一个会话跨多轮调用必须落在同一模型上，否则计划/执行/工具链
+    的提示风格会中途换档。这里按“当前已分配数/权重”最低的模型逐个落位：
+    同一 key 恒定同一模型；新会话优先补最空闲的 provider，32 路时正好
+    16 路 Gemini + 12 路 OpenRouter + 4 路 Agnes；key 为空时退回进程内轮转。
+    """
+    global _SESSION_MODEL_ASSIGNMENTS, _MODEL_ASSIGNED_COUNTS
+    pool = _model_pool()
+    if not pool:
+        return default_chat_model()
+    if not key:
+        return _pick_pool_model() or default_chat_model()
+    if len(_SESSION_MODEL_ASSIGNMENTS) >= _MAX_SESSION_ASSIGNMENTS:
+        _SESSION_MODEL_ASSIGNMENTS = {}
+        _MODEL_ASSIGNED_COUNTS = {}
+    assigned = _SESSION_MODEL_ASSIGNMENTS.get(key)
+    if assigned and any(assigned == model for model, _ in pool):
+        return assigned
+    # 已分配数/权重 最小者优先；平手按池内顺序，结果可复现。
+    chosen = min(
+        pool,
+        key=lambda item: _MODEL_ASSIGNED_COUNTS.get(item[0], 0) / item[1],
+    )[0]
+    _SESSION_MODEL_ASSIGNMENTS[key] = chosen
+    _MODEL_ASSIGNED_COUNTS[chosen] = _MODEL_ASSIGNED_COUNTS.get(chosen, 0) + 1
+    return chosen
+
+
 def default_chat_model(explicit: str | None = None) -> str:
     """解析当前应当使用的通用对话模型。
 
@@ -143,6 +249,12 @@ def default_chat_model(explicit: str | None = None) -> str:
 
     if explicit and explicit.strip():
         candidates.append(explicit.strip())
+
+    # 在线 API 多 provider 加权轮转：生产用 Gemini(16 槽)+ OpenRouter(12 槽)+
+    # Agnes(4 槽)，让 32 路 Agent 调用按权重铺开，而不是全部堵在单一 provider。
+    pool_model = _pick_pool_model()
+    if pool_model:
+        candidates.append(pool_model)
 
     # 延迟导入:settings 在 app.core.config,本模块也在 core,但避免 import 期耦合
     try:
@@ -169,6 +281,9 @@ def default_chat_chain(explicit: str | None = None) -> list[str]:
     """解析默认模型**链**(首选 + 兜底),供需要 fallback 序列的调用方使用。"""
     primary = default_chat_model(explicit)
     chain: list[str] = [primary]
+    for item in _pool_models():
+        if item and item not in chain and not is_retired_model(item):
+            chain.append(item)
     head = _combo_chain_head()
     for item in (head, *_LAST_RESORT_CHAIN):
         if item and item not in chain and not is_retired_model(item):

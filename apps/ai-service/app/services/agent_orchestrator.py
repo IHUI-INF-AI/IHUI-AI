@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from ..core.default_model import default_chat_model_for
 from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff
 from ..core.llm_gateway import llm_gateway
 from ..core.multi_agent_config_gate import clip_messages_to_token_budget
@@ -1585,7 +1586,13 @@ class AgentOrchestrator:
         mode_policy = _resolve_mode_policy(chat_mode, permission_mode)
         # 等价替代弃用的 datetime.utcnow()（naive UTC 语义不变，2026-09-19 技术债清理）
         sid = session_id or f"agent-{agent.name}-{int(datetime.now(UTC).replace(tzinfo=None).timestamp())}"
-        used_model = model_override or agent.model
+        # 未显式指定模型时按“会话+智能体”稳定落到默认模型池，避免全部子代理
+        # 走 llm_gateway 的 auto-route 收口到单一 Agnes(4 槽)造成排队。
+        used_model = (
+            model_override
+            or agent.model
+            or default_chat_model_for(f"{sid}:{agent.name}")
+        )
         stub = False
         tool_calls: list[dict[str, Any]] = []
         iterations = 0

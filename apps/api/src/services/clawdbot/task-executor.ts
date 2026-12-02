@@ -65,7 +65,12 @@ export interface TaskResult {
 export class TaskExecutor extends EventEmitter {
   private tasks = new Map<string, Task>()
   private running = new Set<string>()
-  private maxConcurrent = 5
+  // 2026-12-02 并发调优：原写死 5，Agent 任务扇出会被这一层卡住。
+  // 允许 IHUI_CLAWDBOT_TASK_MAX_CONCURRENT 覆盖，缺省仍 5（不改存量行为）。
+  private maxConcurrent = (() => {
+    const raw = Number(process.env.IHUI_CLAWDBOT_TASK_MAX_CONCURRENT ?? '')
+    return Number.isInteger(raw) && raw >= 1 ? raw : 5
+  })()
 
   create(params: {
     name: string
@@ -171,7 +176,9 @@ export class TaskExecutor extends EventEmitter {
         const requested = Number(step.toolParams?.ms ?? 1000)
         const waitMs = Number.isFinite(requested) ? Math.max(0, requested) : 1000
         const remaining = deadline !== null ? Math.max(0, deadline - Date.now()) : MAX_WAIT_MS
-        await new Promise((resolve) => setTimeout(resolve, Math.min(waitMs, MAX_WAIT_MS, remaining)))
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(waitMs, MAX_WAIT_MS, remaining)),
+        )
         stepResults.push({ stepId: step.id, success: true })
         continue
       }
