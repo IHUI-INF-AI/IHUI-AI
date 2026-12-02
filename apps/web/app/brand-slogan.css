@@ -38,9 +38,17 @@
 
 .ihui-brand-slogan__accent {
   margin-left: 0.05em;
-  color: var(--ihui-slogan-accent);
+  color: inherit;
   font-size: 0.88em;
   letter-spacing: -0.01em;
+}
+
+.ihui-brand-slogan__accent-a {
+  color: inherit;
+}
+
+.ihui-brand-slogan__accent-i {
+  color: var(--ihui-slogan-accent);
 }
 
 .ihui-brand-slogan__tail {

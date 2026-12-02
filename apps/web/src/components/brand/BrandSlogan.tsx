@@ -55,7 +55,14 @@ export function BrandSlogan({ text, size = 'hero', className }: BrandSloganProps
             {aiIndex >= 0 ? (
               <>
                 {main.slice(0, aiIndex)}
-                <span className="ihui-brand-slogan__accent">{main.slice(aiIndex)}</span>
+                <span className="ihui-brand-slogan__accent">
+                  <span className="ihui-brand-slogan__accent-a">
+                    {main.slice(aiIndex, aiIndex + 1)}
+                  </span>
+                  <span className="ihui-brand-slogan__accent-i">
+                    {main.slice(aiIndex + 1)}
+                  </span>
+                </span>
               </>
             ) : (
               main
