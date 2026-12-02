@@ -29,7 +29,11 @@ import { StartReview } from '@/components/start/StartReview'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { START_SERVICES, type StartService, type StartServiceIcon } from '@/config/start-services'
 import { fetchApi } from '@/lib/api'
-import { loadPoolAutoModel, OPTIMISTIC_POOL_MODEL_ID } from '@/lib/pool-auto-model'
+import {
+  loadPoolAutoModel,
+  OPTIMISTIC_POOL_MODEL_ID,
+  rememberSelectedPoolModel,
+} from '@/lib/pool-auto-model'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 
@@ -59,6 +63,11 @@ export default function StartClient() {
   const [scheduler, setScheduler] = React.useState<SchedulerSnapshot | undefined>()
   const [poolAutoModelId, setPoolAutoModelId] = React.useState<string | null>(null)
 
+  // 八卡点击后要立刻进 /chat。提前预取路由数据，避免首点被 RSC 取数拖成“点了没反应”。
+  React.useEffect(() => {
+    router.prefetch('/chat')
+  }, [router])
+
   React.useEffect(() => {
     if (!authToken && !isAuthenticated) return
     let cancelled = false
@@ -79,7 +88,8 @@ export default function StartClient() {
     async (service: StartService) => {
       if (!service.agentTool) return
       if (
-        useChatStore.getState().currentModel === 'auto' &&
+        (!useChatStore.getState().currentModel ||
+          useChatStore.getState().currentModel === 'auto') &&
         (authToken || isAuthenticated)
       ) {
         /**
@@ -87,7 +97,9 @@ export default function StartClient() {
          * 先最多等 1.2 秒拿真实选型，拿不到就乐观落到已登录态的首选模型，
          * 保证这一轮一定走号池通道而不是平台 auto。清单预取仍在后台继续。
          */
-        let chosenId = poolAutoModelId
+        /** 号池态用 null 表示"未取到"，而 store 的 currentModel 用 undefined 表示同一件事；
+         *  这里先归一成 store 的口径，避免两套空值语义在赋值处打架（TS2322 的根因）。 */
+        let chosenId: string | undefined = poolAutoModelId ?? undefined
         if (!chosenId) {
           const chosen = await Promise.race([
             loadPoolAutoModel(),
@@ -96,6 +108,7 @@ export default function StartClient() {
           chosenId = chosen?.id ?? OPTIMISTIC_POOL_MODEL_ID
           if (chosen) setPoolAutoModelId(chosen.id)
         }
+        rememberSelectedPoolModel(chosenId)
         useChatStore.setState({ currentModel: chosenId, currentModelChannel: 'pool' })
       }
       useChatStore.setState({

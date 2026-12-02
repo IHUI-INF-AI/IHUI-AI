@@ -26,6 +26,7 @@ import { SearchInput } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { isPoolModelId } from '@/hooks/use-chat/pool-model-routing'
 import { formatCny } from '@/lib/display-currency'
 import {
   FALLBACK_MODELS,
@@ -900,7 +901,8 @@ export function ModelSelector({
         // 当前选中模型已不可用(不在 API 列表)→ 自动切回 auto,避免 trigger 指向死模型
         if (
           valueRef.current !== AUTO_OPTION.value &&
-          !next.some((o) => o.value === valueRef.current)
+          !next.some((o) => o.value === valueRef.current) &&
+          !isPoolModelId(valueRef.current)
         ) {
           onChangeRef.current(AUTO_OPTION.value)
         }
@@ -956,7 +958,8 @@ export function ModelSelector({
       // 刷新后当前模型若已被判死 → 自动切回 auto
       if (
         valueRef.current !== AUTO_OPTION.value &&
-        !next.some((o) => o.value === valueRef.current)
+        !next.some((o) => o.value === valueRef.current) &&
+        !isPoolModelId(valueRef.current)
       ) {
         onChangeRef.current(AUTO_OPTION.value)
       }

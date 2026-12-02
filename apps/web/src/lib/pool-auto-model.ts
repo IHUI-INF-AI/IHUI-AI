@@ -4,6 +4,8 @@
 
 import type { PoolChatModel } from '@ihui/api-client'
 
+import { rememberPoolModelIds } from '@/hooks/use-chat/pool-model-routing'
+
 import { fetchApi } from '@/lib/api'
 
 /**
@@ -15,7 +17,11 @@ import { fetchApi } from '@/lib/api'
  *
  * 只做确定性排序,不猜测未验证能力;没有可用号池模型时返回 null,继续走平台 auto。
  */
-const PREFERRED_POOL_AUTO_IDS = ['DeepSeek-V4.1-Flash', 'hy4flash', 'sn-glm-5-3']
+// `as const` 是必需的：本仓开了 noUncheckedIndexedAccess，普通数组字面量的 [0]
+// 会被推成 `string | undefined`，下游 rememberSelectedPoolModel(id: string) 就接不住
+// （next build 的 TS2345 根因）。元组化后 [0] 是确定的字面量类型，语义也准确 ——
+// 这个列表恒非空。
+const PREFERRED_POOL_AUTO_IDS = ['DeepSeek-V4.1-Flash', 'hy4flash', 'sn-glm-5-3'] as const
 
 /**
  * 首屏号池清单接口在真实数据量下可能耗时数十秒。八卡点击不能被它拖住，
@@ -24,6 +30,11 @@ const PREFERRED_POOL_AUTO_IDS = ['DeepSeek-V4.1-Flash', 'hy4flash', 'sn-glm-5-3'
  * 该 id 在管理员号池里已验证可用；服务端仍会按账号池实际能力路由。
  */
 export const OPTIMISTIC_POOL_MODEL_ID = PREFERRED_POOL_AUTO_IDS[0]
+
+/** 记下本轮实际选中的号池模型，保证模型选择器不会因清单慢到而把它判死回 auto。 */
+export function rememberSelectedPoolModel(id: string): void {
+  rememberPoolModelIds([id])
+}
 
 function isChatCategory(category: string | undefined): boolean {
   if (!category) return true
@@ -61,7 +72,10 @@ async function fetchPoolAutoModels(): Promise<PoolChatModel[]> {
   })
   if (!res.success) return []
   const list = res.data?.list
-  return Array.isArray(list) ? list : []
+  if (!Array.isArray(list)) return []
+  // 让模型选择器提前记住号池 id:清单接口慢于选择器时,不能把已选中的号池模型判死回 auto。
+  rememberPoolModelIds(list.map((m) => m.id))
+  return list
 }
 
 export function getLoadedPoolAutoModel(): PoolChatModel | null {
