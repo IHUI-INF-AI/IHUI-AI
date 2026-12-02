@@ -87,6 +87,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🔧 工程/其他:落仓小程序组件族/图像通道/派生件在飞改动 (c272accda4)
+- 🚀 新功能/改进:补齐考试/支付族五语言词条并同步基线 (99b59f6e7e)
 - 🚀 新功能/改进:落仓佣金/帮助/名片/考试/支付族界面与数据层接入 (c72ea39449)
 - 🚀 新功能/改进:补齐佣金/帮助/名片/考试族五语言词条 (e9036f57de)
 - 🔧 工程/其他:补齐新入库文件水印头与跨端屏登记派生件 (7a3b74b97d)
