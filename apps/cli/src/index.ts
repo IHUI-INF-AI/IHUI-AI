@@ -268,6 +268,11 @@ function collectPtcScopeCalls(value: string, previous: string[]): string[] {
   return [...previous, value];
 }
 
+/** `--add-dir` 可重复;每个目录都是操作员显式授权的追加工作根。 */
+function collectAddDir(value: string, previous: string[]): string[] {
+  return [...previous, value];
+}
+
 function resolveScopeQuotaFlag(
   raw: unknown,
   flagName: string,
@@ -489,6 +494,7 @@ program
   .version(pkg.version)
   .option('-m, --model <model_id>', t('cliEntry.modelIdDesc'), 'default')
   .option('-w, --workspace <path>', t('cliEntry.workspacePathDesc'), process.cwd())
+  .option('--add-dir <path>', '追加一个已授权工作根目录（可重复；写入仍逐次鉴权）', collectAddDir, [])
   .option('--task-workspace', '本次无头运行在宿主任务副本中执行；成功后 publish 回工作区，失败默认丢弃')
   .option('--max-iterations <n>', t('cliEntry.maxIterationsDesc'), '25')
   .option('--max-parallel-tool-calls <n>', '单批工具并行上限(默认 10，1=串行，最大 64)')
@@ -911,6 +917,10 @@ async function runAgentAndExit(
         modelId: cfg.model,
         workspacePath: toolWorkspace,
         workspaceRoots: taskRun ? [taskRun.source] : undefined,
+        additionalRoots:
+          Array.isArray(opts.addDir) && opts.addDir.length > 0
+            ? (opts.addDir as string[]).map((dir) => resolvePath(dir))
+            : undefined,
         taskWorkspaceId: taskRun?.id,
         apiUrl: cfg.apiUrl,
         apiKey: cfg.apiKey,

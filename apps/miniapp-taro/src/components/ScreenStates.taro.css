@@ -79,7 +79,7 @@
 
 .ihui-state-btn {
   margin-top: var(--spacing-xs-loose);
-  padding: 18rpx 36rpx;
+  padding: 18rpx 0;
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
 }

@@ -182,7 +182,7 @@ export const tabBarStyles = {
     flexBasis: 'auto',
     flexShrink: 0,
     minWidth: 64,
-    paddingHorizontal: 2,
+    paddingHorizontal: rnSpacing['2xs'],
   } satisfies ViewStyle,
 
   webScroll: {
@@ -196,7 +196,7 @@ export const tabBarStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 8,
+    paddingHorizontal: rnSpacing.sm,
   } satisfies ViewStyle,
 
   icon: {

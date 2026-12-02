@@ -49,7 +49,6 @@
     "errorToday": "今日のエラー",
     "errorCritical": "重大なエラー",
     "errorResolved": "解決済み",
-    "loadFailed": "ダッシュボードの読み込みに失敗しました",
     "partialFailed": "一部のデータソースの読み込みに失敗しました。表示内容が不完全な可能性があります",
     "liveStatus": "{time} に更新",
     "autoRefreshHint": "30 秒ごとに自動更新。下に引っ張ると即時更新"
@@ -65,7 +64,6 @@
     "decisionDetailCwd": "実行ディレクトリ",
     "decisionDetailPaths": "影響パス",
     "decisionDetailCommand": "コマンド",
-    "rawArgs": "生の引数",
     "riskLow": "低",
     "riskMedium": "中",
     "riskHigh": "高",
@@ -227,7 +225,6 @@
     "tierLatest": "最新",
     "tierStandard": "標準",
     "tierLegacy": "レガシー",
-    "historyGroupCount": "レガシーモデル（{count}）",
     "contentImage": "画像コンテンツ",
     "contentVideo": "動画コンテンツ",
     "contentText": "テキストコンテンツ",
@@ -277,7 +274,6 @@
     "pubTip": "お知らせ",
     "pubOk": "OK",
     "pubPermAlbumImage": "カバー選択にフォトライブラリ権限が必要です",
-    "pubPermAlbumVideo": "動画選択にフォトライブラリ権限が必要です",
     "pubRequireGroupTitle": "コレクションタイトルを入力してください",
     "pubSelectTrack": "トラックを選択してください",
     "pubSubmittedReview": "送信完了、審査待ちです",
@@ -301,12 +297,11 @@
       "loadFailedRefresh": "読み込みに失敗しました。下拉更新で再試行してください",
       "linkCopied": "リンクをコピーしました",
       "delOk": "削除しました",
-    "notLoggedIn": "未ログイン",
+      "notLoggedIn": "未ログイン",
       "notLoggedInUser": "未ログインユーザー",
       "navCategory": "カテゴリー",
       "identityLabel": "身分",
       "trackPanelTitle": "ニーズトラックを選択",
-      "closeTrackFilter": "トラック絞り込みを閉じる",
       "closeIdentity": "身分切替を閉じる",
       "identityTitle": "身分切替",
       "identitySub": "適切な身分を選ぶと、ニーズの発信と受注がよりスムーズになります",
@@ -461,8 +456,6 @@
     "switchBenefit": "特典表示の切替",
     "titleExpired": "セッションの有効期限切れ",
     "expiredDesc": "継続するには再ログインしてください",
-    "copySite": "公式サイトリンクをコピー",
-    "copySiteOk": "公式サイトをコピーしました。ブラウザで開いてください",
     "copyFailRetry": "コピーに失敗しました。再試行してください",
     "audioInvalid": "音声URLが無効です",
     "audioNeedPerm": "音声保存にメディアライブラリの権限が必要です",
@@ -522,7 +515,6 @@
     "laterBtn": "あとで",
     "profileSaved": "プロフィールを保存しました",
     "avatarA11y": "プロフィール画像",
-    "avatarNeedPerm": "アバター変更にフォトライブラリ権限が必要です",
     "avatarUploading": "アバターアップロード中...",
     "avatarUploadFail": "アバターアップロード失敗",
     "avatarUpdateFail": "アバター更新失敗",
@@ -560,16 +552,6 @@
     "cfgVideoFrames": "動画フレーム数",
     "cfgTimbre": "ボイス",
     "cfgTimbrePick": "ボイスを選択してください",
-    "cfgAddFirstFrame": "先頭フレームを追加",
-    "cfgAddLastFrame": "末尾フレームを追加",
-    "cfgRefTimbre": "参照ボイス",
-    "cfgCloneHuman": "デジタルヒューマンをクローン",
-    "cfgTimbreChosen": "ボイス選択済み",
-    "cfgTimbreFromLib": "システムボイスライブラリから選択",
-    "cfgRecordingSec": "録音中... {sec}秒",
-    "cfgTapToRecord": "下のボタンで録音を開始",
-    "cfgStopRecord": "録音を停止",
-    "cfgStartRecord": "録音を開始",
     "cfgVoiceLongxiaochun": "龍小淳 · 女性 · 穏やか",
     "cfgVoiceLonghua": "龍華 · 男性 · 落ち着き",
     "cfgVoiceLongshuo": "龍朔 · 男性 · CLEARな声",
@@ -629,7 +611,7 @@
     "status": {
       "pending": "支払い待ち",
       "paid": "支払い済み",
-    "failed": "支払い失敗",
+      "failed": "支払い失敗",
       "cancelled": "キャンセル済み",
       "refunded": "返金済み"
     },
@@ -827,7 +809,7 @@
         "ready": "準備完了",
         "recording": "録音中",
         "waitingTranscript": "文字起こし待ち",
-      "completed": "完了",
+        "completed": "完了",
         "cancelled": "キャンセル",
         "failed": "録音に失敗しました",
         "error": "エラーが発生しました",
@@ -850,7 +832,7 @@
       "action": {
         "start": "録音を開始",
         "stop": "録音を停止",
-    "retry": "再試行",
+        "retry": "再試行",
         "saveAudioOnly": "音声のみ保存",
         "insertToInput": "入力欄に挿入",
         "cancel": "録音をキャンセル",
@@ -1097,14 +1079,14 @@
     "topicList": "トピック",
     "conversationImport": "会話インポート",
     "sectionOrder": "注文",
-      "order": "私の注文",
+    "order": "私の注文",
     "orderRefund": "返金申請",
     "payment": "支払い注文",
     "orderLog": "注文動向",
     "orderTrack": "配送追跡",
     "refundHistory": "返金履歴",
     "sectionWallet": "ウォレット",
-      "wallet": "私の財布",
+    "wallet": "私の財布",
     "withdraw": "出金",
     "bankCard": "銀行カード",
     "sectionVip": "会員",
@@ -1175,14 +1157,6 @@
     "sectionSettings": "設定",
     "subscriptions": "マイサブスクリプション",
     "settings": "設定",
-    "catImage": "画像",
-    "catVideo": "動画",
-    "catCopy": "コピー",
-    "catAgent": "エージェント",
-    "catRpa": "RPA",
-    "catCode": "コーディング",
-    "catMusic": "音楽",
-    "catOther": "その他",
     "catCopyShort": "コピー"
   },
   "drawer": {
@@ -1318,7 +1292,7 @@
     "copyOkToast": "リンクをクリップボードにコピーしました",
     "catStudy": "学習",
     "loadFailed": "読み込み失敗",
-  "chat": {
+    "chat": {
       "title": "チャットを開始",
       "message": "「{name}」とのチャットを開始します"
     }
@@ -1426,23 +1400,6 @@
     "title": "AI グループ",
     "searchPlaceholder": "AIアシスタントを検索"
   },
-  "assistant": {
-    "actionOffline": "オフラインにする",
-    "actionReedit": "再編集",
-    "actionSettings": "設定",
-    "badgeDraft": "下書き",
-    "badgeOffline": "オフライン",
-    "badgePublished": "公開済み",
-    "badgeRejected": "却下",
-    "badgeReviewing": "レビュー中",
-    "empty": "アシスタントがありません",
-    "metaAudience": "公開範囲",
-    "metaCategory": "カテゴリ",
-    "metaCycleForever": "永久",
-    "metaPublishTime": "公開日時",
-    "searchPlaceholder": "アシスタントを検索",
-    "title": "マイアシスタント"
-  },
   "chatAlert": {
     "compaction": {
       "title": "コンテキストを自動圧縮しました",
@@ -1470,13 +1427,13 @@
   },
   "developer": {
     "becomeDeveloper": "開発者になる",
-  "settings": {
+    "settings": {
       "infoName": "名称",
       "infoTitle": "開発者情報"
     }
   },
   "liveHost": {
-  "error": {
+    "error": {
       "titleRequired": "配信タイトルを入力してください",
       "startFailed": "配信の開始に失敗しました",
       "endFailed": "配信の終了に失敗しました"
@@ -1511,7 +1468,7 @@
     "title": "ライブ配信者"
   },
   "modelEdit": {
-  "error": {
+    "error": {
       "categoryRequired": "コンテンツ種別を選択してください",
       "priceRequired": "価格を入力してください"
     },
@@ -1587,7 +1544,6 @@
     "providerTotal": "プロバイダーから {count} モデル",
     "selectProviderLabel": "プロバイダーを選択",
     "title": "モデルプラザ",
-    "groupBrowse": "グループ表示",
     "workflowTab": "ワークフロー"
   },
   "tokenValue": {
@@ -1627,9 +1583,7 @@
     "creation": {
       "title": "AI作成共有",
       "missingCode": "共有コードが不足",
-    "loadFailed": "読み込み失敗",
-      "loading": "読み込み中…",
-      "clickShare": "右上をタップして友達に共有",
+      "loadFailed": "読み込み失敗",
       "contentNotExist": "共有コンテンツが存在しません",
       "tokenCost": "{n} トークン消費",
       "thinkingProcess": "思考プロセス",
@@ -1666,7 +1620,6 @@
     "okSent": "共有完了",
     "cancelled": "共有をキャンセル",
     "fail": "共有失敗",
-    "needAlbum": "アルバム権限が必要",
     "courseTitle": "おすすめコース: {title}"
   },
   "vipScreen": {
@@ -1682,8 +1635,7 @@
       "title": "支払い確認",
       "message": "¥{amount} で「{name}」を開通しますか?",
       "confirm": "支払い確認",
-    "cancel": "キャンセル",
-      "success": "支払い成功",
+      "cancel": "キャンセル",
       "failed": "支払い失敗またはキャンセルされました"
     },
     "banner": {
@@ -1747,7 +1699,6 @@
   },
   "activityDetail": {
     "title": "イベント詳細",
-    "empty": "イベントが見つからないか、終了しました",
     "startAt": "開始時間",
     "endAt": "終了時間",
     "location": "開催場所"
@@ -1762,7 +1713,6 @@
     "sendFailed": "送信に失敗しました"
   },
   "agentCreate": {
-    "title": "エージェント作成",
     "namePlaceholder": "エージェントの名前を入力",
     "categoryPlaceholder": "例:オフィスアシスタント",
     "descPlaceholder": "このエージェントを紹介してください",
@@ -1809,7 +1759,6 @@
   },
   "apiSettings": {
     "title": "API設定",
-    "agentTitle": "Agent 設定",
     "apiToken": "API Token",
     "tokenPlaceholder": "API Token を入力してください",
     "baseUrl": "エンドポイント",
@@ -1931,9 +1880,8 @@
     "loadFailed": "コース詳細の読み込みに失敗しました",
     "studentCount": "{count} 人が学習",
     "instructor": "講師",
-      "rating": "評価",
+    "rating": "評価",
     "free": "無料",
-    "enroll": "今すぐ申し込む",
     "pay": "¥{amount} を支払う",
     "lessons": "コース目次",
     "completed": "修了済み"
@@ -1998,16 +1946,7 @@
   },
   "courseScreen": {
     "title": "全コース",
-    "searchPlaceholder": "コースを検索",
-    "empty": "コースはまだありません",
-    "free": "無料",
-    "studentCount": "{count} 人が学習",
-    "nextPage": "次のページ",
-    "recommended": "おすすめコース",
-    "track": "コーストラック",
-    "latest": "最新コース",
-    "popular": "人気コース",
-    "unknownInstructor": "不明な講師"
+    "free": "無料"
   },
   "customerService": {
     "title": "カスタマーサポートに連絡",
@@ -2021,48 +1960,28 @@
     "loadFailed": "カスタマーサービスの読み込みに失敗"
   },
   "artifacts": {
-    "navEntry": "成果物",
     "title": "成果物センター",
     "desc": "生成された成果物を表示・管理",
     "empty": "成果物はありません",
-    "loginRequired": "ログインが必要です",
-    "colName": "名前",
-    "colKind": "種別",
-    "colVersion": "バージョン",
-    "colCreated": "作成日時",
-    "colSession": "セッション",
-    "colActions": "操作",
     "download": "ダウンロード",
     "preview": "プレビュー",
     "viewSession": "セッションを表示",
-    "kind_html_report": "HTML レポート",
-    "kind_slides": "スライド",
-    "kind_sheet": "スプレッドシート",
-    "kind_doc": "ドキュメント",
-    "kind_video_ref": "動画参照",
     "justNow": "たった今",
     "secondsAgo": "{n}秒前",
     "minutesAgo": "{n}分前",
     "hoursAgo": "{n}時間前",
     "daysAgo": "{n}日前",
-    "loadMore": "もっと表示",
     "refresh": "更新",
     "countSummary": "読み込み {loaded}/{total}",
     "previewFailed": "プレビューに失敗しました",
     "loading": "読み込み中",
-    "loadFailed": "読み込みに失敗しました",
-    "kindHtmlReport": "HTMLレポート",
-    "kindSlides": "スライド",
-    "kindSheet": "スプレッドシート",
-    "kindDoc": "ドキュメント",
-    "kindVideoRef": "動画参照",
-    "kindUnknown": "不明な種類"
+    "loadFailed": "読み込みに失敗しました"
   },
   "distribution": {
     "plan": {
       "openVipTitle": "VIP会員を開通",
       "openVipContent": "VIP会員を開通して分潤プランに参加しますか?",
-    "confirm": "確認",
+      "confirm": "確認",
       "cancel": "キャンセル"
     },
     "title": "販売センター",
@@ -2087,7 +2006,6 @@
     "withdrawFailed": "出金に失敗",
     "withdrawSuccess": "出金に成功",
     "treeTitle": "紹介ツリー",
-    "treeEmpty": "下位メンバーがいません",
     "treeLoadFailed": "ツリーの読み込みに失敗しました",
     "treeRetry": "再試行",
     "treeLevelLabel": "第 {level} 階層",
@@ -2097,7 +2015,6 @@
     "colLevel": "レベル"
   },
   "earnCommission": {
-
     "pendingSettlement": "未精算",
     "inviteTitle": "招待コード",
     "inviteCode": "招待コード",
@@ -2125,11 +2042,8 @@
       "notice1": "問題をよく読んで制限時間内に回答してください",
       "notice2": "提出前であれば回答を修正できます",
       "start": "試験開始",
-      "startFailed": "試験の開始に失敗しました",
       "rule3": "画面切り替え禁止。5回を超えると自動的に提出されます",
       "pageTitle": "試験詳細",
-      "participants": "参加人数",
-      "passedCount": "合格者数",
       "historyTitle": "履歴スコア",
       "historyPassed": "合格",
       "historyNotPassed": "不合格",
@@ -2155,14 +2069,10 @@
     "loadFailed": "試験の読み込みに失敗",
     "noAttemptsLeft": "受験回数の上限に達しました",
     "notStarted": "未開始",
-      "passScore": "合格点",
-    "start": "試験を開始",
+    "passScore": "合格点",
     "title": "試験",
     "totalScore": "総得点",
     "questionCountLabel": "問題数",
-    "result": {
-      "shareTitle": "私の試験成績: {n} 点"
-    },
     "startExam": "試験を開始",
     "wrongQuestions": {
       "colTime": "追加日時"
@@ -2186,18 +2096,10 @@
     "deleteTitle": "お気に入り削除",
     "deleteFailed": "削除失敗"
   },
-  "finance": {
-    "title": "財務",
-    "empty": "明細データはありません",
-    "balance": "口座残高",
-    "todayIncome": "今日の収入",
-    "totalIncome": "累計収入",
-    "totalExpense": "累計支出"
-  },
   "follow": {
     "title": "フォローとフォロワー",
     "following": "フォロー",
-      "fans": "ファン",
+    "fans": "ファン",
     "empty": "データなし",
     "unfollow": "フォロー解除"
   },
@@ -2229,8 +2131,8 @@
     "withdrawn": "出金済み",
     "tab": {
       "all": "すべて",
-    "pending": "決済待ち",
-    "settled": "決済済み",
+      "pending": "決済待ち",
+      "settled": "決済済み",
       "cancelled": "決済キャンセル"
     },
     "buyer": "注文者:{name}",
@@ -2303,7 +2205,7 @@
     "createdAt": "時間",
     "viewSession": "会話を表示",
     "loadFailed": "メッセージ詳細の読み込みに失敗",
-      "copy": "コピー",
+    "copy": "コピー",
     "copied": "コピー済み"
   },
   "note": {
@@ -2338,9 +2240,6 @@
   "notificationSettings": {
     "push": "プッシュ通知",
     "message": "サイト内メッセージ",
-    "email": "メール通知",
-    "sms": "SMS通知",
-    "marketing": "プロモーション通知",
     "desc": "必要に応じて通知チャンネルを有効化。重要な情報をお見逃しなく",
     "save": "保存",
     "saving": "保存中...",
@@ -2516,11 +2415,9 @@
   "referrer": {
     "title": "紹介者",
     "current": "現在の紹介者",
-    "empty": "紹介者がまだ設定されていません",
     "desc": "紹介者を設定すると、双方とも報酬を獲得できます",
     "codeLabel": "紹介コード",
     "codePlaceholder": "紹介コードを入力してください",
-    "submit": "設定",
     "submitting": "設定中...",
     "bindFailed": "バインドに失敗",
     "bindSuccess": "バインドしました",
@@ -2543,9 +2440,7 @@
     "confirmPasswordPlaceholder": "パスワードを再入力",
     "password": "パスワード",
     "passwordPlaceholder": "パスワードを入力",
-    "title": "新規登録",
-    "show": "表示",
-    "hide": "非表示"
+    "title": "新規登録"
   },
   "withdraw": {
     "availableBalance": "引き出し可能額(元)",
@@ -2591,10 +2486,7 @@
       "article": "記事",
       "post": "投稿",
       "note": "ノート",
-    "agent": "エージェント",
-    "user": "ユーザー",
-      "project": "プロジェクト",
-      "file": "ファイル"
+      "agent": "エージェント"
     }
   },
   "apiKeys": {
@@ -2604,10 +2496,6 @@
     "nameLabel": "名前",
     "namePlaceholder": "例：本番環境",
     "permissionsLabel": "権限",
-    "permissionsHint": "権限識別子は API のプロトコル値です。空の場合は既定の権限が使われます。",
-    "permissionsSelected": "{count} 件選択中",
-    "choosePermissions": "権限を選択",
-    "hidePermissions": "権限を閉じる",
     "createButton": "作成",
     "nameRequired": "キー名を入力してください",
     "createFailed": "作成に失敗しました",
@@ -2624,7 +2512,6 @@
     "usage": "使用量",
     "usageLoading": "使用量を取得中...",
     "usageFailed": "使用量の取得に失敗しました",
-    "callCount": "呼び出し回数",
     "topEndpoints": "上位エンドポイント",
     "noTopEndpoints": "エンドポイントの記録なし",
     "delete": "削除",
@@ -2635,17 +2522,14 @@
     "secretHint": "このキーは一度しか表示されません。すぐにコピーして保存してください。",
     "secretDone": "保存しました",
     "rotate": "ローテーション",
-    "rotating": "ローテーション中...",
     "rotateTitle": "キーをローテーション",
     "rotateConfirm": "「{name}」をローテーションしますか？旧キーは即座に失効します。",
     "rotateFailed": "ローテーションに失敗しました",
     "rotateSecretTitle": "キーをローテーションしました",
     "copySecret": "コピー",
-    "secretCopied": "キーをクリップボードにコピーしました",
-    "rateLimit": "レート制限",
-    "rateLimitUnit": "回/分"
+    "secretCopied": "キーをクリップボードにコピーしました"
   },
-    "devices": {
+  "devices": {
     "title": "デバイス管理",
     "pairTitle": "ペアリングコード",
     "pairHint": "ログイン状態のないマシン(CLI / サーバー)専用です。対象マシンで ihui device pair 「コード」 を実行してください。この PC のデスクトップアプリはコード不要で、上の「ワンクリック有効化」を押すだけです。",
@@ -2663,7 +2547,6 @@
     "offline": "オフライン",
     "lastSeen": "最終オンライン",
     "revoke": "解除",
-    "revokeTitle": "デバイスの解除",
     "revokeConfirm": "「{name}」を解除しますか?このデバイスは直ちにアクセス権を失います。",
     "revokeFailed": "解除に失敗しました",
     "delegate": "セッションを委任",
@@ -2680,8 +2563,6 @@
     "tasksLoading": "タスクを読み込み中...",
     "tasksEmpty": "タスク記録はありません",
     "tasksFailed": "タスクの読み込みに失敗しました",
-    "taskCreatedAt": "作成日時",
-    "taskFinishedAt": "終了日時",
     "statusQueued": "待機中",
     "statusClaimed": "引き受け済み",
     "statusRunning": "実行中",
@@ -2691,21 +2572,7 @@
     "taskCancel": "タスクをキャンセル",
     "delegatePromptPlaceholder": "空欄の場合はこの会話の最後のメッセージを実行します",
     "approvalView": "承認",
-    "executorTitle": "ローカル実行機",
-    "executorHint": "スマホからの依頼はこの PC が実行します。このスイッチは常駐プロセスの起動/停止だけで、ペアリング済みの端末 ID は変わりません。",
-    "executorRunning": "実行中",
-    "executorStopped": "停止中",
-    "executorStart": "起動",
-    "executorStop": "停止",
-    "executorRefresh": "状態を更新",
-    "executorEnable": "ワンクリック有効化",
-    "executorUnpaired": "この PC はまだ接続されていません。「ワンクリック有効化」で許可してください(ペアリングコード不要)。",
-    "executorNeedLogin": "ログイン状態が失効しました。再ログインしてから有効化してください。",
-    "executorChangeWorkspace": "ワークスペースを変更",
-    "executorUnsupported": "ローカル実行機は Windows / macOS デスクトップ版のみ対応しています。",
-    "executorTaskRegistered": "ログイン時の自動起動を登録済み",
     "approvalTitle": "実行計画",
-    "approvalClose": "閉じる",
     "approvalApprove": "実行を承認",
     "approvalReject": "拒否",
     "approvalEmpty": "実行側は計画本文を残していません",
@@ -2774,9 +2641,6 @@
     "eraseSuccess": "データを削除しました",
     "eraseDone": "アカウントデータを消去しました。ローカルセッションはログアウトし、再度ログインが必要です。",
     "recentTitle": "最近の操作記録",
-    "recentExport": "データのエクスポート",
-    "recentPortability": "データの移行",
-    "recentErase": "データの削除",
     "statusSuccess": "成功",
     "statusFailed": "失敗",
     "noRecent": "操作記録はありません"
@@ -2787,7 +2651,6 @@
     "platformWechat": "WeChat",
     "platformGithub": "GitHub",
     "platformGoogle": "Google",
-    "boundAt": "連携日時",
     "unbound": "未連携",
     "unbind": "連携解除",
     "bindOnWeb": "ウェブで連携",
@@ -2824,7 +2687,7 @@
     "title": "会話テンプレート",
     "subtitle": "テンプレートを選んで会話をすぐに始めましょう",
     "searchPlaceholder": "タイトルまたは内容を検索",
-      "all": "すべて",
+    "all": "すべて",
     "empty": "テンプレートはまだありません",
     "emptySearch": "一致するテンプレートがありません",
     "loadFailed": "テンプレートの読み込みに失敗しました",
@@ -2854,7 +2717,7 @@
   "imageGenTemplates": {
     "title": "プロンプトテンプレート",
     "subtitle": "テンプレートを選んで画像をすぐに生成しましょう",
-      "all": "すべて",
+    "all": "すべて",
     "empty": "テンプレートはまだありません",
     "loadFailed": "テンプレートの読み込みに失敗しました",
     "retry": "再試行",
@@ -2877,7 +2740,6 @@
     "singleDeleteMessage": "元に戻せません。このドキュメントを削除しますか？",
     "batchDeleteTitle": "選択を削除",
     "batchDeleteMessage": "元に戻せません。選択した {count} 件のドキュメントを削除しますか？",
-    "confirm": "削除",
     "deleteSuccess": "削除しました",
     "deleteFailed": "削除に失敗しました",
     "partialFailed": "{failed} 件の削除に失敗しました",
@@ -2907,7 +2769,6 @@
     "district": "区",
     "detail": "番地・建物名",
     "postalCode": "郵便番号(任意)",
-    "defaultLabel": "既定の住所に設定",
     "defaultBadge": "既定",
     "saving": "保存中...",
     "requiredHint": "受取人、電話番号、都道府県、市区町村、区、番地を入力してください",
@@ -2918,7 +2779,7 @@
     "saveFailed": "保存に失敗しました",
     "setDefault": "既定に設定"
   },
-    "wrongQuestions": {
+  "wrongQuestions": {
     "title": "間違いノート",
     "statsTotal": "総問題数",
     "statsUnresolved": "未習得",
@@ -2929,7 +2790,6 @@
     "loadFailed": "問題の読み込みに失敗しました",
     "empty": "間違えた問題はありません",
     "wrongCount": "誤答 {count} 回",
-    "time": "追加日時",
     "aiExplain": "AI 解説",
     "explainFailed": "解説の生成に失敗しました",
     "markAsResolved": "習得済みにする",
@@ -2951,15 +2811,12 @@
       "title": "デイリーチェックイン",
       "signedIn": "本日チェックイン済み",
       "notSignedIn": "本日未チェックイン",
-      "consecutive": "{days} 日連続",
       "todayReward": "本日の報酬",
       "signInBtn": "チェックインする",
       "signing": "チェックイン中...",
       "signInSuccess": "チェックインしました。{points} ポイント獲得",
       "signInFailed": "チェックインに失敗しました",
       "alreadySigned": "本日はチェックイン済みです",
-      "historyTitle": "チェックイン履歴",
-      "historyEmpty": "チェックイン記録がありません",
       "historyLoadFailed": "チェックイン履歴の読み込みに失敗しました",
       "historyConsecutive": "{days} 日連続",
       "consecutiveDays": "{days}サインイン",
@@ -2980,27 +2837,12 @@
   },
   "groups": {
     "title": "マイグループ",
-    "subtitle": "ユーザーグループを作成・管理します",
-    "createGroup": "グループを作成",
-    "groupName": "グループ名",
-    "empty": "グループがありません。上から作成してください。",
     "loadFailed": "グループの読み込みに失敗しました",
-    "members": "メンバー数",
-    "createdAt": "作成日時",
-    "owner": "オーナー",
-    "delete": "削除",
-    "deleteTitle": "グループを削除",
-    "deleteConfirm": "このグループを削除しますか?",
     "deleteFailed": "削除に失敗しました",
     "saveFailed": "保存に失敗しました",
-    "groupNameRequired": "グループ名は必須です",
-    "myGroups": "マイグループ",
-    "allGroups": "すべてのグループ",
-    "membersUnavailable": "バックエンドにメンバー一覧 API がないため、メンバー数のみ表示します",
     "addMember": "メンバーを追加",
     "memberAdded": "メンバーを追加しました",
-    "memberAddFailed": "メンバーの追加に失敗しました",
-    "userId": "ユーザー ID"
+    "memberAddFailed": "メンバーの追加に失敗しました"
   },
   "userFans": {
     "title": "フォロワー",
@@ -3022,8 +2864,6 @@
     "statusDraft": "下書き",
     "total": "全 {total} 件",
     "loadFailed": "記事の読み込みに失敗しました",
-    "prev": "前へ",
-    "next": "次へ",
     "pageInfo": "{page}/{totalPages} ページ"
   },
   "invoices": {
@@ -3089,7 +2929,6 @@
     "wechatScan": "WeChat でスキャンして支払う",
     "alipayScan": "Alipay でスキャンして支払う",
     "waitingPay": "支払い確認を待っています。完了すると自動で更新されます",
-    "orderNo": "注文番号",
     "paid": "支払いが完了しました"
   },
   "publishAccounts": {
@@ -3115,7 +2954,6 @@
     "scanWaiting": "読み取りを待っています…",
     "scanSuccess": "認証に成功しました",
     "scanFailed": "認証に失敗しました",
-    "scanCancel": "読み取りを中止",
     "unbind": "連携解除",
     "unbindTitle": "アカウントの連携解除",
     "unbindConfirm": "「{name}」の連携を解除しますか？解除後このアカウントは無効になります。",
@@ -3209,8 +3047,6 @@
     "selectedCount": "{count} 件選択中",
     "accountsRequired": "少なくとも 1 件のアカウントを選択してください",
     "scheduleLabel": "投稿日時",
-    "scheduleNow": "今すぐ投稿",
-    "scheduleLater": "予約投稿",
     "quickTomorrow": "24 時間後",
     "quickNextWeek": "7 日後",
     "submit": "投稿する",
@@ -3230,7 +3066,6 @@
     "statusDisabled": "停止中",
     "createdAt": "作成日時",
     "agentsTitle": "この分類のエージェント",
-    "agentTotal": "全 {count} 件",
     "agentsLoadFailed": "エージェントの読み込みに失敗しました",
     "noAgents": "エージェントはありません",
     "noDescription": "説明なし",
@@ -3261,7 +3096,6 @@
     "statDue": "復習待ち",
     "statReviewed": "今回の復習",
     "statStreak": "連続日数",
-    "statEase": "平均難易度",
     "emptyTitle": "今日の復習はありません",
     "emptyHint": "この調子で、また明日続けましょう。",
     "finishedTitle": "復習完了",
@@ -3273,7 +3107,6 @@
     "typeJudgment": "正誤問題",
     "typeFill": "穴埋め",
     "typeSubjective": "記述式",
-    "typeUnknown": "問題",
     "selfAssess": "思い出せましたか?",
     "qualityForgotten": "完全に忘れた",
     "qualityFailed": "思い出せない",
@@ -3313,7 +3146,6 @@
     "contentRequired": "本文を入力してください",
     "saveFailed": "保存できませんでした",
     "submitCreate": "作成",
-    "submitSave": "保存",
     "submitting": "保存中..."
   },
   "memoryNew": {
@@ -3365,7 +3197,6 @@
     "retry": "再試行",
     "noFile": "先に音声ファイルを選択してください",
     "pickFailed": "ファイルを選択できませんでした",
-    "transcribeFailed": "文字起こしに失敗しました",
     "clear": "クリア",
     "result": "文字起こし結果",
     "resultEmpty": "音声を認識できませんでした",
@@ -3373,10 +3204,7 @@
   },
   "articleEdit": {
     "title": "記事を編集",
-    "articleTitle": "タイトル",
     "content": "本文",
-    "summary": "概要",
-    "category": "カテゴリ",
     "coverImage": "カバー画像URL",
     "publishNow": "すぐに公開",
     "save": "保存",
@@ -3393,7 +3221,7 @@
   "articleHot": {
     "title": "人気記事",
     "subtitle": "閲覧数と公開日時をもとにした人気コンテンツ",
-      "loading": "読み込み中…",
+    "loading": "読み込み中…",
     "loadFailed": "人気記事の読み込みに失敗しました",
     "retry": "再試行",
     "empty": "人気記事はまだありません",
@@ -3413,7 +3241,7 @@
     "tagsLabel": "タグ",
     "tagsPlaceholder": "半角カンマ区切り（例：react,hooks）",
     "tagsHint": "タグは最大 20 個、各 64 文字まで",
-      "loading": "読み込み中…",
+    "loading": "読み込み中…",
     "loadFailed": "質問の読み込みに失敗しました",
     "retry": "再試行",
     "titleRequired": "タイトルを入力してください",
@@ -3433,7 +3261,6 @@
     "descriptionPlaceholder": "依頼内容をご記入ください(10文字以上)",
     "lowestPrice": "最低価格",
     "peakPrice": "最高価格",
-    "contact": "連絡先",
     "cycle": "期間",
     "cyclePlaceholder": "例:7日間",
     "validationHint": "タイトルは2文字以上、説明は10文字以上必要です",
@@ -3474,7 +3301,7 @@
     "visibilityLabel": "公開設定",
     "visibilityPublic": "公開",
     "visibilityPrivate": "非公開",
-      "loading": "読み込み中…",
+    "loading": "読み込み中…",
     "loadFailed": "名刺の読み込みに失敗しました",
     "retry": "再試行",
     "nameRequired": "氏名を入力してください",
@@ -3580,7 +3407,7 @@
       "recoveryTitle": "リカバリーコード",
       "recoveryConfirm": "再生成すると旧コードは即時無効になります。続行しますか?",
       "title": "二段階認証",
-    "enabled": "有効",
+      "enabled": "有効",
       "disabled": "未設定",
       "enabledAt": "有効化日時",
       "disableHint": "二段階認証を解除するには現在のパスワードを入力してください",
@@ -3600,15 +3427,11 @@
     },
     "sessions": {
       "title": "ログイン中の端末",
-      "empty": "有効なセッションはありません",
-      "createdAt": "ログイン日時",
-    "expiresAt": "有効期限",
       "revoke": "取り消す",
-      "revokeTitle": "セッションを取り消す",
       "revokeConfirm": "その端末は再度ログインが必要になります。続行しますか?"
     },
     "logs": {
-    "login": "ログイン",
+      "login": "ログイン",
       "title": "ログイン履歴",
       "empty": "ログイン履歴はありません"
     }
@@ -3633,9 +3456,6 @@
     "save": "保存",
     "loadFailed": "アカウント設定の読み込みに失敗",
     "saved": "保存しました"
-  },
-  "square": {
-    "title": "AIニュース"
   },
   "memberBenefits": {
     "tnNormal": "一般会員",
@@ -3743,7 +3563,6 @@
     "totalContribution": "チーム総貢献",
     "empty": "チームメンバーはまだありません",
     "joinDate": "参加日",
-    "level": "レベル",
     "loadFailed": "チームの読み込みに失敗",
     "tab_all": "すべて",
     "tab_direct": "直接",
@@ -3779,7 +3598,6 @@
     "currentLevel": "現在のレベル",
     "expireAt": "有効期限",
     "levelsTitle": "会員レベル",
-    "currentBadge": "現在のレベル",
     "duration": "{days} 日",
     "benefitsCount": "{count} 個の専用権益",
     "daysRemaining": "残り {count} 日",
@@ -3859,8 +3677,6 @@
     "flowsLoadFailed": "履歴の読み込みに失敗しました",
     "flowsRetry": "再試行",
     "flowsLoadMore": "さらに読み込む",
-    "flowsLoading": "読み込み中...",
-    "flowBalanceAfter": "残高",
     "flowRemarkEmpty": "メモなし",
     "loginRequiredHint": "ログインして資金履歴を表示",
     "goLogin": "ログイン",
@@ -3874,15 +3690,6 @@
     "flowBalance": "残高",
     "loading": "読み込み中...",
     "rechargeOrderNo": "注文番号",
-    "flowRecharge": "チャージ",
-    "flowDeduct": "減算",
-    "flowExpire": "期限切れ",
-    "flowRefund": "返金取消",
-    "flowRelayRecharge": "APIキーへ振替",
-    "flowAdminAdjust": "管理者調整",
-    "flowQuota": "クォータ変更",
-    "flowPointsExchange": "AIポイントに交換",
-    "flowOther": "その他",
     "overviewTitle": "アカウント概要",
     "commissionTotal": "累計報酬",
     "withdrawable": "出金可能",
@@ -3894,7 +3701,7 @@
     "endTime": "終了時間",
     "joining": "送信中…",
     "loadFailed": "読み込みに失敗しました",
-      "participants": "参加人数",
+    "participants": "参加人数",
     "startTime": "開始時間",
     "title": "アクティビティ"
   },
@@ -3910,16 +3717,9 @@
     "description": "紹介",
     "free": "無料",
     "loadFailed": "エージェント詳細の読み込みに失敗",
-      "rating": "評価",
+    "rating": "評価",
     "startChat": "チャットを開始",
-    "uses": "利用回数",
-    "agentTitle": "上流機能",
-    "agentPrologue": "開始メッセージ",
-    "agentSuggested": "候補質問",
-    "agentPlugins": "プラグイン",
-    "agentWorkflows": "ワークフロー",
-    "agentKnowledge": "ナレッジ",
-    "agentShortcuts": "ショートカット"
+    "uses": "利用回数"
   },
   "agentMarket": {
     "empty": "エージェントがありません",
@@ -3938,7 +3738,7 @@
   },
   "agentScreen": {
     "loadFailed": "エージェントの読み込みに失敗",
-      "rating": "評価",
+    "rating": "評価",
     "title": "エージェント",
     "useCount": "利用回数"
   },
@@ -3964,7 +3764,7 @@
   "aiMultimodal": {
     "clear": "クリア",
     "empty": "メッセージがありません",
-        "error": "エラーが発生しました",
+    "error": "エラーが発生しました",
     "inputPlaceholder": "メッセージを入力...",
     "noModels": "利用可能なモデルがありません",
     "send": "送信",
@@ -3979,8 +3779,7 @@
     "publish": "公開",
     "subtitle": "マイ AIGC 作品",
     "title": "AIGC 作品",
-    "videoBadge": "動画",
-    "catDoc": "ドキュメント"
+    "videoBadge": "動画"
   },
   "announcement": {
     "empty": "お知らせがありません",
@@ -4151,7 +3950,7 @@
     "loadFailed": "読み込みに失敗",
     "members": "メンバー",
     "membersAction": "メンバー管理",
-      "post": "投稿",
+    "post": "投稿",
     "posts": "投稿"
   },
   "circleMember": {
@@ -4183,13 +3982,11 @@
     "title": "受験履歴"
   },
   "examResult": {
-    "correct": "正解",
     "correctAnswer": "正解",
     "duration": "所要時間",
     "failed": "不合格",
     "loadFailed": "読み込みに失敗",
     "passed": "合格",
-    "wrongQuestions": "誤答問題",
     "yourAnswer": "あなたの回答",
     "statCorrect": "正答",
     "statWrong": "誤答",
@@ -4211,8 +4008,6 @@
     "shareTitle": "試験結果：{n}点"
   },
   "favorites": {
-    "empty": "お気に入りなし",
-    "title": "マイお気に入り",
     "remove": "favorite"
   },
   "feedback": {
@@ -4245,20 +4040,10 @@
     "loadFailed": "読み込みに失敗",
     "title": "フィードバック履歴"
   },
-  "following": {
-    "empty": "フォロー中ユーザーはいません",
-    "title": "フォロー中",
-    "unfollow": "フォロー解除"
-  },
   "help": {
     "empty": "ヘルプがありません",
     "loadFailed": "ヘルプの読み込みに失敗",
     "title": "ヘルプセンター"
-  },
-  "helpDetail": {
-    "answer": "回答",
-    "empty": "内容なし",
-    "title": "ヘルプ詳細"
   },
   "history": {
     "empty": "履歴がありません",
@@ -4357,7 +4142,7 @@
     "today": "本日",
     "withdrawBtn": "出金",
     "withdrawModal": {
-    "confirm": "確認",
+      "confirm": "確認",
       "moreMethods": "他の出金方法",
       "subtitle": "出金方法を選択",
       "title": "出金方法",
@@ -4573,7 +4358,6 @@
     "loadFailed": "スキル一覧の読み込みに失敗",
     "retry": "再試行",
     "empty": "スキルがありません",
-    "detail": "詳細を見る",
     "importTitle": "スキルをインポート",
     "importHint": "スキル JSON を貼り付けてインポートします。name 欠落や形式エラーは拒否されます。",
     "importButton": "インポート",
@@ -4597,7 +4381,6 @@
     "invokeResult": "実行結果",
     "export": "エクスポート",
     "exporting": "エクスポート中...",
-    "exportFailed": "エクスポートに失敗しました",
     "exportBlocked": "キャッシュに保存しました。Android では直接共有できません",
     "rateTitle": "評価",
     "rateSubmit": "評価を送信",
@@ -4621,10 +4404,10 @@
     "source": "出典",
     "updatedAt": "更新日",
     "loginRequired": "ログインしてください",
-      "all": "すべて",
+    "all": "すべて",
     "scope": {
       "global": "グローバル",
-    "user": "ユーザー",
+      "user": "ユーザー",
       "session": "セッション",
       "project": "プロジェクト"
     },
@@ -4633,7 +4416,7 @@
       "convention": "規約",
       "decision": "決定",
       "fact": "事実",
-    "feedback": "フィードバック",
+      "feedback": "フィードバック",
       "skill_ref": "スキル参照"
     },
     "searchPlaceholder": "記憶内容 / カテゴリを検索…",
@@ -4697,7 +4480,6 @@
     "cancelTask": "キャンセル",
     "cancelTitle": "公開タスクをキャンセル",
     "cancelConfirm": "このタスクをキャンセルしますか?",
-    "retryTask": "再試行",
     "operateFailed": "操作に失敗しました。再試行してください",
     "statusSuccess": "成功",
     "statusFailed": "失敗",
@@ -4715,8 +4497,8 @@
     "platformZhihu": "知乎",
     "platformJuejin": "掘金（Juejin）",
     "platformShipinhao": "微信视频号",
-  "history": {
-    "retry": "再試行"
+    "history": {
+      "retry": "再試行"
     },
     "accounts": {
       "cancelScan": "スキャン取消"
@@ -4811,7 +4593,7 @@
     "empty": "監査記録なし",
     "loadFailed": "読み込み失敗",
     "type": {
-    "login": "ログイン",
+      "login": "ログイン",
       "permission": "権限",
       "sensitive": "機密",
       "other": "その他"
@@ -4851,7 +4633,7 @@
       "paid": "支払済み",
       "shipped": "発送済み",
       "completed": "完了",
-        "cancelled": "キャンセル",
+      "cancelled": "キャンセル",
       "refunded": "返金済み"
     }
   },
@@ -4969,7 +4751,7 @@
     },
     "eduParent": "保護者端",
     "eduSchedule": "時間割",
-  "developer": {
+    "developer": {
       "keys": "API キー",
       "apiDocs": "API ドキュメント",
       "webhooks": "Webhook",
@@ -4977,12 +4759,12 @@
       "billing": "請求",
       "relay": "Relay ゲートウェイ"
     },
-  "selfMedia": {
+    "selfMedia": {
       "koubo": "口播稿",
       "wechat": "公式アカウント",
       "automation": "自動化"
     },
-  "publish": {
+    "publish": {
       "analytics": "公開分析",
       "calendar": "公開カレンダー"
     },
@@ -4997,7 +4779,7 @@
     "models": {
       "overview": "モデル概要",
       "keys": "モデルキー",
-    "usage": "使用量",
+      "usage": "使用量",
       "prompts": "Prompt 管理",
       "eval": "モデル評価"
     },
@@ -5054,7 +4836,7 @@
       "apiTest": "API テスト",
       "capabilityMarket": "ケイパビリティマーケット"
     },
-  "workflows": {
+    "workflows": {
       "home": "ワークフロー",
       "automations": "自動化タスク",
       "orchestration": "オーケストレーション",
@@ -5080,7 +4862,6 @@
     "searchFailed": "検索に失敗しました。再試行してください",
     "searchEmpty": "結果が見つかりません",
     "expand": "全文を展開",
-      "collapse": "折りたたむ",
     "score": "関連度",
     "chunks": {
       "showLess": "折りたたみ"
@@ -5116,7 +4897,6 @@
     "cancelBody": "「{goal}」をキャンセルしますか？",
     "cancelFail": "キャンセルに失敗しました",
     "statTotal": "総ディスパッチ",
-    "statActive": "稼働中",
     "statSuccessRate": "成功率",
     "statQueue": "キュー長",
     "queueTitle": "ディスパッチキュー",
@@ -5133,15 +4913,12 @@
     "title": "サブエージェント"
   },
   "developerInfo": {
-    "title": "開発者情報",
-    "nameLabel": "名前",
     "descLabel": "紹介",
     "statusLabel": "申請ステータス",
     "statusApproved": "承認済み",
     "statusRejected": "却下されました",
     "statusPending": "審査待ち",
     "accountLabel": "アカウント",
-    "apiKeyLabel": "API キー",
     "apiKeyCount": "{count} 件作成済み",
     "apiKeyNone": "まだ作成していません",
     "urlLabel": "URL",
@@ -5154,7 +4931,7 @@
     "notOpened": "未開通",
     "enterPlaza": "広場へ",
     "renew": "継続利用",
-      "copy": "コピー",
+    "copy": "コピー",
     "copied": "コピーしました",
     "copyFailed": "コピーに失敗しました",
     "linkCopied": "リンクをコピーしました。ブラウザで開いてください",
@@ -5177,7 +4954,7 @@
     "list": {
       "pageTitle": "トピック",
       "searchPlaceholder": "トピックを検索",
-    "recommend": "おすすめ",
+      "recommend": "おすすめ",
       "hot": "人気",
       "all": "すべて",
       "participants": "{n} 人が参加",
@@ -5189,37 +4966,27 @@
     "detail": {
       "loading": "読み込み中…",
       "pageTitle": "トピック詳細",
-    "loadFailed": "読み込みに失敗しました",
+      "loadFailed": "読み込みに失敗しました",
       "followers": "{n} 人がフォロー中",
-    "follow": "フォロー",
+      "follow": "フォロー",
       "following": "フォロー中",
-    "followSuccess": "フォローしました",
+      "followSuccess": "フォローしました",
       "unfollowed": "フォローを解除しました",
       "followFailed": "操作に失敗しました",
       "publish": "投稿",
       "publishPlaceholder": "このトピックについての考えを共有…",
       "empty": "まだ投稿がありません。最初の投稿をしてみましょう",
       "loadingMore": "読み込み中…",
-    "noMore": "これ以上ありません",
+      "noMore": "これ以上ありません",
       "anonymous": "匿名ユーザー"
     }
   },
   "circle": {
-    "tabs": {
-    "recommend": "おすすめ",
-      "follow": "フォロー中",
-      "latest": "最新",
-      "hot": "人気"
-    },
     "index": {
-      "pageTitle": "サークル",
       "goPublish": "投稿する",
-    "anonymous": "匿名ユーザー",
-    "follow": "フォロー",
-    "followed": "フォロー中",
-    "loading": "読み込み中...",
-      "retry": "タップして再試行",
-      "error": "読み込みに失敗しました"
+      "followed": "フォロー中",
+      "loading": "読み込み中...",
+      "retry": "タップして再試行"
     },
     "empty": "コンテンツはまだありません"
   },
@@ -5296,7 +5063,7 @@
         "title": "デフォルト",
         "desc": "すべての操作に承認が必要(最も安全)"
       },
-    "plan": {
+      "plan": {
         "title": "読み取り専用プラン",
         "desc": "読み取りと検索のみ許可。ファイル書き込みとコマンド実行は拒否"
       },
@@ -5315,7 +5082,7 @@
     }
   },
   "waiting": {
-  "agent": {
+    "agent": {
       "first": {
         "0": "返答を準備しています…",
         "1": "回答の構成を考えています…",
@@ -5361,7 +5128,7 @@
         "4": "追加リクエストに対応しています…"
       }
     },
-  "context": {
+    "context": {
       "first": {
         "0": "会話の文脈を確認しています…",
         "1": "関連する文脈を読み込んでいます…",
@@ -5459,13 +5226,13 @@
           "end": "終了",
           "attendees": "出席者"
         },
-      "action": {
-    "approve": "承認",
+        "action": {
+          "approve": "承認",
           "reject": "却下",
-    "create": "作成",
+          "create": "作成",
           "save": "保存"
         },
-  "error": {
+        "error": {
           "required": "この項目は必須です",
           "invalidEmail": "メールアドレスの形式が正しくありません",
           "endBeforeStart": "終了時刻は開始時刻より後にしてください",
@@ -5475,8 +5242,8 @@
           "expand": "全 {count} 名の出席者を表示",
           "collapse": "出席者を折りたたむ"
         },
-    "status": {
-    "submitting": "送信中…",
+        "status": {
+          "submitting": "送信中…",
           "approved": "承認済み",
           "rejected": "却下済み",
           "failed": "送信に失敗しました。再試行してください"
@@ -5569,7 +5336,6 @@
     "notConfigured": "未設定(先に設定してください)",
     "enabled": "有効",
     "disabled": "無効",
-    "lastSync": "最終同期",
     "neverSync": "未同期",
     "sync": "同期",
     "delete": "削除",
@@ -5617,16 +5383,10 @@
     "freqHourly": "毎時",
     "freqDaily": "毎日 {time}",
     "freqWeekly": "毎週 {time}",
-    "actionRunNow": "今すぐ実行",
     "actionPause": "一時停止",
     "actionResume": "再開",
-    "actionHistory": "履歴",
-    "actionDelete": "削除",
-    "runNowDone": "巡回が完了しました",
     "runNowIssue": "問題が見つかりました。診断用の会話を作成しました",
     "runNowFailed": "巡回の実行に失敗しました",
-    "pauseDone": "一時停止しました",
-    "resumeDone": "再開しました",
     "updateFailed": "状態の更新に失敗しました",
     "deleteDone": "巡回タスクを削除しました",
     "deleteFailed": "削除に失敗しました",
@@ -5651,8 +5411,8 @@
       "resumed": "再開しました",
       "paused": "一時停止しました"
     },
-      "action": {
-    "delete": "削除",
+    "action": {
+      "delete": "削除",
       "runNow": "今すぐ実行",
       "history": "履歴"
     }
@@ -5834,7 +5594,6 @@
     "subquestions": "サブ質問",
     "evidence": "{count} 件の証拠",
     "evidenceDepth": "深さ {depth}",
-    "report": "研究レポート",
     "sourceCount": "{count} 件のソース",
     "sources": "ソース",
     "confidence": "信頼度",
@@ -5936,7 +5695,7 @@
       "ask": "確認が必要です",
       "deny": "拒否しました"
     },
-      "state": {
+    "state": {
       "approved": "自動承認済み",
       "rejected": "拒否済み",
       "needsUser": "あなたの承認が必要",
@@ -5965,7 +5724,6 @@
     "uid": "アカウント ID",
     "checkinSuccess": "チェックインしました",
     "actionFailed": "操作に失敗しました",
-    "addTitle": "アカウントを追加",
     "adding": "追加中…",
     "deleteConfirm": "{name} を削除しますか？",
     "summary": "アカウント {total} 件 · 有効 {enabled}",
@@ -6064,7 +5822,7 @@
     "title": "ユーザープロフィール",
     "notFound": "ユーザーが見つかりません",
     "follow": "フォロー",
-      "following": "フォロー中",
+    "following": "フォロー中",
     "message": "メッセージ",
     "followingCount": "フォロー",
     "followersCount": "フォロワー",
@@ -6098,7 +5856,7 @@
     "doneTitle": "設定完了",
     "doneDesc": "プロバイダーを作成し、収益分配を有効化しました"
   },
-    "pay": {
+  "pay": {
     "alipayNotOpen": "支付宝は未対応です。WeChat Payをご利用ください."
   },
   "popularCourses": {
@@ -6227,7 +5985,7 @@
   "ia": {
     "remainingPoints": "残りポイント",
     "loginRequired": "先にログインしてお使いください",
-      "recharge": "チャージ"
+    "recharge": "チャージ"
   },
   "uiCard": {
     "inviteCodeBody": "招待コード:{code}\n(長押しでコピー)",
@@ -6259,9 +6017,7 @@
   "modelsPrompts": {
     "title": "プロンプトライブラリ",
     "name": "名前",
-    "desc": "説明",
-    "version": "バージョン",
-    "updated": "更新日時"
+    "version": "バージョン"
   },
   "voice": {
     "holdToTalk": "長押しで話しかけて",
@@ -6271,8 +6027,6 @@
     "reconnect": "再接続",
     "realFailDefault": "接続失敗。再試行",
     "inputDone": "音声入力完了",
-    "closeImgMenu": "画像メニューを閉じる",
-    "addImage": "画像を追加",
     "releaseEnd": "離すと送信",
     "transcribing": "認識中…",
     "clearResult": "認識結果をクリア"
@@ -6303,21 +6057,11 @@
     "close": "コメント閉じる"
   },
   "businesscard": {
-    "myCards": "マイカード",
-    "create": "新規作成",
-    "favorites": "お気に入りカード",
-    "emptyMine": "カードがありません。まず作成してください",
-    "emptyFavorites": "お気に入りのカードはありません",
-    "edit": "編集",
-    "share": "共有",
     "delete": "削除",
-    "unfavorite": "お気に入り解除",
-    "loading": "読み込み中",
     "unnamed": "名無し",
     "loadFailBody": "読込失敗",
     "shareWechat": "WeChat フレンド",
     "shareMoments": "モーメント",
-    "needAlbum": "アルバム権限が必要",
     "uploadFail": "画像アップロード失敗",
     "updated": "名刺更新済み",
     "submitFail": "送信失敗",
@@ -6462,33 +6206,23 @@
     "viewCount": "{count} 回閲覧"
   },
   "iaa": {
-    "expandFab": "入力を広げる",
     "removeAttach": "添付削除",
     "stop": "停止",
-    "collapseArea": "入力欄を畳む",
     "holdAsk": "長押しで話す",
     "zoomOut": "入力縮小",
     "zoomIn": "入力拡大",
-    "switchKeyboard": "キーボード切替",
-    "switchVoice": "音声切替",
-    "holdEnd": "長押し話話、離すと終了",
-    "addFile": "画像/ファイル追加",
-    "addParam": "パラメータ画像追加"
+    "addFile": "画像/ファイル追加"
   },
   "bab": {
     "camera": "カメラ",
     "album": "アルバム",
     "localFile": "ローカルファイル",
     "wxFile": "WeChat ファイル",
-    "knowledge": "知識ベース",
-    "memory": "メモリ",
     "pickModel": "モデル選択",
     "modelA11y": "モデル：{name}",
     "modelConfig": "モデル設定",
     "voiceInput": "音声入力",
-    "source": "ソース",
-    "enlarge": "拡大",
-    "agentAssist": "Agent補助"
+    "enlarge": "拡大"
   },
   "eduAttendance": {
     "leaveTitle": "休暇申請",
@@ -6498,7 +6232,6 @@
     "leaveReject": "却下",
     "leaveDelete": "削除",
     "leaveEmpty": "休暇申請はありません",
-    "leaveStudent": "生徒",
     "leavePeriod": "期間",
     "leaveReason": "理由",
     "leaveLoadFailed": "読み込みに失敗しました",
@@ -6542,34 +6275,12 @@
     "qrPanelTitle": "QR出席登録"
   },
   "eduGrades": {
-    "title": "成績管理",
     "student": "生徒",
     "subject": "科目",
     "exam": "試験",
     "score": "点数",
     "date": "日付",
     "pageTitle": "成績管理"
-  },
-  "toolbar": {
-    "svcTraffic": "流量運用伴走",
-    "svcDevice": "デバイス一括アプリ",
-    "svcOther": "その他AIサービス",
-    "aiImage": "AI画像作成",
-    "aiImageD": "かんたん画像制作",
-    "aiVideo": "AI動画作成",
-    "aiVideoD": "かんたん動画制作",
-    "aiCopy": "AIコピーライティング",
-    "aiCopyD": "かんたん文案",
-    "aiClip": "AI自動編集",
-    "aiClipD": "かんたん編集",
-    "aiLive": "AIライブ",
-    "aiLiveD": "AIライブ配信",
-    "aiAvatar": "AIアバター",
-    "aiAvatarD": "アバター制作",
-    "more2": "もっと",
-    "viewMoreA11y": "もっと見る",
-    "oneClickA11y": "ワンクリック生成",
-    "customA11y": "AIカスタマイズ"
   },
   "confirm": {
     "payFmt": "今すぐ支払い ¥{v}"
@@ -6604,13 +6315,10 @@
     "ordersD": "代理店注文を見る",
     "devSoon": "機能開発中",
     "dealer": "代理店",
-    "earningsLabel": "代理店収益概要",
     "shareQrA11y": "QR共有",
     "withdrawDetail": "出金詳細",
-    "copyLinkA11y": "招待リンクコピー",
     "saveQrA11y": "アルバム保存",
-    "saving": "保存中…",
-    "shareFriendA11y": "友達に共有"
+    "saving": "保存中…"
   },
   "eduParent": {
     "title": "保護者センター",
@@ -6620,7 +6328,7 @@
     "status": {
       "pending": "確認待ち",
       "confirmed": "確認済み",
-    "active": "有効",
+      "active": "有効",
       "rejected": "拒否済み",
       "cancelled": "解除済み"
     },
@@ -6669,12 +6377,11 @@
     "className": "クラス",
     "term": "学期",
     "total": "合計",
-      "paid": "支払済み",
+    "paid": "支払済み",
     "arrears": "未納",
     "nextDue": "次回期限"
   },
   "eduChildStudyPlans": {
-    "title": "学習計画",
     "title2": "計画",
     "planType": "種類",
     "range": "期間",
@@ -6825,7 +6532,7 @@
     "memberCount": "メンバー {count} 名",
     "enter": "開く",
     "createdAt": "作成日",
-      "owner": "所有者",
+    "owner": "所有者",
     "backToList": "チームリストに戻る",
     "tabMembers": "メンバー",
     "tabInvitations": "招待",
@@ -6924,8 +6631,7 @@
     "allLevels": "すべてのレベル",
     "input": "入力",
     "output": "出力",
-    "error": "エラー",
-    "instanceNotFound": "インスタンスが存在しません"
+    "error": "エラー"
   },
   "aiWorldDetailPage": {
     "title": "詳細",
@@ -7149,7 +6855,7 @@
     "versionsHeading": "バージョン履歴",
     "versionsEmpty": "バージョン履歴はまだありません",
     "versionsEmptyHint": "プランの構造が変化するたびにラウンドのスナップショットが記録されます",
-      "latest": "最新",
+    "latest": "最新",
     "roundLabel": "第 {version} ラウンド",
     "viewingHistory": "第 {version} ラウンドを表示中(読み取り専用)",
     "backToLatest": "最新へ戻る",
@@ -7213,7 +6919,7 @@
     "deleteConfirmTitle": "削除してもよろしいですか?",
     "deleteFailed": "削除に失敗しました",
     "cancel": "キャンセル",
-          "save": "保存"
+    "save": "保存"
   },
   "myCommentsPage": {
     "title": "マイコメント",
@@ -7346,7 +7052,7 @@
       "languageIntro": "本サービスは複数の表示言語に対応しており、表示言語はお住まいの地域によって異なる場合があります。"
     },
     "terms": {
-    "title": "利用規約",
+      "title": "利用規約",
       "lastUpdated": "最終更新"
     },
     "usagePolicy": {
@@ -7356,7 +7062,6 @@
     "backToHome": "ホームに戻る"
   },
   "agentEdit": {
-    "entry": "編集",
     "title": "エージェント編集",
     "subtitle": "エージェント情報を修正",
     "fieldName": "名称",
@@ -7407,7 +7112,6 @@
     "removeFailed": "削除に失敗しました",
     "convertToMarkdown": "Markdown に変換",
     "converting": "変換中...",
-    "convertFailed": "変換に失敗しました",
     "convertResult": "変換結果",
     "convertEmpty": "表示する内容がありません",
     "loadFailed": "読み込みに失敗しました",
@@ -7429,7 +7133,6 @@
     "avgScoreStat": "平均点 {score}",
     "scoreRateStat": "得点率 {percentage}%",
     "examCountStat": "{count} 回の試験",
-    "subtitle": "学生 {studentId} の成績推移と弱点",
     "subtitleAnon": "生徒の成績推移と弱点"
   },
   "eduTeacherStudyPlan": {
@@ -7505,7 +7208,6 @@
     "submit": "提出",
     "submitFailed": "提出に失敗しました",
     "urlRequired": "回答リンクを入力してください",
-    "loadFailed": "読み込みに失敗しました",
     "deadlineLabel": "締切 {deadline}"
   },
   "lecturer": {
@@ -7515,7 +7217,7 @@
     "empty": "講師はいません",
     "viewDetail": "詳細を見る",
     "backToList": "講師一覧に戻る",
-      "notFound": "講師が見つかりません",
+    "notFound": "講師が見つかりません",
     "courses": "講座",
     "noCourses": "講座はありません",
     "liveNow": "配信中",
@@ -7633,7 +7335,7 @@
     "reward": "報酬",
     "rewardValue": "+{inviter} / られる +{invitee} ポイント",
     "expiresAt": "有効期限",
-      "copy": "コピー",
+    "copy": "コピー",
     "copied": "コピーしました",
     "statusUnused": "アクティブ",
     "statusUsed": "使用済み",
@@ -7657,7 +7359,7 @@
     "confirm": "確認",
     "cancel": "キャンセル",
     "back": "戻る",
-      "loginRequired": "先にログインしてください"
+    "loginRequired": "先にログインしてください"
   },
   "newsCategoryPage": {
     "backToList": "るリスト",
@@ -7693,7 +7395,6 @@
   },
   "appUpdate": {
     "title": "アプリ更新",
-    "action": "今すぐ更新",
     "close": "閉じる",
     "ready": "更新の準備ができました",
     "installing": "更新中...",
@@ -7724,7 +7425,7 @@
     "refresh": "更新",
     "loadFailed": "読み込みに失敗しました",
     "empty": "実行履歴はありません",
-      "loading": "読み込み中…",
+    "loading": "読み込み中…",
     "running": "実行中",
     "done": "完了",
     "error": "エラー",
@@ -7750,25 +7451,22 @@
     "retry": "再試行"
   },
   "learnMapPage": {
-      "completed": "完了",
+    "completed": "完了",
     "empty": "学習パスがありません",
     "defaultTitle": "学習マップ"
   },
   "user": {
-    "security": {
-      "sendCode": "コード取得"
-    },
     "realname": {
-    "form": {
-    "idCard": "身分証番号",
+      "form": {
+        "idCard": "身分証番号",
         "idCardPlaceholder": "身分証番号を入力してください"
       }
     },
     "articles": {
-    "prevPage": "前へ",
+      "prevPage": "前へ",
       "nextPage": "次へ"
     },
-  "profile": {
+    "profile": {
       "changePhoneTitle": "電話番号変更",
       "newPhonePlaceholder": "新しい電話番号を入力",
       "codePlaceholder": "6桁の認証コードを入力",
@@ -7792,10 +7490,6 @@
   "eduExamListPage": {
     "start": "試験を開始"
   },
-  "eduExamPage": {
-    "prevQuestion": "前の問題",
-    "nextQuestion": "次の問題"
-  },
   "edu": {
     "qa": {
       "askBtn": "質問"
@@ -7809,12 +7503,12 @@
     "signedUp": "申込済み",
     "signUp": "立即申込",
     "dailyReview": {
-    "questionLabel": "問題",
+      "questionLabel": "問題",
       "statAvgDifficulty": "平均難易度"
     }
   },
   "learnPaymentConfirmPage": {
-        "fields": {
+    "fields": {
       "payMethod": "支払い方法"
     }
   },
@@ -7828,10 +7522,9 @@
   "activities": {
     "cancelJoin": "参加をキャンセル",
     "join": "今すぐ参加",
-      "notFound": "つかりません"
+    "notFound": "つかりません"
   },
   "eduAttendanceQr": {
-    "chooseClass": "クラスを選択",
     "classLoadFailed": "クラス一覧の読み込みに失敗しました",
     "expiresIn": "{s} 秒で有効期限切れ",
     "needLogin": "ログインしてからスキャンしてください",
@@ -7845,7 +7538,6 @@
     "scanHint": "先生のチェックインQRコードを枠内に合わせてください",
     "scanInvalidCode": "本システムのチェックインQRコードではありません",
     "scanSubmitting": "チェックイン中...",
-    "scanTitle": "スキャンしてチェックイン",
     "title": "チェックインQRコード"
   },
   "eduMyAttendance": {
@@ -7862,13 +7554,13 @@
   "learnHomeworkPage": {
     "errorFallback": "読み込み失敗"
   },
-    "eduAi": {
-  "dataRights": {
+  "eduAi": {
+    "dataRights": {
       "exportCard": "データエクスポート",
       "portabilityCard": "データポータビリティ",
       "eraseCard": "データ消去"
     },
-  "groups": {
+    "groups": {
       "title": "マイグループ"
     },
     "stt": {
@@ -7878,7 +7570,7 @@
       "error": "編成失敗"
     }
   },
-    "articles": {
+  "articles": {
     "hotTitle": "人気記事",
     "titleField": "タイトル",
     "summaryField": "要約",
@@ -7890,16 +7582,10 @@
   "kbEditPage": {
     "submitLabel": "保存"
   },
-    "models": {
-    "keys": {
-      "copy": "コピー",
-      "table": {
-        "name": "名前"
-      }
-    },
+  "models": {
     "prompts": {
       "table": {
-    "updatedAt": "更新日時",
+        "updatedAt": "更新日時",
         "description": "説明"
       }
     }
@@ -7933,46 +7619,14 @@
   },
   "hrAttendance": {
     "title": "人事部 · 勤怠",
-    "tabDepartments": "部門",
-    "tabEmployees": "従業員",
-    "tabRule": "勤怠ルール",
     "tabRecords": "勤怠記録",
-    "tabStats": "勤怠統計",
-    "tabLeave": "休暇承認",
     "createSuccess": "作成しました",
-    "updateSuccess": "保存しました",
-    "add": "追加",
-    "save": "保存",
-      "loading": "読み込み中…",
+    "loading": "読み込み中…",
     "noData": "データがありません",
-    "colName": "名称",
-    "colId": "ID",
     "colDepartment": "部門",
     "colEmployeeNo": "社員番号",
-    "colPosition": "役職",
-    "colDate": "日付",
     "colCheckIn": "出勤",
-    "colCheckOut": "退勤",
-    "colStatus": "ステータス",
-    "colStart": "開始",
-    "colEnd": "終了",
-    "colReason": "理由",
-    "colActions": "操作",
-    "ruleLateAfter": "遅刻基準",
-    "ruleEarlyBefore": "早退基準",
-    "ruleAbsentAfter": "欠勤基準",
-    "ruleWorkdays": "勤務日(マスク 1–127)",
-    "ruleEnabled": "有効",
-    "approve": "承認",
-    "reject": "否認",
-    "statusPresent": "通常",
-    "statusLate": "遅刻",
-    "statusEarly": "早退",
-    "statusAbsent": "欠勤",
-    "statusLeave": "休暇",
-    "statusPending": "承認待ち",
-    "statusApproved": "承認済み",
-    "statusRejected": "否認"
+    "colCheckOut": "退勤"
   },
   "financeAi": {
     "automationTitle": "国家プラットフォーム自動化 · 内蔵ブラウザ実行レッグ",
@@ -8103,66 +7757,20 @@
     "privateAdvisor": "専任アドバイザー",
     "daysSuffix": "日"
   },
-  "charCount": "{count} 文字",
-  "sourceWeb": "Web",
-  "sourceApp": "モバイル",
-  "sourceMiniApp": "ミニ",
   "introducePopup": {
-    "index": {
-      "title": "会員特典",
-      "b1": "GPT-4 などのトップ AI モデルを利用可能",
-      "b2": "高画質動画生成、4K 品質で透かしなし",
-      "b3": "すべての有料コースを解放",
-      "b4": "会員限定コンテンツを随時更新",
-      "b5": "24 時間 365 日オンライン対応",
-      "b6": "クレジット・コース・サービスの会員割引",
-      "b7": "専用エージェント利用枠",
-      "b8": "プラットフォームイベントを優先参加",
-      "b9": "マンツーマンの質問対応・伴走指導",
-      "b10": "会員コミュニティに参加",
-      "moreBenefits": "その他の特典はカスタマーサポートまで",
-      "btnConfirm": "レベル特典を見る"
-    },
-    "indexs": {
-      "title": "トレーダー特典",
-      "b1": "業種別の日次厳選情報で一歩先の認識を",
-      "b2": "創業者への優先相談枠と AI 事業案件の取得資格",
-      "b3": "最新 Agentic ベータ版を 1 か月先行利用",
-      "b4": "クレジット・コース・サービスの専用割引",
-      "b5": "大口紹介資格とコミュニティ事業者名簿への掲載",
-      "b6": "会員レベル最大級、全ての最上位割引を適用",
-      "b7": "二段階紹介権利でチームと収益を拡大",
-      "b8": "創業者によるマンツーマンの随時質問・伴走",
-      "b9": "本社受け入れとオフライン実践学習の機会",
-      "b10": "一流人脈ネットワークと良質案件の共有",
-      "moreBenefits": "その他の特典はカスタマーサポートまで",
-      "btnConfirm": "今すぐ開通",
-      "btnClose": "閉じる"
-    },
-    "levelIndex": {
-      "title": "レベル特典",
-      "lv1": "レベル1・アルゴリズムの芽:基本会員割引と専用バッジ",
-      "lv2": "レベル2・数智の源:2% 割引",
-      "lv3": "レベル3・モデル初級:5% 割引",
-      "lv4": "レベル4・探求の先駆者:8% 割引",
-      "lv5": "レベル5・算構初級:11% 割引",
-      "lv6": "レベル6・データ専門家:14% 割引",
-      "lv7": "レベル7・知恵の中枢:17% 割引",
-      "lv8": "レベル8・智能の先導者:20% 割引",
-      "lv9": "レベル9・量子の頭脳:23% 割引",
-      "lv10": "レベル10・超次元の預言者:30% 割引",
-      "levelText": "現在のレベル限定の特典説明",
-      "btnConfirm": "今すぐ開通"
-    },
-    "privateAdvisory": {
-      "title": "専任アドバイザー",
-      "b1": "専属アドバイザーがマンツーマンで対応",
-      "b2": "クローズドサロン参加資格",
-      "b3": "業界リーダーとの非公開交流",
-      "b4": "ハイエンド人脈のご紹介",
-      "b5": "カスタマイズされたソリューション",
-      "btnConfirm": "アドバイザーに連絡"
-    },
     "closeA11y": "紹介ポップアップを閉じる"
-  }
+  },
+  "businessCardManage": {
+    "title": "マイ名刺",
+    "myCards": "マイカード",
+    "favorites": "お気に入りカード",
+    "emptyMine": "カードがありません。まず作成してください",
+    "emptyFavorites": "お気に入りのカードはありません",
+    "create": "新規作成",
+    "edit": "編集",
+    "delete": "削除",
+    "share": "共有",
+    "unfavorite": "お気に入り解除"
+  },
+  "charCount": "{count} 字符"
 }

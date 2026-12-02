@@ -535,7 +535,7 @@ function createStyles(tk: AppThemeTokens) {
     methodBadge: {
       minWidth: 26,
       minHeight: 26,
-      paddingHorizontal: 4,
+      paddingHorizontal: rnSpacing.xs,
       paddingVertical: 3,
       borderRadius: 13,
       textAlign: 'center',

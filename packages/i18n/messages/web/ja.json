@@ -651,7 +651,6 @@
     "scanLoginTimeout": "スキャンタイムアウトです。もう一度お試しください。",
     "scanLoginTitle": "スキャンログイン",
     "scanWithPhoneHint": "スマートフォンでQRコードをスキャンしてください。",
-    "selectPlatform": "プラットフォームを選択",
     "startScanLogin": "スキャンを開始",
     "subtitle": "複数のソーシャルプラットフォームのアカウントを管理",
     "title": "アカウント管理",
@@ -13851,41 +13850,6 @@
     }
   },
   "course": {
-    "chapters": {
-      "empty": "章がありません",
-      "sectionCount": "{count} 節"
-    },
-    "interaction": {
-      "favorite": "お気に入り",
-      "like": "いいね"
-    },
-    "tabs": {
-      "anonymous": "匿名ユーザー",
-      "certAcquired": "コース学習完了おめでとうございます。修了証明書を取得しました",
-      "certNo": "証明書番号：{no}",
-      "certPending": "全コースの学習を完了し、評価に合格すると修了証明書が取得できます",
-      "certPreview": "修了証プレビュー",
-      "certStudent": "受講者名",
-      "certTitle": "修了証明書",
-      "certificate": "修了証",
-      "comments": "コメント",
-      "homework": "課題",
-      "instructor": "講師情報",
-      "intro": "コース紹介",
-      "noComments": "コメントがありません",
-      "noHomework": "課題なし",
-      "noIntro": "紹介はありません",
-      "noRating": "評価なし",
-      "objectives": "学習目標",
-      "overview": "概要",
-      "ratersCount": "{count} 人が評価",
-      "rating": "評価",
-      "scoreUnit": "点"
-    },
-    "video": {
-      "cover": "コースカバー",
-      "selectChapter": "章を選択して学習を開始"
-    },
     "studentCount": "{count} 人の受講生",
     "empty": "コースはありません",
     "free": "無料",
@@ -14117,7 +14081,6 @@
     "description": "説明",
     "domain": "ドメイン",
     "domainHint": "ドメインのヒント",
-    "duration": "所要時間",
     "editInfo": "情報を編集",
     "estimatedHint": "見積もりのヒント",
     "highlight": "ハイライト",
@@ -14125,7 +14088,6 @@
     "memory": "メモリ",
     "name": "名前",
     "noInstances": "インスタンスがありません",
-    "objectives": "目標",
     "question": "問題",
     "resources": "リソース",
     "resourcesHint": "リソース使用量のヒント",
@@ -16093,22 +16055,6 @@
       "submitCall": "発信",
       "subtitle": "WebRTC ピアツーピア音声通話",
       "title": "音声通話"
-    }
-  },
-  "eduCertificatesPage": {
-    "backToList": "証明書一覧に戻る",
-    "certificateNo": "証明書番号：{no}",
-    "completed": "完了",
-    "download": "証明書をダウンロード",
-    "downloadFailed": "ダウンロード失敗（{status}）",
-    "issuanceText": "学習および評価に合格したため、本証明書を授与します",
-    "issuedAt": "発行日：{date}",
-    "loading": "読み込み中...",
-    "notFound": "証明書が見つかりません",
-    "print": "印刷",
-    "status": {
-      "revoked": "失効済み",
-      "valid": "有効"
     }
   },
   "eduCourseLearnPage": {
@@ -21409,55 +21355,6 @@
       "more": "もっと見る",
       "tenK": "万",
       "title": "人気ニュース"
-    },
-    "integral": {
-      "all": "すべて",
-      "currentPoints": "現在のポイント",
-      "mall": "ポイントモール",
-      "myRank": "マイランク",
-      "recentRecords": "最近の明細",
-      "title": "ポイントセンター",
-      "weeklyGain": "今週の増加"
-    },
-    "messageSystem": {
-      "messageCenterAria": "メッセージセンター",
-      "noNewMessages": "新着メッセージなし",
-      "title": "メッセージセンター",
-      "unreadCount": "{count} 件未読",
-      "viewAll": "すべて見る"
-    },
-    "rightModule": {
-      "defaultEntries": {
-        "help": {
-          "description": "利用ガイド",
-          "label": "ヘルプセンター"
-        },
-        "invite": {
-          "description": "ポイント獲得",
-          "label": "友達を招待"
-        },
-        "mall": {
-          "description": "ギフト交換",
-          "label": "ポイントモール"
-        },
-        "vip": {
-          "description": "特典",
-          "label": "会員センター"
-        }
-      },
-      "defaultTags": {
-        "agent": "エージェント",
-        "backend": "バックエンド",
-        "frontend": "フロントエンド",
-        "llm": "AI 大モデル",
-        "opensource": "オープンソース",
-        "rag": "ＲＡＧ",
-        "tutorial": "チュートリアル"
-      },
-      "hotTags": "人気タグ",
-      "more": "もっと見る",
-      "promotion": "プロモーション",
-      "quickEntries": "クイックアクセス"
     }
   },
   "operationLogs": {
@@ -25939,24 +25836,6 @@
   "magazine": {
     "title": "ニュース"
   },
-  "defaultEntries": {
-    "mall": {
-      "label": "モール",
-      "description": "お得な商品をお買い物"
-    },
-    "vip": {
-      "label": "会員",
-      "description": "会員登録で専属特典を享受"
-    },
-    "invite": {
-      "label": "招待",
-      "description": "友達を招待して報酬を獲得"
-    },
-    "help": {
-      "label": "ヘルプ",
-      "description": "よくある質問と利用ガイドを見る"
-    }
-  },
   "analytics": {
     "totalPublished": "累計投稿",
     "successRate": "成功率",
@@ -25998,17 +25877,11 @@
     "manage": "管理"
   },
   "slashCmd": {
-    "agent": "紐付け済みワークスペースでバックグラウンド Agent を起動する",
-    "agentArgTitle": "ワークスペースタスク",
     "goal": "目標駆動モードでタスクを実行する",
     "goalArgTitle": "目標パラメータ",
     "loop": "目標駆動のループ回数を制御する",
     "loopArgTitle": "ループパラメータ",
-    "plan": "現在のタスクの実行計画を生成する",
-    "act": "現在のタスクを直接実行する",
-    "build": "現在のプロジェクトをビルドして検証する",
     "review": "コード変更をレビューして改善点を提案する",
-    "spec": "現在の機能の仕様書を生成する",
     "permissionAsk": "確認モードで実行し、操作前に確認を求める",
     "permissionAuto": "自動モードで実行し、日常操作を自動承認する",
     "permissionFull": "フル権限モードで実行し、すべての操作を直接実行する"
@@ -26018,8 +25891,7 @@
     "empty": "イベントはありません",
     "startTime": "開始時間",
     "endTime": "終了時間",
-    "participants": "参加人数",
-    "joinNow": "今すぐ参加"
+    "participants": "参加人数"
   },
   "agentReviewDetail": {
     "title": "審査詳細",
@@ -26073,24 +25945,6 @@
     "answers": "{count} 件の回答",
     "views": "{count} 回閲覧"
   },
-  "assistant": {
-    "badgePublished": "公開済み",
-    "badgeReviewing": "審査中",
-    "badgeRejected": "却下",
-    "badgeOffline": "オフライン",
-    "badgeDraft": "下書き",
-    "metaCategory": "カテゴリ",
-    "metaCycleForever": "永続",
-    "metaAudience": "対象者",
-    "metaPublishTime": "公開日時",
-    "actionSettings": "設定",
-    "actionOffline": "オフラインにする",
-    "actionReedit": "再編集",
-    "title": "マイエージェント",
-    "searchPlaceholder": "エージェントを検索",
-    "loading": "読み込み中…",
-    "empty": "エージェントはありません"
-  },
   "certDetail": {
     "loadFailed": "読み込みに失敗しました",
     "title": "証明書詳細",
@@ -26113,11 +25967,7 @@
   },
   "courseScreen": {
     "title": "コース",
-    "searchPlaceholder": "コースを検索",
-    "empty": "コースはありません",
-    "free": "無料",
-    "studentCount": "{count} 人が受講中",
-    "nextPage": "次へ"
+    "free": "無料"
   },
   "customerService": {
     "empty": "カスタマーサポート情報はありません",
@@ -26134,14 +25984,6 @@
     "empty": "試験履歴はありません",
     "passed": "合格",
     "failed": "不合格"
-  },
-  "helpDetail": {
-    "empty": "ヘルプコンテンツはありません",
-    "title": "ヘルプ詳細",
-    "answer": "回答"
-  },
-  "icpRecord": {
-    "licenseLabel": "ICP 備案/許可番号"
   },
   "identityVerify": {
     "uploadFront": "身分証明書の表面をアップロード",
@@ -26274,28 +26116,17 @@
     "unverifiedDesc": "実名認証は未完了です。以下の情報を入力して完了してください。",
     "name": "本名",
     "namePlaceholder": "本名を入力してください",
-    "idNumber": "身分証明書番号",
-    "idNumberPlaceholder": "身分証明書番号を入力してください",
     "submitting": "送信中…",
     "submit": "認証を送信"
   },
   "recruitment": {
-    "title": "採用情報",
-    "count": "全 {count} 件の求人",
-    "empty": "採用情報はありません",
-    "applied": "応募済み",
-    "close": "閉じる",
-    "description": "職務内容",
-    "requirements": "応募資格",
-    "appliedWaiting": "応募済み、審査待ち",
-    "applyNow": "今すぐ応募"
+    "title": "採用情報"
   },
   "studyProgress": {
     "loadFailed": "読み込みに失敗しました",
     "title": "学習進捗",
     "courses": "受講コース",
     "totalMinutes": "累計学習時間",
-    "weekMinutes": "今週の学習時間",
     "streak": "連続学習",
     "courseProgress": "コース進捗"
   },
@@ -26970,17 +26801,7 @@
   },
   "typewriter": {
     "ctaPrimary": "今すぐ相談",
-    "ctaSecondary": "詳細を見る",
-    "miniappBtn": "微信ミニアプリ"
-  },
-  "defaultTags": {
-    "llm": "大規模言語モデル",
-    "tutorial": "チュートリアル",
-    "rag": "ナレッジベース",
-    "agent": "エージェント",
-    "frontend": "フロントエンド",
-    "backend": "バックエンド",
-    "opensource": "オープンソース"
+    "ctaSecondary": "詳細を見る"
   },
   "device": {
     "title": "端末管理",
@@ -26995,11 +26816,8 @@
   },
   "agentCreate": {
     "title": "エージェントを作成",
-    "name": "名前",
     "namePlaceholder": "名前を入力してください",
-    "category": "カテゴリ",
     "categoryPlaceholder": "カテゴリを選択してください",
-    "description": "説明",
     "descPlaceholder": "説明を入力してください",
     "systemPrompt": "システムプロンプト",
     "promptPlaceholder": "システムプロンプトを入力してください",
@@ -27066,7 +26884,6 @@
     "remove": "削除"
   },
   "certList": {
-    "title": "マイ証明書",
     "empty": "証明書はありません",
     "issuer": "発行機関",
     "issuedAt": "発行日時"
@@ -27107,7 +26924,6 @@
   },
   "courseQAList": {
     "title": "コース Q&A",
-    "ask": "質問する",
     "empty": "Q&A はありません",
     "asker": "質問者",
     "answers": "回答"
@@ -27116,9 +26932,7 @@
     "loadFailed": "読み込みに失敗しました",
     "passed": "合格",
     "failed": "不合格",
-    "correct": "正解 {count}/{total}",
     "duration": "所用 {min} 分",
-    "wrongQuestions": "誤答",
     "yourAnswer": "あなたの回答",
     "correctAnswer": "正解"
   },
@@ -27184,7 +26998,6 @@
     "actionEdit": "編集"
   },
   "notificationSettings": {
-    "title": "通知設定",
     "push": "プッシュ通知",
     "message": "メッセージ通知",
     "email": "メール通知",
@@ -27285,9 +27098,7 @@
   "withdraw": {
     "title": "出金",
     "availableBalance": "出金可能残高",
-    "amount": "出金額",
     "amountPlaceholder": "出金額を入力してください",
-    "bankCard": "銀行カード",
     "bankCardPlaceholder": "銀行カード番号を入力してください",
     "submitting": "出金中...",
     "submit": "出金を確認",
@@ -27343,16 +27154,6 @@
     "confirmDelete": "削除してよろしいですか？",
     "confirm": "確定",
     "cancel": "キャンセル"
-  },
-  "terminalSessionList": {
-    "statusActive": "実行中",
-    "statusExited": "終了",
-    "statusClosed": "クローズ",
-    "title": "ターミナルセッション",
-    "newTerminalAria": "新しいターミナル",
-    "loading": "読み込み中…",
-    "empty": "セッションなし",
-    "closeTerminalAria": "ターミナルを閉じる"
   },
   "pricing": {
     "title": "料金プラン"
@@ -27441,7 +27242,6 @@
     "save": "保存"
   },
   "aigcCover": {
-    "loading": "読み込み中…",
     "title": "カバー設定",
     "subtitle": "「{title}」のカバーを生成",
     "empty": "カバーはありません",
@@ -27458,9 +27258,7 @@
     "empty": "お知らせが見つかりません"
   },
   "apiSettings": {
-    "智能体Title": "智能体 設定",
     "title": "API 設定",
-    "agentTitle": "Agent 設定",
     "apiToken": "API トークン",
     "tokenPlaceholder": "API トークンを入力",
     "baseUrl": "Base URL",
@@ -27515,18 +27313,8 @@
     "size": "サイズ",
     "open": "開く"
   },
-  "finance": {
-    "empty": "財務データはありません",
-    "balance": "残高",
-    "todayIncome": "本日の収益",
-    "totalIncome": "累計収益",
-    "totalExpense": "累計支出",
-    "title": "財務センター"
-  },
   "following": {
-    "title": "フォロー中",
-    "empty": "フォローはありません",
-    "unfollow": "フォロー解除"
+    "title": "フォロー中"
   },
   "menu": {
     "sectionDiscover": "発見"
@@ -27574,7 +27362,6 @@
     "rateLabel": "分配率",
     "withdrawModal": {
       "title": "引き出し方法を選択",
-      "close": "閉じる",
       "subtitle": "出金可能額",
       "wechat": "WeChat",
       "moreMethods": "その他の出金方法は順次開放予定",
@@ -27683,9 +27470,6 @@
     "phone": "電話番号",
     "save": "保存"
   },
-  "square": {
-    "title": "広場"
-  },
   "studyRecord": {
     "statusCompleted": "完了",
     "statusPaused": "一時停止",
@@ -27715,7 +27499,6 @@
   },
   "team": {
     "retry": "再試行",
-    "title": "マイチーム",
     "subtitle": "チーム管理",
     "totalMembers": "総メンバー",
     "activeMembers": "アクティブメンバー",
@@ -29933,13 +29716,6 @@
     "title": "マイ証明書",
     "view": "表示"
   },
-  "eduCourses": {
-    "backToCourses": "コース一覧に戻る",
-    "chaptersTitle": "セクション目次",
-    "detail": "詳細",
-    "notFound": "コースが見つかりません",
-    "studentsCount": "{count} 人が受講中"
-  },
   "eduStudyPlan": {
     "add": "追加",
     "addFirstItem": "最初の項目を追加",
@@ -31939,18 +31715,6 @@
     "rename": "名前を変更",
     "schedulerNextRun": "次回 {time}"
   },
-  "dailyCheckIn": {
-    "retry": "再試行",
-    "title": "毎日チェックイン",
-    "subtitle": "毎日チェックインして報酬を獲得",
-    "streak": "連続チェックイン",
-    "monthlyDays": "今月の日数",
-    "totalDays": "累計日数",
-    "checkedIn": "チェックイン済み",
-    "checkInBtn": "チェックイン",
-    "calendar": "チェックインカレンダー",
-    "empty": "チェックイン記録はありません"
-  },
   "finAccounting": {
     "title": "財務帳簿",
     "desc": "顧客・帳簿・伝票レビュー・財務諸表・期間締切・税務申告を一つの作業台で。",
@@ -32497,9 +32261,6 @@
     "escalatedDone": "{count} 件をエスカレーション",
     "loading": "読み込み中"
   },
-  "sourceWeb": "Web",
-  "sourceApp": "モバイル",
-  "sourceMiniApp": "ミニ",
   "hrGap": {
     "tabGrade": "職級",
     "tabPerf": "査定",
@@ -32807,5 +32568,7 @@
     "approvalPending": "確認待ち",
     "approvalAllowed": "許可済み",
     "approvalDenied": "拒否済み"
-  }
+  },
+  "sourceApp": "手机",
+  "sourceMiniApp": "小程序"
 }

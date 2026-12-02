@@ -5,7 +5,7 @@
 import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
 import { GLYPH_BOX_SIZES, rnRadius, taroType } from '@ihui/design-tokens'
-import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
+import { SCREEN_STATES_STATE_BTN_PAD_X_PX, SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import LineIcon, { type IconName } from './LineIcon'
 import './ScreenStates.taro.css'
 
@@ -24,6 +24,11 @@ import './ScreenStates.taro.css'
  */
 
 const toRpx = (px: number): string => `${px * 2}rpx`
+/** 状态按钮横向内边距与 RN 同取 spec token(18 逻辑 px ⇒ 36rpx);竖向 9px 仍由 CSS 的 18rpx 承担。 */
+const stateBtnPadXStyle: CSSProperties = {
+  paddingLeft: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
+  paddingRight: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
+}
 
 type Scheme = 'light' | 'dark'
 
@@ -164,7 +169,12 @@ export function EmptyState({
       </Text>
       {desc ? <Text className="ihui-state-desc">{desc}</Text> : null}
       {actionLabel && onAction ? (
-        <View className="ihui-state-btn" hoverClass="opacity-60" onClick={onAction}>
+        <View
+          className="ihui-state-btn"
+          hoverClass="opacity-60"
+          style={stateBtnPadXStyle}
+          onClick={onAction}
+        >
           <Text className="ihui-state-btn-text">{actionLabel}</Text>
         </View>
       ) : null}
@@ -202,7 +212,12 @@ export function ErrorState({
         {message}
       </Text>
       {onRetry ? (
-        <View className="ihui-state-btn" hoverClass="opacity-60" onClick={onRetry}>
+        <View
+          className="ihui-state-btn"
+          hoverClass="opacity-60"
+          style={stateBtnPadXStyle}
+          onClick={onRetry}
+        >
           <Text className="ihui-state-btn-text">{retryLabel}</Text>
         </View>
       ) : null}

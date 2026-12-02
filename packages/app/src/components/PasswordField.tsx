@@ -22,6 +22,7 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Eye, EyeOff } from 'lucide-react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens } from '../theme/tokens'
 import { TextField, type TextFieldProps } from './TextField'
@@ -59,9 +60,9 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: rnSpacing.xs,
   },
-  input: { paddingRight: 44 },
+  input: { paddingRight: rnSpacing['4xl'] + rnSpacing.xs },
 })
 
 export function PasswordField({

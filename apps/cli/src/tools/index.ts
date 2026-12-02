@@ -731,6 +731,12 @@ export interface ToolContext {
    */
   workspaceRoots?: readonly string[];
   /**
+   * 本会话显式追加的工作根(CLI `--add-dir`,可重复)。与 `workspaceRoots` 分开:
+   * 后者是 TaskPrepare 的源根,本字段是操作员逐次授权;写类工具仍走
+   * `authorizeWritePath`,不是拿到本字段就免审。
+   */
+  additionalRoots?: readonly string[];
+  /**
    * 宿主 TaskPrepare 的任务 id。存在时，文件写入必须经宿主 `service/FileWrite`
    * 落到任务副本；缺省表示普通工作区直写路径（尚未迁移）。
    */

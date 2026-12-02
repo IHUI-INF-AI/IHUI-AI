@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 7c966fd898a5be14df7693060b20b7dc66353692
-// inputsSha256: 6d1f1b9e61166c0362deb34fac9acfbc1e9386512638222cf56608f59b8ea20d
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 798a77c2ad82eadf5e7eb9d21b3b89454393dc013bad9c995f78a4ae4d96f472
+// sourceCommit: 385e259986b9f304275701a26e440d96b59212cc
+// inputsSha256: 766c4635e1a109629d21acc0b9e45f47d5ee2c378faaa1c5b7020e9e23b86e9d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx f762d4739dd364ef2daa3b4cec93ca579743a42fe5601529cd5fa00d9d263d3e
 // input: apps/mobile-rn/src/navigation/linking.ts c10a15a17f10ca561f4a80cad42d0b9fd9c9f54aa68dcd235429bd07bee1ea05
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-11-30T16:14:27.940Z
+// generatedAt: 2026-12-02T13:59:31.663Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 352 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 353 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -98,6 +98,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'EduAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduMyAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendanceQr', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduLeave', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendanceScan', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduGrades', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduParent', tab: false, requiresParams: false, requiredParams: [] },

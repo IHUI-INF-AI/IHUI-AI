@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       borderRadius: rnRadius.md,
-      paddingLeft: 36,
+      paddingLeft: rnSpacing['3xl'] + rnSpacing.xs,
       paddingRight: rnSpacing.md,
       fontSize: rnType.body.size,
     },
@@ -509,7 +509,7 @@ export function CommunityHomeScreen({
                 styles.input,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
                 { color: txt.primary },
-                onVoiceHint || onImageHint ? { paddingRight: 76 } : null,
+                onVoiceHint || onImageHint ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md } : null,
               ]}
               value={keyword}
               onChangeText={onKeywordChange}
