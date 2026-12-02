@@ -98,6 +98,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 ## Recent updates (auto-maintained)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-02**
+- 🚀 Feature/Improvement:等待期补一声'嗯',把体感首响从 1.8 秒拉到 0.9 秒 (918fc9b50)
+- 🔧 Chore/Other:README 对齐远端统一水印版本(去掉重复追加) (e1fad1fcc)
+- 🔧 Chore/Other:入库 README 水印头(hook 自动追加) (c235abdef)
+- 🔧 Chore/Other:对外生图接口接上免费通道，产品层真出图 (61d414a1a)
+
 **2026-12-01**
 - 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
 - 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
