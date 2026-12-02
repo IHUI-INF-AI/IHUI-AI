@@ -51,7 +51,7 @@ const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
 /// 子 WebView2 从它下面开始，避免网页盖住标签。
-const NATIVE_TAB_H: i32 = 32;
+const NATIVE_TAB_H: i32 = 0;
 #[cfg(target_os = "windows")]
 const NATIVE_TAB_CTRL_ID: usize = 0x1D0C;
 
@@ -182,10 +182,12 @@ fn default_rect(app: &AppHandle) -> DockRect {
             }
         }
     }
-    let width = (w * 0.44).clamp(520.0, 980.0);
-    let x = (w - width - 18.0).max(12.0);
-    let y = 76.0_f64.min((h * 0.12).max(56.0));
-    let height = (h - y - 18.0).max(320.0);
+    // 右侧工作区：远程前端已自带地址栏/标签行，原生页从 40% 起点铺到右边，
+    // 顶部让出地址栏 + 浏览器标签行约 108 CSS px。
+    let x = (w * 0.40).max(12.0);
+    let width = (w - x).max(320.0);
+    let y = 108.0_f64.min((h * 0.22).max(56.0));
+    let height = (h - y).max(320.0);
     DockRect { x, y, width, height }
 }
 
@@ -222,14 +224,18 @@ fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
         place_host(app, &host, rect);
     }
     if let Some(wv) = app.get_webview(&tab_label(id)) {
-        // 顶级留 32px 原生标签栏；子 WebView 用物理像素，避免 DPI 把宽度放大到
-        // 面板以外（此前 screenshot width=1234 > 实际 823 就是这个原因）。
-        let content_h = (rect.height - NATIVE_TAB_H as f64).max(80.0);
+        // 远程前端已自带地址栏/标签行，不再给原生标签栏留高度。
+        // 子 WebView 必须用物理像素：rect 是 CSS/逻辑像素，150% 缩放下直接当
+        // PhysicalSize 会让页面只剩面板 2/3 宽。
+        let scale = in_window(app)
+            .ok()
+            .and_then(|w| w.scale_factor().ok())
+            .filter(|s| *s > 0.0)
+            .unwrap_or(1.0);
+        let content_w = (rect.width * scale).round() as u32;
+        let content_h = ((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0).round() as u32;
         let _ = wv.set_position(PhysicalPosition::new(0, NATIVE_TAB_H));
-        let _ = wv.set_size(PhysicalSize::new(
-            rect.width.round().max(1.0) as u32,
-            content_h.round() as u32,
-        ));
+        let _ = wv.set_size(PhysicalSize::new(content_w.max(1), content_h.max(1)));
     }
     schedule_native_tabstrip(app);
 }
@@ -390,6 +396,16 @@ unsafe fn layout_native_host(host_h: isize) {
 /// 在当前宿位窗口顶部创建/更新 SysTabControl32；必须主线程调用。
 #[cfg(target_os = "windows")]
 unsafe fn refresh_native_tabstrip(app: &AppHandle) {
+    // 远程前端已经渲染「浏览器标签页」行，原生 SysTabControl32 是重复的第二层。
+    // 高度置 0 时把历史控件全部销毁并直接返回，页面由子 WebView 铺满。
+    if NATIVE_TAB_H <= 0 {
+        if let Ok(mut list) = NATIVE_TABS.lock() {
+            for (_id, _host, ctrl) in list.drain(..) {
+                let _ = DestroyWindow(HWND(ctrl as *mut _));
+            }
+        }
+        return;
+    }
     ensure_common_controls();
     let tabs = views(app);
     let active = active_id(app);
@@ -771,16 +787,21 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         });
         s.active = Some(id);
     }
+    let scale = in_window(app)
+        .ok()
+        .and_then(|w| w.scale_factor().ok())
+        .filter(|s| *s > 0.0)
+        .unwrap_or(1.0);
     log::info!(
-        "[embedded-browser-dock] add_child id={id} rect=({:.0},{:.0},{:.0},{:.0}) url={url}",
+        "[embedded-browser-dock] add_child id={id} rect=({:.0},{:.0},{:.0},{:.0}) scale={scale} url={url}",
         rect.x, rect.y, rect.width, rect.height
     );
     match host.add_child(
         builder,
         PhysicalPosition::new(0, NATIVE_TAB_H),
         PhysicalSize::new(
-            rect.width.round().max(1.0) as u32,
-            (rect.height - NATIVE_TAB_H as f64).max(80.0).round() as u32,
+            (rect.width * scale).round().max(1.0) as u32,
+            (((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0)).round() as u32,
         ),
     ) {
         Ok(wv) => {
