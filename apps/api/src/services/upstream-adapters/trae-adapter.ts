@@ -69,6 +69,12 @@ import {
   type OpenAiUsage,
 } from './trae-protocol.js'
 import { readTraeClientModels } from './trae-client-models.js'
+import {
+  buildTraeToolProtocolHint,
+  extractTraeToolSpecs,
+  parseTraeToolCalls,
+  type TraeParsedToolCall,
+} from './trae-tool-protocol.js'
 import { buildCookieHeader } from '../relay-account-format.js'
 
 // =============================================================================
@@ -261,14 +267,22 @@ function buildCreatePayload(
 
   // response_format 兜底:上游无此字段。json_schema 已由网关注入过同文案提示,
   // 这里用 includes 去重,避免同一 schema 提示出现两次;json_object 在此首次注入。
+  //
+  // 2026-12-01:Trae 协议体没有 tools 字段,工具调用走网关侧受控 JSON 协议。
+  // 工具清单与输出规则注入 query;模型返回 JSON 后由 executeChat 解析成 tool_calls。
+  // tool_choice='none' 或无合法工具时不注入,原请求语义完全不变。
   const baseQuery = flattenQuery(req.messages)
+  const instructions: string[] = []
   const hint = responseFormatHint(req.responseFormat)
+  if (hint !== null && !baseQuery.includes(hint)) instructions.push(hint)
+  const toolHint = buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls)
+  if (toolHint !== null && !baseQuery.includes(toolHint)) instructions.push(toolHint)
   const queryText =
-    hint === null || baseQuery.includes(hint)
+    instructions.length === 0
       ? baseQuery
       : baseQuery === ''
-        ? `[System Instructions]\n${hint}`
-        : `[System Instructions]\n${hint}\n\n${baseQuery}`
+        ? `[System Instructions]\n${instructions.join('\n\n')}`
+        : `[System Instructions]\n${instructions.join('\n\n')}\n\n${baseQuery}`
 
   const initialMessage: Record<string, unknown> = {
     chat_session_id: '',
@@ -458,8 +472,14 @@ async function* translateUpstreamEvents(
   body: ReadableStream<Uint8Array>,
   meta: ChunkMeta,
   stops?: readonly string[],
+  toolNames?: ReadonlySet<string>,
 ): AsyncGenerator<Record<string, unknown>> {
   const stopFilter = createStopSequenceFilter(stops)
+  const toolMode = toolNames !== undefined && toolNames.size > 0
+  // 工具模式下正文先整段缓存:模型输出的是"JSON 请求单"而非给用户看的正文,
+  // 中途按字符吐出去会把 {"tool_calls":...} 拆碎,客户端无法拼回合法 JSON。
+  let contentBuffer = ''
+  let pendingUsage: OpenAiUsage | null = null
   // 线上实证(2026-10-23 真号抓帧):reasoning_content 与 thought 都是**累积快照**——
   // 每帧携带当前全文并随事件重发,不能当增量 append。记录已发长度,只放差量;
   // 快照回退(变短)按全量重发兜底。
@@ -499,7 +519,8 @@ async function* translateUpstreamEvents(
 
     const usage = extractUsage(obj, name)
     if (usage) {
-      yield { ...chunkBase(meta), choices: [], usage }
+      if (toolMode) pendingUsage = usage
+      else yield { ...chunkBase(meta), choices: [], usage }
       continue
     }
 
@@ -522,10 +543,12 @@ async function* translateUpstreamEvents(
       if (inc !== '') {
         const filtered = stopFilter ? stopFilter.feed(inc) : { emit: inc, hit: false }
         if (filtered.emit !== '') {
-          yield {
-            ...chunkBase(meta),
-            choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
-          }
+          if (toolMode) contentBuffer += filtered.emit
+          else
+            yield {
+              ...chunkBase(meta),
+              choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
+            }
         }
         if (filtered.hit) break
       }
@@ -536,10 +559,12 @@ async function* translateUpstreamEvents(
     if (text !== null) {
       const filtered = stopFilter ? stopFilter.feed(text) : { emit: text, hit: false }
       if (filtered.emit !== '') {
-        yield {
-          ...chunkBase(meta),
-          choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
-        }
+        if (toolMode) contentBuffer += filtered.emit
+        else
+          yield {
+            ...chunkBase(meta),
+            choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
+          }
       }
       if (filtered.hit) {
         break // 命中 stop:取消上游流(见 iterateSseEvents finally)+ 收尾 stop
@@ -552,11 +577,49 @@ async function* translateUpstreamEvents(
   if (stopFilter) {
     const tail = stopFilter.flush()
     if (tail !== '') {
+      if (toolMode) contentBuffer += tail
+      else
+        yield {
+          ...chunkBase(meta),
+          choices: [{ index: 0, delta: { content: tail }, finish_reason: null }],
+        }
+    }
+  }
+
+  if (toolMode) {
+    const calls = parseTraeToolCalls(contentBuffer, toolNames)
+    if (calls) {
+      // OpenAI 流式工具调用:先一帧完整 tool_calls,再收尾帧 finish_reason=tool_calls。
+      // arguments 必须是字符串;客户端按 index 拼装,这里 index=0 起顺序编号。
       yield {
         ...chunkBase(meta),
-        choices: [{ index: 0, delta: { content: tail }, finish_reason: null }],
+        choices: [
+          {
+            index: 0,
+            delta: { tool_calls: calls.map((c, i) => ({ ...c, index: i })) },
+            finish_reason: null,
+          },
+        ],
+      }
+      yield {
+        ...chunkBase(meta),
+        choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }],
+      }
+    } else {
+      // 模型没按协议输出 JSON → 原文当普通正文,不让用户看到空气。
+      if (contentBuffer !== '') {
+        yield {
+          ...chunkBase(meta),
+          choices: [{ index: 0, delta: { content: contentBuffer }, finish_reason: null }],
+        }
+      }
+      yield {
+        ...chunkBase(meta),
+        choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
       }
     }
+    if (pendingUsage) yield { ...chunkBase(meta), choices: [], usage: pendingUsage }
+    return
   }
 
   // 兜底/收尾:无论正常 done 还是流提前断开,都补 finish_reason stop 帧
@@ -674,6 +737,12 @@ export const traeAdapter: RelayUpstreamAdapter = {
     const modelConfigs = await ensureModelConfigs(ctx, fetchImpl, jwt, opts.signal)
     const modelConfig = pickModelConfig(modelConfigs, req.model ?? '')
 
+    // 工具协议只在"有合法工具且未显式禁用"时启用;否则保持原文本路径不变。
+    const toolNames =
+      buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls) !== null
+        ? new Set(extractTraeToolSpecs(req.tools).map((s) => s.name))
+        : undefined
+
     // 第 1 步:创建回合
     const createRes = await fetchImpl(`${TRAE_REMOTE_BASE}/chat_sessions`, {
       method: 'POST',
@@ -719,7 +788,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
     }
 
     const chunkStream = withStopCleanup(
-      translateUpstreamEvents(streamBody as ReadableStream<Uint8Array>, meta, req.stop),
+      translateUpstreamEvents(streamBody as ReadableStream<Uint8Array>, meta, req.stop, toolNames),
       stop,
     )
 
@@ -730,6 +799,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
     let reasoning = ''
     let usage: OpenAiUsage | null = null
     let finishReason = 'stop'
+    const toolCalls: TraeParsedToolCall[] = []
     for await (const chunk of chunkStream) {
       const u = chunk.usage
       if (u !== null && typeof u === 'object') usage = u as OpenAiUsage
@@ -741,6 +811,14 @@ export const traeAdapter: RelayUpstreamAdapter = {
           if (typeof deltaContent === 'string') content += deltaContent
           const deltaReasoning = ch.delta?.reasoning_content
           if (typeof deltaReasoning === 'string') reasoning += deltaReasoning
+          const deltaToolCalls = ch.delta?.tool_calls
+          if (Array.isArray(deltaToolCalls)) {
+            for (const c of deltaToolCalls) {
+              if (c !== null && typeof c === 'object') {
+                toolCalls.push(c as TraeParsedToolCall)
+              }
+            }
+          }
           if (typeof ch.finish_reason === 'string' && ch.finish_reason !== '') {
             finishReason = ch.finish_reason
           }
@@ -749,6 +827,17 @@ export const traeAdapter: RelayUpstreamAdapter = {
     }
     const message: Record<string, unknown> = { role: 'assistant', content }
     if (reasoning !== '') message.reasoning_content = reasoning
+    if (toolCalls.length > 0) {
+      // OpenAI 非流式:tool_calls 与 content 平级;纯工具调用时 content 置空串,
+      // 避免部分客户端把 JSON 请求单当正文展示。
+      message.content = content.trim() === '' ? '' : content
+      message.tool_calls = toolCalls.map((c) => ({
+        id: c.id,
+        type: 'function',
+        function: c.function,
+      }))
+      finishReason = 'tool_calls'
+    }
     return {
       completion: {
         id: chatSessionId,

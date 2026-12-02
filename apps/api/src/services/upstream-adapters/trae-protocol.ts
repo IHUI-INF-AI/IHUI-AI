@@ -44,12 +44,47 @@ function contentToText(content: unknown): string {
  * OpenAI messages → Trae 单条 query 文本。
  * 每段 `[标签]\n<正文>`,段间空行;空正文/未知角色的消息跳过。
  */
-export function flattenQuery(messages: Array<{ role: string; content: unknown }>): string {
+export function flattenQuery(
+  messages: Array<{
+    role: string
+    content: unknown
+    /** OpenAI function-calling 回环:assistant 的 tool_calls 也要进入下一轮上下文 */
+    tool_calls?: unknown
+    name?: unknown
+    tool_call_id?: unknown
+  }>,
+): string {
   const sections: string[] = []
   for (const m of messages) {
     const label = ROLE_LABELS[m.role]
     if (!label) continue
-    const text = contentToText(m.content)
+    let text = contentToText(m.content)
+    // assistant 纯工具调用时 content 为空,但工具名/参数必须让上游看到,
+    // 否则下一轮只有 [Tool Result] 结果、没有"这是哪个工具的调用",模型无法闭环。
+    if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+      const calls = m.tool_calls
+        .map((raw) => {
+          if (raw === null || typeof raw !== 'object') return ''
+          const item = raw as Record<string, unknown>
+          const fn =
+            item.function !== null && typeof item.function === 'object'
+              ? (item.function as Record<string, unknown>)
+              : null
+          const name = typeof fn?.name === 'string' ? fn.name : ''
+          if (name === '') return ''
+          const args =
+            typeof fn?.arguments === 'string'
+              ? fn.arguments
+              : JSON.stringify(fn?.arguments ?? {})
+          return `${name}(${args})`
+        })
+        .filter((s) => s !== '')
+        .join('; ')
+      if (calls !== '') text = text === '' ? `[Tool Calls] ${calls}` : `${text}\n[Tool Calls] ${calls}`
+    }
+    if (m.role === 'tool' && typeof m.name === 'string' && m.name !== '') {
+      text = text === '' ? `(${m.name})` : `(${m.name}) ${text}`
+    }
     if (text === '') continue
     sections.push(`${label}\n${text}`)
   }
