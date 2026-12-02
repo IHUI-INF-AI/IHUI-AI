@@ -43,6 +43,21 @@ try {
     return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
   }
 
+  # 数据库自愈。PG 集群在 D:\IHUI-PGDATA（2026-12-01 C 盘满盘崩库后从物理备份恢复到 D 盘），
+  # Windows 服务 postgresql-x64-18 仍指旧 C 盘损坏目录且已禁用，所以 5432 只能由这里守：
+  # 开机任务和每 5 分钟巡查各跑一次，没人监听就拉起来。pg_ctl -w 会等到 ready 才返回，
+  # 崩溃恢复期 fsync 很慢，单次几分钟属正常，不要当卡死。
+  if (-not (Test-Port 5432)) {
+    $pgCtl = 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe'
+    $pgData = if ($env:IHUI_PGDATA) { $env:IHUI_PGDATA } else { 'D:\IHUI-PGDATA' }
+    if ((Test-Path -LiteralPath $pgCtl) -and (Test-Path -LiteralPath $pgData)) {
+      Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} pg: 5432 未监听，拉起 {1}" -f (Get-Date), $pgData)
+      try {
+        & $pgCtl start -D $pgData -l (Join-Path $LogDir 'pg-autostart.log') -w -t 600 | Out-Null
+      } catch { }
+    }
+  }
+
   # 日志轮转：Start-Process 的 -RedirectStandardOutput/-RedirectStandardError 会清空目标文件，
   # 每次自愈重启都会把上一段现场覆盖掉。重启前先把旧日志挪进 logs\archive，
   # 后台 AI 才能回溯"重启前发生了什么"；每类日志只留最近 20 份。

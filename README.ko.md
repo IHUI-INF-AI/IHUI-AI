@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🔧 기타:free-tokens 未提交改动存档 20261202 (443af32d0)
 - 🚀 기능/개선:内置浏览器渲染抓取通道,补三条 SPA/CF 源 (d9cc8a0dc)
 
 **2026-12-01**

@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🔧 工程/其他:free-tokens 未提交改动存档 20261202 (443af32d0)
 - 🚀 新功能/改进:内置浏览器渲染抓取通道,补三条 SPA/CF 源 (d9cc8a0dc)
 
 **2026-12-01**
