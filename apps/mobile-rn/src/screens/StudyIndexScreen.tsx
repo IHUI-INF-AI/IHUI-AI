@@ -18,7 +18,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Search, X } from 'lucide-react-native'
-import { fetchApi, fetchModels, type LlmModel } from '@ihui/api-client'
+import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { StudyIndexScreen as SharedStudyIndexScreen } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
@@ -106,7 +106,7 @@ export function StudyIndexScreen() {
   // 模型列表加载(对齐 Uniapp getAgentApiList,复用 fetchModels)
   useEffect(() => {
     let cancelled = false
-    fetchModels()
+    fetchChatModels()
       .then((res) => {
         if (!cancelled) setModels(res.models)
       })

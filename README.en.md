@@ -99,6 +99,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 Fix:收口全量 CI 的 22 道阻塞门 (b6c13dbc2)
+- 🐞 Fix:补齐个人中枢三端五语词条并重建离线包 (6476222bb)
+- 🐞 Fix:自愈脚本改用生产根与端口探测,适配D盘部署 (2f43b07b5)
+- 🐞 Fix:语音 WS 直连 8808，不再经 8802 中转 (8587e101e)
+- 🐞 Fix:部署门禁公网探测改curl+浏览器UA,根治边缘WAF假502导致的假部署失败 (b51897a8d)
+- 🐞 Fix:多 Agent push 单例锁 (c958f755a)
+- 🐞 Fix:公网探测改用curl+浏览器UA,根治PowerShell栈被边缘误判为502 (b16b52c64)
 - 🔧 Chore/Other:主线删键后刷新 303 基线并摘除两条腐烂裁定 (157bdcf95a)
 - 🐞 Fix:统一 RN 登录无关文案与小程序同名键(303p 回归) (9e8ae8be13)
 - 🐞 Fix:收口合并后的按钮描边、web↔RN 缺口与小程序 knip 入口 (c27910e7a4)

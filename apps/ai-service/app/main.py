@@ -64,6 +64,7 @@ from app.routers import (
     connectors,
     cost_estimate,
     fim,
+    forge_api,
     health,
     hooks,
     llm,
@@ -1451,6 +1452,8 @@ def create_app() -> FastAPI:
     app.include_router(
         team_orchestration.router, prefix="/api", tags=["orchestration-teams"]
     )
+    # Forge 研发流水线 / 常驻团队 / 独立工作区（2026-12-03 立）
+    app.include_router(forge_api.router, prefix="/api", tags=["forge"])
     app.include_router(legacy_router)
     # P3 深度层:AI 助教(学科讲解/提示/出题)+ LangGraph(interrupt/resume/state/history/stream)
     app.include_router(ai_tutor_router)

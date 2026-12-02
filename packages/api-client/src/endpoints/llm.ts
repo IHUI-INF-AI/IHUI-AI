@@ -35,6 +35,13 @@ export interface LlmModel {
   provider: string
   context_length: number
   input_price: number
+  /**
+   * 统一模型目录的发送通道(2026-12-03 立)。
+   * - platform:平台目录行,走 ai-service;
+   * - pool:个人/运营号池行,走 `/api/ai/chat/stream` 的号池腿。
+   * 老接口 /llm/models 不返回该字段 ⇒ 消费方按 platform 处理。
+   */
+  channel?: 'platform' | 'pool'
   /** 模型能力位(可选,后端 /llm/models 升级后返回) */
   caps?: LlmModelCaps
   /**
@@ -74,6 +81,18 @@ export async function fetchModels(): Promise<FetchModelsResult> {
   const res = await fetchApi<FetchModelsResult>('/llm/models', { method: 'GET' })
   if (!res.success) {
     throw new Error(res.error || '获取模型列表失败')
+  }
+  return res.data
+}
+
+/**
+ * 获取统一模型目录 — GET /chat/models(平台目录 + 个人/运营号池合并)。
+ * 返回每一行带 `channel`,选择器按它决定发送通道;老接口保留兼容。
+ */
+export async function fetchChatModels(): Promise<FetchModelsResult> {
+  const res = await fetchApi<FetchModelsResult>('/chat/models', { method: 'GET' })
+  if (!res.success) {
+    throw new Error(res.error || '获取模型目录失败')
   }
   return res.data
 }
@@ -781,75 +800,7 @@ export async function deleteUserLlmGroup<T = { id: number; deleted: boolean }>(
   return fetchApi<T>(`/api/v2/user/llm-groups/${id}`, { method: 'DELETE' })
 }
 
-// ===== 个人号池 → 对话模型(2026-11-10 立)=====
-/**
- * 个人号池可用模型(「我的号池」分组)。
- *
- * id 直接就是 /v1/chat/completions 能吃的 model 值 —— 平台登记行逐字节命中反查,
- * 或 `<平台>/<上游模型名>` 走转发器的前缀兜底;客户端**不要**改写 id。
- */
-export interface PoolChatModel {
-  id: string
-  name: string
-  /** 平台 code:trae / workbuddy / codearts / qoder / … */
-  provider: string
-  /** 该平台下当前可调度的账号数 */
-  accountCount: number
-  /** preset = 平台登记模型(有展示名/定价);upstream = 上游清单现拉 */
-  source: 'preset' | 'upstream'
-  /**
-   * 实时验证结论(2026-11-18 立,用户定档「所有模型必须实时验证」)。
-   * true = 本轮现拉该平台上游模型清单成功、且该模型在册;无证据的行后端不再返回
-   * (取不到清单的平台整块 fail-closed,选项卡不再出现「未验证」这一档)。
-   */
-  verified?: boolean
-  /** 该结论的核对时刻(epoch ms),前端可据此展示"刚刚核对" */
-  verifiedAt?: number
-  /**
-   * 积分消耗倍数(5 档 tier:0 免费 / 1 经济 / 3 标准 / 10 高级 / 30 旗舰)。
-   *
-   * 2026-11-23 改语义:与平台目录 `/llm/models` 的 `points_multiplier` 同源
-   * (后端按 `inferPointsMultiplier(modelId)` 下发),前端用 tier 映射成展示小数。
-   * 预置行与上游补缺行都会带值;旧服务端缺省时前端按模型 id 推断,不再默认免费。
-   */
-  pointsMultiplier?: number
-  /** 真实单价(元/百万 token,输入侧)。与 outputPricePerMillion 同时存在时展示 */
-  inputPricePerMillion?: number
-  /** 真实单价(元/百万 token,输出侧) */
-  outputPricePerMillion?: number
-  /**
-   * 用途分类与代次档位(2026-11-20 立,由 ai-service 模型目录判据下发):
-   * 与平台模型(/llm/models 的 category/model_tier)同口径,前端据此把旧代号池模型
-   * 收进「历史模型」折叠区。判不了时缺省,按 latest+chat 兜底(宁可多显示不误藏)。
-   */
-  category?: string
-  /** latest / standard / legacy */
-  modelTier?: string
-  /**
-   * 该模型实测可用的推理强度档位(2026-11-21 立)。
-   * 上游不公布枚举,只能实弹逐档核对后记下来;空数组 = 明确都不支持;
-   * 缺省 = 还没测过(前端回落通用档,不猜)。
-   */
-  reasoning_efforts?: string[]
-}
-
-/**
- * 拉取当前账号个人号池的可用模型 — GET /api/account-pool/models。
- *
- * 静默降级:未登录 / 无号池 / 接口失败一律返回空数组(选择器照常展示平台模型)。
- * refresh=true 跳过服务端 10 分钟上游清单缓存。
- */
-export async function fetchPoolChatModels(
-  opts: { refresh?: boolean } = {},
-): Promise<PoolChatModel[]> {
-  try {
-    const res = await fetchApi<{ list: PoolChatModel[]; total: number }>(
-      `/api/account-pool/models${opts.refresh ? '?refresh=true' : ''}`,
-      { method: 'GET' },
-    )
-    return res.success ? (res.data?.list ?? []) : []
-  } catch {
-    return []
-  }
-}
+// ===== 统一聊天模型目录(2026-12-02 立)=====
+// 模型选择器只认 GET /api/chat/models;平台与个人/运营号池的合并、channel 归属都在服务端完成。
+// 旧的 /api/account-pool/models 只作为后台号池管理接口保留,不再给聊天选择器供数。
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

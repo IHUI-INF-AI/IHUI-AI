@@ -422,7 +422,13 @@ groups:
         # 用 increase() 而非绝对值:计数器归零是重启,而 increase 对归零免疫(本仓已多次踩过"拿绝对值判"的坑)。
         # 只取 integration="webhook":AM 侧还挂着 discord/email 等**没在用**的 receiver 标签,
         # 不加这个限定就会把"某个从未配置过的通道的零值序列"读成结论。
-        expr: increase(alertmanager_notifications_failed_total{integration="webhook"}[30m]) > 0
+        # 2026-12-03:单次失败不发信。AM 自带重试,桥重启/部署窗口里偶发一次失败后下一拍就成功,
+        # 旧判据(>0)会把它当"投递在失败"寄一封 critical —— 服务已恢复,信却到了,就是假警报。
+        # 现在要求 30 分钟内至少 2 次,且最近 5 分钟仍在失败(持续故障),一次性抖动被滤掉。
+        expr: |
+          (increase(alertmanager_notifications_failed_total{integration="webhook"}[30m]) >= 2)
+          and
+          (increase(alertmanager_notifications_failed_total{integration="webhook"}[5m]) > 0)
         for: 5m
         labels:
           severity: critical

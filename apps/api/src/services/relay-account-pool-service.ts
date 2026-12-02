@@ -2593,8 +2593,11 @@ export function poolModelHiddenReason(
 /**
  * 当前登录用户的号池能被对话链路用到的模型清单。
  *
- * 归属面:本人个人池;管理员(includeOpsPool)再并入运营池 —— 线上号池以运营池为主,
- * 只认个人池会让管理员登录后看到空清单。
+ * 归属面(2026-12-03 收口):
+ * - includeOpsPool=true = 对话可用面:本人池 ∪ 运营池 ∪ 他人共享到运营池;
+ * - includeOpsPool=false = 旧「我的号池」管理面:只列本人池。
+ * 线上号池以运营池/共享池为主;统一目录与发送判定都必须列全转发器实际会选的号,
+ * 否则用户看得见的清单 < 发送时能用的通道,模型选择器会漏行。
  *
  * 口径(用户 2026-11-10 定档):预置为主 + 上游刷新为辅 ——
  * 预置 = 该平台在 ai_model_config 的启用模型行(有展示名、有定价,请求天然命中反查);
@@ -2610,12 +2613,17 @@ export async function listUserPoolModels(
   opts: { refresh?: boolean; includeOpsPool?: boolean } = {},
 ): Promise<UserPoolModelItem[]> {
   const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
-  // 归属面与转发器 selectAccountCandidates 对齐:普通用户只列本人个人池;
-  // 管理员额外并入运营池(owner_user_id IS NULL)—— 线上号池绝大多数是运营池,
-  // 只认个人池会让管理员登录后"一条都看不到"。他人 sharedToOps 的号不进清单:
-  // 清单表达的是"这号是谁的",不是"此刻能借哪些号"。
+  // 归属面与转发器 selectAccountCandidates 对齐(2026-12-03 收口):
+  // - includeOpsPool=true = 对话可用面:本人池 ∪ 运营池(owner_user_id IS NULL)∪ 他人共享到运营池;
+  // - includeOpsPool=false = 旧「我的号池」管理面:只列本人池。
+  // 线上号池绝大多数是运营池/共享池;新统一目录必须列全转发器实际会选的号,
+  // 否则用户看得见的清单 < 发送时能用的通道,模型选择器会漏行。
   const ownerCond = opts.includeOpsPool
-    ? or(eq(aiRelayAccountPool.ownerUserId, userId), isNull(aiRelayAccountPool.ownerUserId))
+    ? or(
+        eq(aiRelayAccountPool.ownerUserId, userId),
+        isNull(aiRelayAccountPool.ownerUserId),
+        eq(aiRelayAccountPool.sharedToOps, true),
+      )
     : eq(aiRelayAccountPool.ownerUserId, userId)
   const accounts = await dbRead
     .select()

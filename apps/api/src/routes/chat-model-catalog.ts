@@ -12,6 +12,7 @@
  *
  * 本端点把两腿在服务端合并成一份清单:每条模型带 `channel`(platform|pool),
  * 选择器只认这一个接口;发送时 `/api/ai/chat/stream` 按同一个 channel 在服务端分流。
+ * 号池行 = 本人池 ∪ 运营池 ∪ 他人共享到运营池(与转发器选号面一致)。
  * 平台行优先,号池独有的才追加 —— 与旧前端合并顺序一致,避免同名模型被号池覆盖。
  */
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
@@ -24,6 +25,7 @@ import {
   type UserPoolModelItem,
 } from '../services/relay-account-pool-service.js'
 import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.js'
+import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
@@ -115,31 +117,30 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId
     const auth = request.headers.authorization
-    let upstream: Response
+    let payload: Record<string, unknown> = {}
+    let platformOk = true
     try {
-      upstream = await aiServiceFetch(request, '/api/llm/models', {
+      const upstream = await aiServiceFetch(request, '/api/llm/models', {
         method: 'GET',
         headers: auth ? { Authorization: auth } : {},
         timeoutMs: 20_000,
       })
+      if (!upstream.ok) {
+        platformOk = false
+        request.log.warn(
+          { status: upstream.status },
+          '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
+        )
+      } else {
+        payload = (await upstream.json()) as Record<string, unknown>
+      }
     } catch (e) {
-      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
-    }
-    if (!upstream.ok) {
-      request.log.warn({ status: upstream.status }, '[chat-model-catalog] 平台模型目录返回非 2xx')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
+      platformOk = false
+      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
     }
 
-    let payload: Record<string, unknown>
-    try {
-      payload = (await upstream.json()) as Record<string, unknown>
-    } catch (e) {
-      request.log.warn(e, '[chat-model-catalog] 平台模型目录不是合法 JSON')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
-    }
-
-    const rawModels = Array.isArray(payload.models) ? payload.models : []
+    const rawModels =
+      platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
     const admin = isSystemAdmin(request, { includeInternalChannel: false })
     const withPoints = await attachPointsMultiplier(rawModels)
     const platformRows = Array.isArray(withPoints) ? withPoints : []
@@ -159,16 +160,29 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     try {
-      const poolRows = await listUserPoolModels(userId, { includeOpsPool: admin })
+      // 2026-12-03:目录可见面 = 执行面。转发器对任何登录用户都开放运营池/共享池,
+      // 不能只给管理员开;否则普通用户看得到平台行、看不到自己实际能用的号池行。
+      // 管理员差异只在平台受限模型过滤,不在号池归属。
+      const poolRows = await listUserPoolModels(userId, { includeOpsPool: true })
       const enriched = attachPoolReasoningEfforts(poolRows)
       for (const item of enriched) {
         if (!item?.id || seen.has(item.id)) continue
         seen.add(item.id)
         models.push(mapPoolModel(item))
       }
+      // 目录响应与发送判定共用这份 id 快照:用户选中后立刻发送时不必再跑一遍号池清单。
+      // 只记最终标成 pool 的行(平台优先去重后,同 id 的平台行不应把号池通道带出去)。
+      rememberPoolChatModels(
+        userId,
+        models.filter((model) => model.channel === 'pool').map((model) => model.id),
+      )
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
+    }
+
+    if (!platformOk && models.length === 0) {
+      return reply.status(502).send(error(502, '模型目录暂时不可用'))
     }
 
     return reply.send(

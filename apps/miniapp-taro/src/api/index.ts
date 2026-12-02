@@ -14,7 +14,6 @@ import { t } from '../i18n'
 import { type UserInfo, type LoginResult } from '../utils/auth'
 import type { SSEEvent } from '../utils/sse-parse'
 import { formatDateByTemplate } from '@ihui/shared'
-import { normalizeCategory, normalizeTier } from '@ihui/shared/constants/model-catalog'
 // 差距①(2026-11-13 立):发送准入回执的类型与判据都住在共享层(send-admission.ts)。
 // 本文件只透传类型;解析腿在 lib/tool-approval-frame.ts 的 parseAdmissionLine,
 // 那里调用共享 readSendAdmissionReceipt —— 端内不复制四档值域判据。
@@ -77,7 +76,7 @@ import type { ToolDeltaEvent } from '@ihui/api-client'
 // 模型列表统一接口:共享端点 fetchModels 与后端 /api/llm/models 同口径,端内不再直拼裸路径。
 import { fetchModels as fetchModelsShared } from '@ihui/api-client'
 // 2026-11-10 立:个人号池模型(「我的号池」)与平台模型合并下发,对话页与 pkg-ai 页零改动
-import { fetchPoolChatModels } from '@ihui/api-client'
+// 2026-12-03:合并已下沉到服务端统一目录 /chat/models,端内不再单独拉号池接口。
 // D151:terminal_interaction(命令在等键盘输入)同一纪律;本端**只渲染降级文案**,不接输入口。
 import type { TerminalInteractionEvent } from '@ihui/api-client'
 // D152(2026-09-29 立):goal_updated(会话目标的服务端主副本变了)同一纪律 —— 载荷类型复用
@@ -399,6 +398,11 @@ export const chat = (messages: ChatMessage[], sessionId?: string, options?: Chat
  * ChatOptions 波及 extension / cli / mobile-rn 等既有引用方。
  */
 export interface MiniappStreamOptions extends ChatOptions {
+  /**
+   * 发送通道(2026-12-03 统一目录):模型目录行 channel='pool' 时带 pool,
+   * 其余(含旧调用方)默认 platform,服务端不再按模型 id 猜号池归属。
+   */
+  channel?: 'platform' | 'pool'
   /** 工作区上下文(对齐 chatStreamSchema.workspaceContext) */
   workspaceContext?: string
   /** 智能体可用工具名列表(对齐 chatStreamSchema.agentTools) */
@@ -865,6 +869,8 @@ export const chatStream = async (
     messages,
     sessionId,
     model: resolvedModel,
+    // 显式声明通道:平台行也发 platform,服务端不必按 id 反查号池。
+    channel: options.channel ?? 'platform',
     agentId: options.agentId,
     materialContent: options.materialContent,
     contextLimit: options.contextLimit ?? 0,
@@ -1886,35 +1892,13 @@ export const publishAigc = (data: unknown) => post('/aigc/publish', data)
 export const getModelPlazaList = () => get('/models/plaza')
 
 /**
- * 获取可用模型列表 — GET /llm/models (代理到 AI-service)
- * 类型复用 @ihui/api-client FetchModelsResult(单一来源)
+ * 获取可用模型列表 — GET /chat/models(2026-12-03 统一目录)。
  *
- * 2026-11-10:并发拉个人号池模型并追加。号池模型的 id 原样可被后端反查
- * (`<平台>/<上游模型名>` 或平台登记行),故直接作为可选项下发,页面层零改动。
- * 号池接口自身吞错返回 [] —— 不会拖垮平台模型列表。
+ * 平台目录 + 个人/运营号池在服务端合并为一份清单,每一行带 `channel`。
+ * 端内不再并发拉 `/account-pool/models` 再本地拼接 —— 两份来源的代次/价格/
+ * 展示名字段口径不同,拼出来的列表早晚会出现"平台有、号池没有"的漂移。
  */
-export const fetchModels = async (): Promise<FetchModelsResult> => {
-  const [res, pool] = await Promise.all([
-    get<FetchModelsResult>('/llm/models'),
-    fetchPoolChatModels(),
-  ])
-  if (pool.length === 0) return res
-  const seen = new Set((res.models ?? []).map((m) => m.id))
-  const extra = pool
-    .filter((p) => !seen.has(p.id))
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      provider: p.provider,
-      context_length: 0,
-      input_price: 0,
-      // 2026-11-20 立:号池模型带代次字段(与平台目录 /llm/models 同口径),
-      // 旧代号池模型据此折叠进「历史模型」;判不了时缺省 ⇒ 兜底 latest+chat。
-      ...(p.category ? { category: normalizeCategory(p.category) } : {}),
-      ...(p.modelTier ? { model_tier: normalizeTier(p.modelTier) } : {}),
-    }))
-  return { ...res, models: [...(res.models ?? []), ...extra] }
-}
+export const fetchModels = (): Promise<FetchModelsResult> => get<FetchModelsResult>('/chat/models')
 
 /* ============ 排行榜 ============ */
 export const getRankingList = (type?: string) => get('/ranking', { type })

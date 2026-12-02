@@ -83,7 +83,8 @@ test('② 发信一律经 notify-deploy-failure.ts,并按冻结契约传参', ()
   for (const flag of ['--to', '--title', '--severity', '--source', '--message-file', '--strict']) {
     assert.ok(body.includes(`'${flag}'`), `契约参数 ${flag} 未以字面量传给脚本(改写成变量会让契约漂移无人知)`)
   }
-  assert.match(body, /'--severity',\s*'critical'/, 'severity 未钉为 critical')
+  assert.match(body, /'--severity',\s*\$Severity/, 'severity 未透传')
+  assert.match(body, /\[string\]\$Severity = 'critical'/, '低层 severity 默认未钉为 critical')
   assert.match(body, /'--source',\s*'ihui-deployloop'/, 'source 未钉为 ihui-deployloop')
   // 必须用调用操作符 + $LASTEXITCODE 判定(契约:exit 0=成功,失败/未配置 exit 1)
   assert.match(body, /&\s+\$node\s+@argv/, '未用 & 直接执行 node(经 pnpm/npx 会在服务上下文哑火)')
@@ -106,7 +107,7 @@ test('③ message-file 必须无 BOM UTF-8 落盘(禁止 Set-Content -Encoding u
 
 test('④ 降级链路在位:品牌失败后走 --plain,两条都失败才返回 $false', () => {
   const send = fnBody(src, 'Send-EmailNotify')
-  assert.match(send, /param\(\[string\]\$subject,\[string\]\$text\)/, 'Send-EmailNotify 签名变了(调用点与运维日志解读依赖它)')
+  assert.match(send, /param\(\[string\]\$subject,\[string\]\$text(?:,\[string\]\$severity = 'critical')?\)/, 'Send-EmailNotify 签名变了(调用点与运维日志解读依赖它)')
   const calls = [...send.matchAll(/Invoke-BrandMail\b[^\n]*/g)].map((m) => m[0])
   assert.equal(calls.length, 2, `应恰好两次调用 Invoke-BrandMail(品牌 + 降级),实际 ${calls.length}`)
   assert.ok(!/Invoke-BrandMail[^\n]*-Plain/.test(calls[0]), '第一次调用不得就带 -Plain(那等于放弃品牌版式)')

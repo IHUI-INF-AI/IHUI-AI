@@ -148,6 +148,9 @@ async def _direct_stream(
     from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
     if not llm_direct.available():
+        # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
+        # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
+        logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
         yield await _engine_prompt(thread_id, text, user_id, role_id)
         return
 
@@ -229,7 +232,12 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
         seg_len = i + 1 - start
         if seg_len < min_chars:
             continue
-        if ch in _SPEAK_HARD_BREAKS or ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+        if ch in _SPEAK_HARD_BREAKS:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
             piece = buf[start : i + 1].strip()
             if piece:
                 out.append(piece)
@@ -278,7 +286,18 @@ async def _tts(text: str, voice: str) -> bytes:
 
     if tts_piper.available():
         try:
-            return await tts_piper.synthesize_wav(text)
+            audio = await tts_piper.synthesize_wav(text)
+            # 空字节不等于成功：piper 有"逐块补救也一块都补不出来"的情形（中文模型的
+            # phoneme 边界缺陷），它返回空而不抛异常。原先这里直接 return 空，
+            # 用户那一段就只剩字幕、没有声音（实测出现过 firstAudioMs=null）。
+            # 只要没拿到音频就继续走 edge-tts —— 宁慢一点，也不能让回答没声。
+            if audio:
+                return audio
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "[voice-stream] piper 返回空音频,回落 edge-tts: %s", text[:20]
+            )
         except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
             import logging
 
@@ -407,6 +426,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
 
     buffer = bytearray()  # 未 commit 的 PCM
+    leftover = bytearray()  # 不足一帧的尾巴
     thread_id = ""
     tts_voice = _VOICE_WHITELIST_FALLBACK
     stt_language: str | None = None
@@ -479,10 +499,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         }
                     )
                     continue
-                if first_audio[0] is None:
-                    first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                # 本地合成对个别句子整段失败、连小块补救也全空时，这里会拿到空字节。
+                # 照样发字幕（文本已经生成，用户看得见），但不发二进制帧 ——
+                # 空音频帧会让客户端解码报错，而为了让这几个字出声去走一次网络回落，
+                # 代价是一次 30 秒级超时（2026-12-03 现场：4 段全回落，探针 75 秒没等到收尾）。
                 await conn.text({"type": "segment_start", "index": index, "text": segment})
-                await conn.binary(audio)
+                if audio:
+                    if first_audio[0] is None:
+                        first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                    await conn.binary(audio)
                 await conn.text({"type": "segment_end", "index": index})
                 emitted[0] += 1
 

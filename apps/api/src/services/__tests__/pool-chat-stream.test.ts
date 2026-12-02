@@ -15,7 +15,9 @@ import { EventEmitter } from 'node:events'
 
 const hoisted = vi.hoisted(() => ({
   forwardResults: [] as Array<Record<string, unknown> | null>,
+  forwardArgs: [] as Array<Record<string, unknown>>,
   pipeLines: [] as string[][],
+  responseTexts: [] as string[],
   toolResult: { ok: true, content: [{ type: 'text', text: 'done' }] },
 }))
 
@@ -26,7 +28,10 @@ vi.mock('../../plugins/cors-origin.js', () => ({
   buildSseCorsHeaders: () => ({}),
 }))
 vi.mock('../relay-upstream-forwarder.js', () => ({
-  forwardToChannel: vi.fn(async () => hoisted.forwardResults.shift() ?? null),
+  forwardToChannel: vi.fn(async (args: Record<string, unknown>) => {
+    hoisted.forwardArgs.push(args)
+    return hoisted.forwardResults.shift() ?? null
+  }),
   pipeChannelStream: vi.fn(async (_resp: unknown, opts: { writeLine: (line: string) => void }) => {
     const lines = hoisted.pipeLines.shift() ?? []
     // 与真实 pipeChannelStream 一致:上游 [DONE] 一律吞掉,由调用方统一收尾。
@@ -35,7 +40,7 @@ vi.mock('../relay-upstream-forwarder.js', () => ({
       opts.writeLine(line)
     }
     return {
-      responseText: lines.length ? 'ok' : '',
+      responseText: lines.length ? (hoisted.responseTexts.shift() ?? 'ok') : '',
       promptTokens: 1,
       completionTokens: 1,
       totalTokens: 2,
@@ -105,12 +110,16 @@ function frame(chunks: string[], type: string): Record<string, unknown>[] {
 
 beforeEach(() => {
   hoisted.forwardResults = []
+  hoisted.forwardArgs = []
   hoisted.pipeLines = []
+  hoisted.responseTexts = []
 })
 
 describe('streamPoolChat', () => {
   it('正常流:转发上游 chunk,收尾只发一次 [DONE]', async () => {
-    hoisted.forwardResults = [{ ok: true, response: new Response('') }]
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
     hoisted.pipeLines = [
       [
         'data: {"choices":[{"delta":{"content":"你"}}]}\n\n',
@@ -126,10 +135,27 @@ describe('streamPoolChat', () => {
     expect(chunks.filter((c) => c.includes('"type":"error"'))).toHaveLength(0)
   })
 
+  it('initialEvents(知识库 citations)在 ping 后、上游首帧前写入', async () => {
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [['data: {"choices":[{"delta":{"content":"你"}}]}\n\n']]
+    const { reply, chunks } = makeReply()
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      initialEvents: [{ type: 'citations', citations: [{ title: '知识库命中' }] }],
+    })
+    const citationAt = chunks.findIndex((chunk) => chunk.includes('"type":"citations"'))
+    const upstreamAt = chunks.findIndex((chunk) => chunk.includes('"content":"你"'))
+    expect(citationAt).toBeGreaterThanOrEqual(0)
+    expect(upstreamAt).toBeGreaterThan(citationAt)
+  })
+
   it('工具轮:先发 tool-call-start / tool-result,再续跑并收尾', async () => {
     hoisted.forwardResults = [
-      { ok: true, response: new Response('') },
-      { ok: true, response: new Response('') },
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
     ]
     hoisted.pipeLines = [
       [
@@ -150,6 +176,59 @@ describe('streamPoolChat', () => {
     expect(results).toHaveLength(1)
     expect(results[0]?.isError).toBe(false)
     expect(chunks.join('')).toContain('查到了')
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    // 工具轮必须回灌标准 assistant.tool_calls + role:tool,不能再塞一条 user 文本
+    const secondMessages = (hoisted.forwardArgs[1]?.messages ?? []) as Array<
+      Record<string, unknown>
+    >
+    expect(secondMessages.some((m) => m.role === 'assistant' && Array.isArray(m.tool_calls))).toBe(
+      true,
+    )
+    expect(secondMessages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-1')).toBe(true)
+  })
+
+  it('工具轮正文不丢:落库内容是前轮说明 + 最终回答', async () => {
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [
+      [
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n',
+      ],
+      ['data: {"choices":[{"delta":{"content":"查到了"}}]}\n\n'],
+    ]
+    hoisted.responseTexts = ['先查一下员工档案', '查到了']
+    const { reply } = makeReply()
+    const onComplete = vi.fn(async (_result: { content?: string }) => {})
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['hr_employee_lookup'],
+      onComplete,
+    })
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(onComplete.mock.calls[0]?.[0]?.content).toBe('先查一下员工档案\n\n查到了')
+  })
+
+  it('正常收尾先回调落库,再写 [DONE]', async () => {
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [['data: {"choices":[{"delta":{"content":"好"}}]}\n\n']]
+    const { reply, chunks } = makeReply()
+    let doneBeforePersist = false
+    const onComplete = vi.fn(async (_result: { totalTokens?: number }) => {
+      doneBeforePersist = chunks.some((c) => c.includes('[DONE]'))
+    })
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      onComplete,
+    })
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(onComplete.mock.calls[0]?.[0]).toMatchObject({ totalTokens: 2 })
+    expect(doneBeforePersist).toBe(false)
     expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
   })
 

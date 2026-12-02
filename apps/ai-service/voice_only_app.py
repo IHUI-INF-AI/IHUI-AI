@@ -31,13 +31,38 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 
-def _warm_stt_inference() -> None:
-    """跑一次真实转写把 CUDA 算子图建起来。喂 1 秒静音，VAD 会整段过滤掉。"""
-    import os
+def _pcm_silence(seconds: float = 1.0) -> bytes:
+    """1 秒静音。VAD 会整段过滤，用来触发模型加载后的第一次建图。"""
     import struct
+
+    n = int(16000 * seconds)
+    return struct.pack(f"<{n}h", *([0] * n))
+
+
+def _pcm_tone(seconds: float = 2.0, hz: float = 440.0, amp: float = 0.3) -> bytes:
+    """一段能量足够的正弦音。VAD 不会过滤它，能把"有内容"的完整解码路径走一遍。"""
+    import math
+    import struct
+
+    n = int(16000 * seconds)
+    vals = [int(amp * 32767 * math.sin(2 * math.pi * hz * i / 16000)) for i in range(n)]
+    return struct.pack(f"<{n}h", *vals)
+
+
+def _warm_stt_inference() -> None:
+    """把模型的真实解码路径一次性跑热。
+
+    静音只覆盖到 VAD 那一层（silero 会把静音和纯音都判成"没有人声"整段过滤，
+    实测 2 秒 440Hz 也是 `VAD filter removed 00:02.000 of audio`），解码器、采样器
+    与后续显存分配根本没走 —— 新进程的第二次真请求因此仍要 7 秒，用户那边就是
+    "第一句说完等七八秒"。所以分两步：静音走完整路由验证 VAD 分支，正弦音
+    显式 vad_filter=False 强行解码一遍（结果是乱码，直接丢弃）。
+    """
+    import os
     import tempfile
     import wave
 
+    model = voice_stt._get_whisper_model()
     path = ''
     try:
         fd, path = tempfile.mkstemp(suffix=".wav")
@@ -46,15 +71,21 @@ def _warm_stt_inference() -> None:
             wav.setnchannels(1)
             wav.setsampwidth(2)
             wav.setframerate(16000)
-            wav.writeframes(struct.pack("<16000h", *([0] * 16000)))
-        model = voice_stt._get_whisper_model()
+            wav.writeframes(_pcm_silence())
         voice_stt._transcribe_sync(model, path, "zh")
     finally:
-        if path and os.path.exists(path):
+        if path:
             try:
                 os.remove(path)
             except OSError:
                 pass
+
+    import numpy as np
+
+    pcm = np.frombuffer(_pcm_tone(), dtype=np.int16).astype(np.float32) / 32768.0
+    segments, _info = model.transcribe(pcm, language="zh", vad_filter=False, beam_size=1)
+    for _seg in segments:  # 必须消费生成器，否则解码根本没跑
+        pass
 
 
 @asynccontextmanager

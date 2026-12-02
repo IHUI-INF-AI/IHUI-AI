@@ -1106,7 +1106,13 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 传 'pool' ⇒ 模型与通道一起切到号池。从号池切回平台模型时,调用方不传第二参
   // ⇒ 通道自然复位,不残留 'pool'。
   setModel: (model, channel) =>
-    set({ currentModel: model, currentModelChannel: channel ?? 'platform' }),
+    set((state) => ({
+      currentModel: model,
+      // 2026-12-03:不传 channel 时,同模型保留原通道(跨端广播同步只带模型名,
+      // 不得把正在用的号池模型悄悄改判成平台腿);换模型才回到默认平台。
+      currentModelChannel:
+        channel ?? (model === state.currentModel ? state.currentModelChannel : 'platform'),
+    })),
   addSelectedTool: (pluginId) =>
     set((s) =>
       s.selectedTools.includes(pluginId) ? s : { selectedTools: [...s.selectedTools, pluginId] },
@@ -1379,7 +1385,9 @@ const buildChatState: ChatStateCreator = (set, get) => ({
             ...(surface.reasoning !== undefined ? { reasoning: surface.reasoning } : {}),
             ...(surface.toolCalls !== undefined ? { toolCalls: surface.toolCalls } : {}),
             ...(surface.planSteps !== undefined ? { planSteps: surface.planSteps } : {}),
-            ...(surface.terminalTasks !== undefined ? { terminalTasks: surface.terminalTasks } : {}),
+            ...(surface.terminalTasks !== undefined
+              ? { terminalTasks: surface.terminalTasks }
+              : {}),
             createdAt: Date.now(),
           },
         ],

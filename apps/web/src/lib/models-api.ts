@@ -127,40 +127,6 @@ export function readCachedUnavailable(): SelectorUnavailable[] {
   }
 }
 
-export async function fetchSelectorModels(): Promise<SelectorModel[]> {
-  const res = await fetchSelectorModelsWithUnavailable()
-  return res.models
-}
-
-/** 同一次请求里把"模型清单 + 已判死清单"一起取回(2026-11-18 立)。
- *  选择器需要后者去标注号池模型;别的调用方只要清单,继续用 fetchSelectorModels()。 */
-export async function fetchSelectorModelsWithUnavailable(): Promise<{
-  models: SelectorModel[]
-  unavailable: SelectorUnavailable[]
-}> {
-  try {
-    const res = await fetchAiServiceJson<{
-      models: SelectorModel[]
-      unavailable?: SelectorUnavailable[]
-    }>('/llm/models', { method: 'GET' })
-    if (!res.success) {
-      if (typeof window !== 'undefined') {
-        logger.warn('[models-api] fetchSelectorModels 失败', res.error)
-      }
-      return { models: [], unavailable: [] }
-    }
-    const unavailable = res.data?.unavailable ?? []
-    // 成功拿到才写缓存:失败不能把"上一次的坏清单"也盖掉(它会一直有效到下次成功)
-    cacheUnavailable(unavailable)
-    return { models: res.data?.models ?? [], unavailable }
-  } catch (err) {
-    if (typeof window !== 'undefined') {
-      logger.warn('[models-api] fetchSelectorModels 异常,返回空数组', err)
-    }
-    return { models: [], unavailable: [] }
-  }
-}
-
 /** 聊天模型统一目录(2026-12-02 立)—— 选择器的唯一数据源。
  *
  * 服务端 `/api/chat/models` 已把平台目录与个人/运营号池合并成一份清单并打上 `channel`:

@@ -599,6 +599,8 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
   { href: '/deep-research', labelKey: 'deepResearch', icon: Rocket },
   // 智能体团队管理 v1(读侧:团队运行列表 + 运行详情回看,2026-09-07 工作线 B)
   { href: '/agent-teams', labelKey: 'agentTeams', icon: UsersRound },
+  // 研发流水线（Forge：计划→设计→实现→测试→审查→合并，2026-12-03 立）
+  { href: '/forge', labelKey: 'forge', icon: Workflow },
   { href: '/cloud-agent', labelKey: 'cloudAgent', icon: Cloud },
   { href: '/context-compaction', labelKey: 'contextCompaction', icon: Layers },
   { href: '/computer-use', labelKey: 'computerUse', icon: MonitorSmartphone },

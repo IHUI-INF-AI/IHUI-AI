@@ -1,9 +1,9 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # © 2026 IHUI AI · 生产单源发布脚本（本机 Windows）
-# 口径：C:\IHUI-AI-deploy2 是唯一生产源；只允许 deploy2 的 web/api 契约进程占用 8801/8802。
+# 口径：本仓库（deploy/local-prod 上两级）是唯一生产源；只允许该仓库的 web/api 契约进程占用 8801/8802。
 # 用法：
 #   pwsh -File deploy/local-prod/release-prod.ps1
 #   pwsh -File deploy/local-prod/release-prod.ps1 -SkipBuild   # 用已构建的 .next-main 切流
@@ -15,7 +15,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = 'C:\IHUI-AI-deploy2'
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Web = Join-Path $Root 'apps\web'
 $LogDir = Join-Path $Root 'logs'
 $LogPath = Join-Path $LogDir 'release-prod.log'
@@ -86,13 +86,13 @@ try {
   }
 
   $newBuild = Get-BuildId (Join-Path $Web '.next-main')
-  $oldBuild = Get-BuildId (Join-Path $Web '.next')
+  $oldBuild = Get-BuildId (Join-Path $Web '.next-prod')
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-  $prevDir = Join-Path $Web ".next-prev-$stamp"
+  $prevDir = Join-Path $Web ".next-prod-prev-$stamp"
 
   Stop-PortOwner 8801
-  Move-Item -LiteralPath (Join-Path $Web '.next') -Destination $prevDir -Force
-  Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next') -Force
+  if (Test-Path -LiteralPath (Join-Path $Web '.next-prod')) { Move-Item -LiteralPath (Join-Path $Web '.next-prod') -Destination $prevDir -Force }
+  Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next-prod') -Force
   Write-ReleaseLog "switch: old=$oldBuild new=$newBuild backup=$prevDir"
 
   $auth = Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1'
@@ -116,8 +116,8 @@ try {
   if (-not $ok) {
     Write-ReleaseLog 'new build health failed; rollback'
     Stop-PortOwner 8801
-    if (Test-Path -LiteralPath (Join-Path $Web '.next')) { Remove-Item -LiteralPath (Join-Path $Web '.next') -Recurse -Force }
-    Move-Item -LiteralPath $prevDir -Destination (Join-Path $Web '.next') -Force
+    if (Test-Path -LiteralPath (Join-Path $Web '.next-prod')) { Remove-Item -LiteralPath (Join-Path $Web '.next-prod') -Recurse -Force }
+    if (Test-Path -LiteralPath $prevDir) { Move-Item -LiteralPath $prevDir -Destination (Join-Path $Web '.next-prod') -Force }
     Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
     Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
     throw "新构建未通过本机健康检查，已回滚到 $oldBuild"
@@ -133,7 +133,7 @@ try {
   }
 
   # 只保留最近两份回滚构建，防磁盘无限增长。
-  Get-ChildItem -LiteralPath $Web -Directory -Filter '.next-prev-*' |
+  Get-ChildItem -LiteralPath $Web -Directory -Filter '.next-prod-prev-*' |
     Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | Remove-Item -Recurse -Force
 
   Write-ReleaseLog "===== release done: $newBuild ====="

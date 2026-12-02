@@ -2,6 +2,10 @@
   "version": 2,
   "note": "本机计划任务的两类人工声明。tasks = 被判「有意停用」的清单:未登记而显示 Disabled 的一律点名待确认;登记了但其实是故障的,等于把真问题关掉,故每条必须写清楚停用理由与替代腿。expectedCadence = 被判「必须无人值守按点跑」的清单(2026-11-26 立):判据拿它跟实测触发器对账 —— 触发器必须是 TimeTrigger/CalendarTrigger、必须真有 Repetition、实测间隔不得慢于声明的 1.5 倍。未登记的任务本维不适用(不冒充通过);登记了却没按点跑的才是 breach。",
   "tasks": {
+    "IHUI-Security-Audit-Boot": {
+      "ignoreFailure": true,
+      "note": "2026-12-03:开机触发型审计快照,启动顺序未稳时会把依赖未就绪判红(本次 exit 1;同日 01:12 全量审计 100/100、判红 0)。调度哨兵据此寄『调度失效』属语义假警报;只留 warn 不寄信,权威结论由每日 IHUI-Security-Audit(03:30)承担"
+    },
     "IHUI-PG-KEEP": {
       "disabledIntent": true,
       "note": "2026-10-12 起停用,Last Result=1;PG 保留策略已由其他腿覆盖,保留任务定义仅作历史对照"
@@ -59,15 +63,11 @@
       "note": "2026-12-01 复核:号池跨环境同步是维护腿,失败只影响账号池新鲜度,不影响生产服务;失败保留日志与 warn 留痕,但不再把调度哨兵判红寄信(此前它的失败会每 30 分钟触发一次调度告警)"
     },
     "IHUI-Security-Account-Watch": {
-      "benignResults": [
-        2
-      ],
+      "benignResults": [2],
       "note": "2026-12-01:该脚本约定 exit 0=一致、1=breach(脚本自己会发信)、2=未判定(脚本不发信)。调度哨兵只许把 1 当真实故障,不能再把 2 当成 breach 补寄一封假告警"
     },
     "IHUI-Security-Audit": {
-      "benignResults": [
-        2
-      ],
+      "benignResults": [2],
       "note": "2026-12-01:security-audit.mjs 约定 exit 0=全绿、1=有门判红、2=有门未判定且无红。exit 2 是『未判定』,不是故障;调度哨兵把它判 breach 会每天 04:00 补寄一封假告警。红门仍由 exit 1 与审计脚本自身报出"
     }
   },

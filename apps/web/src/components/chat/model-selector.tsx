@@ -47,7 +47,6 @@ import {
   type SelectorUnavailable,
 } from '@/lib/models-api'
 // 2026-12-02 统一目录:号池行由 /api/chat/models 直接带出,选择器不再并行拉第二条腿
-import type { PoolChatModel } from '@ihui/api-client'
 // 2026-10-21 首屏瘦身:图标全集与纯函数分家(同 ai-side-panel.tsx:15-17 的既有口径)。
 // 本文件此前静态 `import { BrandIcon }`,而 message-input → AISidePanel → GlobalShell →
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
@@ -250,9 +249,11 @@ export function lookupKnownMeta(modelId: string): KnownModelBadgeMeta {
  * 兜底规则与 api / ai-service 同读共享规则源 `inferPointsMultiplierFromRules`。
  * 任何路径都不再回落 0,只有真正 zero_cost 的模型(ollama/llama/pollinations/...)才免费。
  */
-export function resolvePoolPointsMeta(
-  m: Pick<PoolChatModel, 'id' | 'provider' | 'pointsMultiplier'>,
-): Pick<ModelOption, 'pointsMultiplier' | 'locked'> {
+export function resolvePoolPointsMeta(m: {
+  id: string
+  provider: string
+  pointsMultiplier?: number
+}): Pick<ModelOption, 'pointsMultiplier' | 'locked'> {
   const qualifiedId = m.id.includes('/') ? m.id : `${m.provider}/${m.id}`
   const known = lookupKnownMeta(qualifiedId)
   const tier =

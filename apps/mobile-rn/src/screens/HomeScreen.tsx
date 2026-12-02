@@ -87,7 +87,7 @@ import {
   getMyCreation,
   getMyCreationDetail,
   getShareFirstStatus,
-  fetchModels,
+  fetchChatModels,
   resolveFileUrl,
   uploadFileMultipart,
   type Agent,
@@ -155,7 +155,14 @@ import { inferVendor } from '../lib/vendor-infer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+} from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -1561,10 +1568,10 @@ export function HomeScreen() {
     let cancelled = false
     // 守卫按值传:load 内部两次跨 await 写状态,卸载后一律不写
     void load(false, () => cancelled)
-    // 真实模型列表(fetchModels → /llm/models,与 web ModelSelector fetchSelectorModels 同源;
-    // 按 provider 分组;category 透传 —— 弹窗分类 tab 过滤依赖它,缺失按 web normalizeCategory 兜底 chat。
+    // 2026-12-03 统一目录:fetchChatModels → /chat/models(平台 + 个人/运营号池,
+    // 每行带 channel);按 provider 分组;category 透传 —— 弹窗分类 tab 过滤依赖它。
     // description 显示代次档位(厂商名与分组标题重复,无信息量);组内按 latest→standard→legacy 排序)
-    void fetchModels()
+    void fetchChatModels()
       .then((res) => {
         if (cancelled) return
         const list = res?.models ?? []
