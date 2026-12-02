@@ -353,8 +353,10 @@ class ToolSearchIndex:
         bm25_norm = _normalize(bm25_scores)
         embedding_norm = _normalize(embedding_scores)
         alpha = self.embedding_alpha
-        combined = [alpha * bm + (1 - alpha) * emb for bm, emb in zip(bm25_norm, embedding_norm)]
-        order = sorted(zip(names, combined), key=lambda item: (-item[1], item[0]))
+        combined = [
+            alpha * bm + (1 - alpha) * emb for bm, emb in zip(bm25_norm, embedding_norm, strict=False)
+        ]
+        order = sorted(zip(names, combined, strict=False), key=lambda item: (-item[1], item[0]))
         return [self._hit(name, score) for name, score in order[: max(1, min(limit, 8))]]
 
     def search(self, query: str, limit: int = 5) -> list[ToolSearchHit]:
@@ -408,10 +410,10 @@ def build_index(tools: list[Any] | None = None) -> ToolSearchIndex:
         tuple(sorted(getattr(tool, "name", "") for tool in tools)),
         embedding_enabled,
     )
-    if _INDEX is not None and _INDEX_SIGNATURE == signature:
+    if _INDEX is not None and signature == _INDEX_SIGNATURE:
         return _INDEX
     with _INDEX_LOCK:
-        if _INDEX is None or _INDEX_SIGNATURE != signature:
+        if _INDEX is None or signature != _INDEX_SIGNATURE:
             embeddings: dict[str, Any] | None = None
             alpha: float | None = None
             if embedding_enabled:

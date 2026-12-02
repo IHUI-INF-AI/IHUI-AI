@@ -4,7 +4,7 @@
 
 // 事件契约：服务端 EVENT_CATALOG 的每一条，客户端都必须有稳定落点。
 import { describe, expect, it } from 'vitest'
-import { EVENT_CATALOG } from '../../api/src/services/business-notification-catalog'
+import { EVENT_CATALOG } from '@ihui/shared/notifications/business-notification-catalog'
 import { resolvePushNavigationTarget } from '../src/lib/push-navigation'
 
 const APPROVAL_EVENTS = new Set(['approval'])

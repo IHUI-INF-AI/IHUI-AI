@@ -131,18 +131,43 @@ const USAGE = `用法:node scripts/desktop-build.mjs [--debug | --dev] [--no-art
  * @returns {string} `set` 输出原文(UTF-8)
  */
 function captureVsEnv(vcvars) {
-  return execFileSync(
-    'cmd.exe',
-    ['/d', '/s', '/c', 'chcp 65001 >nul && call vcvars64.bat >nul 2>&1 && set'],
+  const base = ['/d', '/s', '/c']
+  const buildDir = path.dirname(vcvars)
+  const vsRoot = path.dirname(path.dirname(path.dirname(buildDir)))
+  // 三档按“同一目录里最省事的脚本”排序。VS 18 上 `vcvars64.bat` 可能在 GitHub
+  // runner 里静默返回非零,`VsDevCmd.bat` 是它上游的主脚本,留作最后一条可走的路。
+  // 这里**不**把 vcvars 的 stdout 丢进 nul:失败时那段提示就是唯一能定位的线索。
+  const attempts = [
     {
-      cwd: path.dirname(vcvars),
-      encoding: 'utf8',
-      windowsHide: true,
-      // §12g:派生必须显式接管 stdio;这一档不吃 stdin、不靠 stdout 之外的任何东西拿结论
-      stdio: ['ignore', 'pipe', 'pipe'],
-      maxBuffer: 8 << 20,
+      cwd: buildDir,
+      // VSCMD_DEBUG=1 只在失败时有用;成功路径清掉它,避免把调试变量带进构建环境。
+      command: 'chcp 65001 >nul && set VSCMD_DEBUG=1 && call vcvars64.bat && set VSCMD_DEBUG= && set',
     },
-  )
+    { cwd: buildDir, command: 'chcp 65001 >nul && call vcvarsall.bat x64 && set' },
+    {
+      cwd: path.join(vsRoot, 'Common7', 'Tools'),
+      command: 'chcp 65001 >nul && call VsDevCmd.bat -arch=x64 -host_arch=x64 && set',
+    },
+  ]
+  const errors = []
+  for (const attempt of attempts) {
+    try {
+      return execFileSync('cmd.exe', [...base, attempt.command], {
+        cwd: attempt.cwd,
+        encoding: 'utf8',
+        windowsHide: true,
+        // §12g:派生必须显式接管 stdio;这一档不吃 stdin、不靠 stdout 之外的任何东西拿结论
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 8 << 20,
+      })
+    } catch (e) {
+      const stderr = typeof e?.stderr === 'string' ? e.stderr.trim() : ''
+      const stdout = typeof e?.stdout === 'string' ? e.stdout.trim() : ''
+      const tail = [stderr && `stderr=${stderr}`, stdout && `stdout=${stdout.slice(-4000)}`].filter(Boolean).join(' ')
+      errors.push(`[${attempt.cwd}] ${attempt.command} → exit=${e?.status ?? '?'}${tail ? ` ${tail}` : ''}`)
+    }
+  }
+  throw new Error(`vcvars64.bat / vcvarsall.bat x64 / VsDevCmd.bat 均失败: ${errors.join(' | ')}`)
 }
 
 /**

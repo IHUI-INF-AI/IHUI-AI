@@ -21,9 +21,11 @@ const toolItem: AiWorldEntry = {
   stars: 395400,
 }
 
+const TEST_COLOR_SCHEME: AiWorldScreenProps['colorScheme'] = 'light'
+
 const baseProps: AiWorldScreenProps = {
   t,
-  colorScheme: 'light',
+  colorScheme: TEST_COLOR_SCHEME,
   loading: false,
   refreshing: false,
   filterLoading: false,

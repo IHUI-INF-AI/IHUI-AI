@@ -329,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     overviewTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -344,7 +344,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewValue: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     rechargeBtn: {
       flex: 1,
       // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtn: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

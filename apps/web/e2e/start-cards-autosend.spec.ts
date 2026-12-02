@@ -163,6 +163,7 @@ for (const service of START_SERVICES) {
       await expect.poll(() => input.inputValue(), { timeout: 10_000 }).toBe('')
       await expect(page.getByText(service.agentPrompt, { exact: true }).first()).toBeVisible()
     } else {
+      // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
       await page.waitForTimeout(2_500)
       expect(streams).toHaveLength(0)
       await expect(input).toHaveValue(service.agentPrompt)

@@ -24,6 +24,7 @@ import json
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from app.routers import voice_stream
 
@@ -70,9 +71,10 @@ def test_requires_auth(monkeypatch):
     """无 token:握手被拒(1008),不进入会话循环。"""
     monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: None)
     client = TestClient(_make_app())
-    with pytest.raises(Exception):
+    with pytest.raises(WebSocketDisconnect) as exc_info:
         with client.websocket_connect("/api/voice/stream") as ws:
             ws.receive_json()
+    assert exc_info.value.code == 1008
 
 
 def test_happy_path_commit_and_stream(client):
@@ -137,7 +139,7 @@ def test_happy_path_commit_and_stream(client):
         starts = [i for i, e in enumerate(seen) if e["type"] == "segment_start"]
         ends = [i for i, e in enumerate(seen) if e["type"] == "segment_end"]
         assert len(starts) == len(ends) == len(segments)
-        for s, e in zip(starts, ends):
+        for s, e in zip(starts, ends, strict=True):
             assert s < e, "segment_start 必须早于 segment_end"
 
         turn_end = seen[-1]

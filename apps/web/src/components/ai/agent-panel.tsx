@@ -333,7 +333,7 @@ export function AgentPanel() {
         <Bot className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div className="min-w-0">
           <p className="text-label font-medium text-foreground">{t('title')}</p>
-          <p className="text-[11px] leading-4 text-muted-foreground">{t('hint')}</p>
+          <p className="text-caption leading-4 text-muted-foreground">{t('hint')}</p>
         </div>
       </div>
 
@@ -375,7 +375,7 @@ export function AgentPanel() {
                     <span className="block truncate text-label font-medium text-foreground">
                       {agent.name}
                     </span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-caption text-muted-foreground">
                       {agent.description || agent.botName || agent.agentId}
                     </span>
                   </span>
@@ -389,21 +389,21 @@ export function AgentPanel() {
           <div className="flex items-start justify-between gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2">
             <div className="min-w-0">
               <p className="truncate text-label font-medium text-foreground">{selected.name}</p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-caption text-muted-foreground">
                 {selected.description || selected.botName || selected.agentId}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
             </button>
           </div>
 
           {loadingDetail ? (
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t('loadingCapabilities')}
             </div>
@@ -414,7 +414,7 @@ export function AgentPanel() {
                   <span
                     key={key}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[10px]',
+                      'inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-badge',
                       count > 0 ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -424,7 +424,7 @@ export function AgentPanel() {
                 ))}
               </div>
               {capabilities.prologue ? (
-                <blockquote className="line-clamp-3 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">
+                <blockquote className="line-clamp-3 rounded-md bg-muted/40 px-2 py-1.5 text-caption leading-4 text-muted-foreground">
                   {capabilities.prologue}
                 </blockquote>
               ) : null}
@@ -435,7 +435,7 @@ export function AgentPanel() {
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
-                      className="rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-[10px] text-primary hover:bg-primary/10"
+                      className="rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
                     </button>
@@ -452,7 +452,7 @@ export function AgentPanel() {
               data-testid="Agent-chat-lines"
             >
               {lines.length === 0 ? (
-                <p className="pt-6 text-center text-[11px] text-muted-foreground">
+                <p className="pt-6 text-center text-caption text-muted-foreground">
                   {t('chatEmpty')}
                 </p>
               ) : (
@@ -463,7 +463,7 @@ export function AgentPanel() {
                   >
                     <div
                       className={cn(
-                        'max-w-[92%] whitespace-pre-wrap rounded-lg px-2 py-1.5 text-[11px] leading-4',
+                        'max-w-[92%] whitespace-pre-wrap rounded-lg px-2 py-1.5 text-caption leading-4',
                         line.role === 'user'
                           ? 'bg-cta text-cta-foreground'
                           : 'bg-muted text-foreground',
@@ -493,7 +493,7 @@ export function AgentPanel() {
               <div className="flex items-center justify-between gap-1">
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[10px]',
+                    'inline-flex items-center gap-1 text-badge',
                     status === 'ready'
                       ? 'text-emerald-600'
                       : status === 'failed'
@@ -535,21 +535,21 @@ export function AgentPanel() {
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}
-                    className="inline-flex h-6 items-center gap-1 rounded-md bg-cta px-2 text-[11px] text-cta-foreground disabled:opacity-40"
+                    className="inline-flex h-6 items-center gap-1 rounded-md bg-cta px-2 text-caption text-cta-foreground disabled:opacity-40"
                   >
                     <Send className="h-3 w-3" />
                     {t('send')}
                   </button>
                 </div>
               </div>
-              {error ? <p className="mt-1 text-[10px] text-destructive">{error}</p> : null}
+              {error ? <p className="mt-1 text-badge text-destructive">{error}</p> : null}
             </div>
           </div>
         </div>
       )}
 
       {selected && detail?.agentPublic ? (
-        <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+        <p className="flex items-center gap-1 text-badge text-muted-foreground">
           <Sparkles className="h-2.5 w-2.5" />
           {t('publicOnly')}
         </p>

@@ -745,6 +745,7 @@
         "src/pkg-user/my-agents/index.tsx",
         "src/pkg-user/my-papers/index.tsx",
         "src/pkg-user/pdf-tools-hub/index.tsx",
+        "src/pkg-user/personal-hub/index.tsx",
         "src/pkg-user/quick-notes/index.tsx",
         "src/pkg-user/ranking-detail/index.tsx",
         "src/pkg-user/security-audit/index.tsx",

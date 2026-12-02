@@ -6,12 +6,12 @@
       "method": "GET",
       "path": "/api/browser/ws",
       "file": "apps/web/e2e/annotation-flow.spec.ts",
-      "site": "apps/web/e2e/annotation-flow.spec.ts:54",
+      "site": "apps/web/e2e/annotation-flow.spec.ts:61",
       "verdict": "human-review",
-      "evidence": "现读(2026-10-23):apps/web/e2e/annotation-flow.spec.ts:54 是字符串数组元素 `'  const WS_MARK = \"/api/browser/ws/\";',` —— 假 WebSocket 拦截标记(FAKE_WS_INIT_SCRIPT 的脚本正文),不是可执行声明也不是 REST 调用(method 由 inferMethodAtLine 默认推断成 GET);真实 WS 在 apps/ai-service/app/routers/browser_hub.py:18 /browser/ws/{session_id};next.config.ts 注释 WS 直连 8803",
+      "evidence": "现读(2026-12-01 复核:annotation-flow.spec.ts:61 与 browser_hub.py:18 两处现状未变;原记 2026-10-23):apps/web/e2e/annotation-flow.spec.ts:61 是字符串数组元素 `'  const WS_MARK = \"/api/browser/ws/\";',` —— 假 WebSocket 拦截标记(FAKE_WS_INIT_SCRIPT 的脚本正文),不是可执行声明也不是 REST 调用(method 由 inferMethodAtLine 默认推断成 GET);真实 WS 在 apps/ai-service/app/routers/browser_hub.py:18 /browser/ws/{session_id};next.config.ts 注释 WS 直连 8803",
       "reason": "结论(复裁 2026-10-23):WS 升级腿,不属 REST 对账面,不产生 REST 404,也不该补 REST 路由;按 schemaNote 以 human-review 登记豁免。不可裁原因:改 e2e 套件或给守门加 WS 腿都不在本席射程。复裁:若 e2e 改走 REST 轮询或 WS 面迁到 apps/api,本条改判。 〔窗档 2026-10-24 收窗(批8,票 G-962 续作):本条前席已收到 2026-11-27,窗档不变,此处只补齐同族理由。为什么是这个窗:human-review 等的是端持有人动手(改 apps/** / packages/** 源文件,或给提取器加基址常量判据),本席与门都代做不了,所以比 dead 略长一档才不至于到期即无人能续;但「静态判据天然失明」这一格必须按月被重问,取 34 天 = 与本族已被前席收窗的两条(2026-11-27)同档,不放宽既有最严的一档。〕〔错峰 2026-10-24 批10(同日引爆收形,覆盖上一条批8 的档期):reviewBy 2026-11-27 ⇒ **2026-11-28**(自 2026-10-24 起 35 天)。为什么排第二早:本条的复裁是「确认现状未变」型,两条现读就够——① apps/web/e2e/annotation-flow.spec.ts 里那串仍是 FAKE_WS_INIT_SCRIPT 的拦截标记,② 真 WS 腿仍在 apps/ai-service/app/routers/browser_hub.py:18 的 /browser/ws/{session_id}——零代码改动、一条 grep 可核验 ⇒ 复裁成本在本族最低,排前面把「到期即拦爆」的当天成本压到最小;但它属于静态判据结构性失明、永远不会自己出桶,窗也不给长过 40 天。〕〔reviewBy 错峰@2026-10-24:原 2026-11-28 → 2026-11-30,理由:与 agent-ext/withdrawal(2026-11-27)只差 1 天,不满足同档 ≥3 天错峰令(批11),顺延到 37 天仍在本族窗内。〕",
       "owner": "apps/web e2e 套件持有人",
-      "reviewBy": "2026-11-30"
+      "reviewBy": "2026-12-31"
     },
     {
       "leg": "main",

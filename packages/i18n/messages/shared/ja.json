@@ -166,6 +166,9 @@
     "toolAudioTranscription": "音声を書き起こし",
     "toolVisionAnalyze": "画像を解析",
     "toolDispatchSubagent": "サブエージェントを派遣",
+    "toolAiTutor": "AI チューター",
+    "toolDesktopBrowser": "デスクトップブラウザ",
+    "toolSearchKnowledge": "ナレッジ検索",
     "toolInitAgentsMd": "エージェント文書の初期化",
     "toolTeamTask": "チームタスク",
     "toolScheduleTask": "定期タスクを作成",
@@ -3040,7 +3043,7 @@
         "cardCallbackCompliance": "コールバックとコンプライアンス",
         "callbackToken": "コールバックトークン",
         "callbackIpAllowlist": "コールバックIPホワイトリスト",
-        "unsubscribeFailClosed": "退订失敗時クローズ",
+        "unsubscribeFailClosed": "配信停止失敗時クローズ",
         "marketingSwitch": "マーケティングスイッチ",
         "callbackPath": "コールバックパス",
         "marketingWindow": "マーケティング期間",
@@ -3538,6 +3541,34 @@
         "ACCOUNT_RESTRICTED": {
           "title": "アカウントが制限されています",
           "action": "管理者に連絡"
+        },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "実行計画がタイムアウトしました",
+          "action": "計画を絞って再試行してください"
+        },
+        "INVALID_PLAN": {
+          "title": "実行計画が不正です",
+          "action": "ステップ数とツール名を確認して再試行してください"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "ステップ引数が不正です",
+          "action": "ツールのスキーマに合わせて修正して再試行してください"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "このセッションではツールを利用できません",
+          "action": "このセッションで利用可能なツールに切り替えてください"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "このツールは計画実行に対応していません",
+          "action": "ツールを単独で直接呼び出してください"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "ツール計画の実行に失敗しました",
+          "action": "失敗したステップを確認し、再試行または単独呼び出しに切り替えてください"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "先行ステップの失敗によりスキップされました",
+          "action": "最初に失敗したステップを修正してから計画を再実行してください"
         },
         "PROVIDER_BUSY": {
           "title": "プロバイダーが混雑しています",
@@ -5408,74 +5439,74 @@
     "title": "マイページ",
     "subtitle": "アカウント・お気に入り・学習・サブスクリプション",
     "sections": {
-      "assets": "我的资产",
-      "points": "权益与积分",
-      "study": "我的学习",
+      "assets": "マイ資産",
+      "points": "特典とポイント",
+      "study": "マイ学習",
       "content": "我的内容",
-      "account": "账号与安全",
-      "service": "服务与支持"
+      "account": "アカウントとセキュリティ",
+      "service": "サービスとサポート"
     },
     "entries": {
       "order": {
-        "label": "我的订单",
-        "desc": "查看相关订单"
+        "label": "マイ注文",
+        "desc": "関連注文を見る"
       },
       "wallet": {
-        "label": "我的钱包",
-        "desc": "查看余额与充值"
+        "label": "マイウォレット",
+        "desc": "残高とチャージを見る"
       },
       "company": {
         "label": "我的公司",
-        "desc": "查看员工与业绩"
+        "desc": "従業員と実績を見る"
       },
       "token": {
         "label": "我的智汇值",
         "desc": "智汇消耗信息"
       },
       "points": {
-        "label": "我的积分"
+        "label": "マイポイント"
       },
       "vip": {
-        "label": "我的会员"
+        "label": "マイ会員"
       },
       "myLessons": {
-        "label": "我的课程"
+        "label": "マイコース"
       },
       "studyRecord": {
-        "label": "学习记录"
+        "label": "学習記録"
       },
       "favorites": {
         "label": "我的收藏"
       },
       "follow": {
-        "label": "我的关注"
+        "label": "フォロー中"
       },
       "fans": {
-        "label": "我的粉丝"
+        "label": "フォロワー"
       },
       "subscriptions": {
-        "label": "我的订阅"
+        "label": "マイ購読"
       },
       "webFollow": {
-        "label": "关注我的"
+        "label": "フォロワー一覧"
       },
       "userArticles": {
         "label": "我的文章"
       },
       "myComments": {
-        "label": "我的评论"
+        "label": "マイコメント"
       },
       "myResources": {
-        "label": "我的资源"
+        "label": "マイリソース"
       },
       "examHistory": {
-        "label": "我的考试"
+        "label": "マイ試験"
       },
       "signUp": {
-        "label": "我的报名"
+        "label": "マイ申込"
       },
       "myAsk": {
-        "label": "我的提问"
+        "label": "マイ質問"
       },
       "myCircle": {
         "label": "我的圈子"
@@ -5484,34 +5515,34 @@
         "label": "分享星球"
       },
       "profileEdit": {
-        "label": "个人资料"
+        "label": "プロフィール"
       },
       "realNameAuth": {
-        "label": "实名认证"
+        "label": "本人確認"
       },
       "messageCenter": {
         "label": "消息中心"
       },
       "notificationSettings": {
-        "label": "通知设置"
+        "label": "通知設定"
       },
       "securitySettings": {
-        "label": "安全设置"
+        "label": "セキュリティ設定"
       },
       "mySubscription": {
-        "label": "订阅管理"
+        "label": "購読管理"
       },
       "settings": {
-        "label": "设置"
+        "label": "設定"
       },
       "help": {
-        "label": "帮助中心"
+        "label": "ヘルプセンター"
       },
       "feedback": {
-        "label": "意见反馈"
+        "label": "フィードバック"
       },
       "about": {
-        "label": "关于我们"
+        "label": "私たちについて"
       },
       "student": {
         "label": "学生中心"

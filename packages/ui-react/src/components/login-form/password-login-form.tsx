@@ -519,7 +519,7 @@ export function PasswordLoginForm({
               </button>
             )}
           </div>
-          <p className="text-[11px] leading-4 text-muted-foreground/80">
+          <p className="text-caption leading-4 text-muted-foreground/80">
             {t('auth.rememberPasswordAutoFillHint')}
           </p>
         </div>

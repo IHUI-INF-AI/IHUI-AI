@@ -166,6 +166,9 @@
     "toolAudioTranscription": "음성 텍스트 변환",
     "toolVisionAnalyze": "이미지 분석",
     "toolDispatchSubagent": "서브 에이전트 파견",
+    "toolAiTutor": "AI 튜터",
+    "toolDesktopBrowser": "데스크톱 브라우저",
+    "toolSearchKnowledge": "지식 검색",
     "toolInitAgentsMd": "에이전트 문서 초기화",
     "toolTeamTask": "팀 작업",
     "toolScheduleTask": "예약 작업 생성",
@@ -3159,7 +3162,7 @@
       "itcpContractRequiresApproval": "ITCP 계약상 수동 승인이 필요합니다",
       "taintEgressGate": "세션 오염: 외부 통신 승인 필요",
       "policyRequiresApproval": "정책상 승인 필요",
-      "approvalPolicyDeny": "정책상実行拒否",
+      "approvalPolicyDeny": "정책상 실행 거부",
       "policySkipsApproval": "정책상 승인 생략",
       "guardianReviewSuggested": "검토가 더 안전한 경로를 제안",
       "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨"
@@ -3538,6 +3541,34 @@
         "ACCOUNT_RESTRICTED": {
           "title": "계정이 제한되었습니다",
           "action": "관리자에게 문의"
+        },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "실행 계획 시간이 초과되었습니다",
+          "action": "계획 범위를 줄인 뒤 다시 시도하세요"
+        },
+        "INVALID_PLAN": {
+          "title": "실행 계획이 올바르지 않습니다",
+          "action": "단계 수와 도구 이름을 확인한 뒤 다시 시도하세요"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "단계 인자가 올바르지 않습니다",
+          "action": "도구 스키마에 맞게 수정한 뒤 다시 시도하세요"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "현재 세션에서 이 도구를 사용할 수 없습니다",
+          "action": "현재 세션에서 볼 수 있는 도구로 바꾸세요"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "이 도구는 계획 실행을 지원하지 않습니다",
+          "action": "도구를 단독으로 직접 호출하세요"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "도구 계획 실행에 실패했습니다",
+          "action": "실패한 단계를 확인한 뒤 다시 시도하거나 단독 호출로 전환하세요"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "선행 단계 실패로 건너뛰었습니다",
+          "action": "먼저 실패한 단계를 고친 뒤 계획을 다시 실행하세요"
         },
         "PROVIDER_BUSY": {
           "title": "공급자 사용 중",
@@ -5408,113 +5439,113 @@
     "title": "내 계정",
     "subtitle": "계정·즐겨찾기·학습·구독",
     "sections": {
-      "assets": "我的资产",
-      "points": "权益与积分",
-      "study": "我的学习",
-      "content": "我的内容",
-      "account": "账号与安全",
-      "service": "服务与支持"
+      "assets": "내 자산",
+      "points": "혜택 및 포인트",
+      "study": "내 학습",
+      "content": "내 콘텐츠",
+      "account": "계정 및 보안",
+      "service": "서비스 및 지원"
     },
     "entries": {
       "order": {
-        "label": "我的订单",
-        "desc": "查看相关订单"
+        "label": "내 주문",
+        "desc": "관련 주문 보기"
       },
       "wallet": {
-        "label": "我的钱包",
-        "desc": "查看余额与充值"
+        "label": "내 지갑",
+        "desc": "잔액 및 충전 보기"
       },
       "company": {
-        "label": "我的公司",
-        "desc": "查看员工与业绩"
+        "label": "내 회사",
+        "desc": "직원 및 실적 보기"
       },
       "token": {
-        "label": "我的智汇值",
-        "desc": "智汇消耗信息"
+        "label": "내 지후이 포인트",
+        "desc": "지후이 소모 정보"
       },
       "points": {
-        "label": "我的积分"
+        "label": "내 포인트"
       },
       "vip": {
-        "label": "我的会员"
+        "label": "내 멤버십"
       },
       "myLessons": {
-        "label": "我的课程"
+        "label": "내 강좌"
       },
       "studyRecord": {
-        "label": "学习记录"
+        "label": "학습 기록"
       },
       "favorites": {
-        "label": "我的收藏"
+        "label": "내 즐겨찾기"
       },
       "follow": {
-        "label": "我的关注"
+        "label": "내 팔로잉"
       },
       "fans": {
-        "label": "我的粉丝"
+        "label": "팔로워"
       },
       "subscriptions": {
-        "label": "我的订阅"
+        "label": "내 구독"
       },
       "webFollow": {
-        "label": "关注我的"
+        "label": "나를 팔로우한 사람"
       },
       "userArticles": {
-        "label": "我的文章"
+        "label": "내 글"
       },
       "myComments": {
-        "label": "我的评论"
+        "label": "내 댓글"
       },
       "myResources": {
-        "label": "我的资源"
+        "label": "내 리소스"
       },
       "examHistory": {
-        "label": "我的考试"
+        "label": "내 시험"
       },
       "signUp": {
-        "label": "我的报名"
+        "label": "내 신청"
       },
       "myAsk": {
-        "label": "我的提问"
+        "label": "내 질문"
       },
       "myCircle": {
-        "label": "我的圈子"
+        "label": "내 서클"
       },
       "sharePlanet": {
-        "label": "分享星球"
+        "label": "공유 플래닛"
       },
       "profileEdit": {
-        "label": "个人资料"
+        "label": "프로필"
       },
       "realNameAuth": {
-        "label": "实名认证"
+        "label": "실명 인증"
       },
       "messageCenter": {
-        "label": "消息中心"
+        "label": "메시지 센터"
       },
       "notificationSettings": {
-        "label": "通知设置"
+        "label": "알림 설정"
       },
       "securitySettings": {
-        "label": "安全设置"
+        "label": "보안 설정"
       },
       "mySubscription": {
-        "label": "订阅管理"
+        "label": "구독 관리"
       },
       "settings": {
-        "label": "设置"
+        "label": "설정"
       },
       "help": {
-        "label": "帮助中心"
+        "label": "고객센터"
       },
       "feedback": {
-        "label": "意见反馈"
+        "label": "의견 보내기"
       },
       "about": {
-        "label": "关于我们"
+        "label": "회사 소개"
       },
       "student": {
-        "label": "学生中心"
+        "label": "학생 센터"
       }
     }
   }

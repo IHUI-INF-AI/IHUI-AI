@@ -41,6 +41,22 @@ pub struct PublishReport {
     pub patch_bytes: usize,
 }
 
+/// 任务副本根目录。Windows 走 AppContainer 的 AC 根；Unix 没有 AppContainer，
+/// 用系统临时目录下的独立根，仍保证每个任务一个可丢弃副本。
+fn task_root(task: &str) -> Result<PathBuf, String> {
+    #[cfg(windows)]
+    {
+        crate::sandbox_spawn::appcontainer_sandbox_root(&format!("task-{task}"))
+    }
+    #[cfg(not(windows))]
+    {
+        let base = std::env::temp_dir().join("ihui-task-workspaces");
+        std::fs::create_dir_all(&base)
+            .map_err(|e| format!("创建任务副本根失败 {}: {e}", base.display()))?;
+        Ok(base.join(format!("task-{task}")))
+    }
+}
+
 impl TaskWorkspace {
     /// 自动选择后端：Git 源走共享对象 clone；非 Git 源走树拷贝 + 副本内基线提交。
     /// 非 Git 源没有 `git status`，发布时会逐文件比对源与副本基线，拒绝覆盖任务期间
@@ -63,7 +79,7 @@ impl TaskWorkspace {
     }
 
     fn prepare_copy(source: &Path, task: &str) -> Result<Self, String> {
-        let root = crate::sandbox_spawn::appcontainer_sandbox_root(&format!("task-{task}"))?;
+        let root = task_root(task)?;
         if root.exists() {
             std::fs::remove_dir_all(&root)
                 .map_err(|e| format!("清理残留任务副本失败 {}: {e}", root.display()))?;
@@ -122,7 +138,7 @@ impl TaskWorkspace {
             return Err("源工作区不干净，拒绝建任务副本（请先提交或清理）".to_string());
         }
 
-        let root = crate::sandbox_spawn::appcontainer_sandbox_root(&format!("task-{task}"))?;
+        let root = task_root(&task)?;
         // 同一 task_id 的残留副本（上次进程崩溃/测试中断）先清掉；Task ID 由调用方
         // 保证唯一，清理范围只在这个 AC 任务目录内。
         if root.exists() {

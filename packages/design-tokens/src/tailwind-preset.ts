@@ -19,17 +19,18 @@
  *
  * @type {import('tailwindcss').Config}
  */
-import { readFileSync } from 'node:fs'
 import { RADIUS_REM } from './radius.js'
 import alphaCompatPlugin from './tailwind-alpha-plugin.js'
+import { TYPE_STEPS } from './typography.js'
 
 /**
  * Tailwind 标准字号类 → token 档位名。
  *
- * 为什么在 preset 里读 tokens.css 而不是再抄一份数字:RN / 小程序走 Tailwind v3,
+ * 为什么从 typography.TYPE_STEPS 派生而不是再抄一份数字:RN / 小程序走 Tailwind v3,
  * `text-sm` 这类标准类默认吃 Tailwind 自带的 rem 值,既不跟 token,也不跟外观缩放。
- * 值只从 tokens.css 的 `--text-<step>` 读,数字本身仍然只有 typography.ts 一个源。
- * 行高取 `--text-<step>--line-height`,与字号同源;Web 端走 Tailwind v4 别名,不走本文件。
+ * 字号与行高的唯一真相源是 typography.ts;本文件只做类名→档位映射,由 TYPE_STEPS
+ * 现算 px 值。不能在这里 import `node:fs` 读 tokens.css —— design-tokens 包的
+ * tsconfig 不声明 node 类型,构建会因缺 `node:fs`/`URL`/`import.meta.url` 判红。
  */
 const TEXT_CLASS_TO_TOKEN = {
   xs: 'label',
@@ -38,10 +39,10 @@ const TEXT_CLASS_TO_TOKEN = {
   lg: 'subtitle',
   xl: 'heading',
   '2xl': 'display',
-  '3xl': 'display-lg',
-  '4xl': 'hero-sm',
+  '3xl': 'displayLg',
+  '4xl': 'heroSm',
   '5xl': 'hero',
-  '6xl': 'hero-lg',
+  '6xl': 'heroLg',
 }
 
 /**
@@ -56,19 +57,17 @@ const PROJECT_TEXT_CLASS_TO_TOKEN = {
   subtitle: 'subtitle',
   heading: 'heading',
   display: 'display',
-  'display-lg': 'display-lg',
+  'display-lg': 'displayLg',
 }
 
 function readTokenTypeScale() {
-  const css = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8')
-  const out = {}
+  const out: Record<string, [string, { lineHeight: string }]> = {}
   for (const [className, step] of Object.entries({ ...TEXT_CLASS_TO_TOKEN, ...PROJECT_TEXT_CLASS_TO_TOKEN })) {
-    const size = new RegExp(`--text-${step}(?!-)\\s*:\\s*([0-9.]+)px`).exec(css)
-    const lineHeight = new RegExp(`--text-${step}--line-height\\s*:\\s*([0-9.]+)px`).exec(css)
-    if (!size || !lineHeight) {
-      throw new Error(`[tailwind-preset] tokens.css 缺 --text-${step} 或 --text-${step}--line-height`)
+    const token = TYPE_STEPS[step as keyof typeof TYPE_STEPS]
+    if (!token) {
+      throw new Error(`[tailwind-preset] typography.ts 缺档位 ${step}`)
     }
-    out[className] = [`${size[1]}px`, { lineHeight: `${lineHeight[1]}px` }]
+    out[className] = [`${token.size}px`, { lineHeight: `${token.lineHeight}px` }]
   }
   return out
 }

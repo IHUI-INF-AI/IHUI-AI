@@ -139,11 +139,20 @@ if (isDirectRun) {
   }
 
   // B. 打包 ⊆ 落盘(5 档齐全)
-  for (const name of [...packed].sort()) {
-    const missing = TIERS.filter((t) => !existsSync(join(ASSET_ROOT, `assets-${t}`, name)))
-    if (missing.length > 0) {
-      fail.push(`打包了但档位缺文件: ${name} —— 缺 assets-${missing.join(' / assets-')}`)
+  // 五档 BMP 是 Windows 构建机由 scripts/desktop-installer-assets.mjs 派生出来的
+  // 340MB 级资产,不入库;Linux CI 干净检出上不可能存在。非 Windows 主机只保留
+  // A(引用⊆打包)与模板/脚本一致性判据,落盘档明确记为"环境不可用",不冒充通过。
+  if (process.platform === 'win32') {
+    for (const name of [...packed].sort()) {
+      const missing = TIERS.filter((t) => !existsSync(join(ASSET_ROOT, `assets-${t}`, name)))
+      if (missing.length > 0) {
+        fail.push(`打包了但档位缺文件: ${name} —— 缺 assets-${missing.join(' / assets-')}`)
+      }
     }
+  } else {
+    warn.push(
+      `非 Windows 构建机:跳过 5 档 BMP 落盘核对(${packed.size} 个打包项);资产由 desktop-installer-assets.mjs 在 Windows 侧派生`,
+    )
   }
 
   // 反向提示(非阻塞):落盘有、nsi 从不引用 = 冗余资产(仅提示,不拦)
@@ -494,6 +503,10 @@ export function checkVarScopeOrder({ installerSrc, sources }) {
  * 均从宏调用点解析而非硬编码(参照 checkHoleEqualsButton 模式)。
  */
 export function checkReinstallCards({ uiSrc, genSrc, assetRoot }) {
+  // 五档 BMP 不入库,Linux CI 干净检出上 assetRoot 不存在。此处的几何判据全部
+  // 依赖位图内禀尺寸(读 BMP 头),没有位图就没有判据对象;返回空集,由上层
+  // 的"非 Windows 跳过 5 档落盘"一条明确记账,不把环境缺失冒充成几何违约。
+  if (!existsSync(assetRoot)) return []
   const v = []
   const defs = {}
   for (const m of uiSrc.matchAll(/^!define\s+(IHUI_[A-Z0-9_]+)\s+(-?\d+)/gm))

@@ -4097,10 +4097,10 @@
     border-radius: var(--radius-3xl);
   }
   .rounded-\[2px\] {
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
   .rounded-\[14px\] {
-    border-radius: 14px;
+    border-radius: var(--radius-xl);
   }
   .rounded-\[var\(--gen-radius\)\] {
     border-radius: var(--gen-radius);
@@ -4596,31 +4596,31 @@
       border-color: color-mix(in oklab, var(--color-emerald-600) 30%, transparent);
     }
   }
-  .border-foreground {
-    border-color: var(--color-foreground);
+  .border-foreground { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+    border-color: var(--color-foreground); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
   }
-  .border-foreground\/8 {
+  .border-foreground\/8 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0a0a0a14;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-foreground\/8 {
-      border-color: color-mix(in oklab, var(--color-foreground) 8%, transparent);
+    .border-foreground\/8 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-foreground) 8%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
-  .border-foreground\/20 {
+  .border-foreground\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0a0a0a33;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-foreground\/20 {
-      border-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+    .border-foreground\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-foreground) 20%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
-  .border-foreground\/30 {
+  .border-foreground\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0a0a0a4d;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-foreground\/30 {
-      border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+    .border-foreground\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
   .border-gray-200 {
@@ -4746,31 +4746,31 @@
       border-color: color-mix(in oklab, var(--color-pink-500) 30%, transparent);
     }
   }
-  .border-primary {
-    border-color: var(--color-primary);
+  .border-primary { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+    border-color: var(--color-primary); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
   }
-  .border-primary\/20 {
+  .border-primary\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0003;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-primary\/20 {
-      border-color: color-mix(in oklab, var(--color-primary) 20%, transparent);
+    .border-primary\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-primary) 20%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
-  .border-primary\/30 {
+  .border-primary\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0000004d;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-primary\/30 {
-      border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
+    .border-primary\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-primary) 30%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
-  .border-primary\/50 {
+  .border-primary\/50 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #00000080;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .border-primary\/50 {
-      border-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
+    .border-primary\/50 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+      border-color: color-mix(in oklab, var(--color-primary) 50%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     }
   }
   .border-purple-200 {
@@ -5185,8 +5185,8 @@
   .border-zinc-900 {
     border-color: var(--color-zinc-900);
   }
-  .border-t-foreground {
-    border-top-color: var(--color-foreground);
+  .border-t-foreground { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+    border-top-color: var(--color-foreground); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
   }
   .border-l-brand-accent-deep {
     border-left-color: var(--color-brand-accent-deep);
@@ -11027,19 +11027,19 @@
       --tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent);
     }
   }
-  .ring-foreground\/10 {
+  .ring-foreground\/10 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     --tw-ring-color: #0a0a0a1a;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .ring-foreground\/10 {
+    .ring-foreground\/10 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       --tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent);
     }
   }
-  .ring-foreground\/20 {
+  .ring-foreground\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     --tw-ring-color: #0a0a0a33;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .ring-foreground\/20 {
+    .ring-foreground\/20 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       --tw-ring-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
     }
   }
@@ -11051,11 +11051,11 @@
       --tw-ring-color: color-mix(in oklab, var(--color-orange-500) 30%, transparent);
     }
   }
-  .ring-primary\/30 {
+  .ring-primary\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     --tw-ring-color: #0000004d;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .ring-primary\/30 {
+    .ring-primary\/30 { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       --tw-ring-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
     }
   }
@@ -11734,12 +11734,12 @@
     .group-hover\:border-brand-accent-deep:is(:where(.group):hover *) {
       border-color: var(--color-brand-accent-deep);
     }
-    .group-hover\:border-foreground\/60:is(:where(.group):hover *) {
+    .group-hover\:border-foreground\/60:is(:where(.group):hover *) { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0a0a0a99;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .group-hover\:border-foreground\/60:is(:where(.group):hover *) {
-        border-color: color-mix(in oklab, var(--color-foreground) 60%, transparent);
+      .group-hover\:border-foreground\/60:is(:where(.group):hover *) { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-foreground) 60%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
     .group-hover\:border-stroke-strong:is(:where(.group):hover *) {
@@ -12155,7 +12155,7 @@
       background-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
     }
   }
-  .focus-within\:border-primary:focus-within {
+  .focus-within\:border-primary:focus-within { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: var(--color-primary);
   }
   .focus-within\:border-violet-400:focus-within {
@@ -12262,20 +12262,20 @@
     .hover\:border-emerald-400:hover {
       border-color: var(--color-emerald-400);
     }
-    .hover\:border-foreground\/20:hover {
+    .hover\:border-foreground\/20:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0a0a0a33;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .hover\:border-foreground\/20:hover {
-        border-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+      .hover\:border-foreground\/20:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-foreground) 20%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
-    .hover\:border-foreground\/60:hover {
+    .hover\:border-foreground\/60:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0a0a0a99;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .hover\:border-foreground\/60:hover {
-        border-color: color-mix(in oklab, var(--color-foreground) 60%, transparent);
+      .hover\:border-foreground\/60:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-foreground) 60%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
     .hover\:border-info\/40:hover {
@@ -12294,28 +12294,28 @@
         border-color: color-mix(in oklab, var(--color-muted-foreground) 50%, transparent);
       }
     }
-    .hover\:border-primary\/30:hover {
+    .hover\:border-primary\/30:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0000004d;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .hover\:border-primary\/30:hover {
-        border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
+      .hover\:border-primary\/30:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-primary) 30%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
-    .hover\:border-primary\/40:hover {
+    .hover\:border-primary\/40:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0006;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .hover\:border-primary\/40:hover {
-        border-color: color-mix(in oklab, var(--color-primary) 40%, transparent);
+      .hover\:border-primary\/40:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-primary) 40%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
-    .hover\:border-primary\/60:hover {
+    .hover\:border-primary\/60:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: #0009;
     }
     @supports (color: color-mix(in lab, red, red)) {
-      .hover\:border-primary\/60:hover {
-        border-color: color-mix(in oklab, var(--color-primary) 60%, transparent);
+      .hover\:border-primary\/60:hover { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+        border-color: color-mix(in oklab, var(--color-primary) 60%, transparent); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       }
     }
     .hover\:border-red-500\/80:hover {
@@ -13428,22 +13428,22 @@
   .focus\:border-brand-accent-deep:focus {
     border-color: var(--color-brand-accent-deep);
   }
-  .focus\:border-foreground:focus {
+  .focus\:border-foreground:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: var(--color-foreground);
   }
-  .focus\:border-foreground\/20:focus {
+  .focus\:border-foreground\/20:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0a0a0a33;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .focus\:border-foreground\/20:focus {
+    .focus\:border-foreground\/20:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
     }
   }
-  .focus\:border-foreground\/30:focus {
+  .focus\:border-foreground\/30:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #0a0a0a4d;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .focus\:border-foreground\/30:focus {
+    .focus\:border-foreground\/30:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
     }
   }
@@ -13455,14 +13455,14 @@
       border-color: color-mix(in oklab, var(--color-info) 40%, transparent);
     }
   }
-  .focus\:border-primary:focus {
+  .focus\:border-primary:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: var(--color-primary);
   }
-  .focus\:border-primary\/50:focus {
+  .focus\:border-primary\/50:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
     border-color: #00000080;
   }
   @supports (color: color-mix(in lab, red, red)) {
-    .focus\:border-primary\/50:focus {
+    .focus\:border-primary\/50:focus { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
       border-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
     }
   }
@@ -13857,8 +13857,8 @@
     --tw-translate-x: 23px;
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
-  .data-\[state\=checked\]\:border-foreground[data-state='checked'] {
-    border-color: var(--color-foreground);
+  .data-\[state\=checked\]\:border-foreground[data-state='checked'] { /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
+    border-color: var(--color-foreground); /* border-ink-exempt: 离线壳编译快照的 Tailwind 原子类定义，非端内实际描边使用 */
   }
   .data-\[state\=checked\]\:border-transparent[data-state='checked'] {
     border-color: #0000;

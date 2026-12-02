@@ -531,3 +531,7 @@
 {"web":"gen-ui-audit-verify","status":"excluded","note":"判过@2026-12-01:生成式 UI 审计验证页在 app 根(apps/web/app/gen-ui-audit-verify/page.tsx + verify-client.tsx),不在 (main) 组;面向仓库/审核者的验证工具台。apps/mobile-rn 与 apps/miniapp-taro 零命中。","at":"2026-12-01","reason":"面向维护者与审核流程的验证工具台,不是终端用户功能面;移动端无原生屏、也不该进门户。"}
 {"web":"p/[artifactId]","status":"excluded","note":"判过@2026-12-01:项目页(2026-11-28 立,apps/web/app/(main)/p/[artifactId]/page.tsx 头注:对话里生成的可交互页面有自己的固定地址,一个 artifact_id 就是一个页面身份)。动态段 + layout.tsx 双层,移动端零原生屏。","at":"2026-12-01","reason":"动态段项目页(artifact 固定地址):门户不可登记通配;移动端零原生屏,后续接入须补 aligned 行。"}
 {"web":"s/[code]/[[...pagePath]]","status":"excluded","note":"判过@2026-12-01:生成式应用公开页路由占位(仍需登录),工作区由全局壳内的 GenAppWorkspaceHost 接管(apps/web/app/(main)/s/[code]/[[...pagePath]]/page.tsx 头注逐字)。移动端工作区未接,同 apps/[appId] 判。","at":"2026-12-01","reason":"分享短链入口渲染的仍是生成式应用工作区;移动端工作区未接,承载对象不存在。"}
+{"web":"admin/gen-ui/audit-ledger","status":"excluded","reason":"生成 UI 审计台账页，管理后台只读面板，App/小程序不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
+{"web":"admin/i18n-dashboard/compare","status":"excluded","reason":"i18n 差异对比面板，管理后台工具页，App/小程序不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
+{"web":"admin/hr-lifecycle","status":"excluded","reason":"员工全生命周期管理台，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
+{"web":"admin/gen-apps/reports","status":"excluded","reason":"生成应用报表页，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}

@@ -79,10 +79,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 | — blocking | 350 | `guardianBlocking` |
 | — warn | 34 | `guardianWarn` |
 | 跟踪文件 | 25626 | `trackedFiles` |
-
 上表由 `node scripts/sync-readme-numbers.mjs`(唯一写入口,索引面取数)生成,最后核对日期 2026-12-01。
 每个数的来源就写在取数键旁边的实现里(`scripts/gen-doc-numbers.mjs` 的 `SOURCES`),**不得手抄、不得另立第二份**。
-
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
@@ -99,7 +97,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🐞 修复:消除部署假警报与重复告警(入口延后复核/成功轮静默/账号启用位归一/来源补齐/重复间隔24h) (f9d22ab91f)
 - 🚀 新功能/改进:统一模型目录与聊天发送通道，服务端按模型归属分流 (b690f8b26a)
 - 🐞 修复:NavBar 加入群按钮圆角改取控制档角色 (35de5e9ef2)
-
 **2026-12-02**
 - ⚡ 性能:默认模型池三 provider 分流，顶层并发升至 20 路 (c64c1956a1)
 - 🐞 修复:Agnes 图像通道补上真端点，修正 vendor=agnes 的断头路 (4f81edc75c)
@@ -159,7 +156,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:README 对齐远端统一水印版本(去掉重复追加) (e1fad1fcc1)
 - 🔧 工程/其他:入库 README 水印头(hook 自动追加) (c235abdefd)
 - 🔧 工程/其他:对外生图接口接上免费通道，产品层真出图 (61d414a1ae)
-
 **2026-12-01**
 - 🐞 修复:口号字标按首页标题梯度分级，1024 档回到 48px (d93eb43a61)
 - 🚀 新功能/改进:平台口号升级为双色字标（首页 56px / AI 面板 24px） (3b37fa271b)
@@ -2342,7 +2338,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:归档 AGENTS 体积清偿移出 5 行(2026-11-27) (aaf29f4d91)
 - 🚀 新功能/改进:登录失败页 AI 接力与回执文案(五语 7 键) (83f1824e4e)
 - 🐞 修复:未登录也渲染 AI 面板欢迎面(小方招手图) (0fecdaa305)
-
 **2026-11-30**
 - 🚀 新功能/改进:子代理轮内实时插话与上下文预算分层 (d7ddb8b7e6)
 - 🚀 新功能/改进:工具结果进上下文前做行级筛选 (147469c38a)
@@ -2528,7 +2523,6 @@ Site operators can now manage announcements and carousels from the chat itself i
 - 能力：每个 Bot 独立工作区（快照/克隆/回滚）、常驻团队会话（邀请成员、点名/广播、收件箱、按轮次协作），以及六阶段研发流水线（计划→设计→实现→测试→审查→合并）。测试/审查未显式给出通过结论即按未通过处理并打回重做，超过轮次上限转阻塞；同时给出交付率、平均轮次、打回次数与阶段失败分布。
 - 使用：管理员登录 Web 后进入「研发流水线」页新建目标；也可直接调用 `POST /api/forge/runs` 创建、`POST /api/forge/runs/{id}/execute` 执行、`GET /api/forge/runs/{id}` 查询进度与阶段产出。团队与工作区分别走 `/api/agent-teams/*`、`/api/agent-workspaces/*`。
 - 所属端：Web（`apps/web/app/(main)/forge`）+ ai-service（`apps/ai-service/app/services/forge_pipeline.py`、`team_session.py`、`agent_workspace.py`）；桌面端与移动端复用同一 API 契约。
-
 ## 🚀 Quick start
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git

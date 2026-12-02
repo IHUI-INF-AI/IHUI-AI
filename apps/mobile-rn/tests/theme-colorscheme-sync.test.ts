@@ -5,7 +5,7 @@
 /**
  * App 主题 → NativeWind colorScheme 同步的回归。
  *
- * 为什么要钉这条:共享 preset 是 `darkMode: 'class'`(packages/design-tokens/src/tailwind-preset.js:24),
+ * 为什么要钉这条:共享 preset 是 `darkMode: 'class'`(packages/design-tokens/src/tailwind-preset.ts:24),
  * NativeWind 的 `dark:*` 变体读它自己的 store,没人 set 就恒跟系统外观;而本 App 的主题走
  * 「模块级 token 单例 + 重载 JS」。两条通道各走各的 ⇒ 用户在设置里选深色、系统却是浅色时,
  * `tokens.*` 侧全翻暗、`dark:bg-*` 侧一条都不生效。守门 83 的 R2 又把"同行有 dark: 变体"记为已配对,

@@ -56,7 +56,7 @@
   /* Tailwind v3 alpha 通道三元组(同步自 tokens.css;NativeWind 是 v3,算 `/透明度` 时要
    * 能把颜色解析成通道,而 var(--color-*) 解析不出来 ⇒ `bg-primary/10` 这类写法在本端
    * 静默产出零条规则。插件把 alpha 写成 rgba(var(--color-X-rgb), a),通道值就是下面这几行。
-   * 清单由 packages/design-tokens/src/tailwind-alpha-plugin.js 的 ALPHA_USAGE 按实际用量推导,
+   * 清单由 packages/design-tokens/src/tailwind-alpha-plugin.ts 的 ALPHA_USAGE 按实际用量推导,
    * 三元组必须等于同名 --color-X 的 RGB 分解(守门 check-cross-end-tokens R6 现算逐位对账)。
    * destructive 明暗同值 ⇒ .dark 里刻意不重复,靠级联回退。 */
   --color-foreground-rgb: 10, 10, 10;

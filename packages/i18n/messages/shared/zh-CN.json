@@ -280,6 +280,9 @@
     "toolAudioTranscription": "音频转文字",
     "toolVisionAnalyze": "识别图片内容",
     "toolDispatchSubagent": "派遣子代理",
+    "toolAiTutor": "AI 家教",
+    "toolDesktopBrowser": "桌面浏览器",
+    "toolSearchKnowledge": "检索知识库",
     "toolInitAgentsMd": "初始化智能体文档",
     "toolTeamTask": "团队任务",
     "toolScheduleTask": "创建定时任务",
@@ -3652,6 +3655,34 @@
         "ACCOUNT_RESTRICTED": {
           "title": "账户受限",
           "action": "联系管理员"
+        },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "执行计划超时",
+          "action": "缩小计划范围后重试"
+        },
+        "INVALID_PLAN": {
+          "title": "执行计划不合法",
+          "action": "检查步骤数量和工具名后重试"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "执行计划的参数有误",
+          "action": "按工具参数要求修正后重试"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "工具当前不可见",
+          "action": "改用当前会话可见的工具"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "该工具不支持计划调用",
+          "action": "直接单独调用该工具"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "工具计划执行失败",
+          "action": "查看失败步骤后重试或改用单步调用"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "前序步骤失败已跳过",
+          "action": "先修复首个失败步骤再重跑计划"
         },
         "PROVIDER_BUSY": {
           "title": "服务提供商繁忙",

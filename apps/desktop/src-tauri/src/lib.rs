@@ -2615,6 +2615,8 @@ fn clamp_window_size(
         let msize = m.size();
         #[cfg(target_os = "windows")]
         let screen_size = physical_screen_size();
+        #[cfg(not(target_os = "windows"))]
+        let screen_size: Option<(u32, u32)> = None;
         log::info!(
             "[desktop] clamp inputs: want={}x{} monitor={}x{} scale={:.2} screen={:?}",
             w,

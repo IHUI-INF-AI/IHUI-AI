@@ -25,9 +25,9 @@ import httpx
 import pytest
 
 from app.services.mcp_server import (
+    _DESKTOP_BROWSER_ACTIONS,
     MCPServer,
     SamplingHandler,
-    _DESKTOP_BROWSER_ACTIONS,
     _tool_agent_control,
     _tool_desktop_browser,
     _tool_file_edit,

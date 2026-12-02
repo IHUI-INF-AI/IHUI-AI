@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   rowValue: { ...rnType.body, flex: 1, textAlign: 'right' },
   hint: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.xs, lineHeight: 20 },
   button: {
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.muted,
     borderRadius: rnRadius.md,
     paddingVertical: rnSpacing.md,
     alignItems: 'center',

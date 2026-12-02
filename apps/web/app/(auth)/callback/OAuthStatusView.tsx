@@ -103,7 +103,7 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
           {status === 'error' && <XCircle className="h-7 w-7" />}
           {status === 'success' && <Check className="h-7 w-7" />}
           {status === 'loading' && (
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-foreground" />
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent-deep" />
           )}
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
@@ -346,7 +346,7 @@ export function OAuthStatusSkeleton() {
       <div className="flex items-start gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted">
           <span
-            className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-foreground"
+            className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent-deep"
             aria-hidden="true"
           />
         </span>

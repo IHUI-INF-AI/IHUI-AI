@@ -148,8 +148,12 @@ const httpConnGuardPlugin: FastifyPluginAsync = async (server) => {
   }
 
   // 正常响应、客户端中止、超时都要释放计数，避免漏减导致阈值被永久占满。
-  server.addHook('onResponse', release)
-  server.addHook('onRequestAbort', release)
+  server.addHook('onResponse', async (request) => {
+    await release(request)
+  })
+  server.addHook('onRequestAbort', async (request) => {
+    await release(request)
+  })
   server.addHook('onClose', () => {
     activeByIp.clear()
   })

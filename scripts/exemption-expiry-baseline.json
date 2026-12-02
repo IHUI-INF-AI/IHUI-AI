@@ -6,7 +6,7 @@
     "apps/web/app/(main)/ecosystem/page.tsx::i18n-content-exempt-file": 1,
     "apps/web/src/components/marketing/HomePage4Pricing.tsx::r5-cta-exempt": 1,
     "apps/web/src/components/work-panel/cdp-browser-view.tsx::ihui-allow-important": 3,
-    "packages/design-tokens/src/tailwind-alpha-plugin.js::alpha-plugin-exempt": 2,
+    "packages/design-tokens/src/tailwind-alpha-plugin.ts::alpha-plugin-exempt": 2,
     "packages/shared/src/chat/handoff-package.ts::i18n-content-exempt-file": 1,
     "apps/api/src/routes/admin-auth-edu-routes.ts::digest-name-exempt": 1,
     "apps/cli/tests/hooks-trust-atomic-write.test.ts::digest-name-exempt": 1,

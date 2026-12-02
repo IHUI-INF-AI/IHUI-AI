@@ -1,0 +1,116 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# 语音栈自愈：8807 本地推理 / 8808 语音专用进程 掉线时拉起；开机与每 5 分钟调用。
+#
+# 为什么单独一栈：实时语音对首响极敏感（目标 1 秒内）。全功能 ai-service 的
+# browser_hub / keepalive / publish.scheduler 会占满 asyncio 线程池，把一次 4 秒
+# 音频的转写从 150ms 拖到 7.8 秒；号池渠道的首字又在 1.7~30 秒之间乱跳。
+# 因此语音的模型与转写各自独占进程，只准这两件跑在这里。
+$ErrorActionPreference = 'Continue'
+
+# 自隐藏兜底：任何调用方以可见方式拉起时，先把自己的控制台窗口藏掉。
+try {
+  if (-not ('IHUI.ConsoleHide' -as [type])) {
+    Add-Type -Namespace IHUI -Name ConsoleHide -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+'@
+  }
+  $h = [IHUI.ConsoleHide]::GetConsoleWindow()
+  if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
+} catch { }
+
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
+$LogDir = Join-Path $Root 'logs'
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+$Mutex = $null
+$Held = $false
+try { $Mutex = New-Object System.Threading.Mutex($false, 'Global\IHUIVoiceStackEnsure') } catch {
+  try { $Mutex = New-Object System.Threading.Mutex($false, 'Local\IHUIVoiceStackEnsure') } catch { $Mutex = $null }
+}
+if ($Mutex) {
+  try { $Held = $Mutex.WaitOne(0) } catch { $Held = $false }
+  if (-not $Held) { exit 0 }
+}
+
+function Write-Log([string]$Text) {
+  Add-Content -Path (Join-Path $LogDir 'voice-stack.log') -Value ("{0:o} {1}" -f (Get-Date), $Text)
+}
+
+try {
+  function Test-Port([int]$Port) {
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+  }
+
+  function Rotate-LogPair([string]$Base) {
+    $archive = Join-Path $LogDir 'archive'
+    New-Item -ItemType Directory -Force -Path $archive | Out-Null
+    foreach ($ext in 'out', 'err') {
+      $src = Join-Path $LogDir ("{0}.{1}.log" -f $Base, $ext)
+      if ((Test-Path -LiteralPath $src) -and (Get-Item -LiteralPath $src).Length -gt 0) {
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        Move-Item -LiteralPath $src -Destination (Join-Path $archive ("{0}.{1}.{2}.log" -f $Base, $ext, $stamp)) -Force
+      }
+    }
+    Get-ChildItem -LiteralPath $archive -Filter ("{0}.*.log" -f $Base) |
+      Sort-Object LastWriteTime -Descending | Select-Object -Skip 20 | Remove-Item -Force
+  }
+
+  # 无控制台后台拉起：交给 cmd 做重定向，父进程立刻返回，全程不弹窗。
+  # 不用 Start-Process 的 -RedirectStandard*：那会让 -WindowStyle Hidden 失效并弹出控制台。
+  function Start-ViaCmd([string]$CommandLine, [string]$WorkDir) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = "$env:ComSpec"
+    $psi.Arguments = '/d /c "' + $CommandLine + '"'
+    $psi.WorkingDirectory = $WorkDir
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    [void][System.Diagnostics.Process]::Start($psi)
+  }
+
+  # ── 8807：本地推理（llama.cpp + Qwen3-4B，CUDA 全量层）───────────────
+  if (-not (Test-Port 8807)) {
+    $Exe = 'C:\IHUI-AI-voice-new\tools\llama\llama-server.exe'
+    $Model = 'C:\IHUI-AI-voice-new\models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+    if ((Test-Path -LiteralPath $Exe) -and (Test-Path -LiteralPath $Model)) {
+      Rotate-LogPair 'voice-llama'
+      $out = Join-Path $LogDir 'voice-llama.out.log'
+      $err = Join-Path $LogDir 'voice-llama.err.log'
+      $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
+      Start-ViaCmd $cmdLine 'C:\IHUI-AI-voice-new\tools\llama'
+      Write-Log 'start llama-server (8807)'
+    } else {
+      Write-Log 'skip llama-server: exe 或模型不在位'
+    }
+  } else {
+    Write-Log 'llama-server ok (8807)'
+  }
+
+  # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
+  if (-not (Test-Port 8808)) {
+    $Python = 'C:\IHUI-AI\apps\ai-service\.venv\Scripts\python.exe'
+    $AiDir = 'C:\IHUI-AI-voice-new\apps\ai-service'
+    if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
+      Rotate-LogPair 'voice-service'
+      $out = Join-Path $LogDir 'voice-service.out.log'
+      $err = Join-Path $LogDir 'voice-service.err.log'
+      # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
+      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR=C:/IHUI-AI-voice-new/models/faster-whisper-base" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && cd /d "{0}" && "{1}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{2}" 2>>"{3}"' -f $AiDir, $Python, $out, $err
+      Start-ViaCmd $cmdLine $AiDir
+      Write-Log 'start voice-service (8808)'
+    } else {
+      Write-Log 'skip voice-service: venv 或目录不在位'
+    }
+  } else {
+    Write-Log 'voice-service ok (8808)'
+  }
+} finally {
+  if ($Mutex) {
+    if ($Held) { try { [void]$Mutex.ReleaseMutex() } catch { } }
+    try { $Mutex.Dispose() } catch { }
+  }
+}
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

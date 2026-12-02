@@ -374,7 +374,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-label font-semibold">{t('panelTitle')}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('panelSubtitle')}</p>
+            <p className="mt-0.5 text-caption text-muted-foreground">{t('panelSubtitle')}</p>
           </div>
           {allow ? (
             <div className="flex shrink-0 items-center gap-1">
@@ -432,7 +432,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                   >
                     {t('currentTab')}
                     {!historyMode ? (
-                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -450,7 +450,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                   >
                     {t('historyTab')}
                     {historyMode ? (
-                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -458,7 +458,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                 </div>
                 <div className="flex items-center gap-2">
                   {loading ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       {t('loading')}
                     </span>
@@ -481,7 +481,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{t('loadFailed')}</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">{t('loadFailedHint')}</p>
+                    <p className="mt-0.5 text-caption opacity-80">{t('loadFailedHint')}</p>
                   </div>
                   <Button
                     variant="outline"
@@ -519,7 +519,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               ) : null}
 
               {historyMode && count > 0 ? (
-                <p className="pt-1 text-[11px] text-muted-foreground">{t('historyFootnote')}</p>
+                <p className="pt-1 text-caption text-muted-foreground">{t('historyFootnote')}</p>
               ) : null}
             </section>
 
@@ -549,7 +549,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
           </div>
 
           {!isPanel ? (
-            <p className="flex items-center justify-center gap-1 pt-1 text-[11px] text-muted-foreground">
+            <p className="flex items-center justify-center gap-1 pt-1 text-caption text-muted-foreground">
               {t('footerHint')}
               <Link
                 href="/chat"
@@ -599,7 +599,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                 className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-body outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
                 data-testid="agent-task-goal"
               />
-              <p className="text-right text-[10px] text-muted-foreground">{goal.length} / 20000</p>
+              <p className="text-right text-badge text-muted-foreground">{goal.length} / 20000</p>
             </div>
 
             <div className="space-y-2">
@@ -610,7 +610,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-stroke-strong hover:text-foreground"
+                    className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:border-stroke-strong hover:text-foreground"
                   >
                     {example}
                   </button>
@@ -623,7 +623,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               <WorkspaceCard compact />
             </div>
 
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <p className="min-w-0 flex-1">{t('permissionNote')}</p>
             </div>

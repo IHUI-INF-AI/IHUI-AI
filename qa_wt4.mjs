@@ -12,7 +12,7 @@ const gates = [
 ]
 for (const g of gates) {
   try {
-    execFileSync('node', [g], { encoding: 'utf8', cwd: root, timeout: 90000 })
+    execFileSync('node', [g], { windowsHide: true, encoding: 'utf8', cwd: root, timeout: 90000 })
     console.log(`GATE ${g} exit=0`)
   } catch (e) {
     const out = `${e.stdout || ''}${e.stderr || ''}`
@@ -27,6 +27,6 @@ const probe = execFileSync('node', ['-e',
      const s=fs.readFileSync(p,'utf8');
      const addb=(s.match(/worktree['"]\\s*,\\s*['"]add['"]|add\\s*,\\s*['"]-b['"]|['"]add['"]\\s*,\\s*['"]-b/g)||[]).length;
      console.log(p,'add-branch:',addb);
-   }`], { encoding: 'utf8', cwd: root })
+   }`], { windowsHide: true, encoding: 'utf8', cwd: root })
 console.log(probe.trim())
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

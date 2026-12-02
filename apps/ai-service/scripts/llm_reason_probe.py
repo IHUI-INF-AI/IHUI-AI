@@ -28,7 +28,8 @@ QUESTION = sys.argv[2] if len(sys.argv) > 2 else "用一句话说晚上适合做
 
 
 def _credentials() -> tuple[str, str]:
-    lines = [ln.strip() for ln in open(KEY_FILE, encoding="utf-8").read().splitlines() if ln.strip()]
+    with open(KEY_FILE, encoding="utf-8") as key_file:
+        lines = [ln.strip() for ln in key_file.read().splitlines() if ln.strip()]
     if len(lines) < 2:
         raise SystemExit("voice-e2e.key 需要两行:ihui 前缀 key 与 sk 密钥")
     return lines[0], lines[1]

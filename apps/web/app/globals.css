@@ -224,7 +224,7 @@
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
 @font-face {
   font-family: 'HarmonyOS Sans SC';
-  font-weight: 600 700;
+  font-weight: 600 800;
   font-style: normal;
   font-display: swap;
   src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');

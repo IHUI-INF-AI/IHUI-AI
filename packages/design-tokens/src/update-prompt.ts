@@ -39,6 +39,7 @@ export const UPDATE_PROMPT = {
     radius: 10,
     paddingX: 14,
     gap: 6,
+    fontSize: 13,
   },
   /** 次级动作“一会再说”：描边、透明底、36 高，和主动作同一行右对齐。 */
   later: {
@@ -61,6 +62,8 @@ export const UPDATE_PROMPT = {
     radius: 10,
     iconSize: 15,
     iconStroke: 2.2,
+    /** 蓝底上的图标前景：与品牌 CTA 前景同义，固定白色。 */
+    iconColor: '#FFFFFF',
     blue: '#2563EB',
     blueRgb: '37, 99, 235',
     gradientFrom: '#3B82F6',

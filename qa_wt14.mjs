@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
 const run = (args) => {
-  const r = spawnSync('node', args, { encoding: 'utf8', cwd: root, timeout: 120000 })
+  const r = spawnSync('node', args, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: 120000 })
   return { status: r.status, out: ((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => l.trim()) }
 }
 // 1) gate-wiring 自检

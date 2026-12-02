@@ -14,7 +14,8 @@
 
 'use client'
 
-import { apiOrThrow, getToken } from '@/lib/api'
+import { apiOrThrow } from '@/lib/api'
+import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
 import type { SpecCompletionResult } from '../generator/ai-contract'
 
 export interface GenerateSpecResponse extends SpecCompletionResult {
@@ -198,22 +199,9 @@ export function createRemoteStreamingCompletion(
     prompt: string,
     deliver: (delta: string) => void,
   ): Promise<SpecCompletionResult> => {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-    }
-    const token = getToken()
-    if (token) headers.Authorization = `Bearer ${token}`
-
     let response: Response
     try {
-      response = await fetch('/api/gen-ui/generate-spec/stream', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ prompt }),
-        credentials: 'include',
-        signal,
-      })
+      response = await openGenUiSpecStream(prompt, signal)
     } catch (error) {
       if (signal?.aborted) throw error
       throw new GenUiSseError(

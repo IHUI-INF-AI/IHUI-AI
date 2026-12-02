@@ -4,8 +4,8 @@
 
 // 构建资源复制器(把 tsc 不编译的非 .ts 资源**原字节**复制进 dist)。
 //
-// 为什么需要这一步:`packages/design-tokens/src/` 里除 .ts 外还有四份被按路径消费的 JS
-// (radius.js / geometry.js / tailwind-preset.js / tailwind-alpha-plugin.js)、两份手写
+// 为什么需要这一步:`packages/design-tokens/src/` 里除 .ts 外还有两份被按路径消费的 JS
+// (radius.js / geometry.js)、两份手写
 // 类型声明(radius.d.ts / geometry.d.ts)、以及 styles/ 下的 CSS。tsc 的 include 只有
 // `src/**/*.ts`,所以纯 tsc 构建产出的 dist/index.js 里 `from './radius.js'` 会落空,
 // dist/index.d.ts 也解析不到 RadiusStep —— 包"编译成功"却装起来就坏。
@@ -38,8 +38,6 @@ const FIXED_FILES = [
   'geometry.d.ts',
   'hue-tints.js',
   'hue-tints.d.ts',
-  'tailwind-preset.js',
-  'tailwind-alpha-plugin.js',
 ]
 
 /**

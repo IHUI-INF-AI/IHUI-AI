@@ -151,7 +151,7 @@ export function startPlatformLabel(platform?: string): string {
 function StatTile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-caption text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-lg font-semibold tracking-tight">{value}</p>
     </div>
   )
@@ -215,7 +215,7 @@ function DraftCard({
           <p className="text-body font-medium">草稿已落到草稿箱，发布仍等你确认</p>
         </div>
         {data.taskId && (
-          <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-caption text-muted-foreground">
             {data.taskId}
           </span>
         )}
@@ -228,8 +228,8 @@ function DraftCard({
             <span
               className={
                 data.titleWithinRange === false
-                  ? 'ml-2 text-[11px] text-warning-text'
-                  : 'ml-2 text-[11px] text-muted-foreground'
+                  ? 'ml-2 text-caption text-warning-text'
+                  : 'ml-2 text-caption text-muted-foreground'
               }
             >
               {data.titleLength} 字
@@ -263,7 +263,7 @@ function DraftCard({
           {data.hashtags.slice(0, 6).map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
+              className="rounded-md bg-primary/10 px-2 py-0.5 text-caption text-primary"
             >
               #{tag.replace(/^#/, '')}
             </span>
@@ -276,7 +276,7 @@ function DraftCard({
           {data.targets.map((target, index) => (
             <span
               key={`${target.platform}-${index}`}
-              className="rounded-md border border-border px-2 py-0.5 text-[11px]"
+              className="rounded-md border border-border px-2 py-0.5 text-caption"
             >
               {startPlatformLabel(target.platform)}
               {target.account_name ? ` · ${target.account_name}` : ''}
@@ -439,7 +439,7 @@ function AutomationCard({
           <p className="text-body font-medium">自动化任务已创建，到点由 AI 执行</p>
         </div>
         {data.status && (
-          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
             状态：{data.status === 'active' ? '已启用' : data.status}
           </span>
         )}
@@ -672,7 +672,7 @@ function AutomationListCard({
       </div>
 
       {activeControlAction && (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-caption text-muted-foreground">
           {activeControlTarget
             ? `匹配关键词：${activeControlTarget}`
             : '没点名任务，下面每条都可以单独操作。'}
@@ -721,16 +721,16 @@ function AutomationListCard({
               <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="min-w-0 flex-1 truncate text-caption font-medium">{itemLabel}</p>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                     {automationStatusLabel(item.status)}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-caption text-muted-foreground">
                   {automationRuleLabel(item)}
                   {item.nextRunAt ? ` · 下次 ${formatNextRun(item.nextRunAt)}` : ''}
                 </p>
                 {item.lastResult?.summary && (
-                  <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 line-clamp-1 text-caption text-muted-foreground">
                     上次结果：{item.lastResult.summary}
                   </p>
                 )}
@@ -932,7 +932,7 @@ export function StartExecutionResult({
               >
                 <div className="min-w-0">
                   <p className="truncate text-caption font-medium">{item.title || '（无标题）'}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-caption text-muted-foreground">
                     {item.status ?? '—'} · {item.platformCount ?? 0} 个平台
                   </p>
                 </div>
@@ -977,7 +977,7 @@ export function StartExecutionResult({
           {Array.from(byPlatform.entries()).map(([platform, count]) => (
             <span
               key={platform}
-              className="rounded-md border border-border px-2 py-0.5 text-[11px]"
+              className="rounded-md border border-border px-2 py-0.5 text-caption"
             >
               {startPlatformLabel(platform)} × {count}
             </span>

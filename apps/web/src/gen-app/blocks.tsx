@@ -296,7 +296,7 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
                       {item.title || `卡片 ${index + 1}`}
                     </h3>
                     {item.badge && (
-                      <span className="rounded-full bg-[var(--gen-primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--gen-primary-text)]">
+                      <span className="rounded-full bg-[var(--gen-primary-soft)] px-2 py-0.5 text-caption font-medium text-[var(--gen-primary-text)]">
                         {item.badge}
                       </span>
                     )}
@@ -571,7 +571,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   {displayFields.map((field) => (
                     <div key={field.key} className="min-w-[120px]">
-                      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                      <div className="text-caption font-medium uppercase tracking-wide text-slate-400">
                         {fieldLabel(field)}
                       </div>
                       <div className="mt-0.5 text-slate-700">
@@ -583,7 +583,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 {showStatus && (
                   <span
                     className={cn(
-                      'shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                      'shrink-0 rounded-full border px-2 py-0.5 text-caption font-medium',
                       statusTone(record.status),
                     )}
                   >
@@ -660,7 +660,7 @@ function RecordTable({
                 <td className="px-3 py-2">
                   <span
                     className={cn(
-                      'rounded-full border px-2 py-0.5 text-[11px]',
+                      'rounded-full border px-2 py-0.5 text-caption',
                       statusTone(record.status),
                     )}
                   >
@@ -796,7 +796,7 @@ function FileField({
             }}
           />
         </label>
-        <span className="text-[11px] text-slate-400">
+        <span className="text-caption text-slate-400">
           图片 ≤ 10MB，文档 ≤ 50MB；已发布公开页的登录访客也可上传
         </span>
       </div>

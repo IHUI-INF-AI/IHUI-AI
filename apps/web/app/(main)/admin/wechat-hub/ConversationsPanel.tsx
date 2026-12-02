@@ -225,7 +225,7 @@ export default function ConversationsPanel({
                     )}
                     <span className="truncate">{item.title || item.platformChatId}</span>
                     {item.unreadCount > 0 ? (
-                      <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-cta px-1 text-[10px] font-semibold leading-none tabular-nums text-cta-foreground">
+                      <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-cta px-1 text-badge font-semibold leading-none tabular-nums text-cta-foreground">
                         {item.unreadCount > 99 ? '99+' : item.unreadCount}
                       </span>
                     ) : null}

@@ -112,7 +112,7 @@ function bridgeScript(nonce?: string): string {
 
 function buildDocument(block: GenAppBlock, nonce?: string): string {
   const baseStyle = `<style>
-    *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#fff;line-height:1.6}
+    *{box-sizing:border-box} body{margin:0;font-family:var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);color:#0f172a;background:#fff;line-height:1.6}
     button,input,select,textarea{font:inherit} a{color:inherit}
   </style>`
   const source = applyScriptNonce(block.code ?? '', nonce)
@@ -130,7 +130,7 @@ function buildDocument(block: GenAppBlock, nonce?: string): string {
   }
   const compiled = typeof block.meta?.compiledCode === 'string' ? block.meta.compiledCode : ''
   if (!compiled) {
-    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:14px">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
+    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body, 14px)">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
   }
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
 }

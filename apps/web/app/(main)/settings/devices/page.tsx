@@ -60,6 +60,7 @@ import { useAuthStore } from '@/stores/auth'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { Alert, confirmDialog } from '@/components/feedback'
 import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
+import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 
@@ -611,7 +612,7 @@ export default function DevicesPage() {
         <CardContent>
           <p className="mb-3 text-label text-muted-foreground">
             {t.rich('devices.pairHint', {
-              code: (chunks) => <code className="rounded bg-muted px-1 py-0.5">{chunks}</code>,
+              code: richAnchorRenderer('code'),
             })}
           </p>
           {pairError === 'rate' && (

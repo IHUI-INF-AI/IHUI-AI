@@ -491,6 +491,16 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
 
   // ===== 账号管理 =====
 
+  // `/me` 不能用参数路由兜底：那条会被当成 userId（字符串 "me"）转发，AI 服务查无此人。
+  // 账号归属一律取 JWT 解析出的 request.userId，避免前端自报 ID。
+  server.get('/publish/accounts/me', async (request, reply) => {
+    const userId = (request as FastifyRequest & { userId?: string }).userId
+    if (!userId) {
+      return reply.status(401).send({ code: 401, message: '未登录', data: null })
+    }
+    await proxyToAiService(request, reply, `/accounts/${encodeURIComponent(userId)}`)
+  })
+
   server.get('/publish/accounts/:userId', async (request, reply) => {
     const { userId } = request.params as { userId: string }
     await proxyToAiService(request, reply, `/accounts/${encodeURIComponent(userId)}`)
