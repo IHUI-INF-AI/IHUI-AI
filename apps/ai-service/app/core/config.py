@@ -238,6 +238,11 @@ class Settings(BaseSettings):
     # 打到 6 自伤(全天 53 次 concurrency reached ⇒ combo 全灭 ⇒ 用户 502)。
     # 见 core/provider_slots.py。空=只用内置默认。
     provider_slot_limits: str = ""
+    # provider 每分钟请求数上限(2026-12-02 立,JSON):{"gemini":15,"openrouter":20} 形态。
+    # 并发槽只防"同时打太多",挡不住"短请求把 RPM 打穿":Gemini 免费层 15 RPM,
+    # 实测 8 路同时发 5s 短请求就出 429。此处按 provider 均匀铺开启动时刻,
+    # 让 20 路 Agent 排队而不是被上游限流打回。空=不做 RPM 节流。
+    provider_rpm_limits: str = ""
     # 系统内部身份(8802 网关鉴权后注入的 "system-worker")对应的 owner UUID
     # (2026-10-19 立):此前该字符串被直接当 UUID 传给 memory_graph 的
     # $2::uuid[] ⇒ invalid UUID ⇒ 系统记忆子图全废(降级为空)。

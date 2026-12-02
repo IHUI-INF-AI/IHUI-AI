@@ -2693,7 +2693,7 @@ class AgentEngine:
 
                 model_value = str(getattr(settings, "litellm_model", "") or "") or None
         # 2026-12-02 并发调优：非轻对话且调用方未指定模型时，按 session/thread
-        # 稳定落到默认模型池（Gemini/Agnes/Pollinations 加权），避免 model=None
+        # 稳定落到默认模型池（Gemini/OpenRouter/Agnes 加权），避免 model=None
         # 被 ModelRouter 收口到单一 provider 的 12 槽上。
         if not model_value and not light_mode:
             with contextlib.suppress(Exception):

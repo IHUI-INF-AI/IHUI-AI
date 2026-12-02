@@ -193,7 +193,7 @@ def _pool_models() -> list[str]:
 
 
 # 会话 → 模型 的稳定分配表。按“已分配数/权重”最低者选下一个，保证
-# 前 20 个会话严格按 12:4:4 落位，而不是哈希随机出现 10:6:4 让 Agnes 排队。
+# 前 32 个会话严格按 16:4:12 落位，而不是哈希随机出现 14:3:15 让 Agnes 排队。
 _SESSION_MODEL_ASSIGNMENTS: dict[str, str] = {}
 _MODEL_ASSIGNED_COUNTS: dict[str, int] = {}
 _MAX_SESSION_ASSIGNMENTS = 10000
@@ -210,8 +210,8 @@ def default_chat_model_for(key: str | None) -> str:
 
     Agent 的一个会话跨多轮调用必须落在同一模型上，否则计划/执行/工具链
     的提示风格会中途换档。这里按“当前已分配数/权重”最低的模型逐个落位：
-    同一 key 恒定同一模型；新会话优先补最空闲的 provider，20 路时正好
-    12 路 Gemini + 4 路 Agnes + 4 路 Pollinations；key 为空时退回进程内轮转。
+    同一 key 恒定同一模型；新会话优先补最空闲的 provider，32 路时正好
+    16 路 Gemini + 12 路 OpenRouter + 4 路 Agnes；key 为空时退回进程内轮转。
     """
     global _SESSION_MODEL_ASSIGNMENTS, _MODEL_ASSIGNED_COUNTS
     pool = _model_pool()
@@ -250,8 +250,8 @@ def default_chat_model(explicit: str | None = None) -> str:
     if explicit and explicit.strip():
         candidates.append(explicit.strip())
 
-    # 在线 API 多 provider 加权轮转：生产用 Gemini(12 槽)+ Agnes(4 槽)+
-    # Pollinations(4 槽)，让 20 路 Agent 调用按权重铺开，而不是全部堵在单一 provider。
+    # 在线 API 多 provider 加权轮转：生产用 Gemini(16 槽)+ OpenRouter(12 槽)+
+    # Agnes(4 槽)，让 32 路 Agent 调用按权重铺开，而不是全部堵在单一 provider。
     pool_model = _pick_pool_model()
     if pool_model:
         candidates.append(pool_model)

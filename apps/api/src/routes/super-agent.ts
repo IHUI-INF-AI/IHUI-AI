@@ -82,7 +82,7 @@ const policySchema = z.object({
   version: z.string().min(1).max(80),
   paused: z.boolean(),
   acceptMode: z.enum(['record', 'auto']),
-  maxWorkers: z.number().int().min(1).max(20),
+  maxWorkers: z.number().int().min(1).max(32),
   workerLeaseMs: z.number().int().min(0).max(3_600_000).optional(),
   sessionIsAllowlist: z.boolean(),
   allowedActors: z.array(z.string().min(1).max(200)).optional(),

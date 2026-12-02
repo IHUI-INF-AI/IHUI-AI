@@ -73,6 +73,15 @@ def _default_slot_limit() -> int:
 
 _semaphores: dict[str, asyncio.Semaphore] = {}
 _limits: dict[str, int] | None = None  # 惰性装载,None=未装载
+_rpm_limits: dict[str, int] | None = None
+_rpm_next_at: dict[str, float] = {}
+_rpm_lock: asyncio.Lock | None = None
+
+_rpm_wait = Gauge(
+    "llm_provider_rpm_wait_seconds",
+    "Seconds a caller was paced by this provider's RPM limiter",
+    ["provider"],
+)
 
 
 def _load_limits() -> dict[str, int]:
@@ -105,6 +114,61 @@ def _load_limits() -> dict[str, int]:
     return merged
 
 
+def _load_rpm_limits() -> dict[str, int]:
+    """读取 PROVIDER_RPM_LIMITS(JSON)。非法值忽略,只告警一次。"""
+    global _rpm_limits
+    if _rpm_limits is not None:
+        return _rpm_limits
+    merged: dict[str, int] = {}
+    raw = ""
+    try:
+        from .config import settings
+
+        raw = (settings.provider_rpm_limits or "").strip()
+    except Exception as e:  # noqa: BLE001
+        logger.warning("provider_rpm_limits 读取失败,不启用 RPM 节流: %s", e)
+    if raw:
+        try:
+            override = json.loads(raw)
+            if isinstance(override, dict):
+                for key, value in override.items():
+                    if isinstance(value, int) and value > 0:
+                        merged[str(key)] = value
+        except (ValueError, TypeError) as e:
+            logger.warning("provider_rpm_limits 不是合法 JSON,不启用 RPM 节流: %s", e)
+    _rpm_limits = merged
+    return merged
+
+
+def _rpm_lock_for_loop() -> asyncio.Lock:
+    global _rpm_lock
+    if _rpm_lock is None:
+        _rpm_lock = asyncio.Lock()
+    return _rpm_lock
+
+
+async def _pace_provider(provider_code: str) -> float:
+    """按 provider RPM 均匀铺开调用起点,返回实际等待秒数。
+
+    为什么不用固定窗口计数器:窗口边界会形成"整分钟一起放行"的脉冲,上游照样
+    429。这里用下一次可发时刻(next_at)串行推进,任意 60 秒内的起点数不超过 RPM。
+    锁只保护 next_at 的推进,睡眠在锁外 —— 否则一个慢调用会把整条队列钉死。
+    """
+    rpm = _load_rpm_limits().get(provider_code, 0)
+    if rpm <= 0:
+        return 0.0
+    interval = 60.0 / rpm
+    async with _rpm_lock_for_loop():
+        now = asyncio.get_running_loop().time()
+        start = max(now, _rpm_next_at.get(provider_code, now))
+        _rpm_next_at[provider_code] = start + interval
+        wait = start - now
+    _rpm_wait.labels(provider=provider_code).set(wait)
+    if wait > 0:
+        await asyncio.sleep(wait)
+    return wait
+
+
 def _semaphore_for(provider_code: str) -> asyncio.Semaphore:
     limits = _load_limits()
     limit = limits.get(provider_code, _default_slot_limit())
@@ -129,6 +193,7 @@ async def provider_slot(provider_code: str) -> AsyncIterator[None]:
     if not provider_code:
         yield
         return
+    await _pace_provider(provider_code)
     sem = _semaphore_for(provider_code)
     _provider_slot_waiting.labels(provider=provider_code).inc()
     try:
@@ -145,6 +210,9 @@ async def provider_slot(provider_code: str) -> AsyncIterator[None]:
 
 def reset_for_tests() -> None:
     """测试专用:清空惰性缓存,让每个用例从干净状态装载。"""
-    global _limits
+    global _limits, _rpm_limits, _rpm_lock
     _semaphores.clear()
     _limits = None
+    _rpm_limits = None
+    _rpm_next_at.clear()
+    _rpm_lock = None

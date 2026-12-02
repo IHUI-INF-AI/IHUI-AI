@@ -19,7 +19,7 @@ from app.services.work_admission import evaluate_host_view, note_worker_finished
 # 2026-10-26:原写死 "stepfun/step-3.7-flash"(stepfun 已永久退役,chat 恒定 400),
 # 改走统一解析入口,随运行期配置自动跟随上游换档。
 # 2026-12-02:模块常量只作兼容/测试锚;实际每次按 session_id 稳定选池内模型,
-# 让 20 路会话按权重铺到 Gemini/Agnes/Pollinations，同时保证同一会话不中途换模型。
+# 让 32 路会话按权重铺到 Gemini/OpenRouter/Agnes，同时保证同一会话不中途换模型。
 _DEFAULT_MODEL = default_chat_model()
 
 

@@ -100,3 +100,46 @@ def test_provider_caps_retries_downgraded_for_free_tier():
     kwargs2 = {"num_retries": 3}
     apply_provider_overrides(kwargs2, "stepfun")
     assert kwargs2["num_retries"] == 3
+
+
+def test_rpm_pacer_spreads_call_starts():
+    """RPM 节流按 next_at 均匀铺开起点,不允许同一瞬间放行一批。"""
+    ps._rpm_limits = {"fake": 600}  # 100ms 一发
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        starts: list[float] = []
+
+        async def worker():
+            async with ps.provider_slot("fake"):
+                starts.append(loop.time() - t0)
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(asyncio.gather(*[worker() for _ in range(3)]), timeout=2)
+        assert len(starts) == 3
+        ordered = sorted(starts)
+        assert ordered[1] - ordered[0] >= 0.05, f"第 2 个起点未铺开: {ordered}"
+        assert ordered[2] - ordered[1] >= 0.05, f"第 3 个起点未铺开: {ordered}"
+
+    asyncio.run(scenario())
+
+
+def test_rpm_pacer_noop_when_unconfigured():
+    """未配置 RPM 的 provider 不受节流影响。"""
+    ps._rpm_limits = {}
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        starts: list[float] = []
+
+        async def worker():
+            async with ps.provider_slot("fake"):
+                starts.append(loop.time() - t0)
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(asyncio.gather(*[worker() for _ in range(3)]), timeout=1)
+        assert max(starts) < 0.09, f"未配置却被节流: {starts}"
+
+    asyncio.run(scenario())
