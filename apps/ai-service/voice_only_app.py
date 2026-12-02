@@ -17,7 +17,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,8 +28,72 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routers import voice_stream, voice_stt, voice_tts
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger(__name__)
 
-app = FastAPI(title="ihui-voice", docs_url=None, redoc_url=None, openapi_url=None)
+
+def _warm_stt_inference() -> None:
+    """跑一次真实转写把 CUDA 算子图建起来。喂 1 秒静音，VAD 会整段过滤掉。"""
+    import os
+    import struct
+    import tempfile
+    import wave
+
+    path = ''
+    try:
+        fd, path = tempfile.mkstemp(suffix=".wav")
+        os.close(fd)
+        with wave.open(path, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(struct.pack("<16000h", *([0] * 16000)))
+        model = voice_stt._get_whisper_model()
+        voice_stt._transcribe_sync(model, path, "zh")
+    finally:
+        if path and os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """启动即预热。为什么不等 WS 连上再热：首次加载 piper 要 1 秒、whisper 要 2~4 秒，
+    而用户从拨号到说完第一句往往只有两三秒 —— 预热赶不上，首段合成就得付冷启动时间，
+    实测把首响从 1.3 秒推到 3 秒以上。挪到启动期一次性付掉，之后每次通话都是热态。
+    """
+    try:
+        from app.core import tts_piper
+
+        if tts_piper.available():
+            await tts_piper.warmup()
+            # 预热只加载模型，再合成一小段把 onnxruntime 的图也建起来。
+            await tts_piper.synthesize_wav("嗯，我在。")
+            logger.info("[voice-app] TTS 预热完成")
+    except Exception:  # noqa: BLE001 - 预热失败不能拖垮启动
+        logger.warning("[voice-app] TTS 预热失败，首段将付冷启动", exc_info=True)
+
+    try:
+        await asyncio.to_thread(voice_stt._get_whisper_model)
+        # 只加载模型还不够：CUDA 版 faster-whisper 的真正首跑要现场编译算子图，
+        # 实测这一刀要 2~4 秒，正好落在用户说完第一句的那次转写上。这里喂一段
+        # 1 秒静音把它提前付掉（静音走 VAD 过滤，不产生文本，纯建图）。
+        await asyncio.to_thread(_warm_stt_inference)
+        logger.info("[voice-app] STT 预热完成")
+    except Exception:  # noqa: BLE001
+        logger.warning("[voice-app] STT 预热失败", exc_info=True)
+
+    yield
+
+
+app = FastAPI(
+    title="ihui-voice",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
