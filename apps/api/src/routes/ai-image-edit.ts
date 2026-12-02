@@ -183,6 +183,65 @@ export function parsePollinationsSize(size: string | undefined): { width: number
 }
 
 /**
+ * Agnes 商用图像通道（第六十九轮立）。
+ *
+ * 这是本机目前唯一一条「有凭据、有余额、真能出图」的商用通道。凭据与
+ * `apps/ai-service/.env` 的 `LLM_PROVIDERS.agnes` 是同一把（51 字符，
+ * sha256 前 12 位 `5a53bcb706eb`），也登记在号池 `ai_relay_key_pool`。
+ *
+ * 三个图像模型：`agnes-image-2.0-flash` / `2.1-flash` / `2.5-flash`，
+ * 实测 2.5-flash 在 16s 内返回 1024×1024 PNG（910KB）。
+ */
+export const AGNES_IMAGE_BASE =
+  process.env.AGNES_IMAGE_BASE ?? 'https://apihub.agnes-ai.com/v1'
+export const AGNES_IMAGE_MODELS = new Set([
+  'agnes-image-2.0-flash',
+  'agnes-image-2.1-flash',
+  'agnes-image-2.5-flash',
+])
+export const AGNES_IMAGE_DEFAULT_MODEL = 'agnes-image-2.5-flash'
+
+/**
+ * 把 Agnes 的 `b64_json` 转成站内文件（第六十九轮立）。
+ *
+ * 与 `persistHordeImage` 同因：不让调用方拿着几 MB 的 base64 自己去存。
+ * 区别是这里没有 URL 可下载，字节已经在手上；后缀按魔数认，不认 data-uri
+ * 前缀也不瞎猜——认不出来的字节宁可返回 null，也不写成一个打不开的 .bin。
+ */
+export function persistAgnesBase64(b64: string): { url: string; bytes: number } | null {
+  try {
+    const clean = b64.replace(/\s+/g, '')
+    if (clean.length < 256) return null
+    const buf = Buffer.from(clean, 'base64')
+    if (buf.length < 1024) return null
+    let ext = ''
+    if (buf.length >= 8 && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') ext = 'png'
+    else if (buf.length >= 3 && buf.subarray(0, 3).toString('hex') === 'ffd8ff') ext = 'jpg'
+    else if (buf.length >= 12 && buf.subarray(8, 12).toString('ascii') === 'WEBP') ext = 'webp'
+    if (!ext) return null
+    const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
+    const root = process.env.UPLOAD_DIR
+      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
+      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    mkdirSync(root, { recursive: true })
+    const name = `${hash}.${ext}`
+    const file = join(root, name)
+    if (!existsSync(file)) writeFileSync(file, buf)
+    return { url: `/uploads/ai-images/${name}`, bytes: buf.length }
+  } catch {
+    return null
+  }
+}
+
+const agnesTextToImageSchema = z.object({
+  prompt: z.string().min(1, '提示词不能为空').max(2000),
+  model: z.string().max(100).optional(),
+  size: z.string().max(32).optional(),
+  // n>1 上游按 rpm 拒（需平台实名认证）；这里直接卡死 1，不让调用方按 n 计费只拿 1 张。
+  n: z.number().int().min(1).max(1).optional(),
+})
+
+/**
  * 把 Horde 的预签名图转存到站内（第六十八轮立）。
  *
  * 为什么必须有这一步：Horde 在 `r2:true` 时返回的是 R2 预签名地址，**有效期约 30
@@ -724,6 +783,107 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '通义文生图失败'))
+    }
+  })
+
+  // -------------------------------------------------------------------------
+  // POST /ai-image/agnes/text-to-image - Agnes 文生图（本机唯一有余额的商用通道）
+  // -------------------------------------------------------------------------
+  // 立因（第六十九轮）：`resolveImageVendorRoute('agnes')` 自 2026-10-30 起就返回
+  // `/api/ai/agnes/image`，注释写「内部端点已存在（proxy-llm.ts）」—— 但那个文件和
+  // 那个端点在全仓都不存在。vendor=agnes 的每一次调用都是 404，面板上这条通道却
+  // 显示"已接通"。同一时期 `ai-image-edit.ts` 顶部注释还写着「两份 .env 与 85 行号池
+  // 里都没有图像生成凭据」—— 实测号池 `ai_relay_key_pool` 的 agnes key 就有余额：
+  // GET /v1/models 回 13 个模型（3 个图像），POST /v1/images/generations 用
+  // `agnes-image-2.5-flash` 16s 出 910KB 的 1024×1024 PNG。凭据一直都在，缺的是端点。
+  //
+  // 上游两个坑必须写死在代码里：
+  // ① `url` 字段是空字符串，图只在 `b64_json` 里 —— 只读 url 会拿到"地址为空"的假成功；
+  // ② `n>1` 上游按 rpm 拒（需平台实名），静默截断会变成"按 n 计费只出 1 张"。
+  server.post('/ai-image/agnes/text-to-image', async (request, reply) => {
+    await authenticate(request)
+    const parsed = agnesTextToImageSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { prompt, model, size } = parsed.data
+    const useModel = model ?? AGNES_IMAGE_DEFAULT_MODEL
+    if (rejectUnknownModel(useModel, AGNES_IMAGE_MODELS, reply)) return
+
+    const apiKey = process.env.AGNES_API_KEY
+    if (!apiKey) {
+      return reply
+        .status(503)
+        .send(error(503, 'Agnes 图像通道未配置（需设置 AGNES_API_KEY 环境变量）'))
+    }
+    if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+
+    const { width, height } = parsePollinationsSize(size)
+    try {
+      const resp = await fetchWithTimeout(
+        `${AGNES_IMAGE_BASE}/images/generations`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: useModel,
+            prompt,
+            n: 1,
+            size: `${width}x${height}`,
+            // 不显式要 b64 就会拿到 url="" 的空壳，见上面 ①。
+            response_format: 'b64_json',
+          }),
+        },
+        180_000,
+      )
+      const body = (await resp.json().catch(() => null)) as {
+        data?: Array<{ b64_json?: string; url?: string }>
+        error?: { message?: string }
+        base_resp?: { status_msg?: string }
+      } | null
+
+      if (!resp.ok) {
+        const msg = body?.error?.message ?? body?.base_resp?.status_msg ?? `HTTP ${resp.status}`
+        return reply.status(502).send(error(502, `Agnes 生图服务调用失败：${String(msg).slice(0, 200)}`))
+      }
+
+      const b64 = (body?.data ?? []).find((d) => typeof d?.b64_json === 'string' && d.b64_json.length > 0)
+        ?.b64_json
+      if (!b64) {
+        return reply.status(502).send(error(502, 'Agnes 返回成功但没有图像数据（b64_json 缺失）'))
+      }
+      const persisted = persistAgnesBase64(b64)
+      if (!persisted) {
+        return reply.status(502).send(error(502, 'Agnes 返回的图像字节无法识别或落盘失败'))
+      }
+
+      await chargeMediaPoints(request, useModel, 'image', 1, request.id)
+      const historyId = await saveHistory({
+        userId: request.userId!,
+        vendor: 'agnes',
+        action: 'text-to-image',
+        inputImageUrl: null,
+        outputImageUrl: persisted.url,
+        prompt,
+        model: useModel,
+        status: 'success',
+        rawData: { model: useModel, size: `${width}x${height}`, bytes: persisted.bytes },
+      })
+      return reply.send(
+        success({
+          images: [{ url: persisted.url, bytes: persisted.bytes, transferred: true }],
+          prompt,
+          model: useModel,
+          requested_size: { width, height },
+          historyId,
+          verified: true,
+          note: 'Agnes 商用图像通道，图片已转存到站内 /uploads/ai-images/，不会过期。',
+        }),
+      )
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      request.log.error(e)
+      return reply.status(502).send(error(502, `Agnes 生图请求失败：${msg.slice(0, 200)}`))
     }
   })
 
