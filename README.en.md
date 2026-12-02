@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 Fix:收口合并后的按钮描边、web↔RN 缺口与小程序 knip 入口 (c27910e7a)
 - ⚡ Perf:32 路默认模型池，Gemini Lite/OpenRouter/Agnes 分流并加 RPM 节流 (0d6e21bf06)
 
 **2026-12-02**
