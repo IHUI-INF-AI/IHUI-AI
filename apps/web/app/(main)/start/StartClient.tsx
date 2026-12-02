@@ -29,6 +29,8 @@ import { StartReview } from '@/components/start/StartReview'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { START_SERVICES, type StartService, type StartServiceIcon } from '@/config/start-services'
 import { fetchApi } from '@/lib/api'
+import { loadPoolAutoModel, OPTIMISTIC_POOL_MODEL_ID } from '@/lib/pool-auto-model'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 
 const ICONS: Record<StartServiceIcon, LucideIcon> = {
@@ -44,6 +46,8 @@ const ICONS: Record<StartServiceIcon, LucideIcon> = {
 
 export default function StartClient() {
   const router = useRouter()
+  const authToken = useAuthStore((s) => s.token)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [queue, setQueue] = React.useState<{
     draft: number
     scheduled: number
@@ -53,10 +57,47 @@ export default function StartClient() {
   const [overdue, setOverdue] = React.useState(0)
   const [nextScheduledAt, setNextScheduledAt] = React.useState<string | null>(null)
   const [scheduler, setScheduler] = React.useState<SchedulerSnapshot | undefined>()
+  const [poolAutoModelId, setPoolAutoModelId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!authToken && !isAuthenticated) return
+    let cancelled = false
+    void loadPoolAutoModel()
+      .then((chosen) => {
+        if (cancelled || !chosen) return
+        setPoolAutoModelId(chosen.id)
+      })
+      .catch(() => {
+        // 号池清单不可用不阻塞八卡:继续按原 auto 链路走。
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [authToken, isAuthenticated])
 
   const handoffToAgent = React.useCallback(
-    (service: StartService) => {
+    async (service: StartService) => {
       if (!service.agentTool) return
+      if (
+        useChatStore.getState().currentModel === 'auto' &&
+        (authToken || isAuthenticated)
+      ) {
+        /**
+         * 号池清单接口在真实号池规模下可能耗时数十秒。点击不能被它拖住：
+         * 先最多等 1.2 秒拿真实选型，拿不到就乐观落到已登录态的首选模型，
+         * 保证这一轮一定走号池通道而不是平台 auto。清单预取仍在后台继续。
+         */
+        let chosenId = poolAutoModelId
+        if (!chosenId) {
+          const chosen = await Promise.race([
+            loadPoolAutoModel(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+          ])
+          chosenId = chosen?.id ?? OPTIMISTIC_POOL_MODEL_ID
+          if (chosen) setPoolAutoModelId(chosen.id)
+        }
+        useChatStore.setState({ currentModel: chosenId, currentModelChannel: 'pool' })
+      }
       useChatStore.setState({
         draftInput: service.agentPrompt,
         draftAutoSend: service.agentAutoSend,
@@ -64,7 +105,7 @@ export default function StartClient() {
       })
       router.push('/chat')
     },
-    [router],
+    [authToken, isAuthenticated, poolAutoModelId, router],
   )
 
   React.useEffect(() => {
@@ -197,7 +238,7 @@ export default function StartClient() {
                         <button
                           type="button"
                           data-testid={`start-agent-${service.id}`}
-                          onClick={() => handoffToAgent(service)}
+                          onClick={() => void handoffToAgent(service)}
                           title={
                             service.agentAutoSend
                               ? '点击后直接执行只读查询'
