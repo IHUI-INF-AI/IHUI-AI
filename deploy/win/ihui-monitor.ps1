@@ -317,6 +317,32 @@ function Get-DiskAlertSig {
   return "磁盘剩余 档=$Tier 卷=$Volume"
 }
 
+function Get-UrlProbeCode {
+  # 2026-12-03 根治:公网探测器不再用 Invoke-WebRequest。
+  # 实测(本机):PowerShell 5.1 的 IWR 对 bsm.aizhs.top 回 502、对 api.aizhs.top/api/health
+  # 回 502,而同一秒 curl.exe 带浏览器 UA 的 GET 回 200 —— 站点是好的,是 PS 的
+  # TLS/UA/代理栈被边缘 WAF 判成异常。监控据此报"访问异常"就是纯假警报。
+  # 判据:先 curl HEAD(轻量),HEAD 被 405/502/000 拒时回退 curl GET(仅小端点会走到这里)。
+  # --noproxy '*' 绕开本机 7897 代理,避免代理自身故障冒充站点故障。
+  param([string]$Url, [int]$TimeoutSec = 15)
+  $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
+  if ($curl) {
+    $head = & $curl -A $ua -I -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time $TimeoutSec $Url 2>$null
+    if ($LASTEXITCODE -eq 0 -and "$head" -match '^\d{3}$' -and [int]$head -lt 400) { return [int]$head }
+    $get = & $curl -A $ua -L --noproxy '*' -s -o NUL -w '%{http_code}' --max-time ([Math]::Max($TimeoutSec, 40)) $Url 2>$null
+    if ($LASTEXITCODE -eq 0 -and "$get" -match '^\d{3}$') { return [int]$get }
+    return 'ERR'
+  }
+  try {
+    $r = Invoke-WebRequest -Uri $Url -UseBasicParsing -UserAgent $ua -TimeoutSec $TimeoutSec -ErrorAction Stop
+    return [int]$r.StatusCode
+  } catch {
+    if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
+    return 'ERR'
+  }
+}
+
 function Get-UrlAlertSig {
   # 公网 URL 告警身份:同一 URL 恒为一个身份"访问异常"。旧形 "$u → $code2" 把状态码进身份,
   # 实测同一条 URL 因 ERR 与 502 两种读数同时占着两个身份槽(去重档案现读),每轮换读数措辞
@@ -854,14 +880,8 @@ while ($true) {
   #    (实测 `/nope/nope/nope.jpg` => 200),所以这一条只验"链路通不通",
   #    "源站在不在"由上面 cdn(80) 那条端口判据负责,两格各判一件事,不互相顶。
   foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/default/home/setting_icon.png")) {
-    $code1 = $null
-    try {
-      $r = Invoke-WebRequest -Uri $u -Method Head -TimeoutSec 15 -ErrorAction Stop
-      if ($r.StatusCode -ge 400) { $code1 = "HTTP $($r.StatusCode)" }
-    } catch {
-      $code1 = "ERR"; if ($_.Exception.Response) { $code1 = [int]$_.Exception.Response.StatusCode }
-    }
-    if ($null -eq $code1) { continue }   # 第一轮正常
+    $code1 = Get-UrlProbeCode -Url $u -TimeoutSec 15
+    if ($code1 -ne 'ERR' -and [int]$code1 -lt 400) { continue }   # 第一轮正常
 
     # 第一轮异常 → 间隔 10 秒复测;仍异常 → 再间隔 20 秒第三次确认。
     # 2026-12-03:原实现只隔 3 秒复测一次,把 Cloudflare 隧道重连/换流的数秒抖动
@@ -870,25 +890,15 @@ while ($true) {
     # 2026-10-26 保留:首次 15s、确认拍 40s —— 公网是 Cloudflare 隧道回源,
     # 首页首帧回源要 10~45s,用 15s 判"公网挂了"会把已知的回源慢判成故障。
     Start-Sleep -Seconds 10
-    $code2 = $null
-    try {
-      $r2 = Invoke-WebRequest -Uri $u -Method Head -TimeoutSec 40 -ErrorAction Stop
-      if ($r2.StatusCode -ge 400) { $code2 = "HTTP $($r2.StatusCode)" }
-    } catch {
-      $code2 = "ERR"; if ($_.Exception.Response) { $code2 = [int]$_.Exception.Response.StatusCode }
-    }
+    $code2 = Get-UrlProbeCode -Url $u -TimeoutSec 40
+    if ($code2 -ne 'ERR' -and [int]$code2 -lt 400) { $code2 = $null }
     if ($null -eq $code2) {
       Write-Host "$(Get-Date -Format 'HH:mm:ss') 瞬时抖动已恢复(仅记录): $u 首次$code1 → 二次正常" -ForegroundColor DarkYellow
       Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 瞬时抖动已恢复(不推送): $u 首次$code1 → 二次正常" -Encoding utf8
     } else {
       Start-Sleep -Seconds 20
-      $code3 = $null
-      try {
-        $r3 = Invoke-WebRequest -Uri $u -Method Head -TimeoutSec 40 -ErrorAction Stop
-        if ($r3.StatusCode -ge 400) { $code3 = "HTTP $($r3.StatusCode)" }
-      } catch {
-        $code3 = "ERR"; if ($_.Exception.Response) { $code3 = [int]$_.Exception.Response.StatusCode }
-      }
+      $code3 = Get-UrlProbeCode -Url $u -TimeoutSec 40
+      if ($code3 -ne 'ERR' -and [int]$code3 -lt 400) { $code3 = $null }
       if ($null -eq $code3) {
         Write-Host "$(Get-Date -Format 'HH:mm:ss') 抖动跨过两次复测后恢复(仅记录): $u 首次$code1/二次$code2 → 三次正常" -ForegroundColor DarkYellow
         Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 抖动跨过两次复测后恢复(不推送): $u 首次$code1/二次$code2 → 三次正常" -Encoding utf8
