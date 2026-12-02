@@ -207,6 +207,11 @@
       "miniapp": "pkg-user/bookmark/index"
     },
     {
+      "shared": "packages/app/src/features/business-card/BusinessCardManageScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/BusinessCardScreen.tsx",
+      "miniapp": "pkg-ai/business-card-manage/index"
+    },
+    {
       "shared": "packages/app/src/features/business-license/BusinessLicenseScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/BusinessLicenseScreen.tsx",
       "miniapp": "pkg-about/about/business-license/index"
@@ -490,6 +495,11 @@
       "shared": "packages/app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/EduTeacherStudyPlanScreen.tsx",
       "miniapp": "pkg-user/edu-teacher-study-plan/index"
+    },
+    {
+      "shared": "packages/app/src/features/edu/EduLeaveScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/EduLeaveScreen.tsx",
+      "miniapp": "pkg-user/edu-mgmt-leave/index"
     },
     {
       "shared": "packages/app/src/features/exam-history/ExamHistoryScreen.tsx",
