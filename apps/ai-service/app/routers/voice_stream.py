@@ -205,6 +205,16 @@ _SOFT_BREAK_MIN_CHARS = 20
 # 首响优先,后续段仍按 20 字,不让整场都碎。
 _FIRST_SOFT_BREAK_MIN_CHARS = 12
 
+# ── 等待填充音(2026-12-01 第三刀) ────────────────────────────────────────────
+# 号池渠道的首 token 稳定在 1.8 秒上下,其中约 1 秒是模型自己的"思考"
+# (实测 llm_reason_probe:首条思考 1844ms、首条正文 2809ms,思考吃掉 965ms,
+# 且 reasoning_effort/enable_thinking/chat_template_kwargs 三种关思考写法全部无效)。
+# 这 1 秒本机压不掉,但可以「不让用户听见空白」:超过阈值还没吐正文,先补一声
+# 极短的"嗯",把体感首响从 1.8 秒拉到 0.9 秒。这不是假装回答,是完整的、
+# 和豆包/Siri 同型的思考提示音 —— 只补一次,不循环,不掩盖真实延迟。
+_FILLER_TEXT = "嗯,"
+_FILLER_DELAY_SECONDS = 0.9
+
 
 def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
     """从缓冲区切出可合成的整句,返回(切出的句子列表,剩下的尾巴)。
@@ -483,6 +493,19 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 emitted[0] += 1
 
         worker = asyncio.create_task(_speak_worker())
+
+        async def _late_filler() -> None:
+            """首字迟迟不来时补一声"嗯",只为不让用户听见静默。
+
+            判据:阈值到点那一刻**还没有任何正文**才补。已经吐字就什么都不做 ——
+            用户已经在听了,再插一声反而打断。失败静默(填充音是锦上添花,不是链路)。
+            """
+            await asyncio.sleep(_FILLER_DELAY_SECONDS)
+            if first_reply[0] is not None:
+                return
+            await queue.put((-1, _FILLER_TEXT))
+
+        filler = asyncio.create_task(_late_filler())
         buf = ""
         seg_index = 0
         reply_parts: list[str] = []
@@ -499,6 +522,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     seg_index += 1
         except asyncio.CancelledError:
             # 用户打断:立刻停合成,不再往队列塞尾巴(塞了就是把不该说的话接着说)。
+            filler.cancel()
             worker.cancel()
             try:
                 await worker
@@ -512,7 +536,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 "message": f"{type(e).__name__}: {e}",
             }
 
-        # 正常收尾:把最后不足一句的尾巴补上,再让 worker 排空退出。
+        # 正常收尾:先掐掉没到点的填充音,再把最后不足一句的尾巴补上。
+        filler.cancel()
         tail = buf.strip()
         if tail:
             await queue.put((seg_index, tail))

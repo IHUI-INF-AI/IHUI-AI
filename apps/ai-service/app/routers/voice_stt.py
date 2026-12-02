@@ -205,12 +205,68 @@ def _get_whisper_model() -> Any:
         return _whisper_model
 
 
+def _decode_wav_to_array(path: str, target_sr: int = 16000) -> Any:
+    """标准库直接解 PCM-WAV 成 float32 单声道数组,绕开 PyAV 的版本差异。
+
+    faster-whisper 1.2.1 调 `av.open(..., metadata_errors="ignore")`,而本机 PyAV 19
+    的 Python 包装层没有这个形参 —— 结果每次转写都在 `decode_audio()` 抛
+    TypeError,表现为"模型加载成功、转写 100% 失败"。语音链路的输入本来就是
+    客户端 PCM 封的 WAV,标准库 `wave` 完全够用,不必让整条链路被一个可选
+    解码库的版本卡死。
+
+    非 WAV(如 mp3)或压缩 WAV 会抛异常,由调用方回落模型自带的解码路径。
+    """
+    import wave
+
+    import numpy as np
+
+    with wave.open(path, "rb") as wf:
+        if wf.getcomptype() != "NONE":
+            raise ValueError(f"不支持的压缩 WAV: {wf.getcomptype()}")
+        channels = wf.getnchannels()
+        sample_width = wf.getsampwidth()
+        sample_rate = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+
+    if not raw:
+        return np.zeros(0, dtype=np.float32)
+    if sample_width == 2:
+        arr = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    elif sample_width == 4:
+        arr = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+    elif sample_width == 1:
+        arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    else:
+        raise ValueError(f"不支持的位宽: {sample_width}")
+
+    if channels > 1:
+        arr = arr.reshape(-1, channels).mean(axis=1)
+
+    if sample_rate != target_sr and arr.size > 1:
+        n_out = int(round(arr.size * target_sr / sample_rate))
+        if n_out > 1:
+            idx = np.linspace(0, arr.size - 1, n_out, dtype=np.float64)
+            arr = np.interp(idx, np.arange(arr.size, dtype=np.float64), arr).astype(
+                np.float32
+            )
+    return np.ascontiguousarray(arr, dtype=np.float32)
+
+
+def _audio_source(tmp_path: str) -> Any:
+    """优先给模型喂内存数组;解不了就原样返回路径,交给模型自带解码。"""
+    try:
+        arr = _decode_wav_to_array(tmp_path)
+    except Exception:  # noqa: BLE001 - 解不了不是错误,回落即可
+        return tmp_path
+    return arr if getattr(arr, "size", 0) > 0 else tmp_path
+
+
 def _transcribe_sync(model: Any, tmp_path: str, language: str | None) -> str:
     """同步执行 faster-whisper 转写(供 asyncio.to_thread 调用,避免阻塞事件循环)。"""
     # segments 是生成器,segments_iter + info
     # language=None 让模型自动检测;传 language 则强制语言
     segments, _info = model.transcribe(
-        tmp_path,
+        _audio_source(tmp_path),
         language=language,
         vad_filter=True,  # 过滤静音段,提升速度
     )
@@ -241,7 +297,7 @@ def iter_transcribe_segments(
     离线能力由既有 `_get_whisper_model()` 保证(本地 CTranslate2,零成本零联网)。
     """
     segments, _info = model.transcribe(
-        tmp_path,
+        _audio_source(tmp_path),
         language=language,
         vad_filter=True,
     )
