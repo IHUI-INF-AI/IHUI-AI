@@ -306,6 +306,89 @@ export const freeTokenReports = pgTable(
   }),
 )
 
+/**
+ * 代领任务的状态机（2026-12-01 立）。
+ *
+ * 这里刻意把「等人」和「进行中」分成两个状态，而不是塞一个 running 加一个布尔：
+ * - `needs_login`：页面把我们挡在登录页。这不是失败，是流程的必经停点，
+ *   前端要弹出「去那个窗口扫码」，而不是弹一个红叉让人重试。
+ * - `needs_human`：撞上验证码 / 实名 / 绑卡。这类步骤只能人做，
+ *   机器停在这里等，等不到就超时收尾——绝不试着绕过。
+ * 两个停点都必须能被用户看见并继续，否则「一键代领」就变成了「一键卡住」。
+ */
+export const FREE_TOKEN_CLAIM_RUN_STATUSES = [
+  'queued',
+  'running',
+  'needs_login',
+  'needs_human',
+  'succeeded',
+  'failed',
+  'cancelled',
+] as const
+export type FreeTokenClaimRunStatus = (typeof FREE_TOKEN_CLAIM_RUN_STATUSES)[number]
+
+/**
+ * 代领运行表：一次「让 AI 帮我领」= 一行。
+ *
+ * 设计取舍：
+ * 1. 存在服务端而不是只活在浏览器内存里。浏览器窗口由本机执行器拉起，页面刷新、
+ *    用户切走、甚至关掉标签都不该让任务失联——否则用户会看到一个点过就消失的按钮。
+ * 2. 步骤日志用 jsonb 按行追加，不建子表。它只服务于「卡住时能说清卡在哪一步」，
+ *    没有跨任务的聚合查询需求，建子表只会多一次 join。
+ * 3. heartbeatAt 是死任务判据：执行器进程被杀（用户强关浏览器、机器休眠）时没有任何
+ *    回调，只能靠心跳停更来认定它已经死了，并把状态收尾，避免前端永远转圈。
+ * 4. 同一用户同一 offer 的并发在应用层挡（见 claim-runner 的 ownActive 查询）：
+ *    连点两下不该开两个浏览器；不建部分唯一索引，是因为「失败了想马上再试一次」
+ *    要能立刻开新任务，索引挡不住这句话说不清。
+ */
+export const freeTokenClaimRuns = pgTable(
+  'free_token_claim_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => freeTokenOffers.id, { onDelete: 'cascade' }),
+    /** 命中的配方键，例如 siliconflow-console；配方内容在代码里，库里只留键便于追溯 */
+    recipeKey: varchar('recipe_key', { length: 80 }).notNull(),
+    status: varchar('status', { length: 20 }).default('queued').notNull(),
+    /** 已执行到第几步（从 1 开始；0 表示还没开始） */
+    stepIndex: integer('step_index').default(0).notNull(),
+    /** 配方总步数，用于前端画「第 3/7 步」 */
+    stepTotal: integer('step_total').default(0).notNull(),
+    /** 当前这一步给人的一句话说明，直接展示，不用前端再翻译 */
+    stepLabel: varchar('step_label', { length: 300 }),
+    /** 停在 needs_human 时的原因（「需要短信验证码」这类原话） */
+    needsHumanReason: text('needs_human_reason'),
+    /** 失败原因；成功时为 null */
+    error: text('error'),
+    /** 步骤日志：[{at, step, label, ok, detail}]，上限由执行器裁剪 */
+    log: jsonb('log'),
+    /** 执行器用的浏览器 profile 目录，排查「为什么它没有登录态」时看它 */
+    browserProfile: text('browser_profile'),
+    /** 执行器心跳；停更超过阈值即判死 */
+    heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }),
+    /**
+     * 用户在「卡在这一步」面板点了「我已经处理好了」的时间。
+     *
+     * 光靠等页面上的字消失并不可靠：有些站的「实名认证」是一块常驻横幅，
+     * 人做完了字还在，执行器会一直等到超时。这个字段是**人给机器的通行信号**——
+     * 人确认已完成，执行器立刻往下走，不再猜。
+     */
+    resumeRequestedAt: timestamp('resume_requested_at', { withTimezone: true }),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userTimeIdx: index('ix_free_token_claim_runs_user').on(t.userId, t.createdAt),
+    statusHeartbeatIdx: index('ix_free_token_claim_runs_status').on(t.status, t.heartbeatAt),
+  }),
+)
+
 export type FreeTokenSource = typeof freeTokenSources.$inferSelect
 export type FreeTokenSourceInsert = typeof freeTokenSources.$inferInsert
 export type FreeTokenCandidate = typeof freeTokenCandidates.$inferSelect
@@ -318,4 +401,6 @@ export type FreeTokenCard = typeof freeTokenCards.$inferSelect
 export type FreeTokenCardInsert = typeof freeTokenCards.$inferInsert
 export type FreeTokenReport = typeof freeTokenReports.$inferSelect
 export type FreeTokenReportInsert = typeof freeTokenReports.$inferInsert
+export type FreeTokenClaimRun = typeof freeTokenClaimRuns.$inferSelect
+export type FreeTokenClaimRunInsert = typeof freeTokenClaimRuns.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

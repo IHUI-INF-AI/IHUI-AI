@@ -1,0 +1,45 @@
+{
+  "bench": "image-real-pollinations",
+  "generatedAt": "2026-12-01T15:48:56.205Z",
+  "elapsedMs": 12074,
+  "passed": 5,
+  "total": 5,
+  "checks": [
+    {
+      "name": "工具返回 success",
+      "ok": true,
+      "note": "ok"
+    },
+    {
+      "name": "n=2 出满 2 张",
+      "ok": true,
+      "note": "files=2"
+    },
+    {
+      "name": "两张都不是空文件",
+      "ok": true,
+      "note": "pollinations-1796140131688-1.jpg=38229B pollinations-1796140136201-2.jpg=38448B"
+    },
+    {
+      "name": "两张内容不同（seed 起了作用）",
+      "ok": true,
+      "note": "38229 vs 38448"
+    },
+    {
+      "name": "default size 解析为 1024x1024",
+      "ok": true,
+      "note": "{\"width\":1024,\"height\":1024}"
+    }
+  ],
+  "files": [
+    {
+      "path": "C:\\IHUI-AI\\.tmp\\img-bench\\.ihui-images\\pollinations-1796140131688-1.jpg",
+      "bytes": 38229
+    },
+    {
+      "path": "C:\\IHUI-AI\\.tmp\\img-bench\\.ihui-images\\pollinations-1796140136201-2.jpg",
+      "bytes": 38448
+    }
+  ],
+  "scope": "真网络直连 Pollinations 免费通道；验证的是 image_generate 的 pollinations 分支能否真的落盘出图，不含本仓 /v1/images/generations 那条需要 API Key 的路径（那条在本环境缺凭据，未验）。"
+}

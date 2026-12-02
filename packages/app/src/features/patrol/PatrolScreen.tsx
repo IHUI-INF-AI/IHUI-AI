@@ -898,7 +898,7 @@ function createStyles(tk: AppThemeTokens) {
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

@@ -26,6 +26,21 @@ def _internal_secret_compat_mode(monkeypatch):
     显式 dual 兼容档;默认 ticket 档的拒绝行为由 test_internal_secret_auth.py 覆盖。"""
     monkeypatch.setattr(settings, "internal_secret_auth_mode", "dual")
 
+
+@pytest.fixture(autouse=True)
+def _disk_guard_off_by_default(monkeypatch):
+    """磁盘守卫在测试里默认关闭(2026-12-01 撤销刀发现)。
+
+    问题:守卫读的是**真实磁盘余量**。CI 或本机磁盘一紧,所有"提交/领取"用例都会被
+    守卫正确地拦掉 —— 产品行为是对的,但单测要验的是队列语义(入队/CAS/重试/撤销),
+    不是"这台机器还剩多少盘"。上一刀落盘后实测,磁盘 0.1GB 时 21 个用例集体失败,
+    全部卡在"磁盘水位不足,暂停领取新任务"这条正确的日志上。
+
+    真需要守卫行为的用例(test_storage_guard.py)自己 monkeypatch 阈值,
+    fixture 共享同一个 monkeypatch 实例,用例内的 setenv 会覆盖这里的默认值。
+    """
+    monkeypatch.setenv("IHUI_MIN_FREE_DISK_GB", "0")
+
 # ---------------------------------------------------------------------------
 # 2026-09-20 xdist loadscope 收尾竞态守卫(防 INTERNALERROR 中止全量跑)。
 #

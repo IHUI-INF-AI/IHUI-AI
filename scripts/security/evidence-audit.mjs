@@ -169,7 +169,10 @@ function main() {
   const maxLag = Number(process.env.IHUI_EVIDENCE_AUDIT_MAX_LAG || AUDIT_DEFAULT_MAX_LAG)
   const r = judgeAudit({ chain, anchors: rows, intervalMin, maxLag })
 
-  const mail = argv.includes('--alert') && r.state !== AUDIT_STATE.OK ? sendAuditMail(r) : null
+  const mail =
+    argv.includes('--alert') && (r.state === AUDIT_STATE.BREACH || r.state === AUDIT_STATE.STALE)
+      ? sendAuditMail(r)
+      : null
   console.log(JSON.stringify({ ...r, alerted: mail ? mail.ok : false, mailReason: mail && !mail.ok ? mail.reason : null }, null, 2))
   return r.state === AUDIT_STATE.OK ? 0 : r.state === AUDIT_STATE.UNDETERMINED ? 2 : 1
 }

@@ -211,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

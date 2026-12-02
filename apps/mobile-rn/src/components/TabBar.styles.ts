@@ -9,7 +9,7 @@
  * 独立的白色透明带;玻璃底(glass.bg 半透明 + web 预览 backdrop blur),下方内容若隐若现。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
-import { StyleSheet } from 'react-native'
+import { PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, withAlpha, rnSpacing } from '@ihui/design-tokens'
@@ -34,6 +34,18 @@ import {
  */
 /** 胶囊高 = AI 输入框外壳静态档(2026-10-20 用户定稿「菜单栏的高宽应该跟 AI 输入框一致」) */
 export const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
+/**
+ * 2× 字号专用加高量：图标 24 + 标签行高 26 + 间距 2 + 垂直 padding 8 = 60dp，
+ * 固定 62 高只剩 2dp 呼吸，视觉上会贴住上下内容。大字号把胶囊加高 12dp。
+ */
+const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
+/** 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。 */
+export const TAB_BAR_DOCKED_GAP_PX = 16
+
+/** 当前字体档下的胶囊高；调用方无需再单独传 fontScale。 */
+export function tabBarHeightFor(fontScale: number = PixelRatio.getFontScale()): number {
+  return fontScale >= 1.5 ? TAB_BAR_HEIGHT + TAB_BAR_LARGE_TEXT_EXTRA_PX : TAB_BAR_HEIGHT
+}
 export const TAB_BAR_ICON_SIZE = TAB_BAR_ICON_SIZE_PX
 export const TAB_BAR_FONT_SIZE = TAB_BAR_FONT_SIZE_PX
 /** 选中态字号:比未选中大 1px(2026-10-20 用户定稿「选中时文字稍微放大加粗」) */
@@ -62,18 +74,24 @@ export const TAB_BAR_FLOAT_RESERVE =
  * 继续滚动则内容钻到胶囊底下被玻璃半透出。insetsBottom 传 useSafeAreaInsets().bottom;
  * 底部无安全区的屏传 0。
  */
-export function tabBarScrollReserve(insetsBottom: number): number {
+export function tabBarScrollReserve(
+  insetsBottom: number,
+  fontScale: number = PixelRatio.getFontScale(),
+): number {
   const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
-  return TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + floatGap + 16
+  return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap + 16
 }
 
 /**
  * 玻璃停靠区(HomeScreen 底部 InputArea + TabBar 整块玻璃)内给悬浮胶囊让位的 spacer 高度:
  * 胶囊自身高 + 与上方输入区的间隙 + 底部安全区悬浮量。停靠区高度 = 输入区高度 + 本值。
  */
-export function tabBarDockSpacer(insetsBottom: number): number {
+export function tabBarDockSpacer(
+  insetsBottom: number,
+  fontScale: number = PixelRatio.getFontScale(),
+): number {
   const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
-  return TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + floatGap
+  return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap
 }
 
 /**
@@ -153,6 +171,32 @@ export const tabBarStyles = {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: rnSpacing.xs,
+  } satisfies ViewStyle,
+
+  /**
+   * Web 端 200% 字号:5 个 Tab 不能继续等宽硬分。
+   * flexBasis auto 让每项按标签实际宽度撑开,整行由横向 ScrollView 承接;
+   * 原生端仍走 item 的 flex:1 等宽,不受影响。
+   */
+  itemWeb: {
+    flexBasis: 'auto',
+    flexShrink: 0,
+    minWidth: 64,
+    paddingHorizontal: 2,
+  } satisfies ViewStyle,
+
+  webScroll: {
+    flex: 1,
+    width: '100%',
+  } satisfies ViewStyle,
+
+  webContent: {
+    flexGrow: 1,
+    minWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 8,
   } satisfies ViewStyle,
 
   icon: {

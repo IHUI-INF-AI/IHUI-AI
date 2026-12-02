@@ -16,6 +16,11 @@ import {
 } from '@/lib/theme'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
+import {
+  getSkinPreference,
+  setSkinPreference,
+  type SkinPreference,
+} from '@/lib/skin'
 import { SettingsThemeSection } from '@ihui/rn-app/features/settings/SettingsScreen'
 
 const THEME_KEY = THEME_STORAGE_KEY
@@ -52,6 +57,15 @@ const THEMES = (tt: TtFn): ThemeOption[] => [
     descKey: 'settingTheme.d3',
     desc: tt('settingTheme.d3', '深色界面,护眼且省电,适合夜间使用'),
   },
+  {
+    // 整屏皮肤(2026-12-01):不是明暗档,而是"宣纸白墙 + 灰瓦墨山"的呈现偏好,
+    // 与 web「外观-主题皮肤-水墨山河」同一套色板(design-tokens/src/skins.ts)
+    value: 'ink',
+    labelKey: 'appearanceSettings.presetBuiltinInk',
+    label: tt('appearanceSettings.presetBuiltinInk', '水墨山河'),
+    descKey: 'appearanceSettings.presetBuiltinInkDesc',
+    desc: tt('appearanceSettings.presetBuiltinInkDesc', '宣纸白墙、灰瓦墨山,一幅会呼吸的中国山水'),
+  },
 ]
 
 const VALID_VALUES: readonly string[] = ['auto', 'light', 'dark']
@@ -69,6 +83,8 @@ export default function ThemePage() {
     }
   })
   const [submitting, setSubmitting] = useState(false)
+  // 整屏皮肤是本地呈现偏好,与明暗档分开存放(见 lib/skin.ts 头注)
+  const [skin, setSkin] = useState<SkinPreference>(() => getSkinPreference())
 
   useDidShow(() => {
     try {
@@ -81,6 +97,19 @@ export default function ThemePage() {
 
   const onSelect = useCallback(
     async (v: string) => {
+      // 皮肤行:切换开关,不写服务端主题枚举(见 lib/skin.ts 头注)
+      if (v === 'ink') {
+        const next: SkinPreference = skin === 'ink' ? 'none' : 'ink'
+        setSkinPreference(next)
+        setSkin(next)
+        onToast(tt('setting.setSuccess', '设置成功'), { kind: 'success' })
+        return
+      }
+      // 选任何明暗档 = 退出皮肤,回到基准色板
+      if (skin === 'ink') {
+        setSkinPreference('none')
+        setSkin('none')
+      }
       if (!VALID_VALUES.includes(v) || v === current || submitting) return
       const previous = current
       setCurrent(v)
@@ -115,11 +144,14 @@ export default function ThemePage() {
   )
 
   // 行文案/副行说明/行首字形全由本页注入:共享分段只负责 section 形态(标题 + 卡片 + 行 + ✓)
+  // 皮肤行不传 icon:THEME_GLYPHS 只有 auto/light/dark 三个字形,硬塞会渲染成空白行
   const items = THEMES(tt).map((th) => ({
     value: th.value,
     label: tt(th.labelKey, th.label),
     description: tt(th.descKey, th.desc),
-    icon: th.value as 'auto' | 'light' | 'dark',
+    ...(VALID_VALUES.includes(th.value)
+      ? { icon: th.value as 'auto' | 'light' | 'dark' }
+      : {}),
   }))
 
   return (
@@ -134,7 +166,7 @@ export default function ThemePage() {
           <SettingsThemeSection
             title={tt('settings.theme', '主题')}
             items={items}
-            selected={current}
+            selected={skin === 'ink' ? 'ink' : current}
             onSelect={onSelect}
             colorScheme={resolved}
           />

@@ -438,6 +438,8 @@ export * from './endpoints/member.js'
 export * from './endpoints/memory.js'
 // 长期记忆端点(2026-12-02):自动抽取的落库面此前只有 web 有客户端,三端共用从这里起
 export * from './endpoints/longterm-memory.js'
+// 实时语音流式会话客户端(2026-12-01):对应主 API /ws/voice/stream(音频帧上行/分句 TTS 逐段下发)
+export * from './endpoints/voice-stream.js'
 export * from './endpoints/misc.js'
 // MCP 商店端点(2026-09-01 立,directory/register/external-servers)
 export * from './endpoints/mcp.js'

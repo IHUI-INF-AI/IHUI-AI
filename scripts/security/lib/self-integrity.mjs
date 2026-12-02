@@ -70,14 +70,18 @@ export function judgeSelfIntegrity(rows) {
     path: String(r?.path ?? ''),
     head: r?.head ? String(r.head).toLowerCase() : null,
     disk: r?.disk ? String(r.disk).toLowerCase() : null,
+    // 2026-11-30:文件存在但 `git hash-object` 读不出(锁/权限/瞬时 IO)不是"盘上缺失"。
+    // 这是采集面未判定,不能拿它当"防线被删"的红。
+    unreadable: r?.unreadable === true,
   }))
 
   // 能判死的优先报红:某件 HEAD 取不到(清单腐烂)不该连带放过另一件已确证的漂移。
   const noHead = norm.filter((r) => !r.head)
-  const drift = norm.filter((r) => r.head && (!r.disk || r.head !== r.disk))
-  const noHeadNote = noHead.length
-    ? `;另 ${noHead.length} 件 HEAD 取不到(未判定): ${noHead.map((r) => r.path).join(', ')}`
-    : ''
+  const unreadable = norm.filter((r) => r.unreadable)
+  const drift = norm.filter((r) => r.head && !r.unreadable && (!r.disk || r.head !== r.disk))
+  const notes = []
+  if (noHead.length) notes.push(`另 ${noHead.length} 件 HEAD 取不到(未判定): ${noHead.map((r) => r.path).join(', ')}`)
+  if (unreadable.length) notes.push(`另 ${unreadable.length} 件盘上文件读不出(未判定): ${unreadable.map((r) => r.path).join(', ')}`)
 
   if (drift.length) {
     return {
@@ -85,17 +89,17 @@ export function judgeSelfIntegrity(rows) {
       rows: norm,
       drift,
       total: norm.length,
-      reason: `${drift.length}/${norm.length} 件与 HEAD 不一致${noHeadNote}`,
+      reason: `${drift.length}/${norm.length} 件与 HEAD 不一致${notes.length ? `;${notes.join(';')}` : ''}`,
     }
   }
 
-  if (noHead.length) {
+  if (noHead.length || unreadable.length) {
     return {
       state: PARITY_STATE.UNDETERMINED,
       rows: norm,
       drift: [],
       total: norm.length,
-      reason: `HEAD 里取不到这些文件(清单已腐烂或未提交): ${noHead.map((r) => r.path).join(', ')}`,
+      reason: `${[...(noHead.length ? ['HEAD 里取不到这些文件(清单已腐烂或未提交): ' + noHead.map((r) => r.path).join(', ')] : []), ...(unreadable.length ? ['盘上文件读不出(锁/权限/瞬时 IO): ' + unreadable.map((r) => r.path).join(', ')] : [])].join(';')}`,
     }
   }
 

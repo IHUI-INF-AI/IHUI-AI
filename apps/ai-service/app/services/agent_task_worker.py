@@ -37,13 +37,19 @@ from typing import Any
 from .agent_task_store import (
     DEFAULT_LEASE_SECONDS,
     DEFAULT_TASK_TIMEOUT_SECONDS,
-    AgentTask,
-    AgentTaskStore,
     TASK_CANCELLED,
     TASK_FAILED,
     TASK_SUCCEEDED,
     TASK_TIMEOUT,
+    AgentTask,
+    AgentTaskStore,
     agent_task_store,
+)
+from .storage_guard import describe, disk_state
+from .task_failure_classifier import (
+    FailureVerdict,
+    classify_exception,
+    classify_timeout,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,19 +58,45 @@ logger = logging.getLogger(__name__)
 Executor = Callable[[AgentTask], Awaitable[dict[str, Any]]]
 
 
+# 超时预算的自适应规则(2026-12-01 第三刀)。
+#
+# 为什么必须放大:第一次 300 秒不够的任务,第二次还给 300 秒只会再超一次 ——
+# 三次重试白烧 900 秒,还把 worker 占着。放大让"慢但能成"的任务有机会跑完。
+# 为什么必须封顶:没有上限等于允许一条任务永久占住 worker,
+# "7×24 交付"就退化成"7×24 只跑一条"。
+TIMEOUT_GROWTH_FACTOR: float = 1.5
+MAX_TASK_TIMEOUT_SECONDS: float = 3600.0
+
+
 def task_timeout_seconds(task: AgentTask) -> float:
-    """从 budget.timeout_s 读单枚上限;缺失/脏值一律落默认,绝不放行无上限执行。"""
+    """单枚任务的执行上限:基值读 budget.timeout_s,每次重试按 attempt 放大。
+
+    放大只在第 2 次及以后生效(attempt 在领取时自增,首次为 1):
+      attempt=1 -> base · attempt=2 -> base×1.5 · attempt=3 -> base×2.25
+    封顶取 `max(base, MAX_TASK_TIMEOUT_SECONDS)`:用户显式要求 86400 秒时不能被
+    "封顶"缩短成 3600 —— 那等于篡改他明确下过的预算。
+
+    这套规则刻意**不写库**:它完全能由 attempt 推出来,一旦落成字段就要背迁移成本,
+    还会出现"库里的值"和"推出来的值"两套真相打架。
+    """
     raw = (task.budget or {}).get("timeout_s") if isinstance(task.budget, dict) else None
     try:
-        value = float(raw) if raw is not None else DEFAULT_TASK_TIMEOUT_SECONDS
+        base = float(raw) if raw is not None else DEFAULT_TASK_TIMEOUT_SECONDS
     except (TypeError, ValueError):
-        value = DEFAULT_TASK_TIMEOUT_SECONDS
-    return max(1.0, value)
+        base = DEFAULT_TASK_TIMEOUT_SECONDS
+    base = max(1.0, base)
+
+    attempt = task.attempt if isinstance(task.attempt, int) and task.attempt > 0 else 1
+    if attempt <= 1:
+        return base
+    scaled = base * (TIMEOUT_GROWTH_FACTOR ** (attempt - 1))
+    return min(scaled, max(base, MAX_TASK_TIMEOUT_SECONDS))
 
 
-# 需要 asyncio 子进程的任务类型。Windows 的 SelectorEventLoop(worker 为了 psycopg
-# 必须用这个)不支持子进程;这里显式拒绝并给出可诊断的错误码,不让它变成一条
-# NotImplementedError 被当成"执行器偶发故障"反复重试。
+# 需要 asyncio 子进程的任务类型。运行时按"当前循环能不能起子进程"判定:
+# Proactor(2026-12-01 起 worker 的默认策略)支持,Selector 不支持。
+# 不支持时显式拒绝并给可诊断错误码,不让它变成一条 NotImplementedError
+# 被当成"执行器偶发故障"反复重试。
 SUBPROCESS_TASK_TYPES: frozenset[str] = frozenset({"long_running_command"})
 
 
@@ -94,16 +126,34 @@ async def execute_by_registry(task: AgentTask) -> dict[str, Any]:
             "请把该类型交给 API 进程的 background_tasks 执行"
         )
     # 延迟导入:避免模块级循环依赖,也让单测可以整体替换执行器而不拉起执行器全家桶
+    from .task_args_healer import heal_task_args
     from .task_executors import execute_task
 
-    return await execute_task(
+    # 执行前体检(2026-12-01 第三刀补):root 指向一个已被删掉/改名的目录时,
+    # 直接交下去只会白跑一次然后被当作"永久参数错误"判死。这里把它拉回最近存在的
+    # 祖先,并把纠正留痕进结果 —— 谁改的、改成了什么,事后必须查得到。
+    args, repairs = heal_task_args(task.task_args)
+    for repair in repairs:
+        logger.warning(
+            "[agent-task-worker] 参数已纠正 task_id=%s field=%s %s -> %s (%s)",
+            task.task_id,
+            repair.field,
+            repair.original,
+            repair.repaired,
+            repair.reason,
+        )
+
+    result = await execute_task(
         task.task_type,
-        dict(task.task_args or {}),
+        args,
         task_id=task.task_id,
         checkpoint_key=task.task_id,
         user_id=task.owner_id,
         session_id=task.session_id,
     )
+    if repairs and isinstance(result, dict):
+        result.setdefault("arg_repairs", [r.as_dict() for r in repairs])
+    return result
 
 
 class AgentTaskWorker:
@@ -130,8 +180,11 @@ class AgentTaskWorker:
         self._poll_interval = max(0.1, float(poll_interval))
         self.stats: dict[str, int] = {
             "claimed": 0, "succeeded": 0, "failed": 0, "cancelled": 0,
-            "lease_lost": 0, "timeout": 0,
+            "lease_lost": 0, "timeout": 0, "retried": 0, "skip_disk_pressure": 0,
         }
+        # 磁盘不足连续跳过的轮数,只用于日志节流,不进 stats(不进是因为
+        # 它每秒涨一格,做成计数器只会把指标噪声放大)
+        self._disk_skips: int = 0
 
     @property
     def worker_id(self) -> str:
@@ -141,6 +194,24 @@ class AgentTaskWorker:
 
     async def run_once(self) -> AgentTask | None:
         """领一枚并执行完;队列空返回 None(调用方决定睡多久)。"""
+        # 磁盘水位不足就不领新活(2026-12-01 存储韧性刀)。
+        # 只拦"领取"、不拦"在手任务":已经领下并持有租约的照常跑完 ——
+        # 磁盘一紧就把写到一半的任务丢掉,比不领新的更坏。
+        disk = disk_state(quiet=True)
+        if not disk["ok"]:
+            self.stats["skip_disk_pressure"] += 1
+            self._disk_skips += 1
+            # 轮询每秒一次,不能每次都打:首次立刻报,之后每 60 次报一条
+            if self._disk_skips == 1 or self._disk_skips % 60 == 0:
+                logger.error(
+                    "[agent-task-worker] 磁盘水位不足,暂停领取新任务(累计跳过 %s 轮) %s",
+                    self._disk_skips, describe(disk),
+                )
+            return None
+        # 过了守卫就说明水位已恢复,跳过计数在这里清零 ——
+        # 必须放在领取之前:若放在"领到任务之后",队列恰好为空时计数会一直挂着,
+        # 下次再遇磁盘紧张,告警节流窗口从旧值续算,第一条告警直接被吞掉。
+        self._disk_skips = 0
         task = await self._store.claim_next(
             worker_id=self._worker_id, lease_seconds=self._lease_seconds
         )
@@ -179,24 +250,28 @@ class AgentTaskWorker:
             )
             return
         except TimeoutError as exc:
-            self.stats["timeout"] += 1
+            # 超时以前直接判死。现在按"临时性故障"处置:卡住的多半是外部依赖慢,
+            # 换一轮跑有实质概率过;但次数用尽仍然判死,不会卡在队列里空转。
             logger.warning(
                 "[agent-task-worker] 执行超时 task_id=%s timeout_s=%s",
                 task.task_id, task_timeout_seconds(task),
             )
-            await self._finish_safely(
-                task, TASK_TIMEOUT, error_code="TASK_TIMEOUT",
-                error_message=str(exc)[:500] or "任务超时",
+            await self._settle_failure(
+                task,
+                verdict=classify_timeout(timeout_seconds=task_timeout_seconds(task)),
+                terminal_state=TASK_TIMEOUT,
+                detail=str(exc)[:300] or "任务超时",
             )
             return
-        except Exception as exc:  # noqa: BLE001 - 执行体任何异常都要落终态,不能留僵尸
-            self.stats["failed"] += 1
+        except Exception as exc:  # noqa: BLE001 - 执行体任何异常都要有去处,不能留僵尸
             logger.exception(
                 "[agent-task-worker] 执行失败 task_id=%s", task.task_id
             )
-            await self._finish_safely(
-                task, TASK_FAILED, error_code="EXECUTOR_ERROR",
-                error_message=f"{type(exc).__name__}: {exc}"[:500],
+            await self._settle_failure(
+                task,
+                verdict=classify_exception(exc),
+                terminal_state=TASK_FAILED,
+                detail=f"{type(exc).__name__}: {exc}"[:300],
             )
             return
         else:
@@ -281,6 +356,63 @@ class AgentTaskWorker:
                 task.task_id, state,
             )
             return False
+
+    async def _settle_failure(
+        self,
+        task: AgentTask,
+        *,
+        verdict: FailureVerdict,
+        terminal_state: str,
+        detail: str,
+    ) -> None:
+        """一次失败只有两个去处:可重试且有剩余次数 ⇒ 回队列;其余一律落终态。
+
+        为什么把判定与收尾收在一处:分开写时最容易出的两个 bug 恰好互为镜像 ——
+        "判了可重试但忘了查次数"会让任务在队列里无限打转;"落了终态但忘了记账"
+        会让 stats 与库里对不上。这里两个分支各自只有一条出口。
+        """
+        if verdict.retryable:
+            requeued: AgentTask | None = None
+            try:
+                requeued = await self._store.retry_failure(
+                    task_id=task.task_id,
+                    worker_id=self._worker_id,
+                    error_code=verdict.error_code,
+                    error_message=(detail or verdict.reason)[:500],
+                )
+            except Exception:  # noqa: BLE001 - 退队列本身失败绝不能把任务留成僵尸
+                logger.exception(
+                    "[agent-task-worker] 退回队列失败,改落终态 task_id=%s", task.task_id
+                )
+            if requeued is not None:
+                self.stats["retried"] += 1
+                logger.warning(
+                    "[agent-task-worker] 可重试失败已回队列 task_id=%s attempt=%s/%s "
+                    "code=%s 归因=%s",
+                    task.task_id, task.attempt, task.max_attempts,
+                    verdict.error_code, verdict.reason,
+                )
+                return
+            # 走到这里 = 次数用尽或已被换手,必须落终态,不能让它悬着等下一轮
+            logger.warning(
+                "[agent-task-worker] 可重试失败但未退回(次数用尽或已换手),按终态收尾 "
+                "task_id=%s attempt=%s/%s",
+                task.task_id, task.attempt, task.max_attempts,
+            )
+
+        if terminal_state == TASK_TIMEOUT:
+            self.stats["timeout"] += 1
+        else:
+            self.stats["failed"] += 1
+        # 归因写进 error_message 而不是丢掉:后来查这条 failed 的任务时,
+        # 要能一眼看出"为什么没再试",而不是只留一个异常类名。
+        message = f"{detail or '执行失败'} ｜归因: {verdict.reason}"
+        await self._finish_safely(
+            task,
+            terminal_state,
+            error_code=verdict.error_code,
+            error_message=message[:500],
+        )
 
     # ---------------- 巡检 ----------------
 

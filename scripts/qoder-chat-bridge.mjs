@@ -227,6 +227,31 @@ function buildPrompt(messages) {
 }
 
 // ───────────────────── SDK 帧 → OpenAI 片段 ─────────────────────
+/**
+ * 评测专用：把 SDK 的 tool_use 记录映射成 OpenAI tool_calls。
+ *
+ * 背景（2026-12-01 实证）：`tools: []` 只清内置工具面；要让模型走原生 tool_calls，
+ * 唯一不碰内置工具的正路是挂 mcpServers（SDK 走 `--mcp-config` + `--strict-mcp-config`）。
+ * 模型对 MCP 工具走懒加载：先 `mcp_get` 拿 schema，再 `mcp_call` 带 toolName+arguments，
+ * 因此这里剥掉 `mcp__<server>__` 前缀，并跳过 mcp_get 这类探测帧。
+ *
+ * 安全：只有 QODER_MCP_BENCH=1 才会挂 MCP 工具面，且 MCP server 自身零副作用（只记账不执行）。
+ */
+function benchToolCalls(toolUses) {
+  if (!Array.isArray(toolUses)) return []
+  const strip = (n) => String(n).replace(/^mcp__[A-Za-z0-9_-]+__/, '').replace(/^mcp__[A-Za-z0-9_-]+_/, '')
+  const out = []
+  for (const u of toolUses) {
+    if (!u || typeof u.name !== 'string') continue
+    if (u.name === 'mcp_call' && u.input && typeof u.input.toolName === 'string') {
+      out.push({ name: strip(u.input.toolName), args: u.input.arguments || {} })
+    } else if (u.name.startsWith('mcp__')) {
+      out.push({ name: strip(u.name), args: u.input || {} })
+    }
+  }
+  return out
+}
+
 function toChunk(id, model, created, delta, finish) {
   return {
     id,
@@ -245,8 +270,23 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
     options: {
       cwd: workDir,
       auth,
-      // 安全红线：显式清空工具面（不传则挂 18 个本机工具）
+      // 安全红线：显式清空**内置**工具面（不传则挂 18 个本机工具）
       tools: [],
+      // 评测专用开关（默认关，生产路径零变化）：挂自建零副作用 MCP 工具面，
+      // 让模型走原生 tool_calls。MCP 与内置工具是两条独立通道，清空内置不影响它。
+      ...(process.env.QODER_MCP_BENCH === '1'
+        ? {
+            mcpServers: {
+              bench: {
+                type: 'stdio',
+                command: 'node',
+                args: [process.env.QODER_MCP_SERVER || path.join(REPO_ROOT, 'scripts/bench-mcp-server.mjs')],
+              },
+            },
+            permissionMode: 'yolo',
+            strictMcpConfig: true,
+          }
+        : {}),
       ...(model && model !== 'auto' ? { model } : {}),
     },
   })
@@ -261,6 +301,7 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
   let errored = false
   let errorText = ''
   let sdkModel = 'auto'
+  const toolUses = []
   const emit = typeof onEvent === 'function' ? onEvent : async () => {}
 
   for await (const msg of it) {
@@ -290,9 +331,10 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
           text += c.text
           await emit({ kind: 'text', text: c.text })
         }
-        // tool_use 不应出现（tools 已清空）；真出现也只记录不执行
+        // 内置工具面已清空；出现 tool_use 只可能是评测用的 MCP 面（记账，不执行）
         else if (c.type === 'tool_use') {
-          log('WARN unexpected tool_use', c.name)
+          log('TOOL_USE', c.name, JSON.stringify(c.input))
+          toolUses.push({ name: c.name, input: c.input })
         }
       }
       if (msg.message.stop_reason) stopReason = msg.message.stop_reason
@@ -332,7 +374,7 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
   if (stopReason === 'end_turn' || stopReason === 'stop_sequence') finish = errored ? 'error' : 'stop'
   if (stopReason === 'max_tokens') finish = 'length'
 
-  return { text, thinking, finish, credits, requestId, contextUsageRatio, errored, errorText, sdkModel }
+  return { text, thinking, finish, credits, requestId, contextUsageRatio, errored, errorText, sdkModel, toolUses }
 }
 
 /** 并发闸：超过上限排队 */
@@ -562,6 +604,7 @@ const server = http.createServer(async (req, res) => {
         sendError(res, 502, result.errorText, 'upstream_error')
         return
       }
+      const toolCalls = benchToolCalls(result.toolUses)
       sendJson(res, 200, {
         id,
         object: 'chat.completion',
@@ -574,8 +617,17 @@ const server = http.createServer(async (req, res) => {
               role: 'assistant',
               content: result.text,
               ...(result.thinking ? { reasoning_content: result.thinking } : {}),
+              ...(toolCalls.length
+                ? {
+                    tool_calls: toolCalls.map((c, i) => ({
+                      id: `call_bench_${i}`,
+                      type: 'function',
+                      function: { name: c.name, arguments: JSON.stringify(c.args) },
+                    })),
+                  }
+                : {}),
             },
-            finish_reason: result.finish,
+            finish_reason: toolCalls.length ? 'tool_calls' : result.finish,
           },
         ],
         // 上游不返回 token 计量（实测恒 0），如实透传 0，不编造

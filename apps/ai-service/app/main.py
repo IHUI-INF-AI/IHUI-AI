@@ -1577,6 +1577,12 @@ def create_app() -> FastAPI:
 
     app.include_router(engine_voice_router.router, prefix="/api", tags=["voice", "agent-engine"])
 
+    # 实时语音流式会话(2026-12-01 立):WS /api/voice/stream —— 音频帧上行、分句 TTS
+    # 逐段下发、可打断、逐帧审计(账本复用 realtime_voice_session 判据,不另写一份)。
+    from app.routers import voice_stream as voice_stream_router
+
+    app.include_router(voice_stream_router.router, prefix="/api", tags=["voice", "agent-engine"])
+
     # 会话文件导入解析(Claude Code/Codex/Cursor/Aider 导出 → 统一 IR,2026-09-20 立)
     from app.routers import session_import
 

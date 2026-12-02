@@ -987,6 +987,7 @@
     "theme_light": "라이트",
     "theme_dark": "다크",
     "theme_system": "시스템",
+    "theme_ink": "수묵 산하",
     "languageChanged": "언어가 변경되었습니다",
     "themeChanged": "테마가 변경되었습니다",
     "checkUpdateTitle": "업데이트 확인",

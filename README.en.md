@@ -66,30 +66,30 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
-| 数据库表 | 711 | `dbTables` |
-| schema 文件 | 265 | `dbSchemaFiles` |
-| API 路由 | 5154 | `apiRoutes` |
-| 路由文件 | 740 | `apiRouteFiles` |
-| AI 服务路由 | 733 | `aiServiceRoutes` |
-| WebSocket 端点 | 40 | `wsEndpoints` |
+| 数据库表 | 738 | `dbTables` |
+| schema 文件 | 270 | `dbSchemaFiles` |
+| API 路由 | 5254 | `apiRoutes` |
+| 路由文件 | 774 | `apiRouteFiles` |
+| AI 服务路由 | 752 | `aiServiceRoutes` |
+| WebSocket 端点 | 41 | `wsEndpoints` |
 | 入库模型清单 | 102 | `llmModels` |
 | 发布平台 | 38 | `publishPlatforms` |
 | 端应用包 | 9 | `appPackages` |
-| 共享包 | 18 | `sharedPackages` |
-| CLI 命令文件 | 83 | `cliCommandFiles` |
-| CLI 工具文件 | 112 | `cliToolFiles` |
+| 共享包 | 19 | `sharedPackages` |
+| CLI 命令文件 | 85 | `cliCommandFiles` |
+| CLI 工具文件 | 150 | `cliToolFiles` |
 | 语言 | 5 | `i18nLanguages` |
 | i18n 作用域 | 7 | `i18nScopes` |
 | 语言包 JSON | 35 | `i18nMessageFiles` |
-| 测试文件 | 6205 | `testFiles` |
-| CI 工作流 | 58 | `ciWorkflows` |
+| 测试文件 | 6533 | `testFiles` |
+| CI 工作流 | 59 | `ciWorkflows` |
 | Compose 服务 | 14 | `composeServices` |
-| 工程守门 | 376 | `guardianGates` |
-| — blocking | 341 | `guardianBlocking` |
+| 工程守门 | 386 | `guardianGates` |
+| — blocking | 350 | `guardianBlocking` |
 | — warn | 34 | `guardianWarn` |
-| 跟踪文件 | 24102 | `trackedFiles` |
+| 跟踪文件 | 25626 | `trackedFiles` |
 
-上表由 `node scripts/sync-readme-numbers.mjs`(唯一写入口,索引面取数)生成,最后核对日期 2026-11-26。
+上表由 `node scripts/sync-readme-numbers.mjs`(唯一写入口,索引面取数)生成,最后核对日期 2026-12-01。
 每个数的来源就写在取数键旁边的实现里(`scripts/gen-doc-numbers.mjs` 的 `SOURCES`),**不得手抄、不得另立第二份**。
 
 <!-- END GENERATED NUMBERS -->
@@ -98,11 +98,102 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 ## Recent updates (auto-maintained)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-02**
+- 📚 Docs:收口分析配额审核补齐与最终发布证据 (49baa8757e)
+- 📚 Docs:水墨山河上线手册(构建/预发/切换/回滚/自检) (8349993501)
+
 **2026-12-01**
+- 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
+- 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
+- 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b)
+- 🚀 Feature/Improvement:真跑 BFCL 多轮基准（第六十三轮） (581709640)
+- 🚀 Feature/Improvement:preToolCall 认三态应答，补上覆盖窄的硬缺口（第六十二轮） (dbc73c715)
+- 🔧 Chore/Other:补齐撤销测试文件的版权水印 (7fe69fee6)
+- 🚀 Feature/Improvement:补上图像生成工具入口（第六十一轮） (66002783b)
+- 🔧 Chore/Other:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
+- 🔧 Chore/Other:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
+- 🔧 Chore/Other:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)
+- 🐞 Fix:require 5m sustained outage for service-down rules (d902338b3)
+- 🐞 Fix:require two consecutive ai-feed failures; audit exit 2 is unjudged (eeeee2d9d)
+- 🐞 Fix:收口 zod4 解析与清理 401 诊断日志（Q2-A3） (b346a5d5b)
+- 🐞 Fix:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b)
+- 🐞 Fix:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa77)
+- 📚 Docs:收窄并发工作流标注范围 (1f44a9c34)
+- 📚 Docs:标注并发工作流与最终gen-app收尾状态 (1ff7ce51d)
+- 🐞 Fix:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f)
+- 📚 Docs:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac)
+- 🐞 Fix:SLO budget alerts are log-only, never email (288c1ba40)
+- 📚 Docs:同步API路由热修与最终发布e49d (94ec85bf5)
+- 🐞 Fix:fall back to other color when state file has duplicate ports (ac8297b6b)
+- 📚 Docs:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf)
+- 🐞 Fix:require 4 consecutive failures to email (8b4ca6fb3)
+- 🐞 Fix:anchor locally by default, no periodic anchor email (6d87e33e2)
+- 🐞 Fix:treat overlap-refused and declared undetermined as non-fault (4cbda50cb)
+- 📚 Docs:补记真实资产双云哈希复核与部署循环停用 (9295db5f5)
+- 🐞 Fix:pool keepalive removal never emails; mute reviewer login anomaly (101108535)
+- 🚀 Feature/Improvement:水墨山河改用真水墨长卷底纹 + 苏州瓦墙(web/RN 同源) (ee1d67ead)
+- 📚 Docs:补记二次自动部署拦截与生产快照恢复 (277376032)
+- 📚 Docs:收口最终 Web 构建 1cjV 蓝槽切流、UI 5/5 与零付费复核 (0a006c6d4)
+- 🚀 Feature/Improvement:新增「水墨山河」皮肤(web / RN / 小程序 / 桌面同源) (394dd05fd)
+- 📚 Docs:合并后重生成四语 README 的「最近更新」块 (082132797)
+- 🐞 Fix:preserve keepalive.lastAlertAt when failure ledger updates (cd7afc878)
+- 🔧 Chore/Other:落仓在途改动（RN 标签栏/推送与路由码、api-client、发布证据与 README） (7c966fd89)
+- 🐞 Fix:one-time and non-critical tasks no longer masquerade as ops breaches (d44486ae4)
+- 🐞 Fix:close remaining false-alarm paths (pool no-cred, undelivered once, self-dev non-fault, guardian-leg) (ef544c7d0)
+- 🚀 Feature/Improvement:磁盘水位守卫,磁盘见底前拦住新任务并让 worker 暂停领取 (711186406)
+- 🚀 Feature/Improvement:新增 ihui_relay/ 前缀走本机号池反代 (e893bbfa2)
+- 🚀 Feature/Improvement:root 失效时执行前自动退回最近存在的目录 (97bd9a8f6)
+- ⚡ Perf:STT 支持显卡推理并对齐预热,转写 3556ms→714ms(5x) (931e19b55)
+- 🚀 Feature/Improvement:本地合成 piper 接入语音链路,首响从 2298ms 降到 194ms (a72c7de57)
+- 🚀 Feature/Improvement:步骤失败先截现场图，真实站点问题不再只有一句失败 (759801a3e)
+- 🐞 Fix:代领启动前清理占着同一 profile 的残留 Edge (81675003f)
+- 🐞 Fix:/free-tokens/recipe-health 登记进公开只读清单 (2f4c48dc4)
+- 🐞 Fix:/free-tokens/recipe-health 登记进公开只读清单 (9bb887c11)
+- 🚀 Feature/Improvement:体检结论落盘，开放 /free-tokens/recipe-health 只读接口 (7815c3440)
+- 🚀 Feature/Improvement:代领步骤支持重载重试，点不到转人工，成功后留窗供复制密钥 (198b40827)
+- 🚀 Feature/Improvement:first-audio probe + optional short first segment (off by default, edge-tts jitter finding recorded) (e7e8e910c)
+- 🚀 Feature/Improvement:巡查轮次末尾接入配方体检，探测失败必须留 stderr (543c0a947)
+- 🚀 Feature/Improvement:配方只读探测脚本，三家登录页候选按真机证据校正 (1f3752563)
+- 🐞 Fix:代领登录墙判定改等页面稳定，MiniMax 前端跳转不再漏判 (6f26b7941)
+- 🔧 Chore/Other:代领自测脚本(本地假站点+真 Edge 12 条)与 URL 探针单测 (bddfa1405)
+- ♻️ Refactor:代领页面动作层拆出独立模块，登录墙与成功判据改段级 URL 匹配 (1beb1257a)
+- 🚀 Feature/Improvement:realtime voice dialog (capture/play/barge-in hook + overlay + 5-locale copy + 6 protocol tests) (ac3d3a673)
+- 🚀 Feature/Improvement:实时语音流式会话客户端(三端共用,二进制音频帧上行+分句TTS音频回调+首响指标) (3a53f1e3e)
+- 🚀 Feature/Improvement:主API实时语音编排代理 /ws/voice/stream(上游 ai-service 已完成帧审计/分句TTS/打断) (370e24154)
+- 🔧 Chore/Other:收编更新日志自动产物(含 792726124 与近期多枚) (cbdcb997f)
+- 🚀 Feature/Improvement:实时语音WS链路落地(音频帧上行/分句TTS逐段下发/可打断/逐帧审计,49例全过) (56d5a3f02)
+- 🚀 Feature/Improvement:超时预算随重试放大并封顶,队列水位补 retrying (792726124)
+- 🚀 Feature/Improvement:7x24 第二刀 失败归因与重排(可重试错误用满重试次数, 参数/磁盘满类一次判死) (d01dfdac5)
+- 🔧 Chore/Other:长期记忆两端点文件补版权头与溯源水印 (541bb18c8)
+- 🔧 Chore/Other:固化移动端数据面只读尺子(端点前缀归一/子路径导入/壳承载/props 子组件四处假阳性已修) (1b010d59c)
+- 🔧 Chore/Other:代领相关新文件补溯源水印 (b76f21582)
+- 🔧 Chore/Other:钉住配方白名单与执行器域名表同源 (9d1bf8b46)
+- 🔧 Chore/Other:五语言补齐代领文案 18 键 (303dcca14)
+- 🚀 Feature/Improvement:免费额度卡片加「让 AI 帮我领」入口与进度面板 (3538a185d)
+- 🚀 Feature/Improvement:发起代领、查进度、点继续三个接口 (73ce95b74)
+- 🚀 Feature/Improvement:代领执行器与配方白名单，改用真 Edge 加 CDP 让窗口一定可见 (eccab9f84)
+- 🐞 Fix:批修十处绕档——九处死类名(rounded-sm/3xl 落档为 none/xs/2xl,恢复 Tailwind sm 本意)与一处任意值 14px 落 xl (bf9edcec7)
+- 🚀 Feature/Improvement:代领运行表 free_token_claim_runs 与 resume 迁移 (81384185d)
+- 🔧 Chore/Other:同步更新日志四语言 (d3e9a9a61)
+- 🚀 Feature/Improvement:八卡执行语义显性化并补齐八卡登录态回归矩阵 (7b9cd4a91)
+- 🔧 Chore/Other:摘除三条缺位僵尸决策(fontSize:26/spacing:7/spacing:96)——门已不再判其缺位,账本 20→17、缺位 11→8 与门口径一一对上 (45d8d139f)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (d65f33bb8)
+- 🐞 Fix:prefer native desktop bridge for desktop_browser (cc3ddcd5c)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (2f7cc1776)
+- 🔧 Chore/Other:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77fcb762e)
+- 🔧 Chore/Other:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
+- 🔧 Chore/Other:门自动产物同步 (119410aae)
+- 🐞 Fix:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
+- 🐞 Fix:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
+- 🐞 Fix:任务存储换同步连接池+线程池,解决 Proactor 下 psycopg 异步不可用(浏览器子进程与数据库不再互斥);20 单测改同步 fake (6b18aabb2)
+- 🔧 Chore/Other:同步更新日志四语言 (cbe87acf4)
 - 🔧 Chore/Other:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
+- 🚀 Feature/Improvement:持久任务队列开 HTTP 门 /api/v1/ai/agent-tasks(提交/查询/水位,身份走已验签主体) (5707c8bc5)
+- 🔧 Chore/Other:补默认安装与 SSO cookie 运行证据 (16f52c497)
 - 🔧 Chore/Other:门自动产物同步 (9957379d1)
+- 🚀 Feature/Improvement:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
 - 🐞 Fix:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
-- 🐞 Fix:按用户限流等连接就绪再计数，冷启动首请求不再被误判放行 (2f5c80237)
 - 🔧 Chore/Other:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
 - 🚀 Feature/Improvement:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (fb6bcf7c9)
@@ -169,6 +260,44 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🐞 Fix:包络401回灌状态码,登录失效不再显示操作失败 (ace5c0876)
 
 **2026-11-30**
+- 🐞 Fix:未判定不再冒充报警，读不出不再冒充缺失，全哨兵收口 (313d1179c)
+- 🐞 Fix:二次收口假报警 —— 中性默认来源/施工窗口不发信/两轮确认/硬事件才寄 (ed9a87f00)
+- 🐞 Fix:host-watch 仅高可疑发信，配置基线新增降为警告 (30950ab97)
+- 🐞 Fix:非部署来源强制中性标题，稳定告警身份，杜绝假部署失败与重复刷屏 (4b191f32d)
+- 📚 Docs:记录零成本生产分发展测结果 (cc2aa2cf0)
+- 🐞 Fix:未知邮件旗标留痕，避免再次静默落回默认部署失败标题 (0823fe59a)
+- 🐞 Fix:修复 --subject 静默丢弃导致的假部署失败标题，并给调度哨兵加两轮确认闸 (dda0dd2da)
+- 📚 Docs:记录零付费红线,企微不做付费认证 (ea1fa9283)
+- 📚 Docs:增设零付费红线,项目禁止任何付费开销 (af8d5469c)
+- 🐞 Fix:外锚邮件标题加 [无视] 前缀，避免机主误当告警关注 (1faa916b4)
+- 📚 Docs:记录企微模块级实测与干净长稳样本 (bb8e85033)
+- 📚 Docs:修正企微账号误判并记录真实送达 (cde2f823f)
+- 📚 Docs:记录入库后 checkout 漂移与发布分支 (a0f91adfc)
+- 📚 Docs:记录长稳中断样本与独立进程重启 (21c98ed09)
+- 🐞 Fix:停用已失效计划任务并在 roster 存证，消除调度健康哨兵误报 (f897288ae)
+- 📚 Docs:记录免费短信/IM与COS/R2双云接通及代码入库 (2e5e3728a)
+- 🐞 Fix:标签栏改为占位停靠并加大字号胶囊高度（Q2-A3） (4fa1bb7a5)
+- 🐞 Fix:收口 2 倍字号原生裁切与读屏焦点（Q2-A3） (029f11c6e)
+- 📚 Docs:按上线决策更新证据并记录短信模板 2791257 (794efdddf)
+- 📚 Docs:收口最终生产构建、切流与 24h 长稳运行证据 (5656652c8)
+- 🐞 Fix:定向解析 core 的 query-string 到 7.x，消除 getPathFromState 异常 (b43d411c4)
+- 🐞 Fix:200% 字号下导航标题/横幅/统计文案不再截断 (54406a7df)
+- 📚 Docs:去除在途改动数量硬编码 (153564c85)
+- 📚 Docs:说明构建后仅桌面文件提交，不影响 Web 产物 (9cb765e35)
+- 📚 Docs:记录构建后仅桌面文件的提交，Web 产物仍为当前 (6d91edf0b)
+- 📚 Docs:收口证据记录 worktree 删除与部署环手动化 (6002f2b6d)
+- 📚 Docs:补充最终 ClamAV 与 EICAR 生产复测证据 (918153e50)
+- 📚 Docs:生产主线收敛与最终收口证据 (423820391)
+- 🔧 Chore/Other:guard linking pattern uniqueness (a4eb90177)
+- 🐞 Fix:resolve SecuritySettings/settings linking conflict (b35e080e6)
+- 🐞 Fix:keep web tab labels readable at 200% font (b6951001b)
+- 📚 Docs:补齐生产资产扫描与 EICAR 拒绝证据 (fc1da4c30)
+- 📚 Docs:记录生产蓝绿代码发布与生产冒烟结果 (3960eff7a)
+- 🚀 Feature/Improvement:enforce 44px touch targets and wire suite into check:all (b39d0f447)
+- 🚀 Feature/Improvement:forbid static light/dark palette in shared screens (182b17297)
+- 🔧 Chore/Other:block gate-analyse on ten accessibility gates (8e68f3398)
+- 🚀 Feature/Improvement:make text inputs grow at 200% font scale (725744da4)
+- 🚀 Feature/Improvement:remove fixed text boxes for 200% font scaling (6bd44e921)
 - 📚 Docs:同步最近更新条目 (847ee068b)
 - 🐞 Fix:本地自测包可用独立包名,不再与商店包签名/版本互撞 (cd7253332)
 - 📚 Docs:小程序端首屏签收（miniapp 0 → 1） (51f8c9acd)

@@ -152,7 +152,7 @@ export function CirclePostScreen({
                   style={styles.thumbRemove}
                   accessibilityLabel="移除图片"
                   onPress={() => onRemoveImage(img.key)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <X size={14} color={tk.surface.light} />
                 </TouchableOpacity>

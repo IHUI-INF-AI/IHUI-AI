@@ -750,7 +750,7 @@ function createStyles(tk: AppThemeTokens) {
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     searchInput: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

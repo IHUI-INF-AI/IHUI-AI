@@ -1,13 +1,20 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
- * /start 八卡 → Agent 的登录态自动发送回归。
+ * /start 八卡 → Agent 的登录态回归矩阵。
  *
  * 这里不碰真实账号/数据库：用一次性 auth_token cookie 骗过前端鉴权，
  * 再用 page.route 拦掉后端请求，只断言浏览器真正发出的 /api/ai/chat/stream 载荷。
- * 判别点：点「发布数据」的 AI 代做后，请求 messages[0] 必须是卡片的起始指令，
- * agentTools 必须包含 get_publish_stats —— 这正是上一版只打开页面时缺失的那一步。
+ * 每张卡都必须同时满足三件事：
+ * 1. 点击后进入 /chat，输入框带该卡配置的起始指令；
+ * 2. 已选工具芯片包含该卡的 agentTool；
+ * 3. 只读卡真的发出第一条 message + agentTools，写入卡只预填、绝不自动发送。
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+
+import { START_SERVICES } from '../src/config/start-services'
 
 // 本机无 Playwright 自带 chromium 时可用系统 Edge 跑：
 // PLAYWRIGHT_CHANNEL=msedge pnpm exec playwright test ...；CI 不设则走默认 chromium。
@@ -17,15 +24,11 @@ test.use({
     : {},
 })
 
-test('发布数据卡自动发出起始指令并携带 get_publish_stats', async ({ page }) => {
-  test.setTimeout(60_000)
-  const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8801'
-  const streams: Array<{ url: string; body: Record<string, unknown> }> = []
+test.describe.configure({ mode: 'serial' })
 
-  await page.context().addCookies([
-    { name: 'auth_token', value: 'e2e-mock-token', url: baseURL, httpOnly: false, sameSite: 'Lax' },
-  ])
+type StreamCall = { url: string; body: Record<string, unknown> }
 
+async function mockStartAgentBackend(page: Page, streams: StreamCall[]) {
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     const url = req.url()
@@ -100,21 +103,72 @@ test('发布数据卡自动发出起始指令并携带 get_publish_stats', async
       body: JSON.stringify({ code: 0, success: true, data: {} }),
     })
   })
+}
 
-  await page.goto(`${baseURL}/start`, { waitUntil: 'domcontentloaded' })
-  await page.waitForTimeout(1800)
-  const cards = page.locator('button:has-text("AI 代做")')
-  await expect(cards).toHaveCount(8)
-  await cards.nth(2).click()
-  await expect(page).toHaveURL(/\/chat\?conversationId=/)
+for (const service of START_SERVICES) {
+  test(`${service.title}卡：${service.agentAutoSend ? '自动执行' : '只预填'}并带 ${service.agentTool}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8801'
+    const streams: StreamCall[] = []
 
-  await expect.poll(() => streams.length, { timeout: 15_000 }).toBeGreaterThan(0)
-  const payload = streams[0]?.body as {
-    messages?: Array<{ content?: string }>
-    agentTools?: string[]
-  }
-  expect(payload.messages?.[0]?.content).toBe(
-    '看看最近 30 天的发布数据，并告诉我哪里需要优化。',
-  )
-  expect(payload.agentTools).toContain('get_publish_stats')
-})
+    await page
+      .context()
+      .addCookies([
+        {
+          name: 'auth_token',
+          value: 'e2e-mock-token',
+          url: baseURL,
+          httpOnly: false,
+          sameSite: 'Lax',
+        },
+      ])
+    await mockStartAgentBackend(page, streams)
+
+    await page.goto(`${baseURL}/start`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('[data-testid^="start-agent-"]')).toHaveCount(
+      START_SERVICES.filter((s) => s.agentTool).length,
+    )
+
+    // 等真正水合完成再点卡：SSR 出的按钮先可见，React onClick 还没挂上时
+    // 首次真实点击会被吞掉。用命令栏示例按钮做探针，只有 React 处理了才回填输入框。
+    const commandInput = page.locator('form[aria-label="用一句话开始"] input').first()
+    await expect(async () => {
+      await page.getByRole('button', { name: '看看上周发布数据' }).click({ timeout: 3_000 })
+      await expect(commandInput).toHaveValue('看看上周发布数据', { timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
+
+    const agentButton = page.getByTestId(`start-agent-${service.id}`)
+    await expect(agentButton).toHaveText(service.agentAutoSend ? 'AI 执行' : 'AI 预填')
+    await expect(agentButton).toHaveAttribute(
+      'title',
+      service.agentAutoSend ? '点击后直接执行只读查询' : '点击后预填指令，确认再发送',
+    )
+    await agentButton.click()
+    await expect(page).toHaveURL(/\/chat/)
+
+    const input = page.locator('textarea').first()
+    await expect(input).toBeVisible({ timeout: 15_000 })
+
+    if (service.agentAutoSend) {
+      await expect.poll(() => streams.length, { timeout: 15_000 }).toBeGreaterThan(0)
+      const payload = streams[0]?.body as {
+        messages?: Array<{ content?: string }>
+        agentTools?: string[]
+      }
+      expect(payload.messages?.[0]?.content).toBe(service.agentPrompt)
+      expect(payload.agentTools).toContain(service.agentTool)
+      // 自动发送后输入框清空，指令应已经进入用户消息气泡，而不是只停在草稿里。
+      await expect.poll(() => input.inputValue(), { timeout: 10_000 }).toBe('')
+      await expect(page.getByText(service.agentPrompt, { exact: true }).first()).toBeVisible()
+    } else {
+      await page.waitForTimeout(2_500)
+      expect(streams).toHaveLength(0)
+      await expect(input).toHaveValue(service.agentPrompt)
+    }
+
+    await expect(page.getByText(service.agentTool as string).first()).toBeVisible()
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

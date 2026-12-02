@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
     searchInput: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

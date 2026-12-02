@@ -1,0 +1,163 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 实时语音 hook 的协议级单测(不碰真人麦克风)。
+ *
+ * 为什么这样测:`useRealtimeVoice` 有三条腿 —— 采集(要 AudioContext + getUserMedia)、
+ * 上行(WebSocket 二进制帧)、播放(要能解码 mp3)。后两条在本机不可靠(没有声卡素材、
+ * 也没有登录态),所以这里只钉**协议与状态机**这一层:
+ *   · connect 成功后是否按序发出 start / commit / interrupt / close;
+ *   · 服务端事件(stt/final/turn_end)是否驱动 UI 状态与指标;
+ *   · PCM 量化是否满足 s16le 边界(±1 不溢出,静音为 0)。
+ * 真麦克风与真播放只能由人在有登录态的浏览器里点,这里不假装测过。
+ */
+import { renderHook, waitFor, act } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { floatToPcm16, useRealtimeVoice, REALTIME_VOICE_FRAME_BYTES } from '@/hooks/use-realtime-voice'
+
+vi.mock('@/lib/api', () => ({
+  getStreamBaseUrl: () => 'http://localhost:8802',
+}))
+
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: {
+    getState: () => ({ token: 'test-token' }),
+  },
+}))
+
+class FakeSocket {
+  static instances: FakeSocket[] = []
+  readyState = 0
+  binaryType = ''
+  sent: Array<string | ArrayBuffer | Uint8Array> = []
+  onopen: ((ev: unknown) => void) | null = null
+  onmessage: ((ev: { data: unknown }) => void) | null = null
+  onclose: ((ev: unknown) => void) | null = null
+  onerror: ((ev: unknown) => void) | null = null
+
+  constructor(public url: string) {
+    FakeSocket.instances.push(this)
+    queueMicrotask(() => {
+      this.readyState = 1
+      this.onopen?.({})
+    })
+  }
+
+  send(data: string | ArrayBuffer | Uint8Array) {
+    this.sent.push(data)
+  }
+
+  close() {
+    this.readyState = 3
+  }
+
+  /** 测试里模拟服务端下发文本帧 */
+  emit(payload: Record<string, unknown>) {
+    this.onmessage?.({ data: JSON.stringify(payload) })
+  }
+}
+
+describe('floatToPcm16', () => {
+  it('把 ±1 量化到 s16 边界且不溢出', () => {
+    const out = floatToPcm16([1, -1, 0, 2, -3])
+    expect(out[0]).toBe(32767)
+    expect(out[1]).toBe(-32768)
+    expect(out[2]).toBe(0)
+    // 超范围要夹住,不能回绕成负/正
+    expect(out[3]).toBe(32767)
+    expect(out[4]).toBe(-32768)
+  })
+
+  it('一帧 100ms 换算成 3200 字节', () => {
+    expect(REALTIME_VOICE_FRAME_BYTES).toBe(3200)
+  })
+})
+
+describe('useRealtimeVoice', () => {
+  beforeEach(() => {
+    FakeSocket.instances = []
+    vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
+    // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
+    Object.defineProperty(globalThis.navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('no device'), { name: 'NotFoundError' })) },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('start 后先建连、再发 start 帧,并进入聆听态', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]
+    expect(sock.url).toContain('/ws/voice/stream?token=test-token')
+    const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
+    expect(first.type).toBe('start')
+    expect(first.autoCommit).toBe(true)
+    expect(result.current.state).toBe('listening')
+
+    act(() => sock.emit({ type: 'ready', sessionId: 'vsl_test', sampleRate: 16000, frameMs: 100, frameBytes: 3200 }))
+    expect(result.current.state).toBe('listening')
+  })
+
+  it('stt / final / turn_end 依次落到状态、正文与指标', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]
+    act(() => {
+      sock.emit({ type: 'stt', text: '帮我查一下今天的日程', sttMs: 420 })
+      sock.emit({ type: 'final', text: '你有两个会。', engineMs: 880 })
+      sock.emit({
+        type: 'turn_end',
+        metrics: { sttMs: 420, engineMs: 880, firstAudioMs: 1120, totalMs: 2400, segments: 2, frames: 14 },
+      })
+    })
+    expect(result.current.transcript).toContain('日程')
+    expect(result.current.reply).toContain('两个会')
+    expect(result.current.metrics?.firstAudioMs).toBe(1120)
+    expect(result.current.metrics?.segments).toBe(2)
+  })
+
+  it('interrupt 会向服务端发中断帧并回到聆听态', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]
+    act(() => {
+      sock.emit({ type: 'final', text: '这是一段很长的回复……', engineMs: 900 })
+    })
+    act(() => {
+      result.current.interrupt()
+    })
+    const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
+    expect(sent.some((s) => s.includes('"interrupt"'))).toBe(true)
+    expect(result.current.state).toBe('listening')
+  })
+
+  it('stop 会发 close 并回到待命', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]
+    act(() => {
+      result.current.stop()
+    })
+    const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
+    expect(sent.some((s) => s.includes('"close"'))).toBe(true)
+    expect(result.current.state).toBe('idle')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

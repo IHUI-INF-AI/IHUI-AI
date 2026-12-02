@@ -5,6 +5,7 @@
 import { View } from '@tarojs/components'
 import type { CSSProperties, PropsWithChildren } from 'react'
 import { themeWindowBg, useThemeRoot } from '@/lib/theme'
+import { skinWindowBg, useSkinClass } from '@/lib/skin'
 
 interface ThemeRootProps extends PropsWithChildren<unknown> {
   className?: string
@@ -28,9 +29,20 @@ interface ThemeRootProps extends PropsWithChildren<unknown> {
  */
 export default function ThemeRoot({ children, className = '', style }: ThemeRootProps) {
   const { resolved, themeClass } = useThemeRoot()
-  const cls = ['theme-root', themeClass, className].filter(Boolean).join(' ')
+  // 整屏皮肤(2026-12-01):与 .dark 同构的类名开关;CSS 变量块在 app.css 的 .skin-ink
+  const skinClass = useSkinClass()
+  const cls = ['theme-root', themeClass, skinClass, className].filter(Boolean).join(' ')
   return (
-    <View className={cls} style={{ backgroundColor: themeWindowBg(resolved), ...style }}>
+    <View
+      className={cls}
+      style={{
+        // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
+        backgroundColor: skinClass
+          ? skinWindowBg('ink', resolved)
+          : themeWindowBg(resolved),
+        ...style,
+      }}
+    >
       {children}
     </View>
   )

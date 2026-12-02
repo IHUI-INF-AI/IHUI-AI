@@ -118,7 +118,8 @@ describe('hookBlockReason — 装车面', () => {
     expect(bare, `裸插值应只剩出口里那 1 处,实得 ${bare}`).toBe(1);
     const calls = [...src.matchAll(/reason: hookBlockReason\(/g)].length;
     // G-916424 增补第 5 处:runPermissionRequest 的 blockOnError 阻断 reason 同走唯一成形出口。
-    expect(calls, `应有 5 处 reason 走出口,实得 ${calls}`).toBe(5);
+    // 第六十二轮增补第 6 处:runPreToolCall 的三态 deny 阻断 reason 同走这一出口。
+    expect(calls, `应有 6 处 reason 走出口,实得 ${calls}`).toBe(6);
   });
 
   it('函数体内不得再建第二套脱敏正则(唯一出口纪律)', () => {

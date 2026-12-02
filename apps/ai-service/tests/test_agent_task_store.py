@@ -20,21 +20,25 @@ import app.services.agent_task_store as m
 
 
 class _FakeCursor:
-    """psycopg cursor 最小 fake(fetchone / fetchall / rowcount)。"""
+    """psycopg cursor 最小 fake(fetchone / fetchall / rowcount)。
+
+    2026-12-01:存储层换同步池 + to_thread,这里的方法也跟着去 async ——
+    被测代码在线程里同步调用它们,不能再是协程。
+    """
 
     def __init__(self, rows: list | None = None, rowcount: int = 0):
         self._rows = rows or []
         self.rowcount = rowcount
 
-    async def fetchone(self):
+    def fetchone(self):
         return self._rows[0] if self._rows else None
 
-    async def fetchall(self):
+    def fetchall(self):
         return list(self._rows)
 
 
 class _FakeConn:
-    """psycopg 异步连接最小 fake(记录 execute 调用,可注入行集/异常/影响行数)。"""
+    """psycopg 同步连接最小 fake(记录 execute 调用,可注入行集/异常/影响行数)。"""
 
     def __init__(self, rows: list | None = None, rowcount: int = 0,
                  error: Exception | None = None):
@@ -43,21 +47,21 @@ class _FakeConn:
         self._rowcount = rowcount
         self._error = error
 
-    async def execute(self, sql: str, params=None):
+    def execute(self, sql: str, params=None):
         if self._error is not None:
             raise self._error
         self.executed.append((sql, tuple(params) if params is not None else ()))
         return _FakeCursor(self._rows, self._rowcount)
 
-    async def __aenter__(self):
+    def __enter__(self):
         return self
 
-    async def __aexit__(self, *exc):
+    def __exit__(self, *exc):
         return False
 
 
 class _FakePool:
-    """psycopg AsyncConnectionPool 最小 fake(connection() 返回预置 conn)。"""
+    """psycopg ConnectionPool 最小 fake(connection() 返回预置 conn)。"""
 
     def __init__(self, conn: _FakeConn):
         self._conn = conn
@@ -66,7 +70,7 @@ class _FakePool:
     def connection(self):
         return self._conn
 
-    async def close(self):
+    def close(self):
         self.closed = True
 
 
@@ -269,6 +273,50 @@ async def test_exhaust_marks_failed_only_when_attempts_used_up():
     assert params[0] == "failed" and "attempt >= max_attempts" in sql
 
 
+# ---------------- 失败重排(第二期第一刀) ----------------
+
+async def test_retry_failure_keeps_three_cas_conditions_and_error_text():
+    conn = _FakeConn(rows=[_row(state="queued", attempt=2,
+                                error_code="EXECUTOR_ERROR_RETRYABLE")])
+    store = _store_with(conn)
+
+    task = await store.retry_failure(
+        task_id="t-1", worker_id="w-1",
+        error_code="EXECUTOR_ERROR_RETRYABLE", error_message="connection reset",
+    )
+
+    assert task is not None and task.state == "queued"
+    sql, params = conn.executed[0]
+    # 三个 CAS 条件缺一不可:仍是本人持有 ∧ 仍在 running ∧ 还有剩余次数
+    assert "lease_owner = %s" in sql
+    assert "attempt < max_attempts" in sql
+    assert params[:6] == (
+        "queued", "EXECUTOR_ERROR_RETRYABLE", "connection reset",
+        "t-1", "running", "w-1",
+    )
+    # 上次的失败原因必须留在单据上,否则排队中的任务变成"一片空白重跑"
+    assert "error_code = %s" in sql and "error_message = %s" in sql
+
+
+async def test_retry_failure_returns_none_when_cas_misses():
+    store = _store_with(_FakeConn(rows=[]))
+    out = await store.retry_failure(
+        task_id="t-1", worker_id="w-1", error_code="X", error_message="",
+    )
+    assert out is None
+
+
+async def test_retry_failure_does_not_bump_attempt_itself():
+    # attempt 在 claim 时自增;这条 SQL 再 +1 就会双计,3 次实际上只够跑 1 次半
+    conn = _FakeConn(rows=[_row(state="queued")])
+    store = _store_with(conn)
+    await store.retry_failure(
+        task_id="t-1", worker_id="w-1", error_code="X", error_message="",
+    )
+    sql, _ = conn.executed[0]
+    assert "attempt = attempt + 1" not in sql
+
+
 # ---------------- 查询与降级 ----------------
 
 async def test_get_and_stats():
@@ -281,6 +329,19 @@ async def test_get_and_stats():
                                  {"state": "running", "n": 1}])
     stats = await _store_with(conn_stats).stats()
     assert stats == {"queued": 3, "running": 1}
+
+
+async def test_retrying_count_selects_queued_and_running_over_attempt_one():
+    """重试中是 queued/running 的横切面,必须两头都算,否则漏掉活单。"""
+    conn = _FakeConn(rows=[{"n": 2}])
+    assert await _store_with(conn).retrying_count() == 2
+    sql, _ = conn.executed[0]
+    assert "attempt > 1" in sql
+    assert "queued" in sql and "running" in sql
+
+
+async def test_retrying_count_is_zero_when_no_row():
+    assert await _store_with(_FakeConn(rows=[])).retrying_count() == 0
 
 
 async def test_row_to_task_ignores_unknown_columns():

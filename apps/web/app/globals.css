@@ -2430,3 +2430,168 @@ html:not([data-focus-ring='true'])
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: auto;
 }
+
+/* ==========================================================================
+   「水墨山河」主题皮肤装饰层(2026-12-01,同日三改:改用水墨长卷底纹)
+   - 色板本体唯一真相源: packages/design-tokens/src/skins.ts(INK_SKIN / INK_MOTIF)
+     这里只是它的 CSS 投影,由 scripts/tests/ink-skin-parity.test.mjs 对账;
+     改色先改 skins.ts,再同步这里(不许只改一边)。
+   - 三层:
+       长卷底纹 ink-scroll.jpg  满幅 cover,正片叠底 26%,下缘渐隐   ==> 宣纸水墨山水
+       下缘瓦墙 ink-wall.jpg    贴底 200px,上缘渐隐               ==> 苏州白墙灰瓦 + 龙纹瓦当 + 松枝
+       左下版图  矢量线稿                                     ==> 中国地图意象
+     正文区(中间)不画纹样 —— 不是靠蒙版遮,而是根本没画在那里。
+   - 暗档不能用 multiply(深底相乘只会发黑),改 screen 16% = 月下淡墨。
+   - 指针穿透 + 负 z-index + aria-hidden:不挡点击、不挡读屏、不参与 Tab 序。
+   - 只在本皮肤生效时挂载(html[data-skin='ink']),其它主题零成本(连图都不请求)。
+   ========================================================================== */
+
+html[data-skin='ink'] {
+  --ink-ink: #2a322f;
+  --ink-paper: #f6f2e7;
+  --ink-wall: #fcfaf2;
+  --ink-tile: #707a7d;
+  --ink-vermilion: #9e3b2e;
+  --ink-jade: #4a7a67;
+  --ink-mist: #b9c7c2;
+
+  /* 宣纸底 + 两团淡墨湿气;钉在 html 上,body 让位给装饰层 */
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(
+      1200px 620px at 8% -10%,
+      color-mix(in srgb, var(--ink-mist) 22%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      980px 540px at 96% 8%,
+      color-mix(in srgb, var(--ink-jade) 12%, transparent),
+      transparent 70%
+    );
+  background-attachment: fixed;
+  isolation: isolate;
+}
+
+html[data-skin='ink'] body {
+  background-color: transparent;
+}
+
+/* 夜山水档:墨色翻成月白、瓦色压深 */
+html.dark[data-skin='ink'] {
+  --ink-ink: #dcd6c8;
+  --ink-paper: #14181a;
+  --ink-wall: #1b2023;
+  --ink-tile: #6b7578;
+  --ink-vermilion: #c25a49;
+  --ink-jade: #5e8c79;
+  --ink-mist: #4b5a55;
+}
+
+html[data-skin='ink'] ::selection {
+  background: color-mix(in srgb, var(--ink-vermilion) 26%, transparent);
+}
+
+/* 装饰层根:贴视口、负层、不接事件、不外溢 */
+.ink-scenery {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+/* 纸纹在前(罩住不透明面板),画心在后(只从底缝露出) */
+.ink-scenery--front {
+  z-index: 30;
+}
+
+.ink-scenery--back {
+  z-index: -1;
+}
+
+.ink-scenery__plate {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+/* 1) 长卷底纹:满幅宣纸水墨,下缘渐隐进正文 */
+.ink-scenery__scroll {
+  inset: 0;
+  background-size: cover;
+  background-position: center top;
+  opacity: 0.11;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
+  mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
+}
+
+/* 2) 下缘瓦墙:苏州白墙灰瓦 + 龙纹瓦当 + 松枝,上缘与左右渐隐 */
+.ink-scenery__wall {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  background-size: cover;
+  background-position: 100% 84%;
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  -webkit-mask-image:
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
+    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image:
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
+    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* 3) 左下版图线稿 */
+.ink-scenery__map {
+  left: 182px;
+  bottom: 92px;
+  width: 150px;
+  height: 106px;
+}
+
+.ink-scenery__map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 暗档:深底不能相乘,改 screen;瓦墙也降一档 */
+html.dark .ink-scenery__scroll {
+  opacity: 0.07;
+  mix-blend-mode: screen;
+}
+
+html.dark .ink-scenery__wall {
+  opacity: 0.3;
+  mix-blend-mode: screen;
+}
+
+html.dark .ink-scenery__map {
+  opacity: 0.3;
+}
+
+/* 窄屏:长卷不动(cover 自适配),瓦墙压低,版图缩到左缘 */
+@media (max-width: 640px) {
+  .ink-scenery__wall {
+    height: 136px;
+    opacity: 0.5;
+  }
+  .ink-scenery__map {
+    left: 12px;
+    bottom: 150px;
+    width: 156px;
+    height: 110px;
+  }
+}
+
+/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文 */
+@media print {
+  .ink-scenery {
+    display: none;
+  }
+}

@@ -127,7 +127,7 @@ export function KnowledgeBaseScreen({
           {selectionMode ? (
             <TouchableOpacity
               onPress={() => onToggleSelect?.(item.id)}
-              hitSlop={8}
+              hitSlop={11}
               activeOpacity={0.7}
               style={[styles.checkBox, selected && styles.checkBoxOn]}
               accessibilityRole="checkbox"

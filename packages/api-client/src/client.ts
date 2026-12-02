@@ -166,10 +166,11 @@ function createAuthRuntimeState(): AuthRuntimeState {
 const authRuntimeGlobal = globalThis as typeof globalThis & {
   __IHUI_API_AUTH_RUNTIME_V1__?: AuthRuntimeState
 }
-const authRuntime: AuthRuntimeState =
-  typeof window !== 'undefined'
-    ? (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??= createAuthRuntimeState())
-    : createAuthRuntimeState()
+// 不再用 `typeof window` 做分支:RN/Hermes 没有 window 时,分包会各自新建 runtime,
+// 出现「A 份 setTokenProvider、B 份 fetch 读 tokenProvider=null」⇒ 所有鉴权请求 401。
+// globalThis 在所有端(浏览器/RN/worker/Tauri)都稳定存在,统一收敛即可。
+const authRuntime: AuthRuntimeState = (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??=
+  createAuthRuntimeState())
 // 2026-09-04 根治刷新风暴:刷新失败后的冷却窗口(毫秒)。
 // refresh token 已失效时,每次 401 都会触发一次 refresh(后端单次轮转 + RFC 6749 §10.4
 // family 吊销),并发业务请求各 401 → 各触发一次 → 形成 6+ 次串行 /auth/refresh 风暴,

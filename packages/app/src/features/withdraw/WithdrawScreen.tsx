@@ -296,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       // 控件高度唯一源:touch=44(无障碍最小边);不再写 50 的第二份真相。
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

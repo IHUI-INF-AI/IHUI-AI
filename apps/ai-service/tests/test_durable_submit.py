@@ -11,10 +11,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-import pytest
-
 import app.services.durable_submit as m
-from app.services.agent_task_store import AgentTask, TASK_QUEUED, TaskStoreUnavailable
+from app.services.agent_task_store import TASK_QUEUED, AgentTask, TaskStoreUnavailable
 
 
 class _FakeStore:
@@ -49,6 +47,9 @@ class _FakeStore:
 
     async def stats(self):
         return {"queued": 1}
+
+    async def retrying_count(self) -> int:
+        return 0
 
 
 # ---------------- 正常提交 ----------------
@@ -144,7 +145,20 @@ async def test_list_durable_and_stats_pass_through():
     await m.submit_durable("echo", {}, owner_id="u-1", store=store)
     rows = await m.list_durable("u-1", limit=10, store=store)
     assert len(rows) == 1 and rows[0]["owner_id"] == "u-1"
-    assert await m.durable_stats(store=store) == {"queued": 1}
+    # 水位 = 状态计数 + 重试中计数(后者是横切面,不是一种状态)
+    assert await m.durable_stats(store=store) == {"queued": 1, "retrying": 0}
+
+
+async def test_durable_stats_degrades_when_retrying_count_fails():
+    # 附加指标读不到时不能把主水位带崩,也不能伪装成 0 —— 用 -1 明示"没量到"
+    class _Broken(_FakeStore):
+        async def retrying_count(self) -> int:
+            raise RuntimeError("库连接断了")
+
+    store = _Broken()
+    stats = await m.durable_stats(store=store)
+    assert stats["queued"] == 1
+    assert stats["retrying"] == -1
 
 
 async def test_deadline_is_forwarded():

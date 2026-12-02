@@ -22,6 +22,8 @@ const sandboxPrecheck = precheckSandbox
 const defaultBlockedEnvVars = DEFAULT_BLOCKED_ENV_VARS
 // 按操作分维的文件访问裁决(goal-b49 复现对侧能力):读正文之前先问这一层。
 import { evaluateFileAccess, toAclPath, announceGuardUnjudged } from '../sandbox/file-access-policy.js';
+// 第六十一轮:图像生成入口(底层走既有 /v1/images/generations,这里只补模型看得见的那一层)
+import { image_generate } from './image-tools.js';
 import { markPostToolCallDeferred, runDeferredPostToolCall } from '../hooks/index.js';
 import { highlightCode } from '../highlight.js';
 import {
@@ -1963,6 +1965,7 @@ export const kill_command: Tool = {
 };
 
 export const BUILTIN_TOOLS: Tool[] = [
+  image_generate,
   read_file,
   list_dir,
   grep,

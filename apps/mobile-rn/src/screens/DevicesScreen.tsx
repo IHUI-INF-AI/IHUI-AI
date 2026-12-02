@@ -957,7 +957,8 @@ function makeStyles() {
     checkBox: {
       width: 18,
       height: 18,
-      borderRadius: 4,
+      // 18×18 不是正圆盒(半边 9);4 已不在档表(2026-11-26 删 4px 档),最近档 2 与 6 等距,平手取小落 xs。
+      borderRadius: rnRadius.xs,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       alignItems: 'center',

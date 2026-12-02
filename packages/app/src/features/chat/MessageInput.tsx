@@ -92,8 +92,7 @@ export function MessageInput({
       {/* 全屏模式 header(返回按钮 + 提示) */}
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
-          <TouchableOpacity
-            accessibilityRole="button"
+          <TouchableOpacity accessibilityRole="button"
             onPress={onFullscreenToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={styles.fullscreenBackBtn}
@@ -123,8 +122,7 @@ export function MessageInput({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <TouchableOpacity
-                  accessibilityRole="button"
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
                   activeOpacity={0.7}
@@ -172,9 +170,8 @@ export function MessageInput({
                     </Text>
                   </View>
                 )}
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  hitSlop={11}
+                <TouchableOpacity accessibilityRole="button"
+                  hitSlop={15}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
@@ -206,8 +203,7 @@ export function MessageInput({
 
         {/* 文本输入区(语音模式下隐藏) */}
         {isVoiceMode ? (
-          <Pressable
-            accessibilityRole="button"
+          <Pressable accessibilityRole="button"
             style={styles.voiceBarWrap}
             onPressIn={onVoiceStart}
             onPressOut={onVoiceEnd}
@@ -300,11 +296,7 @@ export function MessageInput({
             </TouchableOpacity>
           ) : null}
           {isStreaming ? (
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.sendBtn, styles.sendBtnStop]}
-              onPress={onStop}
-            >
+            <TouchableOpacity accessibilityRole="button" style={[styles.sendBtn, styles.sendBtnStop]} onPress={onStop}>
               <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
             </TouchableOpacity>
           ) : isSending ? (
@@ -312,8 +304,7 @@ export function MessageInput({
               <ActivityIndicator color={tk.surface.light} size="small" />
             </View>
           ) : (
-            <TouchableOpacity
-              accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={onSend}
               disabled={!canSend}
@@ -504,11 +495,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
-    sendBtnText: {
-      color: tk.surface.light,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
+    sendBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.danger.deepText },
   })
 }

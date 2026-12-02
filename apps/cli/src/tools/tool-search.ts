@@ -18,6 +18,16 @@ import { listTools, type Tool, type ToolResult, type ToolContext } from './index
 import { renderToolSchema } from './tool-surface.js';
 import { shouldDeferTool } from './defer-policy.js';
 import { suggestToolNames } from './tool-name-resolve.js';
+import type { ToolEmbedder } from './tool-embedding.js';
+import {
+  TOOL_VECTOR_NEIGHBOR_MIN_COSINE,
+  TOOL_VECTOR_NEIGHBOR_RELATIVE,
+  TOOL_VECTOR_TAKEOVER_MAX,
+  TOOL_VECTOR_TAKEOVER_MIN_COSINE,
+  cosineSimilarity,
+  toolEmbeddingsEnabled,
+  vectorScoreForCosine,
+} from './tool-vectors.js';
 
 const TOOL_SEARCH_TOOL_NAME = 'tool_search';
 
@@ -90,6 +100,8 @@ export interface ToolSearchOptions {
   tools?: () => readonly Tool[];
   /** 揭示预算(字节);缺省 `REVEAL_BUDGET_BYTES`。测试用注入，生产不传。 */
   revealBudgetBytes?: number;
+  /** 语义向量通道（第五轮）；不注入＝纯词法，零网络、零行为变化。 */
+  embed?: ToolEmbedder;
 }
 
 export interface ToolSearchHit {
@@ -115,6 +127,11 @@ const CJK_GRAM_CAP = 12;
 const PARAM_TOKEN_SCORE = 6;
 const PARAM_DESCRIPTION_SCORE = 3;
 const PARAM_CJK_GRAM_SCORE = 2;
+/**
+ * 示例面命中权重（2026-11-30）：低于参数名/参数描述，高于零。
+ * 示例是"用户怎么说"的语料，不是工具的正式契约 —— 它帮召回，不许翻盘。
+ */
+const EXAMPLE_TOKEN_SCORE = 2;
 const PARAM_SCORE_CAP = 10;
 
 const CJK_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff]/;
@@ -360,11 +377,17 @@ function cjkBigrams(token: string): string[] {
   return grams;
 }
 
+/** 单字"写"的歧义护栏（第七轮）：闲聊"帮我写一首诗/写篇文章"里"写"只是动词，
+ *  不该把 write 族当成对口工具灌进 hits；只有查询里出现写目标（文件/内容/代码/文本/
+ *  文档/正文/覆盖/保存/写入/写到/写进）时才认这条别名。 */
+const WRITE_TARGET = /(文件|内容|代码|文本|文档|正文|覆盖|保存|写入|写到|写进)/;
+
 /** 中文 token 命中的英文词根(去重);纯英文 token 返回空(它自己就是词根)。 */
 function aliasTermsFor(token: string): string[] {
   if (!CJK_CHAR.test(token)) return [];
   const terms: string[] = [];
   for (const [zh, en] of CJK_NAME_ALIASES) {
+    if (zh === '写' && !WRITE_TARGET.test(token)) continue;
     if (token.includes(zh)) terms.push(...en);
   }
   return Array.from(new Set(terms));
@@ -408,13 +431,35 @@ function parameterText(tool: Pick<Tool, 'parameters'>): { keys: string; text: st
   return { keys: keyParts.join(' '), text: `${keyParts.join(' ')} ${descParts.join(' ')}` };
 }
 
+/**
+ * 示例面文本（2026-11-30）：把已注入的 tool use examples 并进检索语料。
+ *
+ * 立因：用户不会用 schema 的词说话。他要"把这段在好几处都换掉"，`edit_file` 的
+ * description 里只有"replace_all"这个英文参数名，词法桥够不到；而示例里的
+ * 「多处替换 / replace_all」正是这种说法的落点。示例是数据，谁有示例谁多一条召回腿。
+ *
+ * 只取 `when` + 入参的键名（不取长文本值，避免把示例里的样板内容当关键词）。
+ * 来源只认 `tool.inputExamples`（注册入口注入），无则为空 —— 不在检索层二次查表。
+ */
+function exampleText(tool: Pick<Tool, 'inputExamples'>): string {
+  const examples = tool.inputExamples ?? [];
+  if (examples.length === 0) return '';
+  const parts: string[] = [];
+  for (const example of examples) {
+    parts.push(example.when.toLowerCase());
+    parts.push(Object.keys(example.input).join(' ').toLowerCase());
+  }
+  return parts.join(' ');
+}
+
 /** 单条查询对单枚工具的得分(大小写不敏感)。 */
-function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters'>, query: string): number {
+function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters' | 'inputExamples'>, query: string): number {
   const q = query.trim().toLowerCase();
   if (q === '') return 0;
   const name = tool.name.toLowerCase();
   const description = tool.description.toLowerCase();
   const params = parameterText(tool);
+  const examples = exampleText(tool);
   let score = 0;
   if (name === q) score += NAME_EXACT_SCORE;
   else if (name.includes(q)) score += NAME_SUBSTRING_SCORE;
@@ -429,6 +474,7 @@ function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters'>, quer
     if (!nameHit && !descriptionHit) {
       if (params.keys.includes(token)) paramScore += PARAM_TOKEN_SCORE;
       else if (params.text.includes(token)) paramScore += PARAM_DESCRIPTION_SCORE;
+      else if (examples.includes(token)) paramScore += EXAMPLE_TOKEN_SCORE;
     }
     // 整串不命中时退回二元组:中文查询"合并分支"在描述里找不到整串,但"合并""分支"都在。
     if (!nameHit && !descriptionHit) {
@@ -482,12 +528,12 @@ const BM25_B = 0.75
 const BM25_WEIGHT = 1.0
 
 function bm25Scores(
-  tools: readonly Pick<Tool, 'name' | 'description' | 'parameters'>[],
+  tools: readonly Pick<Tool, 'name' | 'description' | 'parameters' | 'inputExamples'>[],
   query: string,
 ): Map<string, number> {
   const tokens = Array.from(new Set(tokenizeQuery(query.toLowerCase())))
   const docs = tools.map((tool) =>
-    `${tool.name} ${tool.description} ${parameterText(tool)}`.toLowerCase(),
+    `${tool.name} ${tool.description} ${parameterText(tool)} ${exampleText(tool)}`.toLowerCase(),
   )
   const avgLength = docs.reduce((sum, doc) => sum + doc.length, 0) / Math.max(docs.length, 1)
   const documentFrequency = new Map<string, number>()
@@ -527,13 +573,64 @@ function bm25Scores(
  */
 const RELEVANCE_FLOOR_RATIO = 0.5;
 
+/**
+ * 词法命中的**绝对地板**（2026-12-01，第七轮）：分数低于它的查询命中直接丢弃。
+ *
+ * 立因：相对地板只管"别被最高分甩太远"，管不住"最高分本身只有 2~3 分"的噪声 ——
+ * 全量工具面（185 枚）下实测三条闲聊被硬塞："你叫什么名字"→`ai_delete` 3.0 /
+ * `hr_job_list` 3.0 / `subagent_message` 2.0、"解释一下什么是熵"→`subagent_message` 2.0。
+ * 这些分数来自零散中文二元组撞词，模型拿去只会多一次无效往返。
+ *
+ * 定 8 的依据：49 条 golden 的期望工具**最低分实测 13.0**（"打标签"→`git_tag_create`），
+ * 余量 5 分；而噪声簇在 2~3 分。名字命中（`viaName`）不受此限 —— 那是模型点名。
+ */
+const MIN_LEXICAL_SCORE = 8;
+
+/**
+ * 语义向量的输入（2026-11-30，第五轮）。
+ *
+ * 只吃**已经算好的数字**：向量从哪来（远端 embedding 服务 / 测试桩）不归检索层管，
+ * 这样 `searchTools` 保持纯函数、可复现、可离线测；网络与缓存都在 `tool-embedding.ts`。
+ */
+export interface ToolSearchVectors {
+  /** 查询向量（一条，通常由多条 queries 拼接而成） */
+  queryVector?: readonly number[];
+  /** 工具名 → 工具语料向量 */
+  toolVectors?: ReadonlyMap<string, readonly number[]>;
+}
+
+/** 逐工具余弦；没有完整输入时返回 null（不猜、不补零）。 */
+function vectorCosines(
+  tools: readonly Tool[],
+  vectors: ToolSearchVectors | undefined,
+): Map<string, number> | null {
+  const query = vectors?.queryVector;
+  const toolVectors = vectors?.toolVectors;
+  if (query === undefined || query.length === 0 || toolVectors === undefined) return null;
+  const result = new Map<string, number>();
+  for (const tool of tools) {
+    const vector = toolVectors.get(tool.name);
+    if (vector === undefined || vector.length === 0) continue;
+    result.set(tool.name, cosineSimilarity(query, vector));
+  }
+  return result;
+}
+
 /** 纯检索:查询串与精确名并集打分,按分数降序、同分按名字升序(结果可复现)。
- *  查询命中低于 `RELEVANCE_FLOOR_RATIO × 最高分` 者丢弃;名字命中不设下限。 */
+ *  查询命中低于 `RELEVANCE_FLOOR_RATIO × 最高分` 者丢弃;名字命中不设下限。
+ *
+ *  向量支路（第五轮立、第七轮补齐接管）两种用法，互斥：
+ *   - **全空接管**：词法一条都没命中时（整句大白话的场景），余弦 ≥ `TOOL_VECTOR_TAKEOVER_MIN_COSINE`
+ *     的工具按余弦取前 `TOOL_VECTOR_TAKEOVER_MAX` 条，直接作为 hits 返回（带 schema）。
+ *     这条不占地板规则 —— 地板是为"词法命中里筛掉噪声"设的，全空时没有词法最高分可比。
+ *   - **近分微调**：词法有命中时，只给余弦达标的命中工具加 `≤20` 分，
+ *     不改变"谁命中"的集合，只调整同档内的先后。 */
 export function searchTools(
   tools: readonly Tool[],
   queries: readonly string[],
   toolNames: readonly string[],
   topK: number,
+  vectors?: ToolSearchVectors,
 ): ToolSearchHit[] {
   const hits = new Map<string, ToolSearchHit & { viaName?: boolean }>();
   const pick = (tool: Tool, score: number, viaName = false): void => {
@@ -561,15 +658,80 @@ export function searchTools(
     }
   }
 
+  const cosines = vectorCosines(tools, vectors);
+  // 只接管"按描述检索"："模型点名了一个不存在的工具名 + 描述也没命中"时不接管 ——
+  // 那种场景真问题是名字写错，该走空结果分支的"最接近的名字"，用余弦硬塞别的工具只会误导。
+  if (cosines !== null && hits.size === 0 && toolNames.length === 0) {
+    // 全空接管（第七轮）：词法五路一条都没命中 —— 整句大白话的典型场景。
+    // 门槛见 `TOOL_VECTOR_TAKEOVER_MIN_COSINE`（实测无关输入 top1 ≤0.165，0.30 留余量）。
+    // 直接返回、不过地板：地板是"词法命中里筛噪声"的规则，全空时没有词法最高分可比。
+    const byName = new Map(tools.map((item) => [item.name, item] as const));
+    const takeover = Array.from(cosines.entries())
+      .filter(([, cosine]) => cosine >= TOOL_VECTOR_TAKEOVER_MIN_COSINE)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, Math.min(topK, TOOL_VECTOR_TAKEOVER_MAX))
+      .flatMap(([name, cosine]) => {
+        const tool = byName.get(name);
+        // 分数用余弦百分制：接管时它是唯一信号，不参与任何词法比较。
+        return tool === undefined ? [] : [{ tool, score: Math.round(cosine * 100) }];
+      });
+    if (takeover.length > 0) return takeover;
+  }
+  if (cosines !== null) {
+    // 近分微调：只加不减、上限 20，低于地板（0.5×最高分 ≈ 30）——
+    // 结构上不会把纯向量分抬进榜，只让"既词法命中、语义也像"的工具往前站。
+    // 注意：接管已在上面处理全空场景；这里 `hit === undefined` 的仍然跳过，
+    // 语义上新工具只能通过接管或 `semanticNeighbors` 参考区露面，绝不靠加分混进榜。
+    for (const [name, cosine] of cosines) {
+      const hit = hits.get(name);
+      if (hit === undefined) continue;
+      const bonus = vectorScoreForCosine(cosine);
+      if (bonus > 0) hit.score += bonus;
+    }
+  }
+
   const ranked = Array.from(hits.values());
 
   ranked.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
   const top = ranked[0]?.score ?? 0;
   const floor = top * RELEVANCE_FLOOR_RATIO;
   return ranked
-    .filter((hit) => hit.viaName === true || hit.score >= floor)
+    .filter((hit) => hit.viaName === true || (hit.score >= floor && hit.score >= MIN_LEXICAL_SCORE))
     .slice(0, topK)
     .map(({ tool, score }) => ({ tool, score }));
+}
+
+/**
+ * 语义近邻（第五轮）—— 只在主检索**空结果**时给出的低置信参考。
+ *
+ * 为什么不并进主结果：拒答基线（无关输入不硬塞工具，9/10）与"整句大白话召回"
+ * 是两条反向指标。硬把低相似度候选塞进 hits 会把拒答打回原形；而完全不给落点，
+ * 模型只能改词重试。折中是把它当"参考区"：不进 hits、不占 top_k、不写 revealed，
+ * 只报"接近度"，让模型自己决定要不要按名调用（按名调用不需要 schema 也合法）。
+ *
+ * 门槛双条件：接近度 ≥ `TOOL_VECTOR_NEIGHBOR_MIN_COSINE`（挡纯噪声）
+ * 且 ≥ 本轮最高 × `TOOL_VECTOR_NEIGHBOR_RELATIVE`（只留第一梯队）。
+ */
+export interface SemanticNeighbor {
+  name: string;
+  cosine: number;
+}
+
+export function semanticNeighbors(
+  tools: readonly Tool[],
+  vectors: ToolSearchVectors | undefined,
+  limit = 5,
+): SemanticNeighbor[] {
+  const cosines = vectorCosines(tools, vectors);
+  if (cosines === null || cosines.size === 0) return [];
+  const ranked = Array.from(cosines.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const top = ranked[0]![1];
+  if (top < TOOL_VECTOR_NEIGHBOR_MIN_COSINE) return [];
+  const floor = Math.max(TOOL_VECTOR_NEIGHBOR_MIN_COSINE, top * TOOL_VECTOR_NEIGHBOR_RELATIVE);
+  return ranked
+    .filter(([, cosine]) => cosine >= floor)
+    .slice(0, limit)
+    .map(([name, cosine]) => ({ name, cosine }));
 }
 
 function readStringList(value: unknown): string[] {
@@ -668,15 +830,35 @@ export function createToolSearchTool(opts: ToolSearchOptions): Tool {
           output: `未提供检索条件。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}`,
         };
       }
-      const hits = searchTools(tools, queries, toolNames, topK);
+      // 语义向量（第五轮）：只在注入 embedder、且有查询词时才尝试。
+      // 任何一步失败（没配端点 / 服务不可达 / 维度漂移）都退回纯词法，检索永不因向量挂掉。
+      let searchVectors: ToolSearchVectors | undefined;
+      if (opts.embed !== undefined && queries.length > 0 && toolEmbeddingsEnabled()) {
+        const toolVectors = await opts.embed.prepare(tools);
+        if (toolVectors !== null) {
+          const queryVector = await opts.embed.embedQuery(queries.join(' '));
+          if (queryVector !== null) searchVectors = { queryVector, toolVectors };
+        }
+      }
+      const hits = searchTools(tools, queries, toolNames, topK, searchVectors);
       if (hits.length === 0) {
         // 空结果也要给落点:光列 113 个名字,模型改不出一个"看起来对"的词;
         // 用同一套相似度（含错拼档）给 3 个近名,它下一句就能改对。
         const near = suggestToolNames(toolNames[0] ?? queries[0] ?? '', tools.map((tool) => tool.name), 3);
         const nearNote = near.length === 0 ? '' : `\n\n最接近的名字:${near.join(', ')}(可直接按名调用)`;
+        // 语义近邻（第五轮）：词法一字不中时，给"接近度"级别的低置信参考。
+        // 刻意不进 hits、不写 revealed、不占 top_k —— 拒答语义（不硬塞工具）不变，
+        // 只是让模型知道"这几个可能沾边，可以按名试"。
+        const neighbors = searchVectors === undefined ? [] : semanticNeighbors(tools, searchVectors, 5);
+        const neighborNote =
+          neighbors.length === 0
+            ? ''
+            : `\n\n语义近邻(低置信参考,未验证;可按名直接调用试):\n${neighbors
+                .map((item) => `- ${item.name}(接近度 ${Math.round(item.cosine * 100)}%)`)
+                .join('\n')}`;
         return {
           success: true,
-          output: `未命中任何工具。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}${nearNote}`,
+          output: `未命中任何工具。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}${nearNote}${neighborNote}`,
         };
       }
       // 重复检索保护:已经在本会话前缀里的工具不再整段返回 schema。

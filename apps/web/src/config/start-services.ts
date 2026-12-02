@@ -9,7 +9,7 @@
  * - 文案、排序、落点改一处,页面只负责渲染;
  * - capabilityIds 与能力目录 `packages/shared/src/capabilities/catalog.ts` 的 id 对齐,
  *   避免 UI 叫「多平台发布」、Agent 工具却叫 publish_multi 的两套命名;
- * - agentTool 为 null = 目前只能人工点进去用,Agent 还调不动。
+ * - agentTool 为 null = 目前只能人工点进去用,Agent 还调不动；非空时卡片出现「AI 执行/AI 预填」。
  *   能力目录批次按 capabilityId 逐个登记,登记一个改一个,不提前吹。
  */
 

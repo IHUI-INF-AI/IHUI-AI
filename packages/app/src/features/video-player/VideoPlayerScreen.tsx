@@ -256,6 +256,7 @@ export function VideoPlayerScreen({
               <View style={styles.actionsRow}>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onLike}
                   accessibilityRole="button"
                   accessibilityLabel={t('articleDetail.likes')}
@@ -270,6 +271,7 @@ export function VideoPlayerScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onFavorite}
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.image.favorite')}
@@ -284,6 +286,7 @@ export function VideoPlayerScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionItem}
+                  hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onShare}
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.video.share')}
