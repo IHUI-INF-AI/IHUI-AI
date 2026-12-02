@@ -107,7 +107,7 @@ export interface PolicyEvent {
 
 function resolveDefaultMaxWorkers(): number {
   const raw = Number(process.env.IHUI_SUPER_AGENT_MAX_WORKERS ?? '')
-  return Number.isInteger(raw) && raw >= 1 && raw <= 20 ? raw : 3
+  return Number.isInteger(raw) && raw >= 1 && raw <= 32 ? raw : 3
 }
 
 export const DEFAULT_SUPER_AGENT_POLICY: SuperAgentPolicy = {

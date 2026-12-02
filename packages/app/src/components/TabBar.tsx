@@ -98,8 +98,8 @@ const viewStyles = {
     height: TAB_BAR_HEIGHT_PX,
     paddingTop: rnSpacing.xs,
     paddingBottom: rnSpacing.xs,
-    paddingLeft: 4,
-    paddingRight: 4,
+    paddingLeft: rnSpacing.xs,
+    paddingRight: rnSpacing.xs,
     cursor: 'pointer',
   }),
   itemPressed: (): CSSProperties => ({

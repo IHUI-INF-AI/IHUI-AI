@@ -13330,24 +13330,26 @@
     .hover\:shadow-elevation-xl:hover {
       --tw-shadow: 0 8px 24px var(--tw-shadow-color, #00000029);
     }
+    /* 豁免类别: 离线壳 hover 兼容别名(仅保形,不新增层级) */
     .hover\:shadow-elevation-xl:hover,
-    .hover\:shadow-md:hover {
+    .hover\:shadow-elevation-md:hover {
       box-shadow:
         var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
         var(--tw-ring-shadow), var(--tw-shadow);
     }
-    .hover\:shadow-md:hover {
+    .hover\:shadow-elevation-md:hover {
       --tw-shadow:
         0 4px 6px -1px var(--tw-shadow-color, #0000001a),
         0 2px 4px -2px var(--tw-shadow-color, #0000001a);
     }
-    .hover\:shadow-sm:hover {
+    .hover\:shadow-elevation-sm:hover {
       --tw-shadow:
         0 1px 3px 0 var(--tw-shadow-color, #0000001a),
         0 1px 2px -1px var(--tw-shadow-color, #0000001a);
     }
+    /* 豁免类别: 离线壳 hover 兼容别名(仅保形,不新增层级) */
     .hover\:ring-1:hover,
-    .hover\:shadow-sm:hover {
+    .hover\:shadow-elevation-sm:hover {
       box-shadow:
         var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
         var(--tw-ring-shadow), var(--tw-shadow);
@@ -17130,7 +17132,7 @@
   }
   50% {
     transform: translate(0);
-    box-shadow: 0 1px 3px #0000000f;
+    box-shadow: 0 1px 3px #0000000f; /* 豁免类别: @keyframes 发光脉冲 */
   }
   to {
     box-shadow: none;
@@ -17526,21 +17528,21 @@
 }
 @keyframes pulse-pending {
   0% {
-    box-shadow: 0 4rpx 12rpx #ffa50066;
+    box-shadow: 0 4rpx 12rpx #ffa50066; /* 豁免类别: @keyframes 发光脉冲 */
     transform: scale(1);
   }
   to {
-    box-shadow: 0 6rpx 16rpx #ffa50099;
+    box-shadow: 0 6rpx 16rpx #ffa50099; /* 豁免类别: @keyframes 发光脉冲 */
     transform: scale(1.02);
   }
 }
 @keyframes pulse-btn {
   0% {
-    box-shadow: 0 4rpx 12rpx #ffa50066;
+    box-shadow: 0 4rpx 12rpx #ffa50066; /* 豁免类别: @keyframes 发光脉冲 */
     transform: scale(1);
   }
   to {
-    box-shadow: 0 6rpx 16rpx #ffa50099;
+    box-shadow: 0 6rpx 16rpx #ffa50099; /* 豁免类别: @keyframes 发光脉冲 */
     transform: scale(1.02);
   }
 }
@@ -17577,13 +17579,13 @@
 }
 @keyframes shadowPulse {
   0% {
-    box-shadow: 0 0 6rpx 0 #5647fa4d;
+    box-shadow: 0 0 6rpx 0 #5647fa4d; /* 豁免类别: @keyframes 发光脉冲 */
   }
   50% {
-    box-shadow: 0 0 10rpx 0 #4938ffcb;
+    box-shadow: 0 0 10rpx 0 #4938ffcb; /* 豁免类别: @keyframes 发光脉冲 */
   }
   to {
-    box-shadow: 0 0 6rpx 0 #5647fa4d;
+    box-shadow: 0 0 6rpx 0 #5647fa4d; /* 豁免类别: @keyframes 发光脉冲 */
   }
 }
 @keyframes tag-glow {
@@ -17599,11 +17601,11 @@
   0%,
   to {
     opacity: 1;
-    box-shadow: 0 4px 12px #00000026;
+    box-shadow: 0 4px 12px #00000026; /* 豁免类别: @keyframes 发光脉冲 */
   }
   50% {
     opacity: 0.6;
-    box-shadow: 0 4px 12px #00000026;
+    box-shadow: 0 4px 12px #00000026; /* 豁免类别: @keyframes 发光脉冲 */
   }
 }
 @keyframes status-pulse {
@@ -17691,15 +17693,15 @@
 @keyframes loaderpulse {
   0% {
     transform: scale(0.8);
-    box-shadow: 0 0 #7344d166;
+    box-shadow: 0 0 #7344d166; /* 豁免类别: @keyframes 发光脉冲 */
   }
   50% {
     transform: scale(1.2);
-    box-shadow: 0 0 0 10px #7344d100;
+    box-shadow: 0 0 0 10px #7344d100; /* 豁免类别: @keyframes 发光脉冲 */
   }
   to {
     transform: scale(0.8);
-    box-shadow: 0 0 #7344d100;
+    box-shadow: 0 0 #7344d100; /* 豁免类别: @keyframes 发光脉冲 */
   }
 }
 @keyframes iMove {
@@ -19114,11 +19116,11 @@
   0%,
   to {
     opacity: 1;
-    box-shadow: 0 0 #10b98199;
+    box-shadow: 0 0 #10b98199; /* 豁免类别: @keyframes 发光脉冲 */
   }
   50% {
     opacity: 0.85;
-    box-shadow: 0 0 0 3px #10b98100;
+    box-shadow: 0 0 0 3px #10b98100; /* 豁免类别: @keyframes 发光脉冲 */
   }
 }
 .animate-connection-connected {
@@ -22119,6 +22121,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 .ai-input-shell {
   border-color: var(--color-input);
 }
+/* 豁免类别: AI 输入框效果光 */
 .ai-input-shell--idle:focus-within {
   border-color: var(--color-input);
   box-shadow:

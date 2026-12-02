@@ -1667,10 +1667,37 @@ image {
 .skin-ink.theme-root,
 .theme-root.skin-ink {
   background-color: var(--color-background);
+  /* 2026-12-02:两团"湿气"改成三层"远山"——椭圆墨影压在上缘,山脊更明确,
+     中部与底部保持留白,不压正文(小程序不支持 background-attachment: fixed,用普通滚动)。 */
   background-image:
-    radial-gradient(420px 220px at 6% -8%, rgba(185, 199, 194, 0.22), transparent 70%),
-    radial-gradient(360px 200px at 96% 6%, rgba(74, 122, 103, 0.10), transparent 72%);
-  background-attachment: fixed;
+    radial-gradient(120% 26% at 50% -2%, rgba(112, 122, 125, 0.18), transparent 62%),
+    radial-gradient(80% 18% at 16% 0%, rgba(112, 122, 125, 0.12), transparent 66%),
+    radial-gradient(70% 16% at 84% 1%, rgba(112, 122, 125, 0.1), transparent 68%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* 瓦墙:页面底缘一条极淡的瓦当纹(纯 CSS,不占布局;有 tabBar 时被 tabBar 自然盖住) */
+.theme-root.skin-ink::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36rpx;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(42, 50, 47, 0.16) 0 2rpx, transparent 2rpx 30rpx),
+    linear-gradient(180deg, transparent 0, rgba(112, 122, 125, 0.16) 100%);
+  opacity: 0.55;
+}
+
+.dark.theme-root.skin-ink::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(233, 228, 216, 0.12) 0 2rpx, transparent 2rpx 30rpx),
+    linear-gradient(180deg, transparent 0, rgba(107, 117, 120, 0.14) 100%);
+  opacity: 0.4;
 }
 
 .dark.skin-ink {

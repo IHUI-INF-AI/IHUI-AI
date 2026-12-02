@@ -333,6 +333,8 @@ export interface AgentOptions {
   workspacePath: string;
   /** TaskPrepare 的已授权源根；缺省为空，任务副本不得凭空授权。 */
   workspaceRoots?: readonly string[];
+  /** `--add-dir` 追加的已授权工作根；写入仍逐次经 authorizeWritePath。 */
+  additionalRoots?: readonly string[];
   /** 宿主任务副本 id；存在时文件工具写操作经宿主网关。 */
   taskWorkspaceId?: string;
   apiUrl: string;
@@ -564,6 +566,8 @@ export interface SetupAgentToolsOptions {
   workspacePath: string;
   /** 宿主 TaskPrepare 的授权源根；任务副本模式下与 workspacePath 分离。 */
   workspaceRoots?: readonly string[];
+  /** `--add-dir` 追加的已授权工作根；并入 sandbox.allowedPaths,写入仍逐次鉴权。 */
+  additionalRoots?: readonly string[];
   /** 宿主任务副本 id；存在时文件工具写操作经宿主网关。 */
   taskWorkspaceId?: string;
   checkpoints?: CheckpointManager;
@@ -1048,7 +1052,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
     sandbox: {
       commandAllowlist: resolvedSandbox.commandAllowlist,
       blockedEnvVars: resolvedSandbox.blockedEnvVars,
-      allowedPaths: resolvedSandbox.allowedPaths,
+      allowedPaths: [...(resolvedSandbox.allowedPaths ?? []), ...(opts.additionalRoots ?? [])],
     },
     // 双轴(79 号票):写面/命令面/审批面的运行闸,判据在 @ihui/types,本处只注入生效对。
     permissionAxis,
@@ -4272,6 +4276,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   const { systemPrompt, ctx, pluginRegistry } = await setupAgentTools({
     workspacePath: opts.workspacePath,
     workspaceRoots: opts.workspaceRoots,
+    additionalRoots: opts.additionalRoots,
     taskWorkspaceId: opts.taskWorkspaceId,
     checkpoints: opts.checkpoints,
     enableMcp: opts.enableMcp,

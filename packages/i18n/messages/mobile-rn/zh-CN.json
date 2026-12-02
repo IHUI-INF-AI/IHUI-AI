@@ -49,7 +49,6 @@
     "errorToday": "今日错误",
     "errorCritical": "严重错误",
     "errorResolved": "已解决",
-    "loadFailed": "数据看板加载失败",
     "partialFailed": "部分数据源加载失败,显示内容可能不完整",
     "liveStatus": "更新于 {time}",
     "autoRefreshHint": "每 30 秒自动刷新,下拉可立即更新"
@@ -65,7 +64,6 @@
     "decisionDetailCwd": "执行目录",
     "decisionDetailPaths": "受影响路径",
     "decisionDetailCommand": "命令",
-    "rawArgs": "原始参数",
     "riskLow": "低",
     "riskMedium": "中",
     "riskHigh": "高",
@@ -227,7 +225,6 @@
     "tierLatest": "最新",
     "tierStandard": "标准",
     "tierLegacy": "历史",
-    "historyGroupCount": "历史模型 ({count})",
     "contentImage": "图片内容",
     "contentVideo": "视频内容",
     "contentText": "文本内容",
@@ -277,7 +274,6 @@
     "pubTip": "提示",
     "pubOk": "知道了",
     "pubPermAlbumImage": "需要相册权限才能选择封面",
-    "pubPermAlbumVideo": "需要相册权限才能选择视频",
     "pubRequireGroupTitle": "请输入合集标题",
     "pubSelectTrack": "请选择赛道",
     "pubSubmittedReview": "提交成功,等待审核",
@@ -306,7 +302,6 @@
       "navCategory": "分类",
       "identityLabel": "身份",
       "trackPanelTitle": "选择需求赛道",
-      "closeTrackFilter": "关闭赛道筛选",
       "closeIdentity": "关闭身份切换",
       "identityTitle": "切换身份",
       "identitySub": "选择合适的身份,更好地发布或承接需求",
@@ -328,12 +323,12 @@
     }
   },
   "login": {
-    "login": "登录",
-    "loginFailed": "登录失败，请重试",
-    "wechatOneClick": "微信一键登录",
-    "webAuthLogin": "网页授权登录",
-    "passwordLogin": "账号密码登录",
     "platformWechat": "微信",
+    "loginFailed": "登录失败，请稍后重试",
+    "wechatOneClick": "微信一键登录",
+    "webAuthLogin": "智汇AI网页授权登录",
+    "login": "登录",
+    "passwordLogin": "账号密码登录",
     "platformLark": "飞书",
     "platformDingTalk": "钉钉",
     "platformWeCom": "企业微信",
@@ -461,8 +456,6 @@
     "switchBenefit": "切换会员权益显示",
     "titleExpired": "登录已过期",
     "expiredDesc": "请重新登录以继续使用",
-    "copySite": "复制官网链接",
-    "copySiteOk": "已复制官网地址,请在浏览器打开",
     "copyFailRetry": "复制失败,请重试",
     "audioInvalid": "音频地址无效",
     "audioNeedPerm": "需要媒体库权限才能保存音频",
@@ -522,7 +515,6 @@
     "laterBtn": "稍后再说",
     "profileSaved": "资料已保存",
     "avatarA11y": "个人头像",
-    "avatarNeedPerm": "需要相册权限才能更换头像",
     "avatarUploading": "头像上传中...",
     "avatarUploadFail": "头像上传失败",
     "avatarUpdateFail": "头像更新失败",
@@ -560,16 +552,6 @@
     "cfgVideoFrames": "视频帧数",
     "cfgTimbre": "音色",
     "cfgTimbrePick": "请选择音色",
-    "cfgAddFirstFrame": "添加首帧图",
-    "cfgAddLastFrame": "添加尾帧图",
-    "cfgRefTimbre": "参考音色",
-    "cfgCloneHuman": "克隆数字人",
-    "cfgTimbreChosen": "当前已选择音色",
-    "cfgTimbreFromLib": "从系统音色库中选择",
-    "cfgRecordingSec": "录音中... {sec}秒",
-    "cfgTapToRecord": "点击下方按钮开始录音",
-    "cfgStopRecord": "停止录音",
-    "cfgStartRecord": "开始录音",
     "cfgVoiceLongxiaochun": "龙小淳 · 女 · 温柔",
     "cfgVoiceLonghua": "龙华 · 男 · 沉稳",
     "cfgVoiceLongshuo": "龙朔 · 男 · 清亮",
@@ -694,6 +676,11 @@
     "mainCoding": "编程",
     "mainOffice": "办公",
     "mainLearning": "学习"
+  },
+  "chatRoom": {
+    "incompleteUserInfo": "请先完善用户信息",
+    "wechatOnly": "该链接仅支持在微信内打开",
+    "cannotOpenLink": "无法打开链接"
   },
   "chat": {
     "assetCatText": "文本",
@@ -1170,14 +1157,6 @@
     "sectionSettings": "设置",
     "subscriptions": "我的订阅",
     "settings": "设置",
-    "catImage": "图片",
-    "catVideo": "视频",
-    "catCopy": "文案",
-    "catAgent": "智能体",
-    "catRpa": "RPA",
-    "catCode": "编程",
-    "catMusic": "音乐",
-    "catOther": "其他",
     "catCopyShort": "文案"
   },
   "drawer": {
@@ -1421,23 +1400,6 @@
     "title": "AI 群聊",
     "searchPlaceholder": "搜索AI助手"
   },
-  "assistant": {
-    "actionOffline": "下线",
-    "actionReedit": "重新编辑",
-    "actionSettings": "设置",
-    "badgeDraft": "草稿",
-    "badgeOffline": "已下线",
-    "badgePublished": "已发布",
-    "badgeRejected": "已拒绝",
-    "badgeReviewing": "审核中",
-    "empty": "暂无智能体",
-    "metaAudience": "可见范围",
-    "metaCategory": "分类",
-    "metaCycleForever": "永久有效",
-    "metaPublishTime": "发布时间",
-    "searchPlaceholder": "搜索智能体",
-    "title": "我的助理"
-  },
   "chatAlert": {
     "compaction": {
       "title": "上下文已自动压缩",
@@ -1582,7 +1544,6 @@
     "providerTotal": "供应商共 {count} 个模型",
     "selectProviderLabel": "选择供应商",
     "title": "模型广场",
-    "groupBrowse": "分组浏览",
     "workflowTab": "工作流"
   },
   "tokenValue": {
@@ -1623,8 +1584,6 @@
       "title": "AI 创作分享",
       "missingCode": "缺少分享码",
       "loadFailed": "加载失败",
-      "loading": "加载中…",
-      "clickShare": "点击右上角分享给好友",
       "contentNotExist": "分享内容不存在",
       "tokenCost": "消耗 {n} 智汇值",
       "thinkingProcess": "思考过程",
@@ -1661,7 +1620,6 @@
     "okSent": "分享成功",
     "cancelled": "已取消分享",
     "fail": "分享失败",
-    "needAlbum": "需要相册权限才能选择图片",
     "courseTitle": "推荐课程:{title}"
   },
   "vipScreen": {
@@ -1678,7 +1636,6 @@
       "message": "确认支付 ¥{amount} 开通「{name}」?",
       "confirm": "确认支付",
       "cancel": "取消",
-      "success": "支付成功",
       "failed": "支付失败或已取消"
     },
     "banner": {
@@ -1742,7 +1699,6 @@
   },
   "activityDetail": {
     "title": "活动详情",
-    "empty": "活动不存在或已下线",
     "startAt": "开始时间",
     "endAt": "结束时间",
     "location": "活动地点"
@@ -1757,7 +1713,6 @@
     "sendFailed": "发送失败"
   },
   "agentCreate": {
-    "title": "创建智能体",
     "namePlaceholder": "给智能体起个名字",
     "categoryPlaceholder": "如:办公助手",
     "descPlaceholder": "介绍一下这个智能体",
@@ -1804,7 +1759,6 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "agentTitle": "Agent 配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "接口地址",
@@ -1928,7 +1882,6 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
-    "enroll": "立即报名",
     "pay": "支付 ¥{amount}",
     "lessons": "课程目录",
     "completed": "已学完"
@@ -1993,16 +1946,7 @@
   },
   "courseScreen": {
     "title": "全部课程",
-    "searchPlaceholder": "搜索课程",
-    "empty": "暂无课程",
-    "free": "免费",
-    "studentCount": "{count} 人学过",
-    "nextPage": "下一页",
-    "recommended": "推荐课程",
-    "track": "课程赛道",
-    "latest": "最新课程",
-    "popular": "热门课程",
-    "unknownInstructor": "未知讲师"
+    "free": "免费"
   },
   "customerService": {
     "title": "联系客服",
@@ -2016,42 +1960,22 @@
     "loadFailed": "加载客服失败"
   },
   "artifacts": {
-    "navEntry": "产物",
     "title": "产物中心",
     "desc": "浏览和管理已生成的产物",
     "empty": "暂无产物",
-    "loginRequired": "需要登录",
-    "colName": "名称",
-    "colKind": "类型",
-    "colVersion": "版本",
-    "colCreated": "创建时间",
-    "colSession": "会话",
-    "colActions": "操作",
     "download": "下载",
     "preview": "预览",
     "viewSession": "查看会话",
-    "kind_html_report": "HTML 报告",
-    "kind_slides": "演示文稿",
-    "kind_sheet": "数据表格",
-    "kind_doc": "文档",
-    "kind_video_ref": "视频引用",
     "justNow": "刚刚",
     "secondsAgo": "{n} 秒前",
     "minutesAgo": "{n} 分钟前",
     "hoursAgo": "{n} 小时前",
     "daysAgo": "{n} 天前",
-    "loadMore": "加载更多",
     "refresh": "刷新",
     "countSummary": "已加载 {loaded}/{total}",
     "previewFailed": "预览失败",
     "loading": "加载中",
-    "loadFailed": "加载失败",
-    "kindHtmlReport": "网页报告",
-    "kindSlides": "幻灯片",
-    "kindSheet": "电子表格",
-    "kindDoc": "文档",
-    "kindVideoRef": "视频引用",
-    "kindUnknown": "未知类型"
+    "loadFailed": "加载失败"
   },
   "distribution": {
     "plan": {
@@ -2082,7 +2006,6 @@
     "withdrawFailed": "提现失败",
     "withdrawSuccess": "提现成功",
     "treeTitle": "分销层级树",
-    "treeEmpty": "暂无下级成员",
     "treeLoadFailed": "层级树加载失败",
     "treeRetry": "重试",
     "treeLevelLabel": "第 {level} 层",
@@ -2092,7 +2015,6 @@
     "colLevel": "等级"
   },
   "earnCommission": {
-
     "pendingSettlement": "待结算",
     "inviteTitle": "邀请码",
     "inviteCode": "邀请码",
@@ -2120,11 +2042,8 @@
       "notice1": "请仔细阅读题目,在规定时间内完成作答",
       "notice2": "每道题作答后可修改,提交后不可更改",
       "start": "开始考试",
-      "startFailed": "开始考试失败",
       "rule3": "禁止切屏,切屏超过 5 次将自动交卷",
       "pageTitle": "考试详情",
-      "participants": "参与人数",
-      "passedCount": "已通过",
       "historyTitle": "历史成绩",
       "historyPassed": "通过",
       "historyNotPassed": "未通过",
@@ -2151,13 +2070,9 @@
     "noAttemptsLeft": "考试次数已用完",
     "notStarted": "未开始",
     "passScore": "及格分",
-    "start": "开始考试",
     "title": "考试",
     "totalScore": "总分",
     "questionCountLabel": "题目数",
-    "result": {
-      "shareTitle": "我的考试成绩: {n} 分"
-    },
     "startExam": "开始考试",
     "wrongQuestions": {
       "colTime": "添加时间"
@@ -2180,14 +2095,6 @@
     "loadFailed": "加载收藏失败",
     "deleteTitle": "删除收藏",
     "deleteFailed": "删除失败"
-  },
-  "finance": {
-    "title": "财务",
-    "empty": "暂无账单数据",
-    "balance": "账户余额",
-    "todayIncome": "今日收入",
-    "totalIncome": "累计收入",
-    "totalExpense": "累计支出"
   },
   "follow": {
     "title": "关注与粉丝",
@@ -2333,9 +2240,6 @@
   "notificationSettings": {
     "push": "推送通知",
     "message": "站内消息",
-    "email": "邮件通知",
-    "sms": "短信通知",
-    "marketing": "营销通知",
     "desc": "按需开启通知渠道,重要消息不错过",
     "save": "保存",
     "saving": "保存中...",
@@ -2511,11 +2415,9 @@
   "referrer": {
     "title": "推荐人",
     "current": "当前推荐人",
-    "empty": "暂未绑定推荐人",
     "desc": "绑定推荐人后,双方均可获得奖励",
     "codeLabel": "推荐码",
     "codePlaceholder": "请输入推荐码",
-    "submit": "绑定",
     "submitting": "绑定中...",
     "bindFailed": "绑定失败",
     "bindSuccess": "绑定成功",
@@ -2538,9 +2440,7 @@
     "confirmPasswordPlaceholder": "请再次输入密码",
     "password": "密码",
     "passwordPlaceholder": "请输入密码",
-    "title": "注册",
-    "show": "显示",
-    "hide": "隐藏"
+    "title": "注册"
   },
   "withdraw": {
     "availableBalance": "可提现金额(元)",
@@ -2586,10 +2486,7 @@
       "article": "文章",
       "post": "帖子",
       "note": "笔记",
-      "agent": "智能体",
-      "user": "用户",
-      "project": "项目",
-      "file": "文件"
+      "agent": "智能体"
     }
   },
   "apiKeys": {
@@ -2599,10 +2496,6 @@
     "nameLabel": "名称",
     "namePlaceholder": "例如：生产环境",
     "permissionsLabel": "权限",
-    "permissionsHint": "权限标识是接口协议值。留空将使用默认权限。",
-    "permissionsSelected": "已选 {count} 项",
-    "choosePermissions": "选择权限",
-    "hidePermissions": "收起权限",
     "createButton": "创建",
     "nameRequired": "请输入密钥名称",
     "createFailed": "创建失败",
@@ -2619,7 +2512,6 @@
     "usage": "用量",
     "usageLoading": "正在查询用量...",
     "usageFailed": "用量查询失败",
-    "callCount": "调用次数",
     "topEndpoints": "常用端点",
     "noTopEndpoints": "暂无端点记录",
     "delete": "删除",
@@ -2630,15 +2522,12 @@
     "secretHint": "请立即复制保存，该密钥只显示这一次。",
     "secretDone": "我已保存",
     "rotate": "轮换",
-    "rotating": "轮换中...",
     "rotateTitle": "轮换密钥",
     "rotateConfirm": "确定轮换「{name}」吗？旧密钥将立即失效。",
     "rotateFailed": "轮换失败",
     "rotateSecretTitle": "密钥已轮换",
     "copySecret": "复制",
-    "secretCopied": "密钥已复制到剪贴板",
-    "rateLimit": "速率限制",
-    "rateLimitUnit": "次/分钟"
+    "secretCopied": "密钥已复制到剪贴板"
   },
   "devices": {
     "title": "设备管理",
@@ -2658,7 +2547,6 @@
     "offline": "离线",
     "lastSeen": "最后在线",
     "revoke": "撤销",
-    "revokeTitle": "撤销设备",
     "revokeConfirm": "确定撤销「{name}」吗?该设备将立即失去访问权限。",
     "revokeFailed": "撤销失败",
     "delegate": "委派会话",
@@ -2675,8 +2563,6 @@
     "tasksLoading": "正在加载任务...",
     "tasksEmpty": "暂无任务记录",
     "tasksFailed": "任务加载失败",
-    "taskCreatedAt": "创建时间",
-    "taskFinishedAt": "结束时间",
     "statusQueued": "排队中",
     "statusClaimed": "已认领",
     "statusRunning": "执行中",
@@ -2686,21 +2572,7 @@
     "taskCancel": "取消任务",
     "delegatePromptPlaceholder": "留空则执行该会话最后一条消息",
     "approvalView": "审批",
-    "executorTitle": "本机执行器",
-    "executorHint": "手机派单由这台电脑执行;开关只管本机常驻进程,不改变已配对的设备身份。",
-    "executorRunning": "运行中",
-    "executorStopped": "未运行",
-    "executorStart": "启动",
-    "executorStop": "停止",
-    "executorRefresh": "刷新状态",
-    "executorEnable": "一键启用",
-    "executorUnpaired": "这台电脑还没接入。点「一键启用」授权本机执行(不需要配对码)。",
-    "executorNeedLogin": "登录状态已失效,请重新登录后再启用。",
-    "executorChangeWorkspace": "重新选择工作区",
-    "executorUnsupported": "当前平台不支持本机执行器(仅 Windows / macOS 桌面端)。",
-    "executorTaskRegistered": "已注册开机自启",
     "approvalTitle": "执行计划",
-    "approvalClose": "收起",
     "approvalApprove": "同意执行",
     "approvalReject": "拒绝",
     "approvalEmpty": "执行端没有留下计划正文",
@@ -2769,9 +2641,6 @@
     "eraseSuccess": "数据已擦除",
     "eraseDone": "账号数据已清除，本地会话将退出并需要重新登录。",
     "recentTitle": "最近操作回执",
-    "recentExport": "数据导出",
-    "recentPortability": "数据可携带",
-    "recentErase": "数据擦除",
     "statusSuccess": "成功",
     "statusFailed": "失败",
     "noRecent": "暂无操作记录"
@@ -2782,7 +2651,6 @@
     "platformWechat": "微信",
     "platformGithub": "GitHub",
     "platformGoogle": "Google",
-    "boundAt": "绑定时间",
     "unbound": "未绑定",
     "unbind": "解绑",
     "bindOnWeb": "去网页端绑定",
@@ -2872,7 +2740,6 @@
     "singleDeleteMessage": "删除后不可恢复，确认删除该文档？",
     "batchDeleteTitle": "批量删除",
     "batchDeleteMessage": "删除后不可恢复，确认删除选中的 {count} 份文档？",
-    "confirm": "删除",
     "deleteSuccess": "删除成功",
     "deleteFailed": "删除失败",
     "partialFailed": "有 {failed} 份删除失败",
@@ -2902,7 +2769,6 @@
     "district": "区",
     "detail": "详细地址",
     "postalCode": "邮编(可选)",
-    "defaultLabel": "设为默认地址",
     "defaultBadge": "默认",
     "saving": "保存中...",
     "requiredHint": "请填写收货人、手机号、省、市、区和详细地址",
@@ -2924,7 +2790,6 @@
     "loadFailed": "错题加载失败",
     "empty": "暂无错题",
     "wrongCount": "错误 {count} 次",
-    "time": "添加时间",
     "aiExplain": "AI 讲解",
     "explainFailed": "讲解生成失败",
     "markAsResolved": "标记已掌握",
@@ -2946,15 +2811,12 @@
       "title": "每日签到",
       "signedIn": "今日已签到",
       "notSignedIn": "今日未签到",
-      "consecutive": "已连续签到 {days} 天",
       "todayReward": "今日奖励",
       "signInBtn": "立即签到",
       "signing": "签到中...",
       "signInSuccess": "签到成功,获得 {points} 积分",
       "signInFailed": "签到失败",
       "alreadySigned": "今日已签到",
-      "historyTitle": "签到历史",
-      "historyEmpty": "暂无签到记录",
       "historyLoadFailed": "签到历史加载失败",
       "historyConsecutive": "连续 {days} 天",
       "consecutiveDays": "已连续签到 {days} 天",
@@ -2975,27 +2837,12 @@
   },
   "groups": {
     "title": "我的群组",
-    "subtitle": "创建和管理你的用户群组",
-    "createGroup": "创建群组",
-    "groupName": "群组名称",
-    "empty": "暂无群组,点击上方创建",
     "loadFailed": "群组加载失败",
-    "members": "成员数",
-    "createdAt": "创建时间",
-    "owner": "群主",
-    "delete": "删除",
-    "deleteTitle": "删除群组",
-    "deleteConfirm": "确定删除该群组吗?",
     "deleteFailed": "删除失败",
     "saveFailed": "保存失败",
-    "groupNameRequired": "群组名称不能为空",
-    "myGroups": "我的群组",
-    "allGroups": "全部群组",
-    "membersUnavailable": "后端未提供成员列表接口,此处仅显示成员数",
     "addMember": "添加成员",
     "memberAdded": "成员已添加",
-    "memberAddFailed": "添加成员失败",
-    "userId": "用户 ID"
+    "memberAddFailed": "添加成员失败"
   },
   "userFans": {
     "title": "我的粉丝",
@@ -3017,8 +2864,6 @@
     "statusDraft": "草稿",
     "total": "共 {total} 篇",
     "loadFailed": "文章列表加载失败",
-    "prev": "上一页",
-    "next": "下一页",
     "pageInfo": "第 {page}/{totalPages} 页"
   },
   "invoices": {
@@ -3084,7 +2929,6 @@
     "wechatScan": "请使用微信扫码支付",
     "alipayScan": "请使用支付宝扫码支付",
     "waitingPay": "等待支付确认中，支付完成后本页自动更新",
-    "orderNo": "订单号",
     "paid": "支付成功"
   },
   "publishAccounts": {
@@ -3110,7 +2954,6 @@
     "scanWaiting": "等待扫码…",
     "scanSuccess": "授权成功",
     "scanFailed": "授权失败",
-    "scanCancel": "取消扫码",
     "unbind": "解绑",
     "unbindTitle": "解绑账号",
     "unbindConfirm": "确定解绑「{name}」吗？解绑后该账号将停用。",
@@ -3204,8 +3047,6 @@
     "selectedCount": "已选 {count} 个账号",
     "accountsRequired": "请至少选择一个账号",
     "scheduleLabel": "发布时间",
-    "scheduleNow": "立即发布",
-    "scheduleLater": "定时发布",
     "quickTomorrow": "24 小时后",
     "quickNextWeek": "7 天后",
     "submit": "提交发布",
@@ -3225,7 +3066,6 @@
     "statusDisabled": "已停用",
     "createdAt": "创建时间",
     "agentsTitle": "分类下的智能体",
-    "agentTotal": "共 {count} 个",
     "agentsLoadFailed": "智能体加载失败",
     "noAgents": "暂无智能体",
     "noDescription": "暂无描述",
@@ -3256,7 +3096,6 @@
     "statDue": "待复习",
     "statReviewed": "本次已复习",
     "statStreak": "连续天数",
-    "statEase": "平均难度",
     "emptyTitle": "今日没有待复习内容",
     "emptyHint": "保持节奏,明天再来。",
     "finishedTitle": "今日复习完成",
@@ -3268,7 +3107,6 @@
     "typeJudgment": "判断题",
     "typeFill": "填空",
     "typeSubjective": "主观题",
-    "typeUnknown": "题目",
     "selfAssess": "自评掌握程度",
     "qualityForgotten": "完全忘记",
     "qualityFailed": "没想起来",
@@ -3308,7 +3146,6 @@
     "contentRequired": "请填写内容",
     "saveFailed": "保存失败",
     "submitCreate": "创建",
-    "submitSave": "保存",
     "submitting": "保存中..."
   },
   "memoryNew": {
@@ -3360,7 +3197,6 @@
     "retry": "重试",
     "noFile": "请先选择音频文件",
     "pickFailed": "选择文件失败",
-    "transcribeFailed": "转写失败",
     "clear": "清除",
     "result": "转写结果",
     "resultEmpty": "未识别到语音内容",
@@ -3368,10 +3204,7 @@
   },
   "articleEdit": {
     "title": "编辑文章",
-    "articleTitle": "标题",
     "content": "正文",
-    "summary": "摘要",
-    "category": "分类",
     "coverImage": "封面图地址",
     "publishNow": "立即发布",
     "save": "保存",
@@ -3428,7 +3261,6 @@
     "descriptionPlaceholder": "请描述需求内容,至少 10 个字",
     "lowestPrice": "起步价",
     "peakPrice": "最高价",
-    "contact": "联系方式",
     "cycle": "周期",
     "cyclePlaceholder": "例如:7 天",
     "validationHint": "标题至少 2 个字,描述至少 10 个字",
@@ -3483,7 +3315,17 @@
     "qrCodeTooLong": "二维码地址最多 {max} 个字符",
     "saveFailed": "保存失败，请稍后重试",
     "submitting": "保存中…",
-    "submitSave": "保存名片"
+    "submitSave": "保存名片",
+    "wechatLabel": "微信",
+    "wechatPlaceholder": "请输入微信号",
+    "addressLabel": "地址",
+    "addressPlaceholder": "请输入地址",
+    "templateLabel": "名片模板",
+    "templateMinimal": "极简",
+    "templateBusiness": "商务",
+    "templateCreative": "创意",
+    "wechatTooLong": "微信号不超过 {max} 个字符",
+    "addressTooLong": "地址不超过 {max} 个字符"
   },
   "aiWorldCreate": {
     "title": "创建 AI 世界条目",
@@ -3585,11 +3427,7 @@
     },
     "sessions": {
       "title": "登录设备",
-      "empty": "暂无活跃会话",
-      "createdAt": "登录时间",
-      "expiresAt": "过期时间",
       "revoke": "撤销",
-      "revokeTitle": "撤销会话",
       "revokeConfirm": "撤销后该设备需要重新登录,确定继续?"
     },
     "logs": {
@@ -3618,9 +3456,6 @@
     "save": "保存",
     "loadFailed": "加载账户设置失败",
     "saved": "已保存"
-  },
-  "square": {
-    "title": "AI资讯"
   },
   "memberBenefits": {
     "tnNormal": "普通会员",
@@ -3728,7 +3563,6 @@
     "totalContribution": "团队总贡献",
     "empty": "暂无团队成员",
     "joinDate": "加入时间",
-    "level": "等级",
     "loadFailed": "加载团队失败",
     "tab_all": "全部",
     "tab_direct": "直推",
@@ -3764,7 +3598,6 @@
     "currentLevel": "当前等级",
     "expireAt": "到期时间",
     "levelsTitle": "会员等级",
-    "currentBadge": "当前等级",
     "duration": "{days} 天",
     "benefitsCount": "{count} 项专属权益",
     "daysRemaining": "剩余 {count} 天",
@@ -3844,8 +3677,6 @@
     "flowsLoadFailed": "流水加载失败",
     "flowsRetry": "重试",
     "flowsLoadMore": "加载更多",
-    "flowsLoading": "加载中...",
-    "flowBalanceAfter": "余额",
     "flowRemarkEmpty": "无备注",
     "loginRequiredHint": "登录后查看资金流水",
     "goLogin": "去登录",
@@ -3858,15 +3689,6 @@
     "rechargeMethod": "支付方式",
     "flowBalance": "余额",
     "loading": "加载中...",
-    "flowRecharge": "充值",
-    "flowDeduct": "扣减",
-    "flowExpire": "过期",
-    "flowRefund": "退款扣回",
-    "flowRelayRecharge": "转账至 API Key",
-    "flowAdminAdjust": "管理员调整",
-    "flowQuota": "配额类变动",
-    "flowPointsExchange": "兑换 AI 积分",
-    "flowOther": "其他变动",
     "rechargeOrderNo": "订单号",
     "overviewTitle": "统一账户",
     "commissionTotal": "累计佣金",
@@ -3897,14 +3719,7 @@
     "loadFailed": "加载智能体详情失败",
     "rating": "评分",
     "startChat": "开始对话",
-    "uses": "使用次数",
-    "agentTitle": "上游能力",
-    "agentPrologue": "开场白",
-    "agentSuggested": "建议问题",
-    "agentPlugins": "插件",
-    "agentWorkflows": "工作流",
-    "agentKnowledge": "知识库",
-    "agentShortcuts": "快捷指令"
+    "uses": "使用次数"
   },
   "agentMarket": {
     "empty": "暂无智能体",
@@ -3964,8 +3779,7 @@
     "publish": "发布",
     "subtitle": "我的 AIGC 作品",
     "title": "AIGC 作品",
-    "videoBadge": "视频",
-    "catDoc": "文档"
+    "videoBadge": "视频"
   },
   "announcement": {
     "empty": "暂无公告",
@@ -4168,13 +3982,11 @@
     "title": "考试记录"
   },
   "examResult": {
-    "correct": "答对",
     "correctAnswer": "正确答案",
     "duration": "用时",
     "failed": "未通过",
     "loadFailed": "加载失败",
     "passed": "已通过",
-    "wrongQuestions": "错题",
     "yourAnswer": "你的答案",
     "statCorrect": "答对",
     "statWrong": "答错",
@@ -4196,8 +4008,6 @@
     "shareTitle": "我的考试成绩：{n} 分"
   },
   "favorites": {
-    "empty": "暂无收藏",
-    "title": "我的收藏",
     "remove": "取消收藏"
   },
   "feedback": {
@@ -4230,20 +4040,10 @@
     "loadFailed": "加载失败",
     "title": "反馈记录"
   },
-  "following": {
-    "empty": "暂无关注",
-    "title": "我的关注",
-    "unfollow": "取消关注"
-  },
   "help": {
     "empty": "暂无帮助",
     "loadFailed": "加载帮助失败",
     "title": "帮助中心"
-  },
-  "helpDetail": {
-    "answer": "解答",
-    "empty": "暂无内容",
-    "title": "帮助详情"
   },
   "history": {
     "empty": "暂无记录",
@@ -4558,7 +4358,6 @@
     "loadFailed": "技能列表加载失败",
     "retry": "重试",
     "empty": "暂无技能",
-    "detail": "查看详情",
     "importTitle": "导入技能",
     "importHint": "粘贴技能 JSON 后导入；缺 name 或格式错误会被拒绝。",
     "importButton": "导入",
@@ -4582,7 +4381,6 @@
     "invokeResult": "执行结果",
     "export": "导出",
     "exporting": "导出中...",
-    "exportFailed": "导出失败",
     "exportBlocked": "文件已保存到缓存，Android 暂不支持直接分享",
     "rateTitle": "评分",
     "rateSubmit": "提交评分",
@@ -4644,11 +4442,6 @@
       "upgradeFailed": "标记失败"
     }
   },
-  "chatRoom": {
-    "incompleteUserInfo": "用户信息不完整，请重新登录",
-    "wechatOnly": "该功能仅支持在微信内打开",
-    "cannotOpenLink": "无法打开链接，请稍后重试"
-  },
   "aiWorld": {
     "title": "AI 世界",
     "benchmark": "基准测试",
@@ -4687,7 +4480,6 @@
     "cancelTask": "取消任务",
     "cancelTitle": "取消发布任务",
     "cancelConfirm": "确定取消该任务吗?",
-    "retryTask": "重试",
     "operateFailed": "操作失败,请重试",
     "statusSuccess": "成功",
     "statusFailed": "失败",
@@ -5070,7 +4862,6 @@
     "searchFailed": "检索失败，请重试",
     "searchEmpty": "未找到相关结果",
     "expand": "展开全文",
-    "collapse": "收起",
     "score": "相关度",
     "chunks": {
       "showLess": "收起"
@@ -5106,7 +4897,6 @@
     "cancelBody": "确认取消「{goal}」？",
     "cancelFail": "取消失败",
     "statTotal": "总调度",
-    "statActive": "运行中",
     "statSuccessRate": "成功率",
     "statQueue": "队列长度",
     "queueTitle": "调度队列",
@@ -5123,15 +4913,12 @@
     "title": "子智能体"
   },
   "developerInfo": {
-    "title": "开发者信息",
-    "nameLabel": "名称",
     "descLabel": "简介",
     "statusLabel": "申请状态",
     "statusApproved": "已通过",
     "statusRejected": "已拒绝",
     "statusPending": "待审核",
     "accountLabel": "账号",
-    "apiKeyLabel": "API 密钥",
     "apiKeyCount": "已创建 {count} 个",
     "apiKeyNone": "未创建",
     "urlLabel": "网址",
@@ -5195,21 +4982,11 @@
     }
   },
   "circle": {
-    "tabs": {
-      "recommend": "推荐",
-      "follow": "关注",
-      "latest": "最新",
-      "hot": "热门"
-    },
     "index": {
-      "pageTitle": "圈子",
       "goPublish": "去发布",
-      "anonymous": "匿名用户",
-      "follow": "关注",
       "followed": "已关注",
       "loading": "加载中...",
-      "retry": "点击重试",
-      "error": "加载失败"
+      "retry": "点击重试"
     },
     "empty": "暂无内容"
   },
@@ -5559,7 +5336,6 @@
     "notConfigured": "未配置,请先完成配置",
     "enabled": "已启用",
     "disabled": "已停用",
-    "lastSync": "最近同步",
     "neverSync": "从未同步",
     "sync": "同步",
     "delete": "删除",
@@ -5607,16 +5383,10 @@
     "freqHourly": "每小时",
     "freqDaily": "每天 {time}",
     "freqWeekly": "每周 {time}",
-    "actionRunNow": "立即巡检",
     "actionPause": "暂停",
     "actionResume": "恢复",
-    "actionHistory": "历史",
-    "actionDelete": "删除",
-    "runNowDone": "巡检完成",
     "runNowIssue": "发现问题,已生成诊断会话",
     "runNowFailed": "立即巡检失败",
-    "pauseDone": "已暂停",
-    "resumeDone": "已恢复",
     "updateFailed": "更新状态失败",
     "deleteDone": "巡检任务已删除",
     "deleteFailed": "删除失败",
@@ -5824,7 +5594,6 @@
     "subquestions": "子问题",
     "evidence": "{count} 条证据",
     "evidenceDepth": "深度 {depth}",
-    "report": "研究报告",
     "sourceCount": "{count} 个来源",
     "sources": "来源",
     "confidence": "可信度",
@@ -5955,7 +5724,6 @@
     "uid": "账号标识",
     "checkinSuccess": "签到成功",
     "actionFailed": "操作失败",
-    "addTitle": "添加账号",
     "adding": "添加中…",
     "deleteConfirm": "确认删除 {name}？",
     "summary": "共 {total} 个账号 · 已启用 {enabled}",
@@ -6249,9 +6017,7 @@
   "modelsPrompts": {
     "title": "提示词库",
     "name": "名称",
-    "desc": "描述",
-    "version": "版本",
-    "updated": "更新时间"
+    "version": "版本"
   },
   "voice": {
     "holdToTalk": "按住说话",
@@ -6261,8 +6027,6 @@
     "reconnect": "重新连接",
     "realFailDefault": "连接失败,请重试",
     "inputDone": "语音输入完成",
-    "closeImgMenu": "关闭图片菜单",
-    "addImage": "添加图片",
     "releaseEnd": "松开发送",
     "transcribing": "识别中…",
     "clearResult": "清除识别结果"
@@ -6293,21 +6057,11 @@
     "close": "关闭评论"
   },
   "businesscard": {
-    "myCards": "我的名片",
-    "create": "新建名片",
-    "favorites": "收藏的名片",
-    "emptyMine": "还没有名片，先新建一张",
-    "emptyFavorites": "还没有收藏的名片",
-    "edit": "编辑",
-    "share": "分享",
     "delete": "删除",
-    "unfavorite": "取消收藏",
-    "loading": "加载中",
     "unnamed": "未命名",
     "loadFailBody": "加载失败",
     "shareWechat": "微信好友",
     "shareMoments": "朋友圈",
-    "needAlbum": "需要相册权限才能选择名片图片",
     "uploadFail": "名片图片上传失败",
     "updated": "名片已更新",
     "submitFail": "名片提交失败",
@@ -6452,33 +6206,23 @@
     "viewCount": "{count} 次浏览"
   },
   "iaa": {
-    "expandFab": "展开提问输入",
     "removeAttach": "删除附件",
     "stop": "停止",
-    "collapseArea": "收起输入区",
     "holdAsk": "按住说出你的问题",
     "zoomOut": "缩小输入框",
     "zoomIn": "放大输入框",
-    "switchKeyboard": "切换到键盘",
-    "switchVoice": "切换到语音",
-    "holdEnd": "按住说话，松开结束",
-    "addFile": "添加图片或文件",
-    "addParam": "添加参数图片"
+    "addFile": "添加图片或文件"
   },
   "bab": {
     "camera": "相机",
     "album": "相册",
     "localFile": "本地文件",
     "wxFile": "微信文件",
-    "knowledge": "知识库",
-    "memory": "记忆",
     "pickModel": "选择模型",
     "modelA11y": "模型：{name}",
     "modelConfig": "模型配置",
     "voiceInput": "语音输入",
-    "source": "来源",
-    "enlarge": "放大",
-    "agentAssist": "智能体辅"
+    "enlarge": "放大"
   },
   "eduAttendance": {
     "leaveTitle": "请假审批",
@@ -6488,7 +6232,6 @@
     "leaveReject": "驳回",
     "leaveDelete": "删除",
     "leaveEmpty": "暂无请假记录",
-    "leaveStudent": "学生",
     "leavePeriod": "时间",
     "leaveReason": "事由",
     "leaveLoadFailed": "加载失败",
@@ -6532,34 +6275,12 @@
     "qrPanelTitle": "扫码签到"
   },
   "eduGrades": {
-    "title": "成绩管理",
     "student": "学生",
     "subject": "科目",
     "exam": "考试",
     "score": "分数",
     "date": "日期",
     "pageTitle": "成绩管理"
-  },
-  "toolbar": {
-    "svcTraffic": "流量运营陪跑",
-    "svcDevice": "一站式设备应用",
-    "svcOther": "AI 其他技术服务",
-    "aiImage": "AI 图片创作",
-    "aiImageD": "轻松创作图片",
-    "aiVideo": "AI 视频创作",
-    "aiVideoD": "轻松创作视频",
-    "aiCopy": "AI 文案创作",
-    "aiCopyD": "轻松创作文案",
-    "aiClip": "AI 自动剪辑",
-    "aiClipD": "轻松创作剪辑",
-    "aiLive": "AI 直播",
-    "aiLiveD": "AI 直播服务",
-    "aiAvatar": "AI 数字人",
-    "aiAvatarD": "制作数字人",
-    "more2": "更多",
-    "viewMoreA11y": "查看更多 AI Agent 应用",
-    "oneClickA11y": "独家一键生成运营内容",
-    "customA11y": "AI 定制服务"
   },
   "confirm": {
     "payFmt": "立即支付 ¥{v}"
@@ -6594,13 +6315,10 @@
     "ordersD": "查看我的分销订单",
     "devSoon": "功能开发中",
     "dealer": "分销商",
-    "earningsLabel": "分销收益概览",
     "shareQrA11y": "分享二维码",
     "withdrawDetail": "提现详情",
-    "copyLinkA11y": "复制邀请链接",
     "saveQrA11y": "保存到相册",
-    "saving": "保存中...",
-    "shareFriendA11y": "分享给好友"
+    "saving": "保存中..."
   },
   "eduParent": {
     "title": "家长端",
@@ -6664,7 +6382,6 @@
     "nextDue": "下次到期"
   },
   "eduChildStudyPlans": {
-    "title": "学习计划",
     "title2": "计划",
     "planType": "类型",
     "range": "周期",
@@ -6914,8 +6631,7 @@
     "allLevels": "全部级别",
     "input": "输入",
     "output": "输出",
-    "error": "错误信息",
-    "instanceNotFound": "实例不存在"
+    "error": "错误信息"
   },
   "aiWorldDetailPage": {
     "title": "条目详情",
@@ -7346,7 +7062,6 @@
     "backToHome": "返回首页"
   },
   "agentEdit": {
-    "entry": "编辑",
     "title": "编辑智能体",
     "subtitle": "修改智能体信息",
     "fieldName": "名称",
@@ -7397,7 +7112,6 @@
     "removeFailed": "移除失败",
     "convertToMarkdown": "转 Markdown",
     "converting": "转换中...",
-    "convertFailed": "转换失败",
     "convertResult": "转换结果",
     "convertEmpty": "暂无内容",
     "loadFailed": "加载失败",
@@ -7419,7 +7133,6 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考试",
-    "subtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
     "subtitleAnon": "学生成绩趋势与薄弱环节"
   },
   "eduTeacherStudyPlan": {
@@ -7495,7 +7208,6 @@
     "submit": "提交作业",
     "submitFailed": "提交失败",
     "urlRequired": "请填写答案链接",
-    "loadFailed": "加载失败",
     "deadlineLabel": "截止 {deadline}"
   },
   "lecturer": {
@@ -7683,7 +7395,6 @@
   },
   "appUpdate": {
     "title": "应用更新",
-    "action": "立即更新",
     "close": "关闭",
     "ready": "更新已就绪",
     "installing": "正在更新...",
@@ -7745,9 +7456,6 @@
     "defaultTitle": "学习地图"
   },
   "user": {
-    "security": {
-      "sendCode": "发送验证码"
-    },
     "realname": {
       "form": {
         "idCard": "身份证号",
@@ -7781,10 +7489,6 @@
   },
   "eduExamListPage": {
     "start": "开始考试"
-  },
-  "eduExamPage": {
-    "prevQuestion": "上一题",
-    "nextQuestion": "下一题"
   },
   "edu": {
     "qa": {
@@ -7821,7 +7525,6 @@
     "notFound": "活动不存在或已下线"
   },
   "eduAttendanceQr": {
-    "chooseClass": "选择班级",
     "classLoadFailed": "班级清单加载失败",
     "expiresIn": "{s} 秒后过期",
     "needLogin": "请先登录后再扫码",
@@ -7835,7 +7538,6 @@
     "scanHint": "将老师的签到二维码放入框内",
     "scanInvalidCode": "这不是本系统的签到二维码",
     "scanSubmitting": "正在签到…",
-    "scanTitle": "扫码签到",
     "title": "签到二维码"
   },
   "eduMyAttendance": {
@@ -7881,12 +7583,6 @@
     "submitLabel": "保存"
   },
   "models": {
-    "keys": {
-      "copy": "复制",
-      "table": {
-        "name": "名称"
-      }
-    },
     "prompts": {
       "table": {
         "updatedAt": "更新时间",
@@ -7923,46 +7619,14 @@
   },
   "hrAttendance": {
     "title": "人事部 · 考勤",
-    "tabDepartments": "部门",
-    "tabEmployees": "员工",
-    "tabRule": "考勤规则",
     "tabRecords": "考勤记录",
-    "tabStats": "出勤统计",
-    "tabLeave": "请假审批",
     "createSuccess": "创建成功",
-    "updateSuccess": "保存成功",
-    "add": "新增",
-    "save": "保存",
     "loading": "加载中…",
     "noData": "暂无数据",
-    "colName": "名称",
-    "colId": "ID",
     "colDepartment": "部门",
     "colEmployeeNo": "工号",
-    "colPosition": "岗位",
-    "colDate": "日期",
     "colCheckIn": "签到",
-    "colCheckOut": "签退",
-    "colStatus": "状态",
-    "colStart": "开始",
-    "colEnd": "结束",
-    "colReason": "事由",
-    "colActions": "操作",
-    "ruleLateAfter": "迟到阈值",
-    "ruleEarlyBefore": "早退阈值",
-    "ruleAbsentAfter": "缺勤阈值",
-    "ruleWorkdays": "工作日后(周掩码 1–127)",
-    "ruleEnabled": "启用",
-    "approve": "通过",
-    "reject": "驳回",
-    "statusPresent": "正常",
-    "statusLate": "迟到",
-    "statusEarly": "早退",
-    "statusAbsent": "缺勤",
-    "statusLeave": "请假",
-    "statusPending": "待审批",
-    "statusApproved": "已通过",
-    "statusRejected": "已驳回"
+    "colCheckOut": "签退"
   },
   "financeAi": {
     "automationTitle": "国标平台自动化 · 内置浏览器执行腿",
@@ -8093,102 +7757,20 @@
     "privateAdvisor": "私人顾问",
     "daysSuffix": "天"
   },
-  "charCount": "{count} 字符",
-  "sourceWeb": "Web",
-  "sourceApp": "手机",
-  "sourceMiniApp": "小程序",
   "introducePopup": {
-    "index": {
-      "title": "会员权益",
-      "b1": "畅享 GPT-4 等顶级 AI 模型",
-      "b2": "高清视频生成，4K 画质无水印",
-      "b3": "解锁全部付费课程",
-      "b4": "会员专属内容持续更新",
-      "b5": "7×24 小时在线服务",
-      "b6": "算力充值、课程与服务开通专属折扣",
-      "b7": "专属智能体使用名额",
-      "b8": "优先参与平台活动",
-      "b9": "一对一答疑陪跑指导",
-      "b10": "加入会员社群交流",
-      "moreBenefits": "更多权益请咨询客服",
-      "btnConfirm": "查看等级权益"
-    },
-    "indexs": {
-      "title": "操盘手权益",
-      "b1": "垂类赛道每日整理资讯，先人一步掌握认知",
-      "b2": "创始人优先咨询资格与 AI 创业项目获取资格",
-      "b3": "最新研发 Agentic 内测使用资格一个月",
-      "b4": "算力充值、课程与服务开通专属折扣",
-      "b5": "大额分销资格，入驻社区服务商名录",
-      "b6": "会员等级拉满，享受全部满级折扣等权益",
-      "b7": "二级分销权益，快速扩张团队与收益",
-      "b8": "创始人一对一随时答疑陪跑",
-      "b9": "总部入驻及线下学习实操机会",
-      "b10": "顶流人脉资源圈对接与优质项目分享",
-      "moreBenefits": "更多权益请咨询客服",
-      "btnConfirm": "立即开通",
-      "btnClose": "关闭"
-    },
-    "levelIndex": {
-      "title": "等级权益",
-      "lv1": "1 级 · 算法萌芽：会员基础折扣与专属标识",
-      "lv2": "2 级 · 数智启源：享 9.8 折优惠",
-      "lv3": "3 级 · 模型初阶：享 9.5 折优惠",
-      "lv4": "4 级 · 智探先驱：享 9.2 折优惠",
-      "lv5": "5 级 · 算构初阶：享 8.9 折优惠",
-      "lv6": "6 级 · 数据专家：享 8.6 折优惠",
-      "lv7": "7 级 · 智垒中枢：享 8.3 折优惠",
-      "lv8": "8 级 · 智能领航：享 8 折优惠",
-      "lv9": "9 级 · 量子智脑：享 7.7 折优惠",
-      "lv10": "10 级 · 超维先知：享 7 折优惠",
-      "levelText": "当前等级专属权益说明",
-      "btnConfirm": "立即开通"
-    },
-    "privateAdvisory": {
-      "title": "私人顾问",
-      "b1": "一对一专属顾问全程对接",
-      "b2": "闭门沙龙参与资格",
-      "b3": "行业大咖私密交流机会",
-      "b4": "高端人脉资源对接",
-      "b5": "定制化解决方案",
-      "btnConfirm": "联系顾问"
-    },
     "closeA11y": "关闭介绍弹窗"
   },
-  "hub": {
-    "title": "个人中枢",
-    "subtitle": "说一句话给我,我把它变成一件看得见的事",
-    "placeholder": "要做的事、要记的一笔、要压着的事……",
-    "submit": "交给中枢",
-    "submitting": "正在交…",
-    "submitHint": "说「记一下」只记一笔;说「先压着」先压着;提到云机会提示还没接上",
-    "sync": "同步",
-    "syncing": "同步中…",
-    "loading": "加载中…",
-    "emptyTitle": "还没有工作项。",
-    "emptyBody": "上面说一句,这里就会长出一条。",
-    "groupNeedsPerson": "要你处理",
-    "groupWorking": "在跑",
-    "groupIdle": "压着",
-    "groupEnded": "已归档",
-    "unread": "未读",
-    "staleWarning": "刷新失败,显示的是上一次的读数:{message}",
-    "readFailed": "读取失败:{message}",
-    "authFailed": "登录已失效,请重新登录",
-    "actionFailed": "没交成:{message}",
-    "cloudUnavailable": "云工作机还没接上(批次 2)。这句话没派单:要现在跑,去掉云机相关字样;要留着回头办,加一句「先压着」。",
-    "noted": "记下了,已归档",
-    "deferred": "先压着,还在待办里",
-    "created": "已建单,派工 {count} 个",
-    "duplicate": "这一轮已经交过了,没有重复建单",
-    "notAccepted": "没接单({disposition})",
-    "channelWeb": "网页",
-    "channelMobile": "手机",
-    "channelDesktop": "桌面",
-    "channelIm": "消息",
-    "channelCron": "定时",
-    "channelGithub": "仓库",
-    "channelApi": "接口",
-    "markRead": "标为已读"
-  }
+  "businessCardManage": {
+    "title": "我的名片",
+    "myCards": "我的名片",
+    "favorites": "收藏的名片",
+    "emptyMine": "还没有名片，先新建一张",
+    "emptyFavorites": "还没有收藏的名片",
+    "create": "新建名片",
+    "edit": "编辑",
+    "delete": "删除",
+    "share": "分享",
+    "unfavorite": "取消收藏"
+  },
+  "charCount": "{count} 字符"
 }

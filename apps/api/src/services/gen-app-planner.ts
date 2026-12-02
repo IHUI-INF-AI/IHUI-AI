@@ -307,9 +307,10 @@ function toolPages(name: string, prompt: string): GenAppPage[] {
         'custom_html',
         { title: '小游戏' },
         {
-          code: `<!doctype html><html><head><meta charset="utf-8"><style>:root{--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px}
+          code: `<!doctype html><html><head><meta charset="utf-8"><style>
+/* 豁免类别:生成页独立样式(无设计令牌上下文) */
 body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui}
-#stage{position:relative;width:min(92vw,560px);height:320px;border-radius:var(--radius-2xl);background:linear-gradient(135deg,#134e4a,#0f172a);overflow:hidden;box-shadow:0 20px 60px #0008}
+#stage{position:relative;width:min(92vw,560px);height:320px;border-radius:18px;background:linear-gradient(135deg,#134e4a,#0f172a);overflow:hidden;box-shadow:0 20px 60px color-mix(in srgb, #000 53%, transparent)}
 #ball{position:absolute;width:44px;height:44px;border-radius:50%;background:#2dd4bf;left:20px;top:140px;transition:transform .06s}
 #score{position:absolute;left:16px;top:12px;font-weight:700}
 #hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#94a3b8}
@@ -333,12 +334,13 @@ setInterval(()=>{score++;scoreEl.textContent='得分 '+score},1000); loop();
         'custom_html',
         { title: '计算器' },
         {
-          code: `<!doctype html><html><head><meta charset="utf-8"><style>:root{--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px}
+          code: `<!doctype html><html><head><meta charset="utf-8"><style>
+/* 豁免类别:生成页独立样式(无设计令牌上下文) */
 body{margin:0;padding:24px;font-family:system-ui;background:#f8fafc;color:#0f172a}
-.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:var(--radius-2xl);padding:20px;box-shadow:0 8px 30px #0f172a14}
-input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:var(--radius-lg);margin:6px 0 12px;font-size:15px}
-.ops{display:flex;gap:8px;flex-wrap:wrap}button{padding:9px 14px;border:0;border-radius:var(--radius-lg);background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
-#out{margin-top:16px;padding:16px;border-radius:var(--radius-xl);background:#ecfdf5;font-size:20px;font-weight:700;color:#134e4a}
+.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:20px;box-shadow:0 8px 30px color-mix(in srgb, #0f172a 8%, transparent)}
+input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0 12px;font-size:15px}
+.ops{display:flex;gap:8px;flex-wrap:wrap}button{padding:9px 14px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:600;cursor:pointer}
+#out{margin-top:16px;padding:16px;border-radius:12px;background:#ecfdf5;font-size:20px;font-weight:700;color:#134e4a}
 </style></head><body><div class="card"><h2>${name}</h2><label>第一个数字</label><input id="a" type="number" value="0"><label>第二个数字</label><input id="b" type="number" value="0"><div class="ops"><button onclick="calc('+')">加</button><button onclick="calc('-')">减</button><button onclick="calc('*')">乘</button><button onclick="calc('/')">除</button></div><div id="out">结果：0</div></div>
 <script>function calc(op){const a=Number(document.getElementById('a').value||0),b=Number(document.getElementById('b').value||0);let r=0;if(op==='+')r=a+b;if(op==='-')r=a-b;if(op==='*')r=a*b;if(op==='/')r=b===0?'不能除以 0':a/b;document.getElementById('out').textContent='结果：'+r}</script></body></html>`,
           permissionManifest: 'builtin-tool',

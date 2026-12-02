@@ -726,6 +726,15 @@ async function registerPlugins(server: FastifyInstance) {
   // process.env.NODE_ENV 违反 config 头注的守门语义 —— "生产"由 ZCODE_RUNTIME_ENV/
   // NODE_ENV 声明表解析,不是字符串比较)
   const isDev = !config.isProductionGuard
+  // 2026-12-02 并发调优:生产全局 IP 限流原写死 100/min/IP,20 路 Agent 会话的
+  // 工具扇出会先撞自己的闸。改为 IHUI_HTTP_RATE_MAX 可配,缺省保持 100/1000。
+  const globalRateMaxRaw = Number(process.env.IHUI_HTTP_RATE_MAX ?? '')
+  const globalRateMax =
+    Number.isInteger(globalRateMaxRaw) && globalRateMaxRaw > 0
+      ? globalRateMaxRaw
+      : isDev
+        ? 1000
+        : 100
   // 2026-10-28 修复(安全审计 P1):限流计数必须是**跨实例共享**的。
   // 原实现未传 store ⇒ @fastify/rate-limit 落到 LocalStore(进程内存),后果有两个:
   //   ① 多副本部署时额度按副本数放大(登录 5/min 实际 = 5×N),爆破成本被摊薄;
@@ -759,7 +768,7 @@ async function registerPlugins(server: FastifyInstance) {
     }
   })
   await server.register(rateLimit, {
-    max: isDev ? 1000 : 100,
+    max: globalRateMax,
     timeWindow: '1 minute',
     // 开发档放行回环/内网来源:本机调试(接口连点、刷新重试、前端扇出)会先撞上
     // 路由级 5~10 次/分钟的登录限流,而那不是外部滥用。只在非生产档生效,

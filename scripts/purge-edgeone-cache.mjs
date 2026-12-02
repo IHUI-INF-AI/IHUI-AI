@@ -82,7 +82,9 @@ if (!Client) skip('SDK 结构异常:缺 teo.v20220901.Client')
 const readZoneCache = () => {
   try {
     const raw = JSON.parse(readFileSync(ZONE_CACHE, 'utf8'))
-    if (raw && raw.host === HOST && raw.zoneId) return raw.zoneId
+    // 缓存里存的是 zone 名(aizhs.top);HOST 可以是 zone 本身,也可以是它的子域(www.aizhs.top)。
+    // 只按 host === HOST 命中会让子域每次都回退到 DescribeZones 并报"账号下没有域名"。
+    if (raw && raw.zoneId && (raw.host === HOST || HOST.endsWith('.' + raw.zoneName))) return raw.zoneId
   } catch {
     /* 缓存缺失/损坏都按"没有"处理 */
   }
@@ -108,7 +110,13 @@ for (const c of creds) {
     let zoneId = readZoneCache()
     if (!zoneId) {
       const zones = await client.DescribeZones({ Limit: 100, Offset: 0 })
-      const hit = (zones.Zones || []).find((z) => (z.ZoneName || '').toLowerCase() === HOST.toLowerCase())
+      // HOST 可以是 zone 本身,也可以是 zone 的子域:按最长后缀匹配,避免 www.aizhs.top
+      // 被当成"账号下没有域名"。zone 归属仍由腾讯云返回的 ZoneId 决定。
+      const host = HOST.toLowerCase()
+      const hit = (zones.Zones || [])
+        .map((z) => ({ ...z, name: (z.ZoneName || '').toLowerCase() }))
+        .filter((z) => z.name && (host === z.name || host.endsWith('.' + z.name)))
+        .sort((a, b) => b.name.length - a.name.length)[0]
       if (!hit) {
         out('WARN 账号下没有域名 ' + HOST + '(已有:' + JSON.stringify((zones.Zones || []).map((z) => z.ZoneName)) + ')')
         continue

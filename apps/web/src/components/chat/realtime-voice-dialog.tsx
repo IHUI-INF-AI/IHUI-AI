@@ -57,12 +57,14 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
   const firstAudio = voice.metrics?.firstAudioMs
 
   return (
-    <div className="fixed inset-0 z-modal flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-elevation-xl">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className={`inline-block h-2.5 w-2.5 rounded-full ${STATE_DOT[voice.state]}`} />
-            <span className="text-sm font-medium text-foreground">实时语音对话 · {STATE_TEXT[voice.state]}</span>
+            <span className="text-sm font-medium text-foreground">
+              实时语音对话 · {STATE_TEXT[voice.state]}
+            </span>
           </div>
           <button
             type="button"
@@ -82,22 +84,27 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           ) : (
             <p className="text-muted-foreground">还没听到你说的话。</p>
           )}
-          {voice.reply ? <p className="mt-2 whitespace-pre-wrap text-foreground">{voice.reply}</p> : null}
+          {voice.reply ? (
+            <p className="mt-2 whitespace-pre-wrap text-foreground">{voice.reply}</p>
+          ) : null}
         </div>
 
-        {voice.errorText ? <p className="mt-2 text-xs text-destructive">{voice.errorText}</p> : null}
+        {voice.errorText ? (
+          <p className="mt-2 text-xs text-destructive">{voice.errorText}</p>
+        ) : null}
 
         {voice.metrics ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            首响 {firstAudio == null ? '无音频' : `${firstAudio} 毫秒`} · 音频 {voice.metrics.segments} 段 · 全程{' '}
-            {voice.metrics.totalMs} 毫秒 · 帧 {voice.metrics.frames}
+            首响 {firstAudio == null ? '无音频' : `${firstAudio} 毫秒`} · 音频{' '}
+            {voice.metrics.segments} 段 · 全程 {voice.metrics.totalMs} 毫秒 · 帧{' '}
+            {voice.metrics.frames}
           </p>
         ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="rounded-lg bg-cta px-3 py-2 text-sm font-medium text-cta-foreground disabled:opacity-50"
+            className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
             disabled={active || busy}
             onClick={() => {
               setBusy(true)
@@ -145,7 +152,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           />
         </div>
 
-        <p className="mt-3 text-caption leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
           说话时服务端按静音自动断句，回复分句边合成边播；打断会先停本地播放再通知服务端。
         </p>
       </div>

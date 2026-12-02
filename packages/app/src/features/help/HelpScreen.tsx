@@ -111,6 +111,7 @@ export function HelpScreen({
               {articleDetail.prev && onOpenNeighbor ? (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={articleDetail.prev.title}
                   style={styles.neighborBtn}
                   onPress={() => onOpenNeighbor(articleDetail.prev!.slug)}
                 >
@@ -125,6 +126,7 @@ export function HelpScreen({
               {articleDetail.next && onOpenNeighbor ? (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={articleDetail.next.title}
                   style={[styles.neighborBtn, styles.neighborBtnRight]}
                   onPress={() => onOpenNeighbor(articleDetail.next!.slug)}
                 >

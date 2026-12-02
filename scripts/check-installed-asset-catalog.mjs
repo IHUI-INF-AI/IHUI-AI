@@ -60,10 +60,15 @@ export const CATALOG_PATH = 'scripts/data/installed-assets-catalog.json'
 /**
  * 体积/条目上限。数值不是拍的整数:2026-10-31 现读 HEAD 面 192 文件 / 5,003,556 B,
  * 留约 2 倍余量给技能包正常增长,再高就该有人来问"为什么一个技能包要 16 MB"。
+ *
+ * 2026-12-02 重定基:archify 自带离线代码分析用的 TypeScript 编译器
+ * (`modules/code-analysis/vendor/typescript.cjs`,9.9 MB)与 3 个 vendor 文件,
+ * HEAD 面现读 449 文件 / 22,436,882 B;按同一「约 2 倍余量」口径抬到
+ * 512 文件 / 32 MB,再高仍红。vendor 逐文件 sha256 仍在本清单内,不豁免完整性。
  */
 export const DEFAULT_LIMITS = Object.freeze({
-  maxEntries: 400,
-  maxExpandedBytes: 16 * 1024 * 1024,
+  maxEntries: 512,
+  maxExpandedBytes: 32 * 1024 * 1024,
 })
 
 export const EXIT = Object.freeze({ OK: 0, DRIFT: 1, UNDETERMINED: 2 })
@@ -144,7 +149,11 @@ export function computeHeadCatalog({ repoRoot = REPO_ROOT } = {}) {
   }
   // 正文一律走层里的批量出口(stdio[0]=pipe / maxBuffer / 头解析 / 兜底都在层内);
   // 原来的自拼 `cat-file --batch` 已收口。按 oid 取,键与接口头列逐字同形。
-  const blobs = catBatchBinary(repoRoot, treeRows.map((r) => r.oid), { maxBuffer: GIT_MAX_BUFFER })
+  const blobs = catBatchBinary(
+    repoRoot,
+    treeRows.map((r) => r.oid),
+    { maxBuffer: GIT_MAX_BUFFER },
+  )
   const entries = treeRows.map((row) => {
     const body = blobs.get(row.oid)
     if (!body) throw new Error(`cat-file 未返回 blob: ${row.path}`)

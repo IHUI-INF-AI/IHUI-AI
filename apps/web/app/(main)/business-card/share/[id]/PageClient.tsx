@@ -39,7 +39,7 @@ interface BusinessCard {
   wechat?: string | null
   address?: string | null
   avatar?: string | null
-  bio?: string | null
+  intro?: string | null
   template?: string
 }
 
@@ -162,7 +162,7 @@ export default function CardSharePage() {
             <h2 className="text-heading font-bold">{card.name}</h2>
             {card.title && <p className="text-body opacity-80">{card.title}</p>}
             {card.company && <p className="text-body opacity-80">{card.company}</p>}
-            {card.bio && <p className="pt-1 text-body opacity-70">{card.bio}</p>}
+            {card.intro && <p className="pt-1 text-body opacity-70">{card.intro}</p>}
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 text-body">

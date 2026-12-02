@@ -41,6 +41,12 @@ Set-Location (Join-Path $Root 'apps\ai-service')
 # Playwright 浏览器共享路径(2026-09-04):服务以 SYSTEM 账户运行,默认会在
 # systemprofile 的 AppData 下找浏览器导致 Chromium 启动失败;改为指向机器共享安装目录。
 $env:PLAYWRIGHT_BROWSERS_PATH = "D:\DevEnv\tools\ms-playwright"
+# 本机出站代理(2026-12-02):Gemini 直连会被墙/TLS 握手超时,实测服务内 90s ReadTimeout;
+# 本机 verge-mihomo 在 7897 提供 HTTP 代理。只让外部域名走代理,本机回环与内网直连。
+$env:HTTP_PROXY = 'http://127.0.0.1:7897'
+$env:HTTPS_PROXY = 'http://127.0.0.1:7897'
+$env:NO_PROXY = '127.0.0.1,localhost,::1,*.local'
+$env:no_proxy = $env:NO_PROXY
 # faster-whisper 本地模型目录(2026-10-15):与上面 Playwright 同一个坑 —— 服务以 SYSTEM
 # 账户运行,其 HOME 是 systemprofile,`~/.cache/huggingface` 对服务进程**不可达**;再加
 # 本机到 huggingface.co 直连不通 ⇒ 旧逻辑每次请求都加载失败,被兜成 stub=true 的假文本
@@ -58,10 +64,51 @@ $env:WHISPER_MODEL_DIR = "D:\DevEnv\models\faster-whisper-small"
 # 注意:本脚本给"未设置的进程变量"兜底 true,所以只改 apps\ai-service\.env 里为 false 不生效。
 if ([string]::IsNullOrWhiteSpace($env:CHECKIN_CRON_ENABLED)) { $env:CHECKIN_CRON_ENABLED = 'true' }
 if ([string]::IsNullOrWhiteSpace($env:KEEPALIVE_ENABLED)) { $env:KEEPALIVE_ENABLED = 'true' }
-# 2026-12-02 并发调优（三）：子代理全局闸 5→12；Gemini/OpenRouter 单 provider 并发槽 8→12；后台任务 10→16
-$env:SUBAGENT_MAX_CONCURRENT = '16'
-$env:PROVIDER_SLOT_LIMITS = '{"gemini":12,"openrouter":12}'
+# 2026-12-02 并发调优（三）：子代理全局闸 5→24；在线 provider 并发槽按 12/4/4/4；
+# 后台任务 10→24；默认模型改成 Gemini/Agnes/OpenRouter 加权分配，避免全挤在 Agnes 的 4 槽。
+# 2026-12-02 并发调优（四）：Gemini 免费层实测 15 RPM，8 路 5s 短请求即 429；
+# 新增 PROVIDER_RPM_LIMITS 把调用起点均匀铺开；Pollinations 实测 1 req/6-15s，仅作兜底不进默认池。
+$env:SUBAGENT_MAX_CONCURRENT = '32'
+$env:PROVIDER_SLOT_LIMITS = '{"gemini":16,"agnes":4,"openrouter":12,"pollinations":1}'
 $env:PROVIDER_SLOT_DEFAULT = '12'
-$env:BACKGROUND_TASK_MAX_CONCURRENT = '16'
-& "$(Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe')" -m uvicorn app.main:app --host 127.0.0.1 --port 8803 --limit-concurrency 3000
+$env:PROVIDER_RPM_LIMITS = '{"gemini":15,"openrouter":20,"pollinations":5}'
+$env:BACKGROUND_TASK_MAX_CONCURRENT = '32'
+$env:LITELLM_MODEL = 'gemini/gemini-3.5-flash-lite'
+$env:LITELLM_FALLBACK_MODEL = 'agnes/agnes-3.0-flash'
+$env:DEFAULT_CHAT_MODEL_POOL = 'gemini/gemini-3.5-flash-lite=16,agnes/agnes-3.0-flash=4,openrouter/baidu/ernie-5.5-flash-preview:free=12'
+$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["gemini/gemini-3-flash-preview","agnes/agnes-3.0-flash","openrouter/baidu/ernie-5.5-flash-preview:free","pollinations/openai-fast"]}}'
+$python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
+$uvicornArgs = @(
+    '-m', 'uvicorn', 'app.main:app',
+    '--host', '127.0.0.1', '--port', '8803',
+    '--limit-concurrency', '3000'
+)
+# 进程优先级持久化：NSSM 的 AppPriority 只作用到本 PowerShell 包装器，子进程 Python
+# 启动后会回到 Normal。这里显式拉起并设置 AboveNormal，再等它退出（包装器保持前台，
+# NSSM 才能正确判定服务状态与退出码）。
+$proc = Start-Process -FilePath $python -ArgumentList $uvicornArgs -NoNewWindow -PassThru
+try {
+    $proc.PriorityClass = 'AboveNormal'
+} catch {
+    Write-Warning "设置 AI 进程优先级失败(继续启动): $($_.Exception.Message)"
+}
+# venv 的 python.exe 是转发壳，真正跑 uvicorn 的是它拉起的 base python 子进程；
+# 只设壳的优先级等于没设(实测子进程仍是 Normal)。等子进程出现后再设一次。
+$child = $null
+for ($i = 0; $i -lt 20; $i++) {
+    Start-Sleep -Milliseconds 500
+    $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" |
+        Where-Object { $_.Name -eq 'python.exe' } |
+        Select-Object -First 1
+    if ($child) { break }
+}
+if ($child) {
+    try {
+        (Get-Process -Id $child.ProcessId).PriorityClass = 'AboveNormal'
+    } catch {
+        Write-Warning "设置 AI 子进程优先级失败(继续启动): $($_.Exception.Message)"
+    }
+}
+$proc.WaitForExit()
+exit $proc.ExitCode
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

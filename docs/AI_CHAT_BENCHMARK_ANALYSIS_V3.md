@@ -45,7 +45,7 @@
 | # | 项目 | 核验证据 | 结果 |
 |---|---|---|---|
 | 15 | 会话标题自动生成 | `apps/api/src/routes/chat.ts` 有 `auto-title` 路由 + `send-message.ts` 有 `autoTitleAfterFirstTurn` | ✅ |
-| 16 | 流式平滑渲染 | `hooks/use-chat/smooth-delta-batcher.ts`(逐帧 `max(2, ceil(remaining/8))` 字符) | ✅ |
+| 16 | 流式平滑渲染 | `packages/shared/src/utils/smooth-delta-batcher.ts`(三端单一源:40ms 提交节拍 + 8ms 帧预算 + 120 字/次上限,字素簇边界切分) | ✅ |
 | 17 | 代码块行号 | `markdown-stream.tsx:455` `showLineNumbers={!!lineNumberStyle}` | ✅ |
 | 18 | `#` 语义源选择器 | `hooks/use-context-selector.ts`(9 类:`#File`/`#Folder`/`#Code`/`#Problems`/`#Terminal`/`#Web`/`#Doc`/`#PastChats`/`#Rule`) | ✅ |
 | 19 | 消息内文件引用 chip | `message-list/file-chips.tsx` | ✅ |

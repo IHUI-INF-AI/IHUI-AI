@@ -20,6 +20,8 @@
  * 字节换 token 用 3.2（中文为主的项目取偏保守值；比英文 4.0 更悲观，宁可高估）。
  */
 
+import { DEFAULT_TARGET_RATIO, DEFAULT_TRIGGER_RATIO } from '@ihui/context-compaction'
+
 /** 分区份额（合计 1.0）。messages 实际值由调用方给，份额只用于判"是否超配"。 */
 export const CONTEXT_SECTION_SHARES = {
   system: 0.12,
@@ -44,9 +46,9 @@ export const MIN_OUTPUT_RESERVE_TOKENS = 1024;
 export const MAX_OUTPUT_RESERVE_TOKENS = 8192;
 
 /** 压力档阈值（已用 tokens / 可用 tokens） */
-export const PRESSURE_WARM_RATIO = 0.6;
-export const PRESSURE_HOT_RATIO = 0.75;
-export const PRESSURE_CRITICAL_RATIO = 0.88;
+export const PRESSURE_WARM_RATIO = DEFAULT_TARGET_RATIO
+export const PRESSURE_HOT_RATIO = 0.75
+export const PRESSURE_CRITICAL_RATIO = DEFAULT_TRIGGER_RATIO
 
 /** 超配判定容差：实际超出目标 35% 才判 over，超一点只是 tight */
 export const SECTION_OVER_TOLERANCE = 1.35;

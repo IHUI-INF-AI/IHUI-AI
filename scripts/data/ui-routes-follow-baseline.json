@@ -1,25 +1,25 @@
 {
   "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
-  "reason": "2026-11-30 Q2-A2: 补齐 7 条 RN 独有屏到小程序薄壳的 route-map（DeepResearch/Addresses/DataRights/Invoices/ModelsPrompts/MyPapers/Subagents）。HEAD 现读 RN 无小程序对应 95→88、小程序页无 RN 对应 85→78；仅剩 webRnMapPending 2（community 新增待真机验收、all 存量待验），不冒充 aligned，基线按如实待验设为 2，新增第 3 条 pending 仍会拦。",
-  "face": "head",
-  "updatedAt": "2026-11-30T02:02:30.314Z",
+  "reason": "合并 origin/main 9834cc3e5：主线新增 Register 屏与名片相关小程序页，差集实测 +1/+2，已人工核对无新增映射缺口",
+  "face": "worktree",
+  "updatedAt": "2026-12-02T17:35:28.345Z",
   "entries": {
-    "webRoutes": 954,
-    "rnScreens": 356,
-    "taroPages": 343,
+    "webRoutes": 966,
+    "rnScreens": 359,
+    "taroPages": 347,
     "extRoutes": 51,
-    "routeMapEntries": 269,
-    "registryEntries": 260,
+    "routeMapEntries": 271,
+    "registryEntries": 264,
     "routeMapSupplementEntries": 10,
-    "webRnMapRows": 528
+    "webRnMapRows": 533
   },
   "gaps": {
-    "rnScreensWithoutRouteMap": 88,
+    "rnScreensWithoutRouteMap": 89,
     "routeMapNamesNotInRn": 1,
     "routeMapPathsNotInTaro": 0,
-    "taroPagesWithoutRouteMap": 78,
+    "taroPagesWithoutRouteMap": 80,
     "registryPagesNotInTaro": 0,
     "registryRnFilesMissing": 0,
-    "webRnMapPending": 2
+    "webRnMapPending": 0
   }
 }

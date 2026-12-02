@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from app.core.default_model import default_chat_model_for
 from app.services.agent_graph import (
     _DEFAULT_MODEL,
     AgentState,
@@ -142,8 +143,8 @@ class TestPlanNode:
         assert sent_messages[0]["role"] == "system"
         assert "规划助手" in sent_messages[0]["content"]
         assert sent_messages[1] == {"role": "user", "content": "hello"}
-        # 验证 model 传递
-        assert mock_llm.complete.call_args.kwargs.get("model") == _DEFAULT_MODEL
+        # 验证 model 传递：同一 session_id 必须稳定命中池内同一模型
+        assert mock_llm.complete.call_args.kwargs.get("model") == default_chat_model_for("s1")
 
     @pytest.mark.asyncio
     async def test_llm_exception_returns_empty_plan_with_error(self):
@@ -236,7 +237,7 @@ class TestExecuteNode:
         assert injected["role"] == "system"
         assert "参考执行计划" in injected["content"]
         assert "my-plan-step" in injected["content"]
-        assert mock_llm.complete.call_args.kwargs.get("model") == _DEFAULT_MODEL
+        assert mock_llm.complete.call_args.kwargs.get("model") == default_chat_model_for("s1")
 
     @pytest.mark.asyncio
     async def test_llm_exception_returns_empty_result_with_error(self):
@@ -258,11 +259,11 @@ class TestExecuteNode:
 
     @pytest.mark.asyncio
     async def test_model_passed_through_to_llm(self):
-        """execute_node 传递 _DEFAULT_MODEL 给 llm_gateway.complete。"""
+        """execute_node 按 session_id 稳定选池内模型传给 llm_gateway.complete。"""
         with patch("app.services.agent_graph.llm_gateway") as mock_llm:
             mock_llm.complete = AsyncMock(return_value={"content": "x"})
             await execute_node(make_state(plan="skip-planning"))
-            assert mock_llm.complete.call_args.kwargs.get("model") == _DEFAULT_MODEL
+            assert mock_llm.complete.call_args.kwargs.get("model") == default_chat_model_for("s1")
 
 
 # =============================================================================

@@ -4,7 +4,7 @@
 
 /**
  * 名片新建/编辑(小程序)—— 字段与 Web `/business-card/edit` 逐项对齐:
- * name/title/company/phone/email/wechat/address/avatar/bio/template。
+ * name/title/company/phone/email/wechat/address/avatar/intro/template。
  * 写入口与 Web 相同:`POST /api/business-card/me`(按登录用户 upsert)。
  */
 import { useEffect, useState } from 'react'
@@ -24,7 +24,7 @@ type FormState = {
   wechat: string
   address: string
   avatar: string
-  bio: string
+  intro: string
   template: string
 }
 
@@ -37,7 +37,7 @@ const EMPTY_FORM: FormState = {
   wechat: '',
   address: '',
   avatar: '',
-  bio: '',
+  intro: '',
   template: 'minimal',
 }
 
@@ -71,7 +71,7 @@ export default function BusinessCardEditPage() {
           wechat: textOf(row.wechat),
           address: textOf(row.address),
           avatar: textOf(row.avatar),
-          bio: textOf(row.bio),
+          intro: textOf(row.intro),
           template: textOf(row.template) || 'minimal',
         })
       } catch {
@@ -111,7 +111,7 @@ export default function BusinessCardEditPage() {
         const value = form[key].trim()
         body[key] = value || undefined
       }
-      body.bio = form.bio.trim() || undefined
+      body.intro = form.intro.trim() || undefined
       await api.updateBusinessCard(body)
       onToast(editId ? t('businessCard.updated') : t('businessCard.created'), { kind: 'success' })
       setTimeout(() => {
@@ -253,9 +253,9 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">{t('businessCard.fieldBio')}</Text>
               <Textarea
                 className="h-4xl rounded-md border border-border p-md text-body bg-card"
-                value={form.bio}
+                value={form.intro}
                 placeholder={t('businessCard.fieldBioPlaceholder')}
-                onInput={(e) => setField('bio', e.detail.value)}
+                onInput={(e) => setField('intro', e.detail.value)}
               />
             </View>
 

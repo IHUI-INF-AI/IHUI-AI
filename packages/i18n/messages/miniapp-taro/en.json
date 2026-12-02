@@ -2,7 +2,6 @@
   "appUpdate": {
     "title": "App Update",
     "action": "Update Now",
-    "close": "Close",
     "readyBody": "Update downloaded. Tap Update Now to apply it now."
   },
   "checkIn": {
@@ -24,7 +23,6 @@
     "sourceWechat": "WeChat Chat History",
     "sourceWechatHint": "Exported files: .zip archive / .txt plain text",
     "pickFile": "Choose an exported file from a WeChat chat",
-    "parse": "Parse",
     "uploadHint": "Text export formats supported (.zip archive / .txt plain text), up to 20MB per file",
     "fileSelected": "Selected: {name}",
     "parsing": "Processing...",
@@ -105,7 +103,6 @@
     "back": "Back",
     "cancel": "Cancel",
     "close": "Close",
-    "commission": "Commission",
     "confirm": "Confirm",
     "consult": "Consult",
     "customerService": "Customer Service",
@@ -193,14 +190,10 @@
     "submit": "Confirm reset",
     "resetSuccess": "Password reset successful",
     "codeInvalid": "Please enter the verification code",
-    "hidePassword": "Hide",
-    "showPassword": "Show",
     "title": "Recover password"
   },
   "home": {
-    "more": "More",
     "livePreview": "Upcoming live",
-    "startTime": "Starts at",
     "pubTip": "Notice",
     "welcome": "Welcome to IHUI AI",
     "guest": "Guest",
@@ -236,34 +229,14 @@
     "imgPickRetry": "Image selection failed, please retry"
   },
   "course": {
-    "learningProgress": "Progress",
-    "note": "Notes",
-    "share": "Share",
     "teacher": "Instructor",
-    "goldTeacher": "Top instructor",
     "followed": "Following",
-    "noIntro": "No introduction",
     "objectives": "Learning Objectives",
-    "suitableFor": "Suitable For",
     "highlights": "Course Highlights",
-    "nextLesson": "Next: {title}",
-    "startLearning": "Start learning",
-    "buyDeveloping": "Purchase is under development",
-    "buyFirst": "Please purchase the course first",
-    "signSuccess": "Checked in",
     "rated": "Rated {n} stars",
-    "noteSaved": "Note saved",
-    "lessonComplete": "Lesson completed",
-    "viewTeacher": "View instructor",
-    "noteTitle": "{title} — Notes",
-    "scanCourse": "Scan to view course",
     "loadFailed": "Course load failed",
     "list": {
-      "searchPlaceholder": "Search courses",
-      "search": "Search",
-      "empty": "No courses",
-      "title": "Featured Courses",
-      "courseCount": "{n} courses"
+      "search": "Search"
     },
     "ratingTitle": "Rate Course",
     "ratingLabels": [
@@ -283,7 +256,6 @@
     "free": "Free",
     "paid": "Paid",
     "lessonUnit": "Lessons",
-    "rating": "Rating",
     "rating1": "Very Poor",
     "rating2": "Poor",
     "rating3": "Average",
@@ -306,12 +278,10 @@
       "subscribe": "Subscribe",
       "subscribeSuccess": "Subscribed",
       "loadFailed": "Subscribe failed",
-      "empty": "No subscriptions",
       "unsubscribed": "Unsubscribed",
       "reminderSaved": "Settings saved",
       "reminder": "Pre-live reminder",
       "reminderDesc": "Get notified 10 minutes before the live stream starts",
-      "unsubscribe": "Unsubscribe",
       "discover": "Discover live streams",
       "count": "Subscribed",
       "unit": "Live"
@@ -354,8 +324,6 @@
     "endLive": "End Live",
     "starting": "Starting...",
     "ending": "Ending...",
-    "duration": "Duration",
-    "productManagement": "Products",
     "addProductToast": "Product adding coming soon",
     "endLiveAlert": "Live Ended",
     "endLiveDurationPrefix": "This live duration: ",
@@ -379,20 +347,9 @@
     "refund": {
       "title": "Request refund",
       "orderNo": "Order No.",
-      "reason": "Reason",
-      "submit": "Submit",
-      "submitted": "Refund submitted",
-      "selectReasonFirst": "Please select a refund reason",
       "productLabel": "Product name",
       "orderTimeLabel": "Order time",
-      "refundAmount": "Refund amount",
-      "amountReadOnly": "Not editable",
-      "contactLabel": "Contact information",
-      "contactPlaceholder": "Please enter phone number or email",
-      "amountLabel": "Order Amount",
-      "descLabel": "Refund Description",
-      "descPlaceholder": "Please add a refund description (optional)",
-      "submitting": "Submitting..."
+      "amountLabel": "Order Amount"
     },
     "refundList": {
       "stepReview": "Under review"
@@ -414,7 +371,6 @@
   "wallet": {
     "recharge": {
       "amount": "Amount",
-      "customAmount": "Custom amount",
       "customPlaceholder": "Enter amount",
       "method": "Payment method",
       "methodWechat": "WeChat Pay",
@@ -426,10 +382,6 @@
       "success": {
         "shareFriend": "Share with a Friend"
       },
-      "fail": {
-        "contactService": "Contact customer service"
-      },
-      "tokenRate": "1 CNY = {n} IHUI points",
       "title": "Recharge",
       "balance": "Account balance",
       "rate": "Recharge rate",
@@ -449,16 +401,7 @@
     "totalRecharge": "Total recharge",
     "totalWithdraw": "Total withdrawal",
     "withdraw": "Withdraw",
-    "points": "Points",
-    "flowRecharge": "Recharge",
-    "flowDeduct": "Deduct",
-    "flowExpire": "Expired",
-    "flowRefund": "Refund clawback",
-    "flowRelayRecharge": "Transfer to API key",
-    "flowAdminAdjust": "Admin adjustment",
-    "flowQuota": "Quota change",
-    "flowPointsExchange": "Exchange for AI credits",
-    "flowOther": "Other"
+    "points": "Points"
   },
   "community": {
     "posts": "Posts",
@@ -479,14 +422,17 @@
     "detail16": "Category detail page not configured",
     "success17": "Payment successful (mock)",
     "pay18": "Invalid payment parameters",
-    "m1": "AI App Store",
-    "m2": "AI App Store",
     "m3": "Search agents",
     "y1": "{p1} duration",
     "y2": "Buy agent: {p1}",
     "follow": "Following",
     "follower": "Followers",
-    "loadFailedTapRetry": "Failed to load, tap to retry"
+    "loadFailedTapRetry": "Failed to load, tap to retry",
+    "title": "IHUI AI",
+    "subtitle": "Agent community: discover and get the most out of every AI",
+    "categories": "Categories",
+    "recentEmpty": "No usage history yet. Pick an agent to get started.",
+    "recentHint": "Recently used"
   },
   "action": {
     "like": "Like",
@@ -505,12 +451,8 @@
     "operationFailed": "Operation failed",
     "logoutConfirm": "Are you sure you want to log out?",
     "unboundPhone": "Not bound",
-    "profile": "Profile",
     "notificationSetting": "Notifications",
     "clearCache": "Clear cache",
-    "general": "General",
-    "languageSetting": "Language",
-    "themeSetting": "Theme",
     "aboutUs": "About us",
     "cache": {
       "current": "Current cache",
@@ -530,8 +472,6 @@
       "note": "Some content may still be displayed in the original language. We are continuously improving multilingual support."
     },
     "notification": {
-      "categoryTitle": "Notification categories",
-      "empty": "No notification settings",
       "moreTitle": "More",
       "detail": "Notification details",
       "detailDesc": "View past notifications",
@@ -555,29 +495,19 @@
       }
     },
     "changePhone": "Change phone",
-    "changePassword": "Change password",
     "realNameAuth": "Real-name verification",
     "emailBinding": "Email binding",
     "accountCancel": "Delete account",
-    "helpFeedback": "Help & feedback",
     "feedback": "Feedback",
     "privacyPermission": "Privacy & permissions",
     "privacyPolicy": "Privacy policy",
     "userAgreement": "User agreement",
     "appPermission": "App permissions",
-    "other": "Other",
-    "version": "Version",
     "theme": {
       "hintTitle": "Theme notes",
       "switchHint": "Theme change will be saved and applied globally immediately",
       "autoHint": "Follow System will adapt to your device light/dark mode"
     },
-    "notifOpenHint": "To receive notifications, please enable notification permission in system settings",
-    "notifOn": "Notifications enabled",
-    "notifOff": "Notifications disabled",
-    "accountSecurity": "Account & security",
-    "goSetting": "Go to Settings",
-    "notificationEntry": "Notifications",
     "webPortal": "Web Features"
   },
   "bill": {
@@ -671,12 +601,6 @@
     "modelLoadFailed": "Model load failed",
     "materialLoadFailed": "Material load failed",
     "agentLoadFailed": "Agent load failed",
-    "agent": {
-      "count": "{n}",
-      "empty": "No agents",
-      "inputPlaceholder": "Ask a question…",
-      "searchPlaceholder": "Search agents"
-    },
     "agentDetail": {
       "runtimeTitle": "Runtime",
       "runtimeClear": "Clear",
@@ -691,45 +615,10 @@
       "runtimeInputPlaceholder": "Type a message…",
       "runtimeStop": "Stop",
       "runtimeSend": "Send",
-      "exampleDialog": "Example dialog",
-      "favoriteAgent": "Favorite",
-      "favorited": "Favorited",
-      "permissionAllowed": "Allowed",
-      "permissionDenied": "Not allowed",
-      "permissionLoading": "Loading permissions…",
-      "prologue": "Prologue",
-      "promptLabel": "Prompt",
-      "relatedAgents": "Related agents",
-      "startChat": "Start chat",
-      "tabRuntime": "Runtime",
-      "unfavorite": "Unfavorite",
-      "vipExclusive": "VIP only",
-      "vipPermissionDenied": "This agent requires VIP"
+      "favorited": "Favorited"
     },
     "agentList": {
-      "categories": {
-        "coding": "Coding",
-        "education": "Education",
-        "life": "Lifestyle",
-        "office": "Office",
-        "other": "Other",
-        "recommend": "Recommended",
-        "writing": "Writing"
-      },
-      "createAgent": "Create agent",
-      "emptyFavorites": "No favorite agents",
-      "emptyRecent": "No recently used agents",
-      "hot": "Hot",
-      "hotRecommend": "Hot recommendations",
-      "noResult": "No agents found",
-      "sortBy": "Sort by",
-      "sortHot": "Hot",
-      "sortNewest": "Newest",
-      "sortUses": "Most used",
-      "tabAll": "All",
-      "tabFavorites": "My favorites",
-      "tabRecent": "Recent",
-      "useCount": "{n} uses"
+      "tabRecent": "Recent"
     },
     "aiAssistant": {
       "copyFailed": "Copy failed",
@@ -1116,7 +1005,6 @@
       "title": "AI Creation Share",
       "missingCode": "Missing share code",
       "loadFailed": "Load failed",
-      "loading": "Loading…",
       "clickShare": "Tap top-right to share with friends",
       "contentNotExist": "Share content does not exist",
       "tokenCost": "Cost {n} tokens",
@@ -1144,16 +1032,8 @@
   },
   "aiGroup": {
     "title": "Agent plaza",
-    "agent": "Agent",
     "empty": "No agents",
-    "tabAll": "All",
-    "tabOffice": "Office",
-    "tabWriting": "Writing",
-    "tabCoding": "Coding",
-    "tabEducation": "Education",
-    "tabLife": "Life",
     "loadFailed": "Load failed",
-    "useCount": "{n} users",
     "join": {
       "title": "Join Group",
       "message": "Joined \"{name}\""
@@ -1171,20 +1051,10 @@
     "previewMine": "Created by me",
     "subtitle": "AI Group Assistant",
     "searchPlaceholder": "Search AI assistants",
-    "q1": "Load AI team",
-    "r1": "Code",
-    "r2": "Program",
-    "r3": "Function",
-    "r4": "Frontend",
-    "r5": "Backend"
+    "q1": "Load AI team"
   },
   "aiCircle": {
-    "title": "AI Circle",
-    "empty": "No content",
-    "loadFailed": "Load failed",
-    "anonymous": "Anonymous",
-    "noMore": "No more",
-    "post": "Posts"
+    "anonymous": "Anonymous"
   },
   "aiCareer": {
     "title": "AI Career",
@@ -1223,8 +1093,7 @@
     "thinking": "Thinking…",
     "inputPlaceholder": "Type a message…",
     "filePickFailed": "Failed to select file",
-    "imagePickFailed": "Failed to select image",
-    "sending": "Sending…"
+    "imagePickFailed": "Failed to select image"
   },
   "aiAssistantN8n": {
     "title": "AI Assistant",
@@ -1280,13 +1149,11 @@
   "accountCancel": {
     "title": "Delete account",
     "cancelled": "Account deleted",
-    "noInfo": "No account information",
     "confirmSentence": "I confirm account deletion",
     "noPhone": "No phone number bound",
     "codeSent": "Code sent",
     "codeInvalid": "Invalid verification code",
     "confirmTextMismatch": "Confirmation text does not match",
-    "countdown": "Submit available in {s}s",
     "submitting": "Deleting…",
     "submit": "Confirm deletion",
     "consequenceTitle": "Consequences",
@@ -1308,30 +1175,16 @@
   },
   "ask": {
     "create": {
-      "published": "Question published",
-      "failed": "Publish failed, please retry",
-      "titleLabel": "Title",
       "rewardLabel": "Reward points",
-      "submit": "Publish",
-      "draftRestored": "Draft restored",
-      "contentRequired": "Please enter your question",
-      "contentTooShort": "Description must be at least 5 characters",
-      "categoryPlaceholder": "Select category",
       "anonymousLabel": "Post anonymously",
       "anonymousDesc": "Your nickname will not be shown",
-      "categoryLabel": "Category",
-      "contentCount": "{n}/500",
-      "submitting": "Publishing…",
-      "titleCount": "{n}/50",
-      "titleRequired": "Please enter a title"
+      "categoryLabel": "Category"
     }
   },
   "aigc": {
     "publish": {
-      "title": "Publish work",
       "titleLabel": "Title",
       "descLabel": "Description",
-      "publish": "Publish",
       "published": "Published",
       "titleRequired": "Please enter a title",
       "maxFiles": "Up to 5 files",
@@ -1370,15 +1223,9 @@
   "following": {
     "cancel": "Unfollow",
     "loadFailed": "Load failed",
-    "empty": "Not following anyone",
-    "delete": "Delete",
-    "loadMore": "Load more",
-    "noMore": "No more",
     "people": "people",
-    "followedAt": "Followed at",
     "searchEmpty": "No matching users found",
     "goDiscover": "Discover more",
-    "following": "Followed",
     "searchPlaceholder": "Search followed users"
   },
   "webview": {
@@ -1398,34 +1245,8 @@
   "exam": {
     "attempts": "Attempts",
     "duration": "Duration",
-    "questions": "{n} questions",
     "passScore": "Pass score",
     "totalScore": "Total score",
-    "result": {
-      "scoreValue": "{n} points",
-      "rankValue": "#{n} of {total}",
-      "goList": "View exam list",
-      "pageTitle": "Exam result",
-      "reviewTitle": "Question review",
-      "reviewCorrect": "Correct",
-      "reviewWrong": "Wrong",
-      "analysis": "Analysis",
-      "noReview": "No questions to review",
-      "correct": "Correct",
-      "correctValue": "{n} questions",
-      "duration": "Duration",
-      "durationValue": "{n} minutes",
-      "questionIdx": "Question {n}",
-      "retry": "Take Test Again",
-      "reviewScore": "{n} points",
-      "share": "Share Score",
-      "shareTitle": "My exam score: {n} points",
-      "totalScoreValue": "Perfect score: {n} points",
-      "unanswered": "Unanswered",
-      "unansweredValue": "{n} questions",
-      "wrong": "Wrong",
-      "wrongValue": "{n} questions"
-    },
     "detail": {
       "loadFailed": "Exam load failed",
       "questionCount": "Questions",
@@ -1459,7 +1280,6 @@
     }
   },
   "favorites": {
-    "empty": "No favorites",
     "manage": "Manage",
     "title": "My Favorites"
   },
@@ -1490,7 +1310,6 @@
     },
     "team": {
       "member": "Member",
-      "searchPlaceholder": "Search team members",
       "totalMembers": "Total team members",
       "sortByOrderNum": "Order count",
       "sortByDate": "Join date",
@@ -1502,13 +1321,7 @@
       "empty": "No team members",
       "loading": "Loading…",
       "noMore": "No more",
-      "error": "Load failed",
-      "retry": "Tap to retry"
-    },
-    "commission": {
-      "total": "Total commission",
-      "empty": "No commission records",
-      "loading": "Loading…"
+      "error": "Load failed"
     },
     "plan": {
       "openVipTitle": "Open VIP membership",
@@ -1518,8 +1331,7 @@
       "rule1": "Join the commission plan after becoming a VIP member",
       "rule2": "Invite friends to become members and you will earn 20% commission of their membership fee",
       "rule3": "Commission is automatically settled to your account within 24 hours after your friend's payment succeeds",
-      "rule4": "Withdraw to WeChat or Alipay when balance reaches 100 CNY",
-      "totalEarnings": "Total earnings"
+      "rule4": "Withdraw to WeChat or Alipay when balance reaches 100 CNY"
     },
     "memberDetail": {
       "loading": "Loading…",
@@ -1529,30 +1341,16 @@
       "monthNew": "New this month",
       "totalCommission": "Total commission",
       "memberList": "Member list",
-      "joinTime": "Joined",
-      "contribution": "Contribution",
       "error": "Load failed",
-      "retry": "Tap to retry",
       "noMore": "No more"
     },
     "orderList": {
-      "loading": "Loading…",
-      "empty": "No orders",
-      "totalCount": "Total",
-      "orders": "orders",
-      "commissionTotal": "Total commission",
-      "product": "Product",
-      "orderNo": "Order No.",
-      "commission": "Commission",
-      "error": "Load failed",
-      "retry": "Tap to retry",
-      "noMore": "No more"
+      "commission": "Commission"
     },
     "company": {
       "title": "My company"
     },
     "index": {
-      "title": "My Company",
       "menuTeam": "My Team",
       "menuOrders": "Distribution Orders",
       "menuPlan": "Commission Plan",
@@ -1562,15 +1360,11 @@
       "tabDay": "Day",
       "tabMonth": "Month",
       "tabSum": "Total",
-      "columnEarnings": "Earnings",
-      "columnOrders": "Orders",
-      "columnInvites": "Invites",
       "defaultName": "Operator",
       "operator": "Operator",
       "earnings": "Earnings",
       "orders": "Orders",
       "invites": "Invites",
-      "columnTitle": "Distribution Data",
       "qrTitle": "My Share QR Code",
       "share": "Share to friends",
       "saveAlbum": "Save to album",
@@ -1782,172 +1576,17 @@
       }
     },
     "privacy": {
-      "overviewTitle": "IHUI AI Privacy Policy Overview",
-      "coreTitle": "Privacy policy key points:",
-      "s1": {
-        "t1": "1.1 Registration and Login",
-        "t2": "1.2 Intelligent Conversation Service",
-        "t3": "1.3 Intelligent Search Service",
-        "t4": "1.4 User Feedback and Service Improvement",
-        "t5": "1.5 Message Notification Service",
-        "t6": "1.6 Operations and Security Assurance",
-        "t7": "1.7 Changes to Purposes of Collecting and Using Personal Information",
-        "t8": "1.8 Exceptions to Obtaining Authorization Consent",
-        "p0": "We will collect information that users actively provide when using our services in the following ways, as well as information generated during users' use of features or acceptance of services through automated means:",
-        "p1": "When a user registers or logs in",
-        "p2": "We provide conversation and interactive services based on generative artificial intelligence models, and may need to collect the following information: text and voice content actively entered by users, as well as behavioral information when using the models (such as clicks and browsing records). User feedback (such as likes and feedback submissions) to improve service quality. On the premise of strictly following the principles of secure encryption and de-identification, we may use the above data for model training and optimization. If users do not wish their data to be used for this purpose, they may contact us via the contact information provided in this Privacy Policy and request withdrawal. When users input images or voice, we will request corresponding camera, photo album, or microphone permissions. If users refuse to grant such permissions, the related features will be unavailable, but this will not affect the normal use of other features. When location information is required to provide precise services, we will request users to authorize access to location information. Precise location information is sensitive personal information; refusing authorization will affect positioning accuracy but will not affect the normal use of other features.",
-        "p3": "To provide real-time search results, we may collect and analyze information actively input by users, and may provide relevant search results based on users' geographic location.",
-        "p4": "We may save users' communication/call records and related content in order to contact users, resolve issues, or record handling solutions. Such information may be provided to relevant authorities, except where explicitly prohibited by laws and regulations. In addition, we may send questionnaires to improve services, but users have the right to choose not to participate.",
-        "p5": "We may send notifications through the contact information provided by users (such as user experience surveys). Users can unsubscribe from such messages via SMS or by contacting us.",
-        "p6": "To maintain the normal operation of services and protect users' rights, we may collect necessary information to ensure the safe and stable operation of products and services. This may include device information and log information, to prevent malicious programs and ensure operational quality and efficiency.",
-        "p7": "As the business develops, we may adjust features and services. In scenarios that are not directly related to the original processing purpose, we will obtain users' consent anew and explain the purpose of collecting and using personal information.",
-        "p8": "In accordance with laws, regulations, and national standards, in certain specific circumstances (such as fulfilling legal obligations or safeguarding public security), we may collect and use personal information without obtaining prior user consent. These circumstances are described in detail in this Privacy Policy.",
-        "title": "1. Collection and Use of Personal Information"
-      },
-      "s2": {
-        "t1": "2.1 Ensuring Safe and Efficient Operation of Products and Services",
-        "t2": "2.2 Improving Your Access Convenience",
-        "t3": "2.3 About Cookie Clearance",
-        "p1": "Cookies, device information identifiers, and similar technologies are standard technologies widely adopted in the Internet field. When you use",
-        "p2": "We use Cookies and similar technologies mainly to realize the following functions or services:",
-        "p3": "To ensure that you can log in to the services securely and to guard against illegal acts such as theft and fraud, we may set Cookies or anonymous identifiers used for authentication and security assurance. These technologies also help us improve the operational efficiency of our services, optimize login and response speed, and thereby provide you with a smoother user experience.",
-        "p4": "With the help of these technologies, we can save you the tedious steps of repeatedly filling in personal information and entering search content (for example, recording conversation history), making your visit easier and more convenient.",
-        "p5": "You have the right to refuse or manage Cookies and similar technologies through browser settings. The specific operation path is usually as follows: go to the",
-        "title": "2. Explanation of How We Use Cookies and Similar Technologies"
-      },
-      "s3": {
-        "t1": "3.1 Data Sharing and Partners",
-        "t2": "3.2 Data Transfer",
-        "t3": "3.3 Data Disclosure",
-        "t4": "3.4 Exemption Circumstances",
-        "p1": "When sharing data with partners, we always adhere to the following principles: Principle of legality: All cooperative activities involving data sharing must have a clear legal purpose and strictly comply with relevant laws and regulations. Principle of legitimacy and necessity: The sharing and use of data is limited to the minimum scope necessary to achieve legitimate purposes. Principle of security and prudence: When evaluating partners' data processing purposes and their security assurance capabilities, we will take a prudent attitude and require partners to strictly comply with the legal agreements reached between the two parties. For specific information about partners, please refer to our 《List of Third-Party Information Sharing》. In specific scenarios, such as entrusted processing or joint processing of personal information, we will sign legal agreements with the entrusted party or joint processor to clarify each party's rights and obligations and ensure the secure and compliant use of personal information.",
-        "p2": "As the business develops, we may be involved in mergers, acquisitions, or asset transfers, which may result in the transfer of your personal information. In such cases, we will ensure that the successor continues to fulfill personal information processing obligations in accordance with laws, regulations, and the standards of this Privacy Policy. If the successor intends to change the original processing purpose or method, we will require it to obtain your authorization anew.",
-        "p3": "We promise not to disclose your personal information arbitrarily unless we have obtained your explicit consent or are required to do so by laws and regulations. When disclosing personal information, we will adopt industry-standard security measures. However, in certain specific circumstances, such as penalizing accounts for violations or fraudulent behavior, we may disclose information about the relevant accounts.",
-        "p4": "Please note that in specific circumstances, in accordance with laws, regulations, and national standards, we may provide or disclose your personal information to partners without obtaining your prior authorization. These circumstances include, but are not limited to, what is necessary for contract performance, fulfillment of legal obligations, safeguarding national security, and responding to public health emergencies.",
-        "title": "3. Data Sharing, Transfer, and Disclosure"
-      },
-      "s4": {
-        "t1": "4.1 Storage Location and Cross-border Transfer",
-        "t2": "4.2 Storage Period and Deletion",
-        "p1": "In compliance with laws and regulations, we store your personal information within the territory of the People's Republic of China. At present, we do not transfer your information overseas. If cross-border transfer is involved in the future, we will strictly comply with relevant laws and regulations and seek your consent.",
-        "p2": "We will retain your personal information only for the period necessary to provide the services. After you cancel your account, proactively delete your personal information, or when the necessary period is exceeded, we will delete or anonymize your personal information. However, please note that in accordance with legal requirements or for purposes such as finance and auditing, we may need to extend the storage period of certain information.",
-        "title": "4. Data Storage and Security"
-      },
-      "s5": {
-        "t1": "5.1 Security Assurance Commitment",
-        "t2": "5.2 Encryption and Anonymization Technology",
-        "t3": "5.3 Security Management System",
-        "t4": "5.4 Security Risk Notice",
-        "t5": "5.5 Emergency Response Mechanism",
-        "t6": "5.6 Information Security Outside the Service",
-        "p1": "We solemnly promise to treat the security of users' personal information as a top priority. To this end, we will take a series of reasonable and necessary security measures, including safeguarding against unauthorized use, unauthorized access, public disclosure, tampering, damage, loss, or leakage.",
-        "p2": "To ensure the security of user data, we will adopt industry-leading encryption technologies and anonymization measures. At the same time, we will deploy security protection mechanisms to defend against potential malicious attacks.",
-        "p3": "We have established a comprehensive security management system, including a professional security department and strict security management systems and processes. We only allow authorized personnel to access user data and conduct regular security audits to ensure compliance and security in data use.",
-        "p4": "Although we have taken many measures and complied with relevant legal requirements, limited by current technology and potential malicious behavior, we cannot guarantee one hundred percent security of information. Therefore, we strongly recommend that users strengthen their own information security awareness and take necessary measures to protect their personal accounts and passwords.",
-        "p5": "To respond to possible information security incidents, we have formulated detailed emergency plans. Once a security incident occurs, we will immediately activate the emergency response procedures, promptly notify users, and take corresponding remedial measures. We will maintain communication with users through push notifications, emails, letters, SMS, and other means, and report the handling situation as required by regulatory authorities when necessary.",
-        "p6": "Please note that when users leave the scope of our services to visit other websites or use other services, we will be unable to directly protect the personal information submitted by users on those platforms. Users are advised to handle their personal information with caution when using such services.",
-        "title": "5. Personal Information Security Protection Measures"
-      },
-      "s9": {
-        "t1": "9.1 360 Reinforcement",
-        "t2": "9.2 ZIP4J Package",
-        "t3": "9.3 Chromium",
-        "t4": "9.4 AndroidGifDrawable",
-        "t5": "9.5 iik Video Player",
-        "t6": "9.6 Bolts",
-        "t7": "9.7 Glide",
-        "t8": "9.8 Fresco",
-        "t9": "9.9 Huawei Push",
-        "t10": "9.10 UniversalImageLoader",
-        "t11": "9.11 SamsungLook",
-        "t12": "9.12 Taobao Weex",
-        "t13": "9.13 Okhttp3",
-        "t14": "9.14 Okio",
-        "t15": "9.15 DCloud SDK",
-        "t16": "9.16 MAC Address Collection",
-        "p1": "To provide more complete services, our application integrates the following third-party SDKs and services. The purpose, method, and scope of personal information collection and use by these SDKs and services are described in detail below:",
-        "p10": "Purpose: To allow Huawei phones to promptly notify users of the latest information. Method: Collects device identifiers, push notification status, etc. Scope: Used only for push notification services.",
-        "p11": "Purpose: An image caching component that improves image viewing speed. Method: May collect image cache data. Scope: Used only for image caching.",
-        "p12": "Purpose: To allow Samsung phones to promptly notify users of the latest information. Method: Collects device identifiers, push notification status, etc. Scope: Used only for push notification services.",
-        "p13": "Purpose: An optimization solution provided by Taobao to improve app performance. Method: May collect device information and application performance data. Scope: Used only to optimize application performance.",
-        "p14": "Purpose: An efficient HTTP client that improves app user experience. Method: May collect network request information. Scope: Used only for network requests.",
-        "p15": "Purpose: To supplement the deficiencies of Java.io and java.nio so that the app can access, store, and process data more conveniently and quickly. Method: Does not involve the collection of personal information. Scope: Used only for data access and processing.",
-        "p16": "Purpose: Used for application performance monitoring, user behavior analysis, push notifications, social sharing, one-click login, and other functions. Method: Collects device information (such as device identifiers and network identifiers). Scope: Used only to provide the above functions; the specific information shared will be determined by DCloud's privacy policy and the actual functions of the SDK.",
-        "p17": "Purpose: To ensure the stability and security of network connections, we may collect users' MAC addresses. Method: After the user agrees to the relevant permission, the application collects the device's MAC address information. Scope: The MAC address is used only for the above purposes and for no other purpose. We promise that the MAC address will not be associated with any information that can identify a person's identity.",
-        "p2": "Purpose: To reinforce the security of the app and ensure its security. Method: Collects device information (such as device model and operating system version). Scope: Used only for application security reinforcement and does not involve the collection of personal information.",
-        "p3": "Purpose: Provides compression and decompression functions. Method: Does not involve the collection of personal information. Scope: Used only for file compression and decompression.",
-        "p4": "Purpose: Provides Google browser engine functions. Method: May collect browsing history, cache data, etc. Scope: Used only to improve the in-app web browsing experience.",
-        "p5": "Purpose: An Android Gif control that enables users to play gifs. Method: Does not involve the collection of personal information. Scope: Used only for gif image playback.",
-        "p6": "Purpose: Enables the APP to play videos. Method: May collect device information, playback records, etc. Scope: Used only for video playback functions.",
-        "p7": "Purpose: A collection of low-level class libraries that implement asynchronous operations in the background. Method: Does not involve the collection of personal information. Scope: Used only to improve APP performance.",
-        "p8": "Purpose: An Android image loading and caching library that improves the APP's performance in viewing images. Method: May collect image cache data. Scope: Used only for image loading and caching.",
-        "p9": "Purpose: A powerful image loading component. Method: May collect image cache data. Scope: Used only for image loading and display.",
-        "title": "9. SDKs and Third-Party Services We Use"
-      },
       "mainTitle": "Privacy Policy",
-      "updateDate": "Updated: June 21, 2025",
-      "effectiveDate": "Effective: June 21, 2025",
-      "coreP1": "We will collect and use your information in accordance with the law and this Privacy Policy, and we will not force you to provide unnecessary personal information merely because you agree to this Policy.",
-      "coreP2": "When you use specific features or services, we may need to collect and use relevant information to ensure the normal operation of the services. This will not affect your use of other features or services.",
-      "coreP3": "Sensitive permissions such as microphone, photo album (storage), Bluetooth, and map are disabled by default. They are only used to realize specific features or services after you have explicitly authorized them, and you can withdraw such authorizations at any time. Even if permission is granted, we will not collect your information unnecessarily.",
-      "detailP1": "This Privacy Policy is intended to explain in detail the principles and practices we follow in handling personal information, including the collection, use, storage, transfer (where applicable), and protection of information, as well as how you can manage your own personal information",
-      "detailP10": "Revision and notification of the Privacy Policy: We will review and update this Privacy Policy on a regular basis and ensure that you are notified promptly of any significant changes.",
-      "detailP11": "Contact us: If you have any questions or suggestions, please feel free to contact us at any time. We will serve you wholeheartedly.",
-      "detailP12": "Please use the service only after you have fully understood and agreed to this Privacy Policy",
-      "detailP2": "Given that this Policy is closely related to your use of our services, we strongly recommend that you read and fully understand the contents of this Policy, paying special attention to the important terms concerning your rights and interests in personal information that we highlight in bold.",
-      "detailP3": "Collection and use of personal information: We will clearly explain the types, purposes, and methods of the information we collect.",
-      "detailP4": "Use of Cookies and similar technologies: We will explain how we use these technologies to improve your user experience and service quality.",
-      "detailP5": "Partners, information transfer, and disclosure: With regard to partners, information transfer, and disclosure involved in data processing, we will strictly comply with applicable laws, regulations, and contractual agreements to ensure the security of your information.",
-      "detailP6": "Storage of personal information: We will take reasonable technical and administrative measures to ensure the security of your personal information during storage.",
-      "detailP7": "Protection of personal information: We will take multi-layered security measures to prevent your information from being accessed, used, or disclosed without authorization.",
-      "detailP8": "Managing your personal information: You will have the right to access, correct, delete, and restrict our processing of your personal information.",
-      "detailP9": "Minors: We will pay special attention to the protection of minors' personal information and ensure that their legitimate rights and interests are not infringed.",
-      "detailTitle": "Detailed contents of the Privacy Policy:",
-      "overviewP1": "\"ZHIHUI Social\" (hereinafter referred to as \"we\" or \"the Company\") is well aware of the importance of personal information to you and the value of your trust in us. To this end, we solemnly promise to protect your personal information and privacy security by strictly abiding by relevant laws and regulations and, with reference to industry best practices, devoting ourselves to this cause. Before using \"ZHIHUI Social\" and related services, we sincerely ask that you read and fully understand this Privacy Policy so that you can make appropriate choices.",
-      "s10": {
-        "p1": "If you have any questions, opinions, or suggestions about this Privacy Policy, or need to file a complaint or report related issues, you may contact us in the following ways:",
-        "p2": "10.1 Provide feedback through the official website of ZHIHUI Social or the feedback portal within the App.",
-        "p3": "10.2 Room 1801, Building B9, Phase II of Yitian Silicon Valley Mansion (Yitian Luodi Yuefu), High-tech Zone, Changchun City.",
-        "title": "10. Contact Information"
-      },
-      "s11": {
-        "p1": "Jilin Province Lee's Digital Culture Co., Ltd. was established in December 2024. It is a technology company specializing in the research of the artificial intelligence field. Focusing on forward-looking technical attempts, through independent research and development, it has completed the underlying algorithms of AI Agents and created a general-purpose agent focused on behavior. At present, the product ZHIHUI Social AI has both APP and web platforms, and is suitable for ordinary people who need it in daily life and daily work, allowing them to own an agent without any prior knowledge. In addition, all external websites accessed by AI are legitimate websites. All AI requests are deemed to be known and agreed to by users by default. ZHIHUI Social only provides AI service functions. This product uses genuine commercial materials from Qianku.com. If there are any other infringing factors, please notify ZHIHUI Social to delete them.",
-        "title": "11. Business Introduction"
-      },
-      "s6": {
-        "p1": "We respect and are committed to safeguarding users' various rights over their personal information, including the right to view, copy, correct, supplement, delete, withdraw consent, and cancel accounts. Users can exercise these rights through designated paths and methods, and we will respond promptly and handle users' reasonable requests.",
-        "title": "6. Protection of User Rights"
-      },
-      "s7": {
-        "p1": "We attach great importance to the protection of minors' personal information. For minors under the age of 18, we recommend that they use our services under the accompaniment and guidance of a guardian. For children under the age of 14, we will strictly follow the provisions of relevant laws and regulations, and obtain the explicit consent of a guardian before collecting, using, or disclosing their personal information. If we discover that minors' information has been collected in violation of regulations, we will immediately take measures to delete the relevant information.",
-        "title": "7. Special Protection for Minors"
-      },
-      "s8": {
-        "p1": "To adapt to service updates and changes in laws and regulations, we may revise this Privacy Policy from time to time. The revised policy will constitute a new agreement with equal legal effect. We will remind users to note the updated content through announcements and other means before the updated terms take effect.",
-        "title": "8. Privacy Policy Updates and Notifications"
-      },
       "title": "Privacy Policy"
     },
     "help": {
       "title": "Help Center",
       "search": "Search help",
-      "empty": "No help content",
       "phoneRequired": "Please enter your contact information",
       "contextRequired": "Please enter feedback details",
-      "feedbackTitle": "Feedback",
-      "username": "Name",
       "usernamePlaceholder": "Please enter your name",
-      "context": "Issue description",
-      "contextPlaceholder": "Please enter feedback details",
-      "submitFailed": "Feedback submission failed, please try again later",
-      "faqTitle": "FAQ",
       "nameRequired": "Please enter your name",
-      "phone": "Contact",
-      "phonePlaceholder": "Please enter your contact information",
-      "submit": "Submit Feedback",
-      "submitSuccess": "Feedback submitted successfully",
-      "submitTip": "Your feedback will be used to improve our products and services. Please be patient while we process it after submission",
-      "submitting": "Submitting..."
+      "phonePlaceholder": "Please enter your contact information"
     },
     "contact": {
       "title": "Customer Service",
@@ -1971,191 +1610,24 @@
       "wechat": "WeChat"
     },
     "businessLicense": {
-      "labels": [
-        "Unified Social Credit Code",
-        "Name",
-        "Type",
-        "Legal Representative",
-        "Registered Capital",
-        "Establishment Date",
-        "Business Period",
-        "Business Scope"
-      ],
-      "scopeTitle": "Business scope",
-      "footer": "For reference only, subject to business registration",
-      "tapToView": "Tap to view business license",
       "title": "Business License"
     },
     "icpRecord": {
-      "footer": "Sourced from MIIT filing system",
-      "icpNo": "ICP filing No.",
-      "policeNo": "Public security filing No.",
-      "subject": "Filing subject",
-      "nature": "Filing type",
-      "domain": "Domain",
-      "recordDate": "Filing date",
-      "query": "Query on MIIT",
-      "icpLabel": "ICP filing/license number",
-      "copyHint": "Click the number to copy",
       "title": "ICP Filing"
     },
     "usageRules": {
-      "s2": {
-        "sub1": "(1) Permitted Actions",
-        "sub2": "(2) Prohibited Actions (Red Line Terms)",
-        "p1": "Users may lawfully and compliantly use the services provided by this APP within the scope of its functions, including but not limited to information browsing, content publishing, payment transactions, and interactive communication, and enjoy the legitimate rights and interests agreed in these rules and related platform rules.",
-        "p2": "Users may not use this APP to engage in any behavior that violates laws and regulations, damages the legitimate rights and interests of the Platform / other users, or disrupts the platform operation order, including but not limited to:",
-        "p3": "Violating national political, security, and public order and good customs regulations: publishing / disseminating content involving politics, pornography, gambling, drugs, terrorism, or cults, advocating violence, extremism, ethnic discrimination, or regional discrimination, and harming national interests and social public interests.",
-        "p4": "Engaging in illegal and criminal activities: using this APP to commit fraud, money laundering, illegal fundraising, trafficking in personal information, network attacks, spreading computer viruses, etc., or facilitating illegal and criminal activities.",
-        "p5": "Undermining the platform's technical system: using cheats, cracked versions, third-party auxiliary tools, scripts, etc. to tamper with this APP's code, bypass platform verification, hijack platform data, interfere with the normal operation of the APP, or use platform technical loopholes to make profit or obtain undue benefits.",
-        "p6": "Carrying out malicious operations: mass spamming, mass faking likes, faking traffic, faking comments, malicious complaints, false accusations against other users / merchants, exploiting platform activities to \"fleece\" benefits, malicious cash-out, mass-sending advertisements, spam information, and promotional external links, etc.",
-        "p7": "Infringing upon the legitimate rights and interests of others: abusing, defaming, threatening, or doxxing other users, stealing others' avatars, nicknames, works, trademarks, patents, and other intellectual property / personality rights, or leaking others' privacy, contact information, commercial secrets, etc.",
-        "p8": "Disrupting the platform operation ecosystem: organizing or inciting other users to resist the Platform, causing public disturbances, colluding with other users to carry out non-compliant behavior, using the Platform's name without authorization for external publicity or activities, or using the Platform for malicious competition. Other behaviors that violate laws, regulations, these rules, and the Platform's special (topical) rules.",
-        "p9": "If a user carries out the above-mentioned prohibited behaviors, the Platform may take measures such as warnings, rate limiting, restricting APP functions, freezing account assets, suspending account use, and canceling accounts based on the severity of the violation, and at the same time has the right to recover undue benefits obtained by the user through non-compliant behavior; if losses are caused to the Platform / other users, the user shall bear compensation liability; if the circumstances are serious and suspected of a crime, the Platform will report to the public security organs and pursue criminal liability.",
-        "title": "II. Core Code of Conduct for Use"
-      },
-      "s6": {
-        "sub1": "(1) Platform Rights and Obligations",
-        "sub2": "(2) User Rights and Obligations",
-        "sub3": "(3) Disclaimer Terms",
-        "p1": "Rights: In accordance with these rules and related rules, review and manage users' usage behaviors and published content and take corresponding penalizing measures against non-compliant users; adjust APP functions, update service rules, and revise these rules based on legal and regulatory updates and platform operation needs; when necessary (such as cooperating with regulatory investigations and ensuring platform security), restrict or suspend the APP usage rights of some users, or interrupt some services; and other rights agreed in laws, regulations, and these rules.",
-        "p2": "Obligations: Ensure the normal operation of the APP, promptly fix technical failures, and optimize the service experience; strictly protect users' personal information and data security and fulfill information protection obligations; provide users with convenient customer service channels (such as online customer service, customer service hotlines, and feedback entries), promptly handle users' inquiries, complaints, and appeals, and report the processing results within 7 working days; provide services to users lawfully and compliantly and protect users' legitimate rights and interests; and other obligations agreed in laws, regulations, and these rules.",
-        "p3": "Rights: Within the scope of this APP's functions, lawfully use the various services provided by the Platform and enjoy a fair and just usage experience; enjoy rights to query, correct, delete, and withdraw authorization over personal information; put forward suggestions and opinions on the Platform's services and rules, and complain about and report non-compliant behavior; and other rights agreed in laws, regulations, and these rules.",
-        "p4": "Obligations: Strictly comply with these rules and the various special (topical) rules of the Platform, and use the APP lawfully and compliantly; bear full responsibility for one's own account operations, behaviors, and consequences, and properly keep one's account and personal information; cooperate with the Platform's compliance review, security verification, and violation investigation work; not use the Platform's services to harm the legitimate rights and interests of the Platform / other users; and other obligations agreed in laws, regulations, and these rules.",
-        "p5": "If the Platform is unable to provide services normally or users incur losses due to force majeure (such as earthquakes, floods, fires, network failures, server failures, and government regulatory measures), the Platform shall not bear compensation liability but will promptly take remedial measures after the force majeure event occurs and notify users.",
-        "p6": "The Platform shall not bear compensation liability for account issues and loss of rights and interests caused by the user's own reasons (such as password leakage, false information, operational errors, and failure to update information in a timely manner). Third-party links, advertisements, and content in this APP only represent the views of the third parties. The Platform only provides display services and does not assume warranty liability. If the Platform takes handling measures against a user's account, content, or assets in accordance with laws, regulations, regulatory requirements, or these rules, the Platform shall not bear compensation liability for reasonable losses caused by the handling measures. Other exemption circumstances provided by laws and regulations.",
-        "title": "VI. Definition of Rights and Responsibilities between Users and the Platform"
-      },
-      "introP1": "These rules are formulated in accordance with the 《Civil Code of the People's Republic of China》, the 《Cybersecurity Law of the People's Republic of China》, the 《Personal Information Protection Law of the People's Republic of China》, the 《Measures for the Administration of Internet Information Services》, and other relevant laws and regulations, and are intended to regulate users' use of this APP, safeguard platform operation order, users' legitimate rights and interests, and data security. Any natural person, legal person, or other organization that registers, logs in to, or uses this APP (hereinafter collectively referred to as \"User\") is deemed to have read, understood, and agreed to all the contents of these rules; if a user does not agree to these rules, the user should stop using this APP immediately.",
-      "introP2": "These rules are formulated and interpreted by [Jilin Aizhihui Artificial Intelligence Technology Co., Ltd.] (hereinafter collectively referred to as the \"Platform\"), and the Platform may revise these rules based on legal and regulatory updates and platform operation needs. The revised rules will be notified to users through in-APP announcements, pop-ups, and other means, and will take effect upon the expiration of the public notice period. A user's continued use of this APP shall be deemed to constitute agreement to the revised contents.",
-      "s1": {
-        "p1": "Users need to register an account through the officially designated channels of this APP (phone number / third-party authorization, etc.). When registering, users should provide true, accurate, and complete identity information and contact information. If the information changes, users should update it in the APP in a timely manner. Users shall bear account usage issues and loss of rights and interests caused by false or invalid information.",
-        "p2": "The ownership of the account belongs to the Platform, and the user only obtains limited usage rights to the account, which may only be used by the user personally. It is prohibited to dispose of the account by means of renting, lending, selling, transferring, gifting, or otherwise, and it is prohibited to assign the account to others for operation on the user's behalf. If the above acts occur, the Platform may freeze / cancel the account, and the user shall bear all losses arising therefrom.",
-        "p3": "Users need to properly keep their account passwords, verification codes, facial recognition information, and other login credentials and bear full responsibility for all operations, behaviors, and consequences under the account. If the account is stolen or used by others due to the user's own reasons (such as password leakage or sharing verification codes with others), the Platform shall not bear compensation liability; if the user discovers an account anomaly, the user should immediately contact platform customer service and apply for a freeze, and the Platform will cooperate in taking reasonable remedial measures.",
-        "p4": "Malicious registration or use of accounts is prohibited, including but not limited to: batch registration of accounts, using cheats / scripts to register accounts automatically, registering accounts with information that is not the user's own true information, and registering multiple accounts for the purpose of illegal profit-making. The Platform may take measures against the above-mentioned non-compliant accounts, such as restricting functions, freezing, and cancellation, and reserves the right to pursue legal liability.",
-        "p5": "If an account has not been logged in for 180 consecutive days and has no valid operations, the Platform may clean up the account based on operational needs. Before the cleanup, the Platform will notify the user through the reserved contact information. After the cleanup, undrawn assets and unused benefits in the account will be handled in accordance with the relevant provisions of these rules.",
-        "title": "I. Account Usage Rules"
-      },
-      "s10": {
-        "p1": "These rules are the core rules for users of the ZHIHUI Social (AI ZHIHUI Social) APP. The special rules formulated by the Platform (such as membership rules, activity rules, distribution and withdrawal rules, etc.) are supplementary provisions to these rules and have equal legal effect with these rules; if the special rules are inconsistent with these rules, the special rules shall prevail (except where the special rules violate laws and regulations).",
-        "p2": "Matters not covered in these rules will be supplemented by the Platform through official announcements, in-APP notifications, and other means, and the supplementary content shall take effect from the date of public announcement.",
-        "p3": "These rules take formal effect as of February 4, 2025.",
-        "title": "X. Miscellaneous"
-      },
-      "s3": {
-        "p1": "These terms apply to all users who publish or disseminate various types of information in this APP, including text, images, videos, audio, and links (including ordinary users, merchants, and creators). If a user does not have permission to publish content, these terms will automatically apply to the user's information dissemination behavior (such as forwarding and commenting).",
-        "p2": "The content published by users must be original or lawfully authorized, guaranteed to be authentic and lawful, must not plagiarize or steal others' works, and must not infringe upon the legitimate rights and interests of any third party, such as intellectual property rights and personality rights. If the published content involves the rights and interests of third parties, the user must obtain authorization in advance and bear full responsibility for any defects in the authorization.",
-        "p3": "It is prohibited to publish / disseminate false or misleading content, including but not limited to false advertising, rumors, false winning information, exaggerated product / service information, and forged qualifications / certification documents.",
-        "p4": "It is prohibited to publish / disseminate non-compliant commercial information, including but not limited to promotion of unqualified medical, financial, educational, and health product services, illegal foreign exchange and virtual currency transaction information, and offline traffic diversion and business cooperation information not permitted by the Platform.",
-        "p5": "It is prohibited to publish / disseminate content that harms the physical and mental health of Platform users, including but not limited to bloody, violent, terrifying, and vulgar pornographic content, and content that induces minors to engage in bad behavior.",
-        "p6": "The Platform has reasonable review authority over content published by users and may screen, review, block, and delete content in accordance with laws, regulations, and these rules, and take the penalizing measures agreed in these rules against publishers of non-compliant content. If a user objects to a content review result, the user may apply to platform customer service for re-review. The content published by users only represents their personal views and has nothing to do with the Platform; if the content violates laws and regulations or damages the rights and interests of third parties, the publisher shall bear full responsibility, and the Platform will promptly take necessary measures such as deletion and blocking after receiving a lawful notice.",
-        "title": "III. Content Publishing and Dissemination Rules"
-      },
-      "s4": {
-        "p1": "The Platform strictly complies with the 《Personal Information Protection Law》 and other relevant laws and regulations, adhering to the principles of minimum necessity, user authorization, and security assurance when collecting, using, and storing users' personal information, and at the same time protects users' legal rights to query, correct, delete, and withdraw authorization over their personal information.",
-        "p2": "Permission acquisition: This APP will request necessary system permissions from users (such as location, camera, microphone, contacts, storage, etc.) as required for function implementation. All permission requests are actively authorized by users. The Platform will not force users to authorize non-essential permissions. Users can withdraw or adjust authorizations at any time in the phone system or in the \"Settings - Permission Management\" within the APP.",
-        "p3": "Information collection: The Platform only collects personal information needed to realize the APP's functions, including but not limited to registered phone numbers, login passwords, identity authentication information, device information, and usage behavior data, and does not collect sensitive information unrelated to the functions.",
-        "p4": "Information use: Users' personal information is used only for function realization, service optimization, and security assurance of this APP, including but not limited to account login, transaction verification, customer service, and personalized recommendations. The Platform will not sell or rent users' personal information to any third party; if it is truly necessary to provide it to a third party, the Platform will conduct a compliance review of the third party, require it to assume information protection responsibilities, and inform the user and obtain consent in advance.",
-        "p5": "Information security: The Platform will adopt technical protective measures that meet industry standards (such as encrypted storage, access control, and data backup) to protect users' personal information security and prevent information leakage, tampering, and loss. If an information security incident occurs, the Platform will immediately take remedial measures and promptly notify users and report to regulatory authorities as required by relevant laws and regulations.",
-        "p6": "User information rights: Users can query, correct, and delete their own personal information through entries such as \"Me - Settings - Account Management\" in the APP, and can apply to cancel their account and request the Platform to delete relevant information (except where otherwise provided by laws and regulations). The Platform will process within 7 working days after receiving the user's application and provide feedback on the processing result.",
-        "p7": "Protection of minors' information: This APP will implement the relevant provisions on the protection of minors, strictly restrict the collection and use of minors' personal information, and prohibit displaying non-compliant content to minors or inducing minors to consume. If it is found that a minor uses the APP by borrowing an adult's information, the Platform may restrict the functionality available to them and contact the legal guardian for verification and handling.",
-        "title": "IV. Rules on Permissions and Use of Personal Information"
-      },
-      "s5": {
-        "p1": "Paid items: Paid content in this APP (such as memberships, ZHIHUI credits, courses, and virtual props) and goods / services are all labeled with clear prices, validity periods, and usage rules. Price adjustments will be announced in advance. Users should carefully read the relevant descriptions before paying, and the act of payment is deemed to constitute agreement to the usage rules of the item.",
-        "p2": "Payment methods: Users can complete payment / transactions through the payment channels officially designated by the Platform (such as WeChat Pay and Alipay). The Platform does not recognize transactions made through any unofficial payment channel, and users shall bear the losses caused by unofficial transactions themselves.",
-        "p3": "Refund policy: Virtual goods / services (such as memberships, recharged ZHIHUI credits, and online courses), once purchased, do not support no-reason refunds except where there are quality issues, platform failures, or otherwise provided by laws and regulations. If they cannot be used due to platform reasons, the Platform may arrange a refund or an equivalent service for the user. Physical goods follow the relevant provisions of the 《Consumer Rights Protection Law》 and support seven-day no-reason returns (except where otherwise provided by law). When returning, the goods must be kept intact, and the freight-bearing rules shall be executed in accordance with the agreement on the product detail page.",
-        "p4": "Refund application: Users can submit refund applications through entries such as \"Me - Orders / Payment Records\" in the APP. The Platform will review within 7 working days. After the review passes, the refund will be returned along the original payment path. The time for the refund to arrive shall be governed by the rules of the payment channel.",
-        "p5": "Transaction security: It is prohibited to use the transaction functions of this APP for fake transactions, cash-out, money laundering, and other non-compliant behaviors. The Platform may freeze and verify abnormal transactions. During the verification period, the relevant transaction functions will be suspended and restored after verification without error.",
-        "p6": "Asset protection: The recharged balance, ZHIHUI credits, virtual assets, coupons, etc. in users' accounts may only be used by the user personally and may not be transferred or withdrawn (except where otherwise agreed). After an account is frozen or canceled, unused assets will be handled in accordance with the relevant provisions of these rules. If an account is handled due to user violations, the assets will not be returned.",
-        "title": "V. Payment and Transaction Rules"
-      },
-      "s7": {
-        "p1": "The Platform's determination of a user's non-compliant behavior is based on the usage records, data information, and third-party complaint evidence in the APP. The violation handling decision will be notified to the user through in-APP pop-ups, message notifications, reserved contact information, and other means.",
-        "p2": "If a user objects to a violation handling decision, the user may, within 7 working days after receiving the handling notice, submit an appeal application through the \"Appeal Entry\" in the APP or the customer service channel, and provide relevant supporting materials. The Platform will re-review within 7 working days after receiving the appeal and inform the user of the re-review result.",
-        "p3": "If the re-review result is to revoke the penalty, the Platform will immediately restore the user's account functions and asset rights and interests. If the re-review result is to uphold the penalty, the user may not appeal again for the same reason, and the Platform's handling decision is final. If a user fails to appeal within the time limit, the user is deemed to have accepted the Platform's violation handling decision, and the decision will formally take effect.",
-        "title": "VII. Violation Handling and Appeal Rules"
-      },
-      "s8": {
-        "p1": "Users can proactively apply to cancel their account through \"Me - Settings - Account Cancellation / Cancellation Instructions\" in the APP. Before cancellation, users must complete matters such as withdrawing assets in the account, settling orders, and repaying debts. After the cancellation application is submitted, the Platform will review it within 7 working days. After the review passes, the account will be permanently canceled and cannot be restored.",
-        "p2": "After an account is canceled, the Platform will delete the user's personal information as required by laws and regulations (except where retention is otherwise required by laws and regulations). Undrawn assets and unused benefits in the account will automatically become void, and the Platform shall not bear any responsibility to return them.",
-        "p3": "If a user's account has non-compliant behavior, unsettled transactions / debts, or unprocessed complaints / appeals, the Platform may refuse the cancellation application until the user has handled the relevant matters.",
-        "title": "VIII. Account Cancellation Rules"
-      },
-      "s9": {
-        "p1": "Any dispute between users and the Platform arising from the use of this APP shall first be resolved through friendly negotiation. If negotiation fails, either party has the right to file a lawsuit with the competent people's court at the place of the Platform's domicile.",
-        "p2": "The conclusion, performance, interpretation, and dispute resolution of these rules shall be governed by the laws of the People's Republic of China (excluding the laws of Hong Kong, Macao, and Taiwan regions).",
-        "title": "IX. Dispute Resolution"
-      },
       "title": "Usage Rules"
     },
     "appPermission": {
-      "names": [
-        "Album Permission",
-        "Camera Permission",
-        "Microphone Permission",
-        "Location Permission",
-        "Notification Permission"
-      ],
-      "descs": [
-        "For saving and uploading images to album",
-        "For taking photos and recording videos",
-        "For voice input and recording",
-        "For obtaining your geographic location",
-        "For receiving push notifications"
-      ],
-      "intro": "IHUI AI needs the following permissions to provide full functionality",
-      "required": "Required",
-      "optional": "Optional",
-      "footer": "You can manage permissions anytime in system settings",
-      "albumName": "Album permission",
-      "albumDesc": "Save and upload images to the album",
-      "goSetting": "Open settings",
-      "openAllSetting": "Open system settings",
-      "denied": "Denied",
-      "granted": "Granted",
-      "title": "App Permissions",
-      "unknown": "Not authorized"
+      "title": "App Permissions"
     },
     "modelRecord": {
-      "noticeTitle": "Model information",
-      "footer": "For reference only",
-      "modelName": "Model name",
-      "recordNo": "Filing No.",
-      "provider": "Provider",
-      "algoType": "Algorithm type",
-      "recordDate": "Filing date",
-      "tableTitle": "LLM filing information",
-      "imageUnavailable": "Record image not uploaded yet",
-      "noticeText": "This app uses artificial intelligence technology. The following is the information about the models used",
       "title": "Model Filing"
     },
     "apiSettings": {
-      "apiUrl": "API URL",
-      "apiVersion": "API version",
-      "environment": "Environment",
-      "timeout": "Timeout",
-      "diagnose": "Network diagnostics",
-      "test": "Test connection",
-      "footer": "Current API configuration",
-      "requiredTip": "Please complete the API configuration",
       "savedTip": "Saved successfully",
-      "resetTip": "Reset to default",
-      "testSuccess": "Connection successful",
-      "testFailed": "Connection failed",
-      "capabilitiesTitle": "Agent API Configuration",
-      "apiToken": "API Token",
-      "tokenPlaceholder": "Please enter your Agent API token",
-      "workflowId": "Workflow ID",
-      "workflowPlaceholder": "Please enter the workflow ID",
-      "saveBtn": "Save settings",
-      "resetBtn": "Reset to default",
-      "diagnoseTitle": "Network diagnostics",
-      "copied": "Copied",
-      "title": "API Settings",
-      "tokenHint": "Tip: You can obtain your API token and workflow ID from the Agent platform"
-    },
-    "copyright": "© 2026 IHUI AI. All rights reserved."
+      "title": "API Settings"
+    }
   },
   "businessCard": {
     "title": "My card",
@@ -2218,85 +1690,23 @@
     "allCategories": "All categories",
     "hot": "Hot",
     "new": "New",
-    "empty": "No content",
-    "noDesc": "No description",
-    "useCount": "{n} uses",
     "recommended": "Recommended"
   },
   "circle": {
     "empty": "No content",
-    "createForm": {
-      "published": "Published",
-      "contentPlaceholder": "Share your thoughts…",
-      "topicLabel": "Topic",
-      "publish": "Publish"
-    },
     "detail": {
-      "followed": "Following",
-      "shareHint": "Copy link to share",
-      "follow": "Follow",
-      "unfollowed": "Unfollowed",
-      "commentSent": "Comment posted",
-      "aigcTag": "AI Work",
       "commentsTitle": "Comments",
-      "noComments": "No comments yet, be the first",
-      "commentPlaceholder": "Say something…",
-      "commentListSoon": "Comment list coming soon",
-      "copied": "Link copied",
-      "send": "Send"
-    },
-    "create": {
-      "contentRequired": "Please enter post content",
-      "imagesLabel": "Images",
-      "moreTopics": "More",
-      "aigcLabel": "Link AI work",
-      "selectAigc": "Select AI work (optional)",
-      "noAigc": "No AI works available to link",
-      "allowComments": "Allow comments",
-      "visibility": "Visibility"
+      "copied": "Link copied"
     },
     "index": {
       "goPublish": "Publish",
-      "anonymous": "Anonymous User",
-      "error": "Failed to load",
-      "follow": "Follow",
       "followed": "Following",
       "loading": "Loading...",
-      "noMore": "No more",
       "retry": "Click to retry"
-    },
-    "tabs": {
-      "recommend": "Recommended",
-      "follow": "Following",
-      "latest": "Latest",
-      "hot": "Hot"
     }
   },
   "devEnter": {
-    "cover": {
-      "title": "Developer Details",
-      "opening": "Exclusive developer space opening…",
-      "openingTip": "For progress inquiry, please join the community and contact staff",
-      "becomeDeveloper": "Become a Developer",
-      "myAgents": "My Agents",
-      "agentIncome": "Agent Income",
-      "n8nAgents": "n8n Agents",
-      "account": "Account",
-      "password": "Password",
-      "website": "Website",
-      "noWebsite": "None",
-      "expireTime": "Expire Time",
-      "renew": "Renew",
-      "continueOrder": "Continue Orders",
-      "devNotice": "Developer Notice",
-      "faqTitle": "A series of Q&A for developers?",
-      "copy": "Copy",
-      "copySuccess": "Copied",
-      "infoTitle": "Developer info"
-    },
     "n8nModel": {
-      "defaultName": "Untitled model",
-      "empty": "No models",
       "createTitle": "Create Agent",
       "avatarLabel": "Agent avatar",
       "avatarPlaceholder": "Tap to upload avatar",
@@ -2327,7 +1737,6 @@
       "booleanFalse": "No",
       "addParam": "Add parameter",
       "deleteParam": "Delete",
-      "create": "New",
       "createSuccess": "Agent created successfully",
       "submitting": "Creating…",
       "submit": "Create Agent",
@@ -2336,17 +1745,11 @@
       "typeJson": "JSON"
     },
     "modelEdit": {
-      "title": "Edit model",
       "model": "Model",
-      "departmentLabel": "Department",
-      "saleTypeFree": "Free",
       "saleTypeLimited": "Limited free",
-      "saleTypePaid": "Paid",
       "chargePeriodMonthly": "Monthly",
       "chargePeriodQuarterly": "Quarterly",
       "chargePeriodYearly": "Yearly",
-      "priceLabel": "Price",
-      "pricePlaceholder": "Enter price",
       "limitedDuration1Day": "1 day",
       "limitedDuration3Day": "3 days",
       "limitedDuration7Day": "7 days",
@@ -2387,7 +1790,6 @@
       "empty": "No withdrawal records"
     },
     "subscribe": {
-      "recommended": "Recommended",
       "devName": "Developer",
       "unfollowed": "Unfollowed",
       "noContact": "No contact information",
@@ -2417,26 +1819,17 @@
       "withdrawAvailable": "Available Amount ¥",
       "withdrawPlaceholder": "Enter withdrawal amount",
       "withdrawAll": "Withdraw All",
-      "noAvailable": "No available amount",
       "invalidAmount": "Please enter a valid amount",
       "exceedAvailable": "Amount exceeds available balance",
       "withdrawSubmitted": "Withdrawal submitted",
       "withdrawFailed": "Withdrawal failed, please retry later",
       "withdrawnYuan": "Withdrawn (CNY)",
-      "selectMethod": "Please select withdrawal method",
       "settled": "Settled",
-      "pending": "Pending",
       "titleIncome": "Agent income",
       "processing": "Processing",
       "titleDetail": "Withdrawal details",
-      "tabAll": "All",
-      "tabPending": "Pending",
-      "tabSettled": "Settled",
       "cashDetail": "Withdrawal details",
-      "todayIncome": "Today income",
-      "pendingSettlement": "Pending settlement",
       "feeTip": "Platform temporarily charges no service fee",
-      "noMore": "No more",
       "cashEmpty": "No withdrawal records"
     },
     "index": {
@@ -2529,8 +1922,6 @@
       "title": "AI Needs Plaza",
       "untitled": "Untitled",
       "anonymous": "Anonymous",
-      "emptyMain": "No content",
-      "emptySub": "Be the first to publish",
       "tabOngoing": "Ongoing",
       "tabDone": "Done",
       "tabAll": "All",
@@ -2538,8 +1929,6 @@
       "loadFail": "Failed to load. Please try again later.",
       "navMenu": "Menu",
       "navCategory": "Category",
-      "searchPlaceholder": "Search needs",
-      "categoryTitle": "Track categories",
       "detailTrack": "Track",
       "detailStatus": "Status",
       "detailAuthor": "Author",
@@ -2558,18 +1947,11 @@
       "opening": "Opening developer space…",
       "opened": "Developer space opened",
       "notOpened": "Not opened",
-      "toPay": "Become a developer",
       "devInfoTitle": "Developer account info",
-      "account": "Account",
       "copy": "Copy",
       "password": "Password",
-      "url": "URL",
-      "expire": "Expire",
-      "renew": "Renew",
-      "continueOrder": "Continue taking orders",
-      "qaTitle": "FAQ"
-    },
-    "p1": "Marketing"
+      "continueOrder": "Continue taking orders"
+    }
   },
   "postCreate": {
     "title": "New Post",
@@ -2594,8 +1976,7 @@
     "title": "AI Skills",
     "loadFailed": "Failed to load skills",
     "retry": "Retry",
-    "empty": "No skills",
-    "detail": "Details"
+    "empty": "No skills"
   },
   "aiSkillDetail": {
     "loadFailed": "Failed to load skill",
@@ -2652,7 +2033,6 @@
     "phone": "Phone",
     "phonePlaceholder": "Enter your phone number",
     "code": "Code",
-    "getCode": "Get code",
     "password": "Password",
     "passwordPlaceholder": "Set a password",
     "submit": "Sign up",
@@ -2660,8 +2040,6 @@
     "pwdLength": "Password must be 6-20 characters",
     "pageMissing": "Page not registered",
     "codePlaceholder": "Enter code",
-    "hide": "Hide",
-    "show": "Show",
     "sendCodeFailed": "Failed to send code, please retry",
     "registering": "Signing up...",
     "confirmPassword": "Confirm password",
@@ -2686,8 +2064,6 @@
       "private": "Direct messages from other users",
       "marketing": "Promotions and new releases"
     },
-    "hello": "Hi, I am {name}",
-    "justNow": "Just now",
     "unnamedRoom": "Unnamed conversation",
     "empty": "No messages",
     "deleted": "Deleted",
@@ -2705,38 +2081,7 @@
   },
   "member": {
     "index": {
-      "loadFailed": "Load failed",
-      "integral": "Points",
-      "growth": "Growth",
-      "coupons": "Coupons",
-      "benefits": "Member benefits",
-      "integralDetail": "Points detail",
-      "myCoupons": "My coupons",
-      "couponCenter": "Coupon center",
-      "vip": "VIP member",
-      "permanentVip": "Permanent",
-      "usageStats": "Usage statistics",
-      "openVipDesc": "Enjoy more privileges and enhanced AI experience",
-      "permanentActive": "You are a permanent VIP member",
-      "allPrivileges": "All privileges unlocked",
-      "upgradePermanent": "Upgrade to permanent VIP",
-      "upgradeHint": "You are a VIP member; upgrade to permanent VIP",
-      "upgradeNow": "Upgrade to permanent VIP",
-      "contactTitle": "Having issues?",
-      "contactText": "Customer service WeChat: AIXHS_Service",
-      "currentLevel": "Current Level",
-      "expired": "Expired",
-      "guest": "Guest",
-      "loading": "Loading...",
-      "maxLevel": "Max Level Reached",
-      "maxLevelHint": "You have reached the highest level",
-      "nextLevelHint": "${nextThreshold - growth} away from ${nextTier?.name ?? ''}",
-      "normalUser": "Regular User",
-      "notOpened": "Not Activated",
-      "openVip": "Activate VIP Membership",
-      "opened": "Activated",
-      "share": "Share and Earn Commission",
-      "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; valid today only, resets tomorrow"
+      "growth": "Growth"
     },
     "benefits": {
       "empty": "No benefits",
@@ -2754,33 +2099,7 @@
       "loadFailed": "Load failed",
       "thresholdText": "Spend {threshold} CNY+",
       "expireText": "Valid until {time}"
-    },
-    "benefit": {
-      "unlimited": "Unlimited Chat",
-      "unlimitedDesc": "Unlimited AI chat",
-      "advanced": "Advanced Model",
-      "advancedDesc": "Use the latest AI large models",
-      "community": "VIP Community",
-      "communityDesc": "Join the exclusive VIP discussion group",
-      "priority": "Priority Response",
-      "priorityDesc": "Your chat requests are handled first"
-    },
-    "level": {
-      "normal": "Normal Member",
-      "normalThreshold": "Sign up to enjoy",
-      "normalPerks": "Basic chat / limited",
-      "silver": "Silver Member",
-      "silverThreshold": "Growth ≥ 1000",
-      "silverPerks": "More chats / priority support",
-      "gold": "Gold Member",
-      "goldThreshold": "Growth ≥ 3000",
-      "goldPerks": "Unlimited chat / dedicated support",
-      "diamond": "Diamond Member",
-      "diamondThreshold": "Growth ≥ 8000",
-      "diamondPerks": "All benefits / private council"
-    },
-    "q1": "Load member info",
-    "y1": "{p2} more to reach {p1}"
+    }
   },
   "pay": {
     "result": {
@@ -2849,7 +2168,6 @@
       "addFailed": "Add failed",
       "target": "Target {n} min",
       "completed": "Completed {n} min",
-      "empty": "No study plans",
       "add": "Add plan"
     },
     "rankPage": {
@@ -2953,7 +2271,6 @@
       "followed": "Followed",
       "following": "Following",
       "imSoon": "Private messaging coming soon",
-      "notFound": "Instructor not found",
       "rating": "Rating"
     }
   },
@@ -3001,17 +2318,14 @@
     "normalUser": "User",
     "tapLogin": "Tap to log in",
     "loginHint": "Log in for more services",
-    "identity": "Identity",
     "avatar": {
       "updateSuccess": "Avatar updated",
       "formatHint": "JPG or PNG",
       "sizeHint": "Recommended 200×200",
       "updateFailed": "Failed to update avatar",
-      "chooseFailed": "Failed to choose image",
       "tapPreview": "Tap to view full size",
       "fromAlbum": "Choose from album",
       "takePhoto": "Take photo",
-      "previewHint": "Tap avatar to view full size",
       "noUrl": "Uploaded successfully but no URL returned",
       "uploading": "Uploading..."
     },
@@ -3055,9 +2369,6 @@
       "pay": "Pay",
       "tabsAll": "All",
       "tabsPending": "Pending",
-      "tabsPaid": "Paid",
-      "tabsCancelled": "Cancelled",
-      "orderNo": "Order No.",
       "empty": "No orders"
     },
     "password": {
@@ -3065,16 +2376,9 @@
       "tooShort": "Password must be at least 6 characters",
       "mismatch": "Passwords do not match",
       "success": "Password changed",
-      "oldPlaceholder": "Enter the old password",
-      "newPassword": "New password",
-      "newPlaceholder": "Enter the new password",
-      "confirmPlaceholder": "Enter the new password again",
       "submit": "Change password",
       "forgotOld": "Forgot the old password? Verify via phone",
-      "sameAsOld": "New password cannot be the same as the old one",
-      "submitting": "Changing…",
-      "hide": "Hide",
-      "show": "Show"
+      "sameAsOld": "New password cannot be the same as the old one"
     },
     "phone": {
       "phoneInvalid": "Invalid phone number",
@@ -3083,26 +2387,18 @@
       "bind": "Bind",
       "currentLabel": "Current phone",
       "codeSent": "Code sent",
-      "next": "Next",
       "newPhonePlaceholder": "Enter the new phone number",
       "binding": "Binding…",
       "sameAsCurrent": "New phone cannot be the same as the current one",
       "unbound": "Not bound",
-      "noticeTitle": "Impact of changing phone",
-      "noticeDesc": "The old phone will no longer be available for login or password recovery. Please make sure the new phone is usable.",
       "noCurrent": "No phone number bound",
       "alreadyRegistered": "This phone number is already registered, please use another",
-      "step1Title": "Verify current phone number",
-      "step2Title": "Bind new phone number",
-      "verifiedTip": "Current phone number verified",
-      "bindDesc": "After binding, you can use it to log in, retrieve your password, and receive notifications",
       "bindTitle": "Bind Phone Number",
       "codeLength": "Please enter the 6-digit verification code",
       "selectNation": "Select country code",
       "resend": "Retry in {s}s"
     },
     "profile": {
-      "avatar": "Avatar",
       "notSet": "Not set",
       "unbound": "Not bound",
       "password": "Password",
@@ -3113,7 +2409,6 @@
       "avatarUploading": "Uploading...",
       "avatarUpdateFailed": "Avatar update failed",
       "accountInfo": "Account Information",
-      "changeAvatar": "Change",
       "clickToChange": "Click to change avatar",
       "email": "Email",
       "nickname": "Nickname",
@@ -3129,8 +2424,7 @@
     "failed5": "Unsubscribe failed, please contact support",
     "text6": "Level intro page not configured",
     "menu": {
-      "subscriptions": "My subscriptions",
-      "about": "About us"
+      "subscriptions": "My subscriptions"
     },
     "security": {
       "code": "Verification code",
@@ -3146,26 +2440,9 @@
   "vipTrader": {
     "openTitle": "Open membership",
     "openTrader": "Open trader membership",
-    "consultHint": "Advisor connected",
-    "subscribeConfirm": "Confirm subscription",
-    "oncePay": "One-time payment,",
-    "lifetimeUse": "Lifetime use",
-    "introSection": "Trader intro",
-    "collapse": "Collapse",
-    "expand": "Expand all",
-    "capabilitySection": "Core capabilities",
-    "performanceSection": "Track record",
-    "serviceSection": "Service packages",
-    "reviewsSection": "User reviews",
-    "consult": "Consult now",
     "confirmPay": "Confirm Payment",
     "openNow": "Activate Membership Now",
     "opened": "Activated Successfully",
-    "recommended": "Recommended",
-    "subscribe": "Subscribe",
-    "subscribeTitle": "Subscription Package",
-    "subscribed": "Subscribed Successfully",
-    "verified": "Verified",
     "title": "VIP Trader",
     "subtitle": "Exclusive trader benefits",
     "badge": "Trader Exclusive",
@@ -3175,45 +2452,7 @@
     "entryWithdraw": "Withdraw",
     "benefits": "Exclusive Benefits",
     "benefitCount": "{count} items",
-    "lifetime": "Lifetime access",
-    "d1": "IHUI AI Community Trader",
-    "d2": "Senior Market Analyst / Platform Certified",
-    "d3": "Technical Analysis",
-    "d4": "Fundamentals",
-    "d5": "Risk Control",
-    "d6": "Stock Picking",
-    "d7": "Quant",
-    "d8": "Sentiment",
-    "d9": "Distribution Eligibility",
-    "d10": "Large-scale distribution eligibility, join the community service provider list",
-    "d11": "AI Courses",
-    "d12": "Free access to deep AI cognition / business / traffic courses",
-    "d13": "Founder Q&A",
-    "d14": "1-on-1 founder Q&A support anytime",
-    "d15": "Agent Beta",
-    "d16": "One year of beta access to the latest agents",
-    "d17": "Top Discounts",
-    "d18": "Max membership level with all top discounts",
-    "d19": "Custom Offers",
-    "d20": "Skip-the-line 20% off custom agent development",
-    "d21": "Account Incubation",
-    "d22": "Priority incubation for AI + vertical accounts",
-    "d23": "Compute Bonus",
-    "d24": "Traders receive 16M compute",
-    "d25": "Annualized Return",
-    "d26": "Win Rate",
-    "d27": "Max Drawdown",
-    "d28": "Monthly Coaching",
-    "d29": "30 days",
-    "d30": "Quarterly Strategy",
-    "d31": "90 days",
-    "d32": "365 days",
-    "d33": "Mr. Li",
-    "d34": "The trader explains clearly and the strategy is practical; following it really pays off.",
-    "d35": "Ms. Wang",
-    "d36": "The 1-on-1 Q&A is very attentive, and market views help with timing. Recommended.",
-    "q1": "Get trader price",
-    "r1": "IHUI AI Community certified trader with 10 years of A-share experience, skilled in combining technical and fundamental analysis, once managing portfolios over 500 million. Focused on trend strategy and risk control."
+    "lifetime": "Lifetime access"
   },
   "vip": {
     "benefitList": {
@@ -3222,17 +2461,12 @@
       "prioritySupport": "Priority support",
       "referral": "Referral rewards"
     },
-    "selectPlanFirst": "Please select a plan",
-    "notOpened": "Not subscribed",
     "privileges": "Member benefits",
     "viewAllBenefits": "View all benefits",
     "plans": "Plans",
     "subscribe": "Subscribe now",
-    "memberDesc": "Membership info",
-    "memberDescText": "IHUI AI membership includes exclusive courses, extra AI chats, priority support, and more.",
     "privilege": {
       "title": "Member Benefits",
-      "empty": "No benefits",
       "upgrade": "Upgrade now",
       "notOpened": "Not a Member",
       "expireTime": "Expire Time",
@@ -3241,7 +2475,6 @@
       "traderIntro": "Trader Intro",
       "privateAdvisory": "Private Advisory",
       "goOpen": "Subscribe",
-      "privilegeList": "Exclusive Benefits",
       "levelNormal": "Basic",
       "levelMonth": "Monthly",
       "levelQuarter": "Quarterly",
@@ -3254,7 +2487,6 @@
     "upgrade": {
       "bannerTitle": "Upgrade to VIP",
       "bannerDesc": "Unlock more exclusive privileges",
-      "rightsTitle": "Member benefits",
       "rights": [
         "Dedicated Support",
         "Priority Access",
@@ -3265,16 +2497,10 @@
       ],
       "loadFailed": "Load failed",
       "operationFailed": "Operation failed",
-      "originalPrice": "Original ¥{n}",
       "upgrade": "Upgrade now",
       "configNotReady": "Payment config not ready. Contact admin."
     },
     "index": {
-      "autoRenew": "Enable auto-renewal (monthly, cancel anytime)",
-      "manageAutoRenew": "Manage auto-renewal",
-      "memberFallback": "Member",
-      "configNotReady": "Payment config not ready. Contact admin.",
-      "introduce": "Level Intro",
       "introduceTitle": "VIP Level Benefits",
       "introduceDesc": "VIP members enjoy multiple exclusive benefits",
       "confirmTitle": "Confirm Purchase",
@@ -3286,43 +2512,16 @@
       "noticeRule2": "2. Membership validity is calculated from the date of activation.",
       "noticeRule3": "3. Membership benefits are subject to actual availability. The platform reserves the right of final interpretation.",
       "noticeRule4": "4. It is strictly prohibited to use membership services for any illegal or non-compliant activities.",
-      "agreeFirst": "Please agree first",
       "payMethodTitle": "Select Payment Method",
-      "wechatPay": "WeChat Pay",
-      "alipay": "Alipay",
       "confirmPay": "Confirm Pay",
       "successTitle": "Activated",
       "successDesc": "Congratulations! VIP membership activated",
       "viewBenefits": "View Benefits"
     },
     "details": {
-      "title": "VIP Benefits Comparison",
-      "upgrade": "Subscribe Now",
-      "features": {
-        "chatCount": "AI Chat Count",
-        "drawCount": "AI Image Count",
-        "modelAccess": "Model Access",
-        "prioritySupport": "Priority Support",
-        "exclusiveGroup": "Exclusive Group",
-        "vipColumn": "VIP Member"
-      },
       "monthlyPlan": "Monthly Plan",
-      "yearlyPlan": "Yearly Plan",
-      "monthlyAllBenefits": "All Monthly Benefits",
-      "highCommission": "High Commission",
       "benefit": {
-        "chatDesc": "Unlimited access to top-tier models",
-        "draw": "AI Drawing",
-        "drawDesc": "100 times/day, HD, no watermark",
-        "video": "Video generation",
-        "videoDesc": "60 minutes of video generation",
-        "modelDesc": "Unlock all paid models",
-        "support": "Priority support",
-        "supportDesc": "7x24 dedicated service",
-        "group": "Exclusive community",
-        "groupDesc": "VIP members-only group",
-        "chat": "Unlimited AI Chat",
-        "model": "All Models"
+        "chat": "Unlimited AI Chat"
       },
       "benefitsTitle": "Benefits details"
     },
@@ -3346,14 +2545,6 @@
     "benefitsTitle": "VIP Benefits",
     "upgradeNow": "Upgrade Now",
     "hot": "Hot",
-    "plan": {
-      "monthly": "Monthly",
-      "monthlyPeriod": "30 days",
-      "quarterly": "Quarterly",
-      "quarterlyPeriod": "90 days",
-      "yearly": "Yearly",
-      "yearlyPeriod": "365 days"
-    },
     "feature": {
       "aiCopywriting": "AI Copywriting",
       "aiCopywritingDesc": "Smart marketing copy generation",
@@ -3388,9 +2579,6 @@
     "coursesUnit": "courses",
     "progress": "Progress",
     "recommend": "Recommended courses",
-    "loadFailed": "Load failed",
-    "teacher": "Instructor",
-    "free": "Free",
     "rankEntry": "Study leaderboard",
     "contactLabel": "Contact Mr. Li directly",
     "d1": "Frontend Engineer",
@@ -3419,11 +2607,6 @@
       "record": "Microphone Permission",
       "location": "Location Permission",
       "notification": "Notification Permission"
-    }
-  },
-  "page": {
-    "vip": {
-      "dayUnit": " days"
     }
   },
   "feedback": {
@@ -3534,8 +2717,6 @@
     "fullscreenHint": "Fullscreen editing mode",
     "recording": "Release to send, slide up to cancel",
     "voiceHint": "Long press to speak",
-    "releaseToSend": "Release to send",
-    "holdToSpeak": "Hold to speak",
     "addFile": "Add file",
     "document": "Document",
     "video": "Video"
@@ -3544,35 +2725,12 @@
     "ai": "AI Chat"
   },
   "index": {
-    "mock": {
-      "yesterday": "Yesterday"
-    },
     "feature": {
       "superAgent": "Deep Thinking",
       "knowledgeBase": "Knowledge Base",
       "mcp": "Online",
       "permanentMemory": "Permanent Memory"
-    },
-    "toast": {
-      "loginRequired": "Please login first",
-      "compactDone": "Context compacted",
-      "compactFailed": "Compaction failed",
-      "compactNoSession": "Send a message first",
-      "compactSkipped": "No context to compact"
-    },
-    "title": "IHUI AI Community",
-    "chatError": "Failed to send. Please try again",
-    "material": {
-      "audio": "Audio",
-      "empty": "No materials yet"
-    },
-    "qrCodeHint": "Scan the QR code to join the community",
-    "voice": {
-      "listening": "Listening...",
-      "tapToStop": "Tap to stop recording"
-    },
-    "welcome": "Welcome to the ZHIHUI AI Community",
-    "welcomeHint": "Enter a message to start chatting"
+    }
   },
   "album": {
     "saveSuccess": "Saved successfully",
@@ -3744,50 +2902,6 @@
     "feed": "Feed",
     "me": "Me"
   },
-  "pagesindexindex": {
-    "register1": "🎉 Welcome to IHUI AI Community! New users get 5000 IHUI credits on signup!",
-    "text2": "Agent assistant page not configured",
-    "save3": "Image saved",
-    "d5": "Development",
-    "d11": "Design",
-    "p1": "Image content",
-    "p2": "Video content",
-    "p3": "Audio content",
-    "r1": "Save image to album"
-  },
-  "aiAgent": {
-    "text1": "AI App Store",
-    "more2": "Discover more AI assistants to boost productivity",
-    "text3": "Developer onboarding",
-    "text4": "Create and publish your own AI agents",
-    "text5": "This week's most popular agents",
-    "d1": "Meetings",
-    "d2": "Email",
-    "d3": "Sheets",
-    "d4": "Writing",
-    "d5": "Creation",
-    "d6": "Novels",
-    "d7": "Text",
-    "d8": "Learning",
-    "d9": "Teaching",
-    "d10": "Lessons",
-    "d11": "Knowledge",
-    "d12": "Exams",
-    "d13": "Questions",
-    "d14": "Tutorials",
-    "d15": "Solutions",
-    "d16": "Health",
-    "d17": "Food",
-    "d18": "Travel",
-    "d19": "Sports",
-    "d20": "Shopping",
-    "d21": "Daily",
-    "r1": "Code",
-    "r2": "Program",
-    "r3": "Function",
-    "r4": "Frontend",
-    "r5": "Backend"
-  },
   "BottomActionBar": {
     "text1": "Deep thinking mode enabled by default",
     "d1": "Camera",
@@ -3806,7 +2920,14 @@
     "d3": "My One-Person Company",
     "d4": "Free Resources",
     "d5": "New Chat",
-    "crossEnd": "From another device"
+    "crossEnd": "From another device",
+    "home": "Home",
+    "ai": "AI App Store",
+    "square": "Square",
+    "share": "Share",
+    "mine": "Mine",
+    "messages": "Messages",
+    "settings": "Settings"
   },
   "userUserCard": {
     "view1": "View related orders",
@@ -3912,23 +3033,6 @@
     "q4": "Professional broadcasting",
     "q5": "Emotional reading"
   },
-  "vipPrivilege": {
-    "d1": "Daily chats",
-    "d2": "Basic",
-    "d3": "Advanced",
-    "d5": "Course discount (%)",
-    "d6": "Number of agents",
-    "d7": "Exclusive market data analysis tools",
-    "d8": "1-on-1 professional guidance",
-    "d9": "Real-time market alerts",
-    "d10": "Exclusive strategy courses",
-    "d11": "Priority access to platform events",
-    "d12": "1-on-1 dedicated advisor",
-    "d13": "Closed-door salon access",
-    "d14": "Private exchange with industry experts",
-    "d15": "Premium resource matchmaking",
-    "d16": "Customized solutions"
-  },
   "aigcList": {
     "videoBadge": "Video",
     "promptLabel": "Prompt",
@@ -3937,24 +3041,6 @@
     "title": "AIGC Works",
     "playAudio": "Play audio",
     "publish": "Publish"
-  },
-  "aiAgentdetail": {
-    "q1": "Get agent details",
-    "r6": "Failed to get agent permission"
-  },
-  "deventerCover": {
-    "d1": "How to become a developer?",
-    "d2": "Learn the onboarding process, benefits, and obligations to join the developer program.",
-    "d3": "View onboarding process >",
-    "d4": "How is developer revenue settled?",
-    "d5": "Learn about revenue sharing, withdrawal cycles, and settlement.",
-    "d6": "View revenue rules >",
-    "d7": "Agent review rules",
-    "d8": "Review standards, common rejection reasons, and revision suggestions.",
-    "d9": "View review rules >",
-    "d10": "About n8n agents",
-    "d11": "Guide to creating, configuring, and publishing n8n workflow agents.",
-    "d12": "Learn about n8n agents >"
   },
   "shareInterestTrackModal": {
     "d1": "AI & Artificial Intelligence",
@@ -4002,9 +3088,6 @@
     "d1": "China"
   },
   "askCreate": {
-    "d1": "Tech",
-    "d2": "Product",
-    "d4": "Operations",
     "title": "Ask a Question",
     "titlePlaceholder": "Summarize your question in one line",
     "contentLabel": "Details",
@@ -4023,8 +3106,6 @@
     "d3": "Quality issue",
     "d4": "Not as described",
     "d5": "Other reasons",
-    "y1": "Note: {p1}",
-    "y2": "Contact: {p1}",
     "subtitle": "Select an order and submit your request",
     "retry": "Retry",
     "empty": "No refundable orders",
@@ -4080,9 +3161,6 @@
     "d2": "Japanese"
   },
   "circleCreate": {
-    "d1": "Public",
-    "d2": "Friends only",
-    "d3": "Private",
     "descPlaceholder": "Enter circle description",
     "description": "Description",
     "name": "Circle name",
@@ -4091,13 +3169,6 @@
     "title": "Create Circle",
     "nameRequired": "Please enter a name",
     "saveFailed": "Failed to create"
-  },
-  "plazaCover": {
-    "d1": "What is the Developer Space?",
-    "d2": "How to become a developer?",
-    "d3": "What benefits do developers get?",
-    "d4": "How are agents listed?",
-    "d5": "n8n Agents"
   },
   "LessonListItem": {
     "text1": "VIP only",
@@ -4710,7 +3781,6 @@
     "checkinSuccess": "Checked in",
     "addSuccess": "Account added",
     "actionFailed": "Action failed",
-    "addTitle": "Add account",
     "adding": "Adding…",
     "deleteConfirm": "Delete {name}?",
     "summary": "{total} accounts · {enabled} enabled"
@@ -4762,15 +3832,12 @@
     "taskUnjudged": "Upstream response could not be parsed — this run is undetermined (not a success)"
   },
   "developerInfo": {
-    "title": "Developer info",
-    "nameLabel": "Name",
     "descLabel": "Intro",
     "statusLabel": "Application status",
     "statusApproved": "Approved",
     "statusRejected": "Rejected",
     "statusPending": "Pending review",
     "accountLabel": "Account",
-    "apiKeyLabel": "API Keys",
     "apiKeyCount": "{count} created",
     "apiKeyNone": "None created",
     "urlLabel": "Website",
@@ -4865,7 +3932,6 @@
     "leaveReject": "Reject",
     "leaveDelete": "Delete",
     "leaveEmpty": "No leave requests",
-    "leaveStudent": "Student",
     "leavePeriod": "Period",
     "leaveReason": "Reason",
     "leaveLoadFailed": "Load failed",
@@ -4943,7 +4009,6 @@
     "configured": "Configured",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "lastSync": "Last sync",
     "neverSync": "Never",
     "delete": "Delete",
     "empty": "No connectors",
@@ -4974,12 +4039,8 @@
     "sendFailed": "Failed to send"
   },
   "agentCreate": {
-    "title": "Create Agent",
-    "name": "Name",
     "namePlaceholder": "Name your agent",
-    "category": "Category",
     "categoryPlaceholder": "e.g. Office Assistant",
-    "description": "Description",
     "descPlaceholder": "Describe what this agent does",
     "systemPrompt": "System Prompt",
     "promptPlaceholder": "Define the role and behavior of the agent",
@@ -5064,23 +4125,6 @@
     "title": "Cover",
     "workTitleDefault": "Untitled work"
   },
-  "assistant": {
-    "actionOffline": "Take offline",
-    "actionReedit": "Re-edit",
-    "actionSettings": "Settings",
-    "badgeDraft": "Draft",
-    "badgeOffline": "Offline",
-    "badgePublished": "Published",
-    "badgeRejected": "Rejected",
-    "badgeReviewing": "In review",
-    "empty": "No assistants",
-    "metaAudience": "Visibility",
-    "metaCategory": "Category",
-    "metaCycleForever": "Forever",
-    "metaPublishTime": "Published",
-    "searchPlaceholder": "Search assistants",
-    "title": "My Assistants"
-  },
   "automations": {
     "empty": "No automation tasks yet",
     "loadFailed": "Failed to load automations",
@@ -5158,8 +4202,7 @@
     "empty": "No certificates",
     "issuedAt": "Issue date",
     "issuer": "Issued by",
-    "loadFailed": "Failed to load",
-    "title": "Certificates"
+    "loadFailed": "Failed to load"
   },
   "certVerify": {
     "certNo": "Certificate No.",
@@ -5199,7 +4242,6 @@
   "connectedAccounts": {
     "title": "Connected Accounts",
     "subtitle": "Manage third-party account bindings",
-    "boundAt": "Bound at",
     "unbound": "Not bound",
     "unbind": "Unbind",
     "bindOnWeb": "Bind on web",
@@ -5290,7 +4332,6 @@
   },
   "courseQAList": {
     "answers": "Answers",
-    "ask": "Ask",
     "asker": "Asker",
     "empty": "No Q&A",
     "loadFailed": "Failed to load",
@@ -5306,12 +4347,7 @@
   },
   "courseScreen": {
     "title": "All Courses",
-    "searchPlaceholder": "Search courses",
-    "search": "Search",
-    "empty": "No courses yet",
-    "free": "Free",
-    "studentCount": "{count} learners",
-    "nextPage": "Next"
+    "free": "Free"
   },
   "customerService": {
     "title": "Customer Service",
@@ -5649,7 +4685,6 @@
     "current": "Current points",
     "totalEarned": "Total earned",
     "totalSpent": "Total spent",
-    "level": "Level",
     "nextLevel": "{points} points to {name}",
     "maxLevel": "Highest level reached",
     "experience": "Experience",
@@ -5657,7 +4692,6 @@
       "title": "Daily check-in",
       "signedIn": "Checked in today",
       "notSignedIn": "Not checked in today",
-      "consecutive": "{days}-day streak",
       "todayReward": "Today's reward",
       "signInBtn": "Check in",
       "signing": "Checking in...",
@@ -5665,8 +4699,6 @@
       "signInFailed": "Check-in failed",
       "alreadySigned": "Already checked in today"
     },
-    "mallLink": "Points mall",
-    "taskCenterLink": "Task center",
     "ruleLink": "Points rules",
     "txTitle": "Points history",
     "empty": "No points records",
@@ -5732,8 +4764,6 @@
     "unverifiedDesc": "Complete verification to unlock more services",
     "name": "Real Name",
     "namePlaceholder": "Enter your real name",
-    "idNumber": "ID Number",
-    "idNumberPlaceholder": "Enter your ID number",
     "submit": "Submit",
     "submitting": "Submitting..."
   },
@@ -5750,11 +4780,9 @@
   "referrer": {
     "title": "Referrer",
     "current": "Current Referrer",
-    "empty": "No referrer bound yet",
     "desc": "Both of you will get rewards after binding",
     "codeLabel": "Referral Code",
     "codePlaceholder": "Enter a referral code",
-    "submit": "Bind",
     "submitting": "Binding...",
     "bindFailed": "Failed to bind",
     "bindSuccess": "Bound successfully",
@@ -5835,7 +4863,6 @@
     "loadFailed": "Failed to load study progress",
     "courses": "Courses (done/total)",
     "totalMinutes": "Total Minutes",
-    "weekMinutes": "This Week (min)",
     "streak": "Day Streak",
     "courseProgress": "Course Progress"
   },
@@ -6379,7 +5406,6 @@
     "input": "Input",
     "output": "Output",
     "error": "Error",
-    "instanceNotFound": "Instance not found",
     "title": "Workflows",
     "subtitle": "Manage automated workflows",
     "create": "New",
@@ -6399,9 +5425,6 @@
     "fetchFailed": "Failed to load favorites",
     "loginRequired": "Sign in to view your favorited items"
   },
-  "square": {
-    "title": "AI Feed"
-  },
   "publish": {
     "title": "Content Publish",
     "empty": "No publish tasks",
@@ -6415,7 +5438,6 @@
     "cancelTask": "Cancel",
     "cancelTitle": "Cancel Publish Task",
     "cancelConfirm": "Cancel this task?",
-    "retryTask": "Retry",
     "operateFailed": "Operation failed, please retry",
     "statusSuccess": "Success",
     "statusFailed": "Failed",
@@ -6463,7 +5485,6 @@
     "backToHome": "Back to Home"
   },
   "agentEdit": {
-    "entry": "Edit",
     "title": "Edit Agent",
     "subtitle": "Modify agent information",
     "fieldName": "Name",
@@ -6514,7 +5535,6 @@
     "removeFailed": "Remove failed",
     "convertToMarkdown": "To Markdown",
     "converting": "Converting...",
-    "convertFailed": "Conversion failed",
     "convertResult": "Conversion result",
     "convertEmpty": "Nothing to show",
     "loadFailed": "Failed to load",
@@ -6535,8 +5555,7 @@
     "avgScoreStat": "Avg {score}",
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
-    "title": "Grade Trends",
-    "subtitle": "Score trend and weak areas for student {studentId}"
+    "title": "Grade Trends"
   },
   "eduTeacherStudyPlan": {
     "termLabel": "Term",
@@ -6604,7 +5623,6 @@
     "submit": "Submit",
     "submitFailed": "Submit failed",
     "urlRequired": "Answer link is required",
-    "loadFailed": "Failed to load",
     "deadlineLabel": "Due {deadline}",
     "title": "Course Homework"
   },
@@ -6799,7 +5817,6 @@
   },
   "activityDetail": {
     "title": "Activity Details",
-    "empty": "Activity not found or offline",
     "startAt": "Starts",
     "endAt": "Ends",
     "location": "Location"
@@ -6902,7 +5919,6 @@
     "commissionDefault": "Commission"
   },
   "notificationSettings": {
-    "title": "Notification Settings",
     "push": "Push Notifications",
     "message": "In-App Messages",
     "email": "Email",
@@ -6940,7 +5956,6 @@
     "statusPaused": "Paused"
   },
   "team": {
-    "title": "My Team",
     "subtitle": "Team size and performance at a glance",
     "retry": "Retry",
     "totalMembers": "Total Members",
@@ -6950,7 +5965,6 @@
     "totalContribution": "Team Contribution",
     "empty": "No team members yet",
     "joinDate": "Joined",
-    "level": "Level",
     "loadFailed": "Failed to load team",
     "tab_all": "All",
     "tab_direct": "Direct",
@@ -6976,7 +5990,6 @@
     "loadFailed": "Failed to load wrong questions",
     "empty": "No wrong questions",
     "wrongCount": "Wrong {count} times",
-    "time": "Added",
     "aiExplain": "AI explanation",
     "explainFailed": "Failed to generate explanation",
     "markAsResolved": "Mark as resolved",
@@ -7021,8 +6034,6 @@
   },
   "withdraw": {
     "availableBalance": "Available Balance (CNY)",
-    "amount": "Amount",
-    "bankCard": "Bank card",
     "bankCardPlaceholder": "Select a bank card",
     "feeHint": "Withdrawal fee {fee}%",
     "submit": "Submit",
@@ -7066,9 +6077,7 @@
   "examResult": {
     "loadFailed": "Failed to load",
     "passed": "Passed",
-    "wrongQuestions": "Wrong questions",
     "yourAnswer": "Your answer",
-    "correct": "Correct",
     "correctAnswer": "Correct answer",
     "duration": "Duration",
     "failed": "Failed",
@@ -7280,10 +6289,6 @@
   "eduExamListPage": {
     "start": "Start Exam"
   },
-  "eduExamPage": {
-    "prevQuestion": "Previous",
-    "nextQuestion": "Next"
-  },
   "eduProgressPage": {
     "weeklyHours": "Study hours this week"
   },
@@ -7333,85 +6338,19 @@
     "memberCount": "{count} members"
   },
   "publishNew": {
-    "title": "New Publish",
-    "subtitle": "Pick accounts, write content and set the publish time",
-    "accountLoadFailed": "Failed to load accounts",
-    "noAccounts": "No usable platform account",
-    "noAccountsHint": "Complete QR login or configure credentials on the web first",
-    "contentTitle": "Content",
-    "titlePlaceholder": "Enter a title",
-    "titleRequired": "Title is required",
-    "formatMd": "Markdown",
-    "formatHtml": "HTML",
-    "formatDocx": "Word",
-    "formatPdf": "PDF",
-    "formatImage": "Image",
-    "formatVideo": "Video",
-    "bodyPlaceholder": "Enter the body text",
-    "bodyRequired": "Body text is required",
-    "uploadHint": "Supports docx / pdf / image / video, up to 200 MB per file",
-    "pickFile": "Choose file",
-    "uploading": "Uploading…",
-    "uploadFailed": "Upload failed",
-    "removeFile": "Remove",
-    "fileRequired": "Upload a file first",
-    "accountsLabel": "Publishing accounts",
-    "selectedCount": "{count} account(s) selected",
-    "accountsRequired": "Select at least one account",
-    "scheduleLabel": "Publish time",
-    "scheduleNow": "Publish now",
-    "scheduleLater": "Schedule",
-    "quickTomorrow": "In 24 hours",
-    "quickNextWeek": "In 7 days",
-    "submit": "Submit",
-    "submitting": "Submitting…",
-    "submitSuccess": "Publishing task created",
-    "submitFailed": "Failed to submit",
-    "taskCreated": "Task ID: {taskId}"
+    "formatImage": "Image"
   },
   "hrAttendance": {
     "title": "HR · Attendance",
     "checkIn": "Check in",
-    "tabDepartments": "Departments",
-    "tabEmployees": "Employees",
-    "tabRule": "Attendance Rules",
     "tabRecords": "Attendance Records",
-    "tabStats": "Attendance Stats",
-    "tabLeave": "Leave Approval",
     "createSuccess": "Created",
-    "updateSuccess": "Saved",
-    "add": "Add",
-    "save": "Save",
     "loading": "Loading…",
     "noData": "No data",
-    "colName": "Name",
-    "colId": "ID",
     "colDepartment": "Department",
     "colEmployeeNo": "Employee No.",
-    "colPosition": "Position",
-    "colDate": "Date",
     "colCheckIn": "Check-in",
-    "colCheckOut": "Check-out",
-    "colStatus": "Status",
-    "colStart": "Start",
-    "colEnd": "End",
-    "colReason": "Reason",
-    "colActions": "Actions",
-    "ruleLateAfter": "Late After",
-    "ruleEarlyBefore": "Early Before",
-    "ruleAbsentAfter": "Absent After",
-    "ruleWorkdays": "Workdays (mask 1–127)",
-    "ruleEnabled": "Enabled",
-    "approve": "Approve",
-    "reject": "Reject",
-    "statusPresent": "Present",
-    "statusLate": "Late",
-    "statusEarly": "Early",
-    "statusAbsent": "Absent",
-    "statusLeave": "Leave",
-    "statusPending": "Pending",
-    "statusApproved": "Approved",
-    "statusRejected": "Rejected"
+    "colCheckOut": "Check-out"
   },
   "level": {
     "0": "Novice",
@@ -7435,31 +6374,12 @@
     "groups": {
       "title": "My Groups"
     },
-    "stt": {
-      "error": "Failed"
-    },
     "video": {
       "error": "Compose failed"
     }
   },
-  "score": {
-    "excellent": "Excellent",
-    "high": "Good",
-    "medium": "Average",
-    "low": "Needs improvement",
-    "title": "Learning Score",
-    "empty": "No scores yet"
-  },
   "sag2Lexical": {
     "title": "SAG2 Lexical Multi-hop Retrieval",
-    "globalSearchTitle": "Global search",
-    "globalSearchPlaceholder": "Search the local knowledge base (Ctrl/Cmd + K)",
-    "globalSearchEmpty": "No hits: no indexed file contains these terms",
-    "globalSearchHint": "↑↓ select · Enter open · Esc close",
-    "filter_all": "All",
-    "filter_text": "Text",
-    "filter_office": "Documents",
-    "fromPalette": "From global search",
     "extractRaster": "Raster",
     "extractOcr": "OCR",
     "extractAsr": "ASR",
@@ -7472,34 +6392,12 @@
     "chunks": "Chunks",
     "terms": "Terms",
     "judgeProvider": "Judge",
-    "foldersTitle": "Local folders",
-    "folderPath": "Folder path",
-    "folderPlaceholder": "e.g. D://docs or /Users/me/docs",
-    "registerFolder": "Add & scan",
-    "scanFolders": "Scan all",
-    "foldersList": "Registered",
-    "noFolders": "No folder registered yet",
-    "removeFolder": "Unregister",
-    "watchFolder": "Auto watch",
-    "scanSummary": "{changed} added · {unchanged} unchanged · {unsupported} unsupported · {failed} failed",
-    "docsTitle": "Document registry",
-    "docsPath": "Path",
-    "docsContent": "Content",
-    "pathPlaceholder": "kb/example.txt",
-    "contentPlaceholder": "Paste or type document text…",
-    "add": "Add / update",
-    "remove": "Remove",
-    "added": "Registered (zero model calls while indexing)",
-    "unchanged": "File hash unchanged, rebuild skipped",
-    "removed": "Chunks removed",
-    "queryTitle": "Retrieval",
     "queryPlaceholder": "Ask a question spanning multiple documents…",
     "quick": "Quick search",
     "deep": "Multi-hop",
     "fuse": "RRF fuse",
     "emptyResult": "No results yet — register a document first",
     "loading": "Working…",
-    "error": "Request failed",
     "modelCalls": "0 model calls",
     "judgeOff": "Evidence judge not executed (lexical-only)",
     "trace": "Retrieval trace",
@@ -7507,8 +6405,7 @@
     "traceTerms": "Terms",
     "citations": "Citation anchors",
     "score": "Score",
-    "bm25": "BM25",
-    "hop": "Hop"
+    "bm25": "BM25"
   },
   "toastFallback": {
     "shareFeature": "Share",
@@ -7518,9 +6415,6 @@
     "navigationNotWired": "Navigation is not available",
     "pageUnsupported": "This page is not supported yet"
   },
-  "sourceWeb": "Web",
-  "sourceApp": "Mobile",
-  "sourceMiniApp": "Mini",
   "livePlaybackList": {
     "title": "Playback list"
   },
@@ -7542,7 +6436,6 @@
     "offline": "Offline",
     "lastSeen": "Last seen",
     "revoke": "Revoke",
-    "revokeTitle": "Revoke device",
     "revokeConfirm": "Revoke \"{name}\"? The device will lose access immediately.",
     "revokeFailed": "Failed to revoke",
     "delegate": "Delegate session",
@@ -7551,7 +6444,6 @@
     "delegateEmpty": "No sessions available",
     "delegateBusy": "Delegating...",
     "delegateFailed": "Delegation failed",
-    "delegateDoneTitle": "Delegated",
     "delegateDone": "The session has been queued on \"{name}\".",
     "untitledConversation": "Untitled session",
     "tasks": "Tasks",
@@ -7559,8 +6451,6 @@
     "tasksLoading": "Loading tasks...",
     "tasksEmpty": "No task records",
     "tasksFailed": "Failed to load tasks",
-    "taskCreatedAt": "Created",
-    "taskFinishedAt": "Finished",
     "statusQueued": "Queued",
     "statusClaimed": "Claimed",
     "statusRunning": "Running",
@@ -7570,21 +6460,7 @@
     "taskCancel": "Cancel task",
     "delegatePromptPlaceholder": "Leave empty to run the last message in this conversation",
     "approvalView": "Review",
-    "executorTitle": "Device executor",
-    "executorHint": "Tasks you hand off from your phone run on this computer. This switch only controls the local resident process; it does not change the paired device identity.",
-    "executorRunning": "Running",
-    "executorStopped": "Stopped",
-    "executorStart": "Start",
-    "executorStop": "Stop",
-    "executorRefresh": "Refresh status",
-    "executorEnable": "Enable",
-    "executorUnpaired": "This computer is not connected yet. Click “Enable” to authorize it — no pairing code needed.",
-    "executorNeedLogin": "Your session expired. Please sign in again, then enable.",
-    "executorChangeWorkspace": "Change workspace folder",
-    "executorUnsupported": "Device executor is only available on the Windows / macOS desktop app.",
-    "executorTaskRegistered": "Launch at login registered",
     "approvalTitle": "Execution plan",
-    "approvalClose": "Close",
     "approvalApprove": "Approve",
     "approvalReject": "Reject",
     "approvalEmpty": "The executor left no plan text",
@@ -7638,7 +6514,6 @@
   },
   "slashCmd": {
     "paletteTitle": "Slash commands",
-    "paletteEmpty": "No matching commands",
     "new": "New chat",
     "newDesc": "Start a new conversation",
     "clear": "Clear",
@@ -7670,6 +6545,26 @@
     "stateIdle": "Idle",
     "stateStreaming": "Generating"
   },
+  "businessCardManage": {
+    "title": "My Business Card",
+    "myCards": "My Cards",
+    "favorites": "Favorite Cards",
+    "emptyMine": "No cards yet. Create one first.",
+    "emptyFavorites": "No favorite cards yet",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this card?",
+    "share": "Share",
+    "unfavorite": "Unfavorite",
+    "loadFailBody": "Load failed",
+    "deleteFail": "Delete failed",
+    "unfavoriteFail": "Failed to remove favorite",
+    "shareLinkCopied": "Share link copied",
+    "shareFail": "Share failed"
+  },
+  "sourceWeb": "Web",
+  "sourceApp": "手机",
   "hub": {
     "title": "Personal Hub",
     "subtitle": "Say one line. I turn it into something you can see.",
@@ -7689,23 +6584,5 @@
     "duplicate": "Already submitted in this turn; no duplicate ticket",
     "notAccepted": "Not accepted ({disposition})",
     "markRead": "Mark read"
-  },
-  "businesscard": {
-    "title": "My Business Card",
-    "myCards": "My Cards",
-    "favorites": "Favorite Cards",
-    "emptyMine": "No cards yet. Create one first.",
-    "emptyFavorites": "No favorite cards yet",
-    "create": "Create",
-    "edit": "Edit",
-    "delete": "Delete",
-    "deleteConfirm": "Delete this card?",
-    "share": "Share",
-    "unfavorite": "Unfavorite",
-    "loadFailBody": "Load failed",
-    "deleteFail": "Delete failed",
-    "unfavoriteFail": "Failed to remove favorite",
-    "shareLinkCopied": "Share link copied",
-    "shareFail": "Share failed"
   }
 }

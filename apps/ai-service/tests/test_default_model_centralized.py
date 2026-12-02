@@ -99,4 +99,60 @@ def test_env_var_read_is_safe_when_absent(monkeypatch: pytest.MonkeyPatch) -> No
     """env 缺失时走 os.environ.get 的 None 分支,不得抛异常。"""
     monkeypatch.delenv("AGENT_SELF_HEALING_MODEL", raising=False)
     assert default_chat_model(os.environ.get("AGENT_SELF_HEALING_MODEL"))
+
+
+def test_default_model_pool_weighted_round_robin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """多 provider 池按权重轮转：2:1 时前三步应为 A/A/B。"""
+    import app.core.default_model as dm
+
+    monkeypatch.setenv(
+        "DEFAULT_CHAT_MODEL_POOL",
+        "gemini/gemini-3.5-flash=2,agnes/agnes-3.0-flash=1",
+    )
+    dm._POOL_CURSOR = 0
+    got = [dm.default_chat_model() for _ in range(3)]
+    assert got == [
+        "gemini/gemini-3.5-flash",
+        "gemini/gemini-3.5-flash",
+        "agnes/agnes-3.0-flash",
+    ]
+    monkeypatch.delenv("DEFAULT_CHAT_MODEL_POOL", raising=False)
+
+
+def test_default_model_pool_skips_retired_and_bad_weight(monkeypatch: pytest.MonkeyPatch) -> None:
+    """退役档、非法权重不得进入池；池全空时回落原有逻辑。"""
+    import app.core.default_model as dm
+
+    monkeypatch.setenv(
+        "DEFAULT_CHAT_MODEL_POOL",
+        "stepfun/step-3.7-flash=10,agnes/agnes-3.0-flash=bad,gemini/gemini-3.5-flash=0",
+    )
+    dm._POOL_CURSOR = 0
+    assert dm._model_pool() == []
+    got = dm.default_chat_model()
+    assert got and not is_retired_model(got)
+    monkeypatch.delenv("DEFAULT_CHAT_MODEL_POOL", raising=False)
+
+
+def test_default_model_for_key_is_stable_and_spreads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """同一会话 id 恒定同一模型；不同会话按权重铺到多个 provider。"""
+    import app.core.default_model as dm
+
+    monkeypatch.setenv(
+        "DEFAULT_CHAT_MODEL_POOL",
+        "gemini/gemini-3.5-flash=12,agnes/agnes-3.0-flash=4,pollinations/openai-fast=4",
+    )
+    dm._reset_pool_assignments_for_test()
+    first = dm.default_chat_model_for("session-1")
+    assert first == dm.default_chat_model_for("session-1")
+    counts = {
+        m: sum(1 for i in range(20) if dm.default_chat_model_for(f"session-{i}") == m)
+        for m in ("gemini/gemini-3.5-flash", "agnes/agnes-3.0-flash", "pollinations/openai-fast")
+    }
+    assert counts == {
+        "gemini/gemini-3.5-flash": 12,
+        "agnes/agnes-3.0-flash": 4,
+        "pollinations/openai-fast": 4,
+    }
+    monkeypatch.delenv("DEFAULT_CHAT_MODEL_POOL", raising=False)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

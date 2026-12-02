@@ -74,8 +74,6 @@
       "doc": "docs/AI_CHAT_BENCHMARK_ANALYSIS_V4.md",
       "docAnchor": "add_director|extraDir|additionalDir|multiRoot",
       "title": "竞品控制帧 add_directories(一次挂多个工作根)无我方等价能力",
-      "exemptUntil": "2026-11-23",
-      "exemptReason": "V4 D141 判定表唯一「真缺」行(多根工作区追加目录):属新增对外能力,按 AGENTS §24 须机主拍板,预填方案 apps/cli --add-dir + ToolContext.additionalDirectories(deny-by-default)已登记在案;拍板前保持登记态即合法暂态。到期未拍板 ⇒ 复判,不得静默续期。",
       "assertions": [
         {
           "text": "CLI 工具面有'追加工作根目录'这一类入参(别名集一起找,不按单一标识符零命中记'没有')",
@@ -467,16 +465,36 @@
       "doc": "docs/AI_CHAT_BENCHMARK_ANALYSIS_V3.md",
       "docAnchor": "流式平滑渲染",
       "title": "流式平滑渲染",
-      "exemptUntil": "2026-11-30",
-      "exemptReason": "H20 ②(2026-11-04)已把批处理器由「逐帧小步长追平」重做为「提交节拍 + 8ms 帧预算 + 120 字/次上限」以消长任务,旧判据 max(2, ceil(remaining/8)) 随实现下线;按账本「锚点随实现改名更新属防锈」不能只换锚不换断言文案(那是削判据),回退实现又推翻 H20 ② 的长任务治理,故按合法暂态豁免,待对齐文档线同批重锚该条 doc 原文与锚点。",
       "assertions": [
         {
-          "text": "逐帧步长判据 max(2, ceil(remaining/8)) 在批处理器里在位",
+          "text": "8ms 帧预算在批处理器里在位",
           "blocking": true,
           "anchors": [
             {
-              "paths": ["apps/web/src/hooks/use-chat/smooth-delta-batcher.ts"],
-              "regex": "Math\\.ceil\\(remaining / 8\\)",
+              "paths": ["packages/shared/src/utils/smooth-delta-batcher.ts"],
+              "regex": "const RENDER_BUDGET_MS = 8",
+              "expect": "present"
+            }
+          ]
+        },
+        {
+          "text": "40ms 提交节拍在批处理器里在位",
+          "blocking": true,
+          "anchors": [
+            {
+              "paths": ["packages/shared/src/utils/smooth-delta-batcher.ts"],
+              "regex": "const COMMIT_INTERVAL_MS = 40",
+              "expect": "present"
+            }
+          ]
+        },
+        {
+          "text": "120 字/次上限在批处理器里在位",
+          "blocking": true,
+          "anchors": [
+            {
+              "paths": ["packages/shared/src/utils/smooth-delta-batcher.ts"],
+              "regex": "const MAX_CHARS_PER_COMMIT = 120",
               "expect": "present"
             }
           ]

@@ -191,130 +191,139 @@
       "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.nvidia"
     },
     {
-      "component": "ActiveTokens",
+      "component": "UpdateReadyMini",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/components/UpdateReadyMini.tsx",
+      "reason": "蓝渐变重启小钮上的反白图标；design-tokens 无「品牌蓝渐变上的纯白图标」语义档，通用 text.inverse(#FAFAFA) 与纯白在 15px 图标上有可见差",
+      "evidence": "UpdateReadyMini.tsx:89 RotateCw color",
+      "owner": "rn-ui",
+      "expires": "2027-06-30"
+    },
+    {
+      "component": "active-tokens",
       "value": "#ffffff",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#59625f",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#b6b1a5",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#8a8578",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#8f8a80",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#414a47",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#cfcabe",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#a9a192",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#4a5459",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#5e8c79",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#e7efe9",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#1f2b27",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#2f5a4a",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     },
     {
-      "component": "ActiveTokens",
+      "component": "active-tokens",
       "value": "#7fb09b",
       "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "reason": "水墨山河皮肤的固定墨色/石青强调色；skins.ts 明确六键皮肤边界不扩键，塞进通用 token 会改变现网明暗视觉与语义",
+      "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
-      "expires": "2027-03-31",
-      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
-      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+      "expires": "2027-06-30"
     }
   ]
 }

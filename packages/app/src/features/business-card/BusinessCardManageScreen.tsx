@@ -66,7 +66,7 @@ export function BusinessCardManageScreen({
     <View style={styles.container}>
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('businesscard.title') || '我的名片'}</Text>
+        <Text style={styles.title}>{t('businessCardManage.title') || '我的名片'}</Text>
       </View>
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -75,17 +75,17 @@ export function BusinessCardManageScreen({
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t('businesscard.myCards') || '我的名片'}</Text>
+            <Text style={styles.sectionTitle}>{t('businessCardManage.myCards') || '我的名片'}</Text>
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.createBtn}
               onPress={onCreate}
             >
-              <Text style={styles.createBtnText}>{t('businesscard.create') || '新建名片'}</Text>
+              <Text style={styles.createBtnText}>{t('businessCardManage.create') || '新建名片'}</Text>
             </TouchableOpacity>
           </View>
           {cards.length === 0 ? (
-            <Text style={styles.empty}>{t('businesscard.emptyMine') || '还没有名片'}</Text>
+            <Text style={styles.empty}>{t('businessCardManage.emptyMine') || '还没有名片'}</Text>
           ) : (
             cards.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -109,14 +109,14 @@ export function BusinessCardManageScreen({
                 </View>
                 <View style={styles.cardActions}>
                   <TouchableOpacity onPress={() => onShare(card.id)} accessibilityRole="button">
-                    <Text style={styles.actionText}>{t('businesscard.share') || '分享'}</Text>
+                    <Text style={styles.actionText}>{t('businessCardManage.share') || '分享'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => onEdit(card.id)} accessibilityRole="button">
-                    <Text style={styles.actionText}>{t('businesscard.edit') || '编辑'}</Text>
+                    <Text style={styles.actionText}>{t('businessCardManage.edit') || '编辑'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => onDelete(card.id)} accessibilityRole="button">
                     <Text style={[styles.actionText, styles.dangerText]}>
-                      {t('businesscard.delete') || '删除'}
+                      {t('businessCardManage.delete') || '删除'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -125,10 +125,10 @@ export function BusinessCardManageScreen({
           )}
 
           <Text style={[styles.sectionTitle, styles.favTitle]}>
-            {t('businesscard.favorites') || '收藏的名片'}
+            {t('businessCardManage.favorites') || '收藏的名片'}
           </Text>
           {favorites.length === 0 ? (
-            <Text style={styles.empty}>{t('businesscard.emptyFavorites') || '还没有收藏的名片'}</Text>
+            <Text style={styles.empty}>{t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}</Text>
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -143,7 +143,7 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <TouchableOpacity onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
-                  <Text style={styles.actionText}>{t('businesscard.unfavorite') || '取消收藏'}</Text>
+                  <Text style={styles.actionText}>{t('businessCardManage.unfavorite') || '取消收藏'}</Text>
                 </TouchableOpacity>
               </View>
             ))
@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
     cardDate: { fontSize: rnType.caption.size, color: tk.text.secondary },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     actionText: { fontSize: rnType.label.size, color: tk.brand.DEFAULT },
-    dangerText: { color: tk.danger.DEFAULT },
+    dangerText: { color: tk.danger.deepText },
     favTitle: { marginTop: rnSpacing.lg },
   })
 }

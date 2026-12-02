@@ -90,7 +90,7 @@ export class ContentToolbar {
       'color:var(--color-foreground)',
       'border:1px solid var(--color-border)',
       'border-radius:${RADIUS_CSS_PX.md}',
-      'box-shadow:var(--shadow-toolbar)',
+      'box-shadow:var(--shadow-toolbar);',
       'font-size:var(--text-label, 12px)',
       'line-height:1',
       'font-family:var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif)',

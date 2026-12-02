@@ -27,9 +27,13 @@ import { cn } from '@/lib/utils'
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
   paper: 'border-border bg-background/40',
+  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
   lit: 'border-violet-400/35 bg-violet-500/5 shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
+  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
   blue: 'border-sky-400/45 bg-sky-500/5 shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
+  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
   gold: 'border-amber-400/55 bg-amber-500/5 shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
+  // 豁免类别: 彩虹卡面效果光(等级皮肤,非层级投影)
   rainbow:
     'border-fuchsia-400/60 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-amber-400/10 shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
 }

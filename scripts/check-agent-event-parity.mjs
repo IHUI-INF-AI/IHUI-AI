@@ -300,6 +300,12 @@ const PY_SSE_FRAME_RE = /_sse_frame\(\s*"([a-z_-]+)"/g;
 // 排除项均为该文件中**非 SSE** 的同名结构, 逐项注释防误报
 const PY_EVENT_DICT_EXCLUDE = new Set([
   'object',      // agents.py 工具 JSON Schema: parameters={"type": "object"}
+  'array',       // JSON Schema/工具入参: {"type": "array"}，不是 SSE 事件
+  'boolean',     // JSON Schema: {"type": "boolean"}
+  'integer',     // JSON Schema: {"type": "integer"}
+  'number',      // JSON Schema: {"type": "number"}
+  'string',      // JSON Schema: {"type": "string"}
+  'null',        // JSON Schema: {"type": "null"}
   'tool_error',  // agents.py GET /agents/{id}/errors REST 响应数组, 非 SSE
   'step_error',  // 同上(trace 降级 REST 响应)
 ]);

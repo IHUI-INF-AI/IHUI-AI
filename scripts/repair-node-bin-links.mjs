@@ -14,13 +14,14 @@
  *   → 每次 commit 的 pre-commit 必红 → 各会话按 §12 合法 `--no-verify`
  *   → 约 110 道守门对**全队**同时失效(本会话实测连续 3 次提交因此跳门)。
  *
- * 判据与动作:只处理**根 package.json 直接依赖**里 `node_modules/<pkg>` 本体完好、
+ * 判据与动作:只处理**目标 package.json 直接依赖**里 `node_modules/<pkg>` 本体完好、
  * 但其 `bin` 声明的某个 shim 文件不存在的情况,按 pnpm 自己的 .CMD 版式补写
  * (`%~dp0\..\ <pkg>\ <binfile>`,靠 node_modules 里的既有符号链接解析)。
  * 包本体缺失 ⇒ 只点名不伪造(那才真需要重装)。全程幂等:存在即跳过。
  *
- * 用法: node scripts/repair-node-bin-links.mjs [--check] [--json]
- *   --check  零副作用,只报缺哪些(供守门/CI 用);有缺失 exit 1
+ * 用法: node scripts/repair-node-bin-links.mjs [--check] [--json] [--package <目录>]
+ *   --check         零副作用,只报缺哪些(供守门/CI 用);有缺失 exit 1
+ *   --package <目录> 修指定 workspace 包(如 apps/mobile-rn)的 node_modules/.bin;缺省为仓库根
  * 退出码: 0=无需修复/修复完成; 1=有缺失且为 --check,或修复后仍缺; 2=脚本自身异常
  */
 import { existsSync, readFileSync, writeFileSync, realpathSync } from 'node:fs'
@@ -31,6 +32,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const CHECK = argv.includes('--check')
 const JSONOUT = argv.includes('--json')
+const pkgArgIndex = argv.indexOf('--package')
+const PKG_ROOT = pkgArgIndex >= 0 && argv[pkgArgIndex + 1] ? resolve(ROOT, argv[pkgArgIndex + 1]) : ROOT
 
 function readJson(p) {
   try {
@@ -83,9 +86,9 @@ function shShim(binRelFromPkg, pkgName) {
   ].join('\n')
 }
 
-const rootPkg = readJson(join(ROOT, 'package.json'))
+const rootPkg = readJson(join(PKG_ROOT, 'package.json'))
 if (!rootPkg) {
-  console.error('❌ 读不到根 package.json')
+  console.error(`❌ 读不到 package.json:${PKG_ROOT}`)
   process.exit(2)
 }
 const deps = { ...(rootPkg.dependencies || {}), ...(rootPkg.devDependencies || {}) }
@@ -95,7 +98,7 @@ const noBody = []
 const okCount = { pkgs: 0, bins: 0 }
 
 for (const pkgName of Object.keys(deps)) {
-  const link = join(ROOT, 'node_modules', pkgName)
+  const link = join(PKG_ROOT, 'node_modules', pkgName)
   if (!existsSync(link)) {
     noBody.push(`${pkgName}(包本体不存在)`)
     continue
@@ -116,8 +119,8 @@ for (const pkgName of Object.keys(deps)) {
   for (const [binName, rel] of Object.entries(bins)) {
     if (!rel) continue
     okCount.bins++
-    const cmdPath = join(ROOT, 'node_modules', '.bin', `${binName}.CMD`)
-    const shPath = join(ROOT, 'node_modules', '.bin', binName)
+    const cmdPath = join(PKG_ROOT, 'node_modules', '.bin', `${binName}.CMD`)
+    const shPath = join(PKG_ROOT, 'node_modules', '.bin', binName)
     const hasCmd = existsSync(cmdPath)
     const hasSh = existsSync(shPath)
     // 两种版式都在才算完整(Windows 走 .CMD,Git Bash/CI 走无扩展 sh)
@@ -163,7 +166,7 @@ if (JSONOUT) {
 if (!CHECK && repaired.length) {
   const still = []
   for (const b of repaired)
-    if (!existsSync(join(ROOT, 'node_modules', '.bin', `${b}.CMD`))) still.push(b)
+    if (!existsSync(join(PKG_ROOT, 'node_modules', '.bin', `${b}.CMD`))) still.push(b)
   if (still.length) {
     console.error(`❌ 补写后仍缺: ${still.join(', ')}`)
     process.exit(1)

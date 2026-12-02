@@ -51,7 +51,7 @@ export default function BusinessCardManagePage() {
       api.getBusinessCardFavorites({ page: 1, pageSize: 100 }),
     ])
     if (mine.status === 'rejected' && fav.status === 'rejected') {
-      setError(t('businesscard.loadFailBody'))
+      setError(t('businessCardManage.loadFailBody'))
       setCards([])
       setFavorites([])
       setLoading(false)
@@ -70,17 +70,17 @@ export default function BusinessCardManagePage() {
     (id: string) => {
       void (async () => {
         const confirm = await Taro.showModal({
-          title: t('businesscard.delete'),
-          content: t('businesscard.deleteConfirm'),
-          confirmText: t('businesscard.delete'),
+          title: t('businessCardManage.delete'),
+          content: t('businessCardManage.deleteConfirm'),
+          confirmText: t('businessCardManage.delete'),
         })
         if (!confirm.confirm) return
         try {
           await api.deleteBusinessCardById(id)
           setCards((prev) => prev.filter((item) => item.id !== id))
-          onToast(t('businesscard.delete'), { kind: 'success' })
+          onToast(t('businessCardManage.delete'), { kind: 'success' })
         } catch {
-          onToast(t('businesscard.deleteFail'), { kind: 'error' })
+          onToast(t('businessCardManage.deleteFail'), { kind: 'error' })
         }
       })()
     },
@@ -94,7 +94,7 @@ export default function BusinessCardManagePage() {
           await api.unfavoriteBusinessCard(id)
           setFavorites((prev) => prev.filter((item) => item.id !== id))
         } catch {
-          onToast(t('businesscard.unfavoriteFail'), { kind: 'error' })
+          onToast(t('businessCardManage.unfavoriteFail'), { kind: 'error' })
         }
       })()
     },
@@ -108,9 +108,9 @@ export default function BusinessCardManagePage() {
           await Taro.setClipboardData({
             data: `${WEB_BASE_URL}/business-card/share/${id}`,
           })
-          onToast(t('businesscard.shareLinkCopied'), { kind: 'success' })
+          onToast(t('businessCardManage.shareLinkCopied'), { kind: 'success' })
         } catch {
-          onToast(t('businesscard.shareFail'), { kind: 'error' })
+          onToast(t('businessCardManage.shareFail'), { kind: 'error' })
         }
       })()
     },

@@ -27,6 +27,6 @@
     "web": "community",
     "rn": "apps/mobile-rn/src/screens/CommunityScreen.tsx",
     "mini": "pages/community/index",
-    "evidence": "Web /community 与 RN CommunityScreen 渲染共享 CommunityHomeScreen（社区首页/动态/分类）；小程序 pages/community/index 是同一共享屏的手工镜像（文件头自述“镜像 packages/app/src/features/community-home/CommunityHomeScreen.tsx”，同用 tabBar 占位与社区端点）⇒ 小程序自有页承载。证据：apps/mobile-rn/src/screens/CommunityScreen.tsx:32；apps/miniapp-taro/src/pages/community/index.tsx:3"
+    "evidence": "Web /community 与小程序 pages/community/index 均为智汇AI社区首页；小程序页头自述镜像 packages/app/src/features/community-home/CommunityHomeScreen.tsx，同用 /api/categories/list、/api/content/banner/list、/api/agents/list 等社区取数；RN CommunityScreen 同样渲染该共享屏。证据：apps/miniapp-taro/src/pages/community/index.tsx:5；apps/mobile-rn/src/screens/CommunityScreen.tsx:26,292"
   }
 ]

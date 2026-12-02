@@ -133,8 +133,18 @@ export const DYNAMIC_T_RE = /\b(?:t|tt|tr)\(\s*['"`]([^'"`]*\$\{[^'"`]+}[^'"`]*)
  * 逐行档与整文件档共用这一份(§0.6 单一真相源 —— 两把尺子不同形时,补的那一半永远和原的一半不一致)。
  */
 export function dynamicPrefixOf(captured) {
-  const m = /^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.(?=\$\{)/.exec(captured)
-  return m ? m[0].replace(/\.$/, '') : null
+  const dollar = captured.indexOf('${')
+  if (dollar <= 0) return null
+  const raw = captured.slice(0, dollar)
+  // 完整段前缀 `order.status.${x}` → `order.status`
+  if (/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.$/.test(raw)) return raw.slice(0, -1)
+  // 末段只拼了一部分:`devices.diffStatus_${x}` / `byok.step${x}`
+  // 前者保留到下划线边界;后者无法知道拼到哪一位,退回父命名空间。
+  if (/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.?[a-zA-Z0-9_-]+[_-]$/.test(raw)) {
+    return raw.replace(/\.$/, '')
+  }
+  const parent = /^([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)\.[a-zA-Z0-9_-]+$/.exec(raw)
+  return parent ? parent[1] : null
 }
 // useTranslations('namespace') / getTranslations('namespace') - 命名空间下所有 key 视为潜在引用(启发式)
 // 2026-07-26 增强:getTranslations 是 next-intl/server 在 server component 使用的 API(等价于 useTranslations),
@@ -547,6 +557,8 @@ export function scanCode(files) {
 export function isInUsedNamespace(key, usedNamespaces) {
   for (const ns of usedNamespaces) {
     if (key === ns || key.startsWith(ns + '.')) return true
+    // 下划线/连字符是合法的动态拼接边界(devices.diffStatus_${status})
+    if ((ns.endsWith('_') || ns.endsWith('-')) && key.startsWith(ns)) return true
   }
   return false
 }

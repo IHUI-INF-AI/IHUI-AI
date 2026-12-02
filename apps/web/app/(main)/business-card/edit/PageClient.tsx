@@ -25,7 +25,7 @@ interface BusinessCard {
   wechat?: string | null
   address?: string | null
   avatar?: string | null
-  bio?: string | null
+  intro?: string | null
   template?: string
 }
 
@@ -38,7 +38,7 @@ interface CardForm {
   wechat: string
   address: string
   avatar: string
-  bio: string
+  intro: string
   template: string
 }
 
@@ -81,7 +81,7 @@ const EMPTY_FORM: CardForm = {
   wechat: '',
   address: '',
   avatar: '',
-  bio: '',
+  intro: '',
   template: 'minimal',
 }
 
@@ -113,7 +113,7 @@ export default function BusinessCardEditPage() {
         wechat: data.wechat ?? '',
         address: data.address ?? '',
         avatar: data.avatar ?? '',
-        bio: data.bio ?? '',
+        intro: data.intro ?? '',
         template: data.template ?? 'minimal',
       })
       setLoaded(true)
@@ -214,8 +214,8 @@ export default function BusinessCardEditPage() {
                 <Label htmlFor="bc-bio">{t('bioLabel')}</Label>
                 <textarea
                   id="bc-bio"
-                  value={form.bio}
-                  onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
+                  value={form.intro}
+                  onChange={(e) => setForm((p) => ({ ...p, intro: e.target.value }))}
                   rows={3}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                   placeholder={t('bioPlaceholder')}

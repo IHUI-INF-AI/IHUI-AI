@@ -864,8 +864,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "Agent upstream config",
-        "coverageTitle": "Agent coverage",
+        "title": "智能体 upstream config",
+        "coverageTitle": "智能体 coverage",
         "coverageSubtitle": "Field-by-field audit of the real upstream config for 116 bots",
         "syncOne": "Sync this bot",
         "syncSuccess": "Synced ({status})",
@@ -877,7 +877,7 @@
         "lastSyncedAt": "Last synced",
         "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
         "credentialsConfigured": "Credential configured: {envName}",
-        "credentialsMissing": "No agent credential available; batch sync returns 503",
+        "credentialsMissing": "No 智能体 credential; batch sync returns 503",
         "prompt": "Prompt",
         "model": "Model parameters",
         "onboarding": "Prologue & suggested questions",
@@ -1569,15 +1569,15 @@
       "total": "Total {total}"
     },
     "developer": {
-      "col智能体Id": "Agent ID",
+      "col智能体Id": "智能体 ID",
       "智能体Create": "Add Account",
-      "智能体CreateTitle": "Add Agent Account",
-      "智能体DeleteConfirm": "Delete this agent?",
-      "智能体EditTitle": "Edit Agent Account",
-      "智能体Export": "Export Agent Accounts",
-      "智能体SearchPlaceholder": "Search agent ID / account / nickname...",
-      "智能体SectionTitle": "Agent Developer Accounts",
-      "field智能体Id": "Agent ID *",
+      "智能体CreateTitle": "Add 智能体 Account",
+      "智能体DeleteConfirm": "Delete account \"{智能体Id}\" ?",
+      "智能体EditTitle": "Edit 智能体 Account",
+      "智能体Export": "Export 智能体 Accounts",
+      "智能体SearchPlaceholder": "Search 智能体 ID / Account / Nickname...",
+      "智能体SectionTitle": "智能体 Developer Accounts",
+      "field智能体Id": "智能体 ID *",
       "cancel": "Cancel",
       "colActions": "Actions",
       "colAgentId": "Agent ID",
@@ -8894,34 +8894,6 @@
           "title": "Account is restricted",
           "action": "Contact the administrator"
         },
-        "TOOL_PLAN_TIMEOUT": {
-          "title": "Execution plan timed out",
-          "action": "Narrow the plan and retry"
-        },
-        "INVALID_PLAN": {
-          "title": "Invalid execution plan",
-          "action": "Check the step count and tool names, then retry"
-        },
-        "INVALID_PLAN_ARGUMENTS": {
-          "title": "Invalid step arguments",
-          "action": "Fix them to match the tool's schema and retry"
-        },
-        "TOOL_NOT_VISIBLE": {
-          "title": "Tool not available in this session",
-          "action": "Use a tool visible to this session"
-        },
-        "TOOL_NOT_PLANNABLE": {
-          "title": "Tool cannot run inside a plan",
-          "action": "Call the tool directly instead"
-        },
-        "TOOL_PLAN_ERROR": {
-          "title": "Tool plan failed",
-          "action": "Inspect the failing step, then retry or call tools one by one"
-        },
-        "SKIPPED_AFTER_FAILURE": {
-          "title": "Skipped after an earlier failure",
-          "action": "Fix the first failing step, then rerun the plan"
-        },
         "API_BRIDGE_ERROR": {
           "title": "API bridge call failed",
           "action": "Retry later"
@@ -9361,10 +9333,6 @@
         "UNSUPPORTED_FORMAT": {
           "title": "This file format is not supported",
           "action": "Use a supported format and retry"
-        },
-        "UNSUPPORTED_ACTION": {
-          "title": "This action is not supported",
-          "action": "Try a different action or retry later"
         },
         "UNSUPPORTED_IMAGE_FORMAT": {
           "title": "This file format is not supported",
@@ -10982,12 +10950,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "Agents",
+      "title": "智能体 agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No agents synced yet",
+      "empty": "No synced 智能体 agents",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",
@@ -11005,7 +10973,7 @@
       "failed": "Connection failed",
       "closed": "Disconnected",
       "notConnected": "Connection is not ready yet",
-      "connectFailed": "Failed to connect to the agent service",
+      "connectFailed": "Failed to connect to 智能体",
       "upstreamFailed": "Upstream failed",
       "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
@@ -13859,42 +13827,7 @@
     "progress": "Learning Progress",
     "progressLessons": "{completed}/{total} lessons learned",
     "completed": "Completed",
-    "complete": "Complete",
-    "chapters": {
-      "empty": "No chapters yet",
-      "sectionCount": "{count} sections"
-    },
-    "interaction": {
-      "favorite": "Favorite",
-      "like": "Like"
-    },
-    "tabs": {
-      "anonymous": "Anonymous",
-      "certAcquired": "Course completed; certificate acquired",
-      "certNo": "Certificate No.: {no}",
-      "certPending": "Complete all courses and pass evaluation to earn certificate",
-      "certPreview": "Certificate Preview",
-      "certStudent": "Student Name",
-      "certTitle": "Certificate",
-      "certificate": "Certificate",
-      "comments": "Comments",
-      "homework": "Homework",
-      "instructor": "Instructor",
-      "intro": "Course Intro",
-      "noComments": "No comments yet",
-      "noHomework": "No homework yet",
-      "noIntro": "No introduction",
-      "noRating": "No ratings yet",
-      "objectives": "Learning Objectives",
-      "overview": "Overview",
-      "ratersCount": "{count} ratings",
-      "rating": "Ratings",
-      "scoreUnit": "pts"
-    },
-    "video": {
-      "cover": "Course Cover",
-      "selectChapter": "Select a chapter to start"
-    }
+    "complete": "Complete"
   },
   "courses": {
     "subtitle": "AI Lessons, Skills",
@@ -14118,7 +14051,6 @@
     "description": "Description",
     "domain": "Domain",
     "domainHint": "Domain hint",
-    "duration": "Duration",
     "editInfo": "Edit Info",
     "estimatedHint": "Estimation hint",
     "highlight": "Highlight",
@@ -14126,7 +14058,6 @@
     "memory": "Memory",
     "name": "Name",
     "noInstances": "No instances",
-    "objectives": "Objectives",
     "question": "Question",
     "resources": "Resources",
     "resourcesHint": "Resource usage hint",
@@ -17134,7 +17065,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "Agent",
+      "agentPlatform": "智能体",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -21604,55 +21535,6 @@
       "more": "More",
       "tenK": "k",
       "title": "Hot News"
-    },
-    "integral": {
-      "all": "All",
-      "currentPoints": "Current Points",
-      "mall": "Points Mall",
-      "myRank": "My Rank",
-      "recentRecords": "Recent Records",
-      "title": "Points Center",
-      "weeklyGain": "This Week"
-    },
-    "messageSystem": {
-      "messageCenterAria": "Message Center",
-      "noNewMessages": "No new messages",
-      "title": "Message Center",
-      "unreadCount": "{count} unread",
-      "viewAll": "View All"
-    },
-    "rightModule": {
-      "defaultEntries": {
-        "help": {
-          "description": "User Guide",
-          "label": "Help Center"
-        },
-        "invite": {
-          "description": "Earn Points",
-          "label": "Invite Friends"
-        },
-        "mall": {
-          "description": "Redeem Rewards",
-          "label": "Points Mall"
-        },
-        "vip": {
-          "description": "Member Benefits",
-          "label": "Member Center"
-        }
-      },
-      "defaultTags": {
-        "agent": "Agent",
-        "backend": "Backend",
-        "frontend": "Frontend",
-        "llm": "LLM",
-        "opensource": "Open Source",
-        "rag": "RAG",
-        "tutorial": "Tutorials"
-      },
-      "hotTags": "Popular Tags",
-      "more": "See More",
-      "promotion": "Promote",
-      "quickEntries": "Quick Links"
     }
   },
   "operationLogs": {
@@ -26175,17 +26057,11 @@
     "manage": "Manage"
   },
   "slashCmd": {
-    "agent": "Start a background Agent in the bound workspace",
-    "agentArgTitle": "Workspace task",
     "goal": "Run task in goal-driven mode",
     "goalArgTitle": "Goal arguments",
     "loop": "Control the number of goal-driven loops",
     "loopArgTitle": "Loop arguments",
-    "plan": "Generate an execution plan for the current task",
-    "act": "Execute the current task directly",
-    "build": "Build and verify the current project",
     "review": "Review code changes and suggest improvements",
-    "spec": "Generate a spec document for the current feature",
     "permissionAsk": "Run in ask mode, confirming before each action",
     "permissionAuto": "Run in auto mode, auto-approving routine actions",
     "permissionFull": "Run in full mode, executing all actions directly"
@@ -26195,8 +26071,7 @@
     "empty": "No activities",
     "startTime": "Start time",
     "endTime": "End time",
-    "participants": "Participants",
-    "joinNow": "Join now"
+    "participants": "Participants"
   },
   "agentReviewDetail": {
     "title": "Review details",
@@ -26250,24 +26125,6 @@
     "answers": "{count} answers",
     "views": "{count} views"
   },
-  "assistant": {
-    "badgePublished": "Published",
-    "badgeReviewing": "Under review",
-    "badgeRejected": "Rejected",
-    "badgeOffline": "Offline",
-    "badgeDraft": "Draft",
-    "metaCategory": "Category",
-    "metaCycleForever": "Forever",
-    "metaAudience": "Audience",
-    "metaPublishTime": "Publish time",
-    "actionSettings": "Settings",
-    "actionOffline": "Go offline",
-    "actionReedit": "Re-edit",
-    "title": "My agents",
-    "searchPlaceholder": "Search agents",
-    "loading": "Loading…",
-    "empty": "No agents"
-  },
   "certDetail": {
     "loadFailed": "Failed to load",
     "title": "Certificate details",
@@ -26290,11 +26147,7 @@
   },
   "courseScreen": {
     "title": "Courses",
-    "searchPlaceholder": "Search courses",
-    "empty": "No courses",
-    "free": "Free",
-    "studentCount": "{count} learners",
-    "nextPage": "Next"
+    "free": "Free"
   },
   "customerService": {
     "empty": "No support info",
@@ -26311,14 +26164,6 @@
     "empty": "No exam records",
     "passed": "Passed",
     "failed": "Failed"
-  },
-  "helpDetail": {
-    "empty": "No help content",
-    "title": "Help details",
-    "answer": "Answer"
-  },
-  "icpRecord": {
-    "licenseLabel": "ICP license/registration No."
   },
   "identityVerify": {
     "uploadFront": "Upload ID front",
@@ -26451,28 +26296,17 @@
     "unverifiedDesc": "Your identity is not yet verified. Please complete the information below.",
     "name": "Full name",
     "namePlaceholder": "Enter your full name",
-    "idNumber": "ID number",
-    "idNumberPlaceholder": "Enter your ID number",
     "submitting": "Submitting…",
     "submit": "Submit"
   },
   "recruitment": {
-    "title": "Recruitment",
-    "count": "{count} positions",
-    "empty": "No positions",
-    "applied": "Applied",
-    "close": "Close",
-    "description": "Job description",
-    "requirements": "Requirements",
-    "appliedWaiting": "Applied, pending review",
-    "applyNow": "Apply now"
+    "title": "Recruitment"
   },
   "studyProgress": {
     "loadFailed": "Failed to load",
     "title": "Study progress",
     "courses": "Courses",
     "totalMinutes": "Total study time",
-    "weekMinutes": "This week",
     "streak": "Streak",
     "courseProgress": "Course progress"
   },
@@ -27147,8 +26981,7 @@
   },
   "typewriter": {
     "ctaPrimary": "Contact now",
-    "ctaSecondary": "Learn more",
-    "miniappBtn": "WeChat MiniApp"
+    "ctaSecondary": "Learn more"
   },
   "device": {
     "title": "Device Management",
@@ -27163,11 +26996,8 @@
   },
   "agentCreate": {
     "title": "Create Agent",
-    "name": "Name",
     "namePlaceholder": "Enter a name",
-    "category": "Category",
     "categoryPlaceholder": "Select a category",
-    "description": "Description",
     "descPlaceholder": "Enter a description",
     "systemPrompt": "System Prompt",
     "promptPlaceholder": "Enter the system prompt",
@@ -27234,7 +27064,6 @@
     "remove": "Remove"
   },
   "certList": {
-    "title": "My Certificates",
     "empty": "No certificates",
     "issuer": "Issuer",
     "issuedAt": "Issued at"
@@ -27275,7 +27104,6 @@
   },
   "courseQAList": {
     "title": "Course Q&A",
-    "ask": "Ask",
     "empty": "No Q&A",
     "asker": "Asker",
     "answers": "Answers"
@@ -27284,9 +27112,7 @@
     "loadFailed": "Failed to load",
     "passed": "Passed",
     "failed": "Failed",
-    "correct": "Correct {count}/{total}",
     "duration": "Duration {min} min",
-    "wrongQuestions": "Wrong answers",
     "yourAnswer": "Your answer",
     "correctAnswer": "Correct answer"
   },
@@ -27352,7 +27178,6 @@
     "actionEdit": "Edit"
   },
   "notificationSettings": {
-    "title": "Notification Settings",
     "push": "Push notifications",
     "message": "Message alerts",
     "email": "Email notifications",
@@ -27453,9 +27278,7 @@
   "withdraw": {
     "title": "Withdraw",
     "availableBalance": "Withdrawable balance",
-    "amount": "Amount",
     "amountPlaceholder": "Enter the withdrawal amount",
-    "bankCard": "Bank card",
     "bankCardPlaceholder": "Enter the bank card number",
     "submitting": "Withdrawing...",
     "submit": "Confirm withdrawal",
@@ -27599,7 +27422,6 @@
     "save": "Save"
   },
   "aigcCover": {
-    "loading": "Loading…",
     "title": "Cover Settings",
     "subtitle": "Generate a cover for \"{title}\"",
     "empty": "No covers yet",
@@ -27616,9 +27438,7 @@
     "empty": "Announcement not found"
   },
   "apiSettings": {
-    "智能体Title": "Agent Configuration",
     "title": "API Settings",
-    "agentTitle": "Agent Configuration",
     "apiToken": "API Token",
     "tokenPlaceholder": "Enter API Token",
     "baseUrl": "Base URL",
@@ -27673,18 +27493,8 @@
     "size": "Size",
     "open": "Open"
   },
-  "finance": {
-    "empty": "No financial data",
-    "balance": "Balance",
-    "todayIncome": "Today's Income",
-    "totalIncome": "Total Income",
-    "totalExpense": "Total Expense",
-    "title": "Finance Center"
-  },
   "following": {
-    "title": "My Following",
-    "empty": "No follows yet",
-    "unfollow": "Unfollow"
+    "title": "My Following"
   },
   "menu": {
     "sectionDiscover": "Discover"
@@ -27732,7 +27542,6 @@
     "rateLabel": "Share ratio",
     "withdrawModal": {
       "title": "Withdraw",
-      "close": "Close",
       "subtitle": "Withdrawable amount",
       "wechat": "WeChat",
       "moreMethods": "More withdrawal methods coming soon",
@@ -27841,9 +27650,6 @@
     "phone": "Phone",
     "save": "Save"
   },
-  "square": {
-    "title": "Square"
-  },
   "studyRecord": {
     "statusCompleted": "Completed",
     "statusPaused": "Paused",
@@ -27873,7 +27679,6 @@
   },
   "team": {
     "retry": "Retry",
-    "title": "My Team",
     "subtitle": "Team Management",
     "totalMembers": "Total Members",
     "activeMembers": "Active Members",
@@ -31905,83 +31710,10 @@
     "scanLoginTimeout": "Scan timed out, please retry",
     "scanLoginTitle": "Log in with Scan",
     "scanWithPhoneHint": "Scan the QR code with your phone",
-    "selectPlatform": "Select platform",
     "startScanLogin": "Start scanning",
     "subtitle": "Manage accounts across social platforms",
     "title": "Account Management",
     "verify": "Verify"
-  },
-  "eduCertificatesPage": {
-    "backToList": "Back to Certificates",
-    "certificateNo": "Certificate No: {no}",
-    "completed": "Completed",
-    "download": "Download Certificate",
-    "downloadFailed": "Download failed ({status})",
-    "issuanceText": "Awarded upon completion of study and assessment",
-    "issuedAt": "Issued: {date}",
-    "loading": "Loading...",
-    "notFound": "Certificate not found",
-    "print": "Print",
-    "status": {
-      "revoked": "Revoked",
-      "valid": "Valid"
-    }
-  },
-  "defaultEntries": {
-    "mall": {
-      "label": "Mall",
-      "description": "Shop deals"
-    },
-    "vip": {
-      "label": "VIP",
-      "description": "Join VIP for exclusive perks"
-    },
-    "invite": {
-      "label": "Invite",
-      "description": "Invite friends to earn rewards"
-    },
-    "help": {
-      "label": "Help",
-      "description": "FAQs and guides"
-    }
-  },
-  "defaultTags": {
-    "llm": "LLM",
-    "tutorial": "Tutorial",
-    "rag": "Knowledge Base",
-    "agent": "Agent",
-    "frontend": "Frontend",
-    "backend": "Backend",
-    "opensource": "Open Source"
-  },
-  "terminalSessionList": {
-    "statusActive": "Running",
-    "statusExited": "Exited",
-    "statusClosed": "Closed",
-    "title": "Terminal Sessions",
-    "newTerminalAria": "New terminal",
-    "loading": "Loading",
-    "empty": "No sessions",
-    "closeTerminalAria": "Close terminal"
-  },
-  "eduCourses": {
-    "backToCourses": "Back to courses",
-    "chaptersTitle": "Chapters",
-    "detail": "Details",
-    "notFound": "Course not found",
-    "studentsCount": "{count} learning"
-  },
-  "dailyCheckIn": {
-    "retry": "Retry",
-    "title": "Daily Check-in",
-    "subtitle": "Check in daily to receive rewards",
-    "streak": "Day streak",
-    "monthlyDays": "Days this month",
-    "totalDays": "Total days",
-    "checkedIn": "Checked in",
-    "checkInBtn": "Check in",
-    "calendar": "Check-in calendar",
-    "empty": "No check-in records"
   },
   "finAccounting": {
     "filingApprove": "Approve",
@@ -32529,9 +32261,6 @@
     "escalatedDone": "Escalated {count}",
     "loading": "Loading"
   },
-  "sourceWeb": "Web",
-  "sourceApp": "Mobile",
-  "sourceMiniApp": "Mini",
   "hrGap": {
     "tabGrade": "Grades",
     "tabPerf": "Performance",
@@ -32839,42 +32568,7 @@
     "approvalPending": "Awaiting approval",
     "approvalAllowed": "Allowed",
     "approvalDenied": "Denied"
-  }
-,
-  "hub": {
-    "title": "Personal Hub",
-    "subtitle": "Say one line. I turn it into something you can see.",
-    "placeholder": "Something to do, to note, or to park…",
-    "submit": "Hand to hub",
-    "submitting": "Sending…",
-    "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
-    "sync": "Sync",
-    "syncing": "Syncing…",
-    "loading": "Loading…",
-    "emptyTitle": "No work items yet.",
-    "emptyBody": "Say something above and one will appear here.",
-    "groupNeedsPerson": "Needs you",
-    "groupWorking": "Running",
-    "groupIdle": "Parked",
-    "groupEnded": "Archived",
-    "unread": "Unread",
-    "staleWarning": "Refresh failed; showing the previous reading: {message}",
-    "readFailed": "Could not read: {message}",
-    "authFailed": "Session expired. Please sign in again.",
-    "actionFailed": "Not sent: {message}",
-    "cloudUnavailable": "The cloud machine is not connected yet (batch 2). Nothing was dispatched: to run it now, drop the cloud wording; to keep it for later, add “park it”.",
-    "noted": "Noted and archived",
-    "deferred": "Parked; still in your list",
-    "created": "Ticket created; workers dispatched: {count}",
-    "duplicate": "Already submitted in this turn; no duplicate ticket",
-    "notAccepted": "Not accepted ({disposition})",
-    "channelWeb": "Web",
-    "channelMobile": "Mobile",
-    "channelDesktop": "Desktop",
-    "channelIm": "Chat",
-    "channelCron": "Schedule",
-    "channelGithub": "Repo",
-    "channelApi": "API",
-    "markRead": "Mark read"
-  }
+  },
+  "sourceApp": "手机",
+  "sourceMiniApp": "小程序"
 }

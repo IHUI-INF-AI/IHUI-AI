@@ -183,8 +183,7 @@ export function FreeTokenRadar() {
    * 否则同一条会同时出现在「一次性新人福利」和「已结束」里，还带着可点的领取按钮。
    */
   const grouped = useMemo(() => {
-    const visible =
-      filter === 'all' ? offers : offers.filter((o) => o.cadence === filter)
+    const visible = filter === 'all' ? offers : offers.filter((o) => o.cadence === filter)
     return CADENCE_ORDER.map((cadence) => ({
       cadence,
       items: visible.filter((o) => o.cadence === cadence && o.status === 'active'),
@@ -543,9 +542,11 @@ export function FreeTokenRadar() {
 
           <div className="grid gap-2.5 md:grid-cols-2">
             {group.items.map((offer) => (
+              // 豁免类别: 已领取卡片效果光(状态高亮,非层级投影)
               <article
                 key={offer.id}
                 className={cn(
+                  // 豁免类别: 已领取卡片效果光(状态高亮,非层级投影)
                   'flex flex-col rounded-lg border bg-background/50 p-3 transition-shadow',
                   offer.claimed
                     ? 'border-violet-400/40 shadow-[0_0_0_1px_rgba(139,92,246,0.18),0_0_22px_-8px_rgba(139,92,246,0.55)]'
@@ -715,22 +716,22 @@ export function FreeTokenRadar() {
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
-                      offer.claimed
-                        ? 'border text-muted-foreground hover:text-foreground'
-                        : 'bg-cta text-cta-foreground hover:bg-cta/90',
-                    )}
-                  >
-                    {busyId === offer.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : offer.claimed ? (
-                      <RotateCcw className="h-3 w-3" />
-                    ) : (
-                      <Gift className="h-3 w-3" />
-                    )}
-                    {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
-                  </button>
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
+                        offer.claimed
+                          ? 'border text-muted-foreground hover:text-foreground'
+                          : 'bg-cta text-cta-foreground hover:bg-cta/90',
+                      )}
+                    >
+                      {busyId === offer.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : offer.claimed ? (
+                        <RotateCcw className="h-3 w-3" />
+                      ) : (
+                        <Gift className="h-3 w-3" />
+                      )}
+                      {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
+                    </button>
                   </div>
                 </footer>
               </article>
@@ -762,7 +763,10 @@ export function FreeTokenRadar() {
                     <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
-                    <h3 className="truncate text-label font-semibold line-through" title={offer.title}>
+                    <h3
+                      className="truncate text-label font-semibold line-through"
+                      title={offer.title}
+                    >
                       {offer.title}
                     </h3>
                   </div>
