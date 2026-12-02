@@ -870,6 +870,16 @@ const nextConfig: NextConfig = {
           source: '/api/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/api/:path*`,
         },
+        // 2026-12-03：语音通道直连 8808，不再经 8802 中转。
+        // 为什么：8802 是重 API（job runner / AI world sync / 订阅 / 发布调度），它的事件循环
+        // 同样会被后台任务占住，实测「客户端 → 8801 → 8802 → 8808」首响 3.5~10 秒，
+        // 而同一条链路直连 8808 只要 0.9 秒。8808 自己会用 JWT 签名校验（verify_access_token），
+        // 封禁用户本来就在 8801 登录层被拦住，拿不到 token 就进不来。
+        // 必须排在 /ws/:path* 之前，否则被兜底规则先吃掉。
+        {
+          source: '/ws/voice/:path*',
+          destination: `${IHUI_VOICE_PROXY_TARGET}/api/voice/:path*`,
+        },
         // 2026-08-31 修复:WebSocket 通知链路 404。
         // use-websocket.ts 以 window.location.origin(8801)为 baseUrl,fetchWsTicket
         // 换票请求 POST /ws/ticket 与 WS 连接 /ws/notifications 都打到 8801;
