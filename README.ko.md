@@ -2227,6 +2227,19 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-28**
+- 📚 문서:修正 BankCard 收口口径的 origin/main 表述 (c0e9d3c44)
+- 🐞 수정:折叠带 id 的同文重复用户消息，堵住 A4 顺序回退 (180e31417)
+- 📚 문서:补 BankCard 数据库锁、RN 提现与生产并发复验 (5b294a2a3)
+- 🚀 기능/개선:排期执行可观测 + 历史任务自动刷新 (1bc5b3925)
+- 🐞 수정:补 4 道门的射程声明(门 23 全量 / 280·325·326 结构性豁免) (c072928f7)
+- 🐞 수정:Web 提现过滤历史只读投影卡，并修 @ihui/types 发布构建的 DOM 全局类型 (f03d92b6c)
+- 📚 문서:计划文档补收口状态,消掉 20/5/18 与 43/0/0/1 的过期读数差 (a2e808c65)
+- 🐞 수정:keep auth bootstrap ready after panel remount (7ff816dcd)
+- 🐞 수정:已登录发送不再被 auth ready 静默吞掉 (572f80e13)
+- 🚀 기능/개선:真实注册表 127 枚工具全量扫掠 + 决策账补全量证据 (e7597fc82)
+- 🐞 수정:RN/小程序提现接已绑定银行卡，提交改走 bankCardId 契约 (8077b1598)
+- 🚀 기능/개선:补 Drawer 静态菜单与 VIP JSAPI 支付 (4d2554d1b)
+- 📚 문서:第十节 可证收口核验 + 两个未决问题结案 (b6b9961d1)
 - 🐞 수정:补齐社区/导航文案键并让 RN 社区卡片消费真实封面 (57dde470c2)
 - 📚 문서:补记 d0a5f97e 提交回执与收口边界 (5d48a03f0c)
 - 🚀 기능/개선:BankCard 已登录 E2E + 提现选卡 + OpenAPI/路由契约全量收口 (d0a5f97e4a)
