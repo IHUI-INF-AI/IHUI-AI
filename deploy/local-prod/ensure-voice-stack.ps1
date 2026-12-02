@@ -70,14 +70,37 @@ try {
 
   # 无控制台后台拉起：交给 cmd 做重定向，父进程立刻返回，全程不弹窗。
   # 不用 Start-Process 的 -RedirectStandard*：那会让 -WindowStyle Hidden 失效并弹出控制台。
+  # start /b 不建窗口；中间再套一层 cmd，让被拉起的进程脱离调用方的进程树 ——
+  # 否则调用方被强杀时，它刚拉起的服务会跟着一起消失（实测过一次：强行停掉
+  # 自愈脚本，8807/8808 同时掉）。start 的 /high 在本机实测没落到子进程上，
+  # 所以优先级不靠它，拉起后用 Set-VoicePriority 补一刀。
   function Start-ViaCmd([string]$CommandLine, [string]$WorkDir) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = "$env:ComSpec"
-    $psi.Arguments = '/d /c "' + $CommandLine + '"'
+    $psi.Arguments = '/d /c start "" /b cmd /d /c "' + $CommandLine + '"'
     $psi.WorkingDirectory = $WorkDir
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     [void][System.Diagnostics.Process]::Start($psi)
+  }
+
+  # 语音是交互式负载，必须压过后台构建、流水线与其它 python 任务。
+  # 按进程名 + 命令行关键字定位，命中即设 High 并返回；找不到就等到超时，不报错。
+  function Set-VoicePriority([string]$ProcName, [string]$MatchCmd, [int]$WaitSeconds) {
+    $deadline = (Get-Date).AddSeconds($WaitSeconds)
+    while ((Get-Date) -lt $deadline) {
+      foreach ($c in @(Get-Process -Name $ProcName -ErrorAction SilentlyContinue)) {
+        if ($MatchCmd) {
+          $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$($c.Id)" -ErrorAction SilentlyContinue).CommandLine
+          if (-not $cl -or $cl -notlike "*$MatchCmd*") { continue }
+        }
+        if ($c.PriorityClass -ne 'High') {
+          try { $c.PriorityClass = 'High'; Write-Log ("priority High -> {0} {1}" -f $ProcName, $c.Id) } catch { }
+        }
+        return
+      }
+      Start-Sleep -Milliseconds 400
+    }
   }
 
   # ── 8807：本地推理（llama.cpp + Qwen3-4B，CUDA 全量层）───────────────
@@ -100,6 +123,7 @@ try {
   } else {
     Write-Log 'llama-server ok (8807)'
   }
+  Set-VoicePriority 'llama-server' '' 6
 
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
   if (-not (Test-Port 8808)) {
@@ -122,6 +146,7 @@ try {
   } else {
     Write-Log 'voice-service ok (8808)'
   }
+  Set-VoicePriority 'pythonw' 'voice_only_app' 12
 } finally {
   if ($Mutex) {
     if ($Held) { try { [void]$Mutex.ReleaseMutex() } catch { } }
