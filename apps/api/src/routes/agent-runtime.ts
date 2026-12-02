@@ -23,6 +23,12 @@ import type { Session } from '../services/clawdbot/session-manager.js'
 
 const sessionManager = new SessionManager()
 
+/** 智能体流式入口每分钟上限：默认 20，可用 IHUI_AGENT_RUNTIME_RATE_MAX 调整。 */
+const AGENT_RUNTIME_RATE_MAX = (() => {
+  const raw = Number(process.env.IHUI_AGENT_RUNTIME_RATE_MAX ?? 20)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 20
+})()
+
 /**
  * 会话解析:内存命中 → 内存 miss 时从 DB 惰性恢复(重启不丢上下文,P0 修复)。
  *
@@ -98,7 +104,7 @@ export const agentRuntimeRoutes: FastifyPluginAsync = async (app) => {
     {
       config: {
         rateLimit: {
-          max: 20,
+          max: AGENT_RUNTIME_RATE_MAX,
           timeWindow: '1 minute',
         },
       },
