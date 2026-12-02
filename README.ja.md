@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🐞 修正:根槽位穿透类臂/样式键与动画壳,校准既有几何锚点 (656b36ffcd)
 - 📚 ドキュメント:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 その他:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
 - 📚 ドキュメント:名片三端补齐读数与近期更新 (c1f10feb91)

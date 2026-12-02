@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🐞 수정:根槽位穿透类臂/样式键与动画壳,校准既有几何锚点 (656b36ffcd)
 - 📚 문서:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 기타:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
 - 📚 문서:名片三端补齐读数与近期更新 (c1f10feb91)

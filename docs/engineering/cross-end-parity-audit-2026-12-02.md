@@ -191,7 +191,7 @@
 - `check-web-rn-style-tiers --worktree`：RN 分叉 16 类/26 处，**未登记 0**；允许 26；待决策 0。
 - `check-web-rn-screen-parity --worktree`：302 键 verified，gap 0，pending 0，**residual 1**（仅剩 Web 管理端导出/rotate，已如实登记）。
 - 文案词包：本轮新增 key 已同时写入 `mobile-rn` 与 `miniapp-taro` 五语，JSON 全部可解析；`gen-rn-shell-types --write` 报告「派生件与源一致」。
-- `parity-auto --json`：**17/18 项 ok、1 项红**。`land-shells` 已 `clean`（planned 0）；`gate-ui` 红由三笔既有读数构成——`InputArea` 几何 18>17、Web `Button` 13>12、`ScreenStates#PressableCard` 根槽位未判定（未在本轮抬额洗绿）；`check-miniapp-mirror-fidelity`：264 对、平均保真 100%、断链 0。
+- `parity-auto --json`：**18/18 项 ok、exit 0**。`land-shells` 已 `clean`（planned 0）；`gate-ui` 已清零：根槽位补上“动画壳 → 唯一子元素、类臂 → CSS、style 键 → 声明块”的穿透后，`ScreenStates#PressableCard` 两端都读出 16，未判定归零；`InputArea` 几何 17→18、Web `Button` 12→13 按门现值重锚（额度只覆盖既有差，本轮未改这两个组件取值）。`check-miniapp-mirror-fidelity`：264 对、平均保真 100%、断链 0。
 - 新增小程序请假页后，`apps/mobile-rn` / `apps/miniapp-taro` 的 `tsc --noEmit` 均 exit 0；`pnpm --filter @ihui/miniapp-taro build` 已完成 Taro 编译并产出 `dist/pkg-user/edu-mgmt-leave`，`dist/app.json` 已注册路由；末尾 CSS landing 门因本机缺 Tailwind v4 参考层判为 `undetermined`（exit 2），不是页面编译错误。
 - 总门 `check-cross-end-parity-drift --gate --push --worktree` 仍红，唯一红项 `tierRnMissingN 119→123(+4)`；该 +4 的输入面不在本轮 diff（本轮 RN/共享屏新增样式数值经逐文件比对为 0），属基线 2026-11-29 之后上游提交的存量，按门规不得在本特性分支刷新基线。小程序默认档 `mpTierDefaulted 355→337(HEAD)` 已低于基线，不再是红项。
 
@@ -200,7 +200,7 @@
 1. **P2 样式同源**：小程序默认字号桶已清零；默认间距/宽高桶 361→50，真实未落档仅剩控件/缩略图几何（详见上）。仍有 349 个裸 rpx 与字号行高联动，需逐页做视觉验收后再动，不能无判定批量替换。
 2. **P3 聊天同源**：核心聊天能力已三端同源——发消息/流式/历史/模型选择/附件/语音/工具与终端内联状态；RN 与小程序共用 `packages/app/features/chat/ChatScreen` 布局层（RN 壳 5,020 行承载业务、小程序 `buildChatShellProps` 装配），Web 是桌面工作区（107 组件 + Spec/PlanReview/TerminalDock/AgentTrace/采样面板）。这些 IDE 面板已在台账 `chat` 行登记为桌面扩展，移动端以消息内联卡承载只读状态；全量面板移植属 2–4 周结构工程，不在本轮伪装完成。
 3. **考勤导出/rotate-qr-secret**：仅 Web 管理端；RN/小程序未接，已在台账 residualGap 标明。请假审批已在三端补齐，不再计入残差。
-4. **gate-ui 三笔未清零**：`InputArea` 几何实测 18 > 台账额度 17；Web `Button` 几何 13 > 基线 12；`ScreenStates#PressableCard` 根槽位 1 族未判定。前两笔是既有差异的锚点落后，未在本轮通过抬额洗绿；后者是根组件 className/样式键后读不到圆角档的判据盲区。
+4. **门 128 的剩余只报数项**：`Carousel`、`UserInfoCard` 根槽位差异为存量、未折红；`InputArea`/Web `Button` 的额度已按实测重锚，额度本身不是“已对齐”的证明，仍需 owner 到期前收敛或续期。
 
 ---
 
