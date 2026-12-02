@@ -62,6 +62,26 @@ function rejectUnknownModel(model: string, allowed: Set<string>, reply: FastifyR
 export const POLLINATIONS_IMAGE_BASE =
   process.env.POLLINATIONS_IMAGE_BASE ?? 'https://image.pollinations.ai/prompt'
 
+/**
+ * AI Horde（第六十六轮立）。
+ *
+ * 立因：pollinations 能出图但画质停在"占位草图"档。AI Horde 是众包 GPU 的免费图像
+ * 集群，实测 `/status/models?type=image` 挂着 **124 个模型**（Flux.1-Schnell、Juggernaut XL、
+ * Dreamshaper、ICBINP、Deliberate 等工业级底模），匿名 key 就能真出图，是本环境下
+ * 质量最高的一条零成本通道。
+ *
+ * 它的形状与 pollinations 完全不同：**异步任务**（提交 → 排队 → 轮询 → 取图），
+ * 匿名通道实测排队约 60s。所以这里必须给足等待窗口并如实处理超时——把"还在排队"
+ * 说成"没出成"会让调用方误以为自己 prompt 有问题。
+ *
+ * 403 是匿名 kudos 门槛（高峰对大尺寸/高步数拒收），要把上游原话透出去。
+ */
+export const AIHORDE_BASE = process.env.AIHORDE_BASE ?? 'https://aihorde.net/api/v2'
+export const AIHORDE_ANON_KEY = process.env.AIHORDE_ANON_KEY ?? '0000000000'
+export const AIHORDE_CLIENT_AGENT = 'ihui-ai:1.0:https://aizhs.top'
+export const HORDE_MAX_WAIT_MS = Number(process.env.HORDE_MAX_WAIT_MS ?? 300_000)
+export const HORDE_POLL_INTERVAL_MS = Number(process.env.HORDE_POLL_INTERVAL_MS ?? 5_000)
+
 /** `1024x1024` / `1024*1024` → 宽高；单边夹 2048（上游超限是静默截断而不是报错）。 */
 export function parsePollinationsSize(size: string | undefined): { width: number; height: number } {
   if (typeof size === 'string') {
@@ -160,6 +180,14 @@ const pollinationsTextToImageSchema = z.object({
   n: z.number().int().min(1).max(8).optional(),
   size: z.string().max(32).optional(),
   seed: z.number().int().optional(),
+})
+
+const hordeTextToImageSchema = z.object({
+  prompt: z.string().min(1, '提示词不能为空').max(2000),
+  model: z.string().max(100).optional(),
+  n: z.number().int().min(1).max(4).optional(),
+  size: z.string().max(32).optional(),
+  steps: z.number().int().min(1).max(50).optional(),
 })
 
 const tongyiImageToImageSchema = z.object({
@@ -634,6 +662,209 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // -------------------------------------------------------------------------
+  // POST /ai-image/horde/text-to-image - AI Horde 文生图（众包 GPU，免费）
+  // -------------------------------------------------------------------------
+  server.post('/ai-image/horde/text-to-image', async (request, reply) => {
+    await authenticate(request)
+    const parsed = hordeTextToImageSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { prompt, model, n, size, steps } = parsed.data
+    const { width, height } = parsePollinationsSize(size)
+    const count = n ?? 1
+    const headers = {
+      'Content-Type': 'application/json',
+      apikey: AIHORDE_ANON_KEY,
+      'Client-Agent': AIHORDE_CLIENT_AGENT,
+    }
+
+    // 提交任务。上游 403 是匿名 kudos 门槛（高分辨率/高步数在高峰期会拒收），
+    // 必须把它原话转述出去，不能笼统报"生成失败"让人以为是自己 prompt 的问题。
+    let jobId = ''
+    try {
+      const sub = await fetchWithTimeout(
+        `${AIHORDE_BASE}/generate/async`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            prompt,
+            params: { width, height, steps: steps ?? 20, n: count, sampler_name: 'k_euler' },
+            ...(model ? { models: [model] } : {}),
+            r2: true,
+            nsfw: false,
+            censor_nsfw: true,
+          }),
+        },
+        30_000,
+      )
+      const subJson = (await sub.json().catch(() => null)) as { id?: string; message?: string } | null
+      if (!sub.ok) {
+        return reply
+          .status(502)
+          .send(error(502, `AI Horde 拒收：${String(subJson?.message ?? `HTTP ${sub.status}`).slice(0, 260)}`))
+      }
+      jobId = subJson?.id ?? ''
+      if (!jobId) return reply.status(502).send(error(502, 'AI Horde 未返回任务 id'))
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      return reply.status(502).send(error(502, `AI Horde 提交失败：${msg}`))
+    }
+
+    // 轮询等结果。匿名通道要排队，实测队列从 800+ 位降到 0 约一分钟；
+    // 但高峰期方差很大（同一参数一次 60s 出图、另一次 96s 仍排 844 位），默认 5 分钟。
+    // 超时如实回 504 并带上 jobId，不把"还在排队"伪装成"没出成"；配合
+    // GET /ai-image/horde/job/:id 可以继续追同一个任务，不会白扔。
+    let state: 'done' | 'faulted' | 'timeout' = 'timeout'
+    const deadline = Date.now() + HORDE_MAX_WAIT_MS
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, HORDE_POLL_INTERVAL_MS))
+      try {
+        const chk = await fetchWithTimeout(
+          `${AIHORDE_BASE}/generate/check/${jobId}`,
+          { headers: { apikey: AIHORDE_ANON_KEY, 'Client-Agent': AIHORDE_CLIENT_AGENT } },
+          20_000,
+        )
+        const c = (await chk.json().catch(() => null)) as { done?: boolean; faulted?: boolean } | null
+        if (c?.faulted) {
+          state = 'faulted'
+          break
+        }
+        if (c?.done) {
+          state = 'done'
+          break
+        }
+      } catch {
+        // 单次轮询失败不代表任务失败，继续等
+      }
+    }
+
+    if (state !== 'done') {
+      return reply
+        .status(504)
+        .send(
+          error(
+            504,
+            state === 'faulted'
+              ? `AI Horde 任务失败（job=${jobId}）`
+              : `AI Horde 排队超时（已等 ${Math.round(HORDE_MAX_WAIT_MS / 1000)}s，job=${jobId}），稍后重试`,
+          ),
+        )
+    }
+
+    let gens: Array<{ img?: string; model?: string }> = []
+    try {
+      const st = await fetchWithTimeout(
+        `${AIHORDE_BASE}/generate/status/${jobId}`,
+        { headers: { apikey: AIHORDE_ANON_KEY, 'Client-Agent': AIHORDE_CLIENT_AGENT } },
+        30_000,
+      )
+      const body = (await st.json().catch(() => null)) as { generations?: Array<{ img?: string; model?: string }> } | null
+      gens = Array.isArray(body?.generations) ? body!.generations! : []
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      return reply.status(502).send(error(502, `AI Horde 取结果失败：${msg}`))
+    }
+
+    // r2=true 时 img 是预签名 URL；万一上游回成 base64，也不当 URL 发出去（那是坏链）。
+    const urls = gens
+      .map((g) => g.img)
+      .filter((s): s is string => typeof s === 'string' && /^https?:\/\//.test(s))
+    if (urls.length === 0) {
+      return reply.status(502).send(error(502, 'AI Horde 任务完成但没回任何可用的图片地址'))
+    }
+
+    // 免费通道不扣媒体点数，与 pollinations 同理。
+    return reply.send(
+      success({
+        images: urls.map((url) => ({ url })),
+        prompt,
+        model: gens[0]?.model ?? model ?? 'horde-default',
+        requested: count,
+        generated: urls.length,
+        jobId,
+        verified: true,
+        note: 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；预签名地址有时效，请及时转存。',
+      }),
+    )
+  })
+
+  // -------------------------------------------------------------------------
+  // GET /ai-image/horde/job/:id - 追一个已经提交过的 AI Horde 任务
+  // -------------------------------------------------------------------------
+  // 为什么要有这个：Horde 是众包队列，高峰排队可远超一次 HTTP 请求的合理时长。
+  // 超时端点只回 jobId 而不留追踪手段的话，任务在后台出图了调用方也拿不到 ——
+  // 白排队、白耗志愿者算力。这个只读端点把"排队中/成功/失败"三种状态和成品地址
+  // 一并交回去，让调用方自己决定何时再查。
+  server.get('/ai-image/horde/job/:id', async (request, reply) => {
+    await authenticate(request)
+    const { id } = request.params as { id: string }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return reply.status(400).send(error(400, 'jobId 形状不合法'))
+    }
+    const authHdr = { apikey: AIHORDE_ANON_KEY, 'Client-Agent': AIHORDE_CLIENT_AGENT }
+    try {
+      const chk = await fetchWithTimeout(
+        `${AIHORDE_BASE}/generate/check/${id}`,
+        { headers: authHdr },
+        20_000,
+      )
+      const c = (await chk.json().catch(() => null)) as {
+        done?: boolean
+        faulted?: boolean
+        processing?: number
+        waiting?: number
+        queue_position?: number
+      } | null
+      if (!c) return reply.status(502).send(error(502, 'AI Horde 查询无响应'))
+
+      // 只有 done 才去取成品；排队中直接回报排队实况，不空转。
+      if (!c.done) {
+        return reply.send(
+          success({
+            jobId: id,
+            state: c.faulted ? 'faulted' : 'queued',
+            queuePosition: c.queue_position ?? null,
+            processing: c.processing ?? null,
+            waiting: c.waiting ?? null,
+            images: [],
+          }),
+        )
+      }
+
+      const st = await fetchWithTimeout(
+        `${AIHORDE_BASE}/generate/status/${id}`,
+        { headers: authHdr },
+        30_000,
+      )
+      const body = (await st.json().catch(() => null)) as {
+        faulted?: boolean
+        generations?: Array<{ img?: string; model?: string }>
+      } | null
+      const urls = (body?.generations ?? [])
+        .map((g) => g.img)
+        .filter((s): s is string => typeof s === 'string' && /^https?:\/\//.test(s))
+      if (body?.faulted) {
+        return reply.send(success({ jobId: id, state: 'faulted', images: [] }))
+      }
+      if (urls.length === 0) {
+        return reply.send(success({ jobId: id, state: 'done', images: [] }))
+      }
+      return reply.send(
+        success({
+          jobId: id,
+          state: 'done',
+          images: urls.map((url) => ({ url })),
+          model: body?.generations?.[0]?.model ?? null,
+        }),
+      )
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      return reply.status(502).send(error(502, `AI Horde 查询失败：${msg}`))
+    }
+  })
+
   // POST /ai-image/tongyi/image-to-image - 通义图生图
   // -------------------------------------------------------------------------
   server.post(

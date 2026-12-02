@@ -1017,6 +1017,10 @@ export function resolveImageVendorRoute(
     // 端点内已预取验证过一次，不会把死链当产出。
     return { path: '/api/ai-image/pollinations/text-to-image', body: { prompt, model, n, size } }
   }
+  if (v === 'horde' || v === 'aihorde') {
+    // 众包 GPU 免费通道（第六十六轮）。异步任务，端点内部排队轮询后返回预签名 URL。
+    return { path: '/api/ai-image/horde/text-to-image', body: { prompt, model, n, size } }
+  }
   // tongyi(默认)
   return { path: '/api/ai-image/tongyi/text-to-image', body: { prompt, model, n, size } }
 }

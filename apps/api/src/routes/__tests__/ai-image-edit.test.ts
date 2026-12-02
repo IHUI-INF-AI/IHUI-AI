@@ -97,6 +97,15 @@ describe('AI Image Edit API', () => {
       })
       expect(res.statusCode).toBe(401)
     })
+
+    it('POST /api/ai-image/horde/text-to-image', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/ai-image/horde/text-to-image',
+        payload: { prompt: '一只苹果' },
+      })
+      expect(res.statusCode).toBe(401)
+    })
   })
 })
 
