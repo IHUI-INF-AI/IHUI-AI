@@ -85,6 +85,11 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:visual-signoff 派生 git 显式接管 stdio (4739ca88f)
+- 🐞 修复:RN linking 生成物先过项目 Prettier，消除生成/格式化互相判 stale (2e406c0ea)
+- 🔧 工程/其他:生成器原样落库 RN linking（避免格式化破坏 inputSha 校验） (9517cfa10)
+- 🐞 修复:登记 forge 为 Web 专用并重生成 RN linking/路由契约 (a03295e85)
+- 🐞 修复:补登门333品牌Logo点名 (a82239dfc)
 - 🐞 修复:清空合并后残留的五道全量阻塞门 (ce38ed3a7)
 - 🐞 修复:清空合并后残留的五道全量阻塞门 (6a666debe)
 - 🔧 工程/其他:补齐主线新增文件水印与四语 README 摘要 (52832abe7)
