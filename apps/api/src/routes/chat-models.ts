@@ -28,6 +28,12 @@ import { success, error } from '../utils/response.js'
 import { degradedMode, getBulkhead } from '../plugins/resilience-extended.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 
+/** 在线模型直连并发体量闸：默认 10，可用 IHUI_AI_CALL_BULKHEAD_MAX 调整（不改变上游配额）。 */
+const AI_CALL_BULKHEAD_MAX = (() => {
+  const raw = Number(process.env.IHUI_AI_CALL_BULKHEAD_MAX ?? 10)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 10
+})()
+
 /** 校验环境变量是否配置,返回 key 或发送 503 并返回 null。 */
 function requireKey(envName: string, serviceName: string, reply: FastifyReply): string | null {
   const key = process.env[envName]
@@ -604,7 +610,7 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       const { model = 'deepseek-chat', message } = parsed.data
       const data = await degradedMode(
         () =>
-          getBulkhead('ai-call', 10, 50).execute(() =>
+          getBulkhead('ai-call', AI_CALL_BULKHEAD_MAX, 50).execute(() =>
             proxyJSON(
               DEEPSEEK_URL,
               { Authorization: `Bearer ${key}` },
@@ -987,7 +993,7 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     const { model = 'qwen-turbo', message } = parsed.data
     const data = await degradedMode(
       () =>
-        getBulkhead('ai-call', 10, 50).execute(() =>
+        getBulkhead('ai-call', AI_CALL_BULKHEAD_MAX, 50).execute(() =>
           proxyJSON(
             QWEN_URL,
             { Authorization: `Bearer ${key}` },
@@ -1415,7 +1421,7 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     if (conversation_id) body.conversation_id = conversation_id
     const data = await degradedMode(
       () =>
-        getBulkhead('ai-call', 10, 50).execute(() =>
+        getBulkhead('ai-call', AI_CALL_BULKHEAD_MAX, 50).execute(() =>
           proxyJSON(
             `${AGENT_BASE()}/v3/chat`,
             { Authorization: `Bearer ${AGENT_KEY()}` },
