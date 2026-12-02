@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 📚 Docs:补齐三端一致性审计与H5/端侧验收取证 (5505d01693)
 - 🚀 Feature/Improvement:补齐请假屏(小程序/RN/共享)与名片管理屏缺档源码 (8f7764eb15)
 - 📚 Docs:同步四语言近期更新 (f3ec80ef83)
 - 🔧 Chore/Other:落仓小程序组件族/图像通道/派生件在飞改动 (c272accda4)

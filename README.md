@@ -87,6 +87,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 📚 文档:补齐三端一致性审计与H5/端侧验收取证 (5505d01693)
 - 🚀 新功能/改进:补齐请假屏(小程序/RN/共享)与名片管理屏缺档源码 (8f7764eb15)
 - 📚 文档:同步四语言近期更新 (f3ec80ef83)
 - 🔧 工程/其他:落仓小程序组件族/图像通道/派生件在飞改动 (c272accda4)
