@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { Download, RefreshCw, RotateCw, Sparkles } from 'lucide-react'
 import {
+  FONT_WEIGHTS,
   UPDATE_PROMPT,
   formatUpdateBytes,
   formatUpdateEta,
@@ -150,9 +151,9 @@ export function UpdatePrompt() {
     height: UPDATE_PROMPT.icon.size,
     borderRadius: UPDATE_PROMPT.icon.radius,
   }
-  const titleClass = 'truncate text-[15px] font-semibold leading-[22px] text-foreground'
+  const titleClass = 'truncate text-strong font-semibold leading-[22px] text-foreground'
   const bodyClass = 'text-xs leading-4 text-muted-foreground'
-  const metaClass = 'mt-0.5 truncate text-[11px] leading-4 text-muted-foreground/90'
+  const metaClass = 'mt-0.5 truncate text-caption leading-4 text-muted-foreground/90'
   const notesStyle: React.CSSProperties = {
     borderRadius: UPDATE_PROMPT.notes.radius,
     padding: `${UPDATE_PROMPT.notes.paddingY}px ${UPDATE_PROMPT.notes.paddingX}px`,
@@ -164,15 +165,15 @@ export function UpdatePrompt() {
     borderRadius: UPDATE_PROMPT.action.radius,
     paddingInline: UPDATE_PROMPT.action.paddingX,
     gap: UPDATE_PROMPT.action.gap,
-    fontSize: 13,
-    fontWeight: 500,
+    fontSize: UPDATE_PROMPT.action.fontSize,
+    fontWeight: FONT_WEIGHTS.medium,
   }
   const laterStyle: React.CSSProperties = {
     height: UPDATE_PROMPT.later.height,
     borderRadius: UPDATE_PROMPT.later.radius,
     paddingInline: UPDATE_PROMPT.later.paddingX,
     fontSize: UPDATE_PROMPT.later.fontSize,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'rgba(127, 127, 127, 0.35)',
@@ -270,7 +271,7 @@ export function UpdatePrompt() {
           </div>
           {notes ? (
             <p
-              className="line-clamp-3 bg-muted/50 text-[11px] leading-4 text-muted-foreground"
+              className="line-clamp-3 bg-muted/50 text-caption leading-4 text-muted-foreground"
               style={notesStyle}
             >
               {notes}
@@ -297,7 +298,7 @@ export function UpdatePrompt() {
               />
             </span>
             <div className="min-w-0 flex-1">
-              <p className={`truncate text-[15px] font-semibold leading-[22px] text-foreground`}>
+              <p className={`truncate text-strong font-semibold leading-[22px] text-foreground`}>
                 {t('bootstrapTitle')}
               </p>
               <p className={`mt-0.5 ${bodyClass}`}>{t('bootstrapBody')}</p>
@@ -373,14 +374,14 @@ export function UpdatePrompt() {
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center">
               <p
-                className={`min-w-0 flex-1 truncate text-[15px] font-semibold leading-[22px] text-foreground`}
+                className={`min-w-0 flex-1 truncate text-strong font-semibold leading-[22px] text-foreground`}
               >
                 {title}
               </p>
             </div>
             <p className={`mt-0.5 ${bodyClass}`}>{body}</p>
             {sizeBytes > 0 ? (
-              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground/90">
+              <p className="mt-0.5 text-caption leading-4 text-muted-foreground/90">
                 {t('packageSize', { size: formatUpdateBytes(sizeBytes) })}
               </p>
             ) : null}
@@ -391,7 +392,7 @@ export function UpdatePrompt() {
         </div>
         {notes ? (
           <p
-            className="line-clamp-3 bg-muted/50 text-[11px] leading-4 text-muted-foreground"
+            className="line-clamp-3 bg-muted/50 text-caption leading-4 text-muted-foreground"
             style={notesStyle}
           >
             {notes}

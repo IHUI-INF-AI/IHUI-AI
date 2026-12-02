@@ -127,7 +127,7 @@ const DEFAULT_MANIFEST = JSON.stringify(
   2,
 )
 
-const SAMPLE_HTML = `<section style="padding:24px;font-family:system-ui">
+const SAMPLE_HTML = `<section style="padding:24px;font-family:var(--font-sans, system-ui)">
   <h2 style="margin:0 0 8px">自定义区块</h2>
   <p style="color:#64748b">这段 HTML 在独立沙箱里运行，只能通过数据桥读写被授权的集合。</p>
   <button id="ping" style="margin-top:12px;padding:8px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff">点我</button>
@@ -490,7 +490,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
                         {page.title}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                           {page.kind}
                         </span>
                       </div>
@@ -590,7 +590,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   >
                     <div>
                       <span className="font-mono text-xs text-slate-700">{item.userId}</span>
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                         {item.role === 'data_manager' ? '数据协作者' : item.role}
                       </span>
                     </div>
@@ -783,7 +783,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                       }
                                       className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
                                     />
-                                    <p className="mt-1 text-[11px] text-slate-500">
+                                    <p className="mt-1 text-caption text-slate-500">
                                       留空时按“
                                       {config.role === 'owner'
                                         ? '创建者'
@@ -876,7 +876,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <span className="font-medium text-slate-800">v{version.version}</span>
                       {version.version === app.publishedVersion && (
-                        <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700">
+                        <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-caption text-emerald-700">
                           当前线上
                         </span>
                       )}
@@ -1007,12 +1007,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                           <span className="font-mono text-xs text-slate-700">{block.blockId}</span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                             {block.kind === 'html' ? 'HTML' : 'React'}
                           </span>
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5 text-[11px]',
+                              'rounded-full px-2 py-0.5 text-caption',
                               block.checkStatus === 'passed'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-rose-50 text-rose-700',
@@ -1021,7 +1021,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             {block.checkStatus === 'passed' ? '检查通过' : '检查未通过'}
                           </span>
                           {!block.signature && (
-                            <span className="text-[11px] text-rose-600">未签名</span>
+                            <span className="text-caption text-rose-600">未签名</span>
                           )}
                         </div>
                       </div>
@@ -1071,7 +1071,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span
                         className={cn(
-                          'rounded-full border px-2 py-0.5 text-[11px]',
+                          'rounded-full border px-2 py-0.5 text-caption',
                           item.status === 'pending'
                             ? 'border-amber-200 bg-amber-50 text-amber-700'
                             : item.status === 'approved'

@@ -1282,7 +1282,7 @@ function buildFocusBlock(original: string, kept: string, focus: readonly string[
  * 让模型对"哪里跳过了"有准确感知。
  */
 const SELECT_HEAD_GUARD_LINES = 3;
-const SELECT_CONTEXT_RADIUS = 1;
+const SELECT_CONTEXT_WINDOW = 1;
 const SELECT_MIN_HIT_LINES = 2;
 const SELECT_NOTE_RESERVE_BYTES = 96;
 
@@ -1311,8 +1311,8 @@ function selectRelevantLines(
   const wanted = new Set<number>();
   for (let index = 0; index < lines.length; index += 1) {
     if (scores[index] === 0) continue;
-    const from = Math.max(0, index - SELECT_CONTEXT_RADIUS);
-    const to = Math.min(lines.length - 1, index + SELECT_CONTEXT_RADIUS);
+    const from = Math.max(0, index - SELECT_CONTEXT_WINDOW);
+    const to = Math.min(lines.length - 1, index + SELECT_CONTEXT_WINDOW);
     for (let neighbor = from; neighbor <= to; neighbor += 1) wanted.add(neighbor);
   }
   for (let index = 0; index < Math.min(SELECT_HEAD_GUARD_LINES, lines.length); index += 1) {

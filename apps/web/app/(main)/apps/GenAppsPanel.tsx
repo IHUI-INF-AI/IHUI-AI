@@ -122,7 +122,7 @@ export function GenAppsPanel() {
           </button>
           <Link
             href="/chat"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             用对话创建
@@ -205,7 +205,7 @@ export function GenAppsPanel() {
           </p>
           <Link
             href="/chat"
-            className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-caption font-medium text-primary-foreground"
+            className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
           >
             去对话创建
           </Link>
@@ -226,7 +226,7 @@ export function GenAppsPanel() {
                 </div>
                 <span
                   className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                     STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
                   )}
                 >
@@ -234,18 +234,18 @@ export function GenAppsPanel() {
                 </span>
               </div>
 
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-caption text-muted-foreground">
                 {app.pageCount} 个页面 · {app.collectionCount ?? 0} 个数据表 · v{app.version}
                 {app.status === 'published' ? ` · 线上 v${app.publishedVersion}` : ''}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-caption text-muted-foreground">
                 更新于 {fmtDate(app.updatedAt)}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/apps/${app.id}`}
-                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+                  className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
                 >
                   打开
                 </Link>

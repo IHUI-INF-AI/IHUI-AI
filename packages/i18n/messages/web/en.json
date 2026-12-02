@@ -9362,6 +9362,10 @@
           "title": "This file format is not supported",
           "action": "Use a supported format and retry"
         },
+        "UNSUPPORTED_ACTION": {
+          "title": "This action is not supported",
+          "action": "Try a different action or retry later"
+        },
         "UNSUPPORTED_IMAGE_FORMAT": {
           "title": "This file format is not supported",
           "action": "Use a supported format and retry"

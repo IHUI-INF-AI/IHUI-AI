@@ -9354,6 +9354,10 @@
           "title": "不支援該檔案格式",
           "action": "更換檔案格式後重試"
         },
+        "UNSUPPORTED_ACTION": {
+          "title": "操作暫不支援",
+          "action": "換一個操作或稍後再試"
+        },
         "UNSUPPORTED_IMAGE_FORMAT": {
           "title": "不支援該檔案格式",
           "action": "更換檔案格式後重試"

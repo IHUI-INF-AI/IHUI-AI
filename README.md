@@ -3495,3 +3495,44 @@ scan-web-dead-i18n-keys
 - 🐞 修复:补齐元素级允许差异 owner 并重生成深链映射 (c35d454ab)
 - 🔧 工程/其他:合并 origin/main 前暂存本机已跟踪改动 (f0d128731)
 - 🐞 修复:端侧断网兜底接入 N8n/AgentChat 并补分享脱敏 (57855d562)
+
+## 门名全量索引（AGENTS.md 体积裁剪移入）
+
+- check-a11y-suite check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
+- check-ai-task-background-reference check-analytics-page-coverage check-api-client-utf8 check-api-credential-prefix check-api-endpoint-delta check-api-failure-throw check-api-key-leak check-api-key-permission-labels
+- check-api-migration-completeness check-api-route-uniqueness check-app-version-latest check-architecture-policy check-artifact-budget check-asset-path-health check-auth-cookie-domain-scope check-auth-handler-registration-parity
+- check-auth-refresh-singleton check-authorization-column-isolation check-background-task-type-parity check-baseline-freshness check-biz-day-single-source check-bpe-encoding-parity check-brand-email-channel check-brand-foreground
+- check-button-text-wrap check-bypass-landing-scope check-capability-catalog check-capability-field-not-client-supplied check-capability-matrix check-chat-element-coverage check-ci-failure-triage-wiring check-cli-i18n-parity
+- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-screen-coverage check-cross-end-spec-coverage
+- check-cross-store-parity check-csrf-exemption-shape check-dangling-local-imports check-db-blind-updatedat-set check-db-migration-gaps check-db-schema-drift check-ddos-guard-wiring check-declared-carriage
+- check-declared-outbound-routes check-declared-shortcuts check-dedupe check-design-tokens-sync check-desktop-cache-plaintext check-desktop-event-wiring check-desktop-release-discovery-budget check-diagnostic-redaction
+- check-digest-name-reality check-direct-backend-calls check-dist-encoding check-dockerfile-copy-paths check-docs-public-health check-doom-loop-parity check-downloads-live-health check-drizzle-journal-sync
+- check-e2e-coverage-gap check-edu-arrears-single-source check-egress-facts check-egress-ip-drift check-enum-default-widening check-enum-fallback-terminal check-error-attribution-single-source check-error-code-coverage
+- check-error-code-not-text-matching check-error-message-bounded check-exemption-expiry check-file-size check-file-write-safety check-format-support-parity check-gate-presence-exemption check-gate-rot
+- check-gate-triggers check-generator-resource-release check-git-read-timeout check-grafana-metric-exists check-guarded-write-affected check-guardian-review-wired check-head-recall-stock check-head-typecheck
+- check-home-junctions check-host-timezone check-hover-lift-single-source check-husky-hook-form check-i18n-cross-end-wording check-i18n-messages-exist check-i18n-namespace-passing check-i18n-parity
+- check-icu-locale-support check-identity-principal-source check-image-placeholders check-image-source-domains check-inbound-schema-strict check-index-unmerged-age check-inline-back-button check-input-border-var
+- check-input-focus-feedback check-installer-assets check-killer-parity-ends check-knip-ratchet check-line-split-parity check-lint-staged-stdio-pin check-list-cap-honesty check-list-predicate-has-positive-proof
+- check-live-doc-duplicates check-live-doc-merge-recall check-live-doc-pathspec check-live-doc-references check-llm-provider-schema check-load-state-loaded-marks check-load-state-projection-parity check-lock-manifest-consistency
+- check-lsp-language-table check-mass-deletion check-memory-owner-binding check-mention-engine-wired check-metric-existence check-migration-bookkeeping check-migration-from-zero check-migration-immutable
+- check-migration-ledger-drift check-miniapp-build-artifacts check-miniapp-chrome check-miniapp-mirror-fidelity check-miniapp-replace-antipattern check-miniapp-shell-form check-miniapp-taro-design-tokens check-mjs-export-resolution
+- check-mjs-syntax check-mobile-api-base-bake check-mobile-download-leg check-mobile-download-leg-cn check-mobile-rn-style-parity check-mobile-version-code check-modal-keyboard-avoid check-mode-permission-matrix
+- check-model-capacity-parity check-money-display-single-source check-mrn-vitest-mock-alias-surface check-mypy check-native-title-tooltip check-nativewind-status check-nav-dead-links check-nested-additional-properties
+- check-next-env-dist check-no-conflict-markers check-no-important check-no-nested-git-sites-durability check-no-visible-spawn check-no-warm-border check-origin-guard-liveness check-orphan-deletion-refs
+- check-overlay-zindex check-package-barrel-export check-parent-pollution check-percent-clamp-single-source check-permission-mode-vocabulary check-pkg-installable check-plan-archive-monotonic check-plan-dup-pointer-ratchet
+- check-plan-id-pool check-plan-line-loss check-plan-sha-form check-plan-sha-resolvable check-plan-truncated-rows check-plugin-manifest-integrity check-popover-trigger-data-state check-port-registry
+- check-portal-fixed check-principal-consumed check-process-exit-attribution check-prod-checkout-foreign-work check-prod-dep-advisories check-project-plan-size check-provider-health-vocabulary check-ps1-bom
+- check-public-admin-default check-push-sync check-python-import-landed check-qoder-session-sync-task check-readme-recent-containment check-readout-and-timer-hygiene check-registry-sync-health check-registry-worktree-superset
+- check-relay-capacity-zero check-relay-queue-db-isolation check-replacement-chars check-rich-anchor-renderer-single-source check-rn-app-migration check-rn-compat-coverage check-rn-double-header check-rn-global-css-sync
+- check-rn-interaction-hygiene check-rn-interop-fn-style check-rn-type-floor check-root-guard-consistency check-root-guard-manifest-sync check-rounded-overflow check-ruff-python check-safe-parse
+- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency check-skin-surface-coverage
+- check-site-footer check-skip-env-promise check-slash-command-wired check-solito-residue check-sqlite-write-paths check-sse-dispatch-parity check-sse-frame-watermark check-sse-no-blind-merge
+- check-sse-parser-parity check-staged-deletions check-staged-files check-staged-files-count check-staged-pollution check-staged-resurrection check-stale-baseline-sentinel check-stale-copy
+- check-stale-dist check-stale-revert check-stale-stashes check-style-key-consumption check-subagent-permission-inherited check-sweeper-liveness check-tagsview-visual check-tailwind-class-conflict
+- check-test-collection-runs check-theme-prop-wiring check-token-literal-debt check-token-sync-registry check-tool-activity-coverage check-tool-arg-routing-identity check-tool-arg-validation-wired check-tool-contract-declared
+- check-tool-display-resolvable check-tool-exec-budget check-tool-family-registered check-tool-name-display-coverage check-tool-registry-integrity check-tool-schema-projection check-truncation-accounting check-ts-ignore
+- check-turn-ordinal-lock check-txn-cancel-boundary check-ui-react-usage check-ui-spec-mirror check-uncommitted-age check-upload-budget check-v3-62-conversation-mount check-verbatim-resurrection
+- check-version-drift check-visual-signoff check-watermark-syntax check-web-mp-route-carriers check-web-portal-label-keys check-web-rn-gap-ratchet check-web-rn-parity check-web-rn-screen-parity check-web-rn-style-tiers
+- check-web-tokens-sync check-wire-strictness check-word-table-resolvable check-workflow-step-order check-workspace-dep-links check-write-owner-predicate check-z-index-guard check-zh-term-quality
+- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-route-contract check-cross-end-screen-coverage check-cross-end-spec-coverage
+- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency

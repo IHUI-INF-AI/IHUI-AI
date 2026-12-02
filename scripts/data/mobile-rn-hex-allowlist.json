@@ -189,6 +189,132 @@
       "expires": "2027-03-31",
       "reason": "厂商 nvidia 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
       "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.nvidia"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#59625f",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#b6b1a5",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#8a8578",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#8f8a80",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#414a47",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#cfcabe",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#a9a192",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#4a5459",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#5e8c79",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#e7efe9",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#1f2b27",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#2f5a4a",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
+    },
+    {
+      "component": "ActiveTokens",
+      "value": "#7fb09b",
+      "file": "apps/mobile-rn/src/theme/active-tokens.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "水墨山河皮肤档的语义覆盖色，基准 token 会随明暗翻面，需独立色板保持宣纸与朱砂观感",
+      "evidence": "active-tokens.ts:108-132 皮肤覆盖"
     }
   ]
 }

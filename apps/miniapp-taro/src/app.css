@@ -1716,5 +1716,5 @@ image {
   height: 8rpx;
   background: var(--ink-vermilion);
   opacity: 0.55;
-  border-radius: 2rpx;
+  border-radius: 50%;
 }

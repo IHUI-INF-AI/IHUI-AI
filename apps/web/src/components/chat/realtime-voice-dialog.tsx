@@ -57,7 +57,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
   const firstAudio = voice.metrics?.firstAudioMs
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+    <div className="fixed inset-0 z-modal flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-xl">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -97,7 +97,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="rounded-lg bg-cta px-3 py-2 text-sm font-medium text-cta-foreground disabled:opacity-50"
             disabled={active || busy}
             onClick={() => {
               setBusy(true)
@@ -145,7 +145,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           />
         </div>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-caption leading-relaxed text-muted-foreground">
           说话时服务端按静音自动断句，回复分句边合成边播；打断会先停本地播放再通知服务端。
         </p>
       </div>

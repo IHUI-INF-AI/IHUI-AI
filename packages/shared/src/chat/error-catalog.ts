@@ -895,6 +895,11 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'UNSUPPORTED_FORMAT.action',
     category: 'invalidResponse',
   },
+  UNSUPPORTED_ACTION: {
+    titleKey: 'UNSUPPORTED_ACTION.title',
+    actionKey: 'UNSUPPORTED_ACTION.action',
+    category: 'capabilityNotOffered',
+  },
   UNSUPPORTED_IMAGE_FORMAT: {
     titleKey: 'UNSUPPORTED_IMAGE_FORMAT.title',
     actionKey: 'UNSUPPORTED_IMAGE_FORMAT.action',

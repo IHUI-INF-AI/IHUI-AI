@@ -236,7 +236,7 @@ export function VerifyClient() {
                 </div>
               </dl>
 
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-caption leading-5 text-muted-foreground">
                 公开验签不替代外部权威时间戳或 WORM
                 存证；它只证明“这个导出包与对应私钥签出的内容一致”。
               </p>

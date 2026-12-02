@@ -76,6 +76,9 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   orchestrate_agents: 'toolDispatchSubagent',
   dispatch_subagent: 'toolDispatchSubagent',
   team_task: 'toolTeamTask',
+  ai_tutor: 'toolAiTutor',
+  desktop_browser: 'toolDesktopBrowser',
+  search_knowledge: 'toolSearchKnowledge',
   schedule_task: 'toolScheduleTask',
   configure_automation_task: 'toolScheduleTask',
   // G-17(2026-11-28):运营内容工具(公告/轮播 CRUD)—— 注册面走 register_external_tool

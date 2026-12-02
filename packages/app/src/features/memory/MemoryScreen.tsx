@@ -603,7 +603,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: 'transparent',
     },
     tabItemActive: {
-      borderBottomColor: tk.brand.DEFAULT,
+      borderBottomColor: tk.brandAccent.DEFAULT,
     },
     tabText: {
       fontSize: rnType.body.size,
