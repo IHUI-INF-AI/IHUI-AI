@@ -6,7 +6,7 @@
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 
-import { fetchApi } from '@/api'
+import { fetchApi } from '@/lib/api'
 
 type VerifyResult = {
   valid: boolean
