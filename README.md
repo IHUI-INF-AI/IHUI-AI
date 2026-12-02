@@ -87,6 +87,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:入口故障延后复核并静默成功轮,消除部署假警报 (c796592aa9)
+- 🐞 修复:部署收尾缓存刷新同时覆盖 www 子域 (9834cc3e5f)
+- ⚡ 性能:loop_v2 与 API 启动也接入模型池/进程优先级 (30a1515794)
 - ⚡ 性能:32 路默认模型池，Gemini Lite/OpenRouter/Agnes 分流并加 RPM 节流 (0d6e21bf06)
 
 **2026-12-02**
