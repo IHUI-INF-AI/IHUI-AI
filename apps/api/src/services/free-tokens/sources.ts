@@ -405,5 +405,37 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     tier: 1,
     fetchIntervalMinutes: 240,
   },
+  // ---- 内置浏览器渲染源（2026-12-01 实测：静态拿不到正文，渲染后正常）。
+  // 这三条在 RENDER_SOURCE_SLUGS 里登记，雷达会走真浏览器抓取；没登记的源仍走静态直连。
+  {
+    slug: 'zhipu-pricing',
+    name: '智谱 AI 定价与免费档',
+    sourceType: 'official_page',
+    url: 'https://bigmodel.cn/pricing',
+    homepageUrl: 'https://bigmodel.cn/',
+    vendorName: '智谱 AI',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'openai-pricing',
+    name: 'OpenAI 定价与免费额度',
+    sourceType: 'official_page',
+    url: 'https://platform.openai.com/docs/pricing',
+    homepageUrl: 'https://openai.com/',
+    vendorName: 'OpenAI',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    slug: 'groq-rate-limits',
+    name: 'Groq 速率限制与免费档',
+    sourceType: 'official_page',
+    url: 'https://console.groq.com/docs/rate-limits',
+    homepageUrl: 'https://groq.com/',
+    vendorName: 'Groq',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

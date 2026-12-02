@@ -23,11 +23,7 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 
-import {
-  freeTokenCandidates,
-  freeTokenSources,
-  type FreeTokenCandidate,
-} from '@ihui/database'
+import { freeTokenCandidates, freeTokenSources, type FreeTokenCandidate } from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -41,6 +37,7 @@ import {
   parseRssItems,
 } from '../services/free-tokens/http.js'
 import { DEFAULT_FREE_TOKEN_SOURCES } from '../services/free-tokens/sources.js'
+import { fetchHtmlRendered, RENDER_SOURCE_SLUGS } from '../services/free-tokens/render.js'
 import {
   classifyReject,
   hashText,
@@ -442,7 +439,11 @@ export async function syncFreeTokenRadar(
 
   for (const source of sources) {
     try {
-      const html = await fetchHtmlDirect(source.url)
+      // SPA 空壳与 Cloudflare 拦截站走内置浏览器渲染，拿到渲染后的 DOM 再走同一套解析。
+      // 渲染失败退回静态直连：宁可抓到空壳（会被预筛挡掉），也别让这个源整轮算失败。
+      const html = RENDER_SOURCE_SLUGS.has(source.slug)
+        ? ((await fetchHtmlRendered(source.url)) ?? (await fetchHtmlDirect(source.url)))
+        : await fetchHtmlDirect(source.url)
       result.fetched++
       // 三种页面各走各的解析：清单类 markdown、RSS 订阅、普通 HTML 页面。
       // 媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
