@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as prettier from 'prettier'
 import { injectText } from './watermark.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -104,7 +105,7 @@ function pickCanonical(a, b) {
   return a.webPath.localeCompare(b.webPath)
 }
 
-function main() {
+async function main() {
   const mode = process.argv.includes('--check') ? 'check' : 'write'
   const screenNames = readScreenNames()
   const rows = readJsonLines(CONTRACT).filter((row) => row.rn)
@@ -235,11 +236,15 @@ function main() {
   // 统一走水印注入：可见横幅 + L3 隐形载荷 + 末尾归位行，与其他 .generated.ts 同构。
   // 之前这里只写一行 ©，导致 --check 与磁盘上已注入水印的产物恒不等（不是路由覆盖缺失）。
   const generated = injectText(lines.join('\n'), { rel: relative(ROOT, OUTPUT) }).text
+  // 生成物先过项目 Prettier（含 .prettierrc 配置），否则提交链的格式化钩子会把文件改回
+  // 单引号/紧凑对象形态，而本脚本 --check 按原始 JSON.stringify 形态逐字节比对 ⇒ 恒判 stale。
+  const prettierConfig = (await prettier.resolveConfig(OUTPUT)) ?? {}
+  const formatted = await prettier.format(generated, { ...prettierConfig, filepath: OUTPUT })
   const existing = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8') : ''
   const coverageJson = `${JSON.stringify(coverage, null, 2)}\n`
 
   if (mode === 'check') {
-    if (generated !== existing) {
+    if (formatted !== existing) {
       console.error('[rn-linking] generated file is stale; run: node scripts/generate-rn-linking.mjs --write')
       process.exit(1)
     }
@@ -254,7 +259,7 @@ function main() {
     return
   }
 
-  writeFileSync(OUTPUT, generated)
+  writeFileSync(OUTPUT, formatted)
   writeFileSync(COVERAGE, coverageJson)
   console.log(
     `[rn-linking] wrote ${relative(ROOT, OUTPUT)}: ${coveredRows}/${rows.length} 行 → ${screenCount} 屏 + ${coverage.aliasRows} alias`,
