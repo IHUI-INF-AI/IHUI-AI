@@ -6041,7 +6041,7 @@
     "shareFail": "Share failed"
   },
   "sourceWeb": "Web",
-  "sourceApp": "手机",
+  "sourceApp": "Mobile",
   "hub": {
     "title": "Personal Hub",
     "subtitle": "Say one line. I turn it into something you can see.",
@@ -6060,6 +6060,22 @@
     "created": "Ticket created; workers dispatched: {count}",
     "duplicate": "Already submitted in this turn; no duplicate ticket",
     "notAccepted": "Not accepted ({disposition})",
-    "markRead": "Mark read"
+    "markRead": "Mark read",
+    "syncing": "Syncing…",
+    "submitting": "Submitting…",
+    "cloudUnavailable": "Cloud machines are not connected yet; saved as a pending item",
+    "authFailed": "Your session has expired. Please sign in again.",
+    "unread": "Unread",
+    "groupNeedsPerson": "Needs you",
+    "groupWorking": "In progress",
+    "groupIdle": "Parked",
+    "groupEnded": "Archived",
+    "channelWeb": "Web",
+    "channelMobile": "Mobile",
+    "channelDesktop": "Desktop",
+    "channelIm": "IM",
+    "channelCron": "Scheduled",
+    "channelGithub": "GitHub",
+    "channelApi": "API"
   }
 }
