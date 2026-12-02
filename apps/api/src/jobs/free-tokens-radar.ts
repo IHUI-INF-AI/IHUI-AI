@@ -23,17 +23,21 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 
-import {
-  freeTokenCandidates,
-  freeTokenSources,
-  type FreeTokenCandidate,
-} from '@ihui/database'
+import { freeTokenCandidates, freeTokenSources, type FreeTokenCandidate } from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
-import { extractPageItems, fetchHtmlDirect } from '../services/free-tokens/http.js'
+import {
+  extractPageItems,
+  fetchHtmlDirect,
+  isFeedUrl,
+  isMarkdownUrl,
+  parseMarkdownItems,
+  parseRssItems,
+} from '../services/free-tokens/http.js'
 import { DEFAULT_FREE_TOKEN_SOURCES } from '../services/free-tokens/sources.js'
+import { fetchHtmlRendered, RENDER_SOURCE_SLUGS } from '../services/free-tokens/render.js'
 import {
   classifyReject,
   hashText,
@@ -163,12 +167,18 @@ async function dueSources(limit = MAX_SOURCES_PER_RUN) {
     .orderBy(asc(freeTokenSources.lastFetchedAt))
     .limit(200)
 
-  return rows
-    .filter((row) => {
-      if (!row.lastFetchedAt) return true
-      return now.getTime() - row.lastFetchedAt.getTime() >= row.fetchIntervalMinutes * 60_000
-    })
-    .slice(0, limit)
+  return (
+    rows
+      .filter((row) => {
+        if (!row.lastFetchedAt) return true
+        return now.getTime() - row.lastFetchedAt.getTime() >= row.fetchIntervalMinutes * 60_000
+      })
+      // 这里必须显式把「从没抓过」的信源排到最前。PostgreSQL 的 ASC 默认 NULLS LAST，
+      // 新入库的信源 last_fetched_at 是 NULL，会一直排在队尾，永远轮不到——新加的
+      // 信源（Figma、Notion、WPS 这些）连续几轮都抓不到，就是这么来的。
+      .sort((a, b) => (a.lastFetchedAt?.getTime() ?? 0) - (b.lastFetchedAt?.getTime() ?? 0))
+      .slice(0, limit)
+  )
 }
 
 /** 模型判定 prompt。这段话就是这门生意的 KnowHow，改之前先想清楚代价。 */
@@ -179,9 +189,11 @@ export function buildJudgePrompt(input: {
   text: string
 }): string {
   return [
-    '你是免费额度审核员。下面是一条来自厂商官方页面的内容，请列出其中提到的每一个「用户不花钱就能拿到的额度」，逐个判定算不算羊毛。',
+    '你是免费福利审核员。下面是一条来自厂商官方页面或活动资讯站的内容，请列出其中提到的每一个「用户不花钱就能拿到的东西」，逐个判定算不算羊毛。',
     '',
-    '算羊毛的定义：普通人（不是付费用户、不先充值、不做返利推广）能真实领到，且对使用 AI 有实际价值。',
+    '可以不花钱拿到的东西，四类都算：额度类（API token、调用次数、赠金、代金券）、试用类（7/14/30 天免费试用、免费试用版）、功能类（长期免费版、免费模型、免费额度内可用功能）、权益类（注册送积分、签到送时长、学生/教育免费、限时免费会员）。',
+    '',
+    '算羊毛的定义：普通人（不是付费用户、不先充值、不做返利推广）能真实领到，且对使用这件产品/服务有实际价值——不限于 AI，软件、SaaS、云资源、设计/视频/办公工具同样算。',
     '',
     '不算羊毛的判定代码（命中就填对应代码，并写一句为什么不算）：',
     '- relay_station：API 中转站、接口站',
@@ -191,12 +203,12 @@ export function buildJudgePrompt(input: {
     '- prepay：要先充值才送',
     '- bundle_math：把多份额度相加写成一个大数字',
     '- old_model：只能用在过时模型上（如 GLM-4、DeepSeek v3、gpt-3.5）',
-    '- no_value：额度不可用于实际使用（仅宣传、仅抽奖且无实体额度）',
+    '- no_value：不可用于实际使用（仅宣传、仅抽奖且无实体额度）',
     '',
     '严格要求：',
     '1. 只依据原文，不要补充原文没有的信息，不要编造链接。',
     '2. 一条内容可能含多个活动，全部列出；一个都没有就返回空数组。',
-    '3. amountText 写原文的额度过法（如「100 积分」「$5 赠金」）；有单价依据时写进 amountBasis（如「官方 10 元买 2000 积分」）。',
+    '3. amountText 写原文的额度说法（如「100 积分」「$5 赠金」「30 天免费试用」「每月 10 小时免费」）；有单价依据时写进 amountBasis（如「官方 10 元买 2000 积分」）。',
     '4. quote 从原文里原样摘 1-3 句，作为以后巡查的判据，不要改写。',
     '5. deadline 只在原文明确写了日期时填 YYYY-MM-DD，没写就 null。',
     '6. cadence 只能是 daily / weekly / monthly / once。',
@@ -435,9 +447,19 @@ export async function syncFreeTokenRadar(
 
   for (const source of sources) {
     try {
-      const html = await fetchHtmlDirect(source.url)
+      // SPA 空壳与 Cloudflare 拦截站走内置浏览器渲染，拿到渲染后的 DOM 再走同一套解析。
+      // 渲染失败退回静态直连：宁可抓到空壳（会被预筛挡掉），也别让这个源整轮算失败。
+      const html = RENDER_SOURCE_SLUGS.has(source.slug)
+        ? ((await fetchHtmlRendered(source.url)) ?? (await fetchHtmlDirect(source.url)))
+        : await fetchHtmlDirect(source.url)
       result.fetched++
-      const items = extractPageItems(html, source.url)
+      // 三种页面各走各的解析：清单类 markdown、RSS 订阅、普通 HTML 页面。
+      // 媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
+      const items = isMarkdownUrl(source.url)
+        ? parseMarkdownItems(html, source.url)
+        : isFeedUrl(source.url)
+          ? parseRssItems(html, source.url)
+          : extractPageItems(html, source.url)
 
       // 社区源的首页一翻就是几十条，全放进来会把判定配额吃干，官方源的新活动反而排不上。
       // 每个非官方源每轮最多入 4 条，官方源不限。
@@ -448,7 +470,8 @@ export async function syncFreeTokenRadar(
         if (insertedThisSource >= perSourceCap) break
         const rawText = `${item.title}\n${item.text}`.slice(0, MAX_PROMPT_TEXT)
         const rawHash = hashText(`${source.id}|${rawText}`)
-        const pf = prefilter(`${item.title} ${item.text}`)
+        // tier>=2 的新闻/社区源走强词闸门：只有「免费+能领」同时出现才进队。
+        const pf = prefilter(`${item.title} ${item.text}`, { strict: source.tier !== 1 })
         if (!pf.hit) continue
         result.prefiltered++
         if (opts.dry) continue

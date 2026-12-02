@@ -80,6 +80,42 @@ export const PREFILTER_TERMS: readonly string[] = [
   'quota',
 ]
 
+/**
+ * 强词（动作类）：只有出现了「能领」的动作，才值得送模型。
+ *
+ * 2026-12-01 加：新闻源与社区源改用强词闸门。实测抓 IT之家/量子位/什么值得买
+ * 首页，44 条线索里 34 条判 not_wool（理由是「原文没有可领的活动」）——那些标题
+ * 只是正文里凑巧出现「免费」「限时」，并没有任何可领取的动作，白烧模型配额，
+ * 真活动反而排不上队。官方源不走这道闸。
+ */
+export const STRONG_ACTIVITY_TERMS: readonly string[] = [
+  '领取',
+  '领券',
+  '免费领',
+  '开通',
+  '注册即',
+  '注册送',
+  '新用户',
+  '新客',
+  '首月',
+  '试用',
+  '申请',
+  '活动',
+  '公测',
+  '内测',
+  '邀请',
+  '兑换',
+  '充值',
+  'api',
+  'token',
+  '密钥',
+  '额度',
+  'claim',
+  'redeem',
+  'signup',
+  'get started',
+]
+
 /** 预筛结果。terms 用于回溯误判，落库到 prefilter_terms。 */
 export interface PrefilterResult {
   hit: boolean
@@ -88,15 +124,22 @@ export interface PrefilterResult {
 
 /**
  * 关键词预筛。大小写不敏感；返回命中的词（原样，便于人工核对）。
+ *
+ * strict=true 时要求撒网词与强词同时命中，用于 tier>=2 的新闻/社区源。
  */
-export function prefilter(text: string): PrefilterResult {
+export function prefilter(text: string, opts: { strict?: boolean } = {}): PrefilterResult {
   const haystack = (text ?? '').toLowerCase()
   if (!haystack) return { hit: false, terms: [] }
   const terms: string[] = []
   for (const term of PREFILTER_TERMS) {
     if (haystack.includes(term.toLowerCase())) terms.push(term)
   }
-  return { hit: terms.length > 0, terms }
+  if (terms.length === 0) return { hit: false, terms: [] }
+  if (opts.strict) {
+    const strongHit = STRONG_ACTIVITY_TERMS.some((t) => haystack.includes(t.toLowerCase()))
+    if (!strongHit) return { hit: false, terms }
+  }
+  return { hit: true, terms }
 }
 
 // =============================================================================
@@ -552,6 +595,74 @@ export const OFFICIAL_VENDOR_HOSTS: readonly string[] = [
   'perplexity.ai',
   'x.ai',
   'google.com',
+  // 软件 / 工具 / 创作平台：这些站的 pricing 页本身就是官方活动页，
+  // 之前不在名单里 → isOfficialHost 判假 → 候选只能等「第二个来源」→ 永远卡在 promoted。
+  'figma.com',
+  'notion.so',
+  'notion.site',
+  'jetbrains.com',
+  'github.com',
+  'githubusercontent.com',
+  'canva.cn',
+  'canva.com',
+  'wps.cn',
+  'wps.com',
+  'jianying.com',
+  'capcut.com',
+  'capcut.cn',
+  'runway.com',
+  'runwayml.com',
+  'appsumo.com',
+  'klingai.com',
+  'kling.ai',
+  'elevenlabs.io',
+  'deepgram.com',
+  'assemblyai.com',
+  'replicate.com',
+  'cloudflare.com',
+  'huggingface.co',
+  'cohere.com',
+  'cerebras.ai',
+  'luma.ai',
+  'lumalabs.ai',
+  'ideogram.ai',
+  'suno.com',
+  'suno.ai',
+  'cursor.com',
+  'cursor.sh',
+  'midjourney.com',
+  'stability.ai',
+  'leonardo.ai',
+  'pika.art',
+  'heygen.com',
+  'synthesia.io',
+  'descript.com',
+  'otter.ai',
+  'grammarly.com',
+  'jasper.ai',
+  'copy.ai',
+  'writesonic.com',
+  'zapier.com',
+  'make.com',
+  'airtable.com',
+  'miro.com',
+  'linear.app',
+  'clickup.com',
+  // 国内补充
+  'huaweicloud.com',
+  'stepfun.com',
+  '01.ai',
+  'baichuan-ai.com',
+  'sensetime.com',
+  'sensecore.com',
+  'lingyiwanwu.com',
+  'tencentcloud.com',
+  'jdcloud.com',
+  'baidu.com',
+  'kuaishou.com',
+  'klingai.com.cn',
+  'doubao.com',
+  'volcengine.cn',
 ] as const
 
 /** URL 的 host 是否落在某个已知厂商的官方域名上（含子域）。 */
@@ -563,6 +674,93 @@ export function isOfficialHost(url: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * 厂商名归一：同一家被不同信源写成不同名字时，统一成唯一写法。
+ *
+ * 这是去重的第一道闸。实测踩过：freellmapi 写「Cloudflare Workers AI」、
+ * 官方页写「Cloudflare」，两条记录在库里算两家，页面上同一家免费额度出现两次；
+ * 「Moonshot AI」「月之暗面」「Kimi (Moonshot)」是同一家被三种写法切开。
+ * 归一放在落库那一刻做，比事后 SQL 清洗可靠——新条目一进来就是标准名。
+ */
+const PROVIDER_ALIASES: Record<string, string> = {
+  'cloudflare workers ai': 'Cloudflare',
+  cloudflare: 'Cloudflare',
+  'moonshot ai': '月之暗面 Kimi',
+  月之暗面: '月之暗面 Kimi',
+  '月之暗面 kimi': '月之暗面 Kimi',
+  'kimi (moonshot)': '月之暗面 Kimi',
+  kimi: '月之暗面 Kimi',
+  moonshot: '月之暗面 Kimi',
+  百度千帆: '百度智能云',
+  qianfan: '百度智能云',
+  百度智能云: '百度智能云',
+  智谱: '智谱 GLM',
+  glm: '智谱 GLM',
+  zhipuai: '智谱 GLM',
+  '智谱 glm': '智谱 GLM',
+  qwen: '通义千问 Qwen',
+  通义千问: '通义千问 Qwen',
+  '通义千问 qwen': '通义千问 Qwen',
+  gemini: 'Google Gemini',
+  'google gemini': 'Google Gemini',
+  'google ai studio': 'Google Gemini',
+  gpt: 'OpenAI GPT',
+  'openai gpt': 'OpenAI GPT',
+  openai: 'OpenAI GPT',
+  'gpt-oss': 'GPT-OSS',
+  'huggingface inference': 'Hugging Face Inference',
+  'hugging face inference': 'Hugging Face Inference',
+  huggingface: 'Hugging Face Inference',
+  'nvidia nim': 'NVIDIA NIM',
+  nvidia: 'NVIDIA NIM',
+  'ovh ai endpoints': 'OVH AI Endpoints',
+  'github models': 'GitHub Models',
+  elevenlabs: 'ElevenLabs',
+  minimax: 'MiniMax',
+  'moonshot ai (kimi)': '月之暗面 Kimi',
+  deepseek: 'DeepSeek',
+  groq: 'Groq',
+  cohere: 'Cohere',
+  cerebras: 'Cerebras',
+  mistral: 'Mistral',
+  openrouter: 'OpenRouter',
+  'together ai': 'Together AI',
+  assemblyai: 'AssemblyAI',
+  replit: 'Replit',
+  trae: 'Trae',
+  codeium: 'Codeium',
+  windsurf: 'Windsurf',
+  zed: 'Zed',
+  cursor: 'Cursor',
+  figma: 'Figma',
+  notion: 'Notion',
+  jetbrains: 'JetBrains',
+  grammarly: 'Grammarly',
+  'otter.ai': 'Otter.ai',
+  'fireflies.ai': 'Fireflies.ai',
+  fathom: 'Fathom',
+  zoom: 'Zoom',
+  slack: 'Slack',
+  wps: 'WPS',
+  runway: 'Runway',
+  'adobe firefly': 'Adobe Firefly',
+  'microsoft 365': 'Microsoft 365',
+  tencent: '腾讯混元',
+  腾讯混元: '腾讯混元',
+  hunyuan: '腾讯混元',
+  siliconflow: '硅基流动',
+  硅基流动: '硅基流动',
+  jimeng: '即梦 AI',
+  '即梦 ai': '即梦 AI',
+}
+
+/** 把厂商名归一成唯一写法；没登记的别名原样返回（不去猜）。 */
+export function normalizeProvider(name: string): string {
+  const trimmed = name.trim().replace(/\s+/g, ' ')
+  const key = trimmed.toLowerCase()
+  return PROVIDER_ALIASES[key] ?? trimmed
 }
 
 /**

@@ -49,6 +49,7 @@ import {
   hashText,
   hasOfficialLink,
   isOfficialHost,
+  normalizeProvider,
   normalizeText,
   offerSlug,
   parseAmountCny,
@@ -267,10 +268,7 @@ export async function countSourcesBySlug(now = new Date()): Promise<Map<string, 
     .where(
       and(
         eq(freeTokenCandidates.llmVerdict, 'wool'),
-        or(
-          eq(freeTokenCandidates.status, 'promoted'),
-          eq(freeTokenCandidates.status, 'published'),
-        ),
+        or(eq(freeTokenCandidates.status, 'promoted'), eq(freeTokenCandidates.status, 'published')),
         gte(freeTokenCandidates.discoveredAt, cutoff),
       ),
     )
@@ -280,11 +278,7 @@ export async function countSourcesBySlug(now = new Date()): Promise<Map<string, 
   for (const row of rows) {
     const key = row.sourceId ?? 'unknown'
     for (const wool of woolOffersOf(row.payload)) {
-      const slug = offerSlug(
-        wool.provider,
-        wool.cadence,
-        amountKey(wool.amountText) ?? wool.title,
-      )
+      const slug = offerSlug(wool.provider, wool.cadence, amountKey(wool.amountText) ?? wool.title)
       const set = map.get(slug) ?? new Set<string>()
       set.add(key)
       map.set(slug, set)
@@ -344,12 +338,7 @@ export async function promoteWoolCandidates(
   const existingByActivity = new Map<string, { slug: string }>()
   for (const row of existingRows) {
     if (!row.verifyUrl) continue
-    const key = activityFingerprint(
-      row.provider,
-      row.verifyUrl,
-      row.amountText,
-      row.title,
-    )
+    const key = activityFingerprint(row.provider, row.verifyUrl, row.amountText, row.title)
     if (!existingByActivity.has(key)) existingByActivity.set(key, { slug: row.slug })
   }
 
@@ -383,7 +372,17 @@ export async function promoteWoolCandidates(
       return (slugSources.get(slug)?.size ?? 0) >= 2
     })
     const linkedOfficial = hasOfficialLink(candidate.rawText ?? '')
-    if (src.tier !== 1 && !officialPage && !crossOk && !linkedOfficial) {
+    // 准入：以前这里卡「tier=1 或官方页或双来源或直链官方」四条，社区单来源一律跳过，
+    // 结果大量官方定价页因为域名不在白名单里被误判成社区源，永远停在 promoted——
+    // 用户看到的就是「判出 27 条，架上只有 11 条」。现在的纪律是：不拦，但标等级。
+    //   官方域名页 + 原话仍在        → verified
+    //   社区源但有交叉或直链官方页    → cross_only
+    //   社区单来源 / 抽不到原话       → unverified（页面显式标注，不冒充已核实）
+    // 只有两种情况仍然拒收：链接本身不是 http(s)（没法核实也没法跳转），
+    // 以及一页刷出超过 6 条（多半是把整张价目表当成了活动，会污染列表）。
+    const shapeOk = /^https?:\/\//i.test(candidate.sourceUrl ?? '')
+    const tooMany = wool.length > 6
+    if (!shapeOk || tooMany) {
       skipped++
       continue
     }
@@ -412,7 +411,7 @@ export async function promoteWoolCandidates(
       const amount = parseAmountCny(offer.amountText ?? '', offer.amountBasis)
       // 先认「同一个活动」：核实页 + 厂商 + 额度数字一致，就并进已有那条，不新建行。
       const activityKey = activityFingerprint(
-        offer.provider,
+        normalizeProvider(offer.provider),
         candidate.sourceUrl,
         offer.amountText,
         offer.title,
@@ -421,7 +420,11 @@ export async function promoteWoolCandidates(
       // 再去重键用额度指纹：模型对同一个活动每次措辞都不同，拿标题当键会把它繁殖成多行。
       const slug =
         existingSame?.slug ??
-        offerSlug(offer.provider, offer.cadence, amountKey(offer.amountText) ?? offer.title)
+        offerSlug(
+          normalizeProvider(offer.provider),
+          offer.cadence,
+          amountKey(offer.amountText) ?? offer.title,
+        )
       // published 只记「真新增」，merged 记「并进已有」；两个数加起来才是本轮写入条数。
       const isNew = !existingSame && !knownSlugs.has(slug)
       if (isNew) knownSlugs.add(slug)
@@ -445,7 +448,7 @@ export async function promoteWoolCandidates(
         .insert(freeTokenOffers)
         .values({
           slug,
-          provider: offer.provider.slice(0, 120),
+          provider: normalizeProvider(offer.provider).slice(0, 120),
           title: offer.title.slice(0, 240),
           cadence: offer.cadence,
           category: offer.category,
@@ -487,9 +490,7 @@ export async function promoteWoolCandidates(
             ...(downloadUrl ? { downloadUrl } : {}),
             // 只有这次真抓到原话才覆盖。抓取失败或抽不到对应句子时把旧原话写成空，
             // 巡查就失去唯一判据，下一次页面出现「活动结束」字样便把好条目误杀。
-            ...(quote
-              ? { quoteSnapshot: quote, quoteHash: hashText(quote), verifyStatus }
-              : {}),
+            ...(quote ? { quoteSnapshot: quote, quoteHash: hashText(quote), verifyStatus } : {}),
             baseLevel: baseLevelFor(offer.cadence, amount.cents),
             lastSeenAt: now,
             missCount: 0,
@@ -549,9 +550,18 @@ export async function checkOfferQuotes(
 
     // 上架时没取到原话的条目，无法用原话比对，只靠页面是否明说结束来判
     if (!quote) {
-      // 上架时没抓到原话，就没有可比对的判据。页面出现「活动结束」字眼也只记一次存疑，
-      // 攒到阈值才下架：定价页常年挂着「活动结束后恢复原价」这类说明，一次就盖章等于误杀。
-      const missCount = offer.missCount + (saidEnded ? 1 : 0)
+      // 上架时没抓到原话，就没有整句可比。这里退一步用额度里的数字当弱判据：
+      // 「2000 次」「100 万 token」这类数字若还在页面上，说明条目至少没整段消失。
+      // 2026-12-01 加这条是因为实测 11 条无原话条目全部 miss_count=0、永远挂不动，
+      // 等于失效清理对它们完全失灵。
+      // 短数字（0、1）在页面上遍地都是，当不了判据，只认两位及以上的量级数字。
+      const digits = (String(offer.amountText ?? '').match(/\d[\d,]*/g) ?? []).filter(
+        (d) => d.replace(/,/g, '').length >= 2,
+      )
+      const flatPage = pageText.replace(/,/g, '')
+      const digitsAlive =
+        digits.length === 0 ? true : digits.some((d) => flatPage.includes(d.replace(/,/g, '')))
+      const missCount = offer.missCount + (!digitsAlive || saidEnded ? 1 : 0)
       if (missCount >= MISS_THRESHOLD) {
         await endOffer(offer.id, now)
         ended++
@@ -875,10 +885,7 @@ export async function pruneOldCandidates(now = new Date()): Promise<number> {
   const deleted = await db
     .delete(freeTokenCandidates)
     .where(
-      and(
-        eq(freeTokenCandidates.status, 'rejected'),
-        lt(freeTokenCandidates.discoveredAt, cutoff),
-      ),
+      and(eq(freeTokenCandidates.status, 'rejected'), lt(freeTokenCandidates.discoveredAt, cutoff)),
     )
     .returning({ id: freeTokenCandidates.id })
   if (deleted.length > 0) logger.info('free-token: 候选清理', { pruned: deleted.length })
@@ -959,7 +966,11 @@ export async function runRecipeProbe(
       const root = process.env.IHUI_PROD_ROOT ?? process.cwd()
       const stateDir = join(root, '.tmp')
       mkdirSync(stateDir, { recursive: true })
-      writeFileSync(join(stateDir, 'free-token-recipe-probe.json'), JSON.stringify(summary, null, 2), 'utf8')
+      writeFileSync(
+        join(stateDir, 'free-token-recipe-probe.json'),
+        JSON.stringify(summary, null, 2),
+        'utf8',
+      )
     } catch (err) {
       logger.warn('free-token: 体检结论落盘失败（不影响本轮）', { err: String(err) })
     }

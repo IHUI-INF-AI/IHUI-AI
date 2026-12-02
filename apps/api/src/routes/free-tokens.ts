@@ -25,12 +25,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 
-import {
-  freeTokenCards,
-  freeTokenClaims,
-  freeTokenOffers,
-  freeTokenReports,
-} from '@ihui/database'
+import { freeTokenCards, freeTokenClaims, freeTokenOffers, freeTokenReports } from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
@@ -45,7 +40,11 @@ import {
 } from '../services/free-tokens/rules.js'
 import { matchRecipe } from '../services/free-tokens/claim-recipes.js'
 import { recordOfferClaim } from '../services/free-tokens/claim-record.js'
-import { getClaimRun, requestClaimResume, startClaimRun } from '../services/free-tokens/claim-runner.js'
+import {
+  getClaimRun,
+  requestClaimResume,
+  startClaimRun,
+} from '../services/free-tokens/claim-runner.js'
 
 const listQuerySchema = z.object({
   cadence: z.enum(['daily', 'weekly', 'monthly', 'once']).optional(),
@@ -223,12 +222,25 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
 
     // 在架与已结束分开查。两条混在一个 200 条的窗口里按权重排序，历史条目会一直攒，
     // 迟早把在架的都挤出窗口——页面变成一屏「已结束」，而真正能领的一条都不剩。
+    //
+    // 另外：未核实（verifyStatus='unverified'）一律不进在架列表。这类条目只有模型
+    // 转述、没有抓到官方页面原话，展示出去等于拿用户当测试样本——要么页面真出现过
+    // 那句话，要么不上。它们仍留在库里，等下一轮抓到原话就自动转 verified 出现在列表。
+    const verifiedOnly = ne(freeTokenOffers.verifyStatus, 'unverified')
     const activeWhere = cadence
-      ? and(eq(freeTokenOffers.status, 'active'), eq(freeTokenOffers.cadence, cadence))
-      : eq(freeTokenOffers.status, 'active')
+      ? and(
+          eq(freeTokenOffers.status, 'active'),
+          eq(freeTokenOffers.cadence, cadence),
+          verifiedOnly,
+        )
+      : and(eq(freeTokenOffers.status, 'active'), verifiedOnly)
     const endedWhere = cadence
-      ? and(ne(freeTokenOffers.status, 'active'), eq(freeTokenOffers.cadence, cadence))
-      : ne(freeTokenOffers.status, 'active')
+      ? and(
+          ne(freeTokenOffers.status, 'active'),
+          ne(freeTokenOffers.status, 'merged'),
+          eq(freeTokenOffers.cadence, cadence),
+        )
+      : and(ne(freeTokenOffers.status, 'active'), ne(freeTokenOffers.status, 'merged'))
 
     const activeRows =
       status === 'ended'
@@ -777,7 +789,11 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       // healthy 的定义很窄：全部可达且全部停在登录墙。任何一家没停在墙前，
       // 要么改版了、要么直接放行到控制台，配方都该重新核对。
       const verdict =
-        unreachable > 0 ? 'unreachable' : (probe.atLoginWall ?? 0) === total ? 'healthy' : 'attention'
+        unreachable > 0
+          ? 'unreachable'
+          : (probe.atLoginWall ?? 0) === total
+            ? 'healthy'
+            : 'attention'
       return success({ probe, verdict })
     } catch {
       return success({ probe: null, verdict: 'unknown' })
