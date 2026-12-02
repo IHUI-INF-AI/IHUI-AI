@@ -65,6 +65,12 @@ class OpenAIProvider(BaseProvider):
         }
         # function calling:OpenAI 用 JSON schema 格式,直接透传 tools/tool_choice
         if tools:
+            # W3-1(2026-12-01):IHUI_STRICT_TOOLS=1 时把宽松 schema 转成 strict 封闭版;
+            # 默认关,关闭路径与历史逐字一致。真实参数校验仍用原始 schema,不在这里改变。
+            from app.services.tool_schema_adapter import strict_tools_enabled, to_strict_tools
+
+            if strict_tools_enabled():
+                tools = to_strict_tools(tools)
             payload["tools"] = tools
             if "tool_choice" in kwargs:
                 payload["tool_choice"] = kwargs.pop("tool_choice")

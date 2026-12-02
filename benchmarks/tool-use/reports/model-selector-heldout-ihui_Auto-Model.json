@@ -1,0 +1,54 @@
+{
+  "provider": "ihui_relay",
+  "model": "ihui/Auto-Model",
+  "cases": "heldout",
+  "total": 1,
+  "correct": 0,
+  "top1": 0.0,
+  "valid": 0,
+  "top1_valid": 0,
+  "invalid": 1,
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "misses": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_create_refund"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 2.64,
+      "raw": "ERROR: 403 Client Error: Forbidden for url: https://api.x5m5x.com/v1/chat/completions"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_create_refund"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 2.64,
+      "raw": "ERROR: 403 Client Error: Forbidden for url: https://api.x5m5x.com/v1/chat/completions"
+    }
+  ]
+}

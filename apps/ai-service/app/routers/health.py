@@ -75,4 +75,29 @@ async def health_ready() -> dict[str, Any]:
             return {"status": "not_ready", "checks": checks, "error": "litellm not installed"}
 
     return {"status": "ready", "checks": checks}
+
+
+@router.get("/health/model-tiers")
+async def health_model_tiers(limit: int = 20) -> dict[str, Any]:
+    """模型档位只读快照：有几档、哪档在冷却、最近为什么降级。
+
+    只读内存态，不探活、不打外部请求、不返回 prompt 或密钥；
+    limit 只限制返回的最近 fallback 条数（内部夹到 1–200）。
+    """
+    from app.services.combo_router import combo_router
+
+    return combo_router.get_model_tier_snapshot(limit=limit)
+
+
+@router.get("/health/model-fallback-events")
+async def health_model_fallback_events(hours: int = 24, limit: int = 20) -> dict[str, Any]:
+    """降级台账：过去 N 小时降了多少次、按原因分布、最近明细。
+
+    只返回路由元数据（档位/原因/耗时/错误摘要），不含 prompt 与密钥；
+    DB 不可用时 ok=False 但端点仍 200，避免观测缺口把服务判死。
+    """
+    from app.services.model_fallback_events import summarize
+
+    return await summarize(hours=hours, limit=limit)
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

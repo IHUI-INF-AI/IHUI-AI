@@ -192,11 +192,69 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+ASSERT_CHECKS: tuple[tuple[str, str, str, float], ...] = (
+    ("工具数", "tool_count", "at_least", 0.0),
+    ("schema tokens", "schema_tokens", "at_most", 0.02),
+    ("strict 兼容", "strict_compatible", "at_least", 0.0),
+    ("参数说明覆盖率", "param_description_coverage", "at_least", 0.0),
+    ("同义/近义对", "duplicate_pair_count", "at_most", 0.0),
+    ("outputSchema", "tools_with_output_schema", "at_least", 0.0),
+    ("工具示例", "tools_with_examples", "at_least", 0.0),
+)
+
+
+def _metric(report: dict[str, Any], key: str) -> Any:
+    if key == "duplicate_pair_count":
+        return len(report.get("duplicate_pairs") or [])
+    return report.get(key)
+
+
+def run_assert(report: dict[str, Any], baseline: dict[str, Any], baseline_path: Path) -> int:
+    """棘轮判据：只允许变好；变差或基线未登记的一律红。
+
+    方向说明：
+    - at_least：当前不得低于基线（工具数、strict、覆盖率、契约、示例）；
+    - at_most：当前不得高于基线（schema tokens 给 2% 噪声余量、同义对为零容忍）。
+    """
+    print(f"\n工具面棘轮: 基线 {baseline.get('pinnedAt', '?')}@{baseline.get('commit', '?')}（{baseline_path}）")
+    rows: list[tuple[str, str, str, str]] = []
+    failed = 0
+    for label, key, direction, tolerance in ASSERT_CHECKS:
+        current = _metric(report, key)
+        want = baseline.get(key)
+        if want is None:
+            rows.append((label, "未登记", str(current), "FAIL"))
+            failed += 1
+            continue
+        if direction == "at_least":
+            ok = current >= want
+            limit = str(want)
+        else:
+            ceiling = want * (1 + tolerance)
+            ok = current <= ceiling
+            limit = f"{want}（上限 {ceiling:.2f}）" if tolerance else str(want)
+        rows.append((label, limit, str(current), "PASS" if ok else "FAIL"))
+        if not ok:
+            failed += 1
+    print("\n| 指标 | 基线 | 当前 | 判定 |")
+    print("|---|---:|---:|---|")
+    for label, limit, current, verdict in rows:
+        print(f"| {label} | {limit} | {current} | {verdict} |")
+    if failed:
+        print(f"\n[assert] 工具面回退 {failed} 项；要么修回去，要么显式 --update-baseline 并写清理由。")
+        return 1
+    print("\n[assert] 工具面 7 项全绿。")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", dest="json_path", default="benchmarks/tool-use/reports/tool-surface-baseline.json")
     parser.add_argument("--md", dest="md_path", default="benchmarks/tool-use/reports/tool-surface-baseline.md")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--assert", dest="assert_ratchet", action="store_true", help="按棘轮基线判红绿，回退返回 1")
+    parser.add_argument("--baseline", dest="baseline_path", default="benchmarks/tool-use/data/surface-baseline.json")
+    parser.add_argument("--update-baseline", action="store_true", help="显式刷新棘轮基线（需在报告里写明理由）")
     args = parser.parse_args()
 
     report = audit()
@@ -207,6 +265,31 @@ def main() -> int:
     md_path.write_text(render_markdown(report), encoding="utf-8")
     if not args.quiet:
         print(render_markdown(report))
+
+    baseline_path = REPO_ROOT / args.baseline_path
+    if args.update_baseline:
+        baseline = {
+            "pinnedAt": "2026-12-01",
+            "commit": "581709640",
+            "note": "工具面棘轮基线：只允许变好；刷新必须写明本轮改了什么，禁止为消红而改基线",
+            "tool_count": report["tool_count"],
+            "schema_tokens": report["schema_tokens"],
+            "strict_compatible": report["strict_compatible"],
+            "param_description_coverage": report["param_description_coverage"],
+            "duplicate_pair_count": len(report.get("duplicate_pairs") or []),
+            "tools_with_output_schema": report["tools_with_output_schema"],
+            "tools_with_examples": report["tools_with_examples"],
+        }
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        baseline_path.write_text(json.dumps(baseline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"\n[baseline] 已刷新 {baseline_path}")
+
+    if args.assert_ratchet:
+        if not baseline_path.exists():
+            print(f"[assert] 基线不存在: {baseline_path}")
+            return 1
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        return run_assert(report, baseline, baseline_path)
     return 0
 
 

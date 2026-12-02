@@ -1,0 +1,358 @@
+{
+  "provider": "nvidia",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "cases": "heldout",
+  "total": 10,
+  "correct": 0,
+  "top1": 0.0,
+  "invalid": 10,
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "misses": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_create_refund"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.49,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_list_arrears",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.48,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": [
+        "edu_create_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_my_bills",
+        "hr_my_payroll"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.41,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": [
+        "edu_list_tuition_fees"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_tuition_fees",
+        "edu_list_arrears",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.45,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": [
+        "edu_payment_summary"
+      ],
+      "candidates": [
+        "get_publish_stats",
+        "edu_payment_summary",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "social_insurance_calc"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.39,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": [
+        "edu_list_fee_reminders"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": [
+        "edu_list_refunds"
+      ],
+      "candidates": [
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_create_refund",
+        "edu_list_refunds",
+        "team_task"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.43,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": [
+        "edu_reject_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.39,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_create_refund"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.49,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_list_arrears",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.48,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": [
+        "edu_create_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_my_bills",
+        "hr_my_payroll"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.41,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": [
+        "edu_list_tuition_fees"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_tuition_fees",
+        "edu_list_arrears",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.45,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": [
+        "edu_payment_summary"
+      ],
+      "candidates": [
+        "get_publish_stats",
+        "edu_payment_summary",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "social_insurance_calc"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.39,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": [
+        "edu_list_fee_reminders"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_my_bills"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.42,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": [
+        "edu_list_refunds"
+      ],
+      "candidates": [
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_create_refund",
+        "edu_list_refunds",
+        "team_task"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.43,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": [
+        "edu_reject_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 60.39,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=60)"
+    }
+  ]
+}

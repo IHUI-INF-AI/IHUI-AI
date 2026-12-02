@@ -1,0 +1,1104 @@
+{
+  "metadata": {
+    "benchmark": "tool-use",
+    "split": "multitool",
+    "cases": 30,
+    "retrieval": "hybrid alpha=0.4 + tool examples",
+    "per_query": 8,
+    "max_subqueries": 4,
+    "limit": 20,
+    "coverage": 0.9778,
+    "all": 0.9333,
+    "all_count": 28
+  },
+  "rows": [
+    {
+      "id": "multi-edu-001",
+      "expected": [
+        "edu_create_payment_record",
+        "edu_list_arrears",
+        "edu_send_fee_reminder_batch"
+      ],
+      "hit": [
+        "edu_create_payment_record",
+        "edu_list_arrears",
+        "edu_send_fee_reminder_batch"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "edu_list_arrears",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder_batch",
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_create_payment_record",
+        "edu_my_bills",
+        "edu_list_payment_records",
+        "social_insurance_calc"
+      ]
+    },
+    {
+      "id": "multi-edu-002",
+      "expected": [
+        "edu_create_payment_record",
+        "edu_list_tuition_fees",
+        "edu_my_bills"
+      ],
+      "hit": [
+        "edu_create_payment_record",
+        "edu_list_tuition_fees",
+        "edu_my_bills"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "edu_list_tuition_fees",
+        "special_deduction_calc",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_payment_summary",
+        "edu_my_bills",
+        "edu_list_students",
+        "social_insurance_calc",
+        "ai_payroll_handoff",
+        "edu_create_refund",
+        "ai_tax_filing",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "orchestrate_agents",
+        "edu_list_fee_reminders",
+        "ai_bookkeeping"
+      ]
+    },
+    {
+      "id": "multi-edu-003",
+      "expected": [
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_send_fee_reminder"
+      ],
+      "hit": [
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_send_fee_reminder"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "edu_create_refund",
+        "edu_send_fee_reminder",
+        "edu_approve_refund",
+        "edu_my_bills",
+        "edu_reject_refund",
+        "run_in_background",
+        "edu_list_refunds",
+        "edu_send_fee_reminder_batch",
+        "hr_gap_ops",
+        "hr_payout_ops",
+        "ai_reimbursement",
+        "apply_patch_set",
+        "create_automation",
+        "finance_tax_ops",
+        "edu_list_students",
+        "run_workflow",
+        "finance_ledger_ops",
+        "video_generation"
+      ]
+    },
+    {
+      "id": "multi-edu-004",
+      "expected": [
+        "edu_list_payment_records",
+        "edu_payment_summary",
+        "send_team_message"
+      ],
+      "hit": [
+        "edu_list_payment_records",
+        "edu_payment_summary"
+      ],
+      "missing": [
+        "send_team_message"
+      ],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "edu_payment_summary",
+        "edu_list_tuition_fees",
+        "edu_send_fee_reminder",
+        "hr_payout_ops",
+        "edu_list_payment_records",
+        "ai_payroll_handoff",
+        "edu_list_students",
+        "edu_send_fee_reminder_batch",
+        "hr_my_attendance",
+        "edu_create_payment_record",
+        "edu_list_fee_reminders",
+        "social_insurance_calc",
+        "edu_list_refunds",
+        "subagent_job",
+        "hr_gap_ops",
+        "hr_my_payroll",
+        "terminal",
+        "edu_create_refund",
+        "run_in_background"
+      ]
+    },
+    {
+      "id": "multi-edu-005",
+      "expected": [
+        "edu_create_payment_record",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder_batch"
+      ],
+      "hit": [
+        "edu_create_payment_record",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder_batch"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "edu_send_fee_reminder",
+        "investigate_codebase",
+        "edu_send_fee_reminder_batch",
+        "edu_list_fee_reminders",
+        "edu_list_arrears",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "read_tool_output",
+        "hr_gap_ops",
+        "send_team_message",
+        "workflow_resume",
+        "schedule_wakeup",
+        "hr_payout_ops",
+        "list_project_rules",
+        "workflow_trigger",
+        "edu_list_refunds"
+      ]
+    },
+    {
+      "id": "multi-fin-001",
+      "expected": [
+        "hr_gap_ops",
+        "hr_my_payroll",
+        "hr_payroll_calc"
+      ],
+      "hit": [
+        "hr_gap_ops",
+        "hr_my_payroll",
+        "hr_payroll_calc"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "hr_my_payroll",
+        "hr_gap_ops",
+        "hr_my_payroll_periods",
+        "ai_reimbursement",
+        "hr_payroll_calc",
+        "ai_payroll_handoff",
+        "ai_tax_filing",
+        "generate_report",
+        "hr_my_attendance",
+        "generate_chart",
+        "social_insurance_calc",
+        "ai_bookkeeping",
+        "edu_my_bills",
+        "generate_test",
+        "special_deduction_calc",
+        "hr_insurance_readiness"
+      ]
+    },
+    {
+      "id": "multi-fin-002",
+      "expected": [
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "finance_ledger_ops"
+      ],
+      "hit": [
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "finance_ledger_ops"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "ai_reimbursement",
+        "finance_tax_ops",
+        "finance_ledger_ops",
+        "ai_tax_filing",
+        "ai_bookkeeping",
+        "edu_create_payment_record",
+        "ai_payroll_handoff",
+        "hr_gap_ops",
+        "hr_payout_ops",
+        "special_deduction_calc",
+        "edu_payment_summary",
+        "generate_report",
+        "hr_my_attendance",
+        "edu_my_bills",
+        "social_insurance_calc",
+        "edu_create_refund"
+      ]
+    },
+    {
+      "id": "multi-fin-003",
+      "expected": [
+        "ai_payroll_handoff",
+        "hr_my_attendance",
+        "hr_payroll_calc"
+      ],
+      "hit": [
+        "ai_payroll_handoff",
+        "hr_my_attendance",
+        "hr_payroll_calc"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "ai_payroll_handoff",
+        "social_insurance_calc",
+        "hr_my_payroll_periods",
+        "hr_gap_ops",
+        "edu_list_arrears",
+        "hr_my_leaves",
+        "edu_create_payment_record",
+        "ai_reimbursement",
+        "hr_insurance_readiness",
+        "hr_lifecycle_ops",
+        "hr_payout_ops",
+        "edu_list_fee_reminders"
+      ]
+    },
+    {
+      "id": "multi-fin-004",
+      "expected": [
+        "hr_insurance_readiness",
+        "hr_lifecycle_ops",
+        "social_insurance_calc"
+      ],
+      "hit": [
+        "hr_insurance_readiness",
+        "hr_lifecycle_ops",
+        "social_insurance_calc"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "hr_lifecycle_ops",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_gap_ops",
+        "hr_payroll_calc",
+        "hr_my_attendance",
+        "workbook_open",
+        "hr_my_payroll",
+        "ai_tax_filing",
+        "ai_reimbursement",
+        "ai_payroll_handoff",
+        "hr_my_payroll_periods",
+        "list_publish_accounts",
+        "special_deduction_calc"
+      ]
+    },
+    {
+      "id": "multi-fin-005",
+      "expected": [
+        "hr_my_attendance",
+        "hr_my_leaves"
+      ],
+      "hit": [
+        "hr_my_attendance",
+        "hr_my_leaves"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "hr_my_leaves",
+        "hr_my_attendance",
+        "hr_payroll_calc",
+        "hr_insurance_readiness",
+        "hr_my_payroll",
+        "hr_gap_ops",
+        "update_publish_draft",
+        "request_business_form",
+        "edu_my_bills",
+        "file_edit",
+        "ai_tax_filing",
+        "social_insurance_calc",
+        "todo_write",
+        "ai_bookkeeping",
+        "ai_payroll_handoff",
+        "create_artifact",
+        "hr_my_payroll_periods",
+        "hr_lifecycle_ops"
+      ]
+    },
+    {
+      "id": "multi-code-001",
+      "expected": [
+        "file_edit",
+        "git_operations",
+        "run_command"
+      ],
+      "hit": [
+        "file_edit",
+        "git_operations",
+        "run_command"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "git_operations",
+        "generate_test",
+        "find_import_edges",
+        "run_command",
+        "review_pr",
+        "notebook_edit",
+        "list_symbol_definitions",
+        "run_in_background",
+        "apply_patch_set",
+        "render_repo_tree",
+        "finance_tax_ops",
+        "proactive_suggestion",
+        "auto_rebuild_codebase",
+        "file_edit",
+        "run_workflow",
+        "investigate_codebase",
+        "finance_ledger_ops",
+        "orchestrate_agents",
+        "analyze_code",
+        "computer_keyboard_press"
+      ]
+    },
+    {
+      "id": "multi-code-002",
+      "expected": [
+        "generate_test",
+        "investigate_codebase",
+        "run_in_background"
+      ],
+      "hit": [
+        "generate_test",
+        "investigate_codebase",
+        "run_in_background"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "run_in_background",
+        "investigate_codebase",
+        "generate_test",
+        "run_workflow",
+        "hr_gap_ops",
+        "browser_network_requests",
+        "proactive_suggestion",
+        "subagent_job",
+        "run_command",
+        "get_publish_task",
+        "bg_task_status",
+        "schedule_task",
+        "ai_reimbursement",
+        "computer_keyboard_press",
+        "orchestrate_agents",
+        "request_business_form",
+        "auto_rebuild_codebase"
+      ]
+    },
+    {
+      "id": "multi-code-003",
+      "expected": [
+        "git_operations",
+        "review_pr",
+        "run_command"
+      ],
+      "hit": [
+        "git_operations",
+        "review_pr",
+        "run_command"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "review_pr",
+        "run_command",
+        "git_operations",
+        "generate_test",
+        "search_web",
+        "hr_gap_ops",
+        "run_in_background",
+        "search_codebase",
+        "hr_lifecycle_ops",
+        "web_search",
+        "run_workflow",
+        "finance_ledger_ops",
+        "crawl_site",
+        "proactive_suggestion",
+        "analyze_code",
+        "resolve_conflict",
+        "workflow_resume",
+        "hr_payroll_calc",
+        "orchestrate_agents",
+        "terminal"
+      ]
+    },
+    {
+      "id": "multi-code-004",
+      "expected": [
+        "index_codebase",
+        "list_symbol_definitions",
+        "read_file"
+      ],
+      "hit": [
+        "index_codebase",
+        "list_symbol_definitions",
+        "read_file"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "index_codebase",
+        "read_file",
+        "list_symbol_definitions",
+        "auto_rebuild_codebase",
+        "search_codebase",
+        "write_file",
+        "db_query",
+        "get_diagnostics",
+        "investigate_codebase",
+        "file_search",
+        "analyze_code",
+        "knowledge_lookup",
+        "parse_document",
+        "get_tool_schema",
+        "read_image",
+        "sheet_formula_validate",
+        "workbook_open",
+        "sheet_formula_eval",
+        "browser_switch_tab",
+        "present_files"
+      ]
+    },
+    {
+      "id": "multi-code-005",
+      "expected": [
+        "apply_patch_set",
+        "find_import_edges",
+        "list_files"
+      ],
+      "hit": [
+        "apply_patch_set",
+        "find_import_edges",
+        "list_files"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "list_files",
+        "apply_patch_set",
+        "find_import_edges",
+        "file_edit",
+        "index_codebase",
+        "list_project_rules",
+        "edu_send_fee_reminder_batch",
+        "render_repo_tree",
+        "sheet_formula_eval",
+        "present_files",
+        "list_symbol_definitions",
+        "file_search",
+        "write_file",
+        "hr_my_payroll_periods",
+        "analyze_code",
+        "terminal",
+        "search_codebase",
+        "read_file",
+        "list_publish_tasks",
+        "resolve_conflict"
+      ]
+    },
+    {
+      "id": "multi-web-001",
+      "expected": [
+        "browser_click_element",
+        "browser_navigate",
+        "browser_screenshot"
+      ],
+      "hit": [
+        "browser_click_element",
+        "browser_navigate",
+        "browser_screenshot"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "browser_click_element",
+        "browser_screenshot",
+        "run_in_background",
+        "computer_screenshot_screen",
+        "browser_navigate",
+        "list_publish_accounts",
+        "screenshot_url",
+        "subagent_job",
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+        "bg_task_status",
+        "get_publish_acceptance",
+        "vision_analyze",
+        "workbook_open",
+        "prepare_publish_draft",
+        "browser_console_messages",
+        "read_image",
+        "schedule_task",
+        "send_to_session",
+        "terminal"
+      ]
+    },
+    {
+      "id": "multi-web-002",
+      "expected": [
+        "crawl_site",
+        "fetch_readable",
+        "generate_report"
+      ],
+      "hit": [
+        "crawl_site",
+        "fetch_readable",
+        "generate_report"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "fetch_readable",
+        "generate_report",
+        "map_site",
+        "fetch_url",
+        "create_artifact",
+        "document_tables",
+        "generate_chart",
+        "crawl_site",
+        "extract_web",
+        "video_generation",
+        "configure_automation_task",
+        "browser_extract_dom",
+        "generate_content",
+        "extract_document_assets",
+        "image_generation",
+        "parse_document",
+        "browser_selfcheck",
+        "generate_test",
+        "review_pr"
+      ]
+    },
+    {
+      "id": "multi-web-003",
+      "expected": [
+        "browser_click_element",
+        "browser_switch_tab",
+        "browser_wait_for_element"
+      ],
+      "hit": [
+        "browser_click_element",
+        "browser_switch_tab",
+        "browser_wait_for_element"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "browser_switch_tab",
+        "browser_click_element",
+        "computer_mouse_click",
+        "browser_close_tab",
+        "computer_keyboard_press",
+        "browser_screenshot",
+        "ai_tax_filing",
+        "browser_selfcheck",
+        "ai_bookkeeping",
+        "fetch_url",
+        "browser_wait_for_element",
+        "hr_gap_ops",
+        "computer_keyboard_hotkey",
+        "fetch_readable",
+        "request_business_form",
+        "computer_mouse_move",
+        "crawl_site",
+        "git_operations",
+        "computer_mouse_scroll",
+        "browser_scroll"
+      ]
+    },
+    {
+      "id": "multi-web-004",
+      "expected": [
+        "browser_click_element",
+        "browser_select_option",
+        "browser_type_text"
+      ],
+      "hit": [
+        "browser_select_option",
+        "browser_type_text"
+      ],
+      "missing": [
+        "browser_click_element"
+      ],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "browser_select_option",
+        "file_search",
+        "web_search",
+        "search_web",
+        "db_query",
+        "search_codebase",
+        "list_project_rules",
+        "image_search",
+        "social_insurance_calc",
+        "ask_user_question",
+        "session_search",
+        "browser_type_text",
+        "index_codebase",
+        "video_generation",
+        "image_generation",
+        "knowledge_lookup",
+        "browser_scroll"
+      ]
+    },
+    {
+      "id": "multi-web-005",
+      "expected": [
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_screenshot"
+      ],
+      "hit": [
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_screenshot"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_screenshot",
+        "computer_screenshot_screen",
+        "investigate_codebase",
+        "browser_selfcheck",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "request_business_form",
+        "get_diagnostics",
+        "hr_my_leaves",
+        "advisor_consult",
+        "vision_analyze",
+        "db_query",
+        "git_operations",
+        "read_image",
+        "hr_my_attendance",
+        "terminal",
+        "computer_clipboard_get",
+        "knowledge_lookup"
+      ]
+    },
+    {
+      "id": "multi-desk-001",
+      "expected": [
+        "computer_active_window",
+        "computer_clipboard_get",
+        "computer_screenshot_screen"
+      ],
+      "hit": [
+        "computer_active_window",
+        "computer_clipboard_get",
+        "computer_screenshot_screen"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "computer_screenshot_screen",
+        "computer_active_window",
+        "computer_clipboard_set",
+        "generate_content",
+        "computer_mouse_scroll",
+        "screenshot_url",
+        "create_publish_draft",
+        "computer_clipboard_get",
+        "browser_screenshot",
+        "read_file",
+        "browser_selfcheck_screenshot",
+        "browser_scroll",
+        "precheck_content",
+        "file_search",
+        "browser_console_messages",
+        "session_search",
+        "browser_selfcheck",
+        "fetch_url",
+        "vision_analyze",
+        "send_team_message"
+      ]
+    },
+    {
+      "id": "multi-desk-002",
+      "expected": [
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "computer_mouse_click"
+      ],
+      "hit": [
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "computer_mouse_click"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "computer_mouse_click",
+        "computer_keyboard_type",
+        "computer_keyboard_press",
+        "browser_type_text",
+        "computer_mouse_move",
+        "browser_click_element",
+        "read_image",
+        "run_in_background",
+        "audio_transcription",
+        "context_recall",
+        "terminal",
+        "computer_mouse_scroll",
+        "ai_reimbursement",
+        "edu_create_refund",
+        "browser_selfcheck",
+        "request_business_form",
+        "search_codebase",
+        "hr_gap_ops",
+        "read_tool_output",
+        "hr_payout_ops"
+      ]
+    },
+    {
+      "id": "multi-desk-003",
+      "expected": [
+        "computer_clipboard_get",
+        "computer_mouse_scroll",
+        "computer_screenshot_screen"
+      ],
+      "hit": [
+        "computer_clipboard_get",
+        "computer_mouse_scroll",
+        "computer_screenshot_screen"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "computer_mouse_scroll",
+        "browser_screenshot",
+        "computer_clipboard_get",
+        "computer_screenshot_screen",
+        "computer_clipboard_set",
+        "browser_scroll",
+        "screenshot_url",
+        "todo_read",
+        "browser_selfcheck_screenshot",
+        "read_team_inbox",
+        "present_files",
+        "vision_analyze",
+        "read_image",
+        "send_team_message",
+        "read_tool_output",
+        "browser_select_option",
+        "read_file",
+        "proactive_suggestion",
+        "browser_console_messages",
+        "todo_write"
+      ]
+    },
+    {
+      "id": "multi-desk-004",
+      "expected": [
+        "computer_active_window",
+        "computer_clipboard_set",
+        "computer_keyboard_hotkey"
+      ],
+      "hit": [
+        "computer_active_window",
+        "computer_clipboard_set",
+        "computer_keyboard_hotkey"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "computer_keyboard_hotkey",
+        "computer_clipboard_get",
+        "computer_active_window",
+        "computer_clipboard_set",
+        "computer_mouse_scroll",
+        "computer_keyboard_press",
+        "read_file",
+        "computer_keyboard_type",
+        "proactive_suggestion",
+        "browser_scroll",
+        "hr_my_payroll",
+        "computer_screenshot_screen",
+        "web_search",
+        "ai_tax_filing",
+        "hr_gap_ops",
+        "computer_mouse_click",
+        "browser_screenshot",
+        "browser_switch_tab",
+        "create_publish_draft",
+        "get_publish_stats"
+      ]
+    },
+    {
+      "id": "multi-desk-005",
+      "expected": [
+        "computer_keyboard_type",
+        "computer_mouse_click",
+        "computer_mouse_move"
+      ],
+      "hit": [
+        "computer_keyboard_type",
+        "computer_mouse_click",
+        "computer_mouse_move"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "computer_mouse_move",
+        "computer_mouse_click",
+        "file_search",
+        "search_web",
+        "browser_click_element",
+        "computer_mouse_scroll",
+        "search_codebase",
+        "ai_tax_filing",
+        "web_search",
+        "browser_hover",
+        "ai_bookkeeping",
+        "session_search",
+        "computer_keyboard_press",
+        "image_search",
+        "computer_keyboard_hotkey",
+        "browser_selfcheck",
+        "browser_type_text",
+        "browser_scroll",
+        "index_codebase",
+        "computer_keyboard_type"
+      ]
+    },
+    {
+      "id": "multi-media-001",
+      "expected": [
+        "audio_transcription",
+        "generate_report",
+        "send_team_message"
+      ],
+      "hit": [
+        "audio_transcription",
+        "generate_report",
+        "send_team_message"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "audio_transcription",
+        "team_task",
+        "generate_report",
+        "send_team_message",
+        "voice_tts",
+        "notebook_edit",
+        "summarize_artifacts",
+        "hr_payout_ops",
+        "video_generation",
+        "investigate_codebase",
+        "list_publish_tasks",
+        "computer_keyboard_type",
+        "orchestrate_agents",
+        "browser_type_text",
+        "todo_write",
+        "edu_send_fee_reminder_batch",
+        "ai_payroll_handoff",
+        "generate_content",
+        "ai_bookkeeping",
+        "read_team_inbox"
+      ]
+    },
+    {
+      "id": "multi-media-002",
+      "expected": [
+        "document_tables",
+        "generate_chart",
+        "parse_document"
+      ],
+      "hit": [
+        "document_tables",
+        "generate_chart",
+        "parse_document"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "parse_document",
+        "document_tables",
+        "generate_chart",
+        "image_generation",
+        "analyze_code",
+        "vision_analyze",
+        "browser_extract_dom",
+        "read_image",
+        "extract_document_assets",
+        "present_files",
+        "extract_web",
+        "image_edit",
+        "sheet_formula_eval",
+        "edu_list_students",
+        "fetch_url",
+        "get_diagnostics",
+        "sheet_formula_validate"
+      ]
+    },
+    {
+      "id": "multi-media-003",
+      "expected": [
+        "image_generation",
+        "image_search",
+        "present_files"
+      ],
+      "hit": [
+        "image_generation",
+        "image_search",
+        "present_files"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "generate_report",
+        "present_files",
+        "create_artifact",
+        "image_search",
+        "generate_chart",
+        "search_web",
+        "image_generation",
+        "find_import_edges",
+        "web_search",
+        "file_search",
+        "generate_content",
+        "fetch_readable",
+        "hr_payout_ops",
+        "video_generation",
+        "search_codebase",
+        "read_file",
+        "music_generation",
+        "extract_document_assets",
+        "read_image",
+        "generate_test"
+      ]
+    },
+    {
+      "id": "multi-media-004",
+      "expected": [
+        "generate_report",
+        "read_image",
+        "vision_analyze"
+      ],
+      "hit": [
+        "generate_report",
+        "read_image",
+        "vision_analyze"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "read_image",
+        "vision_analyze",
+        "proactive_suggestion",
+        "image_edit",
+        "image_generation",
+        "analyze_code",
+        "generate_content",
+        "computer_clipboard_get",
+        "parse_document",
+        "generate_report",
+        "generate_chart",
+        "video_generation",
+        "ai_reimbursement",
+        "image_search",
+        "orchestrate_agents",
+        "music_generation",
+        "computer_clipboard_set",
+        "get_publish_stats",
+        "notebook_edit",
+        "extract_document_assets"
+      ]
+    },
+    {
+      "id": "multi-media-005",
+      "expected": [
+        "create_artifact",
+        "knowledge_lookup",
+        "session_search"
+      ],
+      "hit": [
+        "create_artifact",
+        "knowledge_lookup",
+        "session_search"
+      ],
+      "missing": [],
+      "coverage": 1.0,
+      "all": true,
+      "candidates": [
+        "session_search",
+        "generate_report",
+        "create_artifact",
+        "knowledge_lookup",
+        "search_codebase",
+        "init_agents_md",
+        "file_search",
+        "edu_list_fee_reminders",
+        "generate_chart",
+        "find_import_edges",
+        "workflow_resume",
+        "image_generation",
+        "proactive_suggestion",
+        "send_to_session",
+        "summarize_artifacts",
+        "generate_content",
+        "extract_web",
+        "todo_read",
+        "parse_document",
+        "search_web"
+      ]
+    }
+  ]
+}

@@ -183,4 +183,225 @@ def anthropic_response_to_openai(
                 },
             })
     return tool_calls
+
+
+# ---------------------------------------------------------------------------
+# OpenAI strict tools 适配（2026-12-01，W3-1）
+#
+# 用途：把「可选参数」的宽松 schema 转成 OpenAI strict 可接受的封闭 schema，
+# 再把模型按 strict 规范显式回传的 null 还原成「未传」。
+#
+# 纪律：
+# - 纯函数，不读环境、不发请求；开不开由调用方（openai_provider）按
+#   IHUI_STRICT_TOOLS 决定，默认关，关闭路径逐字不变。
+# - 只做格式转换，不改工具真实语义；真实参数校验仍用原始 schema。
+# - 可选字段必须给模型一个「不填」的合法写法，所以包成 anyOf[原schema, null]，
+#   而不是简单塞进 required（否则模型会编一个值出来）。
+# ---------------------------------------------------------------------------
+
+STRICT_TOOLS_ENV = "IHUI_STRICT_TOOLS"
+
+# OpenAI strict（structured outputs）不接受校验类/注释类关键字，遇到就剥掉；
+# 剥掉只影响上游校验强度，不影响我们自己的 jsonschema 校验（那是原始 schema 的活）。
+_STRICT_UNSUPPORTED_KEYS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "default",
+        "examples",
+        "example",
+        "deprecated",
+        "readOnly",
+        "writeOnly",
+    }
+)
+
+
+def strict_tools_enabled() -> bool:
+    """strict 工具面总开关：IHUI_STRICT_TOOLS=1/true/on/yes 时开，默认关。"""
+    import os
+
+    return os.environ.get(STRICT_TOOLS_ENV, "").strip().lower() in {"1", "true", "on", "yes"}
+
+
+def _schema_allows_null(schema: Any) -> bool:
+    """判断一个 JSON schema 是否本来就允许 null（含 nullable/anyOf 分支）。"""
+    if not isinstance(schema, dict):
+        return False
+    if schema.get("nullable") is True:
+        return True
+    kind = schema.get("type")
+    if kind == "null":
+        return True
+    if isinstance(kind, list) and "null" in kind:
+        return True
+    for key in ("anyOf", "oneOf"):
+        branches = schema.get(key)
+        if isinstance(branches, list) and any(_schema_allows_null(item) for item in branches):
+            return True
+    return False
+
+
+def _make_nullable(schema: dict[str, Any]) -> dict[str, Any]:
+    """可选字段 → anyOf[原schema, null]，描述提到外层，模型仍能读到参数说明。"""
+    wrapped: dict[str, Any] = {
+        "anyOf": [copy.deepcopy(schema), {"type": "null"}],
+    }
+    description = schema.get("description")
+    if isinstance(description, str) and description:
+        wrapped["description"] = description
+    return wrapped
+
+
+def _strict_node(schema: Any) -> dict[str, Any]:
+    """把一个 schema 节点递归封闭化（对象全 required + additionalProperties=false）。"""
+    if not isinstance(schema, dict) or not schema:
+        return {}
+
+    nullable = schema.get("nullable") is True
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key in _STRICT_UNSUPPORTED_KEYS or key == "nullable":
+            continue
+        if key in ("anyOf", "oneOf", "allOf") and isinstance(value, list):
+            out[key] = [_strict_node(item) for item in value]
+        elif key == "items" and isinstance(value, dict):
+            out[key] = _strict_node(value)
+        elif key == "prefixItems" and isinstance(value, list):
+            out[key] = [_strict_node(item) for item in value]
+        elif key in ("$defs", "definitions") and isinstance(value, dict):
+            # OpenAI 认 $defs；旧写法 definitions 一并搬过去（$ref 的 #/definitions/
+            # 前缀由调用方 schema 自带，若真出现再单独处理，不在本轮猜改引用）。
+            out["$defs"] = {name: _strict_node(sub) for name, sub in value.items()}
+        else:
+            out[key] = copy.deepcopy(value)
+
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        required = set(schema.get("required") or [])
+        new_properties: dict[str, Any] = {}
+        for name, prop_schema in properties.items():
+            child = _strict_node(prop_schema if isinstance(prop_schema, dict) else {})
+            if name not in required and not _schema_allows_null(child):
+                child = _make_nullable(child)
+            new_properties[name] = child
+        out["properties"] = new_properties
+        out["required"] = list(new_properties)
+        out["additionalProperties"] = False
+        out.setdefault("type", "object")
+
+    if nullable and not _schema_allows_null(out):
+        kind = out.get("type")
+        if isinstance(kind, str) and kind != "null":
+            out["type"] = [kind, "null"]
+        elif isinstance(kind, list):
+            out["type"] = [*kind, "null"]
+        elif "anyOf" in out:
+            out["anyOf"] = [*out["anyOf"], {"type": "null"}]
+    return out
+
+
+def to_strict_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
+    """工具参数 schema → OpenAI strict 兼容 schema（纯函数，不修改入参）。"""
+    if not isinstance(schema, dict) or not schema:
+        return {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+    return _strict_node(schema)
+
+
+def to_strict_tools(tools: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+    """OpenAI tools 列表 → strict 版（function.strict=true，参数全封闭）。"""
+    if not tools:
+        return tools
+    converted: list[dict[str, Any]] = []
+    for tool in tools:
+        if not isinstance(tool, dict) or tool.get("type") != "function":
+            converted.append(copy.deepcopy(tool))
+            continue
+        function = tool.get("function")
+        if not isinstance(function, dict):
+            converted.append(copy.deepcopy(tool))
+            continue
+        new_function = copy.deepcopy(function)
+        new_function["parameters"] = to_strict_schema(function.get("parameters"))
+        new_function["strict"] = True
+        converted.append({**copy.deepcopy(tool), "function": new_function})
+    return converted
+
+
+def is_strict_schema(schema: Any) -> bool:
+    """递归判据：对象全 required、封闭、嵌套同样满足；null 分支视为合法终态。"""
+    if not isinstance(schema, dict):
+        return False
+    kind = schema.get("type")
+    if kind == "null":
+        return True
+    for key in ("anyOf", "oneOf", "allOf"):
+        branches = schema.get(key)
+        if isinstance(branches, list):
+            if not all(is_strict_schema(item) for item in branches):
+                return False
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        if schema.get("additionalProperties") is not False:
+            return False
+        required = set(schema.get("required") or [])
+        if required != set(properties):
+            return False
+        return all(is_strict_schema(item) for item in properties.values())
+    items = schema.get("items")
+    if isinstance(items, dict):
+        return is_strict_schema(items)
+    return True
+
+
+def _strip_value(value: Any, schema: Any) -> Any:
+    """按 schema 递归去掉 null；没有 schema 可依据时原样保留。"""
+    if not isinstance(schema, dict):
+        return value
+    if isinstance(value, dict):
+        if isinstance(schema.get("properties"), dict) or isinstance(
+            schema.get("additionalProperties"), dict
+        ):
+            return strip_null_args(value, schema)
+        return value
+    if isinstance(value, list):
+        items = schema.get("items")
+        if isinstance(items, dict):
+            return [_strip_value(item, items) for item in value]
+    return value
+
+
+def strip_null_args(
+    arguments: dict[str, Any] | None,
+    schema: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """把模型按 strict 规范回传的 null 还原成「未传」。
+
+    - 给了原始 schema 时按参数判：schema 本身允许 null 的字段保留 null（真语义），
+      其余 null 一律去掉；对象/数组按对应子 schema 递归。
+    - 没给 schema 时只去顶层 null（保守路径）。
+    """
+    if not isinstance(arguments, dict):
+        return arguments
+    if not isinstance(schema, dict):
+        return {key: value for key, value in arguments.items() if value is not None}
+
+    properties = schema.get("properties")
+    properties = properties if isinstance(properties, dict) else {}
+    additional = schema.get("additionalProperties")
+    cleaned: dict[str, Any] = {}
+    for key, value in arguments.items():
+        prop_schema = properties.get(key)
+        if value is None:
+            if isinstance(prop_schema, dict) and _schema_allows_null(prop_schema):
+                cleaned[key] = None
+            continue
+        if isinstance(prop_schema, dict):
+            cleaned[key] = _strip_value(value, prop_schema)
+        elif isinstance(additional, dict):
+            cleaned[key] = _strip_value(value, additional)
+        else:
+            cleaned[key] = value
+    return cleaned
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

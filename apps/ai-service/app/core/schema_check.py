@@ -114,6 +114,8 @@ LAZY_SELF_CREATED_TABLES: frozenset[str] = frozenset({
     "publish_style_check",
     "publish_auto_retry",
     "agent_job_tasks",
+    # 2026-12-02 W1-1b:降级台账,首次写入/查询时由 service 懒建
+    "model_fallback_events",
 })
 
 # packages/database/src/schema 目录(用于解析 TS schema)

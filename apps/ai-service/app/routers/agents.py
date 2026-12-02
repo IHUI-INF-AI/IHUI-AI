@@ -620,6 +620,14 @@ async def _build_tool_search_tools(
                 "ok": False,
                 "error": f"{name} 是高危工具，必须直接调用以进入审批门",
             }
+        # W3-1:strict 开关打开时先按原始 schema 收敛 null,再走校验;
+        # 关闭时 args 原样进校验(历史行为不变)。
+        from app.services.tool_schema_adapter import strict_tools_enabled, strip_null_args
+
+        if strict_tools_enabled():
+            raw_args = strip_null_args(
+                raw_args, getattr(by_name[name], "input_schema", None)
+            )
         invalid = _validate_tool_arguments(
             getattr(by_name[name], "input_schema", None), raw_args
         )
@@ -695,9 +703,15 @@ async def _build_tool_search_tools(
         async def _exec(
             args: dict[str, Any], _name: str = name, _meta: Any = meta
         ) -> Any:
-            invalid = _validate_tool_arguments(
-                getattr(_meta, "input_schema", None), args
+            from app.services.tool_schema_adapter import (
+                strict_tools_enabled,
+                strip_null_args,
             )
+
+            schema = getattr(_meta, "input_schema", None)
+            if strict_tools_enabled():
+                args = strip_null_args(args, schema)
+            invalid = _validate_tool_arguments(schema, args)
             if invalid is not None:
                 return invalid
             return await mcp_server.call_tool(

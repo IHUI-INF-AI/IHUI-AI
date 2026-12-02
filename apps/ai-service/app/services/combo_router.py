@@ -48,6 +48,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
@@ -70,6 +71,20 @@ from ..middleware.llm_metrics import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _iso_utc(ts: float) -> str | None:
+    """秒级时间戳 → ISO-8601(UTC)；0/负数一律当「从未发生」。"""
+    if ts <= 0:
+        return None
+    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+
+
+def _clip_error(error: str | None, limit: int = 200) -> str | None:
+    """错误文本进快照/日志前截断：只留一行，不带换行，避免日志被注入成多行。"""
+    if not error:
+        return None
+    return str(error).replace("\r", " ").replace("\n", " ")[:limit]
 
 
 class ComboStrategy(StrEnum):
@@ -117,6 +132,7 @@ class ComboFallbackRecord:
     success: bool
     duration_ms: float = 0.0
     error: str | None = None
+    at: float = 0.0  # 发生时间（epoch 秒）；0 表示旧记录未打点
 
 
 @dataclass
@@ -863,11 +879,50 @@ class ComboRouter:
             reason=reason,
             success=success,
             duration_ms=duration_ms,
-            error=error,
+            error=_clip_error(error),
+            at=time.time(),
         )
         self._fallback_history.append(record)
         if len(self._fallback_history) > self._max_history:
             self._fallback_history = self._fallback_history[-self._max_history:]
+
+        # 结构化单行日志：运维按 event=model_fallback 直接检索，
+        # 不落 prompt/密钥，错误只留一行 200 字符（截断在 _clip_error）。
+        try:
+            payload = json.dumps(
+                {
+                    "event": "model_fallback",
+                    "primary": primary_model,
+                    "backup": backup_model,
+                    "reason": reason,
+                    "success": success,
+                    "durationMs": round(float(duration_ms), 1),
+                    "error": record.error,
+                },
+                ensure_ascii=False,
+            )
+            if success:
+                logger.info("model_fallback %s", payload)
+            else:
+                logger.warning("model_fallback %s", payload)
+        except Exception as log_err:  # noqa: BLE001 - 观测失败不得影响路由
+            logger.debug("fallback 日志序列化失败(忽略): %s", log_err)
+
+        # W1-1b(2026-12-02):异步落一份跨进程台账。没有事件循环(同步脚本/单测)时
+        # 自动跳过;DB 不可用由台账模块自行冷却,这里绝不阻塞路由。
+        try:
+            from .model_fallback_events import schedule_record
+
+            schedule_record(
+                primary_model=primary_model,
+                backup_model=backup_model,
+                reason=reason,
+                success=success,
+                duration_ms=duration_ms,
+                error=record.error,
+            )
+        except Exception as ledger_err:  # noqa: BLE001
+            logger.debug("fallback 台账调度失败(忽略): %s", ledger_err)
 
         # Prometheus metric 埋点(失败不阻塞业务)
         try:
@@ -957,15 +1012,113 @@ class ComboRouter:
             names.update(combo.chain)
         return names
 
+    def get_model_tier_snapshot(self, limit: int = 20) -> dict[str, Any]:
+        """只读快照：有几档、哪档在冷却、最近为什么降级。
+
+        纪律：不触发探活、不改路由状态、不包含 prompt/密钥。供
+        ``/health/model-tiers`` 与运维看板使用；limit 只影响返回的最近记录条数，
+        不影响内存历史（内存上限由 ``_max_history`` 管）。
+        """
+        now = time.time()
+        safe_limit = max(1, min(int(limit or 20), 200))
+        legs: dict[str, dict[str, Any]] = {}
+        legs_in_cooldown = 0
+        legs_quota_suspect = 0
+        for provider in sorted(self._known_leg_names()):
+            state = self._health.get(provider)
+            if state is None:
+                legs[provider] = {
+                    "in_cooldown": False,
+                    "cooldown_remaining_seconds": 0.0,
+                    "consecutive_failures": 0,
+                    "quota_state": POOL_QUOTA_STATE_NO_EVIDENCE,
+                    "last_429_at": None,
+                    "last_success_at": None,
+                }
+                continue
+            cooling = state.is_in_cooldown(now)
+            if cooling:
+                legs_in_cooldown += 1
+            if state.quota_suspect:
+                quota_state = POOL_QUOTA_STATE_SUSPECT
+                legs_quota_suspect += 1
+            elif state.last_success_at > 0.0:
+                quota_state = POOL_QUOTA_STATE_OK
+            else:
+                quota_state = POOL_QUOTA_STATE_NO_EVIDENCE
+            legs[provider] = {
+                "in_cooldown": cooling,
+                "cooldown_remaining_seconds": round(state.cooldown_remaining_seconds(now), 1),
+                "consecutive_failures": state.consecutive_failures,
+                "quota_state": quota_state,
+                "last_429_at": _iso_utc(state.last_429_at),
+                "last_success_at": _iso_utc(state.last_success_at),
+            }
+
+        history = self._fallback_history[-safe_limit:]
+        by_reason: dict[str, int] = {}
+        for record in history:
+            by_reason[record.reason] = by_reason.get(record.reason, 0) + 1
+        recent = [
+            {
+                "primary": record.primary_model,
+                "backup": record.backup_model,
+                "reason": record.reason,
+                "success": record.success,
+                "duration_ms": round(float(record.duration_ms), 1),
+                "error": record.error,
+                "at": _iso_utc(record.at),
+            }
+            for record in reversed(history)
+        ]
+
+        combos = [
+            {
+                "name": combo.name,
+                "strategy": combo.strategy.value,
+                "chain": list(combo.chain),
+                "judge": combo.judge,
+                "judge_mode": combo.judge_mode,
+                "description": combo.description,
+            }
+            for combo in sorted(self._combos.values(), key=lambda item: item.name)
+        ]
+
+        return {
+            "generated_at": _iso_utc(now),
+            "summary": {
+                "legs_total": len(legs),
+                "legs_in_cooldown": legs_in_cooldown,
+                "legs_quota_suspect": legs_quota_suspect,
+                "fallbacks_in_window": len(history),
+                "last_fallback_at": _iso_utc(history[-1].at) if history else None,
+            },
+            "combos": combos,
+            "legs": legs,
+            "fallbacks": {
+                "window": len(history),
+                "by_reason": by_reason,
+                "recent": recent,
+            },
+        }
+
     def get_provider_health(self) -> dict[str, dict[str, Any]]:
-        """获取所有 provider 健康状态(供 Dashboard 展示)。"""
+        """获取所有 provider 健康状态(供 Dashboard 展示)。
+
+        2026-12-01 补三项只读字段（quota_suspect/last_success_at/剩余冷却秒），
+        让调用方不必再猜「冷却还要多久」「上次成功是什么时候」；字段只加不改，
+        旧消费方按原键读取行为不变。
+        """
         now = time.time()
         return {
             provider: {
                 "in_cooldown": health.is_in_cooldown(now),
                 "last_429_at": health.last_429_at,
                 "cooldown_seconds": health.cooldown_seconds,
+                "cooldown_remaining_seconds": round(health.cooldown_remaining_seconds(now), 1),
                 "consecutive_failures": health.consecutive_failures,
+                "quota_suspect": health.quota_suspect,
+                "last_success_at": health.last_success_at,
             }
             for provider, health in self._health.items()
         }

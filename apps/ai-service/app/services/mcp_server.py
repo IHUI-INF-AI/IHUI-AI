@@ -19918,6 +19918,19 @@ class MCPServer:
         # 注:Skill 的 allowed-tools 是**授权**不是收窄(Qoder 原文见 skill_scope.py
         # 头注),消费点在 AgentLoopV2 的审批门;这里刻意不插任何拒绝分支 ——
         # 角色矩阵/能力门/路径校验仍是硬边界,授权不许在工具出口改写它们。
+        # W3-1(2026-12-01):strict 模式下模型会给可选参数回传 null,这里按原始
+        # schema 收敛成「未传」再进 handler;开关默认关,关闭时不碰参数。
+        try:
+            from .tool_schema_adapter import strict_tools_enabled, strip_null_args
+
+            if strict_tools_enabled() and isinstance(arguments, dict):
+                schema = next(
+                    (tool.input_schema for tool in _TOOLS if tool.name == name),
+                    None,
+                )
+                arguments = strip_null_args(arguments, schema)
+        except Exception:  # noqa: BLE001 - 收敛失败不得把工具挡在门外
+            logger.debug("[mcp] strict 参数收敛失败(忽略): tool=%s", name)
         try:
             # Wave 8:注入 __user_role 供 handler 内的写操作权限校验使用
             # (git_operations 写操作在 handler 内部做 defense-in-depth 校验)

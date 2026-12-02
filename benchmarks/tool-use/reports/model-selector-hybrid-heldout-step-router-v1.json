@@ -1,0 +1,128 @@
+{
+  "provider": "stepfun",
+  "model": "step-router-v1",
+  "cases": "heldout",
+  "retrieval": "hybrid",
+  "alpha": 0.4,
+  "total": 3,
+  "correct": 0,
+  "top1": 0.0,
+  "valid": 0,
+  "top1_valid": 0,
+  "invalid": 3,
+  "retrieval_hit": 3,
+  "top1_on_retrieval_hit": 0.0,
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "misses": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.41,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.44,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.4,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.41,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.44,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.4,
+      "raw": "ERROR: 402 Client Error: You exceeded your current quota, please check your plan and billing details for url: https://api.stepfun.com/v1/chat/completions"
+    }
+  ]
+}

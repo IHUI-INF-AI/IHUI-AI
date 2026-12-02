@@ -1,0 +1,12 @@
+{
+  "pinnedAt": "2026-12-01",
+  "commit": "581709640",
+  "note": "工具面棘轮基线：只允许变好；刷新必须写明本轮改了什么，禁止为消红而改基线",
+  "tool_count": 159,
+  "schema_tokens": 51586,
+  "strict_compatible": 12,
+  "param_description_coverage": 0.9,
+  "duplicate_pair_count": 1,
+  "tools_with_output_schema": 0,
+  "tools_with_examples": 0
+}
