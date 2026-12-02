@@ -286,7 +286,18 @@ async def _tts(text: str, voice: str) -> bytes:
 
     if tts_piper.available():
         try:
-            return await tts_piper.synthesize_wav(text)
+            audio = await tts_piper.synthesize_wav(text)
+            # 空字节不等于成功：piper 有"逐块补救也一块都补不出来"的情形（中文模型的
+            # phoneme 边界缺陷），它返回空而不抛异常。原先这里直接 return 空，
+            # 用户那一段就只剩字幕、没有声音（实测出现过 firstAudioMs=null）。
+            # 只要没拿到音频就继续走 edge-tts —— 宁慢一点，也不能让回答没声。
+            if audio:
+                return audio
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "[voice-stream] piper 返回空音频,回落 edge-tts: %s", text[:20]
+            )
         except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
             import logging
 
