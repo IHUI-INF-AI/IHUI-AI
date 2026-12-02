@@ -18,6 +18,19 @@ describe('resolveImageVendorRoute', () => {
     )
   })
 
+  it('horde / aihorde 走 AI Horde 内部端点，body 带 prompt/model/n/size', () => {
+    const r = resolveImageVendorRoute('horde', input)
+    expect(r.reject).toBeUndefined()
+    expect(r.path).toBe('/api/ai-image/horde/text-to-image')
+    expect(r.body).toEqual({ prompt: '一只猫', model: 'm1', n: 2, size: '1024x1024' })
+    expect(resolveImageVendorRoute('  AIHorde ', input).path).toBe(
+      '/api/ai-image/horde/text-to-image',
+    )
+    expect(resolveImageVendorRoute('aihorde', input).path).toBe(
+      '/api/ai-image/horde/text-to-image',
+    )
+  })
+
   it('既有六家的 path 逐字不变', () => {
     expect(resolveImageVendorRoute('dashscope', input).path).toBe('/api/ai/dashscope/image')
     expect(resolveImageVendorRoute('doubao', input).path).toBe('/api/ai/doubao/image')
