@@ -54,10 +54,10 @@ nodeLinker: isolated
 # 而主仓现落 C 卷 ⇒ 指向 D 机械盘既是空目录、又跨卷(D 是 HDD/盘0,C 是 NVMe/盘1),
 # 跨卷硬链接失效退化为逐文件复制。改为 C 卷默认位(与仓库同盘、非盘根):
 # 2.6G 内容寻址仓已同卷搬入(198636 文件、2607MB 实测一致)。
-# 2026-11-30 本机更正:上一行是另一台机器(Administrator/C 卷)的残留路径,
-# 本机仓库在 D:\项目\IHUI-AI,node_modules/.modules.yaml 实读 store 为
-# D:\caches\pnpm\store\v11(同卷硬链接成立)。指向不存在的路径会让 install EPERM。
-storeDir: 'D:/caches/pnpm/store/v11'
+# 2026-12-02 本机更正(与生产签出一致):D:\caches 已随盘根清运不存在且盘根禁止建目录,
+# 指向它 install 一律 EPERM;管理员令牌建真符号链接返回 EBADF,install 须以 SYSTEM 身份跑。
+# 统一钉到 §26 store 真身,与 deploy 的 PNPM_HOME 同一份。
+storeDir: 'D:/DevEnv/tools/pnpm/store'
 
 # ============== mobile-rn (Expo + RN) Metro hoist 配置 ==============
 # 解决 pnpm isolated linker 与 Metro bundler 不兼容问题(2026-07-25)
