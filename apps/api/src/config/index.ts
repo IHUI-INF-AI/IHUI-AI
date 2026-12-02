@@ -5,7 +5,7 @@
 import { z } from 'zod'
 import { logger } from '../utils/logger.js'
 import { booleanFromString } from '../utils/parse-boolean.js'
-import { DEFAULT_AI_SERVICE_URL } from '../constants.js'
+import { DEFAULT_AI_SERVICE_URL, DEFAULT_VOICE_SERVICE_URL } from '../constants.js'
 
 // ── 运行档位唯一出口(G-998138,b76-09b 票3,2026-09-30)────────────────────────
 //
@@ -170,6 +170,12 @@ const envSchema = z.object({
   PLATFORM_DEFAULT_TENANT_ID: z.union([z.literal(''), z.uuid()]).default(''),
 
   AI_SERVICE_URL: z.url().default(DEFAULT_AI_SERVICE_URL),
+
+  // 语音专用上游（2026-12-03 立）：实时语音对首响极敏感，必须走独立精简进程，
+  // 否则全功能 ai-service 的后台任务（browser_hub / keepalive / publish scheduler）
+  // 会占满 asyncio 线程池，把一次 4 秒音频的转写从 150ms 拖到 7.8 秒。
+  // 留空则回落到 AI_SERVICE_URL（单进程部署仍可用）。
+  VOICE_SERVICE_URL: z.string().default(DEFAULT_VOICE_SERVICE_URL),
 
   // AI 回调共享密钥(可选,为空则不校验;配置后 ai-service 回调需带 X-Internal-Secret 头)
   AI_CALLBACK_SECRET: z.string().default(''),
