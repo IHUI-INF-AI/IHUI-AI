@@ -5396,9 +5396,13 @@ try {
     $purgeNode = Resolve-NodeExe
     $purgeScript = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\purge-edgeone-cache.mjs'
     if ($purgeNode -and (Test-Path -LiteralPath $purgeScript)) {
-        $purgeLines = (& $purgeNode $purgeScript 2>&1 | Out-String).Trim()
-        if ($purgeLines) { Log ("PURGE-CDN " + ($purgeLines -replace "`r`n", " ;; ")) }
-        else { Log "PURGE-CDN 子脚本无输出" }
+        # 2026-12-03:必须刷两个主机。EdgeOne 的 zone 是 aizhs.top,但线上入口是 www.aizhs.top;
+        # 只刷 zone 名会让 www 的 HTML 继续在 SWR 窗口吐旧副本(旧 HTML 引旧 chunk ⇒ 白屏)。
+        foreach ($purgeHost in @('aizhs.top', 'www.aizhs.top')) {
+            $purgeLines = (& $purgeNode $purgeScript --host $purgeHost 2>&1 | Out-String).Trim()
+            if ($purgeLines) { Log ("PURGE-CDN " + ($purgeLines -replace "`r`n", " ;; ")) }
+            else { Log "PURGE-CDN 子脚本无输出(host=$purgeHost)" }
+        }
     }
     else { Log "WARN  PURGE-CDN 跳过(取不到 node 或脚本缺失:$purgeNode / $purgeScript)" }
 }
