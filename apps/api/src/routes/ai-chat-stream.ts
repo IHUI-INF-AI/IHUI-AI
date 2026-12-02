@@ -69,6 +69,9 @@ import {
 } from '../services/chat-attachment-context.js'
 // G6 企业治理面(2026-10-30 立):模型准入检查点(ORG_POLICIES_ENABLED 关=直通,行为逐字节不变)
 import { guardModelAdmission } from '../services/org-policy-service.js'
+// 2026-12-02 统一入口:号池通道由服务端判定,执行腿走 relay 转发器(SSE 直吐)
+import { isPoolChatModel } from '../services/pool-model-routing-server.js'
+import { streamPoolChat } from '../services/pool-chat-stream.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
 // 写入函数自带 try/catch 且一律 fire-and-forget —— 账本写失败只进日志,绝不中断转发。
 import {
@@ -330,7 +333,10 @@ function createChatSyncStreamFrameEmitter(input: {
 /** 将工具结果/入参按 JSON 预算截断:手机端只做展示,超长正文不该占满 WS 帧。 */
 const CHAT_SYNC_ACTIVITY_VALUE_MAX_CHARS = 6000
 
-function clampActivityValue(value: unknown, maxChars = CHAT_SYNC_ACTIVITY_VALUE_MAX_CHARS): unknown {
+function clampActivityValue(
+  value: unknown,
+  maxChars = CHAT_SYNC_ACTIVITY_VALUE_MAX_CHARS,
+): unknown {
   if (value === undefined) return undefined
   try {
     const json = JSON.stringify(value)
@@ -412,9 +418,15 @@ function applyExecutionFrameToState(
       ...(typeof frame.durationMs === 'number' ? { durationMs: frame.durationMs } : {}),
       ...(typeof frame.iteration === 'number' ? { iteration: frame.iteration } : {}),
       ...(frame.repeated === true ? { repeated: true } : {}),
-      ...(asNonEmptyString(frame.image_url) ? { image_url: asNonEmptyString(frame.image_url)! } : {}),
-      ...(asNonEmptyString(frame.audio_url) ? { audio_url: asNonEmptyString(frame.audio_url)! } : {}),
-      ...(asNonEmptyString(frame.video_url) ? { video_url: asNonEmptyString(frame.video_url)! } : {}),
+      ...(asNonEmptyString(frame.image_url)
+        ? { image_url: asNonEmptyString(frame.image_url)! }
+        : {}),
+      ...(asNonEmptyString(frame.audio_url)
+        ? { audio_url: asNonEmptyString(frame.audio_url)! }
+        : {}),
+      ...(asNonEmptyString(frame.video_url)
+        ? { video_url: asNonEmptyString(frame.video_url)! }
+        : {}),
       ...(asNonEmptyString(frame.task_id) ? { task_id: asNonEmptyString(frame.task_id)! } : {}),
     }
     state.set({
@@ -438,10 +450,16 @@ function applyExecutionFrameToState(
           id: asNonEmptyString(record.id) ?? `plan-${index}-${step.slice(0, 16)}`,
           step,
           status: status as PlanStep['status'],
-          ...(asNonEmptyString(frame.explanation) ? { explanation: asNonEmptyString(frame.explanation)! } : {}),
+          ...(asNonEmptyString(frame.explanation)
+            ? { explanation: asNonEmptyString(frame.explanation)! }
+            : {}),
           ...(typeof record.durationMs === 'number' ? { durationMs: record.durationMs } : {}),
-          ...(asNonEmptyString(record.startedAt) ? { startedAt: asNonEmptyString(record.startedAt)! } : {}),
-          ...(asNonEmptyString(record.endedAt) ? { endedAt: asNonEmptyString(record.endedAt)! } : {}),
+          ...(asNonEmptyString(record.startedAt)
+            ? { startedAt: asNonEmptyString(record.startedAt)! }
+            : {}),
+          ...(asNonEmptyString(record.endedAt)
+            ? { endedAt: asNonEmptyString(record.endedAt)! }
+            : {}),
           ...(typeof record.tokenUsage === 'number' ? { tokenUsage: record.tokenUsage } : {}),
           ...(Array.isArray(record.toolCallIds)
             ? { toolCallIds: record.toolCallIds.filter((v): v is string => typeof v === 'string') }
@@ -615,6 +633,10 @@ const chatStreamSchema = z.object({
   inputId: z.string().min(1).max(128).optional(),
   model: z.string().optional(),
   modelId: z.string().optional(), // 向后兼容,优先使用 model
+  /** 统一聊天入口的通道声明(2026-12-02 立):选择器从 /api/chat/models 拿到
+   *  channel=pool 的模型时原样带上;服务端仍会用号池账号候选面复核一遍,
+   *  不信任客户端单方面把平台模型塞进号池腿。旧客户端不传 ⇒ 仅平台腿。 */
+  channel: z.enum(['platform', 'pool']).optional(),
   agentId: z.string().optional(),
   materialContent: z.string().optional(),
   /** 当前绑定的本地工作区路径,透传到 ai-service 用于注入项目记忆(CLAUDE.md/AGENTS.md) */
@@ -1764,10 +1786,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
               },
               idempotencyKey: `ai-stream-error:${conversationId}:${messageId}`,
             }).catch((err: unknown) => {
-              request.log.warn(
-                { err, conversationId, messageId },
-                'AI 生成失败的系统通知发送失败',
-              )
+              request.log.warn({ err, conversationId, messageId }, 'AI 生成失败的系统通知发送失败')
             })
           }
         }
@@ -2094,6 +2113,38 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           errorCode: admission.errorCode,
           data: { model: admission.model },
         })
+      }
+
+      // 2026-12-02 统一入口:模型目录已显式声明 channel=pool 的模型,在服务端再核一次
+      // 该用户名下确有可调度号池账号;核过 ⇒ 直接走 relay SSE 腿,不再进平台预算/计费。
+      // 客户端伪造 channel 而名下无号 ⇒ 409 明确拒绝,不静默落到平台腿拿一个看不懂的错。
+      if (parsed.data.channel === 'pool' && resolvedModel && request.userId) {
+        const poolReady = await isPoolChatModel(request.userId, resolvedModel)
+        if (!poolReady) {
+          return reply
+            .status(409)
+            .send(
+              error(
+                409,
+                '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
+                'POOL_MODEL_UNAVAILABLE',
+              ),
+            )
+        }
+        await streamPoolChat(request, reply, {
+          model: resolvedModel,
+          messages: finalMessages,
+          systemPrompt: effectiveSystemPrompt,
+          tools,
+          toolChoice,
+          agentTools,
+          temperature,
+          topP,
+          maxTokens,
+          reasoningEffort,
+          conversationId: metadata?.conversationId,
+        })
+        return
       }
 
       // Token 预算三态分档(2026-09-19 立):block 时 checkTokenBudget 已发 429 直接返回;

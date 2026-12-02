@@ -60,7 +60,7 @@ export interface UseChatReturn {
   skipQuestion: () => void
   stop: () => void
   clearMessages: () => void
-  setModel: (model: string) => void
+  setModel: (model: string, channel?: 'platform' | 'pool') => void
   /** P4-2: 清除 fallback 通知(用户关闭横幅时调用) */
   clearFallbackNotice: () => void
   /** Accept:把 edit_file/write_file 的 diff 写入文件系统(2026-07-22 立,P3 Inline Diff) */

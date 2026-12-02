@@ -50,7 +50,7 @@ const RESTRICTED_MODEL_IDS = new Set([
   'gpt-4o-mini',
 ])
 
-function isRestrictedModel(id: string): boolean {
+export function isRestrictedModel(id: string): boolean {
   return RESTRICTED_MODEL_IDS.has(id) || RESTRICTED_PREFIXES.some((p) => id.startsWith(p))
 }
 
@@ -114,7 +114,7 @@ export interface AiModelInfoItem {
 }
 
 /** 为 ai-service 返回的模型列表安全附加 points_multiplier(兼容数组 / {models|data|items: []}) */
-async function attachPointsMultiplier(data: unknown): Promise<unknown> {
+export async function attachPointsMultiplier(data: unknown): Promise<unknown> {
   const overrides = await loadPointsMultiplierOverrides()
   const withMultiplier = (m: unknown): unknown => {
     if (typeof m !== 'object' || m === null) return m

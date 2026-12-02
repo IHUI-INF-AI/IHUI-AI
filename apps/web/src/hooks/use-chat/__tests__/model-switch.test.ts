@@ -392,11 +392,14 @@ describe('装车证明:判据必须真接在主链路上', () => {
     // (POST /api/chat/auto-resolve 在建消息前 await 完成),平台轮仍取 effectiveModel。
     // 2026-11-28:号池分支已下沉到 runPoolToolLoop,主发送实参统一取复核后的 effectiveModel。
     expect(src).toContain('model: effectiveModel')
-    // 号池决策腿接线锁:2026-11-21 起号池判定改由 channel / 登记集合承担,
-    // 不再在发送链里 await auto-resolve;命中后走 runPoolToolLoop(仍取复核后的档位)。
-    expect(src).toContain('const modelIsFromPool =')
-    expect(src).toContain("currentModelChannel === 'pool' || isPoolModelId(effectiveModel)")
-    expect(src).toContain('runPoolToolLoop({')
+    // 2026-12-02 统一入口:通道声明跟随当前选中模型,号池模型不再走独立的
+    // runPoolToolLoop/WS 腿,而是同一个 /ai/chat/stream + channel='pool'。
+    expect(src).toContain('const requestChannel =')
+    expect(src).toContain('? chatStore.getState().currentModelChannel')
+    expect(src).toContain("channel: 'pool' as const")
+    expect(src).toContain('await streamChat(streamOpts)')
+    expect(src).not.toContain('runPoolToolLoop({')
+    expect(src).not.toContain('isPoolModelId')
     // assistant 消息 model 写本轮定档(号池轮消息模型也在 resolved 链路回写;
     // 消息 model 是 conversationModel 三级回退的唯一显示源)
     expect(src).toContain('model: roundModel')

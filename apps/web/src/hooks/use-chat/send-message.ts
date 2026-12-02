@@ -59,10 +59,6 @@ import { expandContextTokens } from '@/lib/context-token-expander'
 // 2026-11-24 立(craft deep 榨取竞品 powerSaveBlocker):长任务期间持有系统不休眠。
 // owner 引用计数在 lib/wake-lock 内,这里只按 assistantId 挂载 acquire/release。
 import { acquireWakeLock, releaseWakeLock } from '@/lib/wake-lock'
-// 2026-11-12 立:号池 WS 流式客户端 —— 选中「我的号池」模型时,主对话改走 /ws/relay/chat
-// 2026-11-21:改由 pool-tool-loop 承接(带工具回路:取 schema → 带 tools → 收 tool_calls → 执
-// 行 → 文本回灌续跑),对外仍是一条号池通道,平台腿的 onDelta/onError/onDone 回调口径不变。
-import { runPoolToolLoop } from '@/lib/pool-tool-loop'
 // P3 #30(2026-09-16 立):diff 评审意见 → agent 上下文注入
 import { appendDiffComments } from '@/lib/diff-comments'
 import { emitAgentHook } from '@/stores/agent-hooks'
@@ -108,10 +104,6 @@ import {
 } from '@/lib/subagent-timeline-mapper'
 import { loadBrowserWorkspaceContext } from './workspace'
 import { resolveRoundModel } from './model-switch'
-// 2026-11-21 修:号池通道判定的单一真相 —— 选择器实际登记过的号池模型 id 集合
-// (见 pool-model-routing.ts)。UI 通路的 onModelChange 只有单参签名,带不上 channel,
-// 这里用它补齐,避免号池模型被静默送进平台链路。
-import { isPoolModelId } from './pool-model-routing'
 import {
   docReviseToolsFor,
   eduToolsFor,
@@ -955,6 +947,12 @@ export function createSendMessage(
     // 离 provider 最近的那一处定档;消息徽章取 :442 的值(那之后到这里的窗口是毫秒级读盘,
     // 不是用户交互),这一格已知不闭合,登记在交付报告。
     const effectiveModel = resolveRoundModel(roundModel, chatStore.getState().currentModel)
+    // 2026-12-02:通道跟随当前选中的模型;历史消息重发/指定模型时若与当前选中不一致,
+    // 按 platform 发(服务端仍会按模型目录复核),绝不把旧号池通道串到别的模型上。
+    const requestChannel =
+      chatStore.getState().currentModel === effectiveModel
+        ? chatStore.getState().currentModelChannel
+        : 'platform'
 
     // 2026-08-07 修复:web 端无活跃工作区 / 无 workspace handle 时,fs 类工具静默失败,
     // 给用户一个一次性 toast 提示(整个 sendMessage 周期内只弹一次,避免刷屏)。
@@ -1078,6 +1076,9 @@ export function createSendMessage(
         onQuestionResolved?: (frame: unknown) => void
       } = {
         model: effectiveModel,
+        ...(requestChannel === 'pool' && effectiveModel !== 'auto'
+          ? { channel: 'pool' as const }
+          : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
         signal: controller.signal,
@@ -1886,56 +1887,10 @@ export function createSendMessage(
           }
         },
       }
-      // 2026-11-12 立:模型通道分流 —— 「我的号池」模型走 /ws/relay/chat(登录态直连号池),
-      // 平台模型保持既有 agent runtime。两条腿共用同一套 onDelta/onError/onDone 回调,
-      // 气泡渲染、错误卡、收尾与账本完全复用,不另起一条 UI 通路。
-      // 2026-11-21 修:UI 通路(MessageInput.onModelChange 单参签名)不携带通道,
-      // store 的 currentModelChannel 长期停在 'platform' ⇒ 号池模型(如
-      // workbuddy/hy4flash-free)被送进 ai-service 平台链路,那里认不出号池别名,
-      // 回 MODEL_NOT_CONFIGURED / "LLM Provider NOT provided",界面只剩
-      // "本轮没有返回任何内容"。登记集合命中即按号池通道发 —— 判据取自
-      // pool-model-routing 同一份 set,不在本文件再造前缀猜测。
-      const modelIsFromPool =
-        chatStore.getState().currentModelChannel === 'pool' || isPoolModelId(effectiveModel)
-      if (modelIsFromPool) {
-        // 2026-11-21:号池通道补上工具回路 —— 此前该通道只做纯对话,模型看不见 hr_*/
-        // finance_* 等工具,用户问人事/财务时只能答"我无法调用工具"。回路在客户端跑
-        // (取 schema → 带 tools → 收 tool_calls → 调 /ai/mcp/tools/call → 文本回灌续跑),
-        // 权限矩阵/审计仍由 ai-service 判,前端不复制任何 RBAC 判据。
-        await runPoolToolLoop({
-          model: effectiveModel,
-          messages: streamOpts.messages,
-          ...(conversationId ? { conversationId } : {}),
-          signal: controller.signal,
-          // 推理强度同样进号池通道(2026-11-21):平台腿早已透传,号池腿此前漏带。
-          reasoningEffort: samplingParams.reasoningEffort,
-          toolNames: streamOpts.agentTools ?? [],
-          onDelta: streamOpts.onDelta,
-          onDone: streamOpts.onDone,
-          // 号池错误只给一句人话给既有错误卡;errorCode 由上层文案兜底(formatSSEError)
-          onError: (msg) => streamOpts.onError?.(msg),
-          // 换号交代(2026-11-26):只在本轮真走过「我的号池」通道时出现,平台/auto 腿不发这一帧。
-          // 落到既有 fallbackNotice 状态(MessageList 只在 pool 通道渲染横幅),数据面与埋点继续复用。
-          onFallback: (event) => setFallbackNotice(event),
-          onToolStart: (call, args) => {
-            chatStore.getState().addToolCall(assistantId, {
-              id: call.id,
-              toolName: call.name,
-              args,
-              status: 'running',
-            })
-          },
-          onToolEnd: (call, ok, output) => {
-            chatStore.getState().updateToolCall(assistantId, call.id, {
-              status: ok ? 'success' : 'error',
-              result: output,
-              ...(ok ? {} : { isError: true, error: output.slice(0, 300) }),
-            })
-          },
-        })
-      } else {
-        await streamChat(streamOpts)
-      }
+      // 2026-12-02 统一入口:平台/号池不再由前端分流,所有模型都走同一个
+      // `/api/ai/chat/stream`;channel 只是给服务端的声明,服务端会按号池账号候选面
+      // 再核一遍。工具回路也已收进服务端(见 services/pool-chat-stream.ts)。
+      await streamChat(streamOpts)
     } catch (err) {
       // #9 catch 前先 flush 累积 token,避免最后一批内容丢失
       contentBatcher.flush()

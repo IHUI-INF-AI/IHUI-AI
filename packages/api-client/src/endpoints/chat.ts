@@ -241,8 +241,8 @@ export interface AutoResolveChatResult {
  * 聊天 auto 模式的号池决策(POST /api/chat/auto-resolve,2026-11-22 立)。
  *
  * 服务端按当前登录用户(隔离:只认本人名下可调度号池 + 运营池公开登记行)结合
- * 任务复杂度决定本轮通道。poolCandidates 传前端号池目录实际拉到的 id
- * (pool-model-routing 登记集),只是候选不是权限 —— 越权候选由服务端平台集
+ * 任务复杂度决定本轮通道。poolCandidates 传统一模型目录 GET /api/chat/models
+ * 里 channel='pool' 的 id
  * 过滤剔除。失败/判不了服务端一律回 platform,前端无需特判(失效方向恒为现状)。
  */
 export function autoResolveChat(
@@ -1279,4 +1279,3 @@ export async function clearChatDraft(input: ChatDraftKey) {
     method: 'DELETE',
   })
 }
-
