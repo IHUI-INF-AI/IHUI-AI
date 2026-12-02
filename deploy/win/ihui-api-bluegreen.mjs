@@ -214,6 +214,22 @@ function stopService(name, timeoutMs = 45000) {
 }
 
 /**
+ * 开机自启跟随活跃色(2026-12-02 补):
+ * 蓝绿每次切换后必须把新活跃色设为自动、旧色设为手动。
+ * 否则下一轮切到手动启动的那一色后,机器重启时活跃色不会自启,router 指向空端口;
+ * 两色都设自动又会长期双实例,后台定时任务可能重复。
+ */
+function setStartType(name, mode) {
+  try {
+    execFileSync(NSSM, ['set', name, 'Start', mode], { encoding: 'utf8', windowsHide: true })
+    return true
+  } catch (e) {
+    log('WARN', `设置服务 ${name} 启动类型失败(${mode}):${e && e.message ? e.message : e}`)
+    return false
+  }
+}
+
+/**
  * 健康探测(2026-10-29 参数化):路径与匹配串都来自参数 ⇒ 同一份编排器既能判 api
  * (/api/health 含 "status":"ok")也能判 web(/ 含 <!DOCTYPE html)。
  * 不传 --health-match 时只要求 200(不臆造匹配串)。
@@ -545,8 +561,14 @@ async function main() {
       await new Promise((r) => setTimeout(r, args.drainSec * 1000))
     }
     stopService(oldSvc)
+    setStartType(targetSvc, 'SERVICE_AUTO_START')
+    setStartType(oldSvc, 'SERVICE_DEMAND_START')
+    log('INFO', `开机自启已切到 ${target};${oldColor} 改为手动(避免双实例后台任务重复)`)
     log('INFO', `切换完成:活跃=${target}(:${targetPort}) 旧色=${oldColor} 已停止`)
   } else {
+    setStartType(targetSvc, 'SERVICE_AUTO_START')
+    const otherColor = target === 'blue' ? 'green' : 'blue'
+    setStartType(SERVICES[otherColor], 'SERVICE_DEMAND_START')
     log('INFO', `原地重启完成:活跃=${target}(:${targetPort})`)
   }
   return 0
