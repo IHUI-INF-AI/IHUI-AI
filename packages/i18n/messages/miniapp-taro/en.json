@@ -77,10 +77,8 @@
     "tabs": {
       "files": "Files"
     },
-    "title": "Search",
     "placeholder": "Search courses, instructors, content",
-    "empty": "No results found",
-    "failed": "Search failed"
+    "empty": "No results found"
   },
   "taskCenter": {
     "title": "Task Center",
@@ -90,9 +88,7 @@
     "claimed": "Claimed",
     "claim": "Claim",
     "goToDo": "Go",
-    "progress": "{current}/{target}",
-    "claimFailed": "Failed to claim",
-    "loadFailed": "Failed to load tasks"
+    "progress": "{current}/{target}"
   },
   "common": {
     "gotIt": "Got it",
@@ -194,39 +190,12 @@
   },
   "home": {
     "livePreview": "Upcoming live",
-    "pubTip": "Notice",
     "welcome": "Welcome to IHUI AI",
     "guest": "Guest",
     "learningProgress": "Learning Progress",
     "progressLessons": "{completed}/{total} lessons completed",
     "progressEmpty": "Not started yet. Pick a course!",
-    "recommend": "Recommended for You",
-    "navMenu": "Menu",
-    "matDeletedOk": "Deleted",
-    "notLoggedIn": "Not signed in",
-    "voiceUploadRetry": "Voice upload failed, please retry",
-    "fallbackFileName": "File",
-    "uploadedNameToast": "Uploaded: {name}",
-    "fileUploadFailed": "File upload failed",
-    "filePickRetry": "File selection failed, please retry",
-    "contentImage": "Image content",
-    "contentVideo": "Video content",
-    "contentText": "Text content",
-    "boolYes": "Yes",
-    "boolNo": "No",
-    "addCamera": "Camera",
-    "addAlbum": "Album",
-    "addLocalFile": "Local file",
-    "addWxFile": "WeChat file",
-    "closeBtn": "Close",
-    "linkCopiedBrowser": "Link copied, open it in a browser",
-    "albumPermRequired": "Photo access needed to save images",
-    "imgSavedAlbum": "Saved to album",
-    "btnConfirm": "Confirm",
-    "camSoonHint": "Camera is coming soon, upload from the album for now",
-    "imgUploadedHint": "Image uploaded, send it to use it in the chat",
-    "imgUploadFailed": "Image upload failed",
-    "imgPickRetry": "Image selection failed, please retry"
+    "recommend": "Recommended for You"
   },
   "course": {
     "teacher": "Instructor",
@@ -234,7 +203,6 @@
     "objectives": "Learning Objectives",
     "highlights": "Course Highlights",
     "rated": "Rated {n} stars",
-    "loadFailed": "Course load failed",
     "list": {
       "search": "Search"
     },
@@ -262,7 +230,6 @@
     "rating4": "Good",
     "rating5": "Excellent",
     "studentUnit": "Learners",
-    "moreTitle": "More courses",
     "studentCount": "{count} learners",
     "empty": "No courses yet",
     "player": "The video will play once loaded",
@@ -308,7 +275,6 @@
     "viewerCount": "{count} viewers",
     "lecturer": "Lecturer",
     "startAt": "Starts at",
-    "loadFailed": "Failed to load live",
     "ongoing": "Live",
     "upcoming": "Upcoming"
   },
@@ -442,8 +408,7 @@
   "agent": {
     "title": "Agents",
     "empty": "No agents yet",
-    "uses": "Times",
-    "config": "Config"
+    "uses": "Times"
   },
   "setting": {
     "hint": "Hint",
@@ -1034,10 +999,6 @@
     "title": "Agent plaza",
     "empty": "No agents",
     "loadFailed": "Load failed",
-    "join": {
-      "title": "Join Group",
-      "message": "Joined \"{name}\""
-    },
     "cardMembers": "Members",
     "detailEnter": "Enter chat",
     "detailMembers": "Members",
@@ -1105,32 +1066,7 @@
     "statusUnknown": "Unknown",
     "noUrl": "No access URL",
     "loadFailed": "Load failed",
-    "openWorkflow": "Open workflow",
-    "gatewayRetry": "Retry {attempt} of {max}, continuing in {seconds}s",
-    "placeholder": "Enter your question",
-    "streaming": "Generating...",
-    "emptyNoAgent": "Please select an agent with a bound workflow first",
-    "send": "Send",
-    "callFailed": "Call failed, please retry",
-    "toolCalls": "Tool Calls",
-    "toolStatusRunning": "Running",
-    "toolStatusSuccess": "Success",
-    "toolStatusError": "Failed",
-    "toolArgs": "Arguments",
-    "toolResult": "Output",
-    "planSteps": "Plan",
-    "planStatusPending": "Pending",
-    "planStatusInProgress": "In Progress",
-    "planStatusCompleted": "Completed",
-    "terminalTasks": "Terminal Tasks",
-    "terminalIsolation": "Commands run in an isolated sandbox; network access is off by default",
-    "terminalStatusRunning": "Running",
-    "terminalStatusCompleted": "Completed",
-    "terminalStatusFailed": "Failed",
-    "terminalExitCode": "Exit code",
-    "terminalOutput": "Output",
-    "terminalTruncated": "…(truncated, {total} characters in total)",
-    "compactionToast": "Context auto-compacted ({before} → {after} tokens)"
+    "openWorkflow": "Open workflow"
   },
   "agentDialogue": {
     "sendFailed": "Send failed, please retry",
@@ -1285,13 +1221,10 @@
   },
   "userFans": {
     "title": "My Followers",
-    "anonymous": "Anonymous",
     "empty": "No followers yet",
     "follow": "Follow back",
     "followed": "Following",
     "followedAt": "Followed on",
-    "followSuccess": "Followed back",
-    "actionFailed": "Action failed, please try again later",
     "loadFailed": "Failed to load followers",
     "total": "{total} followers",
     "loadMore": "Load more ({loaded}/{total})"
@@ -1324,10 +1257,6 @@
       "error": "Load failed"
     },
     "plan": {
-      "openVipTitle": "Open VIP membership",
-      "openVipContent": "Go to activate VIP membership and join the commission plan?",
-      "confirm": "Confirm",
-      "cancel": "Cancel",
       "rule1": "Join the commission plan after becoming a VIP member",
       "rule2": "Invite friends to become members and you will earn 20% commission of their membership fee",
       "rule3": "Commission is automatically settled to your account within 24 hours after your friend's payment succeeds",
@@ -1677,13 +1606,9 @@
     "title": "Cart",
     "selectAll": "Select all",
     "checkout": "Checkout",
-    "product": "Product",
     "empty": "Cart is empty",
-    "deleteConfirm": "Delete this item?",
-    "selectFirst": "Please select items",
     "loadFailed": "Load failed",
-    "total": "Total",
-    "checkoutConfirm": "Confirm the selected items and pay with WeChat Pay"
+    "total": "Total"
   },
   "categoryDetail": {
     "categoryId": "Category {id}",
@@ -1764,10 +1689,7 @@
   },
   "devSpace": {
     "title": "Developer Details",
-    "notLoggedIn": "Not signed in",
     "renew": "Renew",
-    "linkCopied": "Link copied. Please open it in a browser.",
-    "linkCopyFailed": "Copy failed. Please try again.",
     "entryMyAgents": "My Agents",
     "entryAgentIncome": "Agent Earnings",
     "entryN8nModel": "n8n Agents",
@@ -1870,12 +1792,10 @@
     "pinned": "Pinned",
     "title": "AI News",
     "anonAuthor": "Anonymous",
-    "netFail": "Network error",
     "detailTitle": "News detail",
     "notFound": "News not found",
     "emptyContent": "No content",
     "tags": "Tags",
-    "loadFailed": "Failed to load",
     "publishedAt": "Published {date}",
     "viewCount": "{count} views",
     "categoryBackToList": "Back to news",
@@ -1883,7 +1803,6 @@
     "categoryEmpty": "No news",
     "categoryPinned": "Pinned",
     "categorySubtitle": "Latest updates and announcements",
-    "categoryLoadFailed": "Failed to load",
     "categoryTotal": "{total} articles",
     "categoryPublishedAt": "Published {date}",
     "categoryViewCount": "{count} views"
@@ -1935,9 +1854,7 @@
       "viewDetail": "View detail",
       "identityTitle": "Switch identity",
       "identityDemander": "Demander",
-      "identityDeveloper": "Developer",
-      "untitledConv": "Untitled conversation",
-      "delOk": "Deleted"
+      "identityDeveloper": "Developer"
     },
     "cover": {
       "entryTitle": "Become a developer",
@@ -1961,25 +1878,20 @@
     "contentPlaceholder": "Share your thoughts...",
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Separate tags with commas",
-    "submit": "Post",
-    "required": "Content is required",
-    "saveFailed": "Failed to save"
+    "submit": "Post"
   },
   "postDetail": {
     "loadFailed": "Failed to load post"
   },
   "announcementDetail": {
-    "empty": "Announcement not found or deleted",
-    "loadFailed": "Failed to load announcement"
+    "empty": "Announcement not found or deleted"
   },
   "aiSkill": {
     "title": "AI Skills",
-    "loadFailed": "Failed to load skills",
     "retry": "Retry",
     "empty": "No skills"
   },
   "aiSkillDetail": {
-    "loadFailed": "Failed to load skill",
     "retry": "Retry",
     "prompt": "Prompt template",
     "noPrompt": "No template",
@@ -2015,9 +1927,7 @@
     "me": "Me",
     "studyHours": "{count} hrs studied",
     "anonymous": "Anonymous",
-    "title": "Ranking",
-    "histFallback": "History chat",
-    "visitorName": "Chart visitor"
+    "title": "Ranking"
   },
   "recruitment": {
     "title": "Trader Program",
@@ -2236,8 +2146,6 @@
     "record": "Learning records"
   },
   "subscriptions": {
-    "cancel": "Cancel subscription",
-    "loadFailed": "Load failed",
     "empty": "No subscriptions"
   },
   "teacher": {
@@ -2276,9 +2184,6 @@
   },
   "topic": {
     "detail": {
-      "unfollowed": "Unfollowed",
-      "followSuccess": "Followed successfully",
-      "followFailed": "Operation failed",
       "pageTitle": "Topic details",
       "publishPlaceholder": "Share your thoughts on this topic…",
       "anonymous": "Anonymous User",
@@ -2286,7 +2191,6 @@
       "follow": "Follow",
       "followers": "{n} followers",
       "following": "Following",
-      "loadFailed": "Failed to load",
       "loadingMore": "Loading...",
       "noMore": "No more",
       "publish": "Post"
@@ -2440,7 +2344,6 @@
   "vipTrader": {
     "openTitle": "Open membership",
     "openTrader": "Open trader membership",
-    "confirmPay": "Confirm Payment",
     "openNow": "Activate Membership Now",
     "opened": "Activated Successfully",
     "title": "VIP Trader",
@@ -2462,7 +2365,6 @@
       "referral": "Referral rewards"
     },
     "privileges": "Member benefits",
-    "viewAllBenefits": "View all benefits",
     "plans": "Plans",
     "subscribe": "Subscribe now",
     "privilege": {
@@ -2695,9 +2597,7 @@
     "sectionTitle": "Invitation Records",
     "empty": "No invitations yet",
     "statusCompleted": "Completed",
-    "statusPending": "Pending",
-    "loadFailed": "Failed to load invitation",
-    "shareText": "Join ZHIHUI AI and let's learn together!"
+    "statusPending": "Pending"
   },
   "model": {
     "configTitle": "Model Config",
@@ -2784,111 +2684,23 @@
       },
       "mobileSettingsHint": "Manage MCP connections on desktop or web"
     },
-    "notes": {
-      "loadFailShort": "Load failed"
-    },
     "selectModel": "Select Model",
-    "inputPlaceholder": "Type a message...",
-    "flagFailed": "Failed to save marker",
-    "viewCard": "View card",
-    "closeCard": "Close card",
     "imageDelete": "Delete image",
-    "webLinkPlaceholder": "Enter a web link (https://...)",
-    "micPermHint": "Cannot access the microphone. Check permission settings.",
-    "micInitFailed": "Failed to start recording. Please try again.",
-    "modelDegrade": "Model fallback: {from} → {to}",
-    "reconnecting": "Network unstable. Reconnecting ({attempt}), retry in {countdown}s",
-    "roundFailed": "Voice turn failed. Please try again.",
-    "ttsSuccess": "Voice generated ({voice})",
-    "favOpFail": "Favorite failed: {reason}",
-    "chatEmptyToast": "Current chat is empty",
-    "clearDialogTitle": "Clear chat",
-    "clearDialogBody": "Clear all messages in this chat?",
-    "clearOk": "Clear",
-    "exportEmptyTitle": "IHUI AI chat (empty)",
-    "exportHeader": "IHUI AI chat log",
-    "camSoonHint": "Camera capture coming soon. Upload from album first.",
-    "shareClaimed": "Claimed {points} points",
-    "shareClaimedOnce": "First-share reward already claimed",
-    "shareClaimFailed": "Claim failed. Try again later.",
-    "inviteShareBody": "Join the IHUI AI community — explore AI chat together!",
-    "matTypePrefix": "Type",
-    "matNoDetailHint": "Details not available for this material",
-    "loadDetailFail": "Failed to load details",
-    "netLoadFail": "Network error, load failed",
-    "linkCopied": "Link copied. Paste it in a browser.",
-    "historyLoadFail": "Failed to load chat history. Please try again.",
-    "delConvTitle": "Delete chat",
-    "delConvBody": "Delete this chat?",
-    "chatDeleteFail": "Delete failed. Please try again.",
-    "topBarMenu": "Open menu",
-    "topBarAgent": "Choose agent",
-    "topBarProfile": "Profile",
-    "topBarCommunity": "Join community",
-    "shareInviteNow": "Share invite now",
     "fnTitle": "Features",
-    "sourceTitlePanel": "Knowledge sources",
-    "selectFile": "Select file",
-    "uploadingShort": "Uploading…",
-    "closeCardShort": "Close",
-    "viewCardShort": "View",
-    "cardWord": " card",
-    "matDeleteA11y": "Delete material",
-    "matFallback": "Material",
-    "sendLink": "Send link",
     "imagePreviewA11y": "Image preview",
-    "menuAnnotateImage": "Annotate this image",
-    "chatDeleteFailed2": "Delete failed",
-    "loginToSend": "Please sign in before sending messages",
-    "vipOnlyModel": "VIP-only model. Subscribe to use.",
-    "openVipBtn": "Subscribe",
-    "reloginBtn": "Sign in again",
-    "connectFailRetry": "Connection failed. Please retry.",
-    "noMsgToTts": "No message to convert",
-    "ttsFailRetry": "Voice generation failed. Please retry.",
-    "noMsgToFav": "No message to favorite",
-    "favFailRetry": "Favorite failed. Try again later.",
-    "qrNeedPerm": "Photo permission required to save QR code",
-    "qrNotRendered": "QR not rendered yet. Try again later.",
-    "qrSaved": "QR code saved to album",
-    "qrSaveFail": "Save failed, please retry",
-    "favOn": "Favorited",
-    "favOff": "Unfavorited",
-    "annotAdded": "Annotation inserted into input",
-    "menuSwitchModel": "Switch model",
-    "menuClear": "Clear chat",
-    "menuExport": "Export chat",
     "menuShare": "Share chat",
     "menuToVoice": "To voice",
-    "menuFavorite": "Favorite",
-    "menuMaterial": "Materials",
-    "menuVoiceNote": "Voice notes",
-    "menuWebLink": "Web link",
-    "menuFileUpload": "Upload file",
-    "menuHistory": "History",
     "modelLabel": "Model",
     "stop": "Stop",
     "thinking": "Thinking...",
     "title": "IHUI AI",
-    "untitledChat": "Untitled chat",
     "terminal": {
       "waitingInput": "Waiting for input",
       "mobileUnsupported": "Terminal is not supported on mobile"
     },
     "questionNoSession": "Cannot locate the session — this question cannot be answered",
     "questionFailed": "Submit failed, please retry",
-    "hookFailureTitle": "Hook execution failed: {name}",
-    "modeAsk": "Ask",
-    "modeAskDesc": "AI only answers questions, no tools are executed",
-    "modeBuild": "Build",
-    "modeBuildDesc": "AI will execute normally with all tools enabled",
-    "modePlan": "Plan",
-    "modePlanDesc": "AI will only plan, not execute tools",
-    "modeReview": "Review",
-    "modeReviewDesc": "AI will review code read-only",
-    "modeSpec": "Spec",
-    "modeSpecDesc": "AI will reverse-generate spec docs from code",
-    "modeSwitcherLabel": "Switch AI mode"
+    "hookFailureTitle": "Hook execution failed: {name}"
   },
   "tabBar": {
     "community": "Community",
@@ -3166,9 +2978,7 @@
     "name": "Circle name",
     "namePlaceholder": "Enter circle name",
     "submit": "Create",
-    "title": "Create Circle",
-    "nameRequired": "Please enter a name",
-    "saveFailed": "Failed to create"
+    "title": "Create Circle"
   },
   "LessonListItem": {
     "text1": "VIP only",
@@ -3468,28 +3278,11 @@
   },
   "profile": {
     "myCourses": "My courses",
-    "copyFailRetry": "Copy failed, please retry",
-    "dlgDelConvTitle": "Delete conversation",
-    "dlgDelConvBody": "Delete this conversation?",
-    "delFailedRetry": "Delete failed, please retry",
-    "notLoggedIn": "Not signed in",
     "nickname": "No nickname yet",
     "logout": "Log Out",
     "myFavorites": "My favorites",
     "myOrders": "My Orders",
-    "editProfile": "Edit Profile",
-    "downloadFailRetry": "Download failed, please retry",
-    "shareBtn": "Share",
-    "n8nHideAnswer": "Hide answer",
-    "n8nShowAnswer": "Show answer",
-    "n8nThinking": "Thinking process",
-    "n8nCopyAnswer": "Copy answer",
-    "n8nDownloadImg": "Download image",
-    "n8nCopyOk": "Copied",
-    "n8nCopyFail": "Copy failed",
-    "n8nShareFail": "Share failed",
-    "n8nGenBadge": "Generated by IHUI AI · points used:",
-    "n8nHoldToTalk": "Hold to speak your question"
+    "editProfile": "Edit Profile"
   },
   "VoiceInput": {
     "p1": "Failed to start recording"
@@ -3497,7 +3290,6 @@
   "securityAudit": {
     "title": "Security Audit",
     "empty": "No audit records",
-    "loadFailed": "Failed to load",
     "type": {
       "login": "Login",
       "permission": "Permission",
@@ -3533,21 +3325,17 @@
     "recentOrders": "Recent orders",
     "viewAll": "View all",
     "noOrders": "No orders yet",
-    "loadFailed": "Failed to load",
     "status": {
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
       "completed": "Completed",
-      "cancelled": "Cancelled",
-      "refunded": "Refunded"
+      "cancelled": "Cancelled"
     }
   },
   "myAgentsPage": {
     "title": "My Agents",
     "empty": "No agents yet",
-    "loadFailed": "Failed to load",
-    "free": "Free",
     "status": {
       "pending": "Under review",
       "published": "Live",
@@ -3567,8 +3355,7 @@
     "totalCerts": "Certificates",
     "recentCourses": "Recent learning",
     "noCourses": "No learning records",
-    "progress": "Progress",
-    "loadFailed": "Failed to load"
+    "progress": "Progress"
   },
   "webViewPortal": {
     "agentCreate": "Create Agent",
@@ -3779,10 +3566,7 @@
     "syncPending": "Pending sync",
     "uid": "Account ID",
     "checkinSuccess": "Checked in",
-    "addSuccess": "Account added",
-    "actionFailed": "Action failed",
     "adding": "Adding…",
-    "deleteConfirm": "Delete {name}?",
     "summary": "{total} accounts · {enabled} enabled"
   },
   "checkinAssistant": {
@@ -3864,15 +3648,7 @@
     "loadMore": "Load more",
     "emptyCourses": "No courses on sale",
     "emptyOrders": "No orders yet",
-    "cancelOrder": "Cancel order",
-    "orderCreated": "Order created",
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "cancelled": "Cancelled",
-      "completed": "Completed",
-      "refunded": "Refunded"
-    }
+    "cancelOrder": "Cancel order"
   },
   "llmSettings": {
     "title": "Model Providers",
@@ -4001,10 +3777,6 @@
   "connectors": {
     "notConfigured": "Not configured yet",
     "sync": "Sync",
-    "confirmDelete": "Delete this connector?",
-    "syncFailed": "Sync failed",
-    "loadFailed": "Failed to load connectors",
-    "actionFailed": "Action failed, please retry",
     "title": "Connectors",
     "configured": "Configured",
     "enabled": "Enabled",
@@ -4028,15 +3800,10 @@
     "grade": "Grade",
     "empty": "No MCP servers"
   },
-  "agentRuntime": {
-    "title": "Agent Runtime"
-  },
   "agentChat": {
     "empty": "No messages yet. Send the first one to start",
     "placeholder": "Type a message...",
-    "send": "Send",
-    "loadFailed": "Failed to load chat",
-    "sendFailed": "Failed to send"
+    "send": "Send"
   },
   "agentCreate": {
     "namePlaceholder": "Name your agent",
@@ -4047,9 +3814,7 @@
     "isPublic": "Public",
     "public": "Public",
     "private": "Private",
-    "submit": "Create",
-    "nameRequired": "Please enter a name",
-    "saveFailed": "Failed to save"
+    "submit": "Create"
   },
   "agentMarket": {
     "empty": "No agents",
@@ -4063,7 +3828,6 @@
   "agentReviewList": {
     "author": "Author",
     "empty": "No reviews",
-    "loadFailed": "Failed to load reviews",
     "title": "User Reviews"
   },
   "agentSetting": {
@@ -4072,22 +3836,18 @@
     "model": "Model",
     "temperature": "Temperature",
     "enabled": "Enabled",
-    "save": "Save",
-    "loadFailed": "Failed to load settings",
-    "saved": "Saved successfully"
+    "save": "Save"
   },
   "agentStat": {
     "title": "Agent Stats",
     "conversations": "Conversations",
     "messages": "Messages",
     "tokens": "Tokens Used",
-    "avgRating": "Avg. Rating",
-    "loadFailed": "Failed to load statistics"
+    "avgRating": "Avg. Rating"
   },
   "aiMultimodal": {
     "clear": "Clear",
     "empty": "No messages",
-    "error": "Something went wrong",
     "inputPlaceholder": "Type a message...",
     "noModels": "No models available",
     "send": "Send",
@@ -4111,27 +3871,14 @@
     "rankEmpty": "No data for this leaderboard"
   },
   "aigcCover": {
-    "aiGen": {
-      "title": "AI Cover Generation",
-      "message": "Feature under development"
-    },
     "aiGenBtn": "AI-generate cover",
     "confirmBtn": "Confirm",
     "empty": "No covers",
-    "loadFailed": "Failed to load",
-    "saved": "Cover updated",
-    "saveFailed": "Failed to update cover",
     "subtitle": "Choose or generate a cover",
-    "title": "Cover",
-    "workTitleDefault": "Untitled work"
+    "title": "Cover"
   },
   "automations": {
     "empty": "No automation tasks yet",
-    "loadFailed": "Failed to load automations",
-    "active": "Active",
-    "paused": "Paused",
-    "scheduleOnce": "Once",
-    "scheduleRecurring": "Recurring",
     "lastRun": "Last run",
     "nextRun": "Next run",
     "prompt": "Prompt",
@@ -4145,7 +3892,6 @@
     "empty": "No bank cards yet",
     "default": "Default",
     "holder": "Cardholder",
-    "loadFailed": "Failed to load bank cards",
     "add": "Add bank card",
     "bankName": "Bank",
     "bankNamePlaceholder": "e.g. China Merchants Bank",
@@ -4167,7 +3913,6 @@
   },
   "bookmark": {
     "empty": "No bookmarks",
-    "loadFailed": "Failed to load",
     "remove": "Remove",
     "title": "My Bookmarks",
     "type": {
@@ -4184,8 +3929,7 @@
     "placeholder": "Enter your real information",
     "idCard": "ID Number",
     "submit": "Submit",
-    "success": "Submitted. Please wait for review",
-    "submitting": "Submitting..."
+    "success": "Submitted. Please wait for review"
   },
   "certDetail": {
     "certNo": "Certificate No.",
@@ -4201,12 +3945,10 @@
   "certList": {
     "empty": "No certificates",
     "issuedAt": "Issue date",
-    "issuer": "Issued by",
-    "loadFailed": "Failed to load"
+    "issuer": "Issued by"
   },
   "certVerify": {
     "certNo": "Certificate No.",
-    "failed": "Verification failed",
     "holder": "Holder",
     "invalid": "Invalid",
     "issuedAt": "Issue date",
@@ -4217,46 +3959,32 @@
     "verify": "Verify"
   },
   "certificate": {
-    "empty": "No certificates",
     "expiryDate": "Expiry date",
-    "issuedDate": "Issue date",
     "status": {
-      "expired": "Expired",
-      "issued": "Issued",
-      "revoked": "Revoked"
+      "expired": "Expired"
     },
     "title": "My Certificates"
   },
   "circleChat": {
     "empty": "No messages",
-    "loadFailed": "Failed to load messages",
     "placeholder": "Say something...",
-    "send": "Send",
-    "sendFailed": "Failed to send"
+    "send": "Send"
   },
   "circleMember": {
     "empty": "No members",
-    "loadFailed": "Failed to load members",
     "title": "Circle Members"
   },
   "connectedAccounts": {
     "title": "Connected Accounts",
     "subtitle": "Manage third-party account bindings",
     "unbound": "Not bound",
-    "unbind": "Unbind",
     "bindOnWeb": "Bind on web",
-    "unbindTitle": "Unbind account",
-    "unbindConfirm": "Unbind \"{platform}\"?",
-    "unbindFailed": "Failed to unbind",
     "refresh": "Refresh",
-    "loadFailed": "Failed to load",
     "retry": "Retry",
-    "webBindHint": "Binding must be completed on the web. Come back and refresh when done.",
-    "openBrowserFailed": "Unable to open the browser"
+    "webBindHint": "Binding must be completed on the web. Come back and refresh when done."
   },
   "context": {
     "title": "Context Engine",
-    "loadFailed": "Failed to load stats",
     "totalEvents": "Compactions",
     "avgRatio": "Avg Compression",
     "avgQuality": "Avg Quality",
@@ -4270,24 +3998,20 @@
     "title": "Course Attachments",
     "empty": "No attachments yet",
     "size": "Size",
-    "download": "Download",
-    "loadFailed": "Failed to load annex"
+    "download": "Download"
   },
   "courseCatalog": {
     "duration": "Duration",
     "empty": "No catalog",
-    "loadFailed": "Failed to load catalog",
     "title": "Catalog"
   },
   "courseChapter": {
     "title": "Chapters",
-    "lessons": "{count} lessons",
-    "loadFailed": "Failed to load chapter"
+    "lessons": "{count} lessons"
   },
   "courseComment": {
     "title": "Course Reviews",
-    "empty": "No reviews yet",
-    "loadFailed": "Failed to load comments"
+    "empty": "No reviews yet"
   },
   "courseEnroll": {
     "title": "Enroll in Courses",
@@ -4300,10 +4024,7 @@
     "instructor": "Instructor",
     "level": "Level",
     "lessons": "Lessons",
-    "students": "Students",
-    "enrollFailed": "Enrollment failed",
-    "enrollSuccess": "Enrolled successfully",
-    "loadFailed": "Failed to load"
+    "students": "Students"
   },
   "courseFilter": {
     "title": "Filter Courses",
@@ -4317,7 +4038,6 @@
     "empty": "No courses match the filters",
     "instructor": "Instructor",
     "free": "Free",
-    "loadFailed": "Failed to load filter",
     "loadingMore": "Loading more",
     "price_all": "All",
     "noCategories": "No categories available"
@@ -4327,14 +4047,12 @@
     "question": "Your Question",
     "placeholder": "Ask anything. The instructor will answer soon",
     "success": "Submitted successfully",
-    "submit": "Submit",
-    "submitting": "Submitting..."
+    "submit": "Submit"
   },
   "courseQAList": {
     "answers": "Answers",
     "asker": "Asker",
     "empty": "No Q&A",
-    "loadFailed": "Failed to load",
     "title": "Course Q&A"
   },
   "courseResource": {
@@ -4342,11 +4060,9 @@
     "empty": "No resources yet",
     "type": "Type",
     "size": "Size",
-    "open": "Open",
-    "loadFailed": "Failed to load resources"
+    "open": "Open"
   },
   "courseScreen": {
-    "title": "All Courses",
     "free": "Free"
   },
   "customerService": {
@@ -4357,8 +4073,7 @@
     "offline": "Offline",
     "workingHours": "Working Hours",
     "phone": "Phone",
-    "email": "Email",
-    "loadFailed": "Failed to load customer service"
+    "email": "Email"
   },
   "examHistory": {
     "empty": "No history",
@@ -4369,14 +4084,12 @@
   "feedbackDetail": {
     "content": "Content",
     "empty": "No feedback",
-    "loadFailed": "Failed to load",
     "reply": "Reply",
     "title": "Feedback Details"
   },
   "feedbackHistory": {
     "createdAt": "Created at",
     "empty": "No history",
-    "loadFailed": "Failed to load",
     "title": "Feedback History"
   },
   "history": {
@@ -4395,11 +4108,8 @@
     "title": "Public Gallery",
     "subtitle": "Images created by the community",
     "empty": "No works yet",
-    "loadFailed": "Failed to load the gallery",
     "retry": "Retry",
     "noImage": "No image URL",
-    "noImageTitle": "Preview unavailable",
-    "noImageHint": "This record stores no image URL; only the prompt is available.",
     "noMore": "No more items"
   },
   "imageGen": {
@@ -4416,36 +4126,28 @@
     "subtitle": "Pick a template to generate images quickly",
     "all": "All",
     "empty": "No templates yet",
-    "loadFailed": "Failed to load templates",
     "retry": "Retry",
     "use": "Tap to use",
     "previewTitle": "Template preview",
     "contentLabel": "Prompt",
     "copy": "Copy prompt",
-    "copied": "Copied. Paste it on the create page.",
-    "copyFailed": "Copy failed. Long-press the text to copy manually.",
     "goCreate": "Copy and open create",
     "uncategorized": "Uncategorized"
   },
   "knowledgeBase": {
     "title": "Knowledge Base",
     "add": "Add",
-    "loadFailed": "Failed to load knowledge base",
     "retry": "Retry",
     "empty": "No documents",
     "emptyHint": "Tap \"Add\" to ingest text knowledge",
     "chunks": "chunks",
     "delete": "Delete",
-    "deleteTitle": "Delete document",
-    "deleteConfirm": "Delete this document?",
-    "deleteFailed": "Delete failed",
     "author": "Author",
     "category": "Category",
     "nextEntry": "Next",
     "prevEntry": "Previous",
     "readTitle": "Reading",
     "readingEmptyContent": "No content",
-    "readingLoadFailed": "Failed to load",
     "readingNotFound": "Article not found",
     "tableOfContents": "Contents",
     "updatedAt": "Updated",
@@ -4459,15 +4161,9 @@
     "titlePlaceholder": "Enter document title",
     "textLabel": "Content",
     "textPlaceholder": "Paste or type text content",
-    "hint": "Content will be chunked and searchable",
-    "required": "Title and content are required",
-    "successTitle": "Ingested",
-    "successMessage": "Document added to knowledge base",
-    "failedTitle": "Ingest failed",
-    "failedMessage": "Please retry later"
+    "hint": "Content will be chunked and searchable"
   },
   "knowledgeDoc": {
-    "loadFailed": "Failed to load document",
     "retry": "Retry",
     "chunksTotal": "chunks",
     "source": "Source",
@@ -4478,16 +4174,13 @@
     "title": "Live Chat",
     "empty": "No messages yet. Say hi!",
     "placeholder": "Say something...",
-    "send": "Send",
-    "loadFailed": "Failed to load live chat",
-    "sendFailed": "Failed to send"
+    "send": "Send"
   },
   "livePlayback": {
     "duration": "Duration",
     "empty": "No replays",
     "ended": "Ended",
     "lecturer": "Lecturer",
-    "loadFailed": "Failed to load replay",
     "noReplay": "No replay available",
     "play": "Play replay",
     "replayTitle": "Replay",
@@ -4500,7 +4193,6 @@
   "livePreview": {
     "empty": "No previews",
     "lecturer": "Lecturer",
-    "loadFailed": "Failed to load",
     "startAt": "Start time",
     "subscribe": "Subscribe",
     "subscribed": "Subscribed",
@@ -4512,11 +4204,7 @@
     "title": "My Memory",
     "empty": "No memories",
     "emptyHint": "Long-term conversation memories with AI are kept here",
-    "loadFailed": "Failed to load memories",
     "delete": "Delete",
-    "deleteTitle": "Delete memory",
-    "deleteConfirm": "Delete this memory?",
-    "deleteFailed": "Delete failed",
     "source": "Source",
     "updatedAt": "Updated",
     "loginRequired": "Please sign in",
@@ -4528,17 +4216,12 @@
     "categoryPlaceholder": "Category (e.g. UI preference)",
     "typeLabel": "Type",
     "scopeLabel": "Scope",
-    "save": "Save",
-    "saveFailed": "Save failed",
-    "textRequired": "Memory text is required",
-    "uncategorized": "Uncategorized"
+    "save": "Save"
   },
   "messageChat": {
     "empty": "No messages yet",
     "placeholder": "Type a message...",
-    "send": "Send",
-    "loadFailed": "Failed to load messages",
-    "sendFailed": "Failed to send"
+    "send": "Send"
   },
   "messageDetail": {
     "title": "Message Details",
@@ -4547,23 +4230,19 @@
     "from": "From",
     "createdAt": "Time",
     "viewSession": "View conversation",
-    "loadFailed": "Failed to load message",
     "copy": "Copy",
     "copied": "Copied"
   },
   "messageDirect": {
     "empty": "No direct messages",
-    "loadFailed": "Failed to load",
     "title": "Direct messages"
   },
   "messageGroup": {
     "empty": "No group chats",
-    "loadFailed": "Failed to load",
     "title": "Group chats"
   },
   "messageSystem": {
     "empty": "No system messages",
-    "loadFailed": "Failed to load",
     "title": "System messages"
   },
   "noteCreate": {
@@ -4575,9 +4254,7 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Separate tags with commas",
     "isPublic": "Public",
-    "submit": "Save",
-    "required": "Content is required",
-    "saveFailed": "Failed to save"
+    "submit": "Save"
   },
   "noteDetail": {
     "loadFailed": "Failed to load note",
@@ -4585,7 +4262,6 @@
   },
   "noteList": {
     "empty": "No notes",
-    "loadFailed": "Failed to load",
     "title": "Notes"
   },
   "note": {
@@ -4596,18 +4272,11 @@
     "edit": "Edit",
     "updatedAt": "Updated",
     "titlePlaceholder": "Title your note",
-    "placeholder": "Write down your thoughts...",
-    "deleteFailed": "Failed to delete",
-    "deleted": "Deleted",
-    "loadFailed": "Failed to load",
-    "saveFailed": "Failed to save",
-    "saved": "Saved",
-    "titleRequired": "Please enter a title"
+    "placeholder": "Write down your thoughts..."
   },
   "notificationList": {
     "viewActive": "Active",
     "archived": "Archived",
-    "loadFailed": "Failed to load",
     "title": "Notifications",
     "type": {
       "course": "Course",
@@ -4620,14 +4289,12 @@
     "title": "Order Activity",
     "empty": "No activity yet",
     "action": "Action",
-    "operator": "Operator",
-    "loadFailed": "Failed to load order log"
+    "operator": "Operator"
   },
   "orderTrack": {
     "title": "Order Tracking",
     "empty": "No tracking updates yet",
-    "location": "Current Location",
-    "loadFailed": "Failed to load tracking"
+    "location": "Current Location"
   },
   "payment": {
     "channelWechat": "WeChat Pay",
@@ -4638,32 +4305,21 @@
     "empty": "No payment orders",
     "orderNo": "Order No.",
     "amount": "Amount",
-    "method": "Payment method",
     "paidAt": "Paid at",
     "untitledOrder": "Untitled order",
     "syncStatus": "Sync status",
     "cancelOrder": "Cancel order",
-    "payNow": "Pay now",
-    "payCancelled": "Payment cancelled",
-    "payFailed": "Payment failed",
-    "createFailed": "Failed to create payment order",
-    "wechatNotInstalled": "WeChat is not installed",
-    "nativeUnavailable": "WeChat Pay unavailable, rebuild required"
+    "payNow": "Pay now"
   },
   "pointRule": {
     "empty": "No points rules",
-    "loadFailed": "Failed to load rules",
     "title": "Points Rules"
   },
   "pointsMall": {
     "balance": "Points balance",
     "empty": "No products",
-    "insufficient": "Insufficient points",
-    "loadFailed": "Failed to load products",
     "pointsUnit": "points",
     "redeem": "Redeem",
-    "redeemFailed": "Redemption failed",
-    "redeemSuccess": "Redeemed successfully",
     "retry": "Retry",
     "stock": "Stock",
     "subtitle": "Redeem gifts with points",
@@ -4676,8 +4332,7 @@
     "tabSpend": "Spent",
     "balance": "Current Balance",
     "empty": "No records yet",
-    "balanceAfter": "Balance After",
-    "loadFailed": "Failed to load records"
+    "balanceAfter": "Balance After"
   },
   "points": {
     "title": "Points center",
@@ -4694,10 +4349,7 @@
       "notSignedIn": "Not checked in today",
       "todayReward": "Today's reward",
       "signInBtn": "Check in",
-      "signing": "Checking in...",
-      "signInSuccess": "Checked in and earned {points} points",
-      "signInFailed": "Check-in failed",
-      "alreadySigned": "Already checked in today"
+      "signing": "Checking in..."
     },
     "ruleLink": "Points rules",
     "txTitle": "Points history",
@@ -4710,10 +4362,7 @@
     "avatarTip": "Tap to change avatar",
     "nicknamePlaceholder": "Enter a nickname",
     "bioPlaceholder": "Tell us about yourself",
-    "avatarModalTitle": "Change Avatar",
-    "avatarUrlLabel": "Avatar URL",
     "avatarUrlPlaceholder": "Paste an image link",
-    "avatarUrlHint": "JPG / PNG, 200x200 recommended",
     "bio": "Bio",
     "gender": "Gender",
     "nickname": "Nickname",
@@ -4735,22 +4384,19 @@
     "referralCode": "Referral Code",
     "rules": "Promotion Rules",
     "inviteRecords": "Invitation Records",
-    "empty": "No data",
-    "loadFailed": "Failed to load promote"
+    "empty": "No data"
   },
   "promotion": {
     "title": "Coupon Center",
     "empty": "No coupons available",
     "minSpend": "Min. spend ¥{minSpend}",
     "expireDate": "Valid until",
-    "useNow": "Use Now",
-    "loadFailed": "Failed to load promotion"
+    "useNow": "Use Now"
   },
   "qrCode": {
     "title": "My QR Code",
     "scanTip": "Scan the QR code to learn and grow with me",
     "share": "Share",
-    "loadFailed": "Failed to load QR code",
     "loading": "QR Code Loading",
     "from": "From: {name}",
     "generating": "QR Code Generating",
@@ -4768,7 +4414,6 @@
     "submitting": "Submitting..."
   },
   "identityVerify": {
-    "loadFailed": "Failed to load",
     "uploadFront": "Upload the front of your ID",
     "uploadBack": "Upload the back of your ID",
     "uploadSelfie": "Upload a selfie with your ID",
@@ -4783,42 +4428,25 @@
     "desc": "Both of you will get rewards after binding",
     "codeLabel": "Referral Code",
     "codePlaceholder": "Enter a referral code",
-    "submitting": "Binding...",
-    "bindFailed": "Failed to bind",
-    "bindSuccess": "Bound successfully",
-    "codeRequired": "Please enter invite code",
-    "loadFailed": "Failed to load referrer"
+    "submitting": "Binding..."
   },
   "refundDetail": {
     "amount": "Refund amount",
     "createdAt": "Applied at",
     "empty": "No refunds",
-    "loadFailed": "Failed to load refund",
     "orderNo": "Order No.",
     "reason": "Reason",
     "status": "Status",
     "title": "Refund Details"
   },
   "securitySettings": {
-    "title": "Security Settings",
-    "password": "Password Login",
-    "biometric": "Biometric Unlock",
-    "twoFactor": "Two-Factor Authentication",
-    "loginAlert": "Login Alerts",
-    "desc": "Manage your account security options",
-    "loadFailed": "Failed to load",
-    "readOnlyHint": "This page only shows the current status; changes can't be made here",
-    "stateOn": "On",
-    "stateOff": "Off"
+    "title": "Security Settings"
   },
   "selfMedia": {
     "title": "Self-Media Assistant",
-    "loadFailed": "Failed to load",
-    "promptRequired": "Please enter your request",
     "promptPlaceholder": "Describe what you want to create…",
     "invoke": "Invoke Skill",
     "invoking": "Generating…",
-    "invokeFailed": "Skill invocation failed, please retry",
     "duration": "Took {{ms}} ms",
     "share": "Share",
     "empty": "No generation/publish records"
@@ -4826,7 +4454,6 @@
   "spec": {
     "empty": "No templates",
     "title": "Spec Templates",
-    "loadFailed": "Failed to load templates",
     "desktopHint": "Template browsing is for reference only; Spec generation requires a server-side workspace path — use the full flow on Web/Desktop",
     "generateEntry": "Generate on Web"
   },
@@ -4835,9 +4462,7 @@
     "name": "Name",
     "email": "Email",
     "phone": "Phone",
-    "save": "Save",
-    "loadFailed": "Failed to load",
-    "saved": "Saved"
+    "save": "Save"
   },
   "statusPage": {
     "title": "System Status",
@@ -4855,7 +4480,6 @@
     "noIncidents": "No incidents in the last 30 days",
     "incidentsUnavailable": "Incident data for the last 30 days is temporarily unavailable",
     "refresh": "Refresh",
-    "fetchFailed": "Failed to load status, please retry later",
     "willAutoRetry": "Will auto-retry"
   },
   "studyProgress": {
@@ -4875,13 +4499,7 @@
     "joinedAt": "Joined",
     "contact": "Contact",
     "viewOrders": "View Orders",
-    "empty": "No member info",
-    "loadFail": "Load failed. Retry.",
-    "noPhone": "No phone provided by this member",
-    "callFail": "Cannot dial. Check device."
-  },
-  "topup": {
-    "failDefault": "Top-up not completed. Try again later."
+    "empty": "No member info"
   },
   "usage": {
     "title": "Usage",
@@ -4907,17 +4525,14 @@
     "days": "Days",
     "duration": "Duration",
     "empty": "No levels",
-    "loadFailed": "Failed to load levels",
     "price": "Price",
     "title": "VIP Levels"
   },
   "workflows": {
-    "empty": "No workflows yet",
-    "loadFailed": "Failed to load workflows"
+    "empty": "No workflows yet"
   },
   "menu": {
-    "sectionDiscover": "Discover",
-    "ranking": "Ranking"
+    "sectionDiscover": "Discover"
   },
   "agentScreen": {
     "title": "Agent",
@@ -4926,7 +4541,6 @@
   },
   "aiAssistant": {
     "startChat": "Start Chat",
-    "copyOkToast": "Link copied to clipboard",
     "empty": "No agents available",
     "favoriteCount": "{count} favorites",
     "searchPlaceholder": "Search agents",
@@ -4936,11 +4550,9 @@
   },
   "aiWorldDetailPage": {
     "title": "Details",
-    "fetchFailed": "Failed to load this item",
     "createdLabel": "Published",
     "updatedLabel": "Updated",
-    "favorited": "Favorited",
-    "favoriteFailed": "Favorite action failed, please try again later"
+    "favorited": "Favorited"
   },
   "aiWorldEditPage": {
     "title": "Edit AI World Item",
@@ -4953,16 +4565,10 @@
     "categoryLabel": "Category",
     "noCategory": "No category",
     "categoryEmpty": "No categories",
-    "categoryLoadFailed": "Failed to load categories",
     "coverLabel": "Cover image URL",
     "coverPlaceholder": "https://… (optional)",
     "save": "Save",
-    "submitting": "Saving…",
-    "errNameRequired": "Please enter a name",
-    "nameTooLong": "Name must be at most {max} characters",
-    "coverTooLong": "Cover URL must be at most {max} characters",
-    "saveFailed": "Save failed, please try again later",
-    "fetchFailed": "Failed to load this item"
+    "submitting": "Saving…"
   },
   "eduAiPage": {
     "aigcAlternatives": "Alternatives",
@@ -5090,7 +4696,6 @@
     "fieldTags": "Tags",
     "estimatedMinutes": "~{minutes} min",
     "stepsHeading": "Steps ({count})",
-    "newStepTitle": "New step",
     "versionsHeading": "Version history",
     "versionsEmpty": "No versions yet",
     "versionsEmptyHint": "A snapshot round is recorded whenever the plan structure changes",
@@ -5107,8 +4712,6 @@
     "diffAddedThisRound": "Added in this round",
     "diffRemovedThisRound": "Removed in this round",
     "diffNoChange": "No changes",
-    "createHeading": "New Plan",
-    "createSubmit": "Create plan",
     "formTitleLabel": "Title",
     "formTitlePlaceholder": "Plan title",
     "formGoalLabel": "Goal",
@@ -5193,17 +4796,13 @@
     "hoursLabel": "Hours",
     "dateLabel": "Date",
     "hoursValue": "{value} hrs",
-    "attachmentsCount": "{count} attachments",
-    "saveFailed": "Failed to save",
-    "errTitleRequired": "Please enter a title",
-    "errTypeRequired": "Please enter a type"
+    "attachmentsCount": "{count} attachments"
   },
   "supportPage": {
     "title": "Support Center",
     "subtitle": "Submit tickets, track progress and rate service",
     "tabList": "My Tickets",
     "tabNew": "New Ticket",
-    "fetchFailed": "Failed to load tickets, please retry later",
     "empty": "No tickets yet",
     "createFirst": "Submit your first ticket",
     "titleLabel": "Title",
@@ -5240,7 +4839,6 @@
   "tagsPage": {
     "title": "Tags",
     "usageCount": "{count} uses",
-    "fetchFailed": "Failed to load tags",
     "refresh": "Refresh",
     "notFound": "Tag not found",
     "backToList": "Back to tags",
@@ -5257,7 +4855,6 @@
     "cancel": "Cancel",
     "name": "Team Name",
     "namePlaceholder": "Enter team name",
-    "nameRequired": "Team name is required",
     "description": "Description",
     "descriptionPlaceholder": "Enter team description (optional)",
     "createdAt": "Created",
@@ -5271,7 +4868,6 @@
     "removeMember": "Remove member",
     "inviteMemberDesc": "Invite a new member by phone or email",
     "inviteePlaceholder": "Enter phone or email",
-    "inviteeRequired": "Invitee is required",
     "sendInvite": "Send Invite",
     "cancelInvite": "Cancel",
     "expiresAt": "Expires",
@@ -5280,14 +4876,6 @@
     "dangerZone": "Danger Zone",
     "deleteTeam": "Delete Team",
     "deleteTeamDesc": "Deleting a team removes all members and data. This cannot be undone.",
-    "deleteConfirm": "Are you sure you want to delete this team? This cannot be undone.",
-    "notFound": "Team not found or you don't have access",
-    "inviteFailed": "Failed to send invite",
-    "cancelInviteFailed": "Failed to cancel invitation",
-    "roleChangeFailed": "Failed to change member role",
-    "removeFailed": "Failed to remove member",
-    "saveFailed": "Failed to save",
-    "deleteFailed": "Failed to delete team",
     "subtitle": "Manage your collaboration teams",
     "empty": "No teams yet. Create one in the top right.",
     "newTeam": "New Team",
@@ -5295,12 +4883,9 @@
     "creating": "Creating...",
     "slug": "Slug",
     "slugPlaceholder": "e.g. my-team",
-    "slugRequired": "Slug is required",
     "createTeamDesc": "Create a team to start collaborating",
     "memberCount": "{count} members",
-    "enter": "Open",
-    "loadFailed": "Failed to load teams",
-    "createFailed": "Failed to create team"
+    "enter": "Open"
   },
   "pdfToolsPage": {
     "title": "PDF Tools",
@@ -5352,19 +4937,13 @@
     "resultHint": "Done. You can download the result file.",
     "notAvailableTitle": "Feature in development",
     "notAvailableDesc": "The backend service for this tool is not implemented yet. Please try again later.",
-    "download": "Download result",
-    "downloadFailed": "Failed to download the result",
-    "pickFailed": "Failed to pick the file",
-    "tooLarge": "File exceeds the 10MB limit",
-    "uploadFailed": "Failed to upload the file"
+    "download": "Download result"
   },
   "toolsPage": {
     "title": "Tools Center",
     "subtitle": "Browse and use the tools provided by the platform",
     "empty": "No tools yet",
-    "fetchFailed": "Failed to load the tools list. Please try again later",
-    "refresh": "Refresh",
-    "openFailed": "Unable to open this link"
+    "refresh": "Refresh"
   },
   "workflowsPage": {
     "fieldName": "Workflow name",
@@ -5386,7 +4965,6 @@
     "deleteConfirmText": "Delete workflow \"{name}\"? This cannot be undone.",
     "cancelAction": "Cancel",
     "save": "Save",
-    "saveFailed": "Failed to save",
     "editSteps": "Edit steps",
     "noSteps": "No steps defined",
     "noInstances": "No instances yet",
@@ -5396,7 +4974,6 @@
     "errorLabel": "Error",
     "prev": "Previous",
     "next": "Next",
-    "notFound": "Workflow not found or access denied",
     "instanceTitle": "Workflow Instance",
     "tasks": "Tasks",
     "noTasks": "No tasks",
@@ -5418,43 +4995,22 @@
     "empty": "No workflows yet",
     "stepsCount": "{count} steps"
   },
-  "aiWorldFavoritesPage": {
-    "title": "Favorited Items",
-    "subtitle": "AI World items you favorited",
-    "empty": "No favorites yet",
-    "fetchFailed": "Failed to load favorites",
-    "loginRequired": "Sign in to view your favorited items"
-  },
   "publish": {
     "title": "Content Publish",
     "empty": "No publish tasks",
     "emptyHint": "Published articles and content appear here",
-    "loadFailed": "Failed to load",
     "retry": "Retry",
     "scheduled": "Scheduled",
     "statsFailed": "Publish Failed",
     "statsSuccess": "Published",
     "statsTotal": "Total",
     "cancelTask": "Cancel",
-    "cancelTitle": "Cancel Publish Task",
-    "cancelConfirm": "Cancel this task?",
-    "operateFailed": "Operation failed, please retry",
     "statusSuccess": "Success",
     "statusFailed": "Failed",
     "statusPartial": "Partial",
     "statusRunning": "Running",
     "statusPending": "Pending",
-    "statusSkipped": "Skipped",
-    "platformBilibili": "Bilibili",
-    "platformDouyin": "Douyin",
-    "platformKuaishou": "Kuaishou",
-    "platformWechat": "WeChat Official Account",
-    "platformToutiao": "Toutiao",
-    "platformWeibo": "Weibo",
-    "platformXiaohongshu": "Xiaohongshu (RED)",
-    "platformZhihu": "Zhihu",
-    "platformJuejin": "Juejin",
-    "platformShipinhao": "WeChat Channels"
+    "statusSkipped": "Skipped"
   },
   "legal": {
     "title": "Legal Information",
@@ -5506,13 +5062,6 @@
     "select": "Select",
     "categoryPickerTitle": "Select Category",
     "saving": "Saving...",
-    "loadFailed": "Failed to load agent details",
-    "saveFailed": "Update failed",
-    "nameRequired": "Name is required",
-    "statusPending": "Pending",
-    "statusPublished": "Published",
-    "statusRejected": "Rejected",
-    "statusOffline": "Offline",
     "freeOn": "Free",
     "freeOff": "Paid"
   },
@@ -5526,19 +5075,13 @@
     "emptyTasks": "No tasks yet",
     "files": "Files",
     "emptyFiles": "No files yet",
-    "filesLoadFailed": "Failed to load files",
     "upload": "Upload",
     "uploading": "Uploading...",
-    "uploadFailed": "Upload failed",
-    "removeFile": "Remove",
     "removing": "Removing...",
-    "removeFailed": "Remove failed",
     "convertToMarkdown": "To Markdown",
     "converting": "Converting...",
     "convertResult": "Conversion result",
     "convertEmpty": "Nothing to show",
-    "loadFailed": "Failed to load",
-    "removeConfirm": "Delete \"{name}\"?",
     "fileCount": "{count} files",
     "memberCount": "{count} members"
   },
@@ -5551,7 +5094,6 @@
     "emptyScores": "No score data",
     "emptySubjects": "No subject data",
     "emptyData": "No data",
-    "loadFailed": "Failed to load",
     "avgScoreStat": "Avg {score}",
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
@@ -5578,8 +5120,6 @@
     "unsplitted": "Unsplitted",
     "autoSplit": "Auto split",
     "splitting": "Splitting...",
-    "splitFailed": "Split failed",
-    "splitEmpty": "Nothing to split",
     "planItems": "Plan items",
     "statusLabel": "Status",
     "planType": "Plan type",
@@ -5591,23 +5131,15 @@
     "descriptionPlaceholder": "Enter description (optional)",
     "create": "Create",
     "saving": "Saving...",
-    "saveFailed": "Save failed",
     "delete": "Delete",
     "deleting": "Deleting...",
     "deleteConfirm": "Confirm delete",
-    "deleteFailed": "Delete failed",
-    "requiredFields": "Please fill in all required fields",
     "selectPlanHint": "Select a plan to view details",
-    "loadTermsFailed": "Failed to load terms",
-    "loadClassesFailed": "Failed to load classes",
-    "loadPlansFailed": "Failed to load plans",
-    "loadItemsFailed": "Failed to load plan items",
     "planCount": "{count} plans",
     "itemCount": "{count} items",
     "objectivePrefix": "Objective: {value}",
     "notesPrefix": "Notes: {value}",
     "completionProgress": "{completed}/{total} done ({rate}%)",
-    "splitDone": "Split into {count} items",
     "title": "Study Plans",
     "subtitle": "Manage study plans by term and class"
   },
@@ -5621,8 +5153,6 @@
     "answerLabel": "Your answer",
     "answerPlaceholder": "Enter your answer or attachment link",
     "submit": "Submit",
-    "submitFailed": "Submit failed",
-    "urlRequired": "Answer link is required",
     "deadlineLabel": "Due {deadline}",
     "title": "Course Homework"
   },
@@ -5649,7 +5179,6 @@
     "updatedAt": "Updated",
     "description": "Description",
     "tagsLabel": "Tags",
-    "loadFailed": "Failed to load",
     "installs": "{count} installs",
     "ratingCount": "{count} ratings",
     "notFoundHint": "\"{name}\" not found. Go back to the list and try again.",
@@ -5682,11 +5211,7 @@
     "contentPlaceholder": "Enter post content",
     "images": "Images",
     "submit": "Submit",
-    "cancel": "Cancel",
-    "errorCircleRequired": "Please select a circle",
-    "errorTitleContentRequired": "Title and content cannot be empty",
-    "uploadFailed": "Upload failed",
-    "error": "Failed to load"
+    "cancel": "Cancel"
   },
   "invitationsPage": {
     "title": "Invitations",
@@ -5700,30 +5225,21 @@
     "user": "User",
     "registeredAt": "Registered",
     "reward": "Reward",
-    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
-    "expiresAt": "Expires",
     "copy": "Copy",
     "copied": "Copied",
-    "back": "Back",
-    "loginRequired": "Please log in first",
-    "error": "Failed to load"
+    "back": "Back"
   },
   "lettersPage": {
     "loading": "Loading...",
     "empty": "No conversations",
-    "error": "Failed to load",
     "you": "Me",
     "send": "Send",
     "sendPlaceholder": "Type a message...",
     "delete": "Delete",
-    "deleteConfirm": "Delete this message?",
-    "confirm": "Confirm",
-    "cancel": "Cancel",
     "back": "Back",
     "title": "Private Messages",
     "subtitle": "One-on-one private chat with platform users",
-    "searchPlaceholder": "Search contacts...",
-    "loginRequired": "Please log in first"
+    "searchPlaceholder": "Search contacts..."
   },
   "newsCategoryPage": {
     "backToList": "Back to news",
@@ -5743,10 +5259,7 @@
     "clearAll": "Clear All",
     "loading": "Loading...",
     "empty": "No search history",
-    "resultCount": "{count} result(s)",
-    "back": "Back",
-    "loginRequired": "Please log in first",
-    "error": "Failed to load"
+    "back": "Back"
   },
   "signUpPage": {
     "title": "My Sign-ups",
@@ -5765,15 +5278,10 @@
     "showArchived": "Show archived",
     "empty": "No notes yet"
   },
-  "chatAlert": {
-    "errorTitle": "Request failed",
-    "errorRetry": "Retry"
-  },
   "cloudRuns": {
     "title": "Cloud Agent Runs",
     "subtitle": "View the run history and detailed output of cloud-hosted agents",
     "refresh": "Refresh",
-    "loadFailed": "Failed to load",
     "empty": "No runs yet",
     "loading": "Loading…",
     "back": "Back",
@@ -5837,11 +5345,7 @@
     "diagnose": "Diagnose",
     "test": "Test",
     "testSuccess": "Connected",
-    "testFailed": "Connection failed",
-    "resetDone": "Reset",
-    "saveFailed": "Failed to save",
-    "saved": "Saved successfully",
-    "tokenRequired": "Token is required"
+    "testFailed": "Connection failed"
   },
   "appPermission": {
     "intro": "This app follows the minimum-necessary principle when requesting system permissions. All permissions are granted by you and can be viewed, adjusted or revoked anytime in system \"Settings - Permission Management\". Revoking optional permissions does not affect other features."
@@ -5911,12 +5415,7 @@
     },
     "buyer": "Buyer: {name}",
     "relatedOrder": "Order: {orderNo}",
-    "copy": "Copy Order No.",
-    "copySuccess": "Order number copied",
-    "loadFailed": "Failed to load income",
-    "withdrawBank": "Bank withdrawal",
-    "withdrawRecord": "Withdrawal history",
-    "commissionDefault": "Commission"
+    "copy": "Copy Order No."
   },
   "notificationSettings": {
     "push": "Push Notifications",
@@ -5964,8 +5463,6 @@
     "indirectCount": "Indirect Referrals",
     "totalContribution": "Team Contribution",
     "empty": "No team members yet",
-    "joinDate": "Joined",
-    "loadFailed": "Failed to load team",
     "tab_all": "All",
     "tab_direct": "Direct",
     "tab_indirect": "Indirect",
@@ -5980,7 +5477,6 @@
     "title": "Membership Benefits"
   },
   "wrongQuestions": {
-    "title": "Wrong questions",
     "statsTotal": "Total",
     "statsUnresolved": "Unresolved",
     "statsResolved": "Resolved",
@@ -5991,10 +5487,7 @@
     "empty": "No wrong questions",
     "wrongCount": "Wrong {count} times",
     "aiExplain": "AI explanation",
-    "explainFailed": "Failed to generate explanation",
     "markAsResolved": "Mark as resolved",
-    "markSuccess": "Marked as resolved",
-    "markFailed": "Failed to mark",
     "loadMore": "Load more"
   },
   "settings": {
@@ -6273,9 +5766,6 @@
     "cancelSelection": "Cancel selection",
     "claimFree": "Claim Free Materials"
   },
-  "studyIndex": {
-    "receiveFreeBody": "Link copied; paste it in a browser to open"
-  },
   "career": {
     "exportingReport": "Exporting...",
     "exportEmptyHint": "Generate a report to export"
@@ -6331,10 +5821,6 @@
     "scanInvalidToast": "Not a valid check-in code"
   },
   "knowledgePlanet": {
-    "title": "Knowledge Planet",
-    "newOfficial": "Official",
-    "newCommunity": "Community",
-    "enter": "Enter planet",
     "memberCount": "{count} members"
   },
   "publishNew": {
@@ -6344,7 +5830,6 @@
     "title": "HR · Attendance",
     "checkIn": "Check in",
     "tabRecords": "Attendance Records",
-    "createSuccess": "Created",
     "loading": "Loading…",
     "noData": "No data",
     "colDepartment": "Department",
@@ -6366,16 +5851,8 @@
     "p2": "Limit reached"
   },
   "eduAi": {
-    "dataRights": {
-      "exportCard": "Data Export",
-      "portabilityCard": "Portability",
-      "eraseCard": "Data Erasure"
-    },
     "groups": {
       "title": "My Groups"
-    },
-    "video": {
-      "error": "Compose failed"
     }
   },
   "sag2Lexical": {
