@@ -318,7 +318,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border px-2.5 py-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('claimAgentClose')}
             </button>

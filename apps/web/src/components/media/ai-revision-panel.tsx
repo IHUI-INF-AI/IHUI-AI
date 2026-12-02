@@ -565,7 +565,7 @@ export function AiRevisionPanel({
             <button
               type="button"
               onClick={stop}
-              className="rounded-md border px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
+              className="rounded-md border border-stroke-default px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
             </button>
@@ -825,7 +825,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </button>
@@ -833,7 +833,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </button>
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
@@ -927,7 +927,7 @@ export function AiRevisionPanel({
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto rounded-md border px-2.5 py-1 text-muted-foreground hover:bg-muted"
+                className="ml-auto rounded-md border border-stroke-default px-2.5 py-1 text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
               </button>

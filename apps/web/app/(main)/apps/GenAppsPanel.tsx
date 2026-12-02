@@ -115,7 +115,7 @@ export function GenAppsPanel() {
               setTrashOpen((v) => !v)
               if (!trashOpen) void loadTrash()
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-caption hover:bg-accent"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             回收站
@@ -176,7 +176,7 @@ export function GenAppsPanel() {
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -251,14 +251,14 @@ export function GenAppsPanel() {
                 </Link>
                 <Link
                   href={`/apps/${app.id}/settings`}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent"
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
                 >
                   <Settings2 className="h-3.5 w-3.5" /> 设置
                 </Link>
                 {app.status === 'published' ? (
                   <Link
                     href={`/s/${app.shortCode}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
                   >
                     公开页
                   </Link>
