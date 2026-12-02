@@ -4830,6 +4830,19 @@
     "date": "Date"
   },
   "eduAttendance": {
+    "leaveTitle": "Leave Requests",
+    "leavePending": "Pending",
+    "leaveAll": "All",
+    "leaveApprove": "Approve",
+    "leaveReject": "Reject",
+    "leaveDelete": "Delete",
+    "leaveEmpty": "No leave requests",
+    "leaveStudent": "Student",
+    "leavePeriod": "Period",
+    "leaveReason": "Reason",
+    "leaveLoadFailed": "Load failed",
+    "leaveOpFailed": "Operation failed",
+    "leaveDeleteConfirm": "Delete this leave request?",
     "statusTitle": "Status",
     "checkIn": "Check-in",
     "checkOut": "Check-out",
@@ -6801,6 +6814,13 @@
     "locked": "Locked"
   },
   "earnCommission": {
+
+    "pendingSettlement": "Pending Settlement",
+    "inviteTitle": "Invite Code",
+    "inviteCode": "Invite Code",
+    "inviteLinkPlaceholder": "Generating invite link...",
+    "copy": "Copy",
+    "copied": "Copied",
     "title": "Commission Program",
     "introTitle": "Invite Friends, Earn Commissions",
     "introDesc": "Join the commission program. Invite friends to sign up as members and earn 20% commission on their membership fees",
