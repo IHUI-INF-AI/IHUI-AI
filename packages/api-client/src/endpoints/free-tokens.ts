@@ -202,15 +202,34 @@ export async function listFreeTokenCards(): Promise<ApiResult<FreeTokenCardsResp
   return fetchApi<FreeTokenCardsResponse>('/api/free-tokens/cards')
 }
 
+/** 存入号池的结果：enabled=false 表示渠道没注册，行存下来了但不会被调用。 */
+export interface FreeTokenPoolSaveResponse {
+  id?: string
+  providerCode?: string
+  keyPrefix?: string
+  enabled: boolean
+  note: string
+}
+
+/**
+ * 把领到的密钥存进项目号池（2026-12-03）。
+ *
+ * 只有真正落进 `ai_relay_key_pool` 才叫「项目能用上」——
+ * 领了额度却只停在页面上，等于没用。
+ */
+export async function saveFreeTokenOfferToPool(
+  offerId: string,
+  payload: { apiKey: string; providerCode?: string; priority?: number },
+): Promise<ApiResult<FreeTokenPoolSaveResponse>> {
+  return fetchApi<FreeTokenPoolSaveResponse>(
+    `/api/free-tokens/offers/${encodeURIComponent(offerId)}/pool`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
+}
+
 /** 代领任务状态。needs_login / needs_human 是「停着等人」，不是失败。 */
 export type FreeTokenClaimRunStatus =
-  | 'queued'
-  | 'running'
-  | 'needs_login'
-  | 'needs_human'
-  | 'succeeded'
-  | 'failed'
-  | 'cancelled'
+  'queued' | 'running' | 'needs_login' | 'needs_human' | 'succeeded' | 'failed' | 'cancelled'
 
 /** 一条代领任务。 */
 export interface FreeTokenClaimRun {
@@ -266,9 +285,7 @@ export async function startFreeTokenAgentClaim(
 export async function getFreeTokenAgentClaimRun(
   runId: string,
 ): Promise<ApiResult<FreeTokenClaimRun>> {
-  return fetchApi<FreeTokenClaimRun>(
-    `/api/free-tokens/agent-claim/${encodeURIComponent(runId)}`,
-  )
+  return fetchApi<FreeTokenClaimRun>(`/api/free-tokens/agent-claim/${encodeURIComponent(runId)}`)
 }
 
 /** 人在窗口里做完了扫码/验证码/实名，点这一下让执行器立刻继续。 */
@@ -324,9 +341,7 @@ export async function createFreeTokenReport(input: {
 }
 
 /** 我提报过的线索（含处理结果与驳回理由）。 */
-export async function listMyFreeTokenReports(): Promise<
-  ApiResult<{ reports: FreeTokenReport[] }>
-> {
+export async function listMyFreeTokenReports(): Promise<ApiResult<{ reports: FreeTokenReport[] }>> {
   return fetchApi<{ reports: FreeTokenReport[] }>('/api/free-tokens/reports/mine')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

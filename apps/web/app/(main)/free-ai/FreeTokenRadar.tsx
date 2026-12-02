@@ -27,6 +27,7 @@ import {
   ExternalLink,
   Gauge,
   Gift,
+  KeyRound,
   Loader2,
   LogIn,
   RefreshCw,
@@ -53,6 +54,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
+import { FreeTokenPoolDialog } from './FreeTokenPoolDialog'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -137,6 +139,8 @@ export function FreeTokenRadar() {
   const [launchHint, setLaunchHint] = useState<string | null>(null)
   /** 正在代领的那一条；null = 面板没开。同一时间只开一个面板。 */
   const [claimTarget, setClaimTarget] = useState<FreeTokenOffer | null>(null)
+  /** 正在往号池存密钥的那一条 */
+  const [poolTarget, setPoolTarget] = useState<FreeTokenOffer | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -183,8 +187,7 @@ export function FreeTokenRadar() {
    * 否则同一条会同时出现在「一次性新人福利」和「已结束」里，还带着可点的领取按钮。
    */
   const grouped = useMemo(() => {
-    const visible =
-      filter === 'all' ? offers : offers.filter((o) => o.cadence === filter)
+    const visible = filter === 'all' ? offers : offers.filter((o) => o.cadence === filter)
     return CADENCE_ORDER.map((cadence) => ({
       cadence,
       items: visible.filter((o) => o.cadence === cadence && o.status === 'active'),
@@ -711,26 +714,42 @@ export function FreeTokenRadar() {
                         {t('claimAgentOpen')}
                       </button>
                     )}
+                    {/* 领到手的东西不落进项目的池子，就只是页面上的一句话 */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!authAllow) {
+                          openLoginDialogOnce('/free-ai')
+                          return
+                        }
+                        setPoolTarget(offer)
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
+                      data-testid="free-token-pool-open"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      {t('poolOpen')}
+                    </button>
                     <button
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
-                      offer.claimed
-                        ? 'border text-muted-foreground hover:text-foreground'
-                        : 'bg-cta text-cta-foreground hover:bg-cta/90',
-                    )}
-                  >
-                    {busyId === offer.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : offer.claimed ? (
-                      <RotateCcw className="h-3 w-3" />
-                    ) : (
-                      <Gift className="h-3 w-3" />
-                    )}
-                    {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
-                  </button>
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
+                        offer.claimed
+                          ? 'border text-muted-foreground hover:text-foreground'
+                          : 'bg-cta text-cta-foreground hover:bg-cta/90',
+                      )}
+                    >
+                      {busyId === offer.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : offer.claimed ? (
+                        <RotateCcw className="h-3 w-3" />
+                      ) : (
+                        <Gift className="h-3 w-3" />
+                      )}
+                      {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
+                    </button>
                   </div>
                 </footer>
               </article>
@@ -762,7 +781,10 @@ export function FreeTokenRadar() {
                     <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
-                    <h3 className="truncate text-label font-semibold line-through" title={offer.title}>
+                    <h3
+                      className="truncate text-label font-semibold line-through"
+                      title={offer.title}
+                    >
                       {offer.title}
                     </h3>
                   </div>
@@ -802,6 +824,7 @@ export function FreeTokenRadar() {
           onClaimed={handleAgentClaimed}
         />
       )}
+      {poolTarget && <FreeTokenPoolDialog offer={poolTarget} onClose={() => setPoolTarget(null)} />}
     </section>
   )
 }

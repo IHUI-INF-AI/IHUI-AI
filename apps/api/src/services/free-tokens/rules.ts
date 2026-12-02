@@ -663,6 +663,15 @@ export const OFFICIAL_VENDOR_HOSTS: readonly string[] = [
   'klingai.com.cn',
   'doubao.com',
   'volcengine.cn',
+  // 编程 Agent 与办公 Agent（2026-12-03 补）：Trae 与 WorkBuddy 的定价页
+  // 就是免费额度的官方出处，漏登记会让它们只拿到 unverified。
+  'trae.com.cn',
+  'trae.ai',
+  'trae.cn',
+  'workbuddy.cn',
+  'workbuddy.com',
+  'codebuddy.cn',
+  'codebuddy.ai',
 ] as const
 
 /** URL 的 host 是否落在某个已知厂商的官方域名上（含子域）。 */

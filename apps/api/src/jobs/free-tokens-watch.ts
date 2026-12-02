@@ -42,6 +42,7 @@ import {
   readablePageText,
 } from '../services/free-tokens/http.js'
 import { CLAIM_RECIPES } from '../services/free-tokens/claim-recipes.js'
+import { pickQuoteForAmount } from '../services/free-tokens/fallback-judge.js'
 import {
   activityFingerprint,
   amountKey,
@@ -111,20 +112,38 @@ export function quoteStillPresent(quote: string, pageText: string): boolean {
  * 让调用方退回模型摘录并标成未核实——宁可不核实，也别伪造一句原话。
  */
 export function pickQuoteFromPage(pageText: string, amountText: string | null): string | null {
-  const sentences = pageText
-    .split(/[。！？!?\n]/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 10 && s.length <= 120)
-  const nums = (amountText ?? '').match(/\d+(?:\.\d+)?/g) ?? []
-  for (const n of nums) {
-    const pattern = new RegExp(`(?<![\\d.])${n.replace(/\./g, '\\.')}(?![\\d.])`)
-    const hit = sentences.find((s) => pattern.test(s))
-    if (hit) return hit
-  }
-  const unit = /(tokens?|token|积分|额度|元|美元|\$)/i
-  const free = /(免费|赠送|白拿|领)/
-  const semantic = sentences.find((s) => unit.test(s) && free.test(s))
-  return semantic ?? null
+  // 2026-12-03：委托给 fallback-judge 的统一切句器。
+  // 原先这里自己按 `[。！？\n]` 切句并卡 10–120 字，Trae 那种「免费 Free / ¥0 / 每月 500 积分」
+  // 一行只有 2–14 字的页面会把整张免费卡全部过滤掉，最后拿「包含免费版功能与积分，以及」当原话。
+  return pickQuoteForAmount(pageText, amountText)
+}
+
+/**
+ * 把空白归一再比子串（2026-12-03 立）。
+ *
+ * 判定阶段的行是用空格拼起来的（「免费 Free ¥0 每月 500 积分」），
+ * 而落库快照 rawText 里这些行之间是换行 —— 直接 includes 永远不命中，
+ * 但去掉空白之后它们逐字相同，说明确实是同一段原文。
+ */
+function normalizeSpace(s: string): string {
+  return s.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * 在抓取快照里逐字找这句原话。
+ * 找到返回原文里的写法（保持原文换行，供页面展示），找不到返回 null ——
+ * 找不到就说明这句不是这段正文里的，宁可标未核实也不拿它充数。
+ */
+export function matchQuoteInSnapshot(
+  quote: string | null | undefined,
+  snapshot: string | null | undefined,
+): string | null {
+  const q = normalizeSpace(quote ?? '')
+  if (!q) return null
+  const raw = snapshot ?? ''
+  if (!raw) return null
+  if (normalizeSpace(raw).includes(q)) return q
+  return null
 }
 
 /** 页面是否出现结束字眼。 */
@@ -431,8 +450,15 @@ export async function promoteWoolCandidates(
       else merged++
       // 抓不到页面时不拿模型摘录顶替：页面标注的是「官方原话」，就必须真的来自官方页。
       // 模型复述再像也是二手转述，被用户抓到一次，整个入口的可信度就没了。
-      const quote = fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : null
-      const quoteAlive = Boolean(quote && pageText && quoteStillPresent(quote, pageText))
+      //
+      // 2026-12-03 补一条：判定阶段已经从同一份页面正文里切出过原话（payload.quote），
+      // 只要这句能在落库的 rawText 里逐字找到，它就是真原文、不是模型编的。
+      // 上架时二次抓页偶发失败（Trae 这次就是），用它可以避免把好条目的原话写空。
+      const quoteFromSnapshot = matchQuoteInSnapshot(offer.quote, candidate.rawText)
+      const quote = fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : quoteFromSnapshot
+      // 校验面：这次抓到页面就用实时正文，没抓到就退回判定时的正文快照。
+      const checkText = fetchOk ? pageText : (candidate.rawText ?? '')
+      const quoteAlive = Boolean(quote && checkText && quoteStillPresent(quote, checkText))
       // 核实等级三档：官方域名页 + 原话仍在 = verified；页面不是官方域名、但有第二来源
       // 或直链官方页 = cross_only；其余一律 unverified，页面会显式标「未核实」。
       const verifyStatus = !quoteAlive
@@ -475,6 +501,12 @@ export async function promoteWoolCandidates(
         .onConflictDoUpdate({
           target: freeTokenOffers.slug,
           set: {
+            // 2026-12-03：标题/类型/节奏是判定的产物，重判之后要跟着改。
+            // 原先只更新金额，导致「新手任务 +900 积分」一直挂着旧标题「免费版额度」、
+            // 类型也停在 long_free，页面上看起来像长期白送的额度。
+            title: offer.title.slice(0, 240),
+            category: offer.category,
+            cadence: offer.cadence,
             amountText: offer.amountText,
             amountCents: amount.cents,
             amountBasis: amount.basis ?? offer.amountBasis,

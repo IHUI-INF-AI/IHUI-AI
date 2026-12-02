@@ -34,6 +34,7 @@ import {
   fetchViaJina,
   isFeedUrl,
   isMarkdownUrl,
+  isSingleDocUrl,
   parseMarkdownItems,
   parseRssItems,
   readablePageText,
@@ -52,12 +53,28 @@ import {
   type Cadence,
   type Category,
 } from '../services/free-tokens/rules.js'
+import { judgeByRules } from '../services/free-tokens/fallback-judge.js'
+import { syncOffersToToolLibrary } from '../services/free-tokens/sync-tools.js'
 import { promoteWoolCandidates } from './free-tokens-watch.js'
 
 /** 单轮最多调多少次模型，防止某轮信源集中刷新把预算打穿。 */
 const MAX_LLM_CALLS_PER_RUN = 30
-/** 单条候选送进模型的正文上限（字符）。 */
-const MAX_PROMPT_TEXT = 1800
+/**
+ * 单条候选送进模型的正文上限（字符）。
+ * 2026-12-03 从 1800 提到 6000：官方 llms.txt 类说明文档动辄三千字，
+ * 免费政策常写在两千字之后，1800 的窗口让模型也看不见（不只是上架器抽不到）。
+ * 每轮最多 30 次调用，6000 字仍在便宜小模型的上下文内。
+ */
+const MAX_PROMPT_TEXT = 6000
+/**
+ * 单条候选【落库】的正文上限（字符）。
+ *
+ * 2026-12-03 拆分：此前落库和喂模型共用 MAX_PROMPT_TEXT=1800，WorkBuddy 的 llms.txt
+ * 有 3268 字、免费政策写在 2000 字之后，Trae 定价页的免费段落也靠后——正文一截，
+ * 上架器（pickQuote 找含 free/免费 的句子）就永远抽不到原话，产品明明免费也上不了架。
+ * 落库存全量，喂模型仍按 MAX_PROMPT_TEXT 截，两个用途别再用同一个常量。
+ */
+const MAX_STORE_TEXT = 12000
 /** 每轮最多抓几个信源。 */
 const MAX_SOURCES_PER_RUN = 8
 /** 同一信源连续失败多少次自动停抓。每轮只抓 8 个，恒失败的源会一直占名额。 */
@@ -84,6 +101,8 @@ export interface RadarResult {
   wool: number
   /** 本轮真正上架（写进 offers）的条目数 */
   promoted: number
+  /** 本轮同步进 AIGC 工具库的行数（新增 + 刷新 + 补空） */
+  toolsSynced: number
 }
 
 /** 待落库的模型输出结构。 */
@@ -361,6 +380,7 @@ export async function judgeCandidate(
   candidate: FreeTokenCandidate,
   sourceName: string,
   vendorName: string | null,
+  sourceTier: 1 | 2 | 3 = 1,
 ): Promise<{ verdict: string; reason: string | null; offers: JudgedOffer[] }> {
   const prompt = buildJudgePrompt({
     sourceName,
@@ -386,13 +406,26 @@ export async function judgeCandidate(
       90_000,
     )
     if (!res.ok) {
-      return { verdict: 'error', reason: `模型调用失败 HTTP ${res.status}`, offers: [] }
+      // 模型挂了不等于这条不是羊毛 —— 降级到确定性规则，别让候选永远停在 pending。
+      return judgeByRulesFallback(
+        candidate,
+        sourceName,
+        vendorName,
+        sourceTier,
+        `模型调用失败 HTTP ${res.status}`,
+      )
     }
     const payload: unknown = await res.json()
     const text = extractAssistantText(payload)
     const json = extractJsonObject(text)
     if (!json) {
-      return { verdict: 'error', reason: '模型输出不是合法 JSON', offers: [] }
+      return judgeByRulesFallback(
+        candidate,
+        sourceName,
+        vendorName,
+        sourceTier,
+        '模型输出不是合法 JSON',
+      )
     }
     const offers = applyRuleGate(normalizeJudgedOffers(json))
     const wool = offers.filter((o) => o.verdict === 'wool')
@@ -408,12 +441,50 @@ export async function judgeCandidate(
     }
     return { verdict: 'wool', reason: null, offers }
   } catch (err) {
-    return {
-      verdict: 'error',
-      reason: err instanceof Error ? err.message : String(err),
-      offers: [],
-    }
+    return judgeByRulesFallback(
+      candidate,
+      sourceName,
+      vendorName,
+      sourceTier,
+      err instanceof Error ? err.message : String(err),
+    )
   }
+}
+
+/**
+ * 模型不可用时的降级判定（2026-12-03 立）。
+ *
+ * 走规则库的确定性判定，产出与模型同构的 offer，再过同一道 applyRuleGate。
+ * reason 里要写明为什么走了降级 —— 治理页只看到「判出羊毛」不知道用的是规则，
+ * 出了问题就无从复查。
+ */
+function judgeByRulesFallback(
+  candidate: FreeTokenCandidate,
+  sourceName: string,
+  vendorName: string | null,
+  sourceTier: 1 | 2 | 3,
+  modelError: string,
+): { verdict: string; reason: string | null; offers: JudgedOffer[] } {
+  const ruled = judgeByRules({
+    vendorName,
+    sourceName,
+    sourceUrl: candidate.sourceUrl ?? '',
+    title: candidate.rawTitle ?? '',
+    text: candidate.rawText ?? '',
+    tier: sourceTier,
+  })
+  const offers = applyRuleGate(ruled.offers)
+  const wool = offers.filter((o) => o.verdict === 'wool')
+  logger.warn('free-token: 模型判定不可用，已降级为规则判定', {
+    candidateId: candidate.id,
+    modelError: modelError.slice(0, 200),
+    ruledVerdict: ruled.verdict,
+    woolCount: wool.length,
+  })
+  if (wool.length === 0) {
+    return { verdict: 'not_wool', reason: `规则判定：${ruled.reason ?? '没有可领的活动'}`, offers }
+  }
+  return { verdict: 'wool', reason: null, offers }
 }
 
 /**
@@ -463,6 +534,7 @@ export async function syncFreeTokenRadar(
     judgeErrors: 0,
     wool: 0,
     promoted: 0,
+    toolsSynced: 0,
   }
 
   if (!opts.dry) {
@@ -481,11 +553,15 @@ export async function syncFreeTokenRadar(
       result.fetched++
       // 三种页面各走各的解析：清单类 markdown、RSS 订阅、普通 HTML 页面。
       // 媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
-      const items = isMarkdownUrl(source.url)
-        ? parseMarkdownItems(html, source.url)
-        : isFeedUrl(source.url)
-          ? parseRssItems(html, source.url)
-          : extractPageItems(html, source.url)
+      // 例外：llms.txt 这类「整篇说明文档」不切条 —— 免费政策写在 `## 免费额度政策` 小节里，
+      // 按 `##` 切开后每条 bullet 单独都不含「免费」，会被逐条判成没额度。
+      const items = isSingleDocUrl(source.url)
+        ? [{ title: source.name, text: readablePageText(html), url: source.url }]
+        : isMarkdownUrl(source.url)
+          ? parseMarkdownItems(html, source.url)
+          : isFeedUrl(source.url)
+            ? parseRssItems(html, source.url)
+            : extractPageItems(html, source.url)
 
       // 社区源的首页一翻就是几十条，全放进来会把判定配额吃干，官方源的新活动反而排不上。
       // 每个非官方源每轮最多入 4 条，官方源不限。
@@ -494,7 +570,9 @@ export async function syncFreeTokenRadar(
 
       for (const item of items) {
         if (insertedThisSource >= perSourceCap) break
-        const rawText = `${item.title}\n${item.text}`.slice(0, MAX_PROMPT_TEXT)
+        // 落库按 MAX_STORE_TEXT（全量、供抽原话与人工核对），哈希也按落库文本算，
+        // 保证「同一条正文只入队一次」的判据与存下来的东西一致。
+        const rawText = `${item.title}\n${item.text}`.slice(0, MAX_STORE_TEXT)
         const rawHash = hashText(`${source.id}|${rawText}`)
         // tier>=2 的新闻/社区源走强词闸门：只有「免费+能领」同时出现才进队。
         const pf = prefilter(`${item.title} ${item.text}`, { strict: source.tier !== 1 })
@@ -605,7 +683,12 @@ export async function syncFreeTokenRadar(
       vendor: null,
       tier: null,
     }
-    const judged = await judgeCandidate(candidate, meta.name, meta.vendor)
+    const judged = await judgeCandidate(
+      candidate,
+      meta.name,
+      meta.vendor,
+      (meta.tier === 2 || meta.tier === 3 ? meta.tier : 1) as 1 | 2 | 3,
+    )
     result.judged++
     if (judged.verdict === 'error') result.judgeErrors++
     if (judged.verdict === 'wool') result.wool++
@@ -622,6 +705,17 @@ export async function syncFreeTokenRadar(
       result.promoted = promoted.published
     } catch (err) {
       logger.warn('free-token: 上架触发失败', {
+        err: err instanceof Error ? err.message : String(err),
+      })
+    }
+    // 上架之后把结果同步进 AIGC 工具库（2026-12-03 立）：用户要求雷达里的产品
+    // 在「AI 工具推荐/排行」里也看得到，两套数据同源。同步失败不影响本轮采集，
+    // 但要留日志——工具库空着而雷达满着，正是这次要根治的那种「两套各写一份」。
+    try {
+      const synced = await syncOffersToToolLibrary()
+      result.toolsSynced = synced.created + synced.updated + synced.patched
+    } catch (err) {
+      logger.warn('free-token: 工具库同步失败（下轮会补）', {
         err: err instanceof Error ? err.message : String(err),
       })
     }

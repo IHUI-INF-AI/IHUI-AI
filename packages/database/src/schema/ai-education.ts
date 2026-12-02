@@ -111,6 +111,14 @@ export const aigcToolDetail = pgTable(
     alternatives: text('alternatives'),
     rating: real('rating'),
     userCount: varchar('user_count', { length: 100 }),
+    /**
+     * 这行是谁写的（2026-12-03 立）：
+     * manual = 人工维护（同步只补空字段）；free-token-sync = 免费额度雷达派生（可整行刷新）。
+     * 不加这一列就没法安全地「同源同步」——自动任务会把手写的评测冲掉。
+     */
+    source: varchar('source', { length: 32 }).default('manual').notNull(),
+    /** 雷达侧归一名（normalizeProvider 小写），同步幂等键。 */
+    sourceRef: varchar('source_ref', { length: 160 }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -118,6 +126,7 @@ export const aigcToolDetail = pgTable(
   (t) => ({
     categoryIdx: index('ix_aigc_tool_category').on(t.category),
     ratingIdx: index('ix_aigc_tool_rating').on(t.rating),
+    sourceRefIdx: index('ix_aigc_tool_source_ref').on(t.sourceRef),
   }),
 )
 

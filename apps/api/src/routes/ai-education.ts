@@ -88,6 +88,12 @@ const toolListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   keyword: z.transform(emptyToUndefined).pipe(z.string().max(200).optional()),
   category: z.transform(emptyToUndefined).pipe(z.string().max(50).optional()),
+  /**
+   * 排序口径（2026-12-03 立）：
+   * latest（默认，保持旧行为）按创建时间；rating 按评分榜；
+   * free 按「免费额度」优先（有 free_tier 的排前面）。
+   */
+  sort: z.transform(emptyToUndefined).pipe(z.enum(['latest', 'rating', 'free']).optional()),
 })
 
 const createToolSchema = z.object({
@@ -413,17 +419,28 @@ const aiEducationRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { page, pageSize, keyword, category } = parsed.data
+    const { page, pageSize, keyword, category, sort } = parsed.data
     const conds = [isNull(aigcToolDetail.deletedAt)]
     if (keyword) conds.push(ilike(aigcToolDetail.name, `%${keyword}%`))
     if (category) conds.push(eq(aigcToolDetail.category, category))
     const where = and(...conds)
+    // 排行口径：rating 用空值后置（null 评分不能被当成 0 排到最前），
+    // free 让「有免费额度」的行先出，供「免费也能用」这个筛选场景直接用。
+    const orderBy =
+      sort === 'rating'
+        ? [sql`${aigcToolDetail.rating} desc nulls last`, desc(aigcToolDetail.createdAt)]
+        : sort === 'free'
+          ? [
+              sql`(${aigcToolDetail.freeTier} is not null and ${aigcToolDetail.freeTier} <> '') desc`,
+              sql`${aigcToolDetail.rating} desc nulls last`,
+            ]
+          : [desc(aigcToolDetail.createdAt)]
     const [list, totalRows] = await Promise.all([
       db
         .select()
         .from(aigcToolDetail)
         .where(where)
-        .orderBy(desc(aigcToolDetail.createdAt))
+        .orderBy(...orderBy)
         .limit(pageSize)
         .offset((page - 1) * pageSize),
       db

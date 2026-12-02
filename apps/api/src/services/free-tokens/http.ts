@@ -88,7 +88,24 @@ export function readablePageText(html: string): string {
   cloned
     .find('script,style,noscript,svg,iframe,nav,header,footer,aside,[role="navigation"]')
     .remove()
-  return cloned.text().replace(/\s+/g, ' ').trim()
+  // HTML 的 .text() 不认块级边界，定价卡片会连成「…免费 Free ¥0每月 500 积分所有功能…」
+  // 一整串，句子切分器只能看到一句超长文本。给块级元素与 <br> 补回换行。
+  cloned.find('br').replaceWith('\n')
+  cloned.find('p,div,li,tr,h1,h2,h3,h4,h5,h6,section,article,ul,ol,table,dd,dt').each((_, el) => {
+    $(el).append('\n')
+  })
+  // 2026-12-03：保留换行。此前把所有空白压成空格，纯文本（llms.txt / markdown）
+  // 的结构被压成一整行——「## 免费额度政策」下面的每条 bullet 再也切不出来，
+  // WorkBuddy 的免费政策就是这么丢的。只压行内空白与多余空行，段落/列表边界留下。
+  return cloned
+    .text()
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/\n\s*\n\s*\n+/g, '\n\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .join('\n')
+    .trim()
 }
 
 /**
@@ -251,6 +268,18 @@ export function isFeedUrl(url: string): boolean {
  */
 export function isMarkdownUrl(url: string): boolean {
   return /\.(md|markdown|txt)(\b|\?|#|$)/i.test(url) || /raw\.githubusercontent\.com/i.test(url)
+}
+
+/**
+ * 「整篇说明文档」而不是「一列条目」（2026-12-03 立）。
+ *
+ * `llms.txt` 是给模型读的产品说明：免费政策是 `## 免费额度政策` 底下的几条 bullet，
+ * 标题里的「免费」二字只出现在小节名上。按 `##` 切条会把政策拆成
+ * 「新用户首登：2300 积分」「每日签到：100 积分/天」这种单独看没有「免费」的碎片，
+ * 判定时全部被判成「原文没有免费额度」。这类文档必须整页当一条判。
+ */
+export function isSingleDocUrl(url: string): boolean {
+  return /\/llms(-full)?\.txt(\?|#|$)/i.test(url)
 }
 
 /**

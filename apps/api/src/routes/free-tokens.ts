@@ -25,11 +25,19 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 
-import { freeTokenCards, freeTokenClaims, freeTokenOffers, freeTokenReports } from '@ihui/database'
+import {
+  freeTokenCards,
+  freeTokenClaims,
+  freeTokenOffers,
+  freeTokenReports,
+  aiRelayKeyPool,
+} from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
+import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
+import { encryptJSON } from '../utils/crypto.js'
 import {
   cardSortKey,
   cycleKeyFor,
@@ -40,6 +48,7 @@ import {
 } from '../services/free-tokens/rules.js'
 import { matchRecipe } from '../services/free-tokens/claim-recipes.js'
 import { recordOfferClaim } from '../services/free-tokens/claim-record.js'
+import { syncOffersToToolLibrary } from '../services/free-tokens/sync-tools.js'
 import {
   getClaimRun,
   requestClaimResume,
@@ -799,5 +808,124 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       return success({ probe: null, verdict: 'unknown' })
     }
   })
+
+  // ---------------------------------------------------------------------------
+  // 领到的 key 存进项目号池（2026-12-03 立）
+  //
+  // 用户口径：「接通好项目里的号池」。免费额度领到的多是 API key，光在雷达上
+  // 打个「我领了」的勾，项目本身一个 token 都用不上。这个端点把 key 加密写进
+  // ai_relay_key_pool，中转调度就能直接用它；remark 与 extra_metadata 留下
+  // 来源条目，日后排查「这把 key 哪来的」不用靠记忆。
+  //
+  // 安全：apiKey 只进密文列，响应只回脱敏前缀；providerCode 不在已注册渠道里时
+  // 先以停用态入库（isEnabled=false）——未注册渠道调度器不认，启用它只会制造
+  // 「池里有 key 却调不通」的假象。
+  // ---------------------------------------------------------------------------
+  const poolBodySchema = z.object({
+    apiKey: z.string().min(8).max(4096),
+    providerCode: z.string().min(1).max(64).optional(),
+    priority: z.number().int().optional(),
+  })
+
+  server.post('/offers/:id/pool', async (request, reply) => {
+    const parsed = idParamSchema.safeParse(request.params ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '条目 ID 不合法'))
+    const userId = requireUserId(request, reply)
+    if (!userId) return
+    const body = poolBodySchema.safeParse(request.body ?? {})
+    if (!body.success)
+      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
+
+    const [offer] = await db
+      .select()
+      .from(freeTokenOffers)
+      .where(eq(freeTokenOffers.id, parsed.data.id))
+      .limit(1)
+    if (!offer) return reply.status(404).send(error(404, '条目不存在'))
+    if (offer.status !== 'active')
+      return reply.status(409).send(error(409, '这个活动已经结束了，别往里存了'))
+
+    const providerCode = body.data.providerCode ?? guessRelayProviderCode(offer.provider)
+    if (!providerCode) {
+      return reply.status(400).send(error(400, '认不出这家该用哪个中转渠道，请显式传 providerCode'))
+    }
+    const registered = await db
+      .select({ code: aiRelayKeyPool.providerCode })
+      .from(aiRelayKeyPool)
+      .groupBy(aiRelayKeyPool.providerCode)
+    const known = new Set(registered.map((r) => r.code))
+    const enabled = known.has(providerCode)
+
+    const apiKey = body.data.apiKey.trim()
+    const [row] = await db
+      .insert(aiRelayKeyPool)
+      .values({
+        providerCode,
+        name: `${offer.provider} 免费额度`.slice(0, 128),
+        apiKeyEnc: JSON.stringify(encryptJSON(apiKey)),
+        keyPrefix: makeKeyPrefix(apiKey),
+        priority: body.data.priority ?? 0,
+        weight: 1,
+        isEnabled: enabled,
+        remark: `免费额度雷达：${offer.provider} / ${offer.title}`.slice(0, 500),
+        extraMetadata: {
+          freeTokenOfferId: offer.id,
+          freeTokenOfferSlug: offer.slug,
+          savedByUserId: userId,
+          savedAt: new Date().toISOString(),
+        },
+      })
+      .returning({
+        id: aiRelayKeyPool.id,
+        providerCode: aiRelayKeyPool.providerCode,
+        keyPrefix: aiRelayKeyPool.keyPrefix,
+        isEnabled: aiRelayKeyPool.isEnabled,
+      })
+
+    return success({
+      id: row?.id,
+      providerCode: row?.providerCode,
+      keyPrefix: row?.keyPrefix,
+      enabled: row?.isEnabled ?? false,
+      note: enabled ? '已存入号池并启用' : '渠道未注册，已存入但未启用，请到中转后台确认渠道',
+    })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 手动触发「额度 → 工具库」同源同步（admin）
+  // 日常由雷达每轮上架后自动跑，这个端点只在排查「工具库怎么没更新」时用。
+  // ---------------------------------------------------------------------------
+  server.post('/sync-tools', async (request, reply) => {
+    await requireAdmin(request, reply)
+    if (reply.sent) return
+    const result = await syncOffersToToolLibrary()
+    return success(result)
+  })
+}
+
+/** 从厂商名猜中转渠道 code（只认已经在池里出现过的口径，猜不出返回 null）。 */
+function guessRelayProviderCode(provider: string): string | null {
+  const p = provider.toLowerCase()
+  const map: readonly [RegExp, string][] = [
+    [/硅基流动|siliconflow/, 'siliconflow'],
+    [/openrouter/, 'openrouter'],
+    [/groq/, 'groq'],
+    [/deepseek/, 'deepseek'],
+    [/gemini/, 'gemini'],
+    [/openai/, 'openai'],
+    [/qwen|通义千问/, 'qwen'],
+    [/zhipu|智谱|glm/, 'zhipu'],
+    [/moonshot|kimi|月之暗面/, 'moonshot'],
+    [/minimax/, 'minimax'],
+    [/stepfun|阶跃/, 'stepfun'],
+  ]
+  for (const [re, code] of map) if (re.test(p)) return code
+  return null
+}
+
+/** 响应里只给脱敏前缀：前 4 + 后 4，和 key 池后台一个口径。 */
+function makeKeyPrefix(key: string): string {
+  if (key.length <= 8) return '***'
+  return `${key.slice(0, 4)}***${key.slice(-4)}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

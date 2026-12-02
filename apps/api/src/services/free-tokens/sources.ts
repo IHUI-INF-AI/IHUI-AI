@@ -723,12 +723,28 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     fetchIntervalMinutes: 240,
   },
   {
+    // 2026-12-03 改指向定价页：首页正文（1873 字）通篇产品介绍、一个「免费」都没有，
+    // 定价页（1338 字）正文开头就是「免费 Free ¥0 每月 500 积分 所有功能均可免费使用」。
+    // 实测静态直连 329ms，不需要渲染。
     slug: 'trae-cn-home',
-    name: 'Trae 国内版免费 AI IDE',
+    name: 'Trae 国内版定价与免费额度',
     sourceType: 'official_page',
-    url: 'https://www.trae.com.cn/',
+    url: 'https://www.trae.com.cn/pricing',
     homepageUrl: 'https://www.trae.com.cn/',
     vendorName: 'Trae',
+    tier: 1,
+    fetchIntervalMinutes: 240,
+  },
+  {
+    // 2026-12-03 新增：定价页是纯前端渲染的空壳（静态正文 29 字），
+    // 但官方 llms.txt 是纯文本、静态直连 111ms，里面写死了完整免费政策：
+    // 首登 2300 积分（90 天）、新手任务 +900、绑企微 +500、每月 1 号 500、每日签到 100–1000。
+    slug: 'workbuddy-cn-llms',
+    name: 'WorkBuddy 官方免费额度政策',
+    sourceType: 'official_page',
+    url: 'https://www.workbuddy.cn/llms.txt',
+    homepageUrl: 'https://www.workbuddy.cn/',
+    vendorName: 'WorkBuddy',
     tier: 1,
     fetchIntervalMinutes: 240,
   },

@@ -69,6 +69,19 @@ interface AigcToolListData {
 
 const PAGE_SIZE = 12
 
+/**
+ * 排序档（2026-12-03 立）。
+ *
+ * 额度雷达上架的厂商行（source='free-token-sync'）没有人工评分历史，
+ * 「推荐榜」把评分高的排前面，「免费额度优先」把真的有免费额度的排前面 ——
+ * 两张表共用同一份数据，用户在这里看到的就是雷达里那些厂商。
+ */
+const SORTS: Array<{ value: 'rating' | 'free' | 'latest'; labelKey: string }> = [
+  { value: 'rating', labelKey: 'sortRating' },
+  { value: 'free', labelKey: 'sortFree' },
+  { value: 'latest', labelKey: 'sortLatest' },
+]
+
 const CATEGORIES: Array<{ value: string; labelKey: string }> = [
   { value: 'all', labelKey: 'all' },
   { value: 'text', labelKey: 'text' },
@@ -149,6 +162,7 @@ export default function EduAiAigcToolsPage() {
   const [keyword, setKeyword] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [category, setCategory] = React.useState('all')
+  const [sort, setSort] = React.useState<'rating' | 'free' | 'latest'>('rating')
   const [page, setPage] = React.useState(1)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [detailOpen, setDetailOpen] = React.useState(false)
@@ -162,12 +176,13 @@ export default function EduAiAigcToolsPage() {
   }, [keyword])
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['edu-ai', 'aigc-tools', debounced, category, page],
+    queryKey: ['edu-ai', 'aigc-tools', debounced, category, sort, page],
     queryFn: () => {
       const qs = new URLSearchParams({
         page: String(page),
         pageSize: String(PAGE_SIZE),
         status: 'active',
+        sort,
       })
       if (debounced) qs.set('keyword', debounced)
       if (category !== 'all') qs.set('category', category)
@@ -232,6 +247,22 @@ export default function EduAiAigcToolsPage() {
             </Button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-label text-muted-foreground">{t('sortBy')}</span>
+          {SORTS.map((item) => (
+            <Button
+              key={item.value}
+              size="sm"
+              variant={sort === item.value ? 'default' : 'outline'}
+              onClick={() => {
+                setSort(item.value)
+                setPage(1)
+              }}
+            >
+              {t(item.labelKey)}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {isLoading ? (
@@ -286,6 +317,12 @@ export default function EduAiAigcToolsPage() {
                   </p>
                 )}
 
+                {tool.freeTier && (
+                  <p className="line-clamp-1 rounded-md bg-emerald-500/5 px-1.5 py-1 text-label text-emerald-700 dark:text-emerald-400">
+                    {t('freeTier')}：{tool.freeTier}
+                  </p>
+                )}
+
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {isFreeTool(tool) && (
@@ -298,7 +335,7 @@ export default function EduAiAigcToolsPage() {
                         {t('api')}
                       </span>
                     )}
-                  </div>
+                  </div>{' '}
                   <span className="flex shrink-0 items-center gap-1 text-label text-primary">
                     {t('viewDetail')}
                     <ChevronRight className="h-3.5 w-3.5" />
