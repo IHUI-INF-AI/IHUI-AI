@@ -603,6 +603,8 @@
     "refresh": "刷新"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付宝",
     "title": "支付订单",
     "subtitle": "查看和管理你的支付订单",
     "loadFailed": "加载订单失败",

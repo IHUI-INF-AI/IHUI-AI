@@ -5566,6 +5566,8 @@
     "loadFailed": "追跡の読み込みに失敗"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "支払い注文",
     "subtitle": "支払い注文の確認と管理",
     "retry": "再試行",

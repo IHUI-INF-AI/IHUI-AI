@@ -603,6 +603,8 @@
     "refresh": "更新"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "支払い注文",
     "subtitle": "支払い注文の確認と管理",
     "loadFailed": "注文の読み込みに失敗",

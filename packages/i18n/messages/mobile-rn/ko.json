@@ -603,6 +603,8 @@
     "refresh": "새로고침"
   },
   "payment": {
+    "channelWechat": "위챗페이",
+    "channelAlipay": "알리페이",
     "title": "결제 주문",
     "subtitle": "결제 주문 조회 및 관리",
     "loadFailed": "주문 로드 실패",

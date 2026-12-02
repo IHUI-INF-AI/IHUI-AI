@@ -5566,6 +5566,8 @@
     "loadFailed": "추적 불러오기 실패"
   },
   "payment": {
+    "channelWechat": "위챗페이",
+    "channelAlipay": "알리페이",
     "title": "결제 주문",
     "subtitle": "결제 주문 조회 및 관리",
     "retry": "재시도",

@@ -5566,6 +5566,8 @@
     "loadFailed": "Failed to load tracking"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "Payment Orders",
     "subtitle": "View and manage your payment orders",
     "retry": "Retry",

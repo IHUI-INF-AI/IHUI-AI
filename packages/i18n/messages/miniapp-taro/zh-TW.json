@@ -5566,6 +5566,8 @@
     "loadFailed": "載入訂單追蹤失敗"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付寶",
     "title": "支付訂單",
     "subtitle": "查看和管理你的支付訂單",
     "retry": "重試",

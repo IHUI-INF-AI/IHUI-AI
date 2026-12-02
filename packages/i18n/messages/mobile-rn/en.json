@@ -603,6 +603,8 @@
     "refresh": "Refresh"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "Payment Orders",
     "subtitle": "View and manage your payment orders",
     "loadFailed": "Failed to load orders",
