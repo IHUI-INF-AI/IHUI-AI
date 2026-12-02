@@ -23,6 +23,7 @@ const hoisted = vi.hoisted(() => ({
   admin: false,
   poolItems: [] as Array<Record<string, unknown>>,
   poolError: false,
+  poolOpts: null as unknown,
   upstreamError: false,
   upstreamModels: [] as Array<Record<string, unknown>>,
 }))
@@ -50,7 +51,8 @@ vi.mock('../../utils/ai-service-fetch.js', () => ({
   },
 }))
 vi.mock('../../services/relay-account-pool-service.js', () => ({
-  listUserPoolModels: async () => {
+  listUserPoolModels: async (_userId: string, opts: unknown) => {
+    hoisted.poolOpts = opts
     if (hoisted.poolError) throw new Error('pool down')
     return hoisted.poolItems
   },
@@ -69,6 +71,7 @@ let app: FastifyInstance
 beforeEach(async () => {
   hoisted.admin = false
   hoisted.poolError = false
+  hoisted.poolOpts = null
   hoisted.upstreamError = false
   hoisted.poolItems = []
   hoisted.upstreamModels = []
@@ -130,6 +133,7 @@ describe('GET /api/chat/models', () => {
     ])
     expect(body.data.models[0]?.channel).toBe('platform')
     expect(body.data.models[0]?.name).toBe('DeepSeek V4')
+    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true })
     expect(body.data.models[1]?.channel).toBe('pool')
     expect(body.data.models[1]?.account_count).toBe(1)
     expect(body.data.models[1]?.health_status).toBe('healthy')

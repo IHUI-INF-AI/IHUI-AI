@@ -75,6 +75,7 @@ describe('persistPoolAssistantMessage', () => {
       modelId: 'workbuddy/hy4flash-free',
       providerCode: 'workbuddy',
       toolCalls: [{ id: 'call-1', name: 'lookup', args: '{}', isError: false }],
+      citations: [{ source: 'rag', label: '项目百科' }],
     })
     expect(hoisted.creates).toHaveLength(1)
     expect(hoisted.creates[0]).toMatchObject({
@@ -90,5 +91,8 @@ describe('persistPoolAssistantMessage', () => {
       },
     })
     expect(hoisted.creates[0]?.metadata).toHaveProperty('toolCalls')
+    expect(hoisted.creates[0]?.metadata).toHaveProperty('citations', [
+      { source: 'rag', label: '项目百科' },
+    ])
   })
 })

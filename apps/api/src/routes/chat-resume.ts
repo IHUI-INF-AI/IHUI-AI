@@ -13,6 +13,9 @@ import { findConversationById, findMessageById } from '../db/chat-queries.js'
 import { aiServiceFetchStream } from '../utils/ai-service-fetch.js'
 import { startSseHeartbeat } from '../utils/sse-stream-registry.js'
 import { loadRepoWikiContext } from '../services/repo-wiki-context.js'
+import { isPoolChatModel } from '../services/pool-model-routing-server.js'
+import { streamPoolChat } from '../services/pool-chat-stream.js'
+import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 
 /**
  * P1-6 断点续传(2026-09-13 立,PROJECT_PLAN.md 2549 行)
@@ -49,6 +52,8 @@ const resumeSchema = z.object({
     )
     .min(1),
   model: z.string().optional(),
+  /** 与 /ai/chat/stream 同口径:号池模型必须显式声明 pool,续接不能按模型名猜归属 */
+  channel: z.enum(['platform', 'pool']).optional(),
   /** ChatMode 5 态透传(与 /ai/chat/stream 同语义) */
   mode: z.string().optional(),
   /** P1-7(2026-09-13):会话级高级参数——刷新续接同样要保持原有采样参数与自定义 system prompt,
@@ -148,6 +153,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         messageId,
         messages,
         model,
+        channel,
         mode,
         temperature,
         topP,
@@ -205,6 +211,61 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
 
         // P1-8(2026-09-13 立):读取「项目百科」总览(失败/未命中一律 null,不阻塞续流)
         const wiki = await loadRepoWikiContext(request.userId ?? null, repoName)
+
+        // 2026-12-03:号池续接。平台续接把 model 直接透传 ai-service;号池模型若也走
+        // 这条腿会被送错上游。显式 channel=pool 时按统一目录复核,再进号池 SSE 腿;
+        // 号池没有服务端队列,续接语义 = 把已生成前缀作为末条 assistant 重新生成后续。
+        if (channel === 'pool') {
+          const userId = request.userId
+          if (
+            !userId ||
+            !model ||
+            !(await isPoolChatModel(userId, model))
+          ) {
+            raw.write(
+              `data: ${JSON.stringify({
+                error: '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
+                code: 'POOL_MODEL_UNAVAILABLE',
+              })}\n\n`,
+            )
+            return
+          }
+          const poolSystemPrompt = [
+            systemPrompt?.trim() ?? '',
+            wiki?.content ? `【项目百科】\n${wiki.content}` : '',
+          ]
+            .filter((part) => part.length > 0)
+            .join('\n\n')
+          await streamPoolChat(request, reply, {
+            model,
+            messages: finalMessages,
+            systemPrompt: poolSystemPrompt || undefined,
+            responseHijacked: true,
+            temperature,
+            topP,
+            maxTokens,
+            conversationId,
+            onComplete: async (result) => {
+              const prefixContent =
+                prefix?.role === 'assistant' && typeof prefix.content === 'string'
+                  ? prefix.content
+                  : ''
+              await persistPoolAssistantMessage({
+                conversationId,
+                userId,
+                messageId,
+                content: `${prefixContent}${result.content}`,
+                reasoning: result.reasoning || undefined,
+                tokens: result.totalTokens || undefined,
+                modelId: model,
+                providerCode: result.providerCode,
+                toolCalls: result.toolCalls,
+              })
+            },
+          })
+          return
+        }
+
         const resp = await aiServiceFetchStream(request, '/api/llm/complete/stream', {
           method: 'POST',
           headers: {
