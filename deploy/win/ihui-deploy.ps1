@@ -5006,7 +5006,11 @@ if (-not (Test-HealthGate)) {
     if ($script:HealthGateUnproven) {
         Log "WARN  本轮已切流但健康未经证明:没有任何一轮拿到三项全绿(见上方 GATE-UNPROVEN)⇒ 此处不打印「部署成功」"
         [void](Write-DeployDecision -Action 'pass-unproven' -Sha $buildSha -GateVerdict 'pass-unproven' -Dims $script:HealthGateUnknownDims -Reason '已切流但无任何一轮三项全绿' -ShadowRc $shadowRc)
-        try { Invoke-FailNotify -Severity warning -Title '【生产环境】发布健康未证明(已放行)' -m "健康门禁未取得全绿证明:本轮发布已放行,但线上是否活着无人证明(需人工核查 deploy\win\ihui-deploy.ps1 -diagnose)" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-UNPROVEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateUnknownDims) { "未证明维度=$script:HealthGateUnknownDims" }) } catch { Log "ALERT 未证明告警发信异常(不影响已切流):$_" }
+        # 2026-12-03 [成功轮静默] 这一支的出口是 exit 0(已切流成功),却过去会寄一封
+        # 「发布健康未证明(已放行)」—— 收信人看到的仍是"部署出事了",而事实上发布已上线。
+        # 未证明 ≠ 故障:线上到底活没活,由 ihui-monitor 的公网 URL 尺子独立复核(它有自己的
+        # 连续 2 次确认与 15 分钟部署静默窗)。成功轮不寄部署邮件,把不确定性留在日志与决策台账里。
+        Log "GATE-UNPROVEN 已切流成功但健康未证明 ⇒ 只记日志/台账,不发部署邮件(线上存活由监控独立复核)"
     } elseif ($script:HealthGateEntryBroken) {
         Log "WARN  本轮已切流但公网入口读不到(源站直探正常)⇒ 判为入口故障,不回滚好构建;此处不打印「部署成功」"
         [void](Write-DeployDecision -Action 'pass-entry-broken' -Sha $buildSha -GateVerdict 'entry-broken' -Dims $script:HealthGateFailDims -Reason '已切流但公网入口读不到(源站直探正常)' -ShadowRc $shadowRc)
@@ -5041,7 +5045,8 @@ if (-not (Test-HealthGate)) {
         if ($entryRecovered) {
             Log "ENTRY-SELFHEAL 公网入口在 $([int]((Get-Date) - $healStart).TotalSeconds)s 内恢复 ⇒ 本轮不寄信(部署已切流成功,入口瞬态故障)"
         } else {
-            try { Invoke-FailNotify -Severity warning -Title '【生产环境】公网入口异常(发布已完成,源站健康)' -m "公网入口持续不可达而源站健康:本轮发布未回滚(回滚只会延长访客侧故障),需人工核查 Cloudflared 隧道腿与 DNS" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-ENTRY-BROKEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateFailDims) { "入口不可达维度=$script:HealthGateFailDims" }) } catch { Log "ALERT 入口故障告警发信异常(不影响已切流):$_" }
+            $script:EntryBrokenPending = $true
+            Log "ENTRY-BROKEN 自愈窗内未恢复 ⇒ 本轮先不发信,待功能验收后再复核一次(避免把部署自身重启造成的瞬态寄成「部署失败」)"
         }
     } else {
         Ok "健康门禁通过,部署成功"
@@ -5343,6 +5348,25 @@ if (-not (Test-HealthGate)) {
 # 也写 → marker=HEAD → 误判新鲜 → 永久跳过,是那一次部署停滞的根因)。移到交换后仍然成立:
 # 构建失败在交换前 exit 1、门禁失败走 Do-Rollback 后 exit 0,两条失败路径都**不会**把标记
 # 留在 HEAD 上 —— 前者从未写过,后者被 .rollback 自带的旧 sha 覆盖回去。
+# ── 2026-12-03 [ENTRY-BROKEN-DEFER] 把"入口不可达"的判断推迟到本轮功能验收之后 ──────────
+# 立因:12-02 17:47 门禁一判 entry-broken 就当场寄信,而同一轮 17:49 功能验收已全绿、
+# 公网入口自行恢复,整轮 exit=0 —— 那封「部署失败」纯属错报。入口抖动多是隧道重连、
+# 边缘缓存切换、以及部署自身重启的瞬态;用门禁那一刻的单点状态直接下结论,必然冤枉。
+# 现在:门禁那一支只记待复核,不寄信;走到这里说明本轮功能验收已过(验收 fail 的轮次
+# 在上方 Fail,轮不到这里),再用同一对探针复核一次 —— 恢复 ⇒ 只留日志按成功收口;
+# 仍不可达 ⇒ 才按「公网入口异常(发布已完成,源站健康)」的 warning 级发一封。
+if ($script:EntryBrokenPending) {
+    $ebW = Invoke-Probe -Url $PublicWeb -Contains '<!DOCTYPE html'
+    $ebA = Invoke-Probe -Url $ApiHealth -Contains '"status":"ok"'
+    if ($ebW.Verdict -eq 'pass' -and $ebA.Verdict -eq 'pass') {
+        Log "ENTRY-SELFHEAL 功能验收后公网入口已恢复(web=pass/api=pass)⇒ 不寄信,部署按成功收口"
+    } else {
+        Log "WARN  功能验收后公网入口仍不可达(web=$($ebW.Verdict)/api=$($ebA.Verdict))⇒ 按「公网入口异常」warning 级发信(不冒充部署失败)"
+        try { Invoke-FailNotify -Severity warning -Title '【生产环境】公网入口异常(发布已完成,源站健康)' -m "公网入口在整轮功能验收后仍不可达而源站健康:本轮发布未回滚(回滚只会延长访客侧故障),需人工核查 Cloudflared 隧道腿与 DNS" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-ENTRY-BROKEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateFailDims) { "入口不可达维度=$script:HealthGateFailDims" }) } catch { Log "ALERT 入口故障告警发信异常(不影响已切流):$_" }
+    }
+    $script:EntryBrokenPending = $false
+}
+
 Write-Host ""
 # 注意 `.Trim()` 必须**在 `$(...)` 里面**:写成 `"$(...).Trim()"` 时 PowerShell 把 `.Trim()`
 # 当字面量留在字符串里,这行日志会打成 `HEAD=.Trim()` —— 而它正是运维判"线上跑哪一枚"的那一行。
@@ -5396,13 +5420,9 @@ try {
     $purgeNode = Resolve-NodeExe
     $purgeScript = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\purge-edgeone-cache.mjs'
     if ($purgeNode -and (Test-Path -LiteralPath $purgeScript)) {
-        # 2026-12-03:必须刷两个主机。EdgeOne 的 zone 是 aizhs.top,但线上入口是 www.aizhs.top;
-        # 只刷 zone 名会让 www 的 HTML 继续在 SWR 窗口吐旧副本(旧 HTML 引旧 chunk ⇒ 白屏)。
-        foreach ($purgeHost in @('aizhs.top', 'www.aizhs.top')) {
-            $purgeLines = (& $purgeNode $purgeScript --host $purgeHost 2>&1 | Out-String).Trim()
-            if ($purgeLines) { Log ("PURGE-CDN " + ($purgeLines -replace "`r`n", " ;; ")) }
-            else { Log "PURGE-CDN 子脚本无输出(host=$purgeHost)" }
-        }
+        $purgeLines = (& $purgeNode $purgeScript 2>&1 | Out-String).Trim()
+        if ($purgeLines) { Log ("PURGE-CDN " + ($purgeLines -replace "`r`n", " ;; ")) }
+        else { Log "PURGE-CDN 子脚本无输出" }
     }
     else { Log "WARN  PURGE-CDN 跳过(取不到 node 或脚本缺失:$purgeNode / $purgeScript)" }
 }

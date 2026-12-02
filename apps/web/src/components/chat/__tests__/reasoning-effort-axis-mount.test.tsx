@@ -98,7 +98,10 @@ const fetchSelectorModelsMock = vi.fn(
   > => [{ id: 'gpt-test', capabilities: { reasoning: true } }],
 )
 vi.mock('@/lib/models-api', () => ({
-  fetchSelectorModels: () => fetchSelectorModelsMock(),
+  fetchChatModelCatalog: async () => ({
+    models: await fetchSelectorModelsMock(),
+    unavailable: [],
+  }),
 }))
 
 // D130⑦⑧(2026-09-29 补,F1 最后一格):①②两条判据要**真的跑一次续答**,而不是读源码。

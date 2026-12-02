@@ -268,7 +268,9 @@ interface MessageInputProps {
   sendLabel: string
   stopLabel: string
   model: string
-  onModelChange: (model: string) => void
+  /** 2026-12-02:第二参带通道(platform|pool),宿主 setModel 原样落 store;
+   *  不接第二参的旧宿主行为不变。 */
+  onModelChange: (model: string, channel?: 'platform' | 'pool') => void
   modelLabel: string
   /** auto 模式下当前对话实际使用的模型(宿主传入),模型按钮据此显示真实模型名 */
   autoResolvedModel?: string

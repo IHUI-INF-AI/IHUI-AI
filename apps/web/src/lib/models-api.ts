@@ -71,6 +71,17 @@ export interface SelectorModel extends LlmModel {
    *  `minor-behind` = 同系列次版本落后(上一代),选择器默认不再摆出来;
    *  字段缺失/其他原因按可展示处理,不误藏。 */
   classify_reason?: string
+  /** 通道归属(2026-12-02 统一目录):platform=平台 API 腿,pool=个人/运营号池反代腿。
+   *  选择器选中时随模型一起写进 store,发送时原样交给统一入口,不再用 sessionStorage
+   *  另记一份「哪些 id 属于号池」。 */
+  channel?: 'platform' | 'pool'
+  /** 真实单价(元/百万 token,号池行随行下发;平台行缺省) */
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  /** 号池行的核对时刻与可调度账号数(平台行不带) */
+  verifiedAt?: number
+  account_count?: number
+  source?: 'preset' | 'upstream'
 }
 
 /**
@@ -145,6 +156,41 @@ export async function fetchSelectorModelsWithUnavailable(): Promise<{
   } catch (err) {
     if (typeof window !== 'undefined') {
       logger.warn('[models-api] fetchSelectorModels 异常,返回空数组', err)
+    }
+    return { models: [], unavailable: [] }
+  }
+}
+
+/** 聊天模型统一目录(2026-12-02 立)—— 选择器的唯一数据源。
+ *
+ * 服务端 `/api/chat/models` 已把平台目录与个人/运营号池合并成一份清单并打上 `channel`:
+ * - 走 `fetchApi`(标准 `{code,data}` 包装),不是 `fetchAiServiceJson`;
+ * - 失败/空返回空清单,调用方按原 fallback 渲染,不抛出。
+ *
+ * 与旧 `fetchSelectorModelsWithUnavailable` 的区别:不再并行拉 `/llm/models` 和
+ * `/api/account-pool/models`,也不会因为号池接口失败而让整套清单跟着降级。
+ */
+export async function fetchChatModelCatalog(): Promise<{
+  models: SelectorModel[]
+  unavailable: SelectorUnavailable[]
+}> {
+  try {
+    const res = await fetchApi<{
+      models: SelectorModel[]
+      unavailable?: SelectorUnavailable[]
+    }>('/api/chat/models', { method: 'GET' })
+    if (!res.success) {
+      if (typeof window !== 'undefined') {
+        logger.warn('[models-api] fetchChatModelCatalog 失败', res.error)
+      }
+      return { models: [], unavailable: [] }
+    }
+    const unavailable = res.data?.unavailable ?? []
+    cacheUnavailable(unavailable)
+    return { models: res.data?.models ?? [], unavailable }
+  } catch (err) {
+    if (typeof window !== 'undefined') {
+      logger.warn('[models-api] fetchChatModelCatalog 异常,返回空数组', err)
     }
     return { models: [], unavailable: [] }
   }

@@ -134,10 +134,11 @@ function sendAlert(result, remediation) {
         `[IHUI 审计策略] ${result.state} — 关键缺失 ${result.critical.length} 条`,
         '--message',
         body,
+        '--source', 'ihui/audit-policy', '--environment', 'production',
         '--alert-id',
         `audit-policy-${result.state}`,
         '--dedupe-hours',
-        '6',
+        '24',
       ],
       {
         cwd: join(ROOT, 'apps', 'api'),

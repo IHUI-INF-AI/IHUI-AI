@@ -77,10 +77,8 @@
     "tabs": {
       "files": "檔案"
     },
-    "title": "搜尋",
     "placeholder": "搜尋課程、講師、內容",
-    "empty": "未找到相關內容",
-    "failed": "搜尋失敗"
+    "empty": "未找到相關內容"
   },
   "taskCenter": {
     "title": "任務中心",
@@ -90,9 +88,7 @@
     "claimed": "已領取",
     "claim": "領取",
     "goToDo": "去完成",
-    "progress": "{current}/{target}",
-    "claimFailed": "領取失敗",
-    "loadFailed": "載入任務失敗"
+    "progress": "{current}/{target}"
   },
   "common": {
     "gotIt": "知道了",
@@ -194,39 +190,12 @@
   },
   "home": {
     "livePreview": "直播預告",
-    "pubTip": "提示",
     "welcome": "歡迎使用智匯 AI",
     "guest": "遊客",
     "learningProgress": "學習進度",
     "progressLessons": "已學 {completed}/{total} 節",
     "progressEmpty": "還沒有開始學習,去挑一堂課吧",
-    "recommend": "為你推薦",
-    "navMenu": "菜單",
-    "matDeletedOk": "已刪除",
-    "notLoggedIn": "未登入",
-    "voiceUploadRetry": "語音上傳失敗，請重試",
-    "fallbackFileName": "檔案",
-    "uploadedNameToast": "已上傳：{name}",
-    "fileUploadFailed": "檔案上傳失敗",
-    "filePickRetry": "檔案選擇失敗，請重試",
-    "contentImage": "圖片內容",
-    "contentVideo": "視頻內容",
-    "contentText": "文本內容",
-    "boolYes": "是",
-    "boolNo": "否",
-    "addCamera": "拍照",
-    "addAlbum": "相冊",
-    "addLocalFile": "本地文件",
-    "addWxFile": "微信文件",
-    "closeBtn": "關閉",
-    "linkCopiedBrowser": "連結已複製，請在瀏覽器開啟",
-    "albumPermRequired": "需要相簿權限才能儲存圖片",
-    "imgSavedAlbum": "圖片已儲存到相簿",
-    "btnConfirm": "確定",
-    "camSoonHint": "相機拍攝開發中，請先從相簿上傳圖片",
-    "imgUploadedHint": "圖片已上傳，送出後可在對話中使用",
-    "imgUploadFailed": "圖片上傳失敗",
-    "imgPickRetry": "圖片選擇失敗，請重試"
+    "recommend": "為你推薦"
   },
   "course": {
     "teacher": "講師",
@@ -234,7 +203,6 @@
     "objectives": "學習目標",
     "highlights": "課程亮點",
     "rated": "已評分 {n} 星",
-    "loadFailed": "課程載入失敗",
     "list": {
       "search": "搜尋"
     },
@@ -262,7 +230,6 @@
     "rating4": "不錯",
     "rating5": "很好",
     "studentUnit": "人學",
-    "moreTitle": "更多課程",
     "studentCount": "{count} 人學過",
     "empty": "暫無課程",
     "player": "影片載入後即可播放",
@@ -308,7 +275,6 @@
     "viewerCount": "{count} 人觀看",
     "lecturer": "講師",
     "startAt": "開始時間",
-    "loadFailed": "載入直播失敗",
     "ongoing": "直播中",
     "upcoming": "即將開播"
   },
@@ -442,8 +408,7 @@
   "agent": {
     "title": "智慧體",
     "empty": "暫無智慧體",
-    "uses": "次",
-    "config": "設定"
+    "uses": "次"
   },
   "setting": {
     "hint": "提示",
@@ -1034,10 +999,6 @@
     "title": "智慧體廣場",
     "empty": "暫無智慧體",
     "loadFailed": "載入失敗",
-    "join": {
-      "title": "加入群組",
-      "message": "已加入「{name}」"
-    },
     "cardMembers": "成員",
     "detailEnter": "進入群聊",
     "detailMembers": "群組成員",
@@ -1105,32 +1066,7 @@
     "statusUnknown": "未知",
     "noUrl": "暫無存取位址",
     "loadFailed": "載入失敗",
-    "openWorkflow": "開啟工作流",
-    "gatewayRetry": "第 {attempt}/{max} 次重試,{seconds} 秒後繼續",
-    "placeholder": "請輸入您的問題",
-    "streaming": "正在生成...",
-    "emptyNoAgent": "請先選擇已綁定工作流的智能體",
-    "send": "發送",
-    "callFailed": "呼叫失敗,請稍後重試",
-    "toolCalls": "工具調用",
-    "toolStatusRunning": "執行中",
-    "toolStatusSuccess": "成功",
-    "toolStatusError": "失敗",
-    "toolArgs": "參數",
-    "toolResult": "輸出",
-    "planSteps": "執行計劃",
-    "planStatusPending": "待開始",
-    "planStatusInProgress": "進行中",
-    "planStatusCompleted": "已完成",
-    "terminalTasks": "終端任務",
-    "terminalIsolation": "命令在隔離沙箱中執行，預設不開放網路",
-    "terminalStatusRunning": "執行中",
-    "terminalStatusCompleted": "已完成",
-    "terminalStatusFailed": "失敗",
-    "terminalExitCode": "結束代碼",
-    "terminalOutput": "輸出",
-    "terminalTruncated": "…(已截斷,共 {total} 字符)",
-    "compactionToast": "上下文已自動壓縮({before} → {after} tokens)"
+    "openWorkflow": "開啟工作流"
   },
   "agentDialogue": {
     "sendFailed": "傳送失敗,請重試",
@@ -1285,13 +1221,10 @@
   },
   "userFans": {
     "title": "我的粉絲",
-    "anonymous": "匿名使用者",
     "empty": "還沒有粉絲",
     "follow": "回關",
     "followed": "已關注",
     "followedAt": "關注於",
-    "followSuccess": "已回關",
-    "actionFailed": "操作失敗，請稍後重試",
     "loadFailed": "粉絲列表載入失敗",
     "total": "共 {total} 位粉絲",
     "loadMore": "載入更多（{loaded}/{total}）"
@@ -1324,10 +1257,6 @@
       "error": "載入失敗"
     },
     "plan": {
-      "openVipTitle": "開通VIP會員",
-      "openVipContent": "是否前往開通VIP會員,參與分傭計畫?",
-      "confirm": "確認",
-      "cancel": "取消",
       "rule1": "成為VIP會員後可參與分傭計畫",
       "rule2": "邀請好友成為會員,您將獲得會員費20%的佣金",
       "rule3": "佣金將在好友支付成功後24小時內自動結算到您的帳戶",
@@ -1677,13 +1606,9 @@
     "title": "購物車",
     "selectAll": "全選",
     "checkout": "去結算",
-    "product": "商品",
     "empty": "購物車是空的",
-    "deleteConfirm": "確定要刪除該商品嗎?",
-    "selectFirst": "請選擇商品",
     "loadFailed": "載入失敗",
-    "total": "合計",
-    "checkoutConfirm": "請確認所選商品,將透過微信支付完成付款"
+    "total": "合計"
   },
   "categoryDetail": {
     "categoryId": "分類 {id}",
@@ -1764,10 +1689,7 @@
   },
   "devSpace": {
     "title": "開發者詳情",
-    "notLoggedIn": "未登入",
     "renew": "續費",
-    "linkCopied": "連結已複製,請在瀏覽器中開啟",
-    "linkCopyFailed": "複製失敗,請重試",
     "entryMyAgents": "我的智能體",
     "entryAgentIncome": "智能體收益",
     "entryN8nModel": "n8n智能體",
@@ -1870,12 +1792,10 @@
     "pinned": "置頂",
     "title": "AI資訊",
     "anonAuthor": "佚名",
-    "netFail": "網路異常",
     "detailTitle": "資訊詳情",
     "notFound": "資訊不存在",
     "emptyContent": "暫無正文",
     "tags": "標籤",
-    "loadFailed": "載入失敗",
     "publishedAt": "發佈於 {date}",
     "viewCount": "{count} 次瀏覽",
     "categoryBackToList": "返回資訊",
@@ -1883,7 +1803,6 @@
     "categoryEmpty": "暫無資訊",
     "categoryPinned": "置頂",
     "categorySubtitle": "最新動態與公告",
-    "categoryLoadFailed": "載入失敗",
     "categoryTotal": "共 {total} 篇",
     "categoryPublishedAt": "發佈於 {date}",
     "categoryViewCount": "{count} 次瀏覽"
@@ -1935,9 +1854,7 @@
       "viewDetail": "查看詳情",
       "identityTitle": "切換身份",
       "identityDemander": "需求方",
-      "identityDeveloper": "開發者",
-      "untitledConv": "未命名對話",
-      "delOk": "刪除成功"
+      "identityDeveloper": "開發者"
     },
     "cover": {
       "entryTitle": "成為開發者",
@@ -1961,25 +1878,20 @@
     "contentPlaceholder": "分享你的想法...",
     "tagsLabel": "標籤",
     "tagsPlaceholder": "多個標籤用逗號分隔",
-    "submit": "發布",
-    "required": "請輸入內容",
-    "saveFailed": "儲存失敗"
+    "submit": "發布"
   },
   "postDetail": {
     "loadFailed": "載入貼文失敗"
   },
   "announcementDetail": {
-    "empty": "公告不存在或已刪除",
-    "loadFailed": "載入公告詳情失敗"
+    "empty": "公告不存在或已刪除"
   },
   "aiSkill": {
     "title": "AI 技能",
-    "loadFailed": "技能清單載入失敗",
     "retry": "重試",
     "empty": "暫無技能"
   },
   "aiSkillDetail": {
-    "loadFailed": "技能詳情載入失敗",
     "retry": "重試",
     "prompt": "Prompt 模板",
     "noPrompt": "無模板",
@@ -2015,9 +1927,7 @@
     "me": "我",
     "studyHours": "學習 {count} 小時",
     "anonymous": "匿名用戶",
-    "title": "排行榜",
-    "histFallback": "歷史會話",
-    "visitorName": "排行榜訪客"
+    "title": "排行榜"
   },
   "recruitment": {
     "title": "操盤手計劃",
@@ -2236,8 +2146,6 @@
     "record": "學習記錄"
   },
   "subscriptions": {
-    "cancel": "取消訂閱",
-    "loadFailed": "載入失敗",
     "empty": "暫無訂閱"
   },
   "teacher": {
@@ -2276,9 +2184,6 @@
   },
   "topic": {
     "detail": {
-      "unfollowed": "已取消關注",
-      "followSuccess": "關注成功",
-      "followFailed": "操作失敗",
       "pageTitle": "話題詳情",
       "publishPlaceholder": "分享你對這個話題的看法…",
       "anonymous": "匿名使用者",
@@ -2286,7 +2191,6 @@
       "follow": "關注",
       "followers": "{n} 人關注",
       "following": "已關注",
-      "loadFailed": "載入失敗",
       "loadingMore": "載入中…",
       "noMore": "沒有更多了",
       "publish": "發帖"
@@ -2440,7 +2344,6 @@
   "vipTrader": {
     "openTitle": "開通會員",
     "openTrader": "開通操盤手會員",
-    "confirmPay": "確認支付",
     "openNow": "一鍵開通會員",
     "opened": "開通成功",
     "title": "VIP 操盤手",
@@ -2462,7 +2365,6 @@
       "referral": "推薦獎勵"
     },
     "privileges": "會員權益",
-    "viewAllBenefits": "查看全部權益",
     "plans": "方案選擇",
     "subscribe": "立即開通",
     "privilege": {
@@ -2695,9 +2597,7 @@
     "sectionTitle": "邀請記錄",
     "empty": "暫無邀請記錄",
     "statusCompleted": "已完成",
-    "statusPending": "待完成",
-    "loadFailed": "載入邀請失敗",
-    "shareText": "加入智匯 AI,一起學習進步"
+    "statusPending": "待完成"
   },
   "model": {
     "configTitle": "模型配置",
@@ -2784,111 +2684,23 @@
       },
       "mobileSettingsHint": "請在桌面端或網頁端管理 MCP 連線"
     },
-    "notes": {
-      "loadFailShort": "載入失敗"
-    },
     "selectModel": "選擇模型",
-    "inputPlaceholder": "輸入訊息...",
-    "flagFailed": "標記儲存失敗",
-    "viewCard": "查看卡片",
-    "closeCard": "關閉卡片",
     "imageDelete": "刪除圖片",
-    "webLinkPlaceholder": "請輸入網頁連結（https://...）",
-    "micPermHint": "無法存取麥克風，請檢查權限設定",
-    "micInitFailed": "錄音啟動失敗，請重試",
-    "modelDegrade": "模型降級：{from} → {to}",
-    "reconnecting": "網路波動，正在第 {attempt} 次重新連線（{countdown}s 後）",
-    "roundFailed": "語音回合失敗，請重試",
-    "ttsSuccess": "語音生成成功（{voice}）",
-    "favOpFail": "收藏操作失敗：{reason}",
-    "chatEmptyToast": "目前對話為空",
-    "clearDialogTitle": "清空對話",
-    "clearDialogBody": "確認清空目前對話的所有訊息？",
-    "clearOk": "清空",
-    "exportEmptyTitle": "智匯AI 對話（空）",
-    "exportHeader": "智匯AI 對話記錄",
-    "camSoonHint": "相機拍攝待接入，請先用相簿上傳圖片",
-    "shareClaimed": "已領取 {points} 智匯值",
-    "shareClaimedOnce": "已領取過首次分享獎勵",
-    "shareClaimFailed": "領取失敗，請稍後重試",
-    "inviteShareBody": "智匯AI社群 — 邀請你加入，一起探索 AI 對話！",
-    "matTypePrefix": "類別",
-    "matNoDetailHint": "該素材暫不支持查看詳情",
-    "loadDetailFail": "載入詳情失敗",
-    "netLoadFail": "網路異常，載入失敗",
-    "linkCopied": "連結已複製到剪貼簿，可在瀏覽器貼上開啟",
-    "historyLoadFail": "載入歷史對話失敗，請重試",
-    "delConvTitle": "刪除對話",
-    "delConvBody": "確認刪除此對話？",
-    "chatDeleteFail": "刪除失敗，請重試",
-    "topBarMenu": "開啟選單",
-    "topBarAgent": "選擇 Agent",
-    "topBarProfile": "個人中心",
-    "topBarCommunity": "加入社群",
-    "shareInviteNow": "立即分享邀請好友",
     "fnTitle": "功能",
-    "sourceTitlePanel": "知識來源",
-    "selectFile": "選擇檔案",
-    "uploadingShort": "上傳中…",
-    "closeCardShort": "關閉",
-    "viewCardShort": "查看",
-    "cardWord": "卡片",
-    "matDeleteA11y": "刪除素材",
-    "matFallback": "素材",
-    "sendLink": "發送連結",
     "imagePreviewA11y": "圖片預覽",
-    "menuAnnotateImage": "標註此圖",
-    "chatDeleteFailed2": "刪除失敗",
-    "loginToSend": "請先登入後再發送訊息",
-    "vipOnlyModel": "該模型為 VIP 專屬,開通會員後可使用",
-    "openVipBtn": "開通會員",
-    "reloginBtn": "重新登入",
-    "connectFailRetry": "連線失敗,請重試",
-    "noMsgToTts": "暫無訊息可轉換",
-    "ttsFailRetry": "語音生成失敗,請重試",
-    "noMsgToFav": "暫無訊息可收藏",
-    "favFailRetry": "收藏失敗,請稍後重試",
-    "qrNeedPerm": "需要相簿權限才能儲存QR Code",
-    "qrNotRendered": "QR Code 未渲染,請稍後重試",
-    "qrSaved": "QR Code 已儲存到相簿",
-    "qrSaveFail": "保存失敗，請重試",
-    "favOn": "已收藏",
-    "favOff": "已取消收藏",
-    "annotAdded": "標註已加入輸入框",
-    "menuSwitchModel": "切換模型",
-    "menuClear": "清空對話",
-    "menuExport": "匯出對話",
     "menuShare": "分享對話",
     "menuToVoice": "轉語音",
-    "menuFavorite": "收藏",
-    "menuMaterial": "素材庫",
-    "menuVoiceNote": "語音筆記",
-    "menuWebLink": "網頁連結",
-    "menuFileUpload": "檔案上傳",
-    "menuHistory": "歷史對話",
     "modelLabel": "模型",
     "stop": "停止",
     "thinking": "思考中...",
     "title": "IHUI AI",
-    "untitledChat": "未命名對話",
     "terminal": {
       "waitingInput": "等待輸入",
       "mobileUnsupported": "終端功能暫不支持行動端"
     },
     "questionNoSession": "無法定位會話，此題無法作答",
     "questionFailed": "提交失敗，請重試",
-    "hookFailureTitle": "Hook 執行失敗:{name}",
-    "modeAsk": "問答",
-    "modeAskDesc": "AI 只回答問題,不執行任何工具",
-    "modeBuild": "構建",
-    "modeBuildDesc": "AI 將正常執行,全工具開放",
-    "modePlan": "計劃",
-    "modePlanDesc": "AI 將只制定計劃,不執行工具",
-    "modeReview": "審查",
-    "modeReviewDesc": "AI 將只讀審查代碼",
-    "modeSpec": "規格",
-    "modeSpecDesc": "AI 將從代碼反向生成 spec 文檔",
-    "modeSwitcherLabel": "切換 AI 模式"
+    "hookFailureTitle": "Hook 執行失敗:{name}"
   },
   "tabBar": {
     "community": "智匯社群",
@@ -3166,9 +2978,7 @@
     "name": "圈子名稱",
     "namePlaceholder": "請輸入圈子名稱",
     "submit": "建立",
-    "title": "建立圈子",
-    "nameRequired": "請輸入圈子名稱",
-    "saveFailed": "建立失敗"
+    "title": "建立圈子"
   },
   "LessonListItem": {
     "text1": "VIP可看",
@@ -3468,28 +3278,11 @@
   },
   "profile": {
     "myCourses": "我的課程",
-    "copyFailRetry": "複製失敗,請重試",
-    "dlgDelConvTitle": "刪除對話",
-    "dlgDelConvBody": "確認刪除此對話?",
-    "delFailedRetry": "刪除失敗,請重試",
-    "notLoggedIn": "未登入",
     "nickname": "未設定暱稱",
     "logout": "登出",
     "myFavorites": "我的收藏",
     "myOrders": "我的訂單",
-    "editProfile": "編輯資料",
-    "downloadFailRetry": "下載失敗,請重試",
-    "shareBtn": "分享",
-    "n8nHideAnswer": "隱藏回答",
-    "n8nShowAnswer": "顯示回答",
-    "n8nThinking": "思考過程",
-    "n8nCopyAnswer": "複製回答",
-    "n8nDownloadImg": "下載圖片",
-    "n8nCopyOk": "複製成功",
-    "n8nCopyFail": "複製失敗",
-    "n8nShareFail": "分享失敗",
-    "n8nGenBadge": "智匯AI生成 消耗智匯值:",
-    "n8nHoldToTalk": "長按說出您的問題"
+    "editProfile": "編輯資料"
   },
   "VoiceInput": {
     "p1": "錄音啟動失敗"
@@ -3497,7 +3290,6 @@
   "securityAudit": {
     "title": "安全審計",
     "empty": "暫無審計記錄",
-    "loadFailed": "載入失敗",
     "type": {
       "login": "登入",
       "permission": "權限",
@@ -3533,21 +3325,17 @@
     "recentOrders": "最近訂單",
     "viewAll": "查看全部",
     "noOrders": "暫無訂單",
-    "loadFailed": "載入失敗",
     "status": {
       "pending": "待支付",
       "paid": "已支付",
       "shipped": "已發貨",
       "completed": "已完成",
-      "cancelled": "已取消",
-      "refunded": "已退款"
+      "cancelled": "已取消"
     }
   },
   "myAgentsPage": {
     "title": "我的智能體",
     "empty": "還沒有智能體",
-    "loadFailed": "載入失敗",
-    "free": "免費",
     "status": {
       "pending": "審核中",
       "published": "已上線",
@@ -3567,8 +3355,7 @@
     "totalCerts": "證書數",
     "recentCourses": "最近學習",
     "noCourses": "暫無學習記錄",
-    "progress": "進度",
-    "loadFailed": "載入失敗"
+    "progress": "進度"
   },
   "webViewPortal": {
     "agentCreate": "建立智慧體",
@@ -3779,10 +3566,7 @@
     "syncPending": "待同步",
     "uid": "帳號識別",
     "checkinSuccess": "簽到成功",
-    "addSuccess": "帳號已新增",
-    "actionFailed": "操作失敗",
     "adding": "新增中…",
-    "deleteConfirm": "確認刪除 {name}？",
     "summary": "共 {total} 個帳號 · 已啟用 {enabled}"
   },
   "checkinAssistant": {
@@ -3864,15 +3648,7 @@
     "loadMore": "載入更多",
     "emptyCourses": "暫無在售課程",
     "emptyOrders": "暫無訂單",
-    "cancelOrder": "取消訂單",
-    "orderCreated": "訂單已建立",
-    "status": {
-      "pending": "待支付",
-      "paid": "已支付",
-      "cancelled": "已取消",
-      "completed": "已完成",
-      "refunded": "已退款"
-    }
+    "cancelOrder": "取消訂單"
   },
   "llmSettings": {
     "title": "模型服務商",
@@ -4001,10 +3777,6 @@
   "connectors": {
     "notConfigured": "未配置,請先完成配置",
     "sync": "同步",
-    "confirmDelete": "確認刪除此連接器?",
-    "syncFailed": "同步失敗",
-    "loadFailed": "載入連接器失敗",
-    "actionFailed": "操作失敗,請重試",
     "title": "連接器",
     "configured": "已配置",
     "enabled": "已啟用",
@@ -4028,15 +3800,10 @@
     "grade": "品質等級",
     "empty": "暫無 MCP Server"
   },
-  "agentRuntime": {
-    "title": "智能體執行階段"
-  },
   "agentChat": {
     "empty": "暫無訊息,發送第一則訊息開始對話吧",
     "placeholder": "輸入訊息...",
-    "send": "傳送",
-    "loadFailed": "載入聊天失敗",
-    "sendFailed": "發送失敗"
+    "send": "傳送"
   },
   "agentCreate": {
     "namePlaceholder": "幫智能體取個名字",
@@ -4047,9 +3814,7 @@
     "isPublic": "是否公開",
     "public": "公開",
     "private": "私有",
-    "submit": "建立",
-    "nameRequired": "請輸入名稱",
-    "saveFailed": "儲存失敗"
+    "submit": "建立"
   },
   "agentMarket": {
     "empty": "暫無智慧體",
@@ -4063,7 +3828,6 @@
   "agentReviewList": {
     "author": "作者",
     "empty": "暫無評價",
-    "loadFailed": "載入評價失敗",
     "title": "使用者評價"
   },
   "agentSetting": {
@@ -4072,22 +3836,18 @@
     "model": "模型",
     "temperature": "溫度",
     "enabled": "啟用",
-    "save": "儲存",
-    "loadFailed": "載入設定失敗",
-    "saved": "儲存成功"
+    "save": "儲存"
   },
   "agentStat": {
     "title": "智能體統計",
     "conversations": "對話數",
     "messages": "訊息數",
     "tokens": "Token 消耗",
-    "avgRating": "平均評分",
-    "loadFailed": "載入統計失敗"
+    "avgRating": "平均評分"
   },
   "aiMultimodal": {
     "clear": "清空",
     "empty": "暫無訊息",
-    "error": "出錯了",
     "inputPlaceholder": "輸入訊息...",
     "noModels": "暫無可用模型",
     "send": "發送",
@@ -4111,27 +3871,14 @@
     "rankEmpty": "該榜單暫無資料"
   },
   "aigcCover": {
-    "aiGen": {
-      "title": "AI 生成封面",
-      "message": "功能開發中"
-    },
     "aiGenBtn": "AI 生成封面",
     "confirmBtn": "確定",
     "empty": "暫無封面",
-    "loadFailed": "載入失敗",
-    "saved": "封面已更新",
-    "saveFailed": "封面更新失敗",
     "subtitle": "選擇或生成封面",
-    "title": "封面",
-    "workTitleDefault": "未命名作品"
+    "title": "封面"
   },
   "automations": {
     "empty": "暫無自動化任務",
-    "loadFailed": "自動化載入失敗",
-    "active": "啟用中",
-    "paused": "已暫停",
-    "scheduleOnce": "一次性",
-    "scheduleRecurring": "重複",
     "lastRun": "上次執行",
     "nextRun": "下次執行",
     "prompt": "提示詞",
@@ -4145,7 +3892,6 @@
     "empty": "暫無銀行卡",
     "default": "預設",
     "holder": "持卡人",
-    "loadFailed": "載入銀行卡失敗",
     "add": "新增銀行卡",
     "bankName": "開戶銀行",
     "bankNamePlaceholder": "如：招商銀行",
@@ -4167,7 +3913,6 @@
   },
   "bookmark": {
     "empty": "暫無收藏",
-    "loadFailed": "載入失敗",
     "remove": "移除",
     "title": "我的收藏",
     "type": {
@@ -4184,8 +3929,7 @@
     "placeholder": "請輸入真實資訊",
     "idCard": "身分證號",
     "submit": "提交認證",
-    "success": "提交成功,請等待審核",
-    "submitting": "提交中..."
+    "success": "提交成功,請等待審核"
   },
   "certDetail": {
     "certNo": "證書編號",
@@ -4201,12 +3945,10 @@
   "certList": {
     "empty": "暫無證書",
     "issuedAt": "頒發時間",
-    "issuer": "頒發機構",
-    "loadFailed": "載入失敗"
+    "issuer": "頒發機構"
   },
   "certVerify": {
     "certNo": "證書編號",
-    "failed": "驗證失敗",
     "holder": "持證人",
     "invalid": "無效",
     "issuedAt": "頒發日期",
@@ -4217,46 +3959,32 @@
     "verify": "驗證"
   },
   "certificate": {
-    "empty": "暫無證書",
     "expiryDate": "到期時間",
-    "issuedDate": "頒發時間",
     "status": {
-      "expired": "已過期",
-      "issued": "有效",
-      "revoked": "已撤銷"
+      "expired": "已過期"
     },
     "title": "我的證書"
   },
   "circleChat": {
     "empty": "暫無訊息",
-    "loadFailed": "載入訊息失敗",
     "placeholder": "說點什麼...",
-    "send": "發送",
-    "sendFailed": "發送失敗"
+    "send": "發送"
   },
   "circleMember": {
     "empty": "暫無成員",
-    "loadFailed": "載入成員失敗",
     "title": "圈子成員"
   },
   "connectedAccounts": {
     "title": "已連結帳號",
     "subtitle": "管理第三方帳號綁定",
     "unbound": "未綁定",
-    "unbind": "解除綁定",
     "bindOnWeb": "去網頁端綁定",
-    "unbindTitle": "解除帳號綁定",
-    "unbindConfirm": "確定要解除「{platform}」綁定嗎？",
-    "unbindFailed": "解除綁定失敗",
     "refresh": "重新整理",
-    "loadFailed": "載入失敗",
     "retry": "重試",
-    "webBindHint": "綁定需在網頁端完成，完成後返回本頁重新整理。",
-    "openBrowserFailed": "無法開啟瀏覽器"
+    "webBindHint": "綁定需在網頁端完成，完成後返回本頁重新整理。"
   },
   "context": {
     "title": "上下文引擎",
-    "loadFailed": "統計載入失敗",
     "totalEvents": "壓縮次數",
     "avgRatio": "平均壓縮率",
     "avgQuality": "平均品質分",
@@ -4270,24 +3998,20 @@
     "title": "課程附件",
     "empty": "暫無附件",
     "size": "大小",
-    "download": "下載",
-    "loadFailed": "載入附件失敗"
+    "download": "下載"
   },
   "courseCatalog": {
     "duration": "時長",
     "empty": "暫無目錄",
-    "loadFailed": "載入目錄失敗",
     "title": "目錄"
   },
   "courseChapter": {
     "title": "課程章節",
-    "lessons": "共 {count} 堂課",
-    "loadFailed": "載入章節失敗"
+    "lessons": "共 {count} 堂課"
   },
   "courseComment": {
     "title": "課程評論",
-    "empty": "暫無評論",
-    "loadFailed": "載入評論失敗"
+    "empty": "暫無評論"
   },
   "courseEnroll": {
     "title": "報名課程",
@@ -4300,10 +4024,7 @@
     "instructor": "講師",
     "level": "難度",
     "lessons": "堂數",
-    "students": "學員",
-    "enrollFailed": "報名失敗",
-    "enrollSuccess": "報名成功",
-    "loadFailed": "載入失敗"
+    "students": "學員"
   },
   "courseFilter": {
     "title": "篩選課程",
@@ -4317,7 +4038,6 @@
     "empty": "沒有符合條件的課程",
     "instructor": "講師",
     "free": "免費",
-    "loadFailed": "載入篩選失敗",
     "loadingMore": "正在載入更多",
     "price_all": "全部",
     "noCategories": "暫無可選分類"
@@ -4327,14 +4047,12 @@
     "question": "問題描述",
     "placeholder": "輸入你的疑問,講師會盡快解答",
     "success": "提交成功",
-    "submit": "提交問題",
-    "submitting": "提交中..."
+    "submit": "提交問題"
   },
   "courseQAList": {
     "answers": "回答",
     "asker": "提問者",
     "empty": "暫無問答",
-    "loadFailed": "載入失敗",
     "title": "課程問答"
   },
   "courseResource": {
@@ -4342,11 +4060,9 @@
     "empty": "暫無資源",
     "type": "類型",
     "size": "大小",
-    "open": "開啟",
-    "loadFailed": "載入資料失敗"
+    "open": "開啟"
   },
   "courseScreen": {
-    "title": "全部課程",
     "free": "免費"
   },
   "customerService": {
@@ -4357,8 +4073,7 @@
     "offline": "離線",
     "workingHours": "服務時間",
     "phone": "客服電話",
-    "email": "客服信箱",
-    "loadFailed": "載入客服失敗"
+    "email": "客服信箱"
   },
   "examHistory": {
     "empty": "暫無考試紀錄",
@@ -4369,14 +4084,12 @@
   "feedbackDetail": {
     "content": "反饋內容",
     "empty": "暫無反饋",
-    "loadFailed": "載入失敗",
     "reply": "回覆",
     "title": "反饋詳情"
   },
   "feedbackHistory": {
     "createdAt": "提交時間",
     "empty": "暫無反饋紀錄",
-    "loadFailed": "載入失敗",
     "title": "反饋紀錄"
   },
   "history": {
@@ -4395,11 +4108,8 @@
     "title": "公開畫廊",
     "subtitle": "社群創作的圖片作品",
     "empty": "暫無作品",
-    "loadFailed": "畫廊載入失敗",
     "retry": "重試",
     "noImage": "未存圖片位址",
-    "noImageTitle": "無法預覽",
-    "noImageHint": "此作品記錄中沒有圖片位址，僅保留提示詞。",
     "noMore": "沒有更多了"
   },
   "imageGen": {
@@ -4416,36 +4126,28 @@
     "subtitle": "選擇範本快速生成圖片",
     "all": "全部",
     "empty": "暫無範本",
-    "loadFailed": "範本載入失敗",
     "retry": "重試",
     "use": "點擊使用",
     "previewTitle": "範本預覽",
     "contentLabel": "提示詞",
     "copy": "複製提示詞",
-    "copied": "已複製，前往生成頁貼上即可",
-    "copyFailed": "複製失敗，請長按文字手動複製",
     "goCreate": "複製並前往生成",
     "uncategorized": "未分類"
   },
   "knowledgeBase": {
     "title": "知識庫",
     "add": "新建",
-    "loadFailed": "知識庫載入失敗",
     "retry": "重試",
     "empty": "暫無文件",
     "emptyHint": "點擊右上角「新建」添加文字知識",
     "chunks": "個切片",
     "delete": "刪除",
-    "deleteTitle": "刪除文件",
-    "deleteConfirm": "確定刪除該文件嗎?",
-    "deleteFailed": "刪除失敗",
     "author": "作者",
     "category": "分類",
     "nextEntry": "下一篇",
     "prevEntry": "上一篇",
     "readTitle": "閱讀文章",
     "readingEmptyContent": "暫無正文內容",
-    "readingLoadFailed": "載入失敗",
     "readingNotFound": "文章不存在",
     "tableOfContents": "目錄",
     "updatedAt": "更新時間",
@@ -4459,15 +4161,9 @@
     "titlePlaceholder": "輸入文件標題",
     "textLabel": "正文",
     "textPlaceholder": "貼上或輸入文字內容",
-    "hint": "內容將自動切片入庫,支援語意檢索",
-    "required": "標題和正文不能為空",
-    "successTitle": "入庫成功",
-    "successMessage": "文件已加入知識庫",
-    "failedTitle": "入庫失敗",
-    "failedMessage": "請稍後重試"
+    "hint": "內容將自動切片入庫,支援語意檢索"
   },
   "knowledgeDoc": {
-    "loadFailed": "文件載入失敗",
     "retry": "重試",
     "chunksTotal": "個切片",
     "source": "來源",
@@ -4478,16 +4174,13 @@
     "title": "直播間互動",
     "empty": "暫無互動,快來搶個頭香吧",
     "placeholder": "說點什麼...",
-    "send": "傳送",
-    "loadFailed": "載入直播聊天失敗",
-    "sendFailed": "發送失敗"
+    "send": "傳送"
   },
   "livePlayback": {
     "duration": "時長",
     "empty": "暫無回放",
     "ended": "已結束",
     "lecturer": "講師",
-    "loadFailed": "載入回放失敗",
     "noReplay": "暫無回放",
     "play": "播放回放",
     "replayTitle": "直播回放",
@@ -4500,7 +4193,6 @@
   "livePreview": {
     "empty": "暫無預告",
     "lecturer": "講師",
-    "loadFailed": "載入失敗",
     "startAt": "開始時間",
     "subscribe": "預約直播",
     "subscribed": "已預約",
@@ -4512,11 +4204,7 @@
     "title": "我的記憶",
     "empty": "暫無記憶",
     "emptyHint": "與 AI 的長期對話記憶會保存在這裡",
-    "loadFailed": "記憶載入失敗",
     "delete": "刪除",
-    "deleteTitle": "刪除記憶",
-    "deleteConfirm": "確定刪除這條記憶嗎?",
-    "deleteFailed": "刪除失敗",
     "source": "來源",
     "updatedAt": "更新時間",
     "loginRequired": "請先登入",
@@ -4528,17 +4216,12 @@
     "categoryPlaceholder": "分類(如 UI 偏好)",
     "typeLabel": "類型",
     "scopeLabel": "作用域",
-    "save": "儲存",
-    "saveFailed": "儲存失敗",
-    "textRequired": "請輸入記憶內容",
-    "uncategorized": "未分類"
+    "save": "儲存"
   },
   "messageChat": {
     "empty": "暫無訊息",
     "placeholder": "輸入訊息...",
-    "send": "傳送",
-    "loadFailed": "載入訊息失敗",
-    "sendFailed": "發送失敗"
+    "send": "傳送"
   },
   "messageDetail": {
     "title": "訊息詳情",
@@ -4547,23 +4230,19 @@
     "from": "寄件者",
     "createdAt": "時間",
     "viewSession": "查看會話",
-    "loadFailed": "載入訊息詳情失敗",
     "copy": "複製",
     "copied": "已複製"
   },
   "messageDirect": {
     "empty": "暫無私訊",
-    "loadFailed": "載入失敗",
     "title": "私訊"
   },
   "messageGroup": {
     "empty": "暫無群聊",
-    "loadFailed": "載入失敗",
     "title": "群聊"
   },
   "messageSystem": {
     "empty": "暫無系統訊息",
-    "loadFailed": "載入失敗",
     "title": "系統訊息"
   },
   "noteCreate": {
@@ -4575,9 +4254,7 @@
     "tagsLabel": "標籤",
     "tagsPlaceholder": "多個標籤用逗號分隔",
     "isPublic": "公開筆記",
-    "submit": "儲存",
-    "required": "請輸入內容",
-    "saveFailed": "儲存失敗"
+    "submit": "儲存"
   },
   "noteDetail": {
     "loadFailed": "載入筆記詳情失敗",
@@ -4585,7 +4262,6 @@
   },
   "noteList": {
     "empty": "暫無筆記",
-    "loadFailed": "載入失敗",
     "title": "筆記"
   },
   "note": {
@@ -4596,18 +4272,11 @@
     "edit": "編輯",
     "updatedAt": "更新於",
     "titlePlaceholder": "幫筆記取個標題",
-    "placeholder": "記錄你的學習心得...",
-    "deleteFailed": "刪除失敗",
-    "deleted": "已刪除",
-    "loadFailed": "載入失敗",
-    "saveFailed": "儲存失敗",
-    "saved": "已儲存",
-    "titleRequired": "請輸入標題"
+    "placeholder": "記錄你的學習心得..."
   },
   "notificationList": {
     "viewActive": "返回動態",
     "archived": "已歸檔",
-    "loadFailed": "載入通知失敗",
     "title": "通知",
     "type": {
       "course": "課程",
@@ -4620,14 +4289,12 @@
     "title": "訂單動態",
     "empty": "暫無動態",
     "action": "操作",
-    "operator": "操作人",
-    "loadFailed": "載入訂單日誌失敗"
+    "operator": "操作人"
   },
   "orderTrack": {
     "title": "物流追蹤",
     "empty": "暫無物流資訊",
-    "location": "目前位置",
-    "loadFailed": "載入訂單追蹤失敗"
+    "location": "目前位置"
   },
   "payment": {
     "channelWechat": "微信支付",
@@ -4638,32 +4305,21 @@
     "empty": "暫無支付訂單",
     "orderNo": "訂單號",
     "amount": "金額",
-    "method": "支付方式",
     "paidAt": "支付時間",
     "untitledOrder": "未命名訂單",
     "syncStatus": "同步狀態",
     "cancelOrder": "取消訂單",
-    "payNow": "去支付",
-    "payCancelled": "已取消支付",
-    "payFailed": "支付失敗",
-    "createFailed": "創建支付訂單失敗",
-    "wechatNotInstalled": "未安裝微信客戶端",
-    "nativeUnavailable": "微信支付不可用,需重新構建應用"
+    "payNow": "去支付"
   },
   "pointRule": {
     "empty": "暫無積分規則",
-    "loadFailed": "載入規則失敗",
     "title": "積分規則"
   },
   "pointsMall": {
     "balance": "目前積分",
     "empty": "暫無商品",
-    "insufficient": "積分不足",
-    "loadFailed": "載入積分商品失敗",
     "pointsUnit": "積分",
     "redeem": "兌換",
-    "redeemFailed": "兌換失敗",
-    "redeemSuccess": "兌換成功",
     "retry": "重試",
     "stock": "庫存",
     "subtitle": "用積分兌換好禮",
@@ -4676,8 +4332,7 @@
     "tabSpend": "消耗",
     "balance": "目前餘額",
     "empty": "暫無明細記錄",
-    "balanceAfter": "變動後餘額",
-    "loadFailed": "載入積分紀錄失敗"
+    "balanceAfter": "變動後餘額"
   },
   "points": {
     "title": "積分中心",
@@ -4694,10 +4349,7 @@
       "notSignedIn": "今日未簽到",
       "todayReward": "今日獎勵",
       "signInBtn": "立即簽到",
-      "signing": "簽到中...",
-      "signInSuccess": "簽到成功,獲得 {points} 積分",
-      "signInFailed": "簽到失敗",
-      "alreadySigned": "今日已簽到"
+      "signing": "簽到中..."
     },
     "ruleLink": "積分規則",
     "txTitle": "積分流水",
@@ -4710,10 +4362,7 @@
     "avatarTip": "點擊更換頭像",
     "nicknamePlaceholder": "請輸入暱稱",
     "bioPlaceholder": "介紹一下自己吧",
-    "avatarModalTitle": "更換頭像",
-    "avatarUrlLabel": "頭像連結",
     "avatarUrlPlaceholder": "貼上圖片連結",
-    "avatarUrlHint": "支援 JPG / PNG,建議 200x200",
     "bio": "個人簡介",
     "gender": "性別",
     "nickname": "暱稱",
@@ -4735,22 +4384,19 @@
     "referralCode": "推廣碼",
     "rules": "推廣規則",
     "inviteRecords": "邀請記錄",
-    "empty": "暫無資料",
-    "loadFailed": "載入推廣失敗"
+    "empty": "暫無資料"
   },
   "promotion": {
     "title": "優惠券中心",
     "empty": "暫無可用優惠券",
     "minSpend": "滿 ¥{minSpend} 可用",
     "expireDate": "有效期限至",
-    "useNow": "去使用",
-    "loadFailed": "載入推廣失敗"
+    "useNow": "去使用"
   },
   "qrCode": {
     "title": "我的二維碼",
     "scanTip": "掃描上方的二維碼,一起學習成長",
     "share": "分享",
-    "loadFailed": "載入 QR Code 失敗",
     "loading": "二維碼載入中",
     "from": "來自:{name}",
     "generating": "二維碼生成中",
@@ -4768,7 +4414,6 @@
     "submitting": "提交中..."
   },
   "identityVerify": {
-    "loadFailed": "載入認證失敗",
     "uploadFront": "上傳身分證人像面",
     "uploadBack": "上傳身分證國徽面",
     "uploadSelfie": "上傳手持身分證照片",
@@ -4783,42 +4428,25 @@
     "desc": "綁定推薦人後,雙方皆可獲得獎勵",
     "codeLabel": "推薦碼",
     "codePlaceholder": "請輸入推薦碼",
-    "submitting": "綁定中...",
-    "bindFailed": "綁定失敗",
-    "bindSuccess": "綁定成功",
-    "codeRequired": "請輸入邀請碼",
-    "loadFailed": "載入邀請人失敗"
+    "submitting": "綁定中..."
   },
   "refundDetail": {
     "amount": "退款金額",
     "createdAt": "申請時間",
     "empty": "暫無退款",
-    "loadFailed": "載入退款詳情失敗",
     "orderNo": "訂單編號",
     "reason": "退款原因",
     "status": "退款狀態",
     "title": "退款詳情"
   },
   "securitySettings": {
-    "title": "安全設定",
-    "password": "密碼登入",
-    "biometric": "生物辨識",
-    "twoFactor": "兩步驟驗證",
-    "loginAlert": "登入提醒",
-    "desc": "管理帳號安全相關的開關",
-    "loadFailed": "載入安全設定失敗",
-    "readOnlyHint": "本頁僅顯示目前狀態，不提供修改入口",
-    "stateOn": "已開啟",
-    "stateOff": "未開啟"
+    "title": "安全設定"
   },
   "selfMedia": {
     "title": "自媒體助手",
-    "loadFailed": "載入失敗",
-    "promptRequired": "請輸入生成要求",
     "promptPlaceholder": "描述你的創作需求…",
     "invoke": "調用技能生成",
     "invoking": "生成中…",
-    "invokeFailed": "技能調用失敗,請重試",
     "duration": "耗時 {{ms}} ms",
     "share": "分享",
     "empty": "暫無生成/發布記錄"
@@ -4826,7 +4454,6 @@
   "spec": {
     "empty": "暫無模板",
     "title": "規範模板庫",
-    "loadFailed": "模板載入失敗",
     "desktopHint": "模板瀏覽僅作參考;Spec 生成需服務端 workspace 路徑,請在 Web/桌面端使用完整生成流程",
     "generateEntry": "去 Web 端生成"
   },
@@ -4835,9 +4462,7 @@
     "name": "姓名",
     "email": "信箱",
     "phone": "手機號碼",
-    "save": "儲存",
-    "loadFailed": "載入帳號設定失敗",
-    "saved": "已儲存"
+    "save": "儲存"
   },
   "statusPage": {
     "title": "系統狀態",
@@ -4855,7 +4480,6 @@
     "noIncidents": "最近 30 天暫無事件記錄",
     "incidentsUnavailable": "最近 30 天的事件資料暫時取不到",
     "refresh": "刷新",
-    "fetchFailed": "狀態獲取失敗,請稍後重試",
     "willAutoRetry": "將自動重試"
   },
   "studyProgress": {
@@ -4875,13 +4499,7 @@
     "joinedAt": "加入時間",
     "contact": "聯繫",
     "viewOrders": "查看訂單",
-    "empty": "暫無成員資訊",
-    "loadFail": "載入失敗，請重試",
-    "noPhone": "該成員未提供手機號",
-    "callFail": "無法撥號，請檢查裝置"
-  },
-  "topup": {
-    "failDefault": "充值未完成，請稍後重試"
+    "empty": "暫無成員資訊"
   },
   "usage": {
     "title": "用量統計",
@@ -4907,17 +4525,14 @@
     "days": "天數",
     "duration": "時長",
     "empty": "暫無等級",
-    "loadFailed": "載入等級失敗",
     "price": "價格",
     "title": "會員等級"
   },
   "workflows": {
-    "empty": "暫無工作流",
-    "loadFailed": "工作流載入失敗"
+    "empty": "暫無工作流"
   },
   "menu": {
-    "sectionDiscover": "發現",
-    "ranking": "排行榜"
+    "sectionDiscover": "發現"
   },
   "agentScreen": {
     "title": "智慧體",
@@ -4926,7 +4541,6 @@
   },
   "aiAssistant": {
     "startChat": "開始對話",
-    "copyOkToast": "連結已複製到剪貼板",
     "empty": "暫無智慧體",
     "favoriteCount": "{count} 收藏",
     "searchPlaceholder": "搜尋智慧體",
@@ -4936,11 +4550,9 @@
   },
   "aiWorldDetailPage": {
     "title": "條目詳情",
-    "fetchFailed": "條目載入失敗",
     "createdLabel": "發佈於",
     "updatedLabel": "更新時間",
-    "favorited": "已收藏",
-    "favoriteFailed": "收藏操作失敗,請稍後重試"
+    "favorited": "已收藏"
   },
   "aiWorldEditPage": {
     "title": "編輯 AI 世界條目",
@@ -4953,16 +4565,10 @@
     "categoryLabel": "分類",
     "noCategory": "不自訂分類",
     "categoryEmpty": "暫無分類",
-    "categoryLoadFailed": "分類載入失敗",
     "coverLabel": "封面圖網址",
     "coverPlaceholder": "https://…(選填)",
     "save": "儲存",
-    "submitting": "儲存中…",
-    "errNameRequired": "請輸入名稱",
-    "nameTooLong": "名稱最多 {max} 個字元",
-    "coverTooLong": "封面網址最多 {max} 個字元",
-    "saveFailed": "儲存失敗,請稍後重試",
-    "fetchFailed": "條目載入失敗"
+    "submitting": "儲存中…"
   },
   "eduAiPage": {
     "aigcAlternatives": "替代工具",
@@ -5090,7 +4696,6 @@
     "fieldTags": "標籤",
     "estimatedMinutes": "約 {minutes} 分鐘",
     "stepsHeading": "步驟({count})",
-    "newStepTitle": "新步驟",
     "versionsHeading": "歷史版本",
     "versionsEmpty": "尚無歷史版本",
     "versionsEmptyHint": "計劃結構每次變化會自動記錄一輪快照",
@@ -5107,8 +4712,6 @@
     "diffAddedThisRound": "本輪新增",
     "diffRemovedThisRound": "本輪移除",
     "diffNoChange": "無變化",
-    "createHeading": "新建 Plan",
-    "createSubmit": "建立計劃",
     "formTitleLabel": "標題",
     "formTitlePlaceholder": "計劃標題",
     "formGoalLabel": "目標",
@@ -5193,17 +4796,13 @@
     "hoursLabel": "時長",
     "dateLabel": "日期",
     "hoursValue": "{value} 小時",
-    "attachmentsCount": "{count} 個附件",
-    "saveFailed": "儲存失敗",
-    "errTitleRequired": "請填寫標題",
-    "errTypeRequired": "請填寫類型"
+    "attachmentsCount": "{count} 個附件"
   },
   "supportPage": {
     "title": "客服中心",
     "subtitle": "提交工單、查看進度與服務評價",
     "tabList": "我的工單",
     "tabNew": "提交工單",
-    "fetchFailed": "工單載入失敗,請稍後重試",
     "empty": "尚無工單",
     "createFirst": "提交第一個工單",
     "titleLabel": "標題",
@@ -5240,7 +4839,6 @@
   "tagsPage": {
     "title": "標簽中心",
     "usageCount": "{count} 次使用",
-    "fetchFailed": "標簽加載失敗",
     "refresh": "刷新",
     "notFound": "標簽不存在",
     "backToList": "返回標簽中心",
@@ -5257,7 +4855,6 @@
     "cancel": "取消",
     "name": "團隊名稱",
     "namePlaceholder": "請輸入團隊名稱",
-    "nameRequired": "團隊名稱不能為空",
     "description": "團隊描述",
     "descriptionPlaceholder": "請輸入團隊描述（可選）",
     "createdAt": "創建於",
@@ -5271,7 +4868,6 @@
     "removeMember": "移除成員",
     "inviteMemberDesc": "通過手機號或郵箱邀請新成員加入團隊",
     "inviteePlaceholder": "請輸入手機號或郵箱",
-    "inviteeRequired": "請輸入被邀請人",
     "sendInvite": "發送邀請",
     "cancelInvite": "取消邀請",
     "expiresAt": "過期於",
@@ -5280,14 +4876,6 @@
     "dangerZone": "危險操作",
     "deleteTeam": "刪除團隊",
     "deleteTeamDesc": "刪除團隊將移除所有成員與數據，此操作不可恢復。",
-    "deleteConfirm": "確定要刪除該團隊嗎？此操作不可恢復。",
-    "notFound": "團隊不存在或無權訪問",
-    "inviteFailed": "邀請發送失敗",
-    "cancelInviteFailed": "邀請撤銷失敗",
-    "roleChangeFailed": "成員角色修改失敗",
-    "removeFailed": "成員移除失敗",
-    "saveFailed": "保存失敗",
-    "deleteFailed": "團隊刪除失敗",
     "subtitle": "管理你的協作團隊",
     "empty": "暫無團隊，點擊右上角創建一個吧",
     "newTeam": "新建團隊",
@@ -5295,12 +4883,9 @@
     "creating": "創建中...",
     "slug": "團隊標識",
     "slugPlaceholder": "如 my-team",
-    "slugRequired": "團隊標識不能為空",
     "createTeamDesc": "創建一個團隊以開始協作",
     "memberCount": "{count} 名成員",
-    "enter": "進入",
-    "loadFailed": "團隊加載失敗",
-    "createFailed": "團隊創建失敗"
+    "enter": "進入"
   },
   "pdfToolsPage": {
     "title": "PDF 工具",
@@ -5352,19 +4937,13 @@
     "resultHint": "處理完成,可下載結果檔案。",
     "notAvailableTitle": "功能開發中",
     "notAvailableDesc": "該工具的後端服務尚未實現,暫時無法使用,請稍後再試。",
-    "download": "下載結果",
-    "downloadFailed": "結果下載失敗",
-    "pickFailed": "檔案選擇失敗",
-    "tooLarge": "檔案超過 10MB 限制",
-    "uploadFailed": "檔案上傳失敗"
+    "download": "下載結果"
   },
   "toolsPage": {
     "title": "工具中心",
     "subtitle": "瀏覽並使用平臺提供的各類工具",
     "empty": "暫無工具",
-    "fetchFailed": "工具列表載入失敗,請稍後重試",
-    "refresh": "重新整理",
-    "openFailed": "無法開啟此連結"
+    "refresh": "重新整理"
   },
   "workflowsPage": {
     "fieldName": "工作流名稱",
@@ -5386,7 +4965,6 @@
     "deleteConfirmText": "確定要刪除工作流 \"{name}\" 嗎?此操作無法復原。",
     "cancelAction": "取消",
     "save": "儲存",
-    "saveFailed": "儲存失敗",
     "editSteps": "編輯步驟",
     "noSteps": "尚無步驟定義",
     "noInstances": "尚無執行實例",
@@ -5396,7 +4974,6 @@
     "errorLabel": "錯誤資訊",
     "prev": "上一頁",
     "next": "下一頁",
-    "notFound": "工作流不存在或無權存取",
     "instanceTitle": "工作流實例",
     "tasks": "任務",
     "noTasks": "尚無任務",
@@ -5418,43 +4995,22 @@
     "empty": "尚無工作流",
     "stepsCount": "{count} 個步驟"
   },
-  "aiWorldFavoritesPage": {
-    "title": "收藏的項目",
-    "subtitle": "你收藏的 AI 世界項目",
-    "empty": "暫無收藏",
-    "fetchFailed": "收藏載入失敗",
-    "loginRequired": "請先登入後檢視收藏的項目"
-  },
   "publish": {
     "title": "內容發布",
     "empty": "暫無發布任務",
     "emptyHint": "發布的文章與內容會顯示在這裡",
-    "loadFailed": "載入失敗",
     "retry": "重試",
     "scheduled": "已排期",
     "statsFailed": "發布失敗",
     "statsSuccess": "發布成功",
     "statsTotal": "總計",
     "cancelTask": "取消",
-    "cancelTitle": "取消發布任務",
-    "cancelConfirm": "確定取消該任務嗎?",
-    "operateFailed": "操作失敗,請重試",
     "statusSuccess": "成功",
     "statusFailed": "失敗",
     "statusPartial": "部分成功",
     "statusRunning": "執行中",
     "statusPending": "待處理",
-    "statusSkipped": "跳過",
-    "platformBilibili": "嗶哩嗶哩",
-    "platformDouyin": "抖音",
-    "platformKuaishou": "快手",
-    "platformWechat": "微信公眾號",
-    "platformToutiao": "今日頭條",
-    "platformWeibo": "微博",
-    "platformXiaohongshu": "小紅書",
-    "platformZhihu": "知乎",
-    "platformJuejin": "掘金",
-    "platformShipinhao": "微信視頻號"
+    "statusSkipped": "跳過"
   },
   "legal": {
     "title": "法律信息",
@@ -5506,13 +5062,6 @@
     "select": "選擇",
     "categoryPickerTitle": "選擇分類",
     "saving": "儲存中...",
-    "loadFailed": "載入智能體詳情失敗",
-    "saveFailed": "更新失敗",
-    "nameRequired": "名稱不能為空",
-    "statusPending": "待審核",
-    "statusPublished": "已發布",
-    "statusRejected": "已拒絕",
-    "statusOffline": "已下線",
     "freeOn": "免費",
     "freeOff": "收費"
   },
@@ -5526,19 +5075,13 @@
     "emptyTasks": "暫無任務",
     "files": "檔案",
     "emptyFiles": "暫無檔案",
-    "filesLoadFailed": "檔案載入失敗",
     "upload": "上傳檔案",
     "uploading": "上傳中...",
-    "uploadFailed": "上傳失敗",
-    "removeFile": "移除",
     "removing": "移除中...",
-    "removeFailed": "移除失敗",
     "convertToMarkdown": "轉 Markdown",
     "converting": "轉換中...",
     "convertResult": "轉換結果",
     "convertEmpty": "暫無內容",
-    "loadFailed": "載入失敗",
-    "removeConfirm": "確定刪除「{name}」?",
     "fileCount": "{count} 個檔案",
     "memberCount": "{count} 位成員"
   },
@@ -5551,7 +5094,6 @@
     "emptyScores": "暫無成績數據",
     "emptySubjects": "暫無科目數據",
     "emptyData": "暫無數據",
-    "loadFailed": "載入失敗",
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考試",
@@ -5578,8 +5120,6 @@
     "unsplitted": "未拆分",
     "autoSplit": "自動拆分",
     "splitting": "拆分中...",
-    "splitFailed": "拆分失敗",
-    "splitEmpty": "沒有可拆分的內容",
     "planItems": "計劃項",
     "statusLabel": "狀態",
     "planType": "計劃類型",
@@ -5591,23 +5131,15 @@
     "descriptionPlaceholder": "請輸入計劃描述（可選）",
     "create": "創建",
     "saving": "保存中...",
-    "saveFailed": "保存失敗",
     "delete": "刪除",
     "deleting": "刪除中...",
     "deleteConfirm": "確認刪除",
-    "deleteFailed": "刪除失敗",
-    "requiredFields": "請填寫完整必填項",
     "selectPlanHint": "請先選擇一個計劃查看詳情",
-    "loadTermsFailed": "學期載入失敗",
-    "loadClassesFailed": "班級載入失敗",
-    "loadPlansFailed": "計劃載入失敗",
-    "loadItemsFailed": "計劃項載入失敗",
     "planCount": "{count} 個計畫",
     "itemCount": "{count} 項",
     "objectivePrefix": "目標:{value}",
     "notesPrefix": "備註:{value}",
     "completionProgress": "已完成 {completed}/{total}({rate}%)",
-    "splitDone": "已拆分為 {count} 項",
     "title": "學習計劃",
     "subtitle": "按學期與班級管理學習計劃"
   },
@@ -5621,8 +5153,6 @@
     "answerLabel": "我的答案",
     "answerPlaceholder": "請輸入答案或附件連結",
     "submit": "提交作業",
-    "submitFailed": "提交失敗",
-    "urlRequired": "請填寫答案連結",
     "deadlineLabel": "截止 {deadline}",
     "title": "課程作業"
   },
@@ -5649,7 +5179,6 @@
     "updatedAt": "更新時間",
     "description": "技能描述",
     "tagsLabel": "標籤",
-    "loadFailed": "載入失敗",
     "installs": "{count} 次安裝",
     "ratingCount": "{count} 則評價",
     "notFoundHint": "找不到「{name}」,請返回列表重試",
@@ -5682,11 +5211,7 @@
     "contentPlaceholder": "請輸入帖子內容",
     "images": "圖片",
     "submit": "提交",
-    "cancel": "取消",
-    "errorCircleRequired": "請選擇圈子",
-    "errorTitleContentRequired": "標題和內容不能為空",
-    "uploadFailed": "上傳失敗",
-    "error": "加載失敗"
+    "cancel": "取消"
   },
   "invitationsPage": {
     "title": "邀請有獎",
@@ -5700,30 +5225,21 @@
     "user": "用戶",
     "registeredAt": "注冊時間",
     "reward": "獎勵",
-    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 積分",
-    "expiresAt": "過期時間",
     "copy": "復制",
     "copied": "已復制",
-    "back": "返回",
-    "loginRequired": "請先登錄",
-    "error": "加載失敗"
+    "back": "返回"
   },
   "lettersPage": {
     "loading": "加載中...",
     "empty": "暫無會話",
-    "error": "加載失敗",
     "you": "我",
     "send": "發送",
     "sendPlaceholder": "輸入消息內容...",
     "delete": "刪除",
-    "deleteConfirm": "確定刪除這條私信？",
-    "confirm": "確認",
-    "cancel": "取消",
     "back": "返回",
     "title": "私信",
     "subtitle": "與平臺用戶一對一的私密溝通",
-    "searchPlaceholder": "搜索聯系人...",
-    "loginRequired": "請先登錄"
+    "searchPlaceholder": "搜索聯系人..."
   },
   "newsCategoryPage": {
     "backToList": "返回資訊",
@@ -5743,10 +5259,7 @@
     "clearAll": "清空",
     "loading": "載入中...",
     "empty": "暫無搜尋紀錄",
-    "resultCount": "共 {count} 筆",
-    "back": "返回",
-    "loginRequired": "請先登錄",
-    "error": "加載失敗"
+    "back": "返回"
   },
   "signUpPage": {
     "title": "我的報名",
@@ -5765,15 +5278,10 @@
     "showArchived": "顯示已封存",
     "empty": "暫無筆記"
   },
-  "chatAlert": {
-    "errorTitle": "請求出錯",
-    "errorRetry": "重試"
-  },
   "cloudRuns": {
     "title": "雲託管 Agent 運行",
     "subtitle": "查看雲託管 Agent 的歷次運行記錄與詳細輸出",
     "refresh": "重新整理",
-    "loadFailed": "載入失敗",
     "empty": "暫無運行記錄",
     "loading": "載入中…",
     "back": "返回",
@@ -5837,11 +5345,7 @@
     "diagnose": "診斷",
     "test": "測試",
     "testSuccess": "連線正常",
-    "testFailed": "連線失敗",
-    "resetDone": "已重設",
-    "saveFailed": "儲存失敗",
-    "saved": "儲存成功",
-    "tokenRequired": "請填寫權杖"
+    "testFailed": "連線失敗"
   },
   "appPermission": {
     "intro": "本 APP 嚴格遵循最小必要原則申請系統權限,所有權限均由您主動授權,您可隨時在手機系統「設定 - 權限管理」中查看、調整或撤回授權。撤回非必要權限不影響 APP 其他功能的正常使用。"
@@ -5911,12 +5415,7 @@
     },
     "buyer": "下單人:{name}",
     "relatedOrder": "關聯訂單:{orderNo}",
-    "copy": "複製訂單號",
-    "copySuccess": "已複製訂單號",
-    "loadFailed": "載入收益失敗",
-    "withdrawBank": "銀行卡提現",
-    "withdrawRecord": "提現記錄",
-    "commissionDefault": "佣金收益"
+    "copy": "複製訂單號"
   },
   "notificationSettings": {
     "push": "推播通知",
@@ -5964,8 +5463,6 @@
     "indirectCount": "間推人數",
     "totalContribution": "團隊總貢獻",
     "empty": "暫無團隊成員",
-    "joinDate": "加入時間",
-    "loadFailed": "載入團隊失敗",
     "tab_all": "全部",
     "tab_direct": "直推",
     "tab_indirect": "間推",
@@ -5980,7 +5477,6 @@
     "title": "會員權益"
   },
   "wrongQuestions": {
-    "title": "錯題本",
     "statsTotal": "錯題總數",
     "statsUnresolved": "未掌握",
     "statsResolved": "已掌握",
@@ -5991,10 +5487,7 @@
     "empty": "尚無錯題",
     "wrongCount": "錯誤 {count} 次",
     "aiExplain": "AI 解說",
-    "explainFailed": "解說產生失敗",
     "markAsResolved": "標記已掌握",
-    "markSuccess": "已標記為掌握",
-    "markFailed": "標記失敗",
     "loadMore": "載入更多"
   },
   "settings": {
@@ -6273,9 +5766,6 @@
     "cancelSelection": "取消選擇",
     "claimFree": "領取免費資料"
   },
-  "studyIndex": {
-    "receiveFreeBody": "連結已複製到剪貼板,可在瀏覽器粘貼打開"
-  },
   "career": {
     "exportingReport": "匯出中...",
     "exportEmptyHint": "產生報告後可匯出"
@@ -6331,10 +5821,6 @@
     "scanInvalidToast": "無效的簽到碼"
   },
   "knowledgePlanet": {
-    "title": "知識星球",
-    "newOfficial": "官方資訊",
-    "newCommunity": "星球社群",
-    "enter": "進入星球",
     "memberCount": "{count} 位成員"
   },
   "publishNew": {
@@ -6344,7 +5830,6 @@
     "title": "人事部 · 考勤",
     "checkIn": "簽到",
     "tabRecords": "考勤記錄",
-    "createSuccess": "建立成功",
     "loading": "載入中…",
     "noData": "暫無資料",
     "colDepartment": "部門",
@@ -6366,16 +5851,8 @@
     "p2": "已達上限"
   },
   "eduAi": {
-    "dataRights": {
-      "exportCard": "數據導出",
-      "portabilityCard": "數據可攜帶",
-      "eraseCard": "數據擦除"
-    },
     "groups": {
       "title": "我的群組"
-    },
-    "video": {
-      "error": "編排失敗"
     }
   },
   "sag2Lexical": {

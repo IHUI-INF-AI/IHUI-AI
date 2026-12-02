@@ -41,7 +41,12 @@
 import type { FastifyPluginAsync } from 'fastify'
 import WebSocket from 'ws'
 import { config } from '../config/index.js'
-import { WsUserConnectionLimiter, WS_CLOSE, wsAuth, wsUpgradeRequiresCredential } from './ws-helpers.js'
+import {
+  WsUserConnectionLimiter,
+  WS_CLOSE,
+  wsAuth,
+  wsUpgradeRequiresCredential,
+} from './ws-helpers.js'
 import { logger } from '../utils/logger.js'
 
 /** 早期缓冲上限(帧):音频 100ms/帧,64 帧 ≈ 6.4s 的握手窗口,再多属异常 */
@@ -111,10 +116,12 @@ export const wsVoiceStream: FastifyPluginAsync = async (server) => {
 
       let upstreamUrl: string
       try {
-        const url = new URL(config.AI_SERVICE_URL)
+        // 语音走独立精简进程（VOICE_SERVICE_URL，默认 8808）：全功能 ai-service 的后台
+        // 任务会把转写拖慢两个数量级，实时对话等不起。留空则回落 AI_SERVICE_URL。
+        const url = new URL(config.VOICE_SERVICE_URL || config.AI_SERVICE_URL)
         const proto = url.protocol === 'https:' ? 'wss:' : 'ws:'
         upstreamUrl = `${proto}//${url.host}/api/voice/stream?token=${encodeURIComponent(token ?? '')}`
-      } catch (e) {
+      } catch {
         connLimiter.release(userId)
         release()
         safeSend(socket, { type: 'error', stage: 'config', message: 'AI_SERVICE_URL 不合法' })

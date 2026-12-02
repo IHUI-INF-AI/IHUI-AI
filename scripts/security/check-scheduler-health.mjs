@@ -393,7 +393,9 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY, '--title', `[IHUI 调度] ${result.state} — ${result.breaches.length} 条失效`,
         '--message', body,
         '--alert-id', `scheduler-health-${result.state}`,
-        '--dedupe-hours', '6'],
+        '--source', 'ihui/scheduler-health',
+        '--environment', 'production',
+        '--dedupe-hours', '24'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
     )

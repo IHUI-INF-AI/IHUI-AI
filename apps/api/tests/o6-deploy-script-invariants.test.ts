@@ -233,5 +233,40 @@ describe('O6 部署脚本静态判据(deploy/win/ihui-deploy.ps1)', () => {
     assert.ok(unknown.length > 0, '未归类分支消失(会退回"看起来全绿")')
     assert.match(unknown, /Fail\s+"git merge --ff-only[ 不]*失败/)
   })
+
+  it('⑥ 告警标题按病因分流:非部署失败不得再冒充「部署失败」,severity 必须透传', () => {
+    // 2026-12-02 17:47 实测错报:公网入口抖了一下(源站健康),部署其实已切流成功
+    // (同一轮 17:49 功能验收全绿、exit=0),收信人却收到一封 [CRITICAL]「部署失败」。
+    // 根因两处,各钉一条:①标题在发信出口写死;②severity 在 Invoke-BrandMail 写死 critical。
+    const send = fnBody(src, 'Send-EmailNotify')
+    assert.match(send, /\$severity/, 'Send-EmailNotify 未接 severity ⇒ warning 级仍会以 critical 寄出')
+    assert.match(send, /-Severity\s+\$severity/, 'severity 未透传到品牌邮件出口')
+    const brand = fnBody(src, 'Invoke-BrandMail')
+    assert.match(brand, /\[string\]\$Severity/, 'Invoke-BrandMail 未接 Severity 参数')
+    assert.doesNotMatch(brand, /'--severity',\s*'critical'/, 'severity 仍写死 critical')
+
+    const fail = fnBody(src, 'Invoke-FailNotify')
+    assert.match(fail, /\[string\]\$Title\s*=\s*'【生产环境】部署失败'/, '$Title 缺失或默认值被改')
+    assert.match(fail, /-subject\s+\$Title/, '发信仍用写死标题,Title 参数没进 subject')
+    assert.doesNotMatch(src, /-subject\s+"【生产环境】部署失败"/, '仍有调用点把标题写死成「部署失败」')
+
+    // 入口故障是"发布已完成"的瞬态:必须先自愈复探、恢复即不寄信;仍坏时标题也不得冒充部署失败
+    const entry = src.slice(src.indexOf('$script:HealthGateEntryBroken) {'))
+    assert.match(entry, /ENTRY-SELFHEAL/, '入口故障缺少自愈复探段')
+    assert.match(entry, /-Title\s+'【生产环境】公网入口异常/, '入口故障仍冒充「部署失败」')
+  })
+
+  it('⑦ 成功轮不得发任何部署邮件:pass-unproven 只留日志', () => {
+    // 立因(2026-12-03):pass-unproven 这一支以 exit 0 收场(已切流成功),却会寄
+    // 「发布健康未证明(已放行)」—— 收信人只看到"部署又出事了"。未证明 ≠ 故障;
+    // 线上存活由 ihui-monitor 独立复核。成功轮(含 unproven)一律不得走发信通道。
+    const start = src.indexOf('if ($script:HealthGateUnproven) {')
+    assert.notEqual(start, -1, 'pass-unproven 分支消失(本判据失明,先核对脚本再改锚点)')
+    const end = src.indexOf('} elseif ($script:HealthGateEntryBroken) {', start)
+    assert.notEqual(end, -1, 'pass-unproven 分支的出口锚点变了')
+    const branch = src.slice(start, end)
+    assert.doesNotMatch(branch, /Invoke-FailNotify|Send-EmailNotify/, '成功轮仍在发部署邮件(假警报回归)')
+    assert.match(branch, /GATE-UNPROVEN/, '成功轮静默后连日志也丢了,无法复盘')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

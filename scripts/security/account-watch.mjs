@@ -146,7 +146,9 @@ function sendAlert(result, remediation) {
         '--subject', `[IHUI 账号] ${result.state} — ${result.addedAll.length} 条新增`,
         '--message', body,
         '--alert-id', `account-drift-${result.state}`,
-        '--dedupe-hours', '6'],
+        '--source', 'ihui/account-watch',
+        '--environment', 'production',
+        '--dedupe-hours', '24'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
     console.error(`   --alert:已投递 ${String(out).trim().split(/\r?\n/).slice(-1)[0] || ''}`)

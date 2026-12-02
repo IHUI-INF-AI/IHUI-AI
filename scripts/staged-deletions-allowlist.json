@@ -180,6 +180,11 @@
       "path": "apps/web/public/images/common/promotion-logo.svg",
       "reason": "2026-11-30 品牌统一有意删除:该件是带“智汇 AI”底部文字的官方组合锁副本,RN 登录页已改用纯图标 logo.png,全仓无运行时消费者;门 99 本次唯一命中的引用方是 scripts/check-brand-logo.mjs 的废弃路径黑名单(防回潮判据,不是取图/渲染引用)。删除通知书已走 heal-worktree-tracked.mjs --declare-deletion 登记;问责复跑:node scripts/check-staged-deletions.mjs --staged 与 node scripts/check-brand-logo.mjs --staged。",
       "until": null
+    },
+    {
+      "path": "apps/web/src/lib/__tests__/relay-chat-stream.test.ts",
+      "reason": "2026-12-02 有意删除(统一聊天入口同批退役):号池模型的浏览器端 WebSocket 客户端 relay-chat-stream.ts 与本测试整份删除,生产发送链已收口到 /api/ai/chat/stream 的 SSE 号池腿(服务端 pool-chat-stream.ts 承接,工具回路也在服务端),旧 WS 腿无任何生产调用方。被测符号 streamRelayChat 只存在于被删模块;门 99 E3 点名的 apps/web/src/stores/auth.ts 是测试用来造登录态的外围依赖,不是被测主体,属「仅外围 import + 被测符号全数退役」误判形态。同批删除的 pool-tool-loop.ts、pool-model-routing.ts 及其测试均在门 99 报 no-reference/no-repo-consumer,无替代路径需求。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "until": "2027-06-30"
     }
   ]
 }

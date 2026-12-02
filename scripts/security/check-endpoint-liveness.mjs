@@ -113,7 +113,9 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY, '--subject', `[IHUI 入口] ${result.state} — ${result.dead.length} 个端点不应答`,
         '--message', body,
         '--alert-id', `endpoint-liveness-${result.state}`,
-        '--dedupe-hours', '2'],
+        '--source', 'ihui/endpoint-liveness',
+        '--environment', 'production',
+        '--dedupe-hours', '24'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
     )

@@ -2552,6 +2552,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
   await injectDeviceFingerprintHeader(headers)
 
   const body: Record<string, unknown> = { model: opts.model, messages: opts.messages }
+  if (opts.channel) body.channel = opts.channel
   if (opts.metadata) body.metadata = opts.metadata
   if (opts.temperature !== undefined) body.temperature = opts.temperature
   if (opts.topP !== undefined) body.topP = opts.topP

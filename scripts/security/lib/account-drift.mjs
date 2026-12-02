@@ -47,17 +47,36 @@ export function normalizeEntry(v) {
 }
 
 /**
- * 比较一份清单的新增与消失。
- * @returns {{added:string[],removed:string[],unchanged:number}}
+ * 系统内置账户的「启用位」不是身份的一部分(2026-12-03 立因)。
+ * Windows 会自己翻转 DefaultAccount / WDAGUtilityAccount / Guest 的 Disabled 位
+ * (实测 12-02 同一 SID 的 `|true`→`|false` 被 diff 判成「2 条新增 + 2 条消失」,
+ * 于是每 6 小时寄一封「[IHUI 账号] breach — 2 条新增」的假警报)。
+ * 只对这三个内置账户抹掉启用位;真实账户的启用/停用仍是安全事件,照旧判。
  */
-export function diffClass(baseline, current) {
-  const b = new Set((baseline || []).map(normalizeEntry).filter(Boolean))
-  const c = new Set((current || []).map(normalizeEntry).filter(Boolean))
+const BUILTIN_SYSTEM_USER_RE = /-50[134]\|(?:defaultaccount|wdagutilityaccount|guest)\|(?:true|false)$/i
+export function accountKey(v) {
+  const n = normalizeEntry(v)
+  return BUILTIN_SYSTEM_USER_RE.test(n) ? n.replace(/\|(?:true|false)$/, '|system-managed') : n
+}
+
+/**
+ * 比较一份清单的新增与消失。
+ * @returns {{added:string[],removed:string[],changed:string[],unchanged:number}}
+ */
+export function diffClass(baseline, current, keyOf = normalizeEntry) {
+  const b = new Set((baseline || []).map(keyOf).filter(Boolean))
+  const c = new Set((current || []).map(keyOf).filter(Boolean))
   const added = []
   const removed = []
+  const changed = []
   for (const k of c) if (!b.has(k)) added.push(k)
   for (const k of b) if (!c.has(k)) removed.push(k)
-  return { added, removed, unchanged: [...c].filter((k) => b.has(k)).length }
+  const bRaw = new Map((baseline || []).map((v) => [keyOf(v), normalizeEntry(v)]))
+  for (const v of current || []) {
+    const k = keyOf(v)
+    if (bRaw.has(k) && bRaw.get(k) !== normalizeEntry(v)) changed.push(`${bRaw.get(k)} → ${normalizeEntry(v)}`)
+  }
+  return { added, removed, changed, unchanged: [...c].filter((k) => b.has(k)).length }
 }
 
 /**
@@ -94,7 +113,9 @@ export function judgeAccountDrift(input, opts = {}) {
     const cur = Array.isArray(current[cls.id]) ? current[cls.id] : []
     const base = Array.isArray(baseline[cls.id]) ? baseline[cls.id] : []
     totalCurrent += cur.length
-    const d = diffClass(base, cur)
+    /* 本地用户面用 accountKey:只把三个系统内置账户的启用位归一,真实账户一字不动。 */
+    const keyOf = cls.id === 'local-user' ? accountKey : normalizeEntry
+    const d = diffClass(base, cur, keyOf)
     perClass.push({ id: cls.id, label: cls.label, ...d, total: cur.length })
     for (const a of d.added) addedAll.push(`${cls.id}:${a}`)
     for (const r of d.removed) removedAll.push(`${cls.id}:${r}`)
@@ -114,15 +135,18 @@ export function judgeAccountDrift(input, opts = {}) {
 
   let state = ACCOUNT_STATE.OK
   let reason
+  const changedAll = perClass.flatMap((c) => (c.changed || []).map((v) => `${c.id}:${v}`))
   if (addedAll.length > 0) {
     state = ACCOUNT_STATE.BREACH
     reason = `${addedAll.length} 条新增: ${addedAll.slice(0, 6).join('、')}`
   } else if (removedAll.length > 0) {
     reason = `${removedAll.length} 条消失(需确认是否正常清理): ${removedAll.slice(0, 6).join('、')}`
+  } else if (changedAll.length > 0) {
+    reason = `无新增;系统内置账户启用位变化 ${changedAll.length} 条(不判 breach,不寄信): ${changedAll.slice(0, 6).join('、')}`
   } else {
     reason = `${totalCurrent} 条与基线一致`
   }
-  return { state, perClass, addedAll, removedAll, totalCurrent, reason }
+  return { state, perClass, addedAll, removedAll, changedAll, totalCurrent, reason }
 }
 
 /** 给每条新增/消失一句可执行的下一步。 */

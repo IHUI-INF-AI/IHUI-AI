@@ -3,47 +3,44 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * pool-model-routing 测试(2026-11-22 立):登记集与快照读出。
- * isPoolModelId 的判定行为此前由 send-message 分流契约间接覆盖;本文件补
- * rememberPoolModelIds → listPoolModelIds → isPoolModelId 的闭环,并钉住
- * "auto 决策腿候选来自登记集"这一数据源(listPoolModelIds 是它唯一出口)。
+ * 服务端号池模型判定(2026-12-02 立,替代前端 sessionStorage 登记集)。
+ *
+ * 只回答一件事:「这个 model 值在当前用户名下,是否真的有一条可调度的号池账号能接」。
+ * - id 形如 `<平台>/<上游模型>` 时按前缀取 provider(号池模型 id 的硬约束,见
+ *   relay-account-pool-service.ts 的 toPoolModelId);
+ * - 再查 ai_relay_account_pool 的候选面(本人号 ∪ 运营池 ∪ 共享给运营池),用
+ *   accountSchedulableCondition 同一把判据 —— 与转发器实际选号面一致,不另抄条件;
+ * - 查不到账号 ⇒ 不认号池,回到平台腿,避免把平台模型误送进 relay。
+ *
+ * 注意:本函数只做「通道归属」判定,不校验上游是否真有该模型;模型是否存在由统一目录
+ * (`/api/chat/models`)的 fail-closed 清单保证,发送时上游 404 会原样回错。
  */
+import { and, eq, isNull, or } from 'drizzle-orm'
+import { aiRelayAccountPool } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+import { providerFromModelPrefix } from './relay-account-forwarder.js'
+import { accountSchedulableCondition } from './relay-account-pool-scheduler.js'
 
-import { beforeEach, describe, expect, it } from 'vitest'
+export async function isPoolChatModel(userId: string, model: string): Promise<boolean> {
+  if (!userId || !model || model === 'auto') return false
+  const provider = providerFromModelPrefix(model)
+  if (!provider) return false
 
-import { isPoolModelId, listPoolModelIds, rememberPoolModelIds } from '../pool-model-routing'
-
-beforeEach(() => {
-  window.sessionStorage.clear()
-  // 模块级单例:重复登记幂等,清不掉已存项 —— 用一次空登记无法重置,
-  // 故各用例只依赖"追加"语义,不依赖空态。
-})
-
-describe('pool-model-routing 登记集', () => {
-  it('登记后 isPoolModelId 命中,listPoolModelIds 返回同一集合', () => {
-    rememberPoolModelIds(['cursor/composer-2.5', 'doubao/doubao-seed-2.1'])
-    expect(isPoolModelId('cursor/composer-2.5')).toBe(true)
-    expect(listPoolModelIds()).toEqual(
-      expect.arrayContaining(['cursor/composer-2.5', 'doubao/doubao-seed-2.1']),
+  const rows = await dbRead
+    .select({ id: aiRelayAccountPool.id })
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, provider),
+        accountSchedulableCondition(),
+        or(
+          eq(aiRelayAccountPool.ownerUserId, userId),
+          isNull(aiRelayAccountPool.ownerUserId),
+          eq(aiRelayAccountPool.sharedToOps, true),
+        ),
+      ),
     )
-  })
-
-  it('重复登记幂等,快照不出现重复 id', () => {
-    rememberPoolModelIds(['cursor/composer-2.5'])
-    rememberPoolModelIds(['cursor/composer-2.5'])
-    const ids = listPoolModelIds()
-    expect(ids.filter((id) => id === 'cursor/composer-2.5')).toHaveLength(1)
-  })
-
-  it('空数组登记是 no-op,不写 sessionStorage', () => {
-    const before = window.sessionStorage.getItem('ihui.poolModelIds.v1')
-    rememberPoolModelIds([])
-    expect(window.sessionStorage.getItem('ihui.poolModelIds.v1')).toBe(before)
-  })
-
-  it('auto 字面量永远不在号池登记集(决策腿 channel 字段才是分流判据)', () => {
-    rememberPoolModelIds(['cursor/composer-2.5'])
-    expect(isPoolModelId('auto')).toBe(false)
-  })
-})
+    .limit(1)
+  return rows.length > 0
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

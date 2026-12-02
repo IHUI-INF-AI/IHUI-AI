@@ -28,6 +28,9 @@ import {
 export interface ModelOption {
   value: string
   label: string
+  /** 通道归属(2026-12-02 统一目录):platform=平台 API,pool=个人/运营号池反代。
+   *  选择器选中时随模型一起写进 store;旧种子/兜底行缺省按 platform。 */
+  channel?: 'platform' | 'pool'
   /** 模型 id（可选，2026-08-31 补：Auto-Model 徽章等按 id 匹配的场景使用） */
   id?: string
   descriptionKey?: string

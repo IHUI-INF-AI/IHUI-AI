@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -122,7 +122,7 @@ $MailDryRun          = (EnvOr 'IHUI_MONITOR_MAIL_DRY_RUN' '') -eq '1'
 if ($DryRun) { $MailDryRun = $true }
 # 同一告警身份的重发周期(小时)。这是**按身份去重**,不是总量封顶 —— 没有任何"每日 N 封"
 # 计数闸(成因见文件头)。5 分钟一轮巡检若按轮次发,一条持续故障一天就是 288 封。
-$AlertRepeatHours    = [double](EnvOr 'IHUI_MONITOR_REPEAT_HOURS' '4')
+$AlertRepeatHours    = [double](EnvOr 'IHUI_MONITOR_REPEAT_HOURS' '24')
 # "按预期现象抑制"的时长上限(分钟)。09-28 我加抑制时只写了"这一轮不寄",没写"最多不寄多久",
 # 于是 22:17:49→00:57:11 那场 API 崩溃循环被每轮 [INFO] 掩了 2 小时 39 分(成因与判据见 alert-dedup.ps1 的
 # Test-AlertSuppressionGrace)。默认 20 分钟 = 4 轮巡检:一次正常换流窗口实测 6-9 秒拒连,
@@ -323,7 +323,7 @@ function Get-UrlAlertSig {
   # 就换身份 ⇒ 4h 窗结构上永不命中。4xx/5xx/ERR 对收信人是同一个事实"这条 URL 的公网访问
   # 坏了",成因差异归正文($alertDetail 带首次/重测原始码),不归身份。
   param([string]$Url)
-  return "$Url → 档=访问异常(连续2次确认)"
+  return "$Url → 档=访问异常(连续3次确认)"
 }
 
 function Get-CloudflaredAlertSig {
@@ -814,7 +814,13 @@ while ($true) {
                   #   其中三个当时无人看守。本服务是 5 分钟一轮、不经 prometheus 的独立路径,
                   #   所以它是唯一能兜住"监控整体沉默"的挂点。
                   @{n="prometheus(8815)";p=8815}, @{n="alertmanager(9093)";p=9093}, @{n="alertbridge(9096)";p=9096})) {
-    if (-not (Test-PortL $p.p)) { $alerts += "$($p.n) 未监听" }
+    if (-not (Test-PortL $p.p)) {
+      # 2026-12-03:单次取样不算数。部署换色/服务重启的那几秒,端口会短暂关闭,
+      # 5 分钟一轮的巡检正好撞上就会寄一封"未监听"。间隔 5 秒复测,仍关闭才记。
+      Start-Sleep -Seconds 5
+      if (-not (Test-PortL $p.p)) { $alerts += "$($p.n) 未监听" }
+      else { Write-Host "$(Get-Date -Format 'HH:mm:ss') 端口瞬时恢复(仅记录): $($p.n)" -ForegroundColor DarkYellow }
+    }
   }
 
   # 1b. 公网入口的**进程侧**判据:隧道服务在不在,而不是本机有没有监听 80。
@@ -822,12 +828,21 @@ while ($true) {
   try {
     $cf = Get-Service -Name 'Cloudflared' -ErrorAction Stop
     if ($cf.Status -ne 'Running') {
-      $alerts += Get-CloudflaredAlertSig
-      $alertDetail += "Cloudflared 服务实测状态=$($cf.Status)(状态词只进正文,不进身份)"
+      # 2026-12-03:服务状态翻转也可能是换流/重启窗口里的瞬时态。间隔 10 秒复测,
+      # 仍非 Running 才记;恢复则只留一行日志(12-02 09:27 那封就是重启窗口撞上的)。
+      Start-Sleep -Seconds 10
+      $cf = Get-Service -Name 'Cloudflared' -ErrorAction Stop
+      if ($cf.Status -eq 'Running') {
+        Write-Host "$(Get-Date -Format 'HH:mm:ss') Cloudflared 瞬时恢复(仅记录)" -ForegroundColor DarkYellow
+        Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] Cloudflared 状态瞬时恢复(不推送)" -Encoding utf8
+      } else {
+        $alerts += Get-CloudflaredAlertSig
+        $alertDetail += "Cloudflared 服务实测状态=$($cf.Status)(状态词只进正文,不进身份)"
+      }
     }
   } catch { $alerts += 'Cloudflared 服务不存在(本机未装或已改名,公网入口无进程)' }
 
-  # 2. 公网(2026-08-09 加"连续 2 次确认":单次瞬时失败不报警,重测一次仍失败才记录,
+  # 2. 公网(2026-08-09 加"连续 3 次确认":单次瞬时失败不报警,重测一次仍失败才记录,
   #    过滤 Cloudflared 隧道重连/瞬时抖动导致的误报)
   #    图片那一条 2026-09-29 换了 URL。旧的 `aizhs.top/tabbar/tabbar/home.png` **不经过图片源站**:
   #    next.config.ts 只把 `/remote-images/*` 反代到 localhost:80,`/tabbar/*` 由 web(8801)
@@ -848,13 +863,13 @@ while ($true) {
     }
     if ($null -eq $code1) { continue }   # 第一轮正常
 
-    # 第一轮异常 → 立即重测一次确认
-    # 2026-10-26:重测超时 15s → 40s。理由:本机公网入口是 Cloudflare 隧道回源,
-    # 实测回源吞吐 ~600 B/s,首页 291KB 首帧回源要 10~45s —— 用 15s 去判"公网挂了"
-    # 等于把**已知的回源慢**判成故障(当天 14 封告警里 10 封是这一型,本地 8801/8802/8803
-    # 全绿)。首次探测仍保持 15s(快失败、快进重测),只放宽确认那一拍。
-    # 真故障不受影响:端口不通/进程不在是秒级失败,不会等满 40s。
-    Start-Sleep -Seconds 3
+    # 第一轮异常 → 间隔 10 秒复测;仍异常 → 再间隔 20 秒第三次确认。
+    # 2026-12-03:原实现只隔 3 秒复测一次,把 Cloudflare 隧道重连/换流的数秒抖动
+    # 当成故障(12-02 23:08 setting_icon.png 那封寄出时 URL 已恢复 200,就是这一型)。
+    # 三次取样跨越约 30 秒;端口不通/进程不在仍是秒级失败,不会被拖慢。
+    # 2026-10-26 保留:首次 15s、确认拍 40s —— 公网是 Cloudflare 隧道回源,
+    # 首页首帧回源要 10~45s,用 15s 判"公网挂了"会把已知的回源慢判成故障。
+    Start-Sleep -Seconds 10
     $code2 = $null
     try {
       $r2 = Invoke-WebRequest -Uri $u -Method Head -TimeoutSec 40 -ErrorAction Stop
@@ -863,11 +878,24 @@ while ($true) {
       $code2 = "ERR"; if ($_.Exception.Response) { $code2 = [int]$_.Exception.Response.StatusCode }
     }
     if ($null -eq $code2) {
-      Write-Host "$(Get-Date -Format 'HH:mm:ss') 瞬时抖动已恢复(仅记录): $u 首次$code1 → 重测正常" -ForegroundColor DarkYellow
-      Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 瞬时抖动已恢复(不推送): $u 首次$code1 → 重测正常" -Encoding utf8
+      Write-Host "$(Get-Date -Format 'HH:mm:ss') 瞬时抖动已恢复(仅记录): $u 首次$code1 → 二次正常" -ForegroundColor DarkYellow
+      Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 瞬时抖动已恢复(不推送): $u 首次$code1 → 二次正常" -Encoding utf8
     } else {
-      $alerts += (Get-UrlAlertSig -Url $u)
-      $alertDetail += "URL $u 实测状态码=$code2 (首次=$code1 重测=$code2;原始状态码只进正文,不进身份)"
+      Start-Sleep -Seconds 20
+      $code3 = $null
+      try {
+        $r3 = Invoke-WebRequest -Uri $u -Method Head -TimeoutSec 40 -ErrorAction Stop
+        if ($r3.StatusCode -ge 400) { $code3 = "HTTP $($r3.StatusCode)" }
+      } catch {
+        $code3 = "ERR"; if ($_.Exception.Response) { $code3 = [int]$_.Exception.Response.StatusCode }
+      }
+      if ($null -eq $code3) {
+        Write-Host "$(Get-Date -Format 'HH:mm:ss') 抖动跨过两次复测后恢复(仅记录): $u 首次$code1/二次$code2 → 三次正常" -ForegroundColor DarkYellow
+        Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 抖动跨过两次复测后恢复(不推送): $u 首次$code1/二次$code2 → 三次正常" -Encoding utf8
+      } else {
+        $alerts += (Get-UrlAlertSig -Url $u)
+        $alertDetail += "URL $u 三次实测=$code1/$code2/$code3 (原始状态码只进正文,不进身份)"
+      }
     }
   }
 

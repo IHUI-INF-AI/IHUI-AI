@@ -25,6 +25,7 @@ import { billingRoutes } from './billing.js'
 import { searchRoutes } from './search.js'
 import { auditRoutes } from './audit.js'
 import { chatRoutes } from './chat.js'
+import { chatModelCatalogRoutes } from './chat-model-catalog.js'
 // 2026-11-27 I-03:会话输入草稿跨端共享(零迁移 user_preferences group=chat_draft)
 import { chatDraftRoutes } from './chat-drafts.js'
 import { chatModelRoutes } from './chat-models.js'
@@ -664,6 +665,8 @@ export function registerRoutes(server: FastifyInstance) {
   // 独立前缀与人类工作区团队隔离,避免 /api/teams/:id 的既有语义被覆盖
   server.register(agentTeamRoutes, { prefix: '/api' })
   server.register(chatRoutes, { prefix: '/api/chat' })
+  // 2026-12-02 立:聊天模型统一目录(平台 + 号池一份清单,带 channel)
+  server.register(chatModelCatalogRoutes, { prefix: '/api/chat' })
   // 草稿独立子树:GET/PUT/DELETE /api/chat/drafts + /presence
   server.register(chatDraftRoutes, { prefix: '/api/chat/drafts' })
   // D179(2026-09-30 用户拍板立项):POST/DELETE /api/chat/conversations/:id/issue + POST /api/chat/issues/search

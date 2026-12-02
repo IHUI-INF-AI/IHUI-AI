@@ -37,19 +37,17 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
 import {
+  fetchChatModelCatalog,
   fetchModelHealthRefreshStatus,
   fetchProvidersHealth,
-  fetchSelectorModelsWithUnavailable,
   readCachedUnavailable,
   triggerModelHealthRefresh,
   type ProviderHealth,
   type SelectorModel,
   type SelectorUnavailable,
 } from '@/lib/models-api'
-// 2026-11-10 立:个人号池模型(「我的号池」分组)与平台模型并行拉取,失败静默降级为空
-import { fetchPoolChatModels, type PoolChatModel } from '@ihui/api-client'
-// 2026-11-14 立:号池模型 id 登记(发送时据此改走 /ws/relay/chat)
-import { rememberPoolModelIds } from '@/hooks/use-chat/pool-model-routing'
+// 2026-12-02 统一目录:号池行由 /api/chat/models 直接带出,选择器不再并行拉第二条腿
+import type { PoolChatModel } from '@ihui/api-client'
 // 2026-10-21 首屏瘦身:图标全集与纯函数分家(同 ai-side-panel.tsx:15-17 的既有口径)。
 // 本文件此前静态 `import { BrandIcon }`,而 message-input → AISidePanel → GlobalShell →
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
@@ -155,7 +153,9 @@ export interface ModelSelectorHeaderContext {
 
 interface ModelSelectorProps {
   value: string
-  onChange: (model: string) => void
+  /** 2026-12-02:第二参带通道,宿主 setModel(model, channel) 原样落到 store;
+   *  旧宿主只接一个参数也兼容(JS 多余实参忽略)。 */
+  onChange: (model: string, channel?: 'platform' | 'pool') => void
   disabled?: boolean
   label: string
   /** 2026-11-11 用户要求:auto 模式下宿主传入「当前对话实际使用的模型」,
@@ -692,6 +692,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         : inferPointsMultiplierFromRules(m.id)
     merged.set(m.id, {
       value: m.id,
+      channel: m.channel ?? 'platform',
       // 2026-11-21 立:后端 name 混着「人工展示名」与「裸代码」两种形态,
       // 裸代码形统一整理成人类可读词形,避免同一列表里大小写风格打架。
       label: formatModelDisplayLabel(m.name, m.id),
@@ -722,81 +723,21 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       healthReason: m.health_reason,
       // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
       capsVerified: m.caps_verified,
-    })
-  }
-  return Array.from(merged.values())
-}
-
-/**
- * 平台模型 + 个人号池模型合并(2026-11-10 立)。
- *
- * 平台登记行优先(带展示名/定价/代次,可参与折叠与筛选);号池独有的模型
- * (未登记,id 形如 `<平台>/<上游模型名>`)才追加到末尾。2026-11-23 起
- * 号池倍率与平台模型/真实扣分同源,不再默认免费。
- */
-function withPoolModels(
-  base: ModelOption[],
-  pool: PoolChatModel[],
-  unavailable: SelectorUnavailable[] = [],
-): ModelOption[] {
-  // 登记号池 id:发送时据此把本轮改走 /ws/relay/chat(见 hooks/use-chat/pool-model-routing.ts)
-  rememberPoolModelIds(pool.map((m) => m.id))
-  if (pool.length === 0) return base
-  // 2026-11-18 立:号池模型也走上游,额度用尽照样必失败,但目录里没有它 ⇒
-  // 用后端下发的已判死清单按 id 命中,把它同样标死(而不是只显示"未验证")。
-  const deadReasonByKey = new Map<string, string>()
-  for (const row of unavailable) {
-    for (const key of idProbeKeys(row.id)) {
-      if (!deadReasonByKey.has(key)) deadReasonByKey.set(key, row.reason)
-    }
-  }
-  const seen = new Set(base.map((o) => o.value))
-  for (const m of pool) {
-    if (seen.has(m.id)) continue
-    // 2026-11-18 立(用户定档「所有模型必须实时验证」):后端只在"本轮现拉上游清单成功
-    // 且该模型在册"时才返回,并下发 verified:true;选择器里从此不再有「未验证」这一档。
-    // fail-closed 判据与后端同口径 —— 只有拿到 true 才摆出来,显式 false 与字段缺失
-    // (旧 api 进程/字段漂移)一律跳过,绝不把"没证据"渲染成"已验证"。
-    if (m.verified !== true) continue
-    seen.add(m.id)
-    const deadReason = idProbeKeys(m.id)
-      .map((key) => deadReasonByKey.get(key))
-      .find((reason): reason is string => Boolean(reason))
-    base.push({
-      value: m.id,
-      label: formatModelDisplayLabel(m.name, m.id),
-      // 用平台 code 当 vendor:命中 VENDOR_LABEL 的(豆包/MiniMax 等)显示中文名,
-      // 其余按品牌 code 原样分组,语义就是「这是我名下某个平台的号」
-      vendor: m.provider,
-      // 2026-11-23 改:号池模型与平台模型同源计价 —— 后端已按规则下发 tier;
-      // 旧服务端缺省时前端按共享规则源推断。**不再用 `?? 0` 兜底**:0 只属于真正
-      // zero_cost 的模型,否则会把付费模型渲染成"免费",与真实扣分自相矛盾。
-      ...resolvePoolPointsMeta(m),
-      // 真实单价随行下发:倍率只作官方对齐档位,横比模型以这两个数为准
+      // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
       ...(m.inputPricePerMillion !== undefined && m.outputPricePerMillion !== undefined
         ? {
             inputPricePerMillion: m.inputPricePerMillion,
             outputPricePerMillion: m.outputPricePerMillion,
           }
         : {}),
-      // 2026-11-18 立(用户定档「所有模型必须实时验证」):能走到这里的行都已由服务端
-      // 现拉上游清单核对过(取不到清单的平台整块不返回)⇒ 一律算已验证,不再标「未做探测」。
-      verified: true,
-      verifiedAt: m.verifiedAt,
-      // 2026-11-20 立:号池模型也带代次字段(ai-service 模型目录判据下发,与平台模型同口径)。
-      // 后端判不了时不带该字段 ⇒ splitByTier 的 normalizeTier 兜底 latest,不误藏。
-      ...(m.category ? { category: normalizeCategory(m.category) } : {}),
-      ...(m.modelTier ? { tier: normalizeTier(m.modelTier) } : {}),
-      // 只有"禁用档"才带说明文案(裸 down 不算判死,别把用户吓退)
-      healthError: deadReason && isBlockingReason(deadReason) ? '该模型已被判为不可用' : undefined,
-      // 命中已判死清单 ⇒ 带上原因,行内会灰显 + 禁用 + 显示"额度已尽/密钥失效/已下线"
-      ...(deadReason ? { healthReason: deadReason } : {}),
+      ...(m.verifiedAt !== undefined ? { verifiedAt: m.verifiedAt } : {}),
     })
   }
-  return base
+  return Array.from(merged.values())
 }
 
-/** vendor 是否视为"已配置/有配额"(降级列表过滤 + ⚠/✅ 徽章判定用)
+/**
+ * vendor 是否视为"已配置/有配额"(降级列表过滤 + ⚠/✅ 徽章判定用)
  *  - 后端内置免费 provider(无需配置 key)直接豁免
  *  - 其余:vendor 映射到平台模板且模板在已配置集合内 */
 function isConfiguredVendor(vendor: string | undefined, codes: Set<string>): boolean {
@@ -880,12 +821,12 @@ export function ModelSelector({
     }
     let cancelled = false
     setLoading(true)
-    // 平台模型 + 我的号池并行拉:两条腿各自吞错返回 [],谁空都不影响另一条
-    Promise.all([fetchSelectorModelsWithUnavailable(), fetchPoolChatModels()])
-      .then(([catalog, poolModels]) => {
+    // 2026-12-02 统一目录:平台 + 号池在服务端合并成一份清单,选择器只拉这一个接口。
+    fetchChatModelCatalog()
+      .then((catalog) => {
         if (cancelled) return
         const models = catalog.models
-        if (models.length === 0 && poolModels.length === 0) {
+        if (models.length === 0) {
           // API 空/失败:恢复 FALLBACK + DEMO 降级列表(由 grouped 按真实配置过滤)
           setUseApiOnly(false)
           setOptions(seedOptions())
@@ -893,8 +834,8 @@ export function ModelSelector({
         }
         // 2026-08-27:API 成功(后端已按可用性+配额过滤)→ 只展示后端返回的模型。
         // 2026-11-07:映射逻辑抽到 buildOptionsFromApi,手动刷新复用同一套。
-        // 2026-11-18:号池行另用 catalog.unavailable 判死(它不在目录里,只能按 id 命中)。
-        const next = withPoolModels(buildOptionsFromApi(models), poolModels, catalog.unavailable)
+        // 2026-12-02:号池行也由统一目录带 channel 下发,不再单独合并/登记。
+        const next = buildOptionsFromApi(models)
         setOptions(next)
         setUseApiOnly(true)
         // 当前选中模型已不可用(不在 API 列表)→ 自动切回 auto,避免 trigger 指向死模型
@@ -941,16 +882,9 @@ export function ModelSelector({
   /** 重拉模型列表(手动刷新 / 打开菜单节流复用) */
   const reloadModels = React.useCallback(async () => {
     try {
-      const [catalog, poolModels] = await Promise.all([
-        fetchSelectorModelsWithUnavailable(),
-        fetchPoolChatModels(),
-      ])
-      if (catalog.models.length === 0 && poolModels.length === 0) return
-      const next = withPoolModels(
-        buildOptionsFromApi(catalog.models),
-        poolModels,
-        catalog.unavailable,
-      )
+      const catalog = await fetchChatModelCatalog()
+      if (catalog.models.length === 0) return
+      const next = buildOptionsFromApi(catalog.models)
       setOptions(next)
       setUseApiOnly(true)
       // 刷新后当前模型若已被判死 → 自动切回 auto
@@ -1329,7 +1263,7 @@ export function ModelSelector({
                       // 2026-11-21 立:默认区组内按用途排序后,非对话类要挂用途徽章
                       // (图像/视频/语音/OCR…);对话类沿用原口径不挂,避免满屏"对话"。
                       showCategory
-                      onSelect={() => onChange(opt.value)}
+                      onSelect={() => onChange(opt.value, opt.channel)}
                     />
                   ))}
               </DropdownMenu.Group>
@@ -1440,7 +1374,7 @@ export function ModelSelector({
                               !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
                             }
                             showCategory
-                            onSelect={() => onChange(opt.value)}
+                            onSelect={() => onChange(opt.value, opt.channel)}
                           />
                         ))}
                       </DropdownMenu.Group>

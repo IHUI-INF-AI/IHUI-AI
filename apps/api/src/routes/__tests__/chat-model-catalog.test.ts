@@ -1,0 +1,147 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * GET /api/chat/models — 统一模型目录契约测试(2026-12-02 立)。
+ *
+ * 锁四件事:
+ * 1. 平台行打 channel=platform,号池行打 channel=pool;
+ * 2. 同 id 平台行优先,号池独有才追加(目录顺序稳定);
+ * 3. 非管理员看不到受限模型;
+ * 4. 号池清单失败只降级为「只有平台行」,不拖垮整份目录。
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
+  process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
+})
+
+const hoisted = vi.hoisted(() => ({
+  admin: false,
+  poolItems: [] as Array<Record<string, unknown>>,
+  poolError: false,
+  upstreamModels: [] as Array<Record<string, unknown>>,
+}))
+
+vi.mock('../../plugins/auth.js', () => ({
+  checkAuth: async (request: { userId?: string }) => {
+    request.userId = 'u-test'
+  },
+}))
+vi.mock('../../plugins/require-permission.js', () => ({
+  isSystemAdmin: () => hoisted.admin,
+}))
+vi.mock('../../utils/ai-service-fetch.js', () => ({
+  aiServiceFetch: async () =>
+    new Response(
+      JSON.stringify({
+        models: hoisted.upstreamModels,
+        unavailable: [{ id: 'stepfun/dead', reason: 'quota' }],
+        default: 'auto',
+        stub_mode: false,
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    ),
+}))
+vi.mock('../../services/relay-account-pool-service.js', () => ({
+  listUserPoolModels: async () => {
+    if (hoisted.poolError) throw new Error('pool down')
+    return hoisted.poolItems
+  },
+}))
+vi.mock('../../services/pool-reasoning-efforts.js', () => ({
+  attachPoolReasoningEfforts: (rows: Array<Record<string, unknown>>) => rows,
+}))
+vi.mock('../llm-models.js', () => ({
+  attachPointsMultiplier: async (data: unknown) => data,
+  isRestrictedModel: (id: string) => id.startsWith('stepfun/'),
+}))
+
+import { chatModelCatalogRoutes } from '../chat-model-catalog.js'
+
+let app: FastifyInstance
+beforeEach(async () => {
+  hoisted.admin = false
+  hoisted.poolError = false
+  hoisted.poolItems = []
+  hoisted.upstreamModels = []
+  app = Fastify()
+  await app.register(chatModelCatalogRoutes, { prefix: '/api/chat' })
+  await app.ready()
+})
+
+describe('GET /api/chat/models', () => {
+  it('平台行与号池行合并成一份清单,各自带 channel;同 id 平台优先', async () => {
+    hoisted.upstreamModels = [
+      { id: 'stepfun/step-3.7-flash', name: 'Step 3.7', provider: 'stepfun' },
+      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
+    ]
+    hoisted.poolItems = [
+      {
+        id: 'deepseek/deepseek-v4-flash',
+        name: '池里的 DeepSeek',
+        provider: 'workbuddy',
+        accountCount: 2,
+        source: 'preset',
+        verified: true,
+        verifiedAt: 100,
+        pointsMultiplier: 3,
+        category: 'chat',
+        modelTier: 'latest',
+      },
+      {
+        id: 'workbuddy/hy4flash-free',
+        name: 'HY4 Flash',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'upstream',
+        verified: true,
+        verifiedAt: 200,
+        pointsMultiplier: 1,
+        category: 'chat',
+        modelTier: 'latest',
+      },
+    ]
+
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      code: number
+      data: {
+        models: Array<Record<string, unknown>>
+        default: string
+        unavailable: Array<Record<string, unknown>>
+      }
+    }
+    expect(body.code).toBe(0)
+    expect(body.data.default).toBe('auto')
+    expect(body.data.unavailable).toHaveLength(1)
+    // 非管理员:stepfun 受限模型被过滤
+    expect(body.data.models.map((m) => m.id)).toEqual([
+      'deepseek/deepseek-v4-flash',
+      'workbuddy/hy4flash-free',
+    ])
+    expect(body.data.models[0]?.channel).toBe('platform')
+    expect(body.data.models[0]?.name).toBe('DeepSeek V4')
+    expect(body.data.models[1]?.channel).toBe('pool')
+    expect(body.data.models[1]?.account_count).toBe(1)
+    expect(body.data.models[1]?.health_status).toBe('healthy')
+  })
+
+  it('管理员可见受限模型;号池失败只返回平台行', async () => {
+    hoisted.admin = true
+    hoisted.poolError = true
+    hoisted.upstreamModels = [
+      { id: 'stepfun/step-3.7-flash', name: 'Step 3.7', provider: 'stepfun' },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    expect(body.data.models).toHaveLength(1)
+    expect(body.data.models[0]?.channel).toBe('platform')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
