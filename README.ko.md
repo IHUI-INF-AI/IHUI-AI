@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:web 9px->10px 落档 + community/all 两条 pending 裁决落地 (f7331cbbd)
 - 🐞 수정:三枚跨端同名键五语种同值收敛,昵称上限三处同数 (3f96189fb)
 - 🐞 수정:社区 banner 装饰几何三端收口同一源，修正入口维 pending 口径 (5e89bf921)
 
