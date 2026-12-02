@@ -8,14 +8,14 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: unknown
-// inputsSha256: a151bd1dac8d4fdf791631bdd37c9f1c2c7b62c42bde8756a81cd029dde5e8d2
+// sourceCommit: 07ee5ff0da39ca5ada408855318d04ec3125e642
+// inputsSha256: eddaab9df4a3564f0b7e9b46a041c50f3524ca8794a9caa2d8203066410e799e
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 0ade93b40fc74fa0a6ee1aab60799a80d9317e4eca41f1cb6ccb878f95aadf6d
-// input: apps/miniapp-taro/src/api/index.ts 59c07d7b1bfeeb6c0a0136c8021d3f0797efea5be6ff279f5b4259e75d9fdfeb
+// input: apps/miniapp-taro/src/api/index.ts cbbc2ae6fd3f7b6a9b96d08c523ee5bbde9c4ec3eab6d546a860d950448412b3
 // input: apps/miniapp-taro/src/api/order-normalize.ts ac45439228bec81c57cc4135fda449d1e667c154cce9e006b497a7107aa73e37
 // input: apps/miniapp-taro/src/api/social.ts fd88850ce0063cb633cf6aec38b9b982a1f11406481a5032a36227a3ea87dec4
 // input: apps/miniapp-taro/src/api/vip-mine.ts 219ef79cdcd635472bb5b6bf7c4ad5b7c985b7405fd0943ea1572018d8adf2fd
-// input: apps/miniapp-taro/src/app.config.ts d2441aa6480809ba8d7d865f393f32edd1f027f44337196fdde82b0fbc50ce68
+// input: apps/miniapp-taro/src/app.config.ts 5e6dd133d22a4362e08ca6488be3aa3d93265f33e25577dd3458decd5b3968b1
 // input: apps/miniapp-taro/src/app.tsx 5c5d8bfcae0c9a18ed9f6597e029a3b8b1a8db42b4076d1afbb3f9410cf30613
 // input: apps/miniapp-taro/src/components/AgentListPanel.tsx f5916c77a909da994c5dd455fb0316f619540f7a97603c69dc7124706c2f1488
 // input: apps/miniapp-taro/src/components/AgentRuntimePanel.tsx af76145969f9693f82efba46f5587125528e68409c7ecb78808f96204f3bf4b6
@@ -374,7 +374,9 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/waiting-text.ts b12e3d31e775595a57a6055d7c0ae997314b40501886edc171a023fb2fc72eeb
 // input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 1a2f128418766feb0a1e8e4418aef425454f4d68a45b0074f705ed60d6a3489c
 // input: apps/miniapp-taro/src/pkg-ai/aigc/publish.tsx 6be2ae39fa79e1253eadb1a5d2ef6cd5d3c48dac538601586d0f45b23f73124d
-// input: apps/miniapp-taro/src/pkg-ai/business-card/index.tsx 841f5b0e2f26c4526ba1aa99c980f0215cae4b0fb6f6d323913779b266d92025
+// input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx 42cd6db67dd0b91cc4c27708933e6dd59237350e6edfc3a9de35ac4b63b315e2
+// input: apps/miniapp-taro/src/pkg-ai/business-card-manage/index.tsx 898304324bd640d5e3d75a84444020aa3eaf7b7efb1afe4fb4f3309af14c8fba
+// input: apps/miniapp-taro/src/pkg-ai/business-card/index.tsx c888e15e4e497a71db3227015398107373a7c874d81c6db5f09778e1f92c914c
 // input: apps/miniapp-taro/src/pkg-ai/deep-research/index.tsx e8538041df033cf51a11719c894e579b6f295a2efa13e25f304ee35ad76ae97e
 // input: apps/miniapp-taro/src/pkg-ai/dev-enter/cover/index.tsx 60f8f75b89bcc4fcf14ea0bec994fd33e240458a1fd382dfaa7039a9e87932c8
 // input: apps/miniapp-taro/src/pkg-ai/dev-enter/model-edit/index.tsx 5850c382251fafe60c166d48a51ed56281b6bc8311f1be7e81339f3929f5e62f
@@ -826,9 +828,9 @@
 // input: apps/miniapp-taro/src/utils/webview-nav.ts c7d9560bffc59497f06b9b2ede0280a1444b50b800112b359186ae34069d320e
 // input: apps/miniapp-taro/src/utils/webview-trust.ts 6cfd058e107011b5e3c1037c3fc0b92d4600e178d96d4882e8d4dca690ab1fdc
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 08992a45fbbfb70b37f5a3518c5a82d2c55b9337f6ece0e0192b3c8d9c29470e
-// scanned: 685 source files(navigateTo url 参数探测,requiresParams 的依据)
-// skipped: pagesWithoutOwnConfig=214(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-02T07:08:32.140Z
+// scanned: 687 source files(navigateTo url 参数探测,requiresParams 的依据)
+// skipped: pagesWithoutOwnConfig=216(标题回落 app window / tabBar 文案)
+// generatedAt: 2026-12-02T09:32:47.409Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
@@ -1108,6 +1110,20 @@ export const TARO_UI_ROUTES: readonly TaroUiRouteEntry[] = [
     tab: false,
     subPackageRoot: 'pkg-ai',
     requiresParams: false,
+  },
+  {
+    path: '/pkg-ai/business-card-manage/index',
+    title: '智汇AI',
+    tab: false,
+    subPackageRoot: 'pkg-ai',
+    requiresParams: false,
+  },
+  {
+    path: '/pkg-ai/business-card-edit/index',
+    title: '智汇AI',
+    tab: false,
+    subPackageRoot: 'pkg-ai',
+    requiresParams: true,
   },
   {
     path: '/pkg-ai/dev-space/index',

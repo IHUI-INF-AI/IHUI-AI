@@ -2169,7 +2169,37 @@
     "shareWx": "分享给好友",
     "sharePyq": "分享到朋友圈",
     "uploadPlaceholder": "上传名片",
-    "uploading": "上传中…"
+    "uploading": "上传中…",
+    "manage": "名片管理",
+    "loadFailed": "名片加载失败",
+    "nameRequired": "请填写姓名",
+    "created": "名片已创建",
+    "updated": "名片已更新",
+    "editTitle": "编辑名片",
+    "createTitle": "新建名片",
+    "save": "保存",
+    "fieldName": "姓名",
+    "fieldNamePlaceholder": "请输入姓名",
+    "fieldTitle": "职位",
+    "fieldTitlePlaceholder": "请输入职位",
+    "fieldCompany": "公司",
+    "fieldCompanyPlaceholder": "请输入公司",
+    "fieldPhone": "手机号",
+    "fieldPhonePlaceholder": "请输入手机号",
+    "fieldEmail": "邮箱",
+    "fieldEmailPlaceholder": "请输入邮箱",
+    "fieldWechat": "微信",
+    "fieldWechatPlaceholder": "请输入微信号",
+    "fieldAddress": "地址",
+    "fieldAddressPlaceholder": "请输入地址",
+    "fieldAvatar": "头像地址",
+    "fieldAvatarPlaceholder": "请输入头像图片地址",
+    "fieldBio": "简介",
+    "fieldBioPlaceholder": "请输入个人简介",
+    "fieldTemplate": "模板",
+    "templateMinimal": "简约",
+    "templateBusiness": "商务",
+    "templateCreative": "创意"
   },
   "cart": {
     "title": "购物车",
@@ -4473,7 +4503,6 @@
     "agentCreate": "创建智能体",
     "learnHome": "学习中心",
     "publishAccountPool": "发布账号池",
-    "publishAccountPool": "发布账号池",
     "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
@@ -4654,8 +4683,7 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台",
-    "publishAiDraft": "AI 出稿"
+    "appsStudio": "AI 应用台"
   },
   "accountPool": {
     "title": "个人号池",
@@ -6819,7 +6847,6 @@
     "locked": "未解锁"
   },
   "earnCommission": {
-
     "pendingSettlement": "待结算",
     "inviteTitle": "邀请码",
     "inviteCode": "邀请码",
@@ -7642,5 +7669,23 @@
     "statusToast": "模型 {model} · 消息 {count} 条 · {state}",
     "stateIdle": "空闲",
     "stateStreaming": "生成中"
+  },
+  "businesscard": {
+    "title": "名片管理",
+    "myCards": "我的名片",
+    "favorites": "收藏的名片",
+    "emptyMine": "还没有名片，点右上角新建",
+    "emptyFavorites": "还没有收藏名片",
+    "create": "新建",
+    "edit": "编辑",
+    "delete": "删除",
+    "deleteConfirm": "确定删除这张名片？",
+    "share": "分享",
+    "unfavorite": "取消收藏",
+    "loadFailBody": "名片加载失败，请重试",
+    "deleteFail": "删除失败",
+    "unfavoriteFail": "取消收藏失败",
+    "shareLinkCopied": "分享链接已复制",
+    "shareFail": "分享失败"
   }
 }

@@ -66,6 +66,8 @@ export default defineAppConfig({
         'developer/withdrawal',
         'developer/subscribe',
         'business-card/index',
+        'business-card-manage/index',
+        'business-card-edit/index',
         'dev-space/index',
         'dev-enter/cover/index',
         'dev-enter/model-edit/index',

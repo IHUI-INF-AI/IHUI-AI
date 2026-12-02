@@ -2169,7 +2169,37 @@
     "shareWx": "친구에게 공유",
     "sharePyq": "모멘트에 공유",
     "uploadPlaceholder": "명함 업로드",
-    "uploading": "업로드 중…"
+    "uploading": "업로드 중…",
+    "manage": "명함 관리",
+    "loadFailed": "명함을 불러오지 못했습니다",
+    "nameRequired": "이름을 입력해 주세요",
+    "created": "명함이 생성되었습니다",
+    "updated": "명함이 업데이트되었습니다",
+    "editTitle": "명함 편집",
+    "createTitle": "새 명함",
+    "save": "저장",
+    "fieldName": "이름",
+    "fieldNamePlaceholder": "이름을 입력하세요",
+    "fieldTitle": "직함",
+    "fieldTitlePlaceholder": "직함을 입력하세요",
+    "fieldCompany": "회사",
+    "fieldCompanyPlaceholder": "회사명을 입력하세요",
+    "fieldPhone": "전화번호",
+    "fieldPhonePlaceholder": "전화번호를 입력하세요",
+    "fieldEmail": "이메일",
+    "fieldEmailPlaceholder": "이메일을 입력하세요",
+    "fieldWechat": "위챗",
+    "fieldWechatPlaceholder": "위챗 ID를 입력하세요",
+    "fieldAddress": "주소",
+    "fieldAddressPlaceholder": "주소를 입력하세요",
+    "fieldAvatar": "아바타 URL",
+    "fieldAvatarPlaceholder": "아바타 이미지 URL을 입력하세요",
+    "fieldBio": "소개",
+    "fieldBioPlaceholder": "간단한 소개를 입력하세요",
+    "fieldTemplate": "템플릿",
+    "templateMinimal": "미니멀",
+    "templateBusiness": "비즈니스",
+    "templateCreative": "크리에이티브"
   },
   "cart": {
     "title": "장바구니",
@@ -4473,7 +4503,6 @@
     "agentCreate": "에이전트 생성",
     "learnHome": "학습 센터",
     "publishAccountPool": "게시 계정 풀",
-    "publishAccountPool": "게시 계정 풀",
     "publishAiDraft": "AI 초안",
     "hrMyPerf": "내 성과",
     "hrMyTraining": "내 교육",
@@ -4654,8 +4683,7 @@
     "hrLeave": "내 휴가",
     "hrPayroll": "급여 명세서",
     "settingsAppearance": "모양 및 타이포그래피",
-    "appsStudio": "AI 앱 스튜디오",
-    "publishAiDraft": "AI 초안"
+    "appsStudio": "AI 앱 스튜디오"
   },
   "accountPool": {
     "title": "내 계정 풀",
@@ -6816,7 +6844,6 @@
     "locked": "잠김"
   },
   "earnCommission": {
-
     "pendingSettlement": "미정산",
     "inviteTitle": "초대 코드",
     "inviteCode": "초대 코드",
@@ -7642,5 +7669,23 @@
     "statusToast": "모델 {model} · 메시지 {count}개 · {state}",
     "stateIdle": "대기 중",
     "stateStreaming": "생성 중"
+  },
+  "businesscard": {
+    "title": "명함 관리",
+    "myCards": "내 명함",
+    "favorites": "즐겨찾기",
+    "emptyMine": "명함이 없습니다. 오른쪽 위에서 새로 만드세요.",
+    "emptyFavorites": "즐겨찾기한 명함이 없습니다.",
+    "create": "새로 만들기",
+    "edit": "편집",
+    "delete": "삭제",
+    "deleteConfirm": "이 명함을 삭제할까요?",
+    "share": "공유",
+    "unfavorite": "즐겨찾기 해제",
+    "loadFailBody": "명함을 불러오지 못했습니다. 다시 시도하세요.",
+    "deleteFail": "삭제 실패",
+    "unfavoriteFail": "즐겨찾기 해제 실패",
+    "shareLinkCopied": "공유 링크가 복사되었습니다",
+    "shareFail": "공유 실패"
   }
 }

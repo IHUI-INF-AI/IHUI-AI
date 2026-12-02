@@ -2169,7 +2169,37 @@
     "shareWx": "分享給好友",
     "sharePyq": "分享到朋友圈",
     "uploadPlaceholder": "上傳名片",
-    "uploading": "上傳中…"
+    "uploading": "上傳中…",
+    "manage": "名片管理",
+    "loadFailed": "名片載入失敗",
+    "nameRequired": "請填寫姓名",
+    "created": "名片已建立",
+    "updated": "名片已更新",
+    "editTitle": "編輯名片",
+    "createTitle": "新增名片",
+    "save": "儲存",
+    "fieldName": "姓名",
+    "fieldNamePlaceholder": "請輸入姓名",
+    "fieldTitle": "職位",
+    "fieldTitlePlaceholder": "請輸入職位",
+    "fieldCompany": "公司",
+    "fieldCompanyPlaceholder": "請輸入公司",
+    "fieldPhone": "手機號",
+    "fieldPhonePlaceholder": "請輸入手機號",
+    "fieldEmail": "信箱",
+    "fieldEmailPlaceholder": "請輸入信箱",
+    "fieldWechat": "微信",
+    "fieldWechatPlaceholder": "請輸入微信號",
+    "fieldAddress": "地址",
+    "fieldAddressPlaceholder": "請輸入地址",
+    "fieldAvatar": "頭像網址",
+    "fieldAvatarPlaceholder": "請輸入頭像圖片網址",
+    "fieldBio": "簡介",
+    "fieldBioPlaceholder": "請輸入個人簡介",
+    "fieldTemplate": "範本",
+    "templateMinimal": "簡約",
+    "templateBusiness": "商務",
+    "templateCreative": "創意"
   },
   "cart": {
     "title": "購物車",
@@ -4473,7 +4503,6 @@
     "agentCreate": "建立智慧體",
     "learnHome": "學習中心",
     "publishAccountPool": "發布帳號池",
-    "publishAccountPool": "發布帳號池",
     "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的績效",
     "hrMyTraining": "我的培訓",
@@ -4654,8 +4683,7 @@
     "hrLeave": "我的請假",
     "hrPayroll": "薪資單",
     "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺",
-    "publishAiDraft": "AI 出稿"
+    "appsStudio": "AI 應用臺"
   },
   "accountPool": {
     "title": "個人號池",
@@ -6816,7 +6844,6 @@
     "locked": "未解鎖"
   },
   "earnCommission": {
-
     "pendingSettlement": "待結算",
     "inviteTitle": "邀請碼",
     "inviteCode": "邀請碼",
@@ -7642,5 +7669,23 @@
     "statusToast": "模型 {model} · 訊息 {count} 筆 · {state}",
     "stateIdle": "空閒",
     "stateStreaming": "生成中"
+  },
+  "businesscard": {
+    "title": "名片管理",
+    "myCards": "我的名片",
+    "favorites": "收藏的名片",
+    "emptyMine": "還沒有名片，點右上角新建",
+    "emptyFavorites": "還沒有收藏名片",
+    "create": "新建",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleteConfirm": "確定刪除這張名片？",
+    "share": "分享",
+    "unfavorite": "取消收藏",
+    "loadFailBody": "名片載入失敗，請重試",
+    "deleteFail": "刪除失敗",
+    "unfavoriteFail": "取消收藏失敗",
+    "shareLinkCopied": "分享連結已複製",
+    "shareFail": "分享失敗"
   }
 }

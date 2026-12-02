@@ -2169,7 +2169,37 @@
     "shareWx": "Share to friends",
     "sharePyq": "Share to Moments",
     "uploadPlaceholder": "Upload business card",
-    "uploading": "Uploading…"
+    "uploading": "Uploading…",
+    "manage": "Business Card Management",
+    "loadFailed": "Failed to load business card",
+    "nameRequired": "Name is required",
+    "created": "Business card created",
+    "updated": "Business card updated",
+    "editTitle": "Edit Business Card",
+    "createTitle": "New Business Card",
+    "save": "Save",
+    "fieldName": "Name",
+    "fieldNamePlaceholder": "Enter your name",
+    "fieldTitle": "Job Title",
+    "fieldTitlePlaceholder": "Enter your job title",
+    "fieldCompany": "Company",
+    "fieldCompanyPlaceholder": "Enter your company",
+    "fieldPhone": "Phone",
+    "fieldPhonePlaceholder": "Enter your phone number",
+    "fieldEmail": "Email",
+    "fieldEmailPlaceholder": "Enter your email",
+    "fieldWechat": "WeChat",
+    "fieldWechatPlaceholder": "Enter your WeChat ID",
+    "fieldAddress": "Address",
+    "fieldAddressPlaceholder": "Enter your address",
+    "fieldAvatar": "Avatar URL",
+    "fieldAvatarPlaceholder": "Enter the avatar image URL",
+    "fieldBio": "Bio",
+    "fieldBioPlaceholder": "Enter a short bio",
+    "fieldTemplate": "Template",
+    "templateMinimal": "Minimal",
+    "templateBusiness": "Business",
+    "templateCreative": "Creative"
   },
   "cart": {
     "title": "Cart",
@@ -4473,7 +4503,6 @@
     "agentCreate": "Create Agent",
     "learnHome": "Learning Center",
     "publishAccountPool": "Publish Account Pool",
-    "publishAccountPool": "Publish Account Pool",
     "publishAiDraft": "AI Draft",
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
@@ -4654,8 +4683,7 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "publishAiDraft": "AI Draft"
+    "appsStudio": "AI app studio"
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -6816,7 +6844,6 @@
     "locked": "Locked"
   },
   "earnCommission": {
-
     "pendingSettlement": "Pending Settlement",
     "inviteTitle": "Invite Code",
     "inviteCode": "Invite Code",
@@ -7642,5 +7669,23 @@
     "statusToast": "Model {model} · {count} messages · {state}",
     "stateIdle": "Idle",
     "stateStreaming": "Generating"
+  },
+  "businesscard": {
+    "title": "Business Cards",
+    "myCards": "My Cards",
+    "favorites": "Favorites",
+    "emptyMine": "No cards yet. Create one at the top right.",
+    "emptyFavorites": "No favorite cards yet.",
+    "create": "New",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this business card?",
+    "share": "Share",
+    "unfavorite": "Remove Favorite",
+    "loadFailBody": "Failed to load business cards. Please retry.",
+    "deleteFail": "Delete failed",
+    "unfavoriteFail": "Failed to remove favorite",
+    "shareLinkCopied": "Share link copied",
+    "shareFail": "Share failed"
   }
 }
