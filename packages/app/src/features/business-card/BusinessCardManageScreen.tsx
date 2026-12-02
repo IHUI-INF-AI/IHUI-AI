@@ -1,0 +1,220 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo } from 'react'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import type { TFunction } from '../../types'
+
+/** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
+export interface BusinessCardManageItem {
+  id: string
+  name: string
+  title?: string | null
+  company?: string | null
+  createdAt?: string | null
+}
+
+export interface BusinessCardManageScreenProps {
+  t: TFunction
+  cards: BusinessCardManageItem[]
+  favorites: BusinessCardManageItem[]
+  loading: boolean
+  error: string
+  onBack: () => void
+  onCreate: () => void
+  onEdit: (id: string) => void
+  onDelete: (id: string) => void
+  onShare: (id: string) => void
+  onUnfavorite: (id: string) => void
+  onRetry?: () => void
+  formatDate?: (iso: string) => string
+  colorScheme?: 'light' | 'dark'
+}
+
+/**
+ * 电子名片管理共享屏 —— 对齐 web `/business-card` 的两段结构:
+ * 1) 我的名片(计数 + 新建 + 每卡 分享/编辑/删除)
+ * 2) 收藏的名片(每卡 取消收藏)
+ * 取数/导航/确认弹层全部由壳注入,共享屏零副作用。
+ */
+export function BusinessCardManageScreen({
+  t,
+  cards,
+  favorites,
+  loading,
+  error,
+  onBack,
+  onCreate,
+  onEdit,
+  onDelete,
+  onShare,
+  onUnfavorite,
+  onRetry,
+  formatDate,
+  colorScheme = 'light',
+}: BusinessCardManageScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('businesscard.title') || '我的名片'}</Text>
+      </View>
+      {loading ? (
+        <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
+      ) : (
+        <ScrollView contentContainerStyle={styles.body}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{t('businesscard.myCards') || '我的名片'}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.createBtn}
+              onPress={onCreate}
+            >
+              <Text style={styles.createBtnText}>{t('businesscard.create') || '新建名片'}</Text>
+            </TouchableOpacity>
+          </View>
+          {cards.length === 0 ? (
+            <Text style={styles.empty}>{t('businesscard.emptyMine') || '还没有名片'}</Text>
+          ) : (
+            cards.map((card) => (
+              <View key={card.id} style={styles.cardRow}>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName} numberOfLines={1}>
+                    {card.name}
+                  </Text>
+                  {card.title ? (
+                    <Text style={styles.cardMeta} numberOfLines={1}>
+                      {card.title}
+                    </Text>
+                  ) : null}
+                  {card.company ? (
+                    <Text style={styles.cardMeta} numberOfLines={1}>
+                      {card.company}
+                    </Text>
+                  ) : null}
+                  {card.createdAt && formatDate ? (
+                    <Text style={styles.cardDate}>{formatDate(card.createdAt)}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.cardActions}>
+                  <TouchableOpacity onPress={() => onShare(card.id)} accessibilityRole="button">
+                    <Text style={styles.actionText}>{t('businesscard.share') || '分享'}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => onEdit(card.id)} accessibilityRole="button">
+                    <Text style={styles.actionText}>{t('businesscard.edit') || '编辑'}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => onDelete(card.id)} accessibilityRole="button">
+                    <Text style={[styles.actionText, styles.dangerText]}>
+                      {t('businesscard.delete') || '删除'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))
+          )}
+
+          <Text style={[styles.sectionTitle, styles.favTitle]}>
+            {t('businesscard.favorites') || '收藏的名片'}
+          </Text>
+          {favorites.length === 0 ? (
+            <Text style={styles.empty}>{t('businesscard.emptyFavorites') || '还没有收藏的名片'}</Text>
+          ) : (
+            favorites.map((card) => (
+              <View key={card.id} style={styles.cardRow}>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName} numberOfLines={1}>
+                    {card.name}
+                  </Text>
+                  {card.company ? (
+                    <Text style={styles.cardMeta} numberOfLines={1}>
+                      {card.company}
+                    </Text>
+                  ) : null}
+                </View>
+                <TouchableOpacity onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
+                  <Text style={styles.actionText}>{t('businesscard.unfavorite') || '取消收藏'}</Text>
+                </TouchableOpacity>
+              </View>
+            ))
+          )}
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.md,
+      gap: rnSpacing.md,
+    },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    body: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing['3xl'],
+      gap: rnSpacing.md,
+    },
+    sectionHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    createBtn: {
+      height: rnControlHeight.regular,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.brand.cta,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    createBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
+    empty: {
+      paddingVertical: rnSpacing['2xl'],
+      textAlign: 'center',
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+    },
+    cardRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      padding: rnSpacing['md-loose'],
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.surface.light,
+    },
+    cardInfo: { flex: 1, gap: 2 },
+    cardName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
+    cardDate: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    cardActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
+    actionText: { fontSize: rnType.label.size, color: tk.brand.DEFAULT },
+    dangerText: { color: tk.danger.DEFAULT },
+    favTitle: { marginTop: rnSpacing.lg },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
