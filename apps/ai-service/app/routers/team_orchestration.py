@@ -64,13 +64,13 @@ class TeamRoundBody(BaseModel):
     objective: str = Field(..., description="本轮团队目标")
     tasks: list[TeamTask] = Field(..., description="并行派发的子任务")
     strategy: str = Field("merge", description="merge/best_of/consensus")
-    max_concurrency: int = Field(5, ge=1, le=20)
+    max_concurrency: int = Field(20, ge=1, le=20)
 
 
 class RoundSpec(BaseModel):
     tasks: list[TeamTask] = Field(default_factory=list)
     strategy: str = Field("merge", description="merge/best_of/consensus")
-    max_concurrency: int = Field(5, ge=1, le=20)
+    max_concurrency: int = Field(20, ge=1, le=20)
 
 
 class TeamRunBody(BaseModel):
@@ -84,7 +84,7 @@ class TeamRecursiveBody(BaseModel):
     objective: str = Field(..., description="总目标")
     chunks: list[str] = Field(..., description="已切好的材料分片(切分不在本层重复实现)")
     strategy: str = Field("merge", description="merge/best_of/consensus")
-    max_concurrency: int = Field(5, ge=1, le=20)
+    max_concurrency: int = Field(20, ge=1, le=20)
     depth: int = Field(1, ge=1, le=3, description="递归层数(1 = 只做一层 map-reduce)")
     max_chars_per_node: int = Field(8192, ge=1024, le=64000,
                                     description="单节点正文预算,超了才再切一层")
@@ -379,3 +379,4 @@ async def delete_team_task(team_id: str, task_id: str) -> dict[str, Any]:
     except Exception as e:
         return {"code": 500, "message": str(e), "data": None}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

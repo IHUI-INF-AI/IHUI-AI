@@ -58,10 +58,15 @@ $env:WHISPER_MODEL_DIR = "D:\DevEnv\models\faster-whisper-small"
 # 注意:本脚本给"未设置的进程变量"兜底 true,所以只改 apps\ai-service\.env 里为 false 不生效。
 if ([string]::IsNullOrWhiteSpace($env:CHECKIN_CRON_ENABLED)) { $env:CHECKIN_CRON_ENABLED = 'true' }
 if ([string]::IsNullOrWhiteSpace($env:KEEPALIVE_ENABLED)) { $env:KEEPALIVE_ENABLED = 'true' }
-# 2026-12-02 并发调优（三）：子代理全局闸 5→12；Gemini/OpenRouter 单 provider 并发槽 8→12；后台任务 10→16
-$env:SUBAGENT_MAX_CONCURRENT = '16'
-$env:PROVIDER_SLOT_LIMITS = '{"gemini":12,"openrouter":12}'
+# 2026-12-02 并发调优（三）：子代理全局闸 5→24；在线 provider 并发槽按 12/4/4；
+# 后台任务 10→24；默认模型改成 Gemini/Agnes/Pollinations 加权轮转，避免全挤在 Agnes 的 4 槽。
+$env:SUBAGENT_MAX_CONCURRENT = '24'
+$env:PROVIDER_SLOT_LIMITS = '{"gemini":12,"agnes":4,"pollinations":4}'
 $env:PROVIDER_SLOT_DEFAULT = '12'
-$env:BACKGROUND_TASK_MAX_CONCURRENT = '16'
+$env:BACKGROUND_TASK_MAX_CONCURRENT = '24'
+$env:LITELLM_MODEL = 'gemini/gemini-3.5-flash'
+$env:LITELLM_FALLBACK_MODEL = 'agnes/agnes-3.0-flash'
+$env:DEFAULT_CHAT_MODEL_POOL = 'gemini/gemini-3.5-flash=12,agnes/agnes-3.0-flash=4,pollinations/openai-fast=4'
+$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["gemini/gemini-3.5-flash","agnes/agnes-3.0-flash","pollinations/openai-fast"]}}'
 & "$(Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe')" -m uvicorn app.main:app --host 127.0.0.1 --port 8803 --limit-concurrency 3000
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

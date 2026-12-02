@@ -458,7 +458,7 @@ class TeamOrchestrator:
         objective: str,
         tasks: list[dict[str, Any]],
         strategy: AggregationStrategy = "merge",
-        max_concurrency: int = 5,
+        max_concurrency: int = 20,
         runner: TeamRunner | None = None,
         round_index: int = 0,
         round_count: int = 1,
@@ -545,7 +545,7 @@ class TeamOrchestrator:
         *,
         runner: TeamRunner | None = None,
         merge_strategy: AggregationStrategy = "merge",
-        max_concurrency: int = 5,
+        max_concurrency: int = 20,
         depth: int = 1,
         max_chars_per_node: int = RECURSIVE_NODE_MAX_CHARS,
     ) -> dict[str, Any]:
@@ -977,3 +977,4 @@ class TeamTaskBoard:
 team_orchestrator = TeamOrchestrator()
 team_task_board = TeamTaskBoard()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
