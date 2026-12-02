@@ -178,7 +178,11 @@ export function readGeometry(src, side, tiers = {}, cssVars = null) {
     push(toPx(m[2], m[3], side), dimOfKey(key, enclosingObjectKeyOf(code, m.index)), m.index)
   }
   for (const m of code.matchAll(/\brpx\(\s*(\d+(?:\.\d+)?)\s*\)/g))
-    push(toPx(m[1], 'rpx', side), dimOfKey(keyBefore(m.index), enclosingObjectKeyOf(code, m.index)), m.index)
+    push(
+      toPx(m[1], 'rpx', side),
+      dimOfKey(keyBefore(m.index), enclosingObjectKeyOf(code, m.index)),
+      m.index,
+    )
   /**
    * **内联引号串里的长度**(2026-09-27 三路并行取证各自独立指到同一格):
    * 小程序端把档写成 `style={{ padding: '0 20rpx 10rpx' }}` 或 `'20rpx'`,而下面的简写循环
@@ -252,7 +256,9 @@ export function readGeometry(src, side, tiers = {}, cssVars = null) {
    * `w-0`/`h-0` **必须保留** —— 它们一直是旧口径里的真实档值,跳掉会让只写过 `w-0` 的文件
    * 该维集合变空 ⇒ 整对从 judged 掉进 one-sided,判定面塌陷(实测 web↔RN widthHeight 94→10)。
    */
-  for (const m of code.matchAll(/(?:^|[\s"'`:](?:[a-z-]+:)?)(min-h|max-h|min-w|max-w|[hw])-(\d+(?:\.\d+)?)(?=$|[\s"'`])/g)) {
+  for (const m of code.matchAll(
+    /(?:^|[\s"'`:](?:[a-z-]+:)?)(min-h|max-h|min-w|max-w|[hw])-(\d+(?:\.\d+)?)(?=$|[\s"'`])/g,
+  )) {
     if (/^(?:min|max)-/.test(m[1]) && Number(m[2]) === 0) continue
     push(round(TW_SPACING_PX(Number(m[2]))), 'widthHeight', m.index)
   }
@@ -1191,7 +1197,13 @@ export function geometryDeclCheck(jsSrc, dtsSrc) {
       if (declared.length) break
       continue
     }
-    if (t.includes("'") && t.replace(/'[A-Za-z0-9_$]+'/g, '').replace(/[|,]/g, '').trim() === '') {
+    if (
+      t.includes("'") &&
+      t
+        .replace(/'[A-Za-z0-9_$]+'/g, '')
+        .replace(/[|,]/g, '')
+        .trim() === ''
+    ) {
       for (const m of t.matchAll(/'([^']+)'/g)) declared.push(m[1])
       continue
     }
@@ -2966,13 +2978,50 @@ function matchParenAt(text, open) {
 }
 
 /**
+ * 根开标签上的圆角档 —— 直读标签之外，补上“档藏在类臂 / style 键后”的两种写法：
+ *  - `className={`ihui-press-card ...`}` 的静态 token → 本侧 CSS 类臂；
+ *  - `style={[styles.pressCard]}` 的样式键 → 同文件 `pressCard: { … }` 声明块。
+ * 只在 `opts.resolveHidden` 打开时走（目前仅 ScreenStates 多成员分支），避免无差别改动 50 对既有读数。
+ */
+function rootTagRadii(tagText, fullSrc, table, opts = {}) {
+  const px = radiusPxInLine(tagText, table)
+  if (!opts.resolveHidden) return px
+  const out = [...px]
+  // ① className 静态 token（模板串只取反引号内的字面段，跳过 ${…} 插值）
+  for (const cm of tagText.matchAll(/className\s*=\s*(?:\{([^}]*)\}|"([^"]*)"|'([^']*)')/g)) {
+    const body = cm[1] ?? cm[2] ?? cm[3] ?? ''
+    for (const chunk of [...body.matchAll(/['"`]([^'"`]*)['"`]/g)].map((m) => m[1])) {
+      for (const token of chunk.match(/[A-Za-z][\w-]*/g) ?? []) {
+        const rule = new RegExp(`\\.${token}(?![\\w-])[^{}]*?\\{`).exec(fullSrc)
+        if (!rule) continue
+        const block = braceBlockAt(fullSrc, rule.index + rule[0].length - 1)
+        if (!block) continue
+        for (const m of block.matchAll(/border(?:-\w+)?-radius\s*:\s*([^;}\n]+)/g))
+          out.push(...radiusPxInLine(`borderRadius: ${m[1]}`, table))
+      }
+    }
+  }
+  // ② style 键引用：`style={[styles.pressCard, style]}` / `style={styles.pressCard}`
+  for (const sm of tagText.matchAll(/style\s*=\s*\{([^{}]*)\}/g)) {
+    for (const kr of (sm[1] ?? '').matchAll(/([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)/g)) {
+      const bm = new RegExp(`\\b${kr[2]}\\s*:\\s*\\{`).exec(fullSrc)
+      if (!bm) continue
+      const block = braceBlockAt(fullSrc, bm.index + bm[0].length - 1)
+      if (!block) continue
+      for (const line of block.split('\n')) out.push(...radiusPxInLine(line, table))
+    }
+  }
+  return [...new Set(out.filter((p) => Number.isFinite(p) && p > 0))]
+}
+
+/**
  * 从 `export default` 起,取组件体顶层 `return` 直接吐出的那个元素上的圆角档(px 数组)。
  *
  * @param {string} src 组件源文本
  * @param {Record<string, number>|null} table `radiusLookup` 的档位表
  * @returns {{anchored:boolean, indirect:boolean, tiers:number[]|null}}
  */
-export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = null) {
+export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = null, opts = {}) {
   // 注释遮罩必须**等长**(pad):下面的取材按同一套下标 slice 原文,删注释会让下标左移。
   const mat = stripComments(String(src ?? ''), true)
   const code = maskStringsForDepth(mat)
@@ -3162,7 +3211,7 @@ export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = nu
     // 切片必须取 **mat**(字符串完整、注释遮空格且与 code 等长下标):dm.index 是遮罩面下标,
     // 而取材走原文 —— 用遮罩后的 code 切片会把定义里的 className="rounded-*" 抹成空格,取材失明。
     const synthetic = `${importBlock}\nexport default ${mat.slice(dm.index).replace(/^\s*export\s+/, '')}`
-    return rootSlotRadiiOf(synthetic, table, tagName, hop + 1, [...known])
+    return rootSlotRadiiOf(synthetic, table, tagName, hop + 1, [...known], opts)
   }
   const rootImportSrc = importSourceOf(src, tagName)
   if (!table)
@@ -3174,7 +3223,25 @@ export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = nu
    * 原文上做,两步的分工是这一格能同时满足"字符串安全"与"读到真档"的原因。
    */
   const tagText = mat.slice(exprAt, tagEnd + 1)
-  const pxs = radiusPxInLine(tagText, table)
+  let pxs = rootTagRadii(tagText, mat, table, opts)
+  /**
+   * `Animated.View` 只承载 transform、真正圆角盒在唯一子元素 `Pressable` 上时，根槽位应落到
+   * 那个可视子元素，而不是动画壳。只跟一层、只在 opts.followAnimatedWrapper 打开时走。
+   */
+  if (
+    opts.followAnimatedWrapper &&
+    !pxs.length &&
+    /^Animated\./.test(tagName) &&
+    /transform/.test(tagText)
+  ) {
+    const rest = code.slice(tagEnd + 1)
+    const childAt = rest.search(/<\s*(?!\/)/)
+    if (childAt >= 0 && rest.slice(0, childAt).trim() === '') {
+      const abs = tagEnd + 1 + childAt
+      const childEnd = findJsxOpenTagEnd(code, abs)
+      if (childEnd > abs) pxs = rootTagRadii(mat.slice(abs, childEnd + 1), mat, table, opts)
+    }
+  }
   return {
     anchored: true,
     indirect: false,
@@ -3362,8 +3429,14 @@ export function rootSlotAudit(pairs, text, table, styles = {}) {
       if (members.length) {
         for (const m of members) {
           const key = `${p.name}#${m}`
-          const ma = rootSlotRadiiOf(a, table, m)
-          const mb = rootSlotRadiiOf(b, table, m)
+          const ma = rootSlotRadiiOf(a, table, m, 0, null, {
+            resolveHidden: true,
+            followAnimatedWrapper: true,
+          })
+          const mb = rootSlotRadiiOf(b, table, m, 0, null, {
+            resolveHidden: true,
+            followAnimatedWrapper: true,
+          })
           if (!ma.anchored || !mb.anchored) {
             undetermined.push({
               name: key,
@@ -4107,7 +4180,8 @@ export function audit(
      * 键名沿用 findings 既有的 onlyMiniapp/onlyRn 两桶,值为 `{ line, text }` 或 null(该值无位置)。
      */
     const geoHints = { miniapp: {}, rn: {} }
-    for (const v of geometry.onlyMiniapp) geoHints.miniapp[String(v)] = ga.hints?.[String(v)] ?? null
+    for (const v of geometry.onlyMiniapp)
+      geoHints.miniapp[String(v)] = ga.hints?.[String(v)] ?? null
     for (const v of geometry.onlyRn) geoHints.rn[String(v)] = gb.hints?.[String(v)] ?? null
     /**
      * RD 维:同名元素在两端**取了不同的圆角档**。表取不到时 collect() 已经把整门判死,
