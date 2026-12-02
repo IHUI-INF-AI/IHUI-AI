@@ -90,9 +90,9 @@ export function GenAppResultCard({ result }: { result: unknown }) {
   }
 
   return (
-    <section className="mt-2 overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-sm">
+    <section className="mt-2 overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
       <header className="flex items-start gap-3 border-b border-emerald-100/80 px-4 py-3.5">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-elevation-sm">
           <Sparkles className="h-4.5 w-4.5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           {workspacePath && (
             <Link
               href={workspacePath}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-medium text-white shadow-elevation-sm transition hover:bg-emerald-700"
             >
               打开工作区
               <ArrowUpRight className="h-3.5 w-3.5" />

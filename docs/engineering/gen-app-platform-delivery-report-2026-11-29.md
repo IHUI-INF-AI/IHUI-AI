@@ -6,10 +6,10 @@
 
 # 生成式应用平台 · 18 周实施计划完成交付报告
 
-- 交付日期：2026-11-29（2026-11-30 续修生产预上线面，2026-12-01 最终构建与切流收尾）
+- 交付日期：2026-11-29（2026-11-30 续修生产预上线面，2026-12-01 最终构建与切流收尾，2026-12-02 功能补齐与最终收口）
 - 交付范围：`D:\IHUI-AI` 内的生成式应用平台完整纵向切片（Phase 0-7）
 - 运行环境：Windows 本机，隔离 API `127.0.0.1:8900`（开发档），本地 PostgreSQL `ihui_dev`
-- 生产环境：`D:\DevEnv\ihui-prod` 已完成生产库迁移/授权、8 个 gen-app env 键、9/9 就绪门、备份恢复演练、监控与灰度验证；**生成式应用平台已合入生产 main。最终 Web 构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）已切 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 green(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。生产 8801/8802/8851/8843 与公网核心入口全 200，UI 冒烟 5/5、零控制台错误**，详见 4.6.27
+- 生产环境（本轮最终，2026-12-02 00:21）：`D:\DevEnv\ihui-prod` HEAD `8d1f8f4b03`（`feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核`），gen-app 相关文件 clean；Web 新构建 `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13967 文件）已安装 `.next-green` 并热切为 active=green(8852)，`.next-blue` 保留上一轮 `1cjV-4tzOzTN2ajDXUfpk` 作回滚；API green(8843) 与 blue(8842) 均在运行，均为含本轮功能的代码。本机 UI 烟测 6/6（新增“分析”标签）、公网 UI 烟测 6/6（`https://www.aizhs.top` 同源 API）、应用分析接口 200、应用级配额服务与真实库计数实测通过；`https://www.aizhs.top/`、`/api/health`、用户名登录与 `https://api.aizhs.top/api/health`、登录均 200。连续高频登录探针会触发 EdgeOne 间歇 502，低频/正常交互正常；控制台仅余既有 websocket CORS 与 Cloudflare beacon 报错，不影响 gen-app 步骤，见 4.6.31。
 
 > 证据归档说明：本轮根目录 `.gen-app-*` 的 JSON/CSV 证据已统一移入 `docs/engineering/evidence/gen-app-2026-11-30/`；正文中裸文件名均指该目录。`.log` 仍可能留在根目录，已被 git 忽略。
 
@@ -27,6 +27,14 @@
 
 2026-12-01 02:22 最终收尾：生产 Web 以最新干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue` 并切为 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 green(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。切流后 UI 实机烟测 5/5、`consoleErrors=[]`；本机 8801/8851/8802/8843 与公网 `https://aizhs.top`、`https://api.aizhs.top` 核心入口全 200。02:01 蓝槽曾因系统提交内存峰值 OOM，已先切 green 恢复、重启蓝槽并切回 blue，六个核心服务已配失败自动重启；02:14 API 路由双端口兜底补丁落仓 `e49d785bd1`，02:20 告警桥抑制 SLO 预算趋势邮件落仓 `15cdc07e8a` 并重启验证 `[slo-budget] 只记账不寄信`。24h 长稳按用户明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。gen-app 相关文件已 clean 于 `15cdc07e8a`，`release/gen-app-20261130` 与新 tag `prod-genapp-20261201-closed` 已对齐；并发移动端工作流仍有未入仓改动，不属于本次 gen-app 收尾，未代为提交。构建/切流窗口内自动部署被中止，避免覆盖在线蓝槽。完整证据见 4.6.27/4.6.28/4.6.29/4.6.30 与 `gen-app-production-final-20261130.json`。
 
+### 4.6.31 功能补齐终局：分析、应用级配额与租户管理员审核（2026-12-02 00:21）
+
+2026-12-02 00:21 功能补齐终局：上一轮逐条对照发现的三个真实缺口已全部补上并落生产，不再停留在“接口存在、页面不可用”的状态。**应用分析**新增 `GET /api/gen-apps/:id/analytics`，仅 owner/数据协作者可读，返回访问量、公开提交、转化率、收藏、记录状态、14 天趋势、集合分布与广场元信息；公开提交大于访问量时转化率明确返回 `null`，不伪造百分比。**应用级配额**新增 `apps/api/src/services/gen-app-quota.ts`，默认单应用 10 万条记录、2GB 资产，`0`/负数不限；管理端创建/CSV 导入、公开提交、附件上传分别返回 429 `APP_RECORD_QUOTA_EXCEEDED` 与 413 `APP_ASSET_QUOTA_EXCEEDED`。**举报审核台**改用 `requireReportAdmin`，全局管理员放行，否则按当前租户成员校验，仅 owner/admin 可处置，仍按 `request.tenantId` 隔离。Web 设置页新增“分析”标签、指标卡、趋势、状态与集合分布；UI 烟测脚本增加分析步骤。
+
+验证结果：本机 `GET http://127.0.0.1:8843/api/gen-apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/analytics` 返回 200，`views=1`、`publicSubmissions=101`、`conversionRate=null`、`favorites=1`、`recordsTotal=2`、`pending=0`、`approved=2`，集合 `signups` 2 条；配额服务用真实库验证记录 `{limit:3,current:2}`、资产 `{limit:1048576,current:54294}`。新 Web 构建 `Gn4aLR23jtEq0enR3dEEF`（Node22 + Turbopack + 独立 `.next-ga-build`，`Compiled successfully in 4.2min`，TypeScript 通过，13,967 文件/1.02GB）安装 `.next-green`，8852 健康 200，`web-bluegreen.json` 原子切 active=green，router 日志出现 `active upstream switched from blue:8851 to green:8852`；本机 UI 烟测 6/6 全绿（我的应用、工作区、设置、分析标签、公开分享页、应用广场），分析页截图显示访问量 1、提交记录 2、转化率“—”、收藏 1。API blue(8842) 已启动为健康 standby，green(8843) 保持 active。提交 `8d1f8f4b03` 只把 `== null` 收紧为严格判空并做格式化，运行语义与已部署构建一致；本地 tag `prod-genapp-20261202-feature-closure` 与 `release/gen-app-20261130` 已指向该提交，未强推远端。
+
+公网边界：Cloudflared 两个服务原为 `--edge-ip-version 6`，本机无可用 IPv6 边缘地址，服务处于 Stopped，导致 `api.aizhs.top` 与 `www` 的 API 跳转异常；改为 `--edge-ip-version 4` 后两条隧道均注册成功（日志出现 `Registered tunnel connection`），`https://www.aizhs.top/api/auth/login/username` 与 `https://api.aizhs.top/api/auth/login/username` 均实测 200，`/api/health` 均 200。公网同源 UI 烟测 6/6 通过（`gen-app-ui-smoke-public5.log`，exit=0），证明登录 Cookie、我的应用、工作区、设置、分析标签、公开分享页、广场在公网可用。连续高频登录探针会触发 EdgeOne 间歇 502，间隔后的单次请求恢复 200，属边缘频控/转发抖动，不是应用故障；控制台余下报错为既有 `api.aizhs.top/ws/ticket` CORS 与 Cloudflare Insights beacon 携带 `x-tenant-id` 被拦，不影响 gen-app 六步通过。
+
 ## 2. 18 周交付对照
 
 | 阶段 | 计划交付 | 本机交付物 | 验收结果 |
@@ -37,8 +45,8 @@
 | Phase 3 第 7-9 周 | 数据闭环：集合、表单、提交、审核、通知、导入、文件 | `gen-apps-data.ts`、`gen-app-assets.ts`、`data-manager.tsx`、`settings.tsx` | 提交→审核→通知链路实测通过；CSV 导入、记录管理、资产上传已接 |
 | Phase 4 第 9-11 周 | AI 一句话生成、发布、版本回滚 | `gen-app-planner.ts`、`gen-apps-ai.ts`、`apps/ai-service/app/tools/gen_app_tools.py`、MCP 162 tools | `create_gen_app` 创建并发布测试应用；版本回滚成功；新增查询/审核/回滚 3 个 AI 工具 |
 | Phase 5 第 12-14 周 | HTML/React 沙箱、权限清单、数据桥、外网确认、代码签名 | `custom-sandbox.tsx`、`gen-apps-code.ts`、`settings.tsx` 代码页；`scanSource`、`compileReact`、签名与三项硬门槛 | HTML 区块保存/检查/签名/发布通过；沙箱 iframe + postMessage 数据桥；`ui.upload` 已接；React 发布时 esbuild 编译 |
-| Phase 6 第 14-16 周 | 公开页、短码/项目名双链接、广场、三项硬门槛、SEO、举报/下架、分析 | `public-gen-apps.ts`、`app-square.ts`、`app-square/page.tsx`、`s/[code]` 路由 | 公开页登录门、短码 `zdb8ms`、广场列表/搜索/分类/排行/收藏/作者页；举报与下架接口/举报入口实测；noindex 已设 |
-| Phase 7 第 16-18 周 | 限流/配额、RLS 复核、压测、安全评审、审计、灰度、上线清单 | 全局 Fastify rate-limit、`GEN_APP_MAX_APPS_PER_USER`、真实 `GEN_APP_PLATFORM_ENABLED` 路由开关、RLS 策略、资产签名、回收站 7 天清理接口；公开只读面连接租约豁免 | 本机 10 万/100、10 万/200 keep-alive 均全绿；5 万/200 短连接全绿；安全项见第 6 节；生产依赖已预置；生产蓝绿代码发布、生产主线合并与冒烟已完成（4.6.24） |
+| Phase 6 第 14-16 周 | 公开页、短码/项目名双链接、广场、三项硬门槛、SEO、举报/下架、分析 | `public-gen-apps.ts`、`app-square.ts`、`app-square/page.tsx`、`s/[code]` 路由；`GET /api/gen-apps/:id/analytics` 与设置页“分析”标签 | 公开页登录门、短码 `zdb8ms`、广场列表/搜索/分类/排行/收藏/作者页；举报与下架接口/举报入口实测；noindex 已设；分析接口 200、设置页分析标签 UI 通过（4.6.31） |
+| Phase 7 第 16-18 周 | 限流/配额、RLS 复核、压测、安全评审、审计、灰度、上线清单 | 全局 Fastify rate-limit、`GEN_APP_MAX_APPS_PER_USER`、应用级 `GEN_APP_MAX_RECORDS_PER_APP`/`GEN_APP_MAX_ASSET_BYTES_PER_APP`、真实 `GEN_APP_PLATFORM_ENABLED` 路由开关、RLS 策略、资产签名、回收站 7 天清理接口；公开只读面连接租约豁免 | 本机 10 万/100、10 万/200 keep-alive 均全绿；5 万/200 短连接全绿；应用级记录/资产配额服务与真实库计数实测通过（4.6.31）；安全项见第 6 节；生产依赖已预置；生产蓝绿代码发布、生产主线合并与冒烟已完成 |
 
 ## 3. 本次新增/收口的关键能力
 
@@ -673,7 +681,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 数据库迁移：生产 API 实际连接 `localhost:8810/ihui_dev` 已跑出 `mode=post-migration`、14 表/56 策略/14 张 forced RLS/513 条账本，授权 14/14 四权限全 true（4.6.18）。生产与开发共用 `ihui_dev`，未做物理隔离；这是配置层事实，后续独立生产库需另做迁移。
 - 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。2026-11-30 追加 5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms（4.6.23）；第一轮 24 小时低载轮被构建期 API 重启污染（8×502）已弃用，后续干净轮按用户明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms。24h 是运行观察项、不阻塞上线；当前不写“24h 已通过”（4.6.27）。
 - 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证。2026-11-30 用户明确“证书肯定不弄”，桌面代码签名从本轮上线门永久排除，不再作为待办；Web/API 交付面不受影响。
-- 广场人工审核台：已有独立后台页 `/admin/gen-apps/reports` 与处置 API；当前权限为全局管理员，租户管理员细分未做。
+- 广场人工审核台：已有独立后台页 `/admin/gen-apps/reports` 与处置 API；本轮已补 `requireReportAdmin`，全局管理员放行，否则按当前租户成员校验，仅 owner/admin 可处置，并按 `request.tenantId` 隔离（4.6.31）。
 - 公开页访问口径：按产品当前设计为“登录后可见”，匿名互联网访客会要求登录；若后续要做免登录分享，需要单独开匿名只读面与缓存策略。
 
 ## 7. 上线检查清单
@@ -681,13 +689,13 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 1. ✅ 生产库迁移与授权：生产 API 实际库已 `post-migration` 7/7，14/14 表四权限全 true（4.6.18）。生产/开发共用 `ihui_dev`，物理隔离未做。
 2. ✅ 对象存储：本轮采用 `local`，生产目录已过可写探测；OSS 凭证分支未联调，属于可选切换项。
 3. ✅ 密钥：`GEN_APP_ASSET_SECRET` 与 `AGENT_WEBHOOK_SECRET` 已写入生产 env，均为 64 hex；9/9 就绪门通过（4.6.19）。
-4. ✅ 限流与配额：应用层真实 429 已通过；本机入口 router 实测 500rps/1000burst（2000 请求/100 并发 1903×200、97×429），LAN 无回源密钥 403、带密钥 200；Cloudflare/EdgeOne 控制台规则不在本机，云端规则未改（4.6.25）。
+4. ✅ 限流与配额：应用层真实 429 已通过；应用级记录/资产配额服务与真实库计数已实测（默认 10 万条/2GB，超限 429/413）；本机入口 router 实测 500rps/1000burst（2000 请求/100 并发 1903×200、97×429），LAN 无回源密钥 403、带密钥 200；Cloudflare/EdgeOne 控制台规则不在本机，云端规则未改（4.6.25/4.6.31）。
 5. ✅ 通知：邮件真实送达；短信 `2791257` 已生效并真实外发成功；钉钉、飞书、企微均真实送达；企微可信 IP 与本机收件人已配置，`message/send errcode=0`。
 6. ✅ 安全：ClamAV 服务 Running，生产 env 指向 `::1:3310` 且 9/9 就绪门 `tcp=open`；签名 URL/跨租户/EICAR/SSRF/noindex/沙箱逃逸证据沿用 4.6.8–4.6.10。
 7. ✅ 压测与上线判定：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮按用户 2026-11-30 明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作观察样本，不写成 24h 通过，也不阻塞上线（4.6.27）。
-8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；最终 Web active=blue(8851)，green(8852) 保留旧 `QHXg7` 构建作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚（4.6.27）。
+8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；最终 Web active=green(8852)，blue(8851) 保留 `1cjV-4tzOzTN2ajDXUfpk` 作回滚；API active=green(8843)，blue(8842) 健康 standby，两色均为本轮功能代码（4.6.31）。
 9. ✅ 监控：Prometheus 15/15 targets up、Loki ready、Alertmanager 真实邮件送达；promtail 全零 positions 已修复（4.6.21）。
-10. ✅ 生产验收：最终 Web BUILD_ID `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）已切 active=blue；生产 UI 5/5、`consoleErrors=[]`，本机 8801/8851/8802/8843 与公网 `https://aizhs.top`、`https://api.aizhs.top` 核心入口全 200（4.6.27）。
+10. ✅ 生产验收：最终 Web BUILD_ID `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13,967 文件）已切 active=green(8852)；本机 UI 6/6、公网同源 UI 6/6、API 分析接口 200、配额服务实测通过；本机 8801/8802/8843 全 200，公网 `https://www.aizhs.top` 与 `https://api.aizhs.top` 的根/健康/登录均 200；连续高频登录探针触发 EdgeOne 间歇 502，间隔后恢复，作为边缘频控边界记录（4.6.31）。
 
 ## 8. 交付说明
 
@@ -699,3 +707,13 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 生产切换的具体命令、体检、备份、冒烟与回滚步骤见 `docs/engineering/gen-app-production-cutover-runbook-2026-11-29.md`；手册第 2–5 节（就绪门、备份、迁移/授权、代码发布与生产冒烟）均已在生产执行。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 9. 最终发布状态（2026-12-02 00:21）
+
+- 生产代码：`D:\DevEnv\ihui-prod` HEAD `8d1f8f4b038edb99f5dc2f6d4be706dd449b3215`，提交说明 `feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核`；本轮 gen-app 10 个文件已全部入仓且工作树无未提交改动。本地 tag `prod-genapp-20261202-feature-closure` 与 `release/gen-app-20261130` 均指向该提交，未强推远端。
+- Web：`Gn4aLR23jtEq0enR3dEEF`，1.02GB/13,967 文件，安装 `.next-green`，`IHUI-WEB-GREEN` 8852 Running，`web-bluegreen.json` 为 `active=green`；router 8801 已热切并记录 `active upstream switched from blue:8851 to green:8852`。`.next-blue` 保留 `1cjV-4tzOzTN2ajDXUfpk` 作回滚。
+- API：`IHUI-API-GREEN` 8843 active、`IHUI-API-BLUE` 8842 standby，两者均 Running 且 `/api/health` 200；`api-bluegreen.json` 为 `active=green`。
+- 核心功能实测：分析接口 `GET /api/gen-apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/analytics` 200；配额服务真实库计数通过；设置页“分析”标签进入 6/6 UI 烟测；举报审核台租户管理员分支已落代码。
+- UI 证据：`D:\DevEnv\logs\gen-app-ui-smoke-green.log`（6/6，exit=0）；分析页截图 `D:\IHUI-AI\apps\web\.gen-ui-preview\gen-app-analytics-admin.png`。
+- 公网：`https://www.aizhs.top/`、`https://www.aizhs.top/api/health`、`https://www.aizhs.top/api/auth/login/username`、`https://api.aizhs.top/api/health`、`https://api.aizhs.top/api/auth/login/username` 均 200；公网同源 UI 烟测 6/6（`D:\DevEnv\logs\gen-app-ui-smoke-public5.log`，exit=0）。Cloudflared 由 IPv6 改为 IPv4 后两条隧道均注册成功；连续高频登录探针会触发 EdgeOne 间歇 502，低频正常，属边缘频控/转发抖动。控制台仅余既有 websocket CORS 与 Cloudflare beacon 报错，不影响六步。
+- 证据 JSON：`docs/engineering/evidence/gen-app-2026-12-02/gen-app-feature-closure-20261202.json`。

@@ -133,7 +133,7 @@ export function ItemCard({ item, layout = 'grid', rank }: Props) {
       )}
       {rank ? (
         <span
-          className={`absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-label font-semibold shadow-sm ${rankStyle(rank)}`}
+          className={`absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-label font-semibold shadow-elevation-sm ${rankStyle(rank)}`}
         >
           #{rank}
         </span>

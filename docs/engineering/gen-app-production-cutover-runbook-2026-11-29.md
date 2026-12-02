@@ -199,3 +199,13 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - 代码入库：gen-app 相关文件最终 clean 于 `15cdc07e8a`（`395177eda6` 快照 + API 路由双端口兜底 + SLO 预算告警抑制，两处补丁均 `node --check` 0 并已重启对应服务验证）；`apps/api/scripts/notify-deploy-failure.ts`、`apps/mobile-rn/harmony/*`、`apps/web/src/components/*` 属并发移动端/前端/调试工作流，未入仓、未代为提交。Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
 - 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 8. 2026-12-02 功能补齐发布记录（覆盖旧槽位口径）
+
+- 代码：生产 HEAD `8d1f8f4b03`，提交 `feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核`；gen-app 10 文件 clean。`release/gen-app-20261130` 与本地 tag `prod-genapp-20261202-feature-closure` 已指向该提交；未推远端、未强推主分支。
+- Web：构建 `Gn4aLR23jtEq0enR3dEEF`（Node22 + Turbopack，独立 `.next-ga-build`，13,967 文件/1.02GB）安装 `.next-green`；8852 健康 200 后把 `web-bluegreen.json` 原子写为 `active=green`，8801 路由热切日志出现 `active upstream switched from blue:8851 to green:8852`。回滚：`.next-blue`=`1cjV-4tzOzTN2ajDXUfpk`，切 `active=blue` 即可回 8851。
+- API：`IHUI-API-GREEN` 8843 active、`IHUI-API-BLUE` 8842 standby，二者均 Running；`api-bluegreen.json` active=green。回滚：切 `active=blue` 回 8842。
+- 验收：本机 UI 6/6（我的应用、工作区、设置、分析标签、公开分享页、应用广场），日志 `D:\DevEnv\logs\gen-app-ui-smoke-green.log`；分析接口 200；配额服务真实库计数 `{limit:3,current:2}` 与 `{limit:1048576,current:54294}`；`D:\DevEnv\logs\web-build-debug.out.log` 记录 `Compiled successfully in 4.2min`、`BUILD_ID=Gn4aLR23jtEq0enR3dEEF`。
+- 公网与隧道：`Cloudflared`/`CloudflaredApi` 原配置 `--edge-ip-version 6`，本机无可用 IPv6 边缘地址，服务曾 Stopped；已改为 `--edge-ip-version 4` 并启动，日志均出现 `Registered tunnel connection`。`https://www.aizhs.top/`、`www/api/health`、`www/api/auth/login/username`、`api.aizhs.top/api/health`、`api.aizhs.top/api/auth/login/username` 均 200；公网同源 UI 烟测 6/6（`gen-app-ui-smoke-public5.log`，exit=0）。连续高频登录探针会触发 EdgeOne 间歇 502，间隔后恢复，属边缘频控/转发抖动，不作为应用回滚条件。
+- 文档与证据：交付报告新增第 9 节与 4.6.31；证据 JSON `docs/engineering/evidence/gen-app-2026-12-02/gen-app-feature-closure-20261202.json`。
+- 回滚判定：应用功能异常优先切 Web active=blue 回 `1cjV`；API 异常切 active=blue 回 8842；两者均不重启服务，只改状态文件由 router 热切。公网边缘 502 不等于应用故障，先看本机 8801/8802/8852/8843 健康与路由日志再决策。

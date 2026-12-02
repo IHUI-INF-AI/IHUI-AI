@@ -1,4 +1,6 @@
 {
+  "supersededBy": "docs/engineering/evidence/gen-app-2026-12-02/gen-app-feature-closure-20261202.json",
+  "supersededNote": "本文件保留 2026-11-30/12-01 历史收尾快照；最新生产 HEAD、Web BUILD_ID、蓝绿槽位与功能补齐状态以 2026-12-02 证据为准。",
   "scope": "gen-app-production-final-closure",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "web": {

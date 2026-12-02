@@ -958,10 +958,7 @@ export default function GenUiConsolePage() {
                         const ok =
                           row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                         return (
-                          <tr
-                            key={row.id}
-                            className="border-b border-stroke-field last:border-0"
-                          >
+                          <tr key={row.id} className="border-b border-stroke-field last:border-0">
                             <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
                               {new Date(row.createdAt).toLocaleString('zh-CN', {
                                 hour12: false,
