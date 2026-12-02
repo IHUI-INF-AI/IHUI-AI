@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=adee61d129a9d986a5210e89365e5e88f136d2b359947cdc02ed7a00e0f642a1 navigator=ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
+// inputSha256: contract=1f19e1bb0be5956f3f9d8b369040c15c751d547447647baf7a0b1a0d010df64a navigator=2c73624a44b1c2644c1ebff0b7626443a51bec02c56d7ee49921cb12bfe1e318 overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -191,7 +191,6 @@ export const LINKING_SCREENS: Record<
   "Points": "points",
   "PointsMall": "points/mall",
   "Privacy": "settings/privacy",
-  "ProfileAllFunctions": "all",
   "ProfileEdit": "user/profile",
   "Publish": {"path":"publish","alias":["publish/history"]},
   "PublishAccounts": "publish/accounts",
@@ -217,6 +216,7 @@ export const LINKING_SCREENS: Record<
   "SignUp": "user/sign-up",
   "SkillMarketDetail": "skills-market/:name",
   "SkillMarketList": "skills-market",
+  "SkillMarketPurchases": "skills-market/purchases",
   "Spec": {"path":"spec/generate","alias":["spec/:id"]},
   "Status": "status",
   "Student": "student",

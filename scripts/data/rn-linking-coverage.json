@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-01T08:49:38.078Z",
+  "generatedAt": "2026-12-01T16:33:27.182Z",
   "inputSha256": {
-    "contract": "adee61d129a9d986a5210e89365e5e88f136d2b359947cdc02ed7a00e0f642a1",
-    "navigator": "ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea",
+    "contract": "1f19e1bb0be5956f3f9d8b369040c15c751d547447647baf7a0b1a0d010df64a",
+    "navigator": "2c73624a44b1c2644c1ebff0b7626443a51bec02c56d7ee49921cb12bfe1e318",
     "overrides": "7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86"
   },
   "contractRowsWithRn": 302,
@@ -56,7 +56,6 @@
     "AiWorldEdit": "ai-world/edit/:id",
     "AiWorldFavorites": "ai-world/favorites",
     "AiWorldHistory": "ai-world/history",
-    "ProfileAllFunctions": "all",
     "Announcement": "announcements",
     "AnnouncementDetail": "announcements/:id",
     "AppPermission": "app-permissions",
@@ -431,6 +430,7 @@
     "Privacy": "settings/privacy",
     "SkillMarketList": "skills-market",
     "SkillMarketDetail": "skills-market/:name",
+    "SkillMarketPurchases": "skills-market/purchases",
     "Spec": {
       "path": "spec/generate",
       "alias": [
