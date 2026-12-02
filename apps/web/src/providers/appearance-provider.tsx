@@ -298,13 +298,16 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     if (typeof document === 'undefined') return
     const root = document.documentElement
     const base = readBaseRadius(root)
-    const factor = RADIUS_SCALE_FACTORS[config.radiusScale]
+    // 2026-12-02:水墨皮肤自带「帖学形制」——圆角整体再收 28%,
+    // sharp 更峭、rounded 也不至于回到胶囊;用户自己的倍率档仍然生效(相对缩放)。
+    const skinFactor = resolveSkinPresetId(config.customTheme) === 'ink' ? 0.72 : 1
+    const factor = RADIUS_SCALE_FACTORS[config.radiusScale] * skinFactor
     for (const [step, value] of Object.entries(base)) {
       root.style.setProperty(`--radius-${step}`, px(value * factor))
     }
     // tokens.css 注:裸 --radius 与 --radius-lg 同值(向后兼容),一并缩放
     if (base.lg !== undefined) root.style.setProperty('--radius', px(base.lg * factor))
-  }, [config.radiusScale])
+  }, [config.radiusScale, config.customTheme])
 
   // ③-c 自定义主题:亮/暗两套变量同时写到根节点,CSS 按 .dark 选择,
   // 切换明暗主题不需要 JS 重新计算。关闭时只摘 data 属性,变量保留无副作用。

@@ -2457,6 +2457,12 @@ html[data-skin='ink'] {
   --ink-jade: #4a7a67;
   --ink-mist: #b9c7c2;
 
+  /* 皮肤自带的「形」与「字」口径(2026-12-02 细化):
+     - 标题/品牌字走衬线,正文仍尊重用户的字体设置;
+     - 危险红收敛到朱砂,避免正红在宣纸上跳成警示色。 */
+  --font-ink-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', SimSun, serif;
+  --color-destructive: var(--ink-vermilion);
+
   /* 宣纸底 + 两团淡墨湿气;钉在 html 上,body 让位给装饰层 */
   background-color: var(--color-background);
   background-image:
@@ -2522,28 +2528,29 @@ html[data-skin='ink'] ::selection {
   inset: 0;
   background-size: cover;
   background-position: center top;
-  opacity: 0.11;
+  opacity: 0.13;
   mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
-  mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
+  -webkit-mask-image: linear-gradient(#000 0%, #000 32%, rgba(0, 0, 0, 0.42) 56%, transparent 86%);
+  mask-image: linear-gradient(#000 0%, #000 32%, rgba(0, 0, 0, 0.42) 56%, transparent 86%);
 }
 
-/* 2) 下缘瓦墙:苏州白墙灰瓦 + 龙纹瓦当 + 松枝,上缘与左右渐隐 */
+/* 2) 下缘瓦墙:苏州白墙灰瓦 + 龙纹瓦当 + 松枝,上缘与左右渐隐
+   2026-12-02:110→148px —— 原高度整条被输入框与页脚盖住,只剩一条脏边;抬高一截才露得出檐口。 */
 .ink-scenery__wall {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 110px;
+  height: 148px;
   background-size: cover;
   background-position: 100% 84%;
-  opacity: 0.45;
+  opacity: 0.52;
   mix-blend-mode: multiply;
   -webkit-mask-image:
-    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
-    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.4) 28%, #000 60%),
+    linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
   mask-image:
-    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
-    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.4) 28%, #000 60%),
+    linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
@@ -2562,19 +2569,140 @@ html[data-skin='ink'] ::selection {
   height: 100%;
 }
 
-/* 暗档:深底不能相乘,改 screen;瓦墙也降一档 */
-html.dark .ink-scenery__scroll {
+/* 4) 纸纤维:极淡噪点(SVG 湍流,零资产、零跨域请求) —— 宣纸不是一块纯色 */
+.ink-scenery__grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.55'/></svg>");
+  background-repeat: repeat;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+}
+
+html.dark .ink-scenery__grain {
   opacity: 0.07;
+  mix-blend-mode: soft-light;
+}
+
+/* 5) 朱砂闲章:主题落款。竖排两字,避开右侧滚动条 */
+.ink-scenery__seal {
+  position: absolute;
+  right: 46px;
+  bottom: 20px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 2px;
+  writing-mode: vertical-rl;
+  font-family: var(--font-ink-serif);
+  font-size: 12px;
+  line-height: 1.05;
+  letter-spacing: 2px;
+  text-align: center;
+  color: var(--ink-vermilion);
+  border: 1.5px solid color-mix(in srgb, var(--ink-vermilion) 48%, transparent);
+  border-radius: 3px;
+  transform: rotate(-3deg);
+  opacity: 0.45;
+}
+
+html.dark .ink-scenery__seal {
+  opacity: 0.36;
+}
+
+/* ---- 「字」:只在本皮肤里改,其它主题零影响 --------------------------------------------
+ * 品牌区原本是 96px 粗黑体 + 青色竖条 —— 与宣纸最冲突的一处。
+ * 这里把它换成「墨字 + 一竖朱砂」,英文题头降为淡墨,重心落回中文。 */
+html[data-skin='ink'] .ihui-brand-slogan__main,
+html[data-skin='ink'] .ihui-brand-slogan__accent,
+html[data-skin='ink'] .ihui-brand-slogan__accent-a,
+html[data-skin='ink'] .ihui-brand-slogan__accent-i {
+  font-family: var(--font-ink-serif);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: 0.06em;
+  color: var(--ink-ink);
+}
+
+html[data-skin='ink'] .ihui-brand-slogan__accent-i {
+  color: var(--ink-vermilion);
+  margin-left: 0.08em;
+}
+
+html[data-skin='ink'] h1.font-edix {
+  color: color-mix(in srgb, var(--ink-ink) 82%, transparent);
+}
+
+/* 标题层级走衬线;正文仍用用户的字体设置,不粗暴整站换字 */
+html[data-skin='ink'] :is(h2, h3, h4) {
+  font-family: var(--font-ink-serif);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+html[data-skin='ink'] p.text-base.font-medium {
+  font-family: var(--font-ink-serif);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 吉祥物墨化:3D 蓝小方 → 墨绘小方,正片叠底「印」进纸里 */
+html[data-skin='ink'] img[src*='xiaofang'],
+html[data-skin='ink'] img[src*='mascot'] {
+  filter: grayscale(1) contrast(1.15) brightness(0.82) sepia(0.12);
+  mix-blend-mode: multiply;
+  opacity: 0.82;
+}
+
+html.dark[data-skin='ink'] img[src*='xiaofang'],
+html.dark[data-skin='ink'] img[src*='mascot'] {
+  filter: grayscale(1) contrast(1.05) brightness(1.25);
   mix-blend-mode: screen;
+  opacity: 0.42;
+}
+
+/* 暗档:面板不透明,整页位图山影只会在缝隙里剩一层脏雾(2026-12-02 实测后撤掉),
+   气氛改由 html 背景的三层光承担 —— 月白冷斑 + 赭石暖斑 + 纵向墨阶。 */
+
+/* 暗档的面板留一点透光,墙纸才透得出来:4%~12% 是「窗纸」,再多就是「玻璃」 */
+html.dark[data-skin='ink'] {
+  --color-shell-panel: color-mix(in srgb, var(--custom-dark-card) 94%, transparent);
+  --color-sidebar: color-mix(in srgb, var(--custom-dark-muted) 88%, transparent);
+  background-color: #0f1618;
+  background-image:
+    radial-gradient(
+      460px 340px at 86% 2%,
+      color-mix(in srgb, #b58a5a 9%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      300px 230px at 79% 7%,
+      color-mix(in srgb, var(--ink-ink) 9%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      1100px 460px at 14% 98%,
+      color-mix(in srgb, var(--ink-jade) 12%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #0d1417 0%, #101719 46%, #0c1113 100%);
+}
+
+/* 暗档不再叠长卷:multiply 在深底只剩一层灰雾,山形也看不见 */
+html.dark .ink-scenery__scroll {
+  opacity: 0;
 }
 
 html.dark .ink-scenery__wall {
-  opacity: 0.3;
-  mix-blend-mode: screen;
+  height: 126px;
+  opacity: 0.12;
+  mix-blend-mode: soft-light;
 }
 
 html.dark .ink-scenery__map {
-  opacity: 0.3;
+  opacity: 0.24;
 }
 
 /* 窄屏:长卷不动(cover 自适配),瓦墙压低,版图缩到左缘 */
@@ -2588,6 +2716,248 @@ html.dark .ink-scenery__map {
     bottom: 150px;
     width: 156px;
     height: 110px;
+  }
+}
+
+/* ---- 「器」:书签、宣纸卷、纸边(2026-12-02 二轮) --------------------------------------
+ * 背景是水墨、控件还是现代 SaaS,是上一版最大的割裂。这里只改三件"器物",
+ * 全部限定 data-skin='ink',其它主题零影响。 */
+
+/* 侧栏选中:整块黑底 → 书签式(2px 朱砂竖条 + 7% 朱底 + 墨字) */
+html[data-skin='ink'] nav a.bg-cta {
+  position: relative;
+  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent) !important;
+  color: var(--ink-ink) !important;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+html[data-skin='ink'] nav a.bg-cta::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  background: var(--ink-vermilion);
+  border-radius: 1px;
+}
+
+html.dark[data-skin='ink'] nav a.bg-cta {
+  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent) !important;
+  color: var(--ink-ink) !important;
+}
+
+/* 选中项 hover 仍是书签,不能被主按钮的 hover 规则抢走 */
+html[data-skin='ink'] nav a.bg-cta:hover {
+  background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent) !important;
+  color: var(--ink-ink) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 16%, transparent);
+}
+
+html.dark[data-skin='ink'] nav a.bg-cta:hover {
+  background: color-mix(in srgb, var(--ink-vermilion) 16%, transparent) !important;
+}
+
+/* 输入框:白卡 → 宣纸卷(1px 墨边 + 纸边高光 + 底部压痕);聚焦时朱砂细边（内阴影豁免） */
+html[data-skin='ink'] .ai-input-shell {
+  border-radius: 4px !important;
+  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--ink-ink) 8%, transparent);
+}
+
+html[data-skin='ink'] .ai-input-shell:focus-within {
+  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
+}
+
+/* 主按钮:纯黑方块 → 墨锭(松烟墨 + 3px 方切 + 内高光;hover 出朱砂细边)（内阴影豁免） */
+html[data-skin='ink'] button.bg-cta,
+html[data-skin='ink'] a.bg-cta {
+  background-color: #202623 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 8%, transparent);
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+html[data-skin='ink'] button.bg-cta:hover,
+html[data-skin='ink'] a.bg-cta:hover {
+  background-color: #2a322f !important;
+  /* 豁免类别: hover 内高光与压痕效果(非层级投影) */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 55%, transparent),
+    0 2px 8px -4px rgba(32, 38, 35, 0.45);
+}
+
+html.dark[data-skin='ink'] button.bg-cta,
+html.dark[data-skin='ink'] a.bg-cta {
+  /* 暗档的墨块会和面板糊成一片 —— 主 CTA 改用朱砂压暗,回到「朱砂点题」 */
+  background-color: #9a4136 !important;
+  color: #fcfaf2 !important;
+}
+
+html.dark[data-skin='ink'] button.bg-cta:hover,
+html.dark[data-skin='ink'] a.bg-cta:hover {
+  background-color: #a8473a !important;
+  /* 豁免类别: 暗档 hover 内高光与压痕效果(非层级投影) */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fcfaf2 18%, transparent),
+    0 2px 10px -4px rgba(154, 65, 54, 0.45);
+}
+
+/* 墨锭按下去:0.5px 下沉 + 内阴影 —— 手指能感到"一块墨"的分量 */
+html[data-skin='ink'] button.bg-cta:active,
+html[data-skin='ink'] a.bg-cta:active {
+  transform: translateY(0.5px);
+  /* 豁免类别: 按下态内阴影(非层级投影) */
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* 登录等 `bg-foreground` 按钮:同走墨锭形制,不要一页两种黑块 */
+html[data-skin='ink'] button.bg-foreground {
+  background-color: #202623 !important;
+  border-radius: 3px !important;
+}
+
+html.dark[data-skin='ink'] button.bg-foreground {
+  background-color: #232b2e !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-ink) 22%, transparent);
+}
+
+/* 主面板:一圈 1px 内描边做"纸边压痕",再加一层 2% 纸纤维,不再是纯白塑料板 */
+html[data-skin='ink'] .bg-shell-panel {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-ink) 7%, transparent);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.5'/></svg>");
+  background-size: 160px 160px;
+  background-blend-mode: soft-light;
+}
+
+html.dark[data-skin='ink'] .bg-shell-panel {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-ink) 7%, transparent);
+}
+
+/* 焦点环:全站默认蓝 → 朱砂,和水墨语言一致 */
+html[data-skin='ink'] :focus-visible {
+  outline-color: color-mix(in srgb, var(--ink-vermilion) 70%, transparent);
+}
+
+/* 分隔线:瓦边降到 14% 墨,轻到像纸上的压痕,而不是表格线 */
+html[data-skin='ink'] .border-b {
+  border-bottom-color: color-mix(in srgb, var(--ink-ink) 14%, transparent);
+}
+
+html[data-skin='ink'] .border-t {
+  border-top-color: color-mix(in srgb, var(--ink-ink) 14%, transparent);
+}
+
+/* 滚动条:细墨线,不再系统灰槽 */
+html[data-skin='ink'] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html[data-skin='ink'] ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-ink) 22%, transparent);
+  border-radius: 4px;
+}
+
+html[data-skin='ink'] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink-ink) 34%, transparent);
+}
+
+html[data-skin='ink'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 皮肤切换:220ms 淡入,不闪白 */
+html[data-skin='ink'] body {
+  animation: ink-fade-in 0.22s ease-out both;
+}
+
+@keyframes ink-fade-in {
+  from {
+    opacity: 0.86;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- 「微」:光标与占位 ---------------------------------------------------------------
+ * 输入区最后一点墨气:光标朱砂、占位字淡墨。只在本皮肤里生效。 */
+html[data-skin='ink'] :is(input, textarea, [contenteditable='true']) {
+  caret-color: var(--ink-vermilion);
+}
+
+html[data-skin='ink'] :is(input, textarea)::placeholder {
+  color: color-mix(in srgb, var(--ink-ink) 38%, transparent);
+}
+
+/* ---- 「五色」:状态语义也回中国色 ---------------------------------------------------
+ * 翠绿/橙/电蓝落在宣纸上就是交通灯。这里换成石绿、赭石、石青 —— 同一套颜料,
+ * 状态仍能一眼分辨,画面却不被切开。 */
+html[data-skin='ink'] {
+  --color-success: #4a7a67;
+  --color-success-foreground: #fcfaf2;
+  --color-warning: #9a6b3f;
+  --color-warning-foreground: #fcfaf2;
+  --color-info: #3f6b7d;
+  --color-info-foreground: #fcfaf2;
+}
+
+html.dark[data-skin='ink'] {
+  --color-success: #5e8c79;
+  --color-success-foreground: #14181a;
+  --color-warning: #b98a56;
+  --color-warning-foreground: #14181a;
+  --color-info: #5d8a9d;
+  --color-info-foreground: #14181a;
+}
+
+/* 表格线降到 12% 墨:瓦当边,不是 Excel 网格 */
+html[data-skin='ink'] table :is(td, th) {
+  border-color: color-mix(in srgb, var(--ink-ink) 12%, transparent);
+}
+
+/* ---- 「展卷」:画心自中缝向两侧展开 -----------------------------------------------
+ * 只在挂载时发生一次:像把一卷纸从中间推开。不循环、不碰正文,尊重系统的
+ * 「减少动态效果」。 */
+@media (prefers-reduced-motion: no-preference) {
+  .ink-scenery--back {
+    animation: ink-unroll 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+
+@keyframes ink-unroll {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='ink'] body {
+    animation: none;
+  }
+  .ink-scenery--back {
+    animation: none;
+  }
+}
+
+/* 高对比度:关掉装饰层,正文优先 */
+html.high-contrast .ink-scenery {
+  display: none;
+}
+
+@media (prefers-contrast: more) {
+  .ink-scenery {
+    display: none;
   }
 }
 

@@ -14,10 +14,14 @@
  *     · 画心层(后, z-index:-1):瓦墙与版图,只从面板缝隙里露一条边,不压正文。
  *
  * 内容:
- *   1. 长卷 ink-scroll.jpg —— 满幅 cover,11% multiply,上重下淡(顶部见山、底部留白);
- *      暗档改 screen 7%,是"月下淡墨"而不是"黑底白雾"。
- *   2. 下缘瓦墙 ink-wall.jpg —— 贴底 110px,苏州白墙灰瓦 + 龙纹瓦当 + 松枝,垫在面板之后。
- *   3. 左下版图 —— 矢量线稿(INK_MAP_PATH),中国地图意象,极淡,躲开输入框。
+ *   1. 长卷 ink-scroll.jpg —— 满幅 cover,13% multiply,上重下淡(顶部见山、底部留白);
+ *   2. 下缘瓦墙 ink-wall.jpg —— 贴底 148px,苏州白墙灰瓦 + 龙纹瓦当 + 松枝,垫在面板之后;
+ *   3. 左下版图 —— 矢量线稿(INK_MAP_PATH),中国地图意象,极淡,躲开输入框;
+ *   4. 纸纤维 —— CSS 内联 SVG 湍流噪点,5% multiply,让宣纸有纤维感(零资产);
+ *   5. 朱砂闲章 —— 纯 CSS 竖排「智汇」小印,主题落款。
+ *   暗档不叠长卷与夜山水:面板不透明,整页位图山影只会在缝隙里剩一层脏雾
+ *   (2026-12-02 实测后撤掉)。暗档气氛改由 html 背景的三层光承担 ——
+ *   月白冷斑 + 赭石暖斑 + 纵向墨阶,不占位图、不压字。
  *
  * 约束:读屏略过(aria-hidden)、点击穿透(pointer-events:none)、打印隐藏;
  * 资产随包(不请求外链),离线壳同样可用。
@@ -37,7 +41,7 @@ type InkSceneryProps = {
   active: boolean
 }
 
-/** 两张底纹走 withBasePath:GitHub Pages 部署在 /<repo>/ 下,站内绝对路径必须带前缀 */
+/** 三张底纹走 withBasePath:GitHub Pages 部署在 /<repo>/ 下,站内绝对路径必须带前缀 */
 const SCROLL_IMAGE = `url(${withBasePath('/skins/ink-scroll.jpg')})`
 const WALL_IMAGE = `url(${withBasePath('/skins/ink-wall.jpg')})`
 
@@ -47,17 +51,20 @@ export function InkScenery({ active }: InkSceneryProps) {
     <>
       {/* 纸纹层:压在内容之上,低倍正片叠底 —— 整屏像印在宣纸上 */}
       <div className="ink-scenery ink-scenery--front" aria-hidden="true" data-testid="ink-scenery">
-        <div className="ink-scenery__plate ink-scenery__scroll" style={{ backgroundImage: SCROLL_IMAGE }} />
+        <div
+          className="ink-scenery__plate ink-scenery__scroll"
+          style={{ backgroundImage: SCROLL_IMAGE }}
+        />
 
         {/* 左下:山河版图线稿(矢量,极淡,躲开输入框) */}
         <div className="ink-scenery__plate ink-scenery__map">
           <svg viewBox="0 0 1000 708" preserveAspectRatio="xMinYMax meet" role="presentation">
-            <path d={INK_MAP_PATH} fill="var(--ink-ink)" fillOpacity="0.03" />
+            <path d={INK_MAP_PATH} fill="var(--ink-ink)" fillOpacity="0.02" />
             <path
               d={INK_MAP_PATH}
               fill="none"
               stroke="var(--ink-ink)"
-              strokeOpacity="0.09"
+              strokeOpacity="0.06"
               strokeWidth="6"
             />
             <rect
@@ -74,11 +81,24 @@ export function InkScenery({ active }: InkSceneryProps) {
             />
           </svg>
         </div>
+
+        {/* 纸纤维:极淡噪点,让宣纸不是一块纯色(multiply 亮档 / soft-light 暗档) */}
+        <div className="ink-scenery__grain" />
+
+        {/* 朱砂闲章:主题落款,回避滚动条与输入框 */}
+        <div className="ink-scenery__seal">智汇</div>
       </div>
 
       {/* 画心层:垫在内容之后,苏州白墙灰瓦 + 龙纹瓦当只从底缝露出 */}
-      <div className="ink-scenery ink-scenery--back" aria-hidden="true" data-testid="ink-scenery-back">
-        <div className="ink-scenery__plate ink-scenery__wall" style={{ backgroundImage: WALL_IMAGE }} />
+      <div
+        className="ink-scenery ink-scenery--back"
+        aria-hidden="true"
+        data-testid="ink-scenery-back"
+      >
+        <div
+          className="ink-scenery__plate ink-scenery__wall"
+          style={{ backgroundImage: WALL_IMAGE }}
+        />
       </div>
     </>
   )
