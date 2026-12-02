@@ -771,12 +771,10 @@ export function MessageList({
             换腿是基础设施的容错,不是用户要处理的事件,横幅反而放大焦虑。
             但「我的号池」通道例外:那是用户自己的账号,哪一号限流/额度不足、换到了哪一号,
             属于用户自己的资产状态,必须交代(2026-11-26 用户明确定档)。
-            判据只有一条:事件本身由 pool 通道产生(setFallbackNotice 唯一生产者是
-            send-message 的号池分支)⇒ 渲染;platform(auto/平台模型)从不发这个事件 ⇒ 静默。
-            2026-11-26 修:此前用 store 的 currentModelChannel 做闸,但 UI 的通路单参
-            onModelChange 不带通道,store 长期停在 'platform',号池模型经 isPoolModelId
-            命中就发了,闸却判 false ⇒ 用户自己的号池换号反而看不到交代。改按事件判,
-            store 通道与本次实际通道不一致时也不误伤。 */}
+            判据只有一条:事件本身由 pool 通道产生(号池 SSE 的 fallback 帧;平台/auto 不发)
+            ⇒ 渲染;platform(auto/平台模型)从不发这个事件 ⇒ 静默。按事件判,不拿
+            store.currentModelChannel 做闸 —— 用户切模型/重发时通道可能已经变化,按事件
+            才不会把用户自己号池的换号交代误吞。 */}
         {fallbackNotice && (
           <FallbackBanner
             fallbackNotice={fallbackNotice}

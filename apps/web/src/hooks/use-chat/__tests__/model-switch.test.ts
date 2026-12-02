@@ -378,6 +378,16 @@ describe('装车证明:判据必须真接在主链路上', () => {
     expect(src.match(/\/api\/ai\/chat\/abort/g)).toHaveLength(1)
   })
 
+  it('send-answer.ts:续答同样显式声明通道,auto 恒走平台', () => {
+    const src = read('../send-answer.ts')
+    expect(src).toContain("channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel")
+  })
+
+  it('resume-stream.ts:断点续接也显式声明通道,不按模型名反推平台腿', () => {
+    const src = read('../resume-stream.ts')
+    expect(src).toContain('channel: store.currentModelChannel')
+  })
+
   it('send-message.ts:入口档位在发起前必须被复核两次(建消息前 + 进 provider 前)', () => {
     const src = read('../send-message.ts')
     expect(src).toContain("import { resolveRoundModel } from './model-switch'")

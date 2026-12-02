@@ -14,6 +14,7 @@
  * - 已有占位行则更新,不存在则创建(带 userMessageId / parentMessageId / siblingIndex);
  * - metadata 浅合并,保留占位行已有的 pendingQuestion 等键。
  */
+import type { CitationEntry } from '@ihui/types'
 import { createMessage, findMessageById, updateMessage } from '../db/chat-queries.js'
 
 export interface PoolAssistantToolCall {
@@ -39,6 +40,8 @@ export interface PersistPoolAssistantInput {
   /** 号池平台编码(如 workbuddy);不是具体账号 id */
   providerCode?: string
   toolCalls?: PoolAssistantToolCall[]
+  /** 号池知识库/项目百科命中的引用;与平台腿 metadata.citations 同源同形 */
+  citations?: CitationEntry[]
 }
 
 /**
@@ -53,6 +56,7 @@ export async function persistPoolAssistantMessage(
     ...(input.modelId ? { modelId: input.modelId } : {}),
     ...(input.providerCode ? { poolProvider: input.providerCode } : {}),
     ...(input.toolCalls?.length ? { toolCalls: input.toolCalls } : {}),
+    ...(input.citations?.length ? { citations: input.citations } : {}),
   }
 
   if (input.messageId) {

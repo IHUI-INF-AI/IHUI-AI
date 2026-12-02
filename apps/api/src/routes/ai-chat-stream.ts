@@ -19,6 +19,7 @@ import {
   type PlanStep,
   type TerminalTask,
   type ToolCall,
+  type CitationEntry,
   repairMessages,
 } from '@ihui/types'
 import {
@@ -640,6 +641,68 @@ async function ensureUserMessageBarrier(params: {
     return { ok: false, statusCode: 500, message: '会话写入失败,请重试' }
   }
   return { ok: true }
+}
+
+/**
+ * 号池腿的上下文准备(2026-12-03 立):项目百科 + 知识库检索。
+ *
+ * 平台腿在 streamToClient 内做这两次读;号池腿此前直接 forward,同样的
+ * repoName/knowledgeContext 请求在号池模型上会静默失效。这里复用同一对服务函数,
+ * 把 wiki 折叠进 system prompt、citations 作为流首帧交给 streamPoolChat。
+ * 任何失败都退回原始 system prompt,绝不因检索读失败挡住对话。
+ */
+async function buildPoolSystemContext(params: {
+  request: FastifyRequest
+  userId: string | undefined
+  repoName: string | undefined
+  knowledgeContext: boolean | undefined
+  messages: ChatMessage[]
+  basePrompt: string | undefined
+  messageId: string | undefined
+}): Promise<{
+  systemPrompt: string | undefined
+  initialEvents: Array<Record<string, unknown>>
+  citations: CitationEntry[]
+}> {
+  const initialEvents: Array<Record<string, unknown>> = []
+  let citations: CitationEntry[] = []
+  try {
+    const wiki = await loadRepoWikiContext(params.userId ?? null, params.repoName)
+    let knowledgeBlock: string | null = null
+    if (params.knowledgeContext !== false) {
+      const lastUser = [...params.messages].reverse().find((m) => m.role === 'user')
+      const queryText =
+        typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
+      const knowledge = await loadKnowledgeContext(params.userId ?? null, queryText)
+      if (knowledge) {
+        citations = knowledge.citations
+        const citation: Record<string, unknown> = {
+          type: 'citations',
+          citations: knowledge.citations,
+        }
+        if (params.messageId) citation.messageId = params.messageId
+        initialEvents.push(citation)
+        knowledgeBlock = knowledge.block
+      }
+    }
+    const wikiLen = wiki?.content?.length ?? 0
+    if (knowledgeBlock) {
+      knowledgeBlock = clampKnowledgeBlock(knowledgeBlock, 20000 - wikiLen)
+    }
+    const parts = [
+      params.basePrompt?.trim() ?? '',
+      wiki?.content ? `【项目百科】\n${wiki.content}` : '',
+      knowledgeBlock ?? '',
+    ].filter((part) => part.length > 0)
+    return {
+      systemPrompt: parts.length > 0 ? parts.join('\n\n') : undefined,
+      initialEvents,
+      citations,
+    }
+  } catch (e) {
+    params.request.log.warn(e, '[pool-chat] 项目百科/知识库读取失败,本轮退回原始 system prompt')
+    return { systemPrompt: params.basePrompt, initialEvents, citations: [] }
+  }
 }
 
 const chatStreamSchema = z.object({
@@ -2181,10 +2244,30 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             .code(poolBarrier.statusCode)
             .send(error(poolBarrier.statusCode, poolBarrier.message))
         }
+        const poolContext = await buildPoolSystemContext({
+          request,
+          userId: request.userId,
+          repoName,
+          knowledgeContext,
+          messages: finalMessages,
+          basePrompt: effectiveSystemPrompt,
+          messageId: typeof metadata?.messageId === 'string' ? metadata.messageId : undefined,
+        })
+        // 平台腿的 extraFirstEvents 是 {key,payload};号池流按 data.type 分帧,这里等价展开。
+        const poolExtraEvents = extraFirstEvents.map(({ key, payload }) => {
+          const body =
+            typeof payload === 'object' && payload !== null
+              ? (payload as Record<string, unknown>)
+              : {}
+          if (key === 'compaction') return { type: 'compaction', compaction: payload, ...body }
+          if (key === 'budget') return { type: 'budget', ...body }
+          return { type: key, ...body }
+        })
         await streamPoolChat(request, reply, {
           model: resolvedModel,
           messages: finalMessages,
-          systemPrompt: effectiveSystemPrompt,
+          systemPrompt: poolContext.systemPrompt,
+          initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],
           tools,
           toolChoice,
           agentTools,
@@ -2213,6 +2296,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
               modelId: resolvedModel,
               providerCode: result.providerCode,
               toolCalls: result.toolCalls,
+              citations: poolContext.citations,
             })
             try {
               server.pushNotification(request.userId, {
@@ -2415,6 +2499,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         systemPrompt,
         knowledgeContext,
         metadata,
+        channel,
         questionId,
         answer,
       } = parsed.data
@@ -2599,6 +2684,88 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           errorCode: admission.errorCode,
           data: { model: admission.model },
         })
+      }
+
+      // 2026-12-03:续答也要按 channel 分流。此前 chatAnswerSchema 继承了 channel 但路由
+      // 没消费,zod 静默保留后仍走平台腿;号池模型一旦在这里出现就会被送错上游。
+      // 号池目前不产生 question 帧,但客户端显式声明 pool 时必须按同一目录复核并走号池腿。
+      if (channel === 'pool') {
+        const poolReady =
+          Boolean(resolvedModel) &&
+          Boolean(userId) &&
+          (await isPoolChatModel(userId!, resolvedModel!))
+        if (!poolReady || !resolvedModel || !userId) {
+          return reply
+            .status(409)
+            .send(
+              error(
+                409,
+                '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
+                'POOL_MODEL_UNAVAILABLE',
+              ),
+            )
+        }
+        const poolContext = await buildPoolSystemContext({
+          request,
+          userId,
+          repoName,
+          knowledgeContext,
+          messages: finalMessages,
+          basePrompt: systemPrompt,
+          messageId: typeof metadata?.messageId === 'string' ? metadata.messageId : undefined,
+        })
+        const poolExtraEvents = extraFirstEvents.map(({ key, payload }) => {
+          const body =
+            typeof payload === 'object' && payload !== null
+              ? (payload as Record<string, unknown>)
+              : {}
+          if (key === 'compaction') return { type: 'compaction', compaction: payload, ...body }
+          if (key === 'budget') return { type: 'budget', ...body }
+          return { type: key, ...body }
+        })
+        await streamPoolChat(request, reply, {
+          model: resolvedModel,
+          messages: finalMessages,
+          systemPrompt: poolContext.systemPrompt,
+          initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],
+          tools,
+          toolChoice,
+          agentTools,
+          temperature,
+          topP,
+          maxTokens,
+          reasoningEffort,
+          conversationId,
+          onComplete: async (result) => {
+            if (!conversationId || !userId || !metadata?.messageId) return
+            const saved = await persistPoolAssistantMessage({
+              conversationId,
+              userId,
+              messageId: metadata?.messageId,
+              userMessageId: metadata?.userMessageId,
+              parentMessageId: metadata?.parentMessageId,
+              siblingIndex: metadata?.siblingIndex,
+              content: result.content,
+              reasoning: result.reasoning || undefined,
+              tokens: result.totalTokens || undefined,
+              modelId: resolvedModel,
+              providerCode: result.providerCode,
+              toolCalls: result.toolCalls,
+              citations: poolContext.citations,
+            })
+            try {
+              server.pushNotification(userId, {
+                type: 'ai_response',
+                conversationId,
+                clientMessageId: metadata?.messageId,
+                message: saved,
+              })
+            } catch {
+              /* 推送失败不阻塞已生成的回答 */
+            }
+          },
+        })
+        return
       }
 
       // Token 预算三态分档(2026-09-19 立):block 时 checkTokenBudget 已发 429 直接返回;

@@ -40,6 +40,16 @@ export interface PoolChatInput {
   reasoningEffort?: string | number
   conversationId?: string
   /**
+   * 开流后的首批结构化帧(知识库 citations、压缩通知等),在 ping 之后、上游首帧之前写。
+   * 与平台腿的 extraFirstEvents 同语义,避免号池模型看不到知识库/压缩状态。
+   */
+  initialEvents?: Array<Record<string, unknown>>
+  /**
+   * 调用方已 `reply.hijack()` 并写好 SSE 头(如 /chat/resume 先写 resume 事件)。
+   * true ⇒ 本函数不再重复 hijack/writeHead,只沿用已开响应;默认 false。
+   */
+  responseHijacked?: boolean
+  /**
    * 流正常收尾前回调(在写 `[DONE]` 之前)。路由用它把助手消息落库并广播;
    * 抛错由本函数吞掉并记日志,不得反向抹掉已经写出的回答。
    */
@@ -243,7 +253,8 @@ function extractToolCalls(acc: Map<number, AccumulatedToolCall>): AccumulatedToo
 
 /**
  * 主入口:已完成鉴权,由 `/api/ai/chat/stream` 在服务端通道判定为 pool 后调用。
- * 返回 true 表示已接管响应(调用方不得再写 reply)。
+ * 返回时响应已由本函数接管(调用方不得再写 reply;`/chat/resume` 预写头时除外,
+ * 见 `input.responseHijacked`)。
  */
 export async function streamPoolChat(
   request: FastifyRequest,
@@ -261,9 +272,12 @@ export async function streamPoolChat(
     Object.assign(headers, buildSseCorsHeaders(origin, config.CORS_ORIGIN, config.EXTENSION_IDS))
   }
 
-  reply.hijack()
-  reply.raw.writeHead(200, headers)
+  if (!input.responseHijacked) {
+    reply.hijack()
+    reply.raw.writeHead(200, headers)
+  }
   reply.raw.write(': ping\n\n')
+  for (const event of input.initialEvents ?? []) writeSse(reply, event)
 
   const controller = new AbortController()
   const onClose = () => controller.abort()
@@ -289,6 +303,7 @@ export async function streamPoolChat(
   let firstTokenAt: number | null = null
   const maxRounds = 4
   let finalContent = ''
+  const roundContentParts: string[] = []
   let reasoningText = ''
   let promptTokens = 0
   let completionTokens = 0
@@ -397,7 +412,9 @@ export async function streamPoolChat(
 
       const calls = extractToolCalls(toolCalls)
       if (calls.length === 0) {
-        finalContent = stats.responseText
+        // 工具轮里模型已经吐出的说明文字也要落进最终助手消息;只取最后一轮会丢前文。
+        const finalText = stats.responseText.trim()
+        finalContent = [...roundContentParts, finalText].filter(Boolean).join('\n\n')
         await finish()
         return
       }
@@ -406,6 +423,7 @@ export async function streamPoolChat(
       // 不能塞成一条 user 文本 —— OpenAI 兼容上游会因此认为模型没调用过工具,
       // 轻则重复调用,重则直接答非所问。
       const assistantText = stats.responseText.trim()
+      if (assistantText) roundContentParts.push(assistantText)
       const normalizedCalls = calls.map((call, index) => ({
         ...call,
         id: call.id ?? `call_${round}_${index}`,
