@@ -257,14 +257,14 @@ export default function DrawerComponent(props: DrawerComponentProps) {
   if (side === 'left') {
     // ===== 左侧抽屉模式:对齐原项目 DrawerComponentall.vue =====
     return (
-      <View className="fixed inset-0 z-[1005]" onClick={handleMaskClick} catchMove>
+      <View className="fixed inset-none z-[1005]" onClick={handleMaskClick} catchMove>
         {/* 遮罩:var(--color-black-40) */}
-        <View className="absolute inset-0" style={{ background: 'var(--color-black-40)' }} />
+        <View className="absolute inset-none" style={{ background: 'var(--color-black-40)' }} />
         {/* 抽屉主体:宽取几何档 taroGeometry.drawerWidth(160px ⇒ 320rpx,与 web/RN 同值)
             + 圆角 0 12 12 0 + 高 100vh */}
         <View
           className={cn(
-            'ai-drawer-border absolute top-0 bottom-0 left-0 flex flex-col',
+            'ai-drawer-border absolute top-none bottom-none left-none flex flex-col',
             visible ? 'ai-drawer-border-visible' : 'ai-drawer-border-hidden',
           )}
           style={{
@@ -599,9 +599,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
 
   // ===== 默认模式:底部弹层(兼容 MaterialPopup / SkillsPopup / ranking)=====
   return (
-    <View className="fixed inset-0 z-[90] flex flex-col justify-end">
+    <View className="fixed inset-none z-[90] flex flex-col justify-end">
       <View
-        className="absolute inset-0 bg-[var(--color-black-40)] transition-opacity"
+        className="absolute inset-none bg-[var(--color-black-40)] transition-opacity"
         onClick={handleMaskClick}
         catchMove
       />
@@ -612,7 +612,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
         hoverClass="opacity-60"
       >
         <View className="flex justify-center pt-sm pb-xs">
-          <View className="w-9 h-1 rounded-lg bg-muted" />
+          <View className="w-9 h-xs rounded-lg bg-muted" />
         </View>
         {children}
       </View>

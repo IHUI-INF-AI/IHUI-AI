@@ -47,11 +47,11 @@ export default function MessageDetail({
               (userAvatar ? (
                 <Image
                   src={userAvatar}
-                  className="w-8 h-8 rounded-lg mr-sm bg-muted"
+                  className="w-3xl h-3xl rounded-lg mr-sm bg-muted"
                   mode="aspectFill"
                 />
               ) : (
-                <View className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center mr-sm">
+                <View className="w-3xl h-3xl rounded-lg bg-muted flex items-center justify-center mr-sm">
                   <Text className="text-label text-muted-foreground">{userName.charAt(0)}</Text>
                 </View>
               ))}

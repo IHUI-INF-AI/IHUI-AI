@@ -193,7 +193,7 @@ export default function UserInfoCard({
               className="rounded-2xl bg-muted"
               style={AVATAR_STYLE}
             />
-            <View className="flex-1 min-w-0">
+            <View className="flex-1 min-w-none">
               {/* 用户名行:user 矢量图标 + 昵称 + VIP 文字徽章 + 操盘手标识 + pencil 矢量图标 */}
               <View className="flex items-center gap-sm">
                 <LineIcon name="user" size={40} className="flex-shrink-0" />
@@ -244,7 +244,7 @@ export default function UserInfoCard({
                     (对齐原项目 token 显示;充值钮此前是烘了汉字的位图按钮,已矢量化/文字化) */}
                 {tokenDisplay ? (
                   <View
-                    className="flex items-center gap-xs flex-1 min-w-0"
+                    className="flex items-center gap-xs flex-1 min-w-none"
                     hoverClass="opacity-85"
                     onClick={
                       showRecharge
@@ -258,7 +258,7 @@ export default function UserInfoCard({
                     <Image
                       src={wirelessLogoImg}
                       mode="aspectFit"
-                      className="w-4 h-3 flex-shrink-0"
+                      className="w-lg h-md flex-shrink-0"
                     />
                     <Text className="text-muted-foreground truncate" style={TOKEN_FONT_STYLE}>
                       {tokenDisplay}

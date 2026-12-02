@@ -281,7 +281,7 @@ export default function Carousel({
                   // 图存在时同样叠这一层 —— 否则小程序有图 banner 会连标题一起消失。
                   <View
                     className={cn(
-                      'absolute bottom-0 left-0 right-0 px-md pb-sm pt-sm',
+                      'absolute bottom-none left-none right-none px-md pb-sm pt-sm',
                       hasImg &&
                         'bg-gradient-to-t from-[var(--color-black-60)] via-[var(--color-black-20)] to-transparent',
                     )}
@@ -303,7 +303,7 @@ export default function Carousel({
                   // 小程序端独有渲染 —— RN 同名文件不渲染逐项兜底,无同一元素可对照。
                   // 数字刻意留在类名里可见、不入 spec、不改走函数(裁决与禁假绿依据见
                   // @ihui/shared/ui/carousel-spec 头注;收口前置 = RN 移植该渲染或台账拆对声明)。
-                  <View className="absolute inset-0 flex flex-col items-center justify-center p-lg">
+                  <View className="absolute inset-none flex flex-col items-center justify-center p-lg">
                     {/* 亮色 fallback(2026-09-03):浅色 token 渐变底 → 文字用深色,与 web 端 bg-muted 兜底同族 */}
                     {item.title ? (
                       <Text className="text-heading font-bold text-foreground drop-shadow-[0_2px_4px_var(--color-black-15)] text-center mb-sm">
@@ -322,7 +322,7 @@ export default function Carousel({
                   // 12/8/4/8/2/14/12)同为小程序端独有渲染:variant='course'/courseMeta 只在小程序
                   // 组件入参存在,RN 侧课程卡是另一枚组件(CourseCarousel),不在本配对面上。
                   // 处置同上方兜底块 —— 数字留在类名可见,收口前置见 carousel-spec 头注。
-                  <View className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[var(--color-black-60)] to-transparent p-md">
+                  <View className="absolute bottom-none left-none right-none bg-gradient-to-t from-[var(--color-black-60)] to-transparent p-md">
                     {meta.title ? (
                       <Text className="block text-body text-[var(--color-white-98)] line-clamp-1">
                         {meta.title}

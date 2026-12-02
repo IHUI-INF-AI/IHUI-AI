@@ -61,7 +61,7 @@ export default function ConversationHistoryItem({
   return (
     <>
       <View
-        className="flex flex-1 min-w-0 items-start"
+        className="flex flex-1 min-w-none items-start"
         onClick={onOpen}
         onLongPress={onLongPress}
         hoverClass="opacity-60"
@@ -69,7 +69,7 @@ export default function ConversationHistoryItem({
         <View className="w-[64rpx] h-[64rpx] flex items-center justify-center bg-background rounded-md flex-shrink-0 mr-[20rpx]">
           <Image src={iconSrc} className="w-[40rpx] h-[40rpx]" mode="aspectFit" />
         </View>
-        <View className="flex-1 min-w-0">
+        <View className="flex-1 min-w-none">
           <View className="flex items-center justify-between gap-[16rpx]">
             <Text
               key={`t-${id}`}

@@ -32,8 +32,8 @@ export default function VipPayConfirm({
   if (!visible) return null
 
   return (
-    <View className="fixed inset-0 z-[2000] flex items-end" onClick={onCancel}>
-      <View className="absolute inset-0 bg-[var(--color-black-50)]" />
+    <View className="fixed inset-none z-[2000] flex items-end" onClick={onCancel}>
+      <View className="absolute inset-none bg-[var(--color-black-50)]" />
       <View
         className="relative vip-surface rounded-t-2xl w-full px-2xl pb-2xl pt-lg"
         onClick={(e) => e.stopPropagation()}

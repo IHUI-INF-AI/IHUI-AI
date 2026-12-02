@@ -100,7 +100,7 @@ export default function LessonListItem({
           </View>
         )}
         <View
-          className="lli-content flex-1 min-w-0 flex flex-col justify-around"
+          className="lli-content flex-1 min-w-none flex flex-col justify-around"
           style={{ marginLeft: 'var(--spacing-sm-loose)' }}
         >
           <Text className="text-body font-bold text-foreground truncate">{data.title}</Text>
@@ -158,7 +158,7 @@ export default function LessonListItem({
           </View>
         )}
         <View
-          className="lli-content flex-1 min-w-0 flex flex-col justify-around"
+          className="lli-content flex-1 min-w-none flex flex-col justify-around"
           style={{ marginLeft: 'var(--spacing-sm-loose)' }}
         >
           <Text className="text-body font-bold text-foreground truncate">{data.title}</Text>
@@ -276,13 +276,13 @@ export default function LessonListItem({
         <Text>{index + 1}</Text>
       </View>
 
-      <View className="flex-1 min-w-0">
+      <View className="flex-1 min-w-none">
         <View className="flex items-center">
           {typeIcon &&
             (data.type === 'article' ? (
               <Text className="text-label text-muted-foreground mr-sm">{typeIcon}</Text>
             ) : (
-              <Image className="w-3 h-3 mr-sm" src={typeIcon} mode="aspectFit" />
+              <Image className="w-md h-md mr-sm" src={typeIcon} mode="aspectFit" />
             ))}
           <Text
             className={`text-body truncate ${active ? 'text-primary font-medium' : 'text-foreground'}`}

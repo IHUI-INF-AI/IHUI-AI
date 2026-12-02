@@ -183,7 +183,7 @@ export default function TopicListPage() {
                         <Text className="text-heading font-bold text-foreground">#</Text>
                       </View>
                     )}
-                    <View className="flex-1 ml-[24rpx] min-w-0">
+                    <View className="flex-1 ml-[24rpx] min-w-none">
                       <Text className="block text-strong text-foreground font-semibold overflow-hidden ihui-ellipsis whitespace-nowrap">
                         #{item.title ?? item.name ?? ''}
                       </Text>

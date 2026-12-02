@@ -33,9 +33,9 @@ import {
  * - `flex`:weapp 无「默认 flex 容器」语义,须显式给 display 档(`flex flex-row`),RN 侧 `flex-row` 即够。
  */
 const RADIUS_CLASS: Record<typeof VIP_BADGE_RADIUS_TIER, string> = { md: 'rounded-md' }
-const PADDING_X_CLASS: Record<number, string> = { 8: 'px-2', 10: 'px-2.5' }
-const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-0.5', 4: 'py-1' }
-const GAP_CLASS: Record<number, string> = { 2: 'gap-0.5', 4: 'gap-1' }
+const PADDING_X_CLASS: Record<number, string> = { 8: 'px-sm', 10: 'px-sm-loose' }
+const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-2xs', 4: 'py-xs' }
+const GAP_CLASS: Record<number, string> = { 2: 'gap-2xs', 4: 'gap-xs' }
 const TEXT_CLASS: Record<typeof VIP_BADGE_TEXT_TIER, string> = { xs: 'text-label' }
 
 /** 档名集合的消费形态:**类型级**键约束 —— spec 增档而本端没给类名 ⇒ tsc 直接红。 */

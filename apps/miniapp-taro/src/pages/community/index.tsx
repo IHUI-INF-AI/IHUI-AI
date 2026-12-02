@@ -676,7 +676,7 @@ export default function Community() {
     // 视口 ⇒ 页面滚动内容必须自己让位)。原先端内手写的 `pb-[calc(140rpx+env(...))]`
     // 是同一名目的的第二份量,已剥掉并由下面滚动容器的 paddingBottom 承接(外层显式
     // 归零 pb-0,避免两份留位叠加/互相覆盖)。
-    <ThemeRoot className="community-out-container pb-0">
+    <ThemeRoot className="community-out-container pb-none">
       <View
         style={
           {
@@ -1338,7 +1338,7 @@ export default function Community() {
         {/* 服务弹窗(二维码名片,对齐原项目 Ai-list_b.vue L213-227 isServicePopupVisible) */}
         {showServicePopup ? (
           <View
-            className="fixed inset-0 z-[2000] flex items-center justify-center"
+            className="fixed inset-none z-[2000] flex items-center justify-center"
             style={{ background: 'var(--color-scrim)' }}
             onClick={() => setShowServicePopup(false)}
           >

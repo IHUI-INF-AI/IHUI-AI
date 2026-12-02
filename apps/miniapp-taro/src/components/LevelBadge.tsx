@@ -46,9 +46,9 @@ export default function LevelBadge({
   const colorClass = LEVEL_COLORS[level] || LEVEL_COLORS[0]
   const sizeClass =
     size === 'sm'
-      ? 'px-2 py-[4rpx] text-badge leading-[normal]'
+      ? 'px-sm py-[4rpx] text-badge leading-[normal]'
       : size === 'lg'
-        ? 'px-3 py-1 text-body'
+        ? 'px-md py-xs text-body'
         : 'px-[20rpx] py-[4rpx] text-label'
 
   return (

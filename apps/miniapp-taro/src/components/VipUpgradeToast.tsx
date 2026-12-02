@@ -44,7 +44,7 @@ export default function VipUpgradeToast({
   if (!show) return null
 
   return (
-    <View className="fixed top-4 left-0 right-0 z-40 flex justify-center px-lg">
+    <View className="fixed top-lg left-none right-none z-40 flex justify-center px-lg">
       <View
         className="flex items-center px-lg py-[20rpx] rounded-md shadow-elevation-lg"
         style={{

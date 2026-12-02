@@ -25,9 +25,9 @@ export interface ProgressBarProps {
  * 尺子猜单位(门 128 的 WD 维就是这么读出假分叉的)。
  */
 const sizeMap: Record<NonNullable<ProgressBarProps['size']>, string> = {
-  sm: 'h-1',
-  md: 'h-2',
-  lg: 'h-3',
+  sm: 'h-xs',
+  md: 'h-sm',
+  lg: 'h-md',
 }
 
 export default function ProgressBar({

@@ -55,10 +55,10 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
               </View>
             )}
             {item.online && (
-              <View className="absolute bottom-0 right-0 w-[20rpx] h-[20rpx] rounded-full bg-primary border-2 border-[var(--color-white-98)]" />
+              <View className="absolute bottom-none right-none w-[20rpx] h-[20rpx] rounded-full bg-primary border-2 border-[var(--color-white-98)]" />
             )}
           </View>
-          <View className="flex-1 min-w-0">
+          <View className="flex-1 min-w-none">
             <View className="flex items-center">
               <Text className="text-body font-medium text-foreground truncate flex-1">
                 {item.userName}

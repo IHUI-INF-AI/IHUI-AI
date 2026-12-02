@@ -34,11 +34,11 @@ import {
  */
 
 const LIST_RADIUS_CLASS: Record<typeof TABS_LIST_RADIUS_TIER, string> = { lg: 'rounded-lg' }
-const LIST_PADDING_CLASS: Record<number, string> = { 4: 'p-1' }
+const LIST_PADDING_CLASS: Record<number, string> = { 4: 'p-xs' }
 const LIST_HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
 const TRIGGER_RADIUS_CLASS: Record<typeof TABS_TRIGGER_RADIUS_TIER, string> = { md: 'rounded-md' }
 const TRIGGER_FONT_CLASS: Record<number, string> = { 14: 'text-body' }
-const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-1' }
+const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-xs' }
 
 export interface TabItem {
   value: string

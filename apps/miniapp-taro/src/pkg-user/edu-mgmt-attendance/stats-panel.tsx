@@ -34,14 +34,14 @@ import {
 
 /** 卡片外壳:与同页 ChildRecordsView 的行卡同一档(rounded-lg + 中性描边 + bg-card)。
  *  2026-11-25 卡片内边距归一到 card-spec 的 12(p-3):此前是 p-4(16),与全站卡片差 4 档。 */
-const CARD ='rounded-lg bg-card p-3 space-y-2'
+const CARD ='rounded-lg bg-card p-md space-y-sm'
 /** 读数文字:单行、等宽数字(断行即违规,见 AGENTS「读数不得断行」)。 */
 const READOUT = 'text-label text-foreground whitespace-nowrap tabular-nums'
 const READOUT_DIM = 'text-label text-muted-foreground whitespace-nowrap tabular-nums'
 /** 段名文字(与色块同一行,整行可换行,但一格里只有一个读数)。 */
 const SEGMENT_LABEL = 'text-label text-muted-foreground whitespace-nowrap'
 /** 堆叠/占比条的轨道:h-2 与 ProgressBar md 同档,细于 16px ⇒ 不是胶囊形态。 */
-const TRACK = 'h-2 w-full overflow-hidden rounded-xs bg-muted'
+const TRACK = 'h-sm w-full overflow-hidden rounded-xs bg-muted'
 /** 条内一段:只交宽度,颜色走 tone 表。 */
 const FILL = 'h-full shrink-0 rounded-xs'
 
@@ -106,7 +106,7 @@ export function AttendanceStatsPanel(options: AttendanceStatsPanelProps): ReactN
             <View key={seg.key} className="space-y-xs">
               <View className="flex items-center justify-between gap-sm">
                 <View className="flex items-center gap-xs">
-                  <View className={`w-2 h-2 shrink-0 rounded-xs ${TONE_BG_CLASS[seg.tone]}`} />
+                  <View className={`w-sm h-sm shrink-0 rounded-xs ${TONE_BG_CLASS[seg.tone]}`} />
                   <Text className={SEGMENT_LABEL}>{labelOf(seg.key)}</Text>
                 </View>
                 <Text className={READOUT}>{`${seg.count} · ${seg.pct}%`}</Text>
@@ -155,7 +155,7 @@ export function AttendanceStatsPanel(options: AttendanceStatsPanelProps): ReactN
               <View className="flex flex-wrap items-center gap-sm">
                 {point.segments.map((seg) => (
                   <View key={seg.key} className="flex items-center gap-xs">
-                    <View className={`w-2 h-2 shrink-0 rounded-xs ${TONE_BG_CLASS[seg.tone]}`} />
+                    <View className={`w-sm h-sm shrink-0 rounded-xs ${TONE_BG_CLASS[seg.tone]}`} />
                     <Text className={READOUT_DIM}>{`${labelOf(seg.key)} ${seg.count}`}</Text>
                   </View>
                 ))}

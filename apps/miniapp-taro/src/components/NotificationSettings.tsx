@@ -37,7 +37,7 @@ export default function NotificationSettings({ items = [], onToggle }: Notificat
           key={item.key}
           className={`flex items-center px-lg py-md ${idx !== items.length - 1 ? 'mb-[12rpx]' : ''}`}
         >
-          <View className="flex-1 min-w-0">
+          <View className="flex-1 min-w-none">
             <Text className="text-body text-foreground">{item.label}</Text>
             {item.desc && (
               <Text className="block text-label text-muted-foreground mt-[4rpx]">{item.desc}</Text>
