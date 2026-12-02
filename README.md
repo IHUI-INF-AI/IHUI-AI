@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:清空合并后残留的五道全量阻塞门 (6a666debe)
+- 🔧 工程/其他:补齐主线新增文件水印与四语 README 摘要 (52832abe7)
 - 🐞 修复:补齐号池续接/引用落库与目录判定缓存 (2b857d7c7)
 - 🐞 修复:piper 返回空音频时改走 edge-tts，不让回答没声音 (1ad52af72)
 - 🐞 修复:发布脚本同步到 .next-prod (8eddab535)

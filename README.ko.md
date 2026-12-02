@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 수정:清空合并后残留的五道全量阻塞门 (6a666debe)
+- 🔧 기타:补齐主线新增文件水印与四语 README 摘要 (52832abe7)
 - 🐞 수정:补齐号池续接/引用落库与目录判定缓存 (2b857d7c7)
 - 🐞 수정:piper 返回空音频时改走 edge-tts，不让回答没声音 (1ad52af72)
 - 🐞 수정:发布脚本同步到 .next-prod (8eddab535)

@@ -232,12 +232,7 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
         seg_len = i + 1 - start
         if seg_len < min_chars:
             continue
-        if ch in _SPEAK_HARD_BREAKS:
-            piece = buf[start : i + 1].strip()
-            if piece:
-                out.append(piece)
-            start = i + 1
-        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+        if ch in _SPEAK_HARD_BREAKS or (ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min):
             piece = buf[start : i + 1].strip()
             if piece:
                 out.append(piece)
@@ -426,7 +421,6 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
 
     buffer = bytearray()  # 未 commit 的 PCM
-    leftover = bytearray()  # 不足一帧的尾巴
     thread_id = ""
     tts_voice = _VOICE_WHITELIST_FALLBACK
     stt_language: str | None = None

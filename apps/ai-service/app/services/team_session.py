@@ -30,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from ..core.background_tasks import spawn
 from .agent_comm import AgentMessage, AgentMessageBus, agent_message_bus
 from .agent_workspace import AgentWorkspaceRegistry, get_workspace_registry
 from .sandbox_lifecycle import SandboxLifecycleError
@@ -303,7 +304,7 @@ class TeamSessionStore:
         循环（如 CLI 同步调用）就跳过，不强行造一个。
         """
         try:
-            loop = asyncio.get_running_loop()
+            asyncio.get_running_loop()
         except RuntimeError:
             return
         bus = self._message_bus()
@@ -330,7 +331,7 @@ class TeamSessionStore:
                     type=type_,  # type: ignore[arg-type]
                     content=content[:MAX_MESSAGE_CHARS],
                 )
-            loop.create_task(bus.send(message))
+            spawn(bus.send(message), name="team-session-bus-mirror")
         except Exception:  # noqa: BLE001 - 镜像失败不影响存档
             logger.warning("[team_session] 消息镜像总线失败 sender=%s", sender, exc_info=True)
 
