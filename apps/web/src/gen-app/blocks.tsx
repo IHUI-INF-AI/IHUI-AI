@@ -49,7 +49,7 @@ function PrimaryButton({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-elevation-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       style={{ background: 'var(--gen-primary)' }}
@@ -91,7 +91,7 @@ function SectionShell({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-elevation-sm sm:p-6">
       {(title || description || action) && (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -135,7 +135,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
 
   return (
     <section
-      className="relative overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] px-6 py-10 text-white shadow-sm sm:px-10 sm:py-14"
+      className="relative overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] px-6 py-10 text-white shadow-elevation-sm sm:px-10 sm:py-14"
       style={{
         background: image
           ? `linear-gradient(90deg, rgba(15,23,42,.78), rgba(15,23,42,.45)), url(${image}) center/cover`
@@ -189,7 +189,7 @@ export function TextBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'))
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-sm">
+    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
       {title && <h2 className="text-xl font-semibold text-slate-900">{title}</h2>}
       <div className={cn('whitespace-pre-wrap text-sm leading-7 text-slate-600', title && 'mt-3')}>
         {content || '暂无内容'}
@@ -202,7 +202,7 @@ export function RichTextBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'))
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-sm">
+    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
       {title && <h2 className="mb-4 text-xl font-semibold text-slate-900">{title}</h2>}
       <div className="prose prose-slate max-w-none text-sm leading-7">
         {content.split(/\n{2,}/).map((paragraph, index) => (
@@ -228,7 +228,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
     )
   }
   return (
-    <figure className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-sm">
+    <figure className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="max-h-[560px] w-full object-cover" loading="lazy" />
       {caption && (
@@ -244,7 +244,7 @@ export function VideoBlock({ block }: { block: GenAppBlock }) {
   const src = asString(blockProp(block, 'src') ?? blockProp(block, 'url'))
   if (!src) return null
   return (
-    <div className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-black shadow-sm">
+    <div className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-black shadow-elevation-sm">
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video src={src} controls className="w-full" preload="metadata" />
     </div>
@@ -311,14 +311,14 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
               <a
                 key={index}
                 href={href}
-                className="group overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="group ui-lift overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm"
               >
                 {inner}
               </a>
             ) : (
               <div
                 key={index}
-                className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-sm"
+                className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm"
               >
                 {inner}
               </div>
@@ -336,7 +336,7 @@ export function NavBlock({ block }: { block: GenAppBlock }) {
     : []
   const { app, mode } = useGenAppRender()
   return (
-    <nav className="flex flex-wrap gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-2 shadow-sm">
+    <nav className="flex flex-wrap gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-2 shadow-elevation-sm">
       {links.map((link, index) => (
         <a
           key={index}
@@ -565,7 +565,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
           {items.map((record) => (
             <article
               key={record.id}
-              className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-4 shadow-sm"
+              className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-4 shadow-elevation-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
@@ -778,7 +778,7 @@ function FileField({
   return (
     <div className="space-y-2 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-[var(--gen-border)] hover:bg-slate-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-elevation-sm ring-1 ring-[var(--gen-border)] hover:bg-slate-100">
           {uploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
@@ -1232,7 +1232,7 @@ export function StatBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'), '记录总数')
   const value = loading ? '…' : String(items.length)
   return (
-    <div className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-sm">
+    <div className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-elevation-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{title}</p>
       <p className="mt-2 text-3xl font-bold text-[var(--gen-primary-text)]">{value}</p>
       {asString(blockProp(block, 'description')) && (
@@ -1255,7 +1255,7 @@ export function ButtonBlock({ block }: { block: GenAppBlock }) {
       {target ? (
         <a
           href={target}
-          className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+          className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-elevation-sm transition hover:brightness-110"
           style={{ background: 'var(--gen-primary)' }}
         >
           {label}

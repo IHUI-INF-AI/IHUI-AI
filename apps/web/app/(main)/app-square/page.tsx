@@ -42,7 +42,7 @@ function AppCard({
   onReport: (item: GenAppSquareItem) => void
 }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group ui-lift flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
       <Link href={`/s/${item.shortCode}`} className="block">
         <div className="relative h-32 overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
           {item.cover ? (
@@ -199,7 +199,7 @@ export default function AppSquarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <header className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-sm sm:p-9">
+      <header className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
         <div className="flex items-center gap-2 text-xs font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
           IHUI 应用广场
@@ -210,7 +210,7 @@ export default function AppSquarePage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
           所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
         </p>
-        <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 shadow-lg">
+        <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 shadow-elevation-lg">
           <Search className="ml-2 h-5 w-5 text-slate-400" />
           <input
             value={query}

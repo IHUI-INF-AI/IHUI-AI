@@ -213,7 +213,10 @@ export function GenAppsPanel() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((app) => (
-            <article key={app.id} className="flex flex-col rounded-lg border bg-card p-4 shadow-sm">
+            <article
+              key={app.id}
+              className="flex flex-col rounded-lg border bg-card p-4 shadow-elevation-sm"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-body font-semibold">{app.name}</h3>

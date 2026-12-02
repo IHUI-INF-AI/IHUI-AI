@@ -482,7 +482,7 @@ export function AiRevisionPanel({
     >
       <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
         <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-sm">
+          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <Wand2 className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
@@ -502,7 +502,7 @@ export function AiRevisionPanel({
         ) : null}
       </header>
 
-      <div className="space-y-2 border-b border-border/60 px-3 py-2.5">
+      <div className="space-y-2 border-b border-stroke-default px-3 py-2.5">
         {baseText ? (
           <p
             data-testid="revision-base-hint"
@@ -603,7 +603,7 @@ export function AiRevisionPanel({
 
       {result && diff && stats ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 px-3 py-2 text-size-caption">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-stroke-default px-3 py-2 text-size-caption">
             <span className="font-medium text-emerald-700 dark:text-emerald-400">
               +{stats.added}
             </span>
@@ -691,7 +691,7 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-${index}`}>
                       <div
                         className={cn(
-                          'font-[weight:inherit] grid grid-cols-2 gap-px border-b border-border/40 text-label leading-relaxed',
+                          'font-[weight:inherit] grid grid-cols-2 gap-px border-b border-stroke-subtle text-label leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
@@ -766,7 +766,7 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-u-${index}`}>
                       <div
                         className={cn(
-                          'font-[weight:inherit] flex gap-2 border-b border-border/40 px-3 py-1 text-label leading-relaxed',
+                          'font-[weight:inherit] flex gap-2 border-b border-stroke-subtle px-3 py-1 text-label leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
@@ -820,7 +820,7 @@ export function AiRevisionPanel({
             ) : null}
           </div>
 
-          <footer className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2">
+          <footer className="flex flex-wrap items-center gap-2 border-t border-stroke-default px-3 py-2">
             <button
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
@@ -890,7 +890,7 @@ export function AiRevisionPanel({
           {pickerOpen ? (
             <div
               data-testid="revision-project-picker"
-              className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 text-size-caption"
+              className="flex flex-wrap items-center gap-2 border-t border-stroke-default px-3 py-2 text-size-caption"
             >
               <span className="text-muted-foreground">{t('revisePickProject')}</span>
               {loadingProjects ? (

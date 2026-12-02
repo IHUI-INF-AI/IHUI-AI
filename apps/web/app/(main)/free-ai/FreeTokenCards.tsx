@@ -161,7 +161,7 @@ export function FreeTokenCards() {
             <div
               key={card.id}
               className={cn(
-                'group relative overflow-hidden rounded-lg border p-3 transition-all hover:-translate-y-0.5',
+                'group ui-lift relative overflow-hidden rounded-lg border p-3',
                 LEVEL_CARD[card.level],
                 card.ended && 'opacity-70 grayscale-[0.6]',
               )}
