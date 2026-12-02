@@ -6,13 +6,13 @@
     {
       "face": "www.aizhs.top",
       "role": "EdgeOne 站点源站直填地址(2026-10 起取代 Cloudflare Tunnel 跨境回源,实测回源 ttfb 10~45s → 0.28~0.34s)",
-      "expectedIPv4": "218.27.68.23",
+      "expectedIPv4": "139.212.92.123",
       "port": 8801,
       "owner": "机主(兜底,非常态):守护已能自动把 EO 源站改到现测出口并验证公网入口;只有自愈失败(出口非公网 IPv4 / 源站非 IP_DOMAIN / API 不可达 / 验证不过已回滚)时才需要人工去腾讯云 EdgeOne 控制台 → 站点 aizhs.top → 源站配置,把源站 IP 改成巡检信里 current= 的那一个,端口 8801",
       "note": "2026-10-28 更正 2026-10-21 的判断:本机确有可用 EO 凭据(生产 apps/api/.env 的 TENCENT_SMS_*),自愈腿 = scripts/repair-eo-origin.mjs --apply,坐三重闸(G1 出口须公网 IPv4、G2 源站须 IP_DOMAIN+IPv4、G3 验证不过即回滚),挂在守护漂移分支先修后喊。本行 expectedIPv4 仅作活读失败回落。",
       "judge": true,
-      "updatedOn": "2026-10-28",
-      "expires": "2026-11-27"
+      "updatedOn": "2026-12-02T15:18:31.571Z",
+      "expires": "2027-01-01"
     },
     {
       "face": "bsm.aizhs.top",

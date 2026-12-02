@@ -99,6 +99,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🚀 Feature/Improvement:水墨山河二三轮细化——五色回中国色/圆角收28%/题字500/展卷动效，撤整页夜山改背景三层光 (499f2d5b0e)
+- 📚 Docs:记录 P0-6 全量门禁 34/34 收口读数 (5b3c69900d)
+- 🐞 Fix:重生成 Web 路由派生钉以对齐 boot-status 输入 (c8f391328f)
+- 🐞 Fix:投影唯一源归零并重定装机资产目录上限 (0f4cef234d)
+- 🐞 Fix:store 钉到 D:/DevEnv/tools/pnpm/store (bc4ddfeac5)
+- 🐞 Fix:清零三端死键并修复剩余 P0 门 (99b9b1dac7)
+- 🔧 Chore/Other:同步子代理槽16 (bb0e6ea724)
+- ⚡ Perf:同步默认provider槽12与并行派发12 (d2f8aeb030)
+- ⚡ Perf:同步在线模型直连体量闸可配置 (ed5dfefd9b)
+- 🔧 Chore/Other:同步子代理与在线模型并发槽12配置 (d24791dbe6)
+- 🐞 Fix:名片字段入库与三端同源,补词条/路由/CSS门并清增量 (385e259986)
 - 🐞 Fix:根槽位穿透类臂/样式键与动画壳,校准既有几何锚点 (656b36ffcd)
 - 📚 Docs:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 Chore/Other:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)

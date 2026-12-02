@@ -3,6 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { z } from 'zod'
 import { sql, eq, desc, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -112,6 +115,58 @@ export function buildHordeLadder(width: number, height: number, steps: number) {
   return tiers
 }
 
+/**
+ * Horde 图像模型清单的进程内缓存（第六十八轮立）。
+ *
+ * 立因：调用方把模型名写错时（大小写不对、拼了一半、用了已下线的底模），Horde
+ * **不报错**，而是静默退回默认模型继续排队 —— 用户等了五分钟，拿到的却不是自己
+ * 点名的那个模型，全程没有任何提示。这一类"假成功"比直接失败更难排查。
+ *
+ * 所以提交前先把名字对一遍：不在 `/status/models?type=image` 清单里的直接 400，
+ * 并把最接近的几个候选回给调用方，让他改一个字就能重来，而不是白排一轮队。
+ *
+ * 缓存一小时：清单反映的是社区 worker 的实时供给，变化不频繁；每次请求都拉一遍
+ * 等于给端点凭空加一个上游依赖。**探测失败时放行**——宁可让 Horde 自己判，也不能
+ * 因为我们这边网络抖动把正常请求挡在门外。
+ */
+const HORDE_MODELS_TTL_MS = 3_600_000
+let hordeModelsCache: { at: number; names: string[] } | null = null
+
+export async function fetchHordeImageModels(): Promise<string[]> {
+  if (hordeModelsCache && Date.now() - hordeModelsCache.at < HORDE_MODELS_TTL_MS) {
+    return hordeModelsCache.names
+  }
+  const r = await fetchWithTimeout(
+    `${AIHORDE_BASE}/status/models?type=image`,
+    { headers: { apikey: AIHORDE_ANON_KEY, 'Client-Agent': AIHORDE_CLIENT_AGENT } },
+    20_000,
+  )
+  const body = (await r.json().catch(() => null)) as Array<{ name?: string }> | null
+  const names = Array.isArray(body)
+    ? body.map((m) => m.name).filter((n): n is string => typeof n === 'string' && n.length > 0)
+    : []
+  if (names.length > 0) hordeModelsCache = { at: Date.now(), names }
+  return names
+}
+
+/** 单测用：清掉缓存，避免用例之间互相污染。 */
+export function resetHordeModelsCacheForTest(): void {
+  hordeModelsCache = null
+}
+
+/**
+ * 从错误的名字里挑几个最像的返回给调用方。只做「包含」这一层粗匹配：
+ * 大小写无关，取前 6 个字符做子串比对，够用来把 `juggernaut` 指到
+ * `Juggernaut XL`，也不必引入编辑距离这类重算法。
+ */
+export function suggestHordeModels(input: string, names: string[], limit = 5): string[] {
+  const needle = input.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!needle) return names.slice(0, limit)
+  const head = needle.slice(0, 6)
+  const hits = names.filter((n) => n.toLowerCase().replace(/[^a-z0-9]/g, '').includes(head))
+  return (hits.length > 0 ? hits : names).slice(0, limit)
+}
+
 /** `1024x1024` / `1024*1024` → 宽高；单边夹 2048（上游超限是静默截断而不是报错）。 */
 export function parsePollinationsSize(size: string | undefined): { width: number; height: number } {
   if (typeof size === 'string') {
@@ -125,6 +180,107 @@ export function parsePollinationsSize(size: string | undefined): { width: number
     }
   }
   return { width: 1024, height: 1024 }
+}
+
+/**
+ * Agnes 商用图像通道（第六十九轮立）。
+ *
+ * 这是本机目前唯一一条「有凭据、有余额、真能出图」的商用通道。凭据与
+ * `apps/ai-service/.env` 的 `LLM_PROVIDERS.agnes` 是同一把（51 字符，
+ * sha256 前 12 位 `5a53bcb706eb`），也登记在号池 `ai_relay_key_pool`。
+ *
+ * 三个图像模型：`agnes-image-2.0-flash` / `2.1-flash` / `2.5-flash`，
+ * 实测 2.5-flash 在 16s 内返回 1024×1024 PNG（910KB）。
+ */
+export const AGNES_IMAGE_BASE =
+  process.env.AGNES_IMAGE_BASE ?? 'https://apihub.agnes-ai.com/v1'
+export const AGNES_IMAGE_MODELS = new Set([
+  'agnes-image-2.0-flash',
+  'agnes-image-2.1-flash',
+  'agnes-image-2.5-flash',
+])
+export const AGNES_IMAGE_DEFAULT_MODEL = 'agnes-image-2.5-flash'
+
+/**
+ * 把 Agnes 的 `b64_json` 转成站内文件（第六十九轮立）。
+ *
+ * 与 `persistHordeImage` 同因：不让调用方拿着几 MB 的 base64 自己去存。
+ * 区别是这里没有 URL 可下载，字节已经在手上；后缀按魔数认，不认 data-uri
+ * 前缀也不瞎猜——认不出来的字节宁可返回 null，也不写成一个打不开的 .bin。
+ */
+export function persistAgnesBase64(b64: string): { url: string; bytes: number } | null {
+  try {
+    const clean = b64.replace(/\s+/g, '')
+    if (clean.length < 256) return null
+    const buf = Buffer.from(clean, 'base64')
+    if (buf.length < 1024) return null
+    let ext = ''
+    if (buf.length >= 8 && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') ext = 'png'
+    else if (buf.length >= 3 && buf.subarray(0, 3).toString('hex') === 'ffd8ff') ext = 'jpg'
+    else if (buf.length >= 12 && buf.subarray(8, 12).toString('ascii') === 'WEBP') ext = 'webp'
+    if (!ext) return null
+    const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
+    const root = process.env.UPLOAD_DIR
+      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
+      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    mkdirSync(root, { recursive: true })
+    const name = `${hash}.${ext}`
+    const file = join(root, name)
+    if (!existsSync(file)) writeFileSync(file, buf)
+    return { url: `/uploads/ai-images/${name}`, bytes: buf.length }
+  } catch {
+    return null
+  }
+}
+
+const agnesTextToImageSchema = z.object({
+  prompt: z.string().min(1, '提示词不能为空').max(2000),
+  model: z.string().max(100).optional(),
+  size: z.string().max(32).optional(),
+  // n>1 上游按 rpm 拒（需平台实名认证）；这里直接卡死 1，不让调用方按 n 计费只拿 1 张。
+  n: z.number().int().min(1).max(1).optional(),
+})
+
+/**
+ * 把 Horde 的预签名图转存到站内（第六十八轮立）。
+ *
+ * 为什么必须有这一步：Horde 在 `r2:true` 时返回的是 R2 预签名地址，**有效期约 30
+ * 分钟**。直接把这条地址写进响应，调用方存下来过一夜就是死链 —— 图明明出过了，
+ * 却再也打不开，且 Horde 侧不留历史，无从补救。
+ *
+ * 转存刻意做成「尽力而为」：下载失败、内容不是图片、字节为空，都返回 null，由调用
+ * 方决定降级还是报错 —— **不能因为转存失败就把已经出图的请求判死**。同内容按
+ * sha256 前 20 位落一个文件，重复生成同一张图不会把盘写爆。
+ */
+export async function persistHordeImage(
+  url: string,
+): Promise<{ url: string; bytes: number } | null> {
+  try {
+    const r = await fetchWithTimeout(url, { method: 'GET' }, 30_000)
+    if (!r.ok) return null
+    const ct = (r.headers.get('content-type') ?? '').toLowerCase()
+    if (!ct.startsWith('image/')) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    if (buf.length === 0) return null
+    const ext = ct.includes('webp')
+      ? 'webp'
+      : ct.includes('png')
+        ? 'png'
+        : ct.includes('jpeg') || ct.includes('jpg')
+          ? 'jpg'
+          : 'bin'
+    const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
+    const root = process.env.UPLOAD_DIR
+      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
+      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    mkdirSync(root, { recursive: true })
+    const name = `${hash}.${ext}`
+    const file = join(root, name)
+    if (!existsSync(file)) writeFileSync(file, buf)
+    return { url: `/uploads/ai-images/${name}`, bytes: buf.length }
+  } catch {
+    return null
+  }
 }
 
 /** 拼出图地址。prompt 整段 encodeURIComponent，不让中文或特殊字符裸着进 query。 */
@@ -631,6 +787,107 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // -------------------------------------------------------------------------
+  // POST /ai-image/agnes/text-to-image - Agnes 文生图（本机唯一有余额的商用通道）
+  // -------------------------------------------------------------------------
+  // 立因（第六十九轮）：`resolveImageVendorRoute('agnes')` 自 2026-10-30 起就返回
+  // `/api/ai/agnes/image`，注释写「内部端点已存在（proxy-llm.ts）」—— 但那个文件和
+  // 那个端点在全仓都不存在。vendor=agnes 的每一次调用都是 404，面板上这条通道却
+  // 显示"已接通"。同一时期 `ai-image-edit.ts` 顶部注释还写着「两份 .env 与 85 行号池
+  // 里都没有图像生成凭据」—— 实测号池 `ai_relay_key_pool` 的 agnes key 就有余额：
+  // GET /v1/models 回 13 个模型（3 个图像），POST /v1/images/generations 用
+  // `agnes-image-2.5-flash` 16s 出 910KB 的 1024×1024 PNG。凭据一直都在，缺的是端点。
+  //
+  // 上游两个坑必须写死在代码里：
+  // ① `url` 字段是空字符串，图只在 `b64_json` 里 —— 只读 url 会拿到"地址为空"的假成功；
+  // ② `n>1` 上游按 rpm 拒（需平台实名），静默截断会变成"按 n 计费只出 1 张"。
+  server.post('/ai-image/agnes/text-to-image', async (request, reply) => {
+    await authenticate(request)
+    const parsed = agnesTextToImageSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { prompt, model, size } = parsed.data
+    const useModel = model ?? AGNES_IMAGE_DEFAULT_MODEL
+    if (rejectUnknownModel(useModel, AGNES_IMAGE_MODELS, reply)) return
+
+    const apiKey = process.env.AGNES_API_KEY
+    if (!apiKey) {
+      return reply
+        .status(503)
+        .send(error(503, 'Agnes 图像通道未配置（需设置 AGNES_API_KEY 环境变量）'))
+    }
+    if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+
+    const { width, height } = parsePollinationsSize(size)
+    try {
+      const resp = await fetchWithTimeout(
+        `${AGNES_IMAGE_BASE}/images/generations`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: useModel,
+            prompt,
+            n: 1,
+            size: `${width}x${height}`,
+            // 不显式要 b64 就会拿到 url="" 的空壳，见上面 ①。
+            response_format: 'b64_json',
+          }),
+        },
+        180_000,
+      )
+      const body = (await resp.json().catch(() => null)) as {
+        data?: Array<{ b64_json?: string; url?: string }>
+        error?: { message?: string }
+        base_resp?: { status_msg?: string }
+      } | null
+
+      if (!resp.ok) {
+        const msg = body?.error?.message ?? body?.base_resp?.status_msg ?? `HTTP ${resp.status}`
+        return reply.status(502).send(error(502, `Agnes 生图服务调用失败：${String(msg).slice(0, 200)}`))
+      }
+
+      const b64 = (body?.data ?? []).find((d) => typeof d?.b64_json === 'string' && d.b64_json.length > 0)
+        ?.b64_json
+      if (!b64) {
+        return reply.status(502).send(error(502, 'Agnes 返回成功但没有图像数据（b64_json 缺失）'))
+      }
+      const persisted = persistAgnesBase64(b64)
+      if (!persisted) {
+        return reply.status(502).send(error(502, 'Agnes 返回的图像字节无法识别或落盘失败'))
+      }
+
+      await chargeMediaPoints(request, useModel, 'image', 1, request.id)
+      const historyId = await saveHistory({
+        userId: request.userId!,
+        vendor: 'agnes',
+        action: 'text-to-image',
+        inputImageUrl: null,
+        outputImageUrl: persisted.url,
+        prompt,
+        model: useModel,
+        status: 'success',
+        rawData: { model: useModel, size: `${width}x${height}`, bytes: persisted.bytes },
+      })
+      return reply.send(
+        success({
+          images: [{ url: persisted.url, bytes: persisted.bytes, transferred: true }],
+          prompt,
+          model: useModel,
+          requested_size: { width, height },
+          historyId,
+          verified: true,
+          note: 'Agnes 商用图像通道，图片已转存到站内 /uploads/ai-images/，不会过期。',
+        }),
+      )
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      request.log.error(e)
+      return reply.status(502).send(error(502, `Agnes 生图请求失败：${msg.slice(0, 200)}`))
+    }
+  })
+
+  // -------------------------------------------------------------------------
   // POST /ai-image/pollinations/text-to-image - Pollinations 文生图（免费通道，无需密钥）
   // -------------------------------------------------------------------------
   server.post('/ai-image/pollinations/text-to-image', async (request, reply) => {
@@ -703,6 +960,19 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
     const { prompt, model, n, size, steps } = parsed.data
     const { width, height } = parsePollinationsSize(size)
     const count = n ?? 1
+
+    // 模型名不在清单里就当场 400 —— Horde 收到不存在的模型名会静默退回默认模型，
+    // 调用方排队几分钟后拿到的不是自己点名的那个，还查不出原因。
+    if (model) {
+      const names = await fetchHordeImageModels().catch(() => [] as string[])
+      if (names.length > 0 && !names.includes(model)) {
+        const near = suggestHordeModels(model, names)
+        return reply
+          .status(400)
+          .send(error(400, `模型「${model}」不在 AI Horde 的图像模型清单里。可选如：${near.join('、')}`))
+      }
+    }
+
     const headers = {
       'Content-Type': 'application/json',
       apikey: AIHORDE_ANON_KEY,
@@ -820,10 +1090,21 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(502).send(error(502, 'AI Horde 任务完成但没回任何可用的图片地址'))
     }
 
+    // 预签名地址约 30 分钟过期 —— 出图了就立刻搬进站内，否则调用方存下来就是死链。
+    // 转存失败不判死：原地址照发，用 transferred=false 明示"这条会过期"。
+    const persisted = await Promise.all(urls.map((u) => persistHordeImage(u)))
+    const images = urls.map((u, i) => {
+      const p = persisted[i]
+      return p
+        ? { url: p.url, upstreamUrl: u, bytes: p.bytes, transferred: true }
+        : { url: u, upstreamUrl: u, bytes: null, transferred: false }
+    })
+    const allTransferred = images.every((im) => im.transferred)
+
     // 免费通道不扣媒体点数，与 pollinations 同理。
     return reply.send(
       success({
-        images: urls.map((url) => ({ url })),
+        images,
         prompt,
         model: gens[0]?.model ?? model ?? 'horde-default',
         requested: count,
@@ -834,8 +1115,11 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         requested_size: { width, height, steps: steps ?? 20 },
         applied: applied,
         downgraded: applied.width !== width || applied.height !== height || applied.steps !== (steps ?? 20),
+        transferred: allTransferred,
         verified: true,
-        note: 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；预签名地址有时效，请及时转存。',
+        note: allTransferred
+          ? 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；图片已转存到站内 /uploads/ai-images/，不会过期。'
+          : 'AI Horde 众包 GPU 免费通道；部分图片转存失败，返回的上游地址约 30 分钟后失效，请立即转存。',
       }),
     )
   })
@@ -901,11 +1185,21 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       if (urls.length === 0) {
         return reply.send(success({ jobId: id, state: 'done', images: [] }))
       }
+      // 追回结果同样要转存 —— 走到这里的多是"排队超时后过一会儿再来查"，
+      // 预签名地址的剩余有效期可能已经很短，更要落盘。
+      const persisted = await Promise.all(urls.map((u) => persistHordeImage(u)))
+      const images = urls.map((u, i) => {
+        const p = persisted[i]
+        return p
+          ? { url: p.url, upstreamUrl: u, bytes: p.bytes, transferred: true }
+          : { url: u, upstreamUrl: u, bytes: null, transferred: false }
+      })
       return reply.send(
         success({
           jobId: id,
           state: 'done',
-          images: urls.map((url) => ({ url })),
+          images,
+          transferred: images.every((im) => im.transferred),
           model: body?.generations?.[0]?.model ?? null,
         }),
       )
