@@ -2817,6 +2817,10 @@ function main() {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         cwd: repoRoot,
+        // 2026-12-03 根治：本器就是显式推送入口，必须自己开窗口。
+        // 旧实现不传 PUSH_WINDOW，guard 缺省拒推；调用方看到的却是“窗口未开/网络失败”，
+        // 与“远端又前移”混在一起，正是本仓反复误诊为 TLS/网络问题的来源之一。
+        env: { ...process.env, PUSH_WINDOW: '1' },
       })
     } catch (pushErr) {
       const tail = String((pushErr && (pushErr.stderr || pushErr.stdout)) || '')
