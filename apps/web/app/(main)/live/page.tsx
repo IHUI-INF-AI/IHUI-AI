@@ -188,7 +188,12 @@ export default function LivePage() {
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+        // 2× 字号下媒体查询里的 rem 仍按初始 16px 解析，断点不会随根字号放大；
+        // 用行内 auto-fit + rem 最小卡宽，卡片宽度才真正随字号增长（2× 时自动降为 1 列）。
+        <div
+          className="grid gap-4"
+          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }}
+        >
           {channels.map((channel) => (
             <Card
               key={channel.id}
@@ -220,7 +225,7 @@ export default function LivePage() {
               </div>
               <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="line-clamp-1 font-medium">{channel.title}</p>
+                  <p className="line-clamp-2 font-medium">{channel.title}</p>
                   <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                     {categoryName(channel.categoryId)}
                   </span>

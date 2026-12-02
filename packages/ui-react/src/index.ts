@@ -14,8 +14,9 @@ export {
   __resetOverlayStack,
 } from './lib/overlay-stack'
 export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-stack'
-// lucide-react 全量转导出: 供 web 各端从 @ihui/ui-react 统一取图标(避免散落 import 'lucide-react')
-export * from 'lucide-react'
+// lucide-react 图标由 ./icons 显式转出:web 各端仍从 @ihui/ui-react 统一取图标。
+// 不能用 `export * from 'lucide-react'`:lucide 也有 Table 图标,与下方 Table 组件同名,
+// Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
 // PasswordInput 全项目密码/密钥输入框的唯一实现(2026-11-30 统一)
@@ -235,4 +236,7 @@ export type { EngineModeToggleProps } from './components/engine-mode-toggle'
 // 彻底解耦(barrel 完全无 CSS)需同步改 apps/extension(本次范围外,只读)。
 import './styles/auth-shell.css'
 import './styles/login-form.css'
+
+// 放在全部显式导出之后:icons 只包含实际用到的图标,且已排除与组件重名的 Table。
+export * from './icons'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

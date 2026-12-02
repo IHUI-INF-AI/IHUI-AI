@@ -58,9 +58,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
     }
     if (categoryId && categoryId !== 'all') conds.push(eq(knowledgeBase.categoryId, categoryId))
     if (search) conds.push(sql`(title ILIKE ${`%${search}%`} OR summary ILIKE ${`%${search}%`})`)
-    const cond = conds.length
-      ? sql`${conds[0]}${conds.slice(1).map((c) => sql` AND ${c}`)}`
-      : undefined
+    const cond = conds.length ? and(...conds) : undefined
     const [totalRow] = await dbRead
       .select({ cnt: sql<number>`count(*)::int` })
       .from(knowledgeBase)

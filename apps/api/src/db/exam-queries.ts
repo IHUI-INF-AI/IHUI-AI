@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { eq, and, desc, asc, sql, inArray, arrayOverlaps } from 'drizzle-orm'
-import { contentEqual } from '@ihui/shared'
 import { randomBytes } from 'node:crypto'
 import { db } from './index.js'
 import { asContainsTerm } from '../utils/like-escape.js'
@@ -514,6 +513,20 @@ export interface GradeExamResult {
  * - fill_blank: 逐空比较(去空格)。
  * - subjective: 不自动判分,isCorrect=false,score=0,需人工评分。
  */
+/**
+ * 判分标量归一化。
+ *
+ * jsonb 的 `answer` 经驱动读回时，形如 "2"/"4" 的 JSON 字符串会被转成数字，
+ * 而答题端提交的选项 key 恒为字符串（"2"/"4"）。用 Object.is 直接比会把正确题判错，
+ * 因此单选自判断一律先归一为去空格后的字符串；数组题逐项归一后再排序比较。
+ */
+function normalizeAnswerScalar(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return String(value)
+}
+
 export function gradeExamAnswers(
   questions: readonly ExamQuestion[],
   answers: readonly ExamAnswerInput[],
@@ -540,11 +553,11 @@ export function gradeExamAnswers(
 
     let isCorrect = false
     if (q.type === 'single_choice' || q.type === 'judgment') {
-      isCorrect = contentEqual(a.answer, q.answer)
+      isCorrect = normalizeAnswerScalar(a.answer) === normalizeAnswerScalar(q.answer)
     } else if (q.type === 'multi_choice') {
-      const ans = Array.isArray(a.answer) ? [...a.answer].sort() : []
-      const correct = Array.isArray(q.answer) ? [...q.answer].sort() : []
-      isCorrect = contentEqual(ans, correct)
+      const ans = Array.isArray(a.answer) ? a.answer.map(normalizeAnswerScalar).sort() : []
+      const correct = Array.isArray(q.answer) ? q.answer.map(normalizeAnswerScalar).sort() : []
+      isCorrect = ans.length === correct.length && ans.every((v, i) => v === correct[i])
     } else if (q.type === 'fill_blank') {
       const ans = Array.isArray(a.answer) ? a.answer : [a.answer]
       const correct = Array.isArray(q.answer) ? q.answer : [q.answer]
