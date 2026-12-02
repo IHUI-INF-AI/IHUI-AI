@@ -33,6 +33,11 @@ interface ExamDetail {
   questions: Question[]
 }
 
+interface ExamQuestionsResponse {
+  exam: Omit<ExamDetail, 'questions'>
+  questions: Question[]
+}
+
 export default function EduExamTakePage() {
   const t = useTranslations('eduExamPage')
   const { id } = useParams<{ id: string }>()
@@ -45,13 +50,19 @@ export default function EduExamTakePage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'exam', id],
-    queryFn: () => apiOrThrow<{ exam: ExamDetail }>(`/api/edu/exam/${id}`).then((d) => d.exam),
+    // 答题页要的是"试卷 + 题目"，标准端点是 /api/exam/papers/:id/questions（返回 { exam, questions }）。
+    // 旧实现误调 /api/edu/exam/:id，该端点只返回 { paper }，导致 data.exam 恒为 undefined。
+    queryFn: () =>
+      apiOrThrow<ExamQuestionsResponse>(`/api/exam/papers/${id}/questions`).then((d) => ({
+        ...d.exam,
+        questions: (d.questions ?? []).map((q) => ({ ...q, options: q.options ?? [] })),
+      })),
     enabled: allow,
   })
 
   const submitMut = useMutation({
     mutationFn: () =>
-      apiOrThrow<{ recordId: string }>(`/api/edu/exam/${id}/submit`, {
+      apiOrThrow<{ record: { id: string } }>(`/api/edu/exam/${id}/submit`, {
         method: 'POST',
         body: JSON.stringify({
           // 后端 submitExamSchema 要的是 **数组** [{questionId, answer}](.min(1)),
@@ -62,8 +73,8 @@ export default function EduExamTakePage() {
           })),
         }),
       }),
-    onSuccess: (r: { recordId: string }) =>
-      router.push(`/edu/exam/${id}/result?recordId=${r.recordId}`),
+    onSuccess: (r) =>
+      router.push(`/edu/exam/${id}/result?recordId=${encodeURIComponent(r.record.id)}`),
   })
 
   if (!allow)

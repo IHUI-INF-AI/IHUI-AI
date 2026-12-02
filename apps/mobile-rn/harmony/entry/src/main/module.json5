@@ -25,7 +25,12 @@
           },
           {
             "actions": ["ihui.push.open"],
-            "uris": ["ihui://push"]
+            "uris": [
+              {
+                "scheme": "ihui",
+                "host": "push"
+              }
+            ]
           }
         ]
       }

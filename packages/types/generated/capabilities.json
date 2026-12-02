@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "generatedAt": "2026-11-28T02:44:30.465Z",
+  "generatedAt": "2026-11-30T23:10:20.633Z",
   "dataClasses": [
     "compute",
     "scoped-read",
@@ -1218,7 +1218,8 @@
         "browser_page_select",
         "browser_page_hover",
         "browser_page_press_key",
-        "browser_page_pick_at_point"
+        "browser_page_pick_at_point",
+        "desktop_browser"
       ],
       "rate": {
         "rpm": 30,
@@ -1632,6 +1633,7 @@
     "browser_page_hover": "browser:operate",
     "browser_page_press_key": "browser:operate",
     "browser_page_pick_at_point": "browser:operate",
+    "desktop_browser": "browser:operate",
     "computer_screenshot_screen": "computer:operate",
     "computer_mouse_move": "computer:operate",
     "computer_mouse_click": "computer:operate",

@@ -14,8 +14,6 @@ export {
   __resetOverlayStack,
 } from './lib/overlay-stack'
 export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-stack'
-// lucide-react 全量转导出: 供 web 各端从 @ihui/ui-react 统一取图标(避免散落 import 'lucide-react')
-export * from 'lucide-react'
 export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
 // SearchInput 全项目统一搜索框(2026-09-15 立,圆角输入井唯一视觉来源,web + extension 共用)
@@ -231,4 +229,7 @@ export type { EngineModeToggleProps } from './components/engine-mode-toggle'
 // 彻底解耦(barrel 完全无 CSS)需同步改 apps/extension(本次范围外,只读)。
 import './styles/auth-shell.css'
 import './styles/login-form.css'
+
+// 图标由 ./icons 显式转出（排除与 Table 组件重名的 Table 图标，避免 React #418）。
+export * from './icons'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

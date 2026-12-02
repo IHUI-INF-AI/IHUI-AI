@@ -61,6 +61,16 @@ type Severity = 'info' | 'warning' | 'critical'
 const SEVERITIES: readonly Severity[] = ['info', 'warning', 'critical']
 
 /**
+ * 最后一道"只记账不寄信"闸(2026-12-01 立)。
+ * 这些标题不是"真实故障/安全事件":号池摘除是调度器自动处置,SLO 预算低是容量趋势,
+ * 证据链外锚是周期性审计心跳,通道自测是人工探测。任何调用方(旧脚本、手工命令、
+ * 未来新增的桥接)只要把这几类标题送进来,都在这里被拦下,不再发一封。
+ * 真正的故障标题(部署失败、端点持续 4 轮不应答、服务/安全事件)不受影响。
+ */
+const LOG_ONLY_TITLE_RE =
+  /(号池保活摘除|SloApiAvailabilityBudgetLow|SloAiServiceAvailabilityBudgetLow|证据链外锚|通道自测)/i
+
+/**
  * 缺省来源**必须是中性**。2026-11-30 二次收口:原值是 `github-actions/blue-green-deploy`,
  * 一旦调用方漏传 `--source`,safeAlertTitle 会把"部署失败"当成合法来源放行 —— 这正是
  * 假"部署失败"的最后一条暗道。改中性后,漏传来源的告警只会得到"系统告警",不会冒充部署。
@@ -253,7 +263,9 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
         args.probeDeliver = true
         break
       case '--probe-channel': {
-        const v = String(takeOptValue(argv, i, '--probe-channel') || '').trim().toLowerCase()
+        const v = String(takeOptValue(argv, i, '--probe-channel') || '')
+          .trim()
+          .toLowerCase()
         if (v !== 'smtp' && v !== 'resend') {
           process.stderr.write(`--probe-channel 只接受 smtp / resend,实得 "${v}"(不猜,直接退 2)\n`)
           process.exit(2)
@@ -352,9 +364,17 @@ function normalizeSeverity(raw: string | undefined): Severity {
  * 冒充部署失败 —— 这是 2026-11-30 假警报风暴的直接成因。这里按来源兜底:
  * 只有 source 明确属于部署链时才保留「部署失败」字样,其余一律降成中性「系统告警」。
  */
-function safeAlertTitle(title: string, source: string, environment: string, locale: MailLocale): string {
+function safeAlertTitle(
+  title: string,
+  source: string,
+  environment: string,
+  locale: MailLocale,
+): string {
   const looksDeployFailed = /部署失败|deploy\s*failed/i.test(title)
-  const fromDeployChain = /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(source)
+  const fromDeployChain =
+    /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(
+      source,
+    )
   if (!looksDeployFailed || fromDeployChain) return title
   return locale === 'en' ? `System alert — ${environment}` : `系统告警 — ${environment}`
 }
@@ -1373,6 +1393,27 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
   const severity = normalizeSeverity(args.severity)
   const environment = args.environment || 'production'
   const source = args.source || DEFAULT_SOURCE
+  /* 2026-12-01 最后一道标题闸:不依赖调用方是否记得过滤,也不依赖 alert-bridge 是否加载新代码。 */
+  const titleForPolicy = args.title ?? defaultAlertTitle(environment, 'zh')
+  if (LOG_ONLY_TITLE_RE.test(titleForPolicy)) {
+    return {
+      help: false,
+      dryRun: args.dryRun,
+      strict: args.strict,
+      sent: false,
+      suppressed: true,
+      dedupeWhy: '标题属于只记账类(号池摘除/SLO 预算/外锚/通道自测),策略禁止寄信',
+      channel: null,
+      subject: titleForPolicy,
+      htmlBytes: 0,
+      toMasked: [],
+      smtp: { available: false, missing: [], from: '' },
+      resend: { available: false, missing: [], from: '' },
+      reasons: ['log-only-title'],
+      warnings,
+      htmlHasDispatchBanner: false,
+    }
+  }
   /**
    * 缺省标题**不在这里定**。它是可见文案的一部分,必须与级别前缀同语言——
    * 否则英文收件人会收到 `[CRITICAL] 部署失败 — production`(半中半英)。
@@ -1411,7 +1452,12 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
       renderAlertEmail({
         severity,
         source,
-        title: safeAlertTitle(args.title ?? defaultAlertTitle(environment, g.locale), source, environment, g.locale),
+        title: safeAlertTitle(
+          args.title ?? defaultAlertTitle(environment, g.locale),
+          source,
+          environment,
+          g.locale,
+        ),
         message,
         plain: args.plain,
         time,

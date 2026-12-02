@@ -29,7 +29,11 @@ import { pino, type Logger } from 'pino'
 import { config } from '../config/index.js'
 import { flattenUntrustedText, sanitizeAlertMessage } from '../utils/alert-text.js'
 import { finalizeEmailHtml } from './email-assets.js'
-import { groupRecipientsByLocale, renderSystemAlertEmail, resolveBrandSmtpFrom } from './email-templates.js'
+import {
+  groupRecipientsByLocale,
+  renderSystemAlertEmail,
+  resolveBrandSmtpFrom,
+} from './email-templates.js'
 
 // 开发档判定从 config 对象取(理由同 services/clawdbot/logger.ts:顶层求值 + 测试手写
 // 全量 mock 时,具名 import 缺键会当场抛在 import 链上)。
@@ -50,6 +54,14 @@ const HTTP_TIMEOUT_MS = 5_000
 const SMTP_TIMEOUT_MS = 10_000
 const PUSH_RETRY = 1
 const PAGERDUTY_API_URL_DEFAULT = 'https://events.pagerduty.com/v2/enqueue'
+
+/**
+ * 2026-12-01 最终硬闸：这些标题代表“自动处置/预算趋势/测试/存证”，不是需要人到场的故障。
+ * 任何生产者（包括尚未同步的旧调度器源码）只要把标题送到这个共同出口，都必须被拦下。
+ * 这里拦的是所有渠道，不只邮件——假告警不应出现在任何到人渠道。
+ */
+const LOG_ONLY_ALERT_TITLE_RE =
+  /(号池保活摘除|永久保活告警|SloApiAvailabilityBudgetLow|SloAiServiceAvailabilityBudgetLow|证据链外锚|通道自测)/i
 
 // ---------------------------------------------------------------------------
 // 类型定义
@@ -608,6 +620,20 @@ export async function pushAlertWithResult(
    */
   const title = flattenUntrustedText(notification.title)
   const message = sanitizeAlertMessage(notification.message)
+
+  if (LOG_ONLY_ALERT_TITLE_RE.test(title)) {
+    logger.info({ title, source, severity }, '[alert] 标题命中只记账规则，跳过全部到人渠道')
+    return {
+      dingtalk: false,
+      wechat: false,
+      feishu: false,
+      email: false,
+      pagerduty: false,
+      slack: false,
+      teams: false,
+      generic: false,
+    }
+  }
 
   const tasks: Array<[ChannelKey, Promise<boolean>]> = []
 

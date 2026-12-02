@@ -24,9 +24,12 @@ import { requireAdmin, isSystemAdmin } from '../../plugins/require-permission.js
  * 必须原样放行(它不是 uuid,但也不会进 SQL —— 见下面 conds 的 categoryId !== 'all' 判定)。
  */
 const categoryFilterSchema = z.object({
-  categoryId: z.string().refine((v) => v === 'all' || isUuidString(v), {
-    message: 'categoryId 格式不正确',
-  }).optional(),
+  categoryId: z
+    .string()
+    .refine((v) => v === 'all' || isUuidString(v), {
+      message: 'categoryId 格式不正确',
+    })
+    .optional(),
 })
 
 export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
@@ -58,9 +61,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
     }
     if (categoryId && categoryId !== 'all') conds.push(eq(knowledgeBase.categoryId, categoryId))
     if (search) conds.push(sql`(title ILIKE ${`%${search}%`} OR summary ILIKE ${`%${search}%`})`)
-    const cond = conds.length
-      ? sql`${conds[0]}${conds.slice(1).map((c) => sql` AND ${c}`)}`
-      : undefined
+    const cond = conds.length ? and(...conds) : undefined
     const [totalRow] = await dbRead
       .select({ cnt: sql<number>`count(*)::int` })
       .from(knowledgeBase)
@@ -142,11 +143,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
       conds.push(eq(knowledgeBase.isPublished, true), eq(knowledgeBase.status, 1))
     }
     const cond = conds.length === 1 ? conds[0] : and(...conds)
-    const [item] = await dbRead
-      .select()
-      .from(knowledgeBase)
-      .where(cond)
-      .limit(1)
+    const [item] = await dbRead.select().from(knowledgeBase).where(cond).limit(1)
     if (!item) return reply.status(404).send(error(404, '知识库不存在'))
     // 浏览量 +1
     await db

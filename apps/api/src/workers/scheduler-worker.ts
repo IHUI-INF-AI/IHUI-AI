@@ -104,6 +104,15 @@ import { capAlertMessage, flattenUntrustedText, untrustedErrorField } from '../u
  * 一封也压不住 —— 现象是"去重加了,邮件没少",比不去重更难查。
  * 取 24h:坏源持续未修时人每天仍收到一封"还在坏",新坏源永远即时到人。
  */
+/**
+ * 采集连续失败轮次(2026-12-01 最终收口)。
+ *
+ * 6:04 的 36/42 源失败是一次全出口网络抖动:单轮 0 条、下一轮即恢复。
+ * 单轮 ≥2 源失败仍按真实故障处理,但必须先连续两轮命中才寄信 ——
+ * 与端点哨兵的 consecutiveFail 阈值同一口径,避免把一次瞬断当故障报人。
+ */
+let aiFeedFailureStreak = 0
+
 export const AI_FEED_ALERT_COOLDOWN_SEC = 24 * 60 * 60
 
 /**
@@ -733,43 +742,59 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             // 2026-11-30 二次收口:单个源失败(且不是全量/过半)只落日志,不寄信。
             // 42 个源里 1 个源抖一下是常态,按 warning 寄出去就是假报警;两个以上
             // 或全量失败才是需要人介入的采集故障。
-            if (failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)) {
-              const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
-              const severity =
-                ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
-              const failedList = failed
-                .map(
-                  (d) =>
-                    `- ${flattenUntrustedText(d.sourceCode) || '(未知源)'} → ${untrustedErrorField(d.error ?? 'unknown error')}`,
-                )
-                .join('\n')
-              try {
-                await maybePushAiFeedCollectAlert({
-                  failing: failed.map((d) => ({ sourceCode: d.sourceCode, severity })),
-                  store: createRedisAlertCooldownStore(resolveAlertCooldownRedis(server)),
-                  log: server.log,
-                  // 邮件正文照旧列出**全部**在坏的源(不只是新坏的那个):人要知道现在整体坏成什么样。
-                  // 送达判定取"至少一条通道确认成功",全落空则不进冷却(下一轮照发)。
-                  push: async () => {
-                    const pushed = await pushAlertWithResult({
-                      title: `AI 资讯采集失败告警（${failed.length}/${result.fetchedSources} 源失败）`,
-                      message: capAlertMessage(
-                        `本轮采集共 ${result.totalItems} 条，${result.fetchedSources} 源，其中 ${failed.length} 源失败：\n${failedList}`,
-                      ),
-                      severity,
-                      source: 'ai-feed-collect',
-                      metadata: {
-                        totalItems: result.totalItems,
-                        fetchedSources: result.fetchedSources,
-                        failedCount: failed.length,
-                        failedSources: failed.map((d) => d.sourceCode),
-                      },
-                    })
-                    return Object.values(pushed).some(Boolean)
+            const collectFailure =
+              failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)
+            if (!collectFailure) {
+              aiFeedFailureStreak = 0
+            } else {
+              aiFeedFailureStreak += 1
+              if (aiFeedFailureStreak < 2) {
+                server.log.warn(
+                  {
+                    failedSources: failed.length,
+                    fetchedSources: result.fetchedSources,
+                    streak: aiFeedFailureStreak,
                   },
-                })
-              } catch (err) {
-                server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
+                  'ai-feed-collect 首轮失败,未达连续两轮阈值,只记日志',
+                )
+              } else {
+                const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
+                const severity =
+                  ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
+                const failedList = failed
+                  .map(
+                    (d) =>
+                      `- ${flattenUntrustedText(d.sourceCode) || '(未知源)'} → ${untrustedErrorField(d.error ?? 'unknown error')}`,
+                  )
+                  .join('\n')
+                try {
+                  await maybePushAiFeedCollectAlert({
+                    failing: failed.map((d) => ({ sourceCode: d.sourceCode, severity })),
+                    store: createRedisAlertCooldownStore(resolveAlertCooldownRedis(server)),
+                    log: server.log,
+                    // 邮件正文照旧列出**全部**在坏的源(不只是新坏的那个):人要知道现在整体坏成什么样。
+                    // 送达判定取"至少一条通道确认成功",全落空则不进冷却(下一轮照发)。
+                    push: async () => {
+                      const pushed = await pushAlertWithResult({
+                        title: `AI 资讯采集失败告警（${failed.length}/${result.fetchedSources} 源失败）`,
+                        message: capAlertMessage(
+                          `本轮采集共 ${result.totalItems} 条，${result.fetchedSources} 源，其中 ${failed.length} 源失败：\n${failedList}`,
+                        ),
+                        severity,
+                        source: 'ai-feed-collect',
+                        metadata: {
+                          totalItems: result.totalItems,
+                          fetchedSources: result.fetchedSources,
+                          failedCount: failed.length,
+                          failedSources: failed.map((d) => d.sourceCode),
+                        },
+                      })
+                      return Object.values(pushed).some(Boolean)
+                    },
+                  })
+                } catch (err) {
+                  server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
+                }
               }
             }
             try {
