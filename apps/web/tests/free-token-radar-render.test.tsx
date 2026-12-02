@@ -29,6 +29,8 @@ import type {
   FreeTokenOffer,
   FreeTokenOffersResponse,
 } from '@ihui/api-client'
+// import() 类型注解被 @typescript-eslint/consistent-type-imports 禁止 ⇒ 顶层 import type 取模块类型
+import type * as ApiClientModule from '@ihui/api-client'
 
 import { FreeTokenRadar } from '../app/(main)/free-ai/FreeTokenRadar'
 import { FreeTokenCards } from '../app/(main)/free-ai/FreeTokenCards'
@@ -50,7 +52,7 @@ const { mockApi, gate } = vi.hoisted(() => ({
 // 会调 api-client 的多个注册口（setTokenProvider / setBaseUrl / setStreamBaseUrl / …）。
 // 整体替换 mock 会逐个缺失，这里展开真实模块、只覆盖测试要打的 6 个接口。
 vi.mock('@ihui/api-client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@ihui/api-client')>()
+  const actual = await importOriginal<typeof ApiClientModule>()
   return { ...actual, ...mockApi }
 })
 
@@ -264,7 +266,7 @@ describe('FreeTokenRadar 渲染', () => {
   it('已结束的条目单独成组，不偷偷消失', async () => {
     mockApi.listFreeTokenOffers.mockResolvedValue({
       success: true,
-      data: offersPayload([offer({ status: 'ended', endedAt: '2026-11-28T00:00:00.000Z' })])
+      data: offersPayload([offer({ status: 'ended', endedAt: '2026-11-28T00:00:00.000Z' })]),
     })
     render(wrap(<FreeTokenRadar />))
     expect((await screen.findAllByText('已结束')).length).toBeGreaterThan(0)

@@ -145,7 +145,12 @@ const SAMPLE_HTML = `<section style="padding:24px;font-family:system-ui">
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>
+    <div
+      className={cn(
+        'rounded-2xl border border-slate-200 bg-white p-5 shadow-elevation-sm',
+        className,
+      )}
+    >
       {children}
     </div>
   )

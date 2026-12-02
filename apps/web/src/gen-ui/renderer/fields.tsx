@@ -103,7 +103,7 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
                 className={cn(
                   'rounded-md border px-2.5 py-1 text-sm transition-colors',
                   active
-                    ? 'border-primary bg-primary/10 text-primary'
+                    ? 'border-stroke-selected bg-primary/10 text-primary'
                     : 'border-input text-muted-foreground hover:text-foreground',
                 )}
               >

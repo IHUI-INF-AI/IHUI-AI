@@ -27,8 +27,9 @@
 
 刻意不做:
     · 不做 WebRTC/AEC —— 端侧采集与回声消除在客户端,本模块只吃 PCM 16k mono s16le。
-    · 不猜引擎 delta 事件结构:第一版回复文本按 `finalResponse` 整段拿,
-      分句合成流水下发;**引擎 delta 直连合成是下一刀**,这里不假装已经流式生成。
+    · 不猜引擎 delta 事件结构:回复文本按 `finalResponse` 整段拿,
+      分句合成流水下发;直连 LLM 那条路径走真正的流式增量(见 `_direct_stream`),
+      引擎回落路径仍是整段。两条路径共用同一套切句与合成队列,协议一致。
     · 不落盘、不新建第二套判据(复用 realtime_voice_session / voice_barge_in)。
 
 协议(客户端 ↔ 服务端):
@@ -37,7 +38,7 @@
     上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
     下行文本: ready / frame / stt / final / segment_start / segment_end / turn_end /
               interrupted / error
-    下行二进制: 逐段 mp3 音频块(mime audio/mpeg)
+    下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
 """
 
 from __future__ import annotations
@@ -62,7 +63,6 @@ from ..core.voice_barge_in import (
     SEGMENT_TAIL_SILENCE_MS,
     VOICED_RMS_THRESHOLD,
     policy_payload,
-    split_speech_segments,
 )
 
 logger = logging.getLogger(__name__)
@@ -122,6 +122,124 @@ async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) 
     if response is None or "error" in response:
         raise RuntimeError(str((response or {}).get("error", {}).get("message", "引擎执行失败")))
     return str(response["result"].get("finalResponse") or "")
+
+
+# 语音直连对话历史(2026-12-01):按引擎线程 id 存,只留最近 6 轮。
+# 为什么自己管:直连路径不经过引擎,历史没人替我们记;而语音的多轮指代
+# ("再具体点""那个呢")全靠它。进程重启即丢,语音会话本来就是短时的。
+_VOICE_HISTORY: dict[str, list[dict[str, str]]] = {}
+_VOICE_HISTORY_TURNS = 12  # 12 条消息 = 6 轮问答
+
+
+async def _direct_stream(
+    thread_id: str, text: str, user_id: str, role_id: int
+):
+    """直连 LLM 的流式生成器:逐段吐正文增量,失败才回落引擎整段。
+
+    为什么是生成器而不是返回整段(2026-12-01 第二刀):首句 6~20 字一到就能送合成,
+    不必等整段回复写完。实测首字 1.7 秒、整段 1.75 秒时差距不大,但回复一长(30 字以上)
+    整段等就是白白多等几百毫秒到一两秒 —— 这一刀压的是**真实长回复**的首响。
+
+    回落口径不变:配置缺失 / 上游报错 / 正文为空 —— 三种情况交给引擎,用户至少能听到
+    回答。区别只在于**已经吐出过正文之后**不再回落:用户已经听到开头了,再整段重来
+    会听到两遍,宁可按已吐出的收尾。
+    """
+    from app.core import llm_direct
+    from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+    if not llm_direct.available():
+        yield await _engine_prompt(thread_id, text, user_id, role_id)
+        return
+
+    history = _VOICE_HISTORY.setdefault(thread_id, [])
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
+        *history,
+        {"role": "user", "content": text},
+    ]
+    parts: list[str] = []
+    try:
+        async for piece in llm_direct.stream_reply(messages):
+            if not piece:
+                continue
+            parts.append(piece)
+            yield piece
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001 - 直连失败即回落,不让用户白等
+        logger.warning("[voice-stream] 直连失败(已吐 %d 段): %s", len(parts), e)
+        if not parts:
+            yield await _engine_prompt(thread_id, text, user_id, role_id)
+            return
+
+    reply = "".join(parts).strip()
+    if not reply:
+        logger.warning("[voice-stream] 直连返回空正文,回落引擎")
+        yield await _engine_prompt(thread_id, text, user_id, role_id)
+        return
+
+    history.append({"role": "user", "content": text})
+    history.append({"role": "assistant", "content": reply})
+    del history[:-_VOICE_HISTORY_TURNS]
+
+
+async def _direct_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
+    """整段形态的直连回复(自测脚本与回落路径用),内部消费 `_direct_stream`。"""
+    parts: list[str] = []
+    async for piece in _direct_stream(thread_id, text, user_id, role_id):
+        parts.append(piece)
+    return "".join(parts).strip()
+
+
+# ── 流式切句(2026-12-01 第二刀) ─────────────────────────────────────────────
+# 边收正文边切"能开口的整句":句末标点必切,长逗号软切(>=20 字,避免一句话拖太长)。
+# 首段门槛比后续低(8 vs 6):首段越早出音频越好,但也不能碎到"我去"两个字一句。
+_SPEAK_HARD_BREAKS = "。！？!?；;\n"
+_SPEAK_SOFT_BREAKS = "，,、"
+_FIRST_SEGMENT_MIN_CHARS = 8
+_SEGMENT_MIN_CHARS = 6
+_SOFT_BREAK_MIN_CHARS = 20
+# 首段的软切门槛更低(实测 2026-12-01):单句长回复(34 字只有一个句号)时,
+# 按 20 字软切根本切不出来,首段音频要等到整段生成完(2606ms)。降到 12 字后
+# 第一口气在 12~14 字就能出音频,代价是段间拼接处多一次,自然度略降 ——
+# 首响优先,后续段仍按 20 字,不让整场都碎。
+_FIRST_SOFT_BREAK_MIN_CHARS = 12
+
+# ── 等待填充音(2026-12-01 第三刀) ────────────────────────────────────────────
+# 号池渠道的首 token 稳定在 1.8 秒上下,其中约 1 秒是模型自己的"思考"
+# (实测 llm_reason_probe:首条思考 1844ms、首条正文 2809ms,思考吃掉 965ms,
+# 且 reasoning_effort/enable_thinking/chat_template_kwargs 三种关思考写法全部无效)。
+# 这 1 秒本机压不掉,但可以「不让用户听见空白」:超过阈值还没吐正文,先补一声
+# 极短的"嗯",把体感首响从 1.8 秒拉到 0.9 秒。这不是假装回答,是完整的、
+# 和豆包/Siri 同型的思考提示音 —— 只补一次,不循环,不掩盖真实延迟。
+_FILLER_TEXT = "嗯,"
+_FILLER_DELAY_SECONDS = 0.9
+
+
+def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
+    """从缓冲区切出可合成的整句,返回(切出的句子列表,剩下的尾巴)。
+
+    纯函数、无 IO:只为"什么时候可以开口"做判定,切出来的片段直接进合成队列。
+    """
+    out: list[str] = []
+    start = 0
+    min_chars = _FIRST_SEGMENT_MIN_CHARS if first else _SEGMENT_MIN_CHARS
+    soft_min = _FIRST_SOFT_BREAK_MIN_CHARS if first else _SOFT_BREAK_MIN_CHARS
+    for i, ch in enumerate(buf):
+        seg_len = i + 1 - start
+        if seg_len < min_chars:
+            continue
+        if ch in _SPEAK_HARD_BREAKS:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+    return out, buf[start:]
 
 
 async def _warm_engines() -> None:
@@ -185,11 +303,21 @@ async def _tts(text: str, voice: str) -> bytes:
 
 
 async def _new_thread(user_id: str, role_id: int) -> str:
-    """建一条引擎线程(语音会话不绑线程时用)。"""
+    """建一条引擎线程(语音会话不绑线程时用)。
+
+    2026-12-01:`lightMode=true` 让引擎走语音轻对话档 —— 不带工具(号池渠道不支持
+    function calling)、system 换成约 150 token 的短 prompt(通用 prompt 实测 2.2 万
+    token,单这一项就把首响推到十几秒)。
+    """
     from .engine_voice import _engine_call
 
     started = await _engine_call(
-        {"jsonrpc": "2.0", "id": 1, "method": "thread.start", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "thread.start",
+            "params": {"lightMode": True},
+        },
         user_id,
         role_id,
     )
@@ -328,46 +456,106 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             return
         await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms})
 
-        try:
-            reply = await _engine_prompt(thread_id, transcript, user_id, role_id)
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:  # noqa: BLE001 - 引擎失败回错误帧
-            await conn.text({"type": "error", "stage": "engine", "message": f"{type(e).__name__}: {e}"})
-            return
-        reply_ms = round((time.perf_counter() - t0) * 1000, 1)
-        await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
+        # 真流式(2026-12-01 第二刀):正文一吐句子就进合成队列,合成与生成并行。
+        # 早先的做法是「整段正文到手 → split_speech_segments → 逐段合成」,首段音频
+        # 要等整段生成完才排队。回复越长,白等越久。这里换成生产者(拉正文)与
+        # 消费者(合成下发)两个协程,队列串行保证段落顺序,二进制帧不会交错。
+        queue: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue()
+        first_audio: list[float | None] = [None]
+        first_reply: list[float | None] = [None]
+        emitted: list[int] = [0]
 
-        # 首段短切实测结论(2026-12-01,本机 tts_first_byte_probe + voice_stream_selftest):
-        # edge-tts 的首字节由「到微软服务的往返抖动」主导 —— 8 字 1.0~1.4 秒、21 字 1.4~3.4 秒,
-        # 与字数基本无关;把首段压到 12 字反而多一次合成往返(实测总时长 6.7 秒 → 8.7 秒)。
-        # 所以这里维持默认切分,first_segment_max_chars 留给换掉 edge-tts 之后再开。
-        segments = split_speech_segments(reply)
-        first_audio_ms: float | None = None
-        emitted = 0
-        for index, segment in enumerate(segments):
+        async def _speak_worker() -> None:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    return
+                index, segment = item
+                try:
+                    audio = await _tts(segment, tts_voice)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "tts",
+                            "index": index,
+                            "message": f"{type(e).__name__}: {e}",
+                        }
+                    )
+                    continue
+                if first_audio[0] is None:
+                    first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                await conn.text({"type": "segment_start", "index": index, "text": segment})
+                await conn.binary(audio)
+                await conn.text({"type": "segment_end", "index": index})
+                emitted[0] += 1
+
+        worker = asyncio.create_task(_speak_worker())
+
+        async def _late_filler() -> None:
+            """首字迟迟不来时补一声"嗯",只为不让用户听见静默。
+
+            判据:阈值到点那一刻**还没有任何正文**才补。已经吐字就什么都不做 ——
+            用户已经在听了,再插一声反而打断。失败静默(填充音是锦上添花,不是链路)。
+            """
+            await asyncio.sleep(_FILLER_DELAY_SECONDS)
+            if first_reply[0] is not None:
+                return
+            await queue.put((-1, _FILLER_TEXT))
+
+        filler = asyncio.create_task(_late_filler())
+        buf = ""
+        seg_index = 0
+        reply_parts: list[str] = []
+        error_frame: dict[str, Any] | None = None
+        try:
+            async for piece in _direct_stream(thread_id, transcript, user_id, role_id):
+                if first_reply[0] is None:
+                    first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
+                reply_parts.append(piece)
+                buf += piece
+                ready, buf = _cut_speakable(buf, first=seg_index == 0)
+                for segment in ready:
+                    await queue.put((seg_index, segment))
+                    seg_index += 1
+        except asyncio.CancelledError:
+            # 用户打断:立刻停合成,不再往队列塞尾巴(塞了就是把不该说的话接着说)。
+            filler.cancel()
+            worker.cancel()
             try:
-                audio = await _tts(segment, tts_voice)
-            except asyncio.CancelledError:
-                raise
-            except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
-                await conn.text(
-                    {
-                        "type": "error",
-                        "stage": "tts",
-                        "index": index,
-                        "message": f"{type(e).__name__}: {e}",
-                    }
-                )
-                continue
-            if first_audio_ms is None:
-                first_audio_ms = round((time.perf_counter() - t0) * 1000, 1)
-            await conn.text(
-                {"type": "segment_start", "index": index, "text": segment}
-            )
-            await conn.binary(audio)
-            await conn.text({"type": "segment_end", "index": index})
-            emitted += 1
+                await worker
+            except (asyncio.CancelledError, Exception):
+                pass
+            raise
+        except Exception as e:  # noqa: BLE001 - 生成失败回错误帧,但已切出的段照旧播完
+            error_frame = {
+                "type": "error",
+                "stage": "engine",
+                "message": f"{type(e).__name__}: {e}",
+            }
+
+        # 正常收尾:先掐掉没到点的填充音,再把最后不足一句的尾巴补上。
+        filler.cancel()
+        tail = buf.strip()
+        if tail:
+            await queue.put((seg_index, tail))
+            seg_index += 1
+        await queue.put(None)
+        await worker
+
+        reply = "".join(reply_parts).strip()
+        reply_ms = first_reply[0] if first_reply[0] is not None else round(
+            (time.perf_counter() - t0) * 1000, 1
+        )
+        if error_frame is None:
+            await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
+        else:
+            # 有正文就先给文本,再报错误帧;一条都没有才只报错
+            if reply:
+                await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
+            await conn.text(error_frame)
 
         total_ms = round((time.perf_counter() - t0) * 1000, 1)
         await conn.text(
@@ -376,9 +564,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 "metrics": {
                     "sttMs": stt_ms,
                     "engineMs": reply_ms,
-                    "firstAudioMs": first_audio_ms,
+                    "firstAudioMs": first_audio[0],
                     "totalMs": total_ms,
-                    "segments": emitted,
+                    "segments": emitted[0],
                     "frames": len(ledger),
                 },
             }

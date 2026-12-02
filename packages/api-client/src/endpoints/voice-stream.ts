@@ -15,17 +15,17 @@
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error
- *   下行二进制: 逐段 mp3 音频块
+ *   下行二进制: 逐段音频块(piper 出 WAV / edge-tts 出 MP3,按 audio/* 解码)
  *
  * 关键指标:`turn_end.metrics.firstAudioMs` = commit → 第一段音频下发的毫秒数,
  * 由服务端实测,客户端不估算。
  */
 
-/** 下行二进制音频块(每块是完整一段 mp3,可直接交给播放器) */
+/** 下行二进制音频块(每块是完整一段音频(piper WAV / edge-tts MP3),按 audio/* 解码) */
 export interface VoiceAudioChunk {
   /** 段序号(与 segment_start 的 index 对齐) */
   index: number
-  /** mp3 字节 */
+  /** 音频字节(piper WAV 或 edge-tts MP3) */
   data: Uint8Array
 }
 
@@ -122,7 +122,7 @@ export class VoiceStreamClient {
     return () => this.listeners.delete(handler)
   }
 
-  /** 订阅音频块(每块是一整段 mp3) */
+  /** 订阅音频块(每块是一整段音频(WAV 或 MP3)) */
   onAudio(handler: (chunk: VoiceAudioChunk) => void): () => void {
     this.audioListeners.add(handler)
     return () => this.audioListeners.delete(handler)
@@ -241,3 +241,4 @@ export class VoiceStreamClient {
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

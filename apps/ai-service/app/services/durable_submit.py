@@ -161,6 +161,49 @@ async def list_durable(
     return [task.to_dict() for task in tasks]
 
 
+async def cancel_durable(
+    task_id: str,
+    *,
+    owner_id: str | None = None,
+    reason: str = "",
+    store: AgentTaskStore | None = None,
+) -> dict[str, Any]:
+    """撤一枚持久任务(2026-12-01 撤销刀)。
+
+    `owner_id` 传空表示内部/运维通道,不校验归属;给了值就只允许撤自己的活。
+
+    返回四种结果,必须分得清,否则调用方会把"撤不动"误当"撤成功":
+      · cancelled=True                     —— 真撤了
+      · reason=not_found                   —— 库里没这枚
+      · reason=owner_mismatch              —— 有这枚,但不是你的
+      · reason=not_cancellable             —— 有这枚也是你的,但已经是终态
+
+    为什么先 get 再 cancel:store 的 CAS 把"不存在"和"归属人不符"吞成同一个
+    None,对外就分不清是越权还是没这活。两句话换一个明确的三态,值。
+    """
+    target = store if store is not None else agent_task_store
+    existing: AgentTask | None = await target.get(task_id)
+    if existing is None:
+        return {"cancelled": False, "task_id": task_id, "reason": "not_found"}
+    if owner_id is not None and existing.owner_id != owner_id:
+        return {"cancelled": False, "task_id": task_id, "reason": "owner_mismatch"}
+    cancelled: AgentTask | None = await target.cancel(
+        task_id, owner_id=owner_id, reason=reason
+    )
+    if cancelled is None:
+        return {
+            "cancelled": False,
+            "task_id": task_id,
+            "reason": "not_cancellable",
+            "state": existing.state,
+        }
+    return {
+        "cancelled": True,
+        "task_id": cancelled.task_id,
+        "state": cancelled.state,
+    }
+
+
 async def durable_stats(*, store: AgentTaskStore | None = None) -> dict[str, int]:
     """按状态统计队列水位(供健康检查与看板用)。
 
@@ -180,6 +223,7 @@ __test__ = {
     "submit_durable": submit_durable,
     "get_durable": get_durable,
     "list_durable": list_durable,
+    "cancel_durable": cancel_durable,
     "durable_stats": durable_stats,
     "_default_goal": _default_goal,
 }
