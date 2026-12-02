@@ -328,6 +328,11 @@
     }
   },
   "login": {
+    "login": "ログイン",
+    "loginFailed": "ログインに失敗しました。再試行してください。",
+    "wechatOneClick": "WeChatワンクリックログイン",
+    "webAuthLogin": "Web認証ログイン",
+    "passwordLogin": "パスワードログイン",
     "platformWechat": "微信",
     "platformLark": "飛書",
     "platformDingTalk": "DingTalk",
@@ -4618,8 +4623,14 @@
     "textRequired": "記憶内容を入力してください",
     "uncategorized": "未分類"
   },
+  "chatRoom": {
+    "incompleteUserInfo": "ユーザー情報が不完全です。再ログインしてください。",
+    "wechatOnly": "この機能はWeChat内でのみ利用できます。",
+    "cannotOpenLink": "リンクを開けません。後でもう一度お試しください。"
+  },
   "aiWorld": {
     "title": "AI ワールド",
+    "benchmark": "ベンチマーク",
     "empty": "コンテンツがありません",
     "emptyHint": "AI ワールドのコンテンツは近日公開",
     "favorites": "お気に入り",

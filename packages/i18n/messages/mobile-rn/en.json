@@ -328,6 +328,11 @@
     }
   },
   "login": {
+    "login": "Log in",
+    "loginFailed": "Login failed. Please try again.",
+    "wechatOneClick": "WeChat one-click login",
+    "webAuthLogin": "Web authorization login",
+    "passwordLogin": "Password login",
     "platformWechat": "WeChat",
     "platformLark": "Lark",
     "platformDingTalk": "DingTalk",
@@ -4629,8 +4634,14 @@
       "upgradeFailed": "Mark failed"
     }
   },
+  "chatRoom": {
+    "incompleteUserInfo": "User information is incomplete. Please sign in again.",
+    "wechatOnly": "This feature is only available inside WeChat.",
+    "cannotOpenLink": "Unable to open the link. Please try again."
+  },
   "aiWorld": {
     "title": "AI World",
+    "benchmark": "Benchmarks",
     "empty": "No content",
     "emptyHint": "Great AI World content is on the way",
     "favorites": "Favorites",

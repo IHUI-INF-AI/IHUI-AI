@@ -328,6 +328,11 @@
     }
   },
   "login": {
+    "login": "登入",
+    "loginFailed": "登入失敗，請重試",
+    "wechatOneClick": "微信一鍵登入",
+    "webAuthLogin": "網頁授權登入",
+    "passwordLogin": "帳號密碼登入",
     "platformWechat": "微信",
     "platformLark": "飛書",
     "platformDingTalk": "釘釘",
@@ -4581,6 +4586,17 @@
   "memory": {
     "detail": "詳情",
     "title": "我的記憶",
+    "tab": {
+      "interactive": "互動",
+      "longterm": "長期記憶"
+    },
+    "longTerm": {
+      "empty": "暫無長期記憶",
+      "emptyHint": "與 AI 的長期對話所沉澱的記憶會顯示在這裡",
+      "loadFailed": "長期記憶載入失敗",
+      "upgrade": "解鎖長期記憶",
+      "upgradeFailed": "解鎖失敗"
+    },
     "empty": "暫無記憶",
     "emptyHint": "與 AI 的長期對話記憶會保存在這裡",
     "loadFailed": "記憶載入失敗",
@@ -4618,8 +4634,14 @@
     "textRequired": "請輸入記憶內容",
     "uncategorized": "未分類"
   },
+  "chatRoom": {
+    "incompleteUserInfo": "使用者資訊不完整，請重新登入",
+    "wechatOnly": "此功能僅支援在微信內開啟",
+    "cannotOpenLink": "無法開啟連結，請稍後再試"
+  },
   "aiWorld": {
     "title": "AI 世界",
+    "benchmark": "基準測試",
     "empty": "暫無內容",
     "emptyHint": "AI 世界的精彩內容正在路上",
     "favorites": "收藏",

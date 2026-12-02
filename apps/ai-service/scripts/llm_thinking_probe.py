@@ -36,7 +36,8 @@ VARIANTS: list[tuple[str, dict]] = [
 
 
 def load_credential() -> tuple[str, str]:
-    lines = [ln.strip() for ln in open(KEY_FILE, encoding="utf-8") if ln.strip()]
+    with open(KEY_FILE, encoding="utf-8") as key_file:
+        lines = [ln.strip() for ln in key_file if ln.strip()]
     return lines[0], lines[1]
 
 

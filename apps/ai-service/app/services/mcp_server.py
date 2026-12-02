@@ -10494,6 +10494,9 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     ai_tax_filing as _ai_tax_filing,
 )
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
+)
 
 # G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具(artifact_tools,
 # payload 落 tmp/artifacts 白名单目录 + 元数据经 artifacts_store 挂会话附件)
@@ -10594,12 +10597,6 @@ from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
-    search_knowledge as _search_knowledge,
-)
-from ..tools import (  # noqa: E402
-    ai_tutor as _ai_tutor,
-)
-from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
 from ..tools import (
@@ -10616,6 +10613,9 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     publish_preflight as _publish_preflight,
+)
+from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
 )
 
 # G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。

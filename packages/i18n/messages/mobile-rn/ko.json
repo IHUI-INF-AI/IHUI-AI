@@ -328,6 +328,11 @@
     }
   },
   "login": {
+    "login": "로그인",
+    "loginFailed": "로그인 실패, 다시 시도하세요.",
+    "wechatOneClick": "위챗 원클릭 로그인",
+    "webAuthLogin": "웹 인증 로그인",
+    "passwordLogin": "비밀번호 로그인",
     "platformWechat": "위챗",
     "platformLark": "페이스부(Lark)",
     "platformDingTalk": "딩톡",
@@ -4581,6 +4586,17 @@
   "memory": {
     "detail": "상세",
     "title": "내 메모리",
+    "tab": {
+      "interactive": "상호작용",
+      "longterm": "장기 기억"
+    },
+    "longTerm": {
+      "empty": "장기 기억이 없습니다",
+      "emptyHint": "AI와의 장기 대화에서 추출한 기억이 여기에 표시됩니다",
+      "loadFailed": "장기 기억 로드 실패",
+      "upgrade": "장기 기억 잠금 해제",
+      "upgradeFailed": "잠금 해제 실패"
+    },
     "empty": "메모리가 없습니다",
     "emptyHint": "AI와의 장기 대화 메모리가 여기에 저장됩니다",
     "loadFailed": "메모리 로드 실패",
@@ -4618,8 +4634,14 @@
     "textRequired": "기억 내용을 입력하세요",
     "uncategorized": "미분류"
   },
+  "chatRoom": {
+    "incompleteUserInfo": "사용자 정보가 불완전합니다. 다시 로그인하세요.",
+    "wechatOnly": "이 기능은 WeChat 내에서만 사용할 수 있습니다.",
+    "cannotOpenLink": "링크를 열 수 없습니다. 잠시 후 다시 시도하세요."
+  },
   "aiWorld": {
     "title": "AI 월드",
+    "benchmark": "벤치마크",
     "empty": "콘텐츠가 없습니다",
     "emptyHint": "AI 월드의 멋진 콘텐츠가 곧 공개됩니다",
     "favorites": "즐겨찾기",

@@ -328,6 +328,11 @@
     }
   },
   "login": {
+    "login": "登录",
+    "loginFailed": "登录失败，请重试",
+    "wechatOneClick": "微信一键登录",
+    "webAuthLogin": "网页授权登录",
+    "passwordLogin": "账号密码登录",
     "platformWechat": "微信",
     "platformLark": "飞书",
     "platformDingTalk": "钉钉",
@@ -4629,8 +4634,14 @@
       "upgradeFailed": "标记失败"
     }
   },
+  "chatRoom": {
+    "incompleteUserInfo": "用户信息不完整，请重新登录",
+    "wechatOnly": "该功能仅支持在微信内打开",
+    "cannotOpenLink": "无法打开链接，请稍后重试"
+  },
   "aiWorld": {
     "title": "AI 世界",
+    "benchmark": "基准测试",
     "empty": "暂无内容",
     "emptyHint": "AI 世界的精彩内容正在路上",
     "favorites": "收藏",
