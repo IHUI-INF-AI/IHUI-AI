@@ -148,6 +148,9 @@ async def _direct_stream(
     from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
     if not llm_direct.available():
+        # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
+        # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
+        logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
         yield await _engine_prompt(thread_id, text, user_id, role_id)
         return
 
