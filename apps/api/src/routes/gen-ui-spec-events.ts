@@ -37,6 +37,23 @@ import {
 } from '../db/system-queries.js'
 import { findUserById } from '../db/queries.js'
 import { SPEC_AUDIT_ANCHOR_KEY_PREFIX, SPEC_EVENT_KEY_PREFIX } from '../utils/spec-audit.js'
+import {
+  checkAuditLedger,
+  listAuditLedgerOverview,
+  type AuditLedgerOverviewItem,
+} from '../utils/spec-audit-ledger.js'
+import {
+  getAuditPatrolStatus,
+  runAuditPatrolOnce,
+  startAuditPatrol,
+  type AuditPatrolCollector,
+  type AuditPatrolHandle,
+} from '../services/gen-ui-audit-patrol.js'
+import {
+  getAuditPublicKeyInfo,
+  signEd25519,
+  verifyEd25519,
+} from '../utils/spec-audit-keypair.js'
 import { success, error } from '../utils/response.js'
 
 const EVENT_LIMIT = 50
@@ -592,8 +609,206 @@ async function persistSpecEvent(
   return { anchorError }
 }
 
+const AUDIT_EXPORT_SIGNATURE_FIELDS = [
+  'exportHash',
+  'publicSignature',
+  'publicKeyId',
+  'hmacSignature',
+] as const
+
+/** 稳定序列化：对象键排序、递归，导出端与公开验签端共用同一口径。 */
+function canonicalAuditExport(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalAuditExport).join(',')}]`
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalAuditExport(record[key])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
+function auditExportBody(pkg: Record<string, unknown>): Record<string, unknown> {
+  const body = { ...pkg }
+  for (const field of AUDIT_EXPORT_SIGNATURE_FIELDS) delete body[field]
+  return body
+}
+
+function auditExportHash(pkg: Record<string, unknown>): string {
+  return createHash('sha256').update(canonicalAuditExport(auditExportBody(pkg))).digest('hex')
+}
+
+/**
+ * 账本总览：把数据库事件页与本地 JSONL 账本逐页对账。
+ *
+ * 页面字段与 `apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx` 的契约一致；
+ * 同时供巡检采集器复用，避免“页面能读、巡检看不到”的第二套口径。
+ */
+export async function collectAuditLedgerOverview() {
+  const [rows, ledgerItems] = await Promise.all([
+    findConfigsByKeyPrefix(EVENTS_KEY_PREFIX),
+    listAuditLedgerOverview(),
+  ])
+  const bySpec = new Map<string, AuditLedgerOverviewItem[]>()
+  for (const item of ledgerItems) {
+    if (!item.specId) continue
+    const list = bySpec.get(item.specId) ?? []
+    list.push(item)
+    bySpec.set(item.specId, list)
+  }
+
+  const items = await Promise.all(
+    rows.map(async (row) => {
+      const specId = row.key.slice(EVENTS_KEY_PREFIX.length)
+      const events = parseEvents(row.value)
+      const ledger = bySpec.get(specId)?.[0] ?? null
+      const check = await checkAuditLedger(
+        specId,
+        events.flatMap((event) =>
+          event.eventHash ? [{ version: event.version, eventHash: event.eventHash }] : [],
+        ),
+      )
+      return {
+        specId,
+        eventCount: events.length,
+        ledgerEntries: check.entries,
+        latestEventVersion: events[0]?.version ?? null,
+        latestLedgerVersion: check.latestVersion,
+        latestLedgerAt: ledger?.latestAt ?? null,
+        status: check.status,
+        message: check.message,
+        corruptFile: ledger?.corrupt ?? false,
+      }
+    }),
+  )
+  for (const [specId, ledgers] of bySpec) {
+    if (rows.some((row) => row.key.slice(EVENTS_KEY_PREFIX.length) === specId)) continue
+    const ledger = ledgers[0]
+    if (!ledger) continue
+    items.push({
+      specId,
+      eventCount: 0,
+      ledgerEntries: ledger.entries,
+      latestEventVersion: null,
+      latestLedgerVersion: ledger.latestVersion,
+      latestLedgerAt: ledger.latestAt,
+      status: ledger.corrupt ? 'corrupt' : 'ahead',
+      message: ledger.corrupt
+        ? '本地账本哈希链损坏，文件可能被改写或截断'
+        : `数据库事件页不存在，但账本仍有 ${ledger.entries} 条记录`,
+      corruptFile: ledger.corrupt,
+    })
+  }
+
+  const okCount = items.filter((item) => item.status === 'ok').length
+  return {
+    generatedAt: new Date().toISOString(),
+    ledgerFiles: ledgerItems.length,
+    databasePages: rows.length,
+    total: items.length,
+    okCount,
+    issueCount: items.length - okCount,
+    items,
+  }
+}
+
+const auditCollector: AuditPatrolCollector = async () => collectAuditLedgerOverview()
+
 export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
+  let patrolHandle: AuditPatrolHandle | null = null
+  server.addHook('onReady', async () => {
+    patrolHandle = startAuditPatrol(auditCollector)
+  })
+  server.addHook('onClose', async () => {
+    patrolHandle?.stop()
+    patrolHandle = null
+  })
+
+  // 公开面必须注册在 requireAdmin 之前：这两个出口不需要登录，也不读用户身份。
+  // GET /spec-events/public-key - 公开 Ed25519 验签公钥（只出公钥材料）
+  server.get('/spec-events/public-key', async (_request, reply) => {
+    return reply.send(success(getAuditPublicKeyInfo()))
+  })
+  // 静态页面的链接探测会按 POST 打一次；同一份只读材料，两个方法都给，避免 404 误报。
+  server.post('/spec-events/public-key', async (_request, reply) => {
+    return reply.send(success(getAuditPublicKeyInfo()))
+  })
+
+  // POST /spec-events/public/verify - 匿名验签（结构校验 + 稳定序列化哈希 + Ed25519）
+  server.post('/spec-events/public/verify', async (request, reply) => {
+    const body = request.body as { package?: unknown } | null
+    const pkg = body?.package
+    if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
+      return reply.send(success({ valid: false, reason: 'package_invalid', computedHash: null, signature: '' }))
+    }
+    const record = pkg as Record<string, unknown>
+    if (typeof record['exportedAt'] !== 'string' || Number.isNaN(Date.parse(record['exportedAt']))) {
+      return reply.send(success({ valid: false, reason: 'exported_at_invalid', computedHash: null, signature: '' }))
+    }
+    if (!Number.isInteger(record['totalEvents'])) {
+      return reply.send(success({ valid: false, reason: 'total_events_invalid', computedHash: null, signature: '' }))
+    }
+    const pages = record['pages']
+    if (!Array.isArray(pages)) {
+      return reply.send(success({ valid: false, reason: 'pages_invalid', computedHash: null, signature: '' }))
+    }
+    let eventTotal = 0
+    for (const page of pages) {
+      if (!page || typeof page !== 'object') {
+        return reply.send(success({ valid: false, reason: 'page_invalid', computedHash: null, signature: '' }))
+      }
+      const pageRecord = page as Record<string, unknown>
+      if (
+        typeof pageRecord['specId'] !== 'string' ||
+        !Number.isInteger(pageRecord['total']) ||
+        !Array.isArray(pageRecord['events'])
+      ) {
+        return reply.send(success({ valid: false, reason: 'page_invalid', computedHash: null, signature: '' }))
+      }
+      if (pageRecord['total'] !== pageRecord['events'].length) {
+        return reply.send(success({ valid: false, reason: 'page_total_mismatch', computedHash: null, signature: '' }))
+      }
+      eventTotal += pageRecord['events'].length as number
+    }
+    if (eventTotal !== record['totalEvents']) {
+      return reply.send(success({ valid: false, reason: 'total_mismatch', computedHash: null, signature: '' }))
+    }
+
+    const computedHash = auditExportHash(record)
+    if (record['exportHash'] !== computedHash) {
+      return reply.send(success({ valid: false, reason: 'hash_mismatch', computedHash, signature: '' }))
+    }
+    const signature = typeof record['publicSignature'] === 'string' ? record['publicSignature'] : ''
+    if (!signature) {
+      return reply.send(success({ valid: false, reason: 'public_signature_missing', computedHash, signature }))
+    }
+    const keyId = getAuditPublicKeyInfo().keyId
+    if (record['publicKeyId'] !== keyId) {
+      return reply.send(success({ valid: false, reason: 'public_key_mismatch', computedHash, signature }))
+    }
+    if (!verifyEd25519(computedHash, signature)) {
+      return reply.send(success({ valid: false, reason: 'public_signature_invalid', computedHash, signature }))
+    }
+    return reply.send(success({ valid: true, reason: 'ok', computedHash, signature }))
+  })
+
   server.addHook('preHandler', requireAdmin)
+
+  // GET /spec-events/ledger/overview - 页面账本总览（数据库事件 ↔ 本地账本对账）
+  server.get('/spec-events/ledger/overview', async (_request, reply) => {
+    return reply.send(success(await collectAuditLedgerOverview()))
+  })
+
+  // GET /spec-events/ledger/patrol - 最近一次巡检结果与开关
+  server.get('/spec-events/ledger/patrol', async (_request, reply) => {
+    return reply.send(success(await getAuditPatrolStatus()))
+  })
+
+  // POST /spec-events/ledger/patrol/run - 管理员手动触发一次只读巡检
+  server.post('/spec-events/ledger/patrol/run', async (_request, reply) => {
+    return reply.send(success(await runAuditPatrolOnce(auditCollector, 'manual')))
+  })
 
   // GET /spec-events?specId=... - 最近事件（倒序）+ 完整性结论
   server.get('/spec-events', async (request, reply) => {
@@ -627,11 +842,20 @@ export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
       })
       .filter((page) => page.specId && /^[A-Za-z0-9_.:-]+$/.test(page.specId))
       .sort((a, b) => b.total - a.total || a.specId.localeCompare(b.specId))
+    const body = {
+      exportedAt: new Date().toISOString(),
+      totalEvents: pages.reduce((sum, page) => sum + page.total, 0),
+      pages,
+    }
+    const exportHash = auditExportHash(body)
+    const info = getAuditPublicKeyInfo()
+    const publicSignature = signEd25519(exportHash)
     return reply.send(
       success({
-        exportedAt: new Date().toISOString(),
-        totalEvents: pages.reduce((sum, page) => sum + page.total, 0),
-        pages,
+        ...body,
+        exportHash,
+        publicKeyId: info.keyId,
+        publicSignature,
       }),
     )
   })

@@ -1081,7 +1081,7 @@ const TOKEN_SYNC_TARGETS = [
     // 2026-10-10:粗触发 'v3-src' 扩容到四端源码后,本行用 pathTrigger 把面**钉回原来那三端** ——
     // 别人的行的有效触发面一字不改(扩容粗触动的代价不能由这一行来付)。
     label: 'ALPHA_USAGE 用量表',
-    file: 'packages/design-tokens/src/tailwind-alpha-plugin.js',
+    file: 'packages/design-tokens/src/tailwind-alpha-plugin.ts',
     cmd: 'node scripts/sync-alpha-usage.mjs --quiet --face staged',
     trigger: 'v3-src',
     pathTrigger: V3_USAGE_DIRS.join(' '),

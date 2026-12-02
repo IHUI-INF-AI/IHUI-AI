@@ -105,7 +105,7 @@ function Tag({
         : 'bg-muted text-muted-foreground'
   return (
     <span
-      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] leading-none ${cls}`}
+      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-badge leading-none ${cls}`}
     >
       {children}
     </span>
@@ -164,7 +164,7 @@ function SourceValue({ value, sub }: { value: string | null; sub?: string }) {
     <div className="flex flex-col leading-tight">
       <span className="tabular-nums font-medium">{value}</span>
       {sub ? (
-        <span className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">{sub}</span>
+        <span className="mt-0.5 text-badge tabular-nums text-muted-foreground">{sub}</span>
       ) : null}
     </div>
   )
@@ -207,7 +207,7 @@ function ModelCell({
           {openWeights ? <Tag tone="open">开源</Tag> : null}
           {reasoning ? <Tag>推理</Tag> : null}
         </div>
-        <span className="mt-0.5 block text-[10px] text-muted-foreground">{brand.label}</span>
+        <span className="mt-0.5 block text-badge text-muted-foreground">{brand.label}</span>
       </div>
     </div>
   )
@@ -216,13 +216,13 @@ function ModelCell({
 function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <div className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="text-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 truncate text-body font-semibold" title={value}>
         {value}
       </div>
-      <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={detail}>
+      <div className="mt-0.5 truncate text-badge text-muted-foreground" title={detail}>
         {detail}
       </div>
     </div>
@@ -270,7 +270,7 @@ function OverallAllTable({ data }: { data: Data }) {
           placeholder="搜模型或厂商"
           className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
         />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           {rows.length === all.length
             ? `共 ${all.length} 个模型：主榜 ${mainCount} 个（覆盖 ≥5 家），长尾参考 ${longtailCount} 个`
             : `匹配 ${rows.length} / ${all.length} 个模型`}
@@ -295,7 +295,7 @@ function OverallAllTable({ data }: { data: Data }) {
                     <TableCell colSpan={5} className="bg-muted/30 py-2">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="text-label font-semibold text-foreground">长尾参考</span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           覆盖不足 5 家，按覆盖数优先，仅作补充，不参与主榜排名
                         </span>
                       </div>
@@ -318,11 +318,11 @@ function OverallAllTable({ data }: { data: Data }) {
                     <span className="text-body font-semibold tabular-nums">
                       {row.averagePercentile.toFixed(1)}
                     </span>
-                    <span className="ml-1 text-[10px] text-muted-foreground">/100</span>
+                    <span className="ml-1 text-badge text-muted-foreground">/100</span>
                   </TableCell>
                   <TableCell>
                     <span
-                      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                      className={`inline-flex items-center rounded px-1.5 py-0.5 text-badge font-medium tabular-nums ${
                         row.coverage >= 5
                           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                           : row.coverage >= 3
@@ -342,7 +342,7 @@ function OverallAllTable({ data }: { data: Data }) {
                           <span
                             key={id}
                             title={`${SOURCE_LABEL[id]} 第 ${source.rank} / ${source.total} 名，百分位 ${source.percentile}`}
-                            className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                            className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground"
                           >
                             <span className="font-medium text-foreground">{SOURCE_LABEL[id]}</span>
                             <span className="tabular-nums">#{source.rank}</span>
@@ -407,7 +407,7 @@ function CrossTable({ data }: { data: Data }) {
                 </TableCell>
                 <TableCell>
                   <span
-                    className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                    className={`inline-flex items-center rounded px-1.5 py-0.5 text-badge font-medium tabular-nums ${
                       r.coverage >= 3
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                         : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
@@ -448,7 +448,7 @@ function CrossTable({ data }: { data: Data }) {
 function DetailMetric({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="rounded-md border bg-muted/20 px-2.5 py-2">
-      <div className="text-[10px] text-muted-foreground">{label}</div>
+      <div className="text-badge text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-body font-semibold tabular-nums">{value ?? '—'}</div>
     </div>
   )
@@ -511,7 +511,7 @@ function AaTable({ data }: { data: Data }) {
                   <button
                     type="button"
                     onClick={() => setSelected(r)}
-                    className="rounded-md border border-stroke-default px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="rounded-md border border-stroke-default px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     详情
                   </button>
@@ -561,7 +561,7 @@ function AaTable({ data }: { data: Data }) {
               <div>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2">
                   <h3 className="text-label font-semibold">全部单项评测</h3>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-badge text-muted-foreground">
                     百分比项为 0-100，Elo 等原始分原样展示；不是本站自建分
                   </span>
                 </div>
@@ -573,10 +573,10 @@ function AaTable({ data }: { data: Data }) {
                         className="flex items-center justify-between gap-2 rounded border bg-muted/20 px-2 py-1.5"
                         title={b.key}
                       >
-                        <span className="truncate text-[11px] text-muted-foreground">
+                        <span className="truncate text-caption text-muted-foreground">
                           {b.label}
                         </span>
-                        <span className="shrink-0 text-[11px] font-medium tabular-nums">
+                        <span className="shrink-0 text-caption font-medium tabular-nums">
                           {b.score.toFixed(1)}
                           {b.unit === 'percent' ? '%' : ''}
                         </span>
@@ -584,7 +584,7 @@ function AaTable({ data }: { data: Data }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">该模型没有公开单项评测分。</p>
+                  <p className="text-caption text-muted-foreground">该模型没有公开单项评测分。</p>
                 )}
               </div>
             </div>
@@ -638,7 +638,7 @@ function LmarenaTable({ data }: { data: Data }) {
             </option>
           ))}
         </select>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           {active?.count ?? 0} 个模型 · {formatVotes(active?.votes ?? 0)} 票 · 官方全量{' '}
           {active?.count ?? 0} 行，已载入 {rows.length} 行，已显示 {shown.length}
         </span>
@@ -687,7 +687,7 @@ function LmarenaTable({ data }: { data: Data }) {
                 <TableCell className="tabular-nums text-muted-foreground">
                   {r.variance !== undefined ? r.variance.toFixed(2) : '—'}
                 </TableCell>
-                <TableCell className="text-[11px] text-muted-foreground">
+                <TableCell className="text-caption text-muted-foreground">
                   {r.license === 'Proprietary' ? '闭源' : r.license === 'Unknown' ? '—' : '开源'}
                 </TableCell>
               </TableRow>
@@ -742,7 +742,7 @@ function OpenRouterTable({ data }: { data: Data }) {
                 <TableCell className="font-medium tabular-nums">
                   {(r.share * 100).toFixed(1)}%
                 </TableCell>
-                <TableCell className="text-[11px] text-muted-foreground">
+                <TableCell className="text-caption text-muted-foreground">
                   {r.build ?? '—'} · {r.free ? '免费' : '付费'}
                 </TableCell>
               </TableRow>
@@ -759,13 +759,13 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
     return <span className="text-muted-foreground">—</span>
   }
   if (kind === 'bool') {
-    return <span className="text-[11px] text-muted-foreground">{value ? '是' : '否'}</span>
+    return <span className="text-caption text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value === 'string') {
     return <span className="font-[weight:inherit] text-label text-muted-foreground">{value}</span>
   }
   if (typeof value === 'boolean') {
-    return <span className="text-[11px] text-muted-foreground">{value ? '是' : '否'}</span>
+    return <span className="text-caption text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value !== 'number') {
     return (
@@ -844,7 +844,7 @@ function BoardsTable({ data }: { data: Data }) {
           ))}
         </select>
         <span
-          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
             active.live
               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
               : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
@@ -852,14 +852,14 @@ function BoardsTable({ data }: { data: Data }) {
         >
           {active.live ? '官方接口刷新' : '官方页面快照'}
         </span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           数据日 {active.asOf || '—'} · 全量 {active.rows.length} 行
         </span>
         <a
           href={active.url}
           target="_blank"
           rel="noreferrer"
-          className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+          className="ml-auto inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground"
         >
           官方原榜 <ExternalLink className="h-3 w-3" />
         </a>
@@ -875,7 +875,7 @@ function BoardsTable({ data }: { data: Data }) {
           placeholder="搜模型或厂商"
           className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
         />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           {rows.length === active.rows.length
             ? `共 ${active.rows.length} 行，全部来自官方源`
             : `匹配 ${rows.length} / ${active.rows.length} 行`}
@@ -930,13 +930,13 @@ function BoardsTable({ data }: { data: Data }) {
           加载更多（已显示 {visible} / {rows.length}）
         </button>
       ) : null}
-      <p className="text-[10px] leading-relaxed text-muted-foreground">{active.note}</p>
+      <p className="text-badge leading-relaxed text-muted-foreground">{active.note}</p>
       {active.dataset ? (
         <a
           href={active.dataset}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 text-badge text-muted-foreground hover:text-foreground"
         >
           官方数据集/接口 <ExternalLink className="h-3 w-3" />
         </a>
@@ -965,23 +965,23 @@ function SourcesFooter({ data }: { data: Data }) {
               <span className="truncate text-label font-medium">{s.name}</span>
               <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground group-hover:text-foreground" />
             </div>
-            <div className="mt-0.5 truncate text-[10px] text-muted-foreground">{s.metric}</div>
-            <div className="mt-1 text-[10px] tabular-nums text-muted-foreground">数据 {s.asOf}</div>
+            <div className="mt-0.5 truncate text-badge text-muted-foreground">{s.metric}</div>
+            <div className="mt-1 text-badge tabular-nums text-muted-foreground">数据 {s.asOf}</div>
           </a>
         ))}
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{data.methodology}</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-2 text-caption leading-relaxed text-muted-foreground">{data.methodology}</p>
+      <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
         服务端每 6 小时自动从 AA、LMArena、OpenRouter、HELM、SuperCLUE、LiveBench、SWE-bench、Epoch
         官方源刷新一次快照；OpenCompass
         为官方页面快照并明确标注；页面每次打开读取最新快照，不依赖重新构建。最近成功刷新{' '}
         {data.refresh.lastSuccessAt.slice(0, 16).replace('T', ' ')} UTC。
       </p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
         所有数据直接来自上述平台的官方页面或公开数据集；本页不做自建评测，也不生成新的能力分。各榜排名口径不同，不能把一个分数直接当成另一个榜单的分数。OpenRouter
         数据按 CC BY 4.0 署名。
       </p>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-badge text-muted-foreground">
         {data.sources.map((s) => (
           <a
             key={`${s.id}-dataset`}
@@ -1041,7 +1041,7 @@ export function AuthoritativeBenchmark() {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-1.5 text-label text-muted-foreground/70">
             <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
                 data.refresh.mode === 'auto'
                   ? data.refresh.stale
                     ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
@@ -1115,7 +1115,7 @@ export function AuthoritativeBenchmark() {
         {view === 'openrouter' ? <OpenRouterTable data={data} /> : null}
         {view === 'boards' ? <BoardsTable data={data} /> : null}
 
-        <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+        <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground">
           <Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             “全源平均”把 9 家官方榜的名次百分位等权平均，覆盖 ≥5

@@ -87,7 +87,8 @@ export function expectedSplitThreshold(text) {
 /** 时长读数 = fmtDuration 的「N天N小时」形态(单行需求实测 133-143px,裸档 96 放不下)。 */
 export const DURATION_RE = /fmtDuration/
 const BIG_NUM_RE = /['"`]([^'"`]*wb-num[^'"`]*)['"`]/g
-const BIG_FONT_RE = /(?:text-(?:lg|xl|2xl|3xl|4xl)\b|text-\[(?:1[6-9]|[2-9]\d)(?:\.\d+)?px\])/
+const BIG_FONT_RE =
+  /(?:text-(?:lg|xl|2xl|3xl|4xl)\b|text-\[(?:1[6-9]|[2-9]\d)(?:\.\d+)?px\]|text-size-(?:subtitle|title|display(?:-[a-z0-9]+)?)\b)/
 
 /** 某位置所属的网格 class 串(向上找最近的 className="…wb-cells…";必须允许 `mt-2 wb-cells` 这类前缀,
  *  否则带 margin 的网格会整组从射程里静默消失 —— 2026-10-24 实测漏掉 5 枚)。 */

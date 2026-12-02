@@ -68,17 +68,99 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
+      # windows-latest 的 VS 安装目录不再固定为 2022\Enterprise（2026 镜像已换版本目录）。
+      # 不猜目录，直接用 vswhere 找到带 MSVC 的真实安装，注入 VSINSTALLDIR/VCVARSALL 给构建脚本。
+      - name: Locate Visual Studio (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+          $vswhere = $null
+          foreach ($root in $roots) {
+            $candidate = Join-Path $root 'Microsoft Visual Studio\Installer\vswhere.exe'
+            if (Test-Path $candidate) { $vswhere = $candidate; break }
+          }
+          if (-not $vswhere) { throw 'vswhere.exe not found' }
+          $vs = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Out-String).Trim()
+          if (-not $vs) { throw 'Visual Studio with MSVC not found' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) { throw "vcvars64.bat not found under $vs" }
+          "VSINSTALLDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VCVARSALL=$vcvars" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Expose MSVC toolset paths (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        # VS18 的 vcvars64.bat 在这张镜像上返回成功但 PATH 里没有 MSVC;把工具集与 SDK
+        # 的绝对路径显式交给下游,desktop-build 的 VCToolsInstallDir 兜底就能定位 link.exe。
+        run: |
+          $vs = $env:VSINSTALLDIR
+          $tool = Get-ChildItem (Join-Path $vs 'VC\Tools\MSVC') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $tool) { throw 'MSVC toolset not found under VSINSTALLDIR' }
+          $bin = Join-Path $tool.FullName 'bin\Hostx64\x64'
+          if (-not (Test-Path (Join-Path $bin 'link.exe'))) { throw "link.exe not found: $bin" }
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $ver = Get-ChildItem (Join-Path $sdk 'Include') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $ver) { throw 'Windows SDK include directory not found' }
+          $lib = @(
+            (Join-Path $tool.FullName 'lib\x64'),
+            (Join-Path $sdk "Lib\$($ver.Name)\ucrt\x64"),
+            (Join-Path $sdk "Lib\$($ver.Name)\um\x64")
+          ) | Where-Object { Test-Path $_ }
+          $inc = @(
+            (Join-Path $tool.FullName 'include'),
+            (Join-Path $sdk "Include\$($ver.Name)\ucrt"),
+            (Join-Path $sdk "Include\$($ver.Name)\shared"),
+            (Join-Path $sdk "Include\$($ver.Name)\um"),
+            (Join-Path $sdk "Include\$($ver.Name)\winrt"),
+            (Join-Path $sdk "Include\$($ver.Name)\cppwinrt")
+          ) | Where-Object { Test-Path $_ }
+          "VCToolsInstallDir=$($tool.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VCINSTALLDIR=$vs\VC" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "LIB=$($lib -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "INCLUDE=$($inc -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WindowsSdkDir=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "UniversalCRTSdkDir=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "UCRTVersion=$($ver.Name)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WindowsSDKVersion=$($ver.Name)\" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "MSVC toolset: $($tool.FullName); Windows SDK: $($ver.Name)"
+
+      - name: Disable broken VS optional ext scripts (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        # VS 18.12.1 镜像里 clang_cl/cmake/ConnectionManagerExe 三个可选扩展脚本会返回 1,
+        # 把 VsDevCmd 的 errcount 抬成非零,导致 vcvars64.bat 整体 exit 1。Rust 链接不需要它们。
+        run: |
+          $ext = Join-Path $env:VSINSTALLDIR 'Common7\Tools\vsdevcmd\ext'
+          foreach ($name in @('clang_cl.bat', 'cmake.bat', 'ConnectionManagerExe.bat')) {
+            $path = Join-Path $ext $name
+            if (Test-Path -LiteralPath $path) {
+              Rename-Item -LiteralPath $path -NewName "$name.disabled" -Force
+              Write-Host "disabled optional ext script: $name"
+            }
+          }
+
       - name: Build desktop bundle (tauri build)
         working-directory: apps/desktop
-        # 2026-10-10 修:updater 签名私钥注入(历史 dispatch/tag run 三平台全挂的唯一根因——
-        # bundle 全部构建成功后缺 TAURI_SIGNING_PRIVATE_KEY 而失败,secret 建了却从未接线)
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
-        run: pnpm build
+        # 桌面端按用户口径不签名:CI 走 tauri.ci.json 关掉 updater 产物,不再依赖签名 secret。
+        run: pnpm build:ci
+
+      - name: Package macOS dmg (hdiutil, no Finder scripting)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(find apps/desktop/src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP" ]; then
+            echo "未找到 macOS .app 产物"
+            exit 1
+          fi
+          OUT="${APP%.app}.dmg"
+          hdiutil create -volname "IHUI-AI" -srcfolder "$APP" -ov -format UDZO "$OUT"
+          ls -lh "$OUT"
 
       - name: Upload Linux artifacts (deb + AppImage)
         if: matrix.os == 'ubuntu-latest'
@@ -88,6 +170,7 @@ jobs:
           path: |
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
 
       - name: Upload macOS artifact (dmg)
         if: matrix.os == 'macos-latest'
@@ -95,7 +178,8 @@ jobs:
         with:
           name: ihui-ai-${{ matrix.artifact }}
           path: |
-            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/macos/*.dmg
+          if-no-files-found: error
 
       - name: Upload Windows artifact (nsis exe)
         if: matrix.os == 'windows-latest'
@@ -103,6 +187,7 @@ jobs:
         with:
           name: ihui-ai-${{ matrix.artifact }}
           path: |
-            apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            C:/IHUI-Build/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

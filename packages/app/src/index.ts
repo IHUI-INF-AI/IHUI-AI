@@ -1480,3 +1480,7 @@ export type {
   GroupFormValues,
   GroupConfirmOptions,
 } from './features/groups/GroupsScreen'
+
+// 个人中枢屏(2026-12-01 接线):Web 已有收件箱,RN 复用同一份四档布局与接口契约。
+export { PersonalHubScreen } from './features/personal-hub/PersonalHubScreen'
+export type { PersonalHubScreenProps } from './features/personal-hub/PersonalHubScreen'

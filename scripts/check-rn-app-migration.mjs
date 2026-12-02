@@ -69,6 +69,14 @@ const C = {
  */
 export const WHITELIST_ENTRIES = new Map(
   Object.entries({
+    'NotificationDiagnosticsScreen.tsx': {
+      why: 'RN 独占屏:依赖 expo-notifications 的原生权限/通道诊断,共享层无对应平台 API,抬进 packages/app 会把端内原生调用下沉',
+      expires: '2027-06-30',
+    },
+    'OnDeviceModelScreen.tsx': {
+      why: 'RN 独占屏:端侧模型下载/推理依赖原生运行时,Web 与小程序无同构能力,不属于可共享屏',
+      expires: '2027-06-30',
+    },
     'profileMenuData.ts': {
       why: '数据文件:非 screen 组件,导出菜单配置数组',
       expires: '2027-06-30',

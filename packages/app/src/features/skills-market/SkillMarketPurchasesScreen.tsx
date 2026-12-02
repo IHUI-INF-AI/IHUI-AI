@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   SkillMarketPurchasesScreenProps,
   SkillMyPurchaseView,
@@ -322,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: { width: 32 },
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     skillName: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 1,
       borderRadius: rnRadiusFor.chip,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {
       marginTop: rnSpacing.xs,
       flexDirection: 'row',
@@ -382,7 +382,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     metaLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    metaStrong: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    metaStrong: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     metaValue: { fontSize: rnType.label.size, color: tk.text.secondary },
     requestBlock: {
       marginTop: rnSpacing.sm,
@@ -397,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    requestLabel: { fontSize: rnType.caption.size, fontWeight: '600', color: tk.text.secondary },
+    requestLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     requestReason: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -406,7 +406,7 @@ function createStyles(tk: AppThemeTokens) {
     reviewNote: { fontSize: rnType.caption.size, color: tk.text.secondary },
     requestBtn: {
       marginTop: rnSpacing.sm,
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.brandAccent.light,
     },
-    requestBtnText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.brandAccent.deep },
+    requestBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brandAccent.deep },
     form: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     reasonInput: {
       minHeight: 84,
@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     reasonCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -440,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     secondaryBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
     primaryBtn: {
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -449,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     btnDisabled: { opacity: 0.4 },

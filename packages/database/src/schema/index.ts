@@ -226,6 +226,8 @@ export * from './resource-context.js'
 export * from './redemption-codes.js'
 // 模型映射表(2026-07-31 立,P0-4 降本神器:全局/用户/Key 三级映射,gpt-4o → deepseek-chat)
 export * from './ai-model-mappings.js'
+// 缺价/停用模型黑名单(2026-11-26 手写迁移建表、一直没进 schema,导致空库重放 ③ 常红;2026-11-30 补齐)
+export * from './ai-model-blocklist.js'
 // 优惠券表(2026-07-31 立,折扣券/满减券/裂变券三合一:admin 批量生成 + 用户领券/核销/裂变奖励)
 export * from './coupons.js'
 // 阶梯计价规则表(2026-08-01 立,用得越多越便宜:月度用量达阈值自动降价)
@@ -389,6 +391,14 @@ export * from './hr-training.js'
 // 生成式应用平台(2026-11-28 立):应用/页面/集合/记录/审核/权限/任务/通知/资产/版本/广场/举报。
 // 分支归并时 barrel 导出行丢失，导致 @ihui/database 看不到 14 张 gen_app_* 表；此处补回。
 export * from './gen-app.js'
+// 个人中枢(2026-11-30 立,个人智能体批次 0):work_items 用户面投影 / cloud_machines 云工作机登记 /
+// hub_subscriptions 订阅规则。三张表只落结构与词表,判定仍在 super-agent 引擎,不在此另立真相源。
+export * from './work-items.js'
+export * from './cloud-machines.js'
+export * from './hub-subscriptions.js'
+// 批次 0.5(2026-11-30):把 Python 侧裸 DDL 建出来的 work_admission_tickets 收编进账本。
+// 形状以 apps/ai-service/app/services/work_admission.py 的 _CREATE_TICKETS 为准,两边必须一致。
+export * from './work-admission-tickets.js'
 // 免费额度雷达(2026-11-30):信源/线索/上架条目/领取记录/收集册
 export * from './free-tokens.js'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

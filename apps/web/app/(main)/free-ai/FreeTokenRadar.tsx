@@ -360,7 +360,7 @@ export function FreeTokenRadar() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

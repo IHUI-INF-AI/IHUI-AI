@@ -280,6 +280,9 @@
     "toolAudioTranscription": "Transcribe audio",
     "toolVisionAnalyze": "Analyze an image",
     "toolDispatchSubagent": "Dispatch a subagent",
+    "toolAiTutor": "AI tutor",
+    "toolDesktopBrowser": "Desktop browser",
+    "toolSearchKnowledge": "Search knowledge",
     "toolInitAgentsMd": "Initialize Agents Doc",
     "toolTeamTask": "Team Task",
     "toolScheduleTask": "Create a scheduled task",
@@ -3652,6 +3655,34 @@
         "ACCOUNT_RESTRICTED": {
           "title": "Account is restricted",
           "action": "Contact the administrator"
+        },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "Execution plan timed out",
+          "action": "Narrow the plan and retry"
+        },
+        "INVALID_PLAN": {
+          "title": "Invalid execution plan",
+          "action": "Check the step count and tool names, then retry"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "Invalid step arguments",
+          "action": "Fix them to match the tool's schema and retry"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "Tool not available in this session",
+          "action": "Use a tool visible to this session"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "Tool cannot run inside a plan",
+          "action": "Call the tool directly instead"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "Tool plan failed",
+          "action": "Inspect the failing step, then retry or call tools one by one"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "Skipped after an earlier failure",
+          "action": "Fix the first failing step, then rerun the plan"
         },
         "PROVIDER_BUSY": {
           "title": "Provider busy",

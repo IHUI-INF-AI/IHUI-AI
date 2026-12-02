@@ -582,6 +582,7 @@ function main() {
   // 到 RootStack 屏都在这里判红，避免"契约说有 RN 承载，实际外部链接打不开"。
   if (existsSync(join(here, 'generate-rn-linking.mjs'))) {
     const linking = spawnSync(process.execPath, [join(here, 'generate-rn-linking.mjs'), '--check'], {
+      windowsHide: true,
       encoding: 'utf8',
     })
     if (linking.status !== 0) {

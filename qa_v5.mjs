@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
-const gr = (a) => spawnSync('git', a, { encoding: 'utf8', cwd: root, timeout: 30000 })
+const gr = (a) => spawnSync('git', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: 30000 })
 const files = ['AGENTS.md','scripts/agent-worktree.mjs','scripts/worktree-isolate.mjs','scripts/check-worktree-dev-banned.mjs','scripts/tests/check-worktree-dev-banned.test.mjs','scripts/data/gate-face-declarations.json']
 console.log('=== 6 交付文件 status ===')
 console.log(gr(['status','--short','--',...files]).stdout.trim() || '(clean=已提交)')

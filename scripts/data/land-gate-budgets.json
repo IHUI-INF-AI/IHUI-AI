@@ -55,6 +55,38 @@
       "measuredMs": 478117,
       "measuredAt": "2026-11-08",
       "note": "门 168;2026-11-08 单跑 wall clock 478,117 ms(rc=0;输出全为「未判定」无一条判红),缺省预算 300,000 ms = 1.59×。预算低于真实耗时 ⇒ 这道门永远给不出结论,判据实际失效。取 900s = 478s ×1.88 余量(≤ 3× 上限);只登记本门预算,判据一个字未改。"
+    },
+    {
+      "gateId": "102",
+      "script": "check-glyph-arrow-icon.mjs",
+      "timeoutMs": 600000,
+      "measuredMs": 65302,
+      "measuredAt": "2026-12-01",
+      "note": "2026-12-01 单跑 65.3s(rc=0);CI 8 臂并发下 300s 看门狗仍杀(未判定,timing ms=300057)。600s = 单跑 65s 的 9.2×,给并发争抢与冷磁盘留量;判据未改,只把预算对齐实测。"
+    },
+    {
+      "gateId": "121",
+      "script": "check-declared-policy-has-consumer.mjs",
+      "timeoutMs": 900000,
+      "measuredMs": 147711,
+      "measuredAt": "2026-12-02",
+      "note": "2026-12-02 本机单跑 147.7s(rc=0,面=HEAD blob 扫描 9297 文件/候选 321/未接线 18);CI 8 臂并发 + 331 门批次下 600s 看门狗在 600066ms 处终止。900s = 147.7s ×6.1,只把预算对齐本批实测并发争抢;判据一字未改,超时仍落 undetermined,不判红不洗绿。"
+    },
+    {
+      "gateId": "195",
+      "script": "check-txn-cancel-boundary.mjs",
+      "timeoutMs": 750000,
+      "measuredMs": 253214,
+      "measuredAt": "2026-12-01",
+      "note": "2026-12-01 本机单跑 253.2s(rc=0,14668 文件/177 事务体/0 命中/20 未判定,门按现行口径 exit 0);同 CI 并发 8 臂下 600s 看门狗仍在 600103ms 处终止(timing),即 600s 已被真实并发负载击穿。750s = 253.2s ×2.96(≤3× 上限),只把预算对齐实测并发耗时;判据一字未改,超时仍落 undetermined,不判红不洗绿。"
+    },
+    {
+      "gateId": "114",
+      "script": "check-test-collection-runs.mjs",
+      "timeoutMs": 600000,
+      "measuredMs": 300038,
+      "measuredAt": "2026-12-02",
+      "note": "2026-12-02 全量门禁 run 46780814704:本门在 300s 缺省看门狗处被终止(timing ms=300038),未取得收集结论。600s = 旧上限 2×,先给 RN 全集收集一个可完成窗口;判据未改,超时仍落 undetermined,不判红不洗绿,下一轮按实测再校准。"
     }
   ]
 }

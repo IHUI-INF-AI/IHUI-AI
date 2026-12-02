@@ -20,6 +20,7 @@ import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../typ
 import {
   FONT_WEIGHTS,
   rnRadius,
+  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
@@ -537,7 +538,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 3,
-      borderRadius: 13,
+      borderRadius: rnRadiusFor.full,
       textAlign: 'center',
       textAlignVertical: 'center',
       backgroundColor: tk.surface.muted,

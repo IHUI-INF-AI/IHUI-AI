@@ -20,6 +20,17 @@ vi.mock('@ihui/api-client', () => ({
   acceptSuperAgentRecorded: vi.fn(),
   getSuperAgentTicketAssignment: vi.fn(),
   getSuperAgentTicketLease: vi.fn(),
+  // 页面里嵌了个人中枢面板,它自带的三个端点也要给默认实现,否则整页渲染即崩。
+  getHubInbox: vi.fn(async () => ({
+    needsPerson: [],
+    working: [],
+    idle: [],
+    ended: [],
+    counts: { needsPerson: 0, working: 0, idle: 0, ended: 0, unread: 0, total: 0 },
+  })),
+  syncHubInbox: vi.fn(),
+  sendHubTurn: vi.fn(),
+  markHubItemRead: vi.fn(),
 }))
 
 import type { SuperAgentPanelTicket, SuperAgentPanelView } from '@ihui/api-client'

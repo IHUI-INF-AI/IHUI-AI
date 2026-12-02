@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
-const run = (a, t = 60000) => spawnSync('node', a, { encoding: 'utf8', cwd: root, timeout: t })
+const run = (a, t = 60000) => spawnSync('node', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
 // 语法
 let r = run(['--check', 'scripts/check-worktree-dev-banned.mjs'])
 console.log('syntax status=', r.status, (r.stderr || '').split('\n')[0])

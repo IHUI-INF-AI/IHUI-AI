@@ -1107,7 +1107,7 @@ def _build_run_tool_plan_tool(
                     "error": error,
                     "duration_ms": round((loop.time() - started) * 1000, 2),
                 }
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 return {
                     "id": item["id"],
                     "tool": item["tool"],

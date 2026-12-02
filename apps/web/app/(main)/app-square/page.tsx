@@ -59,7 +59,7 @@ function AppCard({
             </div>
           )}
           {item.category && (
-            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">
               {item.category}
             </span>
           )}
@@ -102,13 +102,13 @@ function AppCard({
           {item.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
+              className="rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-500"
             >
               {tag}
             </span>
           ))}
         </div>
-        <div className="mt-auto flex items-center justify-between pt-4 text-[11px] text-slate-400">
+        <div className="mt-auto flex items-center justify-between pt-4 text-caption text-slate-400">
           <Link
             href={`/app-square/authors/${item.ownerId ?? ''}`}
             className="inline-flex items-center gap-1 hover:text-slate-700"

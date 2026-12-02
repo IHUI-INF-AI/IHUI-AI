@@ -303,38 +303,6 @@ export async function getAgentAgents(
   return fetchApi<PageData<AgentAgent>>(`/api/agent-platform/bot/list${buildQs(query)}`)
 }
 
-/** 获取 Agent 智能体详*/
-export async function getAgentAgentDetail(id: string): Promise<ApiResult<AgentAgent>> {
-  return fetchApi<AgentAgent>(`/api/agent-platform/bot/get?bot_id=${encodeURIComponent(id)}`)
-}
-
-/** 创建 Agent 智能*/
-export async function createAgentAgent(input: Partial<AgentAgent>): Promise<ApiResult<AgentAgent>> {
-  return fetchApi<AgentAgent>('/api/agent-platform/bot/create', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
-
-/** 更新 Agent 智能*/
-export async function updateAgentAgent(
-  id: string,
-  input: Partial<AgentAgent>,
-): Promise<ApiResult<AgentAgent>> {
-  return fetchApi<AgentAgent>('/api/agent-platform/bot/update', {
-    method: 'POST',
-    body: JSON.stringify({ ...input, bot_id: id }),
-  })
-}
-
-/** 删除 Agent 智能*/
-export async function deleteAgentAgent(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/agent-platform/bot/delete', {
-    method: 'POST',
-    body: JSON.stringify({ bot_id: id }),
-  })
-}
-
 /** Agent 对话 */
 export async function agentChat(params: AgentChatParams): Promise<ApiResult<unknown>> {
   return fetchApi<unknown>('/api/ai/agent/chat', {

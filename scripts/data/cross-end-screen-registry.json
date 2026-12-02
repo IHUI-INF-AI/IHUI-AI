@@ -1315,6 +1315,11 @@
       "shared": "packages/app/src/features/community-home/CommunityHomeScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/CommunityMainScreen.tsx",
       "miniapp": "pages/community/index"
+    },
+    {
+      "shared": "packages/app/src/features/personal-hub/PersonalHubScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PersonalHubScreen.tsx",
+      "miniapp": "pkg-user/personal-hub/index"
     }
   ]
 }

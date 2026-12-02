@@ -169,6 +169,8 @@ const CALL_PATTERNS = [
 // 语料
 // ──────────────────────────────────────────────────────────────────────────────
 
+const APP_SCRIPT_DIR_RE = /^apps\/[^/]+\/scripts$/
+
 function walk(absDir, root, out) {
   let entries
   try {
@@ -181,6 +183,9 @@ function walk(absDir, root, out) {
     const rel = relative(root, full).replace(/\\/g, '/')
     if (e.isDirectory()) {
       if (isExcludedDirName(e.name) || EXTRA_EXCLUDED_DIRS.has(e.name)) continue
+      // 端内 `scripts/` 是烟测/构建脚手架，本来就要用裸 HTTP 打后端验证真实链路；
+      // 它不是发布到用户端的 UI 代码，套用 api-client 反而测不到 transport 之外的真实边界。
+      if (APP_SCRIPT_DIR_RE.test(rel)) continue
       walk(full, root, out)
     } else if (SOURCE_EXTS.includes(extnameOf(e.name)) && !SKIP_FILE_RE.test(rel)) {
       out.push(rel)

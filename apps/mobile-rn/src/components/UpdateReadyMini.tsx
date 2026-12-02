@@ -11,7 +11,7 @@
  * 只留重启图标，不再塞小字；来回扫光 2.2s 一轮，和桌面同一组参数。
  */
 import * as React from 'react'
-import { Animated, Easing, Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { RotateCw } from 'lucide-react-native'
 import { rnSpacing, UPDATE_PROMPT } from '@ihui/design-tokens'
@@ -86,7 +86,7 @@ function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element
       />
       <RotateCw
         size={UPDATE_PROMPT.mini.iconSize}
-        color="#FFFFFF"
+        color={UPDATE_PROMPT.mini.iconColor}
         strokeWidth={UPDATE_PROMPT.mini.iconStroke}
       />
     </Tappable>
@@ -99,9 +99,7 @@ export function UpdateReadyMini(): React.JSX.Element | null {
   return <MiniButton onRestart={onRestart} />
 }
 
-/** 兜底小钮的顶部安全距：不依赖 SafeAreaProvider，登录页/冷启动也能算。 */
-const GLOBAL_TOP =
-  (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : Platform.OS === 'ios' ? 47 : 0) + 8
+/** 兜底小钮挂在根层 SafeAreaView 内，顶距由根层单点负责，这里不再取状态栏高度。 */
 
 /**
  * 无 NavBar 页面（登录/启动过渡）的兜底入口。
@@ -116,7 +114,7 @@ export function UpdateReadyMiniGlobal(): React.JSX.Element | null {
   const isAuthenticated = Boolean(rnAuthStore.getState().token)
   if (!visible || !onRestart || isAuthenticated) return null
   return (
-    <View pointerEvents="box-none" style={[styles.global, { top: GLOBAL_TOP }]}>
+    <View pointerEvents="box-none" style={styles.global}>
       <MiniButton onRestart={onRestart} />
     </View>
   )
@@ -150,6 +148,7 @@ const styles = StyleSheet.create({
   },
   global: {
     position: 'absolute',
+    top: 0,
     right: 12,
     zIndex: 30,
     alignItems: 'flex-end',

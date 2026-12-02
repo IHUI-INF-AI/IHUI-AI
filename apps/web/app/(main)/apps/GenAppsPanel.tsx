@@ -115,14 +115,14 @@ export function GenAppsPanel() {
               setTrashOpen((v) => !v)
               if (!trashOpen) void loadTrash()
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-caption hover:bg-accent"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             回收站
           </button>
           <Link
             href="/chat"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             用对话创建
@@ -176,7 +176,7 @@ export function GenAppsPanel() {
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -205,7 +205,7 @@ export function GenAppsPanel() {
           </p>
           <Link
             href="/chat"
-            className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-caption font-medium text-primary-foreground"
+            className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
           >
             去对话创建
           </Link>
@@ -226,7 +226,7 @@ export function GenAppsPanel() {
                 </div>
                 <span
                   className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                     STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
                   )}
                 >
@@ -234,31 +234,31 @@ export function GenAppsPanel() {
                 </span>
               </div>
 
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-caption text-muted-foreground">
                 {app.pageCount} 个页面 · {app.collectionCount ?? 0} 个数据表 · v{app.version}
                 {app.status === 'published' ? ` · 线上 v${app.publishedVersion}` : ''}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-caption text-muted-foreground">
                 更新于 {fmtDate(app.updatedAt)}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/apps/${app.id}`}
-                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+                  className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
                 >
                   打开
                 </Link>
                 <Link
                   href={`/apps/${app.id}/settings`}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent"
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
                 >
                   <Settings2 className="h-3.5 w-3.5" /> 设置
                 </Link>
                 {app.status === 'published' ? (
                   <Link
                     href={`/s/${app.shortCode}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-caption hover:bg-accent"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent"
                   >
                     公开页
                   </Link>

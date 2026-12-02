@@ -55,7 +55,7 @@ def main() -> int:
 
     t = time.perf_counter()
     first_chunk_ms = None
-    for chunk in voice.synthesize(SHORT):
+    for _ in voice.synthesize(SHORT):
         if first_chunk_ms is None:
             first_chunk_ms = int((time.perf_counter() - t) * 1000)
             break

@@ -1232,8 +1232,8 @@ export function checkIntraPalette({ base, light }) {
 // ─── R6:v3 端 `/alpha` 用量 ↔ tailwind-alpha-plugin 登记表对账(2026-09-25) ───
 
 /** 三份输入的仓库路径(全部按判定面取 blob,不得混面)。 */
-export const ALPHA_PLUGIN_REL = 'packages/design-tokens/src/tailwind-alpha-plugin.js'
-export const ALPHA_PRESET_REL = 'packages/design-tokens/src/tailwind-preset.js'
+export const ALPHA_PLUGIN_REL = 'packages/design-tokens/src/tailwind-alpha-plugin.ts'
+export const ALPHA_PRESET_REL = 'packages/design-tokens/src/tailwind-preset.ts'
 export const ALPHA_TOKENS_REL = 'packages/design-tokens/src/styles/tokens.css'
 /** 扫这三处 = Tailwind **v3** 的两个消费端 + 被 v3 端编译的共享包(实测 miniapp 3.4.17 / mobile-rn 3.4.19,
  *  两端 tailwind.config 都 require 同一份 preset ⇒ 同一个插件)。web / extension 是 v4,原生支持 alpha,

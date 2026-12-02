@@ -170,6 +170,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(publishAt).toHaveValue('2026-01-01T08:30')
     if (process.env.E2E_GEN_UI_SHOT) {
       // 等弹层入场动画结束，并隐藏 Next dev 的 issues 角标，截图只保留产品界面。
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(700)
       await page.evaluate(() => {
         for (const portal of Array.from(document.querySelectorAll('nextjs-portal'))) {
@@ -243,6 +244,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(startTime).toHaveValue('08:30:00')
     await expect(page.locator('#gen-ui-end_time')).toHaveValue('17:30:00')
     if (process.env.E2E_GEN_UI_SHOT) {
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(700)
       await page.evaluate(() => {
         for (const portal of Array.from(document.querySelectorAll('nextjs-portal'))) {
@@ -284,6 +286,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(auditList).toContainText('删除')
     if (process.env.E2E_GEN_UI_SHOT) {
       await auditList.scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({
         path: '.gen-ui-preview/audit-list-round18.png',
@@ -317,6 +320,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
         timeout: 30_000,
       })
       if (process.env.E2E_GEN_UI_SHOT) {
+        // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
         await page.waitForTimeout(300)
         await page.screenshot({
           path: '.gen-ui-preview/readonly-guard-round19.png',
@@ -430,9 +434,11 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
       const collapseButton = page.getByRole('button', { name: '收起', exact: true }).first()
       if (await collapseButton.isVisible().catch(() => false)) {
         await collapseButton.click()
+        // WAIT-POLICY:TIMING-0001 点击/悬停后 UI 过渡落定窗口:无公开可观察信号
         await page.waitForTimeout(200)
       }
       await page.getByTestId('gen-ui-history-confirm-panel').scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({
         path: '.gen-ui-preview/spec-history-diff-round24.png',
@@ -458,7 +464,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
   })
 
   test('真实模型：读表 → 流式生成 → AI 增量修改 → 发布 → 页面可读', async ({ adminPage }) => {
-    test.skip(!process.env.E2E_GEN_UI_AI, '设置 E2E_GEN_UI_AI=1 才跑真实模型（会计费）')
+    test.skip(!process.env.E2E_GEN_UI_AI, '设置 E2E_GEN_UI_AI=1 才跑真实模型（会计费） [SKIP:SKIP-0238]')
     test.setTimeout(240_000)
     const page = adminPage
     const pageErrors: string[] = []
@@ -511,6 +517,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(page.getByTestId('gen-ui-ai-provenance')).toContainText('E2E 修订版页面')
     if (process.env.E2E_GEN_UI_SHOT) {
       await page.getByTestId('gen-ui-ai-revision-panel').scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({ path: '.gen-ui-preview/ai-revision-round20.png', fullPage: false })
     }
@@ -549,6 +556,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(aiEditButton).toBeEnabled({ timeout: 30_000 })
     if (process.env.E2E_GEN_UI_SHOT) {
       await aiEditButton.scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({ path: '.gen-ui-preview/ai-edit-entry-round22.png', fullPage: false })
     }
@@ -568,6 +576,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     await expect(page.getByTestId('gen-ui-ai-revision-panel')).toBeVisible()
     if (process.env.E2E_GEN_UI_SHOT) {
       await page.getByTestId('gen-ui-ai-load-status').scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({
         path: '.gen-ui-preview/ai-deeplink-loaded-round22.png',
@@ -621,9 +630,11 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
       const collapseButton = page.getByRole('button', { name: '收起', exact: true }).first()
       if (await collapseButton.isVisible().catch(() => false)) {
         await collapseButton.click()
+        // WAIT-POLICY:TIMING-0001 点击/悬停后 UI 过渡落定窗口:无公开可观察信号
         await page.waitForTimeout(200)
       }
       await currentMeta.scrollIntoViewIfNeeded()
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
       await page.screenshot({ path: '.gen-ui-preview/spec-meta-ai-round24.png', fullPage: false })
     }

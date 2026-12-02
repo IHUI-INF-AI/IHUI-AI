@@ -12,7 +12,7 @@ const tests = [
 let fail = 0
 for (const t of tests) {
   try {
-    const out = execFileSync('node', ['--test', t], { encoding: 'utf8', cwd: root })
+    const out = execFileSync('node', ['--test', t], { windowsHide: true, encoding: 'utf8', cwd: root })
     const m = out.match(/# (pass|fail) (\d+)/g)
     console.log(`OK  ${t} :: ${m ? m.join(' / ') : '(no summary)'}`)
   } catch (e) {

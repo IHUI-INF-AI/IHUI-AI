@@ -46,6 +46,7 @@ for (const pageDef of PAGES) {
 
       const res = await page.goto(pageDef.path, { waitUntil: 'domcontentloaded' })
       expect(res?.status(), `${pageDef.path} 必须 200`).toBe(200)
+      // WAIT-POLICY:TIMING-0004 截图/采样前动画与布局稳定窗口:无公开可观察信号
       await page.waitForTimeout(300)
 
       const bodyText = (await page.locator('body').innerText()).slice(0, 2000)

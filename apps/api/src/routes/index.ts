@@ -445,6 +445,8 @@ import { teamMemoryRoutes } from './team-memory.js'
 // D29 团队级知识引擎(G-35,2026-09-26 立):空间/成员/条目/修订审计四表 + 12 条显式路径
 import { knowledgeTeamRoutes } from './knowledge-team.js'
 import automationsRoutes from './automations.js'
+// 个人中枢(2026-11-30 立,个人智能体批次 0):工作项收件箱只读 + 面板投影(幂等)。
+import { hubRoutes } from './hub.js'
 import patrolRoutes from './patrol.js'
 import githubAppRoutes from './github-app.js'
 // D30① 无人值守修复闭环的信源入口(2026-09-25 用户批准挂载)。
@@ -1615,6 +1617,10 @@ export function registerRoutes(server: FastifyInstance) {
 
   // 用户侧 Agent 定时自动化(遵循统一工程规范)
   server.register(automationsRoutes, { prefix: '/api/automations' })
+
+  // 个人中枢收件箱(2026-11-30 立,个人智能体批次 0):GET 只读 + POST 幂等投影。
+  // 决议入口(POST /api/hub/turn)与云机、事件源在批次 1/2/3 才接,本批不挂假端点。
+  server.register(hubRoutes, { prefix: '/api/hub' })
 
   // 主动巡逻 Agent(P3 #40,2026-09-17 立)
   server.register(patrolRoutes, { prefix: '/api/patrol' })

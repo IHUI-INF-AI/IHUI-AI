@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
-const run = (args) => spawnSync('node', args, { encoding: 'utf8', cwd: root, timeout: 60000 })
+const run = (args) => spawnSync('node', args, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: 60000 })
 // 1) 判面声明 JSON 合法
 let r = run(['-e', `const j=JSON.parse(require('fs').readFileSync('scripts/data/gate-face-declarations.json','utf8'));console.log('entries=',Object.keys(j.entries).length,'dev-banned=',!!j.entries['scripts/check-worktree-dev-banned.mjs'])`])
 console.log('DECL:', (r.stdout + r.stderr).trim())

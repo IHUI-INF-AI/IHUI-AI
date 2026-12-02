@@ -98,7 +98,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold text-slate-900">{title}</h3>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-badge font-medium text-emerald-700">
               {app?.status === 'published' ? '已发布' : '方案'}
             </span>
           </div>
@@ -111,7 +111,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
       <div className="space-y-3 px-4 py-3.5">
         {pages.length > 0 && (
           <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
               <Layers3 className="h-3.5 w-3.5 text-emerald-600" />
               {pages.length} 个页面
             </div>
@@ -119,14 +119,14 @@ export function GenAppResultCard({ result }: { result: unknown }) {
               {pages.slice(0, 8).map((page, index) => (
                 <span
                   key={`${page.path ?? page.title ?? index}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-caption text-slate-600"
                 >
                   <LayoutGrid className="h-3 w-3 text-slate-400" />
                   {page.title || page.path || `页面 ${index + 1}`}
                 </span>
               ))}
               {pages.length > 8 && (
-                <span className="px-1 py-1 text-[11px] text-slate-400">+{pages.length - 8}</span>
+                <span className="px-1 py-1 text-caption text-slate-400">+{pages.length - 8}</span>
               )}
             </div>
           </div>
@@ -134,7 +134,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
 
         {collections.length > 0 && (
           <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
               <Database className="h-3.5 w-3.5 text-emerald-600" />
               数据集合
             </div>
@@ -144,13 +144,13 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                   key={collection.key ?? collection.name}
                   className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2"
                 >
-                  <span className="text-[11px] font-medium text-slate-700">
+                  <span className="text-caption font-medium text-slate-700">
                     {collection.name || collection.key}
                   </span>
                   {(collection.fields ?? []).slice(0, 6).map((field) => (
                     <span
                       key={field.key ?? field.name}
-                      className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500"
+                      className="rounded bg-slate-50 px-1.5 py-0.5 text-badge text-slate-500"
                     >
                       {field.name || field.key}
                       {field.required ? ' *' : ''}
@@ -163,7 +163,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         )}
 
         {data.publishWarning && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-5 text-amber-700">
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-caption leading-5 text-amber-700">
             发布未完成：{data.publishWarning}。应用已保存，可在工作区设置里重试发布。
           </p>
         )}
@@ -203,7 +203,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           )}
         </div>
         {!app?.id && (
-          <p className="text-[11px] text-slate-400">
+          <p className="text-caption text-slate-400">
             这是方案预览；回复“按这个方案生成”后创建真实应用。
           </p>
         )}

@@ -6,6 +6,8 @@
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 
+import { fetchApi } from '@/lib/api'
+
 type VerifyResult = {
   valid: boolean
   reason: string
@@ -61,22 +63,15 @@ export function VerifyClient() {
         throw new Error('导出包根节点必须是对象')
       }
 
-      const response = await fetch('/api/gen-ui/spec-events/public/verify', {
+      const result = await fetchApi<VerifyResult>('/api/gen-ui/spec-events/public/verify', {
         method: 'POST',
-        credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ package: parsed }),
       })
-      const payload = (await response.json().catch(() => null)) as {
-        code?: number
-        message?: string
-        data?: VerifyResult
-      } | null
-
-      if (!response.ok || !payload || payload.code !== 0 || !payload.data) {
-        throw new Error(payload?.message || `验签接口返回 HTTP ${response.status}`)
+      if (!result.success) {
+        throw new Error(result.error || '验签接口调用失败')
       }
-      setResult(payload.data)
+      setResult(result.data)
     } catch (err) {
       setError(err instanceof Error ? err.message : '验签失败')
     } finally {
@@ -236,7 +231,7 @@ export function VerifyClient() {
                 </div>
               </dl>
 
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-caption leading-5 text-muted-foreground">
                 公开验签不替代外部权威时间戳或 WORM
                 存证；它只证明“这个导出包与对应私钥签出的内容一致”。
               </p>

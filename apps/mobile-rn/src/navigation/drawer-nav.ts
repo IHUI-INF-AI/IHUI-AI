@@ -173,6 +173,7 @@ type DrawerNavRouteName =
   | 'McpStore'
   | 'DeepResearch'
   | 'AgentRuntime'
+  | 'PersonalHub'
   // ── 第五批(2026-10-21)web 侧边栏全量对账补齐 ─────────────────────────
   // 口径修正:前几批只对了 web 的 normal 档(70 条)且域内只取 31/89,
   // 漏掉 relayOps/experimental/advancedAi/developer 四档(31 条),也漏掉域
@@ -519,6 +520,13 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: FolderOpen,
         route: 'Workspace',
         target: { type: 'route', name: 'Workspace' },
+      },
+      // 个人中枢(对齐 web /super-agent 的统一入口与四档收件箱)
+      {
+        labelKey: 'hub.title',
+        Icon: Sparkles,
+        route: 'PersonalHub',
+        target: { type: 'route', name: 'PersonalHub' },
       },
       {
         labelKey: 'menu.chatTools',

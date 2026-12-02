@@ -58,6 +58,7 @@ function gitRaw(args: string[], cwd: string): RawGitResult {
       encoding: 'utf8',
       maxBuffer: GIT_MAX_BUFFER,
       stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
     });
     return { ok: true, status: 0, stdout, stderr: '' };
   } catch (error) {

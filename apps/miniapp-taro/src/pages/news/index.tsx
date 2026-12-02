@@ -4,13 +4,13 @@
 // 镜像 packages/app/src/features/article-list/ArticleListScreen.tsx（直接渲染共享屏；RN 由 NewsScreen 承载同一屏）
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Taro, { usePullDownRefresh } from '@tarojs/taro'
-import { BASE_URL } from '@/utils/api-config'
+import { getInformationCategory, getNewsList } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { ArticleListScreen } from '@ihui/rn-app/features/article-list/ArticleListScreen'
 import type { ArticleListItem } from '@ihui/types'
 import { t, useTt } from '@/i18n'
-import type { ArticleRow, Envelope } from './types'
-import { PAGE_SIZE, authHeader, goBack, goDetail } from './helpers'
+import type { ArticleRow } from './types'
+import { PAGE_SIZE, goBack, goDetail } from './helpers'
 
 /** 「全部」伪分类：与 RN NewsScreen 同口径 —— 端内合成，请求时不带 categoryId */
 const ALL_CATEGORY = 'all'
@@ -60,23 +60,14 @@ export default function SquarePage() {
       }
       setError(null)
       try {
-        const res = await Taro.request({
-          url: `${BASE_URL}/news/articles`,
-          method: 'GET',
-          data: {
-            page: nextPage,
-            pageSize: PAGE_SIZE,
-            ...(selectedCategory === ALL_CATEGORY ? {} : { categoryId: selectedCategory }),
-            ...(searchKeyword ? { keyword: searchKeyword } : {}),
-          },
-          header: authHeader(),
-        })
-        const body = res.data as Envelope
-        if (!body || body.success === false) {
-          throw new Error(body?.message || t('common.loadFailed'))
-        }
-        const list = body.data?.list ?? []
-        totalRef.current = body.data?.total ?? list.length
+        const data = (await getNewsList({
+          page: nextPage,
+          pageSize: PAGE_SIZE,
+          ...(selectedCategory === ALL_CATEGORY ? {} : { categoryId: selectedCategory }),
+          ...(searchKeyword ? { keyword: searchKeyword } : {}),
+        })) as { list?: ArticleRow[]; total?: number } | null
+        const list = data?.list ?? []
+        totalRef.current = data?.total ?? list.length
         pageRef.current = nextPage + 1
         setRows((prev) => (reset ? list : [...prev, ...list]))
       } catch (e) {
@@ -99,15 +90,10 @@ export default function SquarePage() {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await Taro.request({
-          url: `${BASE_URL}/news/categories`,
-          method: 'GET',
-          header: authHeader(),
-        })
-        const body = res.data as {
-          data?: { list?: Array<{ id?: string | number; name?: string }> | null } | null
+        const res = (await getInformationCategory()) as {
+          list?: Array<{ id?: string | number; name?: string }> | null
         } | null
-        const list = body?.data?.list ?? []
+        const list = res?.list ?? []
         setCategories(
           list
             .filter(

@@ -4,7 +4,7 @@
 
 /**
  * sync-alpha-usage.mjs — 扫描 Tailwind **v3** 三个消费端的真实 `/alpha` 类名用量,自动产出
- * `packages/design-tokens/src/tailwind-alpha-plugin.js` 的 `ALPHA_USAGE` 登记表并**原位写回**。
+ * `packages/design-tokens/src/tailwind-alpha-plugin.ts` 的 `ALPHA_USAGE` 登记表并**原位写回**。
  *
  * 【为什么要把这张表改成生成的(2026-09-25 立)】
  * `ALPHA_USAGE` 原本是人工维护的用量登记表,而它的大小**等于**小程序主包样式表的增量(主包 2MB 硬预算),

@@ -6041,5 +6041,25 @@
     "shareFail": "Share failed"
   },
   "sourceWeb": "Web",
-  "sourceApp": "手机"
+  "sourceApp": "手机",
+  "hub": {
+    "title": "Personal Hub",
+    "subtitle": "Say one line. I turn it into something you can see.",
+    "placeholder": "Something to do, to note, or to park…",
+    "submit": "Hand to hub",
+    "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
+    "sync": "Sync",
+    "loading": "Loading…",
+    "emptyTitle": "No work items yet.",
+    "emptyBody": "Say something above and one will appear here.",
+    "staleWarning": "Refresh failed; showing the previous reading: {message}",
+    "readFailed": "Could not read: {message}",
+    "actionFailed": "Not sent: {message}",
+    "noted": "Noted and archived",
+    "deferred": "Parked; still in your list",
+    "created": "Ticket created; workers dispatched: {count}",
+    "duplicate": "Already submitted in this turn; no duplicate ticket",
+    "notAccepted": "Not accepted ({disposition})",
+    "markRead": "Mark read"
+  }
 }

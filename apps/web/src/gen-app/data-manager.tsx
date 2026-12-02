@@ -294,14 +294,14 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        'inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                        'inline-flex rounded-full border px-2 py-0.5 text-caption font-medium',
                         statusTone(record.status),
                       )}
                     >
                       {statusLabel(record.status)}
                     </span>
                     {record.reviewReason && (
-                      <p className="mt-1 max-w-[160px] text-[11px] text-rose-600">
+                      <p className="mt-1 max-w-[160px] text-caption text-rose-600">
                         {record.reviewReason}
                       </p>
                     )}

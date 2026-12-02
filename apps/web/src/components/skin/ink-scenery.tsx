@@ -32,7 +32,7 @@
 
 import * as React from 'react'
 
-import { INK_MAP_PATH } from '@ihui/design-tokens'
+import { INK_MAP_PATH, rnRadius } from '@ihui/design-tokens'
 
 import { withBasePath } from '@/config/base-path'
 
@@ -72,7 +72,7 @@ export function InkScenery({ active }: InkSceneryProps) {
               y="430"
               width="120"
               height="190"
-              rx="12"
+              rx={rnRadius.xl}
               fill="none"
               stroke="var(--ink-tile)"
               strokeOpacity="0.12"

@@ -389,7 +389,7 @@ function extractStandaloneRootBlock(content, themeMap, darkMap) {
  * 在亮色主题下取到未定义变量 → 整条背景静默失效(实测,2026-09-25 首次同步即暴露)。
  * 所以本组绕开那条去重,单独收集并直接挂进语义 :root —— 保证「先亮后 .dark」的级联顺序。
  *
- * 命名规则与唯一生产方一致:packages/design-tokens/src/tailwind-alpha-plugin.js 的
+ * 命名规则与唯一生产方一致:packages/design-tokens/src/tailwind-alpha-plugin.ts 的
  * ALPHA_CHANNEL_SUFFIX('-rgb')+ ALPHA_USAGE 登记表;值必须是三段 0-255 的十进制通道。
  */
 function extractAlphaChannelBlock(content) {

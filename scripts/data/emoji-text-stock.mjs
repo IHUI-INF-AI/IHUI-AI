@@ -27,6 +27,8 @@ export const EMOJI_TEXT_STOCK = [
   { file: 'apps/web/src/components/ai/best-of-compare.tsx', line: 167, label: 'text emoji (visible copy)', class: 'violation', reason: '理由行的 📌 属可见文案 emoji,应换 lucide Pin 或去掉' },
   { file: 'apps/web/src/hooks/use-device-fingerprint.ts', line: 57, label: 'string emoji (user copy)', class: 'violation', reason: '防伪画布水印文案含 🛡,替换需同步防伪图,暂记存量待评估' },
   { file: 'apps/web/src/hooks/use-device-fingerprint.ts', line: 59, label: 'string emoji (user copy)', class: 'violation', reason: '防伪画布水印文案含 🛡,替换需同步防伪图,暂记存量待评估' },
-  { file: 'packages/app/src/features/agent-market/AgentMarketScreen.tsx', line: 96, label: 'text emoji (visible copy)', class: 'legit', reason: '评分星 ★ 与数值是评分数据展示,属合法用途,不按图标违规处理' },
+  { file: 'packages/app/src/features/agent-market/AgentMarketScreen.tsx', line: 106, label: 'text emoji (visible copy)', class: 'legit', reason: '评分星 ★ 与数值是评分数据展示,属合法用途,不按图标违规处理' },
+  { file: 'packages/app/src/features/community-home/CommunityHomeScreen.tsx', line: 710, label: 'text emoji (visible copy)', class: 'violation', reason: '智能体 chip 用 🤖 充当图标,应换 lucide 图标或纯文字' },
+  { file: 'apps/web/src/hooks/use-chat/send-message.ts', line: 1043, label: 'string emoji (user copy)', class: 'legit', reason: '系统提示词里引用消息中的 📎 附件标记,属提示词语义,不是 UI 图标' },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
