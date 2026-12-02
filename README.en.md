@@ -99,9 +99,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🚀 Feature/Improvement:名片管理/编辑页补齐,复用共享管理屏 (753e223842)
+- 🔧 Chore/Other:收口生产签出——品牌口号水印、图标显式导出、鸿蒙启动与 hvigor 配置 (73857c51cf)
 - 📚 Docs:更新三端一致性审计实测结论(par2 16/18、小程序名片管理壳列残差) (07ee5ff0da)
 - ♻️ Refactor:小程序组件尺寸/间距改用 2xl-6xl 与 sm-loose 档名,并补齐 RN 端档位映射 (bd017fbfdb)
 - 📚 Docs:同步四语言近期更新 (3d39f135e5)
+- 🚀 Feature/Improvement:平台口号改用项目统一字体字标 (c0fb54ebfe)
+- 🔧 Chore/Other:平台口号 A 白、I 青色竖线 (9de1af2b21)
+- 🚀 Feature/Improvement:平台口号改用项目统一字体 (3495c57eb6)
+- 🚀 Feature/Improvement:品牌口号改为纯路径字标（去掉字体包） (24a34ca964)
+- 🚀 Feature/Improvement:上线科技感平台口号字标（得意黑中文 + Orbitron AI 芯片） (14956f82a6)
+- 🚀 Feature/Improvement:补齐应用分析、应用级配额与租户管理员审核 (8d1f8f4b03)
 - 📚 Docs:补齐三端一致性审计与H5/端侧验收取证 (5505d01693)
 - 🚀 Feature/Improvement:补齐请假屏(小程序/RN/共享)与名片管理屏缺档源码 (8f7764eb15)
 - 📚 Docs:同步四语言近期更新 (f3ec80ef83)
@@ -112,7 +120,6 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🔧 Chore/Other:补齐新入库文件水印头与跨端屏登记派生件 (7a3b74b97d)
 - 🔧 Chore/Other:重建小程序远程语言包并刷新 README 近期更新 (a0819dbafa)
 - 🐞 Fix:Q2-A3 缺陷补齐与 Web 巡检 25/25 通过 (3355f51483)
-- 🚀 Feature/Improvement:平台口号改用项目统一字体字标 (c0fb54ebfe)
 - 🚀 Feature/Improvement:接入 AI Horde 文生图，补排队任务追查端点 (355d99ca26)
 - 🐞 Fix:收藏/浮起/描边/投影四族样式与交互缺陷收口 —— 散写全部归位唯一源,清掉两处 lint error (eacb13a0f3)
 - 🐞 Fix:Q2-A3 收口 2x 无障碍与 1.28.6 更新通道 (83b0dcc15e)
@@ -125,9 +132,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🔧 Chore/Other:README 对齐远端统一水印版本(去掉重复追加) (e1fad1fcc1)
 - 🔧 Chore/Other:入库 README 水印头(hook 自动追加) (c235abdefd)
 - 🔧 Chore/Other:对外生图接口接上免费通道，产品层真出图 (61d414a1ae)
-- 🔧 Chore/Other:收口生产签出——品牌口号水印、图标显式导出、鸿蒙启动与 hvigor 配置 (73857c51cf)
 
 **2026-12-01**
+- 🐞 Fix:口号字标按首页标题梯度分级，1024 档回到 48px (d93eb43a61)
+- 🚀 Feature/Improvement:平台口号升级为双色字标（首页 56px / AI 面板 24px） (3b37fa271b)
+- 🐞 Fix:SLO预算趋势类告警只记账不寄信 (15cdc07e8a)
+- 🐞 Fix:状态文件两色同端口时按环境基线兜底 (e49d785bd1)
+- 🔧 Chore/Other:收敛自动演化改动并锁定 gen-app 生产发布 (395177eda6)
 - 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4b)
 - 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b47)
 - 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b5)
