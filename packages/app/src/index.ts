@@ -229,6 +229,11 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 export { EduGradeTrendScreen } from './features/edu-grade-trend/EduGradeTrendScreen'
+export { EduLeaveScreen } from './features/edu/EduLeaveScreen'
+export type {
+  EduLeaveItem,
+  EduLeaveScreenProps,
+} from './features/edu/EduLeaveScreen'
 export type {
   EduGradeTrendEntry,
   EduGradeTrendScreenProps,
@@ -300,6 +305,11 @@ export { ActivityDetailScreen } from './features/activity-detail/ActivityDetailS
 export { AgentReviewDetailScreen } from './features/agent-review-detail/AgentReviewDetailScreen'
 export { BankCardScreen } from './features/bank-card/BankCardScreen'
 export { BusinessCardScreen } from './features/business-card/BusinessCardScreen'
+export { BusinessCardManageScreen } from './features/business-card/BusinessCardManageScreen'
+export type {
+  BusinessCardManageItem,
+  BusinessCardManageScreenProps,
+} from './features/business-card/BusinessCardManageScreen'
 export { CourseEnrollScreen } from './features/course-enroll/CourseEnrollScreen'
 export { NotificationSettingsScreen } from './features/notification-settings/NotificationSettingsScreen'
 export { PostCreateScreen } from './features/post-create/PostCreateScreen'

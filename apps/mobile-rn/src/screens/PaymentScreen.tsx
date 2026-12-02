@@ -9,11 +9,13 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   cancelPaymentOrder,
+  createAlipayPagePayment,
   createWechatAppPayment,
   getPaymentOrders,
   syncPaymentStatus,
   type PaymentOrder,
 } from '@ihui/api-client'
+import { openAlipayPayment } from '../lib/alipay'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { PaymentScreen as SharedPaymentScreen, type PaymentOrderItem } from '@ihui/rn-app'
 import { openWeChatPayment } from '../lib/wechat-pay'
@@ -61,6 +63,7 @@ export function PaymentScreen() {
   const { t } = useI18n()
   const navigation = useNavigation<NavigationProp>()
   const [orders, setOrders] = useState<PaymentOrderItem[]>([])
+  const [channel, setChannel] = useState<'wechat' | 'alipay'>('wechat')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -125,6 +128,27 @@ export function PaymentScreen() {
     setPurchaseLoading(true)
     setToast('')
     try {
+      if (channel === 'alipay') {
+        // 支付宝:后端 createAlipayPagePayment 返回收银台 URL,expo-web-browser 打开
+        // (amount 单位为元,与 /payments/me 的 payAmount 同单位)
+        const aliRes = await createAlipayPagePayment({
+          amount: order.amount ?? 0,
+          subject: order.subject || t('payment.untitledOrder'),
+        })
+        if (!aliRes.success || !aliRes.data?.payUrl) {
+          setToast(aliRes.error || t('payment.createFailed'))
+          return
+        }
+        const opened = await openAlipayPayment(aliRes.data.payUrl)
+        if (opened) {
+          setToast(t('payment.paySuccess'))
+          navigation.navigate('PayResult', { orderNo: order.orderNo })
+          void load(true)
+        } else {
+          navigation.navigate('TopupFail', { reason: t('payment.payCancelled') })
+        }
+        return
+      }
       const res = await createWechatAppPayment({
         amount: Math.round((order.amount ?? 0) * 100),
         description: order.subject || t('payment.untitledOrder'),
@@ -191,6 +215,8 @@ export function PaymentScreen() {
         onCancel={handleCancel}
         onRefresh={() => load(true)}
         onBack={() => navigation.goBack()}
+        channel={channel}
+        onChannelChange={setChannel}
         colorScheme={resolvedTheme}
       />
       <View style={styles.rechargeWrap}>

@@ -99,6 +99,14 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🚀 Feature/Improvement:补齐佣金/帮助/名片/考试族五语言词条 (e9036f57de)
+- 🔧 Chore/Other:补齐新入库文件水印头与跨端屏登记派生件 (7a3b74b97d)
+- 🚀 Feature/Improvement:接入 AI Horde 文生图，补排队任务追查端点 (355d99ca26)
+- 🐞 Fix:收藏/浮起/描边/投影四族样式与交互缺陷收口 —— 散写全部归位唯一源,清掉两处 lint error (eacb13a0f3)
+- 🚀 Feature/Improvement:等待期补一声'嗯',把体感首响从 1.8 秒拉到 0.9 秒 (918fc9b509)
+- 🔧 Chore/Other:README 对齐远端统一水印版本(去掉重复追加) (e1fad1fcc1)
+- 🔧 Chore/Other:入库 README 水印头(hook 自动追加) (c235abdefd)
+- 🔧 Chore/Other:对外生图接口接上免费通道，产品层真出图 (61d414a1ae)
 - 🐞 Fix:Q2-A3 缺陷补齐与 Web 巡检 25/25 通过 (3355f51483)
 - 🐞 Fix:Q2-A3 收口 2x 无障碍与 1.28.6 更新通道 (83b0dcc15e)
 - 🔧 Chore/Other:补 4 处非空断言,恢复 web 类型门(构建阻塞点) (4f4cd08452)
@@ -108,6 +116,14 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 📚 Docs:水墨山河上线手册(构建/预发/切换/回滚/自检) (8349993501)
 
 **2026-12-01**
+- 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4b)
+- 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b47)
+- 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b5)
+- 🚀 Feature/Improvement:真跑 BFCL 多轮基准（第六十三轮） (581709640d)
+- 🚀 Feature/Improvement:preToolCall 认三态应答，补上覆盖窄的硬缺口（第六十二轮） (dbc73c7152)
+- 🔧 Chore/Other:补齐撤销测试文件的版权水印 (7fe69fee64)
+- 🚀 Feature/Improvement:补上图像生成工具入口（第六十一轮） (66002783b9)
+- 🔧 Chore/Other:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dcc)
 - 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
 - 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
 - 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b)

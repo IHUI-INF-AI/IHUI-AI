@@ -343,6 +343,15 @@ function EduAttendanceScreen() {
         <QrCode size={15} color={tk.text.primary} />
         <Text style={styles.qrBtnText}>{t('eduAttendance.qrEntry')}</Text>
       </Tappable>
+      {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}
+      <Tappable
+        onPress={() => navigation.navigate('EduLeave')}
+        pressedStyle={styles.pressed}
+        accessibilityRole="button"
+        style={styles.qrBtn}
+      >
+        <Text style={styles.qrBtnText}>{t('eduAttendance.leaveTitle')}</Text>
+      </Tappable>
       {/* 统计区 + 趋势区:与 web 统计 Tab / 小程序面板同一份数据源、同一档形态。
           RN 侧 ConsoleTableScreen 自带滚动且无可插槽位 ⇒ 本端用限高滚动区承载同一份内容
           (平台独占形态差异,内容/取数/档位三样都对齐)。 */}

@@ -165,6 +165,35 @@ export interface HelpListItem {
   id: string
   question: string
   answer: string
+  /** 后端行自带;移动端详情轴用它取 /help/articles/:slug */
+  slug?: string
+  category?: string
+  updatedAt?: string
+  viewCount?: number
+}
+
+/** 帮助文章详情(移动端 slug 详情轴;字段与 /api/help/articles/:slug 回包同源) */
+export interface HelpArticleView {
+  slug: string
+  title: string
+  content: string
+  category?: string
+  categoryName?: string
+  updatedAt?: string
+  viewCount?: number
+}
+
+/** 帮助文章上/下篇 */
+export interface HelpArticleNeighbor {
+  slug: string
+  title: string
+}
+
+/** HelpScreen 的详情态注入(不传则保持纯列表手风琴) */
+export interface HelpArticleDetailState {
+  article: HelpArticleView
+  prev?: HelpArticleNeighbor | null
+  next?: HelpArticleNeighbor | null
 }
 
 /** HelpScreen(帮助列表)props */
@@ -197,6 +226,13 @@ export interface HelpScreenProps {
   onSubmitFeedback?: () => void
   /** 宿主轻提示端口(展示字段 toast 与本回调无关,不得复用) */
   onToast: OnToast
+  /** slug 详情轴:给了 onOpenArticle 才可点进详情;详情状态由宿主注入 */
+  onOpenArticle?: (slug: string) => void
+  articleDetail?: HelpArticleDetailState | null
+  onCloseArticle?: () => void
+  onOpenNeighbor?: (slug: string) => void
+  /** 详情页日期格式化(宿主注入,保证 RN/小程序同格式) */
+  formatArticleDate?: (iso: string) => string
 }
 
 /** AvatarEditor props(头像编辑共享组件:平台能力一律走注入回调,组件内零平台 API) */

@@ -2,13 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { Share } from 'react-native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { appAlert } from '../components/BottomPops'
 import * as ImagePicker from '@/platform/image-picker'
-import { useNavigation } from '@react-navigation/native'
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   fetchApi,
   getProfile,
@@ -17,12 +17,20 @@ import {
   uploadFileMultipart,
   type AuthUser,
 } from '@ihui/api-client'
-import { BusinessCardScreen as SharedBusinessCardScreen, type BusinessCardItem } from '@ihui/rn-app'
+import {
+  BusinessCardScreen as SharedBusinessCardScreen,
+  BusinessCardManageScreen,
+  type BusinessCardItem,
+  type BusinessCardManageItem,
+} from '@ihui/rn-app'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
+
+const CARD_BASE_URL = 'https://www.aizhs.top'
 
 /** /api/business-card/list 返回的单条名片(仅取所需字段) */
 interface BusinessCardListItem {
@@ -34,24 +42,140 @@ interface BusinessCardListItem {
   intro: string | null
 }
 
-/** 从 AuthUser 构造默认名片(用户尚未创建名片时的兜底)
- *  tr 由调用方注入:模块顶层不调 t()(求值早于 I18nProvider 挂载,运行必炸) */
-function buildDefaultCard(profile: AuthUser, tr: (key: string) => string): BusinessCardItem {
+/** /api/business-card/mine 行(DB 行,含标题/公司/时间) */
+interface MineCardRow {
+  id: string
+  name: string
+  title: string | null
+  company: string | null
+  createdAt: string | null
+}
+
+/** /api/business-card/favorites 行(DB 行 + 作者信息) */
+interface FavoriteCardRow {
+  id: string
+  name: string
+  title: string | null
+  company: string | null
+  createdAt: string | null
+}
+
+function toManageItem(row: MineCardRow | FavoriteCardRow): BusinessCardManageItem {
   return {
-    id: '',
-    name: profile.nickname || profile.username || tr('businesscard.unnamed'),
-    position: '',
-    company: '',
-    phone: profile.phone ?? '',
-    wechat: '',
-    email: profile.email ?? '',
-    location: '',
-    bio: profile.bio ?? '',
+    id: row.id,
+    name: row.name,
+    title: row.title,
+    company: row.company,
+    createdAt: row.createdAt,
   }
 }
 
-/** 电子名片:展示个人信息 / 公司 / 职位 / 联系方式 / 二维码,支持分享与保存。 */
+function buildShareMessage(card: BusinessCardItem, tr: (key: string) => string): string {
+  return `${card.name} · ${card.position}\n${card.company}\n${tr('contact.phoneLabel')}${card.phone}  ${tr('contact.wechatLabel')}${card.wechat}`
+}
+
+/**
+ * 名片管理(对齐 web `/business-card`):我的名片 + 收藏,支持新建/编辑/删除/分享/取消收藏。
+ * 无 `userId` 参数时进入管理态;带 `userId` 时进入单卡展示态(旧电子名片阅读面)。
+ */
 export default function BusinessCardScreen() {
+  const route = useRoute<BusinessCardRoute>()
+  const userId = route.params?.userId
+  return userId ? <BusinessCardDetail userId={userId} /> : <BusinessCardManage />
+}
+
+function BusinessCardManage() {
+  const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
+  const navigation = useNavigation<NavigationProp>()
+  const [cards, setCards] = useState<BusinessCardManageItem[]>([])
+  const [favorites, setFavorites] = useState<BusinessCardManageItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    const [mineRes, favRes] = await Promise.all([
+      fetchApi<{ list: MineCardRow[] }>('/api/business-card/mine?page=1&pageSize=100'),
+      fetchApi<{ list: FavoriteCardRow[] }>('/api/business-card/favorites?page=1&pageSize=100'),
+    ])
+    if (!mineRes.success && !favRes.success) {
+      setError(t('businesscard.loadFailBody'))
+      setLoading(false)
+      return
+    }
+    setCards(mineRes.success ? (mineRes.data.list ?? []).map(toManageItem) : [])
+    setFavorites(favRes.success ? (favRes.data.list ?? []).map(toManageItem) : [])
+    setLoading(false)
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const onDelete = useCallback(
+    (id: string) => {
+      appAlert(t('businesscard.delete'), t('businesscard.deleteConfirm'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('businesscard.delete'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              const res = await fetchApi(`/api/business-card/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+              })
+              if (!res.success) {
+                appAlert(t('home.pubTip'), res.error || t('businesscard.deleteFail'))
+                return
+              }
+              setCards((prev) => prev.filter((c) => c.id !== id))
+            })()
+          },
+        },
+      ])
+    },
+    [t],
+  )
+
+  const onUnfavorite = useCallback(async (id: string) => {
+    const res = await fetchApi(`/api/business-card/favorites/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (res.success) setFavorites((prev) => prev.filter((c) => c.id !== id))
+  }, [])
+
+  const onShare = useCallback(async (id: string) => {
+    try {
+      await Share.share({ message: `${CARD_BASE_URL}/business-card/share/${id}` })
+    } catch {
+      // 用户取消分享不提示
+    }
+  }, [])
+
+  return (
+    <BusinessCardManageScreen
+      t={t}
+      cards={cards}
+      favorites={favorites}
+      loading={loading}
+      error={error}
+      onBack={() => navigation.goBack()}
+      onCreate={() => navigation.navigate('BusinessCardEdit')}
+      onEdit={(id) => navigation.navigate('BusinessCardEdit', { id })}
+      onDelete={onDelete}
+      onShare={(id) => void onShare(id)}
+      onUnfavorite={(id) => void onUnfavorite(id)}
+      onRetry={() => void load()}
+      formatDate={(iso) => iso.slice(0, 10)}
+      colorScheme={resolvedTheme}
+    />
+  )
+}
+
+/** 单卡展示态:保留旧电子名片阅读面(带 userId 进入) */
+function BusinessCardDetail({ userId }: { userId: string }) {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const navigation = useNavigation<NavigationProp>()
@@ -64,7 +188,6 @@ export default function BusinessCardScreen() {
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     return () => {
-      // 离屏时清掉"保存成功"提示的复位定时器,避免卸载后 setState
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
     }
   }, [])
@@ -85,18 +208,18 @@ export default function BusinessCardScreen() {
         }
         const profile = profileRes.data
         const list = listRes.success ? listRes.data.list : []
-        const mine = list.find((item) => item.authorId === profile.id)
-        if (mine) {
+        const target = list.find((item) => item.authorId === userId)
+        if (target) {
           setCard({
-            id: mine.id,
-            name: mine.name,
-            position: mine.title ?? '',
-            company: mine.company ?? '',
+            id: target.id,
+            name: target.name,
+            position: target.title ?? '',
+            company: target.company ?? '',
             phone: profile.phone ?? '',
             wechat: '',
             email: profile.email ?? '',
             location: '',
-            bio: mine.intro ?? '',
+            bio: target.intro ?? '',
           })
         } else {
           setCard(buildDefaultCard(profile, t))
@@ -111,54 +234,37 @@ export default function BusinessCardScreen() {
     return () => {
       cancelled = true
     }
-  }, [t, reloadKey])
-
-  /** 拼接名片分享文案(微信/朋友圈共用,对齐原项目 business-card-sharing 分享内容) */
-  const buildShareMessage = (): string =>
-    card
-      ? `${card.name} · ${card.position}\n${card.company}\n${t('contact.phoneLabel')}${card.phone}  ${t('contact.wechatLabel')}${card.wechat}`
-      : ''
+  }, [t, reloadKey, userId])
 
   const onShare = async () => {
     if (!card) return
     try {
-      await Share.share({
-        message: buildShareMessage(),
-      })
+      await Share.share({ message: buildShareMessage(card, t) })
     } catch {
-      // ignore share errors
+      // ignore
     }
   }
 
-  // 微信好友 / 朋友圈:RN 端统一走系统 Share 面板(无原生直达能力),按钮文案区分
   const onShareWechat = async () => {
     if (!card) return
     try {
-      await Share.share({
-        title: t('businesscard.shareWechat'),
-        message: buildShareMessage(),
-      })
+      await Share.share({ title: t('businesscard.shareWechat'), message: buildShareMessage(card, t) })
     } catch {
-      // ignore share errors
+      // ignore
     }
   }
 
   const onShareMoments = async () => {
     if (!card) return
     try {
-      await Share.share({
-        title: t('businesscard.shareMoments'),
-        message: buildShareMessage(),
-      })
+      await Share.share({ title: t('businesscard.shareMoments'), message: buildShareMessage(card, t) })
     } catch {
-      // ignore share errors
+      // ignore
     }
   }
 
-  // 定制名片(对齐原项目 business-card 页 onUploadClick:选图上传 → 提交名片 → 刷新列表)
   const onCustomize = async () => {
     try {
-      // 系统 Photo Picker 不需要相册全量权限,直接拉起即可
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         quality: 0.85,
@@ -167,7 +273,6 @@ export default function BusinessCardScreen() {
       if (result.canceled || result.assets.length === 0) return
       const asset = result.assets[0]!
       const fileName = `card-${Date.now()}.jpg`
-      // 1. 上传图片拿 URL(uploadFileMultipart 通用上传)
       const up = await uploadFileMultipart({
         uri: asset.uri,
         type: asset.mimeType ?? 'image/jpeg',
@@ -177,7 +282,6 @@ export default function BusinessCardScreen() {
         appAlert(t('home.pubTip'), t('businesscard.uploadFail'))
         return
       }
-      // 2. 提交名片(对齐原 uploadBusinessCard → /remote/business-card/upload)
       const cardRes = await uploadBusinessCard({
         imageUrl: resolveFileUrl(up.data.path),
         name: card?.name ?? '',
@@ -188,29 +292,7 @@ export default function BusinessCardScreen() {
       })
       if (cardRes.success) {
         appAlert(t('chat.toolOk'), t('businesscard.updated'))
-        // 3. 刷新列表
-        const listRes = await fetchApi<{ list: BusinessCardListItem[] }>(
-          '/api/business-card/list?page=1&pageSize=100',
-        )
-        if (listRes.success) {
-          const profile = await getProfile()
-          if (profile.success) {
-            const mine = listRes.data.list.find((item) => item.authorId === profile.data.id)
-            if (mine) {
-              setCard({
-                id: mine.id,
-                name: mine.name,
-                position: mine.title ?? '',
-                company: mine.company ?? '',
-                phone: profile.data.phone ?? '',
-                wechat: '',
-                email: profile.data.email ?? '',
-                location: '',
-                bio: mine.intro ?? '',
-              })
-            }
-          }
-        }
+        setReloadKey((key) => key + 1)
       } else {
         appAlert(t('home.pubTip'), t('businesscard.submitFail'))
       }
@@ -220,8 +302,6 @@ export default function BusinessCardScreen() {
         t('home.pubTip'),
         detail.trim() ? toUserFriendlyMessage(e) : t('businesscard.customFail'),
       )
-    } finally {
-      // 定制完成(同步提示已由 Alert 呈现)
     }
   }
 
@@ -240,7 +320,7 @@ export default function BusinessCardScreen() {
       saved={saved}
       onShare={onShare}
       onSave={onSave}
-      onEdit={() => navigation.goBack()}
+      onEdit={() => navigation.navigate('BusinessCardEdit', card?.id ? { id: card.id } : undefined)}
       onBack={() => navigation.goBack()}
       onCustomize={onCustomize}
       onShareWechat={onShareWechat}
@@ -249,5 +329,20 @@ export default function BusinessCardScreen() {
       colorScheme={resolvedTheme}
     />
   )
+}
+
+/** 从 AuthUser 构造默认名片(用户尚未创建名片时的兜底) */
+function buildDefaultCard(profile: AuthUser, tr: (key: string) => string): BusinessCardItem {
+  return {
+    id: '',
+    name: profile.nickname || profile.username || tr('businesscard.unnamed'),
+    position: '',
+    company: '',
+    phone: profile.phone ?? '',
+    wechat: '',
+    email: profile.email ?? '',
+    location: '',
+    bio: profile.bio ?? '',
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

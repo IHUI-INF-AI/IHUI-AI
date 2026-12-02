@@ -263,11 +263,11 @@ const styles = StyleSheet.create({
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   progressTrack: {
     height: 8,
-    borderRadius: 4,
+    borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
-  progressFill: { height: 8, borderRadius: 4, backgroundColor: tokens.brandAccent.deep },
+  progressFill: { height: 8, borderRadius: rnRadius.lg, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
     minHeight: 48,
     borderRadius: rnRadius.xl,
