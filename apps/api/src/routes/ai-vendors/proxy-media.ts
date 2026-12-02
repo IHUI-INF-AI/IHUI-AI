@@ -75,10 +75,19 @@ const agnesVideoBody = z.object({
   height: z.number().optional(),
   num_frames: z.number().optional(),
   frame_rate: z.number().optional(),
-  // 2.5 系列参数(实测 2026-09-20):mode 必填(text|image),size 仅支持 720P
-  mode: z.enum(['text', 'image']).optional(),
+  // 2.5 系列参数(2026-12-02 按上游官方文档更正):
+  // mode 真实取值是 text|keyframe|reference;旧枚举里的 'image' 上游不认(实测 400 invalid mode),
+  // 这里保留它作为 keyframe 的兼容别名(旧调用方传 image + 单图仍能出片)。
+  // size:官方文档写 "720P",但 apihub 网关实测只认小写 "720p"(大写回 400 size must be 720P)。
+  // seconds:上游是字符串 "4"–"12",数字形式会回 invalid_json。
+  mode: z.enum(['text', 'keyframe', 'reference', 'image']).optional(),
   size: z.string().optional(),
   image: z.string().optional(),
+  first_frame: z.string().optional(),
+  last_frame: z.string().optional(),
+  images: z.array(z.string()).optional(),
+  audios: z.array(z.string()).optional(),
+  seconds: z.number().int().min(4).max(12).optional(),
   // 按秒计价的视频模型用真实时长;按次计价的上游(Agnes 2.5 等)不会收到此字段
   duration: z.number().int().min(1).max(60).optional(),
 })
@@ -335,21 +344,40 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
       // v2.0 分支保留仅为显式传旧模型时透传原参数(上游已 503,不做业务拦截)
       const isV25 = model.startsWith('agnes-video-2.5')
       // 计费(2026-11-26):统一走 ai_pricing;按秒模型 units 必须来自服务端可验证的真实时长。
-      // - v2.5 上游根本不收 duration,固定按默认 5 秒生成 ⇒ 绝不能信客户端传的 duration=1;
+      // - v2.5 上游收 seconds 字符串("4"–"12"),缺省 5;客户端的 duration 不参与(字段名不同);
       // - v2.0 用 num_frames/frame_rate 还原真实时长。
+      const seconds = isV25 ? (rest.seconds ?? 5) : 0
       const fallbackSeconds = isV25
-        ? 5
+        ? seconds
         : Math.max(1, Math.round((rest.num_frames ?? 121) / (rest.frame_rate ?? 24)))
-      const billingUnits = isV25 ? 5 : fallbackSeconds
+      const billingUnits = isV25 ? seconds : fallbackSeconds
       if (!(await ensureMediaPointsBalance(request, reply, model, 'video', billingUnits))) return
       const payload = isV25
-        ? {
-            model,
-            prompt: rest.prompt ?? '',
-            mode: rest.mode ?? (image ? 'image' : 'text'),
-            size: rest.size ?? '720P',
-            ...(image ? { image } : {}),
-          }
+        ? (() => {
+            const hasImage = typeof image === 'string' && image.length > 0
+            // 'image' 是旧调用方写法,上游只认 keyframe(首帧控制)
+            const rawMode = rest.mode ?? (hasImage ? 'keyframe' : 'text')
+            const mode = rawMode === 'image' ? 'keyframe' : rawMode
+            const media: Record<string, unknown> = {}
+            if (mode === 'keyframe') {
+              const first = rest.first_frame ?? (hasImage ? image : undefined)
+              if (first) media.first_frame = first
+              if (rest.last_frame) media.last_frame = rest.last_frame
+            } else if (mode === 'reference') {
+              if (rest.images?.length) media.images = rest.images
+              if (rest.audios?.length) media.audios = rest.audios
+            }
+            return {
+              model,
+              prompt: rest.prompt ?? '',
+              mode,
+              // 上游要求字符串;数字会回 invalid_json
+              seconds: String(seconds),
+              // 网关只认小写 720p(文档写大写但实测拒),统一转小写
+              size: (rest.size ?? '720p').toLowerCase(),
+              ...media,
+            }
+          })()
         : {
             model,
             prompt: rest.prompt ?? '',
