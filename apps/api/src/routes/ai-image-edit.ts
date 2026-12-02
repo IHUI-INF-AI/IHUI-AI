@@ -82,6 +82,36 @@ export const AIHORDE_CLIENT_AGENT = 'ihui-ai:1.0:https://aizhs.top'
 export const HORDE_MAX_WAIT_MS = Number(process.env.HORDE_MAX_WAIT_MS ?? 300_000)
 export const HORDE_POLL_INTERVAL_MS = Number(process.env.HORDE_POLL_INTERVAL_MS ?? 5_000)
 
+/**
+ * 匿名通道的 kudos 门槛与画质台阶。
+ *
+ * 实测：`512x512 / steps=20 / Flux.1-Schnell` 在高峰期被 403 拒收，原话是
+ * "for requests over 1024x1024 or over the applicable first-order-equivalent
+ * sampler work budget the client needs to already have the required kudos"。
+ * 同一账号降到 `256x256 / steps=6 / Dreamshaper` 立刻通过。
+ *
+ * 这说明门槛卡的是"算力预算"而不是"必须付费"。既然降一档就能过，端点就不该
+ * 把 403 原样甩给调用方让他自己猜参数 —— 依次降档重试，把实际生效的档位如实
+ * 标在响应里（`downgraded` + `applied`），让调用方知道拿到的不是他要的那一档。
+ * 只有 403 才降档；其他 4xx/5xx 是别的问题，降档也没用，直接报。
+ */
+export function buildHordeLadder(width: number, height: number, steps: number) {
+  const tiers: Array<{ width: number; height: number; steps: number }> = [
+    { width, height, steps },
+  ]
+  let w = width
+  let h = height
+  let s = steps
+  while ((w > 256 || h > 256) && tiers.length < 3) {
+    w = Math.max(256, Math.floor(w / 2))
+    h = Math.max(256, Math.floor(h / 2))
+    s = Math.max(6, Math.floor(s / 2))
+    if (tiers[tiers.length - 1]!.width === w && tiers[tiers.length - 1]!.height === h) break
+    tiers.push({ width: w, height: h, steps: s })
+  }
+  return tiers
+}
+
 /** `1024x1024` / `1024*1024` → 宽高；单边夹 2048（上游超限是静默截断而不是报错）。 */
 export function parsePollinationsSize(size: string | undefined): { width: number; height: number } {
   if (typeof size === 'string') {
@@ -679,37 +709,52 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       'Client-Agent': AIHORDE_CLIENT_AGENT,
     }
 
-    // 提交任务。上游 403 是匿名 kudos 门槛（高分辨率/高步数在高峰期会拒收），
-    // 必须把它原话转述出去，不能笼统报"生成失败"让人以为是自己 prompt 的问题。
+    // 提交任务。匿名通道有 kudos 门槛，403 时按台阶自动降档重试 —— 实测降一档
+    // 就能过，不该把 403 原样甩给调用方让他自己猜参数。只有 403 降档；其他错误直报。
+    const ladder = buildHordeLadder(width, height, steps ?? 20)
     let jobId = ''
-    try {
-      const sub = await fetchWithTimeout(
-        `${AIHORDE_BASE}/generate/async`,
-        {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            prompt,
-            params: { width, height, steps: steps ?? 20, n: count, sampler_name: 'k_euler' },
-            ...(model ? { models: [model] } : {}),
-            r2: true,
-            nsfw: false,
-            censor_nsfw: true,
-          }),
-        },
-        30_000,
-      )
-      const subJson = (await sub.json().catch(() => null)) as { id?: string; message?: string } | null
-      if (!sub.ok) {
-        return reply
-          .status(502)
-          .send(error(502, `AI Horde 拒收：${String(subJson?.message ?? `HTTP ${sub.status}`).slice(0, 260)}`))
+    let applied = ladder[0]!
+    let lastReject = ''
+    for (const tier of ladder) {
+      try {
+        const sub = await fetchWithTimeout(
+          `${AIHORDE_BASE}/generate/async`,
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              prompt,
+              params: {
+                width: tier.width,
+                height: tier.height,
+                steps: tier.steps,
+                n: count,
+                sampler_name: 'k_euler',
+              },
+              ...(model ? { models: [model] } : {}),
+              r2: true,
+              nsfw: false,
+              censor_nsfw: true,
+            }),
+          },
+          30_000,
+        )
+        const subJson = (await sub.json().catch(() => null)) as { id?: string; message?: string } | null
+        if (sub.ok && subJson?.id) {
+          jobId = subJson.id
+          applied = tier
+          break
+        }
+        lastReject = String(subJson?.message ?? `HTTP ${sub.status}`)
+        // 403 = kudos 预算不够，降一档再试；其余错误降档无意义，直接停。
+        if (sub.status !== 403) break
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        return reply.status(502).send(error(502, `AI Horde 提交失败：${msg}`))
       }
-      jobId = subJson?.id ?? ''
-      if (!jobId) return reply.status(502).send(error(502, 'AI Horde 未返回任务 id'))
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      return reply.status(502).send(error(502, `AI Horde 提交失败：${msg}`))
+    }
+    if (!jobId) {
+      return reply.status(502).send(error(502, `AI Horde 拒收：${lastReject.slice(0, 260)}`))
     }
 
     // 轮询等结果。匿名通道要排队，实测队列从 800+ 位降到 0 约一分钟；
@@ -784,6 +829,11 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         requested: count,
         generated: urls.length,
         jobId,
+        // 降档是事实，必须写出来：调用方要的是 1024，拿到的可能是 256，
+        // 不标清楚就等于把"缩水"伪装成"按需交付"。
+        requested_size: { width, height, steps: steps ?? 20 },
+        applied: applied,
+        downgraded: applied.width !== width || applied.height !== height || applied.steps !== (steps ?? 20),
         verified: true,
         note: 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；预签名地址有时效，请及时转存。',
       }),

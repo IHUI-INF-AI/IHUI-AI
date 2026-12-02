@@ -16,6 +16,7 @@ import {
   POLLINATIONS_IMAGE_BASE,
   buildPollinationsImageUrl,
   parsePollinationsSize,
+  buildHordeLadder,
 } from '../ai-image-edit.js'
 
 describe('AI Image Edit API', () => {
@@ -140,6 +141,31 @@ describe('Pollinations 免费通道（第六十四轮）', () => {
   it('model 传了才进 query，不传就整条不出现', () => {
     expect(buildPollinationsImageUrl('x', { model: 'flux' })).toContain('model=flux')
     expect(buildPollinationsImageUrl('x', {})).not.toContain('model=')
+  })
+})
+
+describe('AI Horde 降档阶梯（第六十七轮）', () => {
+  it('1024 起步给三档：1024 → 512 → 256，步数同步减半', () => {
+    const l = buildHordeLadder(1024, 1024, 20)
+    expect(l.length).toBe(3)
+    expect(l[0]).toEqual({ width: 1024, height: 1024, steps: 20 })
+    expect(l[1]).toEqual({ width: 512, height: 512, steps: 10 })
+    expect(l[2]).toEqual({ width: 256, height: 256, steps: 6 })
+  })
+
+  it('已经是 256 就不再往下生档，避免出现无意义的 128', () => {
+    expect(buildHordeLadder(256, 256, 6)).toEqual([{ width: 256, height: 256, steps: 6 }])
+  })
+
+  it('512 起步给两档就停', () => {
+    const l = buildHordeLadder(512, 512, 12)
+    expect(l.length).toBe(2)
+    expect(l[1]).toEqual({ width: 256, height: 256, steps: 6 })
+  })
+
+  it('非方形：宽高各自减半，不被压成正方形', () => {
+    const l = buildHordeLadder(1024, 512, 20)
+    expect(l[1]).toEqual({ width: 512, height: 256, steps: 10 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
