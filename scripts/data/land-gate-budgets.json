@@ -67,10 +67,10 @@
     {
       "gateId": "121",
       "script": "check-declared-policy-has-consumer.mjs",
-      "timeoutMs": 600000,
-      "measuredMs": 133063,
-      "measuredAt": "2026-12-01",
-      "note": "2026-12-01 单跑 133.1s(rc=0,扫 9221 文件/C6 i18n);CI 8 臂并发下 300s 仍杀(timing ms=300007)。600s = 单跑 133s 的 4.5×;判据未改。"
+      "timeoutMs": 900000,
+      "measuredMs": 147711,
+      "measuredAt": "2026-12-02",
+      "note": "2026-12-02 本机单跑 147.7s(rc=0,面=HEAD blob 扫描 9297 文件/候选 321/未接线 18);CI 8 臂并发 + 331 门批次下 600s 看门狗在 600066ms 处终止。900s = 147.7s ×6.1,只把预算对齐本批实测并发争抢;判据一字未改,超时仍落 undetermined,不判红不洗绿。"
     },
     {
       "gateId": "195",
