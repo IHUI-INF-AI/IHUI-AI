@@ -1925,6 +1925,16 @@
       "count": 1,
       "reason": "小程序 Carousel 的徽标/角标使用 rounded-md(8px),RN 侧同一子元素未设圆角(该徽标本就是小程序端 overlay 展示)⇒ 文件级圆角档集合差 1,登记为平台展示差异。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-28,HEAD): Carousel radiusCount=1(onlyMiniapp=[8] / onlyRn=[])"
+    },
+    {
+      "component": "PasswordField",
+      "key": "styleTier:spacing:paddingRight:44",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "密码输入框右侧留 44px 给眼睛图标。44 是移动端最小触控命中盒(44×44),不是间距档;Web 侧用 40/48 两档,移动端需要 44 才能保证图标热区完整,属平台触控尺寸差异,零观感改动。",
+      "evidence": "check-web-rn-style-tiers --json(2026-12-02,HEAD): RN paddingRight=44 未登记 1 处;取证 packages/app/src/components/PasswordField.tsx:64 input 的 paddingRight=44(注释 :18「输入框右侧预留 44dp,避免文字压到眼睛」)"
     }
   ]
 }
