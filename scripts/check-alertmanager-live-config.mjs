@@ -297,8 +297,8 @@ async function runCli(argv) {
 }
 
 // ── --self-test:夹具成对(同形→0 漂移、改一维→点名该维、缺一块→未判定点名) ──
-export const FIX_TMPL = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: 'default-webhook'\n  group_by: ['alertname', 'service']\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 4h\n  routes:\n    - matchers: ['severity="critical"']\n      receiver: 'default-webhook'\n    - matchers: ['severity="warning"']\n      receiver: 'default-webhook'\n      mute_time_intervals:\n        - nightly-maintenance\nreceivers:\n  - name: 'default-webhook'\n    webhook_configs:\n      - url: 'http://127.0.0.1:9096/alert'\n        send_resolved: true\n        max_alerts: 0\nmute_time_intervals:\n  - name: nightly-maintenance\ninhibit_rules:\n  - source_matchers: ['severity="critical"']\n    target_matchers: ['severity="warning"']\n    equal: ['alertname', 'service']\n`
-export const FIX_LIVE = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: default-webhook\n  group_by:\n  - alertname\n  - service\n  continue: false\n  routes:\n  - receiver: default-webhook\n    matchers:\n    - severity="critical"\n    continue: false\n  - receiver: default-webhook\n    matchers:\n    - severity=\\"warning\\"\n    mute_time_intervals:\n    - nightly-maintenance\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 4h\nreceivers:\n- name: default-webhook\n  labels:\n    name: default-webhook\n  webhook_configs:\n  - send_resolved: true\n    http_config:\n      follow_redirects: true\n    url: <secret>\n    max_alerts: 0\n    timeout: 0s\ninhibit_rules:\n- source_matchers:\n  - severity="critical"\n  target_matchers:\n  - severity="warning"\n  equal:\n  - alertname\n  - service\nmute_time_intervals:\n- name: nightly-maintenance\n`
+export const FIX_TMPL = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: 'default-webhook'\n  group_by: ['alertname', 'service']\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 24h\n  routes:\n    - matchers: ['severity="critical"']\n      receiver: 'default-webhook'\n    - matchers: ['severity="warning"']\n      receiver: 'default-webhook'\n      mute_time_intervals:\n        - nightly-maintenance\nreceivers:\n  - name: 'default-webhook'\n    webhook_configs:\n      - url: 'http://127.0.0.1:9096/alert'\n        send_resolved: true\n        max_alerts: 0\nmute_time_intervals:\n  - name: nightly-maintenance\ninhibit_rules:\n  - source_matchers: ['severity="critical"']\n    target_matchers: ['severity="warning"']\n    equal: ['alertname', 'service']\n`
+export const FIX_LIVE = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: default-webhook\n  group_by:\n  - alertname\n  - service\n  continue: false\n  routes:\n  - receiver: default-webhook\n    matchers:\n    - severity="critical"\n    continue: false\n  - receiver: default-webhook\n    matchers:\n    - severity=\\"warning\\"\n    mute_time_intervals:\n    - nightly-maintenance\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 24h\nreceivers:\n- name: default-webhook\n  labels:\n    name: default-webhook\n  webhook_configs:\n  - send_resolved: true\n    http_config:\n      follow_redirects: true\n    url: <secret>\n    max_alerts: 0\n    timeout: 0s\ninhibit_rules:\n- source_matchers:\n  - severity="critical"\n  target_matchers:\n  - severity="warning"\n  equal:\n  - alertname\n  - service\nmute_time_intervals:\n- name: nightly-maintenance\n`
 
 function runSelfTest() {
   // 用例登记走共用出口(scripts/lib/selftest-registrant.mjs):thunk 在消费循环里**必被调用**,
@@ -310,11 +310,11 @@ function runSelfTest() {
   ok('夹具:两面解析均成(≥5 顶层键)', t && l && Object.keys(t).length >= 5 && Object.keys(l).length >= 5)
   const pt = t ? projectConfig(t) : null, pl = l ? projectConfig(l) : null
   ok('投影:两侧均成且维度表 ≥8', pt && pl && DIM_ORDER.length >= 8)
-  ok('投影:关键取值就位(repeat_interval=4h / send_resolved=true / max_alerts=0)', pt?.['route.repeat_interval'] === '4h' && JSON.stringify(pl?.receivers).includes('"send_resolved":"true"') && JSON.stringify(pt.receivers).includes('"max_alerts":"0"'))
+  ok('投影:关键取值就位(repeat_interval=24h / send_resolved=true / max_alerts=0)', pt?.['route.repeat_interval'] === '24h' && JSON.stringify(pl?.receivers).includes('"send_resolved":"true"') && JSON.stringify(pt.receivers).includes('"max_alerts":"0"'))
   const cmp = compareProjections(pt, pl)
   ok('同形夹具(引号风格/键序/掩码差异)⇒ 零漂移', !cmp.hasDiff)
   ok('同形夹具 ⇒ 无未判定维', !cmp.hasUndetermined)
-  const driftL = projectConfig(parseYamlSubset(FIX_LIVE.replace('repeat_interval: 4h', 'repeat_interval: 1h')))
+  const driftL = projectConfig(parseYamlSubset(FIX_LIVE.replace('repeat_interval: 24h', 'repeat_interval: 1h')))
   const c2 = compareProjections(pt, driftL)
   ok('改一维 ⇒ 判漂移且点名该维(只点名被改的那一维)', c2.hasDiff && c2.rows.filter((r) => r.state === 'drift').every((r) => r.dim === 'route.repeat_interval'))
   const missingL = projectConfig(parseYamlSubset(FIX_LIVE.replace('mute_time_intervals:\n- name: nightly-maintenance\n', '')))

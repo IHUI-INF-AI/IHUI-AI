@@ -267,10 +267,10 @@ test('D2 warning / info 仍挂夜间维护窗口,mute_time_intervals 定义未�
   assert.match(tmplText, /^mute_time_intervals:\n {2}- name: nightly-maintenance/m, 'mute_time_intervals 定义被删 ⇒ 上面的引用会加载失败')
 })
 
-test('D3 既有调度参数原样保留(30s/5m/4h + group_by),级联抑制规则未随 receiver 收敛丢失', () => {
+test('D3 既有调度参数原样保留(30s/5m/24h + group_by),级联抑制规则未随 receiver 收敛丢失', () => {
   assert.match(tmplText, /^ {2}group_wait: 30s$/m)
   assert.match(tmplText, /^ {2}group_interval: 5m$/m)
-  assert.match(tmplText, /^ {2}repeat_interval: 4h$/m)
+  assert.match(tmplText, /^ {2}repeat_interval: 24h$/m)
   assert.match(tmplText, /^ {2}group_by: \['alertname', 'service'\]$/m)
   for (const pair of [
     ['alertname="ApiDown"', 'alertname="ApiHighErrorRate"'],
