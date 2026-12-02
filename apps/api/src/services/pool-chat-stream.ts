@@ -24,7 +24,12 @@ import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.
 
 export interface PoolChatInput {
   model: string
-  messages: Array<{ role: string; content?: unknown }>
+  messages: Array<{
+    role: string
+    content?: unknown
+    tool_calls?: unknown
+    tool_call_id?: string
+  }>
   systemPrompt?: string
   tools?: unknown[]
   toolChoice?: unknown
@@ -34,6 +39,29 @@ export interface PoolChatInput {
   maxTokens?: number
   reasoningEffort?: string | number
   conversationId?: string
+  /**
+   * 流正常收尾前回调(在写 `[DONE]` 之前)。路由用它把助手消息落库并广播;
+   * 抛错由本函数吞掉并记日志,不得反向抹掉已经写出的回答。
+   */
+  onComplete?: (result: PoolChatResult) => void | Promise<void>
+}
+
+export interface PoolChatToolCall {
+  id: string
+  name: string
+  args: string
+  result?: unknown
+  isError?: boolean
+}
+
+export interface PoolChatResult {
+  content: string
+  reasoning: string
+  toolCalls: PoolChatToolCall[]
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  providerCode?: string
 }
 
 interface ToolCatalogEntry {
@@ -71,6 +99,17 @@ function parseSsePayload(line: string): Record<string, unknown> | null {
   } catch {
     return null
   }
+}
+
+/** 从 OpenAI 兼容 chunk 里取思维链增量;没有就返回空串。 */
+function readReasoningDelta(json: Record<string, unknown>): string {
+  const choices = Array.isArray(json.choices) ? json.choices : []
+  const first = choices[0]
+  if (typeof first !== 'object' || first === null) return ''
+  const delta = (first as Record<string, unknown>).delta
+  if (typeof delta !== 'object' || delta === null) return ''
+  const text = (delta as Record<string, unknown>).reasoning_content
+  return typeof text === 'string' ? text : ''
 }
 
 async function loadToolCatalog(request: FastifyRequest): Promise<ToolCatalogEntry[]> {
@@ -230,7 +269,7 @@ export async function streamPoolChat(
   const onClose = () => controller.abort()
   reply.raw.on('close', onClose)
 
-  const messages: Array<{ role: string; content?: unknown }> = []
+  const messages: PoolChatInput['messages'] = []
   if (input.systemPrompt?.trim()) {
     messages.push({ role: 'system', content: input.systemPrompt.trim() })
   }
@@ -249,6 +288,30 @@ export async function streamPoolChat(
   const startedAt = Date.now()
   let firstTokenAt: number | null = null
   const maxRounds = 4
+  let finalContent = ''
+  let reasoningText = ''
+  let promptTokens = 0
+  let completionTokens = 0
+  let totalTokens = 0
+  let providerCode: string | undefined
+  const allToolCalls: PoolChatToolCall[] = []
+
+  const finish = async (): Promise<void> => {
+    try {
+      await input.onComplete?.({
+        content: finalContent,
+        reasoning: reasoningText,
+        toolCalls: allToolCalls,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        providerCode,
+      })
+    } catch (e) {
+      request.log.error(e, '[pool-chat] 助手消息落库失败(不阻塞已生成的流)')
+    }
+    writeSse(reply, '[DONE]')
+  }
 
   try {
     for (let round = 0; round < maxRounds; round += 1) {
@@ -283,6 +346,7 @@ export async function streamPoolChat(
         })
         return
       }
+      providerCode = result.channel.providerCode
 
       if (result.accountSwitch) {
         writeSse(reply, {
@@ -304,6 +368,7 @@ export async function streamPoolChat(
           }
           const json = parseSsePayload(line)
           if (json) {
+            reasoningText += readReasoningDelta(json)
             for (const delta of readToolCallDeltas(json)) {
               const current = toolCalls.get(delta.index) ?? { args: '' }
               if (delta.id) current.id = delta.id
@@ -317,6 +382,9 @@ export async function streamPoolChat(
         signal: controller.signal,
         promptText: JSON.stringify(messages),
       })
+      promptTokens += stats.promptTokens
+      completionTokens += stats.completionTokens
+      totalTokens += stats.totalTokens
 
       if (stats.streamError && stats.writtenFrames === 0) {
         writeSse(reply, {
@@ -329,18 +397,32 @@ export async function streamPoolChat(
 
       const calls = extractToolCalls(toolCalls)
       if (calls.length === 0) {
-        writeSse(reply, '[DONE]')
+        finalContent = stats.responseText
+        await finish()
         return
       }
 
-      // 工具轮:逐条执行 → 把结果塞回对话继续下一轮。
+      // 工具轮:把 assistant 的 tool_calls 原样回灌,工具结果以 `role:"tool"` 消息追加。
+      // 不能塞成一条 user 文本 —— OpenAI 兼容上游会因此认为模型没调用过工具,
+      // 轻则重复调用,重则直接答非所问。
       const assistantText = stats.responseText.trim()
+      const normalizedCalls = calls.map((call, index) => ({
+        ...call,
+        id: call.id ?? `call_${round}_${index}`,
+      }))
+      const toolCallsForMessage = normalizedCalls.map((call) => ({
+        id: call.id,
+        type: 'function' as const,
+        function: { name: call.name ?? '', arguments: call.args || '{}' },
+      }))
       messages.push({
         role: 'assistant',
         content: assistantText,
+        tool_calls: toolCallsForMessage,
       })
-      const feedbackParts: string[] = []
-      for (const call of calls) {
+      for (let index = 0; index < normalizedCalls.length; index += 1) {
+        const call = normalizedCalls[index]!
+        const toolCallId = call.id
         let args: Record<string, unknown> = {}
         try {
           const parsed = JSON.parse(call.args || '{}') as unknown
@@ -352,36 +434,33 @@ export async function streamPoolChat(
         }
         writeSse(reply, {
           type: 'tool-call-start',
-          toolCallId: call.id ?? '',
+          toolCallId,
           toolName: call.name ?? '',
           args,
           serverSource: 'mcp',
         })
         const { result, isError } = await callMcpTool(request, call.name ?? '', args)
+        allToolCalls.push({
+          id: toolCallId,
+          name: call.name ?? '',
+          args: call.args || '{}',
+          result,
+          isError,
+        })
         writeSse(reply, {
           type: 'tool-result',
-          toolCallId: call.id ?? '',
+          toolCallId,
           toolName: call.name ?? '',
           args,
           result,
           isError,
         })
-        feedbackParts.push(
-          [
-            `工具名:${call.name ?? ''}`,
-            `参数:${call.args || '{}'}`,
-            `结果:${stringifyToolResult(result).slice(0, 8000)}`,
-            isError ? '状态:失败' : '状态:成功',
-          ].join('\n'),
-        )
+        messages.push({
+          role: 'tool',
+          tool_call_id: toolCallId,
+          content: stringifyToolResult(result).slice(0, 8000),
+        })
       }
-      messages.push({
-        role: 'user',
-        content: [
-          '以下是刚执行完的工具结果,请继续完成任务;不要再重复调用已经成功的工具。',
-          ...feedbackParts,
-        ].join('\n\n'),
-      })
     }
 
     writeSse(reply, {

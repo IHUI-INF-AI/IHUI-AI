@@ -115,31 +115,30 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId
     const auth = request.headers.authorization
-    let upstream: Response
+    let payload: Record<string, unknown> = {}
+    let platformOk = true
     try {
-      upstream = await aiServiceFetch(request, '/api/llm/models', {
+      const upstream = await aiServiceFetch(request, '/api/llm/models', {
         method: 'GET',
         headers: auth ? { Authorization: auth } : {},
         timeoutMs: 20_000,
       })
+      if (!upstream.ok) {
+        platformOk = false
+        request.log.warn(
+          { status: upstream.status },
+          '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
+        )
+      } else {
+        payload = (await upstream.json()) as Record<string, unknown>
+      }
     } catch (e) {
-      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
-    }
-    if (!upstream.ok) {
-      request.log.warn({ status: upstream.status }, '[chat-model-catalog] 平台模型目录返回非 2xx')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
+      platformOk = false
+      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
     }
 
-    let payload: Record<string, unknown>
-    try {
-      payload = (await upstream.json()) as Record<string, unknown>
-    } catch (e) {
-      request.log.warn(e, '[chat-model-catalog] 平台模型目录不是合法 JSON')
-      return reply.status(502).send(error(502, '模型目录暂时不可用'))
-    }
-
-    const rawModels = Array.isArray(payload.models) ? payload.models : []
+    const rawModels =
+      platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
     const admin = isSystemAdmin(request, { includeInternalChannel: false })
     const withPoints = await attachPointsMultiplier(rawModels)
     const platformRows = Array.isArray(withPoints) ? withPoints : []
@@ -169,6 +168,10 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
+    }
+
+    if (!platformOk && models.length === 0) {
+      return reply.status(502).send(error(502, '模型目录暂时不可用'))
     }
 
     return reply.send(

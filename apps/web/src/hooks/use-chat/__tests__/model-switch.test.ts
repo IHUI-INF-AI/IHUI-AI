@@ -392,11 +392,11 @@ describe('装车证明:判据必须真接在主链路上', () => {
     // (POST /api/chat/auto-resolve 在建消息前 await 完成),平台轮仍取 effectiveModel。
     // 2026-11-28:号池分支已下沉到 runPoolToolLoop,主发送实参统一取复核后的 effectiveModel。
     expect(src).toContain('model: effectiveModel')
-    // 2026-12-02 统一入口:通道声明跟随当前选中模型,号池模型不再走独立的
-    // runPoolToolLoop/WS 腿,而是同一个 /ai/chat/stream + channel='pool'。
+    // 2026-12-02 统一入口:通道声明跟随当前选中模型。平台行也显式发 platform,
+    // 服务端据此跳过号池反查,避免平台/号池同 id 时按 id 误判;auto 恒走平台自动路由。
     expect(src).toContain('const requestChannel =')
     expect(src).toContain('? chatStore.getState().currentModelChannel')
-    expect(src).toContain("channel: 'pool' as const")
+    expect(src).toContain("channel: effectiveModel === 'auto' ? 'platform' : requestChannel")
     expect(src).toContain('await streamChat(streamOpts)')
     expect(src).not.toContain('runPoolToolLoop({')
     expect(src).not.toContain('isPoolModelId')

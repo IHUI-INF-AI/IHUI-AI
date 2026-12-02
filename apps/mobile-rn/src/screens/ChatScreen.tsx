@@ -96,7 +96,7 @@ import {
   compactConversation,
   deleteAgent,
   deleteConversation,
-  fetchModels,
+  fetchChatModels,
   fetchTextToSpeechAudio,
   formatSSEError,
   getAgents,
@@ -1198,7 +1198,7 @@ export function ChatScreen() {
   // ── 模型列表加载(保留原 streamChat 链路) ──
   useEffect(() => {
     let cancelled = false
-    fetchModels()
+    fetchChatModels()
       .then((res) => {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
@@ -1450,12 +1450,17 @@ export function ChatScreen() {
     // 票 68:把 payload 交出去之前复核一次档位 —— streamChat 在触达网关前仍有 await,这期间用户
     // 换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空(回填中间态)则退回入口档。
     const roundModel = resolveRoundModel(model, modelRef.current)
+    // 2026-12-03 统一目录:通道由模型行决定,发送时显式声明(平台行也发 platform)。
+    const roundChannel =
+      models.find((m) => m.id === roundModel)?.channel === 'pool' ? ('pool' as const) : undefined
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
     const roundInputId = createInputId()
     await streamChat({
       model: roundModel,
+      // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
+      channel: roundChannel ?? 'platform',
       messages: apiMessages,
       // 差距①(2026-11-13):上行两把配对键。
       // ① inputId —— 服务端生产判据:缺席 ⇒ 不发 admission 帧。

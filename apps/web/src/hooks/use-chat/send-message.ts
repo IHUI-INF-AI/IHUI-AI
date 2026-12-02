@@ -1076,9 +1076,9 @@ export function createSendMessage(
         onQuestionResolved?: (frame: unknown) => void
       } = {
         model: effectiveModel,
-        ...(requestChannel === 'pool' && effectiveModel !== 'auto'
-          ? { channel: 'pool' as const }
-          : {}),
+        // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
+        // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
+        channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
         signal: controller.signal,

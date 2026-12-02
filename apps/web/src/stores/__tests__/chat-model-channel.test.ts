@@ -40,6 +40,12 @@ describe('chat store 模型通道 currentModelChannel', () => {
     expect(useChatStore.getState().currentModelChannel).toBe('platform')
   })
 
+  it('setModel 不传第二参且模型未变 ⇒ 保留原通道(跨端同步不得误改判平台腿)', () => {
+    useChatStore.getState().setModel('x/y', 'pool')
+    useChatStore.getState().setModel('x/y')
+    expect(useChatStore.getState().currentModelChannel).toBe('pool')
+  })
+
   it('通道进持久化白名单(刷新后仍知道上次选的是号池模型)', async () => {
     const mod = await import('../chat')
     const storeApi = mod.useChatStore as unknown as {

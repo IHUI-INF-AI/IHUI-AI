@@ -15,7 +15,7 @@
 //    随请求下发」的既有唯一通道(send-message.ts 已在此读 temperature/topP)。
 //    另起一个 store 就是第二套快照时机:流式途中用户改档,一套读快照一套读实时值,
 //    同一轮请求里两种档位。
-// ② 置灰依据 = 当前模型的 `capabilities`,数据源仍是 `fetchSelectorModels()`(与模型选择器
+// ② 置灰依据 = 当前模型的 `capabilities`,数据源是统一目录 `fetchChatModelCatalog()`(与模型选择器同源)。
 //    同一个出口,不新建第四份能力表)。取不到 / 模型不在列表 / 'auto' ⇒ capabilities 为
 //    undefined ⇒ 走 `reasoningEffortSelectable` 的"未知不误藏",轴照常可用。
 // ③ 回落通知读 `useChatStore.reasoningEffortNotice`(由 send-message.ts 的

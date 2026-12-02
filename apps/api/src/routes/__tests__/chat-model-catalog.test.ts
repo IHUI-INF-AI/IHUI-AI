@@ -23,6 +23,7 @@ const hoisted = vi.hoisted(() => ({
   admin: false,
   poolItems: [] as Array<Record<string, unknown>>,
   poolError: false,
+  upstreamError: false,
   upstreamModels: [] as Array<Record<string, unknown>>,
 }))
 
@@ -35,8 +36,9 @@ vi.mock('../../plugins/require-permission.js', () => ({
   isSystemAdmin: () => hoisted.admin,
 }))
 vi.mock('../../utils/ai-service-fetch.js', () => ({
-  aiServiceFetch: async () =>
-    new Response(
+  aiServiceFetch: async () => {
+    if (hoisted.upstreamError) throw new Error('ai-service down')
+    return new Response(
       JSON.stringify({
         models: hoisted.upstreamModels,
         unavailable: [{ id: 'stepfun/dead', reason: 'quota' }],
@@ -44,7 +46,8 @@ vi.mock('../../utils/ai-service-fetch.js', () => ({
         stub_mode: false,
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
-    ),
+    )
+  },
 }))
 vi.mock('../../services/relay-account-pool-service.js', () => ({
   listUserPoolModels: async () => {
@@ -66,6 +69,7 @@ let app: FastifyInstance
 beforeEach(async () => {
   hoisted.admin = false
   hoisted.poolError = false
+  hoisted.upstreamError = false
   hoisted.poolItems = []
   hoisted.upstreamModels = []
   app = Fastify()
@@ -143,5 +147,25 @@ describe('GET /api/chat/models', () => {
     expect(body.data.models).toHaveLength(1)
     expect(body.data.models[0]?.channel).toBe('platform')
   })
+
+  it('平台目录整体失败时仍返回号池行,不把两边一起判死', async () => {
+    hoisted.upstreamError = true
+    hoisted.poolItems = [
+      {
+        id: 'workbuddy/hy4flash-free',
+        name: 'HY4 Flash',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'upstream',
+        verified: true,
+        pointsMultiplier: 1,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    expect(body.data.models).toHaveLength(1)
+    expect(body.data.models[0]?.channel).toBe('pool')
+  })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]: 版权所有者 李春川 (Li Chunchuan) · https://aizhs.top
