@@ -87,17 +87,33 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:监控三次确认/24h重复,补齐全部发信来源与标题,守护腿不再冒充部署失败 (d62a75fd51)
+- 🐞 修复:缓存刷新默认覆盖 aizhs.top 与 www.aizhs.top 双主机 (546da97de9)
 - 🐞 修复:入口故障延后复核并静默成功轮,消除部署假警报 (c796592aa9)
+- 🐞 修复:0x41306(任务被终止)列为良性状态码,消除设备执行器每轮假调度告警 (fdb3ba2d86)
+- 🐞 修复:重生成路由派生钉对齐 NavBar 输入 (f3e1c25d95)
 - 🐞 修复:部署收尾缓存刷新同时覆盖 www 子域 (9834cc3e5f)
 - ⚡ 性能:loop_v2 与 API 启动也接入模型池/进程优先级 (30a1515794)
 - ⚡ 性能:32 路默认模型池，Gemini Lite/OpenRouter/Agnes 分流并加 RPM 节流 (0d6e21bf06)
+- 🐞 修复:告警重复间隔写 1d 与 Alertmanager 生效面取值对齐(避免自检漂移) (52dca8e8db)
+- 🐞 修复:消除部署假警报与重复告警(入口延后复核/成功轮静默/账号启用位归一/来源补齐/重复间隔24h) (f9d22ab91f)
+- 🚀 新功能/改进:统一模型目录与聊天发送通道，服务端按模型归属分流 (b690f8b26a)
+- 🐞 修复:NavBar 加入群按钮圆角改取控制档角色 (35de5e9ef2)
 
 **2026-12-02**
 - ⚡ 性能:默认模型池三 provider 分流，顶层并发升至 20 路 (c64c1956a1)
+- 🐞 修复:Agnes 图像通道补上真端点，修正 vendor=agnes 的断头路 (4f81edc75c)
+- 🔧 工程/其他:子代理槽留嵌套余量提到16 (e036c7d16a)
+- ⚡ 性能:默认provider槽12、并行派发12、智能体入口限流60、Node堆8G (00ecb425f3)
+- ⚡ 性能:在线模型直连体量闸改为可配置，默认24 (d1547fdb21)
+- 🔧 工程/其他:子代理与在线模型并发槽提到12，后台任务提到16 (a6c024ef58)
+- 🐞 修复:AI Horde 模型校验 + 图片转存 (1befec48ab)
+- 🐞 修复:蓝绿切换后同步开机自启色，避免重启空端口/双实例 (995f36c617)
+- 🔧 工程/其他:在线API并发调优（每主体8槽/总闸12/优先级同放） (cea24431d8)
+- 🐞 修复:store 钉到 D:/DevEnv/tools/pnpm/store (ab88de3853)
 - 🚀 新功能/改进:水墨山河二三轮细化——五色回中国色/圆角收28%/题字500/展卷动效，撤整页夜山改背景三层光 (499f2d5b0e)
 - 📚 文档:记录 P0-6 全量门禁 34/34 收口读数 (5b3c69900d)
 - 🐞 修复:重生成 Web 路由派生钉以对齐 boot-status 输入 (c8f391328f)
-- 🐞 修复:Agnes 图像通道补上真端点，修正 vendor=agnes 的断头路 (4f81edc75c)
 - 🐞 修复:投影唯一源归零并重定装机资产目录上限 (0f4cef234d)
 - 🐞 修复:store 钉到 D:/DevEnv/tools/pnpm/store (bc4ddfeac5)
 - 🐞 修复:清零三端死键并修复剩余 P0 门 (99b9b1dac7)
@@ -106,7 +122,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - ⚡ 性能:同步在线模型直连体量闸可配置 (ed5dfefd9b)
 - 🔧 工程/其他:同步子代理与在线模型并发槽12配置 (d24791dbe6)
 - 🐞 修复:名片字段入库与三端同源,补词条/路由/CSS门并清增量 (385e259986)
-- 🔧 工程/其他:同步在线API并发调优与蓝绿自启修复 (5b6b3fe389)
 - 🐞 修复:根槽位穿透类臂/样式键与动画壳,校准既有几何锚点 (656b36ffcd)
 - 📚 文档:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 工程/其他:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
@@ -2509,6 +2524,11 @@ Site operators can now manage announcements and carousels from the chat itself i
 - **Execution shape is browser-delegated, never server-side**: the api admin surface (`requireAdmin`) deliberately refuses internal service identities (`includeInternalChannel: false`), so the tools are members of `llm.py::_ADMIN_DELEGATE_TOOLS` and are delegated to the browser even without a workspace context (the `_ADMIN_DELEGATE_TOOLS` branch relaxes the `workspace_context` requirement for this family only). The web executor (`apps/web/src/lib/admin-content-ops.ts` → shared `executeAdminContentTool`) replays the call against the existing admin endpoints **with the signed-in user's own session** — the agent never gains privileges beyond the human who approved it, and non-admins get a clean 403 back as tool result.
 - **Advertising is intent-gated**: the keyword table lives in one place (`@ihui/shared/chat/ops-content-intent.ts`); web merges `opsContentToolsFor(text)` into `agentTools` on both send paths. Plain chat stays tool-free (typewriter streaming preserved); RN/desktop do not advertise these names, so the model never sees them there. Display names are registered in `tool-display.ts` + five languages (`taskStatus.toolAnnounce*` / `toolCarousel*`).
 - **Pinned by tests**: `apps/ai-service/tests/test_ops_content_tools.py` (registration idempotency, schema shape, danger tiers, delegate-set ↔ module-set equality, admin matrix coverage, fail-closed local handler) and `packages/shared/src/chat/__tests__/ops-content-intent.test.ts` (intent/tool-name agreement, read-vs-write gating, no delete verbs — deletion stays in the admin console).
+### 研发流水线（Forge，added 2026-12-03 — 对标 Qoder QBot + Forge）
+- 能力：每个 Bot 独立工作区（快照/克隆/回滚）、常驻团队会话（邀请成员、点名/广播、收件箱、按轮次协作），以及六阶段研发流水线（计划→设计→实现→测试→审查→合并）。测试/审查未显式给出通过结论即按未通过处理并打回重做，超过轮次上限转阻塞；同时给出交付率、平均轮次、打回次数与阶段失败分布。
+- 使用：管理员登录 Web 后进入「研发流水线」页新建目标；也可直接调用 `POST /api/forge/runs` 创建、`POST /api/forge/runs/{id}/execute` 执行、`GET /api/forge/runs/{id}` 查询进度与阶段产出。团队与工作区分别走 `/api/agent-teams/*`、`/api/agent-workspaces/*`。
+- 所属端：Web（`apps/web/app/(main)/forge`）+ ai-service（`apps/ai-service/app/services/forge_pipeline.py`、`team_session.py`、`agent_workspace.py`）；桌面端与移动端复用同一 API 契约。
+
 ## 🚀 Quick start
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git

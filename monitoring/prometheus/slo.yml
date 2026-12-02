@@ -136,15 +136,26 @@ groups:
           summary: 'API 延迟 SLO 预算持续失血'
           description: '1h 与 6h 的 >1000ms 请求占比均超过 1% 预算的 6 倍并持续 30 分钟;按此速度约 5 天耗尽月预算。'
 
-      # 2026-12-03 根治:30 天可用率是**记账**,不是**当前故障**,不再发信。
-      # 旧实现把它做成告警:一次两小时宕机后,服务早已恢复,这条仍会连续挂 30 天,
-      # 每天寄一封"[警告] SLO 预算低" —— 收信人看到的是"明明好的却说坏",只能当假警报。
-      # 当前是否宕机由 ApiDown(5m, critical)负责;这里只留 30d 指标供仪表盘读。
-      - record: ihui:slo_api_availability:30d
-        expr: avg_over_time(up{job="api",role="router"}[30d])
+      # 可用性预算:router 30 天可用率低于 99.9% ⇒ 月预算已穿。
+      # 即时宕机仍由 ApiDown(1m)负责;本条只报「累计可用性已不达标」。
+      - alert: SloApiAvailabilityBudgetLow
+        expr: avg_over_time(up{job="api",role="router"}[30d]) < 0.999
+        for: 1h
+        labels:
+          severity: warning
+          slo: api-availability
+        annotations:
+          summary: 'API 30 天可用性低于 99.9%'
+          description: 'router 视角 30 天可用率已低于 SLO;即时故障看 ApiDown,本条表示月预算已经穿。'
 
-      # AI 服务 30 天可用率同样只记账、不发信(2026-12-03 与 API 同一条根治)。
-      # 当前宕机由 AiServiceDown(5m, critical)负责。
-      - record: ihui:slo_ai_availability:30d
-        expr: avg_over_time(up{job="ai-service"}[30d])
+      # AI 服务可用性预算:30 天低于 99.5% ⇒ 月预算已穿。
+      - alert: SloAiServiceAvailabilityBudgetLow
+        expr: avg_over_time(up{job="ai-service"}[30d]) < 0.995
+        for: 1h
+        labels:
+          severity: warning
+          slo: ai-availability
+        annotations:
+          summary: 'AI 服务 30 天可用性低于 99.5%'
+          description: '即时宕机看 AiServiceDown;本条表示 30 天可用性预算已经穿。'
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

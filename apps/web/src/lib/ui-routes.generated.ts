@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 0f4cef234d1c3d7bdc0bef77ebac9be34db42ad9
-// inputsSha256: 228ece52870f0d996e3f6a667e32448e4ac041a25bdecc7cd0a83e3b3f3b68df
+// sourceCommit: b6a7058c08565c97dbee00c4ff4286e433fe1e38
+// inputsSha256: bdf676729a40d984409daf0a807280fd177b8d0d16180f5f804b56bc5020cd22
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -656,6 +656,7 @@
 // input: apps/web/app/(main)/figma-import/page.tsx 6de19742a4e9fb1fe8cb4e7cb948d38a36ce521c20b627404a8887560210d785
 // input: apps/web/app/(main)/finance-ai/page.tsx a01d9409c1d18b4b1698cb537bf5187b654badfb0348d8acbade5d6232eae77a
 // input: apps/web/app/(main)/following/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
+// input: apps/web/app/(main)/forge/page.tsx 23c218a1731bedb095425a523f431256dda95735d81624e64711d6b7b428cc79
 // input: apps/web/app/(main)/free-ai/page.tsx 14251afe2b1cbca09b1bd672b0d3d4283992db241dbd30d8075e0418c6bc0edd
 // input: apps/web/app/(main)/fund-data/page.tsx 0df023488c947c49f8bbd0b540c959848e397aef1e50a41ddad1585d9f8548b1
 // input: apps/web/app/(main)/groups/page.tsx f4ff97c2afc04098f9abade4781d565f39b500f76e3442f2f78624a6e62830d6
@@ -989,7 +990,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx bf75df2bfcad093f6ec6405984b9a3fa2e7cba0c353f405066f6809c382bceca
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-02T15:44:10.527Z
+// generatedAt: 2026-12-02T17:22:15.664Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1643,6 +1644,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/finance-ai', param: false, group: 'finance-ai' },
   { path: '/following', param: false, group: 'following' },
   { path: '/forbidden', param: false, group: 'forbidden' },
+  { path: '/forge', param: false, group: 'forge' },
   { path: '/forgot-password', param: false, group: 'forgot-password' },
   { path: '/free-ai', param: false, group: 'free-ai' },
   { path: '/fund-data', param: false, group: 'fund-data' },
