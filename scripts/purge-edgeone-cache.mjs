@@ -37,7 +37,10 @@ const ZONE_CACHE = join(REPO, 'deploy', 'run', 'edgeone-zone.json')
 
 const argv = process.argv.slice(2)
 const hostArg = argv.indexOf('--host')
-const HOST = (hostArg >= 0 && argv[hostArg + 1]) || 'aizhs.top'
+// 默认必须刷两个主机:EdgeOne zone 是 aizhs.top,但线上入口是 www.aizhs.top。
+// 只刷 zone 名会让 www 的 HTML 继续在 SWR 窗口吐旧副本(旧 HTML 引旧 chunk ⇒ 白屏)。
+// 单主机仍可用 --host <host> 覆盖;显式传参只刷那一台,便于排障。
+const HOSTS = hostArg >= 0 && argv[hostArg + 1] ? [argv[hostArg + 1]] : ['aizhs.top', 'www.aizhs.top']
 const DRY_RUN = argv.includes('--dry-run')
 
 const out = (m) => console.log('[purge-cdn] ' + m)
@@ -79,12 +82,12 @@ const Client = sdk?.teo?.v20220901?.Client
 if (!Client) skip('SDK 结构异常:缺 teo.v20220901.Client')
 
 // ③ ZoneId:优先读本地缓存,否则 DescribeZones 查一次并落缓存(避免每轮多一次 API 调用)
-const readZoneCache = () => {
+const readZoneCache = (host) => {
   try {
     const raw = JSON.parse(readFileSync(ZONE_CACHE, 'utf8'))
-    // 缓存里存的是 zone 名(aizhs.top);HOST 可以是 zone 本身,也可以是它的子域(www.aizhs.top)。
-    // 只按 host === HOST 命中会让子域每次都回退到 DescribeZones 并报"账号下没有域名"。
-    if (raw && raw.zoneId && (raw.host === HOST || HOST.endsWith('.' + raw.zoneName))) return raw.zoneId
+    // 缓存里存的是 zone 名(aizhs.top);host 可以是 zone 本身,也可以是它的子域(www.aizhs.top)。
+    // 只按 host === 缓存 host 命中会让子域每次都回退到 DescribeZones 并报"账号下没有域名"。
+    if (raw && raw.zoneId && (raw.host === host || host.endsWith('.' + raw.zoneName))) return raw.zoneId
   } catch {
     /* 缓存缺失/损坏都按"没有"处理 */
   }
@@ -93,7 +96,8 @@ const readZoneCache = () => {
 const writeZoneCache = (zoneId, zoneName) => {
   try {
     mkdirSync(dirname(ZONE_CACHE), { recursive: true })
-    writeFileSync(ZONE_CACHE, JSON.stringify({ host: HOST, zoneId, zoneName, at: new Date().toISOString() }, null, 2))
+    // 落盘的是 zone 名,不是本次 host:子域复用同一 zone,避免把缓存写成 www.aizhs.top。
+    writeFileSync(ZONE_CACHE, JSON.stringify({ host: zoneName, zoneId, zoneName, at: new Date().toISOString() }, null, 2))
   } catch (e) {
     out('WARN zone 缓存写不进去(不影响刷新):' + (e?.message || e))
   }
@@ -106,41 +110,44 @@ for (const c of creds) {
     region: '',
     profile: { httpProfile: { endpoint: 'teo.tencentcloudapi.com', reqTimeout: 30 } },
   })
-  try {
-    let zoneId = readZoneCache()
-    if (!zoneId) {
-      const zones = await client.DescribeZones({ Limit: 100, Offset: 0 })
-      // HOST 可以是 zone 本身,也可以是 zone 的子域:按最长后缀匹配,避免 www.aizhs.top
-      // 被当成"账号下没有域名"。zone 归属仍由腾讯云返回的 ZoneId 决定。
-      const host = HOST.toLowerCase()
-      const hit = (zones.Zones || [])
-        .map((z) => ({ ...z, name: (z.ZoneName || '').toLowerCase() }))
-        .filter((z) => z.name && (host === z.name || host.endsWith('.' + z.name)))
-        .sort((a, b) => b.name.length - a.name.length)[0]
-      if (!hit) {
-        out('WARN 账号下没有域名 ' + HOST + '(已有:' + JSON.stringify((zones.Zones || []).map((z) => z.ZoneName)) + ')')
+  for (const HOST of HOSTS) {
+    try {
+      let zoneId = readZoneCache(HOST)
+      if (!zoneId) {
+        const zones = await client.DescribeZones({ Limit: 100, Offset: 0 })
+        // HOST 可以是 zone 本身,也可以是 zone 的子域:按最长后缀匹配,避免 www.aizhs.top
+        // 被当成"账号下没有域名"。zone 归属仍由腾讯云返回的 ZoneId 决定。
+        const host = HOST.toLowerCase()
+        const hit = (zones.Zones || [])
+          .map((z) => ({ ...z, name: (z.ZoneName || '').toLowerCase() }))
+          .filter((z) => z.name && (host === z.name || host.endsWith('.' + z.name)))
+          .sort((a, b) => b.name.length - a.name.length)[0]
+        if (!hit) {
+          out('WARN 账号下没有域名 ' + HOST + '(已有:' + JSON.stringify((zones.Zones || []).map((z) => z.ZoneName)) + ')')
+          continue
+        }
+        zoneId = hit.ZoneId
+        writeZoneCache(zoneId, hit.ZoneName)
+      }
+
+      if (DRY_RUN) {
+        out('DRY 将失效 ' + HOST + ' 的 EDGE 缓存(zone=' + zoneId + ')')
         continue
       }
-      zoneId = hit.ZoneId
-      writeZoneCache(zoneId, hit.ZoneName)
-    }
 
-    if (DRY_RUN) {
-      out('DRY 将失效 ' + HOST + ' 的 EDGE 缓存(zone=' + zoneId + ')')
-      continue
+      const res = await client.CreatePurgeTask({
+        ZoneId: zoneId,
+        Type: 'purge_host',
+        Targets: [HOST],
+        Method: 'invalidate',
+      })
+      const failed = Array.isArray(res.FailedList) ? res.FailedList : []
+      out('OK host=' + HOST + ' zone=' + zoneId + ' job=' + (res.JobId || '?') + ' failed=' + failed.length + (failed.length ? ' ' + JSON.stringify(failed) : ''))
+    } catch (e) {
+      // 单个主机失败不拖累另一台,也不阻塞部署(部署本身已经成功,刷新是收尾)。
+      out('WARN 刷新 ' + HOST + ' 失败(不影响本轮发布):' + (e?.message || e))
+      exitCode = 0
     }
-
-    const res = await client.CreatePurgeTask({
-      ZoneId: zoneId,
-      Type: 'purge_host',
-      Targets: [HOST],
-      Method: 'invalidate',
-    })
-    const failed = Array.isArray(res.FailedList) ? res.FailedList : []
-    out('OK host=' + HOST + ' zone=' + zoneId + ' job=' + (res.JobId || '?') + ' failed=' + failed.length + (failed.length ? ' ' + JSON.stringify(failed) : ''))
-  } catch (e) {
-    out('WARN 刷新失败(不影响本轮发布):' + (e?.message || e))
-    exitCode = 0 // 明确非阻塞:部署已经成功,这里是收尾
   }
 }
 
