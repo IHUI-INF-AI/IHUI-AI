@@ -51,7 +51,13 @@ function Write-Log([string]$Text) {
 
 try {
   function Test-Port([int]$Port) {
-    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    try {
+      $client = New-Object System.Net.Sockets.TcpClient
+      $client.Connect('127.0.0.1', $Port)
+      $ok = $client.Connected
+      $client.Close()
+      return $ok
+    } catch { return $false }
   }
 
   function Rotate-LogPair([string]$Base) {
@@ -130,14 +136,13 @@ try {
     $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
     # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
     $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }
-    $whisperDir = (Join-Path $VoiceRoot 'models\faster-whisper-base').Replace('\', '/')
     $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { 'D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface' }
     if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
       # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
-      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR={0}" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={1}" && cd /d "{2}" && "{3}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{4}" 2>>"{5}"' -f $whisperDir, $hfHome, $AiDir, $Python, $out, $err
+      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={0}" && cd /d "{1}" && "{2}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{3}" 2>>"{4}"' -f $hfHome, $AiDir, $Python, $out, $err
       Start-ViaCmd $cmdLine $AiDir
       Write-Log 'start voice-service (8808)'
     } else {
