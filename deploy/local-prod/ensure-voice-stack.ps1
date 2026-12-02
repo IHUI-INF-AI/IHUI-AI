@@ -22,7 +22,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $LogDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
@@ -42,13 +42,7 @@ function Write-Log([string]$Text) {
 
 try {
   function Test-Port([int]$Port) {
-    try {
-      $client = New-Object System.Net.Sockets.TcpClient
-      $client.Connect('127.0.0.1', $Port)
-      $ok = $client.Connected
-      $client.Close()
-      return $ok
-    } catch { return $false }
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
   }
 
   function Rotate-LogPair([string]$Base) {
@@ -79,14 +73,16 @@ try {
 
   # ── 8807：本地推理（llama.cpp + Qwen3-4B，CUDA 全量层）───────────────
   if (-not (Test-Port 8807)) {
-    $Exe = Join-Path $Root 'tools\llama\llama-server.exe'
-    $Model = Join-Path $Root 'models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+    $Exe = 'C:\IHUI-AI-voice-new\tools\llama\llama-server.exe'
+    $Model = 'C:\IHUI-AI-voice-new\models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
     if ((Test-Path -LiteralPath $Exe) -and (Test-Path -LiteralPath $Model)) {
       Rotate-LogPair 'voice-llama'
       $out = Join-Path $LogDir 'voice-llama.out.log'
       $err = Join-Path $LogDir 'voice-llama.err.log'
-      $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
-      Start-ViaCmd $cmdLine (Join-Path $Root 'tools\llama')
+      # -np 2：两个并行槽。默认 auto 只给 1 个槽，第二个用户/第二句话必须排队，
+      # 实测排队时首字从 0.86 秒涨到 6~10 秒。语音是短上下文，4096/槽足够。
+      $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 -np 2 --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
+      Start-ViaCmd $cmdLine 'C:\IHUI-AI-voice-new\tools\llama'
       Write-Log 'start llama-server (8807)'
     } else {
       Write-Log 'skip llama-server: exe 或模型不在位'
@@ -97,14 +93,14 @@ try {
 
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
   if (-not (Test-Port 8808)) {
-    $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
-    $AiDir = Join-Path $Root 'apps\ai-service'
+    $Python = 'C:\IHUI-AI\apps\ai-service\.venv\Scripts\python.exe'
+    $AiDir = 'C:\IHUI-AI-voice-new\apps\ai-service'
     if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
       # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
-      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME=D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface" && cd /d "{0}" && "{1}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{2}" 2>>"{3}"' -f $AiDir, $Python, $out, $err
+      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR=C:/IHUI-AI-voice-new/models/faster-whisper-base" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && cd /d "{0}" && "{1}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{2}" 2>>"{3}"' -f $AiDir, $Python, $out, $err
       Start-ViaCmd $cmdLine $AiDir
       Write-Log 'start voice-service (8808)'
     } else {
