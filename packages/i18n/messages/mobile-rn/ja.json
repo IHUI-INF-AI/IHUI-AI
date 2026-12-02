@@ -4621,7 +4621,18 @@
     "save": "保存",
     "saveFailed": "保存に失敗しました",
     "textRequired": "記憶内容を入力してください",
-    "uncategorized": "未分類"
+    "uncategorized": "未分類",
+    "tab": {
+      "interactive": "インタラクティブ",
+      "longterm": "長期記憶"
+    },
+    "longTerm": {
+      "empty": "長期記憶はありません",
+      "emptyHint": "AIが会話から記憶に値する事柄を抽出し、ここに保存します",
+      "loadFailed": "長期記憶の読み込みに失敗しました",
+      "upgrade": "重要としてマーク",
+      "upgradeFailed": "マークに失敗しました"
+    }
   },
   "chatRoom": {
     "incompleteUserInfo": "ユーザー情報が不完全です。再ログインしてください。",
