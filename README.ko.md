@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 📚 문서:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 기타:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
 - 📚 문서:名片三端补齐读数与近期更新 (c1f10feb91)
 - 🚀 기능/개선:名片管理/编辑页补齐,复用共享管理屏 (753e223842)
