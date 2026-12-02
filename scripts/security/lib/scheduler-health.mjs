@@ -46,6 +46,11 @@ export const BENIGN_RESULTS = Object.freeze([
   { code: 267011, label: 'SCHED_S_TASK_HAS_NOT_RUN 尚未运行' },
   { code: 267012, label: 'SCHED_S_TASK_NO_MORE_RUNS 已无后续运行' },
   { code: 267016, label: 'SCHED_S_EVENT_TRIGGER 事件触发型' },
+  /* 2026-12-03 立:0x41306 = SCHED_S_TASK_TERMINATED「任务被终止」。
+     它是状态码不是失败码:关机/重启、部署窗口收尾、操作者手动结束长驻任务都会留下它,
+     任务本身没有报错。此前 IHUI-Device-Executor 每次被部署收尾正常终止,都会被判
+     "非良性返回码(失败)"并进 breach,调度哨兵据此反复寄假告警。真失败仍是其它非零码。 */
+  { code: 267014, label: '0x41306 任务被终止(状态码,非业务失败)' },
 ])
 
 const BENIGN_CODES = new Set(BENIGN_RESULTS.map((r) => r.code))
