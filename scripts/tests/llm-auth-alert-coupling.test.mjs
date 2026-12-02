@@ -53,12 +53,12 @@ const IS_REPO_ROOT = ROOT === REPO_ROOT
 /** 夹具落点:仓内 .ihui-agent/tmp(§15)。 */
 const TMP_ROOT = join(REPO_ROOT, '.ihui-agent', 'tmp')
 
-/** 被读的四份文件(相对根目录)。退役厂商名单从 core/default_model.py 现读,不写死字面量。 */
+/** 被读的四份文件(相对根目录)。退役厂商名单从 model_sync.py 现读,不写死字面量。 */
 const REL = {
   metrics: 'apps/ai-service/app/middleware/llm_metrics.py',
   alerts: 'monitoring/prometheus/alerts.yml',
   alertsAi: 'monitoring/prometheus/alerts-ai.yml',
-  modelSync: 'apps/ai-service/app/core/default_model.py',
+  modelSync: 'apps/ai-service/app/services/model_sync.py',
 }
 
 /** 层2 的告警表达式按**指标名字面量**过滤 —— 它是告警侧的契约,改名即脱钩。 */
@@ -320,7 +320,7 @@ export function judge(root = ROOT) {
   // 只判一条,下一条新告警照样能把收信人推去改厂商账户。
   const retired = retiredProvidersOf(texts.modelSync)
   if (retired === null) {
-    violations.push({ layer: 'wording', why: 'default_model.py 里读不到 RETIRED_PROVIDERS(未判定)' })
+    violations.push({ layer: 'wording', why: 'model_sync.py 里读不到 RETIRED_PROVIDERS(未判定)' })
   } else if (retired.length === 0) {
     violations.push({
       layer: 'wording',

@@ -2,10 +2,6 @@
   "version": 2,
   "note": "本机计划任务的两类人工声明。tasks = 被判「有意停用」的清单:未登记而显示 Disabled 的一律点名待确认;登记了但其实是故障的,等于把真问题关掉,故每条必须写清楚停用理由与替代腿。expectedCadence = 被判「必须无人值守按点跑」的清单(2026-11-26 立):判据拿它跟实测触发器对账 —— 触发器必须是 TimeTrigger/CalendarTrigger、必须真有 Repetition、实测间隔不得慢于声明的 1.5 倍。未登记的任务本维不适用(不冒充通过);登记了却没按点跑的才是 breach。",
   "tasks": {
-    "IHUI-Security-Audit-Boot": {
-      "ignoreFailure": true,
-      "note": "2026-12-03:开机触发型审计快照,启动顺序未稳时会把依赖未就绪判红(本次 exit 1;同日 01:12 全量审计 100/100、判红 0)。调度哨兵据此寄『调度失效』属语义假警报;只留 warn 不寄信,权威结论由每日 IHUI-Security-Audit(03:30)承担"
-    },
     "IHUI-PG-KEEP": {
       "disabledIntent": true,
       "note": "2026-10-12 起停用,Last Result=1;PG 保留策略已由其他腿覆盖,保留任务定义仅作历史对照"

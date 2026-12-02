@@ -25,8 +25,7 @@
 - `SloApiErrorBudgetSlowBurn`(warning):1h 与 6h 都 > 6 倍,持续 30 分钟。
 - `SloApiLatencyBudgetFastBurn`(critical):5m 与 1h 慢请求燃烧率都 > 10 倍,持续 5 分钟。
 - `SloApiLatencyBudgetSlowBurn`(warning):1h 与 6h 都 > 6 倍,持续 30 分钟。
-- `SloApiAvailabilityBudgetLow`(warning):router 30 天可用率 < 99.9%,持续 1 小时。
-- `SloAiServiceAvailabilityBudgetLow`(warning):AI 服务 30 天可用率 < 99.5%,持续 1 小时。
+- 30 天可用率 `ihui:slo_api_availability:30d` / `ihui:slo_ai_availability:30d`:**只记账、不发信**(2026-12-03 根治:历史账一次宕机后会在服务已恢复的情况下连续挂 30 天,每天一封 = 假警报)。当前宕机由 `ApiDown` / `AiServiceDown` 负责。
 
 即时宕机仍由 `ApiDown` / `AiServiceDown` 负责;SLO 组只回答「预算是否在烧」,避免同一故障两封邮件。
 

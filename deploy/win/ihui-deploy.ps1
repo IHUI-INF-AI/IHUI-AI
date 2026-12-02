@@ -210,35 +210,6 @@ $ActiveFile = "$Root\deploy\win\active-env"   # active-env 标记,当前恒 'win
 # —— 400 才是"路由在、参数不对"的形态。回滚判据不因此变严:公网 fail 仍要源站也不应答才回滚。
 $PublicWeb  = 'https://www.aizhs.top'
 $ApiHealth  = "$PublicWeb/api/health"
-# 公网探测统一走 curl + 浏览器 UA(2026-12-03 根治):
-#   PowerShell 的 IWR 在 LocalSystem 下不带 UA、走系统代理,会被边缘 WAF 判成 502;
-#   同一秒 curl 带浏览器 UA 返回 200(bsm/api 实测)。健康门禁据此把公网维判 fail,
-#   就会在站点健康时误发「部署失败」并可能回滚。curl 不在位才回落 IWR。
-$BrowserUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-$CurlExe = $null
-$curlCmd = Get-Command curl.exe -ErrorAction SilentlyContinue
-if ($curlCmd) { $CurlExe = $curlCmd.Source }
-
-function Invoke-CurlProbe {
-    param([string]$Url, [hashtable]$Headers = @{})
-    if (-not $CurlExe) { return $null }
-    $curlArgs = @('--silent','--show-error','--location','--compressed','--max-time','20','--connect-timeout','10','--noproxy','*','-A',$BrowserUA,'-w',"`n__IHUI_HTTP__%{http_code}")
-    foreach ($k in $Headers.Keys) { $curlArgs += @('-H', "${k}: $($Headers[$k])") }
-    $curlArgs += $Url
-    try {
-        $raw = & $CurlExe @curlArgs 2>$null
-    } catch { return $null }
-    if (-not $raw) { return $null }
-    $raw = (@($raw) -join "`n")
-    $marker = '__IHUI_HTTP__'
-    $idx = $raw.LastIndexOf($marker)
-    if ($idx -lt 0) { return $null }
-    $code = 0
-    try { $code = [int]($raw.Substring($idx + $marker.Length).Trim()) } catch { return $null }
-    if ($code -le 0) { return $null }
-    return @{ Status = $code; Content = $raw.Substring(0, $idx) }
-}
-
 # 源站直探端点(不经 Cloudflare)。加这一条腿的理由见 health-gate-verdict.ps1 头注:
 # 公网那一路把"新构建坏了"和"入口(隧道/边缘)坏了"读成同一个 fail,于是前者该回滚时
 # 可能放行、后者不该回滚时反而回滚一个好版本。web 必须带真 Host —— 中间件按 host 分流,
@@ -1063,7 +1034,7 @@ function BackendLogin-Token {
     try {
         $b = @{ username='admin'; password=$adminPwd } | ConvertTo-Json
         $login = Invoke-RestMethod -Uri "$PublicWeb/api/auth/login/username" -Method Post `
-                        -Body $b -ContentType 'application/json' -UserAgent $BrowserUA -TimeoutSec 20 -OperationTimeoutSeconds $LoginOpSec -ErrorAction Stop
+                        -Body $b -ContentType 'application/json' -TimeoutSec 20 -OperationTimeoutSeconds $LoginOpSec -ErrorAction Stop
         if ($login.data.accessToken) { return $login.data.accessToken }
         if ($login.token.accessToken) { return $login.token.accessToken }
         if ($login.accessToken) { return $login.accessToken }
@@ -1108,31 +1079,23 @@ function Invoke-Probe {
     # 三态探测:pass = 服务确实在正常应答;fail = 应答了但不健康(4xx/5xx 或内容不符);
     # unknown = 被限流(429)或传输层不可达 —— 后者不足以判定部署失败,由调用方按"未知"放行,
     # 因为把限流当失败会造成无谓回滚(2026-09-23 实测:探针自身打爆登录限流后误判过一次)。
-    $hdr = @{}
-    if ($Token) { $hdr['Authorization'] = "Bearer $Token" }
-    if ($HostHeader) { $hdr['Host'] = $HostHeader }
-    # 2026-12-03:curl 优先。IWR 在 LocalSystem 下会被边缘 WAF 判 502(站点本身 200),
-    # 那是"探针坏了"不是"服务坏了";curl 不可达时宁可判 unknown,也不回落到 IWR 的假 502。
-    if ($CurlExe) {
-        $curl = Invoke-CurlProbe -Url $Url -Headers $hdr
-        if (-not $curl) { return @{ Verdict = 'unknown'; Status = 0; Reason = 'curl 探测不可达(传输层)' } }
-        $code = [int]$curl.Status
-        $content = [string]$curl.Content
-    } else {
-        try {
-            # -OperationTimeoutSeconds 是给"连上了但不回应"封顶的那一道(见本文件上方
-            # $ProbeOpSec / $LoginOpSec 那段实测注释:
-            # -TimeoutSec 实为 ConnectionTimeoutSeconds 的别名,只管连接段)。
-            $resp = Invoke-WebRequest -Uri $Url -TimeoutSec 15 -OperationTimeoutSeconds $ProbeOpSec -Headers $hdr -UserAgent $BrowserUA -ErrorAction Stop -UseBasicParsing -SkipHttpErrorCheck
-            $code = [int]$resp.StatusCode
-            $content = [string]$resp.Content
-        } catch {
-            return @{ Verdict = 'unknown'; Status = 0; Reason = "传输不可达($($_.Exception.Message))" }
-        }
+    $resp = $null
+    try {
+        $hdr = @{}
+        if ($Token) { $hdr['Authorization'] = "Bearer $Token" }
+        if ($HostHeader) { $hdr['Host'] = $HostHeader }
+        # -OperationTimeoutSeconds 是给"连上了但不回应"封顶的那一道(见本文件上方
+        # $ProbeOpSec / $LoginOpSec 那段实测注释:
+        # -TimeoutSec 实为 ConnectionTimeoutSeconds 的别名,只管连接段)。异常一律落
+        # Verdict='unknown' —— 超时**不**产生"健康"结论,也不产生"失败"结论,由调用方按未知处理。
+        $resp = Invoke-WebRequest -Uri $Url -TimeoutSec 15 -OperationTimeoutSeconds $ProbeOpSec -Headers $hdr -ErrorAction Stop -UseBasicParsing -SkipHttpErrorCheck
+    } catch {
+        return @{ Verdict = 'unknown'; Status = 0; Reason = "传输不可达($($_.Exception.Message))" }
     }
+    $code = [int]$resp.StatusCode
     if ($code -eq 429) { return @{ Verdict = 'unknown'; Status = $code; Reason = '上游限流(HTTP 429)' } }
     if ($code -ge 200 -and $code -lt 400) {
-        if ($Contains -and $content -notmatch [regex]::Escape($Contains)) {
+        if ($Contains -and $resp.Content -notmatch [regex]::Escape($Contains)) {
             return @{ Verdict = 'fail'; Status = $code; Reason = "应答不含 '$Contains'(疑为旧构建或异常页)" }
         }
         return @{ Verdict = 'pass'; Status = $code; Reason = '' }

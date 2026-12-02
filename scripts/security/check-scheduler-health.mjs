@@ -532,14 +532,10 @@ function main() {
     } else {
       sendAlert(result, remediation)
     }
-  } else if (alert && result.state === SCHEDULER_STATE.UNDETERMINED) {
+  } else if (alert) {
     // 2026-11-30 二次收口:undetermined(枚举失败/0 任务/读不出)只留痕,不寄信。
     // 过去这一支会立即发信 —— 采集面抖一下就是一封假报警。
     console.error('   --alert:本轮未判定(采集面不完整),只留痕,不寄信')
-  } else if (alert) {
-    // 2026-12-03:ok 但带 warn(如开机审计快照失败/界面上已登记的非关键腿)不是"未判定",
-    // 以前这一支会打"未判定",日志读起来像采集坏了。如实说"无失效、不寄信"。
-    console.error('   --alert:本轮无失效(仅健康/警告),不寄信')
   }
 
   /*
