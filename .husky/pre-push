@@ -11,6 +11,21 @@ else
   printf '%s\n' "$PUSH_REFS" | git lfs pre-push "$@"
 fi
 
+# ─── 单例推送锁(2026-12-03):多个 Agent 同时 push 时排队,不再并发抢远端/占满进程 ───
+# 复用 scripts/git-lock.mjs 的全局 git 写锁;锁单元按 hook 进程唯一,EXIT/INT/TERM 自动释放。
+# 临时测试仓没有该脚本时直接跳过,不改变既有测试夹具行为。
+_PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
+_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+if [ -f "$_ROOT/scripts/git-lock.mjs" ] && command -v node >/dev/null 2>&1; then
+  if node "$_ROOT/scripts/git-lock.mjs" acquire --unit "$_PUSH_LOCK_UNIT" --timeout 300000 >/dev/null; then
+    trap 'node "$_ROOT/scripts/git-lock.mjs" release --unit "$_PUSH_LOCK_UNIT" >/dev/null 2>&1 || true' EXIT INT TERM
+  else
+    printf '%s\n' "❌ 推送锁等待超时(300s):另一个会话正在提交/推送,本次 push 未开始。" >&2
+    printf '%s\n' "   查看持锁:node scripts/git-lock.mjs status" >&2
+    exit 1
+  fi
+fi
+
 # ─── 2026-11-22 根治:拒绝推送任何"历史备份"引用命名空间 ─────────────────
 # 旧仓 892MB/1.5GB 的直接推手之一 = 大量 lost-commit/*、backup/*、
 # unreachable-commits-backup/* tag 把已从新链移出的旧提交重新钉在对象库里。
