@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修正:清空合并后残留的五道全量阻塞门 (ce38ed3a7)
 - 🐞 修正:清空合并后残留的五道全量阻塞门 (6a666debe)
 - 🔧 その他:补齐主线新增文件水印与四语 README 摘要 (52832abe7)
 - 🐞 修正:补齐号池续接/引用落库与目录判定缓存 (2b857d7c7)

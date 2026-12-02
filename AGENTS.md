@@ -282,6 +282,8 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 
 查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
 
+- 品牌 Logo 统一由门 333 判(`check-brand-logo.mjs`):品牌 SVG 必须内嵌官方 `logo.png` 且不得含纯文字标;自查 `node scripts/check-brand-logo.mjs`,应急 `HUSKY_SKIP_BRAND_LOGO=1`。
+
 ## 23. 桌面零窗口铁律:部署只准投递 marker(强制,2026-11-27 立)
 - **任何 agent/自动化会话都不得直跑 `deploy\win\ihui-deploy.ps1`**(含 `-dryrun` / `-diagnose` / `-deployLatest`)。`pwsh -File` 起进程时会在会话 1 新开一个**可见控制台**,而一轮部署要跑 10~30 分钟 ⇒ 桌面长时间挂着 `Administrator: …pwsh.exe`。2026-11-27 安全日志 4688 已锁定创建者是 agent 沙箱的 pwsh(`-File …\ihui-deploy.ps1 -deployLatest`),**不是** `IHUI-DEPLOYLOOP`、**不是**计划任务。
 - 唯一入口:`node scripts/prod-deploy-now.mjs --no-wait`(只新建 `deploy\win\.deploy-now.request`;由 Session 0 的 `IHUI-DEPLOYLOOP` 无窗口执行,`--no-wait` 秒回、不占会话超时)。进度看 `deploy\win\deploy-loop.log`,不要靠新开窗口看输出。
