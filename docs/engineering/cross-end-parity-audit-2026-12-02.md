@@ -179,6 +179,7 @@
 | P0 | RN 新增分叉登记 / 半径落档 / 台账自述计数 | 完成 | `OnDeviceModelScreen.tsx` 8px 进度条半径改 `rnRadius.lg`；`web-rn-screen-map.jsonl` admin 353 页 |
 | P0-4 | 名片字段静默丢弃根治 | 完成三端 + 迁移 + 单测 | 后端 schema/API 增 `wechat/address/template`，`bio` 统一映射 `intro`；迁移 `20261202120000_business_card_contact_fields.sql`；Web/小程序/RN 编辑、列表、分享、收藏同字段；开发库实测三字段写入/回读/清空与 `template` 默认 `minimal` 均通过；`businessCardCreateSchema` 3 条单测通过 |
 | P0-5 | 三端死键清扫与动态前缀盲区 | 完成 | 静态扫描补 `devices.diffStatus_${}` / `byok.step${}` 等下划线/末段拼接识别，单段历史键（`charCount`、`sourceApp`、`sourceWeb`、`sourceMiniApp`）按契约登记；Web 181、小程序 1014、RN 372 枚死键按五语言同位清理，逐文件写入 `scripts/data/i18n-key-removals.json`（7,400 键、15 条、到期 2027-12-31）；`scan-dead-i18n-keys --target all --exit 1` 死键 0，小程序主包降至 1,851,250 B |
+| P0-6 | 全量门禁残余清零 | 完成 | 投影唯一源 41→0（生成页/预览页/扩展浮层走 `color-mix`+效果光豁免，离线壳 hover 别名收敛到 `shadow-elevation-*`，Web 对话框/设置/状态灯落唯一档）；benchmark #16 流式平滑按 `packages/shared/src/utils/smooth-delta-batcher.ts` 重锚 40ms/8ms/120 字三条 blocking 断言，#141A 清到期豁免（43 已交付 / 0 仍存在）；装机资产目录按 HEAD 重生成 449 条 / 22,436,882 B，archify 内置 9.9MB TypeScript 编译器，上限按同一 2 倍余量口径调至 512 文件 / 32MB，vendor 仍逐文件 sha256；`check:all:120` 34/34 通过 |
 | P1-1 | 帮助中心 slug 详情 | 完成 RN+小程序 | 共享 `HelpScreen` 加详情态（分类/更新日期/浏览量/上下一篇），两端 `getHelpArticle` 接线，列表 slug 透传 |
 | P1-2 | 佣金方案明细 | 完成 | 共享屏补「待结算」统计与邀请码/邀请链接复制卡；RN 由 `overview.inviteCode` 拼链接（后端 `inviteUrl` 恒 null，不伪造） |
 | P1-3 | 考试详情/开始/结果 | 完成 | `ExamQuestion` 补 `startExam` 建记录、交卷优先 `submitExamRecord`、成功 `replace ExamResult`；`onSubmit` 依赖补 `recordId` 修 stale closure |
