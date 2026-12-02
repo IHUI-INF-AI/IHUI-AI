@@ -32,6 +32,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 
 from prometheus_client import Gauge
@@ -57,6 +58,18 @@ _DEFAULT_SLOT_LIMITS: dict[str, int] = {
 }
 
 _DEFAULT_SLOT_LIMIT = 8
+
+
+def _default_slot_limit() -> int:
+    """未显式配置的 provider 默认槽位，可由 PROVIDER_SLOT_DEFAULT 覆盖（1–32）。"""
+    raw = (os.getenv("PROVIDER_SLOT_DEFAULT") or "").strip()
+    if not raw:
+        return _DEFAULT_SLOT_LIMIT
+    try:
+        value = int(raw)
+    except ValueError:
+        return _DEFAULT_SLOT_LIMIT
+    return value if 1 <= value <= 32 else _DEFAULT_SLOT_LIMIT
 
 _semaphores: dict[str, asyncio.Semaphore] = {}
 _limits: dict[str, int] | None = None  # 惰性装载,None=未装载
@@ -94,7 +107,7 @@ def _load_limits() -> dict[str, int]:
 
 def _semaphore_for(provider_code: str) -> asyncio.Semaphore:
     limits = _load_limits()
-    limit = limits.get(provider_code, _DEFAULT_SLOT_LIMIT)
+    limit = limits.get(provider_code, _default_slot_limit())
     sem = _semaphores.get(provider_code)
     if sem is None:
         sem = asyncio.Semaphore(limit)
