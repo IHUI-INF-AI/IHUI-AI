@@ -3,6 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { z } from 'zod'
 import { sql, eq, desc, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -112,6 +115,58 @@ export function buildHordeLadder(width: number, height: number, steps: number) {
   return tiers
 }
 
+/**
+ * Horde 图像模型清单的进程内缓存（第六十八轮立）。
+ *
+ * 立因：调用方把模型名写错时（大小写不对、拼了一半、用了已下线的底模），Horde
+ * **不报错**，而是静默退回默认模型继续排队 —— 用户等了五分钟，拿到的却不是自己
+ * 点名的那个模型，全程没有任何提示。这一类"假成功"比直接失败更难排查。
+ *
+ * 所以提交前先把名字对一遍：不在 `/status/models?type=image` 清单里的直接 400，
+ * 并把最接近的几个候选回给调用方，让他改一个字就能重来，而不是白排一轮队。
+ *
+ * 缓存一小时：清单反映的是社区 worker 的实时供给，变化不频繁；每次请求都拉一遍
+ * 等于给端点凭空加一个上游依赖。**探测失败时放行**——宁可让 Horde 自己判，也不能
+ * 因为我们这边网络抖动把正常请求挡在门外。
+ */
+const HORDE_MODELS_TTL_MS = 3_600_000
+let hordeModelsCache: { at: number; names: string[] } | null = null
+
+export async function fetchHordeImageModels(): Promise<string[]> {
+  if (hordeModelsCache && Date.now() - hordeModelsCache.at < HORDE_MODELS_TTL_MS) {
+    return hordeModelsCache.names
+  }
+  const r = await fetchWithTimeout(
+    `${AIHORDE_BASE}/status/models?type=image`,
+    { headers: { apikey: AIHORDE_ANON_KEY, 'Client-Agent': AIHORDE_CLIENT_AGENT } },
+    20_000,
+  )
+  const body = (await r.json().catch(() => null)) as Array<{ name?: string }> | null
+  const names = Array.isArray(body)
+    ? body.map((m) => m.name).filter((n): n is string => typeof n === 'string' && n.length > 0)
+    : []
+  if (names.length > 0) hordeModelsCache = { at: Date.now(), names }
+  return names
+}
+
+/** 单测用：清掉缓存，避免用例之间互相污染。 */
+export function resetHordeModelsCacheForTest(): void {
+  hordeModelsCache = null
+}
+
+/**
+ * 从错误的名字里挑几个最像的返回给调用方。只做「包含」这一层粗匹配：
+ * 大小写无关，取前 6 个字符做子串比对，够用来把 `juggernaut` 指到
+ * `Juggernaut XL`，也不必引入编辑距离这类重算法。
+ */
+export function suggestHordeModels(input: string, names: string[], limit = 5): string[] {
+  const needle = input.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!needle) return names.slice(0, limit)
+  const head = needle.slice(0, 6)
+  const hits = names.filter((n) => n.toLowerCase().replace(/[^a-z0-9]/g, '').includes(head))
+  return (hits.length > 0 ? hits : names).slice(0, limit)
+}
+
 /** `1024x1024` / `1024*1024` → 宽高；单边夹 2048（上游超限是静默截断而不是报错）。 */
 export function parsePollinationsSize(size: string | undefined): { width: number; height: number } {
   if (typeof size === 'string') {
@@ -125,6 +180,48 @@ export function parsePollinationsSize(size: string | undefined): { width: number
     }
   }
   return { width: 1024, height: 1024 }
+}
+
+/**
+ * 把 Horde 的预签名图转存到站内（第六十八轮立）。
+ *
+ * 为什么必须有这一步：Horde 在 `r2:true` 时返回的是 R2 预签名地址，**有效期约 30
+ * 分钟**。直接把这条地址写进响应，调用方存下来过一夜就是死链 —— 图明明出过了，
+ * 却再也打不开，且 Horde 侧不留历史，无从补救。
+ *
+ * 转存刻意做成「尽力而为」：下载失败、内容不是图片、字节为空，都返回 null，由调用
+ * 方决定降级还是报错 —— **不能因为转存失败就把已经出图的请求判死**。同内容按
+ * sha256 前 20 位落一个文件，重复生成同一张图不会把盘写爆。
+ */
+export async function persistHordeImage(
+  url: string,
+): Promise<{ url: string; bytes: number } | null> {
+  try {
+    const r = await fetchWithTimeout(url, { method: 'GET' }, 30_000)
+    if (!r.ok) return null
+    const ct = (r.headers.get('content-type') ?? '').toLowerCase()
+    if (!ct.startsWith('image/')) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    if (buf.length === 0) return null
+    const ext = ct.includes('webp')
+      ? 'webp'
+      : ct.includes('png')
+        ? 'png'
+        : ct.includes('jpeg') || ct.includes('jpg')
+          ? 'jpg'
+          : 'bin'
+    const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
+    const root = process.env.UPLOAD_DIR
+      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
+      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    mkdirSync(root, { recursive: true })
+    const name = `${hash}.${ext}`
+    const file = join(root, name)
+    if (!existsSync(file)) writeFileSync(file, buf)
+    return { url: `/uploads/ai-images/${name}`, bytes: buf.length }
+  } catch {
+    return null
+  }
 }
 
 /** 拼出图地址。prompt 整段 encodeURIComponent，不让中文或特殊字符裸着进 query。 */
@@ -703,6 +800,19 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
     const { prompt, model, n, size, steps } = parsed.data
     const { width, height } = parsePollinationsSize(size)
     const count = n ?? 1
+
+    // 模型名不在清单里就当场 400 —— Horde 收到不存在的模型名会静默退回默认模型，
+    // 调用方排队几分钟后拿到的不是自己点名的那个，还查不出原因。
+    if (model) {
+      const names = await fetchHordeImageModels().catch(() => [] as string[])
+      if (names.length > 0 && !names.includes(model)) {
+        const near = suggestHordeModels(model, names)
+        return reply
+          .status(400)
+          .send(error(400, `模型「${model}」不在 AI Horde 的图像模型清单里。可选如：${near.join('、')}`))
+      }
+    }
+
     const headers = {
       'Content-Type': 'application/json',
       apikey: AIHORDE_ANON_KEY,
@@ -820,10 +930,21 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(502).send(error(502, 'AI Horde 任务完成但没回任何可用的图片地址'))
     }
 
+    // 预签名地址约 30 分钟过期 —— 出图了就立刻搬进站内，否则调用方存下来就是死链。
+    // 转存失败不判死：原地址照发，用 transferred=false 明示"这条会过期"。
+    const persisted = await Promise.all(urls.map((u) => persistHordeImage(u)))
+    const images = urls.map((u, i) => {
+      const p = persisted[i]
+      return p
+        ? { url: p.url, upstreamUrl: u, bytes: p.bytes, transferred: true }
+        : { url: u, upstreamUrl: u, bytes: null, transferred: false }
+    })
+    const allTransferred = images.every((im) => im.transferred)
+
     // 免费通道不扣媒体点数，与 pollinations 同理。
     return reply.send(
       success({
-        images: urls.map((url) => ({ url })),
+        images,
         prompt,
         model: gens[0]?.model ?? model ?? 'horde-default',
         requested: count,
@@ -834,8 +955,11 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         requested_size: { width, height, steps: steps ?? 20 },
         applied: applied,
         downgraded: applied.width !== width || applied.height !== height || applied.steps !== (steps ?? 20),
+        transferred: allTransferred,
         verified: true,
-        note: 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；预签名地址有时效，请及时转存。',
+        note: allTransferred
+          ? 'AI Horde 众包 GPU 免费通道，模型来自社区志愿者；图片已转存到站内 /uploads/ai-images/，不会过期。'
+          : 'AI Horde 众包 GPU 免费通道；部分图片转存失败，返回的上游地址约 30 分钟后失效，请立即转存。',
       }),
     )
   })
@@ -901,11 +1025,21 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       if (urls.length === 0) {
         return reply.send(success({ jobId: id, state: 'done', images: [] }))
       }
+      // 追回结果同样要转存 —— 走到这里的多是"排队超时后过一会儿再来查"，
+      // 预签名地址的剩余有效期可能已经很短，更要落盘。
+      const persisted = await Promise.all(urls.map((u) => persistHordeImage(u)))
+      const images = urls.map((u, i) => {
+        const p = persisted[i]
+        return p
+          ? { url: p.url, upstreamUrl: u, bytes: p.bytes, transferred: true }
+          : { url: u, upstreamUrl: u, bytes: null, transferred: false }
+      })
       return reply.send(
         success({
           jobId: id,
           state: 'done',
-          images: urls.map((url) => ({ url })),
+          images,
+          transferred: images.every((im) => im.transferred),
           model: body?.generations?.[0]?.model ?? null,
         }),
       )
