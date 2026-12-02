@@ -58,8 +58,21 @@ def _load_voice() -> Any:
 
 def _synthesize_wav_sync(text: str) -> bytes:
     voice = _load_voice()
+    # 空文本 / 纯标点会让 phonemizer 产出 0 长度序列，onnxruntime 的 Reshape 节点
+    # 随后抛「dimension with value zero exceeds ...」（2026-12-03 现场：填充音
+    # "嗯," 在并发预热期间命中过这条）。没有可读的音节就直接返回空字节，让调用方
+    # 按「这段没声音」处理，不要把一次体验层故障升级成整场会话中断。
+    stripped = "".join(ch for ch in text if ch.isalnum())
+    if not stripped:
+        return b""
     buffer = io.BytesIO()
+    # 显式写头参数：piper 内部出错时 wave 的 __exit__ 仍会跑 close()，
+    # 没设过 channels 就会抛「# channels not specified」把真正的合成错误盖掉
+    # （2026-12-03 现场：日志里只剩 channels 错，onnxruntime 的 Reshape 错被挤到前面）。
     with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(int(getattr(voice.config, "sample_rate", 22050)))
         voice.synthesize_wav(text, wav)
     return buffer.getvalue()
 
