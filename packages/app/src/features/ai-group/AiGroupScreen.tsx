@@ -23,7 +23,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
@@ -125,7 +132,8 @@ export function AiGroupScreen({
             <Text style={styles.previewTextMine}>{t('aiGroup.previewMine')}</Text>
           </View>
 
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={styles.enterBtn}
             onPress={() => onEnterChat(selectedItem)}
             activeOpacity={0.85}
@@ -196,7 +204,8 @@ export function AiGroupScreen({
         {TABS.map((it) => {
           const active = tab === it.id
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={it.id}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onTabChange(it.id)}
@@ -244,7 +253,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     tabRow: {
       flexDirection: 'row',
@@ -255,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
     searchInput: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -291,10 +304,19 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],
     },
-    cardIconText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardIconText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMain: { flex: 1 },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     tagBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -325,7 +347,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1.5,
       borderColor: tk.surface.light,
     },
-    miniAvatarText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    miniAvatarText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     moreText: { marginLeft: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     footMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     enterMiniBtn: {
@@ -337,7 +363,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    enterMiniText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    enterMiniText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     detailHead: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -384,9 +414,17 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],
     },
-    memberAvatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    memberAvatarText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     memberMain: { flex: 1 },
-    memberName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    memberName: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     memberRole: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     roleBadge: {
       paddingHorizontal: rnSpacing.sm,
@@ -433,7 +471,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    enterBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    enterBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

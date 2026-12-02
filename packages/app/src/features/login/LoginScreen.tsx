@@ -7,13 +7,15 @@ import {
   ActivityIndicator,
   Image,
   Linking,
+  PixelRatio,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, Eye, EyeOff, QrCode, X } from 'lucide-react-native'
+import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -121,6 +123,22 @@ function tabLabelKey(tab: LoginTab): string {
       return 'auth.qrLogin'
     default:
       return 'auth.passwordLogin'
+  }
+}
+
+/** tab key → 短标签:仅 2× 字号使用,完整文案仍由 accessibilityLabel 播报 */
+function tabShortLabelKey(tab: LoginTab): string {
+  switch (tab) {
+    case 'email':
+      return 'auth.email'
+    case 'phone':
+      return 'auth.code'
+    case 'password':
+      return 'auth.password'
+    case 'qr':
+      return 'auth.qrLoginShort'
+    default:
+      return 'auth.password'
   }
 }
 
@@ -298,7 +316,7 @@ function AgreementRow({
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
         <TouchableOpacity
-          hitSlop={10}
+          hitSlop={14}
           style={[
             styles.checkbox,
             agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
@@ -973,40 +991,24 @@ function PasswordTabContent({
             </TouchableOpacity>
           ) : null}
         </View>
-        <View style={styles.passwordRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.passwordInput]}
-            focusedStyle={styles.inputFocused}
-            value={password}
-            onChangeText={onPasswordChange}
-            placeholder={t('auth.passwordPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-          />
-          <TouchableOpacity
-            style={styles.eyeBtn}
-            onPress={onToggleShowPassword}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t(showPassword ? 'a11y.hidePassword' : 'a11y.showPassword')}
-          >
-            {eyeIconShow || eyeIconHide ? (
-              showPassword ? (
-                eyeIconHide
-              ) : (
-                eyeIconShow
-              )
-            ) : showPassword ? (
-              <EyeOff size={16} color={tk.text.medium} />
-            ) : (
-              <Eye size={16} color={tk.text.medium} />
-            )}
-          </TouchableOpacity>
-        </View>
+        <PasswordField
+          colorScheme={colorScheme}
+          containerStyle={styles.passwordRow}
+          style={[styles.input, styles.passwordInput]}
+          focusedStyle={styles.inputFocused}
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={t('auth.passwordPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          visible={showPassword}
+          onVisibleChange={() => onToggleShowPassword()}
+          showLabel={t('a11y.showPassword')}
+          hideLabel={t('a11y.hidePassword')}
+          visibleIcon={eyeIconHide}
+          hiddenIcon={eyeIconShow}
+          toggleTestID="login-password-toggle"
+          textContentType="password"
+        />
       </View>
       <AgreementRow
         t={t}
@@ -1303,6 +1305,9 @@ export function LoginScreen(props: LoginScreenProps) {
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  // 2× 字号下 3 等分 tab 每格约 106dp,"验证码登录" 需要 140dp 会折行;
+  // 只换短标签保单行,完整文案交给 TalkBack,不使用 maxFontSizeMultiplier 截字号。
+  const compactTabLabels = PixelRatio.getFontScale() >= 1.8
 
   const tabsList = useMemo<readonly LoginTab[]>(() => tabs ?? ['password'], [tabs])
   const [activeTab, setActiveTab] = useState<LoginTab>(defaultTab ?? tabsList[0] ?? 'password')
@@ -1385,6 +1390,8 @@ export function LoginScreen(props: LoginScreenProps) {
           <View style={styles.tabBar}>
             {tabsList.map((tab) => {
               const active = tab === activeTab
+              const fullLabel = t(tabLabelKey(tab))
+              const visibleLabel = compactTabLabels ? t(tabShortLabelKey(tab)) : fullLabel
               return (
                 <TouchableOpacity
                   key={tab}
@@ -1394,8 +1401,12 @@ export function LoginScreen(props: LoginScreenProps) {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                 >
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {t(tabLabelKey(tab))}
+                  <Text
+                    style={[styles.tabText, active && styles.tabTextActive]}
+                    accessibilityLabel={fullLabel}
+                    numberOfLines={1}
+                  >
+                    {visibleLabel}
                   </Text>
                 </TouchableOpacity>
               )
@@ -1563,7 +1574,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const inputBorder = colorScheme === 'dark' ? tk.border.medium : tk.border.light
   return StyleSheet.create({
     page: {
-      flex: 1,
+      // 2026-12-01:RN 端 2× 字号把整屏套进 ScrollView 后，flex:1（basis 0）会把页面
+      // 固定成视口高、超出部分不参与滚动测量；改成 flexGrow 让页面先按内容取高、
+      // 内容不足时再长满视口，既保留原垂直居中，也让大字号能滚到底。
+      flexGrow: 1,
       backgroundColor: surface,
       paddingHorizontal: rnSpacing['md-loose'],
       // 垂直居中:内容不足一屏时上下留白均衡,避免底部大片空白(2026-09-04)
@@ -1708,7 +1722,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderWidth: 1,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
@@ -2057,10 +2071,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       gap: rnSpacing.sm,
     },
-    // 按钮容器:固定宽度 48(适配 36×36 大图标 + padding)
+    // 按钮容器:最小 48(适配 36×36 大图标),200% 字号下随内容长高
     thirdPartyBtn: {
-      width: rnControlHeight.touch,
-      height: rnControlHeight.touch,
+      minWidth: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -2068,8 +2082,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       opacity: 0.5,
     },
     thirdPartyIconText: {
-      width: 36,
-      height: 36,
+      minWidth: 36,
+      minHeight: 36,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -2078,7 +2092,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
       textAlign: 'center',
       lineHeight: 34,
-      overflow: 'hidden',
+      textAlignVertical: 'center',
     },
     // ===== QR tab =====
     qrContainer: {

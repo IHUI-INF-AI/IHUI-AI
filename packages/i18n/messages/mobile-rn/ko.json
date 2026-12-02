@@ -516,6 +516,7 @@
     "loginNowBtn": "지금 로그인",
     "laterBtn": "나중에",
     "profileSaved": "정보가 저장되었습니다",
+    "avatarA11y": "프로필 사진",
     "avatarNeedPerm": "프로필 사진 변경에 사진 권한이 필요합니다",
     "avatarUploading": "사진 업로드 중...",
     "avatarUploadFail": "사진 업로드 실패",
@@ -602,6 +603,8 @@
     "refresh": "새로고침"
   },
   "payment": {
+    "channelWechat": "위챗페이",
+    "channelAlipay": "알리페이",
     "title": "결제 주문",
     "subtitle": "결제 주문 조회 및 관리",
     "loadFailed": "주문 로드 실패",
@@ -987,6 +990,7 @@
     "theme_light": "라이트",
     "theme_dark": "다크",
     "theme_system": "시스템",
+    "theme_ink": "수묵 산하",
     "languageChanged": "언어가 변경되었습니다",
     "themeChanged": "테마가 변경되었습니다",
     "checkUpdateTitle": "업데이트 확인",
@@ -2083,6 +2087,13 @@
     "colLevel": "레벨"
   },
   "earnCommission": {
+
+    "pendingSettlement": "미정산",
+    "inviteTitle": "초대 코드",
+    "inviteCode": "초대 코드",
+    "inviteLinkPlaceholder": "초대 링크 생성 중...",
+    "copy": "복사",
+    "copied": "복사됨",
     "title": "커미션 플랜",
     "introTitle": "친구를 초대하고 커미션을 받으세요",
     "introDesc": "커미션 플랜에 가입하고 친구를 초대해 회원으로 가입시키면 회원비의 20%를 커미션으로 받을 수 있습니다",
@@ -6260,6 +6271,16 @@
     "close": "댓글 닫기"
   },
   "businesscard": {
+    "myCards": "내 명함",
+    "create": "새 명함",
+    "favorites": "즐겨찾는 명함",
+    "emptyMine": "명함이 없습니다. 먼저 만들어 주세요",
+    "emptyFavorites": "즐겨찾는 명함이 없습니다",
+    "edit": "편집",
+    "share": "공유",
+    "delete": "삭제",
+    "unfavorite": "즐겨찾기 해제",
+    "loading": "불러오는 중",
     "unnamed": "미상",
     "loadFailBody": "로드 실패",
     "shareWechat": "위친 친구",
@@ -6269,6 +6290,8 @@
     "updated": "명함 업데이트됨",
     "submitFail": "제출 실패",
     "customFail": "명함 제작 실패, 재시도",
+    "deleteConfirm": "이 명함을 삭제할까요?",
+    "deleteFail": "삭제 실패",
     "title": "내 명함"
   },
   "model": {
@@ -6436,6 +6459,19 @@
     "agentAssist": "Agent 보조"
   },
   "eduAttendance": {
+    "leaveTitle": "휴가 승인",
+    "leavePending": "승인 대기",
+    "leaveAll": "전체",
+    "leaveApprove": "승인",
+    "leaveReject": "반려",
+    "leaveDelete": "삭제",
+    "leaveEmpty": "휴가 신청이 없습니다",
+    "leaveStudent": "학생",
+    "leavePeriod": "기간",
+    "leaveReason": "사유",
+    "leaveLoadFailed": "불러오기 실패",
+    "leaveOpFailed": "작업 실패",
+    "leaveDeleteConfirm": "이 휴가 신청을 삭제할까요?",
     "title": "출석 관리",
     "student": "학생",
     "statusTitle": "상태",
@@ -7638,6 +7674,7 @@
     "readyBody": "업데이트 다운로드가 완료되었습니다. 앱을 다시 시작하면 적용됩니다.",
     "installingHint": "앱이 자동으로 다시 시작되며 보통 몇 초면 됩니다.",
     "restartNow": "지금 다시 시작",
+    "later": "나중에",
     "apkTitle": "새 버전 {{version}} 사용 가능",
     "apkBody": "현재 {{current}} → 최신 {{latest}}",
     "apkAction": "다운로드 및 설치",

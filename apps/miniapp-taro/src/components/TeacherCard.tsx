@@ -36,10 +36,10 @@ export default function TeacherCard({
     <View className="bg-card mx-md my-md rounded-lg p-lg" onClick={onClick} hoverClass="opacity-85">
       <View className="flex items-center">
         {avatar ? (
-          <Image className="w-12 h-12 mr-md rounded-xl bg-muted" src={avatar} mode="aspectFill" />
+          <Image className="w-5xl h-5xl mr-md rounded-xl bg-muted" src={avatar} mode="aspectFill" />
         ) : (
-          <View className="flex items-center justify-center w-12 h-12 mr-md rounded-xl bg-primary/10">
-            <Text className="text-base text-primary">{name.charAt(0)}</Text>
+          <View className="flex items-center justify-center w-5xl h-5xl mr-md rounded-xl bg-primary/10">
+            <Text className="text-title text-primary">{name.charAt(0)}</Text>
           </View>
         )}
         <View className="flex-1">

@@ -4830,6 +4830,19 @@
     "date": "日期"
   },
   "eduAttendance": {
+    "leaveTitle": "請假審批",
+    "leavePending": "待審批",
+    "leaveAll": "全部",
+    "leaveApprove": "通過",
+    "leaveReject": "駁回",
+    "leaveDelete": "刪除",
+    "leaveEmpty": "暫無請假記錄",
+    "leaveStudent": "學生",
+    "leavePeriod": "時間",
+    "leaveReason": "事由",
+    "leaveLoadFailed": "載入失敗",
+    "leaveOpFailed": "操作失敗",
+    "leaveDeleteConfirm": "刪除這條請假記錄？",
     "statusTitle": "狀態",
     "checkIn": "簽到",
     "checkOut": "簽退",
@@ -5553,6 +5566,8 @@
     "loadFailed": "載入訂單追蹤失敗"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付寶",
     "title": "支付訂單",
     "subtitle": "查看和管理你的支付訂單",
     "retry": "重試",
@@ -6801,6 +6816,13 @@
     "locked": "未解鎖"
   },
   "earnCommission": {
+
+    "pendingSettlement": "待結算",
+    "inviteTitle": "邀請碼",
+    "inviteCode": "邀請碼",
+    "inviteLinkPlaceholder": "正在生成邀請鏈接...",
+    "copy": "復制",
+    "copied": "已復制",
     "title": "分傭計畫",
     "introTitle": "邀請好友,賺取佣金",
     "introDesc": "加入分傭計畫,邀請好友註冊成為會員,即可獲得會員費 20% 的佣金收益",

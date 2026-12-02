@@ -418,7 +418,11 @@ export const genAppNotifications = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
-    userReadCreatedIdx: index('gen_app_notifications_user_read_idx').on(t.userId, t.readAt, t.createdAt),
+    userReadCreatedIdx: index('gen_app_notifications_user_read_idx').on(
+      t.userId,
+      t.readAt,
+      t.createdAt,
+    ),
     appCreatedIdx: index('gen_app_notifications_app_idx').on(t.appId, t.createdAt),
   }),
 )

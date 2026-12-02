@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -254,7 +254,10 @@ function Send-FailureAlert {
 # 现在顺带取应用账号(仅作为下方"过渡档"凭据来源,不复制口令到任何新文件)。
 $dbUserFromDotEnv = $null
 $dbPwFromDotEnv = $null
-Get-Content "$ProjectRoot\.env" | ForEach-Object {
+# 2026-11-30 实测坑:.env 是 UTF-8 且含中文注释,而 PS5.1 的 Get-Content 默认按 ANSI(GBK) 解码 ——
+# GBK 双字节会把中文注释行**结尾的换行符当尾字节吞掉**,下一行 DB_USER 被并进注释行,
+# ^DB_USER 永不匹配 ⇒ 探测用空用户名连库,整条备份链在中文 Windows 上恒失败。必须显式 UTF8。
+Get-Content "$ProjectRoot\.env" -Encoding UTF8 | ForEach-Object {
     if ($_ -match "^DB_NAME=(.+)$") { $dbName = $matches[1] }
     if ($_ -match "^DB_PORT=(.+)$") { $dbPort = $matches[1] }
     if ($_ -match "^DB_USER=(.+)$") { $dbUserFromDotEnv = $matches[1].Trim() }
@@ -523,7 +526,9 @@ if (-not (Test-Path -LiteralPath $psql)) {
             $ErrorActionPreference = $prevReadyEap
         }
         if ($readyLastCode -eq 0) { $readyOk = $true; break }
-        if ($readyLastOut -match '(?i)(password authentication failed|authentication failed|role .+ does not exist|no pg_hba\.conf entry)') {
+        # 2026-11-30 补:中文码页下 psql 的 FATAL 是"用户 xxx Password 认证失败"/"角色 xxx 不存在",
+        # 英文正则永不匹配 ⇒ 认证失败被误判成"库没起来",退避 6 分钟且跳过应用账号回退(本机实测)。
+        if ($readyLastOut -match '(?i)(password authentication failed|authentication failed|role .+ does not exist|no pg_hba\.conf entry|认证失败|验证失败|角色.+不存在|没有该用户)') {
             # 2026-10-25 实测:密钥目录里的 beifen 口令是旧集群孤儿(PG18 里 pg_roles 查无此角色),
             # 而本门按"库还在启动"退避了 6 分钟、6 次全是同一个 FATAL,告警还把人指向"查 PG 状态"。
             # 确定的失败必须当场说准原因,不拿重试盖住(§0.10 失效方向 = 多要一次定向说明)。

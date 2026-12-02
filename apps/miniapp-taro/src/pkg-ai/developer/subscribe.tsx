@@ -188,7 +188,7 @@ export default function DeveloperSubscribePage() {
               </View>
             )}
           </View>
-          <View className="flex-1 min-w-0 flex flex-col gap-[8rpx]">
+          <View className="flex-1 min-w-none flex flex-col gap-[8rpx]">
             <Text className="text-subtitle font-semibold text-foreground">{dev.name}</Text>
             <Text className="text-body-sm text-muted-foreground leading-[1.5]">
               {dev.bio || tt('developer.subscribe.bioDefault', '暂无简介')}
@@ -251,7 +251,7 @@ export default function DeveloperSubscribePage() {
                       </View>
                     )}
                   </View>
-                  <View className="flex-1 min-w-0 flex flex-col gap-[8rpx]">
+                  <View className="flex-1 min-w-none flex flex-col gap-[8rpx]">
                     <View className="flex items-baseline justify-between gap-[12rpx]">
                       <Text className="text-body font-semibold text-foreground">{m.name}</Text>
                       <Text className="text-label text-[var(--color-text-tertiary)] flex-shrink-0">

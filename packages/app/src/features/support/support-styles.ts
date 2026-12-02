@@ -2,7 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnTokens, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnHue,
+  rnHueTintOnly,
+  rnRadius,
+  rnSpacing,
+  rnTokens,
+  rnType,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -50,7 +58,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     /* 页签(web tab 条同源:容器描边 + 选中胶囊实底) */
     tabRow: {
@@ -70,7 +82,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
     tabBtnActive: {
       backgroundColor: tk.selection.DEFAULT,
     },
-    tabText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    tabText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     tabTextActive: { color: tk.selection.foreground },
     card: {
       backgroundColor: tk.surface.light,
@@ -89,9 +105,17 @@ export function createSupportStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    rowTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
     badge: {
       paddingHorizontal: rnSpacing.sm,
@@ -180,7 +204,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
-    descLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    descLabel: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     descText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     commentsBox: {
       borderWidth: StyleSheet.hairlineWidth,
@@ -199,7 +227,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
     commentAdmin: { backgroundColor: tk.brandAccent.light },
     commentUser: { backgroundColor: tk.surface.muted },
     commentMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
-    commentRole: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    commentRole: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     commentText: {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,

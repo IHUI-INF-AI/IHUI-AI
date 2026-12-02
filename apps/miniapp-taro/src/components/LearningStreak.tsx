@@ -50,7 +50,7 @@ export default function LearningStreak({
         {weekDays.map((day, idx) => (
           <View
             key={idx}
-            className={`flex flex-col items-center justify-center w-9 h-12 rounded-lg ${
+            className={`flex flex-col items-center justify-center w-9 h-5xl rounded-lg ${
               day.signed
                 ? 'bg-warning/10'
                 : day.isToday
@@ -62,7 +62,7 @@ export default function LearningStreak({
               {day.date}
             </Text>
             {/* 已签到勾改为矢量图标(原载体是 U+2713 勾字符,当图标用);中点 U+00B7 是
-                未签到的占位符、不是图标,按 §4 保留字符形态。size 28rpx = 原 text-sm(14px)
+                未签到的占位符、不是图标,按 §4 保留字符形态。size 28rpx = 原 text-body(14px)
                 同档,color 取原类名三元里 signed 分支的 text-warning。 */}
             {day.signed ? (
               <LineIcon name="check" size={28} color="var(--color-warning)" className="mt-[4rpx]" />

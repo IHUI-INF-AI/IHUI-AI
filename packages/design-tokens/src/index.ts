@@ -4,6 +4,16 @@
 
 export { cn } from './cn.js'
 
+// 更新提示卡的跨端视觉契约（桌面 DOM / 移动 RN 共用几何与辉光，不复制样式数字）。
+export { UPDATE_PROMPT, type UpdatePromptSpec } from './update-prompt.js'
+// 更新卡数值格式化：两端共用一套 KB/MB/GB、速率和剩余时间口径。
+export {
+  formatUpdateBytes,
+  formatUpdateTransfer,
+  formatUpdateSpeed,
+  formatUpdateEta,
+} from './update-format.js'
+
 // Token 注册表(P3-1.1 立,2026-08-01)— 名称 + 类型 + 默认值的单一真相源元数据层。
 // 与 styles/tokens.css 互为校验:tokens.css 是值的真相源,本模块是名称 + 类型的真相源。
 export {
@@ -247,4 +257,17 @@ export {
   type ElevationStepName,
   ELEVATION_STEP_NAMES,
 } from './elevation.js'
+// 整屏皮肤(主题预设)色板唯一真相源:web 走 customTheme 通道,RN/小程序/桌面离线壳读同一份数据。
+// 立因、六键口径与对比度依据写在 skins.ts 头注;端内不得再手写第二份十六进制。
+export {
+  INK_MOTIF,
+  INK_SKIN,
+  INK_MAP_PATH,
+  INK_MAP_VIEWBOX,
+  SKIN_PRESETS,
+  SKIN_PALETTE_KEYS,
+  type SkinPalette,
+  type SkinPreset,
+  type SkinPresetId,
+} from './skins.js'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

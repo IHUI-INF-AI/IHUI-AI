@@ -49,6 +49,8 @@ export function ProfileScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const fontMultiplier = useFontMultiplier()
+  /** 系统字号 ≥150% 时六项统计不再硬压一行:3×2 分栏,标签按原字号完整换行。 */
+  const largeText = fontMultiplier >= 1.5
   // 端口闸:导航缺省时不再 `?.()` 静默吞掉点击;能提示就把原因上屏,提示腿也缺省则保持可见降级。
   const navigate = resolveOptionalPort(onNavigate)
   const toast = resolveOptionalPort(onToast)
@@ -77,6 +79,7 @@ export function ProfileScreen({
                 style={styles.avatar}
                 onPress={onAvatarPress}
                 accessibilityRole="button"
+                accessibilityLabel={t('profile.avatarA11y')}
               >
                 {renderAvatar(user?.avatar, user?.nickname, styles)}
               </TouchableOpacity>
@@ -134,9 +137,9 @@ export function ProfileScreen({
           {userExtra ? <View style={styles.userExtraSlot}>{userExtra}</View> : null}
         </View>
 
-        <View style={styles.statsGrid}>
+        <View style={[styles.statsGrid, largeText && styles.statsGridLarge]}>
           {statsCells.map((cell) => (
-            <View key={cell.key} style={styles.statsCell}>
+            <View key={cell.key} style={[styles.statsCell, largeText && styles.statsCellLarge]}>
               <Text
                 style={styles.statsValue}
                 numberOfLines={1}
@@ -145,7 +148,7 @@ export function ProfileScreen({
               >
                 {cell.value}
               </Text>
-              <Text style={styles.statsLabel} numberOfLines={1}>
+              <Text style={styles.statsLabel} numberOfLines={2}>
                 {cell.label}
               </Text>
             </View>
@@ -159,7 +162,8 @@ export function ProfileScreen({
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.menuCard}>
               {section.items.map((item) => (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
                   onPress={() => {
@@ -394,11 +398,24 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.light,
     },
+    /** 2× 字号:6 项压一行时每格约 57dp,4 字标签只能显示「我的..」;改为 3×2。 */
+    statsGridLarge: {
+      flexWrap: 'wrap',
+      paddingHorizontal: rnSpacing.sm,
+      rowGap: rnSpacing.md,
+      paddingVertical: rnSpacing.lg,
+    },
     statsCell: {
       flex: 1,
       minWidth: 0,
       alignItems: 'center',
       paddingHorizontal: rnSpacing['2xs'],
+    },
+    statsCellLarge: {
+      flexBasis: '33.333%',
+      flexGrow: 0,
+      flexShrink: 0,
+      paddingVertical: rnSpacing.xs,
     },
     /** 统计之后的快捷入口区(会员/创作之前,保证高频路径在首屏) */
     quickActionsSlot: { width: '100%' },
@@ -416,7 +433,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     menuCard: {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       backgroundColor: tk.surface.light,

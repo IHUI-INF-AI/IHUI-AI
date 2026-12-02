@@ -79,7 +79,8 @@ export function CategoryDetailScreen({
       ) : null}
       <View style={styles.tabsRow}>
         {TABS.map((tab, index) => (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             key={tab}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
             onPress={() => onTabChange(tab)}
@@ -131,7 +132,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     headerSection: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
@@ -173,7 +178,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     itemUseCount: { fontSize: rnType.body.size, color: tk.text.secondary },
     itemBody: { flex: 1, minWidth: 0 },
-    itemName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    itemName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     itemDesc: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' },
     footerText: { fontSize: rnType.body.size, color: tk.text.secondary },

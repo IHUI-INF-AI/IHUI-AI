@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   FlatList,
   Modal,
@@ -15,10 +15,21 @@ import {
   type ViewStyle,
 } from 'react-native'
 import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
+import {
+  LONGTERM_MEMORY_TYPE_LABELS,
+  type LongTermMemoryEntry,
+} from '@ihui/api-client'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -71,6 +82,17 @@ export interface MemoryScreenProps {
   /** 错误态重试 */
   onRetry: () => void
   onBack: () => void
+  /**
+   * 长期记忆(2026-12-02 接入)。这是 `/api/longterm-memory/*` 那套数据 ——
+   * 自动抽取的落库面,此前只有 web 能看能管。**传了才显示第二个 tab**;
+   * 不传维持原样,向后兼容老调用方。
+   */
+  longTermEntries?: LongTermMemoryEntry[]
+  longTermLoading?: boolean
+  longTermError?: string
+  onLongTermRefresh?: () => void
+  onLongTermDelete?: (memoryId: string) => void
+  onLongTermImportant?: (memoryId: string) => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -160,10 +182,19 @@ export function MemoryScreen({
   onRefresh,
   onRetry,
   onBack,
+  longTermEntries,
+  longTermLoading = false,
+  longTermError = '',
+  onLongTermRefresh,
+  onLongTermDelete,
+  onLongTermImportant,
   colorScheme = 'light',
 }: MemoryScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  /** 两套记忆系统在这里并到一屏:交互记忆(/api/memory)与长期记忆(/api/longterm-memory) */
+  const [tab, setTab] = useState<'memory' | 'longterm'>('memory')
+  const showTabs = longTermEntries !== undefined
 
   const renderEntry = ({ item }: { item: MemoryEntry }) => {
     const expanded = expandedId === item.id
@@ -200,7 +231,8 @@ export function MemoryScreen({
               <Text style={styles.detailText}>{t('memory.detail')}</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
@@ -211,6 +243,52 @@ export function MemoryScreen({
       </View>
     )
   }
+
+  /**
+   * 长期记忆卡片:类型标签 + 重要度星 + 内容 + 提升/删除。
+   * 与交互记忆卡片共用同一套容器样式,差异只在徽章与动作 —— 两套数据在用户眼里
+   * 是"我的记忆"的两个来源,不该长成两种卡片。
+   */
+  const renderLongTermEntry = ({ item }: { item: LongTermMemoryEntry }) => (
+    <View style={styles.card}>
+      <View style={styles.entryHeadRow}>
+        <Text style={styles.categoryText} numberOfLines={1}>
+          {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
+        </Text>
+        <View style={styles.miniTag}>
+          <Text style={styles.miniTagText}>
+            {'★'.repeat(Math.max(0, Math.min(5, item.importance)))}
+          </Text>
+        </View>
+      </View>
+      <Text style={styles.entryText} numberOfLines={4}>
+        {item.content}
+      </Text>
+      <Text style={styles.metaText}>
+        {formatTime(item.updated_at)} · {item.access_count}
+      </Text>
+      <View style={styles.rowActions}>
+        {onLongTermImportant ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.detailBtn}
+            onPress={() => onLongTermImportant(item.memory_id)}
+          >
+            <Text style={styles.detailText}>{t('memory.longTerm.upgrade')}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {onLongTermDelete ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.deleteBtn}
+            onPress={() => onLongTermDelete(item.memory_id)}
+          >
+            <Text style={styles.deleteText}>{t('memory.delete')}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  )
 
   if (loading) {
     return <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -229,12 +307,71 @@ export function MemoryScreen({
       <View style={styles.headerRow}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('memory.title')}</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={onOpenCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onOpenCreate}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <Text style={styles.createText}>{t('memory.create')}</Text>
         </TouchableOpacity>
       </View>
 
-      {error ? (
+      {showTabs ? (
+        <View style={styles.tabBar}>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            style={[styles.tabItem, tab === 'memory' ? styles.tabItemActive : null]}
+            onPress={() => setTab('memory')}
+          >
+            <Text style={[styles.tabText, tab === 'memory' ? styles.tabTextActive : null]}>
+              {t('memory.tab.interactive')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            style={[styles.tabItem, tab === 'longterm' ? styles.tabItemActive : null]}
+            onPress={() => {
+              setTab('longterm')
+              onLongTermRefresh?.()
+            }}
+          >
+            <Text style={[styles.tabText, tab === 'longterm' ? styles.tabTextActive : null]}>
+              {t('memory.tab.longterm')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {tab === 'longterm' ? (
+        longTermError ? (
+          <ErrorState
+            message={longTermError}
+            onRetry={() => onLongTermRefresh?.()}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        ) : longTermLoading ? (
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+        ) : (
+          <FlatList
+            keyboardShouldPersistTaps="handled"
+            data={longTermEntries ?? []}
+            keyExtractor={(item) => item.memory_id}
+            refreshControl={
+              <RefreshControl refreshing={false} onRefresh={() => onLongTermRefresh?.()} />
+            }
+            ListEmptyComponent={
+              <EmptyState
+                title={t('memory.longTerm.empty')}
+                desc={t('memory.longTerm.emptyHint')}
+                colorScheme={colorScheme}
+              />
+            }
+            contentContainerStyle={styles.listContent}
+            renderItem={renderLongTermEntry}
+          />
+        )
+      ) : error ? (
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -316,14 +453,12 @@ export function MemoryScreen({
         transparent
         onRequestClose={onCloseCreate}
       >
-        <View style={styles.overlay}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onCloseCreate}
-        >
+        <View style={styles.overlay} accessibilityViewIsModal onAccessibilityEscape={onCloseCreate}>
           <View style={styles.sheet}>
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 onPress={onCloseCreate}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -373,7 +508,12 @@ export function MemoryScreen({
                 />
               ))}
             </View>
-            <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.saveBtn}
+              onPress={onCreateSubmit}
+              disabled={saving}
+            >
               <Text style={styles.saveBtnText}>
                 {saving ? t('common.loading') : t('memory.save')}
               </Text>
@@ -399,7 +539,8 @@ function FilterChip({
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
+      accessibilityRole="button"
       style={[styles.chip, active ? styles.chipActive : styles.chipInactive]}
       onPress={onPress}
     >
@@ -445,6 +586,33 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.DEFAULT,
     },
+    /** 两套记忆的切换条:横向等宽,选中项用品牌色下划线 —— 与 web 的 tab 形态对齐 */
+    tabBar: {
+      flexDirection: 'row',
+      paddingHorizontal: rnSpacing.lg,
+      gap: rnSpacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: tk.border.light,
+    },
+    tabItem: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: rnControlHeight.medium,
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+    },
+    tabItemActive: {
+      borderBottomColor: tk.brand.DEFAULT,
+    },
+    tabText: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+    },
+    tabTextActive: {
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     listContent: {
       padding: rnSpacing.lg,
     },
@@ -452,7 +620,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     searchInput: {
-      height: rnControlHeight.regular, // h-9
+      minHeight: rnControlHeight.regular, // h-9
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -601,7 +769,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryInput: {
       marginTop: rnSpacing.sm,
-      height: rnControlHeight.regular,
+      minHeight: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

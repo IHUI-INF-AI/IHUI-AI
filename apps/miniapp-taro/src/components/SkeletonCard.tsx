@@ -19,9 +19,9 @@ export default function SkeletonCard({
 }: SkeletonCardProps) {
   return (
     <View className={`flex py-md px-md ${className}`}>
-      {avatar && <View className="w-10 h-10 mr-md rounded-md bg-muted animate-pulse" />}
+      {avatar && <View className="w-4xl h-4xl mr-md rounded-md bg-muted animate-pulse" />}
       <View className="flex-1 space-y-sm">
-        {title && <View className="h-3 w-1/2 rounded bg-muted animate-pulse" />}
+        {title && <View className="h-md w-1/2 rounded bg-muted animate-pulse" />}
         {Array.from({ length: lines }).map((_, i) => (
           <View
             key={i}

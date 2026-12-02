@@ -106,7 +106,7 @@ export default function AiCareer() {
                         src={avatar}
                         mode="aspectFill"
                       />
-                      <View className="flex-1 min-w-0 ml-[20rpx]">
+                      <View className="flex-1 min-w-none ml-[20rpx]">
                         <Text className="text-title font-semibold text-foreground">
                           {name || t('aiCareer.guide')}
                         </Text>

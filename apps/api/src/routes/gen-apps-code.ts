@@ -65,7 +65,12 @@ function signature(source: string, manifest: unknown): string {
 async function compileReact(source: string): Promise<string> {
   const esbuild = await import('esbuild')
   const result = await esbuild.build({
-    stdin: { contents: source, loader: 'jsx', resolveDir: process.cwd(), sourcefile: 'gen-app-block.jsx' },
+    stdin: {
+      contents: source,
+      loader: 'jsx',
+      resolveDir: process.cwd(),
+      sourcefile: 'gen-app-block.jsx',
+    },
     bundle: true,
     write: false,
     format: 'iife',
@@ -85,7 +90,13 @@ async function injectBlock(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   tenantId: string,
   appId: string,
-  input: { blockId: string; kind: 'html' | 'react'; source: string; manifest: unknown; pagePath?: string },
+  input: {
+    blockId: string
+    kind: 'html' | 'react'
+    source: string
+    manifest: unknown
+    pagePath?: string
+  },
 ) {
   const [app] = await tx
     .select({ spec: genApps.spec })
@@ -161,7 +172,13 @@ export async function genAppCodeRoutes(server: FastifyInstance) {
 
   server.post(
     '/:id/code-blocks',
-    { schema: buildSchema({ tags: ['生成式应用'], summary: '保存自定义代码并做静态检查', body: saveSchema }) },
+    {
+      schema: buildSchema({
+        tags: ['生成式应用'],
+        summary: '保存自定义代码并做静态检查',
+        body: saveSchema,
+      }),
+    },
     async (request, reply) => {
       const user = currentUser(request)
       const tenantId = tenantOf(request)
@@ -234,14 +251,17 @@ export async function genAppCodeRoutes(server: FastifyInstance) {
           .where(and(eq(genAppCodeBlocks.appId, id), eq(genAppCodeBlocks.blockId, blockId)))
           .limit(1)
         if (!row) return reply.status(404).send(error(404, '代码区块不存在'))
-        if (row.checkStatus !== 'passed') return reply.status(400).send(error(400, '静态检查没有通过，不能编译'))
+        if (row.checkStatus !== 'passed')
+          return reply.status(400).send(error(400, '静态检查没有通过，不能编译'))
 
         let compiledCode = row.source
         if (row.kind === 'react') {
           try {
             compiledCode = await compileReact(row.source)
           } catch (err) {
-            return reply.status(400).send(error(400, `编译失败：${err instanceof Error ? err.message : '未知错误'}`))
+            return reply
+              .status(400)
+              .send(error(400, `编译失败：${err instanceof Error ? err.message : '未知错误'}`))
           }
         }
         await tx

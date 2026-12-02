@@ -466,6 +466,7 @@ function main() {
       expectedDailyAt: cad?.dailyAt ?? '',
       oneTime: e.oneTime === true,
       ignoreFailure: cfg.ignoreFailure === true,
+      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : [],
     }
   })
 

@@ -226,8 +226,7 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
       method: 'POST',
       url: NOTIFY_URL,
       headers: notifyHeaders(),
-      payload:
-        '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
+      payload: '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
     })
 
     expect(res.statusCode).toBe(409)
@@ -241,7 +240,9 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
       code: '23505',
       constraint_name: 'some_other_unique_index',
     })
-    mockTransaction.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: pgError }))
+    mockTransaction.mockRejectedValueOnce(
+      Object.assign(new Error('Failed query'), { cause: pgError }),
+    )
 
     const res = await app.inject({
       method: 'POST',

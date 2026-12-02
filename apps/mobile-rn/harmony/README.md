@@ -10,13 +10,13 @@
 
 ## 工程结构
 
-| 位置 | 作用 |
-| --- | --- |
-| `AppScope/app.json5` | bundleName `zh.ai.sq.hm`（AGC APP ID `6917623203991477542`），versionName 1.28.6 |
-| `entry/src/main/ets/pages/Index.ets` | ArkWeb 加载 `https://www.aizhs.top`，注入 Web 登录 token |
-| `entry/src/main/ets/entryability/EntryAbility.ets` | 申请通知权限、`pushService.getToken()`、解析通知点击 Want |
-| `entry/src/main/ets/push/PushBridge.ets` | 把 Harmony Push token + Web access token 登记到 `/push/devices/register` |
-| `entry/src/main/module.json5` | 网络权限、`ihui.push.open` / `ihui://push` 深链 |
+| 位置                                               | 作用                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `AppScope/app.json5`                               | bundleName `zh.ai.sq.hm`（AGC APP ID `6917623203991477542`），versionName 1.28.6 |
+| `entry/src/main/ets/pages/Index.ets`               | ArkWeb 加载 `https://www.aizhs.top`，注入 Web 登录 token                         |
+| `entry/src/main/ets/entryability/EntryAbility.ets` | 申请通知权限、`pushService.getToken()`、解析通知点击 Want                        |
+| `entry/src/main/ets/push/PushBridge.ets`           | 把 Harmony Push token + Web access token 登记到 `/push/devices/register`         |
+| `entry/src/main/module.json5`                      | 网络权限、`ihui.push.open` / `ihui://push` 深链                                  |
 
 ## 推送链路
 
@@ -59,4 +59,5 @@ node scripts/harmony-build.mjs --json
 - `zh.ai.sq.hm` 是 AGC 已登记的 HarmonyOS 应用包名；Android 仍是 `zh.ai.sq`，两者不能相同。
 - `PushBridge` 的 Web token 读取依赖 Web 版 `ihui-auth` 结构；Web 改登录存储时必须同步改 `Index.ets` 的注入脚本。
 - 鸿蒙应用当前没有 `agconnect-services.json`，`getToken()` 只会在补齐配置后成功；不要用 Android 的 `agconnect-services.json` 冒充鸿蒙配置。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -4830,6 +4830,19 @@
     "date": "日付"
   },
   "eduAttendance": {
+    "leaveTitle": "休暇申請",
+    "leavePending": "承認待ち",
+    "leaveAll": "すべて",
+    "leaveApprove": "承認",
+    "leaveReject": "却下",
+    "leaveDelete": "削除",
+    "leaveEmpty": "休暇申請はありません",
+    "leaveStudent": "生徒",
+    "leavePeriod": "期間",
+    "leaveReason": "理由",
+    "leaveLoadFailed": "読み込みに失敗しました",
+    "leaveOpFailed": "操作に失敗しました",
+    "leaveDeleteConfirm": "この休暇申請を削除しますか？",
     "statusTitle": "状態",
     "checkIn": "登校",
     "checkOut": "下校",
@@ -5553,6 +5566,8 @@
     "loadFailed": "追跡の読み込みに失敗"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "支払い注文",
     "subtitle": "支払い注文の確認と管理",
     "retry": "再試行",
@@ -6801,6 +6816,13 @@
     "locked": "ロック中"
   },
   "earnCommission": {
+
+    "pendingSettlement": "未精算",
+    "inviteTitle": "招待コード",
+    "inviteCode": "招待コード",
+    "inviteLinkPlaceholder": "招待リンクを生成中...",
+    "copy": "コピー",
+    "copied": "コピー済み",
     "title": "コミッションプラン",
     "introTitle": "友達を招待してコミッションを獲得",
     "introDesc": "コミッションプランに参加して友達を招待し会員登録してもらうと、会員費の 20% のコミッション収益が得られます",

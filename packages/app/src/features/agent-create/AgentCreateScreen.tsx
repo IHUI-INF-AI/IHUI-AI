@@ -102,14 +102,19 @@ export function AgentCreateScreen({
         textAlignVertical="top"
       />
       {variant === 'market' ? (
-        <TouchableOpacity accessibilityRole="button" style={styles.publicToggle} onPress={onTogglePublic}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.publicToggle}
+          onPress={onTogglePublic}
+        >
           <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
           <Text style={styles.publicValue}>
             {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
           </Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
         onPress={onSubmit}
         disabled={saving}
@@ -169,7 +174,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     publicLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    publicValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    publicValue: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     submitBtn: {
       marginTop: rnSpacing.xl,
       height: rnControlHeight.touch,
@@ -179,7 +188,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     submitBtnDisabled: { opacity: 0.5 },
-    submitBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    submitBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

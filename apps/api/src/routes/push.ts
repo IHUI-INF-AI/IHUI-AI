@@ -55,7 +55,9 @@ const sendPushBodySchema = z.object({
 })
 
 /** device_tokens 的 platform 列必填且长度 20:从 deviceType 归一,认不出时落 web。 */
-function resolveDevicePlatform(deviceType: string | undefined): 'ios' | 'android' | 'harmony' | 'web' {
+function resolveDevicePlatform(
+  deviceType: string | undefined,
+): 'ios' | 'android' | 'harmony' | 'web' {
   const value = deviceType?.toLowerCase()
   if (value === 'ios' || value === 'android' || value === 'harmony' || value === 'web') return value
   return 'web'
@@ -127,8 +129,15 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const userId = request.userId!
-    const { deviceToken, deviceType, pushProvider, manufacturer, deviceModel, osVersion, appVersion } =
-      parsed.data
+    const {
+      deviceToken,
+      deviceType,
+      pushProvider,
+      manufacturer,
+      deviceModel,
+      osVersion,
+      appVersion,
+    } = parsed.data
     const now = new Date()
     const platform = resolveDevicePlatform(deviceType)
     // upsert：同 token 已存在（device_tokens.token 唯一索引）则刷新归属与状态

@@ -123,6 +123,15 @@ export interface OpenAiStreamOptions {
   signal?: AbortSignal;
   /** 文本增量回调 */
   onDelta?: (delta: string) => void;
+  /**
+   * 工具入参逐片回调（2026-11-30，对齐 ai-service 的 `tool-call-args-delta`）。
+   *
+   * 立因：此前本地 provider 只在流结束后一次性 JSON.parse；参数很长时（写大文件、
+   * 批量 patch）用户在整个生成期看不到任何东西，UI 也无法提前校验/提前拒绝。
+   * 这里把每片 `delta.tool_calls[].function.arguments` 原样递出，累加态一并给，
+   * 由上层决定「渐进渲染」还是「增量校验」——provider 自身不改执行时机。
+   */
+  onToolArgsDelta?: (delta: OpenAiToolArgsDelta) => void;
   /** 完整 tool_call 回调(流内聚合结束后触发) */
   onToolCall?: (call: { id: string; name: string; arguments: Record<string, unknown> }) => void;
   /** 请求超时毫秒(默认 120_000,本地推理可能较慢) */
@@ -135,6 +144,24 @@ export interface OpenAiStreamOptions {
    * 传 `0` = 显式关闭空闲判据(回到只有总超时的形态,供冷启动加载大模型的场合用)。
    */
   idleTimeoutMs?: number;
+}
+
+/** 一片工具入参增量（provider 不改执行时机，只把事实递出）。 */
+export interface OpenAiToolArgsDelta {
+  /** tool_calls 的下标（同一条调用内多片共享同一 index） */
+  index: number;
+  id: string;
+  name: string;
+  /** 本片新增的 arguments 原文（可能为空串） */
+  delta: string;
+  /** 截至本片累积的 arguments 原文 */
+  argsText: string;
+  /**
+   * 截至本片，`argsText` 是否已经是一个**完整可解析的 JSON 对象**。
+   * 只做「以 } 结尾 + JSON.parse 成功」这一条廉价判据，不追求语义完整
+   * （例如 `{"a":1}` 后面还可能跟着 `,"b":2}`，那时会自然变回 false 再变 true）。
+   */
+  argsComplete: boolean;
 }
 
 export interface OpenAiStreamResult {
@@ -169,6 +196,23 @@ interface ToolCallAccumulator {
   id: string;
   name: string;
   args: string;
+}
+
+/**
+ * 廉价"参数已完整"判据：以 `{` 开头、以 `}` 结尾，且 JSON.parse 得到对象。
+ *
+ * 只用于把「可渐进校验的时点」递给上层，不用于决定执行（执行仍等流结束）。
+ * 中间态（如 `{"a":1` 再跟 `,"b":2}`）会先 false 后 true，属正常。
+ */
+function isCompleteJsonObject(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return false;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -255,6 +299,18 @@ export async function streamOpenAiCompatible(
         if (tc.function?.name) cur.name += tc.function.name;
         if (tc.function?.arguments) cur.args += tc.function.arguments;
         toolAcc.set(idx, cur);
+        // 逐片递出（2026-11-30）：参数再长，上层也能渐进渲染/提前校验；
+        // 只带 id/name（arguments 为空串）的首片不发，避免上层收到空事件。
+        if (tc.function?.arguments) {
+          opts.onToolArgsDelta?.({
+            index: idx,
+            id: cur.id,
+            name: cur.name,
+            delta: tc.function.arguments,
+            argsText: cur.args,
+            argsComplete: isCompleteJsonObject(cur.args),
+          });
+        }
       }
       if (choice.finish_reason) acc.finishReason = choice.finish_reason;
       return false;

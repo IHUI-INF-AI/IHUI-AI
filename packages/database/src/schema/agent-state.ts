@@ -38,6 +38,7 @@ import {
   integer,
   bigserial,
   boolean,
+  real,
   doublePrecision,
   jsonb,
   timestamp,
@@ -292,8 +293,8 @@ export const agentWorkingMemoryCompression = pgTable(
     sessionId: text('session_id'),
     originalMessages: integer('original_messages').notNull(),
     compressedTo: integer('compressed_to').notNull(),
-    compressionRatio: doublePrecision('compression_ratio').default(0),
-    strategy: varchar('strategy', { length: 32 }).default('summary'),
+    compressionRatio: real('compression_ratio').default(0),
+    strategy: text('strategy').default('summary'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },
   (t) => ({
@@ -307,13 +308,13 @@ export const agentWorkingMemoryCompression = pgTable(
 
 // ============================================================================
 // L9 元认知反思日志(agent_metacognition_log)
-//   PK: id(bigint 序列);findings/actions_taken 为 jsonb(读路径须 coerce,
+//   PK: id(uuid,建表 migration 即 gen_random_uuid 默认,代码不传 id);findings/actions_taken 为 jsonb(读路径须 coerce,
 //   共享池不注册 jsonb codec ⇒ asyncpg 返回 str,见 metacognition._coerce_jsonb_list)
 // ============================================================================
 export const agentMetacognitionLog = pgTable(
   'agent_metacognition_log',
   {
-    id: bigserial('id', { mode: 'number' }).primaryKey().notNull(),
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
     userId: text('user_id'),
     targetLayer: varchar('target_layer', { length: 64 }),
     targetId: text('target_id'),

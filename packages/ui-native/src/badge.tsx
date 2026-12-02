@@ -31,9 +31,9 @@ import {
  * 下沉的是**四档的档名集合**(BADGE_VARIANT_TIERS)—— 缺档才是真缺口。
  */
 const RADIUS_CLASS: Record<typeof BADGE_RADIUS_TIER, string> = { md: 'rounded-md' }
-const PADDING_X_CLASS: Record<number, string> = { 10: 'px-2.5' }
-const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-0.5' }
-const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-xs' }
+const PADDING_X_CLASS: Record<number, string> = { 10: 'px-sm-loose' }
+const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-2xs' }
+const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-label' }
 
 /** 档名集合的消费形态:**类型级**键约束 —— spec 增档而本端没给类名 ⇒ tsc 直接红。 */
 const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {

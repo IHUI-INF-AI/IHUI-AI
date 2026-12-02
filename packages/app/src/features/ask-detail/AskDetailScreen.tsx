@@ -33,7 +33,12 @@ export function AskDetailScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('askDetail.loadFailed')}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.btn} onPress={onBack} accessibilityLabel={t('common.back')}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.btn}
+          onPress={onBack}
+          accessibilityLabel={t('common.back')}
+        >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
@@ -118,7 +123,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing.md,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
+    author: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     content: {
       fontSize: rnType.title.size,
@@ -142,7 +151,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     accepted: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    acceptedTag: { fontSize: rnType.caption.size, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    acceptedTag: {
+      fontSize: rnType.caption.size,
+      color: tk.success.deepText,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     answerContent: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.body.size,

@@ -240,8 +240,8 @@ export default function ModelConfigDialog({
     const showVideo = modelType === 'video' || modelType === 'multimodal'
     const showAudio = modelType === 'audio'
     return (
-      <View className="fixed inset-0 z-[2000] flex items-center justify-center" onClick={onClose}>
-        <View className="absolute inset-0 bg-[var(--color-black-40)]" />
+      <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
+        <View className="absolute inset-none bg-[var(--color-black-40)]" />
         <View
           className="relative bg-card ui-panel rounded-xl mx-2xl w-full max-w-sm max-h-[80vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
@@ -592,8 +592,8 @@ export default function ModelConfigDialog({
   ]
 
   return (
-    <View className="fixed inset-0 z-[2000] flex items-center justify-center" onClick={onClose}>
-      <View className="absolute inset-0 bg-[var(--color-black-40)]" />
+    <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
+      <View className="absolute inset-none bg-[var(--color-black-40)]" />
       <View
         className="relative bg-card ui-panel rounded-xl mx-lg w-full max-w-md max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -650,7 +650,7 @@ export default function ModelConfigDialog({
                     <View
                       ariaRole="button"
                       ariaLabel={tt('common.delete', '删除')}
-                      className="absolute -top-1 -right-1 bg-destructive rounded-2xl flex items-center justify-center"
+                      className="absolute -top-xs -right-xs bg-destructive rounded-2xl flex items-center justify-center"
                       style={modelConfigDeleteBadgeStyle(toUnit)}
                       onClick={(e) => {
                         e.stopPropagation()
@@ -679,7 +679,7 @@ export default function ModelConfigDialog({
           {/* 音色选择弹窗 — 集成 Selecter type='voice' 选系统音色 + 上传克隆音色 */}
           {showAudioMenu && (
             <View
-              className="fixed inset-0 z-[2100] flex items-center justify-center bg-[var(--color-black-40)]"
+              className="fixed inset-none z-[2100] flex items-center justify-center bg-[var(--color-black-40)]"
               onClick={() => setShowAudioMenu(false)}
             >
               <View

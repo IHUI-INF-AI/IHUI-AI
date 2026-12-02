@@ -17,8 +17,8 @@ import {
 const RADIUS_CLASS: Record<typeof SHEET_RADIUS_TIER, { top: string; bottom: string }> = {
   xl: { top: 'rounded-t-xl', bottom: 'rounded-b-xl' },
 }
-const PADDING_CLASS: Record<number, string> = { 12: 'p-3' }
-const CONTENT_GAP_CLASS: Record<number, string> = { 12: 'gap-3' }
+const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }
+const CONTENT_GAP_CLASS: Record<number, string> = { 12: 'gap-md' }
 
 export interface SheetProps {
   open: boolean

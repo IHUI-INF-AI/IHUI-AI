@@ -39,9 +39,9 @@ test('真实 Top 50 屏全部命名', () => {
   assert.equal(result.error, undefined)
   assert.equal(result.ok, true)
   assert.equal(result.screens, 50)
-  assert.equal(result.touchables, 155)
+  assert.equal(result.touchables, 156)
   assert.equal(result.textInputs, 5)
-  assert.equal(result.labeledTouchables, 155)
+  assert.equal(result.labeledTouchables, 156)
   assert.deepEqual(result.violations, [])
 })
 

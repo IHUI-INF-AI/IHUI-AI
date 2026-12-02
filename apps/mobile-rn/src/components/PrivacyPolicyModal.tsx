@@ -32,7 +32,14 @@ import { Shield, Lock, CornerDownLeft } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -240,7 +247,11 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'stretch',
     gap: BUTTON_GAP,
-    marginTop: rnSpacing.md,
+    // 2× 字号下正文滚动区被头部挤到只剩几行，滚动内容会从按钮行透明区透出来
+    // （2026-12-01 首启实拍「不同意」压着正文）。按钮行铺同卡片底色并留出上内边距，
+    // 正文严格止于按钮区上沿，滚动条只在文字区可见。
+    backgroundColor: tokens.surface.card,
+    paddingTop: rnSpacing.sm,
   } as ViewStyle,
   disagreeButton: {
     height: BUTTON_HEIGHT,

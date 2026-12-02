@@ -159,6 +159,20 @@ const ENDPOINT_TTL_MS = 5 * 60 * 1000
 const PIN_STALE_GAP_MS = 60 * 1000
 
 /**
+ * 原生桌面桥的实例前缀(`desktop_agent_bridge.rs` 的 instance_id 固定形态)。
+ * 同一桌面壳会同时有两条桌面 WS:页面 `useAgentControl` 桥和 Rust 原生桥。页面桥也会
+ * 申报 `desktopBrowserActions`,但它的 WS 可能先断;若按最近心跳择端,真实模型的连续
+ * 两次工具调用会被 60s 心跳交替送去两条桥,表现为 navigate 成功、screenshot 超时。
+ */
+const NATIVE_DESKTOP_INSTANCE_PREFIX = 'desktop-native-'
+
+/**
+ * 原生桥优先窗口:原生桥也按 60s 保活,留 30s 抖动余量。超过该窗口仍未心跳才回落
+ * 到页面桥,避免原生桥进程已死时把指令钉在一条死 socket 上。
+ */
+const NATIVE_DESKTOP_PREFERENCE_GAP_MS = 90 * 1000
+
+/**
  * category → 执行端映射(穷举 Record,新增 category 必须同步登记,
  * 否则 tsc 直接报错)。此前是 `category === 'browser' ? 'extension' : 'desktop'`
  * 三元硬编码,加入第三种 category='ui' 后会把 web 指令误配到 desktop。
@@ -219,6 +233,11 @@ function endpointSupportsCategory(
   return true
 }
 
+/** 是否为 Rust 原生桌面桥实例(`desktop-native-<pid>`)。 */
+function isNativeDesktopEndpoint(ep: RegisteredEndpoint): boolean {
+  return ep.capability.instanceId.startsWith(NATIVE_DESKTOP_INSTANCE_PREFIX)
+}
+
 /** 根据 category 找到最近活跃的端(可选按实例 ID 钉定) */
 function findEndpointByCategory(
   category: AgentActionRequest['category'],
@@ -252,18 +271,33 @@ function findEndpointByCategory(
       if (newestSeen - pinned.lastSeen < PIN_STALE_GAP_MS) return pinned
     }
   }
-  let best: RegisteredEndpoint | null = null
+  // 先收集全部合法候选,再按"原生桥优先、否则最近心跳"定序。
+  // 不能边走边只留 best:原生桥可能比页面桥晚 3s 心跳,只比较 lastSeen 会把它丢掉。
+  const candidates: RegisteredEndpoint[] = []
   for (const ep of _endpoints.values()) {
     if (ep.capability.endpoint !== targetEndpoint) continue
     // 2026-08-16 修复:多用户隔离——指令带 userId 时只匹配该用户的端点,
     // 避免同一 api 实例上 LLM 指令被推送到其他用户的 desktop/extension/web。
     if (userId && ep.userId !== userId) continue
     if (!endpointSupportsCategory(ep, category)) continue
-    if (!best || ep.lastSeen > best.lastSeen) {
-      best = ep
-    }
+    candidates.push(ep)
   }
-  return best
+  if (candidates.length === 0) return null
+
+  const newestSeen = Math.max(...candidates.map((ep) => ep.lastSeen))
+  if (category === 'desktop_browser') {
+    const freshestNative = candidates
+      .filter(
+        (ep) =>
+          isNativeDesktopEndpoint(ep) &&
+          newestSeen - ep.lastSeen <= NATIVE_DESKTOP_PREFERENCE_GAP_MS,
+      )
+      .sort((a, b) => b.lastSeen - a.lastSeen)[0]
+    // 原生桥是独立 Rust WS,不依赖页面 hydration/ACL;同族两个宿主演申报时优先它。
+    // 页面桥只在原生桥已超出优先窗口(疑似进程已死)时兜底。
+    if (freshestNative) return freshestNative
+  }
+  return candidates.sort((a, b) => b.lastSeen - a.lastSeen)[0] ?? null
 }
 
 // ---------------------------------------------------------------------------

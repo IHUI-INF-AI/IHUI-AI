@@ -120,7 +120,9 @@ export function AppRenderer({
         </div>
         <div>
           <h1 className="text-xl font-semibold text-slate-900">页面不存在</h1>
-          <p className="mt-1 text-sm text-slate-500">地址 `/ {pagePath}` 没有匹配到这个应用的页面。</p>
+          <p className="mt-1 text-sm text-slate-500">
+            地址 `/ {pagePath}` 没有匹配到这个应用的页面。
+          </p>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           {spec.pages.map((item) => (
@@ -155,15 +157,23 @@ export function AppRenderer({
                 <LayoutGrid className="h-3.5 w-3.5" />
                 {spec.name}
               </div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{page.title}</h1>
-              {spec.description && <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{spec.description}</p>}
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                {page.title}
+              </h1>
+              {spec.description && (
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
+                  {spec.description}
+                </p>
+              )}
             </header>
           )}
           {page.blocks.length === 0 ? (
             <EmptyAppState message="这个页面还没有配置区块" />
           ) : (
             page.blocks.map((block, index) => (
-              <React.Fragment key={block.id || `${page.id}-${index}`}>{renderBlock(block, index)}</React.Fragment>
+              <React.Fragment key={block.id || `${page.id}-${index}`}>
+                {renderBlock(block, index)}
+              </React.Fragment>
             ))
           )}
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--gen-border)] py-5 text-xs text-slate-400">
@@ -171,7 +181,9 @@ export function AppRenderer({
               <LayoutGrid className="h-3.5 w-3.5" />
               {spec.name} · 由 IHUI AI 生成
             </span>
-            <span>{mode === 'edit' ? '编辑预览' : '公开页'} · v{app.publishedVersion || app.version}</span>
+            <span>
+              {mode === 'edit' ? '编辑预览' : '公开页'} · v{app.publishedVersion || app.version}
+            </span>
           </footer>
         </div>
       </div>
@@ -189,7 +201,10 @@ export function AppNotFound({ message = '应用不存在或还没有发布' }: {
         <h1 className="text-xl font-semibold text-slate-900">打不开这个应用</h1>
         <p className="mt-1 max-w-md text-sm text-slate-500">{message}</p>
       </div>
-      <a href="/app-square" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white">
+      <a
+        href="/app-square"
+        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white"
+      >
         <ArrowLeft className="h-4 w-4" />
         去应用广场
       </a>

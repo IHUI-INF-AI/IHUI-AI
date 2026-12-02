@@ -1235,6 +1235,9 @@ apps/web/public/images/xiaofang-assets/
 
 
 
+# 子目录里的运行时状态(工具幂等账本等)不进仓 —— 根目录规则 .ihui-agent/* 只覆盖仓库根。
+**/.ihui-agent/
+
 # HarmonyOS AGC config contains app keys; never commit
 apps/mobile-rn/harmony/entry/src/main/resources/rawfile/agconnect-services.json
 

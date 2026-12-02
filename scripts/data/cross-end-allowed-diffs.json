@@ -1847,16 +1847,6 @@
       "evidence": "check-web-rn-style-tiers --json: packages/app/src/features/app-topup/AppTopupScreen.tsx 的 userAvatar 为 borderRadius=24(1 处,48×48 头像);web 侧无 24px 同值。"
     },
     {
-      "component": "BottomFadeMask",
-      "key": "geometry",
-      "platform": "both",
-      "owner": "cross-end-ui",
-      "expires": "2027-11-11",
-      "count": 6,
-      "reason": "BottomFadeMask 跨端几何经源码取证为门禁 rpx 折半盲区读数伪差:小程序裸数字常量 BOTTOM_FADE_HEIGHT_PX=90/EDGE=24 被 readGeometry 按 where=css 强制折半读成 45/12,而两端源码常量逐字同值(rn:19-21 ↔ mini:31-34),22%/55% 停点一致,物理像素三端一致。非真实视觉差,同 NavBar/IntelligentAssistant 已知读数噪音。与 props-parity 同源裁决(pair-level not-applicable)。到期前由 owner 复核。",
-      "evidence": "check-cross-end-ui-parity: BottomFadeMask diffCount=6;单点取证 readGeometry named={mini BOTTOM_FADE_HEIGHT_PX:45,EDGE_FADE_HEIGHT_PX:12} vs {rn 90,24};源码常量逐字同值 90/24(rpx.ts:46-53 px()助手注释:裸模板串 px 不参与 rpx 转换)"
-    },
-    {
       "component": "RN:spacing:paddingVertical",
       "key": "styleTier:spacing:paddingVertical:7",
       "platform": "rn",
@@ -1935,6 +1925,16 @@
       "count": 1,
       "reason": "小程序 Carousel 的徽标/角标使用 rounded-md(8px),RN 侧同一子元素未设圆角(该徽标本就是小程序端 overlay 展示)⇒ 文件级圆角档集合差 1,登记为平台展示差异。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-28,HEAD): Carousel radiusCount=1(onlyMiniapp=[8] / onlyRn=[])"
+    },
+    {
+      "component": "PasswordField",
+      "key": "styleTier:spacing:paddingRight:44",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "密码输入框右侧留 44px 给眼睛图标。44 是移动端最小触控命中盒(44×44),不是间距档;Web 侧用 40/48 两档,移动端需要 44 才能保证图标热区完整,属平台触控尺寸差异,零观感改动。",
+      "evidence": "check-web-rn-style-tiers --json(2026-12-02,HEAD): RN paddingRight=44 未登记 1 处;取证 packages/app/src/components/PasswordField.tsx:64 input 的 paddingRight=44(注释 :18「输入框右侧预留 44dp,避免文字压到眼睛」)"
     }
   ]
 }

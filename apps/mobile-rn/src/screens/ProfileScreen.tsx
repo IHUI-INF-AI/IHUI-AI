@@ -243,7 +243,10 @@ function navigateRoot(nav: RootNav | undefined, route: keyof RootStackParamList)
  */
 export function ProfileScreen() {
   const { t } = useI18n()
+  const { fontScale } = useWindowDimensions()
   const navigation = useNavigation<ProfileStackNav>()
+  /** 2× 字号:4 列入口每格约 78dp,4 字标签只能显示「我的订..」;降为 2 列。 */
+  const largeText = fontScale >= 1.5
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
   const handleTabChange = (key: TabBarKey): void => {
@@ -707,7 +710,7 @@ export function ProfileScreen() {
                     {quickActions.map((action) => (
                       <TouchableOpacity
                         key={action.key}
-                        style={styles.quickItem}
+                        style={[styles.quickItem, largeText && styles.quickItemLarge]}
                         activeOpacity={0.7}
                         onPress={action.onPress}
                         accessibilityRole="button"
@@ -716,7 +719,7 @@ export function ProfileScreen() {
                         <View style={styles.quickIcon}>
                           <action.icon size={18} color={tokens.text.primary} strokeWidth={1.8} />
                         </View>
-                        <Text style={styles.quickLabel} numberOfLines={1}>
+                        <Text style={styles.quickLabel} numberOfLines={2}>
                           {action.label}
                         </Text>
                       </TouchableOpacity>
@@ -995,7 +998,7 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="mine" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} />
+      <TabBar activeTab="mine" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </>
   )
 }
@@ -2298,6 +2301,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(4),
     paddingVertical: rpx(12),
+  },
+  quickItemLarge: {
+    width: '50%',
   },
   quickIcon: {
     width: rpx(64),

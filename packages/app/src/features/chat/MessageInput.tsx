@@ -171,7 +171,7 @@ export function MessageInput({
                   </View>
                 )}
                 <TouchableOpacity accessibilityRole="button"
-                  hitSlop={11}
+                  hitSlop={15}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}

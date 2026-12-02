@@ -79,7 +79,8 @@ export function KnowledgePlanetScreen({
           ) : (
             <View style={styles.list}>
               {items.map((item) => (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={item.id}
                   style={styles.itemCard}
                   onPress={() => onItemClick(item.id)}

@@ -516,6 +516,7 @@
     "loginNowBtn": "立即登录",
     "laterBtn": "稍后再说",
     "profileSaved": "资料已保存",
+    "avatarA11y": "个人头像",
     "avatarNeedPerm": "需要相册权限才能更换头像",
     "avatarUploading": "头像上传中...",
     "avatarUploadFail": "头像上传失败",
@@ -602,6 +603,8 @@
     "refresh": "刷新"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付宝",
     "title": "支付订单",
     "subtitle": "查看和管理你的支付订单",
     "loadFailed": "加载订单失败",
@@ -993,6 +996,7 @@
     "theme_light": "浅色",
     "theme_dark": "深色",
     "theme_system": "跟随系统",
+    "theme_ink": "水墨山河",
     "languageChanged": "语言已切换",
     "themeChanged": "主题已切换",
     "checkUpdateTitle": "检查更新",
@@ -2089,6 +2093,13 @@
     "colLevel": "等级"
   },
   "earnCommission": {
+
+    "pendingSettlement": "待结算",
+    "inviteTitle": "邀请码",
+    "inviteCode": "邀请码",
+    "inviteLinkPlaceholder": "正在生成邀请链接...",
+    "copy": "复制",
+    "copied": "已复制",
     "title": "分佣计划",
     "introTitle": "邀请好友,赚取佣金",
     "introDesc": "加入分佣计划,邀请好友注册成为会员,即可获得会员费 20% 的佣金收益",
@@ -4622,7 +4633,18 @@
     "save": "保存",
     "saveFailed": "保存失败",
     "textRequired": "请输入记忆内容",
-    "uncategorized": "未分类"
+    "uncategorized": "未分类",
+    "tab": {
+      "interactive": "交互记忆",
+      "longterm": "长期记忆"
+    },
+    "longTerm": {
+      "empty": "暂无长期记忆",
+      "emptyHint": "AI 会自动从对话里抽取值得记住的事，抽取后落在这里",
+      "loadFailed": "长期记忆加载失败",
+      "upgrade": "标为重要",
+      "upgradeFailed": "标记失败"
+    }
   },
   "aiWorld": {
     "title": "AI 世界",
@@ -6269,6 +6291,16 @@
     "close": "关闭评论"
   },
   "businesscard": {
+    "myCards": "我的名片",
+    "create": "新建名片",
+    "favorites": "收藏的名片",
+    "emptyMine": "还没有名片，先新建一张",
+    "emptyFavorites": "还没有收藏的名片",
+    "edit": "编辑",
+    "share": "分享",
+    "delete": "删除",
+    "unfavorite": "取消收藏",
+    "loading": "加载中",
     "unnamed": "未命名",
     "loadFailBody": "加载失败",
     "shareWechat": "微信好友",
@@ -6278,6 +6310,8 @@
     "updated": "名片已更新",
     "submitFail": "名片提交失败",
     "customFail": "名片定制失败，请重试",
+    "deleteConfirm": "确定删除这张名片吗？",
+    "deleteFail": "删除失败",
     "title": "我的名片"
   },
   "model": {
@@ -6445,6 +6479,19 @@
     "agentAssist": "智能体辅"
   },
   "eduAttendance": {
+    "leaveTitle": "请假审批",
+    "leavePending": "待审批",
+    "leaveAll": "全部",
+    "leaveApprove": "通过",
+    "leaveReject": "驳回",
+    "leaveDelete": "删除",
+    "leaveEmpty": "暂无请假记录",
+    "leaveStudent": "学生",
+    "leavePeriod": "时间",
+    "leaveReason": "事由",
+    "leaveLoadFailed": "加载失败",
+    "leaveOpFailed": "操作失败",
+    "leaveDeleteConfirm": "删除这条请假记录？",
     "title": "考勤管理",
     "student": "学生",
     "statusTitle": "状态",
@@ -7647,6 +7694,7 @@
     "readyBody": "更新已下载完成，重启应用后生效",
     "installingHint": "应用会自动重启，通常只需几秒",
     "restartNow": "立即重启",
+    "later": "一会再说",
     "apkTitle": "发现新版本 {{version}}",
     "apkBody": "当前 {{current}} → 最新 {{latest}}",
     "apkAction": "下载并安装",

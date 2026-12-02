@@ -112,13 +112,17 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
 
     case 'truncate':
       return (
-        <span className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground" title={String(raw)}>
+        <span
+          className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground"
+          title={String(raw)}
+        >
           {String(raw)}
         </span>
       )
 
     case 'badge': {
-      const text = column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
+      const text =
+        column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
         <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}

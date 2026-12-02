@@ -449,6 +449,21 @@ export async function requireActiveUser(request: FastifyRequest): Promise<void> 
 }
 
 /**
+ * 启动期预热黑名单连接。
+ *
+ * 黑名单 IORedis 是懒建的（第一次 has() 才 new），且这条连接用 FAST_FAIL 档：
+ * 冷启动后第一个带 token 的请求会与建连竞速，撞上 'connecting' 就被 fail-closed
+ * 读成「已吊销」⇒ 假 401（现象：刚起服务点第一下提示请先登录，刷新一次就好）。
+ * 插件注册时先触发一次建连，把这 1 个请求的窗口让给启动阶段。不阻塞启动：
+ * has() 内部最多等 800ms 就会返回，Redis 真挂也不会拖住 listen。
+ */
+export async function prewarmTokenBlacklist(): Promise<void> {
+  const blacklist = getTokenBlacklist()
+  if (!blacklist) return
+  await blacklist.has('prewarm-probe')
+}
+
+/**
  * Fastify 插件：注册 @fastify/jwt（secret 从 config.JWT_SECRET），
  * 并注册 authenticate 相关的 request 装饰器。
  *
@@ -462,6 +477,8 @@ const authPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   })
   server.decorateRequest('userId', undefined)
   server.decorateRequest('jwtPayload', undefined)
+  // 预热黑名单连接（见函数注释）：不 await，避免 Redis 慢时拖住启动。
+  void prewarmTokenBlacklist()
 }
 
 export default fp(authPlugin, {

@@ -117,7 +117,7 @@ export default function VoiceInput({
   return (
     <View className="w-full">
       <View
-        className={`flex items-center justify-center rounded-md px-4 py-3 ${
+        className={`flex items-center justify-center rounded-md px-lg py-md ${
           recording ? 'bg-[var(--color-danger-tint)]' : 'bg-muted'
         } ${disabled ? 'opacity-50' : ''}`}
         style={{
@@ -137,13 +137,13 @@ export default function VoiceInput({
             {/* 录音行内间距取共享源(与 RN recordingText.marginLeft 同档),
                 原 mr-2 类携带同一数字即是第二份真相 */}
             <View
-              className="flex flex-row items-center h-5"
+              className="flex flex-row items-center h-xl"
               style={{ marginRight: toUnit(VOICE_INPUT_RECORD_ROW_GAP_PX) }}
             >
               {WAVE_BARS.map((i) => (
                 <View
                   key={i}
-                  className="w-1 bg-danger rounded-xs animate-pulse"
+                  className="w-xs bg-danger rounded-xs animate-pulse"
                   style={{
                     height: '60%',
                     marginLeft: '2px',
@@ -154,17 +154,17 @@ export default function VoiceInput({
               ))}
             </View>
             <Text
-              className="text-sm text-[var(--color-danger)]"
+              className="text-body text-[var(--color-danger)]"
               style={{ marginRight: toUnit(VOICE_INPUT_RECORD_ROW_GAP_PX) }}
             >
               {mm}:{ss}
             </Text>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-label text-muted-foreground">
               {tt('ai.voice.releaseToSend', '松开发送')}
             </Text>
           </View>
         ) : (
-          <Text className="text-sm text-foreground">
+          <Text className="text-body text-foreground">
             {partial || placeholder || tt('ai.voice.holdToSpeak', '按住说话')}
           </Text>
         )}

@@ -32,7 +32,7 @@ export default function ProgressCircle({
       style={{ width: `${size}px`, height: `${size}px` }}
     >
       <View
-        className="absolute inset-0 rounded-md"
+        className="absolute inset-none rounded-md"
         style={{
           borderWidth: `${strokeWidth}px`,
           borderStyle: 'solid',
@@ -51,7 +51,7 @@ export default function ProgressCircle({
         }}
       />
       {showText && (
-        <View className="absolute inset-0 flex items-center justify-center">
+        <View className="absolute inset-none flex items-center justify-center">
           <Text className="text-label font-medium text-foreground">
             {text || `${Math.floor(clamped)}%`}
           </Text>

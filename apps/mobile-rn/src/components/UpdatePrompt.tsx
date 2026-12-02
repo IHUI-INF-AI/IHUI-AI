@@ -15,12 +15,29 @@
  */
 
 import * as React from 'react'
-import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native'
-import { RefreshCw, X } from 'lucide-react-native'
+import {
+  ActivityIndicator,
+  Animated,
+  AppState,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
+import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
+import { NAVBAR_ROW_HEIGHT_PX, NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
+import {
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  UPDATE_PROMPT,
+  rnRadius,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
 import {
@@ -39,7 +56,11 @@ import {
 import { tryAutoApplyApk } from '../lib/auto-install'
 import { AutoInstallGuide } from './AutoInstallGuide'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
+import { UPDATE_CARD_STYLES } from './update-card-styles'
+import { UpdateCardGlow } from './update-card-glow'
+import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
 import { Tappable } from '@ihui/ui-native'
+import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
 const CHECK_DELAY_MS = 3000
@@ -51,6 +72,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
   const { state, dismissed, downloadProgress: progress, mandatory } = useOtaUpdate()
   // 整包(APK)通道的状态;与 OTA 是两份独立 store,由下面的渲染顺序决定谁占浮层
   const apk = useApkUpdate()
+  /**
+   * 登录页不挂任何更新浮层：2× 字号下「开启全自动更新」卡会把账号/密码/登录按钮整块盖住，
+   * 首次安装的用户连登录都完成不了（2026-12-01 真机复现）。更新检查同样推迟到登录后，
+   * 避免未登录时在后台下载整包 APK。登录成功 → isAuthenticated 变 true → effect 自动补查。
+   */
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   // 2026-11-23:绝对定位浮层不吃父级 SafeAreaView 的 paddingTop,顶部卡片会压住状态栏。
   // 顶部横幅的 top 一律 = insets.top + 间距(与 AutoInstallGuide 同一口径)。
   const insets = useSafeAreaInsets()
@@ -67,6 +94,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
   }, [apk.state, apk.dismissed])
 
   React.useEffect(() => {
+    if (!isAuthenticated) return
     const timer = setTimeout(() => {
       void checkOtaUpdate()
       // 整包:查到就自动开始下载并拉起安装器(2026-11-05「完全自动」)。
@@ -80,11 +108,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
         })
     }, CHECK_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [])
+  }, [isAuthenticated])
 
   // 冷启动只查一次是不够的:app 长期挂在后台,OTA 推了也不会被看见。
   // 回到前台且距上次检查超过 30 分钟就补查一次(已有 ready 在等用户时跳过,见 shouldAutoRecheck)。
   React.useEffect(() => {
+    if (!isAuthenticated) return
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') return
       // 从系统安装器返回(取消/解析失败):把无结果的 installing 复位成可重试,
@@ -103,7 +132,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
       }
     })
     return () => sub.remove()
-  }, [])
+  }, [isAuthenticated])
 
   // 点击后到 reload 之间必须先让遮罩真正画出来(2026-10-27 机主「点完更新直接跳到灰屏页」):
   // reloadAsync 会当场拆掉当前 JS 面,不等这一拍用户看到的就是"点完就消失",而不是"正在更新"。
@@ -129,46 +158,29 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 顶部下滑横幅(2026-11-13 改):原实现是 bottom:18% 浮层、无滑入动画,机主反馈"应该在顶部滑下来挂住"。
   // 这里把定位改到顶部,并用 Animated 做下滑入场 / 上滑退场。render 控制挂载:退场动画结束前不卸载,
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
-  const shouldShow = (state === 'ready' || downloading) && !dismissed
+  const [minimized, setMinimized] = React.useState(false)
+  const shouldShow = (state === 'ready' || downloading) && !dismissed && !minimized
   const [render, setRender] = React.useState(shouldShow)
   const [cardHeight, setCardHeight] = React.useState(0)
-  // 与 AI 输入框激活态同一套双层紫辉光;更新卡只额外做「收回/发散」呼吸:
-  // 只向内收(1 → 0.985),不向外胀——外胀会在卡片边和光之间露出一道缝,又变成双圈。
-  const glowPulse = React.useRef(new Animated.Value(0.65)).current
-  const glowScale = React.useRef(new Animated.Value(1)).current
+  const { width: windowWidth } = useWindowDimensions()
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
+  // “一会再说”缩成左上角蓝色小钮：只动 x/y/scale/opacity，低端机也不重排。
+  const miniX = React.useRef(new Animated.Value(0)).current
+  const miniY = React.useRef(new Animated.Value(0)).current
+  const miniScale = React.useRef(new Animated.Value(1)).current
+  const miniOpacity = React.useRef(new Animated.Value(1)).current
+  const minimizingRef = React.useRef(false)
   const cardH = React.useRef(0)
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
   React.useEffect(() => {
     if (!render) return
-    const breathe = (opacity: number, scale: number) =>
-      Animated.parallel([
-        Animated.timing(glowPulse, {
-          toValue: opacity,
-          duration: 1800,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(glowScale, {
-          toValue: scale,
-          duration: 1800,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ])
-    const loop = Animated.loop(Animated.sequence([breathe(1, 1), breathe(0.65, 0.985)]))
-    loop.start()
-    return () => {
-      loop.stop()
-      glowPulse.setValue(0.55)
-      glowScale.setValue(1)
+    if (minimized) {
+      setRender(false)
+      return
     }
-  }, [render, glowPulse, glowScale])
-  React.useEffect(() => {
-    if (!render) return
     const off = -(cardH.current || 320)
     if (shouldShow) {
       slideAnim.setValue(off)
@@ -180,9 +192,78 @@ export function UpdatePrompt(): React.JSX.Element | null {
         },
       )
     }
-  }, [render, shouldShow, slideAnim])
+  }, [render, shouldShow, slideAnim, minimized])
+
+  // 更新结束/被关闭时收起迷你钮；只有“就绪且用户主动稍后”才保留。
+  React.useEffect(() => {
+    if (state !== 'ready' || dismissed) {
+      setMinimized(false)
+      hideUpdateMini()
+    }
+  }, [state, dismissed])
+  React.useEffect(() => {
+    if (!minimized) {
+      miniX.setValue(0)
+      miniY.setValue(0)
+      miniScale.setValue(1)
+      miniOpacity.setValue(1)
+      hideUpdateMini()
+    }
+  }, [minimized, miniX, miniY, miniScale, miniOpacity])
+  React.useEffect(() => () => hideUpdateMini(), [])
+
+  const handleLater = React.useCallback(() => {
+    if (minimizingRef.current) return
+    minimizingRef.current = true
+    const cardWidth = Math.max(1, windowWidth - UPDATE_PROMPT.mobile.side * 2)
+    const menuRight = TAB_BAR_MARGIN_H_PX + NAVBAR_SIDE_PADDING_PX + 34 + rnSpacing['xs-loose']
+    const targetCenterX = menuRight + UPDATE_PROMPT.mini.width / 2
+    const targetCenterY = insets.top + TAB_BAR_GAP_TOP_PX + NAVBAR_ROW_HEIGHT_PX / 2
+    const cardCenterY = insets.top + UPDATE_PROMPT.mobile.top + (cardH.current || 80) / 2
+    const scale = Math.max(0.12, UPDATE_PROMPT.mini.width / cardWidth)
+    const dx = targetCenterX - windowWidth / 2
+    const dy = targetCenterY - cardCenterY
+    Animated.parallel([
+      Animated.timing(miniX, {
+        toValue: dx,
+        duration: 360,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(miniY, {
+        toValue: dy,
+        duration: 360,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(miniScale, {
+        toValue: scale,
+        duration: 360,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(198),
+        Animated.timing(miniOpacity, {
+          toValue: 0,
+          duration: 162,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start(() => {
+      minimizingRef.current = false
+      setMinimized(true)
+      showUpdateMini(() => {
+        void handleUpdate()
+      })
+    })
+  }, [windowWidth, insets.top, miniX, miniY, miniScale, miniOpacity, handleUpdate])
 
   // 重启窗口(2026-10-27 机主实拍「点完更新直接调到灰屏页,一直不动」):
+  // 未登录一律不渲染：更新卡/自动安装引导不得遮挡登录表单（2026-12-01 2× 真机事故）。
+  if (!isAuthenticated) return null
+
   // 进程重启前有一段空白,没有任何反馈 ⇒ 被当成卡死。改成整幅「正在重启…」遮罩,
   // 点下去必须有反应,直到新包接管(常驻上限见 ota-update 的 reload 看门狗)。
   if (applying) {
@@ -220,19 +301,19 @@ export function UpdatePrompt(): React.JSX.Element | null {
         accessibilityLabel={t('appUpdate.title')}
       >
         <View style={styles.mandatoryCard}>
-          <View style={styles.iconBadge}>
+          <View style={UPDATE_CARD_STYLES.iconBadge}>
             <RefreshCw size={28} color={tokens.brandAccent.deep} />
           </View>
           <Text style={styles.mandatoryTitle}>{t('appUpdate.title')}</Text>
           <Text style={styles.mandatoryBody}>{t('appUpdate.readyBody')}</Text>
           <Tappable
             onPress={() => void handleUpdate()}
-            style={styles.actionBtn}
-            pressedStyle={styles.actionBtnPressed}
+            style={UPDATE_CARD_STYLES.actionBtn}
+            pressedStyle={UPDATE_CARD_STYLES.btnPressed}
             accessibilityRole="button"
             accessibilityLabel={t('appUpdate.restartNow')}
           >
-            <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
+            <Text style={UPDATE_CARD_STYLES.actionText}>{t('appUpdate.restartNow')}</Text>
           </Tappable>
         </View>
       </View>
@@ -259,74 +340,96 @@ export function UpdatePrompt(): React.JSX.Element | null {
    */
   return (
     <View pointerEvents="box-none" style={styles.layer}>
-      {/* 与 AI 输入框激活态同一套双层紫辉光:没有第二圈描边,只靠 boxShadow;
-          更新卡多一层 scale 1↔1.02 的收回/发散呼吸。 */}
+      {/* 辉光层与卡片共用同一个 translateY：滑入/滑出时光圈不能先一步挂在顶部。 */}
       <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.glow,
-          {
-            top: insets.top + rnSpacing.sm,
-            height: cardHeight,
-            opacity: glowPulse,
-            transform: [{ scale: glowScale }],
-          },
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.card,
-          { top: insets.top + rnSpacing.sm },
-          { transform: [{ translateY: slideAnim }] },
-        ]}
-        onLayout={(e) => {
-          const height = e.nativeEvent.layout.height
-          cardH.current = height
-          setCardHeight((prev) => (prev === height ? prev : height))
-        }}
-        accessibilityRole="alert"
-        accessibilityLabel={t('appUpdate.title')}
+        pointerEvents="box-none"
+        style={[styles.slide, { transform: [{ translateY: slideAnim }] }]}
       >
-        <View style={styles.header}>
-          <View style={styles.iconBadge}>
-            <RefreshCw size={16} color={tokens.brandAccent.deep} />
+        {/* 辉光层由 UpdateCardGlow 统一负责：下载过程做微弱呼吸，静止态满强度。 */}
+        <UpdateCardGlow
+          top={insets.top + UPDATE_PROMPT.mobile.top}
+          height={cardHeight}
+          active={downloading}
+        />
+        <Animated.View
+          style={[
+            styles.card,
+            UPDATE_CARD_STYLES.cardSurface,
+            { top: insets.top + UPDATE_PROMPT.mobile.top },
+            {
+              transform: [{ translateX: miniX }, { translateY: miniY }, { scale: miniScale }],
+              opacity: miniOpacity,
+            },
+          ]}
+          onLayout={(e) => {
+            const height = e.nativeEvent.layout.height
+            cardH.current = height
+            setCardHeight((prev) => (prev === height ? prev : height))
+          }}
+          accessibilityRole="alert"
+          accessibilityLabel={t('appUpdate.title')}
+        >
+          <View style={UPDATE_CARD_STYLES.header}>
+            <View style={UPDATE_CARD_STYLES.iconBadge}>
+              {state === 'ready' ? (
+                <Sparkles size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+              ) : (
+                <RefreshCw size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+              )}
+            </View>
+            <View style={UPDATE_CARD_STYLES.headerMain}>
+              <View style={UPDATE_CARD_STYLES.titleRow}>
+                <Text style={UPDATE_CARD_STYLES.title} numberOfLines={1}>
+                  {t('appUpdate.title')}
+                </Text>
+                <Tappable
+                  onPress={dismissOtaPrompt}
+                  hitSlop={4}
+                  style={UPDATE_CARD_STYLES.closeBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('appUpdate.close')}
+                >
+                  <X size={16} color={tokens.text.secondary} />
+                </Tappable>
+              </View>
+              <View style={UPDATE_CARD_STYLES.infoRow}>
+                <Text style={UPDATE_CARD_STYLES.body} numberOfLines={2}>
+                  {downloading
+                    ? `${t('appUpdate.downloading')} ${progress}%`
+                    : t('appUpdate.readyBody')}
+                </Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.titleWrap}>
-            <Text style={styles.title}>{t('appUpdate.title')}</Text>
-            <Text style={styles.body}>
-              {downloading
-                ? `${t('appUpdate.downloading')} ${progress}%`
-                : t('appUpdate.readyBody')}
-            </Text>
-          </View>
-          <Tappable
-            onPress={dismissOtaPrompt}
-            hitSlop={10}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.close')}
-          >
-            <X size={16} color={tokens.text.secondary} />
-          </Tappable>
-        </View>
-        {downloading ? (
-          <View style={styles.track}>
-            <View style={[styles.trackBar, { width: `${progress}%` }]} />
-          </View>
-        ) : null}
-        <View style={styles.footer}>
-          {downloading ? null : (
-            <Tappable
-              onPress={() => void handleUpdate()}
-              style={styles.actionBtn}
-              pressedStyle={styles.actionBtnPressed}
-              accessibilityRole="button"
-              accessibilityLabel={t('appUpdate.restartNow')}
-            >
-              <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
-            </Tappable>
+          {downloading ? (
+            <View style={UPDATE_CARD_STYLES.track}>
+              <View style={[UPDATE_CARD_STYLES.trackBar, { width: `${progress}%` }]} />
+            </View>
+          ) : (
+            <View style={UPDATE_CARD_STYLES.actionsRow}>
+              <Tappable
+                onPress={handleLater}
+                hitSlop={4}
+                style={UPDATE_CARD_STYLES.laterBtn}
+                pressedStyle={UPDATE_CARD_STYLES.btnPressed}
+                accessibilityRole="button"
+                accessibilityLabel={t('appUpdate.later')}
+              >
+                <Text style={UPDATE_CARD_STYLES.laterText}>{t('appUpdate.later')}</Text>
+              </Tappable>
+              <Tappable
+                onPress={() => void handleUpdate()}
+                hitSlop={4}
+                style={UPDATE_CARD_STYLES.actionBtn}
+                pressedStyle={UPDATE_CARD_STYLES.btnPressed}
+                accessibilityRole="button"
+                accessibilityLabel={t('appUpdate.restartNow')}
+              >
+                <Text style={UPDATE_CARD_STYLES.actionText}>{t('appUpdate.restartNow')}</Text>
+              </Tappable>
+            </View>
           )}
-        </View>
+        </Animated.View>
       </Animated.View>
     </View>
   )
@@ -340,100 +443,25 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  // 与 InputArea 聚焦态完全同一份双层紫辉光;同尺寸垫在卡片后面,
-  // 靠 scale 1↔1.02 做「收回/发散」,不再画第二条边。
-  glow: {
+  // 辉光与卡片共用的滑动容器：同一 translateY，避免光圈先露出再等卡片。
+  slide: {
     position: 'absolute',
-    left: rnSpacing.lg,
-    right: rnSpacing.lg,
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
-    boxShadow: AI_INPUT_GLOW_SHADOW,
-    zIndex: 1,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
+  // 辉光层已抽到 UpdateCardGlow，卡片只保留自身定位。
   card: {
     position: 'absolute',
-    top: rnSpacing.sm,
-    left: rnSpacing.lg,
-    right: rnSpacing.lg,
+    top: UPDATE_PROMPT.mobile.top,
+    left: UPDATE_PROMPT.mobile.side,
+    right: UPDATE_PROMPT.mobile.side,
     zIndex: 2,
     // 2026-11-13:从 bottom:18% 浮层改为顶部横幅 —— 机主期望"从顶部滑下来挂住"。
     // 顶部绝对定位相对 App.tsx 的 SafeAreaView(edges=['top']),top 已是状态栏下沿,无需再加 safe area。
     // 滑入/滑出动画由组件内的 Animated translateY 驱动(初始在屏幕外上方,滑到 0 挂住)。
-    gap: rnSpacing.sm,
-    padding: rnSpacing.md,
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    // 与 AI 输入框激活态同一个描边档(stroke.field),外层只保留 boxShadow 紫辉光。
-    borderColor: tokens.stroke.field,
-    // 不再叠原生 elevation:那是另一层灰黑投影,会和紫辉光叠成“双影”。
-    // 输入框聚焦态本身也只有边框 + boxShadow,这里保持同一套。
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-  // 图标底:强调档浅底 + 深档图标(两主题都成对可见),给卡片一个视觉锚点
-  iconBadge: {
-    width: rnSpacing.xl * 2,
-    height: rnSpacing.xl * 2,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
-  },
-  titleWrap: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
-  title: {
-    color: tokens.text.primary,
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  body: { color: tokens.text.secondary, fontSize: rnType.label.size },
-  // 关闭钮:独立圆角块(原来只有一枚 18px 的 X,可点面太小也不成块)
-  closeBtn: {
-    width: rnSpacing.xl + rnSpacing.sm,
-    height: rnSpacing.xl + rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: rnSpacing.sm,
-  },
-  // 下载读条:细轨道 + 强调档实底,宽度随 store.downloadProgress(0-100)走
-  track: {
-    height: rnSpacing.xs,
-    borderRadius: rnRadius.xs,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  trackBar: {
-    height: '100%',
-    borderRadius: rnRadius.xs,
-    // 进度条无文字载体,不构成品牌底×前景成对(R3);填充走强调档,与共享层
-    // student-styles.progressFill 同一写法,品牌实底留给真正的操作钮(actionBtn)。
-    backgroundColor: tokens.brandAccent.deep,
-  },
-  // 主钮:品牌实底 + 同档前景(亮=黑底白字,暗=白底黑字),加高到 32dp 并补描边 + 投影
-  actionBtn: {
-    flexShrink: 0,
-    minWidth: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-    // 2026-11-23:实底 CTA 不再叠描边(黑底上的 10% 黑描边等于白画一层,且不合描边系统口径)
-    // 卡内主行动不再叠第二层投影:一张浮卡里再浮一个按钮会形成双阴影
-  },
-  actionBtnPressed: { opacity: 0.85 },
-  actionText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    // 卡片皮肤(圆角/内边距/间距/边框)统一取 UPDATE_CARD_STYLES.cardSurface。
   },
   // 重启遮罩:盖满窗口,中途不再出现"无内容的灰屏"
   applyingOverlay: {

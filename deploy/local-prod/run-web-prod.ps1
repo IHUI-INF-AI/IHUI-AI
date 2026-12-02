@@ -6,6 +6,10 @@
 # 要求 apps/web/.next 已由 scripts/build-next-prod.ps1 完成生产构建。
 $ErrorActionPreference = 'Stop'
 
+# 发布脚本构建期会设置 IHUI_BUILD_DIST=.next-main；该变量会随 Start-Process 继承。
+# next start 也读同一个 distDir，启动时必须清掉，否则健康检查会去找已改名后的 .next-main。
+Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+
 # 自隐藏兜底：不管调用方用什么方式拉起（Start-Process 只要带 -RedirectStandard* 就会强制新建
 # 可见控制台、-WindowStyle Hidden 被忽略），第一个动作就把自己的控制台窗口藏起来，
 # 桌面上不再留下 pwsh 黑框。GetConsoleWindow 为 0 表示本就没有控制台（CreateNoWindow），直接跳过。
@@ -20,7 +24,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $Node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
 if (-not (Test-Path -LiteralPath $Node)) {
   $Node = 'C:\Program Files\nodejs\node.exe'
@@ -42,8 +46,12 @@ $hostAddr = if ($env:IHUI_WEB_HOST) { $env:IHUI_WEB_HOST } else { '0.0.0.0' }
 $env:NEXT_PUBLIC_API_BASE_URL = ''
 $env:NEXT_PUBLIC_WS_BASE_URL = ''
 
+$nextBin = Join-Path $web 'node_modules\next\dist\bin\next'
+if (-not (Test-Path -LiteralPath $nextBin)) {
+  throw "run-web-prod.ps1: Next 启动器不存在: $nextBin"
+}
 Set-Location $web
-Write-Host "[IHUI-WEB] production start host=$hostAddr port=$port"
-& $Node node_modules/next/dist/bin/next start -H $hostAddr -p $port
+Write-Host "[IHUI-WEB] production start root=$Root host=$hostAddr port=$port"
+& $Node $nextBin start -H $hostAddr -p $port
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

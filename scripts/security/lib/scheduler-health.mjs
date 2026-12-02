@@ -39,6 +39,10 @@ export const SCHEDULER_STATE = Object.freeze({
 export const BENIGN_RESULTS = Object.freeze([
   { code: 0, label: '成功' },
   { code: 267009, label: 'SCHED_S_TASK_RUNNING 正在运行' },
+  /* 2026-12-01 立:每分钟/高密任务上一实例未结束时,Task Scheduler 会拒绝新实例并留下
+     0x800710E0。它是「重叠拒绝」不是业务失败;Status 仍为 Running,下一轮会自行归零。
+     之前 PG-WATCHDOG 被这条码反复判 breach,调度哨兵差一点又寄一封假告警。 */
+  { code: -2147020576, label: '0x800710E0 新实例被拒(上一实例仍在运行)' },
   { code: 267011, label: 'SCHED_S_TASK_HAS_NOT_RUN 尚未运行' },
   { code: 267012, label: 'SCHED_S_TASK_NO_MORE_RUNS 已无后续运行' },
   { code: 267016, label: 'SCHED_S_EVENT_TRIGGER 事件触发型' },
@@ -290,8 +294,11 @@ export function classifyTask(entry, opts = {}) {
     }
   }
 
-  /* ① 非良性返回码 ⇒ 失败。267011 走下面单独路径。 */
-  if (!BENIGN_CODES.has(lastResult)) {
+  /* ① 非良性返回码 ⇒ 失败。267011 走下面单独路径。
+     2026-12-01:允许 roster 按任务声明额外良性码(仅用于脚本自身已约定「2=未判定」的哨兵),
+     避免把「未判定」升级成 breach 再寄一封不属于真实故障的信。 */
+  const extraBenign = Array.isArray(entry.benignResults) ? entry.benignResults.map(Number) : []
+  if (!BENIGN_CODES.has(lastResult) && !extraBenign.includes(lastResult)) {
     return { name, verdict: 'breach', reason: `Last Result=${lastResult} 非良性返回码(失败)` }
   }
 

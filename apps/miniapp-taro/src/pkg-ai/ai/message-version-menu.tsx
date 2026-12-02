@@ -82,7 +82,7 @@ export default function MessageVersionMenu({
           color={prev ? 'var(--color-muted-foreground)' : 'var(--color-border)'}
         />
       </View>
-      <Text className="min-w-8 text-center text-caption font-semibold leading-none tabular-nums text-muted-foreground">
+      <Text className="min-w-3xl text-center text-caption font-semibold leading-none tabular-nums text-muted-foreground">
         {pos.index + 1}/{pos.total}
       </Text>
       <View

@@ -329,7 +329,12 @@ export function selectMemoryForOccasion(input: { text: unknown; occasion: unknow
   return blank('occasion-mismatch', 'refused');
 }
 
-export function promptMemoryForOccasion(input: { occasion: unknown; documents: unknown }): {
+export function promptMemoryForOccasion(input: {
+  occasion: unknown;
+  documents: unknown;
+  /** 注入段字节上限；不传不裁（2026-12-01 新增，预算档见 formatMemoryForPrompt） */
+  maxPromptBytes?: number;
+}): {
   text: string;
   reasons: string[];
   entryCount: number;
@@ -358,10 +363,14 @@ export function promptMemoryForOccasion(input: { occasion: unknown; documents: u
     }
     entries.push(...parseMemoryContent(plan.body, source));
   }
-  return { text: formatMemoryForPrompt(entries), reasons, entryCount: entries.length, entries };
+  return { text: formatMemoryForPrompt(entries, { maxBytes: input.maxPromptBytes }), reasons, entryCount: entries.length, entries };
 }
 
-export function loadMemoryForPrompt(projectPath: string, occasion: unknown): {
+export function loadMemoryForPrompt(
+  projectPath: string,
+  occasion: unknown,
+  opts: { maxPromptBytes?: number } = {},
+): {
   text: string;
   reasons: string[];
   entryCount: number;
@@ -382,30 +391,69 @@ export function loadMemoryForPrompt(projectPath: string, occasion: unknown): {
       documents.push({ source, text: null });
     }
   }
-  return promptMemoryForOccasion({ occasion, documents });
+  return promptMemoryForOccasion({ occasion, documents, maxPromptBytes: opts.maxPromptBytes });
 }
 
 /**
  * 把 memory 条目格式化为 system prompt 注入段。
+ *
+ * 2026-12-01 补预算档：`opts.maxBytes` 存在时，头部与分节标题先记账，超出预算的条目
+ * **整条省略并留一行说明**（`超出记忆预算 N 字节，省略 M 条`）—— 不静默丢、不把
+ * "被裁了"演成"本来就没有"。不传 maxBytes 时逐字保持既有输出（旧契约全部不动）。
  */
-export function formatMemoryForPrompt(entries: MemoryEntry[]): string {
+export function formatMemoryForPrompt(
+  entries: MemoryEntry[],
+  opts: { maxBytes?: number } = {},
+): string {
   if (entries.length === 0) return '';
-  const lines: string[] = ['## Memory(跨会话记忆)'];
-  // 按来源分组
   const global = entries.filter((e) => e.source === 'global');
   const project = entries.filter((e) => e.source === 'project');
-  if (global.length > 0) {
-    lines.push(`### 全局记忆(${global.length} 条)`);
-    for (const e of global) {
-      lines.push(`- [${e.category}] ${e.text}`);
+  const maxBytes =
+    typeof opts.maxBytes === 'number' && Number.isFinite(opts.maxBytes) && opts.maxBytes > 0
+      ? Math.floor(opts.maxBytes)
+      : null;
+  if (maxBytes === null) {
+    const lines: string[] = ['## Memory(跨会话记忆)'];
+    if (global.length > 0) {
+      lines.push(`### 全局记忆(${global.length} 条)`);
+      for (const e of global) {
+        lines.push(`- [${e.category}] ${e.text}`);
+      }
+    }
+    if (project.length > 0) {
+      lines.push(`### 项目记忆(${project.length} 条)`);
+      for (const e of project) {
+        lines.push(`- [${e.category}] ${e.text}`);
+      }
+    }
+    return lines.join('\n');
+  }
+  const header = '## Memory(跨会话记忆)';
+  // 预留：两节标题（每节约 24 字节）+ 省略说明行（约 40 字节）
+  const reserveBytes = Buffer.byteLength(header, 'utf8') + 48 + 40;
+  const includedGlobal: MemoryEntry[] = [];
+  const includedProject: MemoryEntry[] = [];
+  let used = reserveBytes;
+  let omitted = 0;
+  for (const entry of [...global, ...project]) {
+    const cost = Buffer.byteLength(`- [${entry.category}] ${entry.text}`, 'utf8') + 1;
+    if (used + cost <= maxBytes) {
+      used += cost;
+      (entry.source === 'global' ? includedGlobal : includedProject).push(entry);
+    } else {
+      omitted += 1;
     }
   }
-  if (project.length > 0) {
-    lines.push(`### 项目记忆(${project.length} 条)`);
-    for (const e of project) {
-      lines.push(`- [${e.category}] ${e.text}`);
-    }
+  const lines: string[] = [header];
+  if (includedGlobal.length > 0) {
+    lines.push(`### 全局记忆(${includedGlobal.length} 条)`);
+    for (const e of includedGlobal) lines.push(`- [${e.category}] ${e.text}`);
   }
+  if (includedProject.length > 0) {
+    lines.push(`### 项目记忆(${includedProject.length} 条)`);
+    for (const e of includedProject) lines.push(`- [${e.category}] ${e.text}`);
+  }
+  if (omitted > 0) lines.push(`- …（超出记忆预算 ${maxBytes} 字节，省略 ${omitted} 条）`);
   return lines.join('\n');
 }
 

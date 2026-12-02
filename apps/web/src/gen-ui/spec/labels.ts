@@ -205,7 +205,10 @@ export function localizeFieldNamesInText(text: string, spec: CrudSpec): string {
   }
   const keys = [...labels.keys()].filter(Boolean).sort((a, b) => b.length - a.length)
   if (keys.length === 0) return text
-  const pattern = new RegExp(`(?<![A-Za-z0-9_])(${keys.map(escapeRegExp).join('|')})(?![A-Za-z0-9_])`, 'g')
+  const pattern = new RegExp(
+    `(?<![A-Za-z0-9_])(${keys.map(escapeRegExp).join('|')})(?![A-Za-z0-9_])`,
+    'g',
+  )
   return text.replace(pattern, (matched) => labels.get(matched) ?? matched)
 }
 
@@ -220,7 +223,7 @@ export function fieldHint(key: string, label: string, kind: string): string {
   if (normalized === 'name' || normalized.endsWith('_name')) {
     return '填写一个能一眼认出的名称，例如：周报自动汇总。'
   }
-  if (normalized === 'enabled' || normalized.startsWith('is_') && kindText === 'boolean') {
+  if (normalized === 'enabled' || (normalized.startsWith('is_') && kindText === 'boolean')) {
     return '开启后立即生效；关闭后该功能停止使用，历史数据仍会保留。'
   }
   if (normalized === 'status') return '从下拉选项中选择当前状态，保存后可在列表中筛选。'

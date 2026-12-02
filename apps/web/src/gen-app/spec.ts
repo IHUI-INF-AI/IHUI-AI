@@ -20,7 +20,9 @@ export function parseAppSpec(input: unknown): { spec: GenAppSpec | null; error: 
   if (result.success) return { spec: result.data, error: null }
   return {
     spec: null,
-    error: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('；'),
+    error: result.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('；'),
   }
 }
 
@@ -55,7 +57,9 @@ export function asNumber(value: unknown, fallback = 0): number {
 }
 
 export function asStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : []
 }
 
 export function collectionByKey(
@@ -154,9 +158,8 @@ export function resolvePalette(name: string | undefined): GenAppPalette {
 
 export function themeStyle(spec: GenAppSpec): CSSProperties {
   const palette = resolvePalette(spec.theme.palette)
-  const radius = { none: '0px', sm: '6px', md: '10px', lg: '16px', xl: '24px' }[
-    spec.theme.radius
-  ] ?? '10px'
+  const radius =
+    { none: '0px', sm: '6px', md: '10px', lg: '16px', xl: '24px' }[spec.theme.radius] ?? '10px'
   return {
     '--gen-primary': palette.primary,
     '--gen-primary-soft': palette.primarySoft,

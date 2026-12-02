@@ -759,42 +759,42 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
                 )
               } else {
                 const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
-                const severity =
-                  ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
-                const failedList = failed
-                  .map(
-                    (d) =>
-                      `- ${flattenUntrustedText(d.sourceCode) || '(未知源)'} → ${untrustedErrorField(d.error ?? 'unknown error')}`,
-                  )
-                  .join('\n')
-                try {
-                  await maybePushAiFeedCollectAlert({
-                    failing: failed.map((d) => ({ sourceCode: d.sourceCode, severity })),
-                    store: createRedisAlertCooldownStore(resolveAlertCooldownRedis(server)),
-                    log: server.log,
-                    // 邮件正文照旧列出**全部**在坏的源(不只是新坏的那个):人要知道现在整体坏成什么样。
-                    // 送达判定取"至少一条通道确认成功",全落空则不进冷却(下一轮照发)。
-                    push: async () => {
-                      const pushed = await pushAlertWithResult({
-                        title: `AI 资讯采集失败告警（${failed.length}/${result.fetchedSources} 源失败）`,
-                        message: capAlertMessage(
-                          `本轮采集共 ${result.totalItems} 条，${result.fetchedSources} 源，其中 ${failed.length} 源失败：\n${failedList}`,
-                        ),
-                        severity,
-                        source: 'ai-feed-collect',
-                        metadata: {
-                          totalItems: result.totalItems,
-                          fetchedSources: result.fetchedSources,
-                          failedCount: failed.length,
-                          failedSources: failed.map((d) => d.sourceCode),
-                        },
-                      })
-                      return Object.values(pushed).some(Boolean)
-                    },
-                  })
-                } catch (err) {
-                  server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
-                }
+              const severity =
+                ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
+              const failedList = failed
+                .map(
+                  (d) =>
+                    `- ${flattenUntrustedText(d.sourceCode) || '(未知源)'} → ${untrustedErrorField(d.error ?? 'unknown error')}`,
+                )
+                .join('\n')
+              try {
+                await maybePushAiFeedCollectAlert({
+                  failing: failed.map((d) => ({ sourceCode: d.sourceCode, severity })),
+                  store: createRedisAlertCooldownStore(resolveAlertCooldownRedis(server)),
+                  log: server.log,
+                  // 邮件正文照旧列出**全部**在坏的源(不只是新坏的那个):人要知道现在整体坏成什么样。
+                  // 送达判定取"至少一条通道确认成功",全落空则不进冷却(下一轮照发)。
+                  push: async () => {
+                    const pushed = await pushAlertWithResult({
+                      title: `AI 资讯采集失败告警（${failed.length}/${result.fetchedSources} 源失败）`,
+                      message: capAlertMessage(
+                        `本轮采集共 ${result.totalItems} 条，${result.fetchedSources} 源，其中 ${failed.length} 源失败：\n${failedList}`,
+                      ),
+                      severity,
+                      source: 'ai-feed-collect',
+                      metadata: {
+                        totalItems: result.totalItems,
+                        fetchedSources: result.fetchedSources,
+                        failedCount: failed.length,
+                        failedSources: failed.map((d) => d.sourceCode),
+                      },
+                    })
+                    return Object.values(pushed).some(Boolean)
+                  },
+                })
+              } catch (err) {
+                server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
+              }
               }
             }
             try {

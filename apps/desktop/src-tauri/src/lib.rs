@@ -37,6 +37,9 @@ mod embedded_browser;
 // 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
+// 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
+// 改由主进程原生完成;执行仍落 embedded_browser_agent 的同一套 WebView2 动作。
+mod desktop_agent_bridge;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -5653,6 +5656,11 @@ pub fn run() {
                 app.cleanup_before_exit();
                 std::process::exit(0);
             }
+
+            // 2026-12-01 立:主窗已确认存在后再启动原生 agent-control 桥。
+            // 放在窗口判定之后而不是之前:没有界面的进程不应注册 desktop 端点,
+            // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
+            desktop_agent_bridge::spawn(app.handle().clone());
 
             #[cfg(debug_assertions)]
             {

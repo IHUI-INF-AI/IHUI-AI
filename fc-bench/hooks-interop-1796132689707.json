@@ -1,0 +1,69 @@
+{
+  "bench": "hooks-interop",
+  "startedAt": "2026-12-01T13:44:49.707Z",
+  "elapsedMs": 2,
+  "pass": 12,
+  "total": 12,
+  "checks": [
+    {
+      "name": "Cursor 样例可识别",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "Claude 样例可识别",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "timeout 秒 → 毫秒",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "beforeShellExecution 降级到 Bash 谓词",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "beforeShellExecution 如实标注 ask 不可表达",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "failClosed → blockOnError",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "Tab 钩子如实报 unknown 不静默丢",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "双源同机合并去重（官方自陈会重复触发）",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "type=prompt 计不支持",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "幂等：同输入两次同输出",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "100 事件批量归一 < 15ms",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "来源判定三档",
+      "ok": true,
+      "msg": ""
+    }
+  ]
+}

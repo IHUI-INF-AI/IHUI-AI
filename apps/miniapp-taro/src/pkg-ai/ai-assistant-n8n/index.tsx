@@ -124,11 +124,11 @@ export default function AiAssistantN8n() {
                   <View key={id} onClick={() => onItemClick(item)} hoverClass="opacity-60">
                     {/* 对齐 RN cardHead/cardTitleRow:dot 8dp=16rpx 圆点 + 名称 16dp=32rpx w600 */}
                     <View className="flex flex-row items-center justify-between">
-                      <View className="flex flex-row items-center flex-1 min-w-0">
+                      <View className="flex flex-row items-center flex-1 min-w-none">
                         <View
                           className={`w-[16rpx] h-[16rpx] rounded-xs mr-[16rpx] flex-shrink-0 ${statusInfo.dot}`}
                         />
-                        <Text className="text-title font-semibold text-foreground flex-1 min-w-0 truncate">
+                        <Text className="text-title font-semibold text-foreground flex-1 min-w-none truncate">
                           {name}
                         </Text>
                       </View>

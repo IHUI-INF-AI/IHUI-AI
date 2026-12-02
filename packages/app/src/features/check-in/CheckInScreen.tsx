@@ -82,7 +82,8 @@ export function CheckInScreen({
                 <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
               </View>
             </View>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
               onPress={onSign}
               disabled={info.todaySigned || signing}
@@ -148,7 +149,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     statsCol: { flex: 1, alignItems: 'center', minWidth: 72 },
-    statsValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
+    statsValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
     statsLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
     signBtn: {
       marginTop: rnSpacing['md-loose'],
@@ -159,7 +164,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     signBtnDisabled: { backgroundColor: tk.surface.muted },
-    signBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    signBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     signBtnTextDisabled: { color: tk.text.secondary },
     calendarTitle: {
       paddingHorizontal: rnSpacing['sm-loose'],

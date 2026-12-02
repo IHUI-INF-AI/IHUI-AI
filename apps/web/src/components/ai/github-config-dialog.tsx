@@ -12,6 +12,7 @@ import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { apiFailureToError } from '@ihui/shared/utils'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   clearGithubToken,
   pollGithubDeviceToken,
@@ -329,12 +330,11 @@ export function GithubConfigDialog() {
               </button>
               {showManual && (
                 <>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     placeholder={t('tokenPlaceholder')}
-                    className="h-8 w-full rounded-md border border-border bg-background px-3 text-label text-foreground outline-none focus:border-brand-accent-deep"
+                    className="h-8 w-full rounded-md border border-border bg-background px-3 pr-10 text-label text-foreground outline-none focus:border-brand-accent-deep"
                     data-testid="github-token-input"
                     autoComplete="off"
                     spellCheck={false}

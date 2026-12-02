@@ -36,6 +36,9 @@ export type { SearchInputProps } from './SearchInput'
 export { TextField } from './TextField'
 export type { TextFieldProps } from './TextField'
 
+export { PasswordField } from './PasswordField'
+export type { PasswordFieldProps } from './PasswordField'
+
 export { CategoryInlineBar } from './category/CategoryInlineBar'
 export type { CategoryInlineBarProps } from './category/CategoryInlineBar'
 export { CategoryDropdown } from './category/CategoryDropdown'

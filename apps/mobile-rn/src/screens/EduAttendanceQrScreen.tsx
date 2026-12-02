@@ -29,7 +29,14 @@ import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -442,7 +449,11 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     backText: { padding: rnSpacing.xs },
     backTextInner: { color: tk.text.primary, fontSize: rnType.body.size },
-    title: { color: tk.text.primary, fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
+    title: {
+      color: tk.text.primary,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     section: { paddingHorizontal: rnSpacing.lg, gap: rnSpacing.sm },
     sectionTitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
@@ -515,7 +526,11 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       backgroundColor: tk.surface.card,
     },
-    plainTitle: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    plainTitle: {
+      color: tk.text.primary,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     plainHint: { color: tk.text.secondary, fontSize: rnType.body.size, textAlign: 'center' },
     ctaBtn: {
       borderRadius: rnRadiusFor.control,
@@ -523,7 +538,11 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
     },
-    ctaBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    ctaBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     camRoot: { flex: 1, backgroundColor: tk.gray.black },
     camOverlay: {
       flex: 1,
@@ -566,7 +585,11 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
     },
-    camCancelText: { color: CAMERA_TEXT, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+    camCancelText: {
+      color: CAMERA_TEXT,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
   })
 }
 

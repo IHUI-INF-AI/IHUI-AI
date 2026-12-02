@@ -78,7 +78,8 @@ export function BookmarkScreen({
             loadingMore ? (
               <Text style={styles.loadMoreText}>{t('bookmark.loadingMore')}</Text>
             ) : hasMore ? (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.loadMoreBtn}
                 onPress={() => {
                   if (canLoadMore) onLoadMore!()
@@ -91,7 +92,8 @@ export function BookmarkScreen({
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.cardBody}
                 onPress={() => onPressItem(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -104,7 +106,8 @@ export function BookmarkScreen({
                   {item.title}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.removeBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => onRemove(item)}
@@ -129,7 +132,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -163,7 +170,11 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     cardTime: { fontSize: rnType.caption.size, color: tk.text.medium },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     removeBtn: {
       marginLeft: rnSpacing.sm,
       paddingHorizontal: rnSpacing['sm-loose'],

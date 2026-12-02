@@ -8,7 +8,14 @@ import { XCircle } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -44,10 +51,16 @@ export function TopupFailScreen({
           <Text style={styles.reason}>{reason}</Text>
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} activeOpacity={0.7} onPress={onRetry}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.primaryBtn}
+            activeOpacity={0.7}
+            onPress={onRetry}
+          >
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={styles.secondaryBtn}
             activeOpacity={0.7}
             onPress={onContactService}
@@ -70,10 +83,18 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: { flex: 1, alignItems: 'center', padding: rnSpacing['2xl'], gap: rnSpacing.md },
     icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
-    titleText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
+    titleText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.danger.deepText,
+    },
     card: {
       width: '100%',
       backgroundColor: tk.danger.light,
@@ -89,7 +110,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,
     },
-    primaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    primaryText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     secondaryBtn: {
       borderRadius: rnRadius.md,
       height: rnControlHeight.touch,

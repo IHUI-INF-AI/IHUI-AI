@@ -645,9 +645,11 @@ export default function GenUiConsolePage() {
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
           <p className="text-body text-muted-foreground">
             spec 存在 system_configs：
-            <code className="font-[weight:inherit] font-mono text-label">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
-            <code className="font-[weight:inherit] font-mono text-label">_draft</code>（草稿）。保存前强制校验，非法 spec
-            不会落库。
+            <code className="font-[weight:inherit] font-mono text-label">
+              admin_page_spec.&lt;id&gt;
+            </code>
+            （生产）与 <code className="font-[weight:inherit] font-mono text-label">_draft</code>
+            （草稿）。保存前强制校验，非法 spec 不会落库。
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -824,7 +826,7 @@ export default function GenUiConsolePage() {
                       return (
                         <tr
                           key={column.columnId}
-                          className="border-b border-stroke-field/60 last:border-0"
+                          className="border-b border-stroke-field last:border-0"
                         >
                           <td className="px-2 py-1.5 align-top">
                             <div className="font-mono text-size-caption">{column.columnName}</div>
@@ -956,10 +958,7 @@ export default function GenUiConsolePage() {
                         const ok =
                           row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                         return (
-                          <tr
-                            key={row.id}
-                            className="border-b border-stroke-field/60 last:border-0"
-                          >
+                          <tr key={row.id} className="border-b border-stroke-field last:border-0">
                             <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
                               {new Date(row.createdAt).toLocaleString('zh-CN', {
                                 hour12: false,
@@ -1089,7 +1088,9 @@ export default function GenUiConsolePage() {
                         selected === id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/40',
                       )}
                     >
-                      <span className="font-[weight:inherit] truncate font-mono text-label">{id}</span>
+                      <span className="font-[weight:inherit] truncate font-mono text-label">
+                        {id}
+                      </span>
                       {hasDraft && (
                         <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
@@ -1476,7 +1477,7 @@ export default function GenUiConsolePage() {
                           <li
                             key={event.version}
                             data-testid={`gen-ui-audit-entry-${event.version}`}
-                            className="rounded-md border border-stroke-field/70 px-2 py-1.5 text-size-caption"
+                            className="rounded-md border border-stroke-field px-2 py-1.5 text-size-caption"
                           >
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <span className="font-mono text-muted-foreground">
@@ -1592,7 +1593,7 @@ export default function GenUiConsolePage() {
                         <li
                           key={entry.version}
                           data-testid={`gen-ui-history-entry-${entry.version}`}
-                          className="space-y-1 rounded-md border border-stroke-field/70 px-2 py-1.5"
+                          className="space-y-1 rounded-md border border-stroke-field px-2 py-1.5"
                         >
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="font-mono text-size-caption text-muted-foreground">
@@ -1701,7 +1702,7 @@ export default function GenUiConsolePage() {
                     </div>
                     <div
                       data-testid="gen-ui-history-confirm-diff"
-                      className="space-y-1 rounded-md border border-stroke-field/70 bg-background/60 p-2 text-size-caption"
+                      className="space-y-1 rounded-md border border-stroke-field bg-background/60 p-2 text-size-caption"
                     >
                       {liveSpecQuery.isLoading ? (
                         <p className="flex items-center text-muted-foreground">

@@ -398,6 +398,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     "stepfun/": "stepfun",
     "agnes/": "agnes",
     "workbuddy/": "workbuddy_relay",
+    # 2026-12-01 自建号池反代(本机 8812 网关 /v1):缺这条则 _model_to_provider_code
+    # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
+    # 埋点也记不到真实来源)。
+    "ihui_relay/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -691,6 +695,58 @@ def _explicit_provider_code_of(model: str) -> str:
 
 def _model_to_provider_code(model: str) -> str:
     return _explicit_provider_code_of(model) or "openai"
+
+
+def _degrade_openai_compat_messages(
+    messages: list[dict[str, Any]], provider_code: str
+) -> list[dict[str, Any]]:
+    """把内部消息降级成第三方 OpenAI 兼容通道能收的形态(2026-12-01 立)。
+
+    两处不兼容,实测都会被严格 schema 打回 400
+    (`body/messages/N/role must be equal to one of the allowed values`):
+      · `role="developer"` —— 内部用它注入时间提醒 / AGENTS.md / 权限说明 /
+        guardian 策略(见 current_time_reminder、agents_md、permissions_instructions),
+        这套命名只有 OpenAI 自家认;
+      · `role="tool"` 与 `assistant.tool_calls` —— 自建 /v1 的 schema 只放行
+        system/user/assistant(apps/api/src/routes/v1-ai-core.ts),号池渠道本身也不支持
+        function calling。
+
+    降级口径(只在传输层,内部消息结构不动):developer→system;tool 结果转成 user
+    文本;assistant.tool_calls 剥离但保留其 content(为空时填一句占位),保证对话链
+    不断。官方 openai provider 原样透传(那里 developer/tool 都是合法且更强的写法)。
+    无改动时返回原列表(引用不变,便于逐字节回归)。
+    """
+    if provider_code == "openai":
+        return messages
+    degraded: list[dict[str, Any]] = []
+    changed = False
+    for message in messages:
+        if not isinstance(message, dict):
+            degraded.append(message)
+            continue
+        role = message.get("role")
+        if role == "developer":
+            degraded.append({**message, "role": "system"})
+            changed = True
+        elif role == "tool":
+            content = message.get("content")
+            if not isinstance(content, str):
+                content = "" if content is None else str(content)
+            degraded.append({"role": "user", "content": f"[工具结果] {content}"})
+            changed = True
+        elif role == "assistant" and (message.get("tool_calls") or message.get("function_call")):
+            stripped = {
+                k: v
+                for k, v in message.items()
+                if k not in ("tool_calls", "function_call")
+            }
+            if not stripped.get("content"):
+                stripped["content"] = "(已调用工具)"
+            degraded.append(stripped)
+            changed = True
+        else:
+            degraded.append(message)
+    return degraded if changed else messages
 
 
 def _metrics_provider(model: str) -> str:
@@ -2258,6 +2314,14 @@ class LLMGateway:
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
+        if m.startswith("ihui_relay/"):
+            # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
+            # 本机 API 网关的 /v1(client/model 按 model_id 精确查号池渠道)。
+            # 与 workbuddy/ 分支的差别:那边模型串要**保留**前缀(中转站按前缀二次路由),
+            # 这边必须**去掉**(网关只认裸 model_id,带前缀会查不到渠道行)。
+            real_model = model.split("/", 1)[1]
+            cfg = settings.get_provider_config("ihui_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{real_model}"
         if m.startswith("groq/"):
             cfg = settings.get_provider_config("groq")
             return cfg.api_key, cfg.api_base or None, model
@@ -2806,6 +2870,10 @@ class LLMGateway:
             # 按 provider capability 设默认 timeout(NVIDIA NIM=120s / Cloudflare=60s / 其他=30s)
             # 替代旧硬编码 nvidia 前缀 120s timeout 判断(P0 Phase A)
             provider_code = _model_to_provider_code(used_model)
+            # developer/tool 角色降级(2026-12-01):第三方兼容网关只认 system/user/assistant。
+            call_kwargs["messages"] = _degrade_openai_compat_messages(
+                call_kwargs["messages"], provider_code
+            )
             cap = get_provider_cap(provider_code)
             call_kwargs["timeout"] = cap.default_timeout
             # 第十七批(遵循统一工程规范):provider 级韧性参数取代
@@ -4047,6 +4115,10 @@ class LLMGateway:
             # 按 provider capability 设默认 timeout(NVIDIA NIM=120s / Cloudflare=60s / 其他=30s)
             # 替代旧硬编码 nvidia 前缀 120s timeout 判断(P0 Phase A)
             provider_code = _model_to_provider_code(used_model)
+            # developer/tool 角色降级(2026-12-01):第三方兼容网关只认 system/user/assistant。
+            call_kwargs["messages"] = _degrade_openai_compat_messages(
+                call_kwargs["messages"], provider_code
+            )
             cap = get_provider_cap(provider_code)
             call_kwargs["timeout"] = cap.default_timeout
             # 免费 provider (api_key 为占位符) 不传 api_key,走匿名访问避免 402

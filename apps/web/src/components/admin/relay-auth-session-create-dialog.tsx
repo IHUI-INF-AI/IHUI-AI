@@ -31,6 +31,7 @@ import {
   Label,
 } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
+import { PasswordInput } from '@/components/ui/password-input'
 
 interface CapabilityItem {
   providerCode: string
@@ -171,9 +172,8 @@ export function RelayAuthSessionCreateDialog({
           {kind === 'pat' && (
             <div className="space-y-1.5">
               <Label htmlFor="auth-secret">个人访问令牌</Label>
-              <Input
+              <PasswordInput
                 id="auth-secret"
-                type="password"
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="粘贴上游生成的 PAT"

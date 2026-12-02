@@ -174,9 +174,32 @@ describe('工具检索质量(中文查询命中率)', () => {
       return listTools()
     })()
     const hitAt1 = CASES.filter(([query, expected]) => searchTools(tools, [query], [], 5)[0]?.tool.name === expected).length
+    // 分数账本（2026-12-01 第七轮）：绝对地板若收紧，必须知道 golden 侧余量还有多少。
+    const scores = CASES.map(([query, expected]) => {
+      const hits = searchTools(tools, [query], [], 5)
+      return { query, expected, score: hits.find((hit) => hit.tool.name === expected)?.score ?? 0 }
+    })
+    const weakest = scores.reduce((min, item) => (item.score < min.score ? item : min))
+    console.log(
+      `[tool-search] golden 期望工具最低分 ${weakest.score.toFixed(1)}（${weakest.query} → ${weakest.expected}）；` +
+        `低于 8 的 ${scores.filter((item) => item.score < 8).length} 条`,
+    )
     // 2026-11-28:补 `解决/进入/创建/打开/召回…` 动作词,36 → 41;补自然说法与短语兜底,41 → 49。
     // 48/49 是上一档,退回去说明别名/兜底被谁删了。
     expect(hitAt1).toBeGreaterThanOrEqual(48)
+  })
+
+  it('单字"写"的别名护栏：闲聊写诗落空，带写目标的仍命中 write_file', () => {
+    const tools = (() => {
+      registerTools(FAMILIES.flat())
+      return listTools()
+    })()
+    for (const query of ['帮我写一首诗', '写首歌', '写篇文章']) {
+      expect(searchTools(tools, [query], [], 3), `${query} 应当为空`).toEqual([])
+    }
+    // "写个文件" 里 read_file 靠"文件"分更高是既有行为；关键是 write_file 必须仍在榜上
+    expect(searchTools(tools, ['写个文件'], [], 3).map((hit) => hit.tool.name)).toContain('write_file')
+    expect(searchTools(tools, ['把内容覆盖写入'], [], 3).map((hit) => hit.tool.name)).toContain('write_file')
   })
 
   it('中文整串不连续时也要命中(此前"合并分支"整条落空的回归点)', () => {

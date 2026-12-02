@@ -26,7 +26,10 @@ import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
 
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
-  const lines = text.replace(/\r\n/g, '\n').split('\n').filter((line) => line.trim())
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .filter((line) => line.trim())
   if (lines.length === 0) return { headers: [], rows: [] }
   const split = (line: string) => {
     const cells: string[] = []
@@ -105,7 +108,11 @@ export function AppDataManager({
     return (
       <div className="p-8 text-sm text-slate-500">
         数据集合不存在。
-        <button type="button" onClick={onBack} className="ml-2 text-[var(--gen-primary,#0f766e)] underline">
+        <button
+          type="button"
+          onClick={onBack}
+          className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
+        >
           返回
         </button>
       </div>
@@ -168,7 +175,11 @@ export function AppDataManager({
     <div className="mx-auto max-w-[1500px] space-y-5 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回应用
           </button>
@@ -176,14 +187,20 @@ export function AppDataManager({
             <Database className="h-4 w-4" />
             数据管理
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{collection.name}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+            {collection.name}
+          </h1>
           <p className="mt-1 text-sm text-slate-500">
             {records.length} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-            {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+            {importing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileUp className="h-4 w-4" />
+            )}
             导入 CSV
             <input
               type="file"
@@ -197,7 +214,11 @@ export function AppDataManager({
               }}
             />
           </label>
-          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             刷新
           </button>
@@ -205,7 +226,14 @@ export function AppDataManager({
       </header>
 
       {(notice || error) && (
-        <div className={cn('flex items-center gap-2 rounded-xl border px-4 py-3 text-sm', error ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}>
+        <div
+          className={cn(
+            'flex items-center gap-2 rounded-xl border px-4 py-3 text-sm',
+            error
+              ? 'border-rose-200 bg-rose-50 text-rose-700'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700',
+          )}
+        >
           {error ? <CircleAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
           {error || notice}
         </div>
@@ -221,7 +249,11 @@ export function AppDataManager({
             className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[var(--gen-primary,#0f766e)]"
           />
         </div>
-        <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <select
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+          className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+        >
           <option value="">全部状态</option>
           <option value="pending">待审核</option>
           <option value="approved">已通过</option>
@@ -234,7 +266,7 @@ export function AppDataManager({
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -248,7 +280,9 @@ export function AppDataManager({
               <tr>
                 <th className="px-4 py-3 font-medium">状态</th>
                 {visibleFields.map((field) => (
-                  <th key={field.key} className="whitespace-nowrap px-4 py-3 font-medium">{fieldLabel(field)}</th>
+                  <th key={field.key} className="whitespace-nowrap px-4 py-3 font-medium">
+                    {fieldLabel(field)}
+                  </th>
                 ))}
                 <th className="px-4 py-3 font-medium">提交时间</th>
                 <th className="px-4 py-3 font-medium">审核</th>
@@ -258,25 +292,48 @@ export function AppDataManager({
               {records.map((record) => (
                 <tr key={record.id} className="border-t border-slate-100 align-top">
                   <td className="px-4 py-3">
-                    <span className={cn('inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium', statusTone(record.status))}>
+                    <span
+                      className={cn(
+                        'inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                        statusTone(record.status),
+                      )}
+                    >
                       {statusLabel(record.status)}
                     </span>
-                    {record.reviewReason && <p className="mt-1 max-w-[160px] text-[11px] text-rose-600">{record.reviewReason}</p>}
+                    {record.reviewReason && (
+                      <p className="mt-1 max-w-[160px] text-[11px] text-rose-600">
+                        {record.reviewReason}
+                      </p>
+                    )}
                   </td>
                   {visibleFields.map((field) => (
                     <td key={field.key} className="max-w-[240px] px-4 py-3 text-slate-700">
-                      {Array.isArray(record.data?.[field.key]) ? (record.data[field.key] as unknown[]).join('、') : String(record.data?.[field.key] ?? '—')}
+                      {Array.isArray(record.data?.[field.key])
+                        ? (record.data[field.key] as unknown[]).join('、')
+                        : String(record.data?.[field.key] ?? '—')}
                     </td>
                   ))}
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">{new Date(record.createdAt).toLocaleString('zh-CN')}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                    {new Date(record.createdAt).toLocaleString('zh-CN')}
+                  </td>
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (
                       <div className="flex gap-2">
-                        <button type="button" disabled={busy === record.id} onClick={() => void review(record, 'approved')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700 disabled:opacity-50">
+                        <button
+                          type="button"
+                          disabled={busy === record.id}
+                          onClick={() => void review(record, 'approved')}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700 disabled:opacity-50"
+                        >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           通过
                         </button>
-                        <button type="button" disabled={busy === record.id} onClick={() => void review(record, 'rejected')} className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 disabled:opacity-50">
+                        <button
+                          type="button"
+                          disabled={busy === record.id}
+                          onClick={() => void review(record, 'rejected')}
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 disabled:opacity-50"
+                        >
                           <XCircle className="h-3.5 w-3.5" />
                           驳回
                         </button>

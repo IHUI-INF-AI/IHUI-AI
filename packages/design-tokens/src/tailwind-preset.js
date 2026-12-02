@@ -44,10 +44,25 @@ const TEXT_CLASS_TO_TOKEN = {
   '6xl': 'hero-lg',
 }
 
+/**
+ * 项目档名本身也注册成字号类(`text-label`/`text-body`…),让 RN 壳与小程序壳能写同一个字面量。
+ * 2026-12-02 立:小程序 P2 把组件映射表改成项目档后,`gen-ui-mirror` 判两端绑定块不一致;
+ * 标准类别名(text-sm→--text-body)虽同值,但两端引擎不同源,必须让项目档名在 RN 也可生成。
+ */
+const PROJECT_TEXT_CLASS_TO_TOKEN = {
+  label: 'label',
+  body: 'body',
+  title: 'title',
+  subtitle: 'subtitle',
+  heading: 'heading',
+  display: 'display',
+  'display-lg': 'display-lg',
+}
+
 function readTokenTypeScale() {
   const css = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8')
   const out = {}
-  for (const [className, step] of Object.entries(TEXT_CLASS_TO_TOKEN)) {
+  for (const [className, step] of Object.entries({ ...TEXT_CLASS_TO_TOKEN, ...PROJECT_TEXT_CLASS_TO_TOKEN })) {
     const size = new RegExp(`--text-${step}(?!-)\\s*:\\s*([0-9.]+)px`).exec(css)
     const lineHeight = new RegExp(`--text-${step}--line-height\\s*:\\s*([0-9.]+)px`).exec(css)
     if (!size || !lineHeight) {

@@ -28,7 +28,7 @@ import {
   KnowledgeDocNotFoundError,
 } from '../services/knowledge-rag-service.js'
 import { UnsupportedFormatError, FileTooLargeError } from '../services/document-parser.js'
-import { checkAuth } from '../plugins/auth.js'
+import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { extractExt, getCanonicalMime, checkMagicNumber } from '../utils/file-type-validator.js'
 
 const ingestSchema = z.object({
@@ -72,7 +72,7 @@ export const knowledgeRagRoutes: FastifyPluginAsync = async (server) => {
     if (request.url.split('?')[0] === '/api/knowledge/health') return
     // 必须 return reply:仅 return undefined 时 Fastify 会把链继续交给下一个 preHandler
     // (链尾的鉴权兜底闸),那边再 send 一次就成 500(2026-10-29 生产实测)。
-    if (!(await checkAuth(request, reply))) return reply
+    if (!(await checkAuthOrInternalService(request, reply))) return reply
   })
 
   // GET /health - 健康检查

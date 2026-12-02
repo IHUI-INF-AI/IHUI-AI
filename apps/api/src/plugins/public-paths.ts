@@ -62,6 +62,15 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/api/announcements',
   '/api/ai-education/teacher-certification',
   '/api/docs',
+  // 免费额度雷达(2026-12-01):列表与汇总是公开内容,匿名访客进来就要看见羊毛——
+  // 先挡内容再让人注册,等于把唯一转化入口关死。只登记这两条精确路径;
+  // 领取/撤销/卡册不在名单里,仍走兜底闸要求登录,路由内另有 requireUserId 兜底。
+  '/api/free-tokens/offers',
+  '/api/free-tokens/summary',
+  // 配方体检结论(2026-12-01):只有「三家入口可不可达、停没停在登录墙」这类
+  // 站点级事实,不含任何用户数据与密钥。它存在的意义是让配方腐烂能被提前看见,
+  // 藏到登录后面反而没人看。同一条读取链路里没有任何 DB 查询。
+  '/api/free-tokens/recipe-health',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -176,6 +185,12 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   // 落 snapshot/registry-unreachable、App 更新卡 /latest 误判 undetermined(2026-11-11 实测两族 29 封/7 天)。
   // 与 AUTH_PUBLIC_PREFIX_PATHS 同前缀登记,免登录且免租户,与端点语义对齐。
   '/api/app-version/',
+  // ai-service → api 凭证回写(2026-11-30 立):签到引擎刷新后回写号池凭证,调用方携带
+  // 内部服务票(X-Internal-Service-Ticket,scope=checkin-pool),不带租户头。数据维度是
+  // poolAccountId(非 tenant),ai_relay_account_pool 表无 tenant 列 ⇒ 免租户不损隔离。
+  // 免租户 ≠ 免鉴权:路由自身仍走 internal-service-ticket 鉴闸(auth-default-deny.ts 已登记
+  // 为 self-authenticated route)。只放这一条精确路径,不顺带豁免 /api/internal/ 其余端点。
+  '/api/internal/relay/account-pool/credential',
   // 公开内容面:tools / news / articles / announcements 的**读端点**是免登录公开内容
   // (已列于 AUTH_PUBLIC_PREFIX_PATHS),客户端未登录冷启动即调;后端 handler 不按 tenantId
   // 过滤(全局共享内容,非租户隔离数据)。补免租户,否则 TENANT_STRICT_MODE 缺省严格后
@@ -351,6 +366,18 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/settings',
   '/api/agreements/',
   '/api/exchange-rates/',
+  /**
+   * 免费额度面(2026-12-01 立,与 `/api/account-pool` 同型)。
+   *
+   * 事实:数据维度只有两种——公开条目(free_token_offers)与 userId(领取/卡册),
+   * 路由文件对 `request.tenantId` 零引用;而浏览器端从不发 `X-Tenant-Id`。
+   * `TENANT_STRICT_MODE` 缺省即严格,不登记则整面恒定 401,页面永远空白
+   * (本机实测:匿名 GET `/api/free-tokens/summary` → 401 Authentication required)。
+   * 免租户 ≠ 免鉴权:领取/撤销/卡册仍由兜底闸(不在 AUTH_PUBLIC 名单)+ 路由
+   * `requireUserId` 双重强制登录;列表/汇总的匿名放行是产品决定,不是安全漏洞。
+   * 段边界:`/api/free-tokens/` 带尾斜杠,只覆盖该前缀子段。
+   */
+  '/api/free-tokens/',
   '/api/share/',
   '/api/openapi/',
   '/api/developer/portal',

@@ -70,7 +70,7 @@ module.exports = function withAndroidSigning(config) {
       `${indent}${REPLACEMENT}`,
     ].join('\n')
 
-    let base = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
+    const base = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
 
     cfg.modResults.contents = base
 

@@ -134,8 +134,8 @@ export default function PayPopup({
   const btnVariantClass = BUTTON_VARIANT_CLASS[payButtonType] ?? BUTTON_VARIANT_CLASS.default
 
   return (
-    <View className="fixed inset-0 z-[2000] flex items-end" onClick={onClose}>
-      <View className="absolute inset-0 bg-[var(--color-black-50)]" />
+    <View className="fixed inset-none z-[2000] flex items-end" onClick={onClose}>
+      <View className="absolute inset-none bg-[var(--color-black-50)]" />
       <View
         className="relative bg-card ui-card rounded-t-lg w-full px-2xl pb-2xl pt-lg"
         onClick={(e) => e.stopPropagation()}

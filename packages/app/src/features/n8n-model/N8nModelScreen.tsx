@@ -57,7 +57,12 @@ export function N8nModelScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={onCreate} activeOpacity={0.8}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.createBtn}
+          onPress={onCreate}
+          activeOpacity={0.8}
+        >
           <Text style={styles.createText}>{t('n8nModel.create')}</Text>
         </TouchableOpacity>
       </View>
@@ -77,7 +82,8 @@ export function N8nModelScreen({
         {TABS.map((tabItem) => {
           const active = tab === tabItem.id
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={tabItem.id}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onSelectTab(tabItem.id)}
@@ -178,7 +184,8 @@ export function N8nModelScreen({
                   </View>
                 </Tappable>
                 <View style={styles.cardActions}>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[
                       styles.actionBtn,
                       item.status === 'running' ? styles.actionStop : styles.actionStart,
@@ -197,7 +204,8 @@ export function N8nModelScreen({
                         : t('n8nModel.actionStart')}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={styles.actionEdit}
                     onPress={() => onEdit(item)}
                     activeOpacity={0.8}
@@ -224,17 +232,25 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     createBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    createText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    createText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'] },
     searchInput: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -298,7 +314,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     dotRun: { backgroundColor: tk.success.DEFAULT },
     dotStop: { backgroundColor: tk.text.secondary },
-    cardName: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardName: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     badge: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -327,7 +348,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionStart: { backgroundColor: tk.success.DEFAULT },
     actionStop: { backgroundColor: tk.brandAccent.DEFAULT },
-    actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    actionText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     // 浅灰蓝底上白字不可读,停止按钮文字改用 brandAccent.foreground(2026-09-14 灰蓝定稿)
     actionStopText: { color: tk.brandAccent.foreground },
     actionEdit: {

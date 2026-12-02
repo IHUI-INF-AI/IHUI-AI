@@ -82,7 +82,8 @@ export function FollowScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}
@@ -166,7 +167,8 @@ export function FollowScreen({
                 <Text style={styles.cardMeta}>{item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
                   activeOpacity={0.7}
@@ -193,7 +195,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     tabs: {
       flexDirection: 'row',
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -233,9 +239,17 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随见方容器:相对式即几何真圆(门 77 量得出等值宽高,不需要标记)保持圆形
-    avatarInitial: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarInitial: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     cardInfo: { flex: 1, marginLeft: rnSpacing.md },
-    cardName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardBio: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     unfollowBtn: {

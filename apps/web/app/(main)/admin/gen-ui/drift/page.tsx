@@ -65,31 +65,29 @@ interface DriftPatrolStatus {
   last: DriftPatrolState | null
 }
 
-const STATUS_META: Record<
-  DriftStatus,
-  { label: string; className: string; dotClassName: string }
-> = {
-  ok: {
-    label: '一致',
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    dotClassName: 'bg-emerald-500',
-  },
-  warning: {
-    label: '有警告',
-    className: 'border-amber-200 bg-amber-50 text-amber-700',
-    dotClassName: 'bg-amber-500',
-  },
-  error: {
-    label: '阻断',
-    className: 'border-red-200 bg-red-50 text-red-700',
-    dotClassName: 'bg-red-500',
-  },
-  unavailable: {
-    label: '读取失败',
-    className: 'border-orange-200 bg-orange-50 text-orange-700',
-    dotClassName: 'bg-orange-500',
-  },
-}
+const STATUS_META: Record<DriftStatus, { label: string; className: string; dotClassName: string }> =
+  {
+    ok: {
+      label: '一致',
+      className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      dotClassName: 'bg-emerald-500',
+    },
+    warning: {
+      label: '有警告',
+      className: 'border-amber-200 bg-amber-50 text-amber-700',
+      dotClassName: 'bg-amber-500',
+    },
+    error: {
+      label: '阻断',
+      className: 'border-red-200 bg-red-50 text-red-700',
+      dotClassName: 'bg-red-500',
+    },
+    unavailable: {
+      label: '读取失败',
+      className: 'border-orange-200 bg-orange-50 text-orange-700',
+      dotClassName: 'bg-orange-500',
+    },
+  }
 
 function formatTime(value: string | null): string {
   if (!value) return '—'
@@ -154,8 +152,8 @@ export default function GenUiDriftPage() {
           </a>
           <h1 className="text-title font-semibold">表结构巡检</h1>
           <p className="text-body text-muted-foreground">
-            跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改 spec
-            或表结构。
+            跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改
+            spec 或表结构。
           </p>
         </div>
         <button
@@ -222,7 +220,7 @@ export default function GenUiDriftPage() {
         {last ? (
           <div
             data-testid="gen-ui-drift-patrol-last"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground"
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-xs text-muted-foreground"
           >
             <span>上次巡检 {formatTime(last.checkedAt)}</span>
             <span>{last.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -233,7 +231,7 @@ export default function GenUiDriftPage() {
             </span>
           </div>
         ) : (
-          <p className="mt-3 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground">
+          <p className="mt-3 border-t border-stroke-field pt-3 text-xs text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -254,7 +252,8 @@ export default function GenUiDriftPage() {
               <p className="font-medium">发现 {last.blockingCount} 个阻断项，页面可能已经不可用</p>
               {firstBlocking && (
                 <p className="mt-0.5 leading-5">
-                  {firstBlocking.specId} · {firstBlocking.table ?? '来源表缺失'}：{firstBlocking.message}
+                  {firstBlocking.specId} · {firstBlocking.table ?? '来源表缺失'}：
+                  {firstBlocking.message}
                 </p>
               )}
             </div>
@@ -278,17 +277,22 @@ export default function GenUiDriftPage() {
           </div>
         )}
 
-        {last && !last.error && last.blockingCount === 0 && last.unavailableCount === 0 && last.warningCount > 0 && (
-          <div
-            data-testid="gen-ui-drift-patrol-warning"
-            className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              发现 {last.warningCount} 个页面有非阻断警告（新增列、类型族、默认值/字典候选等），不影响当前发布，但建议同步。
-            </p>
-          </div>
-        )}
+        {last &&
+          !last.error &&
+          last.blockingCount === 0 &&
+          last.unavailableCount === 0 &&
+          last.warningCount > 0 && (
+            <div
+              data-testid="gen-ui-drift-patrol-warning"
+              className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                发现 {last.warningCount}{' '}
+                个页面有非阻断警告（新增列、类型族、默认值/字典候选等），不影响当前发布，但建议同步。
+              </p>
+            </div>
+          )}
 
         {runPatrol.isError && (
           <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -402,7 +406,7 @@ export default function GenUiDriftPage() {
                       <tr
                         key={item.specId}
                         data-testid="gen-ui-drift-patrol-row"
-                        className="border-b border-stroke-field/60 last:border-0"
+                        className="border-b border-stroke-field last:border-0"
                       >
                         <td className="max-w-[220px] break-all px-4 py-2.5 font-mono text-xs">
                           {item.specId}
@@ -457,8 +461,8 @@ export default function GenUiDriftPage() {
         !patrolQuery.isLoading &&
         !patrolQuery.isError && (
           <div className="rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-sm text-muted-foreground">
-            还没有可展示的巡检结果。已发布页面里没有 <code className="font-mono">gen.&lt;table&gt;.list</code>{' '}
-            形态的 spec，或尚未运行巡检。
+            还没有可展示的巡检结果。已发布页面里没有{' '}
+            <code className="font-mono">gen.&lt;table&gt;.list</code> 形态的 spec，或尚未运行巡检。
           </div>
         )
       )}

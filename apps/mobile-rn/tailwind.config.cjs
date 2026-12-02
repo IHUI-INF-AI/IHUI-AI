@@ -7,6 +7,8 @@
 // design-tokens 包 type:module → require(esm) 返回 { default: <value> },需取 .default。
 const _sharedPreset = require('@ihui/design-tokens/tailwind-preset')
 const sharedPreset = _sharedPreset.default || _sharedPreset
+const _tokens = require('@ihui/design-tokens')
+const SPACING_STEPS = _tokens.SPACING_STEPS || (_tokens.default && _tokens.default.SPACING_STEPS)
 
 // rpx → px 间距基准(对齐历史 Uniapp 750 设计宽,1rpx = 0.5px @375pt)。
 // 用法:p-r40 = 20px、m-r20 = 10px、w-r750 = 375px(=屏宽)。仅对与原稿 rpx 数值对齐的场景启用,
@@ -23,6 +25,7 @@ module.exports = {
     extend: {
       spacing: {
         ..._rpxScale,
+        ...SPACING_STEPS,
       },
       colors: {
         // RN 扩展语义色(2026-07-28 立,消除 screen 文件 hex 硬编码)
@@ -35,7 +38,6 @@ module.exports = {
           50: 'var(--rn-accent-50)',
         },
         tertiary: 'var(--rn-tertiary)',
-        body: 'var(--rn-body)',
         danger: {
           DEFAULT: 'var(--rn-danger)',
           light: 'var(--rn-danger-light)',

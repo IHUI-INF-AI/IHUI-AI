@@ -42,9 +42,9 @@ export default function Ranking({ list, title, unit = '', loading = false }: Ran
       <View className="px-md py-sm">
         {Array.from({ length: 5 }).map((_, i) => (
           <View key={i} className="flex items-center py-md animate-pulse">
-            <View className="w-6 h-4 mr-md bg-muted rounded-xs" />
+            <View className="w-2xl h-lg mr-md bg-muted rounded-xs" />
             <View className="w-9 h-9 mr-md rounded-lg bg-muted" />
-            <View className="flex-1 h-3 bg-muted rounded" />
+            <View className="flex-1 h-md bg-muted rounded" />
           </View>
         ))}
       </View>
@@ -68,7 +68,7 @@ export default function Ranking({ list, title, unit = '', loading = false }: Ran
               idx < 3 ? 'bg-[var(--color-warning-amber-light)]' : 'bg-card'
             }`}
           >
-            <View className="flex items-center justify-center w-6 mr-md">
+            <View className="flex items-center justify-center w-2xl mr-md">
               {idx < 3 ? (
                 <LineIcon name={MEDALS[idx]!} size={36} color="var(--color-warning)" />
               ) : (

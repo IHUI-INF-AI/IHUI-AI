@@ -9,31 +9,63 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Heart, Loader2 } from 'lucide-react'
 
+import { cn } from '@/lib/utils'
 import { getSquareAuthor, toggleFavorite } from './client'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
 
-function AuthorAppCard({ item }: { item: GenAppSquareItem }) {
+function AuthorAppCard({
+  item,
+  onToggleFavorite,
+}: {
+  item: GenAppSquareItem
+  onToggleFavorite: (item: GenAppSquareItem) => void
+}) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <Link href={`/s/${item.shortCode}`} className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
+      <Link
+        href={`/s/${item.shortCode}`}
+        className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900"
+      >
         {item.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.cover} alt="" className="h-full w-full object-cover opacity-80" loading="lazy" />
+          <img
+            src={item.cover}
+            alt=""
+            className="h-full w-full object-cover opacity-80"
+            loading="lazy"
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-white/30">应用</div>
         )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/s/${item.shortCode}`} className="font-semibold text-slate-900 hover:text-emerald-700">{item.name}</Link>
-          <button type="button" onClick={() => void toggleFavorite(item.id)} className="text-slate-300 hover:text-rose-500">
-            ♥
+          <Link
+            href={`/s/${item.shortCode}`}
+            className="font-semibold text-slate-900 hover:text-emerald-700"
+          >
+            {item.name}
+          </Link>
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item)}
+            className={cn(
+              'shrink-0 rounded-full p-1.5 transition',
+              item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
+            )}
+            title={item.favorited ? '取消收藏' : '收藏'}
+          >
+            <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
           </button>
         </div>
-        {item.shortDescription && <p className="mt-2 line-clamp-2 text-sm text-slate-500">{item.shortDescription}</p>}
-        <div className="mt-3 text-xs text-slate-400">{item.favoritesCount} 收藏 · {item.submissionsCount} 提交</div>
+        {item.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-sm text-slate-500">{item.shortDescription}</p>
+        )}
+        <div className="mt-3 text-xs text-slate-400">
+          {item.favoritesCount} 收藏 · {item.submissionsCount} 提交
+        </div>
       </div>
     </article>
   )
@@ -65,16 +97,44 @@ export function AppSquareAuthorPage() {
     }
   }, [userId])
 
+  const handleToggleFavorite = async (item: GenAppSquareItem) => {
+    try {
+      const result = await toggleFavorite(item.id)
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) =>
+                entry.id === item.id
+                  ? { ...entry, favorited: result.favorited, favoritesCount: result.favoritesCount }
+                  : entry,
+              ),
+            }
+          : current,
+      )
+    } catch {
+      // 收藏失败不打断浏览;列表态以服务端为准,下次进入回刷
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
-      <Link href="/app-square" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900">
+      <Link
+        href="/app-square"
+        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+      >
         <ArrowLeft className="h-3.5 w-3.5" />
         应用广场
       </Link>
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />加载中…</div>
+        <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          加载中…
+        </div>
       ) : error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">{error}</div>
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+          {error}
+        </div>
       ) : data ? (
         <>
           <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6">
@@ -87,7 +147,13 @@ export function AppSquareAuthorPage() {
             </div>
           </header>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((item) => <AuthorAppCard key={item.id} item={item} />)}
+            {data.items.map((item) => (
+              <AuthorAppCard
+                key={item.id}
+                item={item}
+                onToggleFavorite={(entry) => void handleToggleFavorite(entry)}
+              />
+            ))}
           </div>
         </>
       ) : null}

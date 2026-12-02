@@ -29,8 +29,8 @@ import {
 const RADIUS_CLASS: Record<typeof SHEET_RADIUS_TIER, { top: string; bottom: string }> = {
   xl: { top: 'rounded-t-xl', bottom: 'rounded-b-xl' },
 }
-const PADDING_CLASS: Record<number, string> = { 12: 'p-3' }
-const CONTENT_GAP_CLASS: Record<number, string> = { 12: 'gap-3' }
+const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }
+const CONTENT_GAP_CLASS: Record<number, string> = { 12: 'gap-md' }
 
 export interface SheetProps {
   open: boolean
@@ -67,25 +67,25 @@ export function Sheet({ open, onOpenChange, children, side = 'bottom' }: SheetPr
   const panelTransform = entered ? 'translateY(0)' : `translateY(${offscreen})`
 
   return (
-    <View className="fixed inset-0" style={{ zIndex: OVERLAY_Z }} onClick={close}>
+    <View className="fixed inset-none" style={{ zIndex: OVERLAY_Z }} onClick={close}>
       {/* 遮罩:var(--color-black-50),等价 RN bg-black/50 */}
-      <View className="absolute inset-0" style={{ background: 'var(--color-black-50)' }} />
+      <View className="absolute inset-none" style={{ background: 'var(--color-black-50)' }} />
       <View
         className={cn(
-          'absolute left-0 right-0 bg-card flex-col',
+          'absolute left-none right-none bg-card flex-col',
           CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX],
           PADDING_CLASS[SHEET_PADDING_PX],
           'shadow-elevation-lg',
           isBottom
-            ? `bottom-0 ${RADIUS_CLASS[SHEET_RADIUS_TIER].top}`
-            : `top-0 ${RADIUS_CLASS[SHEET_RADIUS_TIER].bottom}`,
+            ? `bottom-none ${RADIUS_CLASS[SHEET_RADIUS_TIER].top}`
+            : `top-none ${RADIUS_CLASS[SHEET_RADIUS_TIER].bottom}`,
         )}
         style={{ transform: panelTransform, transition: `transform ${ANIM_DURATION}ms ease` }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* 拖拽手柄:12rpx = RN h-1.5(6pt);`[12rpx]` 写法勿改回 rpx 裸值 */}
         <View className="mb-lg items-center">
-          <View className="h-[12rpx] w-10 rounded bg-border" />
+          <View className="h-[12rpx] w-4xl rounded bg-border" />
         </View>
         {children}
       </View>

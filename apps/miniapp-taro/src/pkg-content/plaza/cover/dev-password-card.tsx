@@ -26,7 +26,7 @@ export default function DevPasswordCard({
       <Text className="block text-title font-semibold text-foreground mb-[24rpx]">{title}</Text>
       <View className="flex items-center">
         <Text className="w-[152rpx] shrink-0 text-body text-muted-foreground">{label}</Text>
-        <Text className="flex-1 min-w-0 text-body text-foreground overflow-hidden ihui-ellipsis whitespace-nowrap">
+        <Text className="flex-1 min-w-none text-body text-foreground overflow-hidden ihui-ellipsis whitespace-nowrap">
           {value || '-'}
         </Text>
         <View

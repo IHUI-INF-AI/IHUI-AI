@@ -33,10 +33,16 @@ export function AgentDetailScreen() {
     void (async () => {
       setLoading(true)
       setError('')
-      const res = await fetchApi<AgentDetailItem>(`/api/agents/${encodeURIComponent(id)}`)
+      const res = await fetchApi<AgentDetailItem & { agentId?: string }>(
+        `/api/agents/${encodeURIComponent(id)}`,
+      )
       if (cancelled) return
-      if (res.success) setAgent(res.data)
-      else setError(apiFailureToText(res, t('agentDetail.loadFailed')))
+      if (res.success) {
+        // 服务端详情返回的是数据库主键字段 agentId，共享详情屏按 id 读取并传给
+        // onStartChat；缺这层映射时「开始对话」会带 undefined 进 /agents/:id/messages，
+        // 后端命中形状闸直接返回「Agent 不存在」（2026-12-01 真机实测）。
+        setAgent({ ...res.data, id: res.data.id || res.data.agentId || id })
+      } else setError(apiFailureToText(res, t('agentDetail.loadFailed')))
       setLoading(false)
     })()
     return () => {

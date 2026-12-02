@@ -81,7 +81,8 @@ export function AigcCoverScreen({
 
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={f.key}
               style={[styles.filterChip, filter === f.key && styles.filterChipActive]}
               onPress={() => onFilterChange(f.key)}
@@ -98,7 +99,8 @@ export function AigcCoverScreen({
         ) : (
           <View style={styles.grid}>
             {filtered.map((c) => (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 key={c.id}
                 style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
                 onPress={() => onSelectCover(c.id)}
@@ -118,13 +120,19 @@ export function AigcCoverScreen({
           </View>
         )}
 
-        <TouchableOpacity accessibilityRole="button" style={styles.aiGenBtn} onPress={onGenerateAi} activeOpacity={0.7}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.aiGenBtn}
+          onPress={onGenerateAi}
+          activeOpacity={0.7}
+        >
           <Text style={styles.aiGenText}>{t('aigcCover.aiGenBtn')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
           onPress={() => selected && onConfirm(selected)}
           activeOpacity={0.85}
@@ -215,7 +223,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: primary,
       alignItems: 'center',
     },
-    aiGenText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    aiGenText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     footer: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
@@ -229,7 +241,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     confirmBtnDisabled: { backgroundColor: tk.text.secondary },
-    confirmText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    confirmText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

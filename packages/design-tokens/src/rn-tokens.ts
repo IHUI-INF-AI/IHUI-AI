@@ -693,7 +693,7 @@ export const rnCssLight = {
   warningLight: '#fffbeb',
   dangerLight: '#fee2e2',
   dangerBright: '#f87171',
-  successDeep: '#15803D',
+  successDeep: '#15803d',
   successLighter: '#d1fae5',
   infoText: '#09709f',
   successText: '#157a3a',

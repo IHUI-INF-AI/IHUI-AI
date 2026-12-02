@@ -64,7 +64,8 @@ export function TaskCenterScreen({
 
       <View style={styles.tabs}>
         {TABS.map((tab) => (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             key={tab}
             onPress={() => onTabChange(tab)}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
@@ -80,7 +81,11 @@ export function TaskCenterScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onRetry} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onRetry}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          >
             <Text style={styles.retryText}>{t('taskCenter.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -120,7 +125,8 @@ export function TaskCenterScreen({
                     <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
                   </View>
                 ) : task.completed ? (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={styles.actionBtn}
                     onPress={() => onClaim(task)}
                     disabled={claimingId === task.id}
@@ -131,7 +137,8 @@ export function TaskCenterScreen({
                     </Text>
                   </TouchableOpacity>
                 ) : (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.actionBtn, styles.goBtn]}
                     onPress={() => onAction(task)}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

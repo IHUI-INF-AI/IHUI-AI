@@ -22,7 +22,7 @@ export default function UnreadBadge({
     return (
       <View
         className={`flex items-center justify-center bg-muted rounded-md ${
-          size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'
+          size === 'sm' ? 'w-lg h-lg' : 'w-xl h-xl'
         }`}
       >
         <Text className="text-badge text-muted-foreground">0</Text>
@@ -33,14 +33,14 @@ export default function UnreadBadge({
   const display = count > max ? `${max}+` : `${count}`
   const isDot = count > 0 && count < 1
   if (isDot) {
-    return <View className="w-2 h-2 rounded-full bg-destructive" />
+    return <View className="w-sm h-sm rounded-full bg-destructive" />
   }
 
   const minWidth = display.length > 1 ? `${16 + (display.length - 1) * 6}px` : '16px'
 
   return (
     <View
-      className="flex items-center justify-center bg-destructive rounded-md px-1"
+      className="flex items-center justify-center bg-destructive rounded-md px-xs"
       style={{ minWidth, height: size === 'sm' ? 16 : 20 }}
     >
       <Text

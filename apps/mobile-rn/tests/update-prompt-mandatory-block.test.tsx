@@ -88,6 +88,8 @@ vi.mock('@ihui/design-tokens', () => ({
   rnType: tokenProxy(),
   ELEVATION_STEPS: tokenProxy(),
   FONT_WEIGHTS: tokenProxy(),
+  UPDATE_PROMPT: tokenProxy(),
+  GEOMETRY_PX: tokenProxy(),
   getRnTokens: () => tokenProxy(),
 }))
 // Tappable 薄壳 → 可点击元素(与 edu-attendance-screens 同型)。
@@ -105,6 +107,12 @@ vi.mock('@ihui/ui-native', () => ({
     if (typeof accessibilityLabel === 'string') extra['aria-label'] = accessibilityLabel
     return createElement('button', { ...rest, ...extra, onClick: onPress }, children)
   },
+}))
+// 登录页隐藏更新浮层是 2026-12-01 新增行为;本套件钉的是已登录态的 mandatory 呈现,
+// 故给 auth store 一个恒登录的替身,避免真实 SecureStore hydrate 影响用例。
+vi.mock('../src/stores/auth-store', () => ({
+  selectIsAuthenticated: (s: { token: string | null }) => s.token !== null,
+  useAuthStore: (selector: (s: { token: string }) => unknown) => selector({ token: 'test-token' }),
 }))
 
 import { UpdatePrompt } from '../src/components/UpdatePrompt'
@@ -127,6 +135,8 @@ describe('UpdatePrompt:mandatory 强制更新呈现', () => {
     expect(screen.getByLabelText('appUpdate.close')).toBeTruthy()
     // [重启] 出口在
     expect(screen.getByLabelText('appUpdate.restartNow')).toBeTruthy()
+    // “一会再说”在：点完缩成左上角菜单右侧的蓝钮，不占卡片高度
+    expect(screen.getByLabelText('appUpdate.later')).toBeTruthy()
   })
 
   it('② mandatory=true + ready ⇒ 全屏阻塞层:无关闭 X、[重启] 是唯一出口', () => {
@@ -136,6 +146,8 @@ describe('UpdatePrompt:mandatory 强制更新呈现', () => {
     expect(screen.queryByLabelText('appUpdate.close')).toBeNull()
     // [重启] 是唯一出口,仍在
     expect(screen.getByLabelText('appUpdate.restartNow')).toBeTruthy()
+    // 强制更新不能给“一会再说”绕行口
+    expect(screen.queryByLabelText('appUpdate.later')).toBeNull()
     // 全屏阻塞容器带 alert 语义
     expect(screen.getByLabelText('appUpdate.title')).toBeTruthy()
   })

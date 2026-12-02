@@ -111,16 +111,16 @@ export default function SkillsPopup({
               >
                 {agent.avatar ? (
                   <Image
-                    className="w-10 h-10 rounded-md mr-md bg-muted"
+                    className="w-4xl h-4xl rounded-md mr-md bg-muted"
                     src={agent.avatar}
                     mode="aspectFill"
                   />
                 ) : (
-                  <View className="w-10 h-10 rounded-md mr-md bg-primary flex items-center justify-center text-primary-foreground text-title font-semibold">
+                  <View className="w-4xl h-4xl rounded-md mr-md bg-primary flex items-center justify-center text-primary-foreground text-title font-semibold">
                     <Text>{agent.name.charAt(0)}</Text>
                   </View>
                 )}
-                <View className="flex-1 min-w-0">
+                <View className="flex-1 min-w-none">
                   <View className="flex items-center">
                     <Text className="text-body font-medium text-foreground dark:text-muted-foreground truncate">
                       {agent.name}

@@ -44,7 +44,10 @@ export class AgentApiError extends Error {
 export interface AgentClient {
   createChat(opts: AgentCreateChatOptions): Promise<AgentChatCreated>
   retrieveChat(conversationId: string, chatId: string): Promise<AgentChatStatus>
-  listChatMessages(conversationId: string, chatId: string): Promise<{ data: AgentChatMessageItem[] }>
+  listChatMessages(
+    conversationId: string,
+    chatId: string,
+  ): Promise<{ data: AgentChatMessageItem[] }>
   pollChatComplete(
     conversationId: string,
     chatId: string,
@@ -116,7 +119,8 @@ export const createCozeClient = (config: AgentConfig): AgentClient => createAgen
 export type CozeClient = AgentClient
 
 /** 创建 Agent 客户端(config.token 必填,其余字段缺省时使用默认值) */
-export function createAgentClient(config: AgentConfig): AgentClient {  const baseUrl = config.baseUrl || AGENT_DEFAULT_BASE_URL
+export function createAgentClient(config: AgentConfig): AgentClient {
+  const baseUrl = config.baseUrl || AGENT_DEFAULT_BASE_URL
   const timeout = config.timeout || AGENT_DEFAULT_TIMEOUT
 
   async function agentRequest<T>(
@@ -328,7 +332,11 @@ export function createAgentClient(config: AgentConfig): AgentClient {  const bas
           signal: controller.signal,
         })
         if (!res.ok || !res.body) {
-          throw new AgentApiError(`HTTP ${res.status}`, res.status, await res.text().catch(() => ''))
+          throw new AgentApiError(
+            `HTTP ${res.status}`,
+            res.status,
+            await res.text().catch(() => ''),
+          )
         }
         const reader = res.body.getReader()
         const decoder = new TextDecoder()

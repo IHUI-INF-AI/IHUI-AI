@@ -88,7 +88,11 @@ export async function appSquareRoutes(server: FastifyInstance) {
             ? [desc(genApps.publishedAt)]
             : query.sort === 'rank'
               ? [desc(genAppSquareMeta.rankScore), desc(genAppSquareMeta.favoritesCount)]
-              : [desc(sql`${genAppSquareMeta.rankScore} + ${genAppSquareMeta.favoritesCount} * 8 + ${genAppSquareMeta.viewsCount} * 2`)]
+              : [
+                  desc(
+                    sql`${genAppSquareMeta.rankScore} + ${genAppSquareMeta.favoritesCount} * 8 + ${genAppSquareMeta.viewsCount} * 2`,
+                  ),
+                ]
 
         const [rows, countRows] = await Promise.all([
           tx
@@ -116,7 +120,12 @@ export async function appSquareRoutes(server: FastifyInstance) {
           ? await tx
               .select({ appId: genAppFavorites.appId })
               .from(genAppFavorites)
-              .where(and(eq(genAppFavorites.userId, user.userId), inArray(genAppFavorites.appId, appIds)))
+              .where(
+                and(
+                  eq(genAppFavorites.userId, user.userId),
+                  inArray(genAppFavorites.appId, appIds),
+                ),
+              )
           : []
         const favoriteSet = new Set(favorites.map((row) => row.appId))
 
@@ -132,7 +141,10 @@ export async function appSquareRoutes(server: FastifyInstance) {
               sql`${genAppSquareMeta.category} IS NOT NULL`,
             ),
           )
-        const categories = categoriesRows.map((row) => row.category).filter((value): value is string => Boolean(value)).slice(0, 20)
+        const categories = categoriesRows
+          .map((row) => row.category)
+          .filter((value): value is string => Boolean(value))
+          .slice(0, 20)
 
         return success({
           items: rows.map((row) => itemOf({ ...row, favorited: favoriteSet.has(row.app.id) })),
@@ -158,7 +170,14 @@ export async function appSquareRoutes(server: FastifyInstance) {
         const [app] = await tx
           .select({ id: genApps.id })
           .from(genApps)
-          .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), eq(genApps.status, 'published'), isNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.id, appId),
+              eq(genApps.tenantId, tenantId),
+              eq(genApps.status, 'published'),
+              isNull(genApps.deletedAt),
+            ),
+          )
           .limit(1)
         if (!app) return reply.status(404).send(error(404, '应用不存在或未发布'))
 
@@ -172,13 +191,22 @@ export async function appSquareRoutes(server: FastifyInstance) {
           await tx.delete(genAppFavorites).where(eq(genAppFavorites.id, existing.id))
           await tx
             .update(genAppSquareMeta)
-            .set({ favoritesCount: sql`GREATEST(${genAppSquareMeta.favoritesCount} - 1, 0)`, updatedAt: new Date() })
+            .set({
+              favoritesCount: sql`GREATEST(${genAppSquareMeta.favoritesCount} - 1, 0)`,
+              updatedAt: new Date(),
+            })
             .where(eq(genAppSquareMeta.appId, appId))
         } else {
-          await tx.insert(genAppFavorites).values({ tenantId, appId, userId: user.userId }).onConflictDoNothing()
+          await tx
+            .insert(genAppFavorites)
+            .values({ tenantId, appId, userId: user.userId })
+            .onConflictDoNothing()
           await tx
             .update(genAppSquareMeta)
-            .set({ favoritesCount: sql`${genAppSquareMeta.favoritesCount} + 1`, updatedAt: new Date() })
+            .set({
+              favoritesCount: sql`${genAppSquareMeta.favoritesCount} + 1`,
+              updatedAt: new Date(),
+            })
             .where(eq(genAppSquareMeta.appId, appId))
         }
 
@@ -212,7 +240,14 @@ export async function appSquareRoutes(server: FastifyInstance) {
         const [app] = await tx
           .select({ id: genApps.id, name: genApps.name, ownerId: genApps.ownerId })
           .from(genApps)
-          .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), eq(genApps.status, 'published'), isNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.id, appId),
+              eq(genApps.tenantId, tenantId),
+              eq(genApps.status, 'published'),
+              isNull(genApps.deletedAt),
+            ),
+          )
           .limit(1)
         if (!app) return reply.status(404).send(error(404, '应用不存在或未发布'))
 
@@ -262,15 +297,21 @@ export async function appSquareRoutes(server: FastifyInstance) {
         const [app] = await tx
           .select({ id: genApps.id, ownerId: genApps.ownerId })
           .from(genApps)
-          .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), isNull(genApps.deletedAt)))
+          .where(
+            and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), isNull(genApps.deletedAt)),
+          )
           .limit(1)
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
-        if (app.ownerId !== user.userId) return reply.status(403).send(error(403, '只有创建者可以下架自己的应用'))
+        if (app.ownerId !== user.userId)
+          return reply.status(403).send(error(403, '只有创建者可以下架自己的应用'))
         await tx
           .update(genAppSquareMeta)
           .set({ listed: false, updatedAt: new Date() })
           .where(eq(genAppSquareMeta.appId, appId))
-        await tx.update(genApps).set({ listed: false, updatedAt: new Date() }).where(eq(genApps.id, appId))
+        await tx
+          .update(genApps)
+          .set({ listed: false, updatedAt: new Date() })
+          .where(eq(genApps.id, appId))
         return success({ appId, listed: false })
       })
     },
@@ -314,7 +355,15 @@ export async function appSquareRoutes(server: FastifyInstance) {
           ? await tx
               .select({ appId: genAppFavorites.appId })
               .from(genAppFavorites)
-              .where(and(eq(genAppFavorites.userId, user.userId), inArray(genAppFavorites.appId, rows.map((row) => row.app.id))))
+              .where(
+                and(
+                  eq(genAppFavorites.userId, user.userId),
+                  inArray(
+                    genAppFavorites.appId,
+                    rows.map((row) => row.app.id),
+                  ),
+                ),
+              )
           : []
         const favoriteSet = new Set(favorites.map((row) => row.appId))
 

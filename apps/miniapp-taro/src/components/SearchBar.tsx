@@ -31,7 +31,7 @@ export interface SearchBarProps {
 /** 圆角输入井本体样式(不含外边距与边框色,边框色由聚焦态决定) */
 // 角色档 control(=sm,4px):输入框与 web 的 searchInputWellClassName 同档,ui-control 是身份声明。
 const searchBarWellClassName =
-  'ui-control flex items-center gap-2 px-3 py-2 bg-muted rounded-md border transition-colors'
+  'ui-control flex items-center gap-sm px-md py-sm bg-muted rounded-md border transition-colors'
 
 export default function SearchBar({
   value = '',
@@ -107,10 +107,10 @@ export default function SearchBar({
       </View>
       {historyOpen && !value.trim() && history.length > 0 ? (
         <View
-          className="bg-card border border-border rounded-md p-3"
+          className="bg-card border border-border rounded-md p-md"
           style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 20 }}
         >
-          <View className="flex items-center justify-between mb-2">
+          <View className="flex items-center justify-between mb-sm">
             <Text className="text-caption text-muted-foreground">
               {t('searchHistoryPage.title')}
             </Text>
@@ -121,11 +121,11 @@ export default function SearchBar({
               {t('searchHistoryPage.clearAll')}
             </Text>
           </View>
-          <View className="flex flex-wrap gap-2">
+          <View className="flex flex-wrap gap-sm">
             {history.map((item) => (
               <View
                 key={item}
-                className="px-3 py-1 bg-muted rounded-full"
+                className="px-md py-xs bg-muted rounded-full"
                 hoverClass="opacity-60"
                 onClick={() => chooseHistory(item)}
               >

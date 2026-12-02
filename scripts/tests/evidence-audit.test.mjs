@@ -70,18 +70,18 @@ test('锚链断开(第二锚的 prevAnchor 接不上)⇒ breach', () => {
   assert.match(r.notes.join(' '), /断开/)
 })
 
-test('锚停摆 180 分钟(节律 60,容忍 120)⇒ stale', () => {
+test('锚停摆 790 分钟(默认节律 360,容忍 720)⇒ stale', () => {
   const entries = chainOf(5)
-  const r = judgeAudit({ chain: { entries, error: null }, anchors: [anchorRow(entries, null, '2026-11-25T00:00:00.000Z')], now: NOW })
+  const r = judgeAudit({ chain: { entries, error: null }, anchors: [anchorRow(entries, null, '2026-11-24T14:00:00.000Z')], now: NOW })
   assert.equal(r.state, AUDIT_STATE.STALE)
-  assert.equal(r.ageMin, 190)
+  assert.equal(r.ageMin, 790)
   assert.match(r.notes.join(' '), /锚已停/)
 })
 
 test('锚龄正好等于容忍上限 ⇒ 不判 stale(边界只拦"超过")', () => {
   const entries = chainOf(5)
-  const r = judgeAudit({ chain: { entries, error: null }, anchors: [anchorRow(entries, null, '2026-11-25T01:10:00.000Z')], now: NOW })
-  assert.equal(r.ageMin, 120)
+  const r = judgeAudit({ chain: { entries, error: null }, anchors: [anchorRow(entries, null, '2026-11-24T15:10:00.000Z')], now: NOW })
+  assert.equal(r.ageMin, 720)
   assert.equal(r.state, AUDIT_STATE.OK)
 })
 

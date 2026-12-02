@@ -212,8 +212,12 @@ async function main() {
    * 首轮 dead/5xx 已经 1.5 秒重试过;仍失败只是"这一格没答",可能是部署切流、
    * 上游瞬断、证书重载。单轮就寄信 = 假报警。`consecutiveFail` 由台账跨轮累计,
    * 到 2 说明不是单点抖动,这时才到人。
+   *
+   * 2026-12-01 再收口:蓝绿切色时旧色先停、router 状态文件晚几秒才落绿,
+   * 5 分钟内会 502 但随后自愈;2 次阈值仍在 2:05 寄出「入口 breach」。
+   * 连续 4 轮(约 15–20 分钟)仍不应答才算真实持续故障,切色抖动不再发信。
    */
-  if (alert && result.state === LIVENESS_STATE.BREACH && result.consecutiveFail >= 2) sendAlert(result, remediation)
+  if (alert && result.state === LIVENESS_STATE.BREACH && result.consecutiveFail >= 4) sendAlert(result, remediation)
   else if (alert && result.state !== LIVENESS_STATE.OK) console.error('   --alert:本轮未判定或仅首轮失败,只留痕,不寄信')
 
   /* 与调度哨兵同一口径:--alert 档退出码恒 0,不让监控器替被监控者背失败。 */

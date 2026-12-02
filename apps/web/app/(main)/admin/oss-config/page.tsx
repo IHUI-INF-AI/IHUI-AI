@@ -11,6 +11,7 @@ import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
 import { BackButton } from '@/components/common'
+import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
 
 const EMPTY: OssConfigForm = {
@@ -267,9 +268,8 @@ export default function AdminOssConfigPage() {
                 <label htmlFor="oss-config-secret-key" className="text-label text-muted-foreground">
                   SecretKey{editing ? '(留空不修改)' : ''}
                 </label>
-                <Input
+                <PasswordInput
                   id="oss-config-secret-key"
-                  type="password"
                   value={form.secretKey}
                   onChange={(e) => setForm({ ...form, secretKey: e.target.value })}
                 />

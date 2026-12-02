@@ -125,7 +125,7 @@ export default function AgentListPanel({
                   src={agent.avatar || mianLabelIcon}
                   mode="aspectFill"
                 />
-                <View className="flex-1 min-w-0">
+                <View className="flex-1 min-w-none">
                   {/* RN nameRow gap 6dp→12rpx;name fontSize 16dp→32rpx / fontWeight 600 / flex 1 */}
                   <View className="flex items-center gap-[12rpx]">
                     <Text className="text-title font-semibold text-foreground truncate flex-1">

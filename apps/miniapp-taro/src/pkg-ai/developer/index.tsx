@@ -328,7 +328,7 @@ export default function DeveloperIndex() {
         ) : null}
 
         <ScrollView
-          className="flex-1 h-0 px-[20rpx] pb-[32rpx]"
+          className="flex-1 h-none px-[20rpx] pb-[32rpx]"
           scrollY
           lowerThreshold={50}
           onScrollToLower={onScrollToLower}
@@ -347,7 +347,7 @@ export default function DeveloperIndex() {
                   src={resolveAvatarUrl(agent.agent_avatar)}
                   mode="aspectFill"
                 />
-                <View className="flex-1 ml-[18rpx] min-w-0">
+                <View className="flex-1 ml-[18rpx] min-w-none">
                   <Text className="block text-title text-[var(--color-agent-name)] overflow-hidden ihui-ellipsis whitespace-nowrap">
                     {agent.agent_name || tt('developer.index.unnamedAgent', '未命名智能体')}
                   </Text>

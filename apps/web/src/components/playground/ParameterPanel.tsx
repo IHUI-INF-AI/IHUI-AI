@@ -25,6 +25,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchPlaygroundModels } from '@/lib/playground-api'
+import { PasswordInput } from '@/components/ui/password-input'
 import type { PlaygroundParams } from './PlaygroundTypes'
 
 interface ParameterPanelProps {
@@ -117,9 +118,8 @@ export function ParameterPanel({
           <Label htmlFor="pg-api-key" className="text-label font-medium">
             API Key
           </Label>
-          <Input
+          <PasswordInput
             id="pg-api-key"
-            type="password"
             value={apiKey}
             onChange={(e) => handleApiKeyChange(e.target.value)}
             placeholder="ihui_xxx"

@@ -19,6 +19,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -1152,7 +1153,10 @@ export function LoginScreen() {
   const translateError = (err: string | null): string => {
     if (!err) return ''
     if (err.startsWith('auth.')) return t(err)
-    return err
+    // 上游网关的裸错误页（如 Cloudflare `error code: 502`）会经 ApiResult.error 原样到这里
+    // （2026-12-01 2× 真机实拍：登录横幅出现英文技术串）。中文业务文案会被原样保留，
+    // 英文/裸状态码统一归一成用户可读文案；身份判序仍由 apiFailureToText 先做。
+    return toUserFriendlyMessage(err)
   }
 
   // 合并 loading 状态(任意 tab 登录中均禁用切换)
@@ -1173,91 +1177,101 @@ export function LoginScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.body}>
-        <SharedLoginScreen
-          t={t}
-          // 基础字段
-          account={form.account}
-          password={form.password}
-          loading={unifiedLoading}
-          ssoLoading={form.ssoLoading}
-          error={translateError(form.error)}
-          onAccountChange={form.setAccount}
-          onPasswordChange={form.setPassword}
-          onLogin={handlePasswordLogin}
-          // G-958:web 预览无系统浏览器授权会话/deep link 回跳通道,不渲染"打开网页登录"按钮
-          // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
-          onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
-          colorScheme={resolvedTheme}
-          logoNode={
-            <Image
-              source={LOGO_IMAGE}
-              style={styles.logoImage}
-              resizeMode="contain"
-              accessibilityLabel="IHUI AI"
-            />
-          }
-          // welcome 品牌文字图(对齐 web AuthShell,替代纯文字 "IHUI AI")
-          // 2026-09-29 收档:原 287×43 使页头内容宽 = logo 53 + gap 10 + 287 = 350dp,而实测
-          // 视口 360dp、页面内容宽 330dp(装机截图量 tab 容器 x 15..345dp)+ header 左右外扩 10
-          // = 可用 350dp ⇒ **刚好贴满、右边距 0**,品牌文字 "IHUI INF.AI" 末字压着屏幕右缘被裁。
-          // 收到 265×40(保持原图 447:67 等比)后右侧留 ≈22dp 呼吸,与页面其余区块的 15dp 边距同族。
-          welcomeNode={<SvgXml xml={welcomeXml} width={265} height={40} />}
-          // 4-tab 配置
-          tabs={TABS}
-          defaultTab="phone"
-          onTabChange={handleTabChange}
-          // email tab
-          email={email}
-          emailCode={emailCode}
-          emailCodeSending={emailCodeSending}
-          emailCountdown={emailCountdown}
-          onEmailChange={setEmail}
-          onEmailCodeChange={setEmailCode}
-          onSendEmailCode={handleSendEmailCode}
-          onLoginByEmailCode={handleLoginByEmailCode}
-          // phone tab
-          phone={phone}
-          phoneCode={phoneCode}
-          phoneCodeSending={phoneCodeSending}
-          phoneCountdown={phoneCountdown}
-          // 区号选择器(对齐原 uniapp login 的 nation-box:默认 +86,点击展开区号列表,选中高亮)
-          nations={NATIONS.map((n) => ({ ...n, title: t(n.title) }))}
-          phoneHead={phoneHead}
-          nationShow={nationShow}
-          onToggleNationShow={() => setNationShow((v) => !v)}
-          onSelectNation={(n) => {
-            setPhoneHead(n.content)
-            setNationShow(false)
-          }}
-          onPhoneChange={(v) => setPhone(v.replace(/\D/g, '').slice(0, 11))}
-          onPhoneCodeChange={(v) => setPhoneCode(v.replace(/\D/g, '').slice(0, 6))}
-          onSendPhoneCode={handleSendPhoneCode}
-          onLoginByPhoneCode={handleLoginByPhoneCode}
-          // 运营商一键登录入口(仅已配置通道时渲染;未配置隐藏,走免费自动回填降级)
-          carrierOneClickEntry={carrierAvailable ? carrierEntryNode : undefined}
-          // 第三方登录区(按平台 + locale 动态生成)
-          thirdPartyOptions={thirdPartyOptions}
-          onThirdPartyLogin={handleThirdPartyLogin}
-          thirdPartyLoadingPlatform={thirdPartyLoadingPlatform}
-          // 协议同意
-          agreed={agreed}
-          onAgreedChange={handleAgreedChange}
-          onOpenTerms={handleOpenTerms}
-          onOpenPrivacy={handleOpenPrivacy}
-          agreementError={agreementError}
-          // 忘记密码 + 注册
-          onForgotPassword={handleForgotPassword}
-          onRegister={handleRegister}
-          // 自动登录 + 历史账号(对齐 web 密码登录;勾选后登录成功记住凭据,下次启动静默登录)
-          autoLogin={form.autoLogin}
-          onAutoLoginChange={form.setAutoLogin}
-          loginHistory={loginHistory}
-          onRemoveLoginHistory={removeLoginHistory}
-          onClearLoginHistory={clearAllLoginHistory}
-          // 密码显示/隐藏图标(对齐 web lucide Eye/EyeOff,解决 emoji 在 Windows 渲染损坏)
-          eyeIconShow={<Eye size={18} color={eyeIconColor} />}
-          eyeIconHide={<EyeOff size={18} color={eyeIconColor} />}
-        />
+        {/* 2× 字号下登录表单总高超过一屏，底部「立即注册」会被手势条切掉且原页不可滚动
+            （2026-12-01 真机实测：上滑无位移）。这里给整屏套竖向 ScrollView：
+            正常字号仍由共享页 flexGrow 填满居中，大字号时内容按真实高度撑开、可滚到底。 */}
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={styles.bodyContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <SharedLoginScreen
+            t={t}
+            // 基础字段
+            account={form.account}
+            password={form.password}
+            loading={unifiedLoading}
+            ssoLoading={form.ssoLoading}
+            error={translateError(form.error)}
+            onAccountChange={form.setAccount}
+            onPasswordChange={form.setPassword}
+            onLogin={handlePasswordLogin}
+            // G-958:web 预览无系统浏览器授权会话/deep link 回跳通道,不渲染"打开网页登录"按钮
+            // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
+            onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
+            colorScheme={resolvedTheme}
+            logoNode={
+              <Image
+                source={LOGO_IMAGE}
+                style={styles.logoImage}
+                resizeMode="contain"
+                accessibilityLabel="IHUI AI"
+              />
+            }
+            // welcome 品牌文字图(对齐 web AuthShell,替代纯文字 "IHUI AI")
+            // 2026-09-29 收档:原 287×43 使页头内容宽 = logo 53 + gap 10 + 287 = 350dp,而实测
+            // 视口 360dp、页面内容宽 330dp(装机截图量 tab 容器 x 15..345dp)+ header 左右外扩 10
+            // = 可用 350dp ⇒ **刚好贴满、右边距 0**,品牌文字 "IHUI INF.AI" 末字压着屏幕右缘被裁。
+            // 收到 265×40(保持原图 447:67 等比)后右侧留 ≈22dp 呼吸,与页面其余区块的 15dp 边距同族。
+            welcomeNode={<SvgXml xml={welcomeXml} width={265} height={40} />}
+            // 4-tab 配置
+            tabs={TABS}
+            defaultTab="phone"
+            onTabChange={handleTabChange}
+            // email tab
+            email={email}
+            emailCode={emailCode}
+            emailCodeSending={emailCodeSending}
+            emailCountdown={emailCountdown}
+            onEmailChange={setEmail}
+            onEmailCodeChange={setEmailCode}
+            onSendEmailCode={handleSendEmailCode}
+            onLoginByEmailCode={handleLoginByEmailCode}
+            // phone tab
+            phone={phone}
+            phoneCode={phoneCode}
+            phoneCodeSending={phoneCodeSending}
+            phoneCountdown={phoneCountdown}
+            // 区号选择器(对齐原 uniapp login 的 nation-box:默认 +86,点击展开区号列表,选中高亮)
+            nations={NATIONS.map((n) => ({ ...n, title: t(n.title) }))}
+            phoneHead={phoneHead}
+            nationShow={nationShow}
+            onToggleNationShow={() => setNationShow((v) => !v)}
+            onSelectNation={(n) => {
+              setPhoneHead(n.content)
+              setNationShow(false)
+            }}
+            onPhoneChange={(v) => setPhone(v.replace(/\D/g, '').slice(0, 11))}
+            onPhoneCodeChange={(v) => setPhoneCode(v.replace(/\D/g, '').slice(0, 6))}
+            onSendPhoneCode={handleSendPhoneCode}
+            onLoginByPhoneCode={handleLoginByPhoneCode}
+            // 运营商一键登录入口(仅已配置通道时渲染;未配置隐藏,走免费自动回填降级)
+            carrierOneClickEntry={carrierAvailable ? carrierEntryNode : undefined}
+            // 第三方登录区(按平台 + locale 动态生成)
+            thirdPartyOptions={thirdPartyOptions}
+            onThirdPartyLogin={handleThirdPartyLogin}
+            thirdPartyLoadingPlatform={thirdPartyLoadingPlatform}
+            // 协议同意
+            agreed={agreed}
+            onAgreedChange={handleAgreedChange}
+            onOpenTerms={handleOpenTerms}
+            onOpenPrivacy={handleOpenPrivacy}
+            agreementError={agreementError}
+            // 忘记密码 + 注册
+            onForgotPassword={handleForgotPassword}
+            onRegister={handleRegister}
+            // 自动登录 + 历史账号(对齐 web 密码登录;勾选后登录成功记住凭据,下次启动静默登录)
+            autoLogin={form.autoLogin}
+            onAutoLoginChange={form.setAutoLogin}
+            loginHistory={loginHistory}
+            onRemoveLoginHistory={removeLoginHistory}
+            onClearLoginHistory={clearAllLoginHistory}
+            // 密码显示/隐藏图标(对齐 web lucide Eye/EyeOff,解决 emoji 在 Windows 渲染损坏)
+            eyeIconShow={<Eye size={18} color={eyeIconColor} />}
+            eyeIconHide={<EyeOff size={18} color={eyeIconColor} />}
+          />
+        </ScrollView>
       </View>
       {/* WebView/H5 运营商一键登录弹层(仅 web 通道配置时打开;onMessage 把结果喂回 carrierLogin) */}
       <Modal
@@ -1419,6 +1433,11 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  bodyContent: {
+    // ScrollView 内容容器至少铺满视口：正常字号保持原「垂直居中」观感，
+    // 大字号内容高于视口时由子元素真实高度撑开，滚动可达底部。
+    flexGrow: 1,
   },
   // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
   // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。

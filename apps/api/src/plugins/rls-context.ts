@@ -179,10 +179,7 @@ export async function reserveWithDeadline<T>(
   let timer: ReturnType<typeof setTimeout> | undefined
   const reservePromise = client.reserve()
   const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error('reserve connection deadline exceeded')),
-      deadlineMs,
-    )
+    timer = setTimeout(() => reject(new Error('reserve connection deadline exceeded')), deadlineMs)
   })
   try {
     return await Promise.race([reservePromise, deadline])

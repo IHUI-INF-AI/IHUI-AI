@@ -26,6 +26,7 @@ import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
+import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 export interface GlobalFloatBoxProps {
   /** 赚米按钮回调(分享/推广) */
@@ -61,6 +62,12 @@ const ARROW_GRAY = tokens.gray[400]
 
 export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloatBoxProps) {
   const { t } = useI18n()
+  /**
+   * 登录页不挂浮窗：2× 字号下展开面板会压住「登录 / 微信登录」按钮右缘，文字竖排截断
+   * （2026-12-01 真机复现）。未登录时三个入口本就只会跳登录页，隐藏后不损失任何可达路径；
+   * 登录成功 → token 派生 isAuthenticated → 自动恢复，无需手动刷新。
+   */
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   // isOpen = true 展开(浮窗在屏幕内);false 收起(浮窗滑出,只露竖条)
   // 默认收起(false),对齐 uniapp 侧边栏初始为收回状态
   const [isOpen, setIsOpen] = useState(false)
@@ -90,6 +97,8 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
   const handleFeedback = useCallback(() => {
     onFeedback?.()
   }, [onFeedback])
+
+  if (!isAuthenticated) return null
 
   return (
     <Animated.View pointerEvents="box-none" style={[styles.root, { transform: [{ translateX }] }]}>

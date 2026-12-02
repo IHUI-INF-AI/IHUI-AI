@@ -62,6 +62,7 @@ export function TopBarPinButton() {
     <Tooltip content={label} side="bottom">
       <button
         type="button"
+        data-testid="topbar-pin-button"
         onClick={() => {
           void handleClick()
         }}

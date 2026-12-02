@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS "publish_accounts" (
   "id" BIGSERIAL PRIMARY KEY,
   "user_id" VARCHAR(64),
   "platform" VARCHAR(32) NOT NULL,
-  "nickname" VARCHAR(100),
+  "display_name" VARCHAR(100),
   "credentials_enc" TEXT NOT NULL,
   "status" VARCHAR(16) NOT NULL DEFAULT 'active',
   "last_verified_at" TIMESTAMPTZ,

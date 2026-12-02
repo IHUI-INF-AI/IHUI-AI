@@ -144,7 +144,7 @@ export function LiveScreen() {
         </View>
       </BlurTargetView>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
-      <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} />
+      <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </View>
   )
 }

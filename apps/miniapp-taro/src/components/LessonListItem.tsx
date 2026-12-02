@@ -100,7 +100,7 @@ export default function LessonListItem({
           </View>
         )}
         <View
-          className="lli-content flex-1 min-w-0 flex flex-col justify-around"
+          className="lli-content flex-1 min-w-none flex flex-col justify-around"
           style={{ marginLeft: 'var(--spacing-sm-loose)' }}
         >
           <Text className="text-body font-bold text-foreground truncate">{data.title}</Text>
@@ -158,7 +158,7 @@ export default function LessonListItem({
           </View>
         )}
         <View
-          className="lli-content flex-1 min-w-0 flex flex-col justify-around"
+          className="lli-content flex-1 min-w-none flex flex-col justify-around"
           style={{ marginLeft: 'var(--spacing-sm-loose)' }}
         >
           <Text className="text-body font-bold text-foreground truncate">{data.title}</Text>
@@ -276,13 +276,13 @@ export default function LessonListItem({
         <Text>{index + 1}</Text>
       </View>
 
-      <View className="flex-1 min-w-0">
+      <View className="flex-1 min-w-none">
         <View className="flex items-center">
           {typeIcon &&
             (data.type === 'article' ? (
               <Text className="text-label text-muted-foreground mr-sm">{typeIcon}</Text>
             ) : (
-              <Image className="w-3 h-3 mr-sm" src={typeIcon} mode="aspectFit" />
+              <Image className="w-md h-md mr-sm" src={typeIcon} mode="aspectFit" />
             ))}
           <Text
             className={`text-body truncate ${active ? 'text-primary font-medium' : 'text-foreground'}`}
@@ -339,7 +339,7 @@ export default function LessonListItem({
         </Text>
       )}
       {/* 已学完:原载体是 U+2713 勾字符摆在 text 里当状态图标 —— 改为矢量。
-          size 24rpx = text-xs(12px) 同档,color 沿用原类名的 text-primary 档,mr-2 间距保留。 */}
+          size 24rpx = text-label(12px) 同档,color 沿用原类名的 text-primary 档,mr-2 间距保留。 */}
       {data.watched && (
         <LineIcon name="check" size={24} color="var(--color-primary)" className="mr-sm" />
       )}

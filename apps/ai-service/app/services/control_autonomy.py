@@ -59,6 +59,31 @@ _PAGE_FAMILY_PREFIX = "browser_page_"
 
 _API_ENTRY_TOOLS: tuple[str, ...] = ("api_endpoints_search", "api_endpoint_call")
 
+# 桌面 App 原生内置浏览器(2026-12-01):该工具不属于 web_ui_* 四族,也不能靠
+# “选了插件才带”的客户端清单 —— 用户直接说“在内置浏览器打开知乎/截个图”时,
+# 服务端必须自己把它并进本轮工具面。判据分两段:话术命中 + 端真的申报了
+# desktopBrowserActions(见下面的 _desktop_browser_declared)。
+_DESKTOP_BROWSER_KEYWORDS: tuple[str, ...] = (
+    "内置浏览器",
+    "桌面浏览器",
+    "浏览器窗口",
+    "浏览器里",
+    "智汇ai浏览器",
+    "webview",
+    "当前网页",
+    "这个网页",
+    "当前页面",
+    "这个页面",
+    "打开网页",
+    "打开网址",
+    "网页截图",
+    "截图",
+    "知乎",
+    "企鹅号",
+    "公众号",
+    "browser",
+)
+
 # 与 packages/shared/src/utils/app-control-intent.ts 的客户端表**等价的一份 Python 移植**。
 # 为什么宁可跨语言复制一份而不"只靠正则":实测(2026-09-21)同一批措辞下,
 # conversation 的强信号正则命中 2/13,客户端关键词表命中 8/13 —— 两张网兜住的句子几乎不重叠,
@@ -246,6 +271,25 @@ def _page_family_declared(endpoints: list[dict[str, Any]]) -> bool:
     )
 
 
+def _desktop_browser_intent(text: str) -> bool:
+    """这句话是否在说桌面 App 的内置浏览器(而不是普通网页搜索/本站 UI)。"""
+    lower = text.lower()
+    return any(kw in lower for kw in _DESKTOP_BROWSER_KEYWORDS)
+
+
+def _desktop_browser_declared(endpoints: list[dict[str, Any]]) -> bool:
+    """是否有 desktop 端真的申报了 desktopBrowserActions(>0)。
+
+    与 _page_family_declared 同一口径:取 /status 的动作计数,不猜端类型。
+    旧桌面壳不带这个字段,不能被注入 —— 否则模型会拿到一个必然
+    TARGET_NOT_CONNECTED 的工具。
+    """
+    return any(
+        ep.get("endpoint") == "desktop" and int(ep.get("desktopBrowserActions") or 0) > 0
+        for ep in endpoints
+    )
+
+
 async def filter_unauthorized_page_tools(
     tools: list[str] | None,
     user_id: str | None,
@@ -318,7 +362,8 @@ async def augment_agent_tools(
         verbs = lexical_verbs
     # None(整族)与空集(无意图)是两回事,统一折成一个布尔量再判
     ui_intent: bool = verbs is None or bool(verbs)
-    if not already and mode != "always" and not ui_intent and not want_api:
+    desktop_intent = _desktop_browser_intent(text)
+    if not already and mode != "always" and not ui_intent and not want_api and not desktop_intent:
         return out or None
 
     existing = set(out)
@@ -331,6 +376,12 @@ async def augment_agent_tools(
             if name not in existing:
                 existing.add(name)
                 out.append(name)
+    # 内置浏览器不跟 web_ui_* 四族混:它由 desktop 端单独申报 desktopBrowserActions,
+    # 且登录态在用户自己的 App 窗口里。只在话术命中且端真申报时才给,fail-closed。
+    if desktop_intent and _desktop_browser_declared(await _online_endpoints(user_id)):
+        if "desktop_browser" not in existing:
+            existing.add("desktop_browser")
+            out.append("desktop_browser")
     if want_api:
         for name in _API_ENTRY_TOOLS:
             if name not in existing:

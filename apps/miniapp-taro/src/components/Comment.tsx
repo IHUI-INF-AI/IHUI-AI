@@ -60,11 +60,11 @@ export default function Comment({
             <View key={item.id} className="py-md mb-sm">
               <View className="flex items-start">
                 <Image
-                  className="w-8 h-8 mr-[20rpx] rounded-lg bg-muted"
+                  className="w-3xl h-3xl mr-[20rpx] rounded-lg bg-muted"
                   src={item.avatar || '/static/default-avatar.png'}
                   mode="aspectFill"
                 />
-                <View className="flex-1 min-w-0">
+                <View className="flex-1 min-w-none">
                   <View className="flex items-center">
                     <Text className="text-body font-medium text-foreground">
                       {item.nickname || tt('comment.anonymous', '匿名')}

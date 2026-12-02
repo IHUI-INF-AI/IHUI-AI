@@ -28,6 +28,8 @@ import * as crypto from 'node:crypto';
 import { type Tool, type ToolResult, type ToolContext, checkPathWritePermission } from './index.js';
 import { deleteFileOnToolHost, writeFileOnToolHost } from '../sandbox/tool-host.js';
 import { seekSequence, type MatchLevel } from './seek-sequence.js';
+import { locateSymbol, reindentBlock, type SymbolBlock } from './symbol-locate.js';
+import { checkStructure, formatStructureIssues, isStructureGatedPath } from './structure-check.js';
 import type { CheckpointManager } from '../checkpoints/index.js';
 import type { HunkTracker } from '../checkpoints/hunk-tracker.js';
 import {
@@ -321,14 +323,29 @@ interface AppliedBlock {
   line: number;
 }
 
-/** 应用失败的三态错误码(稳定字面量,调用方/测试读 errorType,不读中文短句) */
-export type SearchReplaceErrorCode = 'OLD_STRING_NOT_FOUND' | 'AMBIGUOUS_REPLACE';
+/**
+ * 应用失败的错误码(稳定字面量,调用方/测试读 errorType,不读中文短句)。
+ *
+ * 前三态是 search-and-replace 的老三样;后四态是第三十六轮按符号定位新增的 ——
+ * SYMBOL_* 三类失败都意味着"模型给的定位信息不足",不是"文本没抄对",
+ * 两者该走的自修路径完全不同(symbol 失败要改名字或改回 search,search 失败要抄原文)。
+ */
+export type SearchReplaceErrorCode =
+  | 'OLD_STRING_NOT_FOUND'
+  | 'AMBIGUOUS_REPLACE'
+  | 'SYMBOL_NOT_FOUND'
+  | 'SYMBOL_AMBIGUOUS'
+  | 'SYMBOL_UNCLOSED'
+  | 'SYMBOL_USAGE'
+  | 'EDIT_BREAKS_STRUCTURE';
 
 interface ApplyResult {
   result: string;
   replacements: number;
   /** 逐块回传的等级信息 —— 弱级命中必须能被调用方看见,不得只在成功文案里捎一句 */
   blocks: AppliedBlock[];
+  /** 非逐字自动定位的命中(第三十五轮):调用方必须把它顶到输出最前面,不能埋在 diff 后面 */
+  located: Array<{ line: number; score: number }>;
 }
 
 /**
@@ -352,13 +369,296 @@ export function countOccurrences(content: string, needle: string): number {
   return count;
 }
 
-/** 歧义命中文案(必须带命中数:模型要知道往上下文里加多少才算唯一) */
-function createAmbiguousReplaceMessage(matchCount: number, searchText: string): string {
-  return (
+/** 一处命中的定位结果：行号 + 该行原文 + 可唯一定位这一处的上下文块。 */
+export interface AmbiguousHitDiagnosis {
+  /** 1-based 行号（SEARCH 起点所在行） */
+  line: number;
+  /** 该行原文（超长截断，只用于给人看） */
+  lineText: string;
+  /** 扩到上限仍不唯一时为 null */
+  uniqueSnippet: string | null;
+  /** uniqueSnippet 相对原 SEARCH 向上/向下多带的行数 */
+  expandUp: number | null;
+  expandDown: number | null;
+}
+
+export interface AmbiguousReplaceDiagnosis {
+  count: number;
+  /** 命中所在行（1-based，升序） */
+  lines: number[];
+  hits: AmbiguousHitDiagnosis[];
+  /** 扩到上限、每一处仍然重复出现 —— 只有 replace_all 或更大的锚点能解 */
+  noUniqueContext: boolean;
+}
+
+/** 扩行上限：再往外扩，块就长到模型没法直接复用，也会把无关代码卷进来。 */
+const MAX_EXPAND_LINES = 3;
+/** 行原文展示上限（只影响给人看的那一行，不影响可复制的块）。 */
+const LINE_TEXT_LIMIT = 120;
+
+function buildLineStarts(content: string): number[] {
+  const starts: number[] = [0];
+  for (let i = 0; i < content.length; i += 1) {
+    if (content.charAt(i) === '\n') starts.push(i + 1);
+  }
+  return starts;
+}
+
+/** 偏移 → 1-based 行号。二分：大文件（几 MB）下线性扫会拖慢错误路径。 */
+function offsetToLine(lineStarts: readonly number[], offset: number): number {
+  let lo = 0;
+  let hi = lineStarts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    const value = lineStarts[mid] ?? 0;
+    if (value <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
+/**
+ * 诊断一次"多处命中"：告诉模型**具体在哪几行**，并给出**能直接替换回 SEARCH 位置的唯一块**。
+ *
+ * 立因（第三十轮）：旧文案只有 `Found N matches ... provide more surrounding context`，
+ * 模型只知道"多了"，不知道"多在哪、要加多少上下文才算唯一"，于是下一轮常常猜错方向
+ * ——把 SEARCH 改得更短（更歧义）或换一处不相干的代码。更狠的是它没法判断这两处是不是
+ * 同一个模板复制出来的：若是，唯一的解法是 `replace_all`，扩上下文永远不唯一。
+ *
+ * 这里把三件事一起算出来：每处命中的行号、该行原文、以及**向上/向下各扩几行就能唯一**。
+ * 扩到上限仍不唯一时把 `noUniqueContext` 置 true，文案直接劝 `replace_all`，不让模型白试。
+ */
+export function diagnoseAmbiguousReplace(content: string, searchText: string): AmbiguousReplaceDiagnosis {
+  const lineStarts = buildLineStarts(content);
+  const lines = content.split('\n');
+
+  const spans: Array<{ start: number; end: number }> = [];
+  let position = 0;
+  while (position <= content.length) {
+    const index = content.indexOf(searchText, position);
+    if (index === -1) break;
+    spans.push({ start: index, end: index + searchText.length });
+    position = index + Math.max(1, searchText.length);
+  }
+
+  const hits: AmbiguousHitDiagnosis[] = spans.map((span) => {
+    const startLine = offsetToLine(lineStarts, span.start);
+    const endLine = offsetToLine(lineStarts, Math.max(span.start, span.end - 1));
+    const lineText = (lines[startLine - 1] ?? '').slice(0, LINE_TEXT_LIMIT);
+
+    let uniqueSnippet: string | null = null;
+    let expandUp: number | null = null;
+    let expandDown: number | null = null;
+    for (let k = 1; k <= MAX_EXPAND_LINES && uniqueSnippet === null; k += 1) {
+      const from = Math.max(0, startLine - 1 - k);
+      const to = Math.min(lines.length - 1, endLine - 1 + k);
+      const block = lines.slice(from, to + 1).join('\n');
+      if (countOccurrences(content, block) === 1) {
+        uniqueSnippet = block;
+        expandUp = startLine - 1 - from;
+        expandDown = to - (endLine - 1);
+      }
+    }
+    return { line: startLine, lineText, uniqueSnippet, expandUp, expandDown };
+  });
+
+  return {
+    count: hits.length,
+    lines: hits.map((hit) => hit.line),
+    hits,
+    noUniqueContext: hits.length > 0 && hits.every((hit) => hit.uniqueSnippet === null),
+  };
+}
+
+/** 歧义命中文案(必须带命中数与行号:模型要知道往哪里加、加多少才算唯一) */
+function createAmbiguousReplaceMessage(matchCount: number, searchText: string, content: string): string {
+  const diagnosis = diagnoseAmbiguousReplace(content, searchText);
+  const head =
     `Found ${matchCount} matches of the string to replace, but replace_all is false. ` +
-    'To replace all occurrences, set replace_all to true. ' +
-    'To replace only one occurrence, provide more surrounding context to uniquely identify the instance.\n' +
-    `SEARCH: ${searchText.slice(0, 200)}`
+    `Lines: ${diagnosis.lines.join(', ')}.\n` +
+    'To replace all occurrences, set replace_all to true. ';
+  const blocks = diagnosis.hits
+    .filter((hit) => hit.uniqueSnippet !== null)
+    .map(
+      (hit) =>
+        `--- line ${hit.line} (expand up ${hit.expandUp}, down ${hit.expandDown})\n${hit.uniqueSnippet}`,
+    )
+    .join('\n\n');
+  const advice = diagnosis.noUniqueContext
+    ? 'Every surrounding block repeats too — widening SEARCH will not make it unique. Set replace_all to true, or rewrite a larger span that contains a unique anchor.'
+    : `To replace only one occurrence, reissue with SEARCH set to one of these blocks (each occurs exactly once):\n\n${blocks}`;
+  return `${head}${advice}\nSEARCH: ${searchText.slice(0, 200)}`;
+}
+
+/** 零命中时给出的"最像的一处":行号 + 可整段替换的窗口原文 + 第一处对不上的行。 */
+export interface ClosestMatchSuggestion {
+  /** 1-based 起点行 */
+  line: number;
+  /** 0..1,行级相似度(首行占三成、其余行占七成) */
+  score: number;
+  /** 第二像那一处的分数(0..1):自动应用要靠"第一名比第二名高多少"防改错地方 */
+  runnerUpScore: number;
+  /** 窗口原文 —— 可直接替换成 SEARCH */
+  block: string;
+  /** 窗口起点行的原文(超长截断) */
+  lineText: string;
+  /** 第一处对不上的行:SEARCH 里写的 vs 文件里实际写的 */
+  mismatch: { offset: number; expected: string; actual: string } | null;
+}
+
+/**
+ * 单行相似度:两边 trim 后比较。
+ *
+ * 用"公共前缀占比"而不是编辑距离:模型改错行的两种典型形态是**行号数错**
+ * (指到相邻行)和**值写错**(把 3000 写成 3001)。前者靠"整行内容是否认得出来"区分,
+ * 后者靠"前缀全对、尾部几个字符不同"给高分 —— 前缀占比对这两种都敏感,而 Levensthein
+ * 在几百字符的行上会把"改一个数字"算成很小的差异,反而失去区分力。
+ */
+function lineSimilarity(expected: string, actual: string): number {
+  const a = expected.trim();
+  const b = actual.trim();
+  if (a === b) return 1;
+  if (a === '' || b === '') return 0;
+  let i = 0;
+  const max = Math.min(a.length, b.length);
+  while (i < max && a.charAt(i) === b.charAt(i)) i += 1;
+  return i / Math.max(a.length, b.length);
+}
+
+/** 低于这个相似度就不给建议 —— 指错地方比不给建议更坏。 */
+const CLOSEST_MIN_SCORE = 0.35;
+/** 粗筛保留的起点数:大文件里不展开 O(行数 × SEARCH 行数) 的全量细算。 */
+const CLOSEST_MAX_CANDIDATES = 20;
+
+/**
+ * 零命中时找"最像的一处"。
+ *
+ * 立因(第三十一轮实测):给全文件内容 + "只改第 6 行",模型仍有**一半**把 SEARCH 指到
+ * 相邻行。它数错行之后拿到的旧文案是"未找到匹配的文本(已尝试 4 级模糊匹配)"——只知道
+ * 没命中,不知道**它想改的那段其实在第 5 行、差在哪几个字符**,于是下一轮常常把 SEARCH
+ * 改得更短(更歧义)或者换一段无关代码。
+ *
+ * 这里回的是三件事:最像的**行号**、可直接整段贴回去的**窗口原文**、以及**第一处对不上的行**
+ * (你要的 vs 文件里实际的)。模型只要把 SEARCH 换成那一段,或者照着差异改一个字符就能命中。
+ *
+ * 粗筛按首行相似度取前 20 个起点再细算:首行认不出来的窗口,后面几行再像也不是它。
+ */
+export function suggestClosestMatch(content: string, searchText: string): ClosestMatchSuggestion | null {
+  const needleLines = searchText.split('\n');
+  const haystack = content.split('\n');
+  const width = needleLines.length;
+  const firstNeedle = needleLines[0];
+  if (searchText === '' || width === 0 || firstNeedle === undefined) return null;
+  if (haystack.length < width) return null;
+
+  const coarse: Array<{ start: number; first: number }> = [];
+  for (let start = 0; start + width <= haystack.length; start += 1) {
+    coarse.push({ start, first: lineSimilarity(firstNeedle, haystack[start] ?? '') });
+  }
+  coarse.sort((x, y) => y.first - x.first || x.start - y.start);
+
+  // 收集所有候选再排序取前二:边扫边留 best 拿不到"第二名有多高",而自动应用要靠
+  // 这个差值判断"是不是唯一可能的位置"(第三十五轮判据)。
+  const evaluated: Array<{ start: number; score: number; mismatch: ClosestMatchSuggestion['mismatch'] }> = [];
+  for (const candidate of coarse.slice(0, CLOSEST_MAX_CANDIDATES)) {
+    const window = haystack.slice(candidate.start, candidate.start + width);
+    const rest: number[] = [];
+    for (let i = 1; i < width; i += 1) {
+      rest.push(lineSimilarity(needleLines[i] ?? '', window[i] ?? ''));
+    }
+    const restMean = rest.length === 0 ? candidate.first : rest.reduce((sum, v) => sum + v, 0) / rest.length;
+    // 首行占三成、其余行占七成:块已整体错位一行时,后面几行**逐行完全一致**是更强的证据,
+    // 只按首行算会把"开头像、后面全错"的窗口排到前面(第三十一轮的错行场景正是这一种)。
+    const score = width === 1 ? candidate.first : 0.3 * candidate.first + 0.7 * restMean;
+    if (score < CLOSEST_MIN_SCORE) continue;
+
+    let mismatch: ClosestMatchSuggestion['mismatch'] = null;
+    for (let i = 0; i < width; i += 1) {
+      const expected = needleLines[i] ?? '';
+      const actual = window[i] ?? '';
+      if (lineSimilarity(expected, actual) < 0.95) {
+        mismatch = {
+          offset: i + 1,
+          expected: expected.slice(0, LINE_TEXT_LIMIT),
+          actual: actual.slice(0, LINE_TEXT_LIMIT),
+        };
+        break;
+      }
+    }
+    evaluated.push({ start: candidate.start, score, mismatch });
+  }
+  if (evaluated.length === 0) return null;
+  evaluated.sort((x, y) => y.score - x.score || x.start - y.start);
+  const top = evaluated[0]!;
+  const windowOfTop = haystack.slice(top.start, top.start + width);
+  return {
+    line: top.start + 1,
+    score: top.score,
+    runnerUpScore: evaluated[1]?.score ?? 0,
+    block: windowOfTop.join('\n'),
+    lineText: (windowOfTop[0] ?? '').slice(0, LINE_TEXT_LIMIT),
+    mismatch: top.mismatch,
+  };
+}
+
+/** 行尾形态:自动定位只在"两边行尾同一类"时才动手,防止把 `,` 吃掉或把 `;` 换成别的。 */
+function lineTrailer(value: string): string {
+  const trimmed = value.trimEnd();
+  const last = trimmed.slice(-1);
+  return ',;)}]:'.includes(last) ? last : '';
+}
+
+/**
+ * 零命中时的**自动定位**(第三十五轮)。
+ *
+ * 立因(盲测实测,41 条零命中样本):模型在"没读过文件"时猜的 SEARCH,有 27% 与文件里
+ * 某一段高度相似(前缀一致、只差一个值),这种位置"最像定位"能 11/11 全中、零误判。
+ * 交给模型重发却只有 33% 能救回——差距全在"愿不愿意照抄"。能算出来的事就不该再问它一遍。
+ *
+ * 四道闸,少一道都不动手:
+ *   ① 单行 SEARCH + 单行 replace(多行块的替换语义要按行对齐,不在这里做)
+ *   ② 相似度 >= 0.65
+ *   ③ 与第二像那处的差距 >= 0.12(否则就是"两处都像",宁可不改)
+ *   ④ 两边行尾同类(见 lineTrailer)
+ *
+ * 命中也不静默:返回行号与分数,由调用方顶到输出最前面让人核对。
+ */
+const AUTO_LOCATE_MIN_SCORE = 0.65;
+const AUTO_LOCATE_MIN_GAP = 0.12;
+function tryLocateSingleLine(
+  content: string,
+  searchText: string,
+  replaceText: string,
+): { line: number; score: number; replacement: string } | null {
+  if (searchText.includes('\n') || replaceText.includes('\n')) return null;
+  if (searchText.trim() === '' || replaceText.trim() === '') return null;
+  if (lineTrailer(searchText) !== lineTrailer(replaceText)) return null;
+  const suggestion = suggestClosestMatch(content, searchText);
+  if (suggestion === null) return null;
+  if (suggestion.score < AUTO_LOCATE_MIN_SCORE) return null;
+  if (suggestion.score - suggestion.runnerUpScore < AUTO_LOCATE_MIN_GAP) return null;
+  const originalLine = content.split('\n')[suggestion.line - 1] ?? '';
+  const indent = originalLine.match(/^[ \t]*/)?.[0] ?? '';
+  // replace 自带缩进就原样用;否则沿用原行缩进,避免"改完缩进没了"这种二次错误
+  const replacement = /^[ \t]/.test(replaceText) ? replaceText : indent + replaceText.trimStart();
+  return { line: suggestion.line, score: suggestion.score, replacement };
+}
+
+/** 零命中文案(必须指路:只说"没找到"等于让模型再猜一次) */
+function createNotFoundMessage(content: string, searchText: string): string {
+  const head = `未找到匹配的文本(已尝试 4 级模糊匹配 exact/rstrip/trim/unicode):\n${searchText.slice(0, 100)}`;
+  const suggestion = suggestClosestMatch(content, searchText);
+  if (suggestion === null) {
+    return `${head}\n\n文件里也没有相近的段落。先 read_file 看看这段现在长什么样,再按原文逐字重发。`;
+  }
+  const percent = (suggestion.score * 100).toFixed(0);
+  const mismatch =
+    suggestion.mismatch === null
+      ? ''
+      : `\n对不上的是窗口第 ${suggestion.mismatch.offset} 行:\n  你要的: ${suggestion.mismatch.expected}\n  文件里: ${suggestion.mismatch.actual}`;
+  return (
+    `${head}\n\n最像的是第 ${suggestion.line} 行(相似度 ${percent}%),原文:\n${suggestion.block}` +
+    `${mismatch}\n把 SEARCH 换成上面这段原文,或先照着差异修正那一行,再重发。`
   );
 }
 
@@ -383,6 +683,7 @@ function applySearchReplace(
   let result = original;
   let replacements = 0;
   const blocks: AppliedBlock[] = [];
+  const locatedHits: Array<{ line: number; score: number }> = [];
   let match: RegExpExecArray | null;
   SEARCH_REPLACE_REGEX.lastIndex = 0;
   while ((match = SEARCH_REPLACE_REGEX.exec(patch)) !== null) {
@@ -391,7 +692,7 @@ function applySearchReplace(
     // 三态之一:**多** —— 逐字命中 >1 且未开 replace_all,歧义硬错(带命中数)
     const exactCount = countOccurrences(result, searchText);
     if (exactCount > 1 && !replaceAll) {
-      return { error: createAmbiguousReplaceMessage(exactCount, searchText), errorCode: 'AMBIGUOUS_REPLACE' };
+      return { error: createAmbiguousReplaceMessage(exactCount, searchText, result), errorCode: 'AMBIGUOUS_REPLACE' };
     }
     // 三态之二:**1**(或 replace_all 放行的多命中)—— 逐字替换
     if (exactCount > 0) {
@@ -416,8 +717,19 @@ function applySearchReplace(
     // 三态之三:**0** —— 4 级模糊匹配兜底(exact → rstrip → trim → unicode)
     const seek = seekSequence(result, searchText);
     if (!seek) {
+      // 4 级模糊都够不着时,先试一次"最像定位自动应用"(四道闸见 tryLocateSingleLine)
+      const located = tryLocateSingleLine(result, searchText, replaceText);
+      if (located !== null) {
+        const lines = result.split('\n');
+        lines[located.line - 1] = located.replacement;
+        result = lines.join('\n');
+        blocks.push({ level: 'trim', line: located.line });
+        replacements += 1;
+        locatedHits.push({ line: located.line, score: located.score });
+        continue;
+      }
       return {
-        error: `未找到匹配的文本(已尝试 4 级模糊匹配 exact/rstrip/trim/unicode):\n${searchText.slice(0, 100)}...`,
+        error: createNotFoundMessage(result, searchText),
         errorCode: 'OLD_STRING_NOT_FOUND',
       };
     }
@@ -431,7 +743,7 @@ function applySearchReplace(
   if (replacements === 0 && patch.includes('<<<<<<< SEARCH')) {
     return { error: 'patch 格式错误,未执行替换' };
   }
-  return { result, replacements, blocks };
+  return { result, replacements, blocks, located: locatedHits };
 }
 
 /**
@@ -456,10 +768,97 @@ function fuzzyMatchWarning(blocks: AppliedBlock[]): string {
   );
 }
 
+/** 符号块内零命中:给的指路必须落在**块内**,不能把模型又引回整份文件里瞎找 */
+function createScopedNotFoundMessage(block: SymbolBlock, searchText: string): string {
+  const lineCount = block.text.split('\n').length;
+  const head =
+    `在 "${block.symbol}" 块内(第 ${block.startLine}–${block.endLine} 行,共 ${lineCount} 行)没有找到这段 SEARCH` +
+    ' —— 逐字 0 处,4 级模糊也够不着。';
+  const suggestion = suggestClosestMatch(block.text, searchText);
+  if (!suggestion) {
+    return (
+      `${head}\n块内没有相近的段落。两条路:① 先用 read_file 看第 ${block.startLine}–${block.endLine} 行,` +
+      '把真实原文抄进 SEARCH;② 只给 symbol+replace,整体替换这一块。'
+    );
+  }
+  const absLine = block.startLine + suggestion.line - 1;
+  const mismatch = suggestion.mismatch
+    ? `\n第一处对不上:SEARCH 里是 ${JSON.stringify(suggestion.mismatch.expected)},块里是 ${JSON.stringify(
+        suggestion.mismatch.actual,
+      )}`
+    : '';
+  return `${head}\n块内第 ${absLine} 行(${(suggestion.score * 100).toFixed(0)}%)最接近,可以逐字改成这段:\n${suggestion.block}\n${mismatch}`;
+}
+
+/** 块内多处命中:只在块内报(整份文件的数量在这里没有意义,块外那几处本来就不该动) */
+function createScopedAmbiguousMessage(matchCount: number, searchText: string, block: SymbolBlock): string {
+  const hitLines: number[] = [];
+  let pos = block.text.indexOf(searchText);
+  while (pos !== -1 && hitLines.length < 6) {
+    hitLines.push(block.startLine + block.text.slice(0, pos).split('\n').length - 1);
+    pos = block.text.indexOf(searchText, pos + searchText.length);
+  }
+  const shown = hitLines.map((line) => `  第 ${line} 行`).join('\n');
+  return (
+    `"${block.symbol}" 块内(第 ${block.startLine}–${block.endLine} 行)这段文本命中 ${matchCount} 处:\n${shown}\n` +
+    '按块内替换不会替你挑。要么把 SEARCH 扩到块内唯一,要么确实要全改时把 replace_all 设成 true。'
+  );
+}
+
+/**
+ * 按符号执行编辑:两种形态共用一次"块定位"。
+ *
+ * 形态一 symbol+replace:整体替换该块,模型不必知道块里有什么(改整个函数就靠这条)。
+ * 形态二 symbol+search+replace:只在块内替换,唯一性**只在块内**判 ——
+ * 这就是 symbol 参数存在的理由:`return 1` 在 f 和 g 里各有一份时,整份文件判歧义,
+ * 而 "g 里的 return 1" 在 g 的块里是唯一的。
+ */
+function applySymbolEdit(
+  original: string,
+  block: SymbolBlock,
+  args: Record<string, unknown>,
+): ApplyResult | { error: string; errorCode: SearchReplaceErrorCode } {
+  const replace = args.replace as string;
+  const searchRaw = args.search;
+  const replaceAll = args.replace_all === true;
+
+  if (typeof searchRaw !== 'string') {
+    const body = reindentBlock(replace, block.indent);
+    const result = original.slice(0, block.startOffset) + body + original.slice(block.endOffset);
+    return { result, replacements: 1, blocks: [{ level: 'exact', line: block.startLine }], located: [] };
+  }
+
+  const search = searchRaw;
+  const localIndex = block.text.indexOf(search);
+  if (localIndex >= 0) {
+    const hits = countOccurrences(block.text, search);
+    const hitLine = block.startLine + block.text.slice(0, localIndex).split('\n').length - 1;
+    const nextBlock = replaceAll
+      ? block.text.split(search).join(replace)
+      : block.text.slice(0, localIndex) + replace + block.text.slice(localIndex + search.length);
+    const result = original.slice(0, block.startOffset) + nextBlock + original.slice(block.endOffset);
+    return {
+      result,
+      replacements: replaceAll ? hits : 1,
+      blocks: [{ level: 'exact', line: hitLine }],
+      located: [],
+    };
+  }
+
+  const seek = seekSequence(block.text, search);
+  if (!seek) {
+    return { error: createScopedNotFoundMessage(block, search), errorCode: 'OLD_STRING_NOT_FOUND' };
+  }
+  const hitLine = block.startLine + block.text.slice(0, seek.index).split('\n').length - 1;
+  const nextBlock = block.text.slice(0, seek.index) + replace + block.text.slice(seek.index + seek.length);
+  const result = original.slice(0, block.startOffset) + nextBlock + original.slice(block.endOffset);
+  return { result, replacements: 1, blocks: [{ level: seek.level, line: hitLine }], located: [] };
+}
+
 export function createEditFileTool(ctx: EditToolContext): Tool {
   return {
     name: 'edit_file',
-    description: '编辑文件(search-and-replace)。参数:path(文件路径),search(搜索文本),replace(替换文本),replace_all(可选,多处命中时替换全部)。或用 patch 参数传入多个 SEARCH/REPLACE 块。',
+    description: '编辑文件。两种定位方式:① search-and-replace: path + search(原文,精确匹配) + replace;② 按符号定位: path + symbol(函数名/类名/方法名,支持 Class.method) —— 只给 symbol+replace 就整体替换该块,symbol+search+replace 只在块内替换(唯一性只在块内判)。多个块用 patch。不确定原文长什么样时优先用 symbol:不用逐字复制,位置由代码结构算出来。',
     dangerLevel: 'write',
     parameters: {
       path: { type: 'string', description: '文件路径' },
@@ -467,8 +866,25 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
       replace: { type: 'string', description: '替换为的文本' },
       replace_all: { type: 'boolean', description: 'SEARCH 文本多处命中时替换全部(默认 false:多处命中报 AMBIGUOUS_REPLACE)' },
       patch: { type: 'string', description: '多个 SEARCH/REPLACE 块(格式: <<<<<<< SEARCH\\n...\\n=======\\n...\\n>>>>>>> REPLACE)' },
+      symbol: {
+        type: 'string',
+        description:
+          '符号名(function/const 函数表达式/class/interface/type/enum,或类内方法写 Class.method)。' +
+          'symbol+replace 整体替换该块;symbol+search+replace 只在块内替换。与 patch 互斥。',
+      },
     },
     required: ['path'],
+    // 第二十二轮：执行期（本文件 523 行）本来就要求"search+replace 或 patch"，但那是在
+    // 权限检查、读基线、拍快照**之后**才判 —— 模型只发一个 path，代价是一次快照 + 一次
+    // 权限往返。把同一条规则提到校验器：shadow 档能记到"模型有多常漏组"，enforce 档直接
+    // 在进工具之前拒掉并回灌修复提示。
+    // 第三十六轮补第三种合法形态 symbol+replace（整体替换一个符号块）。
+    argGroups: [
+      {
+        anyOf: [['search', 'replace'], ['patch'], ['symbol', 'replace']],
+        hint: 'edit_file 要 search+replace 两个都填,或者 patch(多个块),或者 symbol+replace(按符号整体替换)',
+      },
+    ],
     contract: {
       shape: { visibleToProvider: true, input: { type: 'object' } },
       permission: {
@@ -513,21 +929,143 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
           };
         }
         original = baseline.content;
-        const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
 
-        let patchStr: string;
-        if (args.patch) {
-          patchStr = args.patch as string;
-        } else if (args.search !== undefined && args.replace !== undefined) {
-          patchStr = `<<<<<<< SEARCH\n${args.search}\n=======\n${args.replace}\n>>>>>>> REPLACE`;
+        // 按符号定位(第三十六轮)。放在所有检查之前先解析一次:
+        // 定位失败就不该继续往下走 —— 后面的 precheck 是按"整份文件"判唯一性的,
+        // 而 symbol 的语义是"只在这个块里判",两套判据不能互相代管。
+        const symbolArg = typeof args.symbol === 'string' ? args.symbol.trim() : '';
+        let symbolBlock: SymbolBlock | null = null;
+        if (symbolArg) {
+          if (args.patch) {
+            return {
+              success: false,
+              output: '',
+              error: 'symbol 与 patch 不能同时使用：patch 里的每个块自带定位，再叠一个 symbol 会打架。二选一。',
+              errorType: 'SYMBOL_USAGE',
+            };
+          }
+          const loc = locateSymbol(original, symbolArg);
+          if (!loc.ok) {
+            return { success: false, output: '', error: loc.message, errorType: loc.code };
+          }
+          symbolBlock = loc.block;
+        }
+
+        // 单块预检(第三十三轮):失败路径不该先付一次快照的成本。
+        // 快照 = 把整份文件复制进快照目录,大文件下是实打实的写盘;而 SEARCH 命中 0 处
+        // (连 4 级模糊也够不着)或多处命中时,这份快照下一秒就被丢掉 —— 白写一次磁盘。
+        // 判据与执行期完全同源(countOccurrences / seekSequence / 同一个文案函数),不另起一套。
+        // 多块 patch 不预检:第 N 块的 SEARCH 可能依赖第 N-1 块替换后的结果,拿原文判会误报。
+        if (
+          symbolBlock === null &&
+          !args.patch &&
+          typeof args.search === 'string' &&
+          typeof args.replace === 'string'
+        ) {
+          const preHits = countOccurrences(original, args.search);
+          if (preHits === 0) {
+            if (
+              seekSequence(original, args.search) === null &&
+              tryLocateSingleLine(original, args.search, args.replace) === null
+            ) {
+              return {
+                success: false,
+                output: '',
+                error: createNotFoundMessage(original, args.search),
+                errorType: 'OLD_STRING_NOT_FOUND',
+              };
+            }
+          } else if (preHits > 1 && args.replace_all !== true) {
+            return {
+              success: false,
+              output: '',
+              error: createAmbiguousReplaceMessage(preHits, args.search, original),
+              errorType: 'AMBIGUOUS_REPLACE',
+            };
+          }
+        }
+        // 符号块内的预检:唯一性只在块内判 —— 这本来就是 symbol 参数存在的理由。
+        // 同一段 `return 1` 在 f 和 g 里各有一份时,整份文件判"歧义",
+        // 而"g 里的 return 1"在 g 的块里是唯一的那一处。
+        if (symbolBlock !== null && typeof args.search === 'string' && typeof args.replace === 'string') {
+          const inBlock = countOccurrences(symbolBlock.text, args.search);
+          if (inBlock === 0) {
+            if (seekSequence(symbolBlock.text, args.search) === null) {
+              return {
+                success: false,
+                output: '',
+                error: createScopedNotFoundMessage(symbolBlock, args.search),
+                errorType: 'OLD_STRING_NOT_FOUND',
+              };
+            }
+          } else if (inBlock > 1 && args.replace_all !== true) {
+            return {
+              success: false,
+              output: '',
+              error: createScopedAmbiguousMessage(inBlock, args.search, symbolBlock),
+              errorType: 'AMBIGUOUS_REPLACE',
+            };
+          }
+        }
+        if (symbolBlock !== null && typeof args.replace !== 'string') {
+          return {
+            success: false,
+            output: '',
+            error:
+              `已定位到 "${symbolBlock.symbol}"(第 ${symbolBlock.startLine}–${symbolBlock.endLine} 行),但缺少 replace:` +
+              '整体替换该块要给 replace,块内替换要给 search+replace。',
+            errorType: 'SYMBOL_USAGE',
+          };
+        }
+        let applied: ApplyResult;
+        if (symbolBlock !== null) {
+          const symbolic = applySymbolEdit(original, symbolBlock, args);
+          if ('error' in symbolic) {
+            return { success: false, output: '', error: symbolic.error, errorType: symbolic.errorCode };
+          }
+          applied = symbolic;
         } else {
-          return { success: false, output: '', error: '需要 search+replace 或 patch 参数' };
+          let patchStr: string;
+          if (args.patch) {
+            patchStr = args.patch as string;
+          } else if (args.search !== undefined && args.replace !== undefined) {
+            patchStr = `<<<<<<< SEARCH\n${args.search}\n=======\n${args.replace}\n>>>>>>> REPLACE`;
+          } else {
+            return { success: false, output: '', error: '需要 search+replace 或 patch 参数' };
+          }
+
+          const appliedSearch = applySearchReplace(original, patchStr, args.replace_all === true);
+          if ('error' in appliedSearch) {
+            return { success: false, output: '', error: appliedSearch.error, errorType: appliedSearch.errorCode };
+          }
+          applied = appliedSearch;
         }
 
-        const applied = applySearchReplace(original, patchStr, args.replace_all === true);
-        if ('error' in applied) {
-          return { success: false, output: '', error: applied.error, errorType: applied.errorCode };
+        // 结构闸(第三十七轮):落盘之前先问一句"这份内容还站得住吗"。
+        // 只查配对(括号/字符串/模板/注释),不看语法树 —— 编译器的活不在这里干。
+        // 只在"改之前是好的"时拦:原文本来就有结构问题(正在修一个坏文件)时拦下来
+        // 等于不让人修,那是帮倒忙。
+        if (isStructureGatedPath(filePath)) {
+          const before = checkStructure(original);
+          if (before.length === 0) {
+            const after = checkStructure(applied.result);
+            if (after.length > 0) {
+              return {
+                success: false,
+                output: '',
+                error:
+                  '这次编辑会把文件结构写坏(改之前是好的),已拦下,文件一个字都没动:\n' +
+                  `${formatStructureIssues(after)}\n` +
+                  '常见原因:整体替换一个块时漏了结尾的 } / ) / ],或者新块里的字符串、模板没闭合。' +
+                  '改法:整体替换时把整块(含闭合括号)一起写;只改块内片段时用 symbol+search+replace。',
+                errorType: 'EDIT_BREAKS_STRUCTURE',
+              };
+            }
+          }
         }
+
+        // 快照放到落盘前的最后一步:前面任何一道闸拒了,都不该先付一次磁盘复制的成本
+        const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
 
         const { startLine, endLine } = computeChangedRange(original, applied.result);
         warnConflictIfAny(ctx, abs, startLine, endLine);
@@ -545,10 +1083,24 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
         recordWriteState(execCtx, abs);
         recordHunk(ctx, abs, startLine, endLine, applied.result);
         const diff = computeUnifiedDiff(original, applied.result, filePath);
+        // 非逐字自动定位比"弱级模糊匹配"更可疑,必须排在最前面 —— 让人第一眼就想核 diff
+        const locatedWarning =
+          applied.located.length > 0
+            ? `⚠️ 非逐字命中:SEARCH 没在文件里找到,按相似度自动定位到${applied.located
+                .map((hit) => `第 ${hit.line} 行(${(hit.score * 100).toFixed(0)}%)`)
+                .join('、')}并已替换该行 —— 若不是你要改的位置,看下面的 diff 决定要不要 undo。\n\n`
+            : '';
+        // 按符号定位时把范围回给模型:它下次才好判断"是不是改对了块"
+        const symbolNote =
+          symbolBlock !== null
+            ? `, 定位 "${symbolBlock.symbol}" 第 ${symbolBlock.startLine}–${symbolBlock.endLine} 行(${
+                typeof args.search === 'string' ? '块内替换' : '整体替换'
+              })`
+            : '';
         // 弱等级命中:告警放在**最前面**,不能让它在 diff 之后被划过去看不见
         return {
           success: true,
-          output: `${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${diff}${snapshotNote}`,
+          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${symbolNote}${diff}${snapshotNote}`,
         };
       } catch (e) {
         const mapped = writeFailure(e);

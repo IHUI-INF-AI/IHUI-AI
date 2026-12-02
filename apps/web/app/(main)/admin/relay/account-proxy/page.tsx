@@ -27,9 +27,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Eye,
-  EyeOff,
-  Input,
   Label,
   Loader2,
   RefreshCw,
@@ -43,6 +40,7 @@ import {
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BackButton } from '@/components/common'
+import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
 
 const PAGE_SIZE = 20
@@ -433,26 +431,19 @@ export default function AccountProxyPage() {
 
             <div className="space-y-2">
               <Label htmlFor="ap-proxy">代理地址</Label>
-              <div className="relative">
-                <Input
-                  id="ap-proxy"
-                  type={visible ? 'text' : 'password'}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="http://user:pass@host:port 或 socks5://host:port"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="pr-9 font-mono text-label"
-                />
-                <button
-                  type="button"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
-                  onClick={() => setVisible((v) => !v)}
-                  aria-label={visible ? '隐藏代理地址' : '显示代理地址'}
-                >
-                  {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="ap-proxy"
+                visible={visible}
+                onVisibleChange={setVisible}
+                showLabel="显示代理地址"
+                hideLabel="隐藏代理地址"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="http://user:pass@host:port 或 socks5://host:port"
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono text-label"
+              />
               <p className="text-size-caption text-muted-foreground">
                 支持 http(s):// 与
                 socks5://。保存后立即用于该账号的转发、换票与巡检，其他账号不受影响。

@@ -12,6 +12,11 @@ vi.hoisted(() => {
 })
 
 import { aiImageEditRoutes } from '../ai-image-edit.js'
+import {
+  POLLINATIONS_IMAGE_BASE,
+  buildPollinationsImageUrl,
+  parsePollinationsSize,
+} from '../ai-image-edit.js'
 
 describe('AI Image Edit API', () => {
   let app: FastifyInstance
@@ -84,6 +89,57 @@ describe('AI Image Edit API', () => {
       })
       expect(res.statusCode).toBe(401)
     })
+
+    it('POST /api/ai-image/pollinations/text-to-image', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/ai-image/pollinations/text-to-image',
+      })
+      expect(res.statusCode).toBe(401)
+    })
+
+    it('POST /api/ai-image/horde/text-to-image', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/ai-image/horde/text-to-image',
+        payload: { prompt: '一只苹果' },
+      })
+      expect(res.statusCode).toBe(401)
+    })
+  })
+})
+
+describe('Pollinations 免费通道（第六十四轮）', () => {
+  it('parsePollinationsSize 认 x 与 * 两种分隔，单边夹到 2048', () => {
+    expect(parsePollinationsSize('1024x1024')).toEqual({ width: 1024, height: 1024 })
+    expect(parsePollinationsSize('1024*1024')).toEqual({ width: 1024, height: 1024 })
+    expect(parsePollinationsSize('3000x1500')).toEqual({ width: 2048, height: 1500 })
+    expect(parsePollinationsSize(' 512 × 768 ')).toEqual({ width: 512, height: 768 })
+    expect(parsePollinationsSize('乱写')).toEqual({ width: 1024, height: 1024 })
+    expect(parsePollinationsSize(undefined)).toEqual({ width: 1024, height: 1024 })
+  })
+
+  it('buildPollinationsImageUrl 把 prompt 整段编码，并带上尺寸与 seed', () => {
+    const url = buildPollinationsImageUrl('苹果 在桌上', { size: '512x768', seed: 42 })
+    expect(url.startsWith(`${POLLINATIONS_IMAGE_BASE}/`)).toBe(true)
+    expect(url).toContain(encodeURIComponent('苹果 在桌上'))
+    expect(url).not.toContain('苹果')
+    expect(url).toContain('width=512')
+    expect(url).toContain('height=768')
+    expect(url).toContain('seed=42')
+    expect(url).toContain('nologo=true')
+  })
+
+  it('seed 缺省时两次拼出的 URL 不同，不会永远回同一张', () => {
+    const a = buildPollinationsImageUrl('x', {})
+    const b = buildPollinationsImageUrl('x', {})
+    const seedOf = (u: string) => new URL(u).searchParams.get('seed')
+    expect(seedOf(a)).not.toBe(seedOf(b))
+  })
+
+  it('model 传了才进 query，不传就整条不出现', () => {
+    expect(buildPollinationsImageUrl('x', { model: 'flux' })).toContain('model=flux')
+    expect(buildPollinationsImageUrl('x', {})).not.toContain('model=')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

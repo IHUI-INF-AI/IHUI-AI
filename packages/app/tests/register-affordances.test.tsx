@@ -3,24 +3,19 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 //
-// 共享注册屏的「对齐端口」回归钉(2026-11-15)。
+// 共享注册屏的「对齐端口」回归钉(2026-11-15, 2026-11-30 跨端统一后更新)。
 //
 // 这个文件存在的理由不是"组件能渲染",而是钉住四件在别处会静默坏掉的事:
-//   1. **端口缺省必须真的什么都不做** —— `phonePrefix` / `onTogglePasswordVisible` 是
-//      为小程序薄壳新增的可选端口,RN 与 web 的既有调用方一个都没传。若缺省时仍渲染区号块
-//      或切换按钮,等于给两端白送一块 UI 位移。所以"不注入 ⇒ 不渲染"要有断言,不能只写在注释里。
-//   2. **注入后必须真的改变输入框性质** —— 密码可见性如果只翻了一个不受控的 state 而没落到
-//      输入框的 secureTextEntry 上,屏幕上看不出任何变化,而单测若只查"按钮文本变了"会全绿。
-//      这里查的是 `input[type=password]` 与 `input[type=text]` 的实际迁移,并同时确认
-//      **确认密码框不受牵连**(两枚密码框同屏,漏了这条就无法区分"改错了格子")。
-//   3. **可见文案与无障碍标签是两套键,不可互相顶替** —— 可见键 `register.show/hide` 是 2 字
-//      按钮面(受布局宽度约束),a11y 键 `a11y.showPassword/hidePassword` 描述"点它会做什么"
-//      (与 LoginScreen / ApiSettingsScreen 同一对正典)。混用会让读屏念出"显示密码"时按钮上
-//      写的是"显示",或反过来把 4 字塞进 2 字的位。两条都要分别取到。
-//   4. **两端词典都得有这些键** —— 共享屏由 `@ihui/rn-app` 提供、宿主只传自己的 t。取键名写对
-//      而词典缺键,屏幕上剩下的是裸键名,比中文更糟(与 login-screen-sso-label 同族判据)。
-//      小程序端历史上 `tt(key, fallback)` 兜着,词典缺键也看不出来 —— 正是这种"兜底遮住了缺口"
-//      让缺口能活到转壳那天。故这里不以任何一端为参照,两端逐键查实。
+//   1. **phonePrefix 缺省必须真的什么都不做** —— 它是为小程序薄壳新增的可选端口,
+//      RN 与 web 的既有调用方一个都没传。若缺省时仍渲染区号块,等于给两端白送一块 UI 位移。
+//   2. **密码眼睛必须常驻且只有一枚** —— 2026-11-30 起两枚密码框都走共享 PasswordField,
+//      不再靠 `onTogglePasswordVisible` 决定是否出现按钮;端口只驱动受控态。
+//      可见性必须真的落到 `secureTextEntry` 上(渲染成 input[type] 迁移),
+//      并确认密码框切换不牵连确认密码框。
+//   3. **无障碍标签取正典 a11y 键** —— `a11y.showPassword/hidePassword` 描述"点它会做什么",
+//      与 LoginScreen / ApiSettingsScreen / Web PasswordInput 同一对正典。
+//   4. **两端词典都得有这些键** —— 共享屏由 `@ihui/rn-app` 提供、宿主只传自己的 t。
+//      取键名写对而词典缺键,屏幕上剩下的是裸键名,比中文更糟(与 login-screen-sso-label 同族判据)。
 //
 // 判据一律落在渲染出的 DOM 与词典 JSON 上,不查截图、不查"调用过 setState"。
 
@@ -44,7 +39,7 @@ const MARKED = (key: string) => `«${key}»`
 vi.mock('lucide-react-native', () => {
   // 图标只保「有个节点」:本用例判的是端口接线,不是字形
   const Glyph = () => createElement('i')
-  return { ChevronLeft: Glyph, Check: Glyph }
+  return { ChevronLeft: Glyph, Check: Glyph, Eye: Glyph, EyeOff: Glyph }
 })
 
 vi.mock('react-native', () => {
@@ -136,13 +131,17 @@ describe('对齐端口 ①:缺省不注入 ⇒ 不新增任何 UI', () => {
     expect(r.container.textContent ?? '').not.toContain('+86')
   })
 
-  it('不传 onTogglePasswordVisible 时不渲染显示/隐藏切换(可见键一枚都不得出现)', () => {
-    const text = renderScreen().container.textContent ?? ''
+  it('不传 onTogglePasswordVisible 也始终渲染唯一一枚自绘眼睛，默认仍是密文', () => {
+    const r = renderScreen()
+    expect(
+      r.container.querySelector(`[aria-label="${MARKED('a11y.showPassword')}"]`),
+    ).not.toBeNull()
+    const text = r.container.textContent ?? ''
     expect(text).not.toContain(MARKED('register.show'))
     expect(text).not.toContain(MARKED('register.hide'))
   })
 
-  it('缺省态密码框仍是密文 —— 端口存在不等于默认放开明文', () => {
+  it('缺省态密码框仍是密文 —— 有眼睛不等于默认放开明文', () => {
     const { password, confirm } = inputs(renderScreen().container)
     expect(password.getAttribute('type')).toBe('password')
     expect(confirm.getAttribute('type')).toBe('password')
@@ -180,28 +179,31 @@ describe('对齐端口 ③:密码可见性切换(受控真回路)', () => {
     )
   }
 
-  it('初始态:密码框密文、按钮面取 register.show、a11y 取 a11y.showPassword', () => {
+  it('初始态:密码框密文、唯一眼睛取 a11y.showPassword', () => {
     const r = render(createElement(Harness, {}))
     const { password } = inputs(r.container)
     expect(password.getAttribute('type')).toBe('password')
-    expect(r.container.textContent ?? '').toContain(MARKED('register.show'))
-    expect(r.container.querySelector('[aria-label]')).not.toBeNull()
     expect(
       r.container.querySelector(`[aria-label="${MARKED('a11y.showPassword')}"]`),
     ).not.toBeNull()
+    expect(r.container.querySelector(`[aria-label="${MARKED('a11y.hidePassword')}"]`)).toBeNull()
+    expect(r.container.textContent ?? '').not.toContain(MARKED('register.show'))
   })
 
-  it('点击一次:密码框转明文、按钮面转 register.hide、a11y 转 a11y.hidePassword', () => {
+  it('点击一次:密码框转明文、眼睛 aria 转 a11y.hidePassword', () => {
     const r = render(createElement(Harness, {}))
     const toggle = r.container.querySelector(`[aria-label="${MARKED('a11y.showPassword')}"]`)
     expect(toggle).not.toBeNull()
     fireEvent.click(toggle!)
     const { password } = inputs(r.container)
     expect(password.getAttribute('type')).toBe('text')
-    expect(r.container.textContent ?? '').toContain(MARKED('register.hide'))
     expect(
       r.container.querySelector(`[aria-label="${MARKED('a11y.hidePassword')}"]`),
     ).not.toBeNull()
+    // 同屏确认密码框仍是密文，它的眼睛仍应读“显示密码”
+    expect(
+      r.container.querySelectorAll(`[aria-label="${MARKED('a11y.showPassword')}"]`),
+    ).toHaveLength(1)
   })
 
   it('再点一次回到密文 —— 必须是可来回的开关,不是一次性的', () => {
@@ -274,12 +276,13 @@ describe('对齐端口 ④:两端词典逐键查实(裸键名不得上屏)', () 
   })
 })
 
-describe('对齐端口 ⑤:源码层不得回潮', () => {
+describe('对齐端口 ⑤:共享实现不得回潮', () => {
   const src = readFileSync(SCREEN_SRC, 'utf8')
 
-  it('按钮面必须经 t() 取 register.show / register.hide,不得写死中文', () => {
-    expect(src).toMatch(/t\('register\.show'\)/)
-    expect(src).toMatch(/t\('register\.hide'\)/)
+  it('两枚密码框都必须走共享 PasswordField,不得再各画一套文字切换', () => {
+    expect((src.match(/<PasswordField/g) ?? []).length).toBe(2)
+    expect(src).not.toMatch(/register\.show/)
+    expect(src).not.toMatch(/register\.hide/)
     expect(src).not.toMatch(/'显示'/)
     expect(src).not.toMatch(/'隐藏'/)
   })
@@ -289,9 +292,10 @@ describe('对齐端口 ⑤:源码层不得回潮', () => {
     expect(src).toMatch(/t\('a11y\.hidePassword'\)/)
   })
 
-  it('两枚端口都必须有"未注入不渲染"的守卫,否则 RN/web 既有调用方会白捡一块 UI', () => {
+  it('phonePrefix 保留"未注入不渲染"守卫;密码眼睛改为常驻,不再依赖端口', () => {
     expect(src).toMatch(/phonePrefix \? \(/)
-    expect(src).toMatch(/onTogglePasswordVisible \? \(/)
+    // 端口现在只驱动受控态，不再决定眼睛是否出现
+    expect(src).toMatch(/visible=\{onTogglePasswordVisible \? passwordVisible : undefined\}/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

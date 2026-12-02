@@ -17,7 +17,7 @@ import { Appearance, useColorScheme } from 'react-native'
 import { useCallback, useEffect, type ReactNode } from 'react'
 import { createThemeStore, type ThemeMode } from '@ihui/shared/stores'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
-import { commitRnTheme, reloadForTheme } from '../theme/active-tokens'
+import { commitRnSkin, commitRnTheme, currentRnSkin, reloadForTheme } from '../theme/active-tokens'
 import { syncNativeWindColorScheme, syncWindowColorScheme } from '../theme/color-scheme-sync'
 
 // 全局单例 store(自动持久化到 AsyncStorage,默认 key = 'ihui-theme',与 web/miniapp-taro/extension 一致)
@@ -47,10 +47,33 @@ export function useTheme() {
     },
     [setTheme],
   )
+  /**
+   * 整屏皮肤(2026-12-01):'ink' = 水墨山河, null = 基准档。
+   * 与明暗档同理,皮肤是模块级 token 叠加层,必须重载 JS 才能让 86 个 StyleSheet 重新取色。
+   */
+  const setSkin = useCallback((next: 'ink' | null): void => {
+    if (commitRnSkin(next)) reloadForTheme()
+  }, [])
+  /**
+   * 明暗档 + 皮肤一次提交(设置页主题行用):两次 commit 合并成**一次**重载,
+   * 避免"先撤皮肤重载一次、再换档重载一次"的二次重启。
+   */
+  const setThemeWithSkin = useCallback(
+    (next: ThemeMode, nextSkin: 'ink' | null): void => {
+      setTheme(next)
+      const themeChanged = commitRnTheme(next)
+      const skinChanged = commitRnSkin(nextSkin)
+      if (themeChanged || skinChanged) reloadForTheme()
+    },
+    [setTheme],
+  )
   return {
     themeMode,
     resolvedTheme,
     setThemeMode,
+    skin: currentRnSkin(),
+    setSkin,
+    setThemeWithSkin,
   }
 }
 

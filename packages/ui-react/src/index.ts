@@ -14,8 +14,15 @@ export {
   __resetOverlayStack,
 } from './lib/overlay-stack'
 export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-stack'
+// lucide-react 图标由 ./icons 显式转出:web 各端仍从 @ihui/ui-react 统一取图标。
+// 不能用 `export * from 'lucide-react'`:lucide 也有 Table 图标,与下方 Table 组件同名,
+// Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
+// PasswordInput 全项目密码/密钥输入框的唯一实现(2026-11-30 统一)
+// 自带唯一一枚可切换眼睛 + 键盘可达 + 切换 type 后保持光标;文案由调用方注入 i18n。
+export { PasswordInput } from './components/password-input'
+export type { PasswordInputProps } from './components/password-input'
 // SearchInput 全项目统一搜索框(2026-09-15 立,圆角输入井唯一视觉来源,web + extension 共用)
 export { SearchInput, searchInputWellClassName } from './components/search-input'
 export type { SearchInputProps } from './components/search-input'
@@ -230,6 +237,6 @@ export type { EngineModeToggleProps } from './components/engine-mode-toggle'
 import './styles/auth-shell.css'
 import './styles/login-form.css'
 
-// 图标由 ./icons 显式转出（排除与 Table 组件重名的 Table 图标，避免 React #418）。
+// 放在全部显式导出之后:icons 只包含实际用到的图标,且已排除与组件重名的 Table。
 export * from './icons'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

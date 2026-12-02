@@ -56,11 +56,11 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
           {item.cover && (
             <Image
               src={item.cover}
-              className="w-12 h-12 rounded-lg mr-md bg-muted"
+              className="w-5xl h-5xl rounded-lg mr-md bg-muted"
               mode="aspectFill"
             />
           )}
-          <View className="flex-1 min-w-0">
+          <View className="flex-1 min-w-none">
             <View className="flex items-center">
               {item.type && (
                 <Text
@@ -74,7 +74,7 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
               <Text className="text-body font-medium text-foreground truncate flex-1">
                 {item.title}
               </Text>
-              {!item.read && <View className="w-2 h-2 rounded-full bg-destructive ml-sm" />}
+              {!item.read && <View className="w-sm h-sm rounded-full bg-destructive ml-sm" />}
             </View>
             <Text className="text-label text-muted-foreground mt-xs line-clamp-2">
               {item.content}

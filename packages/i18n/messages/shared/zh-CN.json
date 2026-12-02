@@ -709,6 +709,7 @@
     "qrLoadFailed": "二维码加载失败",
     "qrLoading": "二维码加载中...",
     "qrLogin": "扫码登录",
+    "qrLoginShort": "扫码",
     "qrNotConfigured": "{platform} 扫码登录未配置,请联系管理员",
     "qrOpenWeb": "打开网页扫码",
     "qrRefresh": "刷新二维码",

@@ -249,6 +249,13 @@ export default function Page() {
       >
         {t('eduAttendance.batchCheckIn')}
       </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => Taro.navigateTo({ url: '/pkg-user/edu-mgmt-leave/index' })}
+      >
+        {t('eduAttendance.leaveTitle')}
+      </Button>
       {noClass ? (
         <Text className="text-label text-muted-foreground">{t('eduAttendance.noClassReason')}</Text>
       ) : classIds.length > 1 ? (

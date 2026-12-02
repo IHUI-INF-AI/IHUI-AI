@@ -37,8 +37,16 @@ import {
   type TwoFactorSetup,
   type TwoFactorStatus,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnLightTokens,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { PasswordField, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -380,14 +388,16 @@ export default function SecurityCenterScreen() {
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.regenRecovery')}</Text>
               </TouchableOpacity>
-              <TextField
+              <PasswordField
                 colorScheme={resolvedTheme}
                 value={password}
                 onChangeText={setPassword}
                 placeholder={t('securityCenter.twoFactor.passwordPlaceholder')}
-                secureTextEntry
                 style={styles.input}
                 editable={!busy}
+                showLabel={t('a11y.showPassword')}
+                hideLabel={t('a11y.hidePassword')}
+                textContentType="password"
               />
               <TouchableOpacity
                 style={[styles.button, styles.dangerButton, busy && styles.buttonDisabled]}
@@ -557,7 +567,11 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     loading: { paddingVertical: rnSpacing.lg },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     scoreRow: {
@@ -568,7 +582,11 @@ function makeStyles() {
     },
     scoreValue: { fontSize: rnType.displayLg.size, fontWeight: FONT_WEIGHTS.bold },
     scoreMax: { fontSize: rnType.body.size, color: tokens.text.medium },
-    scoreLevel: { marginLeft: rnSpacing.sm, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    scoreLevel: {
+      marginLeft: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     track: {
       height: 6,
       borderRadius: rnRadius.xs,
@@ -577,7 +595,11 @@ function makeStyles() {
       marginTop: rnSpacing['xs-loose'],
     },
     trackFill: { height: '100%', borderRadius: rnRadius.xs },
-    statusOn: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.success.deepText },
+    statusOn: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.success.deepText,
+    },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -631,7 +653,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
       gap: rnSpacing['xs-loose'],
     },
-    backupTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    backupTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     backupGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     backupCode: {
       fontFamily: RN_FONT_FAMILIES.mono,
@@ -649,7 +675,11 @@ function makeStyles() {
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     rowPrimary: { fontSize: rnType.body.size, color: tokens.text.primary },
     rowSecondary: { fontSize: rnType.label.size, color: tokens.text.medium },
-    revoke: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    revoke: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     linkRow: {
       flexDirection: 'row',
       alignItems: 'center',

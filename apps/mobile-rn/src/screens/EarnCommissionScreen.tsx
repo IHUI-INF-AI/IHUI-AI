@@ -5,20 +5,26 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { View } from 'react-native'
+import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCommissionRates, getOverview, type CommissionOverview } from '@ihui/api-client'
 import { EarnCommissionScreen as SharedEarnCommissionScreen } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useHostPorts } from '../host/use-host-ports'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+// 后端 inviteUrl 恒 null;用真实 inviteCode 拼,与 InviteScreen/DistributionScreen 同一出处
+const INVITE_BASE_URL = 'https://www.aizhs.top'
 
 function EarnCommissionScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const { t } = useI18n()
+  const { onToast } = useHostPorts()
   const [overview, setOverview] = useState<CommissionOverview | null>(null)
   const [rates, setRates] = useState<{ level: string; rate: string }[]>([])
 
@@ -60,6 +66,16 @@ function EarnCommissionScreen() {
         overview={overview}
         onOpenVip={onOpenVip}
         rates={rates}
+        inviteCode={overview?.inviteCode ?? ''}
+        inviteUrl={
+          overview?.inviteCode
+            ? `${INVITE_BASE_URL}/register?inviteCode=${overview.inviteCode}`
+            : ''
+        }
+        onCopyInvite={(url) => {
+          Clipboard.setString(url)
+          onToast(t('earnCommission.copied'))
+        }}
         colorScheme={resolvedTheme}
       />
     </View>

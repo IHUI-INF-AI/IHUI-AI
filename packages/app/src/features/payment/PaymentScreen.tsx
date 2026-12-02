@@ -48,6 +48,9 @@ export interface PaymentScreenProps {
   onCancel: (orderNo: string) => void
   onRefresh: () => void
   onBack: () => void
+  /** 支付渠道(微信 App / 支付宝网页);不传则不渲染渠道切换 */
+  channel?: 'wechat' | 'alipay'
+  onChannelChange?: (channel: 'wechat' | 'alipay') => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -78,6 +81,8 @@ export function PaymentScreen({
   onCancel,
   onRefresh,
   onBack,
+  channel = 'wechat',
+  onChannelChange,
   colorScheme = 'light',
 }: PaymentScreenProps) {
   const tk = getTokens(colorScheme)
@@ -91,10 +96,36 @@ export function PaymentScreen({
         <Text style={styles.subtitle}>{t('payment.subtitle')}</Text>
       </View>
 
+      {onChannelChange ? (
+        <View style={styles.channelRow}>
+          {(['wechat', 'alipay'] as const).map((key) => (
+            <TouchableOpacity
+              key={key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: channel === key }}
+              style={[styles.channelChip, channel === key ? styles.channelChipActive : null]}
+              onPress={() => onChannelChange(key)}
+            >
+              <Text
+                style={[styles.channelText, channel === key ? styles.channelTextActive : null]}
+              >
+                {key === 'wechat'
+                  ? t('payment.channelWechat') || '微信支付'
+                  : t('payment.channelAlipay') || '支付宝'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.outlineBtn}
+            onPress={onRefresh}
+          >
             <Text style={styles.outlineBtnText}>{t('payment.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -159,7 +190,8 @@ export function PaymentScreen({
               ) : null}
               {isPending ? (
                 <View style={styles.actionWrap}>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.primaryBtn, isActioning && styles.btnDisabled]}
                     onPress={() => onPay(item)}
                     disabled={isActioning}
@@ -169,14 +201,16 @@ export function PaymentScreen({
                     </Text>
                   </TouchableOpacity>
                   <View style={styles.secondaryActions}>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onSync(item.orderNo)}
                       disabled={isActioning}
                     >
                       <Text style={styles.outlineBtnText}>{t('payment.syncStatus')}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
+                      accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onCancel(item.orderNo)}
                       disabled={isActioning}
@@ -222,6 +256,24 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    channelRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.sm,
+    },
+    channelChip: {
+      height: rnControlHeight.compact,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    channelChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    channelText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    channelTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
     errorWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     toastWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
@@ -287,7 +339,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    primaryBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    primaryBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     secondaryActions: { flexDirection: 'row', gap: rnSpacing.sm },
     flexBtn: { flex: 1 },
     btnDisabled: { opacity: 0.5 },

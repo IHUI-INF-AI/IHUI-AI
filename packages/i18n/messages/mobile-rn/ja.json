@@ -516,6 +516,7 @@
     "loginNowBtn": "今すぐログイン",
     "laterBtn": "あとで",
     "profileSaved": "プロフィールを保存しました",
+    "avatarA11y": "プロフィール画像",
     "avatarNeedPerm": "アバター変更にフォトライブラリ権限が必要です",
     "avatarUploading": "アバターアップロード中...",
     "avatarUploadFail": "アバターアップロード失敗",
@@ -602,6 +603,8 @@
     "refresh": "更新"
   },
   "payment": {
+    "channelWechat": "WeChat Pay",
+    "channelAlipay": "Alipay",
     "title": "支払い注文",
     "subtitle": "支払い注文の確認と管理",
     "loadFailed": "注文の読み込みに失敗",
@@ -987,6 +990,7 @@
     "theme_light": "ライト",
     "theme_dark": "ダーク",
     "theme_system": "システム",
+    "theme_ink": "水墨山河",
     "languageChanged": "言語が切り替わりました",
     "themeChanged": "テーマが切り替わりました",
     "checkUpdateTitle": "アップデート確認",
@@ -2083,6 +2087,13 @@
     "colLevel": "レベル"
   },
   "earnCommission": {
+
+    "pendingSettlement": "未精算",
+    "inviteTitle": "招待コード",
+    "inviteCode": "招待コード",
+    "inviteLinkPlaceholder": "招待リンクを生成中...",
+    "copy": "コピー",
+    "copied": "コピー済み",
     "title": "コミッションプラン",
     "introTitle": "友達を招待してコミッションを獲得",
     "introDesc": "コミッションプランに参加して友達を招待し会員登録してもらうと、会員費の 20% のコミッション収益が得られます",
@@ -6260,6 +6271,16 @@
     "close": "コメント閉じる"
   },
   "businesscard": {
+    "myCards": "マイカード",
+    "create": "新規作成",
+    "favorites": "お気に入りカード",
+    "emptyMine": "カードがありません。まず作成してください",
+    "emptyFavorites": "お気に入りのカードはありません",
+    "edit": "編集",
+    "share": "共有",
+    "delete": "削除",
+    "unfavorite": "お気に入り解除",
+    "loading": "読み込み中",
     "unnamed": "名無し",
     "loadFailBody": "読込失敗",
     "shareWechat": "WeChat フレンド",
@@ -6269,6 +6290,8 @@
     "updated": "名刺更新済み",
     "submitFail": "送信失敗",
     "customFail": "名刺カスタマイズ失敗",
+    "deleteConfirm": "この名刺を削除しますか？",
+    "deleteFail": "削除に失敗しました",
     "title": "マイ名刺"
   },
   "model": {
@@ -6436,6 +6459,19 @@
     "agentAssist": "Agent補助"
   },
   "eduAttendance": {
+    "leaveTitle": "休暇申請",
+    "leavePending": "承認待ち",
+    "leaveAll": "すべて",
+    "leaveApprove": "承認",
+    "leaveReject": "却下",
+    "leaveDelete": "削除",
+    "leaveEmpty": "休暇申請はありません",
+    "leaveStudent": "生徒",
+    "leavePeriod": "期間",
+    "leaveReason": "理由",
+    "leaveLoadFailed": "読み込みに失敗しました",
+    "leaveOpFailed": "操作に失敗しました",
+    "leaveDeleteConfirm": "この休暇申請を削除しますか？",
     "title": "出席管理",
     "student": "生徒",
     "statusTitle": "状態",
@@ -7638,6 +7674,7 @@
     "readyBody": "更新のダウンロードが完了しました。アプリを再起動すると反映されます。",
     "installingHint": "アプリは自動的に再起動します（通常は数秒）。",
     "restartNow": "今すぐ再起動",
+    "later": "あとで",
     "apkTitle": "新しいバージョン {{version}} があります",
     "apkBody": "現在 {{current}} → 最新 {{latest}}",
     "apkAction": "ダウンロードしてインストール",

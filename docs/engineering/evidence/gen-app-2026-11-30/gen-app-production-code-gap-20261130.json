@@ -1,5 +1,8 @@
 {
-  "kind": "production-code-release-gap",
+  "kind": "production-code-release-gap-historical",
+  "status": "superseded",
+  "supersededBy": "gen-app-prod-code-release-20261130.json",
+  "note": "Historical snapshot taken before release. Production code gap is closed; this file is kept only as pre-release evidence and must not be read as current state.",
   "generatedAt": "2026-11-30T13:20:00+08:00",
   "production": {
     "checkout": "D:\\DevEnv\\ihui-prod",

@@ -692,9 +692,9 @@ export default function ModelList({
       <View id={measureId} className="px-md py-sm" style={style}>
         {Array.from({ length: 3 }).map((_, i) => (
           <View key={i} className="flex items-center py-md animate-pulse">
-            <View className="w-10 h-10 mr-md rounded-lg bg-muted" />
+            <View className="w-4xl h-4xl mr-md rounded-lg bg-muted" />
             <View className="flex-1 space-y-sm">
-              <View className="h-3 w-1/3 rounded bg-muted" />
+              <View className="h-md w-1/3 rounded bg-muted" />
               <View className="h-[20rpx] w-2/3 rounded bg-muted" />
             </View>
           </View>
@@ -744,16 +744,16 @@ export default function ModelList({
             onClick={() => handleSelect(model)}
             hoverClass="opacity-60"
           >
-            <View className="flex items-center justify-center w-10 h-10 mr-md rounded-lg bg-muted">
+            <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
               <Text className="text-body font-medium text-muted-foreground">
                 {model.name.charAt(0)}
               </Text>
             </View>
-            <View className="flex-1 min-w-0">
+            <View className="flex-1 min-w-none">
               <View className="flex items-center">
                 <Text className="text-body font-medium text-foreground truncate">{model.name}</Text>
                 {/* 选中态:U+2713 勾字符改矢量;size 走本族勾字号单一源
-                    MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-xs 同档)× TARO_RPX_PER_PX,
+                    MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-label 同档)× TARO_RPX_PER_PX,
                     端内不另立数字;color = 原类名的 text-primary */}
                 {selected && (
                   <LineIcon
@@ -816,12 +816,12 @@ export default function ModelList({
                     onClick={() => handleSelect(model)}
                     hoverClass="opacity-60"
                   >
-                    <View className="flex items-center justify-center w-10 h-10 mr-md rounded-lg bg-muted">
+                    <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
                       <Text className="text-body font-medium text-muted-foreground">
                         {model.name.charAt(0)}
                       </Text>
                     </View>
-                    <View className="flex-1 min-w-0">
+                    <View className="flex-1 min-w-none">
                       <View className="flex items-center">
                         <Text className="text-body font-medium text-foreground truncate">
                           {model.name}

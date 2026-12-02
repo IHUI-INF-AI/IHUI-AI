@@ -5,167 +5,423 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { Download, RefreshCw, RotateCw, Sparkles } from 'lucide-react'
+import {
+  UPDATE_PROMPT,
+  formatUpdateBytes,
+  formatUpdateEta,
+  formatUpdateSpeed,
+  formatUpdateTransfer,
+} from '@ihui/design-tokens'
 import { useUpdateReady } from '@/hooks/use-update-ready'
 import { openExternalUrl } from '@/lib/tauri-bridge'
-import { cn } from '@/lib/utils'
 
 /**
- * 更新胶囊（2026-11-24 取代旧 UpdatePrompt 进度横幅；2026-11-26 补回下载细进度条）。
+ * 桌面更新提示（2026-11-30 跨端收口，第二版）。
  *
- * 两块互斥的 UI：
- * ① 下载阶段：右下角一条不打扰的细进度条（后端 download 事件的 percent），不弹窗、
- *    不抢焦点、无关闭按钮 —— 只让用户知道“正在后台下载，没卡住”。
- * ② 就绪阶段：新版本已在磁盘装好、当前进程完全没被打断时，常驻一个胶囊。
- *    用户点“立即重启”才交棒；不点也没关系，下次正常打开同样会切到新版。
- * 下载进度条与就绪胶囊绝不同时出现：一旦 ready，进度条先退场。
+ * 与移动端共用 UPDATE_PROMPT 的几何/辉光契约，并把动作收进标题区：
+ *  - 图标 40×40、圆角 10；卡圆角 12、内边距 12、纵向间距 10；
+ *  - 标题 15/22、说明 12/16、动作按钮 36 高；
+ *  - 进度 4px，填充走品牌强调色；下载包体/速率/剩余时间与更新说明都从同一张卡展示；
+ *  - 桌面只保留“右下角 372px”这一平台位置差异，移动端是顶部横幅。
+ *
+ * 下载阶段不弹窗、不抢焦点、没有操作按钮；就绪阶段把“立即重启”放在标题区右侧，
+ * 不再单独占一条底栏，正文与更新说明保持完整，不被按钮挤成省略号。
  */
 export function UpdatePrompt() {
   const t = useTranslations('common.update')
-  const { status, restarting, restart, rollbackNotice, dismissRollbackNotice, downloadPercent } =
-    useUpdateReady()
+  const {
+    status,
+    restarting,
+    restart,
+    rollbackNotice,
+    dismissRollbackNotice,
+    downloadPercent,
+    downloadBytes = 0,
+    downloadTotalBytes = 0,
+    downloadBytesPerSecond = 0,
+  } = useUpdateReady()
   const bootstrap = Boolean(status.supported && status.requiresBootstrap && status.available)
   const visible = Boolean(status.supported && status.ready && status.available)
-  // 下载进度条只在“有可用更新、后台正在下载、但还没就绪”时出现。
   const showProgress =
     Boolean(status.supported && !status.ready && status.available && !status.requiresBootstrap) &&
     typeof downloadPercent === 'number'
+
+  // 下载过程中让紫辉光做 3.6 秒一轮的微弱呼吸：桌面没有独立光层，
+  // 直接对卡片的 boxShadow 做 WAAPI 动画，避免再加一层 DOM 影响 backdrop-blur。
+  const cardRef = React.useRef<HTMLDivElement | null>(null)
+  React.useEffect(() => {
+    const card = cardRef.current
+    if (!card || !showProgress || typeof card.animate !== 'function') return
+    const pulse = UPDATE_PROMPT.halo.pulse
+    const shadow = (alpha: number): string =>
+      `0 0 0 1px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.softAlpha * alpha}), 0 8px ${UPDATE_PROMPT.halo.blur}px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.strongAlpha * alpha})`
+    const animation = card.animate(
+      [
+        { boxShadow: shadow(pulse.minOpacity) },
+        { boxShadow: shadow(pulse.maxOpacity) },
+        { boxShadow: shadow(pulse.minOpacity) },
+      ],
+      { duration: pulse.periodMs, iterations: Infinity, easing: 'ease-in-out' },
+    )
+    return () => animation.cancel()
+  }, [showProgress])
+
+  // “一会再说”后卡片缩进右上角置顶钮左侧，只剩一枚蓝色重启小钮。
+  const [minimized, setMinimized] = React.useState(false)
+  const readyCardRef = React.useRef<HTMLDivElement | null>(null)
+  React.useEffect(() => {
+    if (!visible) setMinimized(false)
+  }, [visible])
+
+  const minimizingRef = React.useRef(false)
+
+  const handleLater = React.useCallback(() => {
+    if (minimizingRef.current) return
+    const card = readyCardRef.current
+    if (!card || typeof card.animate !== 'function') {
+      setMinimized(true)
+      return
+    }
+    minimizingRef.current = true
+    card.style.pointerEvents = 'none'
+    const from = card.getBoundingClientRect()
+    const pin = document.querySelector<HTMLElement>('[data-testid="topbar-pin-button"]')
+    const targetX = pin
+      ? pin.getBoundingClientRect().left - 6 - UPDATE_PROMPT.mini.width / 2
+      : window.innerWidth - 140
+    const targetY = pin
+      ? pin.getBoundingClientRect().top + pin.getBoundingClientRect().height / 2
+      : 18
+    const scale = Math.max(0.12, UPDATE_PROMPT.mini.width / Math.max(1, from.width))
+    const dx = targetX - (from.left + from.width / 2)
+    const dy = targetY - (from.top + from.height / 2)
+    const move = card.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      ],
+      { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+    )
+    // 位移用强缓出，透明度单独延后：先让卡真正缩到钮位，再淡出。
+    // 合成一条 ease-out 曲线会把 opacity 在前 10% 就压到接近 0，看起来像“闪一下就没了”。
+    card.animate(
+      [
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: 0.55 },
+        { opacity: 0, offset: 1 },
+      ],
+      { duration: 360, easing: 'linear', fill: 'forwards' },
+    )
+    const finish = (): void => {
+      minimizingRef.current = false
+      setMinimized(true)
+    }
+    move.onfinish = finish
+    move.oncancel = finish
+  }, [])
+
   if (!visible && !bootstrap && !rollbackNotice && !showProgress) return null
-  // 下载阶段：一条细进度条，不打扰。就绪/回退/引导态都不显示它。
+
+  const pct =
+    typeof downloadPercent === 'number'
+      ? Math.max(0, Math.min(100, Math.round(downloadPercent)))
+      : 0
+  const version = status.available ?? status.current
+  const notes = status.notes?.trim() ?? ''
+
+  const shellClass =
+    'pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6'
+  const cardClass =
+    'pointer-events-auto flex w-full flex-col border border-border bg-card/95 backdrop-blur-md'
+  const cardStyle: React.CSSProperties = {
+    width: `min(${UPDATE_PROMPT.desktopWidth}px, calc(100vw - 2rem))`,
+    borderRadius: UPDATE_PROMPT.card.radius,
+    padding: UPDATE_PROMPT.card.padding,
+    gap: UPDATE_PROMPT.card.gap,
+    boxShadow: `0 0 0 1px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.softAlpha}), 0 8px ${UPDATE_PROMPT.halo.blur}px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.strongAlpha})`,
+  }
+  const iconClass =
+    'flex shrink-0 items-center justify-center bg-[var(--color-brand-accent-light)] text-[var(--color-brand-accent-deep)]'
+  const iconStyle: React.CSSProperties = {
+    width: UPDATE_PROMPT.icon.size,
+    height: UPDATE_PROMPT.icon.size,
+    borderRadius: UPDATE_PROMPT.icon.radius,
+  }
+  const titleClass = 'truncate text-[15px] font-semibold leading-[22px] text-foreground'
+  const bodyClass = 'text-xs leading-4 text-muted-foreground'
+  const metaClass = 'mt-0.5 truncate text-[11px] leading-4 text-muted-foreground/90'
+  const notesStyle: React.CSSProperties = {
+    borderRadius: UPDATE_PROMPT.notes.radius,
+    padding: `${UPDATE_PROMPT.notes.paddingY}px ${UPDATE_PROMPT.notes.paddingX}px`,
+  }
+  const actionClass =
+    'flex shrink-0 items-center justify-center bg-cta text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-default disabled:opacity-70'
+  const actionStyle: React.CSSProperties = {
+    height: UPDATE_PROMPT.action.height,
+    borderRadius: UPDATE_PROMPT.action.radius,
+    paddingInline: UPDATE_PROMPT.action.paddingX,
+    gap: UPDATE_PROMPT.action.gap,
+    fontSize: 13,
+    fontWeight: 500,
+  }
+  const laterStyle: React.CSSProperties = {
+    height: UPDATE_PROMPT.later.height,
+    borderRadius: UPDATE_PROMPT.later.radius,
+    paddingInline: UPDATE_PROMPT.later.paddingX,
+    fontSize: UPDATE_PROMPT.later.fontSize,
+    fontWeight: 500,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'rgba(127, 127, 127, 0.35)',
+    backgroundColor: 'rgba(127, 127, 127, 0.06)',
+  }
+
+  const miniButton = (
+    <button
+      type="button"
+      data-testid="update-ready-mini"
+      onClick={() => void restart()}
+      disabled={restarting}
+      className="update-mini-restart inline-flex items-center justify-center text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97] disabled:cursor-default disabled:opacity-70"
+      style={{
+        width: UPDATE_PROMPT.mini.width,
+        height: UPDATE_PROMPT.mini.height,
+        borderRadius: UPDATE_PROMPT.mini.radius,
+        padding: 0,
+        marginRight: 2,
+      }}
+      aria-label={t('readyRestart')}
+      title={t('readyRestart')}
+    >
+      <RotateCw
+        className={restarting ? 'animate-spin' : undefined}
+        style={{ width: UPDATE_PROMPT.mini.iconSize, height: UPDATE_PROMPT.mini.iconSize }}
+        strokeWidth={UPDATE_PROMPT.mini.iconStroke}
+        aria-hidden
+      />
+    </button>
+  )
+
+  if (minimized && visible) {
+    const slot =
+      typeof document === 'undefined' ? null : document.getElementById('update-ready-mini-slot')
+    if (slot) return createPortal(miniButton, slot)
+    return (
+      <div className="pointer-events-none fixed right-14 top-2 z-[80]">
+        <div className="pointer-events-auto">{miniButton}</div>
+      </div>
+    )
+  }
+
   if (showProgress && !visible && !bootstrap && !rollbackNotice) {
-    const pct = Math.max(0, Math.min(100, Math.round(downloadPercent as number)))
+    const totalBytes = Math.max(
+      0,
+      downloadTotalBytes || (typeof status.size === 'number' ? status.size : 0),
+    )
+    const downloadedBytes =
+      downloadBytes > 0 ? downloadBytes : totalBytes > 0 ? Math.round((totalBytes * pct) / 100) : 0
+    const transfer = formatUpdateTransfer(downloadedBytes, totalBytes)
+    const speed = formatUpdateSpeed(downloadBytesPerSecond)
+    const etaSeconds =
+      downloadBytesPerSecond > 0 && totalBytes > downloadedBytes
+        ? (totalBytes - downloadedBytes) / downloadBytesPerSecond
+        : 0
+    const eta = formatUpdateEta(etaSeconds)
+    const meta = [transfer, speed, eta ? t('eta', { eta }) : ''].filter(Boolean).join(' · ')
+
     return (
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6 sm:w-[372px]"
+        className={shellClass}
         data-testid="update-download-progress"
         role="status"
         aria-live="polite"
       >
-        <div className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-card backdrop-blur-md">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary">
-            <RefreshCw className="h-5 w-5 animate-spin [animation-duration:2.5s]" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-label font-medium text-foreground">{t('downloading')}</p>
-            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-xs bg-muted">
-              <div
-                className="h-full rounded-xs bg-cta transition-[width] duration-300"
-                style={{ width: `${pct}%` }}
+        <div ref={cardRef} className={cardClass} style={cardStyle}>
+          <div className="flex items-start gap-3">
+            <span className={iconClass} style={iconStyle} aria-hidden>
+              <Download
+                style={{ width: UPDATE_PROMPT.icon.glyph, height: UPDATE_PROMPT.icon.glyph }}
               />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={titleClass}>
+                {t('available')} {version}
+              </p>
+              <p className={`mt-0.5 ${bodyClass}`}>
+                {t('downloading')} {pct}%
+              </p>
+              <p className={metaClass}>{meta}</p>
             </div>
           </div>
-          <span className="shrink-0 text-label tabular-nums text-muted-foreground">{pct}%</span>
+          <div
+            className="w-full overflow-hidden bg-muted"
+            style={{
+              height: UPDATE_PROMPT.progress.height,
+              borderRadius: UPDATE_PROMPT.progress.radius,
+            }}
+          >
+            <div
+              className="h-full bg-[var(--color-brand-accent-deep)] transition-[width] duration-300"
+              style={{ width: `${pct}%`, borderRadius: UPDATE_PROMPT.progress.radius }}
+            />
+          </div>
+          {notes ? (
+            <p
+              className="line-clamp-3 bg-muted/50 text-[11px] leading-4 text-muted-foreground"
+              style={notesStyle}
+            >
+              {notes}
+            </p>
+          ) : null}
         </div>
       </div>
     )
   }
+
   if (!visible && bootstrap && !rollbackNotice) {
     return (
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6 sm:w-[372px]"
+        className={shellClass}
         data-testid="update-bootstrap-pill"
         role="status"
         aria-live="polite"
       >
-        <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-card backdrop-blur-md">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary">
-            <Sparkles className="h-5 w-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-semibold text-foreground">
-              {t('bootstrapTitle')}
-            </p>
-            <p className="mt-0.5 truncate text-label text-muted-foreground">{t('bootstrapBody')}</p>
+        <div className={cardClass} style={cardStyle}>
+          <div className="flex items-center gap-3">
+            <span className={iconClass} style={iconStyle} aria-hidden>
+              <Sparkles
+                style={{ width: UPDATE_PROMPT.icon.glyph, height: UPDATE_PROMPT.icon.glyph }}
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`truncate text-[15px] font-semibold leading-[22px] text-foreground`}>
+                {t('bootstrapTitle')}
+              </p>
+              <p className={`mt-0.5 ${bodyClass}`}>{t('bootstrapBody')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void openExternalUrl('https://aizhs.top/')}
+              className={actionClass}
+              style={actionStyle}
+            >
+              {t('bootstrapAction')}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void openExternalUrl('https://aizhs.top/')}
-            className="h-9 shrink-0 rounded-md bg-cta px-3.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
-          >
-            {t('bootstrapAction')}
-          </button>
         </div>
       </div>
     )
   }
+
   if (rollbackNotice) {
     return (
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6 sm:w-[372px]"
+        className={shellClass}
         data-testid="update-rollback-notice"
         role="status"
         aria-live="polite"
       >
-        <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-card backdrop-blur-md">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning-text">
-            <RefreshCw className="h-5 w-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-semibold text-foreground">
-              {t('rollbackNoticeTitle')}
-            </p>
-            <p className="mt-0.5 truncate text-label text-muted-foreground">
-              {t('rollbackNoticeBody', {
-                from: rollbackNotice.from,
-                to: rollbackNotice.to,
-              })}
-            </p>
+        <div className={cardClass} style={cardStyle}>
+          <div className="flex items-center gap-3">
+            <span
+              className="flex shrink-0 items-center justify-center bg-warning/10 text-warning-text"
+              style={iconStyle}
+              aria-hidden
+            >
+              <RefreshCw
+                style={{ width: UPDATE_PROMPT.icon.glyph, height: UPDATE_PROMPT.icon.glyph }}
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={titleClass}>{t('rollbackNoticeTitle')}</p>
+              <p className={`mt-0.5 ${bodyClass}`}>
+                {t('rollbackNoticeBody', { from: rollbackNotice.from, to: rollbackNotice.to })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissRollbackNotice}
+              className="flex shrink-0 items-center justify-center border border-border text-foreground transition-colors hover:bg-muted"
+              style={actionStyle}
+            >
+              {t('rollbackNoticeDismiss')}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={dismissRollbackNotice}
-            className="h-9 shrink-0 rounded-md border border-border px-3.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            {t('rollbackNoticeDismiss')}
-          </button>
         </div>
       </div>
     )
   }
 
   const rollback = status.kind === 'rollback'
-  const version = status.available ?? status.current
   const title = rollback ? t('readyRollbackTitle') : t('readyTitle')
   const body = rollback ? t('readyRollbackBody', { version }) : t('readyBody', { version })
   const action = restarting ? t('restarting') : rollback ? t('rollbackNow') : t('readyRestart')
+  const sizeBytes = typeof status.size === 'number' ? status.size : 0
 
   return (
-    <div
-      className="pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6 sm:w-[372px]"
-      data-testid="update-ready-pill"
-      role="status"
-      aria-live="polite"
-    >
-      <div
-        className={cn(
-          'pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-border',
-          'bg-card/95 p-3 shadow-card backdrop-blur-md',
-        )}
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary">
-          <Sparkles className="h-5 w-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-body font-semibold text-foreground">{title}</p>
-          <p className="mt-0.5 truncate text-label text-muted-foreground">{body}</p>
-          {status.mandatory && (
-            <p className="mt-1 truncate text-label text-warning-text">{t('mandatoryHint')}</p>
-          )}
+    <div className={shellClass} data-testid="update-ready-pill" role="status" aria-live="polite">
+      <div ref={readyCardRef} className={cardClass} style={cardStyle}>
+        <div className="flex items-start gap-3">
+          <span className={iconClass} style={iconStyle} aria-hidden>
+            <Sparkles
+              style={{ width: UPDATE_PROMPT.icon.glyph, height: UPDATE_PROMPT.icon.glyph }}
+            />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center">
+              <p
+                className={`min-w-0 flex-1 truncate text-[15px] font-semibold leading-[22px] text-foreground`}
+              >
+                {title}
+              </p>
+            </div>
+            <p className={`mt-0.5 ${bodyClass}`}>{body}</p>
+            {sizeBytes > 0 ? (
+              <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground/90">
+                {t('packageSize', { size: formatUpdateBytes(sizeBytes) })}
+              </p>
+            ) : null}
+            {status.mandatory && (
+              <p className="mt-1 text-xs leading-4 text-warning-text">{t('mandatoryHint')}</p>
+            )}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void restart()}
-          disabled={restarting}
-          className={cn(
-            'flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-cta px-3.5',
-            'text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90',
-            'disabled:cursor-default disabled:opacity-70',
+        {notes ? (
+          <p
+            className="line-clamp-3 bg-muted/50 text-[11px] leading-4 text-muted-foreground"
+            style={notesStyle}
+          >
+            {notes}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-end gap-2">
+          {status.mandatory ? null : (
+            <button
+              type="button"
+              onClick={handleLater}
+              aria-label={t('later')}
+              className="flex shrink-0 items-center justify-center transition-colors hover:bg-muted/60"
+              style={laterStyle}
+            >
+              {t('later')}
+            </button>
           )}
-        >
-          {restarting && <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-          {action}
-        </button>
+          <button
+            type="button"
+            onClick={() => void restart()}
+            disabled={restarting}
+            className={actionClass}
+            style={actionStyle}
+          >
+            {restarting && (
+              <RefreshCw className="animate-spin" style={{ width: 14, height: 14 }} aria-hidden />
+            )}
+            {action}
+          </button>
+        </div>
       </div>
     </div>
   )

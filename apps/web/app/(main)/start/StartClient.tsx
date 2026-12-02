@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import * as React from 'react'
 import {
   ArrowRight,
@@ -14,6 +15,7 @@ import {
   Image as ImageIcon,
   PenLine,
   Send,
+  Sparkles,
   Users,
   Wrench,
   type LucideIcon,
@@ -25,8 +27,9 @@ import { CAPABILITY_COUNT } from '@ihui/shared/capabilities'
 import { StartCommandBar } from '@/components/start/start-command-bar'
 import { StartReview } from '@/components/start/StartReview'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
-import { START_SERVICES, type StartServiceIcon } from '@/config/start-services'
+import { START_SERVICES, type StartService, type StartServiceIcon } from '@/config/start-services'
 import { fetchApi } from '@/lib/api'
+import { useChatStore } from '@/stores/chat'
 
 const ICONS: Record<StartServiceIcon, LucideIcon> = {
   pen: PenLine,
@@ -40,6 +43,7 @@ const ICONS: Record<StartServiceIcon, LucideIcon> = {
 }
 
 export default function StartClient() {
+  const router = useRouter()
   const [queue, setQueue] = React.useState<{
     draft: number
     scheduled: number
@@ -49,6 +53,19 @@ export default function StartClient() {
   const [overdue, setOverdue] = React.useState(0)
   const [nextScheduledAt, setNextScheduledAt] = React.useState<string | null>(null)
   const [scheduler, setScheduler] = React.useState<SchedulerSnapshot | undefined>()
+
+  const handoffToAgent = React.useCallback(
+    (service: StartService) => {
+      if (!service.agentTool) return
+      useChatStore.setState({
+        draftInput: service.agentPrompt,
+        draftAutoSend: service.agentAutoSend,
+        selectedTools: [service.agentTool],
+      })
+      router.push('/chat')
+    },
+    [router],
+  )
 
   React.useEffect(() => {
     let cancelled = false
@@ -151,29 +168,52 @@ export default function StartClient() {
           {START_SERVICES.map((service) => {
             const Icon = ICONS[service.icon]
             return (
-              <Link
-                key={service.id}
-                href={service.href}
-                aria-label={`${service.title}：${service.desc}`}
-                className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
+              <div key={service.id} className="group h-full">
                 <Card className="h-full transition-colors group-hover:bg-muted/40">
                   <CardContent className="flex h-full flex-col p-4">
-                    <Icon className="h-5 w-5 text-primary" aria-hidden />
-                    <h3 className="mt-3 text-body font-medium">{service.title}</h3>
-                    <p className="mt-1 flex-1 text-caption leading-relaxed text-muted-foreground">
-                      {service.desc}
-                    </p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-caption text-primary">
-                      进入
-                      <ArrowRight
-                        className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
-                    </span>
+                    <Link
+                      href={service.href}
+                      aria-label={`${service.title}：${service.desc}`}
+                      className="flex flex-1 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Icon className="h-5 w-5 text-primary" aria-hidden />
+                      <h3 className="mt-3 text-body font-medium">{service.title}</h3>
+                      <p className="mt-1 flex-1 text-caption leading-relaxed text-muted-foreground">
+                        {service.desc}
+                      </p>
+                    </Link>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <Link
+                        href={service.href}
+                        className="inline-flex items-center gap-1 text-caption text-primary"
+                      >
+                        进入
+                        <ArrowRight
+                          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden
+                        />
+                      </Link>
+                      {service.agentTool && (
+                        <button
+                          type="button"
+                          data-testid={`start-agent-${service.id}`}
+                          onClick={() => handoffToAgent(service)}
+                          title={
+                            service.agentAutoSend
+                              ? '点击后直接执行只读查询'
+                              : '点击后预填指令，确认再发送'
+                          }
+                          aria-label={`${service.title}：交给 AI ${service.agentAutoSend ? '直接执行' : '预填后确认'}`}
+                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {service.agentAutoSend ? 'AI 执行' : 'AI 预填'}
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
-              </Link>
+              </div>
             )
           })}
         </div>

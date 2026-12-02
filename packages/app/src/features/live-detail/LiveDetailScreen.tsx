@@ -173,7 +173,8 @@ export function LiveDetailScreen({
             </View>
           </View>
         ) : (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
             onPress={onSubscribe}
             disabled={subscribing}
@@ -235,7 +236,8 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.btnPrimary,
             styles.sendBtn,
@@ -261,7 +263,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
-    btnPrimaryText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    btnPrimaryText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     btnDisabled: { opacity: 0.5 },
     header: {
       paddingHorizontal: rnSpacing['sm-loose'],

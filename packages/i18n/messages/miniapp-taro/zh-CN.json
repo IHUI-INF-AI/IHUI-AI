@@ -4830,6 +4830,19 @@
     "date": "日期"
   },
   "eduAttendance": {
+    "leaveTitle": "请假审批",
+    "leavePending": "待审批",
+    "leaveAll": "全部",
+    "leaveApprove": "通过",
+    "leaveReject": "驳回",
+    "leaveDelete": "删除",
+    "leaveEmpty": "暂无请假记录",
+    "leaveStudent": "学生",
+    "leavePeriod": "时间",
+    "leaveReason": "事由",
+    "leaveLoadFailed": "加载失败",
+    "leaveOpFailed": "操作失败",
+    "leaveDeleteConfirm": "删除这条请假记录？",
     "statusTitle": "状态",
     "checkIn": "签到",
     "checkOut": "签退",
@@ -5556,6 +5569,8 @@
     "loadFailed": "加载订单跟踪失败"
   },
   "payment": {
+    "channelWechat": "微信支付",
+    "channelAlipay": "支付宝",
     "title": "支付订单",
     "subtitle": "查看和管理你的支付订单",
     "retry": "重试",
@@ -6804,6 +6819,13 @@
     "locked": "未解锁"
   },
   "earnCommission": {
+
+    "pendingSettlement": "待结算",
+    "inviteTitle": "邀请码",
+    "inviteCode": "邀请码",
+    "inviteLinkPlaceholder": "正在生成邀请链接...",
+    "copy": "复制",
+    "copied": "已复制",
     "title": "分佣计划",
     "introTitle": "邀请好友,赚取佣金",
     "introDesc": "加入分佣计划,邀请好友注册成为会员,即可获得会员费 20% 的佣金收益",

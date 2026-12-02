@@ -100,7 +100,8 @@ export function CirclePostScreen({
               {circles.map((c) => {
                 const active = c.id === selectedCircleId
                 return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     key={c.id}
                     onPress={() => onSelectCircle(c.id)}
                     style={active ? styles.chipActive : styles.chip}
@@ -146,18 +147,20 @@ export function CirclePostScreen({
             {images.map((img) => (
               <View key={img.key} style={styles.thumbBox}>
                 <Image source={{ uri: img.uri }} style={styles.thumb} />
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.thumbRemove}
                   accessibilityLabel="移除图片"
                   onPress={() => onRemoveImage(img.key)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <X size={14} color={tk.surface.light} />
                 </TouchableOpacity>
               </View>
             ))}
             {images.length < MAX_IMAGES ? (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.thumbAdd}
                 accessibilityLabel="添加图片"
                 onPress={onPickImage}
@@ -176,10 +179,20 @@ export function CirclePostScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
-          <TouchableOpacity accessibilityRole="button" style={styles.submitBtn} onPress={onSubmit} disabled={submitting}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.submitBtn}
+            onPress={onSubmit}
+            disabled={submitting}
+          >
             <Text style={styles.submitText}>{t('circlePostPage.submit')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onCancel} disabled={submitting}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.cancelBtn}
+            onPress={onCancel}
+            disabled={submitting}
+          >
             <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
           </TouchableOpacity>
         </View>
@@ -197,7 +210,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -292,7 +310,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    submitText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     cancelBtn: {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,

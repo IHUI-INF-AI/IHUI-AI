@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { type MemberForm, type MemberLevel, EMPTY_FORM, selectClass, api } from './types'
+import { PasswordInput } from '@/components/ui/password-input'
 
 export function MemberCreateDialog({
   open,
@@ -117,9 +118,8 @@ export function MemberCreateDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="m-password">{t('fieldPassword')}</Label>
-              <Input
+              <PasswordInput
                 id="m-password"
-                type="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder={t('passwordPlaceholder')}

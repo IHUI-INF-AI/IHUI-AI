@@ -436,6 +436,10 @@ export * from './endpoints/lsp.js'
 export * from './endpoints/knowledge-rag.js'
 export * from './endpoints/member.js'
 export * from './endpoints/memory.js'
+// 长期记忆端点(2026-12-02):自动抽取的落库面此前只有 web 有客户端,三端共用从这里起
+export * from './endpoints/longterm-memory.js'
+// 实时语音流式会话客户端(2026-12-01):对应主 API /ws/voice/stream(音频帧上行/分句 TTS 逐段下发)
+export * from './endpoints/voice-stream.js'
 export * from './endpoints/misc.js'
 // MCP 商店端点(2026-09-01 立,directory/register/external-servers)
 export * from './endpoints/mcp.js'
@@ -591,4 +595,6 @@ export * from './endpoints/cloud-runs.js'
 export * from './endpoints/article.js'
 export * from './endpoints/account-pool.js'
 export * from './endpoints/edu-ai-management.js'
+// 免费额度雷达端点(2026-11-30 立):/free-ai 页的额度列表、汇总、领取、卡册
+export * from './endpoints/free-tokens.js'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
