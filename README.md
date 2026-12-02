@@ -87,6 +87,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🔧 工程/其他:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
 - 📚 文档:名片三端补齐读数与近期更新 (c1f10feb91)
 - 🚀 新功能/改进:名片管理/编辑页补齐,复用共享管理屏 (753e223842)
 - 🔧 工程/其他:收口生产签出——品牌口号水印、图标显式导出、鸿蒙启动与 hvigor 配置 (73857c51cf)

@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-02**
+- 🔧 Chore/Other:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
 - 📚 Docs:名片三端补齐读数与近期更新 (c1f10feb91)
 - 🚀 Feature/Improvement:名片管理/编辑页补齐,复用共享管理屏 (753e223842)
 - 🔧 Chore/Other:收口生产签出——品牌口号水印、图标显式导出、鸿蒙启动与 hvigor 配置 (73857c51cf)
