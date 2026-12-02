@@ -64,8 +64,43 @@ export const RENDER_SOURCE_SLUGS: ReadonlySet<string> = new Set([
   'trae-cn-home',
 ])
 
+/**
+ * 直连（不走代理）的信源：都在国内，经代理反而绕地球一圈变慢或不通。
+ * 其余渲染源默认走本机代理——openai/groq/cursor/grok 这类站在国内直连会被 TLS 阻断。
+ */
+export const RENDER_DIRECT_SLUGS: ReadonlySet<string> = new Set([
+  'zhipu-pricing',
+  'lingma-home',
+  'trae-cn-home',
+  'feishu-cn-pricing',
+])
+
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
+}
+
+/** 给任意 Promise 加超时上限：超时返回 null，不让一条死站把整轮拖住（实测 cursor 单站卡过 449 秒）。 */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, sleep(ms).then(() => null as T | null)])
+}
+
+/**
+ * 本机代理地址。
+ *
+ * 为什么需要：cursor.com/pricing 308 跳到 grok.com，grok.com 的 TLS 在本机直连被阻断
+ * （curl exit 35），而经本机代理能拿到 403（Cloudflare 指纹拦截）——真 Edge 带完整浏览器
+ * 指纹再过这一层才拿得到页面。国内站（智谱/灵码/Trae）直连更快，调用方传 direct 跳过代理。
+ */
+function resolveRenderProxy(): string | null {
+  const explicit = process.env.IHUI_RENDER_PROXY
+  if (explicit !== undefined) return explicit.trim() || null
+  const envProxy =
+    process.env.HTTPS_PROXY ||
+    process.env.https_proxy ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy
+  if (envProxy && envProxy.trim()) return envProxy.trim()
+  return 'http://127.0.0.1:7897'
 }
 
 /**
@@ -152,11 +187,12 @@ function killTree(pid: number | null): void {
     execFileSync(taskkill, ['/PID', String(pid), '/T', '/F'], {
       windowsHide: true,
       stdio: 'ignore',
+      timeout: 8_000,
     })
   } catch (e) {
     // 进程可能已经自己退了；真失败要留痕，否则只能看着内存被啃。
     const msg = e instanceof Error ? e.message : String(e)
-    if (!msg.includes('not found') && !msg.includes('找不到')) {
+    if (!msg.includes('not found') && !msg.includes('找不到') && !msg.includes('没有找到')) {
       console.error('[free-tokens-render] taskkill 失败: ' + msg.slice(0, 200))
     }
   }
@@ -190,6 +226,7 @@ async function launchHeadlessEdge(
   chromium: { connectOverCDP: (url: string) => Promise<unknown> },
   edge: string,
   profileDir: string,
+  proxy: string | null,
 ): Promise<{ browser: RenderBrowser; ctx: RenderContext; pid: number | null }> {
   if (!existsSync(profileDir)) mkdirSync(profileDir, { recursive: true })
   const portFile = join(profileDir, 'DevToolsActivePort')
@@ -209,6 +246,7 @@ async function launchHeadlessEdge(
       '--disable-gpu',
       '--no-first-run',
       '--no-default-browser-check',
+      ...(proxy ? [`--proxy-server=${proxy}`] : []),
       '--disable-extensions',
       '--disable-background-networking',
       '--mute-audio',
@@ -229,7 +267,7 @@ async function launchHeadlessEdge(
   while (Date.now() < deadline) {
     await sleep(400)
     if (!existsSync(portFile)) continue
-    const port = Number(readFileSync(portFile, 'utf8').split('\n')[0].trim())
+    const port = Number((readFileSync(portFile, 'utf8').split('\n')[0] ?? '').trim())
     if (!Number.isInteger(port) || port <= 0) continue
     try {
       const browser = (await chromium.connectOverCDP(`http://127.0.0.1:${port}`)) as RenderBrowser
@@ -255,7 +293,7 @@ let chain: Promise<unknown> = Promise.resolve()
  */
 export async function fetchHtmlRendered(
   url: string,
-  opts: { settleMs?: number; timeoutMs?: number } = {},
+  opts: { settleMs?: number; timeoutMs?: number; direct?: boolean; overallMs?: number } = {},
 ): Promise<string | null> {
   const run = async (): Promise<string | null> => {
     sweepStaleProfilesOnce()
@@ -281,19 +319,40 @@ export async function fetchHtmlRendered(
     const profileDir = join(PROFILE_ROOT, `r-${process.pid}-${Date.now()}`)
     holder.profileDir = profileDir
     try {
-      const launched = await launchHeadlessEdge(mod.chromium, edge, profileDir)
+      const launched = await launchHeadlessEdge(
+        mod.chromium,
+        edge,
+        profileDir,
+        opts.direct ? null : resolveRenderProxy(),
+      )
       holder.browser = launched.browser
       holder.pid = launched.pid
 
       const page = await launched.ctx.newPage()
       try {
-        await page.goto(url, {
-          waitUntil: 'domcontentloaded',
-          timeout: opts.timeoutMs ?? PAGE_TIMEOUT_MS,
-        })
+        // 用 commit 而不是 domcontentloaded：cursor.com 这类站在本机直连时，
+        // domcontentloaded 65 秒都不触发（重定向链 + 地域限制），整轮就白等。
+        // commit 只要收到响应头就返回，正文交给下面的 networkidle + settle 去等。
+        await page
+          .goto(url, { waitUntil: 'commit', timeout: opts.timeoutMs ?? PAGE_TIMEOUT_MS })
+          .catch((e) => {
+            const msg = e instanceof Error ? e.message.slice(0, 160) : String(e)
+            console.error('[free-tokens-render] goto 未完成（继续取当前 DOM）: ' + msg)
+          })
         await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {})
         await sleep(opts.settleMs ?? SETTLE_MS)
-        const html = (await page.content()) as string
+        // 取 DOM 最多试三回：导航还在进行时 page.content 会抛「页面正在导航」，
+        // 隔 2 秒重试一次通常就落定了。每回都带 10 秒上限，避免死站把这里挂死。
+        let html = ''
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt > 0) await sleep(2_000)
+          const got = await withTimeout(page.content() as Promise<string>, 10_000)
+          if (got && got.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length > 300) {
+            html = got
+            break
+          }
+          if (got) html = got
+        }
         return html && html.length > 0 ? html : null
       } finally {
         await page.close().catch(() => {})
@@ -306,13 +365,16 @@ export async function fetchHtmlRendered(
       // connectOverCDP 的 browser.close() 只断开连接，不保证关掉浏览器进程；
       // 走 CDP 的 Browser.close 才是让 Edge 自己退出，再用 taskkill 兜底。
       try {
-        const session = await holder.browser?.newBrowserCDPSession?.()
-        await session?.send('Browser.close')
+        const session = await withTimeout(
+          holder.browser?.newBrowserCDPSession?.() ?? Promise.resolve(null),
+          5_000,
+        )
+        if (session) await withTimeout(session.send('Browser.close'), 5_000)
       } catch {
         /* 断开失败就靠下面的 taskkill */
       }
       try {
-        await holder.browser?.close()
+        await withTimeout(holder.browser?.close() ?? Promise.resolve(), 5_000)
       } catch {
         /* CDP 断开失败不影响结果 */
       }

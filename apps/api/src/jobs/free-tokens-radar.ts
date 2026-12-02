@@ -31,13 +31,19 @@ import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import {
   extractPageItems,
   fetchHtmlDirect,
+  fetchViaJina,
   isFeedUrl,
   isMarkdownUrl,
   parseMarkdownItems,
   parseRssItems,
+  readablePageText,
 } from '../services/free-tokens/http.js'
 import { DEFAULT_FREE_TOKEN_SOURCES } from '../services/free-tokens/sources.js'
-import { fetchHtmlRendered, RENDER_SOURCE_SLUGS } from '../services/free-tokens/render.js'
+import {
+  fetchHtmlRendered,
+  RENDER_DIRECT_SLUGS,
+  RENDER_SOURCE_SLUGS,
+} from '../services/free-tokens/render.js'
 import {
   classifyReject,
   hashText,
@@ -155,6 +161,28 @@ export async function ensureSeedSources(): Promise<number> {
   }
 
   return missing.length + changed.length
+}
+
+/**
+ * 抓一页：静态直连 → 反爬兜底（jina）。
+ *
+ * 分工：静态直连最快（一般 <1 秒，8 秒拿不到就放弃）；被 TLS 阻断或 Cloudflare 403
+ * 的站交给 r.jina.ai（约 16 秒返回渲染后的正文）。内置无头 Edge 只在
+ * IHUI_RENDER_ENABLED=1 时启用——实测过 Cloudflare 挑战要 70+ 秒、单站最坏拖到
+ * 449 秒（cursor），放默认路径上会把「每小时一轮」直接拖穿。
+ */
+async function fetchWithFallback(url: string, slug: string): Promise<string> {
+  if (process.env.IHUI_RENDER_ENABLED === '1' && RENDER_SOURCE_SLUGS.has(slug)) {
+    const rendered = await fetchHtmlRendered(url, { direct: RENDER_DIRECT_SLUGS.has(slug) })
+    if (rendered && readablePageText(rendered).length > 300) return rendered
+  }
+  try {
+    const direct = await fetchHtmlDirect(url, { timeoutMs: 8_000, retries: 1 })
+    if (readablePageText(direct).length > 300) return direct
+  } catch {
+    /* 静态拿不到（403 / TLS 阻断 / 空壳）→ 走 jina */
+  }
+  return await fetchViaJina(url)
 }
 
 /** 选出到期信源：启用且（从未抓过 或 距上次抓取超过间隔）。 */
@@ -449,9 +477,7 @@ export async function syncFreeTokenRadar(
     try {
       // SPA 空壳与 Cloudflare 拦截站走内置浏览器渲染，拿到渲染后的 DOM 再走同一套解析。
       // 渲染失败退回静态直连：宁可抓到空壳（会被预筛挡掉），也别让这个源整轮算失败。
-      const html = RENDER_SOURCE_SLUGS.has(source.slug)
-        ? ((await fetchHtmlRendered(source.url)) ?? (await fetchHtmlDirect(source.url)))
-        : await fetchHtmlDirect(source.url)
+      const html = await fetchWithFallback(source.url, source.slug)
       result.fetched++
       // 三种页面各走各的解析：清单类 markdown、RSS 订阅、普通 HTML 页面。
       // 媒体站 HTML 首页里全是栏目导航，同一条文章的标题与摘要只在 feed 里。
