@@ -22,7 +22,16 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
+# 语音的运行件（模型与 llama.cpp）放在独立目录里，和主仓分开：
+# 主仓只放代码，模型/工具几十 GB 不进 git。优先 IHUI_VOICE_ROOT，其次认现场的
+# C:\IHUI-AI-voice-new，都没有才回落到主仓自己（便于换机时按同一套目录摆放）。
+$VoiceRoot = $Root
+if ($env:IHUI_VOICE_ROOT) {
+  $VoiceRoot = $env:IHUI_VOICE_ROOT
+} elseif (Test-Path -LiteralPath 'C:\IHUI-AI-voice-new\tools\llama\llama-server.exe') {
+  $VoiceRoot = 'C:\IHUI-AI-voice-new'
+}
 $LogDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
@@ -73,8 +82,9 @@ try {
 
   # ── 8807：本地推理（llama.cpp + Qwen3-4B，CUDA 全量层）───────────────
   if (-not (Test-Port 8807)) {
-    $Exe = 'C:\IHUI-AI-voice-new\tools\llama\llama-server.exe'
-    $Model = 'C:\IHUI-AI-voice-new\models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+    $Exe = Join-Path $VoiceRoot 'tools\llama\llama-server.exe'
+    $Model = Join-Path $VoiceRoot 'models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+    $llamaDir = Join-Path $VoiceRoot 'tools\llama'
     if ((Test-Path -LiteralPath $Exe) -and (Test-Path -LiteralPath $Model)) {
       Rotate-LogPair 'voice-llama'
       $out = Join-Path $LogDir 'voice-llama.out.log'
@@ -82,7 +92,7 @@ try {
       # -np 2：两个并行槽。默认 auto 只给 1 个槽，第二个用户/第二句话必须排队，
       # 实测排队时首字从 0.86 秒涨到 6~10 秒。语音是短上下文，4096/槽足够。
       $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 -np 2 --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
-      Start-ViaCmd $cmdLine 'C:\IHUI-AI-voice-new\tools\llama'
+      Start-ViaCmd $cmdLine $llamaDir
       Write-Log 'start llama-server (8807)'
     } else {
       Write-Log 'skip llama-server: exe 或模型不在位'
@@ -93,14 +103,17 @@ try {
 
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
   if (-not (Test-Port 8808)) {
-    $Python = 'C:\IHUI-AI\apps\ai-service\.venv\Scripts\python.exe'
-    $AiDir = 'C:\IHUI-AI-voice-new\apps\ai-service'
+    $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
+    # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
+    $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }
+    $whisperDir = (Join-Path $VoiceRoot 'models\faster-whisper-base').Replace('\', '/')
+    $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { 'D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface' }
     if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
       # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
-      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR=C:/IHUI-AI-voice-new/models/faster-whisper-base" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && cd /d "{0}" && "{1}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{2}" 2>>"{3}"' -f $AiDir, $Python, $out, $err
+      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR={0}" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={1}" && cd /d "{2}" && "{3}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{4}" 2>>"{5}"' -f $whisperDir, $hfHome, $AiDir, $Python, $out, $err
       Start-ViaCmd $cmdLine $AiDir
       Write-Log 'start voice-service (8808)'
     } else {
