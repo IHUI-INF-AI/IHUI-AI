@@ -56,6 +56,29 @@ def _load_voice() -> Any:
     return _voice
 
 
+def _chunks(text: str, size: int) -> list[str]:
+    """按标点优先、长度兜底切小块，用于整段失败后的逐块补救。
+
+    piper 的中文模型对个别句子会抛 onnxruntime 内部错（2026-12-03 现场：
+    「如果你想更具体，」命中 GatherElements 索引越界，同一段文字单独读没事，
+    连着前文一起读就炸）。整段失败时切成小块逐块补，能补多少补多少 ——
+    漏几个字远好过让整场会话等一次网络超时。
+    """
+    out: list[str] = []
+    buf = ""
+    for ch in text:
+        buf += ch
+        if ch in "。！？，、；：,.!?;:" or len(buf) >= size:
+            piece = "".join(c for c in buf if c.isalnum())
+            if piece:
+                out.append(piece)
+            buf = ""
+    piece = "".join(c for c in buf if c.isalnum())
+    if piece:
+        out.append(piece)
+    return out
+
+
 def _synthesize_wav_sync(text: str) -> bytes:
     voice = _load_voice()
     # 空文本 / 纯标点会让 phonemizer 产出 0 长度序列，onnxruntime 的 Reshape 节点
@@ -73,8 +96,26 @@ def _synthesize_wav_sync(text: str) -> bytes:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(int(getattr(voice.config, "sample_rate", 22050)))
-        voice.synthesize_wav(text, wav)
+        if not _write_frames(voice, text, wav):
+            return b""
     return buffer.getvalue()
+
+
+def _write_frames(voice: Any, text: str, wav: Any) -> bool:
+    """把 text 合成进已打开的 wav；整段失败就切小块逐块补。返回是否写进了任何音频。"""
+    try:
+        voice.synthesize_wav(text, wav)
+        return True
+    except Exception as e:  # noqa: BLE001 - 单段失败不上升为链路故障
+        logger.warning("[tts-piper] 整段合成失败(%d 字)，改逐块补: %s", len(text), e)
+    wrote = False
+    for piece in _chunks(text, 4):
+        try:
+            voice.synthesize_wav(piece, wav)
+            wrote = True
+        except Exception as e2:  # noqa: BLE001 - 小块也失败就跳过这几字
+            logger.warning("[tts-piper] 小块合成失败: %r %s", piece, e2)
+    return wrote
 
 
 async def synthesize_wav(text: str) -> bytes:

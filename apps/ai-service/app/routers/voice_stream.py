@@ -229,7 +229,12 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
         seg_len = i + 1 - start
         if seg_len < min_chars:
             continue
-        if ch in _SPEAK_HARD_BREAKS or ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+        if ch in _SPEAK_HARD_BREAKS:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
             piece = buf[start : i + 1].strip()
             if piece:
                 out.append(piece)
@@ -407,6 +412,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
 
     buffer = bytearray()  # 未 commit 的 PCM
+    leftover = bytearray()  # 不足一帧的尾巴
     thread_id = ""
     tts_voice = _VOICE_WHITELIST_FALLBACK
     stt_language: str | None = None
@@ -479,10 +485,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         }
                     )
                     continue
-                if first_audio[0] is None:
-                    first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                # 本地合成对个别句子整段失败、连小块补救也全空时，这里会拿到空字节。
+                # 照样发字幕（文本已经生成，用户看得见），但不发二进制帧 ——
+                # 空音频帧会让客户端解码报错，而为了让这几个字出声去走一次网络回落，
+                # 代价是一次 30 秒级超时（2026-12-03 现场：4 段全回落，探针 75 秒没等到收尾）。
                 await conn.text({"type": "segment_start", "index": index, "text": segment})
-                await conn.binary(audio)
+                if audio:
+                    if first_audio[0] is None:
+                        first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                    await conn.binary(audio)
                 await conn.text({"type": "segment_end", "index": index})
                 emitted[0] += 1
 
