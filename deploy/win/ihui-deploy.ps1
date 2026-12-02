@@ -406,7 +406,9 @@ function Protect-NotifyOutput {
 function Invoke-BrandMail {
     # 邮件的唯一出口。返回 $true = 已送达(契约:--strict 下 exit 0 即成功,失败/未配置 exit 1)。
     # -Plain = 同一传输层但不套品牌模板(正文原样),只由 Send-EmailNotify 在品牌通道失败后使用。
-    param([string]$Subject, [string]$BodyText, [switch]$Plain)
+    # 2026-12-03:severity 必须由调用方传入。旧写法在这里写死 critical ⇒ 入口抖动这类
+    # warning 级告警也以 [CRITICAL] 到人,与真实故障混成一片(见 Invoke-FailNotify 的 $Title)。
+    param([string]$Subject, [string]$BodyText, [switch]$Plain, [string]$Severity = 'critical')
     $channel = if ($Plain) { '降级纯文本' } else { '品牌模板' }
     $node = Resolve-NodeExe
     if (-not $node) { Log "MAIL  $channel 通道不可用:node.exe 未找到(PATH 与绝对路径兜底均落空)"; return $false }
@@ -424,7 +426,7 @@ function Invoke-BrandMail {
         $msgFile = Join-Path $BrandNotifyMsgDir "$((Get-Date).ToString('yyyyMMdd-HHmmss-fff')).txt"
         [System.IO.File]::WriteAllText($msgFile, $text, [System.Text.UTF8Encoding]::new($false))
         $argv = @($BrandTsxEntry, $BrandNotifyScript,
-            '--to', $NotifyEmailTo, '--title', $Subject, '--severity', 'critical',
+            '--to', $NotifyEmailTo, '--title', $Subject, '--severity', $Severity,
             '--source', 'ihui-deployloop', '--message-file', $msgFile, '--strict')
         if ($Plain) { $argv += '--plain' }
         # 临时把 EAP 降为 Continue:本文件用法注释允许运维用 powershell.exe(5.1)直接跑,而 5.1 下
@@ -452,13 +454,15 @@ function Invoke-BrandMail {
 function Send-EmailNotify {
     # 纯发送,不碰计数。返回 $true=已发送。签名与语义与旧版一致(Fail 钩子与运维日志解读依赖它),
     # 内部改为两条通道同源于品牌脚本:先套「智汇通报」模板,失败再用 --plain 降级发纯文本。
-    param([string]$subject,[string]$text)
-    if (Invoke-BrandMail -Subject $subject -BodyText $text) {
+    # 2026-12-03:补 -severity 透传。标题与级别是两件事:停服类才是 critical,
+    # 入口抖动 / 迁移待应用 / 健康未证明这类只该是 warning。
+    param([string]$subject,[string]$text,[string]$severity = 'critical')
+    if (Invoke-BrandMail -Subject $subject -BodyText $text -Severity $severity) {
         Log "MAIL  邮件告警已发送至 $NotifyEmailTo (品牌模板)"
         return $true
     }
     Log "MAIL  品牌模板通道失败,转 --plain 降级重试"
-    if (Invoke-BrandMail -Subject $subject -BodyText $text -Plain) {
+    if (Invoke-BrandMail -Subject $subject -BodyText $text -Plain -Severity $severity) {
         Log "MAIL  邮件告警已发送至 $NotifyEmailTo (降级纯文本)"
         return $true
     }
@@ -480,7 +484,11 @@ function Test-AlertQuietWindow {
     return @{ InWindow = $in; Note = "静默窗=$AlertQuietStart-$AlertQuietEnd 当前=$($t.ToString('hh\:mm'))" }
 }
 function Invoke-FailNotify {
-    param([string]$m, [string]$Detail = '', [switch]$Stall, [string]$Severity = 'critical', [string]$Reason = '')
+    # 本轮追加(机主诉求):$Title 是"这封到底在说什么"的唯一来源。旧写法把标题写死成「部署失败」,
+    # 于是入口抖动(发布已成功)、迁移待应用、健康未证明全都伪装成"部署失败"到人 ——
+    # 收信人无法从标题区分"真没发上去"与"发上去了但边缘抖了一下"。默认值只服务 Fail():
+    # 那一支确实以未切流收场。非部署失败类调用方必须显式给 -Title。
+    param([string]$m, [string]$Detail = '', [switch]$Stall, [string]$Severity = 'critical', [string]$Reason = '', [string]$Title = '【生产环境】部署失败')
     # 去重逻辑住在共享模块 deploy/win/alert-dedup.ps1(**按签名分槽**持久),本函数只负责发送。
     # 2026-09-28 之前的这里是"单槽"实现:状态文件只存最后一条签名,于是同一故障的两条措辞
     # ("远端分叉需人工收敛" / "有未提交文件挡住 ff")随现场交替出现时,每次交替都①被当成
@@ -561,8 +569,8 @@ function Invoke-FailNotify {
     if ($reasonText.Length -gt 160) { $reasonText = $reasonText.Substring(0, 160) + '…' }
     $reasonBlock = if ($reasonText) { "`n本轮病因: $reasonText" } else { '' }
     try {
-        $mailOk = Send-EmailNotify -subject "【生产环境】部署失败" `
-            -text "IHUI-AI 生产部署失败(运维邮件告警)`n`n原因: $m$reasonBlock$repeatNote$detailBlock`n时间: $nowTxt`n处置: 已自动回滚或保持当前在线版本`n排查: 服务 IHUI-DEPLOYLOOP / NSSM 日志,或 ssh 后执行 deploy\win\ihui-deploy.ps1 -diagnose"
+        $mailOk = Send-EmailNotify -subject $Title -severity $Severity `
+            -text "${Title}(运维邮件告警)`n`n原因: $m$reasonBlock$repeatNote$detailBlock`n时间: $nowTxt`n处置: 真失败轮已自动回滚或保持当前在线版本;入口/迁移/未证明类告警不代表发布失败,按原因中的下一步处理`n排查: 服务 IHUI-DEPLOYLOOP / NSSM 日志,或 ssh 后执行 deploy\win\ihui-deploy.ps1 -diagnose"
     } catch { $mailOk = $false }
     if ($mailOk) {
         try { Remove-Item -LiteralPath $AlertUndelFile -Force -ErrorAction SilentlyContinue } catch {}
@@ -3414,7 +3422,7 @@ if ($CanaryUnprovenNotify) {
     # 金丝雀非 web 维判红的告警(2026-11-11,B37 收口):沿用本脚本既有告警通道形态
     # (Invoke-FailNotify:身份去重 + 静默窗 + 族窗 + 邮件),只发信后退出,不碰锁/构建/切流/回滚/台账。
     try {
-        Invoke-FailNotify -Severity warning -m "金丝雀观察窗异常(判红维=$CanaryUnprovenNotify 不含 web-origin):已撤灰度、未回滚 web 整包(web 包退不回该 api/llm 源站维)" -Detail '需人工核查对应源站;明细见 deploy-loop.log 本轮 CANARY 行与 .ihui-agent/deploy-decisions.jsonl 最近一条 action=canary-unproven' -Reason "canary-nonweb-dims=$CanaryUnprovenNotify"
+        Invoke-FailNotify -Severity warning -Title '【生产环境】灰度观察窗异常(已撤灰度)' -m "金丝雀观察窗异常(判红维=$CanaryUnprovenNotify 不含 web-origin):已撤灰度、未回滚 web 整包(web 包退不回该 api/llm 源站维)" -Detail '需人工核查对应源站;明细见 deploy-loop.log 本轮 CANARY 行与 .ihui-agent/deploy-decisions.jsonl 最近一条 action=canary-unproven' -Reason "canary-nonweb-dims=$CanaryUnprovenNotify"
     } catch {
         Write-Output "ALERT 金丝雀非 web 维告警发信异常:$_"
     }
@@ -3444,7 +3452,7 @@ if ($rollbackOnly) {
             # -Dims 取部署环经环境变量传来的判红维(空串时 Write-DeployDecision 自动跳过 --dims,
             # 不会写出 dims=(none) 把真值盖掉;同先例:build-fail -Dims 'web' / 健康门禁 -Dims $script:HealthGateFailDims)。
             [void](Write-DeployDecision -Action 'canary-rollback' -PrevSha $moSha -GateVerdict 'fail' -Dims $env:IHUI_CANARY_FAIL_DIMS -Reason '金丝雀观察窗判定异常,自动恢复上一可用包')
-            try { Invoke-FailNotify -Severity warning -m "金丝雀观察窗异常,已自动回滚:旧版本重新在线,需人工核查部署日志的 CANARY 行" -Detail "错误率/延迟比对明细见 .ihui-agent/deploy-decisions.jsonl 最近一条 action=canary-rollback" -Reason "canary-regression" } catch { Log "ALERT 金丝雀回滚告警发信异常(不影响已回滚):$_" }
+            try { Invoke-FailNotify -Severity warning -Title '【生产环境】灰度回滚(旧版本已恢复在线)' -m "金丝雀观察窗异常,已自动回滚:旧版本重新在线,需人工核查部署日志的 CANARY 行" -Detail "错误率/延迟比对明细见 .ihui-agent/deploy-decisions.jsonl 最近一条 action=canary-rollback" -Reason "canary-regression" } catch { Log "ALERT 金丝雀回滚告警发信异常(不影响已回滚):$_" }
         } else {
             [void](Write-DeployDecision -Action 'manual-rollback' -PrevSha $moSha -GateVerdict 'not-run' -Reason '人工执行 -rollbackOnly,已恢复上一可用包')
         }
@@ -3580,7 +3588,7 @@ function Note-MigrateFailure {
         if ($script:MigRetryNote) { $migMsg = "$migMsg`n$($script:MigRetryNote)" }
         $migDetail = "待应用迁移实时读数: $pendingTxt(身份按档位 $pendTier 计,档位边界出处见 Get-MigratePendingTier)"
         if ($RealtimeDetail) { $migDetail = "$migDetail | $RealtimeDetail" }
-        Invoke-FailNotify -m $migMsg -Detail $migDetail -Severity warning
+        Invoke-FailNotify -m $migMsg -Detail $migDetail -Severity warning -Title '【生产环境】数据库迁移未落地(发布未受影响)'
     } catch { Log "MIG   告警推送异常: $_" }
 }
 
@@ -4998,11 +5006,43 @@ if (-not (Test-HealthGate)) {
     if ($script:HealthGateUnproven) {
         Log "WARN  本轮已切流但健康未经证明:没有任何一轮拿到三项全绿(见上方 GATE-UNPROVEN)⇒ 此处不打印「部署成功」"
         [void](Write-DeployDecision -Action 'pass-unproven' -Sha $buildSha -GateVerdict 'pass-unproven' -Dims $script:HealthGateUnknownDims -Reason '已切流但无任何一轮三项全绿' -ShadowRc $shadowRc)
-        try { Invoke-FailNotify -Severity warning -m "健康门禁未取得全绿证明:本轮发布已放行,但线上是否活着无人证明(需人工核查 deploy\win\ihui-deploy.ps1 -diagnose)" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-UNPROVEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateUnknownDims) { "未证明维度=$script:HealthGateUnknownDims" }) } catch { Log "ALERT 未证明告警发信异常(不影响已切流):$_" }
+        try { Invoke-FailNotify -Severity warning -Title '【生产环境】发布健康未证明(已放行)' -m "健康门禁未取得全绿证明:本轮发布已放行,但线上是否活着无人证明(需人工核查 deploy\win\ihui-deploy.ps1 -diagnose)" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-UNPROVEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateUnknownDims) { "未证明维度=$script:HealthGateUnknownDims" }) } catch { Log "ALERT 未证明告警发信异常(不影响已切流):$_" }
     } elseif ($script:HealthGateEntryBroken) {
         Log "WARN  本轮已切流但公网入口读不到(源站直探正常)⇒ 判为入口故障,不回滚好构建;此处不打印「部署成功」"
         [void](Write-DeployDecision -Action 'pass-entry-broken' -Sha $buildSha -GateVerdict 'entry-broken' -Dims $script:HealthGateFailDims -Reason '已切流但公网入口读不到(源站直探正常)' -ShadowRc $shadowRc)
-        try { Invoke-FailNotify -Severity warning -m "公网入口不可达而源站健康:本轮发布未回滚(回滚只会延长访客侧故障),需人工核查 Cloudflared 隧道腿与 DNS" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-ENTRY-BROKEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateFailDims) { "入口不可达维度=$script:HealthGateFailDims" }) } catch { Log "ALERT 入口故障告警发信异常(不影响已切流):$_" }
+        # ── 2026-12-03 [ENTRY-SELFHEAL] 先自修,再决定要不要到人 ─────────────────────────
+        # 立因(12-02 17:47 实测):门禁判 entry-broken 的同一秒寄出一封「部署失败」,
+        # 而同一轮 17:49 功能验收已全绿、公网入口自行恢复,部署 exit=0 —— 那封信纯属错报。
+        # 入口抖动常是隧道重连/边缘缓存切换的瞬态,恢复以分钟计。判据不变(仍不回滚、不冒绿),
+        # 只把"发信"挪到自修之后:①隧道服务没在跑先拉起;②最多等 90 秒复探公网 web+api;
+        # 恢复 ⇒ 只留一条 ENTRY-SELFHEAL 日志,不寄信;仍坏 ⇒ 按「公网入口异常(发布已完成)」
+        # 的 warning 级发一封(标题不再冒充「部署失败」)。
+        $entryRecovered = $false
+        try {
+            $cfSvc = Get-Service -Name Cloudflared -ErrorAction Stop
+            if ($cfSvc.Status -ne 'Running') {
+                Start-Service -Name Cloudflared -ErrorAction Stop
+                Log "ENTRY-SELFHEAL Cloudflared 原状态=$($cfSvc.Status) ⇒ 已拉起"
+            }
+        } catch {
+            Log "WARN  ENTRY-SELFHEAL 检查/拉起 Cloudflared 失败(不影响后续复探):$($_.Exception.Message)"
+        }
+        $healBudgetSec = 90
+        if ($env:IHUI_DEPLOY_ENTRY_HEAL_SEC -and $env:IHUI_DEPLOY_ENTRY_HEAL_SEC -match '^[1-9]\d*$') { $healBudgetSec = [int]$env:IHUI_DEPLOY_ENTRY_HEAL_SEC }
+        $healStart = Get-Date
+        while (((Get-Date) - $healStart).TotalSeconds -lt $healBudgetSec) {
+            Start-Sleep -Seconds 10
+            Update-DeployLockHeartbeat
+            $hw = Invoke-Probe -Url $PublicWeb -Contains '<!DOCTYPE html'
+            $ha = Invoke-Probe -Url $ApiHealth -Contains '"status":"ok"'
+            if ($hw.Verdict -eq 'pass' -and $ha.Verdict -eq 'pass') { $entryRecovered = $true; break }
+            Log "ENTRY-SELFHEAL 复探未恢复(web=$($hw.Verdict)/api=$($ha.Verdict))⇒ 继续等待"
+        }
+        if ($entryRecovered) {
+            Log "ENTRY-SELFHEAL 公网入口在 $([int]((Get-Date) - $healStart).TotalSeconds)s 内恢复 ⇒ 本轮不寄信(部署已切流成功,入口瞬态故障)"
+        } else {
+            try { Invoke-FailNotify -Severity warning -Title '【生产环境】公网入口异常(发布已完成,源站健康)' -m "公网入口持续不可达而源站健康:本轮发布未回滚(回滚只会延长访客侧故障),需人工核查 Cloudflared 隧道腿与 DNS" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-ENTRY-BROKEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateFailDims) { "入口不可达维度=$script:HealthGateFailDims" }) } catch { Log "ALERT 入口故障告警发信异常(不影响已切流):$_" }
+        }
     } else {
         Ok "健康门禁通过,部署成功"
         [void](Write-DeployDecision -Action 'pass' -Sha $buildSha -GateVerdict 'pass' -Reason '健康门禁三项全绿后切流' -ShadowRc $shadowRc)

@@ -223,8 +223,18 @@ if ($PgWaitSeconds -le 0) {
 # tsx loader 走 --import 必须是 file:/// URI:Windows 反斜杠不能直接拼进 URI,先经 [Uri]
 # 规范化成正斜杠 + 百分号转义(AbsoluteUri 形如 file:///D:/... 或 file:///G:/...,三斜杠)。
 $tsxLoaderUri = ([Uri](Join-Path $Root 'apps\api\node_modules\tsx\dist\loader.mjs')).AbsoluteUri
-& "D:\DevEnv\runtimes\node\node.exe" `
-  --require "$(Join-Path $Root 'apps\api\node_modules\tsx\dist\preflight.cjs')" `
-  --import "$tsxLoaderUri" `
-  src/index.ts
+$nodeExe = 'D:\DevEnv\runtimes\node\node.exe'
+$nodeArgs = @(
+  '--require', (Join-Path $Root 'apps\api\node_modules\tsx\dist\preflight.cjs'),
+  '--import', $tsxLoaderUri,
+  'src/index.ts'
+)
+$nodeProc = Start-Process -FilePath $nodeExe -ArgumentList $nodeArgs -WorkingDirectory (Join-Path $Root 'apps\api') -NoNewWindow -PassThru
+try {
+  $nodeProc.PriorityClass = 'AboveNormal'
+} catch {
+  Write-Host "[IHUI-API] ⚠ 设置 Node 进程优先级失败(继续启动): $($_.Exception.Message)" -ForegroundColor Yellow
+}
+$nodeProc.WaitForExit()
+exit $nodeProc.ExitCode
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

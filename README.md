@@ -86,10 +86,15 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-03**
+- ⚡ 性能:32 路默认模型池，Gemini Lite/OpenRouter/Agnes 分流并加 RPM 节流 (0d6e21bf06)
+
 **2026-12-02**
+- ⚡ 性能:默认模型池三 provider 分流，顶层并发升至 20 路 (c64c1956a1)
 - 🚀 新功能/改进:水墨山河二三轮细化——五色回中国色/圆角收28%/题字500/展卷动效，撤整页夜山改背景三层光 (499f2d5b0e)
 - 📚 文档:记录 P0-6 全量门禁 34/34 收口读数 (5b3c69900d)
 - 🐞 修复:重生成 Web 路由派生钉以对齐 boot-status 输入 (c8f391328f)
+- 🐞 修复:Agnes 图像通道补上真端点，修正 vendor=agnes 的断头路 (4f81edc75c)
 - 🐞 修复:投影唯一源归零并重定装机资产目录上限 (0f4cef234d)
 - 🐞 修复:store 钉到 D:/DevEnv/tools/pnpm/store (bc4ddfeac5)
 - 🐞 修复:清零三端死键并修复剩余 P0 门 (99b9b1dac7)
@@ -98,6 +103,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - ⚡ 性能:同步在线模型直连体量闸可配置 (ed5dfefd9b)
 - 🔧 工程/其他:同步子代理与在线模型并发槽12配置 (d24791dbe6)
 - 🐞 修复:名片字段入库与三端同源,补词条/路由/CSS门并清增量 (385e259986)
+- 🔧 工程/其他:同步在线API并发调优与蓝绿自启修复 (5b6b3fe389)
 - 🐞 修复:根槽位穿透类臂/样式键与动画壳,校准既有几何锚点 (656b36ffcd)
 - 📚 文档:校准 gate-ui 三笔红项读数 (884bce47bc)
 - 🔧 工程/其他:对齐名片词包/承载登记与 knip 入口 (0cdc5708b3)
