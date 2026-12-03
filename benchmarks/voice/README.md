@@ -28,6 +28,11 @@
   ```
   apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_meeting.py --out D:\DevCaches\Temp\meeting-reading.json
   ```
+- 真实会议：`eval_real_meeting.py` 跑 AISHELL-4 的 36.6 分钟、7 人远场会议（人工 TextGrid 真值），
+  `small` 整段 **34.0%**、流式 **33.2%**、RTF 0.05；同一模型合成会议只有 18.3%，**合成读数不能当会议 SLA**。
+  重叠只占语音 2.7%，掉点主要是远场、自发口语和短促插话；未做说话人分离。
+  复现：先下载 `test/wav/L_R004S01C01.flac` 与 `test/TextGrid/L_R004S01C01.TextGrid`，再跑
+  `eval_real_meeting.py --flac ... --textgrid ... --out ...`。
 
 - 完整读数、证伪与边界：`reports/asr-20261203.md`。
 
