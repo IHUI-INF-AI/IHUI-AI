@@ -96,7 +96,7 @@ BFCL 200 题结果文件：`fc-bench/bfcl-data/bfcl-mt-1796288787430.json`；运
 
 模型层：号池强模型第一轮能出 tool_calls，但多轮稳定性差，账号切换后会出现空响应、503、参数截断。`swiftapi` 余额为负，`opencode` 免费额度 429，`codearts` token 全过期，`qoder` 本机桥未装。现在不是“没有强模型”，是“强模型不可按请求稳定复现”。
 
-壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。仍有缺口：`run_tool_plan` 只是 PTC 安全版（2–8 步、只读、并行/串行、45 秒总预算），还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发，也没有开/关 A/B。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
+壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。PTC 侧本轮补了 prompt 级自动提示：`ptc_policy.py` 判定“多步只读请求”后在 system 段追加“优先 run_tool_plan 一次编排”，用 `PTC_AUTO_NUDGE=off` 可关；但它仍是提示，不是“工具数 ≥3 或子意图 ≥2 强制改走计划器”，也还没有开/关 A/B。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
 
 评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接。中文企业多轮状态集已建 12 个场景/32 回合，目标模型不可用时用 `GLM-5.3-Flash` 降级跑出三遍中位数 6/12 整题、26/32 回合、0 基础设施失败，证明评测器可跑，但 flash 档不能当最终对标成绩。BFCL 侧本轮用 `GLM-5.3-Flash` 跑 10 题只有 5/37 回合（13.51%）、4/10 限流（40%），已超过 5% 门槛，不作为成绩，只证明降级模型不适合这项评测。
 
@@ -122,7 +122,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用、`structuredContent`、Tasks/MRTR/subscriptions；下一步与 CLI 共用一套协议版本判据，给任务存储补跨进程恢复与多实例一致性，并把 optional capability 一格格补齐。
 
-PTC/code mode 已有 `run_tool_plan` 安全版，下一步做默认自动触发：工具数 ≥3 或子意图 ≥2 时优先走程序化编排，不再让模型逐条发 tool_calls。用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
+PTC/code mode 已有 `run_tool_plan` 安全版（2–8 步、只读、并行/串行、45 秒总预算）和 prompt 级自动提示 `ptc_policy.py`：多步只读请求会在 system 段提示优先一次编排，`PTC_AUTO_NUDGE=off` 可关。下一步做硬切换（工具数 ≥3 或子意图 ≥2 时强制走计划器）并用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
 
 并行批次从当前的 10/64 上限继续压测，重点看 20 路并发下的 tool_calls 完整率和 429 率。
 

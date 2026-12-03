@@ -47,6 +47,34 @@
 | agnes-3.0-flash | **12/12（100%）** | 0.77 s | 需代理；余额仅约 $0.000044，随时归零 |
 | nvidia/nemotron-3.5-super-vl:free | 0/12 | — | 12 题 ×3 次重试**全 429**，当前不可用 |
 
+## 真实界面截图：13 题全中，OCR 也答得出 12 题
+
+合成图表干净得过头，所以又补了一档**仓库里既有的真实界面截图**（不是新摆拍）：
+
+| 截图 | 内容 |
+| --- | --- |
+| `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.png` | 桌面浏览器内置自检页 |
+| `docs/benchmark-evidence/2026-12/desktop-browser-ai-manual-2026-12-01.png` | 官网首页（Star 数、横幅数字、价格） |
+| `docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.png` | 小程序/MCP 面板 |
+| `docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png` | 地址栏与多语言页面 |
+| `docs/engineering/visual-signoff/shots/rn/agents-20261130.png` | 手机端"智能体"页（智汇值、助手名、底部导航） |
+| `docs/engineering/visual-signoff/shots/rn/settings-20261130.png` | 手机端"我的"页（智汇值、实名状态） |
+
+真值由人逐张读像素抄录（`fixtures/real-ui-truth.json`，13 道自足题），不是模型自评：
+
+| 引擎 | 命中 | 平均耗时 | 备注 |
+| --- | --- | --- | --- |
+| `agnes-3.0-flash` | **13/13（100%）** | 1.04 s | 无一次重试（`tries=0`），余额未耗尽 |
+| 本地 OCR（rapidocr） | 12/13 | 本地零成本 | 唯一失手：`IHUI Desktop Browser Selftest` 的大小写/空格形态对不上 |
+
+这张对照说明一件容易说过头的事：**页面上的字，OCR 本来就答得出**。
+"看图理解"真正不可替代的地方是关系类问题——图表里谁最高、趋势升还是降、哪根柱对哪个图例，
+那些信息不在任何字符里（上一节 0 个数据点即是证据）。所以产品口径不变：
+**能用 OCR 读到的，先走 OCR（免费、可对账）；OCR 读不到的，才交给视觉模型。**
+
+边界照旧：单标注人、无第二人仲裁，13/13 是上限读数；题目都是"抄一个印在画面上的值"，
+不含需要推理的复合问法。
+
 ## 量具自己先出错两次（都记下来）
 
 1. **把限流当成"看不懂"**：第一次连打 12 题，agnes 3 题 429、免费档整片 429。若不重试，
@@ -70,6 +98,7 @@ cd C:\IHUI-AI
 apps\ai-service\.venv\Scripts\python.exe benchmarks\perception\gen_chart_fixtures.py
 $env:HTTPS_PROXY="http://127.0.0.1:7897"; $env:HTTP_PROXY="http://127.0.0.1:7897"
 apps\ai-service\.venv\Scripts\python.exe benchmarks\perception\eval_vision_qa.py --models agnes-3.0-flash --pause 8 --attempts 4 --out D:\DevCaches\Temp\vision-qa.json
+apps\ai-service\.venv\Scripts\python.exe benchmarks\perception\eval_vision_qa.py --truth real-ui --models agnes-3.0-flash --pause 6 --attempts 3 --out D:\DevCaches\Temp\vision-qa-real.json
 apps\ai-service\.venv\Scripts\python.exe -m pytest tests\test_ocr_vision_text.py -q -n 0
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
