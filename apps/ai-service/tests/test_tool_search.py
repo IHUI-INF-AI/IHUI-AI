@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""tool_search 生产内核的最小回归：检索命中、条数上限、开关默认 off。"""
+"""tool_search 生产内核的最小回归：检索命中、条数上限、默认 auto 装载策略。"""
 
 from __future__ import annotations
 
@@ -87,11 +87,17 @@ def test_expand_query_maps_variant_to_canonical() -> None:
     assert "欠费" in expanded
 
 
-def test_tool_search_default_off(monkeypatch) -> None:
+def test_tool_search_default_auto_by_tool_count(monkeypatch) -> None:
+    """默认 auto：大工具面自动检索装载，小工具面全量直给，显式开关压过 auto。"""
     monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
-    assert is_tool_search_enabled() is False
+    assert is_tool_search_enabled(10) is False
+    assert is_tool_search_enabled(40) is False
+    assert is_tool_search_enabled(41) is True
+    assert is_tool_search_enabled(None) is False
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "off")
+    assert is_tool_search_enabled(159) is False
     monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
-    assert is_tool_search_enabled() is True
+    assert is_tool_search_enabled(1) is True
 
 
 def test_tool_selector_default_off_and_parse(monkeypatch) -> None:
@@ -199,7 +205,15 @@ async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypat
         return {"ok": True, "name": name, "args": args}
 
     monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
-    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    tools = [
+        *_tools(),
+        FakeTool(
+            name="finance_ledger_ops",
+            description="记账/改账/删账",
+            input_schema={"type": "object", "properties": {}},
+        ),
+    ]
+    tools = await agents._build_tool_search_tools(tools, None, 0, "sess-plan")
     plan = next(tool for tool in tools if tool.name == "run_tool_plan")
 
     blocked = await plan.executor(
@@ -207,6 +221,12 @@ async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypat
     )
     assert blocked["ok"] is False
     assert blocked["errorCode"] == "TOOL_NOT_PLANNABLE"
+
+    write_action = await plan.executor(
+        {"steps": [{"tool": "finance_ledger_ops", "arguments": {}}]}
+    )
+    assert write_action["ok"] is False
+    assert write_action["errorCode"] == "TOOL_NOT_READ_ONLY"
 
     unknown = await plan.executor(
         {"steps": [{"tool": "not_in_scope", "arguments": {}}]}
@@ -523,12 +543,29 @@ async def test_feature_flag_off_keeps_full_tool_face(monkeypatch) -> None:
     from app.routers import agents
 
     monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
-    monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
+    # 显式 off 才走全量直给；默认 auto 由下一条用例钉住。
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "off")
     tools = await agents._build_loop_v2_tools(None, 0, "", "")
     names = {tool.name for tool in tools}
     assert "edu_list_arrears" in names
     assert "run_tool_plan" in names
     assert len(tools) > 100
+
+
+@pytest.mark.asyncio
+async def test_default_auto_shrinks_large_tool_face(monkeypatch) -> None:
+    """默认 auto：159 枚工具面自动切检索装载，不依赖任何环境变量。"""
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
+    tools = await agents._build_loop_v2_tools(None, 0, "", "")
+    names = {tool.name for tool in tools}
+    assert "tool_search" in names
+    assert "edu_list_arrears" not in names
+    assert len(tools) < 60
 
 
 @pytest.mark.asyncio
