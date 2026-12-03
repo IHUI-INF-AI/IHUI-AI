@@ -1,0 +1,234 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 全站空态/错误态 AI 接力(O37/O38)组件单测。
+ *
+ * 钉死的契约:
+ *   ① buildAiAssistPrompt 把渠道/错误码/时间/错误原文带进交接提示词;
+ *   ② 「交给 AI」= 写对话草稿 + 展开助手面板(已登录 draftAutoSend=true,未登录只预填);
+ *   ③ 诊断卡已登录自动 POST /api/ai-assist/diagnose 并渲染原因+下一步;
+ *   ④ 诊断请求失败 → 显示不可用 + 重试按钮,重试成功恢复;
+ *   ⑤ 未登录诊断卡把上下文存 sessionStorage;登录态下 AiAssistResumer 取出、清空并交接。
+ *
+ * next-intl 用回显 key 的桩(断言键名,不复制五语文案 —— §22c);stores 与 fetchApi 走替身。
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => {
+  const authState = { isAuthenticated: false }
+  const chatSetState = vi.fn()
+  const openPanel = vi.fn()
+  const fetchApi = vi.fn()
+  return { authState, chatSetState, openPanel, fetchApi }
+})
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => {
+    const t = (key: string, params?: Record<string, unknown>) =>
+      params ? `aiAssist.${key}(${Object.keys(params).join(',')})` : `aiAssist.${key}`
+    return t
+  },
+}))
+
+vi.mock('@/stores/auth', () => {
+  const useAuthStore = (selector?: (s: { isAuthenticated: boolean }) => unknown) =>
+    selector ? selector(mocks.authState) : mocks.authState
+  useAuthStore.getState = () => mocks.authState
+  return { useAuthStore }
+})
+
+vi.mock('@/stores/chat', () => ({
+  useChatStore: { setState: mocks.chatSetState },
+}))
+
+vi.mock('@/stores/ai-panel', () => ({
+  useAiPanelStore: { getState: () => ({ openPanel: mocks.openPanel }) },
+}))
+
+vi.mock('@/lib/api', () => ({
+  fetchApi: mocks.fetchApi,
+}))
+
+import {
+  AiAssistButton,
+  AiAssistResumer,
+  AiDiagnosisCard,
+  PENDING_ASSIST_KEY,
+  buildAiAssistPrompt,
+} from '../src/components/ai/ai-assist'
+
+function tStub() {
+  return ((key: string, params?: Record<string, unknown>) =>
+    params ? `aiAssist.${key}(${Object.keys(params).join(',')})` : `aiAssist.${key}`) as never
+}
+
+beforeEach(() => {
+  mocks.authState.isAuthenticated = false
+  mocks.chatSetState.mockReset()
+  mocks.openPanel.mockReset()
+  mocks.fetchApi.mockReset()
+  window.sessionStorage.clear()
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('buildAiAssistPrompt', () => {
+  it('把渠道/错误码/时间/错误原文四参数带进提示词', () => {
+    const prompt = buildAiAssistPrompt(
+      { channel: 'login', errorCode: 'oauth_denied', errorText: 'access_denied' },
+      tStub(),
+      '2026-12-03T10:00:00.000Z',
+    )
+    // 键名 + 参数键集合回显(桩口径):四占位都必须由调用方提供
+    expect(prompt).toBe('aiAssist.handoffPrompt(channel,errorCode,time,errorText)')
+  })
+})
+
+describe('AiAssistButton', () => {
+  it('未登录点击只预填草稿,不自动发送,并显示已预填', async () => {
+    render(<AiAssistButton ctx={{ channel: 'search', errorCode: 'empty' }} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => {
+      expect(mocks.chatSetState).toHaveBeenCalledWith({
+        draftInput: expect.stringContaining('aiAssist.handoffPrompt'),
+        draftAutoSend: false,
+      })
+    })
+    expect(mocks.openPanel).toHaveBeenCalledTimes(1)
+    await screen.findByText('aiAssist.assistDrafted')
+  })
+
+  it('已登录点击直接发出(draftAutoSend=true)', async () => {
+    mocks.authState.isAuthenticated = true
+    render(<AiAssistButton ctx={{ channel: 'list', errorCode: 'orders_empty' }} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => {
+      expect(mocks.chatSetState).toHaveBeenCalledWith({
+        draftInput: expect.stringContaining('aiAssist.handoffPrompt'),
+        draftAutoSend: true,
+      })
+    })
+  })
+})
+
+describe('AiDiagnosisCard', () => {
+  it('未登录:显示登录入口并把上下文存档,不发请求', async () => {
+    render(<AiDiagnosisCard ctx={{ channel: 'upload', errorCode: 'failed', errorText: '文件过大' }} />)
+    expect(screen.getByText('aiAssist.diagnosisTitle')).toBeTruthy()
+    // 登录链接
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('href')).toBe('/login')
+    // 不发诊断请求
+    expect(mocks.fetchApi).not.toHaveBeenCalled()
+    // 上下文已存档(登录后由 AiAssistResumer 接续)
+    const raw = window.sessionStorage.getItem(PENDING_ASSIST_KEY)
+    expect(raw).toBeTruthy()
+    expect(JSON.parse(raw as string)).toMatchObject({ channel: 'upload', errorCode: 'failed' })
+  })
+
+  it('已登录:自动请求诊断并渲染原因与下一步', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.fetchApi.mockResolvedValue({
+      success: true,
+      data: {
+        diagnosis: {
+          causeCode: 'upload.failed',
+          stepIds: ['check_file_size', 'retry'],
+          aiSummary: '文件可能超过大小上限。',
+          source: 'ai',
+          retryable: true,
+        },
+      },
+    })
+    render(<AiDiagnosisCard ctx={{ channel: 'upload', errorText: 'file too large' }} />)
+    await screen.findByText('aiAssist.cause.uploadFailed')
+    expect(screen.getByText('文件可能超过大小上限。')).toBeTruthy()
+    expect(screen.getByText('aiAssist.step.checkFileSize')).toBeTruthy()
+    expect(screen.getByText('aiAssist.step.retry')).toBeTruthy()
+    expect(screen.getByText('aiAssist.diagnosisSourceAi')).toBeTruthy()
+    expect(mocks.fetchApi).toHaveBeenCalledWith(
+      '/api/ai-assist/diagnose',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('请求失败显示不可用与重试,重试成功恢复', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.fetchApi.mockRejectedValueOnce(new Error('network down'))
+    mocks.fetchApi.mockResolvedValueOnce({
+      success: true,
+      data: {
+        diagnosis: {
+          causeCode: 'search.service_error',
+          stepIds: ['retry'],
+          aiSummary: null,
+          source: 'rules',
+          retryable: false,
+        },
+      },
+    })
+    render(<AiDiagnosisCard ctx={{ channel: 'search', errorCode: 'boom' }} />)
+    await screen.findByText('aiAssist.diagnosisFailed')
+    fireEvent.click(screen.getByText('aiAssist.diagnosisRetry'))
+    await screen.findByText('aiAssist.cause.searchServiceError')
+    expect(screen.getByText('aiAssist.diagnosisRulesNote')).toBeTruthy()
+  })
+
+  it('未知 causeCode 回落 genericUnknown,不回显裸码', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.fetchApi.mockResolvedValue({
+      success: true,
+      data: {
+        diagnosis: {
+          causeCode: 'totally.unknown',
+          stepIds: ['no_such_step'],
+          aiSummary: null,
+          source: 'rules',
+          retryable: false,
+        },
+      },
+    })
+    render(<AiDiagnosisCard ctx={{ channel: 'generic' }} />)
+    await screen.findByText('aiAssist.cause.genericUnknown')
+    expect(screen.queryByText(/totally\.unknown/)).toBeNull()
+    expect(screen.queryByText(/no_such_step/)).toBeNull()
+  })
+})
+
+describe('AiAssistResumer', () => {
+  it('登录态下取出待续上下文、清空存档并交接', async () => {
+    mocks.authState.isAuthenticated = true
+    window.sessionStorage.setItem(
+      PENDING_ASSIST_KEY,
+      JSON.stringify({
+        channel: 'login',
+        errorCode: 'callback_failed',
+        errorText: 'access_denied',
+        occurredAt: '2026-12-03T09:00:00.000Z',
+      }),
+    )
+    render(<AiAssistResumer />)
+    await waitFor(() => {
+      expect(mocks.chatSetState).toHaveBeenCalledWith({
+        draftInput: expect.stringContaining('aiAssist.handoffPrompt'),
+        draftAutoSend: true,
+      })
+    })
+    expect(mocks.openPanel).toHaveBeenCalledTimes(1)
+    expect(window.sessionStorage.getItem(PENDING_ASSIST_KEY)).toBeNull()
+  })
+
+  it('无待续上下文时零交接', async () => {
+    mocks.authState.isAuthenticated = true
+    render(<AiAssistResumer />)
+    await Promise.resolve()
+    expect(mocks.chatSetState).not.toHaveBeenCalled()
+    expect(mocks.openPanel).not.toHaveBeenCalled()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

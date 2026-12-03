@@ -71,6 +71,11 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   // 站点级事实,不含任何用户数据与密钥。它存在的意义是让配方腐烂能被提前看见,
   // 藏到登录后面反而没人看。同一条读取链路里没有任何 DB 查询。
   '/api/free-tokens/recipe-health',
+  // 页内 AI 诊断(2026-12-03 立,O37):失败页(登录回调/支付/搜索/上传/列表)的用户
+  // 常常还没登录,把他们挡在登录后面等于关死"出错了怎么办"的求助入口(AGENTS §0b)。
+  // 只登记这一条精确路径;不读库、不碰用户数据,防线 = 逐 IP 限流 + 输入限长 +
+  // 模型不可达时回落本地规则表(出参仅受控词表 ID 与一段模型摘要)。
+  '/api/ai-assist/diagnose',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -378,6 +383,10 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
    * 段边界:`/api/free-tokens/` 带尾斜杠,只覆盖该前缀子段。
    */
   '/api/free-tokens/',
+  // 页内 AI 诊断(2026-12-03 立,O37):浏览器端从不发 X-Tenant-Id,路由对 tenantId
+  // 零引用;免租户 ≠ 免鉴权 —— 本前缀只有 diagnose 一条写端点(匿名公开面已单独登记),
+  // 且 diagnose 自身不读库、不写库。
+  '/api/ai-assist/',
   '/api/share/',
   '/api/openapi/',
   '/api/developer/portal',

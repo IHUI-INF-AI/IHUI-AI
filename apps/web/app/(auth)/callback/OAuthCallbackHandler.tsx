@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth'
 import { buildMainDomainUrl, isAuthSubdomainHost } from '@/lib/auth-domains'
 import { resolvePostLoginLanding, type PostLoginUser } from '@/lib/post-login-landing'
 import { requestWallboardChoice } from '@/components/login/WallboardChoiceDialog'
+import { AiDiagnosisCard, handoffToAi } from '@/components/ai/ai-assist'
 import { OAuthStatusView } from './OAuthStatusView'
 
 type Status = 'loading' | 'success' | 'error'
@@ -236,29 +237,30 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
     }
   }, [params, provider, router, setToken, setUser, t])
 
-  // AI 接力(AI Super App 定位,AGENTS.md §2):把失败原文/渠道/时间整段写进对话草稿并展开
-  // 助手面板;已登录则直接发出,未登录只预填(发送时由面板自己的登录门接管,不在本页再弹窗)。
-  // 动态 import:失败页平时不加载 chat/ai-panel 两个大 store,点击才拉。
-  const handleAskAi = React.useCallback(async (prompt: string) => {
-    const [{ useChatStore }, { useAiPanelStore }] = await Promise.all([
-      import('@/stores/chat'),
-      import('@/stores/ai-panel'),
-    ])
-    const sent = Boolean(useAuthStore.getState().isAuthenticated)
-    useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
-    useAiPanelStore.getState().openPanel()
-    return sent
-  }, [])
-
   // 三态统一交给 OAuthStatusView 渲染(2026-11-27):状态徽标 + 说明 + 原因凹槽 +
   // 主/次操作 + 安全说明一屏给全;失败态再挂一条「交给 AI」接力条。
+  // O37(2026-12-03):失败态追加页内 AI 诊断卡 —— 已登录自动发起(原因+下一步),
+  // 未登录把上下文存档、登录成功后由 AiAssistResumer 自动接续。
   return (
-    <OAuthStatusView
-      status={status}
-      providerName={providerLabel(provider, t)}
-      message={errorMsg || t('error.loginFailed')}
-      onAskAi={handleAskAi}
-    />
+    <>
+      <OAuthStatusView
+        status={status}
+        providerName={providerLabel(provider, t)}
+        message={errorMsg || t('error.loginFailed')}
+        onAskAi={handoffToAi}
+      />
+      {status === 'error' && (
+        <div className="mx-auto mt-4 w-full max-w-[712px]">
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'login',
+              errorCode: 'callback_failed',
+              errorText: errorMsg || undefined,
+            }}
+          />
+        </div>
+      )}
+    </>
   )
 }
 

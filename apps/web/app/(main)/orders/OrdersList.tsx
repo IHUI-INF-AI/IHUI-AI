@@ -11,6 +11,7 @@ import { DataTable, type Column } from '@/components/data'
 import { Empty, Loading } from '@/components/common'
 import { TruncatedText } from '@/components/common'
 import { OrderItem } from '@/components/business'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { STATUS_CONFIG } from './helpers'
 import type { OrderRow, OrderStatus } from './types'
 
@@ -110,16 +111,28 @@ export function OrdersList({ orders, isLoading, error, view }: Props) {
     )
   }
 
+  // O37/O38:订单加载失败给页内 AI 诊断;空态给「交给 AI」接力
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-        {(error as Error).message}
+      <div className="space-y-2">
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          {(error as Error).message}
+        </div>
+        <AiDiagnosisCard
+          ctx={{ channel: 'list', errorCode: 'orders_load_failed', errorText: (error as Error).message }}
+        />
       </div>
     )
   }
 
   if (orders.length === 0) {
-    return <Empty icon={ShoppingCart} title={t('empty')} />
+    return (
+      <Empty
+        icon={ShoppingCart}
+        title={t('empty')}
+        action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'orders_empty' }} />}
+      />
+    )
   }
 
   if (view === 'table') {

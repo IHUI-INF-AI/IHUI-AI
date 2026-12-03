@@ -16,6 +16,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { usePaymentStatusPoll } from '@/hooks/use-payment-status-poll'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 interface OrderInfo {
   orderNo: string
@@ -232,6 +233,17 @@ function PaymentConfirmContent() {
           </>
         )}
       </div>
+
+      {/* O37:支付失败/取消不是死胡同 —— 页内 AI 诊断给「原因 + 下一步」;已登录自动发起 */}
+      {!isPaid && !isPending && (
+        <AiDiagnosisCard
+          ctx={{
+            channel: 'payment',
+            errorCode: isCancelled ? 'cancelled' : 'failed',
+            errorText: isCancelled ? t('statusCancelled') : t('statusFailed'),
+          }}
+        />
+      )}
     </div>
   )
 }

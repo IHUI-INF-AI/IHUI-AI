@@ -29,6 +29,8 @@ import { useUiControlBridge } from '@/hooks/use-ui-control-bridge'
 import { useNativePushRegister } from '@/hooks/use-native-push'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { CloseChoiceDialog } from '@/components/common/CloseChoiceDialog'
+// O37/O38 全站 AI 接力(2026-12-03 立):登录态翻转后把失败页/空态留下的待续上下文交给 AI。
+import { AiAssistResumer } from '@/components/ai/ai-assist'
 import { useChatStore } from '@/stores/chat'
 import { useNotificationStore } from '@/stores/notification'
 import { resolveDesktopBadgeCount } from '@/lib/desktop-prefs-bridge'
@@ -267,6 +269,8 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   return (
     <>
       {children}
+      {/* O37/O38:整站挂一次,消费登录前失败页留下的待续诊断上下文(无待续时零渲染) */}
+      <AiAssistResumer />
       <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       {/*
         关闭询问弹窗挂在全局宿主,而不是设置页里那张卡片:用户选了「每次询问」之后,

@@ -235,6 +235,10 @@ const PUBLIC_PREFIXES = [
   // 精确整路径,只放这一条兑换入口,不放整个 /api/devices 族(用户面写端点仍走
   // Bearer JWT / auth_token cookie 的 CSRF 校验)。
   '/api/devices/pair-exchange',
+  // 页内 AI 诊断(2026-12-03 立,O37):失败页的匿名访客没有 CSRF token(前端从不为
+  // 游客签发),不豁免 ⇒ 生产上诊断请求全部 403。精确整路径;防线 = 逐 IP 限流 +
+  // 输入限长 + 出参只含受控词表 ID 与模型摘要,不读库、无状态迁移。
+  '/api/ai-assist/diagnose',
 ]
 
 function secret(): string {

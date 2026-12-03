@@ -7,6 +7,7 @@
 import { Loader2, FolderOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ErrorBoundary } from '@/components/common'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { UploadZone } from '@/components/workspace/upload-zone'
 import { FileList, type FileItem } from '@/components/workspace/file-list'
 
@@ -59,13 +60,26 @@ export function FilesSection({
 
       <UploadZone uploading={uploading} onFiles={onFiles} />
 
-      {uploadErrorMessage && <p className="text-label text-destructive">{uploadErrorMessage}</p>}
+      {uploadErrorMessage && (
+        <div className="space-y-2">
+          <p className="text-label text-destructive">{uploadErrorMessage}</p>
+          {/* O38:上传失败不是死胡同 —— 页内 AI 诊断给「原因 + 下一步」;已登录自动发起 */}
+          <AiDiagnosisCard
+            ctx={{ channel: 'upload', errorCode: 'failed', errorText: uploadErrorMessage }}
+          />
+        </div>
+      )}
       {deleteErrorMessage && <p className="text-label text-destructive">{deleteErrorMessage}</p>}
       {convertErrorMessage && <p className="text-label text-destructive">{convertErrorMessage}</p>}
 
       {filesError ? (
-        <div className="py-8 text-center text-body text-destructive">
-          {(filesErr as Error)?.message}
+        <div className="space-y-2">
+          <div className="py-8 text-center text-body text-destructive">
+            {(filesErr as Error)?.message}
+          </div>
+          <AiDiagnosisCard
+            ctx={{ channel: 'list', errorCode: 'files_load_failed', errorText: (filesErr as Error)?.message }}
+          />
         </div>
       ) : filesLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">

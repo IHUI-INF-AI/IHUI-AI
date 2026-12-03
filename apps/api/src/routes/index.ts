@@ -447,6 +447,9 @@ import { knowledgeTeamRoutes } from './knowledge-team.js'
 import automationsRoutes from './automations.js'
 // 个人中枢(2026-11-30 立,个人智能体批次 0):工作项收件箱只读 + 面板投影(幂等)。
 import { hubRoutes } from './hub.js'
+// O37 页内 AI 诊断(2026-12-03 立):公开匿名面,失败页/空态「原因 + 下一步」。
+// 公开登记同源三处:plugins/public-paths.ts(AUTH+TENANT)、plugins/csrf.ts、本文件注册。
+import { aiAssistRoutes } from './ai-assist.js'
 import patrolRoutes from './patrol.js'
 import githubAppRoutes from './github-app.js'
 // D30① 无人值守修复闭环的信源入口(2026-09-25 用户批准挂载)。
@@ -764,6 +767,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminVisitTrackingRoutes, { prefix: '/api/admin' })
   server.register(analyticsRoutes, { prefix: '/api' })
   server.register(adminAnalyticsRoutes, { prefix: '/api/admin' })
+  // O37 页内 AI 诊断:POST /api/ai-assist/diagnose(匿名,逐 IP 限流,模型不可达回落规则表)
+  server.register(aiAssistRoutes, { prefix: '/api' })
   // 对象存储：/api/oss/* + /api/admin/oss/*
   server.register(ossRoutes, { prefix: '/api' })
   server.register(adminOssRoutes, { prefix: '/api/admin' })

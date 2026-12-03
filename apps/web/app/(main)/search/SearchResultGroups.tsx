@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Search, User, FolderOpen, FileText, Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@ihui/ui-react'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { escapeRegExp, formatSize } from './helpers'
 import type { UserResult, ProjectResult, FileResult, TabKey } from './types'
 
@@ -33,11 +34,20 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
   )
 }
 
-function EmptyState({ icon: Icon, text }: { icon: IconType; text: string }) {
+function EmptyState({
+  icon: Icon,
+  text,
+  action,
+}: {
+  icon: IconType
+  text: string
+  action?: React.ReactNode
+}) {
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
       <Icon className="h-8 w-8 opacity-40" />
       <p className="text-body">{text}</p>
+      {action}
     </div>
   )
 }
@@ -97,9 +107,25 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
         {t('loading')}
       </div>
     )
+  // O37/O38:搜索失败给页内 AI 诊断(原因+下一步);零结果空态给「交给 AI」接力
   if (error)
-    return <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
-  if (total === 0) return <EmptyState icon={Search} text={t('emptyResult')} />
+    return (
+      <div className="space-y-4">
+        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <AiDiagnosisCard
+          className="mx-auto max-w-md"
+          ctx={{ channel: 'search', errorText: (error as Error).message }}
+        />
+      </div>
+    )
+  if (total === 0)
+    return (
+      <EmptyState
+        icon={Search}
+        text={t('emptyResult')}
+        action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'empty' }} />}
+      />
+    )
 
   return (
     <div
