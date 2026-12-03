@@ -4,6 +4,11 @@
   "approvedScratchRoots": ["D:/IHUI-AI/.DevEnv/Temp/ihui-scratch", "D:/DevEnv/Temp/ihui-scratch"],
   "legacyWorktrees": [
     {
+      "path": "D:/IHUI-AI-personal-hub-20261130",
+      "gitdir": "C:/IHUI-AI/.git/worktrees/IHUI-AI-personal-hub-20261130",
+      "birthtimeMs": 1796042898279
+    },
+    {
       "path": "D:/DevEnv/Temp/ihui-chat-0aa",
       "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-0aa",
       "birthtimeMs": 1796260615468

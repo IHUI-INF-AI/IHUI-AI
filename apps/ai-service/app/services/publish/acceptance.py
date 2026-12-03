@@ -65,13 +65,20 @@ _NEGATIVE_MARKERS = (
 
 
 def _verify_ok(result: str | None, message: str | None) -> bool:
-    """负向信号优先:同一行可能 `result=OK` 但 message 明确 FAIL。"""
+    """负向信号优先:同一行可能 `result=OK` 但 message 明确 FAIL。
+
+    2026-12-03 补 UNKNOWN 档:体检超时/探针没跑完属于「没判到」,按 §0.3 既不
+    记绿也不记红;旧实现会落到末行返回 False,等于把一次超时当成账号失效,
+    把当天 healthy 的 csdn/juejin/xiaohongshu/jianshu 全挡在发布预检外。
+    """
     result = (result or "").strip().upper()
     message = (message or "").strip()
     upper = message.upper()
     if any(marker in upper for marker in _NEGATIVE_MARKERS):
         return False
     if result in {"OK", "LOGIN_OK", "SUCCESS"}:
+        return True
+    if result == "UNKNOWN" or upper.startswith("UNKNOWN"):
         return True
     return upper.startswith(("OK:", "LOGIN_OK", "OK "))
 

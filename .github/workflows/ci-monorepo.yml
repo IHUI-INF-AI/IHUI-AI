@@ -40,6 +40,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
+  # apps/api 的 tsc 在 4GB 默认堆上会被 OOM 杀掉;抬到 6GB 覆盖 typecheck/build/e2e 同一口径。
+  NODE_OPTIONS: --max-old-space-size=6144
   NODE_VERSION: '22'
   # 与根 package.json 的 packageManager(pnpm@11.18.0)严格对齐,避免 pnpm 版本漂移。
   PNPM_VERSION: '11.18.0'

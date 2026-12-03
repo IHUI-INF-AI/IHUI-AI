@@ -4,7 +4,7 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
-import { ActivityIndicator, Pressable, Text } from 'react-native'
+import { ActivityIndicator, Pressable, Text } from './rn'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   cn,

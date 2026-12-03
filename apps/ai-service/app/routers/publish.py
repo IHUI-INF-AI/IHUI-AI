@@ -786,15 +786,27 @@ async def verify_account(account_id: int, request: Request) -> dict[str, Any]:
 
         # 真实验证
         ok, msg = await adapter.verify_credentials(credentials)
-        # 写回验证结果
+        # 写回验证结果(2026-12-03 修:旧实现只写 last_verified_at + last_verify_msg,
+        # last_verify_result 停在旧值,于是出现「result=OK 但 msg=FAIL: cookie expired」
+        # 这种自相矛盾的行 —— 列表页与外部脚本看到的健康度是假的)
         await conn.execute(
             """
             UPDATE publish_accounts
-            SET last_verified_at=NOW(), last_verify_msg=$2, updated_at=NOW()
+            SET last_verified_at=NOW(), last_verify_result=$3,
+                last_verify_msg=$2, updated_at=NOW()
             WHERE id=$1
             """,
             account_id,
             f"{'OK' if ok else 'FAIL'}: {msg}"[:500],
+            # 超时/网络不可达属"没判到",不是"判死"(§0.3):单列 UNKNOWN。
+            # 否则一次 90 秒体检超时就把当天 healthy 的账号挡在发布预检外面
+            # —— 2026-12-03 实测 csdn/juejin/xiaohongshu/jianshu 四行就是这样
+            # 被写成 FAIL: 体检超时(90s) 的。
+            (
+                "UNKNOWN"
+                if ("超时" in str(msg) or "timeout" in str(msg).lower())
+                else ("OK" if ok else "FAIL")
+            ),
         )
         return _wrap_ok({"ok": ok, "message": msg, "platform": row["platform"], "accountId": account_id})
     finally:
@@ -1834,6 +1846,34 @@ async def get_stats(
             for r in platform_rows
         ]
 
+        # 2026-12-03:失败原因分布 + 可自动重试量。前端"为什么成功率低"直接读这块,
+        # 不再靠人读 error_message。旧库无 error_kind 列时只少这一块,不影响其余统计。
+        failure_kinds: list[dict[str, Any]] = []
+        try:
+            kind_rows = await conn.fetch(
+                """
+                SELECT COALESCE(NULLIF(error_kind, ''), 'unclassified') AS kind,
+                       count(*) AS n,
+                       count(*) FILTER (WHERE error_retryable) AS retryable,
+                       COALESCE(avg(duration_ms), 0) AS avg_ms
+                FROM publish_history
+                WHERE user_id=$1 AND created_at >= $2 AND NOT success
+                GROUP BY 1 ORDER BY n DESC
+                """,
+                user_id, since,
+            )
+            failure_kinds = [
+                {
+                    "kind": r["kind"],
+                    "count": r["n"],
+                    "retryable": r["retryable"],
+                    "avgMs": int(r["avg_ms"]),
+                }
+                for r in kind_rows
+            ]
+        except Exception:  # noqa: BLE001 —— 迁移未跑时降级为空
+            failure_kinds = []
+
         return _wrap_ok({
             "since": since.isoformat(),
             "days": days,
@@ -1854,6 +1894,7 @@ async def get_stats(
                 ),
             },
             "platforms": platforms,
+            "failureKinds": failure_kinds,
             "scheduler": publish_scheduler.status_snapshot(),
             "runningTasks": publish_scheduler.list_running(user_id),
         })

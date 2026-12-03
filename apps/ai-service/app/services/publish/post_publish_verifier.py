@@ -135,6 +135,10 @@ async def verify_published(
         return await _verify_zhihu(credentials, content_id, expect_title, db_account_id)
     if platform == "csdn":
         return await _verify_csdn(credentials, content_id, expect_title, db_account_id)
+    if platform == "xiaohongshu":
+        return await _verify_xiaohongshu(
+            credentials, content_id, expect_title, db_account_id
+        )
     return {
         "checked_at": datetime.now(UTC).isoformat(),
         "passed": False,
@@ -143,6 +147,187 @@ async def verify_published(
         "images_total": 0,
         "images_loaded": 0,
     }
+
+
+async def _verify_xiaohongshu(
+    credentials: dict[str, Any],
+    content_id: str,
+    expect_title: str,
+    db_account_id: int | str | None = None,
+) -> dict[str, Any]:
+    """小红书核验:创作者后台「笔记管理」按标题反查是否真有这条笔记。
+
+    用途:adapter 等不到跳转/toast 时,靠"后台里有没有这篇"给出硬结论 ——
+    有 = 真发出去了(判据问题),没有 = 真没发出去。这是 5 条
+    `publish timeout (no success indication)` 的复核通道。
+
+    返回结构在统一字段外多带 `found_note_id` / `found_url`。
+    """
+    checked_at = datetime.now(UTC).isoformat()
+    issues: list[str] = []
+    found_note_id = ""
+    found_url = ""
+    title = (expect_title or "").strip()
+    base = {
+        "checked_at": checked_at,
+        "passed": False,
+        "issues": issues,
+        "content_length": 0,
+        "images_total": 0,
+        "images_loaded": 0,
+        "found_note_id": "",
+        "found_url": "",
+    }
+    if not title:
+        issues.append("missing expect_title, cannot match note")
+        return base
+    if not _HAS_PLAYWRIGHT:
+        issues.append("Playwright not installed")
+        return base
+
+    from app.services.publish.anti_risk import create_stealth_browser_context
+    from app.services.publish.anti_risk.browser_factory import close_stealth_context
+
+    captured: dict[str, Any] = {}
+
+    async def _on_response(resp: Any) -> None:
+        if "creator/note/user/posted" not in resp.url and "latest_note_data" not in resp.url:
+            return
+        try:
+            captured["json"] = await resp.json()
+        except Exception:
+            pass
+
+    try:
+        async with async_playwright() as p:
+            browser, context = await create_stealth_browser_context(
+                account_id=_account_id(credentials, db_account_id, "xiaohongshu"),
+                platform="xiaohongshu",
+                playwright_instance=p,
+                headless=True,
+            )
+            try:
+                await context.add_cookies(_all_cookies(credentials, ".xiaohongshu.com"))
+                page = await context.new_page()
+                page.on("response", _on_response)
+                await page.goto(
+                    "https://creator.xiaohongshu.com/new/note-manager",
+                    wait_until="networkidle",
+                    timeout=60000,
+                )
+                await page.wait_for_timeout(3000)
+                payload = captured.get("json") or {}
+                notes = ((payload.get("data") or {}).get("notes")) or []
+                wanted_id = str(content_id or "").strip()
+                for note in notes:
+                    nid = str(note.get("id") or "").strip()
+                    note_title = str(note.get("display_title") or note.get("title") or "").strip()
+                    # 优先按 id 命中(调用方已知 note_id),否则按标题精确匹配。
+                    if (wanted_id and nid == wanted_id) or (note_title and note_title == title):
+                        found_note_id = nid
+                        token = str(note.get("xsec_token") or "")
+                        if found_note_id:
+                            found_url = f"https://www.xiaohongshu.com/explore/{found_note_id}"
+                            if token:
+                                found_url += f"?xsec_token={token}&xsec_source=pc_creatormng"
+                        break
+                if not found_note_id:
+                    # 接口没报到(可能被降级到 DOM):用页面文本兜底判断标题是否出现
+                    text = await page.evaluate(
+                        "() => (document.body ? document.body.innerText : '')"
+                    )
+                    if title and title in (text or ""):
+                        issues.append("标题出现在笔记管理页,但未取到 note_id(视为疑似已发)")
+                    else:
+                        issues.append("笔记管理页未找到该标题")
+            finally:
+                await close_stealth_context(browser, context)
+    except Exception as e:
+        logger.exception("[verifier] xiaohongshu verify failed")
+        issues.append(f"verify exception: {type(e).__name__}: {e}")
+
+    return {
+        **base,
+        "passed": bool(found_note_id),
+        "issues": issues,
+        "found_note_id": found_note_id,
+        "found_url": found_url,
+    }
+
+
+_CSDN_LIST_API = "https://blog.csdn.net/community/home-api/v1/get-business-list"
+_CSDN_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 Chrome/141.0.0.0 Safari/537.36"
+)
+
+
+async def _verify_csdn_by_list(username: str, expect_title: str) -> dict[str, Any]:
+    """按标题在作者文章列表里反查(2026-12-03)。
+
+    动机:CSDN 发布成功但"判定超时"的记录 `platform_content_id` 是空的,
+    旧实现拿空 id 拼 `.../article/details/` ⇒ 必然 404,复核永远判不出结果。
+    作者文章列表接口是账号自己的数据,不依赖 content_id,按标题前 12 字匹配即可。
+    """
+    checked_at = datetime.now(UTC).isoformat()
+    result: dict[str, Any] = {
+        "checked_at": checked_at,
+        "passed": False,
+        "issues": [],
+        "content_length": 0,
+        "images_total": 0,
+        "images_loaded": 0,
+        "found_url": "",
+        "found_note_id": "",
+    }
+    kw = re.sub(r"\s+", "", expect_title or "")[:12]
+    if not kw:
+        result["issues"] = ["无标题且无 content_id,无法复核"]
+        return result
+    try:
+        async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
+            for page in range(1, 6):
+                resp = await client.get(
+                    _CSDN_LIST_API,
+                    params={
+                        "page": page,
+                        "size": 20,
+                        "businessType": "blog",
+                        "orderby": "",
+                        "noMore": "false",
+                        "year": "",
+                        "month": "",
+                        "username": username,
+                    },
+                    headers={"User-Agent": _CSDN_UA, "Referer": f"https://blog.csdn.net/{username}"},
+                )
+                if resp.status_code != 200:
+                    result["issues"] = [f"文章列表 HTTP {resp.status_code}"]
+                    return result
+                data = (resp.json() or {}).get("data") or {}
+                items = data.get("list") or []
+                if not items:
+                    break
+                for item in items:
+                    title = re.sub(r"\s+", "", str(item.get("title") or ""))
+                    if kw in title:
+                        result.update(
+                            {
+                                "passed": True,
+                                "issues": [],
+                                "found_url": str(item.get("url") or ""),
+                                "found_note_id": str(item.get("articleId") or ""),
+                            }
+                        )
+                        return result
+                total = int(data.get("total") or 0)
+                if page * 20 >= total:
+                    break
+        result["issues"] = [f"作者文章列表里未找到标题关键词 '{kw}'"]
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[verifier] csdn list verify failed: %s: %s", type(e).__name__, e)
+        result["issues"] = [f"文章列表复核异常: {type(e).__name__}: {e}"]
+    return result
 
 
 async def _verify_csdn(
@@ -172,6 +357,9 @@ async def _verify_csdn(
             "images_total": 0,
             "images_loaded": 0,
         }
+    if not str(content_id or "").strip():
+        # 判定超时的记录拿不到文章 id,拼不出详情页 URL;走作者文章列表按标题反查。
+        return await _verify_csdn_by_list(username, expect_title)
     url = f"https://blog.csdn.net/{username}/article/details/{content_id}"
     try:
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:

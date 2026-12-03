@@ -37,6 +37,8 @@ mod embedded_browser;
 // 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
+mod embedded_browser_dock;
+mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
 // 改由主进程原生完成;执行仍落 embedded_browser_agent 的同一套 WebView2 动作。
 mod desktop_agent_bridge;
@@ -5535,6 +5537,7 @@ pub fn run() {
         // 2026-10-16 内嵌浏览器升级:多标签会话状态(窗口/标签/当前标签),命令与
         // 工具条哨兵处理器共用这一份。
         .manage(embedded_browser::BrowserManager::default())
+        .manage(embedded_browser_dock::DockManager::default())
         // 关窗「询问我」的等待闸门(2026-09-28 立):窗口事件与命令共用这一份挂账状态。
         .manage(CloseGate::default())
         // 2026-11-15 立(终端执行层):全部终端会话住这一份宿主状态,命令与退出清理共用。
@@ -5979,6 +5982,28 @@ pub fn run() {
             embedded_browser::embedded_browser_devtools,
             embedded_browser::embedded_browser_pip,
             embedded_browser_agent::embedded_browser_agent,
+            embedded_browser_dock::embedded_browser_dock_open,
+            embedded_browser_dock::embedded_browser_dock_bounds,
+            embedded_browser_dock::embedded_browser_dock_close,
+            embedded_browser_dock::embedded_browser_dock_destroy,
+            embedded_browser_dock::embedded_browser_dock_navigate,
+            embedded_browser_dock::embedded_browser_dock_back,
+            embedded_browser_dock::embedded_browser_dock_forward,
+            embedded_browser_dock::embedded_browser_dock_reload,
+            embedded_browser_dock::embedded_browser_dock_stop,
+            embedded_browser_dock::embedded_browser_dock_home,
+            embedded_browser_dock::embedded_browser_dock_pick,
+            embedded_browser_dock::embedded_browser_dock_url,
+            embedded_browser_dock::embedded_browser_dock_new_tab,
+            embedded_browser_dock::embedded_browser_dock_switch_tab,
+            embedded_browser_dock::embedded_browser_dock_close_tab,
+            embedded_browser_dock::embedded_browser_dock_tabs,
+            embedded_browser_dock::embedded_browser_dock_store,
+            embedded_browser_dock::embedded_browser_dock_favorite_toggle,
+            embedded_browser_dock::embedded_browser_dock_favorite_remove,
+            embedded_browser_dock::embedded_browser_dock_history_clear,
+            embedded_browser_dock::embedded_browser_dock_popout,
+            embedded_browser_dock::embedded_browser_dock_devtools,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

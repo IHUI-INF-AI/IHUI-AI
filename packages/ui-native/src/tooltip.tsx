@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Modal, Pressable, Text, View, type ViewStyle } from 'react-native'
+import { Animated, Modal, Pressable, Text, View, type ViewStyle } from './rn'
 import { ELEVATION_STEPS, cn, type RnElevation } from '@ihui/design-tokens'
 import { Tappable } from './tappable'
 import {

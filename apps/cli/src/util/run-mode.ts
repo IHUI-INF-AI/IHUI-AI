@@ -54,7 +54,13 @@ export function detectEntryMode(entryPath: string): EntryMode {
 
 /** `process.execPath` 是否真是 node(SEA / 单文件打包下不是,不能拿它当解释器起任意脚本)。 */
 export function isNodeExecutable(execPath: string): boolean {
-  const base = path.basename(execPath).toLowerCase().replace(/\.exe$/, '')
+  // 同时认 POSIX 与 Windows 分隔符:CI 是 Linux,但测试会用 `C:\...\node.exe` 形态取证;
+  // 只走 path.basename 时 Linux 把整条 Windows 路径当文件名,身份判定会假阴。
+  const base = execPath
+    .split(/[\\/]/)
+    .pop()
+    ?.toLowerCase()
+    .replace(/\.exe$/, '')
   return base === 'node' || base === 'nodejs'
 }
 

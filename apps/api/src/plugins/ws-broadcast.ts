@@ -44,6 +44,7 @@ import {
   type ChatSyncRole,
   type ChatSyncTerminalReason,
 } from '@ihui/types'
+import { withDeadline } from '../lib/async-deadline.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -474,7 +475,11 @@ const wsBroadcastPlugin: FastifyPluginAsync = async (server) => {
         }
         deliverLocal(targetUserId, parsed.event, parsed.data, frame.cls)
       })
-      await subscriber.psubscribe(`${BROADCAST_CHANNEL_PREFIX}*`)
+      await withDeadline(
+        subscriber.psubscribe(`${BROADCAST_CHANNEL_PREFIX}*`),
+        8_000,
+        'ws-broadcast psubscribe',
+      )
       server.log.info('ws-broadcast pubsub subscriber ready (multi-instance mode)')
       server.addHook('onClose', async () => {
         if (subscriber) {

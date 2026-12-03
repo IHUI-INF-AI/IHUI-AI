@@ -21,6 +21,15 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { StatCard, StatGrid } from '@ihui/ui-react'
 
+import { failureKindLabel } from './history-helpers'
+
+export interface FailureKindRow {
+  readonly kind: string
+  readonly count: number
+  readonly retryable: number
+  readonly avgMs: number
+}
+
 export interface StatsCardsProps {
   readonly stats: {
     readonly tasks?: {
@@ -31,9 +40,11 @@ export interface StatsCardsProps {
       readonly draft?: number
     }
   }
+  /** 失败原因分布(2026-12-03):后端按 classify_failure_reason 归好的类,前端只做展示。 */
+  readonly failureKinds?: readonly FailureKindRow[]
 }
 
-export function StatsCards({ stats }: StatsCardsProps) {
+export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
   const t = useTranslations('publish')
   const total = stats.tasks?.total ?? 0
   const draft = stats.tasks?.draft ?? 0
@@ -43,13 +54,59 @@ export function StatsCards({ stats }: StatsCardsProps) {
   const executed = Math.max(0, total - draft)
   const rate = executed && success ? `${((success / executed) * 100).toFixed(1)}%` : '-'
 
+  const kinds = failureKinds ?? []
+  const kindTotal = kinds.reduce((sum, row) => sum + row.count, 0)
+  const retryableTotal = kinds.reduce((sum, row) => sum + row.retryable, 0)
+
   return (
-    <StatGrid cols={4}>
-      <StatCard label={t('stats.totalTasks')} value={total} />
-      <StatCard label={t('stats.totalSuccess')} value={success} variant="success" />
-      <StatCard label={t('stats.totalFailed')} value={failed} variant="danger" />
-      <StatCard label={t('stats.successRate')} value={rate} />
-    </StatGrid>
+    <div className="space-y-3">
+      <StatGrid cols={4}>
+        <StatCard label={t('stats.totalTasks')} value={total} />
+        <StatCard label={t('stats.totalSuccess')} value={success} variant="success" />
+        <StatCard label={t('stats.totalFailed')} value={failed} variant="danger" />
+        <StatCard label={t('stats.successRate')} value={rate} />
+      </StatGrid>
+      {kindTotal > 0 ? (
+        <div className="rounded-md border p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm font-medium">失败原因分布</span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              共 {kindTotal} 次失败 · 其中 {retryableTotal} 次属于环境类、可自动重试
+            </span>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {kinds.map((row) => {
+              const pct = kindTotal > 0 ? (row.count / kindTotal) * 100 : 0
+              return (
+                <li key={row.kind} className="flex items-center gap-2 text-xs">
+                  <span className="w-28 shrink-0 truncate">{failureKindLabel(row.kind)}</span>
+                  <span className="relative h-1.5 min-w-10 flex-1 overflow-hidden rounded-md bg-muted">
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-md bg-destructive"
+                      style={{ width: `${Math.max(pct, 2)}%` }}
+                    />
+                  </span>
+                  <span className="w-8 shrink-0 text-right tabular-nums">{row.count}</span>
+                  <span className="w-10 shrink-0 text-right tabular-nums text-muted-foreground">
+                    {pct.toFixed(0)}%
+                  </span>
+                  <span className="w-14 shrink-0 text-right tabular-nums text-muted-foreground">
+                    {row.avgMs > 0 ? `${Math.round(row.avgMs / 1000)}s` : '-'}
+                  </span>
+                  <span className="w-12 shrink-0 text-right">
+                    {row.retryable > 0 ? (
+                      <span className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                        可重试
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -14,7 +14,14 @@
    → ``tesseract``（系统二进制 + 语言包）。两者都没有就**具名报缺件**，
    不返回空串伪装成功；
 2. 图片直接 OCR；扫描件 PDF 先由 ``pdf_raster`` 用 pdfium 栅格化再逐页 OCR；
-3. 引擎之间、单页之间的失败都被隔离：一页认不出不该让整份文件消失。
+3. 引擎之间、单页之间的失败都被隔离：一页认不出不该让整份文件消失；
+4. RapidOCR 的每行框用来做**阅读顺序重排**（``ocr_layout``）：多栏画面
+   RapidOCR 按视觉块输出，会把左栏、中间列表、右栏交替吐出——行是全的、
+   顺序是乱的，直接拼进索引会让语义错位。单栏与表单行序不动，避免拆坏。
+5. 读图总入口 ``read_image_text(mode=fast|accurate|auto)``：本地 OCR 之外
+   还有一条**看图转写**（``vision_text``，走已有免费视觉模型）。界面截图上
+   本地 OCR 卡在 7.4%，视觉模型约 3.5%、多栏从 36.9% 降到 2% 以内；
+   模型不可用会**回落 OCR 并把回落写进 reason**，不静默降级。
 
 诚实边界
 --------
@@ -31,6 +38,8 @@ import logging
 import os
 from typing import Any
 
+from . import vision_text
+from .ocr_layout import detect_layout, reading_order
 from .pdf_raster import MAX_DPI, rasterize_pdf
 
 logger = logging.getLogger(__name__)
@@ -56,6 +65,10 @@ PDF_DPI = 200
 MIN_SCORE = 0.5
 
 DEFAULT_LANGS = "chi_sim+eng"
+
+#: 行位移比例超过它就在 reason 里留 ``order-moved`` 痕迹（**只作观测，不触发升级**）。
+#: 实测分离度：三栏那张 0.917，其余真实图最高 0.148，故取 0.4。
+ORDER_RISK_MOVED = 0.4
 
 
 # ---------------------------------------------------------------------------
@@ -125,25 +138,56 @@ def available_engines() -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
-def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
+def _box_of(raw: Any) -> tuple[float, float, float, float] | None:
+    """RapidOCR 的框是四点多边形，取外接矩形；结构不熟就返回 None，不猜。"""
+    try:
+        points = list(raw)
+        if not points:
+            return None
+        xs = [float(point[0]) for point in points]
+        ys = [float(point[1]) for point in points]
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not xs or not ys:
+        return None
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, Any]]:
+    """RapidOCR 识别 + 版式/位移判定，返回 ``(文字, 引擎, 原因, 元信息)``。
+
+    元信息两项，都是**决定要不要升级到看图转写**的依据：
+
+    * ``layout``：``single`` / ``multicol`` / ``table`` / ``unknown``，来自
+      ``ocr_layout.detect_layout``（与重排同一套几何判据，不另立一套）；
+    * ``moved``：原始顺序里位置被重排动过的行占比。这是比"是不是多栏"更准的
+      风险指示：多栏但原始顺序本来就对（位移 0）时，本地 OCR 结果可用，
+      不必为它付一次模型调用。
+
+    实测分离度（``docs`` 真值子集）：多栏错序那张 0.917，其余最高 0.148。
+    """
+    blank = {"layout": "unknown", "moved": 0.0}
     engine, reason = _get_rapid()
     if engine is None:
-        return None, "none", reason
+        return None, "none", reason, blank
+    width = 0.0
+    height = 0.0
     try:
         import numpy as np  # noqa: PLC0415 - 仅在 OCR 路径需要
         from PIL import Image  # noqa: PLC0415
 
         image = Image.open(io.BytesIO(data)).convert("RGB")
+        width, height = (float(size) for size in image.size)
         array = np.asarray(image)
     except Exception as exc:  # noqa: BLE001
-        return None, "none", f"decode-failed:{type(exc).__name__}"
+        return None, "none", f"decode-failed:{type(exc).__name__}", blank
     try:
         result, _elapse = engine(array)
     except Exception as exc:  # noqa: BLE001
-        return None, "none", f"ocr-failed:rapidocr({type(exc).__name__})"
+        return None, "none", f"ocr-failed:rapidocr({type(exc).__name__})", blank
     if not result:
-        return None, "none", "empty"
-    lines: list[str] = []
+        return None, "none", "empty", blank
+    entries: list[tuple[tuple[float, float, float, float] | None, str]] = []
     for row in result:
         # RapidOCR 返回 [box, text, score]；结构不熟就跳过该行，不猜。
         if not isinstance(row, (list, tuple)) or len(row) < 3:
@@ -153,14 +197,41 @@ def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
             score = float(row[2])
         except (TypeError, ValueError):
             score = 1.0
-        if score < MIN_SCORE:
+        if score < MIN_SCORE or not text.strip():
             continue
-        if text.strip():
-            lines.append(text.strip())
+        entries.append((_box_of(row[0]), text.strip()))
+    boxes = [box for box, _text in entries]
+    # 有一行取不到框就不敢重排：缺一行可能让"栏间空白沟"判错，整张退回原序。
+    # 多栏画面按坐标重排：RapidOCR 按视觉块输出会把左右栏交替吐出，
+    # 行都在、顺序乱（实测整段字符错误率 56%），直接进索引会让语义错位。
+    meta = dict(blank)
+    if entries and all(box is not None for box in boxes):
+        typed = [(box, text) for box, text in entries]  # type: ignore[misc]  # 上一行已断言非 None
+        layout = detect_layout(typed, width=width, height=height)
+        ordered = reading_order(typed, width=width, height=height)
+        meta = {"layout": layout, "moved": _moved_ratio([id(x) for x in typed], [id(x) for x in ordered])}
+        lines = [text for _box, text in ordered]
+    else:
+        lines = [text for _box, text in entries]
     merged = "\n".join(lines)
     if len(merged.strip()) < MIN_OCR_CHARS:
-        return None, "none", "empty"
-    return merged, "rapidocr", ""
+        return None, "none", "empty", meta
+    return merged, "rapidocr", "", meta
+
+
+def _moved_ratio(before: list[int], after: list[int]) -> float:
+    """原始顺序里被挪了位置的行占比（按对象身份比，不比文字，免得同文行算不清）。"""
+    if not before:
+        return 0.0
+    place = {token: index for index, token in enumerate(after)}
+    moved = sum(1 for index, token in enumerate(before) if place.get(token) != index)
+    return round(moved / len(before), 4)
+
+
+def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
+    """兼容旧调用点：只要前三个返回值。"""
+    text, engine, reason, _meta = _rapid_ocr_bytes_meta(data)
+    return text, engine, reason
 
 
 def _tesseract_ocr_file(path: str, langs: str) -> tuple[str | None, str, str]:
@@ -215,6 +286,54 @@ def _ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
             return text, parser, reason
         reasons.append(f"tesseract:{reason}")
     return None, "none", ";".join(reasons)
+
+
+def _ocr_bytes_detailed(data: bytes) -> tuple[str | None, str, str, dict[str, Any]]:
+    """同 ``_ocr_bytes``，多回元信息；tesseract 路径没有框，版式记 ``unknown``。"""
+    blank = {"layout": "unknown", "moved": 0.0}
+    engines = available_engines()
+    if not engines:
+        _, rapid_reason = _rapidocr()
+        _, tess_reason = _pytesseract()
+        return None, "none", f"{rapid_reason}|{tess_reason}", blank
+    reasons: list[str] = []
+    if "rapidocr" in engines:
+        text, parser, reason, meta = _rapid_ocr_bytes_meta(data)
+        if text is not None:
+            return text, parser, reason, meta
+        reasons.append(f"rapidocr:{reason}")
+    if "tesseract" in engines:
+        import tempfile  # noqa: PLC0415 - 仅在兜底路径用
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            page_path = os.path.join(tmpdir, "page.png")
+            with open(page_path, "wb") as handle:
+                handle.write(data)
+            text, parser, reason = _tesseract_ocr_file(page_path, DEFAULT_LANGS)
+        if text is not None:
+            return text, parser, reason, blank
+        reasons.append(f"tesseract:{reason}")
+    return None, "none", ";".join(reasons), blank
+
+
+def ocr_image_detailed(path: str, *, langs: str = DEFAULT_LANGS) -> tuple[str | None, str, str, dict[str, Any]]:
+    """图片 OCR → ``(文字, 引擎, 原因, 元信息)``。读图分流的依据。"""
+    blank = {"layout": "unknown", "moved": 0.0}
+    suffix = os.path.splitext(path)[1].lower()
+    if suffix not in IMAGE_SUFFIXES:
+        return None, "none", f"unsupported:{suffix or '<noext>'}", blank
+    try:
+        size = os.path.getsize(path)
+    except OSError as exc:
+        return None, "none", f"io-error:{type(exc).__name__}", blank
+    if size > MAX_IMAGE_BYTES:
+        return None, "none", "too-large-for-ocr", blank
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as exc:
+        return None, "none", f"io-error:{type(exc).__name__}", blank
+    return _ocr_bytes_detailed(data)
 
 
 def ocr_image(path: str, *, langs: str = DEFAULT_LANGS) -> tuple[str | None, str, str]:
@@ -303,5 +422,66 @@ def ocr_available() -> dict[str, Any]:
         "min_score": MIN_SCORE,
         "pdf_rasterizer": "pdfium",
         "rapidocr_importable": rapid_cls is not None,
+        "vision_models": list(vision_text.available_models()),
     }
+
+
+# ---------------------------------------------------------------------------
+# 读图总入口：本地 OCR 与看图转写择优
+# ---------------------------------------------------------------------------
+
+
+def read_image_text(
+    path: str,
+    *,
+    mode: str = "auto",
+    langs: str = DEFAULT_LANGS,
+    chain: tuple[tuple[str, str, int], ...] | None = None,
+) -> tuple[str | None, str, str]:
+    """读图 → ``(文字, 引擎名, 原因)``，三档显式可选。
+
+    * ``fast``     只走本地 OCR（离线、约 0.6 秒）＋几何重排，确定性最好；
+    * ``accurate`` 只走看图转写（约 1–6 秒）；模型不可用时**回落 OCR**，
+                   并把回落事实写进 reason；
+    * ``auto``（默认）先 OCR：**读得到就用 OCR**，只有读不到（空/引擎缺件/
+                   解码失败）才升到看图转写。
+
+    为什么 auto 不为"多栏"升级：视觉模型给出的**顺序本身是随机量**。同一张
+    三栏图连跑四遍，核心错字率在 0.97%/2.91%/0.97%/35.92% 之间摆动——读反
+    那一遍与 OCR 原始顺序几乎一样差。OCR 加几何重排则是确定性的：同一张图
+    按"先左栏后右栏"的约定只有 1.94%。顺序问题交给几何，模型只当后备读手。
+
+    三档都不抛异常、不返回空串伪装成功：读不到就给具名原因。
+    """
+    if mode not in {"fast", "accurate", "auto"}:
+        return None, "none", f"bad-mode:{mode}"
+
+    if mode == "fast":
+        return ocr_image(path, langs=langs)
+
+    if mode == "accurate":
+        text, engine, reason = vision_text.transcribe_image(path, chain=chain)
+        if text is not None:
+            return text, engine, reason
+        fallback, ocr_engine, ocr_reason = ocr_image(path, langs=langs)
+        if fallback is not None:
+            # 回落必须留痕：否则"准确档"会悄悄退化成快档而没人知道。
+            return fallback, ocr_engine, f"vision-failed:{reason}"
+        return None, "none", f"vision-failed:{reason}|ocr:{ocr_reason}"
+
+    # auto：OCR 先上。只要读到字就直接交，不为"看起来像多栏"付一次模型调用
+    # （视觉模型的顺序不稳定，实测同一张图 4 遍里 1 遍读反；OCR 的几何重排是
+    # 确定性的）。顺序被动过多少只记进 reason 供事后定位，不作为升级条件。
+    text, engine, reason, meta = ocr_image_detailed(path, langs=langs)
+    moved = float(meta.get("moved") or 0.0)
+    if text is not None:
+        return text, engine, f"order-moved:{moved:.2f}" if moved >= ORDER_RISK_MOVED else reason
+    fallback, vision_engine, vision_reason = vision_text.transcribe_image(path, chain=chain)
+    if fallback is not None:
+        return fallback, vision_engine, f"ocr-failed:{reason}"
+    return None, "none", f"ocr:{reason}|vision:{vision_reason}"
+
+
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

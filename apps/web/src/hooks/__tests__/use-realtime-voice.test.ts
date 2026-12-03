@@ -16,7 +16,12 @@
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { floatToPcm16, useRealtimeVoice, REALTIME_VOICE_FRAME_BYTES } from '@/hooks/use-realtime-voice'
+import {
+  floatToPcm16,
+  downsampleTo16k,
+  useRealtimeVoice,
+  REALTIME_VOICE_FRAME_BYTES,
+} from '@/hooks/use-realtime-voice'
 
 vi.mock('@/lib/api', () => ({
   getStreamBaseUrl: () => 'http://localhost:8802',
@@ -73,6 +78,32 @@ describe('floatToPcm16', () => {
 
   it('一帧 100ms 换算成 3200 字节', () => {
     expect(REALTIME_VOICE_FRAME_BYTES).toBe(3200)
+  })
+})
+
+describe('downsampleTo16k', () => {
+  it('48k 输入降到 16k 时长度变成三分之一', () => {
+    const input = new Float32Array(4800)
+    const out = downsampleTo16k(input, 48000)
+    expect(out.length).toBe(1600)
+  })
+
+  it('本来就是 16k 时原样返回同一份引用,不做无谓拷贝', () => {
+    const input = new Float32Array(1600)
+    expect(downsampleTo16k(input, 16000)).toBe(input)
+  })
+
+  it('降采样后保留低频分量:直流输入仍是原值', () => {
+    const input = new Float32Array(4800).fill(0.5)
+    const out = downsampleTo16k(input, 48000)
+    expect(out[0]).toBeCloseTo(0.5, 5)
+    expect(out[out.length - 1]).toBeCloseTo(0.5, 5)
+  })
+
+  it('高于 16k 的输入不放大也不返回空数组(防非法比例)', () => {
+    const input = new Float32Array(1600)
+    const out = downsampleTo16k(input, 8000)
+    expect(out.length).toBeGreaterThan(0)
   })
 })
 

@@ -34,8 +34,6 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
-COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
-COPY scripts/sync-app-version.mjs scripts/
 
 # 复制 packages 和 cli 源码(分层利用缓存)
 COPY packages/ ./packages/
@@ -43,6 +41,9 @@ COPY apps/cli/ ./apps/cli/
 
 # 构建依赖包 + CLI(filter 的 "..." 尾缀把 workspace 依赖包按拓扑序一起构建,
 # 否则 tsc 解析不到 @ihui/api-client 等未构建包的 dist 声明)
+COPY scripts/sync-app-version.mjs scripts/
+COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
+COPY app-version.json ./
 RUN pnpm install --frozen-lockfile --filter ihui-cli... \
     && pnpm --filter "ihui-cli..." build
 

@@ -216,6 +216,7 @@ vi.mock('@ihui/ui-react', () => {
       <button {...rest}>{children}</button>
     ),
     Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+    PasswordInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
     Label: ({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) => (
       <label {...rest}>{children}</label>
     ),

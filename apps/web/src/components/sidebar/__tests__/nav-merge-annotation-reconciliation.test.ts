@@ -93,6 +93,7 @@ const HEAD_ADVANCED_AI_EFFECTIVE = [
   '/context',
   '/context-compaction',
   '/deep-research',
+  '/forge',
   '/memory',
   '/orchestration',
   '/personas',

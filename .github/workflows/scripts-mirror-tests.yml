@@ -154,7 +154,19 @@ jobs:
         # GITHUB_OUTPUT 并 exit 2;本步 continue-on-error 会把 exit 2 吞成 success,于是下面
         # "映射为 0 即判红"步必须再判一刀,否则又是头注记过的"连续 8 晚"型假绿(一行没跑而绿)。
         continue-on-error: true
-        run: node scripts/run-script-tests.mjs ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && format('--changed --base {0}', github.event.pull_request.base.sha || github.event.before) || '' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          args=()
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
+            args=(--changed --base "$PR_BASE_SHA")
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE_SHA" ]; then
+            args=(--changed --base "$PUSH_BEFORE_SHA")
+          fi
+          node scripts/run-script-tests.mjs "${args[@]}"
 
       - name: 映射为 0 即判红(不冒充 success)
         # 本票(DEPLOYCI)的"有牙"反向对照在 CI 语义层的落地:改动面触发了本作业(含 deploy/**),

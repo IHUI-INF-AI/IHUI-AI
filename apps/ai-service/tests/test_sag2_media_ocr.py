@@ -294,3 +294,47 @@ def test_装了引擎才跑真识别(monkeypatch, tmp_path) -> None:
     # 所以只断言"含 empty"而不是拿 startswith 卡前缀 —— 否则装上引擎反而判红。
     assert reason == "" or "empty" in reason
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_extract_text_图片默认不请视觉模型(tmp_path, monkeypatch) -> None:
+    """批量入库默认走 fast：纯本地、确定性，不为一张图付 1–6 秒的模型调用。"""
+    target = tmp_path / "截图.png"
+    target.write_bytes(b"\x89PNG\r\n\x1a\n")
+    seen: list[str] = []
+
+    def fake_read(path, *, mode="auto", langs=None, chain=None):
+        seen.append(mode)
+        return "本地读到的字", "rapidocr", ""
+
+    monkeypatch.setattr(fi, "read_image_text", fake_read)
+    text, parser, _reason = fi.extract_text(str(target))
+    assert (text, parser) == ("本地读到的字", "rapidocr")
+    assert seen == ["fast"]
+
+
+def test_extract_text_开了补读才走auto(tmp_path, monkeypatch) -> None:
+    target = tmp_path / "截图.png"
+    target.write_bytes(b"\x89PNG\r\n\x1a\n")
+    seen: list[str] = []
+
+    def fake_read(path, *, mode="auto", langs=None, chain=None):
+        seen.append(mode)
+        return "视觉补读的字", "vision:agnes-3.0-flash", "ocr-failed:empty"
+
+    monkeypatch.setattr(fi, "read_image_text", fake_read)
+    text, parser, reason = fi.extract_text(str(target), vision_fallback=True)
+    assert (text, parser) == ("视觉补读的字", "vision:agnes-3.0-flash")
+    assert reason == "ocr-failed:empty"
+    assert seen == ["auto"]
+
+
+def test_批量入库补读开关默认关闭_拿环境变量才开(monkeypatch) -> None:
+    class _StubService:
+        pass
+
+    monkeypatch.delenv("SAG2_INGEST_VISION_FALLBACK", raising=False)
+    assert fi.FolderIngest(_StubService(), state_path="").vision_fallback is False
+    monkeypatch.setenv("SAG2_INGEST_VISION_FALLBACK", "1")
+    assert fi.FolderIngest(_StubService(), state_path="").vision_fallback is True
+    monkeypatch.setenv("SAG2_INGEST_VISION_FALLBACK", "0")
+    assert fi.FolderIngest(_StubService(), state_path="").vision_fallback is False

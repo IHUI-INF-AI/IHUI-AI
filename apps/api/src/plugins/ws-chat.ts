@@ -24,6 +24,7 @@ import {
   releaseUserConnectionSlots,
 } from '../utils/connection-registry.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
+import { withDeadline } from '../lib/async-deadline.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -232,7 +233,9 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
       if (envelope._src === instanceId) return
       localBroadcast(roomId, envelope.payload)
     })
-    await subscriber.psubscribe('chatroom:*')
+    // Redis 不可达时 ioredis 的 psubscribe 永不 settle,会把插件启动拖到 pluginTimeout
+    // 让整个 8802 退不出也起不来;超时即降级单实例(2026-12-03)。
+    await withDeadline(subscriber.psubscribe('chatroom:*'), 8_000, 'ws-chat psubscribe')
     server.log.info('ws-chat pubsub subscriber ready (multi-instance mode)')
   } catch (e) {
     server.log.warn({ err: e }, 'ws-chat pubsub init failed, fallback to single-instance mode')

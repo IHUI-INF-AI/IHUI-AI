@@ -4,6 +4,9 @@
 
 name: Smoke New Modules
 
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+
 # 新模块冒烟测试工作流 — 新增模块快速验证
 # 当 apps/api/src/routes/ 或 apps/web/src/ 下出现新文件时触发，对核心端点做冒烟检查
 on:

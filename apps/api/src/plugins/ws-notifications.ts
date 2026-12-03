@@ -19,6 +19,7 @@ import { config } from '../config/index.js'
 import { getWsAutoRecoveryManager } from './ws-auto-recovery.js'
 import { removeIfSame, removeIfDead } from '../utils/connection-registry.js'
 import { createBackpressureSkipLedger, sendWithBackpressure } from './ws-backpressure.js'
+import { withDeadline } from '../lib/async-deadline.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -179,9 +180,20 @@ const wsNotificationsPlugin: FastifyPluginAsync = async (server) => {
         deliverToConnection(userId, ws, msg)
       }
     })
-    await subscriber.psubscribe('notify:*')
+    // 2026-12-03 启动挂死根因:Redis 暂时不可达时 ioredis(maxRetriesPerRequest: null)
+    // 会无限重试,`psubscribe` 永不 settle,插件就一直不 resolve;Fastify 等满
+    // pluginTimeout(120s) 后抛 "Plugin did not start in time" 并整进程退出
+    // —— 表现是"PG 慢一点,整个 8802 起不来"。这里给它 8 秒上限,超时按降级处理。
+    await withDeadline(subscriber.psubscribe('notify:*'), 8_000, 'ws-notifications psubscribe')
     server.log.info('ws pubsub subscriber ready (multi-instance mode)')
   } catch (e) {
+    // 降级为单实例模式:把半死的订阅连接断掉,否则它会在后台无限重连并报错刷日志。
+    try {
+      subscriber?.disconnect()
+    } catch {
+      /* 已经断了 */
+    }
+    subscriber = null
     server.log.warn(
       { err: e },
       'ws pubsub subscriber init failed, fallback to single-instance mode',

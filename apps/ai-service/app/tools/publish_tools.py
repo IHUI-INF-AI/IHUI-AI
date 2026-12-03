@@ -1236,6 +1236,42 @@ async def get_publish_stats(arguments: dict[str, Any]) -> dict[str, Any]:
             user_id,
             since,
         )
+        # 2026-12-03:失败原因分布。没有它,"成功率低"只能看到结果看不到原因,
+        # 对话里只能靠人读 error_message 猜。列由 scheduler._ensure_tables 增量迁移补齐,
+        # 生产库若尚未迁移则降级为空分布(不影响其余统计)。
+        failure_kinds: list[dict[str, Any]] = []
+        try:
+            kind_rows = await conn.fetch(
+                """
+                SELECT COALESCE(NULLIF(error_kind, ''), 'unclassified') AS kind,
+                       count(*) AS n,
+                       count(*) FILTER (WHERE error_retryable) AS retryable,
+                       COALESCE(avg(duration_ms), 0) AS avg_ms
+                FROM publish_history
+                WHERE user_id = $1 AND created_at >= $2 AND NOT success
+                GROUP BY 1
+                ORDER BY n DESC
+                """,
+                user_id,
+                since,
+            )
+            for row in kind_rows:
+                try:
+                    n = int(_row_get(row, "n", 0) or 0)
+                    retryable_n = int(_row_get(row, "retryable", 0) or 0)
+                    avg_ms_v = int(_row_get(row, "avg_ms", 0) or 0)
+                except (TypeError, ValueError):
+                    n = retryable_n = avg_ms_v = 0
+                failure_kinds.append(
+                    {
+                        "kind": str(_row_get(row, "kind") or "unclassified"),
+                        "count": n,
+                        "retryable": retryable_n,
+                        "avgMs": avg_ms_v,
+                    }
+                )
+        except Exception:  # noqa: BLE001 —— 旧库无 error_kind 列时只少这一块
+            failure_kinds = []
         try:
             metric_rows = await conn.fetch(
                 """
@@ -1318,6 +1354,7 @@ async def get_publish_stats(arguments: dict[str, Any]) -> dict[str, Any]:
         "since": since.isoformat(),
         "tasks": tasks,
         "platforms": platforms,
+        "failureKinds": failure_kinds,
         "engagement": engagement,
         "byPlatformEngagement": sorted(by_platform.values(), key=lambda item: item["views"], reverse=True),
         "metricsAvailable": metrics_available,
