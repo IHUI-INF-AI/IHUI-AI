@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 Fix:缓存盘统一钉 D 盘，补齐 pnpm/npm/turbo 缓存项，env-pin.ps1 补 pwsh7 版本声明 (9766f5a0a)
 - 🐞 Fix:visual-signoff 派生 git 显式接管 stdio (4739ca88f)
 - 🐞 Fix:RN linking 生成物先过项目 Prettier，消除生成/格式化互相判 stale (2e406c0ea)
 - 🔧 Chore/Other:生成器原样落库 RN linking（避免格式化破坏 inputSha 校验） (9517cfa10)

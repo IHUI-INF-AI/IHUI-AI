@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 수정:缓存盘统一钉 D 盘，补齐 pnpm/npm/turbo 缓存项，env-pin.ps1 补 pwsh7 版本声明 (9766f5a0a)
 - 🐞 수정:visual-signoff 派生 git 显式接管 stdio (4739ca88f)
 - 🐞 수정:RN linking 生成物先过项目 Prettier，消除生成/格式化互相判 stale (2e406c0ea)
 - 🔧 기타:生成器原样落库 RN linking（避免格式化破坏 inputSha 校验） (9517cfa10)
