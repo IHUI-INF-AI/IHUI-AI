@@ -142,6 +142,12 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 这轮改动：`apps/ai-service` 的 `tool_search.py`、`tool_schema.py`、`agent_loop_v2.py`、`agents.py`、`capability_matrix.py`、`mcp_server.py`、`mcp_export.py`、`mcp_official.py`、新增 `mcp_tasks.py`、工具面测试、MCP 协议测试与新增 `test_mcp_tasks_mrtr.py`；`apps/api` 的 `v1-public.ts`、`relay-account-forwarder.ts`；`fc-bench` 的 BFCL 多轮脚本、`lib/gorilla-fs.mjs`、`enterprise/enterprise-multiturn-bench.mjs`、`enterprise/multiturn-cases.json`。工作区另有其他席位的改动，提交时按文件核对，不能整仓 `git add`。
 
+## 收口状态（2026-12-03）
+
+主链在 `3df0e51314ee188334c03a8a37932e04fe6c8f91` 时已推进到双远端，`HEAD`、`origin/main`、`gitee/main` 三处逐 sha 相同；本轮 `a2fd4666e`、`274046496`、`34c58fe0b` 均在该提交历史内，21 枚输出契约、10 枚工具示例与 PTC 硬切换随主链生效。合并后复跑六文件 **144 passed / 23.18 秒**，`HEAD` 树内 `output_schema_tools=21`、`tool_examples=10` 现读成立。
+
+生产面仍未收口：8803 仍是旧进程，8802 因 `drizzle-orm` 依赖目录缺 `package.json`/`index.js` 无监听，多个 pnpm 安装进程并发未收敛；这是运行环境问题，不是本轮代码问题，未在未验证的情况下重启生产。
+
 ## 复现命令
 
 评测用的临时 key `bench-fc-eval-20261203` 当前仍是 `active`（`permissions=models:read,chat:write`），复跑可直接用 `.DevEnv/Temp/relay_eval_key.json`；如走固定渠道 key，替换 `OPENROUTER_API_KEY` 即可。收尾前没有撤销这条 key，下一位接手人用完请按需撤销，避免长期留权。

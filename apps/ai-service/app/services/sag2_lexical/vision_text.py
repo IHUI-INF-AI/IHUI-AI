@@ -63,22 +63,28 @@ TRANSCRIBE_PROMPT = (
 DEFAULT_CHAIN: tuple[tuple[str, str, int], ...] = (
     ("agnes", "agnes-3.0-flash", 45),
     ("agnes", "agnes-2.5-flash", 45),
+    # 2026-12-03 实测：号池里的 Google 键有一条免费额度可用，两档读数与商用档同级
+    # （12 题合成图表 12/12、13 题真实截图 13/13），放在免费档之前当"接力棒"。
+    ("gemini", "gemini-3.5-flash-lite", 90),
     ("openrouter", "nvidia/nemotron-3.5-super-vl:free", 120),
 )
 
 #: 各厂商的 OpenAI 兼容端点。
 _BASES: dict[str, str] = {
     "agnes": "https://apihub.agnes-ai.com/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "openrouter": "https://openrouter.ai/api/v1",
 }
 
 _KEY_ENVS: dict[str, tuple[str, ...]] = {
     "agnes": ("AGNES_API_KEY",),
+    "gemini": ("GEMINI_API_KEY",),
     "openrouter": ("OPENROUTER_API_KEY",),
 }
 
 _BASE_ENVS: dict[str, tuple[str, ...]] = {
     "agnes": ("AGNES_API_BASE",),
+    "gemini": ("GEMINI_API_BASE",),
     "openrouter": ("OPENROUTER_API_BASE",),
 }
 

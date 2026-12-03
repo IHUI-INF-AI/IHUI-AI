@@ -16,10 +16,14 @@
   流式 6 段、首段 7.6 秒处上屏。
 - 修的两个真问题：`_decode_with_av()` 补上通用音轨解码腿；`WHISPER_INITIAL_PROMPT`
   一句简体中文把繁体输出与上下文错字一起压下去（10.52%→3.48%，留出集 15.62%→2.07%）。
+- 号池云端档对照：`eval_cloud_asr.py` 量 `gemini-3.5-transcribe`，**6/6、字错率 0.00%**，
+  但免费配额紧（3 条要退避重试 2–3 次）、必须走代理且音频出本机 ⇒ 只当"短音频高精度"备选，
+  默认仍是本地 whisper。
 - 完整读数、证伪与边界：`reports/asr-20261203.md`。
 
 ```powershell
 apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_asr_truth.py --out D:\DevCaches\Temp\asr-truth.json
 apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_formats.py --out D:\DevCaches\Temp\asr-formats.json
+apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_cloud_asr.py --out D:\DevCaches\Temp\asr-gemini.json --attempts 4 --pause 10
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

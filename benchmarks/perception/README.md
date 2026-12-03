@@ -191,7 +191,7 @@ v5 不是「没装好」：三个文件（v5 检测 4.8 MB、v5 识别 16.6 MB�
 
 工程上落地为 `app/services/sag2_lexical/vision_text.py` 与 `ocr_text.read_image_text(mode=...)`：
 `fast` 只走本地 OCR、`accurate` 只走看图转写、`auto` 先 OCR。模型链
-`agnes-3.0-flash → agnes-2.5-flash → nemotron-vl:free`，全部走既有免费额度；
+`agnes-3.0-flash → agnes-2.5-flash → gemini-3.5-flash-lite → nemotron-vl:free`，全部走既有免费额度；
 402/403/429/404/超时/空结果一律算「这一档不可用」并自动试下一档，最后具名报错，
 绝不返回空串伪装成功。
 
@@ -360,6 +360,11 @@ OCR 把图表上的刻度、标签全读到了，但**一个数据点都读不�
 真值人读像素抄录）：**视觉 13/13、1.04 秒**，同题**本地 OCR 12/13**（只失手英文标题的大小写形态）。
 结论要说得准：印在画面上的字 OCR 本来就够用且免费；视觉层不可替代的是关系题，
 所以口径是"能 OCR 的先 OCR，OCR 读不到的才升视觉"。
+
+号池也逐个试活了（不充值）：`gemini-3.5-flash-lite` 用号池 Google 键**两套题同样全中**
+（12/12、13/13，2.5–2.7 秒/题），已写进 `DEFAULT_CHAIN` 当 agnes 的接力棒；
+`gemini-3.8-flash`（503/429）、openrouter（402）、siliconflow（402）、zhipu（429）、
+doubao（占位符 401）、x5m5x（欠费）均不可用，欠费的一律不充值。
 
 量具自己错过两次，都写进 `reports/ocr-vision-qa-20261203.md`：连打 12 题时把 429 记成"看不懂"
 （修：退避重试 + 记 `tries` + 8 秒间隔），以及出一道带指代的题（"该渠道"）让单轮模型无从指认
