@@ -79,6 +79,9 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'device_token',
   // 2026-11-30:通知偏好里的 `emailEnabled` / `email_enabled` 是布尔开关,不是邮箱地址。
   // 被 "email" 子串规则整值打成 "***" 后,客户端只能按默认值兜底,邮件开关永远无法如实回显。
+  // 2026-12-03:注册表治理字段,token 子串误伤会让审批 DELETE 与模型配置失真。
+  'prechecktoken',
+  'maxtokens',
   'emailenabled',
   'email_enabled',
 ])

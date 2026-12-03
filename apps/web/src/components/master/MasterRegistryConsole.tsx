@@ -32,6 +32,9 @@ import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
 import { hasHan, isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 
 interface DefinitionView {
   id: string
@@ -218,11 +221,18 @@ function ApprovalConfirmDialog({
   const busy = deciding !== null
   useEffect(() => {
     if (!open) return
+    pushOverlay(REGISTRY_DELETE_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onCancel()
+      if (event.key === 'Escape' && !busy) {
+        if (!isTopOverlay(REGISTRY_DELETE_OVERLAY_ID)) return
+        onCancel()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(REGISTRY_DELETE_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [busy, onCancel, open])
 
   if (!open) return null

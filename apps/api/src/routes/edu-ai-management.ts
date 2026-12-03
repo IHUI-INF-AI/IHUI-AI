@@ -6175,7 +6175,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       .object({
         keyword: z.string().trim().max(80).optional(),
         classId: z.string().uuid().optional(),
-        status: z.enum(['present', 'absent', 'leave', 'late', 'early', 'all']).optional(),
+        status: z.union([attendanceStatusFilter, z.literal('all')]).optional(),
         from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       })
