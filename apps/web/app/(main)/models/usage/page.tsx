@@ -20,6 +20,7 @@ import {
   TooltipProvider,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -270,6 +271,10 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('usage.chart.noData')}</p>
+        {/* 无用量数据不再只有说明:让 AI 告诉用户怎么产生第一次调用与看板口径(§0b) */}
+        <div className="mt-3">
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.usage_empty' }} />
+        </div>
       </div>
     </div>
   )

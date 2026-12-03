@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useAuthStore } from '@/stores/auth'
@@ -1144,10 +1145,14 @@ function EmptyState({ onReset }: { onReset: () => void }) {
         <Search className="h-5 w-5" />
       </div>
       <p className="text-body text-muted-foreground">{t('market.empty')}</p>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
-        <RotateCcw className="h-3.5 w-3.5" />
-        {t('market.resetFilters')}
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t('market.resetFilters')}
+        </Button>
+        {/* 筛选无结果不再只有"重置"一条路:让 AI 按用途反推候选模型(§0b) */}
+        <AiAssistButton ctx={{ channel: 'search', errorCode: 'models.market_empty' }} />
+      </div>
     </div>
   )
 }
