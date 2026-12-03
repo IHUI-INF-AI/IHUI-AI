@@ -12,6 +12,12 @@
  *
  * 计费口径:消耗的是 agent 产品积分(op_credit_summary),**不是**平台现金余额。
  * 生图实测 115 积分/张;视频仅 MiniMax-Hailuo-2.3 可走账户积分,H3/H3-Max 需 M Plan 周额度。
+ *
+ * 产物一律转存站内(utils/media-persist):上游给的是带 Expires 的签名地址,
+ * 直接外发过夜就变死链。转存失败保留上游地址并标 permanent=false,不假装永久有效。
+ *
+ * 视频默认异步:上游 legacy 通路 95~131 秒才出片,同步挂着必被前端超时掐断,
+ * 而那时积分已扣、成片没人接。提交返回本地 taskId,轮询 /tasks/:id 取。
  */
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -20,12 +26,19 @@ import { aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
+import { logger } from '../utils/logger.js'
 import { decryptAccountCredentials } from '../services/relay-account-pool-service.js'
+import { persistRemoteMedia } from '../utils/media-persist.js'
+import {
+  enqueueMcodeVideoTask,
+  getMcodeTask,
+  resumePendingMcodeVideoTasks,
+  type McodeVideoRequestInput,
+} from '../services/mcode-media-task.js'
 import {
   mcodeSynthesizeImage,
   mcodeSubmitVideo,
   mcodeQueryVideo,
-  mcodeBatchTextToVideo,
   mcodeGetCredits,
   mcodeResolveGroupId,
   MCODE_IMAGE_MODEL,
@@ -40,19 +53,17 @@ const imageBody = z.object({
   aspectRatio: z.string().optional(),
   resolution: z.string().optional(),
   model: z.string().optional(),
-  /** 指定号池账号 id;缺省按 priority 选第一枚可用 mcode 号 */
   accountId: z.string().uuid().optional(),
 })
 
 const videoBody = z.object({
   prompt: z.string().min(1).max(4000),
-  /** 仅 MiniMax-Hailuo-2.3 走账户积分 */
   model: z.string().optional(),
   durationSeconds: z.number().int().min(1).max(15).optional(),
   resolution: z.string().optional(),
   ratio: z.string().optional(),
-  /** true = 走 legacy batch_text_to_video(实测唯一稳拿成片 URL 的通路) */
-  legacyBatch: z.boolean().optional(),
+  /** true = 阻塞到出片(脚本/内部用);缺省走异步任务 */
+  wait: z.boolean().optional(),
   accountId: z.string().uuid().optional(),
 })
 
@@ -63,10 +74,6 @@ interface PickedAccount {
   auth: McodeCallAuth
 }
 
-/**
- * 选一枚可用 mcode 号并解出票。
- * 只挑 minimax 系、is_enabled、非 temp_unschedulable;priority 越小越优先(表语义)。
- */
 async function pickAccount(accountId?: string): Promise<PickedAccount | null> {
   const where = accountId
     ? eq(aiRelayAccountPool.id, accountId)
@@ -104,7 +111,6 @@ async function pickAccount(accountId?: string): Promise<PickedAccount | null> {
       typeof secrets['mcodeGroupId'] === 'string' ? (secrets['mcodeGroupId'] as string) : groupId
     const region = secrets['region'] === 'global' ? 'global' : 'cn'
     const auth: McodeCallAuth = { token: cred.token, groupId: mediaGroupId, region }
-    // secrets 缺 groupId 时动态解析一次(进程内缓存),否则 X-Group-Id 缺失会让积分记账错位
     if (!auth.groupId) {
       const resolved = await mcodeResolveGroupId(auth)
       if (resolved) auth.groupId = resolved
@@ -117,16 +123,29 @@ async function pickAccount(accountId?: string): Promise<PickedAccount | null> {
 /** 402 与 400 的处置完全不同,原样给可执行提示,不合并成"失败" */
 function hintForCode(code: number | string): string {
   if (code === 402) {
-    return '积分/额度不可覆盖:视频只有 MiniMax-Hailuo-2.3 走账户积分;H3/H3-Max 需 M Plan 周额度。改用 model=MiniMax-Hailuo-2.3 或 legacyBatch=true'
+    return '积分/额度不可覆盖:视频只有 MiniMax-Hailuo-2.3 走账户积分;H3/H3-Max 需 M Plan 周额度'
   }
-  if (code === 400) return '参数形状不对:生图要 requests 数组、视频要 model 必填(详见 minimax-mcode-media.ts 注释)'
-  if (code === 503) return '视频已生成但交付层不可用:用 legacyBatch=true 重试同一 prompt 走 batch 通路取 source_url'
+  if (code === 400) return '参数形状不对:生图要 requests 数组、视频要 model 必填'
+  if (code === 503) return '视频已生成但交付层不可用:走异步任务(taskId 轮询)可绕开同步交付'
   return '按上游 message 处置'
 }
 
 const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
   server.addHook('preHandler', async (request, reply) => {
-    if (!(await checkAuthOrInternalService(request, reply))) return reply
+    const ok = await checkAuthOrInternalService(request, reply)
+    if (!ok) return reply
+  })
+
+  /** 重启恢复:上次没跑完的 mcode 任务照原参数重排(取不到参数/账号的如实标 failed) */
+  server.addHook('onReady', async () => {
+    try {
+      const r = await resumePendingMcodeVideoTasks(async () => (await pickAccount())?.auth ?? null)
+      if (r.scanned > 0) {
+        logger.info(`[mcode-media] 重启恢复:扫描 ${r.scanned} 条,重排 ${r.resumed} 条,放弃 ${r.dropped} 条`)
+      }
+    } catch (err) {
+      logger.warn('[mcode-media] 重启恢复失败(不影响服务)', { error: err })
+    }
   })
 
   /** 号池里可用 mcode 号清单(脱敏:不返回票) */
@@ -158,7 +177,7 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
     return success({ account: { id: acc.id, uid: acc.uid, name: acc.name }, credits: r.data })
   })
 
-  /** 生图:115 积分/张(实弹),返回 CDN 地址 */
+  /** 生图:115 积分/张(实弹);产物转存站内,返回永久 URL */
   server.post('/images', async (request, reply) => {
     const parsed = imageBody.safeParse(request.body)
     if (!parsed.success) {
@@ -174,45 +193,86 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       resolution: parsed.data.resolution,
     })
     if (!r.ok) return reply.code(502).send(error(502, `${r.message} | ${hintForCode(r.code)}`, String(r.code)))
-    return success({ account: { id: acc.id, uid: acc.uid }, images: r.data })
+
+    const images: Array<{ url: string; permanent: boolean; bytes: number | null; upstreamUrl: string }> = []
+    for (const it of r.data) {
+      const saved = await persistRemoteMedia(it.outputUrl, 'image')
+      images.push({
+        url: saved?.url ?? it.outputUrl,
+        permanent: saved !== null,
+        bytes: saved?.bytes ?? null,
+        upstreamUrl: it.outputUrl,
+      })
+    }
+    return success({ account: { id: acc.id, uid: acc.uid }, images })
   })
 
-  /** 提交视频任务(默认 H2.3 走积分);legacyBatch=true 走实测稳拿成片的 batch 通路 */
+  /** 提交视频:缺省异步返回 taskId;wait=true 才阻塞到出片 */
   server.post('/videos', async (request, reply) => {
     const parsed = videoBody.safeParse(request.body)
     if (!parsed.success) {
       const detail = parsed.error.issues.map(i => `${i.path.join('.')}:${i.message}`).join('; ')
       return reply.code(400).send(error(400, `参数不合法:${detail}`, 'VALIDATION_FAILED'))
     }
-    const model = parsed.data.model || MCODE_VIDEO_MODEL_LEGACY
     const acc = await pickAccount(parsed.data.accountId)
     if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
 
-    const req = {
+    const req: McodeVideoRequestInput = {
       prompt: parsed.data.prompt,
-      model,
+      model: parsed.data.model || MCODE_VIDEO_MODEL_LEGACY,
       durationSeconds: parsed.data.durationSeconds,
       resolution: parsed.data.resolution,
       ratio: parsed.data.ratio,
     }
 
-    if (parsed.data.legacyBatch) {
-      const r = await mcodeBatchTextToVideo(acc.auth, req, { timeoutMs: 300_000 })
+    if (parsed.data.wait === true) {
+      const r = await mcodeSubmitVideo(acc.auth, req)
       if (!r.ok) {
         return reply.code(502).send(error(502, `${r.message} | ${hintForCode(r.code)}`, String(r.code)))
       }
-      return success({ account: { id: acc.id, uid: acc.uid }, mode: 'legacy_batch', videos: r.data })
+      return success({ account: { id: acc.id, uid: acc.uid }, task: r.data })
     }
 
-    const r = await mcodeSubmitVideo(acc.auth, req)
-    if (!r.ok) {
-      return reply.code(502).send(error(502, `${r.message} | ${hintForCode(r.code)}`, String(r.code)))
-    }
-    return success({ account: { id: acc.id, uid: acc.uid }, task: r.data })
+    const taskId = await enqueueMcodeVideoTask({
+      userId: request.userId ?? 'system',
+      auth: acc.auth,
+      req,
+    })
+    return success({
+      account: { id: acc.id, uid: acc.uid },
+      taskId,
+      status: 'accepted',
+      poll: `/api/minimax-mcode/tasks/${taskId}`,
+    })
   })
 
-  /** 查询视频任务(503 交付层不可用时 outputUrl 为 null,status 仍如实返回) */
-  server.get('/videos/:taskId', async (request, reply) => {
+  /** 查异步任务:status + 站内永久产物地址 */
+  server.get('/tasks/:taskId', async (request, reply) => {
+    const p = z.object({ taskId: z.string().min(1).max(40) }).safeParse(request.params)
+    if (!p.success) return reply.code(400).send(error(400, 'taskId 不合法', 'VALIDATION_FAILED'))
+    const t = await getMcodeTask(p.data.taskId)
+    if (!t) return reply.code(404).send(error(404, '任务不存在'))
+    return success(t)
+  })
+
+  /** 上游原生提交(排查用:看真实 task_id 与交付层状态) */
+  server.post('/upstream/videos', async (request, reply) => {
+    const parsed = videoBody.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send(error(400, '参数不合法', 'VALIDATION_FAILED'))
+    const acc = await pickAccount(parsed.data.accountId)
+    if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
+    const r = await mcodeSubmitVideo(acc.auth, {
+      prompt: parsed.data.prompt,
+      model: parsed.data.model || MCODE_VIDEO_MODEL_LEGACY,
+      durationSeconds: parsed.data.durationSeconds,
+      resolution: parsed.data.resolution,
+      ratio: parsed.data.ratio,
+    })
+    if (!r.ok) return reply.code(502).send(error(502, r.message, String(r.code)))
+    return success(r.data)
+  })
+
+  server.get('/upstream/videos/:taskId', async (request, reply) => {
     const p = z.object({ taskId: z.string().min(1).max(64) }).safeParse(request.params)
     if (!p.success) return reply.code(400).send(error(400, 'taskId 不合法', 'VALIDATION_FAILED'))
     const q = z.object({ model: z.string().optional() }).safeParse(request.query)
