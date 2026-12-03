@@ -815,6 +815,13 @@ export async function consumePendingInterjections(
 export async function startREPL(opts: ReplOptions): Promise<void> {
   const hooksConfig = loadHooks();
   const settings = loadSettings();
+  // 2026-12-03:启动时用 `-m` 指定的模型也要落到正确通道。统一目录是第一判据;
+  // 拉不到/未命中时保持 undefined(= 平台腿旧行为),不凭 id 前缀臆断。
+  if (!opts.modelChannel) {
+    const catalog = await loadAvailableModels();
+    const hit = catalog.find((m) => m.id === opts.modelId);
+    if (hit?.channel) opts.modelChannel = hit.channel;
+  }
 
   const state: ReplState = {
     opts,
