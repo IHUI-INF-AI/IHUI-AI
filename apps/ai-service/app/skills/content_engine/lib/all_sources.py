@@ -324,9 +324,10 @@ GENAI = [
 
 # ── 聚合 / 榜单 / 趋势（最热信号）──────────────────────────────────
 AGGREGATOR = [
-    {'name': 'aihot.virxact.com', 'platform': 'aggregator', 'handle': 'api',
-     'url': 'https://aihot.virxact.com/api/public/items?mode=selected&take=60',
-     'official': False, 'priority': 1, 'fetch': 'api', 'note': '中文 AI 资讯聚合，可自动拉近7天精选'},
+    {'name': 'aihot.news v2', 'platform': 'aggregator', 'handle': 'api',
+     'url': 'https://aihot.news/api/v1/agent/latest?window=7d&limit=30',
+     'official': False, 'priority': 1, 'fetch': 'api',
+     'note': '中文 AI 资讯聚合；v2 返回 Markdown，旧 /api/public/items 已于 2026-11-30 停用'},
     # 2026-07-16 补齐：最热榜单/趋势信源（反映真实热度，原表漏）
     {'name': 'Hugging Face Trending Models', 'platform': 'aggregator', 'handle': 'hf_trending',
      'url': 'https://huggingface.co/api/models?sort=trendingScore&limit=30',

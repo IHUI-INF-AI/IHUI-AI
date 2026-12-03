@@ -47,7 +47,7 @@ def test_dingtalk_falls_back_to_default_template():
     """钉钉台账 auth 全是 dingtalk(0 条 user)⇒ 回退内置默认模板。"""
     ops = router_mod._user_oauth_operations("dingtalk")
     assert ops == catalog.default_operations("dingtalk")
-    assert len(ops) == 6
+    assert len(ops) == 7
 
 
 def test_fallback_when_catalog_unavailable(monkeypatch):
@@ -64,7 +64,7 @@ def test_fallback_when_catalog_unavailable(monkeypatch):
 
     ops = router_mod._user_oauth_operations("feishu")
     assert ops == catalog.default_operations("feishu")
-    assert len(ops) == 9
+    assert len(ops) == 13
 
 
 def test_write_ops_keep_safety_gate():
@@ -208,7 +208,7 @@ async def test_callback_upgrades_existing_user_ops(monkeypatch):
         "managed": True,
     }
     connector_store.save("user-1", old)
-    assert len(connector_store.get("user-1", "feishu:user-oauth")["operations"]) == 9
+    assert len(connector_store.get("user-1", "feishu:user-oauth")["operations"]) == 13
 
     async def fake_exchange(cfg, code, *, app_id, app_secret, redirect_uri, http_json):
         return {

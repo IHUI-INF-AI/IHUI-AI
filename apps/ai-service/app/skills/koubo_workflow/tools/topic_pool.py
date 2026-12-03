@@ -8,7 +8,7 @@
 ================================
 
 信源（与公众号工作流共用 all_sources.py，保证信源一致）：
-  - aihot.virxact.com       自动拉近7天精选（urllib + UA）
+  - aihot.news v2           自动拉近7天精选（Markdown 接口，urllib + UA）
   - Hacker News API          自动拉 top + AI 关键词过滤（urllib）
   - arXiv API                自动拉 cs.AI/cs.CL/cs.CV 最新论文（urllib）
   - X 官方 / 国内官方 / 媒体 / 中文热榜 / 视频平台
@@ -17,7 +17,7 @@
 
 用法：
   python topic_pool.py                 # 全网拉取 + 打印各平台核查清单
-  python topic_pool.py --take 60      # aihot 条数
+  python topic_pool.py --take 30      # aihot 条数（v2 上限 30）
   python topic_pool.py --date 2026-07-16
   python topic_pool.py --no-api       # 跳过自动拉取，只打印核查清单
   python all_sources.py "Kimi"        # 主题聚焦核查清单（来自 all_sources）
@@ -34,11 +34,11 @@ import urllib.request
 from typing import Any, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from aihot_feed import fetch_aihot_items
 from all_sources import PLATFORM_LABELS, by_platform, priority1_official
 
-AIHOT_BASE = "https://aihot.virxact.com"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 aihot-skill/0.2.0")
+      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 aihot-skill/2.0.0")
 
 AI_KW = re.compile(r'\b(ai|llm|gpt|chatgpt|openai|anthropic|claude|gemini|google|deepmind|'
                    r'deepseek|qwen|kimi|minimax|meta|llama|mistral|model|agent|diffusion|'
@@ -52,13 +52,9 @@ def _get(url: str, timeout: int = 20) -> str:
 
 
 # ── aihot ────────────────────────────────────────────────────────
-def fetch_aihot(take: int = 60) -> list[dict[str, Any]]:
-    url = f"{AIHOT_BASE}/api/public/items?mode=selected&take={take}"
-    data = json.loads(_get(url))
-    items = data.get('items', [])
-    if isinstance(items, list):
-        return items
-    return []
+def fetch_aihot(take: int = 30) -> list[dict[str, Any]]:
+    """AIHOT v2 近 7 天精选；旧 JSON 接口已退役，新接口只给 Markdown。"""
+    return fetch_aihot_items(action="latest", window="7d", limit=take)
 
 
 # ── Hacker News ──────────────────────────────────────────────────
@@ -106,7 +102,7 @@ def fetch_arxiv(cats: tuple[str, ...] = ('cs.AI', 'cs.CL', 'cs.CV'), per: int = 
 
 
 def main() -> None:
-    take = 60
+    take = 30
     if '--take' in sys.argv:
         take = int(sys.argv[sys.argv.index('--take') + 1])
     date = datetime.date.today().strftime('%Y-%m-%d')

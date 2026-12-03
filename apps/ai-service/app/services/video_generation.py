@@ -103,13 +103,15 @@ def _instantiate(name: str) -> Any | None:
     try:
         if name in ("agnes", "agnes-ai"):
             key = os.environ.get("AGNES_API_KEY", "").strip()
-            base = os.environ.get("AGNES_API_BASE", "").strip()
+            # 图片聚合网关(apihub.agnes-ai.com)与官方视频站(api.agnes-ai.cn)不是
+            # 同一套鉴权:同一个 key 在图片站可用、在视频站提交会 401。视频单独用
+            # AGNES_VIDEO_API_BASE,没配就走官方默认;绝不继承 AGNES_API_BASE。
+            base = os.environ.get("AGNES_VIDEO_API_BASE", "").strip()
             if not key:
                 try:
                     from app.core.config import settings
                     cfg = settings.get_provider_config("agnes")
                     key = cfg.api_key or ""
-                    base = (cfg.api_base or "").strip()
                 except Exception:  # noqa: BLE001
                     key = ""
             if key:

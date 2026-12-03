@@ -7582,6 +7582,56 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 # ===== D11 浏览器自检截图(2026-09)=====
+async def _tool_browser_extract_text(arguments: dict[str, Any]) -> dict[str, Any]:
+    """把 visible DOM 压成去重纯文本，避免整页 800+ 节点撑爆上下文。
+
+    这是 browser_extract_dom 的高层封装：只取可见节点文本，按行去重，
+    默认 6000 字符；页面需要更细结构时仍可直接用 browser_extract_dom。
+    """
+    selector = str(arguments.get("selector") or "main").strip() or "main"
+    max_nodes = int(arguments.get("max_nodes") or arguments.get("maxNodes") or 200)
+    max_chars = int(arguments.get("max_chars") or arguments.get("maxChars") or 6000)
+    dom = await _tool_agent_control(
+        "browser",
+        "extract_dom",
+        {"selector": selector, "attributes": ["text"], "maxNodes": max(1, min(max_nodes, 600))},
+    )
+    if not dom.get("ok"):
+        return {
+            "tool": "browser_extract_text",
+            "ok": False,
+            "error": dom.get("error") or "DOM 提取失败",
+            "errorCode": dom.get("errorCode") or "EXTRACT_FAILED",
+            "result": dom.get("result"),
+        }
+    payload = dom.get("result") if isinstance(dom.get("result"), dict) else {}
+    nodes = payload.get("nodes") if isinstance(payload.get("nodes"), list) else []
+    seen: set[str] = set()
+    lines: list[str] = []
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        raw = node.get("text")
+        if raw is None:
+            continue
+        text = re.sub(r"\s+", " ", str(raw)).strip()
+        if len(text) < 2 or text in seen:
+            continue
+        seen.add(text)
+        lines.append(text)
+    merged = "\n".join(lines)
+    return {
+        "tool": "browser_extract_text",
+        "ok": True,
+        "url": payload.get("url") or "",
+        "title": payload.get("title") or "",
+        "text": merged[:max_chars],
+        "chars": len(merged),
+        "truncated": len(merged) > max_chars or bool(payload.get("truncated")),
+        "sessionId": payload.get("sessionId") or "",
+    }
+
+
 async def _tool_browser_selfcheck_screenshot(arguments: dict[str, Any]) -> dict[str, Any]:
     """对 URL 截图自检,返回 base64 PNG + 视口尺寸 + console 错误(playwright headless)。
 
@@ -15300,6 +15350,18 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        name="browser_extract_text",
+        description="把浏览器可见页面压成去重纯文本(默认取 main，6000 字符上限)，适合定价页/招聘页/表格页快速阅读；需要原始节点结构时再用 browser_extract_dom",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "selector": {"type": "string", "default": "main", "description": "默认 main；没有 main 时传 body"},
+                "max_nodes": {"type": "integer", "default": 200, "description": "最多取多少个可见节点，1-600"},
+                "max_chars": {"type": "integer", "default": 6000, "description": "返回文本字符上限"},
+            },
+        },
+    ),
+    MCPTool(
         name="browser_navigate",
         description="浏览器导航到指定 URL",
         input_schema={
@@ -19434,6 +19496,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_type_text": _make_agent_control_handler("browser", "type_text"),
     "browser_scroll": _make_agent_control_handler("browser", "scroll"),
     "browser_extract_dom": _make_agent_control_handler("browser", "extract_dom"),
+    "browser_extract_text": _tool_browser_extract_text,
     "browser_navigate": _make_agent_control_handler("browser", "navigate"),
     "browser_wait_for_element": _make_agent_control_handler("browser", "wait_for_element"),
     "browser_get_attribute": _make_agent_control_handler("browser", "get_attribute"),

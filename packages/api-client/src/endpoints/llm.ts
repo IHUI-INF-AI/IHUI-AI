@@ -97,6 +97,34 @@ export async function fetchChatModels(): Promise<FetchModelsResult> {
   return res.data
 }
 
+/**
+ * 号池可调度模型(2026-12-01 立):八卡「自动」兜底选型只认号池行。
+ * 数据源与选择器同一条 `/chat/models`,不另开接口;平台行一律排除。
+ */
+export interface PoolChatModel {
+  id: string
+  name: string
+  category?: string
+  accountCount: number
+  verified?: boolean
+}
+
+export async function fetchPoolChatModels(): Promise<PoolChatModel[]> {
+  const data = await fetchChatModels()
+  const rows = data.models as Array<
+    LlmModel & { account_count?: number; verified?: boolean }
+  >
+  return rows
+    .filter((row) => row.channel === 'pool')
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      ...(row.category ? { category: row.category } : {}),
+      accountCount: row.account_count ?? 0,
+      ...(row.verified !== undefined ? { verified: row.verified } : {}),
+    }))
+}
+
 // ============= AI 网关 Dashboard API =============
 
 export type ProviderStatus = 'ok' | 'invalid_key' | 'unreachable'

@@ -6,6 +6,22 @@
   "_doc_retired_2026_10_26": "stepfun 永久退役(机主 2026-10-26:订阅失效、明确不再续费)⇒ 本兜底清单里的两条 stepfun 档(step-router-v1 / step-3.7-flash)已摘除:留着就是让用户在模型列表里选到一个必然失败的档位。退役名单单一真相源在 app/core/default_model.py(RETIRED_PROVIDERS),本清单与前端共享 FALLBACK_MODELS 同口径摘除。",
   "models": [
     {
+      "id": "doubao-web/豆包",
+      "name": "豆包（本机客户端会话）",
+      "provider": "doubao_web",
+      "context_length": 32768,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": false,
+        "supports_tools": false,
+        "supports_vision": false,
+        "max_context": 32768,
+        "protocol": "openai_chat"
+      },
+      "category": "chat",
+      "model_tier": "latest"
+    },
+    {
       "_note_2026_11_22": "当前代对话档:Agnes 上游 2026-11-22 现读有 agnes-3.0-flash / agnes-3.0-pro。3.0-flash 实测 /chat/completions 200;3.0-pro 返 403 insufficient_user_quota(额度 0),按「死档不许挂」不登记。2.5 两档已在 LEGACY_MODEL_IDS 摘除。",
       "id": "agnes/agnes-3.0-flash",
       "name": "Agnes 3.0 Flash (Agnes Plan,当前代轻量)",
@@ -35,7 +51,9 @@
         "max_context": 4096,
         "protocol": "openai_chat"
       },
-      "tags": ["image"]
+      "tags": [
+        "image"
+      ]
     },
     {
       "_note_2026_11_21": "图像生成档:同族上一代,2.5-flash 上线后按代次比较自动落 standard(不判旧代、不进隐藏集)。",
@@ -51,7 +69,9 @@
         "max_context": 4096,
         "protocol": "openai_chat"
       },
-      "tags": ["image"]
+      "tags": [
+        "image"
+      ]
     },
     {
       "_note_2026_11_21": "视频生成档(2026-11-21 登记):Agnes POST /v1/videos 异步建任务,内部端点 /api/ai/agnes/video(proxy-media.ts,默认 agnes-video-2.5-flash 免费档),任务查询走 /api/ai/agnes/video/tasks/:taskId。Sora 已于 2026-09-24 停服,本条是当前唯一可用的视频通道登记。",
@@ -67,7 +87,9 @@
         "max_context": 4096,
         "protocol": "openai_chat"
       },
-      "tags": ["video"]
+      "tags": [
+        "video"
+      ]
     },
     {
       "_note_d208_2026_10_01": "gemini/gemini-2.5-flash 已于 2026-10-01 替换为本条目:D150 真机探针实证 2.5-flash 对新账号 Google 404(no longer available to new users,上游建议 gemini-3.8-flash);caps 沿用 gemini provider 口径(stream_usage=false 走 token_counter 兜底,见 provider_caps.py)。",

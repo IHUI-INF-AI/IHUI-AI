@@ -17,7 +17,7 @@ hot_topic_coverage_gate.py — 口播稿「热点覆盖自检」门禁 v1.0
   3. 把「人群多样性」当第一优先，而非「当日热点集群」，导致散开漏爆点。
 
 本门禁（交付前第 5 道硬门禁）做两件事：
-  A. 模型发布潮检测：自动拉 aihot `ai-models`（近 7 天精选）+ 精选总览，
+  A. 模型发布潮检测：自动拉 AIHOT v2 近 7 天精选（按「模型 / 产品」分类过滤），
      若窗口内模型/产品发布 ≥3 条，判定为「发布潮」。
   B. 覆盖要求（发布潮存在时强制）：
      - 主题覆盖：8 篇中必须提及 ≥2 个不同「模型发布实体」（用正则抽取）。
@@ -33,19 +33,16 @@ hot_topic_coverage_gate.py — 口播稿「热点覆盖自检」门禁 v1.0
 
 退出码：0=通过可交付  1=漏抓热点·阻断  2=参数错误
 """
-import json
 import os
 import re
 import sys
 import urllib.error
-import urllib.request
-from typing import Any, cast
+from typing import Any
 
 # ── 项目边界硬门禁（缺省 fail-closed：未声明会话 / 公众号会话均拦截） ──
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # koubo_workflow/
-from datetime import UTC
-
 import project_boundary
+from aihot_feed import fetch_aihot_items
 
 project_boundary.check_action(tool="hot_topic_coverage_gate.py", paths=sys.argv[1:], cwd=os.getcwd())
 
@@ -53,10 +50,6 @@ project_boundary.check_action(tool="hot_topic_coverage_gate.py", paths=sys.argv[
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 KOUBO_ROOT = os.path.dirname(SCRIPT_DIR)
 OUTPUT_DIR = os.path.join(KOUBO_ROOT, 'Output')
-
-UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 aihot-skill/0.2.0")
-AIHOT_BASE = "https://aihot.virxact.com/api/public/items"
 
 # Windows GBK 输出修复
 if sys.platform == 'win32':
@@ -105,23 +98,18 @@ def extract_entities(text: str) -> set[str]:
     return found
 
 
-def pull_aihot(category: str | None = None, since_days: int = 7, take: int = 50) -> list[dict[str, Any]]:
-    """拉 aihot 精选条目；返回 list[dict]。网络失败抛异常。"""
-    since = _iso_since(since_days)
-    url = f"{AIHOT_BASE}?mode=selected&since={since}&take={take}"
-    if category:
-        url += f"&category={category}"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode('utf-8'))
-    return cast(list[dict[str, Any]], data.get('items', []))
+def pull_aihot(category: str | None = None, since_days: int = 7, take: int = 30) -> list[dict[str, Any]]:
+    """拉 AIHOT v2 近 7 天精选；返回 list[dict]，网络失败抛异常。
 
-
-def _iso_since(days: int) -> str:
-    """生成 since=now-days 的 ISO8601 UTC。"""
-    from datetime import datetime, timedelta
-    dt = datetime.now(UTC) - timedelta(days=days)
-    return dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+    旧 /api/public/items 已于 2026-11-30 停用，v2 只给 Markdown，
+    这里统一解析成 title/url/source/category 等结构化条目。
+    """
+    window = "7d" if since_days >= 7 else "24h"
+    items = fetch_aihot_items(action="latest", window=window, limit=take)
+    if category == 'ai-models':
+        wanted = {'模型', '产品'}
+        items = [it for it in items if it.get('category') in wanted]
+    return items
 
 
 def parse_articles(path: str) -> list[dict[str, str]]:

@@ -77,7 +77,11 @@ class AgnesVideoProvider(BaseProvider):
         poll_interval: float = 5.0,
         poll_max_wait: float = 900.0,
     ):
-        base = (api_base or os.environ.get("AGNES_API_BASE") or _DEFAULT_BASE).rstrip("/")
+        base = (
+            api_base
+            or os.environ.get("AGNES_VIDEO_API_BASE")
+            or _DEFAULT_BASE
+        ).rstrip("/")
         super().__init__(api_key, base, timeout)
         self.base_url = base
         self.origin = _origin_of(base)

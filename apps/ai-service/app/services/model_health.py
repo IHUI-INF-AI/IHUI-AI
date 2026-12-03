@@ -112,7 +112,7 @@ _STRIP_PREFIXES = (
     "vercel/",
 )
 # 不是 OpenAI 兼容协议(或需要特殊账号参数)的 provider:不做直连探测,避免误判
-_PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic"})
+_PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic", "doubao_web"})
 # 错误文案里的账户级关键词:余额不足/配额/限流/鉴权失败(即使 HTTP 400 也不能据此隐藏模型)
 _ACCOUNT_LEVEL_KEYWORDS = (
     "credit balance",

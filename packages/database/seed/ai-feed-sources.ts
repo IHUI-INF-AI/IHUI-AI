@@ -9,7 +9,7 @@ import { eq, notInArray } from 'drizzle-orm'
 const db = createDb(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:8810/ihui')
 
 /**
- * AI 资讯信源种子数据(参考 aihot.virxact.com/all 信源结构 + 权威扩充)。
+ * AI 资讯信源种子数据(参考 AIHOT v2 信源结构 + 权威扩充)。
  *
  * 所有 endpoint 均为已验证可用的原生 RSS 或本地 DailyHotApi 路由。
  * 公共 RSSHub/DailyHotApi 实例全失效,改用:

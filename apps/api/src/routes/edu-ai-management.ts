@@ -112,6 +112,15 @@ import {
 import { requirePermission, requireAnyPermission } from '../plugins/require-permission.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
+
+/** 安全提取 db.execute 结果为数组(与 db/audit-queries.ts 的 toRows 同形)。 */
+function historyRows(raw: unknown): Record<string, unknown>[] {
+  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
+  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
+    return (raw as { rows: Record<string, unknown>[] }).rows
+  }
+  return []
+}
 import { createNotification } from '../db/notification-queries.js'
 import {
   isSubscribeMessageConfigured,
@@ -5499,13 +5508,14 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
     })
 
     const ledger = await recomputeEnrollment(enrollment.id)
+    const planTotal = Math.round(plan.reduce((s, p) => s + p.amountDue * 100, 0)) / 100
     return reply.status(201).send(
       success({
         createdCount: created.length,
         replaced: existing.length > 0,
         ledger,
-        // 摊派自证:逐期相加必须恰好等于应缴额,少 1 元末期就永远"差一点缴清"
-        planTotal: plan.reduce((s, p) => s + p.amountDue, 0),
+        // 摊派自证:逐期相加必须恰好等于应缴额,少 1 分末期就永远"差一点缴清"
+        planTotal,
         amountTotal: enrollment.totalFee,
       }),
     )
@@ -5931,6 +5941,412 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       ledger: ledgers.get(e.id) ?? null,
     }))
     return reply.send(success({ enrollments, payments, ledgers: ledgerRows }))
+  })
+
+  // ===========================================================================
+  // 25. 公司飞书历史数据 —— 归一化事实查询
+  //     归档层 company_history_* 负责“原文可回查”,这里只暴露已经归一的
+  //     edu_payment_fact / edu_attendance_fact / edu_meal_template 与待复核问题。
+  // ===========================================================================
+
+  server.get('/history/overview', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const [sourceRaw, studentRaw, payRaw, recordRaw, attRaw, mealRaw, issueRaw, classRaw, categoryRaw, batchRaw] =
+      await Promise.all([
+        db.execute(sql`
+          SELECT count(*)::int AS source_count,
+                 COALESCE(sum(physical_rows), 0)::int AS physical_rows,
+                 COALESCE(sum(nonempty_rows), 0)::int AS nonempty_rows
+          FROM company_history_source
+        `),
+        db.execute(sql`
+          SELECT (SELECT count(*)::int FROM users WHERE identity_type = 'student') AS students,
+                 (SELECT count(*)::int FROM edu_enrollment WHERE deleted_at IS NULL) AS enrollments
+        `),
+        db.execute(sql`
+          SELECT count(*)::int AS facts,
+                 COALESCE(sum(amount) FILTER (WHERE review_status = 'accepted'), 0) AS accepted_amount,
+                 COALESCE(sum(amount) FILTER (WHERE review_status <> 'accepted'), 0) AS pending_amount,
+                 count(*) FILTER (WHERE review_status = 'needs_review')::int AS pending_count
+          FROM edu_payment_fact
+        `),
+        db.execute(sql`
+          SELECT count(*)::int AS records, COALESCE(sum(amount), 0) AS record_amount
+          FROM edu_payment_record
+          WHERE receipt_no LIKE 'HIST-%' AND deleted_at IS NULL
+        `),
+        db.execute(sql`
+          SELECT (SELECT count(*)::int FROM edu_attendance_fact) AS facts,
+                 (SELECT count(*)::int FROM edu_attendance_record WHERE check_in_method = 'import' AND deleted_at IS NULL) AS records
+        `),
+        db.execute(sql`SELECT count(*)::int AS templates FROM edu_meal_template`),
+        db.execute(sql`
+          SELECT count(*) FILTER (WHERE status = 'open')::int AS issues,
+                 count(*) FILTER (WHERE status = 'ignored')::int AS ignored_issues
+          FROM edu_import_issue
+        `),
+        db.execute(sql`
+          SELECT c.name AS class_name, count(e.*)::int AS enrollments,
+                 COALESCE(sum(e.total_fee), 0) AS total_fee, COALESCE(sum(e.paid_amount), 0) AS paid_amount
+          FROM edu_enrollment e
+          JOIN edu_class c ON c.id = e.class_id
+          WHERE e.deleted_at IS NULL
+          GROUP BY c.name
+          ORDER BY c.name
+        `),
+        db.execute(sql`
+          SELECT category, count(*)::int AS sources,
+                 COALESCE(sum(physical_rows), 0)::int AS physical_rows,
+                 COALESCE(sum(nonempty_rows), 0)::int AS nonempty_rows
+          FROM company_history_source
+          GROUP BY category
+          ORDER BY category
+        `),
+        db.execute(sql`
+          SELECT id, status, started_at, finished_at, normalized_at, normalization_stats
+          FROM company_history_batch
+          ORDER BY started_at DESC
+          LIMIT 1
+        `),
+      ])
+    const source = historyRows(sourceRaw)[0] ?? {}
+    const student = historyRows(studentRaw)[0] ?? {}
+    const pay = historyRows(payRaw)[0] ?? {}
+    const record = historyRows(recordRaw)[0] ?? {}
+    const att = historyRows(attRaw)[0] ?? {}
+    const meal = historyRows(mealRaw)[0] ?? {}
+    const issue = historyRows(issueRaw)[0] ?? {}
+    return reply.send(
+      success({
+        sourceCount: Number(source.source_count ?? 0),
+        physicalRows: Number(source.physical_rows ?? 0),
+        nonemptyRows: Number(source.nonempty_rows ?? 0),
+        students: Number(student.students ?? 0),
+        enrollments: Number(student.enrollments ?? 0),
+        paymentFacts: Number(pay.facts ?? 0),
+        acceptedAmount: Number(pay.accepted_amount ?? 0),
+        pendingAmount: Number(pay.pending_amount ?? 0),
+        pendingCount: Number(pay.pending_count ?? 0),
+        paymentRecords: Number(record.records ?? 0),
+        paymentRecordAmount: Number(record.record_amount ?? 0),
+        attendanceFacts: Number(att.facts ?? 0),
+        attendanceRecords: Number(att.records ?? 0),
+        mealTemplates: Number(meal.templates ?? 0),
+        openIssues: Number(issue.issues ?? 0),
+        ignoredIssues: Number(issue.ignored_issues ?? 0),
+        classes: historyRows(classRaw),
+        categories: historyRows(categoryRaw),
+        latestBatch: historyRows(batchRaw)[0] ?? null,
+      }),
+    )
+  })
+
+  server.get('/history/students', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const { page, pageSize } = paginationSchema.parse(request.query)
+    const parsed = z
+      .object({
+        keyword: z.string().trim().max(80).optional(),
+        classId: z.string().uuid().optional(),
+      })
+      .safeParse(request.query)
+    if (!parsed.success)
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    const conds: SQL[] = [sql`e.deleted_at IS NULL`]
+    if (parsed.data.classId) conds.push(sql`c.id = ${parsed.data.classId}::uuid`)
+    if (parsed.data.keyword) {
+      const kw = `%${parsed.data.keyword}%`
+      const lookup = contactLookupForSearch('phone', parsed.data.keyword)
+      conds.push(
+        lookup
+          ? sql`(u.nickname ILIKE ${kw} OR u.phone_lookup = ${lookup})`
+          : sql`u.nickname ILIKE ${kw}`,
+      )
+    }
+    const where = sql.join(conds, sql` AND `)
+    const [listRaw, totalRaw] = await Promise.all([
+      db.execute(sql`
+        SELECT u.id AS student_id, u.nickname AS student_name, u.phone,
+               c.id AS class_id, c.name AS class_name, e.id AS enrollment_id,
+               e.enroll_date, e.total_fee, e.paid_amount, e.status,
+               COALESCE(att.total, 0)::int AS attendance_total,
+               COALESCE(att.present, 0)::int AS attendance_present
+        FROM edu_enrollment e
+        JOIN users u ON u.id = e.student_id
+        JOIN edu_class c ON c.id = e.class_id
+        LEFT JOIN LATERAL (
+          SELECT count(*)::int AS total, count(*) FILTER (WHERE ar.status = 'present')::int AS present
+          FROM edu_attendance_record ar
+          WHERE ar.student_id = u.id AND ar.class_id = c.id AND ar.deleted_at IS NULL
+        ) att ON true
+        WHERE ${where}
+        ORDER BY u.nickname, c.name
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      `),
+      db.execute(sql`
+        SELECT count(*)::int AS total
+        FROM edu_enrollment e
+        JOIN users u ON u.id = e.student_id
+        JOIN edu_class c ON c.id = e.class_id
+        WHERE ${where}
+      `),
+    ])
+    const list = historyRows(listRaw).map((row) => {
+      const total = Number(row.attendance_total ?? 0)
+      const present = Number(row.attendance_present ?? 0)
+      return { ...row, attendanceRate: total > 0 ? Math.round((present / total) * 100) : null }
+    })
+    const total = Number(historyRows(totalRaw)[0]?.total ?? 0)
+    return reply.send(success({ list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }))
+  })
+
+  server.get('/history/payments', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const { page, pageSize } = paginationSchema.parse(request.query)
+    const parsed = z
+      .object({
+        keyword: z.string().trim().max(80).optional(),
+        classId: z.string().uuid().optional(),
+        status: z.enum(['accepted', 'needs_review', 'rejected', 'all']).optional(),
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      })
+      .safeParse(request.query)
+    if (!parsed.success)
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    const conds: SQL[] = [sql`1 = 1`]
+    if (parsed.data.classId) conds.push(sql`c.id = ${parsed.data.classId}::uuid`)
+    if (parsed.data.status && parsed.data.status !== 'all') conds.push(sql`f.review_status = ${parsed.data.status}`)
+    if (parsed.data.from) conds.push(sql`f.occurred_on >= ${parsed.data.from}::date`)
+    if (parsed.data.to) conds.push(sql`f.occurred_on <= ${parsed.data.to}::date`)
+    if (parsed.data.keyword) {
+      const kw = `%${parsed.data.keyword}%`
+      const lookup = contactLookupForSearch('phone', parsed.data.keyword)
+      conds.push(
+        lookup
+          ? sql`(u.nickname ILIKE ${kw} OR u.phone_lookup = ${lookup} OR f.source_sheet ILIKE ${kw})`
+          : sql`(u.nickname ILIKE ${kw} OR f.source_sheet ILIKE ${kw})`,
+      )
+    }
+    const where = sql.join(conds, sql` AND `)
+    const [listRaw, summaryRaw] = await Promise.all([
+      db.execute(sql`
+        SELECT f.id, u.nickname AS student_name, c.name AS class_name,
+               f.fee_category, f.fee_item, f.amount, f.occurred_on, f.date_precision,
+               f.raw_date_text, f.raw_amount_text, f.confidence, f.review_status,
+               f.source_sheet, f.source_row_no, f.remark
+        FROM edu_payment_fact f
+        JOIN users u ON u.id = f.student_id
+        JOIN edu_class c ON c.id = f.class_id
+        WHERE ${where}
+        ORDER BY f.occurred_on DESC NULLS LAST, f.created_at DESC
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      `),
+      db.execute(sql`
+        SELECT count(*)::int AS total, COALESCE(sum(f.amount), 0) AS sum_amount
+        FROM edu_payment_fact f
+        JOIN users u ON u.id = f.student_id
+        JOIN edu_class c ON c.id = f.class_id
+        WHERE ${where}
+      `),
+    ])
+    const summary = historyRows(summaryRaw)[0] ?? {}
+    const total = Number(summary.total ?? 0)
+    return reply.send(
+      success({
+        list: historyRows(listRaw),
+        total,
+        sumAmount: Number(summary.sum_amount ?? 0),
+        page,
+        pageSize,
+        totalPages: Math.ceil(total / pageSize),
+      }),
+    )
+  })
+
+  server.get('/history/attendance', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const { page, pageSize } = paginationSchema.parse(request.query)
+    const parsed = z
+      .object({
+        keyword: z.string().trim().max(80).optional(),
+        classId: z.string().uuid().optional(),
+        status: z.enum(['present', 'absent', 'leave', 'late', 'early', 'all']).optional(),
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      })
+      .safeParse(request.query)
+    if (!parsed.success)
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    const conds: SQL[] = [sql`1 = 1`]
+    if (parsed.data.classId) conds.push(sql`c.id = ${parsed.data.classId}::uuid`)
+    if (parsed.data.status && parsed.data.status !== 'all') conds.push(sql`a.status = ${parsed.data.status}`)
+    if (parsed.data.from) conds.push(sql`a.date >= ${parsed.data.from}::date`)
+    if (parsed.data.to) conds.push(sql`a.date <= ${parsed.data.to}::date`)
+    if (parsed.data.keyword) {
+      const kw = `%${parsed.data.keyword}%`
+      const lookup = contactLookupForSearch('phone', parsed.data.keyword)
+      conds.push(
+        lookup
+          ? sql`(u.nickname ILIKE ${kw} OR u.phone_lookup = ${lookup})`
+          : sql`u.nickname ILIKE ${kw}`,
+      )
+    }
+    const where = sql.join(conds, sql` AND `)
+    const [listRaw, totalRaw, statsRaw] = await Promise.all([
+      db.execute(sql`
+        SELECT a.id, u.nickname AS student_name, c.name AS class_name, a.date, a.status,
+               a.raw_status, a.remark, a.source_sheet, a.source_row_no
+        FROM edu_attendance_fact a
+        JOIN users u ON u.id = a.student_id
+        JOIN edu_class c ON c.id = a.class_id
+        WHERE ${where}
+        ORDER BY a.date DESC, u.nickname
+        LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+      `),
+      db.execute(sql`
+        SELECT count(*)::int AS total
+        FROM edu_attendance_fact a
+        JOIN users u ON u.id = a.student_id
+        JOIN edu_class c ON c.id = a.class_id
+        WHERE ${where}
+      `),
+      db.execute(sql`
+        SELECT a.status, count(*)::int AS count
+        FROM edu_attendance_fact a
+        JOIN users u ON u.id = a.student_id
+        JOIN edu_class c ON c.id = a.class_id
+        WHERE ${where}
+        GROUP BY a.status
+      `),
+    ])
+    const total = Number(historyRows(totalRaw)[0]?.total ?? 0)
+    return reply.send(
+      success({
+        list: historyRows(listRaw),
+        total,
+        stats: historyRows(statsRaw),
+        page,
+        pageSize,
+        totalPages: Math.ceil(total / pageSize),
+      }),
+    )
+  })
+
+  server.get('/history/meals', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const raw = await db.execute(sql`
+      SELECT m.week_index, m.day_of_week, m.meal_type, m.dish_name, m.position,
+             s.sheet_name, s.source_url
+      FROM edu_meal_template m
+      JOIN company_history_source s ON s.id = m.source_id
+      ORDER BY m.week_index, m.day_of_week,
+               CASE m.meal_type
+                 WHEN 'breakfast' THEN 1 WHEN 'snack' THEN 2 WHEN 'lunch' THEN 3
+                 WHEN 'afternoon_snack' THEN 4 WHEN 'dinner' THEN 5 ELSE 6 END,
+               m.position
+    `)
+    const rows = historyRows(raw)
+    const weeks = new Map<number, Map<number, Record<string, string[]>>>()
+    for (const row of rows) {
+      const week = Number(row.week_index ?? 1)
+      const day = Number(row.day_of_week ?? 1)
+      const meal = String(row.meal_type ?? '')
+      const dish = String(row.dish_name ?? '')
+      if (!weeks.has(week)) weeks.set(week, new Map())
+      const dayMap = weeks.get(week)!
+      if (!dayMap.has(day)) dayMap.set(day, {})
+      const meals = dayMap.get(day)!
+      if (!meals[meal]) meals[meal] = []
+      meals[meal].push(dish)
+    }
+    const result = [...weeks.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([weekIndex, dayMap]) => ({
+        weekIndex,
+        days: [...dayMap.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([dayOfWeek, meals]) => ({ dayOfWeek, meals })),
+      }))
+    return reply.send(success({ weeks: result, total: rows.length }))
+  })
+
+  server.get('/history/issues', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const parsed = z
+      .object({
+        code: z.string().trim().max(60).optional(),
+        severity: z.enum(['warning', 'error']).optional(),
+        status: z.enum(['open', 'resolved', 'ignored', 'all']).default('open'),
+      })
+      .safeParse(request.query)
+    if (!parsed.success)
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    const conds: SQL[] = []
+    if (parsed.data.status !== 'all') conds.push(sql`i.status = ${parsed.data.status}`)
+    if (parsed.data.code) conds.push(sql`i.code = ${parsed.data.code}`)
+    if (parsed.data.severity) conds.push(sql`i.severity = ${parsed.data.severity}`)
+    const where = conds.length ? sql.join(conds, sql` AND `) : sql`TRUE`
+    const [listRaw, countRaw] = await Promise.all([
+      db.execute(sql`
+        SELECT i.id, i.source_sheet, i.source_row_no, i.entity, i.severity, i.code,
+               i.message, i.payload, i.status, i.created_at, i.resolved_at, s.category
+        FROM edu_import_issue i
+        LEFT JOIN company_history_source s ON s.id = i.source_id
+        WHERE ${where}
+        ORDER BY CASE i.severity WHEN 'error' THEN 0 ELSE 1 END, i.created_at DESC
+        LIMIT 200
+      `),
+      db.execute(sql`SELECT count(*)::int AS total FROM edu_import_issue i WHERE ${where}`),
+    ])
+    return reply.send(success({ list: historyRows(listRaw), total: Number(historyRows(countRaw)[0]?.total ?? 0) }))
+  })
+
+  server.get('/history/sources', async (request, reply) => {
+    await requireEduView(request, reply)
+    if (reply.sent) return
+    const raw = await db.execute(sql`
+      SELECT id, category, workbook_title, sheet_name, is_hidden, actual_range,
+             physical_rows, col_count, nonempty_rows, imported_at,
+             COALESCE(
+               NULLIF(source_url, ''),
+               CASE
+                 WHEN source_token <> '' AND sheet_id <> ''
+                   THEN 'https://aizhihuishe.feishu.cn/sheets/' || source_token || '?sheet=' || sheet_id
+                 WHEN source_token <> ''
+                   THEN 'https://aizhihuishe.feishu.cn/sheets/' || source_token
+                 ELSE NULL
+               END
+             ) AS source_url
+      FROM company_history_source
+      ORDER BY category, sheet_name
+    `)
+    return reply.send(success({ list: historyRows(raw), total: historyRows(raw).length }))
+  })
+
+  server.post('/history/issues/:id/resolve', async (request, reply) => {
+    await requireEduManage(request, reply)
+    if (reply.sent) return
+    const params = z.object({ id: z.string().uuid() }).safeParse(request.params)
+    if (!params.success)
+      return reply.status(400).send(error(400, params.error.issues[0]?.message ?? '参数错误'))
+    const body = z.object({ status: z.enum(['open', 'resolved', 'ignored']) }).safeParse(request.body)
+    if (!body.success)
+      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
+    await db.execute(sql`
+      UPDATE edu_import_issue
+      SET status = ${body.data.status},
+          resolved_by = CASE WHEN ${body.data.status} = 'open' THEN NULL ELSE ${request.userId ?? null}::uuid END,
+          resolved_at = CASE WHEN ${body.data.status} = 'open' THEN NULL ELSE now() END
+      WHERE id = ${params.data.id}::uuid AND status <> ${body.data.status}
+    `)
+    return reply.send(success({ id: params.data.id, status: body.data.status }))
   })
 }
 

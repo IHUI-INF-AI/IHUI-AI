@@ -9646,7 +9646,14 @@
           "retry": "再試行",
           "inspect": "詳細を表示"
         }
-      }
+      },
+      "catTaskMgmt": "タスク管理",
+      "toolCall": {
+        "catTaskMgmt": "タスク管理"
+      },
+      "toolSummaryDirectories": "対象ディレクトリ",
+      "toolSummaryEdits": "編集ファイル",
+      "toolSummaryTerminalCommands": "ターミナルコマンド"
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -10227,7 +10234,14 @@
       "ckPaymentConfirmDone": "支払い結果の確認",
       "ckDownloadExportExport": "生成/エクスポートを実行",
       "ckDownloadExportDownload": "ダウンロード開始",
-      "ckDownloadExportDone": "成果物の確認完了"
+      "ckDownloadExportDone": "成果物の確認完了",
+      "maximize": "最大化",
+      "restore": "元に戻す",
+      "checkpointChatTitle": "ブラウザ操作の確認が必要です",
+      "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
+      "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
+      "checkpointChatMore": "詳細を表示",
+      "checkpointChatAction": "確認する"
     },
     "resizeFloatHint": "サイズ変更",
     "bindIssue": "Issueを紐付ける",
@@ -11286,6 +11300,7 @@
       "tasks": "タスク",
       "progress": "進捗",
       "agents": "エージェント",
+      "masterConsole": "マスターコンソール",
       "background": "バックグラウンド",
       "swarm": "スウォーム",
       "orchestration": "オーケストレーション",
@@ -12145,7 +12160,9 @@
       "unpin": "固定解除",
       "bookmark": "ブックマーク",
       "unbookmark": "ブックマーク解除",
-      "flagFailed": "マーク保存に失敗"
+      "flagFailed": "マーク保存に失敗",
+      "moreActions": "その他の操作",
+      "shareTurn": "会話を共有"
     },
     "messageDeleted": "メッセージを削除しました",
     "modeAlreadyActive": "現在既に{mode}モードです",
@@ -15227,6 +15244,45 @@
         "title": "よくある質問",
         "desc": "ログイン失敗、クレジット異常、モデル利用不可、データ出力など。"
       }
+    },
+    "projectFiles": {
+      "aiContinueChat": "チャットで続ける",
+      "aiContinuePrompt": "このファイルを読み、最も重要なポイントを3つ教えてください。",
+      "aiSend": "質問を送信",
+      "aiTitle": "AI ドキュメントアシスタント",
+      "aiStart": "要約を生成",
+      "preview": "プレビュー",
+      "download": "元のファイルをダウンロード",
+      "aiKeypoints": "要点を抽出",
+      "aiCopy": "コピー",
+      "retry": "再試行",
+      "exitFullscreen": "全画面表示を終了",
+      "aiUnsupported": "このファイル形式は AI テキスト分析に未対応です",
+      "aiError": "AI 分析に失敗しました。再試行してください",
+      "title": "プロジェクトのファイル",
+      "aiSummary": "要約",
+      "aiHint": "このファイルを AI に直接渡して、全文の要約・要点の抽出・内容への質問ができます。",
+      "aiAnalyze": "AI 解説",
+      "count": "全 {count} 件",
+      "aiClose": "AI 解説を閉じる",
+      "aiSource": "{chars} 文字に基づく",
+      "aiTruncated": "長いドキュメントのため、冒頭と末尾を使用しました",
+      "aiCopied": "コピーしました",
+      "loading": "読み込み中...",
+      "aiAsk": "質問",
+      "description": "プロジェクトワークスペースにアップロードしたファイルを元の形式でプレビュー",
+      "previewFailed": "プレビューに失敗しました。ダウンロードしてご確認ください",
+      "aiQuestionPlaceholder": "このドキュメントについて質問…",
+      "aiTooLarge": "20MB を超えるファイルは AI 分析に未対応です",
+      "aiReading": "AI がドキュメントを読んでいます…",
+      "fullscreen": "全画面表示"
+    },
+    "repositoryFiles": {
+      "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
+      "count": "全 {count} 件",
+      "title": "リポジトリのファイル",
+      "loading": "読み込み中...",
+      "preview": "プレビュー"
     }
   },
   "drama": {
@@ -16818,7 +16874,11 @@
       "noMatch": "するドキュメントはありません",
       "preview": "プレビュー",
       "searchPlaceholder": "ドキュメントのタイトルやを...",
-      "title": "ドキュメントマーケット"
+      "title": "ドキュメントマーケット",
+      "formatFilter": "形式",
+      "previewFailed": "プレビューに失敗しました。もう一度お試しください。",
+      "catAllFormats": "すべての形式",
+      "clearFilters": "フィルターをクリア"
     },
     "enterMarketplace": "マーケットへ",
     "loading": "読み込み中...",
@@ -20737,6 +20797,7 @@
     "agentWorkbench": "エージェントワークベンチ",
     "agentCanvas": "エージェントキャンバス",
     "agents": "エージェント",
+    "masterConsole": "マスターコンソール",
     "aiGeneration": "AI生成",
     "aiGroupLabel": "AIエージェント",
     "aiWorld": "AIワールド",
@@ -20892,6 +20953,7 @@
     "eduCourses": "コース",
     "eduDashboard": "学習ハブ",
     "eduEnrollmentMgr": "入学管理",
+    "eduHistoryMgr": "履歴データ",
     "eduExam": "試験",
     "eduFinanceMgr": "財務管理",
     "eduGradeMgr": "成績管理",

@@ -622,6 +622,10 @@ def _sync_env_file_to_os() -> None:
             "API_TOOLS_MAX",
             "API_TOOLS_EXCLUDE",
             "API_INTERNAL_BASE_URL",
+            # 2026-11-30:hr_tools / mcp_server edu_* 以 os.environ 直读 API_SERVICE_URL。
+            # 不同步时 .env 的 8812 读不到，工具退回默认 8802，合法内部票被送到
+            # 另一个 API 进程后表现为 HTTP_401（教务学员名册实测复现）。
+            "API_SERVICE_URL",
             "UI_ACTION_TOOLS",
             "UI_ACTION_TIMEOUT",
             # 服务端自主注入操控工具(2026-09-21):control_autonomy 用 os.environ.get 直读,

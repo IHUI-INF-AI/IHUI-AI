@@ -398,9 +398,22 @@ async def _auth_parts(
 
 
 def _fill_template(value: Any, params: dict[str, Any]) -> Any:
-    """递归替换 ``{name}`` 占位符;缺参数抛错(fail-closed)。"""
+    """递归替换 ``{name}`` 占位符;缺参数抛错(fail-closed)。
+
+    2026-12-01 扩展:整个字符串就是一个占位符时,保留参数的原生类型。
+    飞书表格写入需要把二维数组原样放进 ``valueRange.values``；若先
+    ``str(values)`` 会变成 Python 列表字面量，平台侧会拒收。单占位符
+    返回原生对象，内嵌占位符仍按字符串拼接，旧行为不变。
+    """
 
     if isinstance(value, str):
+        whole = re.fullmatch(r"\{([A-Za-z0-9_]+)\}", value)
+        if whole:
+            name = whole.group(1)
+            if name not in params or params[name] is None:
+                raise ConnectorExecutionError(f"缺少参数: {name}")
+            return params[name]
+
         def repl(match: re.Match[str]) -> str:
             name = match.group(1)
             if name not in params or params[name] is None:

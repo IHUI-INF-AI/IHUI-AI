@@ -128,6 +128,18 @@ interface AiPanelState {
    * 360 宽度拉回左侧),仅在用户**重新拖动浮窗面板**时作废(面板成为落点真相源)。
    */
   floatFabPosition: { x: number; y: number } | null
+  /**
+   * 总管模式(2026-11-28 用户定档):不再是独立 `/master` 页面,而是 AI 面板的一种内容形态。
+   * true = AI 面板主体渲染总管对话(身份胶囊 + 总管聊天 + 智能体/待确认入口),
+   * false = 原来的通用 AI 对话。会话级 UI 态,不持久化。
+   */
+  masterMode: boolean
+  /**
+   * 本次总管对话的 sessionId(2026-11-28):
+   * 右侧「总管创建的智能体」只按这个 session 拉运行账本,不拉注册表模板。
+   * 跨 `/workspace` ↔ `/master` 路由切换要保留;新建任务清空。
+   */
+  masterSessionId: string | null
   /** 工作展示区折叠态:true = 隐藏右侧 work-area,AI 面板占满(2026-08-17 用户需求) */
   workAreaCollapsed: boolean
   /**
@@ -139,6 +151,12 @@ interface AiPanelState {
   openPanel: () => void
   closePanel: () => void
   togglePanel: () => void
+  /** 打开 AI 面板并切到总管模式(侧边栏「AI总管」入口唯一出口) */
+  openMaster: () => void
+  /** 退出总管模式,回到普通 AI 对话(新建任务/关闭面板时调用) */
+  exitMaster: () => void
+  /** 记录/清空当前总管对话的 sessionId,供右侧运行列表拉取使用 */
+  setMasterSessionId: (sessionId: string | null) => void
   setWidth: (w: number) => void
   setResizing: (v: boolean) => void
   setActiveWorkspace: (ws: ActiveWorkspace | null) => void
@@ -187,6 +205,8 @@ export const useAiPanelStore = create<AiPanelState>()(
       floatPosition: FLOAT_DEFAULT_POSITION,
       floatSize: FLOAT_DEFAULT_SIZE,
       floatFabPosition: null,
+      masterMode: false,
+      masterSessionId: null,
       workAreaCollapsed: false,
       workAreaFullscreen: false,
 
@@ -212,6 +232,14 @@ export const useAiPanelStore = create<AiPanelState>()(
         if (state.open) state.closePanel()
         else state.openPanel()
       },
+      openMaster: () => {
+        // 先按视口落形态(复用 openPanel),再切内容形态 —— 顺序反了会让窄屏
+        // 先渲染一帧总管再变浮窗,观感闪跳。浮窗折叠态也必须展开,否则只看到输入条。
+        get().openPanel()
+        set({ masterMode: true, floatCollapsed: false, floatMinimized: false })
+      },
+      exitMaster: () => set({ masterMode: false }),
+      setMasterSessionId: (sessionId) => set({ masterSessionId: sessionId }),
       setWidth: (w) =>
         set({
           width: Math.min(AI_PANEL_MAX_WIDTH, Math.max(AI_PANEL_MIN_WIDTH, w)),
@@ -263,6 +291,9 @@ export const useAiPanelStore = create<AiPanelState>()(
         floatSize: s.floatSize,
         // 会话级工作区映射持久化(2026-09-04):刷新后各对话绑定关系保留
         conversationWorkspaces: s.conversationWorkspaces,
+        // 总管会话 ID 持久化(2026-11-30):刷新后能回读同一会话历史与产物，
+        // 不在刷新时把用户扔回空白总管。新建任务会 setMasterSessionId(null) 清掉。
+        masterSessionId: s.masterSessionId,
       })),
       // rehydrate 覆盖(2026-11-11 整理,逐条写清「为什么」):
       // - open=true:"AI 对话框默认弹出"规则(2026-07-20 用户确认),旧 localStorage 残留 open=false 也覆盖。

@@ -95,14 +95,76 @@ const AIHOT_API = 'https://aihot.news/api/v1'
 const AIHOT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
+const AIHOT_CATEGORIES = new Set(['model', 'product', 'industry', 'paper', 'tip', 'opinion'])
+
 interface AihotItem {
   id: string
   title: string
+  url?: string | null
   links?: { aihot?: string | null; original?: string | null } | null
-  source?: { name?: string | null } | null
+  /** v1 JSON 是对象，v2 Markdown 解析后是信源名；两种都容忍。 */
+  source?: string | { name?: string | null } | null
   publishedAt: string | null
   summary: string | null
   category: string | null
+}
+
+/**
+ * AIHOT v2 只返回 Markdown；这里解析成条目。
+ * 旧 https://aihot.virxact.com/api/public/items 已于 2026-11-30 停用。
+ */
+export function parseAihotMarkdown(markdown: string): AihotItem[] {
+  const items: AihotItem[] = []
+  let current: AihotItem | null = null
+  const flush = () => {
+    if (current?.title && current.url) items.push(current)
+    current = null
+  }
+  for (const rawLine of markdown.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    const match = line.match(
+      /^(?:第\s*(\d+)\s*名：)?(?:\d+\.\s*)?\[([^\]]+)\]\((https:\/\/aihot\.news\/items\/[^)]+)\)/,
+    )
+    if (match) {
+      flush()
+      const title = match[2] ?? ''
+      const url = match[3] ?? ''
+      if (!title || !url) continue
+      current = {
+        id: url.replace(/\/+$/, '').split('/').pop() ?? '',
+        title: title.trim(),
+        url,
+        source: '',
+        publishedAt: null,
+        summary: null,
+        category: null,
+      }
+      continue
+    }
+    if (!current) continue
+    if (line.startsWith('摘要：')) {
+      current.summary = line.slice(3).trim()
+      continue
+    }
+    if (
+      line.startsWith('信源：') ||
+      line.startsWith('来源：') ||
+      (line.includes('·') && (line.includes('发布于') || line.includes('最新进展')))
+    ) {
+      const meta = line.replace(/^(信源|来源)：/, '')
+      const parts = meta.split('·').map((part) => part.trim()).filter(Boolean)
+      current.source = parts[0] ?? ''
+      const datePart = parts.find(
+        (part) => part.includes('发布于') || part.includes('最新进展'),
+      )
+      current.publishedAt = datePart
+        ? datePart.split(/发布于|最新进展/)[1]?.trim() ?? null
+        : null
+      current.category = parts.find((part) => AIHOT_CATEGORIES.has(part)) ?? null
+    }
+  }
+  flush()
+  return items
 }
 
 export async function fetchAiFeedHot(limit = 10): Promise<
@@ -125,7 +187,7 @@ export async function fetchAiFeedHot(limit = 10): Promise<
       // 2026-09-09 0-5-f 豁免确认:第三方 AIHOT API,响应非平台统一 code 包装,
       // 且带自定义 User-Agent/Accept 头与 no-store 缓存语义;fetchApi 不适用第三方 API。
       const res = await fetch(url, {
-        headers: { 'User-Agent': AIHOT_UA, Accept: 'application/json' },
+        headers: { 'User-Agent': AIHOT_UA, Accept: 'text/markdown, text/plain' },
         signal: controller.signal,
         cache: 'no-store',
       })

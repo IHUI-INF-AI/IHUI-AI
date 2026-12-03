@@ -217,9 +217,6 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
         anchor_index = arguments.get("anchor_index")
         if anchor_index is not None and (not isinstance(anchor_index, int) or isinstance(anchor_index, bool) or anchor_index < 0):
             return _fail(tool_name, "INVALID_ANCHOR_INDEX", "anchor_index 必须是非负整数")
-        status = arguments.get("status", "draft")
-        if status not in _ALLOWED_STATUSES:
-            return _fail(tool_name, "INVALID_STATUS", f"status 仅支持: {sorted(_ALLOWED_STATUSES)}")
         session_id = str(arguments.get("__session_id") or "").strip()
         if not session_id:
             return _fail(tool_name, "MISSING_SESSION", "缺少宿主注入的 __session_id(产物必须挂在会话上)")
@@ -246,6 +243,18 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
                 return _fail(tool_name, "KIND_MISMATCH", "更新不允许变更 kind")
         else:
             artifact_id = str(uuid.uuid4())
+
+        # 更新既有产物时，调用方没显式给 status 就沿用旧状态；
+        # 避免 v1=final 更新成 v2 后被默认 draft 降级。
+        status_value = arguments.get("status")
+        if status_value is None:
+            status = str(prev_record.get("status") or "draft") if prev_record else "draft"
+            if status not in _ALLOWED_STATUSES:
+                status = "draft"
+        else:
+            status = status_value
+            if status not in _ALLOWED_STATUSES:
+                return _fail(tool_name, "INVALID_STATUS", f"status 仅支持: {sorted(_ALLOWED_STATUSES)}")
 
         err, payload_text = _normalize_payload(kind, content)
         if err:

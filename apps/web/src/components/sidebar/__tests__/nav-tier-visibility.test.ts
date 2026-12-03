@@ -64,6 +64,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     // 而 /models 恰恰相反,父项必须保留以承载 overview/usage,只能逐子项标注。
     // 56 = AI_HUB_ITEMS flatten 全量(普通用户 role 过滤不掉任何一项,本域无权限点)。
     //      〔2026-11-08〕随 `/sag2`(SAG2 词法多跳检索工作台,c20e4a5797)入本域 +1。
+    //      〔2026-11-28〕`/master` 不再作为侧栏导航项:总管入口移到顶部快捷区,故本域 -1。
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length

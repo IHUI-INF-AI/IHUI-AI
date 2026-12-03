@@ -65,6 +65,17 @@ def test_origin_of_strips_path():
     assert _origin_of("https://api.agnes-ai.cn") == "https://api.agnes-ai.cn"
 
 
+def test_default_base_ignores_image_gateway_env(monkeypatch):
+    monkeypatch.setenv("AGNES_API_BASE", "https://apihub.agnes-ai.com/v1")
+    monkeypatch.delenv("AGNES_VIDEO_API_BASE", raising=False)
+    assert AgnesVideoProvider("k").base_url == "https://api.agnes-ai.cn/v1"
+
+
+def test_video_base_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("AGNES_VIDEO_API_BASE", "https://video.example.com/v1")
+    assert AgnesVideoProvider("k").base_url == "https://video.example.com/v1"
+
+
 def test_extract_video_url_forms():
     assert _extract_video_url({"metadata": {"url": "https://a/1.mp4"}}) == "https://a/1.mp4"
     assert _extract_video_url({"video_url": "https://a/2.mp4"}) == "https://a/2.mp4"

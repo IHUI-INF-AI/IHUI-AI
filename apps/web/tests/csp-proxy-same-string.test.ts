@@ -83,43 +83,35 @@ function scriptSrcOf(csp: string | null): string {
   )
 }
 
-describe('proxy.ts CSP 分发不变式(铁律①:请求头==响应头同一条字符串)', () => {
-  it("dev:HTML 路径放行响应,请求头与响应头的 CSP 逐字节相等,且都含 'unsafe-eval'", async () => {
+describe('proxy.ts CSP 分发(2026-12-01 起改为静态策略)', () => {
+  it("dev:HTML 路径响应头含静态 'unsafe-inline' 与 'unsafe-eval',不再发 nonce", async () => {
     const proxy = await loadProxy('development')
     const res = (await proxy(fakeHtmlRequest('/login'))) as NextResponseStubInstance
 
     const resCsp = res.headers.get('content-security-policy')
-    const reqCsp = res.__requestHeaders?.get('content-security-policy')
     expect(resCsp).not.toBeNull()
-    expect(reqCsp).not.toBeNull()
-    // 不变式本体:两边必须是同一条字符串
-    expect(reqCsp).toBe(resCsp)
-    // dev 形态:nonce 分支补上 unsafe-eval(响应头 = 浏览器实际执行的策略)
     const scriptSrc = scriptSrcOf(resCsp)
+    expect(scriptSrc).toContain("'unsafe-inline'")
     expect(scriptSrc).toContain("'unsafe-eval'")
-    expect(scriptSrc).toContain("'nonce-")
-    expect(scriptSrc).toContain("'strict-dynamic'")
-    expect(scriptSrc).not.toContain("'unsafe-inline'")
-    // x-nonce 与 CSP 里内嵌的 nonce 必须同源一致(Next 打标依据)
-    const xNonce = res.__requestHeaders?.get('x-nonce')
-    expect(xNonce).toBeTruthy()
-    expect(resCsp).toContain(`'nonce-${xNonce}'`)
+    expect(scriptSrc).not.toContain("'nonce-")
+    expect(scriptSrc).not.toContain("'strict-dynamic'")
+    // 不再通过请求头转交 nonce;响应头是唯一策略来源
+    expect(res.__requestHeaders?.get('content-security-policy')).toBeUndefined()
+    expect(res.__requestHeaders?.get('x-nonce')).toBeUndefined()
   })
 
-  it("production:同一路径响应头含 nonce 但不含 'unsafe-eval'(反向牙:放宽不外溢)", async () => {
+  it("production:静态策略含 'unsafe-inline' 但不含 'unsafe-eval' 与 nonce", async () => {
     const proxy = await loadProxy('production')
     const res = (await proxy(fakeHtmlRequest('/login'))) as NextResponseStubInstance
 
     const resCsp = res.headers.get('content-security-policy')
-    const reqCsp = res.__requestHeaders?.get('content-security-policy')
-    expect(reqCsp).toBe(resCsp)
     const scriptSrc = scriptSrcOf(resCsp)
-    expect(scriptSrc).toContain("'nonce-")
+    expect(scriptSrc).toContain("'unsafe-inline'")
     expect(scriptSrc).not.toContain("'unsafe-eval'")
-    expect(scriptSrc).not.toContain("'unsafe-inline'")
+    expect(scriptSrc).not.toContain("'nonce-")
   })
 
-  it('非 HTML 资产路径不发 nonce(既有豁免面不因本改动走形)', async () => {
+  it('非 HTML 资产路径不挂 CSP(既有豁免面不因本改动走形)', async () => {
     const proxy = await loadProxy('development')
     const res = (await proxy(
       fakeHtmlRequest('/_next/static/chunks/app.js'),

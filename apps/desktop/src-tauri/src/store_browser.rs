@@ -1553,6 +1553,13 @@ fn launch_in_system_browser_many(urls: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
+/// Windows 下拉起 `cmd /c start` 只用于唤起浏览器,不能附带黑色控制台。
+#[cfg(windows)]
+fn hide_console_window(cmd: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000);
+}
+
 fn store_login_visible(provider_code: &str) -> bool {
     let raw = std::env::var("IHUI_STORE_LOGIN_VISIBLE").unwrap_or_default();
     let raw = raw.trim();

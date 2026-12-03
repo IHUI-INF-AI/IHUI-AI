@@ -123,6 +123,14 @@ class TestVersioning:
         d = _artifact_dir() / aid
         assert (d / "v1.html").is_file() and (d / "v2.html").is_file()  # 旧版保留
 
+    async def test_update_without_status_keeps_previous_status(self):
+        first = await create_artifact(_args(status="final"))
+        aid = first["artifact"]["id"]
+        second = await create_artifact(_args(artifact_id=aid, content="<html>v2</html>"))
+        assert second["ok"] is True
+        assert second["artifact"]["version"] == 2
+        assert second["artifact"]["status"] == "final"
+
     async def test_update_rejects_foreign_session_and_kind_change(self):
         first = await create_artifact(_args())
         aid = first["artifact"]["id"]

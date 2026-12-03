@@ -1484,6 +1484,65 @@ export const imGatewayRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // 2b. GET/POST /im-gateway/master-binding — IM 会话绑定总管
+  const masterBindingQuerySchema = z.object({
+    platform: platformSchema,
+    chatId: z.string().min(1).max(256),
+  })
+  const masterBindingBodySchema = masterBindingQuerySchema.extend({
+    enabled: z.boolean().default(true),
+  })
+
+  server.get(
+    '/im-gateway/master-binding',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      if (!(await checkAuth(request, reply))) return
+      const userId = request.userId!
+      const parsed = masterBindingQuerySchema.safeParse(request.query)
+      if (!parsed.success) {
+        return reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? 'invalid params'))
+      }
+      const { platform, chatId } = parsed.data
+      const key = `im:master:bind:${userId}:${platform}:${chatId}`
+      let enabled = false
+      try {
+        enabled = Boolean(await server.redis.get(key))
+      } catch {
+        // Redis 不可用时不能把「读不到」说成「未绑定」；交给调用方按 503 处理。
+        return reply.status(503).send(error(503, 'binding store unavailable'))
+      }
+      return reply.send(success({ platform, chatId, enabled }))
+    },
+  )
+
+  server.post(
+    '/im-gateway/master-binding',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      if (!(await checkAuth(request, reply))) return
+      const userId = request.userId!
+      const parsed = masterBindingBodySchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? 'invalid params'))
+      }
+      const { platform, chatId, enabled } = parsed.data
+      const key = `im:master:bind:${userId}:${platform}:${chatId}`
+      try {
+        if (enabled) {
+          await server.redis.set(key, '1')
+        } else {
+          await server.redis.del(key)
+        }
+      } catch {
+        return reply.status(503).send(error(503, 'binding store unavailable'))
+      }
+      return reply.send(success({ platform, chatId, enabled }))
+    },
+  )
+
   // 3. POST /im-gateway/send — 发送出站消息到 IM 平台
   server.post('/im-gateway/send', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!(await checkAuthOrInternalService(request, reply))) return

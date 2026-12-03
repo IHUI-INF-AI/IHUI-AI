@@ -16,7 +16,7 @@ import { sanitizeCsvCell } from '../utils/csv-utils.js'
 import { batchWriteOutcome } from '../utils/batch-outcome.js'
 import { isUuidString } from '../utils/uuid.js'
 import { clampPage, clampPageSize } from '../utils/paging.js'
-import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
+import { aiServiceFetch, aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 import { db, dbRead } from '../db/index.js'
 import {
@@ -2907,6 +2907,75 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         const upstreamSessionId = typeof data.session_id === 'string' ? data.session_id : ''
         return reply.send(
           success({ sessionId: upstreamSessionId, deliverables: data.deliverables ?? null }),
+        )
+      } catch (e) {
+        return reply.status(503).send(error(503, (e as Error).message || 'AI service unavailable'))
+      }
+    },
+  )
+
+  // DELETE /v1/ai/agents/sessions/:sessionId —— 清空总管会话的上下文记忆。
+  // 认证:本路径不在插件级 preHandler 白名单内,自动走 checkAuth JWT 鉴权。
+  // 必须把当前用户的 JWT 透传给 ai-service（浏览器通常只有 auth_token cookie），
+  // 否则 ai-service 看到的会是无属主/系统身份，不能按用户清理会话记忆。
+  server.delete(
+    '/v1/ai/agents/sessions/:sessionId',
+    {
+      schema: {
+        description: '清空指定会话的上下文记忆(代理 ai-service,需登录)',
+        tags: ['AI Core'],
+        params: {
+          type: 'object',
+          properties: { sessionId: { type: 'string' } },
+          required: ['sessionId'],
+        },
+        response: {
+          200: { type: 'object', additionalProperties: true },
+          204: { type: 'null' },
+          400: { type: 'object', additionalProperties: true },
+          403: { type: 'object', additionalProperties: true },
+          503: { type: 'object', additionalProperties: true },
+        },
+      },
+    },
+    async (request, reply) => {
+      const parsed = sessionIdParam.safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, 'sessionId 参数错误'))
+      }
+      const { sessionId } = parsed.data
+      const cookieToken = request.cookies?.auth_token
+      const authHeader =
+        request.headers.authorization ??
+        (typeof cookieToken === 'string' && cookieToken.length > 0
+          ? `Bearer ${cookieToken}`
+          : undefined)
+      try {
+        const resp = await aiServiceFetch(
+          request,
+          `/api/agents/sessions/${encodeURIComponent(sessionId)}`,
+          {
+            method: 'DELETE',
+            headers: authHeader ? { authorization: authHeader } : undefined,
+          },
+        )
+        if (!resp.ok) {
+          const txt = await resp.text().catch(() => '')
+          const status = resp.status === 403 ? 403 : 503
+          return reply
+            .status(status)
+            .send(error(status, `清空对话记录失败 (${resp.status}): ${txt.slice(0, 200)}`))
+        }
+        if (resp.status === 204) return reply.status(204).send()
+        const data = (await resp.json().catch(() => ({}))) as {
+          session_id?: unknown
+          cleared?: unknown
+        }
+        return reply.send(
+          success({
+            sessionId: typeof data.session_id === 'string' ? data.session_id : sessionId,
+            cleared: data.cleared !== false,
+          }),
         )
       } catch (e) {
         return reply.status(503).send(error(503, (e as Error).message || 'AI service unavailable'))

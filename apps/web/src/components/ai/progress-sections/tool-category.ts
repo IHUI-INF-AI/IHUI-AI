@@ -194,6 +194,26 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   run_skill: 'skill',
   invoke_skill: 'skill',
   skill: 'skill',
+  // 飞书高层技能工具(2026-12-01):归 MCP 类目,不新造第 19 类
+  feishu_doc_read: 'mcp',
+  feishu_doc_create: 'mcp',
+  feishu_sheet_info: 'mcp',
+  feishu_sheet_read: 'mcp',
+  feishu_sheet_write: 'mcp',
+  feishu_bitable_query: 'mcp',
+  feishu_message_send: 'mcp',
+  excel_read: 'mcp',
+  excel_aggregate: 'mcp',
+  excel_write: 'mcp',
+  excel_report: 'mcp',
+  excel_filter_write: 'mcp',
+  word_read: 'mcp',
+  word_create: 'mcp',
+  ppt_create: 'mcp',
+  ppt_report: 'mcp',
+  chart_create: 'mcp',
+  pdf_read: 'mcp',
+  pdf_batch_read: 'mcp',
   // 任务管理
   create_task: 'task_management',
   update_task: 'task_management',
@@ -204,6 +224,10 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   // 任务编排类工具(团队任务板 / 可续跑子代理),与 Agent/Task 同档
   team_task: 'task_management',
   orchestrate_agents: 'task_management',
+  // 总管智能体三工具(R3):注册表、运行控制、长期记忆
+  agent_registry: 'task_management',
+  agent_ops: 'task_management',
+  master_memory: 'task_management',
   // 旧名:历史会话的工具调用仍按 task_management 展示
   dispatch_subagent: 'task_management',
   subagent_job: 'task_management',

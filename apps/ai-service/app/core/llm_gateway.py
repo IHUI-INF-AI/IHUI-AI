@@ -16,7 +16,9 @@ import json
 import logging
 import os
 import re
+import textwrap
 import time
+import uuid
 from collections.abc import AsyncIterator
 from collections.abc import AsyncIterator as AsyncIteratorType
 from contextlib import asynccontextmanager
@@ -2223,6 +2225,354 @@ VENDOR_ENV_KEYS: list[str] = [
 ]
 
 
+# ============================================================================
+# 文本工具调用协议（2026-11-30 立）
+# ----------------------------------------------------------------------------
+# 豆包网页会话（doubao_web / doubao-web/...）不返回 OpenAI 原生 tool_calls。
+# 但工具执行器、权限、账本都在本服务内，不需要模型原生 function calling 也能用：
+# 把工具 schema 写进 system prompt，要求模型用固定标记输出 JSON；网关解析后
+# 还原成 OpenAI tool_calls 形状交给 conversation_service 的工具循环执行，工具
+# 结果再以 user 消息回灌。这样 doubao_web 也能跑总管四件套，代价是多一层文本
+# 解析，复杂多步稳定性弱于原生 tool_calls，因此限制单轮调用数并严格校验工具名。
+_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = ("doubao-web/",)
+_TEXT_TOOL_CALL_OPEN = "[[TOOL_CALL]]"
+_TEXT_TOOL_CALL_CLOSE = "[[/TOOL_CALL]]"
+_TEXT_TOOL_CALL_MAX_PER_TURN = 8
+_TEXT_TOOL_BLOCK_PATTERNS = (
+    re.compile(
+        re.escape(_TEXT_TOOL_CALL_OPEN) + r"(.*?)" + re.escape(_TEXT_TOOL_CALL_CLOSE),
+        re.DOTALL,
+    ),
+    re.compile(r"<tool_call>(.*?)</tool_call>", re.DOTALL | re.IGNORECASE),
+    re.compile(r"```(?:tool_call|json)\s*(.*?)```", re.DOTALL | re.IGNORECASE),
+    # 2026-11-30 实测:豆包会把标记写成 `TOOL_CALL` + 无语言代码块 + YAML 风格
+    # （name: xxx / arguments: {...}）。这种块必须整段吃掉，不能把 TOOL_CALL 残留到正文。
+    re.compile(
+        r"\bTOOL_CALL\b[^\n]*\n\s*```[^\n]*\n(.*?)```",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    # 2026-11-30 深度内测:豆包还会省掉双方括号和代码块，直接写成
+    #   TOOL_CALL
+    #   name: master_memory
+    #   arguments:
+    #   {...}
+    #   TOOL_CALL
+    # 这类裸标签块必须能解析；否则模型会把工具调用原文当最终答复返回。
+    re.compile(
+        r"(?ims)^[ \t]*TOOL_CALL[ \t]*\r?\n(.*?)\r?\n[ \t]*TOOL_CALL[ \t]*(?=\r?\n|$)"
+    ),
+)
+_TEXT_TOOL_FENCED_BLOCK_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
+
+
+def _is_text_tool_protocol_model(model: str | None) -> bool:
+    return bool(model) and str(model).startswith(_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES)
+
+
+def _build_text_tool_protocol(tools: list[dict[str, Any]]) -> str:
+    """把 OpenAI tools schema 压成提示词，要求模型用固定标记输出调用。
+
+    2026-11-30 真实验证：豆包网页在只看到 read_file/write_file 两条业务工具时
+    会稳定调用 write_file；一旦再被注入 get_tool_schema/read_tool_output/
+    get_context_remaining 三条宿主辅助工具，它就会回答“没有可调用工具”并拒绝
+    执行。辅助工具不是业务能力，文本协议已经把完整 schema 直接告诉了模型，
+    这里必须过滤，避免帮助工具把真正的业务工具挤出模型注意力。
+    """
+    helper_names = {
+        "get_tool_schema",
+        "read_tool_output",
+        "get_context_remaining",
+    }
+    specs: list[dict[str, Any]] = []
+    for tool in tools:
+        if not isinstance(tool, dict):
+            continue
+        fn = tool.get("function") if isinstance(tool.get("function"), dict) else tool
+        name = str(fn.get("name") or "").strip()
+        if not name or name in helper_names:
+            continue
+        specs.append(
+            {
+                "name": name,
+                "description": str(fn.get("description") or "")[:500],
+                "parameters": fn.get("parameters") or {"type": "object", "properties": {}},
+            }
+        )
+    schema_text = json.dumps(specs, ensure_ascii=False, separators=(",", ":"))
+    return (
+        "## 工具调用协议（必须遵守）\n"
+        "你可以使用以下工具（JSON Schema）：\n"
+        f"{schema_text}\n\n"
+        "这些工具已经由宿主挂载并可用；不要回答“工具不存在 / 未注册 / 当前环境不可用”，"
+        "也不要用 execute_defer_tool、函数调用语法或 TOOL_CALL 代码块代替协议。\n"
+        "需要调用工具时，不要用自然语言描述调用，也不要伪造工具结果；"
+        "只输出下面这种标记块（一次可以输出多个）：\n"
+        f'{_TEXT_TOOL_CALL_OPEN}{{"name":"工具名","arguments":{{...}}}}{_TEXT_TOOL_CALL_CLOSE}\n'
+        "示例（原样照这个形状）：\n"
+        f'{_TEXT_TOOL_CALL_OPEN}{{"name":"agent_ops","arguments":{{"action":"health"}}}}{_TEXT_TOOL_CALL_CLOSE}\n'
+        "规则：\n"
+        "1. name 必须是上面列出的工具名之一；arguments 必须是 JSON 对象。\n"
+        "2. 不需要工具时，直接正常回答，不要输出标记块。\n"
+        "3. 工具执行结果会以「[工具结果]」开头的用户消息回灌；拿到结果后直接给最终答复，"
+        "不要重复调用已经成功的工具。\n"
+        "4. 标记块必须严格使用双方括号 [[TOOL_CALL]] 和 [[/TOOL_CALL]]；"
+        "不要省略闭合标记，不要把 name/arguments 写成 YAML 文本，也不要只输出裸 TOOL_CALL 行。\n"
+        "5. 不要自己编造工具执行结果，也不要把标记块写进最终答复。"
+    )
+
+
+def _text_tool_result_summary(name: str, content: str) -> str:
+    """给文本协议的工具结果加一行可读摘要。
+
+    2026-11-30 深度内测：模型拿到 memory_search 的嵌套 JSON 后，实际结果第一条
+    已经命中，却在最终答复里说「未命中」。原始 JSON 对 doubao_web 来说信息密度
+    太低，这里先把 ok/action/条数/前几条正文提炼出来，再附完整 JSON；不改变工具
+    结果本身，也不替模型判断相关性。
+    """
+    try:
+        payload = json.loads(content)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+
+    bits: list[str] = []
+    ok = payload.get("ok")
+    if isinstance(ok, bool):
+        bits.append("ok=true" if ok else "ok=false")
+    action = payload.get("action")
+    if isinstance(action, str) and action:
+        bits.append(f"action={action}")
+    error = payload.get("error")
+    if isinstance(error, dict) and error.get("code"):
+        bits.append(f"error={error.get('code')}")
+    data = payload.get("data")
+    if isinstance(data, dict):
+        items = data.get("items")
+        if isinstance(items, list):
+            bits.append(f"items={len(items)}")
+            if name == "master_memory" and action == "memory_search":
+                shown: list[str] = []
+                for index, item in enumerate(items[:5], start=1):
+                    entry = item.get("entry") if isinstance(item, dict) else None
+                    text = ""
+                    if isinstance(entry, dict):
+                        text = str(entry.get("content") or "")
+                    elif isinstance(item, dict):
+                        text = str(item.get("content") or "")
+                    if not text:
+                        continue
+                    score = item.get("score") if isinstance(item, dict) else None
+                    suffix = f"，score={score}" if score is not None else ""
+                    shown.append(f"{index}.{text[:100]}{suffix}")
+                if shown:
+                    bits.append("命中：" + "；".join(shown))
+        total = data.get("total")
+        if isinstance(total, int):
+            bits.append(f"total={total}")
+        for key in ("runId", "run_id", "status", "id"):
+            value = data.get(key)
+            if isinstance(value, (str, int)) and value:
+                bits.append(f"{key}={value}")
+    if not bits:
+        return ""
+    return "摘要：" + "，".join(bits)
+
+
+def _text_tool_messages(
+    messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """把原生 tool_calls / tool role 消息改写成纯文本协议可吃的消息序列。"""
+    converted: list[dict[str, Any]] = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role") or "")
+        if role == "assistant" and message.get("tool_calls"):
+            names: list[str] = []
+            for call in message.get("tool_calls") or []:
+                fn = call.get("function") if isinstance(call, dict) else None
+                if isinstance(fn, dict) and fn.get("name"):
+                    names.append(str(fn["name"]))
+            content = str(message.get("content") or "").strip()
+            if not content:
+                content = f"[已发起工具调用：{', '.join(names) or '未知工具'}]"
+            converted.append({"role": "assistant", "content": content})
+        elif role == "tool":
+            name = str(message.get("name") or "工具")
+            content = str(message.get("content") or "")
+            summary = _text_tool_result_summary(name, content)
+            hint = f"[工具结果：{name}]\n{summary}\n{content}" if summary else f"[工具结果：{name}]\n{content}"
+            converted.append({"role": "user", "content": hint})
+        else:
+            converted.append(dict(message))
+
+    protocol = _build_text_tool_protocol(tools)
+    if converted and converted[0].get("role") == "system":
+        converted[0]["content"] = (
+            str(converted[0].get("content") or "") + "\n\n" + protocol
+        )
+    else:
+        converted.insert(0, {"role": "system", "content": protocol})
+    return converted
+
+
+def _coerce_text_tool_payload(
+    payload: Any, allowed_names: set[str]
+) -> list[tuple[str, dict[str, Any]]]:
+    """把模型输出的 JSON 载荷归一化成 (工具名, 参数) 列表；不合法直接丢弃。"""
+    if isinstance(payload, list):
+        result: list[tuple[str, dict[str, Any]]] = []
+        for item in payload:
+            result.extend(_coerce_text_tool_payload(item, allowed_names))
+        return result
+    if not isinstance(payload, dict):
+        return []
+    name = payload.get("name") or payload.get("tool") or payload.get("tool_name")
+    if not name and isinstance(payload.get("function"), dict):
+        name = payload["function"].get("name")
+    if not isinstance(name, str) or name not in allowed_names:
+        return []
+    raw_args = payload.get("arguments")
+    if raw_args is None:
+        raw_args = payload.get("args")
+    if raw_args is None and isinstance(payload.get("function"), dict):
+        raw_args = payload["function"].get("arguments")
+    if isinstance(raw_args, str):
+        try:
+            raw_args = json.loads(raw_args) if raw_args.strip() else {}
+        except (json.JSONDecodeError, ValueError):
+            return []
+    if raw_args is None:
+        raw_args = {}
+    if not isinstance(raw_args, dict):
+        return []
+    return [(name, raw_args)]
+
+
+def _parse_text_tool_payload_text(
+    payload_text: str, allowed_names: set[str]
+) -> list[tuple[str, dict[str, Any]]]:
+    """解析一个工具块内容：JSON、JSON 数组，或豆包常见的 YAML 风格 name/arguments。"""
+    text = (payload_text or "").strip()
+    if not text:
+        return []
+    text = re.sub(r"(?is)^\s*(?:TOOL_CALL|tool_call)\s*:?\s*", "", text).strip()
+    if text.startswith(("{", "[")):
+        try:
+            payload = json.loads(text)
+        except (json.JSONDecodeError, ValueError):
+            payload = None
+        if payload is not None:
+            return _coerce_text_tool_payload(payload, allowed_names)
+
+    name_match = re.search(
+        r"(?im)^[ \t]*(?:name|tool_name)[ \t]*[:\s][ \t]*[\"']?([A-Za-z_][\w.\-]*)[\"']?",
+        text,
+    )
+    if not name_match:
+        return []
+    name = name_match.group(1)
+    if name not in allowed_names:
+        return []
+    args_match = re.search(
+        r"(?im)^[ \t]*(?:arguments|args)[ \t]*(?::[ \t]*|[ \t]*\r?\n|[ \t]*)",
+        text,
+    )
+    if not args_match:
+        return [(name, {})]
+    raw_args = textwrap.dedent(text[args_match.end():]).strip()
+    if raw_args.startswith("`") and raw_args.endswith("`"):
+        raw_args = raw_args.strip("`").strip()
+    if not raw_args:
+        return [(name, {})]
+    try:
+        args_obj, _ = json.JSONDecoder().raw_decode(raw_args)
+    except (json.JSONDecodeError, ValueError):
+        # 2026-11-30 深度内测:豆包还会把 arguments 写成纯 YAML 映射，
+        # 例如 `action: memory_search\nscope: user\nquery: 豆包链路`。
+        # 这不是 JSON，但语义完整；用 safe_load 解析，避免把整次工具调用丢掉。
+        try:
+            import yaml  # type: ignore[import-not-found]
+
+            loaded = yaml.safe_load(raw_args)
+        except Exception:  # noqa: BLE001 - 缺 PyYAML 或 YAML 非法都落回失败
+            loaded = None
+        if isinstance(loaded, dict):
+            return [(name, {str(k): v for k, v in loaded.items()})]
+        return []
+    if not isinstance(args_obj, dict):
+        return []
+    return [(name, args_obj)]
+
+
+def _parse_text_tool_calls(
+    content: str, allowed_names: set[str]
+) -> tuple[str, list[dict[str, Any]]]:
+    """解析文本工具调用，返回 (去掉标记后的正文, OpenAI tool_calls 列表)。"""
+    original = content or ""
+    spans: list[tuple[int, int]] = []
+    parsed: list[tuple[str, dict[str, Any]]] = []
+    for pattern in _TEXT_TOOL_BLOCK_PATTERNS:
+        for match in pattern.finditer(original):
+            if any(start <= match.start() and match.end() <= end for start, end in spans):
+                continue
+            payload_text = (match.group(1) or "").strip()
+            calls = _parse_text_tool_payload_text(payload_text, allowed_names)
+            if not calls:
+                continue
+            spans.append(match.span())
+            parsed.extend(calls)
+
+    # 无标签的代码块里也可能只有 name/arguments；只在解析成功时吞掉该块，
+    # 普通 JSON 示例不会被误删。
+    for match in _TEXT_TOOL_FENCED_BLOCK_RE.finditer(original):
+        if any(start <= match.start() and match.end() <= end for start, end in spans):
+            continue
+        calls = _parse_text_tool_payload_text(match.group(1), allowed_names)
+        if not calls:
+            continue
+        spans.append(match.span())
+        parsed.extend(calls)
+
+    # 模型有时会直接吐裸 JSON（尤其只有一个调用时）；只在完全没有标记块时兜底，
+    # 避免把正文里的普通 JSON 误判成工具调用。
+    stripped = original.strip()
+    raw_whole_json = False
+    if not parsed and not spans and stripped.startswith(("{", "[")):
+        try:
+            payload = json.loads(stripped)
+        except (json.JSONDecodeError, ValueError):
+            payload = None
+        if payload is not None:
+            parsed.extend(_coerce_text_tool_payload(payload, allowed_names))
+            raw_whole_json = bool(parsed)
+
+    if not parsed:
+        return original, []
+
+    cleaned = original
+    for start, end in sorted(spans, reverse=True):
+        cleaned = cleaned[:start] + cleaned[end:]
+    if raw_whole_json:
+        cleaned = ""
+    cleaned = cleaned.strip()
+
+    calls: list[dict[str, Any]] = []
+    for name, arguments in parsed[:_TEXT_TOOL_CALL_MAX_PER_TURN]:
+        calls.append(
+            {
+                "id": f"call_{uuid.uuid4().hex}",
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "arguments": json.dumps(arguments, ensure_ascii=False),
+                },
+            }
+        )
+    return cleaned, calls
+
+
 class LLMGateway:
     """LLM 调用网关,封装 LiteLLM 并提供 stub 降级。"""
 
@@ -2664,6 +3014,67 @@ class LLMGateway:
         except Exception:  # noqa: BLE001 - 事件发射绝不阻塞推理主链路
             pass
 
+    async def _complete_with_text_tool_protocol(
+        self,
+        messages: list[dict[str, Any]],
+        model: str,
+        tools: list[dict[str, Any]],
+        tool_choice: str | dict[str, Any] | None,
+        *,
+        owner_uuid: str | None = None,
+        billing_user_id: str | None = None,
+        conversation_id: str | None = None,
+        _call_route: str = "direct",
+        _call_route_primary: str | None = None,
+        _combo_name: str | None = None,
+        _skip_fallback: bool = False,
+        _pool_retry: int = 0,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """doubao_web 的文本工具协议桥：提示词注入 → 解析 → 还原 tool_calls。"""
+        if tool_choice == "none":
+            return await self.complete(
+                messages,
+                model=model,
+                owner_uuid=owner_uuid,
+                billing_user_id=billing_user_id,
+                conversation_id=conversation_id,
+                _call_route=_call_route,
+                _call_route_primary=_call_route_primary,
+                _combo_name=_combo_name,
+                _skip_fallback=_skip_fallback,
+                _pool_retry=_pool_retry,
+                **kwargs,
+            )
+        prepared = _text_tool_messages(messages, tools)
+        allowed_names = {
+            str((tool.get("function") or {}).get("name") or "")
+            for tool in tools
+            if isinstance(tool, dict)
+        }
+        allowed_names.discard("")
+        result = await self.complete(
+            prepared,
+            model=model,
+            owner_uuid=owner_uuid,
+            billing_user_id=billing_user_id,
+            conversation_id=conversation_id,
+            _call_route=_call_route,
+            _call_route_primary=_call_route_primary,
+            _combo_name=_combo_name,
+            _skip_fallback=_skip_fallback,
+            _pool_retry=_pool_retry,
+            **kwargs,
+        )
+        content = str(result.get("content") or "")
+        cleaned, calls = _parse_text_tool_calls(content, allowed_names)
+        result["text_tool_bridge"] = True
+        if calls:
+            result["content"] = cleaned
+            result["tool_calls"] = calls
+            logger.info("[text-tool-bridge] model=%s parsed=%d", model, len(calls))
+        return result
+
     async def complete(
         self,
         messages: list[dict[str, Any]],
@@ -2717,6 +3128,26 @@ class LLMGateway:
             await self._emit_model_reroute(model, used_model)
         else:
             used_model = model
+        # 豆包网页会话没有原生 tool_calls：带 tools 时改走文本工具协议桥。
+        # 只拦显式 doubao-web/ 模型；auto 路由不走这里（auto 会自己筛支持 function calling 的模型）。
+        if _is_text_tool_protocol_model(used_model) and kwargs.get("tools"):
+            protocol_tools = kwargs.pop("tools")
+            protocol_choice = kwargs.pop("tool_choice", None)
+            return await self._complete_with_text_tool_protocol(
+                messages,
+                used_model,
+                protocol_tools,
+                protocol_choice,
+                owner_uuid=owner_uuid,
+                billing_user_id=billing_user_id,
+                conversation_id=conversation_id,
+                _call_route=_call_route,
+                _call_route_primary=_call_route_primary,
+                _combo_name=_combo_name,
+                _skip_fallback=_skip_fallback,
+                _pool_retry=_pool_retry,
+                **kwargs,
+            )
         # 带 tools 的请求:后续伪工具痕迹判据与故障转移过滤都以它为准
         _has_tools = bool(kwargs.get("tools"))
         # P38 跨端同步:先修复结构异常,再修剪窗口(防御性兜底,与 API /chat/stream 同源)
@@ -4741,14 +5172,23 @@ class LLMGateway:
         self,
         text: str,
         model: str | None = None,
+        *,
+        allow_local_fallback: bool = False,
     ) -> list[float]:
         """生成文本的嵌入向量。
 
         stub 模式下返回确定性哈希向量(便于测试,无语义意义)。
+
+        `allow_local_fallback=True` 专供长期记忆等"离线也必须可用"的调用点:
+        远端 embedding 不可用(欠费/无凭据/离线)时降级为 1536 维 local-hash,
+        并写 WARNING 留痕;默认 False,其他调用方仍按原语义抛错,避免把降级
+        向量冒充在线质量。
         """
         used_model = model or getattr(settings, "embedding_model", "text-embedding-3-small")
 
         if self._is_stub_mode():
+            if allow_local_fallback:
+                return self.embed_local_fallback(text)
             import hashlib
 
             vector = []
@@ -4759,8 +5199,38 @@ class LLMGateway:
 
         import litellm
 
-        response = await litellm.aembedding(model=used_model, input=text)
-        return cast(list[float], response.data[0]["embedding"])
+        # OpenAI 默认 embedding 没有凭据时，litellm.aembedding 会先拉远端模型
+        # 价格表（本机网络下可卡 40s+）再报 Missing credentials。既然调用方
+        # 明确允许离线回落，这里先做凭据预检，直接走 local-hash，避免无意义等待。
+        if allow_local_fallback and used_model.startswith(("text-embedding-", "openai/")):
+            configured = bool(
+                os.environ.get("OPENAI_API_KEY", "").strip()
+                or os.environ.get("EMBEDDING_API_KEY", "").strip()
+            )
+            if not configured:
+                logger.warning(
+                    "embedding 远端未配置凭据，直接降级 local-hash(%s)", used_model
+                )
+                return self.embed_local_fallback(text)
+
+        try:
+            response = await litellm.aembedding(model=used_model, input=text)
+            vector = cast(list[float], response.data[0]["embedding"])
+        except Exception as error:
+            if not allow_local_fallback:
+                raise
+            logger.warning(
+                "embedding 远端不可用,降级 local-hash(%s): %s", used_model, error
+            )
+            return self.embed_local_fallback(text)
+        if allow_local_fallback and len(vector) != self.LOCAL_EMBEDDING_DIM:
+            logger.warning(
+                "embedding 维度 %s 与 pgvector %s 不一致,降级 local-hash",
+                len(vector),
+                self.LOCAL_EMBEDDING_DIM,
+            )
+            return self.embed_local_fallback(text)
+        return vector
 
     # ---------------------------------------------------------------------------
     # G7 本地 embedding 回落档(2026-10-31,goal-b42,遵循统一工程规范

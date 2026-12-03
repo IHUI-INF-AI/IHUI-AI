@@ -1,0 +1,8 @@
+# 本地桌面自动化可选依赖（Windows）
+# 用途：桌面端（Tauri）未连接时，computer 包自动回退本机 Python。
+pyautogui==0.9.54
+pygetwindow==0.0.9
+pyperclip==1.11.0
+mss==10.2.0
+pywin32>=306
+psutil>=6.0

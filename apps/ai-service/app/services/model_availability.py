@@ -103,6 +103,10 @@ _MODEL_PREFIX_TO_PROVIDER: list[tuple[str, str]] = [
     # === 项目主力(LLM_PROVIDERS JSON 已配置)===
     ("stepfun/", "stepfun"),
     ("agnes/", "agnes"),
+    # 本机豆包客户端会话腿：模型 id 以 doubao-web/ 前缀暴露，provider_code=doubao_web
+    # 与 LLM_PROVIDERS / llm_gateway._PREFIX_TO_PROVIDER_CODE 对齐；缺此条会被判成
+    # 未知 provider 而整条从 /llm/models 过滤掉。
+    ("doubao-web/", "doubao_web"),
     # agnes 入库的是裸名(agnes-2.0-flash / agnes-3.0-flash,官方不带 vendor 前缀):
     # 只有带斜杠那条会判成"未知 provider",整家被 /llm/models 过滤掉 —— 而 agnes 是实测
     # 免充值真能出字的通道之一(2026-09-21 逐通道探测)。与 mimo 同一类缺陷。
