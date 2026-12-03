@@ -97,6 +97,98 @@ interface AccumulatedToolCall {
 const TOOL_CACHE_TTL_MS = 10 * 60_000
 let toolCatalogCache: { at: number; tools: ToolCatalogEntry[] } | null = null
 
+/** #21 续(2026-12-04 立):输入估算按会话自校准。
+ *  首轮用实测基线 1.5k;同会话后续轮次优先用上一轮真实 prompt_tokens 反推的隐藏开销
+ *  (系统提示词/工具 schema/模板),按 conversationId+model 隔离。Redis 跨 API 蓝绿与重启,
+ *  本地 Map 兜底。仅影响展示,永不参与 billing。 */
+const PROMPT_OVERHEAD_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const PROMPT_OVERHEAD_REDIS_TTL_SEC = 7 * 24 * 60 * 60
+const PROMPT_OVERHEAD_MAX_LOCAL = 256
+const PROMPT_OVERHEAD_GLOBAL_BLEND = 0.65
+const promptOverheadLocalCache = new Map<string, { overhead: number; at: number }>()
+
+function promptOverheadCacheKey(
+  input: Pick<PoolChatInput, 'conversationId' | 'model' | 'poolScope'>,
+): string | null {
+  if (!input.conversationId) return null
+  return `ihui:chat:prompt-overhead:v1:${input.conversationId}:${input.model}:${input.poolScope ?? 'any'}`
+}
+
+/** 跨会话冷启动键:同模型+同号池档+同工具面，新会话首轮也能直接命中上一会话学到的隐藏开销。 */
+function promptOverheadGlobalCacheKey(
+  input: Pick<PoolChatInput, 'model' | 'poolScope' | 'agentTools'>,
+): string {
+  const toolScope = (input.agentTools?.length ?? 0) > 0 ? 'tools' : 'plain'
+  return `ihui:chat:prompt-overhead:global:v1:${input.model}:${input.poolScope ?? 'any'}:${toolScope}`
+}
+
+function prunePromptOverheadLocal(now: number): void {
+  for (const [key, value] of promptOverheadLocalCache) {
+    if (now - value.at > PROMPT_OVERHEAD_TTL_MS) promptOverheadLocalCache.delete(key)
+  }
+  while (promptOverheadLocalCache.size > PROMPT_OVERHEAD_MAX_LOCAL) {
+    const oldest = promptOverheadLocalCache.keys().next().value
+    if (typeof oldest !== 'string') break
+    promptOverheadLocalCache.delete(oldest)
+  }
+}
+
+export async function readPromptOverhead(
+  request: FastifyRequest,
+  key: string | null,
+): Promise<number | null> {
+  if (!key) return null
+  const now = Date.now()
+  const local = promptOverheadLocalCache.get(key)
+  if (local && now - local.at <= PROMPT_OVERHEAD_TTL_MS) return local.overhead
+  try {
+    const raw = await Promise.race([
+      request.server.redis.get(key),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 120)),
+    ])
+    const overhead = Number(raw)
+    if (Number.isFinite(overhead) && overhead >= 200 && overhead <= 20_000) {
+      promptOverheadLocalCache.set(key, { overhead, at: now })
+      prunePromptOverheadLocal(now)
+      return overhead
+    }
+  } catch {
+    /* Redis 不可用:静默退本地内存,不阻断开流 */
+  }
+  return null
+}
+
+export async function rememberPromptOverhead(
+  request: FastifyRequest,
+  key: string | null,
+  overhead: number,
+): Promise<void> {
+  if (!key || !Number.isFinite(overhead) || overhead < 200 || overhead > 20_000) return
+  const rounded = Math.round(overhead)
+  promptOverheadLocalCache.set(key, { overhead: rounded, at: Date.now() })
+  prunePromptOverheadLocal(Date.now())
+  try {
+    await request.server.redis.set(key, String(rounded), 'EX', PROMPT_OVERHEAD_REDIS_TTL_SEC)
+  } catch {
+    /* Redis 不可用:本地缓存已写,下一轮同进程仍可校准 */
+  }
+}
+
+/** 全局键用 EWMA:单次上游缓存命中造成的偏低/偏高不会把冷启动基线带偏。 */
+export async function rememberPromptOverheadEwma(
+  request: FastifyRequest,
+  key: string | null,
+  overhead: number,
+): Promise<void> {
+  if (!key || !Number.isFinite(overhead)) return
+  const existing = await readPromptOverhead(request, key)
+  const next =
+    existing === null
+      ? overhead
+      : existing * (1 - PROMPT_OVERHEAD_GLOBAL_BLEND) + overhead * PROMPT_OVERHEAD_GLOBAL_BLEND
+  await rememberPromptOverhead(request, key, next)
+}
+
 function writeSse(reply: FastifyReply, event: Record<string, unknown> | string): void {
   try {
     const payload = typeof event === 'string' ? event : JSON.stringify(event)
@@ -307,18 +399,30 @@ export async function streamPoolChat(
     }
   }
 
-  // #21(2026-12-03 立):号池腿开流前先发一版输入估算。
-  // 号池模型走 relay 的 OpenAI 兼容 SSE,不经过 ai-service 的 usage_estimate 帧;
-  // 客户端直接按 data.type 解析本帧。messages 只有几十 token,AI 总管的系统提示词与
-  // 工具清单在 relay 侧注入,实测固定开销约 1.5k,故带 agentTools 时加该基线。
-  // 仅展示估算,不参与结算;收尾仍由权威 usage 覆盖。
-  const promptEstimate =
-    estimateMessagesTokens(messages as Parameters<typeof estimateMessagesTokens>[0]) +
-    (input.agentTools?.length ? 1500 : 0)
+  // #21 续(2026-12-04 立):首字前先下发一版输入估算。
+  // 单看 messages 只有几十 token —— AI 总管的系统提示词、工作区记忆与工具清单都在
+  // relay 侧注入,浏览器和网关的 messages 里看不到。同会话优先用上一轮反推的隐藏开销;
+  // 新会话再退到按模型/号池档/工具面共享的全局 EWMA,最后才用 1.5k 基线。
+  // 这是展示估算,不参与结算;收尾仍由权威 usage 覆盖。
+  const initialMessageTokens = Math.floor(
+    estimateMessagesTokens(messages as Parameters<typeof estimateMessagesTokens>[0]),
+  )
+  const overheadKey = promptOverheadCacheKey(input)
+  const globalOverheadKey = promptOverheadGlobalCacheKey(input)
+  const learnedConversationOverhead = await readPromptOverhead(request, overheadKey)
+  const learnedGlobalOverhead =
+    learnedConversationOverhead === null ? await readPromptOverhead(request, globalOverheadKey) : null
+  const learnedOverhead = learnedConversationOverhead ?? learnedGlobalOverhead
+  const fallbackOverhead = input.agentTools?.length ? 1500 : 0
+  const promptOverhead = learnedOverhead ?? fallbackOverhead
+  const promptEstimate = initialMessageTokens + promptOverhead
   if (promptEstimate > 0) {
     writeSse(reply, {
       type: 'usage_estimate',
       promptTokens: promptEstimate,
+      messageTokens: initialMessageTokens,
+      overheadTokens: Math.round(promptOverhead),
+      calibrated: learnedOverhead !== null,
       estimated: true,
     })
   }
@@ -451,6 +555,18 @@ export async function streamPoolChat(
         billablePromptTokens += stats.promptTokens
         billableCompletionTokens += stats.completionTokens
       }
+
+      // #21 续:首回合拿到上游真实 prompt_tokens 后反推隐藏开销。只记首回合:
+      // 后续回合 messages 已含工具结果,差值会变成「工具结果 token」,越推越高。
+      if (round === 0 && stats.promptTokens > 0) {
+        const learned = Math.floor(stats.promptTokens) - initialMessageTokens
+        if (learned >= 200 && learned <= 20_000) {
+          if (overheadKey) void rememberPromptOverhead(request, overheadKey, learned)
+          // 同会话结果持续回灌全局冷启动键（EWMA），新会话首轮也能贴近真实输入。
+          void rememberPromptOverheadEwma(request, globalOverheadKey, learned)
+        }
+      }
+
       lastRoundText = stats.responseText.trim()
 
       if (stats.streamError && stats.writtenFrames === 0) {

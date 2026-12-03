@@ -130,7 +130,7 @@ import {
 import { createSmoothDeltaBatcher } from './smooth-delta-batcher'
 // 票60 步序三(2026-10-18):CustomEvent 触发面注册 + abort 域按 store 实例隔离
 import { getStreamRuntime } from './stream-runtime'
-import { estimateLiveUsage } from './live-usage'
+import { estimateLiveUsage, estimateTokenCount } from './live-usage'
 // 票64(2026-10-18 立):AI 消息编辑落新版本后,服务端回写行按与历史加载同一份白名单水合
 import { hydrateHistoryMessage } from './history-message'
 // V3 #69:budget 命名帧的唯一落点(输入框上方 ContextBudgetBar 读它;toast 照旧)
@@ -889,23 +889,41 @@ export function createSendMessage(
     // 2026-10-28 流式观感档续:reasoning 同泵换 smooth —— 原判据"reasoning 保持帧级合并"
     // 留下一处观感断档:正文逐字平滑、思考整坨每帧蹦出,同一条回复两种节拍。契约(batch/flush/
     // cancel)与 createDeltaBatcher 逐参数一致(smooth 头注锁死),drop-in 无调用面改动。
+    // #16 流式平滑渲染(2026-09-15 立):content 走平滑 batcher(rAF 逐帧推进,落后越多追越快)。
     // onProgress 节流估算实时 token 用量(#21)。
     let finalUsageReceived = false
     let lastLiveUsageAt = 0
+    // #21 续(2026-12-04):首字前不让浏览器本地「只算正文」的 16/18 token 先闪现。
+    // 服务端 usage_estimate 正常在首字前到;若 2s 还没到(旧服务端/链路异常),再用本地
+    // 正文口径兜底。服务端帧到了就替换,并带 calibrated 标记。
+    const livePromptStartedAt = Date.now()
+    const localPromptFallback = estimateTokenCount(
+      [...history.map((m) => m.content), llmText].join('\n'),
+    )
+    let livePromptTokens = 0
+    let livePromptCalibrated = false
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
-        // #21 流内实时 token 估算:节流 800ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
+        // #21 流内实时 token 估算:节流 500ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
         // 取 store 中真实已生成文本做 CJK 计数(比 charCount 更准确);权威 usage 到达后由 finalUsageReceived 停更。
         onProgress: (_charCount: number) => {
           if (finalUsageReceived) return
           const now = Date.now()
-          if (now - lastLiveUsageAt < 800) return
+          if (now - lastLiveUsageAt < 500) return
           lastLiveUsageAt = now
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
-          if (text.length === 0) return
-          chatStore.getState().updateMessageMeta(assistantId, { usage: estimateLiveUsage(text) })
+          if (livePromptTokens <= 0) {
+            // 首字前服务端估算未到:2s 内宁可先不挂徽章,也不显示十几 token 再跳。
+            if (now - livePromptStartedAt < 2000) return
+            if (text.length === 0) return
+            livePromptTokens = localPromptFallback
+          }
+          if (text.length === 0 && livePromptTokens <= 0) return
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
+          })
         },
       },
     )
@@ -1327,6 +1345,19 @@ export function createSendMessage(
           clearTimeout(timeout15sId)
           clearCompactionPreview(chatStore)
           // 响应头只清冷启动超时。不记准入:连接建立 ≠ 服务端收下这一轮。
+        },
+        // #21(2026-12-03 立):服务端开流先给一版「消息 + 系统提示词 + 工具定义」的输入估算。
+        // 用它替换浏览器本地只看正文的窄口径,首字前就能显示接近最终量级的 token。
+        // 注意:这里只更新估算徽章,不置 finalUsageReceived,不参与结算。
+        onUsageEstimate: (estimate) => {
+          if (finalUsageReceived || !(estimate.promptTokens > 0)) return
+          livePromptTokens = estimate.promptTokens
+          livePromptCalibrated = estimate.calibrated === true
+          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+          const text = msg?.content ?? ''
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
+          })
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。
