@@ -28,6 +28,7 @@ import { findFileById } from '../db/workspace-queries.js'
 import { canAccessFile } from '../db/file-queries.js'
 import { compareFiles, getSimilarity } from '../services/diff-service.js'
 import { success, error } from '../utils/response.js'
+import { privateUploadsDir } from '../utils/upload-paths.js'
 import {
   validateUploadFile,
   MAX_MULTIPART_UPLOAD_SIZE,
@@ -36,7 +37,8 @@ import {
 } from '../utils/file-type-validator.js'
 
 // P2 修复(2026-08-06):文件版本属私有资源,写入 uploads/private/versions(静态白名单只暴露 public/)
-const VERSIONS_DIR = join(process.cwd(), 'uploads', 'private', 'versions')
+// 2026-12-03:改走 upload-paths —— 此前这里完全没读 UPLOAD_DIR,部署设了也照旧落 cwd。
+const VERSIONS_DIR = join(privateUploadsDir(), 'versions')
 
 function ensureVersionsDir(): void {
   if (!existsSync(VERSIONS_DIR)) mkdirSync(VERSIONS_DIR, { recursive: true })

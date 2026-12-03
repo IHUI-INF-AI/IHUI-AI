@@ -27,6 +27,7 @@ import { success, error } from '../utils/response.js'
 import { verifyCode } from '../utils/code-store.js'
 import { validateUploadFile, sanitizeFilename } from '../utils/file-type-validator.js'
 import { SMALL_IMAGE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
+import { publicUploadsDir } from '../utils/upload-paths.js'
 import { db } from '../db/index.js'
 
 const ADMIN_ROLE_ID = 1
@@ -309,7 +310,8 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
   // POST /api/users/:id/avatar - 上传头像（multipart,仅本人,限图片 ≤2MB）
   // P2 修复(2026-08-06):头像写入 uploads/public/avatars(静态白名单只暴露 public/),
   // 对外 URL /uploads/avatars/<id>.<ext> 保持不变;存量头像需按同结构迁移一次。
-  const AVATAR_DIR = join(process.cwd(), 'uploads', 'public', 'avatars')
+  // 2026-12-03:走 upload-paths 单一真相源 —— 此前完全不读 UPLOAD_DIR,部署设了照样写错位置。
+  const AVATAR_DIR = join(publicUploadsDir(), 'avatars')
   const AVATAR_MAX_SIZE = 2 * 1024 * 1024
   const AVATAR_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
   const AVATAR_EXT_MAP: Record<string, string> = {

@@ -24,6 +24,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 import { checkAuth } from '../plugins/auth.js'
+import { uploadsRoot, publicUploadsDir } from '../utils/upload-paths.js'
 import {
   uploadSessions,
   UPLOAD_SESSION_STATUS,
@@ -75,11 +76,11 @@ function expiresAtFrom(now: Date): Date {
   return new Date(now.getTime() + clampUploadLimit('ttlMs', PROTOCOL_UPLOAD_LIMITS.ttlMs))
 }
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads')
+const UPLOAD_DIR = uploadsRoot()
 // P2 修复(2026-08-06):合并后的成品文件(返回公开 URL /uploads/<id>)写入
 // uploads/public —— 静态白名单只暴露该子目录;分片临时目录仍留在
 // uploads/chunks(非公开目录,不对外提供)。
-const PUBLIC_UPLOAD_DIR = join(UPLOAD_DIR, 'public')
+const PUBLIC_UPLOAD_DIR = publicUploadsDir()
 
 // P2 修复(2026-08-25):merge 返回的 url 由固定相对路径改为公开可访问 URL,
 // 配置 FILE_CDN_BASE(可选,如 https://file.aizhs.top)时返回 CDN 前缀地址;
