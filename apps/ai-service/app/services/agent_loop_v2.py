@@ -4662,6 +4662,9 @@ class AgentLoopV2:
         # 2026-11-29:自助工具身份语义。模型看到“我的账单/我的年假”时容易反过来
         # 向用户索要 user_id/员工ID;工具本身已绑定令牌主体，这层提示把语义说清。
         self._inject_tool_self_service_guidance(messages)
+        # 2026-12-03:PTC 自动提示。多步只读请求时在 system 段加一句“优先 run_tool_plan”,
+        # 由 ptc_policy 判定;关闭开关 PTC_AUTO_NUDGE=off,失败降级不阻塞主循环。
+        self._inject_ptc_auto_nudge(messages)
         # 2026-11-24(对齐 DSH dsh-sandbox-policy):把当前文件策略只读呈现给模型。
         # 执行判定仍由 permission_mode/path_guard/patch_safety 各自负责,本段不参与。
         self._inject_sandbox_policy_context(messages)
@@ -5074,6 +5077,44 @@ class AgentLoopV2:
                 messages.insert(0, {"role": "system", "content": self._TOOL_SELF_SERVICE_GUIDANCE})
         except Exception as e:  # noqa: BLE001
             logger.warning("tool_self_service_guidance 注入失败(降级跳过): %s", e)
+
+    def _inject_ptc_auto_nudge(self, messages: list[dict[str, Any]]) -> None:
+        """多步只读请求的 PTC 自动提示；幂等、静态、异常降级。"""
+        try:
+            from .ptc_policy import should_inject_plan_nudge
+
+            user_text = ""
+            for msg in reversed(messages):
+                if isinstance(msg, dict) and msg.get("role") == "user":
+                    content = msg.get("content")
+                    user_text = content if isinstance(content, str) else str(content)
+                    break
+            tool_names = {tool.name for tool in self._tools}
+            if not should_inject_plan_nudge(user_text, tool_names):
+                return
+            marker = "PTC_AUTO_NUDGE"
+            for msg in messages:
+                if (
+                    isinstance(msg, dict)
+                    and msg.get("role") == "system"
+                    and marker in str(msg.get("content") or "")
+                ):
+                    return
+            nudge = (
+                f"【{marker}】检测到多步只读请求：优先调用 run_tool_plan，"
+                "把 2–8 个只读步骤一次编排；需要写操作时再逐条调用工具。"
+            )
+            if (
+                messages
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+            ):
+                existing = messages[0].get("content", "")
+                messages[0]["content"] = f"{existing}\n\n{nudge}" if existing else nudge
+            else:
+                messages.insert(0, {"role": "system", "content": nudge})
+        except Exception as e:  # noqa: BLE001
+            logger.warning("ptc_auto_nudge 注入失败(降级跳过): %s", e)
 
     def _inject_sandbox_policy_context(self, messages: list[dict[str, Any]]) -> None:
         """入口:模型可见文件策略块(对齐 DSH `dsh-sandbox-policy`)。
