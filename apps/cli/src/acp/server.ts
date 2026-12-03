@@ -1497,8 +1497,21 @@ export class IhuiAcpAgent {
       value === state.session.modelId
         ? state.session.modelChannel
         : this.opts.modelChannel;
-    const modelChannel = await this.resolveModelChannel(value, fallbackChannel ?? 'platform');
-    state.session.modelId = value;
+    const currentChannel =
+      this.modelChannelCache.get(value) ??
+      (value === state.session.modelId ? fallbackChannel : undefined) ??
+      (await lookupChatChannel(value));
+    // 2026-12-03:目录无法判定时拒绝切换,不把新模型静默写成 platform。
+    // 同一模型重设(客户端回写 currentValue)走已知通道,不额外打目录。
+    if (!currentChannel) {
+      throw new Error(
+        `模型目录未返回 ${value},无法判定平台/号池通道;未切换。请确认模型 ID 正确或统一目录可达。`,
+      );
+    }
+    const modelChannel = currentChannel;
+    if (value !== state.session.modelId) {
+      state.session.modelId = value;
+    }
     state.session.modelChannel = modelChannel;
     saveSession(state.session);
     return {

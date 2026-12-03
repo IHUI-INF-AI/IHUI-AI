@@ -821,6 +821,13 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     const catalog = await loadAvailableModels();
     const hit = catalog.find((m) => m.id === opts.modelId);
     if (hit?.channel) opts.modelChannel = hit.channel;
+    else {
+      // 启动阶段目录不可达/未命中:保留旧行为不阻塞 REPL,但必须明说按平台兜底,
+      // 不能让号池模型静默走错腿。
+      console.warn(
+        `模型目录未返回 ${opts.modelId},无法判定平台/号池通道;本轮按平台通道启动。如为号池模型,请先 /models 刷新目录。`,
+      );
+    }
   }
 
   const state: ReplState = {
