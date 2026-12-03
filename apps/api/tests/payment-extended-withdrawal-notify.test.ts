@@ -184,7 +184,9 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
     expect(flowUpdate?.values).toMatchObject({
       status: 3,
-      rejectReason: '账户异常',
+      // 渠道失败原因落在 failureReason；rejectReason 只承载人工驳回，渠道回调不得占用
+      rejectReason: null,
+      failureReason: '账户异常',
       failureKind: 'payout_failed',
       failedBy: null,
     })

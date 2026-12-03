@@ -1220,7 +1220,7 @@ export function ChatScreen() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [route.params?.modelId])
 
   // ── Agent 列表加载(对齐 Uniapp getAgentApiList → AgentList) ──
   useEffect(() => {

@@ -603,7 +603,9 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: 'transparent',
     },
     tabItemActive: {
-      borderBottomColor: tk.brandAccent.DEFAULT,
+      // 与端内其余强调描边同档：brandAccent.DEFAULT 在三种承载面上都低于 3:1，
+      // 激活态下划线会消失；统一取 brandAccent.deep。
+      borderBottomColor: tk.brandAccent.deep,
     },
     tabText: {
       fontSize: rnType.body.size,

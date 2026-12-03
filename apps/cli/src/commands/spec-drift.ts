@@ -801,6 +801,7 @@ export const EXCLUDED_FAMILIES: Record<string, string> = {
   'createSubagentTool()': '工厂:需要父会话凭据与 modelId 才实例化 ⇒ 参数面随父会话 opts 变;归另票',
   'createSpawnParallelTool()': '工厂:需要并发度与子任务模板才实例化 ⇒ 参数面随 opts 变;归另票',
   'PAGE_ACTION_TOOLS': '按 action 动态建名,清单法看不见',
+  'DEDUP_ELIGIBLE_TOOLS': '结果去重白名单:值是工具名字符串数组,不是 Tool 对象族,不参与声明面审计',
 };
 
 /** 把报告压成给人读的输出(计数 + 逐条 + 未判定逐条点名)。 */

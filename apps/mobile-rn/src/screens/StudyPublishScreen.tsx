@@ -97,8 +97,7 @@ export default function StudyPublishScreen() {
       }
     }
     return ''
-    // deps 含 t:两个 pick 回调内有 appAlert(t(…))(exhaustive-deps 纪律)
-  }, [t])
+  }, [])
 
   const pickVideo = useCallback(async (): Promise<string> => {
     // 系统 Photo Picker 不需要相册全量权限,直接拉起即可(vivo 0.0.29 权限审核要求)
@@ -115,8 +114,7 @@ export default function StudyPublishScreen() {
       }
     }
     return ''
-    // deps 含 t:两个 pick 回调内有 appAlert(t(…))(exhaustive-deps 纪律)
-  }, [t])
+  }, [])
 
   const handleGroupCoverPick = useCallback(async () => {
     const uri = await pickImage()

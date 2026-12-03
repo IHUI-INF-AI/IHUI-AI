@@ -27,6 +27,8 @@ export function InkBackdrop({ active, dark = false, style }: InkBackdropProps) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root, style]}>
       <Image
+        // RN 静态图片资源只能走 require，Metro 在打包期解析该字面量；ESM import 不支持
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         source={require('../../assets/skins/ink-scroll.jpg')}
         resizeMode="cover"
         style={[StyleSheet.absoluteFill, { opacity: dark ? 0.16 : 0.26 }]}

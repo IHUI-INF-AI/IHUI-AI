@@ -78,8 +78,8 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
     )
 
     const dirtyFlex = MINI_SRC.replace(
-      'sticky top-0 left-0 right-0 z-[1001] flex flex-col',
-      'sticky top-0 left-0 right-0 z-[1001] flex items-center justify-center',
+      'sticky top-none left-none right-none z-[1001] flex flex-col',
+      'sticky top-none left-none right-none z-[1001] flex items-center justify-center',
     )
     expect(dirtyFlex, '变异没落到容器类名 ⇒ 反向自证是空转').not.toBe(MINI_SRC)
     expect(squash(dirtyFlex)).toContain('z-[1001]flexitems-centerjustify-center')
