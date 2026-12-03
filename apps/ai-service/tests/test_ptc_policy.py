@@ -54,6 +54,9 @@ def test_inject_method_adds_nudge_once(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_force_plan_requires_three_read_actions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
     names = {"run_tool_plan", "read_file", "list_files", "file_search"}
+    # 默认关闭：A/B 未证明强制计划优于自动选择前，不进入生产默认路径。
+    assert not should_force_plan("先列目录再读文件，然后汇总", names)
+    monkeypatch.setenv("PTC_HARD_SWITCH", "on")
     assert should_force_plan("先列目录再读文件，然后汇总", names)
     assert should_force_plan("查 A、查 B、查 C，最后对比", names)
     # 两个动作只走提示档；带写操作的混合请求不许锁进只读计划器。
@@ -67,6 +70,7 @@ def test_force_plan_tool_choice_is_function_pinned(monkeypatch: pytest.MonkeyPat
     from app.services.agent_loop_v2 import AgentLoopV2
 
     monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
+    monkeypatch.setenv("PTC_HARD_SWITCH", "on")
     loop = object.__new__(AgentLoopV2)
     loop._current_iteration = 1
     messages = [

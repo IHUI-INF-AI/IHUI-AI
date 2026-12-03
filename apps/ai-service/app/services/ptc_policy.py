@@ -83,7 +83,7 @@ def should_force_plan(user_text: str, tool_names: set[str] | frozenset[str]) -> 
     比提示档更保守：至少三个动作词，且要么有顺承连接词，要么有显式枚举；
     只要句子里出现写操作词就退回提示档，避免把“查完再改”锁死在只读计划器里。
     """
-    if not _enabled("PTC_HARD_SWITCH"):
+    if not _enabled("PTC_HARD_SWITCH", "off"):
         return False
     if "run_tool_plan" not in tool_names:
         return False
