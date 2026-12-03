@@ -171,9 +171,30 @@ async def _direct_stream(
         raise
     except Exception as e:  # noqa: BLE001 - 直连失败即回落,不让用户白等
         logger.warning("[voice-stream] 直连失败(已吐 %d 段): %s", len(parts), e)
+        # 记一笔冷却:主通道确认不可用的这段时间里,后续请求直接走本机,不再白等。
+        llm_direct.note_primary_failure()
+        # 已经吐过正文就不重来(用户已经听到开头了,重来会听两遍),继续往下收尾。
         if not parts:
-            yield await _engine_prompt(thread_id, text, user_id, role_id)
-            return
+            # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
+            # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
+            # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
+            if llm_direct.local_fallback_worth_trying():
+                try:
+                    async for piece in llm_direct.stream_reply_local(messages):
+                        if not piece:
+                            continue
+                        parts.append(piece)
+                        yield piece
+                    logger.info("[voice-stream] 主通道不可用,已用本机 llama 保底")
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e2:  # noqa: BLE001
+                    logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
+                    yield await _engine_prompt(thread_id, text, user_id, role_id)
+                    return
+            else:
+                yield await _engine_prompt(thread_id, text, user_id, role_id)
+                return
 
     reply = "".join(parts).strip()
     if not reply:
@@ -232,7 +253,12 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
         seg_len = i + 1 - start
         if seg_len < min_chars:
             continue
-        if ch in _SPEAK_HARD_BREAKS or (ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min):
+        if ch in _SPEAK_HARD_BREAKS:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
             piece = buf[start : i + 1].strip()
             if piece:
                 out.append(piece)
@@ -421,6 +447,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
 
     buffer = bytearray()  # 未 commit 的 PCM
+    leftover = bytearray()  # 不足一帧的尾巴
     thread_id = ""
     tts_voice = _VOICE_WHITELIST_FALLBACK
     stt_language: str | None = None

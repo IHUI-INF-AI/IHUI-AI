@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -69,6 +71,88 @@ def available(model: str | None = None) -> bool:
     return _credentials(provider) is not None
 
 
+# ── 本机保底直连(2026-12-03 立) ───────────────────────────────────────────
+# 主通道可能是任何 provider:在线服务商会欠费、会限流、会下线模型(实测过得出的):
+#   · agnes 余额剩 0.000044 美元,一次请求要 0.000100 ⇒ 403 insufficient quota
+#   · 号池 148 个模型里只有 3 个真出字,首字 1.4~1.6 秒
+# 主通道一挂,若直接退到引擎,引擎用的还是同一份 LLM_PROVIDERS ⇒ 同一条路再挂一次,
+# 用户听到的是沉默。所以这里留一条**不依赖外网、不依赖余额**的本机通路:
+# 本机 llama.cpp 始终在 8807 上跑着,它坏的概率远低于任何外部服务。
+#
+# 只在主通道"一段都没吐出来"时才用(用户已经听到开头就不该重来一遍)。
+_LOCAL_FALLBACK_BASE = (
+    os.environ.get("VOICE_LOCAL_FALLBACK_BASE") or "http://127.0.0.1:8807/v1"
+).rstrip("/")
+_LOCAL_FALLBACK_MODEL = os.environ.get("VOICE_LOCAL_FALLBACK_MODEL") or "local"
+
+
+def current_base(model: str | None = None) -> str:
+    """主通道当前指向的 api_base(未配则空串)。保底判断"是不是本来就在本地"用。"""
+    provider, _ = _split_model(model)
+    cfg = settings.get_provider_config(provider)
+    return (getattr(cfg, "api_base", None) or "").rstrip("/")
+
+
+def local_fallback_worth_trying(model: str | None = None) -> bool:
+    """主通道已经指向本机时,保底就是同一台机器 —— 再打一次纯属白等。"""
+    return current_base(model) != _LOCAL_FALLBACK_BASE
+
+
+# ── 主通道失败冷却(2026-12-03 立) ─────────────────────────────────────────
+# 实测:主通道欠费时每句话都要先吃一次 403(约 0.9~1.3 秒)才轮到本机保底。
+# 用户连问三句就白等三次。所以在"主通道已经确认不可用"的一段时间内,
+# 直接跳过它走本机 —— 冷却到期自动重试主通道,不用人工干预。
+_PRIMARY_COOLDOWN_SECONDS = float(os.environ.get("VOICE_PRIMARY_COOLDOWN_SECONDS") or "60")
+_last_failure_at: float = 0.0
+
+
+def note_primary_failure() -> None:
+    """主通道刚失败过一次,记下来让后续请求短期内直接走保底。"""
+    global _last_failure_at
+    _last_failure_at = time.monotonic()
+
+
+def _in_cooldown() -> bool:
+    return _last_failure_at > 0 and (time.monotonic() - _last_failure_at) < _PRIMARY_COOLDOWN_SECONDS
+
+
+async def stream_reply_local(
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int = 512,
+    temperature: float = 0.7,
+) -> AsyncIterator[str]:
+    """本机 llama.cpp 保底直连(OpenAI 兼容,不需要 key)。"""
+    payload = {
+        "model": _LOCAL_FALLBACK_MODEL,
+        "messages": messages,
+        "stream": True,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    async with httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT) as client:
+        async with client.stream(
+            "POST", f"{_LOCAL_FALLBACK_BASE}/chat/completions", json=payload
+        ) as resp:
+            if resp.status_code != 200:
+                body = (await resp.aread()).decode("utf-8", "ignore")[:200]
+                raise RuntimeError(f"本机保底 {resp.status_code}: {body}")
+            async for line in resp.aiter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                delta = ((obj.get("choices") or [{}])[0].get("delta") or {})
+                piece = delta.get("content") or ""
+                if piece:
+                    yield piece
+
+
 async def stream_reply(
     messages: list[dict[str, Any]],
     *,
@@ -85,6 +169,11 @@ async def stream_reply(
     creds = _credentials(provider)
     if creds is None:
         raise RuntimeError(f"provider {provider} 未配置 api_base/api_key")
+    if _in_cooldown() and local_fallback_worth_trying(model):
+        # 刚失败过:直接抛,让调用方立刻走本机保底,不再白等一次超时/403。
+        raise RuntimeError(
+            f"主通道 {provider} 处于失败冷却期({_PRIMARY_COOLDOWN_SECONDS:.0f}s),直接走本机保底"
+        )
     base, key, secret = creds
 
     headers = {"Content-Type": "application/json"}
