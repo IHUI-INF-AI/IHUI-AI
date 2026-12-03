@@ -27,6 +27,16 @@
       "path": "D:/DevEnv/Temp/ihui-verify",
       "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-verify",
       "birthtimeMs": 1796257407030
+    },
+    {
+      "path": "D:/DevEnv/Temp/ihui-main-merge",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-main-merge",
+      "birthtimeMs": 1796269198359
+    },
+    {
+      "path": "D:/DevEnv/ihui-scan-7cd",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-scan-7cd",
+      "birthtimeMs": 1796268924383
     }
   ]
 }
