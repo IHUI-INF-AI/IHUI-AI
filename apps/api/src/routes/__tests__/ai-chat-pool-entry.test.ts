@@ -1,0 +1,228 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 统一聊天入口的号池路由级契约(2026-12-03 立)。
+ *
+ * 这里不测底层转发细节(已有 pool-chat-stream.test.ts),只锁入口在
+ * channel='pool' 时的四个先后关系:
+ *  - 不在号池清单 → 409,不探测容量;
+ *  - 无容量 → 503 POOL_NO_CAPACITY,不扣积分、不转发;
+ *  - 计费候选且积分预检失败 → 保留预检响应,不转发;
+ *  - 本人号池(0 平台积分)→ 不做积分预检,直接走号池腿。
+ */
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+
+const mocks = vi.hoisted(() => ({
+  checkAuth: vi.fn(),
+  findConversationById: vi.fn(),
+  guardModelAdmission: vi.fn(),
+  isPoolChatModel: vi.fn(),
+  probeAccountPoolCapacity: vi.fn(),
+  ensureLlmPointsBalance: vi.fn(),
+  settleLlmPointsUsage: vi.fn(),
+  streamPoolChat: vi.fn(),
+  persistPoolAssistantMessage: vi.fn(),
+  loadRepoWikiContext: vi.fn(),
+  loadKnowledgeContext: vi.fn(),
+}))
+
+vi.mock('../../config/index.js', () => ({
+  config: {
+    NODE_ENV: 'test',
+    PORT: 8802,
+    HOST: '0.0.0.0',
+    LOG_LEVEL: 'silent',
+    CORS_ORIGIN: 'http://localhost:8801',
+    DATABASE_URL: 'postgres://127.0.0.1:5399/test',
+    REDIS_URL: 'redis://127.0.0.1:6399',
+    JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long!!!',
+    JWT_EXPIRES_IN: '7d',
+    AI_SERVICE_URL: 'http://localhost:8803',
+  },
+}))
+
+vi.mock('@ihui/auth', () => ({
+  verifyAccessToken: vi.fn(),
+  createBlacklist: vi.fn(() => ({
+    async has() {
+      return false
+    },
+    async add() {},
+    async revoke() {},
+  })),
+}))
+
+vi.mock('../../db/index.js', () => ({
+  db: {
+    select: vi.fn().mockReturnThis(),
+    from: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockResolvedValue([]),
+    insert: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    execute: vi.fn().mockResolvedValue([]),
+    transaction: vi.fn(),
+  },
+}))
+
+vi.mock('../../db/chat-queries.js', () => ({
+  bindConversationWorkspace: vi.fn(),
+  createMessage: vi.fn(),
+  findConversationById: mocks.findConversationById,
+  findRecentUserAttachmentMessages: vi.fn().mockResolvedValue([]),
+  patchConversationMetadata: vi.fn(),
+  replaceMessages: vi.fn(),
+  setConversationAdditionalDirectories: vi.fn(),
+}))
+
+vi.mock('../../plugins/auth.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  checkAuth: mocks.checkAuth,
+}))
+
+vi.mock('../../services/org-policy-service.js', () => ({
+  guardModelAdmission: mocks.guardModelAdmission,
+}))
+
+vi.mock('../../services/pool-model-routing-server.js', () => ({
+  isPoolChatModel: mocks.isPoolChatModel,
+}))
+
+vi.mock('../../services/relay-account-forwarder.js', () => ({
+  probeAccountPoolCapacity: mocks.probeAccountPoolCapacity,
+}))
+
+vi.mock('../../services/ai-points-billing.js', () => ({
+  ensureLlmPointsBalance: mocks.ensureLlmPointsBalance,
+  readMaxCompletionTokens: vi.fn(() => 1024),
+  settleLlmPointsUsage: mocks.settleLlmPointsUsage,
+}))
+
+vi.mock('../../services/pool-chat-stream.js', () => ({
+  streamPoolChat: mocks.streamPoolChat,
+}))
+
+vi.mock('../../services/pool-chat-persist.js', () => ({
+  persistPoolAssistantMessage: mocks.persistPoolAssistantMessage,
+}))
+
+vi.mock('../../services/repo-wiki-context.js', () => ({
+  loadRepoWikiContext: mocks.loadRepoWikiContext,
+}))
+
+vi.mock('../../services/knowledge-chat-context.js', () => ({
+  clampKnowledgeBlock: vi.fn((s: string) => s),
+  loadKnowledgeContext: mocks.loadKnowledgeContext,
+}))
+
+import { aiChatStreamRoutes } from '../ai-chat-stream.js'
+
+const USER = 'aaaaaaaa-1111-4111-8111-111111111111'
+const MODEL = 'pool/model-a'
+const BODY = {
+  messages: [{ role: 'user', content: 'hi' }],
+  model: MODEL,
+  channel: 'pool',
+}
+
+let app: FastifyInstance
+
+beforeAll(async () => {
+  app = Fastify({ logger: false })
+  app.decorateRequest('userId', '')
+  await app.register(aiChatStreamRoutes, { prefix: '/api/ai' })
+  await app.ready()
+})
+
+afterAll(async () => {
+  await app.close()
+})
+
+beforeEach(() => {
+  mocks.checkAuth.mockReset().mockImplementation(async (request: { userId?: string }) => {
+    request.userId = USER
+    return true
+  })
+  mocks.findConversationById.mockReset().mockResolvedValue(undefined)
+  mocks.guardModelAdmission.mockReset().mockResolvedValue(null)
+  mocks.isPoolChatModel.mockReset().mockResolvedValue(true)
+  mocks.probeAccountPoolCapacity.mockReset().mockResolvedValue({
+    hasCapacity: true,
+    billable: false,
+  })
+  mocks.ensureLlmPointsBalance.mockReset().mockImplementation(async (_request, reply) => {
+    reply.status(402).send({ errorCode: 'INSUFFICIENT_POINTS' })
+    return false
+  })
+  mocks.settleLlmPointsUsage.mockReset()
+  mocks.streamPoolChat.mockReset().mockImplementation(async (_request, reply) => {
+    reply.status(200).send({ ok: true })
+  })
+  mocks.persistPoolAssistantMessage.mockReset()
+  mocks.loadRepoWikiContext.mockReset().mockResolvedValue(null)
+  mocks.loadKnowledgeContext.mockReset().mockResolvedValue(null)
+})
+
+function post(body: Record<string, unknown> = BODY) {
+  return app.inject({
+    method: 'POST',
+    url: '/api/ai/chat/stream',
+    headers: { authorization: 'Bearer mock-user-token' },
+    payload: body,
+  })
+}
+
+describe('POST /api/ai/chat/stream 号池入口', () => {
+  it('模型不在号池清单时 409,不探测容量、不转发', async () => {
+    mocks.isPoolChatModel.mockResolvedValue(false)
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json().errorCode).toBe('POOL_MODEL_UNAVAILABLE')
+    expect(mocks.probeAccountPoolCapacity).not.toHaveBeenCalled()
+    expect(mocks.streamPoolChat).not.toHaveBeenCalled()
+  })
+
+  it('无容量时 503 POOL_NO_CAPACITY,不扣积分、不转发', async () => {
+    mocks.probeAccountPoolCapacity.mockResolvedValue({
+      hasCapacity: false,
+      billable: false,
+    })
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(503)
+    expect(res.json().errorCode).toBe('POOL_NO_CAPACITY')
+    expect(mocks.ensureLlmPointsBalance).not.toHaveBeenCalled()
+    expect(mocks.streamPoolChat).not.toHaveBeenCalled()
+  })
+
+  it('计费候选积分预检失败时保留预检响应,不转发', async () => {
+    mocks.probeAccountPoolCapacity.mockResolvedValue({
+      hasCapacity: true,
+      billable: true,
+    })
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(402)
+    expect(res.json().errorCode).toBe('INSUFFICIENT_POINTS')
+    expect(mocks.ensureLlmPointsBalance).toHaveBeenCalledTimes(1)
+    expect(mocks.streamPoolChat).not.toHaveBeenCalled()
+  })
+
+  it('本人号池 billable=false 时不做积分预检,直接走号池腿', async () => {
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(mocks.ensureLlmPointsBalance).not.toHaveBeenCalled()
+    expect(mocks.streamPoolChat).toHaveBeenCalledTimes(1)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
