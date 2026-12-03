@@ -1,9 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
 import { useI18n } from '@/i18n'
+import { getUserInfo } from '@/utils/auth'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import {
@@ -72,18 +73,26 @@ export function ModelDrawer({
   onSelect: (m: ModelItem) => void
 }) {
   const { t } = useI18n()
+  // 平台名与号池来源只属于管理员：普通用户强制运营档，并整块隐藏来源切换。
+  const isAdmin = (getUserInfo()?.roleId ?? 0) >= 1
+  const effectiveScope: ChatModelPoolScope = isAdmin ? poolScope : 'ops'
   const personalAvailable = useMemo(() => hasPersonalPoolModels(models), [models])
   // 只显示当前档能走的通道;个人档绝不放平台/运营池行,运营档也绝不放个人号。
   const visibleModels = useMemo(
-    () => groupChatModelsByScope(models, poolScope),
-    [models, poolScope],
+    () => groupChatModelsByScope(models, effectiveScope),
+    [models, effectiveScope],
   )
   return (
     <DrawerComponent visible={visible} onClose={onClose} height="60vh">
       <View className="drawer-header">
         <Text className="drawer-title">{t('ai.chatDrawers.selectModel')}</Text>
       </View>
-      <View className="model-scope-switch" role="radiogroup" aria-label={t('ai.chatDrawers.selectModel')}>
+      <View
+        className="model-scope-switch"
+        role="radiogroup"
+        aria-label={t('ai.chatDrawers.selectModel')}
+        style={{ display: isAdmin ? 'flex' : 'none' }}
+      >
         <View
           className={cn('model-scope-option', poolScope === 'personal' && 'model-scope-option-active')}
           role="radio"

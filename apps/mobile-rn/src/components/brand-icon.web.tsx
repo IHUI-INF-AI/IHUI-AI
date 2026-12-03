@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -14,7 +14,7 @@
  * 注:本文件仅 RNW 走(lobehub 组件是 react-dom SVG,native 崩溃);native 回落
  * brand-icon.tsx 的字母兜底。两端对调用方暴露相同 { vendor, size, color } 签名。
  */
-import { Text, View, type ViewStyle } from 'react-native'
+import { Image, View, type ViewStyle } from 'react-native'
 
 import { tokens } from '../theme/active-tokens'
 import type { VendorCode } from '../lib/vendor-infer'
@@ -124,6 +124,8 @@ import AgnesAI from '@lobehub/icons/es/AgnesAI/components/Mono'
 import Alibaba from '@lobehub/icons/es/Alibaba/components/Mono'
 import Tencent from '@lobehub/icons/es/Tencent/components/Mono'
 import Huawei from '@lobehub/icons/es/Huawei/components/Mono'
+import XiaomiMiMo from '@lobehub/icons/es/XiaomiMiMo/components/Mono'
+import Cursor from '@lobehub/icons/es/Cursor/components/Mono'
 // === 补全:插件/平台真实矢量 ===
 import Vercel from '@lobehub/icons/es/Vercel/components/Mono'
 import Cloudflare from '@lobehub/icons/es/Cloudflare/components/Mono'
@@ -138,7 +140,6 @@ import Qoder from '@lobehub/icons/es/Qoder/components/Mono'
 // === 无 lobehub 真实矢量的 provider:lucide 语义化兜底(语义同 web 端) ===
 //   Server=云服务 / Cpu=本地算力 / Globe=网络服务 / Boxes=聚合平台 / AppWindow=Chrome / Video=视频
 import { AppWindow, Boxes, Cpu, Globe, Server, Video } from 'lucide-react-native'
-import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 /**
  * 图标组件类型(VENDOR_COMPONENTS 的值类型)
@@ -245,6 +246,8 @@ const VENDOR_COMPONENTS = {
   stepfun: Stepfun,
   minimax: Minimax,
   hunyuan: Hunyuan,
+  xiaomi_mimo: XiaomiMiMo,
+  cursor: Cursor,
   baidu: Baidu,
   kimi: Kimi,
   baichuan: Baichuan,
@@ -325,20 +328,13 @@ export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.R
     )
   }
 
-  // 未映射兜底:厂商首字母(与 native base 同语义)
-  const letter = (vendor ?? '').trim().charAt(0).toUpperCase()
+  // 未知厂商统一回退 IHUI 平台纯图标，不再用首字母冒充品牌 logo。
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Text
-        style={{
-          fontSize: Math.max(10, Math.round(size * 0.8)),
-          color: color ?? tokens.text.secondary,
-          fontWeight: FONT_WEIGHTS.semibold,
-        }}
-      >
-        {letter}
-      </Text>
-    </View>
+    <Image
+      source={require('../../assets/model-vendors/platform.png')}
+      style={{ width: size, height: size }}
+      accessibilityIgnoresInvertColors
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

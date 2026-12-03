@@ -1,11 +1,11 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n, useTt, type TtFn } from '@/i18n'
-import { View, Text } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import { FONT_WEIGHTS, cn, rnRadius, TARO_RPX_PER_PX, taroSpacing, taroType } from '@ihui/design-tokens'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -28,7 +28,6 @@ import {
 // 本端此前**没有判据** —— 徽章恒真渲染"免费",对付费模型也在说免费,那是假陈述;
 // RN 侧则有两条互不相等的判据各住一个屏幕,现全部收进这一份实现。
 import { modelIsFree } from '@ihui/shared/ui/model-badge-facts'
-import { providerDisplayName } from '@ihui/shared/utils/provider-display-name'
 import type { ModelUsageCategory } from '@ihui/shared/constants'
 import type { LlmModel } from '@/api'
 import type { ModelType } from './ModelTypeButton'
@@ -43,6 +42,9 @@ import type { ModelType } from './ModelTypeButton'
 // 几何一律经 @ihui/shared/ui/model-list-spec(MODEL_LIST_BADGE_* / MODEL_LIST_PRICE_BADGE_*),
 // 配色走 tokens 派生链(守门 93),圆角走档位表(守门 77)。本文件 icon-bitmap-exempt 随之退役。
 import LineIcon from '@/components/LineIcon'
+import { useTheme } from '@/rn-compat/theme'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
+import { modelVendorAsset } from '@/utils/model-brand-assets'
 import { rpx } from '@/utils/rpx'
 import {
   categoryLabel as categoryLabelOf,
@@ -151,6 +153,11 @@ export default function ModelList({
 }: ModelListProps) {
   const tt = useTt()
   const { locale } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
+  const publicNameOf = (model: ModelItem): string => publicModelLabel(model.name)
+  const vendorOf = (model: ModelItem): string | undefined =>
+    resolveModelVendorAsset({ id: model.id, name: model.name, provider: model.provider, bareModel: model.bare_model })
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const measureIdRef = useRef('')
   if (!measureIdRef.current) measureIdRef.current = `model-list-measure-${++MODEL_LIST_MEASURE_SEQ}`
@@ -416,14 +423,11 @@ export default function ModelList({
                     background: 'var(--color-muted)',
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: taroType.badge.fontSize,
-                      color: 'var(--color-muted-foreground)',
-                    }}
-                  >
-                    {model.name.charAt(0)}
-                  </Text>
+                  <Image
+                    src={modelVendorAsset(vendorOf(model), dark)}
+                    mode="aspectFit"
+                    style={{ width: rpx(26), height: rpx(26) }}
+                  />
                 </View>
                 {/* 模型名:对齐原项目 .chu-text 28rpx color #333 */}
                 <Text
@@ -434,7 +438,7 @@ export default function ModelList({
                     fontWeight: selected ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                   }}
                 >
-                  {model.name}
+                  {publicNameOf(model)}
                 </Text>
                 {/* 排名第一(rankone.png)已换与 RN rankBadge 同形的 TOP1 文字徽章:
                     实底金/琥珀 + 近白字走 --color-warning 链(RN 同语义 = #F5B301 复刻档),
@@ -633,7 +637,7 @@ export default function ModelList({
                               color: 'var(--color-muted-foreground)',
                             }}
                           >
-                            {model.name.charAt(0)}
+                            {publicNameOf(model).charAt(0)}
                           </Text>
                         </View>
                         <Text
@@ -644,7 +648,7 @@ export default function ModelList({
                             fontWeight: selected ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                           }}
                         >
-                          {model.name}
+                          {publicNameOf(model)}
                         </Text>
                       </View>
                       <View className="flex items-center">
@@ -746,12 +750,12 @@ export default function ModelList({
           >
             <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
               <Text className="text-body font-medium text-muted-foreground">
-                {model.name.charAt(0)}
+                {publicNameOf(model).charAt(0)}
               </Text>
             </View>
             <View className="flex-1 min-w-none">
               <View className="flex items-center">
-                <Text className="text-body font-medium text-foreground truncate">{model.name}</Text>
+                <Text className="text-body font-medium text-foreground truncate">{publicNameOf(model)}</Text>
                 {/* 选中态:U+2713 勾字符改矢量;size 走本族勾字号单一源
                     MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-label 同档)× TARO_RPX_PER_PX,
                     端内不另立数字;color = 原类名的 text-primary */}
@@ -764,9 +768,6 @@ export default function ModelList({
                   />
                 )}
               </View>
-              <Text className="text-label text-muted-foreground truncate">
-                {providerDisplayName(model.provider)}
-              </Text>
             </View>
             <Text className="ml-sm text-label text-muted-foreground shrink-0">
               {categoryLabel(categoryOf(model))}
@@ -817,14 +818,16 @@ export default function ModelList({
                     hoverClass="opacity-60"
                   >
                     <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
-                      <Text className="text-body font-medium text-muted-foreground">
-                        {model.name.charAt(0)}
-                      </Text>
+                      <Image
+                        src={modelVendorAsset(vendorOf(model), dark)}
+                        mode="aspectFit"
+                        style={{ width: rpx(26), height: rpx(26) }}
+                      />
                     </View>
                     <View className="flex-1 min-w-none">
                       <View className="flex items-center">
                         <Text className="text-body font-medium text-foreground truncate">
-                          {model.name}
+                          {publicNameOf(model)}
                         </Text>
                         {/* 选中态:U+2713 勾字符改矢量;取值同上默认列表那一处 */}
                         {selected && (
@@ -836,9 +839,6 @@ export default function ModelList({
                           />
                         )}
                       </View>
-                      <Text className="text-label text-muted-foreground truncate">
-                        {providerDisplayName(model.provider)}
-                      </Text>
                     </View>
                     <Text className="ml-sm text-label text-muted-foreground shrink-0">
                       {categoryLabel(group.category)}

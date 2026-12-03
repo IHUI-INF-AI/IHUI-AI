@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
@@ -109,7 +109,8 @@ import {
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
-import { apiFailureToText, providerDisplayName, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import AiModelCard from '../components/AiModelCard'
 import { KnowledgePlanet, type KnowledgePlanetItem } from '../components/KnowledgePlanet'
@@ -150,7 +151,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
 import { formatShortDateTime } from '../utils/date-utils'
 import { rpx } from '../utils/rpx'
-import { inferVendor } from '../lib/vendor-infer'
 // 底部导航(对齐原 customTabBar 5 主 Tab,HomeScreen 对应「首页」Tab)
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
@@ -1579,21 +1579,20 @@ export function HomeScreen() {
         if (list.length > 0) {
           const grouped = new Map<string, ModelListItem[]>()
           for (const m of list) {
-            // 分组标题是给用户看的:走共享展示名出口,内部 `workbuddy_relay` 永不外露
-            const key = providerDisplayName(m.provider) || t('home.availableModels')
+            // 普通用户只按用途看模型，不再按接入平台分组（平台名仅 admin 可见）。
+            const key = t('home.availableModels')
             const models = grouped.get(key) ?? []
             models.push({
               id: m.id,
-              name: m.name,
+              name: publicModelLabel(m.name),
               description:
                 m.model_tier && MODEL_TIER_LABELS[m.model_tier]
                   ? t(MODEL_TIER_LABELS[m.model_tier] ?? '')
                   : '',
-              // 厂商品牌图标优先:vendor 有值时 ModelList 渲染 BrandIcon 真实矢量
-              // (web 同源 @lobehub/icons);provider 缺失按 inferVendor 从模型 id 推断
-              // (真源 vendor-infer.ts,零依赖)。icon 保留首字母,作 native / 未映射兜底
+              // 厂商品牌图标优先:vendor 有值时 ModelList 渲染 BrandIcon 真实矢量。
+              // 唯一解析入口在 @ihui/shared/model-vendor，未知厂商由 BrandIcon 用平台图标兜底。
               icon: (m.provider || 'M').charAt(0).toUpperCase(),
-              vendor: m.provider || inferVendor(m.id),
+              vendor: resolveModelVendorAsset({ id: m.id, name: publicModelLabel(m.name), provider: m.provider }) ?? 'platform',
               isFree: !m.input_price,
               category: m.category,
               modelTier: m.model_tier,

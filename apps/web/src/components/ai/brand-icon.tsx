@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -12,7 +12,7 @@ import Image from 'next/image'
 // 否则 95+ 个 @lobehub/icons 组件会被拖回面板主 chunk(守门 R2 断言此事)。
 import { type VendorCode } from './vendor-infer'
 
-export { inferVendor } from './vendor-infer'
+export { inferVendor, resolveModelVendor } from './vendor-infer'
 // 2026-09-12 路由提速改造(深路径导入):
 // 原写法 `import { ... } from '@lobehub/icons'` 会命中包的 barrel 入口
 // (es/index.js → es/icons.js,~300 条 re-export),被迫解析/编译 es/ 下 2231 个 js 模块,
@@ -21,6 +21,7 @@ export { inferVendor } from './vendor-infer'
 // 不阻断深路径),编译期只解析实际用到的 102 个厂商目录。
 import OpenAI from '@lobehub/icons/es/OpenAI'
 import Anthropic from '@lobehub/icons/es/Anthropic'
+import AgentVoice from '@lobehub/icons/es/AgentVoice'
 import Google from '@lobehub/icons/es/Google'
 import DeepSeek from '@lobehub/icons/es/DeepSeek'
 import Qwen from '@lobehub/icons/es/Qwen'
@@ -48,6 +49,8 @@ import AgnesAI from '@lobehub/icons/es/AgnesAI' // 2026-08-02 新增:Agnes 安�
 import Alibaba from '@lobehub/icons/es/Alibaba'
 import Tencent from '@lobehub/icons/es/Tencent'
 import Huawei from '@lobehub/icons/es/Huawei'
+import XiaomiMiMo from '@lobehub/icons/es/XiaomiMiMo'
+import Cursor from '@lobehub/icons/es/Cursor'
 // 国际原厂
 import Mistral from '@lobehub/icons/es/Mistral'
 import XAI from '@lobehub/icons/es/XAI'
@@ -174,6 +177,7 @@ const VENDOR_COMPONENTS = {
   // 国际原厂
   openai: OpenAI,
   anthropic: Anthropic,
+  agent: AgentVoice,
   google: Google,
   gemini: Google, // 2026-08-02 alias:Google AI Studio Gemini(provider_code=gemini)
   deepseek: DeepSeek,
@@ -259,6 +263,8 @@ const VENDOR_COMPONENTS = {
   stepfun: Stepfun,
   minimax: Minimax,
   hunyuan: Hunyuan,
+  xiaomi_mimo: XiaomiMiMo,
+  cursor: Cursor,
   baidu: Baidu,
   kimi: Kimi,
   baichuan: Baichuan,
@@ -369,11 +375,13 @@ export function BrandIcon({
     )
   }
 
-  // 终极兜底:项目纯图标 logo.png(蝴蝶结 + IHUI INF 弧形,无右侧"智汇AI社区"横向文字)
+  // 终极兜底:项目纯图标 logo-36.png(蝴蝶结,不含 IHUI INF 文字)
+  // 2026-12-03 立:模型行/平台组图标在 12~16px 下,带文字的 logo.png 会糊成一个黑块;
+  // 统一改用纯图标资产,避免用户看到的“logo 全不对”。
   // 仅在 vendor 无映射 + 无 fallbackIcon 时使用(无 vendor 字段的旧调用方)
   return (
     <Image
-      src="/images/logo.png?v=20261021"
+      src="/images/logo-36.png?v=20261203"
       alt=""
       width={size}
       height={size}

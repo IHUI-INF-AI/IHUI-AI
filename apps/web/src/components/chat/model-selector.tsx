@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -52,7 +52,7 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor } from '@/components/ai/vendor-infer'
+import { inferVendor, publicModelLabel, resolveModelVendor } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -80,6 +80,14 @@ import {
   serializeCollapsedVendors,
   toggleCollapsedVendor,
 } from '@/components/chat/model-selector-collapse'
+// 2026-12-03 立:同名模型按 modelKey 聚一行;切换键决定可见/可发送的归属档
+import {
+  filterRoutesByScope,
+  groupModelRoutes,
+  hasPersonalPoolRoutes,
+  type ModelPoolScope,
+} from '@/components/chat/model-route-groups'
+import { useChatStore } from '@/stores/chat'
 
 // 兼容既有外部引用(model-selector 此前直接导出这些类型)
 export type { ModelOption, ModelTier, ModelUsageCategory } from '@/components/chat/model-tier-utils'
@@ -153,8 +161,9 @@ export interface ModelSelectorHeaderContext {
 interface ModelSelectorProps {
   value: string
   /** 2026-12-02:第二参带通道,宿主 setModel(model, channel) 原样落到 store;
-   *  旧宿主只接一个参数也兼容(JS 多余实参忽略)。 */
-  onChange: (model: string, channel?: 'platform' | 'pool') => void
+   *  旧宿主只接一个参数也兼容(JS 多余实参忽略)。
+   *  2026-12-03:第三参带号池归属档(personal/ops),切换键与选行都随模型一起落 store。 */
+  onChange: (model: string, channel?: 'platform' | 'pool', poolScope?: 'personal' | 'ops') => void
   disabled?: boolean
   label: string
   /** 2026-11-11 用户要求:auto 模式下宿主传入「当前对话实际使用的模型」,
@@ -307,6 +316,7 @@ function ModelOptionRow({
   active,
   warning,
   showCategory,
+  platformIconFallback = false,
   onSelect,
 }: {
   opt: ModelOption
@@ -316,10 +326,14 @@ function ModelOptionRow({
    *  2026-11-21 起默认区也传 true —— 平台组内已按用途排序,
    *  非对话类模型(图像/视频/语音/OCR)要能一眼认出模态。 */
   showCategory?: boolean
+  /** 仅管理员平台视图:模型品牌认不出时,允许回落到平台图标;普通用户回落统一纯图标。 */
+  platformIconFallback?: boolean
   onSelect: () => void
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
+  const iconVendor =
+    modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -342,14 +356,16 @@ function ModelOptionRow({
     >
       <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
       <BrandIconDeferred
-        vendor={opt.vendor}
+        vendor={iconVendor}
         iconUrl={opt.iconUrl}
         size={14}
         className="shrink-0 text-muted-foreground"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium">{opt.label}</span>
+          <span className="truncate font-medium">
+            {platformIconFallback ? opt.label : publicModelLabel(opt.label)}
+          </span>
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
               为什么点不了,而不是点完才吃 429。2026-11-18 晚些取消"未验证"这一档:
               无证据的行由服务端直接不返回,页面不再摆"没探测过"的模型。 */}
@@ -385,7 +401,7 @@ function ModelOptionRow({
           <ModelCapBadges capabilities={opt.capabilities} />
         </div>
         {/* 2026-11-11 立:名称下方实测能力摘要(流式 · 工具 · 长上下文),未知也显示问号保持行结构一致 */}
-        <ModelCapsSummary opt={opt} />
+        <ModelCapsSummary opt={opt} showScope={platformIconFallback} />
       </div>
       {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
       <ModelTierTags opt={opt} />
@@ -412,7 +428,14 @@ function pricePerMillionText(opt: ModelOption): string | null {
  * - capsVerified 整体缺失时仍显示三段问号,保证所有行结构一致
  * - 号池预设模型末尾追加真实单价(元/百万 token,2026-11-13)
  */
-export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
+export function ModelCapsSummary({
+  opt,
+  /** 仅 admin 平台视图显示号池/平台名与通道数；普通用户只看模型能力与价格 */
+  showScope = false,
+}: {
+  opt: ModelOption
+  showScope?: boolean
+}) {
   const t = useTranslations('chat')
   const segments = buildCapabilitySegments(opt, {
     stream: t('capStream'),
@@ -423,8 +446,35 @@ export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
   const caps = opt.capsVerified as
     (CapsVerified & { tools_error?: string; context_error?: string }) | undefined
   const priceText = pricePerMillionText(opt)
+  // 2026-12-03:一行一模型后,行内必须能看出这条走哪档/几个端口,否则用户不知道
+  // 「我的号池」和「平台+运营池」切换后选中项到底接到哪。
+  const scopeLabel =
+    showScope && opt.channel === 'pool'
+      ? opt.poolScope === 'personal'
+        ? t('modelPoolPersonal')
+        : t('modelPoolOps')
+      : null
+  const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
   return (
     <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap text-size-badge leading-tight">
+      {scopeLabel && (
+        <>
+          <span className="shrink-0 font-medium text-foreground/70">{scopeLabel}</span>
+          <span aria-hidden className="px-0.5 text-muted-foreground/40">
+            ·
+          </span>
+        </>
+      )}
+      {showScope && routeCount > 1 && (
+        <>
+          <span className="shrink-0 font-medium text-foreground/70">
+            {t('modelRouteCount', { count: routeCount })}
+          </span>
+          <span aria-hidden className="px-0.5 text-muted-foreground/40">
+            ·
+          </span>
+        </>
+      )}
       {segments.map((seg, index) => {
         const title =
           seg.state === 'ok'
@@ -533,6 +583,23 @@ interface VendorGroup {
   label: string
   vendor: string
   items: ModelOption[]
+}
+
+/**
+ * 模型行图标只认“模型品牌”,不认“接入平台”。
+ * 2026-12-03 立:WorkBuddy 组里的 GLM/Kimi/MiniMax 以前全挂 WorkBuddy 图标,
+ * 用户看到的是“每个模型 logo 都不对”。这里从裸模型名/真实句柄推断品牌;
+ * 平台前缀(豆包的 person-、Raccoon 的 sn-)先剥掉,再交给 inferVendor。
+ */
+function modelBrandOf(
+  opt: Pick<ModelOption, 'value' | 'bareModel' | 'label' | 'provider'>,
+): string | undefined {
+  return resolveModelVendor({
+    id: opt.value,
+    name: opt.label,
+    provider: opt.provider,
+    bareModel: opt.bareModel,
+  })
 }
 
 /** 按厂商分组模型
@@ -680,7 +747,27 @@ function seedOptions(): ModelOption[] {
   return applyUnavailable(createSeedOptions(), readCachedUnavailable())
 }
 
-/** /llm/models 响应 → 选择器选项(2026-11-07 从 effect 抽出:刷新按钮复用同一套映射) */
+/** 选中值是否还在目录里:真实句柄、聚合裸名、行内任一通道都算 —— 跨端口发送用的是裸名。 */
+function optionListContainsValue(options: ModelOption[], value: string): boolean {
+  return options.some(
+    (opt) =>
+      opt.value === value ||
+      opt.bareModel === value ||
+      opt.routes?.some((route) => route.id === value || route.bareModel === value),
+  )
+}
+
+/** 当前选中项消失时的兜底:「我的号池」档必须留在个人号池,不能悄悄跳回平台 auto。 */
+function replacementForScope(
+  options: ModelOption[],
+  scope: 'personal' | 'ops',
+): ModelOption | undefined {
+  if (scope !== 'personal') return undefined
+  return options.find((opt) => opt.channel === 'pool' && opt.poolScope === 'personal')
+}
+
+/** /llm/models 响应 → 选择器选项(2026-11-07 从 effect 抽出:刷新按钮复用同一套映射)
+ *  2026-12-03:聚合行的 `routes` 展开成多条带 poolScope 的路线;选择器再按 modelKey 聚回一行。 */
 export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
   const merged = new Map<string, ModelOption>()
   for (const m of models) {
@@ -691,48 +778,86 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       typeof m.points_multiplier === 'number'
         ? m.points_multiplier
         : inferPointsMultiplierFromRules(m.id)
-    merged.set(m.id, {
-      value: m.id,
-      channel: m.channel ?? 'platform',
-      // 2026-11-21 立:后端 name 混着「人工展示名」与「裸代码」两种形态,
-      // 裸代码形统一整理成人类可读词形,避免同一列表里大小写风格打架。
-      label: formatModelDisplayLabel(m.name, m.id),
-      vendor: m.provider || inferVendor(m.id),
-      // 已知元数据只补充徽章 / 锁定,积分倍数一律由后端下发值覆盖
-      ...known,
-      pointsMultiplier: tier,
-      locked: known.locked ?? tier > 30,
-      // 2026-08-29 立:后端 model_catalog 产出的分类字段,驱动"默认展示 vs 历史模型折叠"
-      category: normalizeCategory(m.category),
-      tier: normalizeTier(m.model_tier),
-      family: m.family,
-      // 2026-11-21 立:后端代次判定原因透传(驱动 splitByTier 摘掉"上一代"条目)
-      classifyReason: m.classify_reason,
-      // 2026-09-19 D23 立:语义能力四布尔(后端 derive_capabilities 产出),
-      // 驱动历史模型区"按能力过滤"与行内能力徽章;缺失时按未知处理不误藏
-      capabilities: m.capabilities,
-      // 2026-11-11 立:只有 health_status==='healthy' 才是真 ping 通过;
-      // 缺失/unknown/pending 均不可依赖,按未验证处理
-      verified: m.health_status === 'healthy',
-      // 2026-11-22 根治:后端 health_error 是探活期的上游原文(如 "ConnectError: All
-      // connection attempts failed"),只有"真被判死"的行才该把它挂出来;健康/可用行
-      // 带着这份陈旧错误串会让行 tooltip/无障碍名读成故障,与可用状态自相矛盾。
-      healthError:
-        m.health_reason && isBlockingReason(m.health_reason) ? m.health_error : undefined,
-      // 2026-11-18 立:失败原因分档原样透传(quota/auth/model_missing/rate_limit),
-      // 驱动行内"额度已尽/密钥失效/已下线"徽章与禁用态。
-      healthReason: m.health_reason,
-      // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
-      capsVerified: m.caps_verified,
-      // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
-      ...(m.inputPricePerMillion !== undefined && m.outputPricePerMillion !== undefined
-        ? {
-            inputPricePerMillion: m.inputPricePerMillion,
-            outputPricePerMillion: m.outputPricePerMillion,
-          }
-        : {}),
-      ...(m.verifiedAt !== undefined ? { verifiedAt: m.verifiedAt } : {}),
-    })
+    const label = formatModelDisplayLabel(m.name, m.id)
+    // 号池同步偶尔把上游的占位行(0/3/5/9)当成模型名带进来;纯数字不是可读模型名,
+    // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
+    if (/^\d{1,3}$/.test(label.trim())) continue
+    const routes =
+      m.routes && m.routes.length > 0
+        ? m.routes
+        : [
+            {
+              id: m.id,
+              channel: m.channel ?? 'platform',
+              provider: m.provider ?? '',
+              pool_scope: m.pool_scope,
+              bare_model: m.bare_model,
+              account_count: m.account_count,
+              points_multiplier: m.points_multiplier,
+              inputPricePerMillion: m.inputPricePerMillion,
+              outputPricePerMillion: m.outputPricePerMillion,
+            },
+          ]
+    for (const route of routes) {
+      const channel = route.channel ?? m.channel ?? 'platform'
+      const poolScope = route.pool_scope
+      const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
+      // 2026-12-03:provider 进键 —— 同一裸模型名会同时挂在多个反代端口,
+      // 只按 id 去重会把其余端口吃掉,后台跨端口切换就无从选起。
+      const dedupeKey = `${channel}|${poolScope ?? ''}|${route.provider || m.provider || ''}|${route.id}`
+      merged.set(dedupeKey, {
+        value: route.id,
+        // 2026-12-03 修:媒体/限流档的隐藏判据读 opt.id;不落 id 会让
+        // isSelectableChatModel(category,tier,opt.id) 的媒体段整段跳过,
+        // 视频/图像/限流档就会漏进默认列表。
+        id: route.id,
+        channel,
+        poolScope,
+        modelKey: m.model_key ?? `${m.channel ?? 'platform'}|${m.id.toLowerCase()}`,
+        bareModel: route.bare_model ?? m.bare_model,
+        provider: route.provider || m.provider,
+        accountCount: route.account_count ?? m.account_count,
+        label,
+        vendor: route.provider || m.provider || inferVendor(m.id),
+        // 已知元数据只补充徽章 / 锁定,积分倍数一律由后端下发值覆盖
+        ...known,
+        pointsMultiplier: routeTier,
+        locked: known.locked ?? routeTier > 30,
+        // 2026-08-29 立:后端 model_catalog 产出的分类字段,驱动"默认展示 vs 历史模型折叠"
+        category: normalizeCategory(m.category),
+        tier: normalizeTier(m.model_tier),
+        family: m.family,
+        // 2026-11-21 立:后端代次判定原因透传(驱动 splitByTier 摘掉"上一代"条目)
+        classifyReason: m.classify_reason,
+        // 2026-09-19 D23 立:语义能力四布尔(后端 derive_capabilities 产出),
+        // 驱动历史模型区"按能力过滤"与行内能力徽章;缺失时按未知处理不误藏
+        capabilities: m.capabilities,
+        // 2026-11-11 立:只有 health_status==='healthy' 才是真 ping 通过;
+        // 2026-12-03:按通道取健康结论 —— 平台腿额度耗尽不能把同行的号池腿一起标死。
+        verified: (route.health_status ?? m.health_status) === 'healthy',
+        // 2026-11-22 根治:后端 health_error 是探活期的上游原文(如 "ConnectError: All
+        // connection attempts failed"),只有"真被判死"的行才该把它挂出来;健康/可用行
+        // 带着这份陈旧错误串会让行 tooltip/无障碍名读成故障,与可用状态自相矛盾。
+        healthError:
+          (route.health_reason ?? m.health_reason) &&
+          isBlockingReason((route.health_reason ?? m.health_reason)!)
+            ? (route.health_error ?? m.health_error)
+            : undefined,
+        // 2026-11-18 立:失败原因分档原样透传(quota/auth/model_missing/rate_limit),
+        // 驱动行内"额度已尽/密钥失效/已下线"徽章与禁用态。
+        healthReason: route.health_reason ?? m.health_reason,
+        // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
+        capsVerified: m.caps_verified,
+        // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
+        ...(route.inputPricePerMillion !== undefined && route.outputPricePerMillion !== undefined
+          ? {
+              inputPricePerMillion: route.inputPricePerMillion,
+              outputPricePerMillion: route.outputPricePerMillion,
+            }
+          : {}),
+        ...(m.verifiedAt !== undefined ? { verifiedAt: m.verifiedAt } : {}),
+      })
+    }
   }
   return Array.from(merged.values())
 }
@@ -766,10 +891,9 @@ export function ModelSelector({
   // refresh 完成后才写入——此时发请求必 401。短路后等 bootstrap setToken → token 变化 → effect 重跑 → 200。
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const token = useAuthStore((s) => s.token)
-  // 2026-11-30:本地 UI 鉴权桥把 token 注入放在服务端，页面刷新后 store 里可能
-  // 没有 accessToken；浏览器同源请求仍能凭 httpOnly cookie 走 Next 代理，所以
-  // 浏览器端只要有登录态就允许拉模型清单，避免选择器退回硬编码兜底列表。
-  const authedWithToken = isAuthenticated && (!!token || typeof window !== 'undefined')
+  // 2026-12-03:平台名只给管理员看;普通用户只看统一模型名 + 用途分组。
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const authedWithToken = isAuthenticated && !!token
   const [options, setOptions] = React.useState<ModelOption[]>(seedOptions)
   const [loading, setLoading] = React.useState(true)
   // 2026-11-07 立:手动"刷新模型状态"期间按钮转圈并轮询后端进度
@@ -845,9 +969,15 @@ export function ModelSelector({
         // 当前选中模型已不可用(不在 API 列表)→ 自动切回 auto,避免 trigger 指向死模型
         if (
           valueRef.current !== AUTO_OPTION.value &&
-          !next.some((o) => o.value === valueRef.current)
+          !optionListContainsValue(next, valueRef.current)
         ) {
-          onChangeRef.current(AUTO_OPTION.value)
+          const scope = useChatStore.getState().currentPoolScope
+          const replacement = replacementForScope(next, scope)
+          if (replacement) {
+            onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
+          } else {
+            onChangeRef.current(AUTO_OPTION.value)
+          }
         }
       })
       .catch(() => {
@@ -894,9 +1024,15 @@ export function ModelSelector({
       // 刷新后当前模型若已被判死 → 自动切回 auto
       if (
         valueRef.current !== AUTO_OPTION.value &&
-        !next.some((o) => o.value === valueRef.current)
+        !optionListContainsValue(next, valueRef.current)
       ) {
-        onChangeRef.current(AUTO_OPTION.value)
+        const scope = useChatStore.getState().currentPoolScope
+        const replacement = replacementForScope(next, scope)
+        if (replacement) {
+          onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
+        } else {
+          onChangeRef.current(AUTO_OPTION.value)
+        }
       }
     } catch {
       // 静默:保留当前列表
@@ -944,10 +1080,57 @@ export function ModelSelector({
   }, [refreshingModels, reloadModels, reloadProvidersHealth])
 
   const isAuto = value === AUTO_OPTION.value
-  const current = React.useMemo(
-    () => (isAuto ? AUTO_OPTION : options.find((m) => m.value === value)),
-    [options, value, isAuto],
+  // 2026-12-03:归属档由 store 持有(发送链路与选择器共用同一份),切换键直接改它。
+  const storedPoolScope = useChatStore((s) => s.currentPoolScope) as ModelPoolScope
+  // 普通用户只有一套统一模型目录：强制运营档，并隐藏「我的号池 / 智汇AI」来源切换。
+  // 平台名/来源档只属于 admin，普通用户不再感知任何接入平台。
+  const poolScope: ModelPoolScope = isAdmin ? storedPoolScope : 'ops'
+  React.useEffect(() => {
+    if (!isAdmin && storedPoolScope !== 'ops') useChatStore.getState().setPoolScope('ops')
+  }, [isAdmin, storedPoolScope])
+  const scopeRoutes = React.useMemo(
+    () => filterRoutesByScope(options, poolScope),
+    [options, poolScope],
   )
+  const displayOptions = React.useMemo(
+    () => groupModelRoutes(scopeRoutes, poolScope),
+    [scopeRoutes, poolScope],
+  )
+  // 持久化的「我的号池」可能在换账号/号池掉线后已无任何个人通道;不能把选择器
+  // 停在个人档后只剩空表 —— 自动收回运营档,并把当前模型按身份迁到运营档首项。
+  React.useEffect(() => {
+    // 只对真实 API 目录做收档;首帧 fallback 列表没有号池通道,不能据此把持久化个人档清掉。
+    if (!useApiOnly || poolScope !== 'personal' || hasPersonalPoolRoutes(options)) return
+    useChatStore.getState().setPoolScope('ops')
+    if (value === AUTO_OPTION.value) {
+      onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
+      return
+    }
+    const nextGroups = groupModelRoutes(filterRoutesByScope(options, 'ops'), 'ops')
+    const activeModel = options.find((opt) => opt.value === value || opt.bareModel === value)
+    const keep =
+      (activeModel ? nextGroups.find((m) => m.modelKey === activeModel.modelKey) : undefined) ??
+      nextGroups.find((m) => m.value === value) ??
+      nextGroups[0]
+    if (keep) onChangeRef.current(keep.value, keep.channel, 'ops')
+    else onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
+  }, [options, poolScope, value, useApiOnly])
+  const current = React.useMemo(
+    () =>
+      isAuto
+        ? AUTO_OPTION
+        : displayOptions.find(
+            (m) =>
+              m.value === value ||
+              m.bareModel === value ||
+              m.routes?.some((route) => route.id === value || route.bareModel === value),
+          ),
+    [displayOptions, value, isAuto],
+  )
+  // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
+  const currentIconVendor = current
+    ? (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
+    : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
   // auto 是路由模式没有固定名字,但对话里已经跑过一轮,真实模型由宿主(autoResolvedModel)传入,
   // 与最小化 FAB 图标同一信号源(消息 model → usage 真实计费模型 → 选择器)。
@@ -956,15 +1139,34 @@ export function ModelSelector({
   const resolvedMeta = React.useMemo(() => {
     if (!autoResolved) return null
     const opt = options.find((o) => o.value === autoResolved)
-    if (opt) return { label: opt.label, vendor: opt.vendor, iconUrl: opt.iconUrl }
+    if (opt) {
+      return {
+        label: opt.label,
+        vendor: modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined),
+        iconUrl: opt.iconUrl,
+      }
+    }
     return {
       label: autoResolved,
       vendor: inferVendor(autoResolved),
       iconUrl: undefined,
     }
-  }, [autoResolved, options])
+  }, [autoResolved, options, isAdmin])
   // 2026-08-29 立:默认区(最新最强)/ 历史模型区(过时版本 + 专用模型)
-  const { primary, archived } = React.useMemo(() => splitByTier(options), [options])
+  // 2026-12-03:先按归属档过滤路线,再分代次,最后按模型键聚成一行 —— 同一模型多端口
+  // 只在行内展开通道,不再在列表里重名多条。
+  const { primary: primaryRoutes, archived: archivedRoutes } = React.useMemo(
+    () => splitByTier(scopeRoutes),
+    [scopeRoutes],
+  )
+  const primary = React.useMemo(
+    () => groupModelRoutes(primaryRoutes, poolScope),
+    [primaryRoutes, poolScope],
+  )
+  const archived = React.useMemo(
+    () => groupModelRoutes(archivedRoutes, poolScope),
+    [archivedRoutes, poolScope],
+  )
   const [showHistory, setShowHistory] = React.useState(false)
   const [historyQuery, setHistoryQuery] = React.useState('')
   // 2026-09-19 D23 立:历史模型区能力过滤(视觉/推理/工具/补全)。
@@ -1059,6 +1261,33 @@ export function ModelSelector({
     return filtered
   }, [primary, cfgData, configuredTemplateCodes, value, useApiOnly])
 
+  /**
+   * 2026-12-03:管理员保留平台一级分组;普通用户抹掉平台边界,
+   * 只按用途(对话/视觉/图像/视频…)分组。平台名是运营信息,不是用户选模型所需。
+   */
+  const displayGroups = React.useMemo<VendorGroup[]>(() => {
+    if (isAdmin) {
+      // 2026-12-03:号池聚合行默认把 vendor 归成 pool_ops(运营池),
+      // 管理员要看真实平台名,必须用行内 provider(workbuddy/codearts/…)重分组;
+      // 普通用户走下面的用途分组,不会看到任何平台名。
+      return groupByVendor(
+        groupedByVendor.flatMap((group) =>
+          group.items.map((opt) => ({
+            ...opt,
+            vendor: opt.provider ?? opt.vendor ?? inferVendor(opt.value) ?? 'other',
+          })),
+        ),
+      )
+    }
+    return groupByCategory(groupedByVendor.flatMap((group) => group.items)).map(
+      ([category, items]) => ({
+        label: category,
+        vendor: '',
+        items,
+      }),
+    )
+  }, [groupedByVendor, isAdmin])
+
   // 2026-11-18 晚些(用户定档「所有模型必须实时验证」):撤销 2026-11-11 的
   // "未验证模型独立分组" —— 服务端已对每条下发真实核对结论,无证据的行整块不返回,
   // 所以此处不再需要抽离,各厂商组按原样渲染。
@@ -1111,7 +1340,7 @@ export function ModelSelector({
           )}
         >
           <BrandIconDeferred
-            vendor={resolvedMeta?.vendor ?? current?.vendor}
+            vendor={resolvedMeta?.vendor ?? currentIconVendor}
             iconUrl={resolvedMeta?.iconUrl ?? current?.iconUrl}
             size={16}
             className="shrink-0 text-muted-foreground"
@@ -1150,8 +1379,76 @@ export function ModelSelector({
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
-          {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片放**顶上**,不再压在最下面。
-              非 DropdownMenu.Item 的普通节点:点滑轨/折叠/恢复默认都不会触发 Radix 自动关单。 */}
+          {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
+              「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
+          <div className={cn('px-1 pb-1.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
+            <div
+              role="radiogroup"
+              aria-label={t('modelScopeLabel')}
+              className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+            >
+              {(
+                [
+                  { value: 'personal' as const, label: t('modelScopePersonal') },
+                  { value: 'ops' as const, label: t('modelScopePlatformOps') },
+                ] as const
+              ).map((item) => {
+                const active = poolScope === item.value
+                const disabled = item.value === 'personal' && !hasPersonalPoolRoutes(options)
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={disabled}
+                    title={disabled ? t('modelScopePersonalEmpty') : undefined}
+                    onClick={() => {
+                      if (disabled || active) return
+                      const nextRoutes = filterRoutesByScope(options, item.value)
+                      const nextGroups = groupModelRoutes(nextRoutes, item.value)
+                      // 先按模型身份(modelKey)保留当前选中的模型 —— 切档后真实句柄会变
+                      // (平台句柄 ↔ 号池句柄 ↔ 裸名),不能只按 value 字面比对。
+                      const activeModel = isAuto
+                        ? undefined
+                        : displayOptions.find(
+                            (g) =>
+                              g.value === value ||
+                              g.bareModel === value ||
+                              g.routes?.some(
+                                (route) => route.id === value || route.bareModel === value,
+                              ),
+                          )
+                      const sameModel = activeModel
+                        ? nextGroups.find((g) => g.modelKey === activeModel.modelKey)
+                        : undefined
+                      const keep =
+                        sameModel ??
+                        nextGroups.find(
+                          (g) => g.value === value || g.routes?.some((route) => route.id === value),
+                        ) ??
+                        nextGroups[0]
+                      if (keep) onChange(keep.value, keep.channel, item.value)
+                      else onChange(AUTO_OPTION.value, 'platform', item.value)
+                    }}
+                    className={cn(
+                      'flex-1 rounded px-2 py-1 text-size-badge font-medium transition-colors',
+                      active
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
+                      disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1 px-0.5 text-size-badge leading-tight text-muted-foreground/80">
+              {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
+            </p>
+          </div>
+          {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片不再压在最下面,置于来源档之后。 */}
           {header ? (
             <div className="px-1 pb-1.5 pt-0.5">
               {typeof header === 'function' ? header({ refreshModels, refreshingModels }) : header}
@@ -1179,10 +1476,13 @@ export function ModelSelector({
           <DropdownMenu.Group>
             <DropdownMenu.Item
               onSelect={() => onChange(AUTO_OPTION.value)}
+              disabled={poolScope === 'personal'}
+              title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
               className={cn(
                 'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
                 'focus:bg-accent focus:text-accent-foreground',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
+                poolScope === 'personal' && 'cursor-not-allowed opacity-40',
               )}
             >
               <Check
@@ -1195,20 +1495,24 @@ export function ModelSelector({
               <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
             </DropdownMenu.Item>
           </DropdownMenu.Group>
-          {groupedByVendor.map(({ label, vendor, items }) => {
-            // 2026-11-18:组标题只走统一展示名解析(命中映射走 i18n,未知厂商回退到
-            // 美化后的名字),`workbuddy_relay` 这类内部 code 永不出现在用户眼前
-            const groupName = resolveVendorDisplayName(vendor, t)
+          {displayGroups.map(({ label, vendor, items }) => {
+            // 管理员:平台展示名(命中映射走 i18n,未知厂商回退美化名);
+            // 普通用户:vendor 为空,标题只用用途分类,平台名不出现在界面上。
+            const groupName = vendor
+              ? resolveVendorDisplayName(vendor, t)
+              : t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
             // 2026-11-21 立:每个反代平台可单独收起。收起时仍显示「当前选中的模型在这个组里」,
             // 免得用户以为当前模型消失了(trigger 上虽有名字,但这里给一眼可见的落点)。
             const collapsed = collapsedVendors.has(label)
             const activeInGroup =
               collapsed && value !== AUTO_OPTION.value
-                ? items.find((opt) => opt.value === value)
+                ? items.find(
+                    (opt) => opt.value === value || opt.routes?.some((route) => route.id === value),
+                  )
                 : undefined
             return (
               <DropdownMenu.Group key={label}>
-                {/* 组标题改成可点击项:点一下展开/收起该平台的全部模型;
+                {/* 组标题改成可点击项:点一下展开/收起该组;管理员是平台组,普通用户是用途组。
                     aria-expanded 让读屏软件也知道当前是开还是合。 */}
                 <DropdownMenu.Item
                   data-vendor-group={label}
@@ -1224,11 +1528,13 @@ export function ModelSelector({
                     'text-muted-foreground focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
-                  <BrandIconDeferred
-                    vendor={vendor}
-                    size={12}
-                    className="shrink-0 text-muted-foreground"
-                  />
+                  {isAdmin && vendor ? (
+                    <BrandIconDeferred
+                      vendor={vendor}
+                      size={12}
+                      className="shrink-0 text-muted-foreground"
+                    />
+                  ) : null}
                   <span className="min-w-0 shrink truncate">{groupName}</span>
                   {activeInGroup ? (
                     <span className="min-w-0 flex-1 truncate text-size-badge font-normal text-foreground/70">
@@ -1240,7 +1546,7 @@ export function ModelSelector({
                   <span className="shrink-0 text-size-badge font-normal tabular-nums text-muted-foreground/80">
                     {items.length}
                   </span>
-                  {healthByVendor[vendor] && (
+                  {isAdmin && vendor && healthByVendor[vendor] && (
                     <ProviderHealthDot health={healthByVendor[vendor]} count={items.length} />
                   )}
                   {collapsed ? (
@@ -1257,7 +1563,10 @@ export function ModelSelector({
                     <ModelOptionRow
                       key={opt.value}
                       opt={opt}
-                      active={opt.value === value && value !== AUTO_OPTION.value}
+                      active={
+                        value !== AUTO_OPTION.value &&
+                        (opt.value === value || Boolean(opt.routes?.some((r) => r.id === value)))
+                      }
                       // API 成功路径下后端已过滤,不显示"未配置"⚠ 徽章
                       warning={
                         showConfigBadge &&
@@ -1267,7 +1576,8 @@ export function ModelSelector({
                       // 2026-11-21 立:默认区组内按用途排序后,非对话类要挂用途徽章
                       // (图像/视频/语音/OCR…);对话类沿用原口径不挂,避免满屏"对话"。
                       showCategory
-                      onSelect={() => onChange(opt.value, opt.channel)}
+                      platformIconFallback={isAdmin}
+                      onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
                     />
                   ))}
               </DropdownMenu.Group>
@@ -1371,14 +1681,19 @@ export function ModelSelector({
                           <ModelOptionRow
                             key={opt.value}
                             opt={opt}
-                            active={opt.value === value && value !== AUTO_OPTION.value}
+                            active={
+                              value !== AUTO_OPTION.value &&
+                              (opt.value === value ||
+                                Boolean(opt.routes?.some((r) => r.id === value)))
+                            }
                             warning={
                               showConfigBadge &&
                               !useApiOnly &&
                               !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
                             }
                             showCategory
-                            onSelect={() => onChange(opt.value, opt.channel)}
+                            platformIconFallback={isAdmin}
+                            onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
                           />
                         ))}
                       </DropdownMenu.Group>
