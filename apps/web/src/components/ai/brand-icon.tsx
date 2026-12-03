@@ -12,7 +12,7 @@ import Image from 'next/image'
 // 否则 95+ 个 @lobehub/icons 组件会被拖回面板主 chunk(守门 R2 断言此事)。
 import { type VendorCode } from './vendor-infer'
 
-export { inferVendor } from './vendor-infer'
+export { inferVendor, resolveModelVendor } from './vendor-infer'
 // 2026-09-12 路由提速改造(深路径导入):
 // 原写法 `import { ... } from '@lobehub/icons'` 会命中包的 barrel 入口
 // (es/index.js → es/icons.js,~300 条 re-export),被迫解析/编译 es/ 下 2231 个 js 模块,
@@ -48,6 +48,8 @@ import AgnesAI from '@lobehub/icons/es/AgnesAI' // 2026-08-02 新增:Agnes 安�
 import Alibaba from '@lobehub/icons/es/Alibaba'
 import Tencent from '@lobehub/icons/es/Tencent'
 import Huawei from '@lobehub/icons/es/Huawei'
+import XiaomiMiMo from '@lobehub/icons/es/XiaomiMiMo'
+import Cursor from '@lobehub/icons/es/Cursor'
 // 国际原厂
 import Mistral from '@lobehub/icons/es/Mistral'
 import XAI from '@lobehub/icons/es/XAI'
@@ -259,6 +261,8 @@ const VENDOR_COMPONENTS = {
   stepfun: Stepfun,
   minimax: Minimax,
   hunyuan: Hunyuan,
+  xiaomi_mimo: XiaomiMiMo,
+  cursor: Cursor,
   baidu: Baidu,
   kimi: Kimi,
   baichuan: Baichuan,

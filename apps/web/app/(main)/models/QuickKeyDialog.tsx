@@ -28,7 +28,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
+import { Boxes, CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 
 import {
   Button,
@@ -41,7 +41,7 @@ import {
   Label,
 } from '@ihui/ui-react'
 
-import { BrandIcon } from '@/components/ai/brand-icon'
+import { BrandIcon, resolveModelVendor } from '@/components/ai/brand-icon'
 import { PasswordInput } from '@/components/ui/password-input'
 import { previewTest } from '@/lib/user-llm-configs'
 // (v2-migration): v2 暂无 preview-test 端点,沿用 v1 previewTest;v2 提供后切换
@@ -207,6 +207,12 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
 
   if (!model) return null
 
+  const brandVendor = resolveModelVendor({
+    id: model.id,
+    name: model.name,
+    provider: model.provider,
+  })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md gap-0 p-0">
@@ -225,7 +231,12 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
                 )}
               </DialogTitle>
               <DialogDescription className="mt-0.5 flex items-center gap-1.5 text-label">
-                <BrandIcon vendor={model.provider} size={12} className="text-muted-foreground" />
+                <BrandIcon
+                  vendor={brandVendor}
+                  size={12}
+                  fallbackIcon={Boxes}
+                  className="text-muted-foreground"
+                />
                 <span>{resolveVendorDisplayName(model.provider, tChat)}</span>
                 <span className="text-muted-foreground/60">·</span>
                 <code className="font-mono text-size-caption">{model.id}</code>
