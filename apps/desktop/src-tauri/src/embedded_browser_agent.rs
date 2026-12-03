@@ -925,7 +925,12 @@ async fn embedded_browser_agent_inner(
         push_badge(&app);
         return Ok(json!({"ok": true, "action": "resume", "control": control_snapshot()}));
     }
-    if is_user_owned() {
+    // 只读动作放行(2026-12-03):`state`/`control` 不改页面、不抢控制权,是 AI 判断
+    // "现在到哪一步了"的唯一手段 —— 用户接管期间连这个都拦,AI 就彻底瞎了,
+    // 也无法在用户交还后判断该不该继续。文档早已承诺"除 state/control 外一律拦",
+    // 原来代码把这两枚一起拦掉了,与文档不符。
+    let read_only = matches!(action.as_str(), "state" | "control");
+    if !read_only && is_user_owned() {
         return Ok(json!({
             "ok": false,
             "code": "USER_TAKEOVER",
@@ -933,7 +938,7 @@ async fn embedded_browser_agent_inner(
             "control": control_snapshot(),
         }));
     }
-    if awaiting_user() {
+    if !read_only && awaiting_user() {
         return Ok(json!({
             "ok": false,
             "code": "AWAITING_USER",
@@ -941,8 +946,10 @@ async fn embedded_browser_agent_inner(
             "control": control_snapshot(),
         }));
     }
-    mark_operating(&action);
-    push_badge(&app);
+    if !read_only {
+        mark_operating(&action);
+        push_badge(&app);
+    }
 
     // 停靠层优先:有 dock 标签时,所有页面级动作都落 main 窗右侧工作区的子 webview。
     let dock_tabs = dock::has_tabs(&app);
