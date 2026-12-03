@@ -339,6 +339,16 @@ TOOL_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
         "file_search",
         "web_search",
         "image_search",
+        "write_file",
+        "file_edit",
+        "run_command",
+        "read_tool_output",
+        "read_image",
+        "image_generation",
+        "vision_analyze",
+        "db_query",
+        "git_operations",
+        "schedule_task",
     )
 }
 
