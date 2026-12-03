@@ -85,7 +85,7 @@ async def _has_publish_signal(page: Any) -> bool:
         pass
     try:
         toast = page.locator('.toast:has-text("成功"), .message:has-text("成功")').first
-        return await toast.count() > 0
+        return int(await toast.count()) > 0
     except Exception:
         return False
 

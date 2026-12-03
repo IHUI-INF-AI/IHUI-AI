@@ -24,7 +24,7 @@
 from __future__ import annotations
 
 # 键 = 工具函数名（与函数定义逐字一致，导出器按名绑定）
-TOOL_CONTRACTS: dict[str, dict] = {
+TOOL_CONTRACTS: dict[str, dict[str, object]] = {
     # ── 交付物与文档 ────────────────────────────────────────────────
     "create_artifact": {
         "permissionKey": "artifact.create.write",
