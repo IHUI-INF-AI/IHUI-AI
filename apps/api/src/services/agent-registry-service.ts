@@ -41,6 +41,7 @@ import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { recordAuditLog } from './audit-log-service.js'
+import { truncateWithoutSplittingSurrogatePair } from './output-budget.js'
 
 /** 一次请求的调用主体。userId 必须来自令牌，不得来自 body。 */
 export interface AgentRegistryActor {
@@ -296,7 +297,7 @@ export async function writeDefinitionVersion(
     version: definition.version,
     changeKind,
     snapshot: snapshotDefinition(definition),
-    changeSummary: changeSummary.slice(0, 300),
+    changeSummary: truncateWithoutSplittingSurrogatePair(changeSummary, 300),
     actorUserId,
   })
 }

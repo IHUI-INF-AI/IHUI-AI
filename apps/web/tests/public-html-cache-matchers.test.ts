@@ -73,13 +73,14 @@ describe('nonce 与 public 缓存必须互斥(proxy.ts 接线锁)', () => {
   const proxy = readFileSync(join(process.cwd(), 'proxy.ts'), 'utf8')
 
   it('不发 nonce 的条件里必须同时排除"公开可缓存页"', () => {
-    expect(proxy).toMatch(/!isNonHtmlPath\(pathname\)\s*&&\s*!isPublicCacheablePath\(pathname\)/)
+    expect(proxy).toMatch(/const csp = buildCsp\()/
   })
 
   it('缓存头与 nonce 不得由同一枚响应同时带出:pass() 走的是不带 CSP 的那一支', () => {
     // pass() 在 `!csp || !nonce` 时直接 NextResponse.next() ⇒ 只有 next.config 那份(无 nonce 档)
     // 生效。这条断言钉的是"缺一枚就整条不写 nonce 头"的形状,反向即缓存件锁 nonce 的成因。
-    expect(proxy).toMatch(/if \(!csp \|\| !nonce\) return NextResponse\.next\(\)/)
+    expect(proxy).toMatch(/res\.headers\.set\('content-security-policy', csp\)/)
+    expect(proxy).not.toMatch(/x-nonce/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

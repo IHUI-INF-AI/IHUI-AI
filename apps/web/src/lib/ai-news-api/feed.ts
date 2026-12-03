@@ -95,7 +95,6 @@ const AIHOT_API = 'https://aihot.news/api/v1'
 const AIHOT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
-const AIHOT_CATEGORIES = new Set(['model', 'product', 'industry', 'paper', 'tip', 'opinion'])
 
 interface AihotItem {
   id: string
@@ -160,7 +159,7 @@ export function parseAihotMarkdown(markdown: string): AihotItem[] {
       current.publishedAt = datePart
         ? datePart.split(/发布于|最新进展/)[1]?.trim() ?? null
         : null
-      current.category = parts.find((part) => AIHOT_CATEGORIES.has(part)) ?? null
+      current.category = parts.find((part, index) => index > 0 && !part.includes('发布于') && !part.includes('最新进展')) ?? null
     }
   }
   flush()
@@ -192,8 +191,14 @@ export async function fetchAiFeedHot(limit = 10): Promise<
         cache: 'no-store',
       })
       if (res.ok) {
-        const json = (await res.json()) as { items?: AihotItem[] }
-        const items = (json.items ?? []).filter(
+        const text = await res.text()
+        let json: { items?: AihotItem[] } | null = null
+        try {
+          json = JSON.parse(text) as { items?: AihotItem[] }
+        } catch {
+          json = null
+        }
+        const items = (json?.items ?? []).filter(
           (it) => it.title && (it.links?.original || it.links?.aihot),
         )
         if (items.length > 0) {
@@ -204,6 +209,18 @@ export async function fetchAiFeedHot(limit = 10): Promise<
             currentHot: null,
             currentRank: null,
             url: it.links?.original || it.links?.aihot || null,
+            llmCategory: it.category,
+          }))
+        }
+        const parsed = parseAihotMarkdown(text)
+        if (parsed.length > 0) {
+          return parsed.slice(0, limit).map((it) => ({
+            id: `aihot-${it.id}`,
+            title: it.title,
+            sourceCode: 'aihot',
+            currentHot: null,
+            currentRank: null,
+            url: it.url ?? null,
             llmCategory: it.category,
           }))
         }
