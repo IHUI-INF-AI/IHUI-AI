@@ -15,6 +15,7 @@ import { decodeJwt } from 'jose'
 import { verifyAccessToken, createBlacklist, type JWTPayload } from '@ihui/auth'
 import IORedis from 'ioredis'
 import { FAST_FAIL_REDIS_OPTIONS } from './redis.js'
+import type { InternalTicketScope } from './internal-service-ticket.js'
 import type { AuthenticatedApiKey } from '@ihui/types'
 import { config } from '../config/index.js'
 import { AppError } from '../errors/AppError.js'
@@ -415,7 +416,7 @@ export async function checkAuthOrInternalService(
 export async function checkAuthOrInternalServiceWithScope(
   request: FastifyRequest,
   reply: FastifyReply,
-  scope?: import('./internal-service-ticket.js').InternalTicketScope,
+  scope?: InternalTicketScope,
 ): Promise<boolean> {
   // 延迟导入避免循环依赖
   const { hasInternalServiceToken, checkInternalServiceToken } =

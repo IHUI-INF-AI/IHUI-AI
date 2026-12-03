@@ -31,19 +31,24 @@
  * 且 Tappable 依赖 `React.ComponentRef<typeof Pressable>`，故一律用
  * ForwardRefExoticComponent 而非 ComponentType，ref 类型不丢。
  */
-import {
+// 2026-12-03:改命名空间导入。各端单测的 react-native mock 常量只给最小集合,
+// 具名导入会在模块求值期被 Vitest 判 "No export is defined" 直接炸;命名空间按属性取,
+// 缺谁只得到 undefined,不影响未使用该组件的用例。生产包导出面不变。
+import * as RN from 'react-native'
+
+const {
   ActivityIndicator,
-  Animated as _Animated,
-  Image as _Image,
+  Animated: _Animated,
+  Image: _Image,
   Modal,
   PanResponder,
-  Pressable as _Pressable,
-  Text as _Text,
-  TextInput as _TextInput,
+  Pressable: _Pressable,
+  Text: _Text,
+  TextInput: _TextInput,
   useColorScheme,
   useWindowDimensions,
-  View as _View,
-} from 'react-native'
+  View: _View,
+} = RN
 
 type WithClass<T> = T & { className?: string }
 

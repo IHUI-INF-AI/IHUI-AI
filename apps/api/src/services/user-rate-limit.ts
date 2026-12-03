@@ -60,16 +60,15 @@ async function waitReady(client: IORedis, timeoutMs = 800): Promise<boolean> {
   if (isReady()) return true
   await new Promise<void>((resolve) => {
     let settled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
     const finish = () => {
       if (settled) return
       settled = true
-      if (timer) clearTimeout(timer)
+      clearTimeout(timer)
       client.off('ready', finish)
       client.off('error', finish)
       resolve()
     }
-    timer = setTimeout(finish, timeoutMs)
+    const timer = setTimeout(finish, timeoutMs)
     client.once('ready', finish)
     client.once('error', finish)
   })
