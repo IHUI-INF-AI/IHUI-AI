@@ -7401,6 +7401,7 @@ async def _tool_agent_control(
                 "action": action,
                 "category": category,
                 "result": data,
+            }
             # 端侧结构化错误码抬到顶层(2026-12-04):USER_TAKEOVER / AWAITING_USER /
             # ELEMENT_NOT_FOUND / ELEMENT_DISABLED / NOT_AN_INPUT / SCRIPT_ERROR 是
             # 「下一步该怎么走」的指令,不是普通失败。埋在 result.data.errorCode 里,
@@ -7418,7 +7419,6 @@ async def _tool_agent_control(
                     ctrl = inner.get("control")
                     if isinstance(ctrl, dict):
                         result["control"] = ctrl
-            }
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。
                 # 取出 → 有界暂存 → 元数据交付(agent loop 追加 user 多模态消息)。
