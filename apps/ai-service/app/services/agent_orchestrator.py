@@ -26,10 +26,13 @@ import logging
 import os
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .agent_definition import RuntimeAgentDefinition
 
 from ..core.default_model import default_chat_model_for
 from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff
@@ -50,12 +53,36 @@ from ..core.permission_mode import (
 from ..core.permission_mode import (
     tool_allowed_by_policy as _tool_allowed_by_policy,
 )
+from .agent_resolver import AgentResolveError
 from .mcp_server import mcp_server
 from .memory import memory_store
 from .prompt_registry import prompt_registry
+from .run_ledger import RunLedgerClient, RunLedgerSession
 from .tool_context_boundary import scan_and_frame_tool_result
 
 logger = logging.getLogger(__name__)
+
+# Orchestrator 的步骤状态是“编排语义”，agent_runs 的列是“注册表枚举”，两者不能直接相等。
+# `completed` 直写会被 R1 的 run 写面按非法枚举拒绝，事件进 outbox 重试后变孤儿。
+_RUN_REGISTRY_STATUS: dict[str, str] = {
+    "completed": "succeeded",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "stub": "failed",
+    "skipped": "canceled",
+    "canceled": "canceled",
+    "cancelled": "canceled",
+    "timeout": "timeout",
+    "blocked": "blocked",
+    "running": "running",
+    "paused": "paused",
+    "queued": "queued",
+}
+
+
+def to_run_registry_status(status: str) -> str:
+    """把步骤状态收敛到 agent_runs 允许的枚举；未知状态一律 failed，不编造成功。"""
+    return _RUN_REGISTRY_STATUS.get(status, "failed")
 
 
 def _resolve_parallel_default() -> int:
@@ -109,6 +136,15 @@ class AgentStepResult:
     iterations: int = 0
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     error: str | None = None
+    error_code: str | None = None
+    definition_id: str | None = None
+    definition_version: int | None = None
+    prompt_hash: str | None = None
+    # 分层编排:顶层「对话任务」步骤挂它自己拆出来的 subagent 子步骤。
+    # 默认空列表 ⇒ 既有单层模式序列化逐键不变。
+    children: list[AgentStepResult] = field(default_factory=list)
+    # 分层编排里顶层对话任务对应的独立子 run；单层模式为 None。
+    run_id: str | None = None
 
 
 @dataclass
@@ -317,12 +353,190 @@ class AgentRegistry:
 class AgentOrchestrator:
     """多智能体编排器。"""
 
-    def __init__(self, registry: AgentRegistry | None = None) -> None:
+    def __init__(
+        self,
+        registry: AgentRegistry | None = None,
+        definition_provider: Callable[[str], RuntimeAgentDefinition] | None = None,
+        run_ledger: RunLedgerClient | None = None,
+        available_tool_names: set[str] | None = None,
+        owner_user_id: str | None = None,
+        checkpoint_manager: Any | None = None,
+        definition_id: str | None = None,
+    ) -> None:
         self._registry = registry or AgentRegistry()
+        self._definition_provider = definition_provider
+        self._run_ledger = run_ledger
+        self._available_tool_names = available_tool_names
+        self._tool_names_loaded = available_tool_names is not None
+        self._owner_user_id = owner_user_id
+        self._checkpoint_manager = checkpoint_manager
+        self._definition_id = definition_id
+        # `agent_ops.run_stop` 的优雅停止信号：只在轮次边界生效，不中途 task.cancel()。
+        self._stop_requested = False
+        # `agent_ops.run_pause` 的暂停信号；与 stop 分开，暂停要落 checkpoint 才能续跑。
+        self._pause_requested = False
+        self._steer_queue: list[str] = []
+        self._accepting_steer = False
+        self._current_messages: list[dict[str, Any]] | None = None
+        self._current_iteration = 0
+        self._current_output = ""
+        self._current_session_id: str | None = None
+        self._current_run_id: str | None = None
+        self._current_agent_name: str | None = None
+        self._current_user_input = ""
+        self._current_model: str | None = None
+        self._current_chat_mode: str | None = None
+        self._current_permission_mode: str | None = None
+        self._current_tool_allow: list[str] | None = None
+        self._current_tool_deny: list[str] | None = None
+
+    def request_stop(self) -> None:
+        """请求在当前轮次结束后停止；幂等，不改变已完成的输出。"""
+        self._stop_requested = True
+
+    def request_pause(self) -> None:
+        """请求在当前轮次结束后暂停；续跑需要 checkpoint，落盘失败由 pause() 明说。"""
+        self._pause_requested = True
+
+    def steer(self, text: str) -> bool:
+        """把一条中途提示排进下一轮；run 已不在接收态时返回 False。"""
+        if not self._accepting_steer or self._stop_requested or self._pause_requested:
+            return False
+        message = text.strip()
+        if not message:
+            return False
+        self._steer_queue.append(message)
+        return True
+
+    def _checkpoint_metadata(self, *, stage: str) -> dict[str, Any]:
+        return {
+            "agent_name": self._current_agent_name,
+            "definition_id": self._definition_id,
+            "user_input": self._current_user_input,
+            "model": self._current_model,
+            "session_id": self._current_session_id,
+            "run_id": self._current_run_id,
+            "chat_mode": self._current_chat_mode,
+            "permission_mode": self._current_permission_mode,
+            "tool_allow": self._current_tool_allow,
+            "tool_deny": self._current_tool_deny,
+            "output": self._current_output,
+            "iteration": self._current_iteration,
+            "checkpoint_stage": stage,
+        }
+
+    async def _save_pause_checkpoint(self, *, stage: str) -> str | None:
+        if self._checkpoint_manager is None or not self._current_messages:
+            return None
+        if not self._current_session_id:
+            return None
+        try:
+            return await self._checkpoint_manager.save_checkpoint(
+                self._current_session_id,
+                self._current_iteration,
+                self._current_messages,
+                {},
+                status="paused",
+                metadata=self._checkpoint_metadata(stage=stage),
+                owner_user_id=self._owner_user_id,
+            )
+        except Exception as error:  # noqa: BLE001 -- checkpoint 落盘失败要显式报不可续跑
+            logger.warning("[orchestrator] pause checkpoint save failed: %s", error)
+            return None
+
+    async def pause(self) -> str | None:
+        """立即落一份 eager checkpoint 并请求轮次边界暂停，返回 checkpoint id。
+
+        与 AgentLoopV2 的既有形状一致：eager checkpoint 只用于当场回执；真正可续跑的
+        权威点是轮次边界那份，续跑按 session 取最新。
+        """
+        self._pause_requested = True
+        return await self._save_pause_checkpoint(stage="eager")
+
+    async def resume(self, checkpoint: Any, *, run_id: str) -> AgentStepResult:
+        """从暂停 checkpoint 继续同一 run；只用于真实 paused checkpoint。"""
+        metadata = getattr(checkpoint, "metadata", None) or {}
+        agent_name = str(metadata.get("agent_name") or "").strip()
+        user_input = str(metadata.get("user_input") or "")
+        if not agent_name:
+            raise AgentResolveError(
+                "AGENT_RESUME_CONTEXT_MISSING",
+                "暂停 checkpoint 缺少 agent_name，无法续跑",
+            )
+        return await self.invoke(
+            agent_name,
+            user_input,
+            session_id=str(metadata.get("session_id") or "") or None,
+            model_override=str(metadata.get("model") or "") or None,
+            chat_mode=str(metadata.get("chat_mode") or "") or None,
+            permission_mode=str(metadata.get("permission_mode") or "") or None,
+            tool_allow=(
+                metadata.get("tool_allow")
+                if isinstance(metadata.get("tool_allow"), list)
+                else None
+            ),
+            tool_deny=(
+                metadata.get("tool_deny")
+                if isinstance(metadata.get("tool_deny"), list)
+                else None
+            ),
+            run_id=run_id,
+            resume_checkpoint=checkpoint,
+        )
 
     @property
     def registry(self) -> AgentRegistry:
         return self._registry
+
+    def _get_runtime(self, agent_name: str) -> RuntimeAgentDefinition | None:
+        """有 provider 时走注册表快照；provider 抛错就交给 invoke 转为明确失败。"""
+        if self._definition_provider is None:
+            return None
+        return self._definition_provider(agent_name)
+
+    def _get_agent(self, agent_name: str) -> AgentDefinition | None:
+        try:
+            runtime = self._get_runtime(agent_name)
+        except AgentResolveError as exc:
+            logger.warning("[orchestrator] 定义解析失败 agent=%s code=%s", agent_name, exc.code)
+            return None
+        if runtime is not None:
+            return runtime.to_legacy()
+        return self._registry.get(agent_name)
+
+    def _known_tool_names(self) -> set[str]:
+        if not self._tool_names_loaded:
+            self._available_tool_names = {tool.name for tool in mcp_server.list_tools()}
+            self._tool_names_loaded = True
+        return self._available_tool_names or set()
+
+    def _validate_definition_tools(
+        self,
+        runtime: RuntimeAgentDefinition,
+        *,
+        tool_deny: list[str] | None,
+    ) -> None:
+        """派发前校验：未知工具、显式 deny 都拒绝；不做静默过滤。"""
+        unknown = [name for name in runtime.tools if name not in self._known_tool_names()]
+        if unknown:
+            raise AgentResolveError(
+                "AGENT_TOOL_UNKNOWN",
+                f"定义引用了未登记的 MCP 工具: {', '.join(sorted(unknown))}",
+                {"definitionId": runtime.id, "tools": unknown},
+            )
+        denied = [name for name in runtime.tools if name in set(tool_deny or ())]
+        if denied:
+            raise AgentResolveError(
+                "AGENT_TOOL_DENIED",
+                f"定义所需工具被显式禁止: {', '.join(sorted(denied))}",
+                {"definitionId": runtime.id, "tools": denied},
+            )
+
+    def validate_dispatch_definition(
+        self, runtime: RuntimeAgentDefinition, tool_deny: list[str] | None = None
+    ) -> None:
+        """给不走 `invoke` 的编排模式（debate/vote/critique）复用的派发前校验。"""
+        self._validate_definition_tools(runtime, tool_deny=tool_deny)
 
     # =========================================================================
     # Single agent invoke
@@ -339,6 +553,10 @@ class AgentOrchestrator:
         permission_mode: str | None = None,
         tool_allow: list[str] | None = None,
         tool_deny: list[str] | None = None,
+        run_id: str | None = None,
+        resume_checkpoint: Any | None = None,
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """调用单个 agent 执行任务。
 
@@ -353,27 +571,115 @@ class AgentOrchestrator:
                                 **绝不**在本处再猜一个方向。
         """
         start = time.monotonic()
-        agent = self._registry.get(agent_name)
-        if not agent:
-            return AgentStepResult(
-                agent_name=agent_name,
-                input=user_input,
-                output="",
-                status="failed",
-                duration_ms=round((time.monotonic() - start) * 1000, 2),
-                error=f"Agent 不存在: {agent_name}",
+        self._accepting_steer = True
+        self._current_session_id = session_id
+        self._current_run_id = run_id
+        self._current_agent_name = agent_name
+        self._current_user_input = user_input
+        self._current_model = model_override
+        self._current_chat_mode = chat_mode
+        self._current_permission_mode = permission_mode
+        self._current_tool_allow = tool_allow
+        self._current_tool_deny = tool_deny
+        ledger_session: RunLedgerSession | None = None
+        if self._run_ledger is not None and run_id:
+            start_seq = 1
+            max_event_seq = getattr(self._run_ledger, "max_event_seq", None)
+            if callable(max_event_seq):
+                try:
+                    start_seq = int(await max_event_seq(run_id)) + 1
+                except Exception as error:  # noqa: BLE001 - 撞号顺延仍能自愈
+                    logger.warning("[orchestrator] 读取 run 最大事件 seq 失败: %s", error)
+            ledger_session = self._run_ledger.session(run_id, start_seq=start_seq)
+            await ledger_session.status("running")
+
+        async def finish(result: AgentStepResult) -> AgentStepResult:
+            self._accepting_steer = False
+            if ledger_session is not None:
+                registry_status = to_run_registry_status(result.status)
+                error_code = result.error_code
+                error_message = result.error if result.status in ("failed", "stub", "canceled") else None
+                if result.status == "stub":
+                    error_code = error_code or "AGENT_STUB_RESULT"
+                # 终态必须落在步骤事件之后；否则时间线会变成“已结束又执行了一步”。
+                for index, call in enumerate(result.tool_calls, start=1):
+                    await ledger_session.append(
+                        "step",
+                        {
+                            "iteration": index,
+                            "tool": call.get("tool"),
+                            "ok": call.get("ok"),
+                            "blocked": bool(call.get("blocked")),
+                        },
+                    )
+                await ledger_session.status(
+                    registry_status,
+                    error_code=error_code,
+                    error_message=error_message,
+                )
+            return result
+
+        runtime: RuntimeAgentDefinition | None
+        try:
+            runtime = self._get_runtime(agent_name)
+            if runtime is not None:
+                self._validate_definition_tools(runtime, tool_deny=tool_deny)
+        except AgentResolveError as exc:
+            return await finish(
+                AgentStepResult(
+                    agent_name=agent_name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    error=exc.message,
+                    error_code=exc.code,
+                )
             )
-        return await self._run_agent(
-            agent,
-            user_input,
-            session_id,
-            model_override,
-            progress_callback,
-            chat_mode=chat_mode,
-            permission_mode=permission_mode,
-            tool_allow=tool_allow,
-            tool_deny=tool_deny,
-        )
+        agent = runtime.to_legacy() if runtime is not None else self._get_agent(agent_name)
+        if not agent:
+            return await finish(
+                AgentStepResult(
+                    agent_name=agent_name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    error=f"Agent 不存在: {agent_name}",
+                    error_code="AGENT_NOT_FOUND",
+                )
+            )
+        from .agent_task_registry import register_task, run_task_key, unregister_task
+
+        run_key = run_task_key(run_id) if run_id else ""
+        task = asyncio.current_task()
+        register_task(run_key, task)
+        resume_meta = getattr(resume_checkpoint, "metadata", None) or {}
+        try:
+            result = await self._run_agent(
+                agent,
+                user_input,
+                session_id,
+                model_override,
+                progress_callback,
+                chat_mode=chat_mode,
+                permission_mode=permission_mode,
+                tool_allow=tool_allow,
+                tool_deny=tool_deny,
+                resume_messages=getattr(resume_checkpoint, "messages", None),
+                resume_iteration=int(getattr(resume_checkpoint, "iteration", 0) or 0),
+                resume_output=str(resume_meta.get("output") or ""),
+                user_id=user_id,
+                user_role=user_role,
+            )
+        finally:
+            self._accepting_steer = False
+            unregister_task(run_key, task)
+        if runtime is not None:
+            result.definition_id = runtime.id
+            result.definition_version = runtime.version
+            result.prompt_hash = runtime.prompt_hash
+        return await finish(result)
 
     # =========================================================================
     # Pipeline(串行)
@@ -584,7 +890,7 @@ class AgentOrchestrator:
             round_idx: int, prev_text: str, agent_name: str,
         ) -> tuple[AgentStepResult, dict[str, Any], dict[str, Any]]:
             """单 agent 单轮发言(供并行 gather 调用)。返回 (step_result, trace_item, round_record)。"""
-            agent = self._registry.get(agent_name)
+            agent = self._get_agent(agent_name)
             if not agent:
                 step_r = AgentStepResult(
                     agent_name=agent_name, input="", output="",
@@ -750,7 +1056,7 @@ class AgentOrchestrator:
 
         # 第 1 阶段:并行生成方案
         async def _gen(idx: int, agent_name: str) -> tuple[int, str, AgentStepResult]:
-            agent = self._registry.get(agent_name)
+            agent = self._get_agent(agent_name)
             if not agent:
                 r = AgentStepResult(
                     agent_name=agent_name, input="", output="",
@@ -807,7 +1113,7 @@ class AgentOrchestrator:
         n_proposals = len(proposals)
 
         async def _vote(voter_name: str) -> tuple[str, int]:
-            agent = self._registry.get(voter_name)
+            agent = self._get_agent(voter_name)
             if not agent:
                 return voter_name, -1
             user_input = (
@@ -908,7 +1214,7 @@ class AgentOrchestrator:
 
         proposer_name = agents[0]
         critic_names = agents[1:]
-        proposer = self._registry.get(proposer_name)
+        proposer = self._get_agent(proposer_name)
 
         if not proposer:
             return OrchestrationResult(
@@ -954,7 +1260,7 @@ class AgentOrchestrator:
             async def _critique(
                 critic_name: str, current_proposal: str = current_proposal
             ) -> AgentStepResult:
-                agent = self._registry.get(critic_name)
+                agent = self._get_agent(critic_name)
                 if not agent:
                     return AgentStepResult(
                         agent_name=critic_name, input="", output="",
@@ -1048,6 +1354,10 @@ class AgentOrchestrator:
         task: str,
         strategy: str = "dag",
         session_id: str | None = None,
+        agent_refs: list[str] | None = None,
+        *,
+        max_sub_tasks: int = 10,
+        namespace: str | None = None,
     ) -> OrchestrationResult:
         """分解式执行:任务分解 → 调度 → 按并行批次执行 → 重试/故障转移 → 汇总。
 
@@ -1058,6 +1368,10 @@ class AgentOrchestrator:
         4. 每个子任务调 execute_with_retry,失败时调 execute_with_failover
         5. 通过 AgentMessageBus + AgentBlackboard 共享中间结果
         6. 汇总所有子任务结果
+
+        `namespace` 给分层编排用:多个对话任务并发跑 `run_decomposed` 时,
+        TaskDecomposer 都会吐出 `st-1/st-2` 这种同名 id;不隔离就会在全局黑板
+        `result:{subTaskId}` 上互相覆盖。传 namespace 后统一前缀,依赖/执行序/批次同步改写。
         """
         # 懒导入避免循环依赖(scheduler 导入本模块的 AgentDefinition/AgentStepResult)
         from .agent_comm import BlackboardEntry, agent_blackboard, agent_message_bus
@@ -1072,7 +1386,17 @@ class AgentOrchestrator:
         status = "completed"
 
         # 1. 构建可用 agent 列表(注册表转 decomposer 格式)
-        all_agents = self._registry.list_agents()
+        #    传了 agent_refs 就只在这些定义里调度：分解/调度绝不把进程内旧注册表里
+        #    其他用户或未授权定义混进来；没传才维持旧行为。
+        if agent_refs:
+            all_agents = []
+            for ref in agent_refs:
+                runtime = self._get_runtime(ref)
+                if runtime is None:
+                    raise AgentResolveError("AGENT_NOT_FOUND", f"分解调度找不到定义 {ref}")
+                all_agents.append(runtime.to_legacy())
+        else:
+            all_agents = self._registry.list_agents()
         available_agents_info = [
             {
                 "name": a.name,
@@ -1093,7 +1417,7 @@ class AgentOrchestrator:
             task=task,
             availableAgents=available_agents_info,
             strategy=strategy,  # type: ignore[arg-type]
-            maxSubTasks=10,
+            maxSubTasks=max(1, min(int(max_sub_tasks), 10)),
         )
         try:
             decomp_result = await task_decomposer.decompose(decomp_request)
@@ -1115,6 +1439,28 @@ class AgentOrchestrator:
             "execution_order": decomp_result.executionOrder,
             "parallel_batches": decomp_result.parallelBatches,
         })
+
+        if namespace:
+            prefix = namespace.strip()
+            if prefix:
+                id_map = {
+                    sub_task.id: f"{prefix}-{sub_task.id}"
+                    for sub_task in decomp_result.subTasks
+                }
+                for sub_task in decomp_result.subTasks:
+                    sub_task.id = id_map[sub_task.id]
+                    for dependency in sub_task.dependencies:
+                        dependency.dependsOn = id_map.get(
+                            dependency.dependsOn, dependency.dependsOn
+                        )
+                decomp_result.executionOrder = [
+                    id_map.get(task_id, task_id)
+                    for task_id in decomp_result.executionOrder
+                ]
+                decomp_result.parallelBatches = [
+                    [id_map.get(task_id, task_id) for task_id in batch]
+                    for batch in decomp_result.parallelBatches
+                ]
 
         if not decomp_result.subTasks:
             return OrchestrationResult(
@@ -1164,7 +1510,7 @@ class AgentOrchestrator:
                 st = subtask_map[sub_task_id]
                 decision = decision_map.get(sub_task_id)
                 agent_name = decision.assignedAgent if decision else st.recommendedAgentType
-                agent = self._registry.get(agent_name)
+                agent = self._get_agent(agent_name)
                 if agent is None:
                     return AgentStepResult(
                         agent_name=agent_name,
@@ -1240,6 +1586,252 @@ class AgentOrchestrator:
         )
 
     # =========================================================================
+    # Hierarchical(两级编排:对话任务 → 每任务再拆 subagent,P2-1)
+    # =========================================================================
+
+    async def run_hierarchical(
+        self,
+        task: str,
+        *,
+        agent_refs: list[str] | None = None,
+        max_conversation_tasks: int = 4,
+        max_sub_tasks: int = 5,
+        session_id: str | None = None,
+        conversation_runner: Callable[[Any, int], Awaitable[OrchestrationResult]]
+        | None = None,
+    ) -> OrchestrationResult:
+        """两级编排:先把目标拆成多个「对话任务」,每个对话任务再独立拆 subagent。
+
+        与 `run_decomposed` 的单层分解不同:
+        - 第一层由 `TaskDecomposer` 只拆「对话任务」,每个任务是一个可独立推进的目标;
+        - 第二层每个任务各自调用一次 `run_decomposed`,拥有独立子任务 id 命名空间、
+          独立黑板 key、独立 session,避免并发时 `st-1` 互相覆盖;
+        - `conversation_runner` 由调用方注入,用来把每个对话任务落成独立子 run
+          (`parentRunId` 指向本次总管运行),这样「我的任务」里能看到每个对话任务,
+          而顶层步骤的 `children` 保留每个任务的 subagent 明细;
+        - 顶层只做结果汇总,不再把子任务输出直接拼成最终答复,给总管留二次汇总空间。
+        """
+        from .task_decomposer import TaskDecompositionRequest, task_decomposer
+
+        start = time.monotonic()
+        orchestration_id = f"hier-{uuid.uuid4().hex[:8]}"
+        sid = session_id or f"{orchestration_id}-session"
+        trace: list[dict[str, Any]] = []
+
+        if agent_refs:
+            all_agents = []
+            for ref in agent_refs:
+                runtime = self._get_runtime(ref)
+                if runtime is None:
+                    raise AgentResolveError("AGENT_NOT_FOUND", f"分层编排找不到定义 {ref}")
+                all_agents.append(runtime.to_legacy())
+        else:
+            all_agents = self._registry.list_agents()
+        if not all_agents:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="没有可用的智能体，无法进行两级编排",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": "agents 列表为空"}],
+            )
+
+        available_agents_info = [
+            {
+                "name": agent.name,
+                "capabilities": agent.tools + (
+                    [str(agent.metadata.get("category"))]
+                    if agent.metadata.get("category") else []
+                ),
+            }
+            for agent in all_agents
+        ]
+
+        # 对话任务是“可独立推进的目标”，不要求一个任务一个不同 agent；
+        # 同一个 lead 可以承接多个任务，所以这里不按 agent 数截断。
+        conversation_task_limit = max(1, min(int(max_conversation_tasks), 6))
+        top_request = TaskDecompositionRequest(
+            task=task,
+            availableAgents=available_agents_info,
+            strategy="parallel",
+            maxSubTasks=conversation_task_limit,
+        )
+        try:
+            top_result = await task_decomposer.decompose(top_request)
+        except Exception as e:
+            logger.warning(
+                "agent_orchestrator.run_hierarchical 对话任务分解失败: %s",
+                e,
+                exc_info=True,
+            )
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output=f"对话任务分解失败: {e}",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": str(e)}],
+            )
+
+        conversation_tasks = top_result.subTasks[:conversation_task_limit]
+        trace.append({
+            "phase": "conversation_decompose",
+            "strategy": "parallel",
+            "conversation_task_count": len(conversation_tasks),
+            "conversation_tasks": [
+                {
+                    "id": sub_task.id,
+                    "description": sub_task.description,
+                    "lead_agent": sub_task.recommendedAgentType,
+                }
+                for sub_task in conversation_tasks
+            ],
+        })
+        if not conversation_tasks:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="对话任务分解未产生任何任务",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=trace,
+            )
+
+        async def _default_runner(
+            sub_task: Any, index: int
+        ) -> OrchestrationResult:
+            return await self.run_decomposed(
+                sub_task.description,
+                strategy="dag",
+                session_id=f"{sid[:50]}-conv-{index + 1}",
+                agent_refs=agent_refs,
+                max_sub_tasks=max_sub_tasks,
+                namespace=f"conv-{index + 1}",
+            )
+
+        runner = conversation_runner or _default_runner
+        # 对话任务之间有真实并发价值,但每个任务内部还会再 fan-out 子 agent;
+        # 同时开太多会把模型配额和工具体打满,固定在 3 路已是当前供应商的安全上限。
+        semaphore = asyncio.Semaphore(3)
+
+        async def _run_one(
+            index: int, sub_task: Any
+        ) -> tuple[int, Any, OrchestrationResult | None, Exception | None, float]:
+            async with semaphore:
+                task_start = time.monotonic()
+                try:
+                    result = await runner(sub_task, index)
+                    return (
+                        index,
+                        sub_task,
+                        result,
+                        None,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator.run_hierarchical 对话任务执行失败(index=%s): %s",
+                        index,
+                        e,
+                        exc_info=True,
+                    )
+                    return (
+                        index,
+                        sub_task,
+                        None,
+                        e,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+
+        outcomes = await asyncio.gather(
+            *[
+                _run_one(index, sub_task)
+                for index, sub_task in enumerate(conversation_tasks)
+            ]
+        )
+
+        step_results: list[AgentStepResult] = []
+        for index, sub_task, result, error, duration_ms in outcomes:
+            if result is None:
+                step_results.append(
+                    AgentStepResult(
+                        agent_name=sub_task.recommendedAgentType or "conversation-task",
+                        input=sub_task.description,
+                        output="",
+                        status="failed",
+                        duration_ms=duration_ms,
+                        error=str(error) if error else "对话任务执行失败",
+                    )
+                )
+                trace.append({
+                    "phase": "conversation_task",
+                    "index": index + 1,
+                    "id": sub_task.id,
+                    "agent": sub_task.recommendedAgentType,
+                    "status": "failed",
+                    "error": str(error) if error else "conversation_task_failed",
+                })
+                continue
+
+            first_error = next(
+                (child.error for child in result.steps if child.error),
+                None,
+            )
+            step_results.append(
+                AgentStepResult(
+                    agent_name=sub_task.recommendedAgentType or "conversation-task",
+                    input=sub_task.description,
+                    output=result.final_output,
+                    status=result.status,
+                    duration_ms=result.total_duration_ms,
+                    children=result.steps,
+                    error=first_error,
+                    run_id=getattr(sub_task, "child_run_id", None),
+                )
+            )
+            trace.append({
+                "phase": "conversation_task",
+                "index": index + 1,
+                "id": sub_task.id,
+                "agent": sub_task.recommendedAgentType,
+                "status": result.status,
+                "sub_task_count": len(result.steps),
+                "duration_ms": result.total_duration_ms,
+            })
+
+        statuses = [step.status for step in step_results]
+        if any(status == "failed" for status in statuses):
+            status = "failed"
+        elif statuses and all(status == "stub" for status in statuses):
+            status = "stub"
+        else:
+            status = "completed"
+
+        parts = [
+            f"## 对话任务 {index + 1}: {step.input}\n\n{step.output}"
+            for index, step in enumerate(step_results)
+            if step.status == "completed" and step.output
+        ]
+        final_output = "\n\n---\n\n".join(parts) or "[所有对话任务执行失败]"
+
+        trace.append({
+            "phase": "conversation_summary",
+            "conversation_task_count": len(step_results),
+            "sub_task_count": sum(len(step.children) for step in step_results),
+            "status": status,
+        })
+
+        return OrchestrationResult(
+            orchestration_id=orchestration_id,
+            steps=step_results,
+            final_output=final_output,
+            status=status,
+            total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+            trace=trace,
+        )
+
+    # =========================================================================
     # With Communication(多 agent 协作 + 消息总线 + 共享黑板,P3-3)
     # =========================================================================
 
@@ -1297,7 +1889,7 @@ class AgentOrchestrator:
 
         # 3. 每个 agent 依次处理(可读黑板 + 请求协助)
         for _idx, agent_name in enumerate(agents):
-            agent = self._registry.get(agent_name)
+            agent = self._get_agent(agent_name)
             if not agent:
                 step_results.append(AgentStepResult(
                     agent_name=agent_name, input="", output="",
@@ -1450,7 +2042,7 @@ class AgentOrchestrator:
                 task_cb = _task_cb
 
             # 先检查 agent 是否存在(不占用 semaphore,失败不影响其他 task)
-            if not self._registry.get(name):
+            if not self._get_agent(name):
                 return {
                     "name": name,
                     "task": task_desc,
@@ -1526,6 +2118,54 @@ class AgentOrchestrator:
         permission_mode: str | None = None,
         tool_allow: list[str] | None = None,
         tool_deny: list[str] | None = None,
+        resume_messages: list[dict[str, Any]] | None = None,
+        resume_iteration: int = 0,
+        resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
+    ) -> AgentStepResult:
+        """登记当前 asyncio 任务后执行单 agent；供进程内 cancel 按 session 查找。"""
+        from .agent_task_registry import register_task, session_task_key, unregister_task
+
+        key = session_task_key(session_id) if session_id else ""
+        task = asyncio.current_task()
+        register_task(key, task)
+        try:
+            return await self._run_agent_impl(
+                agent,
+                user_input,
+                session_id,
+                model_override,
+                progress_callback,
+                chat_mode=chat_mode,
+                permission_mode=permission_mode,
+                tool_allow=tool_allow,
+                tool_deny=tool_deny,
+                resume_messages=resume_messages,
+                resume_iteration=resume_iteration,
+                resume_output=resume_output,
+                user_id=user_id,
+                user_role=user_role,
+            )
+        finally:
+            unregister_task(key, task)
+
+    async def _run_agent_impl(
+        self,
+        agent: AgentDefinition,
+        user_input: str,
+        session_id: str | None,
+        model_override: str | None,
+        progress_callback: Callable[[dict[str, Any]], None] | None = None,
+        chat_mode: str | None = None,
+        permission_mode: str | None = None,
+        tool_allow: list[str] | None = None,
+        tool_deny: list[str] | None = None,
+        resume_messages: list[dict[str, Any]] | None = None,
+        resume_iteration: int = 0,
+        resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """执行单个 agent(直接调 LLM + tools,不走 agent_loop 任务管理)。
 
@@ -1538,6 +2178,29 @@ class AgentOrchestrator:
                 - {"phase": "output_ready", "output_preview": str} — 最终输出就绪
             chat_mode / permission_mode: G2 权限并轨(2026-09-27)的两轴输入。见 invoke。
         """
+        if self._pause_requested:
+            await self._save_pause_checkpoint(stage="boundary")
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output=resume_output,
+                status="paused",
+                duration_ms=0.0,
+                iterations=resume_iteration,
+                error="用户请求暂停执行",
+                error_code="AGENT_RUN_PAUSED",
+            )
+        if self._stop_requested:
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output=resume_output,
+                status="canceled",
+                duration_ms=0.0,
+                iterations=resume_iteration,
+                error="用户请求停止执行",
+                error_code="AGENT_RUN_STOPPED",
+            )
         # D6①/G1 收敛开关接线点(2026-09-27 由"裸守卫"改为"消费 handoff"):
         #   默认档(ORCHESTRATION_CONVERGENCE_EXECUTOR 未设 = legacy)⇒
         #     take_loop_v2_handoff 第一行就 return None,紧接着的 guard 也是空操作,
@@ -1560,15 +2223,12 @@ class AgentOrchestrator:
             session_id=session_id,
             permission_mode=permission_mode,
             progress_callback=progress_callback,
+            user_id=user_id,
+            user_role=user_role,
         )
         if handoff is not None:
-            # 身份缺口如实登记(不是本票漏改):本服务层全文件没有任何 principal 入参
-            # (grep user_id / user_role 于 agent_orchestrator.py = 0 处),所以这里
-            # **传不了** user_id —— 底座按 AGENTS §5 把 None 判为**回退**而非"已授权",
-            # user_role 落最严的 0。记忆隔离与审批属主登记因此在 v2 档不生效;
-            # 要收口得由承载层(routers)显式下传,那是另一票、不在此代拍。
-            # progress_callback 的时序也已降级(循环结束后按真实顺序回灌,非实时),
-            # 详见 core/executor_switch.take_loop_v2_handoff 的 docstring。
+            # 身份由承载层沿 invoke → _run_agent → handoff 显式下传；未传仍是
+            # fail-closed 的 role=0，绝不从 session/agent 记录反推 principal。
             return AgentStepResult(**handoff.step_result)
         # 只在 legacy 档可达(上一行在 v2 档要么 return 要么抛)。保留它是为了
         # "日后有人把该 surface 从登记表摘掉而不改源码"时仍然 fail-fast。
@@ -1595,7 +2255,8 @@ class AgentOrchestrator:
         )
         stub = False
         tool_calls: list[dict[str, Any]] = []
-        iterations = 0
+        iterations = max(0, resume_iteration)
+        output = resume_output
 
         # 安全调用进度回调(回调异常不影响执行)
         def _emit(evt: dict[str, Any]) -> None:
@@ -1604,17 +2265,23 @@ class AgentOrchestrator:
                     progress_callback(evt)
 
         try:
-            await memory_store.add(sid, "user", user_input)
-            history = await memory_store.get(sid, limit=20)
-            messages: list[dict[str, Any]] = [
-                {"role": "system", "content": agent.system_prompt},
-            ]
-            for m in history[:-1]:
-                role = m.get("role")
-                content = m.get("content", "")
-                if role in ("user", "assistant") and content:
-                    messages.append({"role": role, "content": content})
-            messages.append({"role": "user", "content": user_input})
+            if resume_messages:
+                messages = [dict(item) for item in resume_messages]
+            else:
+                await memory_store.add(sid, "user", user_input)
+                history = await memory_store.get(sid, limit=20)
+                messages = [
+                    {"role": "system", "content": agent.system_prompt},
+                ]
+                for m in history[:-1]:
+                    role = m.get("role")
+                    content = m.get("content", "")
+                    if role in ("user", "assistant") and content:
+                        messages.append({"role": role, "content": content})
+                messages.append({"role": "user", "content": user_input})
+            self._current_messages = messages
+            self._current_output = output
+            self._current_iteration = iterations
 
             # 准备 tools:能力名单(agent.tools)∩ 注册表在 _filter_tools 里映射,
             # 而「这一档允许哪些工具」只由 core/permission_mode.allowed_tool_names
@@ -1624,9 +2291,40 @@ class AgentOrchestrator:
                 mode_policy,
             )
 
-            output = ""
-            for it in range(agent.max_iterations):
+            for it in range(iterations, agent.max_iterations):
                 iterations = it + 1
+                self._current_iteration = it
+                self._current_output = output
+                if self._pause_requested:
+                    # 暂停与 stop 分开：落权威 checkpoint 后以 paused 收口，不丢已完成轮次。
+                    await self._save_pause_checkpoint(stage="boundary")
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="paused",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=it,
+                        tool_calls=tool_calls,
+                        error="用户请求暂停执行",
+                        error_code="AGENT_RUN_PAUSED",
+                    )
+                if self._stop_requested:
+                    # 优雅停止：上一轮已完成的输出保留，不在工具批中途硬砍。
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="canceled",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=it,
+                        tool_calls=tool_calls,
+                        error="用户请求停止执行",
+                        error_code="AGENT_RUN_STOPPED",
+                    )
+                while self._steer_queue:
+                    steer_text = self._steer_queue.pop(0)
+                    messages.append({"role": "user", "content": steer_text})
                 _emit({"phase": "thinking", "iteration": iterations})
                 # 子代理 context 预算隔离(Codex subagent_default_context_limits 对位):
                 # 每轮进 LLM 前把 messages 裁到 token 预算内(保 system + 末轮 user,
@@ -1648,6 +2346,33 @@ class AgentOrchestrator:
                 tc_raw = result.get("tool_calls") or []
                 if not tc_raw:
                     output = content
+                    if self._pause_requested:
+                        self._current_output = output
+                        self._current_iteration = iterations
+                        await self._save_pause_checkpoint(stage="boundary")
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="paused",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求暂停执行",
+                            error_code="AGENT_RUN_PAUSED",
+                        )
+                    if self._stop_requested:
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="canceled",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求停止执行",
+                            error_code="AGENT_RUN_STOPPED",
+                        )
                     # 工具能力不成立(2026-11-08):网已判该端点只会把工具调用写成文本。
                     # 此时禁止"不带 tools 再总结一次"的退路 —— 那只会再造一次
                     # 「零工具执行但 completed」的假成功;直接按失败上报。
@@ -1717,7 +2442,13 @@ class AgentOrchestrator:
                             "content": blocked_msg,
                         })
                         continue
-                    exec_result = await mcp_server.call_tool(tool_name, args)
+                    exec_result = await mcp_server.call_tool(
+                        tool_name,
+                        args,
+                        user_id=self._owner_user_id,
+                        session_id=sid,
+                        user_role=user_role,
+                    )
                     _tool_ok = bool(exec_result.get("ok"))
                     tool_calls.append({
                         "tool": tool_name,
@@ -1734,11 +2465,68 @@ class AgentOrchestrator:
                             str(exec_result)[:4000], tool_name=tool_name
                         ),
                     })
+                if self._pause_requested:
+                    # 工具批已经跑完，checkpoint 带上最近消息；下一轮由 resume 继续。
+                    output = content or output
+                    self._current_output = output
+                    self._current_iteration = iterations
+                    await self._save_pause_checkpoint(stage="boundary")
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="paused",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=iterations,
+                        tool_calls=tool_calls,
+                        error="用户请求暂停执行",
+                        error_code="AGENT_RUN_PAUSED",
+                    )
+                if self._stop_requested:
+                    # 工具批已经跑完，保留本批 side effect；下一轮不再进入。
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=content or output,
+                        status="canceled",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=iterations,
+                        tool_calls=tool_calls,
+                        error="用户请求停止执行",
+                        error_code="AGENT_RUN_STOPPED",
+                    )
                 if it == agent.max_iterations - 1:
                     # 最后一轮:让 LLM 总结
                     summary = await llm_gateway.complete(messages, model=used_model)
                     output = str(summary.get("content", "") or "")
                     stub = stub or bool(summary.get("stub", False))
+                    if self._pause_requested:
+                        self._current_output = output
+                        self._current_iteration = iterations
+                        await self._save_pause_checkpoint(stage="boundary")
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="paused",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求暂停执行",
+                            error_code="AGENT_RUN_PAUSED",
+                        )
+                    if self._stop_requested:
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="canceled",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求停止执行",
+                            error_code="AGENT_RUN_STOPPED",
+                        )
                     _emit({"phase": "output_ready", "output_preview": output[:200]})
                     break
             else:
@@ -1830,7 +2618,7 @@ class AgentOrchestrator:
 
     @staticmethod
     def step_result_to_dict(r: AgentStepResult) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "agent_name": r.agent_name,
             "input": r.input,
             "output": r.output,
@@ -1840,6 +2628,13 @@ class AgentOrchestrator:
             "tool_calls": r.tool_calls,
             "error": r.error,
         }
+        if r.children:
+            data["children"] = [
+                AgentOrchestrator.step_result_to_dict(child) for child in r.children
+            ]
+        if r.run_id:
+            data["run_id"] = r.run_id
+        return data
 
     @staticmethod
     def orchestration_to_dict(r: OrchestrationResult) -> dict[str, Any]:
