@@ -69,8 +69,10 @@ async def api_request(
     if resp.status_code < 400:
         data = payload.get("data") if isinstance(payload, dict) else None
         if isinstance(data, dict):
-            return {"ok": True, **data}
-        return {"ok": True, "data": data}
+            # 成功结果统一带工具身份:动作型工具共用一枚 handler,模型侧必须能分辨
+            # 这次结果到底来自哪个工具;后端 data 里的同名字段不允许覆盖。
+            return {**data, "ok": True, "tool": tool}
+        return {"ok": True, "tool": tool, "data": data}
     message = payload.get("message") if isinstance(payload, dict) else None
     error_code = payload.get("errorCode") if isinstance(payload, dict) else None
     return fail(

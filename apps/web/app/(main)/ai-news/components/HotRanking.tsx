@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Flame, ExternalLink } from 'lucide-react'
 import { EmptyState } from './EmptyState'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Props {
   items: Array<{
@@ -54,7 +55,13 @@ export function HotRanking({ items, sources }: Props) {
   if (items.length === 0) {
     return (
       <section aria-label={t('hotRanking.label')}>
-        <EmptyState icon={<Flame className="h-6 w-6" />} message={t('hotRanking.empty')} />
+        <EmptyState
+          icon={<Flame className="h-6 w-6" />}
+          message={t('hotRanking.empty')}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.hot_empty' }} />
+          }
+        />
       </section>
     )
   }

@@ -253,6 +253,22 @@ def test_output_schema_contract_catches_dirty_result() -> None:
     ):
         assert validate_tool_output(name, {"ok": True, "tool": name}) is None
         assert validate_tool_output(name, {"ok": "yes", "tool": name}) is not None
+    # 业务动作面:动作型工具过去成功只回 {ok, data},模型分不清来源;现统一要求带 tool。
+    for name in (
+        "finance_ledger_ops",
+        "finance_tax_ops",
+        "hr_lifecycle_ops",
+        "hr_payout_ops",
+        "hr_gap_ops",
+        "ai_tutor",
+        "search_knowledge",
+        "hr_my_payroll",
+        "parse_document",
+        "document_tables",
+        "sheet_formula_eval",
+    ):
+        assert validate_tool_output(name, {"ok": True, "tool": name}) is None
+        assert validate_tool_output(name, {"ok": True}) is not None
     # 未登记契约的工具保持放行，避免把第三方输出误判成内部契约破坏。
     assert validate_tool_output("mcp_external_tool", {"anything": 1}) is None
 

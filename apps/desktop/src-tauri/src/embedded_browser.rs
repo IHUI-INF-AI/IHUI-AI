@@ -453,6 +453,8 @@ const BAR_JS: &str = r#"(function () {
   }
 
   var agentPhase = 'idle';
+  var badgeSeq = 0;
+  var badgeTimer = null;
   function applyAgentBadge(p) {
     p = p || {};
     agentPhase = p.phase || 'idle';
@@ -478,8 +480,21 @@ const BAR_JS: &str = r#"(function () {
     var showHint = agentPhase === 'waiting_user' && !!msg;
     hintText.textContent = msg;
     agentHint.style.setProperty('display', showHint ? 'flex' : 'none');
+    // 兜底(2026-12-03):AI 断线/崩溃/超时后不会再推快照,胶囊不能永远亮「AI 操作中」。
+    // operating 档 120s 没新推送就自动回 idle;waiting_user/user_taken 是「等人」,
+    // 那是真实状态,不自动收。
+    try { if (badgeTimer) { clearTimeout(badgeTimer); badgeTimer = null; } } catch (e) {}
+    if (agentPhase === 'operating') {
+      var mySeq = badgeSeq;
+      badgeTimer = setTimeout(function () {
+        if (mySeq === badgeSeq) {
+          try { applyAgentBadge({ phase: 'idle' }); } catch (e) {}
+        }
+      }, 120000);
+    }
   }
   window.__ihuiAgentBadge = function (p) {
+    badgeSeq++;
     try { applyAgentBadge(p); } catch (e) {}
   };
   agentBadge.addEventListener('click', function (e) {
@@ -488,6 +503,18 @@ const BAR_JS: &str = r#"(function () {
     else if (agentPhase === 'user_taken') window.__ihuiNav('agent-control', 'to=agent');
     else if (agentPhase === 'waiting_user') window.__ihuiNav('agent-control', 'to=agent&done=1');
   });
+  // 用户真实碰页面 = 立即接管(2026-12-03):AI 在页面上点点点时,人去点一下想拦住它,
+  // 旧模型只有点胶囊才生效 —— 等于"人抢不过 AI"。这里把"碰页面"本身当作接管意图。
+  // 判据必须是 isTrusted:AI 的 click_script 会 dispatchEvent 合成 pointerdown
+  // (isTrusted=false),用普通监听会让 AI 每点一次就把控制权"交给"用户,自己把自己停掉。
+  document.addEventListener('pointerdown', function (e) {
+    try {
+      if (!e.isTrusted) return;
+      if (agentPhase !== 'operating') return;
+      if (bar.contains(e.target)) return;
+      window.__ihuiNav('agent-control', 'to=user');
+    } catch (_) {}
+  }, true);
 
   var lastState = { tabs: [], picking: false };
   window.__ihuiBarRender = function (s) {

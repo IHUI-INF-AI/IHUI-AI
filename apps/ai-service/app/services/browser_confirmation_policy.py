@@ -190,16 +190,36 @@ def classify_sensitive_data(text: str) -> tuple[bool, list[str]]:
     """
     lowered = (text or "").lower()
     hits: list[str] = []
+    # 中英分写(2026-12-03 修):`\b` 只在 ASCII 词边界成立 —— 中文词前后都是 \w,
+    # `\b密码\b` 在"我的密码是abc123"里**永远不中**(实测判 False,整条中文敏感判定
+    # 形同虚设)。英文词保留 \b 防 tokenizer/tokenize 这类误报,中文词裸写。
     patterns: dict[str, re.Pattern[str]] = {
-        "contact_info": re.compile(r"\b(email|phone|电话|邮箱|联系方式)\b"),
-        "identity_document": re.compile(r"\b(ssn|passport|护照|身份证|social security)\b"),
-        "credential": re.compile(r"\b(password|passwd|otp|api[_ ]?key|token|密码|验证码|认证码)\b"),
-        "financial": re.compile(r"\b(credit card|card number|bank|invoice|支付|银行卡|信用卡)\b"),
-        "biometric": re.compile(r"\b(fingerprint|face id|指纹|人脸|生物识别)\b"),
-        "precise_location": re.compile(r"\b(gps|latitude|longitude|精确位置|住址|home address)\b"),
-        "legal_medical_hr": re.compile(r"\b(diagnosis|prescription|病历|处方|诊断|薪资|salary|hr record)\b"),
-        "telemetry": re.compile(r"\b(browsing history|浏览历史|app log|遥测|telemetry)\b"),
-        "photos_of_person": re.compile(r"\b(photo of|照片|自拍|selfie)\b"),
+        "contact_info": re.compile(r"\b(email|phone)\b|电话|邮箱|联系方式", re.IGNORECASE),
+        "identity_document": re.compile(
+            r"\b(ssn|passport|social security)\b|护照|身份证", re.IGNORECASE
+        ),
+        "credential": re.compile(
+            r"\b(password|passwd|otp|api[_ ]?key|token)\b|密码|验证码|认证码", re.IGNORECASE
+        ),
+        "financial": re.compile(
+            r"\b(credit card|card number|bank|invoice)\b|支付|银行卡|信用卡", re.IGNORECASE
+        ),
+        "biometric": re.compile(r"\b(fingerprint|face id)\b|指纹|人脸|生物识别", re.IGNORECASE),
+        "precise_location": re.compile(
+            r"\b(gps|latitude|longitude|home address)\b|精确位置|住址", re.IGNORECASE
+        ),
+        "legal_medical_hr": re.compile(
+            r"\b(diagnosis|prescription|salary|hr record)\b|病历|处方|诊断|薪资", re.IGNORECASE
+        ),
+        "telemetry": re.compile(
+            r"\b(browsing history|app log|telemetry)\b|浏览历史|遥测", re.IGNORECASE
+        ),
+        # "照片/自拍"两词太常见("帮我找好看的照片"是普通搜索),必须收窄到
+        # "把某人的照片传出去"的语境,否则每一次正常输入都要用户点确认。
+        "photos_of_person": re.compile(
+            r"\b(photo of|selfie)\b|上传照片|发送照片|照片上传|发张照片|发张自拍",
+            re.IGNORECASE,
+        ),
     }
     for cls, pat in patterns.items():
         if pat.search(lowered):

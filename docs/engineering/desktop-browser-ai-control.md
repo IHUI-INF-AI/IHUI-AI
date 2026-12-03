@@ -81,7 +81,7 @@ AI 工具 desktop_browser
 | extract_dom | `selector,attributes,maxNodes` | `count,nodes[]` | 只回可见节点;`text`/`value` 是特殊属性名 |
 | scroll | `direction,amount,selector` | `scrollX/Y` | 默认 window,可指定容器 |
 | wait_for_element | `selector,waitMs` | `found,visible` | 端侧每 300ms 探一次,封顶 25s;整单超时至少比 `waitMs` 多 5s |
-| screenshot | — | `screenshot(base64 PNG),width,height` | 截图走屏幕抓取,会 show+focus 浏览器窗 |
+| screenshot | — | `screenshot(base64 PNG),width,height` | 走 WebView2 内部抓帧(`CapturePreview`),窗口在后台/被遮挡也能拍,不抢焦点;抓帧失败才回落屏幕抓取 |
 | new_tab | `url?` | `window` | 窗口没开时会先建窗 + 首标签;不再静默空转 |
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
@@ -122,6 +122,21 @@ AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + �
 `USER_TAKEOVER` / `AWAITING_USER`(web 桥原样回传,不折成 `EXECUTION_FAILED`)。
 模型据此停手,而不是反复重试把用户的点击顶掉。
 
+**控制权只归用户单向收放**(2026-12-03 二轮收紧):`user_taken` 期间 `resume` 也返回
+`USER_TAKEOVER` —— 否则 AI 一句 resume 就能把用户刚接管的控制权抢回去,"接管"是假的。
+只有 AI 自己交出去的 `waiting_user` 才允许 AI 用 `resume` 收回;`user_taken` 必须等用户
+点「交还 AI」。`handoff` 同理:用户已接管时不许 AI 替他交权。
+
+**用户碰页面即接管**:`operating` 期间用户在页面上按下鼠标(`pointerdown`,`isTrusted=true`)
+就自动切 `user_taken`,不用去找胶囊 —— 否则用户想拦 AI 却抢不过它。判据必须是
+`isTrusted`:AI 的 `click_script` 会合成 `pointerdown`(isTrusted=false),否则 AI 每点一次
+就会把自己停掉。工具条自身区域不计入。
+
+**失败即收「AI 操作中」**:动作走错误分支提前返回时,`operating` 复位成 `idle`
+(`lastAction=failed`)并推快照;工具条另有一层 120 秒兜底 —— `operating` 档超过两分钟
+没收到新快照就自动隐藏,AI 断线/崩溃也不会永远亮着假状态。`waiting_user`/`user_taken`
+是"等人",不自动收。
+
 ### 登录墙与敏感动作
 
 - `state` 的 `page.loginWall` 为 true(登录域/登录路径/页面有密码框),模型应先 `handoff`。
@@ -130,6 +145,12 @@ AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + �
 - 模型可传 `risk`(17 类风险之一)走 `browser_confirmation_policy` 四档:
   `handoff_required` → `HANDOFF_REQUIRED`;`always_confirm`/`pre_approval_ok` 未获同意
   → `CONFIRM_REQUIRED`;用户明确同意后带 `preApproved=true` 放行。
+- **不传 risk 也有兜底**(2026-12-03 修):`type` 的文本会先过一遍
+  `classify_sensitive_data`,命中密码/验证码/身份证/银行卡等就当 `transmit_sensitive`
+  拦一次确认。因为模型经常不申报 risk,"忘了说"不该等于"静默送出去"。
+- 中文判定曾是死代码:`\\b(密码|验证码|…)\\b` 在中文里永不成立(中文前后都是 `\\w`,
+  没有 ASCII 词边界),实测"我的密码是abc123"判 False。现已中英分写 —— 英文词保留
+  `\\b` 防 `tokenize` 这类误报,中文词裸写。
 
 ### 与 Browser Hub handoff 的区别
 
@@ -154,7 +175,8 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 只操作**活动标签顶层帧**;跨域 iframe 内的元素点不到。
 - 点击是 DOM 合成事件(`isTrusted=false`)。少数强校验真实指针的站点(如部分
   滑块/签名控件)会拒;此时退回 `computer_mouse_click` 屏幕级方案。
-- 截图是**屏幕抓取**,浏览器窗被遮挡会拍到遮挡物;故截图前会 show+focus。
+- 截图默认走 WebView2 内部抓帧(`CapturePreview`,窗口在后台/被遮挡/最小化都能拿到正确
+  画面,不打断用户);只有内部抓帧失败时才回落屏幕抓取,那一张会 show+focus。
 - 单次动作服务端超时默认 30s(`timeout` 可调);`wait_for_element` 的等待上限 25s,
   整单超时会自动抬到等待上限 + 5s,不会端侧还没返回就被 API 判死。
 - 失焦时 WebView2 会被挂起;所有动作(含 back/forward/reload/home/tab 族)执行前
@@ -288,7 +310,7 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 
 自检里的 `api_chain_probe`(环境变量 `IHUI_DESKTOP_BROWSER_SELFTEST_API=1`)就是给
 发布后复验用的:它用主窗真实 `auth_token` 走 JWT,先查 `/status` 断言
-`desktopBrowserActions≥15`,再发一条 `category='desktop_browser'` 的 `state`,
+`desktopBrowserActions≥18`,再发一条 `category='desktop_browser'` 的 `state`,
 断言回执 `success=true` 且 `executedBy='desktop'`。
 生产主域走 EdgeOne 时 Bearer 头会被边缘折叠,复验可加
 `IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`,让探针直连同一

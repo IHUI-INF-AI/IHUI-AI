@@ -30,9 +30,15 @@
  * 漂移变多);键集缩小 = 向统一收敛,放行。升绝对零的前置 = 存量归零,归零前不判那种红。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import ts from 'typescript'
 import { pathToFileURL } from 'node:url'
+// 2026-12-03:根 node_modules 下没有 typescript(pnpm 只把它装在真正依赖它的包下),
+// 裸 `import ts from 'typescript'` 会 ERR_MODULE_NOT_FOUND —— 级联 verify-props-parity
+// 因此整段崩成"尺子判红"(实测报错只剩 Node 版本行)。改从共享包的确切位置解析;
+// 那里一定装得到(词包/类型构建都要它)。取不到才回落裸导入,错误照旧显式爆出。
+const requireFromShared = createRequire(new URL('../../packages/shared/package.json', import.meta.url))
+const ts = requireFromShared('typescript')
 
 import { INJECTABLE } from './cross-end-screen-props.mjs'
 

@@ -3,49 +3,37 @@
   "removals": [
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "admin.wallboard.alertCountAtLeast"
-      ],
+      "keys": ["admin.wallboard.alertCountAtLeast"],
       "reason": "admin.wallboard.alertCountAtLeast（「告警 ≥{count}」）全仓零消费，且其语义前提不成立：页头的 alertCount = Prometheus 活跃告警数 + 库内 firing 去重名数，两路后端都不截断（promActive 取 AM 全量、firingNames 用 array_agg(distinct)），所以它不是「下限」而是精确值。该键从引入起就从未被 t() 读取（2026-10-31 大屏三面对账实测）。回潮判据：若将来任一告警源改为截断返回，应重新按「下限」语义设计并同时接上限提示，不得只补回键。",
       "until": "2027-10-30"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "admin.wallboard.alertCountAtLeast"
-      ],
+      "keys": ["admin.wallboard.alertCountAtLeast"],
       "reason": "admin.wallboard.alertCountAtLeast（「告警 ≥{count}」）全仓零消费，且其语义前提不成立：页头的 alertCount = Prometheus 活跃告警数 + 库内 firing 去重名数，两路后端都不截断（promActive 取 AM 全量、firingNames 用 array_agg(distinct)），所以它不是「下限」而是精确值。该键从引入起就从未被 t() 读取（2026-10-31 大屏三面对账实测）。回潮判据：若将来任一告警源改为截断返回，应重新按「下限」语义设计并同时接上限提示，不得只补回键。",
       "until": "2027-10-30"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "admin.wallboard.alertCountAtLeast"
-      ],
+      "keys": ["admin.wallboard.alertCountAtLeast"],
       "reason": "admin.wallboard.alertCountAtLeast（「告警 ≥{count}」）全仓零消费，且其语义前提不成立：页头的 alertCount = Prometheus 活跃告警数 + 库内 firing 去重名数，两路后端都不截断（promActive 取 AM 全量、firingNames 用 array_agg(distinct)），所以它不是「下限」而是精确值。该键从引入起就从未被 t() 读取（2026-10-31 大屏三面对账实测）。回潮判据：若将来任一告警源改为截断返回，应重新按「下限」语义设计并同时接上限提示，不得只补回键。",
       "until": "2027-10-30"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "admin.wallboard.alertCountAtLeast"
-      ],
+      "keys": ["admin.wallboard.alertCountAtLeast"],
       "reason": "admin.wallboard.alertCountAtLeast（「告警 ≥{count}」）全仓零消费，且其语义前提不成立：页头的 alertCount = Prometheus 活跃告警数 + 库内 firing 去重名数，两路后端都不截断（promActive 取 AM 全量、firingNames 用 array_agg(distinct)），所以它不是「下限」而是精确值。该键从引入起就从未被 t() 读取（2026-10-31 大屏三面对账实测）。回潮判据：若将来任一告警源改为截断返回，应重新按「下限」语义设计并同时接上限提示，不得只补回键。",
       "until": "2027-10-30"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "admin.wallboard.alertCountAtLeast"
-      ],
+      "keys": ["admin.wallboard.alertCountAtLeast"],
       "reason": "admin.wallboard.alertCountAtLeast（「告警 ≥{count}」）全仓零消费，且其语义前提不成立：页头的 alertCount = Prometheus 活跃告警数 + 库内 firing 去重名数，两路后端都不截断（promActive 取 AM 全量、firingNames 用 array_agg(distinct)），所以它不是「下限」而是精确值。该键从引入起就从未被 t() 读取（2026-10-31 大屏三面对账实测）。回潮判据：若将来任一告警源改为截断返回，应重新按「下限」语义设计并同时接上限提示，不得只补回键。",
       "until": "2027-10-30"
     },
     {
       "file": "packages/i18n/messages/mobile-rn/en.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
@@ -65,9 +53,7 @@
     },
     {
       "file": "packages/i18n/messages/mobile-rn/ja.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
@@ -87,9 +73,7 @@
     },
     {
       "file": "packages/i18n/messages/mobile-rn/ko.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
@@ -109,9 +93,7 @@
     },
     {
       "file": "packages/i18n/messages/mobile-rn/zh-CN.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
@@ -131,9 +113,7 @@
     },
     {
       "file": "packages/i18n/messages/mobile-rn/zh-TW.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
@@ -235,44 +215,31 @@
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "accounts.selectPlatform"
-      ],
+      "keys": ["accounts.selectPlatform"],
       "reason": "枚 19af1cce6c 把扫码弹窗的平台选择改成 pill 网格,删掉了唯一引用 t('accounts.selectPlatform')(该枚 ScanLoginDialog.tsx 的差分里就是那一行 -),键留在五个 web 语言包 ⇒ pre-commit 批外步骤「i18n 死 key 扫描」判红并挡住每一次提交(§12f:红在干净 HEAD 上须先修,否则各会话合法 --no-verify、该枚提交上全部守门作废)。引用面复验口径:该键在 HEAD 的代码面零命中(除语言包自身),且无 t(`accounts.${…}`) / useTranslations('accounts') 动态拼接;同叶名的 publish.accounts.selectPlatform 与 publish.preview.selectPlatform 两档仍在位(有人用),只摘顶层 accounts 这一条。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "eduPoints.totalChannels"
-      ],
+      "keys": ["eduPoints.totalChannels"],
       "reason": "eduPoints 总览卡「渠道总数」与「启用渠道」同值冒充(G-978077):/api/edu-points/channels 只返回启用渠道,两卡读数恒等是假数据,已删重复卡 — 该键零消费者,按门 121 出口②删键。回潮判据:若引入真实的全量渠道数据源,须连卡片一起恢复。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "messageInput.stop"
-      ],
+      "keys": ["messageInput.stop"],
       "reason": "messageInput 命名空间在 web 端零消费方(scan-dead-i18n-keys 死键判定 + git grep 佐证),stop 为旧输入框停止按钮遗留,无契约测试钉住 —— G-978070 清账删除。",
       "until": "2027-10-01"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "restoring",
-        "confirmTitle",
-        "restoreSuccess",
-        "restoreFailed"
-      ],
+      "keys": ["restoring", "confirmTitle", "restoreSuccess", "restoreFailed"],
       "reason": "这四条是恢复链旧文案族,消费者 CheckpointRewindPanel 已把整条恢复/回滚链改名为 undoPreparing/undoSucceeded/undoFailed/undoConfirm 族(2026-10-01 在飞改造现读),四键在全仓零引用(git grep 现读,唯一命中是语言包自身);留词即留无人渲染的死文案,且五语言一致缩水横向 parity 看不见,故按 KR 出口②显式声明。回潮判据:若恢复「还原中/确认标题/还原成功/还原失败」这组旧措辞,须连同组件一起恢复并按当次文案重写,不得只补词。",
       "until": "2027-10-01"
     },
@@ -445,44 +412,31 @@
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "accounts.selectPlatform"
-      ],
+      "keys": ["accounts.selectPlatform"],
       "reason": "枚 19af1cce6c 把扫码弹窗的平台选择改成 pill 网格,删掉了唯一引用 t('accounts.selectPlatform')(该枚 ScanLoginDialog.tsx 的差分里就是那一行 -),键留在五个 web 语言包 ⇒ pre-commit 批外步骤「i18n 死 key 扫描」判红并挡住每一次提交(§12f:红在干净 HEAD 上须先修,否则各会话合法 --no-verify、该枚提交上全部守门作废)。引用面复验口径:该键在 HEAD 的代码面零命中(除语言包自身),且无 t(`accounts.${…}`) / useTranslations('accounts') 动态拼接;同叶名的 publish.accounts.selectPlatform 与 publish.preview.selectPlatform 两档仍在位(有人用),只摘顶层 accounts 这一条。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "eduPoints.totalChannels"
-      ],
+      "keys": ["eduPoints.totalChannels"],
       "reason": "eduPoints 总览卡「渠道总数」与「启用渠道」同值冒充(G-978077):/api/edu-points/channels 只返回启用渠道,两卡读数恒等是假数据,已删重复卡 — 该键零消费者,按门 121 出口②删键。回潮判据:若引入真实的全量渠道数据源,须连卡片一起恢复。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "messageInput.stop"
-      ],
+      "keys": ["messageInput.stop"],
       "reason": "messageInput 命名空间在 web 端零消费方(scan-dead-i18n-keys 死键判定 + git grep 佐证),stop 为旧输入框停止按钮遗留,无契约测试钉住 —— G-978070 清账删除。",
       "until": "2027-10-01"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "restoring",
-        "confirmTitle",
-        "restoreSuccess",
-        "restoreFailed"
-      ],
+      "keys": ["restoring", "confirmTitle", "restoreSuccess", "restoreFailed"],
       "reason": "这四条是恢复链旧文案族,消费者 CheckpointRewindPanel 已把整条恢复/回滚链改名为 undoPreparing/undoSucceeded/undoFailed/undoConfirm 族(2026-10-01 在飞改造现读),四键在全仓零引用(git grep 现读,唯一命中是语言包自身);留词即留无人渲染的死文案,且五语言一致缩水横向 parity 看不见,故按 KR 出口②显式声明。回潮判据:若恢复「还原中/确认标题/还原成功/还原失败」这组旧措辞,须连同组件一起恢复并按当次文案重写,不得只补词。",
       "until": "2027-10-01"
     },
@@ -655,44 +609,31 @@
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "accounts.selectPlatform"
-      ],
+      "keys": ["accounts.selectPlatform"],
       "reason": "枚 19af1cce6c 把扫码弹窗的平台选择改成 pill 网格,删掉了唯一引用 t('accounts.selectPlatform')(该枚 ScanLoginDialog.tsx 的差分里就是那一行 -),键留在五个 web 语言包 ⇒ pre-commit 批外步骤「i18n 死 key 扫描」判红并挡住每一次提交(§12f:红在干净 HEAD 上须先修,否则各会话合法 --no-verify、该枚提交上全部守门作废)。引用面复验口径:该键在 HEAD 的代码面零命中(除语言包自身),且无 t(`accounts.${…}`) / useTranslations('accounts') 动态拼接;同叶名的 publish.accounts.selectPlatform 与 publish.preview.selectPlatform 两档仍在位(有人用),只摘顶层 accounts 这一条。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "eduPoints.totalChannels"
-      ],
+      "keys": ["eduPoints.totalChannels"],
       "reason": "eduPoints 总览卡「渠道总数」与「启用渠道」同值冒充(G-978077):/api/edu-points/channels 只返回启用渠道,两卡读数恒等是假数据,已删重复卡 — 该键零消费者,按门 121 出口②删键。回潮判据:若引入真实的全量渠道数据源,须连卡片一起恢复。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "messageInput.stop"
-      ],
+      "keys": ["messageInput.stop"],
       "reason": "messageInput 命名空间在 web 端零消费方(scan-dead-i18n-keys 死键判定 + git grep 佐证),stop 为旧输入框停止按钮遗留,无契约测试钉住 —— G-978070 清账删除。",
       "until": "2027-10-01"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "restoring",
-        "confirmTitle",
-        "restoreSuccess",
-        "restoreFailed"
-      ],
+      "keys": ["restoring", "confirmTitle", "restoreSuccess", "restoreFailed"],
       "reason": "这四条是恢复链旧文案族,消费者 CheckpointRewindPanel 已把整条恢复/回滚链改名为 undoPreparing/undoSucceeded/undoFailed/undoConfirm 族(2026-10-01 在飞改造现读),四键在全仓零引用(git grep 现读,唯一命中是语言包自身);留词即留无人渲染的死文案,且五语言一致缩水横向 parity 看不见,故按 KR 出口②显式声明。回潮判据:若恢复「还原中/确认标题/还原成功/还原失败」这组旧措辞,须连同组件一起恢复并按当次文案重写,不得只补词。",
       "until": "2027-10-01"
     },
@@ -865,44 +806,31 @@
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "accounts.selectPlatform"
-      ],
+      "keys": ["accounts.selectPlatform"],
       "reason": "枚 19af1cce6c 把扫码弹窗的平台选择改成 pill 网格,删掉了唯一引用 t('accounts.selectPlatform')(该枚 ScanLoginDialog.tsx 的差分里就是那一行 -),键留在五个 web 语言包 ⇒ pre-commit 批外步骤「i18n 死 key 扫描」判红并挡住每一次提交(§12f:红在干净 HEAD 上须先修,否则各会话合法 --no-verify、该枚提交上全部守门作废)。引用面复验口径:该键在 HEAD 的代码面零命中(除语言包自身),且无 t(`accounts.${…}`) / useTranslations('accounts') 动态拼接;同叶名的 publish.accounts.selectPlatform 与 publish.preview.selectPlatform 两档仍在位(有人用),只摘顶层 accounts 这一条。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "eduPoints.totalChannels"
-      ],
+      "keys": ["eduPoints.totalChannels"],
       "reason": "eduPoints 总览卡「渠道总数」与「启用渠道」同值冒充(G-978077):/api/edu-points/channels 只返回启用渠道,两卡读数恒等是假数据,已删重复卡 — 该键零消费者,按门 121 出口②删键。回潮判据:若引入真实的全量渠道数据源,须连卡片一起恢复。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "messageInput.stop"
-      ],
+      "keys": ["messageInput.stop"],
       "reason": "messageInput 命名空间在 web 端零消费方(scan-dead-i18n-keys 死键判定 + git grep 佐证),stop 为旧输入框停止按钮遗留,无契约测试钉住 —— G-978070 清账删除。",
       "until": "2027-10-01"
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "restoring",
-        "confirmTitle",
-        "restoreSuccess",
-        "restoreFailed"
-      ],
+      "keys": ["restoring", "confirmTitle", "restoreSuccess", "restoreFailed"],
       "reason": "这四条是恢复链旧文案族,消费者 CheckpointRewindPanel 已把整条恢复/回滚链改名为 undoPreparing/undoSucceeded/undoFailed/undoConfirm 族(2026-10-01 在飞改造现读),四键在全仓零引用(git grep 现读,唯一命中是语言包自身);留词即留无人渲染的死文案,且五语言一致缩水横向 parity 看不见,故按 KR 出口②显式声明。回潮判据:若恢复「还原中/确认标题/还原成功/还原失败」这组旧措辞,须连同组件一起恢复并按当次文案重写,不得只补词。",
       "until": "2027-10-01"
     },
@@ -1075,54 +1003,37 @@
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "courseFilter.category",
-        "courseFilter.level",
-        "courseFilter.level_label"
-      ],
+      "keys": ["courseFilter.category", "courseFilter.level", "courseFilter.level_label"],
       "reason": "这三条是 2026-09-27 批量补键提交 9e9612e148 只落进 zh-TW 一份的孤儿:五语言里只有 zh-TW 有(基准 zh-CN 与 en/ja/ko 均无,实测逐档量 courseFilter 键集:zh-TW 12 键 vs 其余四档各 9 键),因此守门 2n-web 的 parity 判红 —— 而 parity 是 zh-CN 为基准的横向判据,给 zh-CN/en/ja/ko 补写文案等于为无人渲染的键凭空发明四种语言的界面文字。引用面实测:apps/ 与 packages/ 内没有任何一处引用 web 侧 courseFilter 命名空间(`git grep courseFilter` 的非语言包命中全在 mobile-rn 与 packages/app,读的是 mobile-rn 自己那份,且那边也不含这三个键),所以删掉不丢任何会被渲染的文字。回潮判据:若繁体端真要做课程筛选的分类/难度下拉,应连同其余四语言一起按当次文案重新登记,而不是只补 zh-TW 一份。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "studyPublish.title"
-      ],
+      "keys": ["studyPublish.title"],
       "reason": "web 与 mobile-rn 两面的 studyPublish 命名空间只剩一个 title 键,而全仓对 studyPublish 的引用为 0(git grep 全量,除 packages/i18n/messages/ 自身外零命中,含 packages/、deploy/ 与测试面)。最后一个消费者由 3acac2bdcb(2026-09-28,GA7 后续① 双层页头收敛)移除 —— 那枚提交删掉了画这个页头的分支,文案留在原地,于是守门 2i(dead-key)在**干净 HEAD** 上判红并挡住每一次提交,而它的批外位置让全部 183 道门都要陪着被跳(§12e/§12f 同型)。回潮判据:若重新引入「发布课程」这一屏,须连同页头与文案一起恢复并按当次措辞重写,不得只补词。",
       "until": "2027-09-27"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "accounts.selectPlatform"
-      ],
+      "keys": ["accounts.selectPlatform"],
       "reason": "枚 19af1cce6c 把扫码弹窗的平台选择改成 pill 网格,删掉了唯一引用 t('accounts.selectPlatform')(该枚 ScanLoginDialog.tsx 的差分里就是那一行 -),键留在五个 web 语言包 ⇒ pre-commit 批外步骤「i18n 死 key 扫描」判红并挡住每一次提交(§12f:红在干净 HEAD 上须先修,否则各会话合法 --no-verify、该枚提交上全部守门作废)。引用面复验口径:该键在 HEAD 的代码面零命中(除语言包自身),且无 t(`accounts.${…}`) / useTranslations('accounts') 动态拼接;同叶名的 publish.accounts.selectPlatform 与 publish.preview.selectPlatform 两档仍在位(有人用),只摘顶层 accounts 这一条。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "eduPoints.totalChannels"
-      ],
+      "keys": ["eduPoints.totalChannels"],
       "reason": "eduPoints 总览卡「渠道总数」与「启用渠道」同值冒充(G-978077):/api/edu-points/channels 只返回启用渠道,两卡读数恒等是假数据,已删重复卡 — 该键零消费者,按门 121 出口②删键。回潮判据:若引入真实的全量渠道数据源,须连卡片一起恢复。",
       "until": "2027-09-30"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "messageInput.stop"
-      ],
+      "keys": ["messageInput.stop"],
       "reason": "messageInput 命名空间在 web 端零消费方(scan-dead-i18n-keys 死键判定 + git grep 佐证),stop 为旧输入框停止按钮遗留,无契约测试钉住 —— G-978070 清账删除。",
       "until": "2027-10-01"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "restoring",
-        "confirmTitle",
-        "restoreSuccess",
-        "restoreFailed"
-      ],
+      "keys": ["restoring", "confirmTitle", "restoreSuccess", "restoreFailed"],
       "reason": "这四条是恢复链旧文案族,消费者 CheckpointRewindPanel 已把整条恢复/回滚链改名为 undoPreparing/undoSucceeded/undoFailed/undoConfirm 族(2026-10-01 在飞改造现读),四键在全仓零引用(git grep 现读,唯一命中是语言包自身);留词即留无人渲染的死文案,且五语言一致缩水横向 parity 看不见,故按 KR 出口②显式声明。回潮判据:若恢复「还原中/确认标题/还原成功/还原失败」这组旧措辞,须连同组件一起恢复并按当次文案重写,不得只补词。",
       "until": "2027-10-01"
     },
@@ -1518,46 +1429,31 @@
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "checkin.schedulerNextRun",
-        "checkin.schedulerNextRunQoder"
-      ],
+      "keys": ["checkin.schedulerNextRun", "checkin.schedulerNextRunQoder"],
       "reason": "2026-10-12 机主要求:签到助手页的「自动签到已开启」徽章移到标题下方弱化展示,且不再显示下次执行时间 ⇒ 唯一消费方 apps/web/app/(main)/checkin/page.tsx 已删掉两处 t() 引用(该徽章只留状态文案 schedulerEnabled/schedulerDisabled),两键在 web 取材面零引用,留词即死键。回潮判据:若恢复下次执行时间展示,须按当次措辞重写(含 Qoder 分片),不得只补词。",
       "until": "2027-10-12"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "checkin.schedulerNextRun",
-        "checkin.schedulerNextRunQoder"
-      ],
+      "keys": ["checkin.schedulerNextRun", "checkin.schedulerNextRunQoder"],
       "reason": "同 zh-CN:签到助手调度徽章 2026-10-12 改为标题下方弱化纯状态展示(机主要求),不再显示下次执行时间,checkin/page.tsx 中两处 t() 引用已删,web 取材面零引用。回潮判据:若恢复时间展示须按当次措辞重写,不得只补词。",
       "until": "2027-10-12"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "checkin.schedulerNextRun",
-        "checkin.schedulerNextRunQoder"
-      ],
+      "keys": ["checkin.schedulerNextRun", "checkin.schedulerNextRunQoder"],
       "reason": "同 zh-CN:签到助手调度徽章 2026-10-12 改为标题下方弱化纯状态展示(机主要求),不再显示下次执行时间,checkin/page.tsx 中两处 t() 引用已删,web 取材面零引用。回潮判据:若恢复时间展示须按当次措辞重写,不得只补词。",
       "until": "2027-10-12"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "checkin.schedulerNextRun",
-        "checkin.schedulerNextRunQoder"
-      ],
+      "keys": ["checkin.schedulerNextRun", "checkin.schedulerNextRunQoder"],
       "reason": "同 zh-CN:签到助手调度徽章 2026-10-12 改为标题下方弱化纯状态展示(机主要求),不再显示下次执行时间,checkin/page.tsx 中两处 t() 引用已删,web 取材面零引用。回潮判据:若恢复时间展示须按当次措辞重写,不得只补词。",
       "until": "2027-10-12"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "checkin.schedulerNextRun",
-        "checkin.schedulerNextRunQoder"
-      ],
+      "keys": ["checkin.schedulerNextRun", "checkin.schedulerNextRunQoder"],
       "reason": "同 zh-CN:签到助手调度徽章 2026-10-12 改为标题下方弱化纯状态展示(机主要求),不再显示下次执行时间,checkin/page.tsx 中两处 t() 引用已删,web 取材面零引用。回潮判据:若恢复时间展示须按当次措辞重写,不得只补词。",
       "until": "2027-10-12"
     },
@@ -1833,41 +1729,31 @@
     },
     {
       "file": "packages/i18n/messages/miniapp-taro/zh-CN.json",
-      "keys": [
-        "about.introFallback"
-      ],
+      "keys": ["about.introFallback"],
       "reason": "2026-10-22 CI「i18n Dead Key Audit」收口:about.introFallback 在 HEAD 面与工作树面上全仓零引用(git grep -F introFallback 只命中五份语言包自身,apps/miniapp-taro/src 内 about 页现用 heroSubtitle/storyP1/storyP2 一族,无任何 t('about.introFallback') 或动态前缀 about. 的取词点)。同批五语言删除保持 parity,派生离线载荷已由 scripts/gen-i18n-compressed.mjs 重派(守门 105 group i18n 对账)。回潮判据:若 about 页要恢复兜底简介文案,须按当次措辞重新补齐五语言,不得只补 zh-CN。",
       "until": "2027-10-22"
     },
     {
       "file": "packages/i18n/messages/miniapp-taro/en.json",
-      "keys": [
-        "about.introFallback"
-      ],
+      "keys": ["about.introFallback"],
       "reason": "2026-10-22 CI「i18n Dead Key Audit」收口:about.introFallback 在 HEAD 面与工作树面上全仓零引用(git grep -F introFallback 只命中五份语言包自身,apps/miniapp-taro/src 内 about 页现用 heroSubtitle/storyP1/storyP2 一族,无任何 t('about.introFallback') 或动态前缀 about. 的取词点)。同批五语言删除保持 parity,派生离线载荷已由 scripts/gen-i18n-compressed.mjs 重派(守门 105 group i18n 对账)。回潮判据:若 about 页要恢复兜底简介文案,须按当次措辞重新补齐五语言,不得只补 zh-CN。",
       "until": "2027-10-22"
     },
     {
       "file": "packages/i18n/messages/miniapp-taro/ja.json",
-      "keys": [
-        "about.introFallback"
-      ],
+      "keys": ["about.introFallback"],
       "reason": "2026-10-22 CI「i18n Dead Key Audit」收口:about.introFallback 在 HEAD 面与工作树面上全仓零引用(git grep -F introFallback 只命中五份语言包自身,apps/miniapp-taro/src 内 about 页现用 heroSubtitle/storyP1/storyP2 一族,无任何 t('about.introFallback') 或动态前缀 about. 的取词点)。同批五语言删除保持 parity,派生离线载荷已由 scripts/gen-i18n-compressed.mjs 重派(守门 105 group i18n 对账)。回潮判据:若 about 页要恢复兜底简介文案,须按当次措辞重新补齐五语言,不得只补 zh-CN。",
       "until": "2027-10-22"
     },
     {
       "file": "packages/i18n/messages/miniapp-taro/ko.json",
-      "keys": [
-        "about.introFallback"
-      ],
+      "keys": ["about.introFallback"],
       "reason": "2026-10-22 CI「i18n Dead Key Audit」收口:about.introFallback 在 HEAD 面与工作树面上全仓零引用(git grep -F introFallback 只命中五份语言包自身,apps/miniapp-taro/src 内 about 页现用 heroSubtitle/storyP1/storyP2 一族,无任何 t('about.introFallback') 或动态前缀 about. 的取词点)。同批五语言删除保持 parity,派生离线载荷已由 scripts/gen-i18n-compressed.mjs 重派(守门 105 group i18n 对账)。回潮判据:若 about 页要恢复兜底简介文案,须按当次措辞重新补齐五语言,不得只补 zh-CN。",
       "until": "2027-10-22"
     },
     {
       "file": "packages/i18n/messages/miniapp-taro/zh-TW.json",
-      "keys": [
-        "about.introFallback"
-      ],
+      "keys": ["about.introFallback"],
       "reason": "2026-10-22 CI「i18n Dead Key Audit」收口:about.introFallback 在 HEAD 面与工作树面上全仓零引用(git grep -F introFallback 只命中五份语言包自身,apps/miniapp-taro/src 内 about 页现用 heroSubtitle/storyP1/storyP2 一族,无任何 t('about.introFallback') 或动态前缀 about. 的取词点)。同批五语言删除保持 parity,派生离线载荷已由 scripts/gen-i18n-compressed.mjs 重派(守门 105 group i18n 对账)。回潮判据:若 about 页要恢复兜底简介文案,须按当次措辞重新补齐五语言,不得只补 zh-CN。",
       "until": "2027-10-22"
     },
@@ -2038,49 +1924,37 @@
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "openOnGitcode"
-      ],
+      "keys": ["openOnGitcode"],
       "reason": "openOnGitcode 随 GitCode 镜像渠道废弃删除(该渠道已不再提供)。同条曾一并声明 openOnGitee,但 2026-11-11 机主令恢复 Gitee 国内主通道,openOnGitee 已在五语言全部补回(SiteFooter 的 Gitee 行消费),故从声明中撤出、仅保留 GitCode。回潮判据:若恢复 GitCode 镜像须先推翻弃用令。",
       "until": "2027-10-24"
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "modelIncome.withdrawModal.close"
-      ],
+      "keys": ["modelIncome.withdrawModal.close"],
       "reason": "modelIncome.withdrawModal.close(「关闭」)全仓零消费:ModelIncomeScreen.tsx:215 的关闭按钮实际取 common.cancel;git log -S 仅命中补词提交 18b26c7d7a,源码自引入起从未消费该键。回潮判据:若提现弹窗将来恢复独立关闭文案,须按当次 UI 重新接线并五语言补齐,不得只补回键。",
       "until": "2027-11-02"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "modelIncome.withdrawModal.close"
-      ],
+      "keys": ["modelIncome.withdrawModal.close"],
       "reason": "同 zh-CN:modelIncome.withdrawModal.close(「关闭」)全仓零消费:ModelIncomeScreen.tsx:215 的关闭按钮实际取 common.cancel;git log -S 仅命中补词提交 18b26c7d7a,源码自引入起从未消费该键。回潮判据:若提现弹窗将来恢复独立关闭文案,须按当次 UI 重新接线并五语言补齐,不得只补回键。",
       "until": "2027-11-02"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "modelIncome.withdrawModal.close"
-      ],
+      "keys": ["modelIncome.withdrawModal.close"],
       "reason": "同 zh-CN:modelIncome.withdrawModal.close(「关闭」)全仓零消费:ModelIncomeScreen.tsx:215 的关闭按钮实际取 common.cancel;git log -S 仅命中补词提交 18b26c7d7a,源码自引入起从未消费该键。回潮判据:若提现弹窗将来恢复独立关闭文案,须按当次 UI 重新接线并五语言补齐,不得只补回键。",
       "until": "2027-11-02"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "modelIncome.withdrawModal.close"
-      ],
+      "keys": ["modelIncome.withdrawModal.close"],
       "reason": "同 zh-CN:modelIncome.withdrawModal.close(「关闭」)全仓零消费:ModelIncomeScreen.tsx:215 的关闭按钮实际取 common.cancel;git log -S 仅命中补词提交 18b26c7d7a,源码自引入起从未消费该键。回潮判据:若提现弹窗将来恢复独立关闭文案,须按当次 UI 重新接线并五语言补齐,不得只补回键。",
       "until": "2027-11-02"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "modelIncome.withdrawModal.close"
-      ],
+      "keys": ["modelIncome.withdrawModal.close"],
       "reason": "同 zh-CN:modelIncome.withdrawModal.close(「关闭」)全仓零消费:ModelIncomeScreen.tsx:215 的关闭按钮实际取 common.cancel;git log -S 仅命中补词提交 18b26c7d7a,源码自引入起从未消费该键。回潮判据:若提现弹窗将来恢复独立关闭文案,须按当次 UI 重新接线并五语言补齐,不得只补回键。",
       "until": "2027-11-02"
     },
@@ -2931,46 +2805,31 @@
     },
     {
       "file": "packages/i18n/messages/web/zh-CN.json",
-      "keys": [
-        "examResult.correct",
-        "examResult.wrongQuestions"
-      ],
+      "keys": ["examResult.correct", "examResult.wrongQuestions"],
       "reason": "2026-11-07 web 死键审计实测两键全仓静态引用为 0：同命名空间唯一消费者 apps/web/app/(main)/exam/[id]/result/PageClient.tsx 已改读 shared 的 exam.result.*（经 adapter 映射），旧结果页实现里的「答对 {count}/{total}」与「错题」两键自迁移后无人再读。回潮判据：若结果页恢复答对计数或错题分节标题，须按当时措辞重新接入 t() 并同步五语言，不得只补空键。",
       "until": "2027-11-08"
     },
     {
       "file": "packages/i18n/messages/web/zh-TW.json",
-      "keys": [
-        "examResult.correct",
-        "examResult.wrongQuestions"
-      ],
+      "keys": ["examResult.correct", "examResult.wrongQuestions"],
       "reason": "2026-11-07 web 死键审计实测两键全仓静态引用为 0：同命名空间唯一消费者 apps/web/app/(main)/exam/[id]/result/PageClient.tsx 已改读 shared 的 exam.result.*（经 adapter 映射），旧结果页实现里的「答對 {count}/{total}」与「錯題」两键自迁移后无人再读。回潮判据：若结果页恢复答对计数或错题分节标题，须按当时措辞重新接入 t() 并同步五语言，不得只补空键。",
       "until": "2027-11-08"
     },
     {
       "file": "packages/i18n/messages/web/en.json",
-      "keys": [
-        "examResult.correct",
-        "examResult.wrongQuestions"
-      ],
+      "keys": ["examResult.correct", "examResult.wrongQuestions"],
       "reason": "2026-11-07 web 死键审计实测两键全仓静态引用为 0：同命名空间唯一消费者 apps/web/app/(main)/exam/[id]/result/PageClient.tsx 已改读 shared 的 exam.result.*（经 adapter 映射），旧结果页实现里的 Correct {count}/{total} 与 Wrong answers 两键自迁移后无人再读。回潮判据：若结果页恢复答对计数或错题分节标题，须按当时措辞重新接入 t() 并同步五语言，不得只补空键。",
       "until": "2027-11-08"
     },
     {
       "file": "packages/i18n/messages/web/ja.json",
-      "keys": [
-        "examResult.correct",
-        "examResult.wrongQuestions"
-      ],
+      "keys": ["examResult.correct", "examResult.wrongQuestions"],
       "reason": "2026-11-07 web 死键审计实测两键全仓静态引用为 0：同命名空间唯一消费者 apps/web/app/(main)/exam/[id]/result/PageClient.tsx 已改读 shared 的 exam.result.*（经 adapter 映射），旧结果页实现里的「正解 {count}/{total}」与「誤答」两键自迁移后无人再读。回潮判据：若结果页恢复答对计数或错题分节标题，须按当时措辞重新接入 t() 并同步五语言，不得只补空键。",
       "until": "2027-11-08"
     },
     {
       "file": "packages/i18n/messages/web/ko.json",
-      "keys": [
-        "examResult.correct",
-        "examResult.wrongQuestions"
-      ],
+      "keys": ["examResult.correct", "examResult.wrongQuestions"],
       "reason": "2026-11-07 web 死键审计实测两键全仓静态引用为 0：同命名空间唯一消费者 apps/web/app/(main)/exam/[id]/result/PageClient.tsx 已改读 shared 的 exam.result.*（经 adapter 映射），旧结果页实现里的「정답 {count}/{total}」与「오답」两键自迁移后无人再读。回潮判据：若结果页恢复答对计数或错题分节标题，须按当时措辞重新接入 t() 并同步五语言，不得只补空键。",
       "until": "2027-11-08"
     },
@@ -15212,6 +15071,146 @@
         "hub.unread"
       ],
       "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "auth.backToHome",
+        "auth.qrFallbackHint",
+        "auth.qrFallbackOr",
+        "auth.qrFallbackReload",
+        "auth.qrSwitchToAccount",
+        "chat.modelPoolOps",
+        "chat.modelPoolPersonal",
+        "chat.modelRouteCount",
+        "chat.modelScopeAutoDisabled",
+        "chat.modelScopeLabel",
+        "chat.modelScopeOpsHint",
+        "chat.modelScopePersonal",
+        "chat.modelScopePersonalEmpty",
+        "chat.modelScopePersonalHint",
+        "chat.modelScopePlatformOps",
+        "chat.vendor.poolOps",
+        "chat.vendor.poolPersonal",
+        "domainHub.emptyNoPermission",
+        "domainHub.emptyNoPermissionHint",
+        "domainHub.goLogin",
+        "nav.master"
+      ],
+      "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "auth.backToHome",
+        "auth.qrFallbackHint",
+        "auth.qrFallbackOr",
+        "auth.qrFallbackReload",
+        "auth.qrSwitchToAccount",
+        "chat.modelPoolOps",
+        "chat.modelPoolPersonal",
+        "chat.modelRouteCount",
+        "chat.modelScopeAutoDisabled",
+        "chat.modelScopeLabel",
+        "chat.modelScopeOpsHint",
+        "chat.modelScopePersonal",
+        "chat.modelScopePersonalEmpty",
+        "chat.modelScopePersonalHint",
+        "chat.modelScopePlatformOps",
+        "chat.vendor.poolOps",
+        "chat.vendor.poolPersonal",
+        "domainHub.emptyNoPermission",
+        "domainHub.emptyNoPermissionHint",
+        "domainHub.goLogin",
+        "nav.master"
+      ],
+      "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "auth.backToHome",
+        "auth.qrFallbackHint",
+        "auth.qrFallbackOr",
+        "auth.qrFallbackReload",
+        "auth.qrSwitchToAccount",
+        "chat.modelPoolOps",
+        "chat.modelPoolPersonal",
+        "chat.modelRouteCount",
+        "chat.modelScopeAutoDisabled",
+        "chat.modelScopeLabel",
+        "chat.modelScopeOpsHint",
+        "chat.modelScopePersonal",
+        "chat.modelScopePersonalEmpty",
+        "chat.modelScopePersonalHint",
+        "chat.modelScopePlatformOps",
+        "chat.vendor.poolOps",
+        "chat.vendor.poolPersonal",
+        "domainHub.emptyNoPermission",
+        "domainHub.emptyNoPermissionHint",
+        "domainHub.goLogin",
+        "nav.master"
+      ],
+      "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "auth.backToHome",
+        "auth.qrFallbackHint",
+        "auth.qrFallbackOr",
+        "auth.qrFallbackReload",
+        "auth.qrSwitchToAccount",
+        "chat.modelPoolOps",
+        "chat.modelPoolPersonal",
+        "chat.modelRouteCount",
+        "chat.modelScopeAutoDisabled",
+        "chat.modelScopeLabel",
+        "chat.modelScopeOpsHint",
+        "chat.modelScopePersonal",
+        "chat.modelScopePersonalEmpty",
+        "chat.modelScopePersonalHint",
+        "chat.modelScopePlatformOps",
+        "chat.vendor.poolOps",
+        "chat.vendor.poolPersonal",
+        "domainHub.emptyNoPermission",
+        "domainHub.emptyNoPermissionHint",
+        "domainHub.goLogin",
+        "nav.master"
+      ],
+      "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "auth.backToHome",
+        "auth.qrFallbackHint",
+        "auth.qrFallbackOr",
+        "auth.qrFallbackReload",
+        "auth.qrSwitchToAccount",
+        "chat.modelPoolOps",
+        "chat.modelPoolPersonal",
+        "chat.modelRouteCount",
+        "chat.modelScopeAutoDisabled",
+        "chat.modelScopeLabel",
+        "chat.modelScopeOpsHint",
+        "chat.modelScopePersonal",
+        "chat.modelScopePersonalEmpty",
+        "chat.modelScopePersonalHint",
+        "chat.modelScopePlatformOps",
+        "chat.vendor.poolOps",
+        "chat.vendor.poolPersonal",
+        "domainHub.emptyNoPermission",
+        "domainHub.emptyNoPermissionHint",
+        "domainHub.goLogin",
+        "nav.master"
+      ],
+      "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
       "until": "2027-12-03"
     }
   ]

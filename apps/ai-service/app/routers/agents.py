@@ -960,6 +960,54 @@ _PLAN_TOOL_ALIASES: dict[str, str] = {
     "find": "file_search",
 }
 
+# run_tool_plan 的“只读”承诺必须在执行前真的守住：此前只挡了高危名单，
+# 财务/人事动作型工具不在高危名单里，模型仍可经计划器一次改多笔账。
+# 这里用保守白名单，新增只读工具必须显式登记；写工具、生成工具、外发工具
+# 一律不进来，模型要写就单独调用并走原审批门。
+_PLAN_READ_ONLY_PREFIXES: tuple[str, ...] = (
+    "list_",
+    "read_",
+    "get_",
+    "search_",
+    "hr_my_",
+    "edu_my_",
+)
+_PLAN_READ_ONLY_EXACT: frozenset[str] = frozenset(
+    {
+        "file_search",
+        "session_search",
+        "web_search",
+        "image_search",
+        "vision_analyze",
+        "browser_navigate",
+        "browser_screenshot",
+        "browser_extract_dom",
+        "browser_get_attribute",
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_list_tabs",
+        "browser_get_page_info",
+        "browser_wait_for_element",
+        "parse_document",
+        "document_tables",
+        "sheet_formula_eval",
+        "sheet_formula_validate",
+        "knowledge_lookup",
+        "context_recall",
+        "inspect_codebase",
+        "bg_task_status",
+        "workflow_instance_status",
+        "todo_read",
+        "social_insurance_calc",
+        "edu_list_arrears",
+        "edu_payment_summary",
+    }
+)
+
+
+def _is_plan_read_only(name: str) -> bool:
+    return name in _PLAN_READ_ONLY_EXACT or name.startswith(_PLAN_READ_ONLY_PREFIXES)
+
 
 def _canonical_plan_tool_name(name: str, scope: set[str]) -> str:
     """把模型常见的只读工具写法收口成真实工具名。
@@ -1052,6 +1100,13 @@ def _build_run_tool_plan_tool(
                     "ok": False,
                     "errorCode": "TOOL_NOT_PLANNABLE",
                     "error": f"step[{index}] 不允许经 run_tool_plan 调用: {name}",
+                    "step": index,
+                }
+            if not _is_plan_read_only(name):
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_READ_ONLY",
+                    "error": f"step[{index}] 不是只读工具，不能经 run_tool_plan 执行: {name}",
                     "step": index,
                 }
             if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
@@ -1169,8 +1224,8 @@ def _build_run_tool_plan_tool(
     return ToolDefinition(
         name="run_tool_plan",
         description=(
-            "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个只读工具，"
-            "每个步骤先做参数 schema 校验；高危工具/元工具不可经本工具调用。"
+            "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个只读白名单内工具，"
+            "每个步骤先做参数 schema 校验；高危工具/元工具/写动作工具不可经本工具调用。"
             "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
             "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
             "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"

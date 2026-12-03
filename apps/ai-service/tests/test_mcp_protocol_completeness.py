@@ -795,6 +795,24 @@ class TestToolAnnotations:
             "present_files",
             "generate_chart",
             "generate_report",
+            "finance_ledger_ops",
+            "finance_tax_ops",
+            "hr_lifecycle_ops",
+            "hr_payout_ops",
+            "hr_gap_ops",
+            "ai_tutor",
+            "search_knowledge",
+            "hr_my_payroll",
+            "hr_my_payroll_periods",
+            "hr_my_attendance",
+            "hr_my_leaves",
+            "hr_payroll_calc",
+            "hr_insurance_readiness",
+            "parse_document",
+            "extract_document_assets",
+            "document_tables",
+            "sheet_formula_eval",
+            "sheet_formula_validate",
         }
         for tool in tools:
             if tool["name"] in with_schema:
@@ -827,6 +845,7 @@ class TestToolAnnotations:
         with_schema = {t.name for t in listed.tools if t.output_schema}
         # 自诊断三件套由 SDK 推导;核心读工具走共享输出契约(与带内层同源)。
         assert with_schema <= export.SELF_DIAGNOSTIC_TOOLS | {
+            "ask_user_question",
             "read_file",
             "list_files",
             "file_search",
@@ -845,6 +864,9 @@ class TestToolAnnotations:
             "browser_navigate",
             "browser_screenshot",
             "generate_chart",
+            "parse_document",
+            "extract_document_assets",
+            "document_tables",
         }
         # 注册了契约的工具必须是“结果恒带 ok/tool”的已知形状，异构代理工具不硬套。
         for tool in listed.tools:

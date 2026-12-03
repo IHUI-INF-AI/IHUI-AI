@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "generatedAt": "2026-11-30T23:10:20.633Z",
+  "generatedAt": "2026-12-03T15:01:12.423Z",
   "dataClasses": [
     "compute",
     "scoped-read",
@@ -61,12 +61,14 @@
       "billable": false,
       "thirdPartyEligible": true,
       "idempotencyRequired": false,
-      "description": "读取调用者可见的 Agent 清单与详情",
+      "description": "读取调用者可见的 Agent 清单与详情,并向用户发起交互式提问",
       "routes": [
         "GET /v1/agents",
         "GET /v1/agents/:id"
       ],
-      "tools": [],
+      "tools": [
+        "ask_user_question"
+      ],
       "rate": {
         "rpm": 600,
         "burst": 120,
@@ -1577,6 +1579,7 @@
     }
   ],
   "toolScopeMap": {
+    "ask_user_question": "agents:read",
     "orchestrate_agents": "agents:call",
     "vision_analyze": "chat:write",
     "proactive_suggestion": "chat:write",

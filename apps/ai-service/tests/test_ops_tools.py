@@ -91,6 +91,34 @@ def test_route_tables_shape():
             assert not path.endswith("/"), action
 
 
+def test_api_request_success_carries_tool_identity(monkeypatch):
+    """业务动作面成功结果必须带 tool;后端 data 里的同名/同 ok 字段不得覆盖。"""
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"code": 0, "data": {"foo": 1, "ok": False, "tool": "spoofed"}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def request(self, *args, **kwargs):  # noqa: ARG002
+            return FakeResponse()
+
+    monkeypatch.setattr(api_ops_common, "internal_service_headers", lambda *a, **k: {"x-internal": "1"})
+    monkeypatch.setattr("httpx.AsyncClient", lambda **kwargs: FakeClient())  # noqa: ARG005
+
+    result = asyncio.run(
+        api_ops_common.api_request("GET", "/api/x", tool="finance_ledger_ops", user_id=_UID)
+    )
+    assert result == {"foo": 1, "ok": True, "tool": "finance_ledger_ops"}
+
+
 def test_route_tables_cover_key_actions():
     assert "client.create" in FINANCE_LEDGER_ROUTES
     assert "opening.set" in FINANCE_LEDGER_ROUTES

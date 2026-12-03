@@ -18,7 +18,7 @@
     "resident_tokens": 4957,
     "resident_strict": 4,
     "strict_scope_total": 127,
-    "output_schema_tools": 21,
+    "output_schema_tools": 39,
     "tool_examples": 10,
     "example_tokens_delta": 245
   },
@@ -1633,7 +1633,7 @@
       "strict": true
     }
   ],
-  "note": "after 字段按 2026-12-03 第三刀回填:根级零参工具可安全 strict,strict 从 109/127 升到 113/127;剩余 14 枚均为嵌套自由键对象(无法用 strict 表达),清单见 blocked_tools。输出契约 21 枚;10 枚高频工具补参数示例,+245 词元。",
+  "note": "after 字段按 2026-12-03 第三刀回填:根级零参工具可安全 strict,strict 从 109/127 升到 113/127;剩余 14 枚均为嵌套自由键对象(无法用 strict 表达),清单见 blocked_tools。输出契约 39 枚(第二批补财务/人事/文档/表格 18 枚业务动作工具);10 枚高频工具补参数示例,+245 词元。",
   "blocked_tools": [
     "ai_tutor",
     "finance_ledger_ops",

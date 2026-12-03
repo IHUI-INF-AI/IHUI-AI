@@ -37,6 +37,9 @@ SUBSCRIPTION_ID_KEY = "io.modelcontextprotocol/subscriptionId"
 DEFAULT_TTL_MS = 3_600_000
 DEFAULT_POLL_INTERVAL_MS = 2_000
 DEFAULT_TASK_TOOLS: tuple[str, ...] = (
+    # ask_user_question 作为任务时不能阻塞 worker:先落 input_required,
+    # 客户端用 tasks/update 带回答案,由任务层收口(见 mcp_official._run_tool_task)。
+    "ask_user_question",
     "image_generation",
     "image_edit",
     "video_generation",
@@ -134,6 +137,18 @@ class MCPTaskStore:
         if owner is not None and str(row["owner"]) != str(owner):
             return None
         return _row_to_wire(row)
+
+    def tool_of(self, task_id: str, *, owner: str | None = None) -> str | None:
+        """内部判据:工具名不进 DetailedTask 公开线,但 tasks/update 需要按工具分派。"""
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT tool, owner FROM mcp_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+        if row is None:
+            return None
+        if owner is not None and str(row["owner"]) != str(owner):
+            return None
+        return str(row["tool"])
 
     def complete(self, task_id: str, result: dict[str, Any]) -> bool:
         with self._lock, self._connect() as conn:

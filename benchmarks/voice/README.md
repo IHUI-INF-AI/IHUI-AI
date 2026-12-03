@@ -19,11 +19,22 @@
 - 号池云端档对照：`eval_cloud_asr.py` 量 `gemini-3.5-transcribe`，**6/6、字错率 0.00%**，
   但免费配额紧（3 条要退避重试 2–3 次）、必须走代理且音频出本机 ⇒ 只当"短音频高精度"备选，
   默认仍是本地 whisper。
+- 加噪退化：`eval_noise.py` 同六条混白噪/人声 babble，20 dB 4.8%、10 dB 白噪 8.3%（babble 仍 3.5%）、
+  5 dB 约 9.3–9.4% ⇒ 噪声每降 10 dB，字错率大致翻倍；仍是合成噪声，不是真实会议室。
+- 会议模拟：`eval_meeting.py` 七轮双人对话 45.6 秒，整段/流式同为 **18.3%**，流式 7 段、首段 0.75 秒；
+  **同一文本单人读 18.9%** ⇒ 轮流说话没有额外损失，掉点是业务术语与同音字（翻拍件→翻拍键、OCR→oc2），
+  单句通用语料的 3.5% 不能外推到业务会议；仍是合成语音，无抢话/口音/混响。
+  复现：
+  ```
+  apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_meeting.py --out D:\DevCaches\Temp\meeting-reading.json
+  ```
+
 - 完整读数、证伪与边界：`reports/asr-20261203.md`。
 
 ```powershell
 apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_asr_truth.py --out D:\DevCaches\Temp\asr-truth.json
 apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_formats.py --out D:\DevCaches\Temp\asr-formats.json
 apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_cloud_asr.py --out D:\DevCaches\Temp\asr-gemini.json --attempts 4 --pause 10
+apps\ai-service\.venv\Scripts\python.exe benchmarks\voice\eval_noise.py --out D:\DevCaches\Temp\asr-noise.json --snr 20,10,5
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

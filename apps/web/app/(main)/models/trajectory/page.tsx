@@ -31,6 +31,7 @@ import {
   Badge,
 } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
@@ -319,6 +320,10 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) 
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <Activity className="mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('trajectory.noData')}</p>
+        {/* 无轨迹记录不再只有一行说明:让 AI 解释轨迹是什么、怎么产生第一条(§0b) */}
+        <div className="mt-3">
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.trajectory_empty' }} />
+        </div>
       </div>
     </div>
   )
