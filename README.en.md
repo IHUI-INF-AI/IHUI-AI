@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 Fix:补齐运行账本与定义解析依赖，合并编排器总管扩展 (20b1098995)
 - 🚀 Feature/Improvement:恢复总管子系统（注册表/对话/入口） (b4b549c8a7)
 - 🔧 Chore/Other:合并后重生成三端路由并清理回潮 hub 死键 (b3c7b4c0af)
 - 🐞 Fix:跨 worktree 共享写锁根，push 锁覆盖完整 5 分钟门 (1274ad9199)
