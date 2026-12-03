@@ -6351,9 +6351,9 @@ def _rg_files_with_matches(
     返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
     返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
     """
-    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
-
     import subprocess
+
+    from .rg_fallback_parity import resolve_rg_binary, rg_is_disabled_by_env
 
     if rg_is_disabled_by_env():
         return None
@@ -10628,6 +10628,9 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     ai_tax_filing as _ai_tax_filing,
 )
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
+)
 
 # G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具(artifact_tools,
 # payload 落 tmp/artifacts 白名单目录 + 元数据经 artifacts_store 挂会话附件)
@@ -10728,12 +10731,6 @@ from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
-    search_knowledge as _search_knowledge,
-)
-from ..tools import (  # noqa: E402
-    ai_tutor as _ai_tutor,
-)
-from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
 from ..tools import (
@@ -10750,6 +10747,9 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     publish_preflight as _publish_preflight,
+)
+from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
 )
 
 # G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
@@ -10769,6 +10769,14 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     update_publish_draft as _update_publish_draft,
 )
+
+# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
+from ..tools.conversation_tools import (  # noqa: E402
+    CONVERSATION_MANAGE_DESCRIPTION,
+)
+from ..tools.conversation_tools import (
+    conversation_manage as _conversation_manage,
+)
 from ..tools.finance_ops_tools import (  # noqa: E402
     FINANCE_LEDGER_DESCRIPTION,
     FINANCE_TAX_DESCRIPTION,
@@ -10783,12 +10791,6 @@ from ..tools.hr_ops_tools import (  # noqa: E402
     HR_GAP_DESCRIPTION,
     HR_LIFECYCLE_DESCRIPTION,
     HR_PAYOUT_DESCRIPTION,
-)
-
-# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
-from ..tools.conversation_tools import (  # noqa: E402
-    CONVERSATION_MANAGE_DESCRIPTION,
-    conversation_manage as _conversation_manage,
 )
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
