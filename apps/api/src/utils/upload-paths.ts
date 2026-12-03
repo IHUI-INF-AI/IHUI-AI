@@ -1,0 +1,45 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 上传目录的**单一真相源**(2026-12-03 立)。
+ *
+ * 为什么必须收口:此前全仓对 `UPLOAD_DIR` 有**两种互不兼容的解释**——
+ *   `server.ts` / `chunked-upload.ts` / `cleanup-service.ts` / `ai-image-edit.ts`
+ *   把它当 **uploads 根**(再拼 `public`);
+ *   而 `routes/files.ts` 把它当 **public 目录本身**。
+ * 部署时只要设了 `UPLOAD_DIR=/data/uploads`,文件就写到 `/data/uploads/<id>`,
+ * 静态白名单却只暴露 `/data/uploads/public` ⇒ 上传成功、访问 404。
+ * 本机不设该变量时靠 `process.cwd()` 兜底,而进程工作目录随启动方式变化
+ * (仓库根 vs apps/api),于是产物分裂到两份 uploads,历史文件随机"失联"。
+ *
+ * 本文件的语义约定(唯一一种,别再各写一份):
+ *   `UPLOAD_DIR` = **uploads 根**,其下有 `public`(对外静态)、`private`(需鉴权)、`chunks`。
+ *   未设置时回落到 `<cwd>/uploads`,与历史行为一致,不算回归。
+ *
+ * 注意:这里不猜仓库根。`import.meta.url` 推导在 tsx/打包两种形态下不一致,
+ * 猜错会把文件写到代码目录里;宁可要求部署侧显式给绝对路径(见 .env 与 .env.example)。
+ */
+import { join, resolve } from 'node:path'
+
+/** uploads 根目录(UPLOAD_DIR 的语义就是这个,不是 public 目录) */
+export function uploadsRoot(): string {
+  const configured = process.env['UPLOAD_DIR']
+  if (configured && configured.trim() !== '') return resolve(configured.trim())
+  return join(process.cwd(), 'uploads')
+}
+
+/** 对外静态白名单目录:`server.ts` 只挂这一个,URL 前缀固定 `/uploads/*` */
+export function publicUploadsDir(): string {
+  return join(uploadsRoot(), 'public')
+}
+
+/** 私有目录(工作区文件/文档内嵌资产/版本),绝不对外静态暴露 */
+export function privateUploadsDir(): string {
+  return join(uploadsRoot(), 'private')
+}
+
+/** 分片上传中转目录 */
+export function chunksUploadsDir(): string {
+  return join(uploadsRoot(), 'chunks')
+}

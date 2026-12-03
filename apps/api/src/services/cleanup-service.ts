@@ -19,6 +19,7 @@
 import type { Dirent } from 'node:fs'
 import { lstat, readdir, realpath, unlink } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { uploadsRoot } from '../utils/upload-paths.js'
 
 /** 文件最大保留时长（小时）。 */
 const MAX_AGE_HOURS = 24
@@ -46,7 +47,7 @@ const MAX_RECORDED_ERRORS = 100
  * 否则扫 <cwd>/uploads(不存在)会静默空转,监控显示「成功、0 个文件」而磁盘永不释放。
  */
 function resolveUploadRoot(): string {
-  return process.env.UPLOAD_DIR ? resolve(process.env.UPLOAD_DIR) : resolve('uploads')
+  return uploadsRoot()
 }
 function resolveOutputRoot(): string {
   return resolve('outputs')
