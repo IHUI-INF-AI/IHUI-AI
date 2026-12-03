@@ -57,6 +57,7 @@ import { AI_PIP_AUTO_KEY } from '@/hooks/use-auto-ai-pip'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import {
   MENU_ITEM_CHECK_CLASS,
   MENU_ITEM_CLASS,
@@ -489,6 +490,9 @@ function findPanelScrollContainer(root: HTMLElement | null): HTMLElement | null 
   return best
 }
 
+/** 层栈 id(见 @/lib/overlay-stack):Esc 关闭 AI 面板时只在栈顶消费,避免抢走内层弹窗的 Esc */
+const AI_PANEL_CLOSE_OVERLAY_ID = 'ai-side-panel-close'
+
 export function AISidePanel() {
   const t = useTranslations('chat')
   const tc = useTranslations('aiChat')
@@ -749,6 +753,7 @@ export function AISidePanel() {
     [pipLabels, resolvePipSessionTarget, tc],
   )
   const tcommon = useTranslations('common')
+  const closeLabel = tcommon('close')
   // 登录态门(与 settings 页同型):未就绪/未登录不发注定 401 的会话历史请求。
   // 2026-11-27 口径修正:欢迎面(含小方招手图)对匿名用户同样渲染 —— 登录门只挡
   // 「发请求 / 发消息」,不再连欢迎面整块一起挡(见 sendMessageWithAttachments 与主体分支)。
@@ -2277,6 +2282,24 @@ export function AISidePanel() {
     closePanel()
   }, [closePanel, exitMaster, floatMode])
 
+  // 2026-12-04 立:Esc 关闭面板(报告 P0-4「关闭藏在 ⋯ 里」)。
+  // 只在层栈顶消费:面板里再开会议/文件选择等 Dialog 时,一次 Esc 先关内层,面板不动。
+  React.useEffect(() => {
+    if (!open) return
+    pushOverlay(AI_PANEL_CLOSE_OVERLAY_ID)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (!isTopOverlay(AI_PANEL_CLOSE_OVERLAY_ID)) return
+      e.preventDefault()
+      handleClosePanel()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      popOverlay(AI_PANEL_CLOSE_OVERLAY_ID)
+    }
+  }, [open, handleClosePanel])
+
   /** 目标分支渲染出来后再搬焦点;尚未渲染(同一提交内被后续状态更新推迟)则留到下一轮 effect。 */
   React.useEffect(() => {
     const target = pendingFocusRef.current
@@ -3324,6 +3347,17 @@ export function AISidePanel() {
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
+                {/* 2026-12-04 立:常驻关闭键(报告 P0-4:此前只能从 ⋯ 菜单关闭)。
+                    放在 ⋯ 右侧,与标题同排,不占内容区。 */}
+                <Tooltip content={closeLabel}>
+                  <IconButton
+                    aria-label={closeLabel}
+                    data-testid="ai-panel-close-button"
+                    onClick={() => handleClosePanel()}
+                  >
+                    <X />
+                  </IconButton>
+                </Tooltip>
                 {/* D176 回顾 Dialog 的宿主位:必须在 DropdownMenu 之外,菜单关闭(选中项)
                     后仍保持挂载;z-modal(2000)低于任何浮层但不会被 2200 的菜单盖住。 */}
                 <TaskRecapDialog open={recapOpen} onOpenChange={setRecapOpen} />

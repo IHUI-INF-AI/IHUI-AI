@@ -19,12 +19,15 @@ export function AuthGatePrompt({
   message,
   returnTo,
   className,
+  actionLabel = '登录',
 }: {
   /** 提示文案(各页面按自己的 i18n/文案风格传入,如「请先登录后查看收藏」) */
   message: string
   /** 登录成功后的回跳目标;缺省取当前路径+查询串 */
   returnTo?: string
   className?: string
+  /** 按钮文案;缺省「登录」。此前按钮直接复用 message,出现「提示一句、按钮再说一遍」的复读。 */
+  actionLabel?: string
 }) {
   const handleClick = React.useCallback(() => {
     const target =
@@ -42,7 +45,7 @@ export function AuthGatePrompt({
       <LogIn className="h-8 w-8 opacity-40" />
       <p className="text-body">{message}</p>
       <Button size="sm" onClick={handleClick}>
-        {message}
+        {actionLabel}
       </Button>
     </div>
   )

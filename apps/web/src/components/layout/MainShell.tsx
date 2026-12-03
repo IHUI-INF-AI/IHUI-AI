@@ -67,7 +67,10 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // - SSR 首屏:globals.css :root 硬编码 0px
     // - JS 执行后:GlobalTopBar 的 ResizeObserver 动态测量,<640px 按 0 写,
     //   ≥640px 写搜索按钮实际 left(桌面本来就 0)。详见 GlobalTopBar.tsx useEffect。
-    <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default">
+    // 2026-12-04 修(报告 P1-12):<640 仍按 46px 让位,390 屏只剩 336px。手机端改成固定 8px
+    // 外边距(与右侧 pr-2 对称),不再为顶栏汉堡按钮让出 46px;≥640 仍走动态测量。
+    // 注意:项目 sm 断点实际是 375px(不是默认 640),所以这里必须写 min-[640px],否则 390 屏仍命中。
+    <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-2 min-[640px]:pl-[var(--topbar-content-left)] cursor-default">
       {/* 工作区卡片:仅包含 main 内容
           - bg-shell-panel rounded-xl 保持卡片视觉
           - flex-1 + min-h-0 填充剩余高度

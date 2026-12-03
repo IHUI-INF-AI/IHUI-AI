@@ -828,6 +828,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       // D17 生态入口收敛:顶栏并列的 5 个市场入口在 /ecosystem 统一聚合(老 URL 直达仍可用)
       { href: '/ecosystem', labelKey: 'ecosystemHub', icon: LayoutGrid },
+      // 2026-12-04 修(报告 P0-2):/all 是全站唯一能搜到「钱包」等功能的索引页,
+      // 但此前 0 个链接入口。挂在热门组而不是主导航,避免挤占五主标签。
+      { href: '/all', labelKey: 'allFeatures', icon: LayoutGrid },
     ],
   },
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
