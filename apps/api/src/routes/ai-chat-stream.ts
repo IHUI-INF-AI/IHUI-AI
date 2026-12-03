@@ -25,6 +25,7 @@ import {
 import {
   compressContextIfNeeded,
   estimateMessagesTokens,
+  estimateTokens,
   CONTEXT_BUDGET_THRESHOLD,
   type ChatMessage,
 } from '@ihui/context-compaction'
@@ -1302,6 +1303,28 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       }
     }
 
+    // #21(2026-12-03 立):开流前先把服务端可算的输入侧 token 估算下发一次。
+    // 前端流内实时徽章的旧口径只看「历史正文 + 本轮输入」,系统提示词与工具定义
+    // 不在浏览器手里,首字时会出现 16 tokens、收尾跳到 1.6k tokens 的断崖。
+    // 这里用网关已经组装好的 finalMessages + systemPrompt + tools 做一次性口径,
+    // 前端收到后替换本地输入估算;仍然是估算,权威 usage 在流尾覆盖。
+    const serverPromptTokens =
+      (opts.billing?.promptEstimate ?? estimateMessagesTokens(finalMessages)) +
+      (opts.systemPrompt ? estimateTokens(opts.systemPrompt) : 0) +
+      (opts.tools ? estimateTokens(JSON.stringify(opts.tools)) : 0)
+    if (serverPromptTokens > 0) {
+      emitNamedEvent(
+        session,
+        'usage_estimate',
+        JSON.stringify({
+          type: 'usage_estimate',
+          promptTokens: serverPromptTokens,
+          estimated: true,
+          messageId: opts.metadata?.messageId ?? null,
+        }),
+      )
+    }
+
     // 首事件:压缩通知等
     // 若该流绑定到某个 agent(opts.agentId),在 chunk 顶层注入 agentId,
     // 前端可据此把通知分流到对应 subagent 卡片;缺失时降级为单 agent 模式
@@ -2125,8 +2148,6 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           )
         }
       }
-
-
 
       let finalMessages: ChatMessage[] = messages
       const extraFirstEvents: Array<{ key: string; payload: unknown }> = []

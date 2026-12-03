@@ -148,6 +148,17 @@ export interface UsageEvent {
   contextLedger?: ContextLedgerSnapshot
 }
 
+/** 流首输入侧 token 估算(#21,2026-12-03 立)。
+ *
+ * 与 UsageEvent 的区别:UsageEvent 是流尾权威结算,本事件只在开流时发一次,
+ * 用于让实时徽章在首字前就拿到接近真实的输入规模(含系统提示词与工具定义)。
+ * 仍然带 `estimated: true`,任何费用展示都必须带 `≈`,不得冒充账单。 */
+export interface UsageEstimateEvent {
+  promptTokens: number
+  messageId?: string | null
+  estimated: true
+}
+
 /** 上下文占用七类(固定顺序,与 @ihui/shared CONTEXT_LEDGER_CATEGORIES 同值)。 */
 export type ContextLedgerCategorySnapshot =
   'system_prompt' | 'system_tools' | 'skills' | 'messages' | 'other' | 'free_space' | 'auto_compact'
@@ -402,7 +413,7 @@ export interface StreamChatOptions {
   /** 通道声明(2026-12-02 统一入口):选择器从 /api/chat/models 拿到号池模型时带 'pool';
    *  未带 = 平台腿(旧调用点零行为变化)。服务端仍会复核号池账号候选面。 */
   channel?: 'platform' | 'pool'
-  /** 号池归属档:选择器「我的号池」= personal、「智汇AI」= ops;服务端按此复核候选面。 */
+  /** 来源档(2026-12-03):选择器显式指定个人/运营池时随请求带上,服务端据此复核候选面。 */
   poolScope?: 'personal' | 'ops'
   // role 含 'tool':与 @ihui/context-compaction 的 ChatMessage 及 OpenAI 兼容协议对齐
   messages: Array<{ role: 'user' | 'assistant' | 'system' | 'tool'; content: string }>
@@ -651,6 +662,9 @@ export interface StreamChatOptions {
    *  「命名帧 event: usage / type:'usage'」,新增 reasoningTokens / 耗时 / 模型 /
    *  消息 id / 成本字段。旧 OpenAI 协议(json.usage 字段)仍兼容(见 tryParseUsage)。 */
   onUsage?: (usage: UsageEvent) => void
+  /** #21(2026-12-03 立):开流首帧的输入侧估算。注册才解析,未注册不解析。
+   *  只用于流内实时徽章,不参与结算;流尾 onUsage 到达后以权威值为准。 */
+  onUsageEstimate?: (estimate: UsageEstimateEvent) => void
   /** Steer(中途引导,2026-09-19 立):流式对话期间用户提交的引导文本被 tool loop
    *  注入 messages 时触发(每条引导一次)。前端据此把消息 badge 从「排队中」换成
    *  「引导已生效」,用户确认引导已被 AI 下一轮看到。 */
