@@ -73,7 +73,7 @@ describe('nonce 与 public 缓存必须互斥(proxy.ts 接线锁)', () => {
   const proxy = readFileSync(join(process.cwd(), 'proxy.ts'), 'utf8')
 
   it('不发 nonce 的条件里必须同时排除"公开可缓存页"', () => {
-    expect(proxy).toMatch(/const csp = buildCsp\()/
+    expect(proxy).toMatch(/const csp = buildCsp\(\)/)
   })
 
   it('缓存头与 nonce 不得由同一枚响应同时带出:pass() 走的是不带 CSP 的那一支', () => {

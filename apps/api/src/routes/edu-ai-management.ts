@@ -1665,7 +1665,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/attendance', async (request, reply) => {
-    await requireEduManage(request, reply)
+    await requireEduView(request, reply)
     if (reply.sent) return
     const parsed = attendanceListQuerySchema.safeParse(request.query)
     if (!parsed.success)

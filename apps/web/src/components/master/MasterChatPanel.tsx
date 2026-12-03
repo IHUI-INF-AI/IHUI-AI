@@ -600,7 +600,7 @@ export function MasterChatPanel({
 
       return true
     },
-    [masterName, model, nextMessageId, onSessionIdChange, sessionId],
+    [masterName, model, nextMessageId, onSessionIdChange, sessionId, queryClient],
   )
 
   /**
