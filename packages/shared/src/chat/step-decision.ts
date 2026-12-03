@@ -19,6 +19,7 @@
 
 export const STEP_DECISIONS = [
   'plan_blocked',
+  'plan_write_requires_approval',
   'security_blocked',
   'role_denied',
   'turn_denied',
@@ -61,6 +62,7 @@ const DECISION_SET: ReadonlySet<string> = new Set<string>(STEP_DECISIONS)
 
 const DECISION_WORD_KEY: Record<StepDecision, string> = {
   plan_blocked: 'decision.planBlocked',
+  plan_write_requires_approval: 'decision.planWriteRequiresApproval',
   security_blocked: 'decision.securityBlocked',
   role_denied: 'decision.roleDenied',
   turn_denied: 'decision.turnDenied',
@@ -90,6 +92,7 @@ const DECISION_WORD_KEY: Record<StepDecision, string> = {
 
 const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
   plan_blocked: 'rejected',
+  plan_write_requires_approval: 'needsUser',
   security_blocked: 'rejected',
   role_denied: 'rejected',
   // 轮次负向面拦截(turn-scoped denylist,如 automation 轮禁自我续排)⇒ 工具本轮被禁用,同拒绝面

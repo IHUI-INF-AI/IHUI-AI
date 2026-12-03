@@ -3261,6 +3261,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "Plan blocked",
+      "planWriteRequiresApproval": "Plan includes writes; approval required",
       "securityBlocked": "Blocked by security policy",
       "roleDenied": "Denied by role policy",
       "turnDenied": "Disabled for this turn",
