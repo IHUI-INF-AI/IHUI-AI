@@ -99,6 +99,9 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 📚 Docs:自动更新四语 README 提交摘要 (38f821b7a6)
+- 🐞 Fix:补齐运行账本与定义解析依赖，合并编排器总管扩展 (20b1098995)
+- 🚀 Feature/Improvement:恢复总管子系统（注册表/对话/入口） (b4b549c8a7)
 - 🔧 Chore/Other:重封 §12d worktree 硬闸后的根护栏清单 (aaf3070749)
 - 🐞 Fix:§12d 运行面硬闸，新增 worktree 禁入提交/推送 (5722220b92)
 - 🐞 Fix:补齐 ACP 通道与号池续接计费引用 (1151094fe9)
