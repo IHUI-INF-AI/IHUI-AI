@@ -41,6 +41,28 @@ fn main() {
             // 只登记命令名不够 —— capabilities/default.json 必须同时放行
             // allow-embedded-browser-agent,否则线上页(https://aizhs.top)调不到。
             "embedded_browser_agent",
+            "embedded_browser_dock_open",
+            "embedded_browser_dock_bounds",
+            "embedded_browser_dock_close",
+            "embedded_browser_dock_destroy",
+            "embedded_browser_dock_navigate",
+            "embedded_browser_dock_back",
+            "embedded_browser_dock_forward",
+            "embedded_browser_dock_reload",
+            "embedded_browser_dock_stop",
+            "embedded_browser_dock_home",
+            "embedded_browser_dock_pick",
+            "embedded_browser_dock_url",
+            "embedded_browser_dock_new_tab",
+            "embedded_browser_dock_switch_tab",
+            "embedded_browser_dock_close_tab",
+            "embedded_browser_dock_tabs",
+            "embedded_browser_dock_store",
+            "embedded_browser_dock_favorite_toggle",
+            "embedded_browser_dock_favorite_remove",
+            "embedded_browser_dock_history_clear",
+            "embedded_browser_dock_popout",
+            "embedded_browser_dock_devtools",
     // 2026-11-25:画中画小窗(缩窗 + 置顶)
     "embedded_browser_pip",
     // 2026-11-25:AI 画中画监看窗(独立窗口加载 Web /browser-pip)
