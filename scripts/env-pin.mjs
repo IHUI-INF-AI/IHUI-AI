@@ -10,7 +10,7 @@
  * 于是 `D:\caches\xdg\cache\pnpm`、`D:\caches\gradle` 这类目录被反复重建 —— 改注册表治不了这一层。
  *
  * 做法:入口脚本 import 本模块 ⇒ 本进程**及其全部子进程**在启动瞬间把 env 对齐注册表现值。
- * 只纠"指向不存在路径 或 指向非系统盘"的项;路径存在且就在系统盘上的现值一律不动(那是用户的刻意覆盖)。
+ * 只纠"指向非缓存盘"的项;缓存盘统一为 D 盘,绝不再钉回 C 盘。
  * 幂等:同一进程重复 import 只跑一次。
  */
 import { spawnSync } from 'node:child_process';
@@ -20,10 +20,10 @@ import { fileURLToPath } from 'node:url';
 const PINNED_NAMES = [
   'TEMP', 'TMP', 'TMPDIR',
   'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
-  'PNPM_HOME', 'PNPM_CACHE_DIR',
+  'PNPM_HOME', 'PNPM_CACHE_DIR', 'PNPM_STORE_DIR', 'NPM_CONFIG_CACHE',
   'GRADLE_USER_HOME', 'RUSTUP_HOME', 'CARGO_HOME', 'CARGO_TARGET_DIR',
   'UV_CACHE_DIR', 'PIP_CACHE_DIR', 'NUGET_PACKAGES',
-  'GOPATH', 'GOMODCACHE', 'GOCACHE', 'PLAYWRIGHT_BROWSERS_PATH',
+  'GOPATH', 'GOMODCACHE', 'GOCACHE', 'PLAYWRIGHT_BROWSERS_PATH', 'TURBO_CACHE_DIR',
   'NODE_OPTIONS',
 ];
 
@@ -61,7 +61,7 @@ function expandVars(value) {
 }
 
 /**
- * 现值是否"该被纠正":只在它指向**非系统盘**时才纠 —— 这正是"项目往 D 盘写"的病根。
+ * 现值是否"该被纠正":只在它不指向**缓存盘**时才纠 —— 这才是"项目往 C 盘写"的病根。
  * 不拿"路径不存在"当判据:缓存目录本来就可能按需创建,那条规则会误伤用户刻意的临时覆盖。
  */
 function isStale(value, systemDrive) {
@@ -77,7 +77,8 @@ export function pinEnv() {
   const report = { changed: [], skipped: [] };
   if (process.platform !== 'win32' || pinnedOnce) return report;
   pinnedOnce = true;
-  const systemDrive = (process.env.SystemDrive || 'C:').replace(/[\\:]/g, '').toUpperCase() || 'C';
+  // 开发缓存统一放 D 盘,禁止再钉回系统盘
+  const systemDrive = 'D';
   const registry = readRegistryEnv();
 
   for (const name of PINNED_NAMES) {
@@ -87,7 +88,7 @@ export function pinEnv() {
     const current = process.env[name] ?? '';
     if (current === want) continue;
 
-    // 注册表值本身也指向非系统盘(或 NODE_OPTIONS 指向不存在的钩子) ⇒ 拒绝搬运,免得把旧病复制一遍
+    // 注册表值本身也指向非缓存盘(或 NODE_OPTIONS 指向不存在的钩子) ⇒ 拒绝搬回 C 盘,免得把旧病复制一遍
     if (NON_PATH_NAMES.has(name)) {
       if (current) {
         report.skipped.push(name);
@@ -103,7 +104,7 @@ export function pinEnv() {
       continue;
     }
 
-    if (isStale(want, systemDrive) || !isStale(current, systemDrive)) {
+    if (isStale(want, systemDrive) || (current && !isStale(current, systemDrive))) {
       report.skipped.push(name);
       continue;
     }
