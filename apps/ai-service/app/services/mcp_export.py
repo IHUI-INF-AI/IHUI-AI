@@ -189,10 +189,17 @@ def visible_export_tools(principal: _gate.Principal | None = None) -> list[MCPTo
             name=t.name,
             description=t.description,
             input_schema=dict(t.input_schema),
+            output_schema=_tool_output_schema(t.name),
             annotations=tool_annotations(t.name),
         )
         for t in specs
     ]
+
+
+def _tool_output_schema(name: str) -> dict[str, Any] | None:
+    from app.services.tool_schema import TOOL_OUTPUT_SCHEMAS
+
+    return TOOL_OUTPUT_SCHEMAS.get(name)
 
 
 # =========================================================================

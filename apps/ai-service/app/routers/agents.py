@@ -272,6 +272,14 @@ def _deferral_tool_parameters(
     return schema
 
 
+def _closed_tool_parameters(schema: Any) -> dict[str, Any]:
+    """模型面参数 schema 闭包硬化(单一实现在 services.tool_schema)。"""
+    from ..services.tool_schema import close_object_schemas
+
+    closed = close_object_schemas(schema)
+    return closed if isinstance(closed, dict) else {}
+
+
 def _deferral_tool_description(desc: str) -> str:
     """deferral 下的描述压缩:取首行并压到上限内,保留"何时使用"语义。"""
     return _shorten_description(desc, limit=_TOOL_DEFERRAL_DESC_LIMIT)
@@ -289,18 +297,17 @@ def _is_tool_deferral_enabled() -> bool:
     )
 
 
-def _is_tool_search_enabled() -> bool:
-    """工具检索路由开关(env TOOL_SEARCH_ENABLED,默认 off)。
+def _is_tool_search_enabled(tool_count: int | None = None) -> bool:
+    """工具检索路由开关（单一判据在 services.tool_search，本层只做透传）。
 
-    on/1/true/yes → 只常驻核心工具 + 高危工具，其余长尾通过 tool_search 检索、
-    invoke_tool 调用；其他值 → 工具面与历史逐字节一致。
+    默认 auto：可见工具数 > 40 时只常驻核心/高危工具，其余长尾经 tool_search
+    检索、invoke_tool 调用；≤40 保持全量直给。显式 on/off 仍可压过 auto。
+    依据见 tool_search.AUTO_TOOL_SEARCH_MIN_TOOLS：159 枚全量 51.6k tokens，
+    deferral 后仍 42.6k，长尾必须按需装载。
     """
-    return os.environ.get("TOOL_SEARCH_ENABLED", "off").strip().lower() in (
-        "on",
-        "1",
-        "true",
-        "yes",
-    )
+    from ..services.tool_search import is_tool_search_enabled
+
+    return is_tool_search_enabled(tool_count)
 
 
 def _is_supertool_enabled() -> bool:
@@ -447,7 +454,7 @@ def _supertool_tools_from_pool(
                 ToolDefinition(
                     name=key,
                     description=_deferral_tool_description(pt.description),
-                    parameters=_deferral_tool_parameters(key, pt.schema),
+                    parameters=_closed_tool_parameters(_deferral_tool_parameters(key, pt.schema)),
                     executor=_exec,
                     mcp_annotations=pt.annotations,
                 )
@@ -457,7 +464,7 @@ def _supertool_tools_from_pool(
                 ToolDefinition(
                     name=key,
                     description=pt.description,
-                    parameters=pt.schema,
+                    parameters=_closed_tool_parameters(pt.schema),
                     executor=_exec,
                     mcp_annotations=pt.annotations,
                 )
@@ -689,9 +696,11 @@ async def _build_tool_search_tools(
             else result
         )
 
+    defer = _is_tool_deferral_enabled()
     tools: list[Any] = []
     for name in selected:
         meta = by_name[name]
+        desc = getattr(meta, "description", "") or ""
 
         async def _exec(
             args: dict[str, Any], _name: str = name, _meta: Any = meta
@@ -712,8 +721,8 @@ async def _build_tool_search_tools(
         tools.append(
             ToolDefinition(
                 name=name,
-                description=getattr(meta, "description", "") or "",
-                parameters=dict(getattr(meta, "input_schema", None) or {}),
+                description=_deferral_tool_description(desc) if defer else desc,
+                parameters=_closed_tool_parameters(getattr(meta, "input_schema", None)),
                 executor=_exec,
             )
         )
@@ -1326,7 +1335,15 @@ async def _build_loop_v2_tools(
     from ..services.mcp_server import mcp_server
 
     all_tools = _filter_admin_only_tool_defs(list(mcp_server.list_tools()), user_role)
-    if _is_tool_search_enabled():
+    # 显式白名单按“本次实际可见数”判阈值(2026-12-03):否则清单只点名 1 枚工具，
+    # 也会因注册表 159 枚被路由到检索装载，而常驻核心不含被点名的长尾 —— 白名单
+    # 等于被静默清空，执行器根本拿不到。只有可见面真的超过阈值才值得启用检索。
+    visible_count = (
+        sum(1 for tool in all_tools if tool.name in set(tool_names))
+        if tool_names
+        else len(all_tools)
+    )
+    if _is_tool_search_enabled(visible_count):
         return _with_spill_reader(
             await _build_tool_search_tools(
                 all_tools,
@@ -1374,7 +1391,7 @@ async def _build_loop_v2_tools(
                 ToolDefinition(
                     name=mt.name,
                     description=_deferral_tool_description(mt.description),
-                    parameters=_deferral_tool_parameters(mt.name, mt.input_schema),
+                    parameters=_closed_tool_parameters(_deferral_tool_parameters(mt.name, mt.input_schema)),
                     executor=_exec,
                 )
             )
@@ -1383,21 +1400,24 @@ async def _build_loop_v2_tools(
                 ToolDefinition(
                     name=mt.name,
                     description=mt.description,
-                    parameters=mt.input_schema,
+                    parameters=_closed_tool_parameters(mt.input_schema),
                     executor=_exec,
                 )
             )
     by_name = {getattr(tool, "name", ""): tool for tool in tools}
     scope = {name for name in by_name if name and name not in _META_TOOL_NAMES}
-    tools.append(
-        _build_run_tool_plan_tool(
-            scope=scope,
-            by_name=by_name,
-            user_role=user_role,
-            user_id=user_id,
-            session_key=session_key,
-        )
+    plan_tool = _build_run_tool_plan_tool(
+        scope=scope,
+        by_name=by_name,
+        user_role=user_role,
+        user_id=user_id,
+        session_key=session_key,
     )
+    # deferral on 时元工具描述同尺压缩(2026-12-03):此前 run_tool_plan 独带 178 字长描述，
+    # 与同批工具 120 字上限不一致，模型面 token 预算也会被这一枚单独撑破。
+    if defer:
+        plan_tool.description = _deferral_tool_description(plan_tool.description)
+    tools.append(plan_tool)
     return _filter_admin_only_tool_defs(
         _with_spill_reader(tools, user_role=user_role, session_key=session_key),
         user_role,

@@ -1,0 +1,234 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""工具 schema 闭包硬化的纯函数与装配面用例（2026-12-03）。
+
+判据只有一条：声明了 properties 的对象补 `additionalProperties: false`；
+没有 properties 的自由键值 map 不许动（否则 run_command.env 这类合法动态键会被关死）。
+"""
+
+from __future__ import annotations
+
+import copy
+
+
+def test_top_level_object_is_closed_and_input_untouched() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
+    }
+    before = copy.deepcopy(schema)
+
+    out = close_object_schemas(schema)
+
+    assert out["additionalProperties"] is False
+    assert schema == before, "不得回写入参（注册表那份还要给执行期校验用）"
+
+
+def test_nested_array_item_object_is_closed() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "files": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"path": {"type": "string"}},
+                    "required": ["path"],
+                },
+            }
+        },
+        "required": ["files"],
+    }
+
+    out = close_object_schemas(schema)
+
+    assert out["additionalProperties"] is False
+    assert out["properties"]["files"]["items"]["additionalProperties"] is False
+
+
+def test_free_form_map_is_left_open() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "env": {
+                "type": "object",
+                "description": "环境变量 dict",
+                "additionalProperties": {"type": "string"},
+            }
+        },
+        "required": ["env"],
+    }
+
+    out = close_object_schemas(schema)
+
+    assert out["properties"]["env"]["additionalProperties"] == {"type": "string"}
+
+
+def test_explicit_true_is_respected() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "payload": {
+                "type": "object",
+                "properties": {"x": {"type": "string"}},
+                "additionalProperties": True,
+            }
+        },
+    }
+
+    out = close_object_schemas(schema)
+
+    assert out["properties"]["payload"]["additionalProperties"] is True
+    assert out["additionalProperties"] is False
+
+
+def test_defs_and_ref_targets_are_closed() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {"thing": {"$ref": "#/$defs/Thing"}},
+        "$defs": {
+            "Thing": {
+                "type": "object",
+                "properties": {"a": {"type": "string"}},
+            }
+        },
+    }
+
+    out = close_object_schemas(schema)
+
+    assert out["$defs"]["Thing"]["additionalProperties"] is False
+
+
+def test_idempotent() -> None:
+    from app.services.tool_schema import close_object_schemas
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {"type": "object", "properties": {"a": {"type": "string"}}},
+            }
+        },
+    }
+
+    once = close_object_schemas(schema)
+    twice = close_object_schemas(once)
+
+    assert once == twice
+
+
+def test_loop_v2_tool_face_is_closed(monkeypatch) -> None:
+    import asyncio
+
+    from app.routers.agents import _build_loop_v2_tools
+
+    # 走全量面：既要看常驻核心，也要看自由键 map（run_command 不在常驻核心里）
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "off")
+    tools = asyncio.run(_build_loop_v2_tools(None, 0, "", ""))
+    by_name = {tool.name: tool for tool in tools}
+
+    read_file = by_name["read_file"]
+    assert read_file.parameters["additionalProperties"] is False
+    # 可选参数仍然只列在 properties 里，没有被强行改成 required
+    assert read_file.parameters["required"] == ["path"]
+
+
+def test_optional_null_is_dropped_before_execution() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}},
+        "required": ["path"],
+    }
+    out = coerce_tool_arguments(schema, {"path": "a.md", "limit": None})
+
+    assert out == {"path": "a.md"}
+
+
+def test_strict_schema_requires_all_and_wraps_optional_nullable() -> None:
+    from app.services.tool_schema import to_strict_schema
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "limit": {"type": "integer"},
+        },
+        "required": ["path"],
+    }
+    out = to_strict_schema(schema)
+
+    assert out is not None
+    assert out["required"] == ["path", "limit"]
+    assert out["properties"]["limit"]["anyOf"][1] == {"type": "null"}
+    assert out["properties"]["path"] == {"type": "string"}
+
+
+def test_strict_schema_refuses_free_form_map() -> None:
+    from app.services.tool_schema import to_strict_schema
+
+    schema = {
+        "type": "object",
+        "properties": {"env": {"type": "object", "additionalProperties": {"type": "string"}}},
+        "required": ["env"],
+    }
+
+    assert to_strict_schema(schema) is None
+
+
+def test_strict_schema_nested_object_is_required() -> None:
+    from app.services.tool_schema import to_strict_schema
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "payload": {
+                "type": "object",
+                "properties": {"x": {"type": "integer"}},
+            }
+        },
+        "required": ["payload"],
+    }
+    out = to_strict_schema(schema)
+
+    assert out is not None
+    assert out["properties"]["payload"]["required"] == ["x"]
+    assert out["properties"]["payload"]["additionalProperties"] is False
+
+
+def test_tool_face_strict_conversion_rate(monkeypatch) -> None:
+    import asyncio
+
+    from app.routers.agents import _build_loop_v2_tools
+    from app.services.tool_schema import to_strict_schema
+
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "off")
+    tools = asyncio.run(_build_loop_v2_tools(None, 0, "", ""))
+    convertible = [tool.name for tool in tools if to_strict_schema(tool.parameters) is not None]
+    # 自由键 map/复杂 schema 必须保守跳过；其余都该进 strict。
+    assert len(convertible) >= 100, f"strict convertible={len(convertible)}/{len(tools)}"
+
+
+def test_output_schema_contract_catches_dirty_result() -> None:
+    from app.services.tool_schema import validate_tool_output
+
+    assert validate_tool_output("read_file", {"ok": True, "tool": "read_file", "content": "x"}) is None
+    assert validate_tool_output("read_file", {"content": "x"}) is not None
+    # 未登记契约的工具保持放行，避免把第三方输出误判成内部契约破坏。
+    assert validate_tool_output("mcp_external_tool", {"anything": 1}) is None
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

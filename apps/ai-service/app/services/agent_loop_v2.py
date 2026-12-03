@@ -8865,6 +8865,16 @@ class AgentLoopV2:
         """
         start = time.time()
 
+        # 弱模型常见 "5" / "true" / JSON 字符串对象入参：按工具 schema 保守纠偏一次。
+        # 位置在一切审批/守卫/执行之前，保证三处看到的是同一份参数；纠偏失败保留原值。
+        if isinstance(tc.args, dict):
+            _tool_def = self._tools.get(tc.name)
+            _params = getattr(_tool_def, "parameters", None)
+            if isinstance(_params, dict):
+                from .tool_schema import coerce_tool_arguments
+
+                tc.args = coerce_tool_arguments(_params, tc.args)
+
         # plan 模式:白名单外工具防御性拦截(不执行、不进审批流、直接 error 回填)。
         # 构造期已将工具集收窄为「传入 tools ∩ READONLY_TOOLS」,此处为双保险再校验。
         # V3 #53(2026-09-27):判定与文案都取自 core/permission_mode 的唯一出口 ——
@@ -9598,6 +9608,22 @@ class AgentLoopV2:
                     )
                     if tr_override is not None:
                         return tr_override
+                    from .tool_schema import validate_tool_output
+
+                    output_error = validate_tool_output(tc.name, result)
+                    if output_error is not None:
+                        msg = f"工具 {tc.name} 输出不符合 outputSchema: {output_error}"
+                        logger.warning("%s", msg)
+                        self._report_tool_error(tc, msg, "output_invalid", (time.time() - start) * 1000)
+                        return ToolResult(
+                            tool_call_id=tc.id,
+                            name=tc.name,
+                            result={"ok": False, "error": "TOOL_OUTPUT_INVALID", "message": msg},
+                            error=msg,
+                            duration_ms=(time.time() - start) * 1000,
+                            retry_count=retry_count,
+                            error_type="output_invalid",
+                        )
                     if self._tool_call_trace_enabled:
                         # 批58(接线):trace 里程碑 result_ready(仅标识符,无参数/输出)。
                         try:
@@ -9771,17 +9797,27 @@ class AgentLoopV2:
         """
         if not self._tools:
             return []
-        schemas = [
-            {
-                "type": "function",
-                "function": {
-                    "name": t.name,
-                    "description": t.description,
-                    "parameters": t.parameters,
-                },
+        from .tool_schema import STRICT_TOOL_NAMES, to_strict_schema
+
+        strict_mode = os.getenv("TOOL_STRICT_SCHEMA_MODE", "auto").strip().lower()
+        strict_names = set(STRICT_TOOL_NAMES)
+        schemas: list[dict[str, Any]] = []
+        for t in self._tools.values():
+            parameters = t.parameters
+            strict = False
+            if strict_mode != "off" and (strict_mode != "priority" or t.name in strict_names):
+                strict_schema = to_strict_schema(parameters)
+                if strict_schema is not None:
+                    parameters = strict_schema
+                    strict = True
+            fn: dict[str, Any] = {
+                "name": t.name,
+                "description": t.description,
+                "parameters": parameters,
             }
-            for t in self._tools.values()
-        ]
+            if strict:
+                fn["strict"] = True
+            schemas.append({"type": "function", "function": fn})
         # 批 42 接线:暴露 get_context_remaining(对标 codex get_context_remaining_spec.rs)。
         # 零参工具,模型可主动查询上下文窗口剩余 token 以自主决定收敛时机。
         schemas.append(

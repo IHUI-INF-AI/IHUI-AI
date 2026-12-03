@@ -1422,12 +1422,74 @@ interface AccountAttempt {
   terminal?: StreamTerminal
 }
 
+function contentToText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === 'string') return part
+        const rec = asRecord(part)
+        return typeof rec?.text === 'string' ? rec.text : ''
+      })
+      .filter(Boolean)
+      .join('\n')
+  }
+  return content == null ? '' : JSON.stringify(content)
+}
+
+/**
+ * 工具回环消息文本化（2026-12-03 立）。
+ *
+ * 实测：raccoon / trae 等账号池上游收到 `role:"tool"` 或 `role:"function"` 直接
+ * 400「操作失败,请稍后重试」；把工具结果并进 `role:"user"` 文本、把 assistant 的
+ * tool_calls 写成 `[Tool Calls] name(args)` 后同一模型可继续推理（已真机验证）。
+ * 因此账号池腿在带 tools 的请求里统一文本化，避免所有强模型的多轮工具调用在
+ * 第二轮整批 400。原生支持 tool 角色的平台后续可用 adapter 能力位再切回。
+ */
+function flattenToolLoopMessages(
+  messages: NormalizedChatRequest['messages'],
+): NormalizedChatRequest['messages'] {
+  return messages.map((m) => {
+    const rec = m as Record<string, unknown>
+    if (rec.role === 'tool' || rec.role === 'function') {
+      const name = typeof rec.name === 'string' && rec.name ? `(${rec.name}) ` : ''
+      return { role: 'user', content: `[Tool Result] ${name}${contentToText(rec.content)}` }
+    }
+    if (rec.role === 'assistant' && Array.isArray(rec.tool_calls)) {
+      const calls = rec.tool_calls
+        .map((raw) => {
+          const item = asRecord(raw)
+          const fn = asRecord(item?.function)
+          const name = typeof fn?.name === 'string' ? fn.name : ''
+          if (!name) return ''
+          const args =
+            typeof fn?.arguments === 'string' ? fn.arguments : JSON.stringify(fn?.arguments ?? {})
+          return `${name}(${args})`
+        })
+        .filter(Boolean)
+        .join('; ')
+      const body = contentToText(rec.content)
+      return {
+        role: 'assistant',
+        content: body ? `${body}\n[Tool Calls] ${calls}` : `[Tool Calls] ${calls}`,
+      }
+    }
+    return m
+  })
+}
+
 function toNormalized(req: UpstreamForwardRequest, rawModel: string): NormalizedChatRequest {
+  // 2026-12-03 实测:部分账号池上游(raccoon/trae)在 tools 存在但 stream=false 时
+  // 只回 finish_reason=tool_calls、message.tool_calls 整个缺失(流式通道正常)。
+  // 工具请求一律强制上游走流式,再由 consumeUpstreamResponse 的 SSE 聚合还原
+  // 成 chat.completion —— 否则账号池所有强模型的 function call 在非流式入口全丢。
+  const hasTools = Array.isArray(req.tools) && req.tools.length > 0
+  const normalizedMessages = (req.messages ?? []).map((m) => ({ content: null, ...m }))
   const norm: NormalizedChatRequest = {
     model: rawModel,
     // content 缺省归一为 null(assistant 纯 tool_calls 消息;JSON 序列化语义不变)
-    messages: (req.messages ?? []).map((m) => ({ content: null, ...m })),
-    stream: req.stream,
+    messages: hasTools ? flattenToolLoopMessages(normalizedMessages) : normalizedMessages,
+    stream: req.stream || hasTools,
   }
   if (req.temperature !== undefined) norm.temperature = req.temperature
   if (req.maxTokens !== undefined) norm.maxTokens = req.maxTokens
@@ -1460,7 +1522,7 @@ function toNormalized(req: UpstreamForwardRequest, rawModel: string): Normalized
     delete rest['messages']
     Object.assign(norm, rest)
     norm.model = rawModel
-    norm.stream = req.stream
+    norm.stream = req.stream || hasTools
     const overrideMessages = req.bodyOverride['messages']
     if (Array.isArray(overrideMessages)) {
       norm.messages = (overrideMessages as Array<Record<string, unknown>>).map((m) => ({
@@ -1469,6 +1531,9 @@ function toNormalized(req: UpstreamForwardRequest, rawModel: string): Normalized
       })) as NormalizedChatRequest['messages']
     }
   }
+  // bodyOverride 会带回原始 messages（含 role:tool），必须在它之后再做一次文本化，
+  // 否则前面的 flatten 被整段覆盖 —— 这正是第二轮仍 400 的原因。
+  if (hasTools) norm.messages = flattenToolLoopMessages(norm.messages)
   return norm
 }
 

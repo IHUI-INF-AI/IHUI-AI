@@ -1839,20 +1839,25 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               items: {
                 type: 'object',
                 properties: {
-                  // 2026-12-01:Trae 工具回环必须接受 tool 角色与 assistant.tool_calls;
-                  // 这份 JSON Schema 在 Zod 之前执行,枚举缺 tool 会直接把第二轮打成 400。
+                  // OpenAI 工具回环：assistant 可带 tool_calls 且 content 为 null，
+                  // tool/function 角色承载工具结果。旧 schema 只放行 system/user/assistant
+                  // 且强制 content 为 string，导致第二轮在 2ms 内被 AJV 拒成 400。
                   role: {
                     type: 'string',
                     enum: ['system', 'user', 'assistant', 'tool', 'developer', 'function'],
                   },
-                  content: { type: ['string', 'array', 'null'] },
-                  name: { type: 'string' },
-                  tool_call_id: { type: 'string' },
+                  content: {},
                   tool_calls: { type: 'array', items: { type: 'object' } },
+                  tool_call_id: { type: 'string' },
+                  name: { type: 'string' },
                 },
                 required: ['role'],
               },
             },
+            // 工具声明原样透传（渠道直连与账号池都由下游归一）
+            tools: { type: 'array', items: { type: 'object' } },
+            tool_choice: {},
+            parallel_tool_calls: { type: 'boolean' },
             stream: { type: 'boolean' },
             temperature: { type: 'number' },
             maxTokens: { type: 'number' },
@@ -1897,27 +1902,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                       type: 'object',
                       properties: {
                         role: { type: 'string' },
-                        content: { type: 'string' },
-                        // 2026-12-01:Trae 通道经网关侧工具协议返回 tool_calls / 推理内容;
-                        // 不在这里声明,fast-json-stringify 会把它们整段剥掉。
-                        reasoning_content: { type: 'string' },
+                        // content 允许 null（纯 tool_calls 的 assistant 消息）
+                        content: {},
+                        // 2026-12-03:响应 schema 不声明就会被 fast-json-stringify 静默过滤，
+                        // 上游明明聚合出了 tool_calls，客户端却只看到 finish_reason=tool_calls。
                         tool_calls: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              id: { type: 'string' },
-                              type: { type: 'string' },
-                              function: {
-                                type: 'object',
-                                properties: {
-                                  name: { type: 'string' },
-                                  arguments: { type: 'string' },
-                                },
-                              },
-                            },
-                          },
+                          items: { type: 'object', additionalProperties: true },
                         },
+                        reasoning_content: { type: 'string' },
                       },
                     },
                     finish_reason: { type: 'string' },
@@ -2713,9 +2706,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       // tool_calls / reasoning_content 并把 finish_reason 写死 'stop',工具调用链断裂。
       // usedChannel 时透传上游 message 原对象与真实 finish_reason,并优先沿用上游 id/created;
       // 窄类型以断言兼容(运行时 JSON 原样序列化,toTextCompletion / 缓存读取仍取 .content)。
-      const channelChoice = usedChannel
-        ? (rawJson['choices'] as Array<Record<string, unknown>> | undefined)?.[0]
-        : undefined
+      // F-673 补刀(2026-12-03):账号池返回的 chat.completion 同样带
+      // choices[0].message.tool_calls,原实现只在 usedChannel 时透传 message,
+      // 账号池路径因此把工具调用整个抹掉(只留 finish_reason=tool_calls)。
+      // 两条链路都是 OpenAI 兼容响应,统一优先透传上游 message。
+      const channelChoice = (rawJson['choices'] as Array<Record<string, unknown>> | undefined)?.[0]
       const channelMessage = channelChoice?.['message'] as Record<string, unknown> | undefined
       const channelFinishReason = channelChoice?.['finish_reason']
       const result: V1ChatCompletionResponse = {

@@ -18957,7 +18957,12 @@ async def _tool_get_tool_schema(arguments: dict[str, Any]) -> dict[str, Any]:
     _denial = _tool_capability_denial(name)
     if _denial is not None:
         return {"ok": False, "tool": name, "schema": None, **_denial}
-    return {"ok": True, "tool": name, "schema": schema}
+    # 模型面与工具清单同尺（2026-12-03）：反查面交回的 schema 也做闭包硬化，
+    # 否则模型先看全量面（additionalProperties=false）再经 tool_search 反查拿到
+    # 敞开的那份，同一工具两套契约，等于白做。只改返回副本，不动注册表。
+    from .tool_schema import close_object_schemas
+
+    return {"ok": True, "tool": name, "schema": close_object_schemas(schema)}
 
 
 # ---------------------------------------------------------------------------
