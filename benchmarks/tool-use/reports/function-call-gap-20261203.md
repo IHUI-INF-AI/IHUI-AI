@@ -146,7 +146,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 ## 收口状态（2026-12-03）
 
-第二批收口提交 `6f83bc468` 把输出契约从 21 枚扩到 39 枚，覆盖财务/人事/文档/表格 18 枚业务动作工具；动作型工具成功结果由 `api_ops_common.api_request` 统一补 `tool`，后端 `data` 不能覆盖。七文件复跑 **153 passed / 31.83 秒**，`HEAD` 树内 `output_schema_tools=39`、`tool_examples=10` 现读成立。此前主链在 `3df0e51314ee188334c03a8a37932e04fe6c8f91` 时已推进到双远端，`HEAD`、`origin/main`、`gitee/main` 三处逐 sha 相同；本批提交按同一口径继续推送。
+第二批收口提交 `6f83bc468` 把输出契约从 21 枚扩到 39 枚，覆盖财务/人事/文档/表格 18 枚业务动作工具；动作型工具成功结果由 `api_ops_common.api_request` 统一补 `tool`，后端 `data` 不能覆盖。计划器补了只读白名单硬校验，`finance_ledger_ops` 这类写动作不再能经 `run_tool_plan` 绕过审批。七文件复跑 **153 passed / 21.32 秒**，`HEAD` 树内 `output_schema_tools=39`、`tool_examples=10` 现读成立。干净 HEAD 导出启动 8804 复验：`/health` 200、`tools/list` 161 枚、39 枚带 `outputSchema`，`finance_ledger_ops/hr_my_payroll/sheet_formula_eval/document_tables` 均在列，`server_capabilities().extensions` 仍含 `io.modelcontextprotocol/tasks`。8803 已从干净 HEAD 导出目录重启并返回 200；8802 仍因 pnpm 存储损坏无监听，多个安装进程并发未收敛。
 
 生产面仍未收口：8803 仍是旧进程，8802 因 `drizzle-orm` 依赖目录缺 `package.json`/`index.js` 无监听，多个 pnpm 安装进程并发未收敛；这是运行环境问题，不是本轮代码问题，未在未验证的情况下重启生产。
 
