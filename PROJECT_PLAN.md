@@ -12,7 +12,6 @@
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕
 - [x] RP-28 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-19~RP-28(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
-- [ ] O26 ai-assist 六面端到端复跑：`apps/web/e2e/ai-assist-surfaces.spec.ts` 已存在但 2026-12-03 本轮只跑了 11 例单测、e2e 未跑；等真实浏览器环境空窗（本机浏览器会被并发会话占用）。
 - [ ] O89 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-04/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=2 first=2026-12-02T19:46:01.540Z last=2026-12-03T12:48:25.844Z route=/deploy/build-fail cause="构建失败,未切流,保持当前在线版本:workspace 包 @ihui/shared dist 重建失败(exit 2)"）
 - [ ] O90 [deploy-feedback] [deploy_outcome/alert_firing] pass-unproven /deploy/pass-unproven 部署异常 ⇒ 排查链路并修复（登记@2026-12-04/deploy-feedback;来源:deploy_outcome;证据:dims=api action=pass-unproven 窗口=1440min count=1 first=2026-12-03T07:19:05.666Z last=2026-12-03T07:19:05.666Z route=/deploy/pass-unproven cause="已切流但无任何一轮三项全绿"）
 - [ ] O91 文档: 生成 2026-12-04 自治环全链路读数日报 docs/engineering/autonomy/2026-12-04.md:读 .ihui-agent/state 的守护者/主线心跳、auto-evolve-ledger.jsonl 与 git log -5,写四步现读与未通过项;验收:文件存在、读数可回查、不碰业务代码。
