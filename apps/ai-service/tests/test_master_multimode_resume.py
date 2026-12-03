@@ -11,7 +11,11 @@ from typing import Any
 
 import pytest
 
-from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+from app.services.agent_orchestrator import (
+    AgentOrchestrator,
+    AgentStepResult,
+    OrchestrationResult,
+)
 
 
 class FakeCheckpointManager:
@@ -219,3 +223,194 @@ async def test_vote_pauses_after_proposals_and_resumes_at_vote_phase() -> None:
     assert step.status == "completed"
     # 方案阶段不重跑，只补投票阶段。
     assert resumed_calls == ["researcher", "coder"]
+
+
+@pytest.mark.asyncio
+async def test_critique_pauses_after_critic_round_and_resumes_revision() -> None:
+    manager = FakeCheckpointManager()
+    orchestrator = AgentOrchestrator(checkpoint_manager=manager)
+    calls: list[str] = []
+
+    async def fake_run_agent(agent: Any, user_input: str, *_: Any, **__: Any) -> AgentStepResult:
+        calls.append(agent.name)
+        if "请挑出该方案的问题" in user_input:
+            orchestrator.request_pause()
+            return _result(agent.name, "批判：需要补边界")
+        if "请基于以上批判改进方案" in user_input:
+            return _result(agent.name, "改进方案 v2")
+        return _result(agent.name, "初始方案 v1")
+
+    orchestrator._run_agent = fake_run_agent  # type: ignore[method-assign]
+    first = await orchestrator.run_critique(
+        ["researcher", "coder", "reviewer"], "该不该上云", max_rounds=2, session_id="s-5"
+    )
+
+    assert first.status == "paused"
+    # 首轮方案 + 两名 critic 全部收口后才暂停，不在 critic 中途造假暂停。
+    assert calls == ["researcher", "coder", "reviewer"]
+    assert manager.metadata["multi_state"]["mode"] == "critique"
+    assert manager.metadata["multi_state"]["round"] == 0
+
+    resumed = AgentOrchestrator(checkpoint_manager=manager)
+    resumed_calls: list[str] = []
+
+    async def resume_run_agent(agent: Any, user_input: str, *_: Any, **__: Any) -> AgentStepResult:
+        resumed_calls.append(agent.name)
+        if "请基于以上批判改进方案" in user_input:
+            return _result(agent.name, "改进方案 v2")
+        if "请挑出该方案的问题" in user_input:
+            return _result(agent.name, "批判：需要补边界")
+        return _result(agent.name, "初始方案 v1")
+
+    resumed._run_agent = resume_run_agent  # type: ignore[method-assign]
+    step = await resumed.resume_multi(
+        SimpleNamespace(metadata=copy.deepcopy(manager.metadata)), run_id="run-5"
+    )
+
+    assert step.status == "completed"
+    # 首轮 critic 不重跑；续跑先补首轮改进，再跑第二轮 critic + 改进。
+    assert resumed_calls == ["researcher", "coder", "reviewer", "researcher"]
+    assert len(step.children) == 7
+
+
+@pytest.mark.asyncio
+async def test_decomposed_pauses_after_batch_and_resume_skips_completed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import task_decomposer as task_decomposer_module
+    from app.services.task_decomposer import SubTask, TaskDecompositionResult
+
+    async def fake_decompose(_request: Any) -> TaskDecompositionResult:
+        return TaskDecompositionResult(
+            subTasks=[
+                SubTask(id="st-1", description="第一步", recommendedAgentType="researcher"),
+                SubTask(id="st-2", description="第二步", recommendedAgentType="coder"),
+            ],
+            executionOrder=["st-1", "st-2"],
+            parallelBatches=[["st-1"], ["st-2"]],
+            strategy="dag",
+        )
+
+    monkeypatch.setattr(task_decomposer_module.task_decomposer, "decompose", fake_decompose)
+
+    manager = FakeCheckpointManager()
+    orchestrator = AgentOrchestrator(checkpoint_manager=manager)
+    calls: list[str] = []
+
+    async def fake_run_agent(agent: Any, user_input: str, *_: Any, **__: Any) -> AgentStepResult:
+        calls.append(user_input)
+        if user_input == "第一步":
+            orchestrator.request_pause()
+        return _result(agent.name, f"完成:{user_input}")
+
+    orchestrator._run_agent = fake_run_agent  # type: ignore[method-assign]
+    first = await orchestrator.run_decomposed("把事做完", strategy="dag", session_id="s-6")
+
+    assert first.status == "paused"
+    assert calls == ["第一步"]
+    assert manager.metadata["multi_state"]["batch_index"] == 1
+    assert list(manager.metadata["multi_state"]["completed"]) == ["st-1"]
+
+    resumed = AgentOrchestrator(checkpoint_manager=manager)
+    resumed_calls: list[str] = []
+
+    async def resume_run_agent(agent: Any, user_input: str, *_: Any, **__: Any) -> AgentStepResult:
+        resumed_calls.append(user_input)
+        return _result(agent.name, f"完成:{user_input}")
+
+    resumed._run_agent = resume_run_agent  # type: ignore[method-assign]
+    step = await resumed.resume_multi(
+        SimpleNamespace(metadata=copy.deepcopy(manager.metadata)), run_id="run-6"
+    )
+
+    assert step.status == "completed"
+    # 已完成批次不重跑，只执行第二批。
+    assert resumed_calls == ["第二步"]
+    assert [child.output for child in step.children] == ["完成:第一步", "完成:第二步"]
+
+
+@pytest.mark.asyncio
+async def test_hierarchical_pauses_before_summary_and_resume_aggregates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import task_decomposer as task_decomposer_module
+    from app.services.task_decomposer import SubTask, TaskDecompositionResult
+
+    async def fake_decompose(_request: Any) -> TaskDecompositionResult:
+        return TaskDecompositionResult(
+            subTasks=[
+                SubTask(id="conv-1", description="对话任务甲", recommendedAgentType="researcher"),
+                SubTask(id="conv-2", description="对话任务乙", recommendedAgentType="coder"),
+            ],
+            executionOrder=["conv-1", "conv-2"],
+            parallelBatches=[["conv-1"], ["conv-2"]],
+            strategy="parallel",
+        )
+
+    monkeypatch.setattr(task_decomposer_module.task_decomposer, "decompose", fake_decompose)
+
+    manager = FakeCheckpointManager()
+    orchestrator = AgentOrchestrator(checkpoint_manager=manager)
+    runner_calls: list[int] = []
+
+    async def runner(sub_task: Any, index: int) -> OrchestrationResult:
+        runner_calls.append(index)
+        orchestrator.request_pause()
+        return OrchestrationResult(
+            orchestration_id=f"child-{index}",
+            steps=[_result(sub_task.recommendedAgentType, f"结果:{sub_task.description}")],
+            final_output=f"结果:{sub_task.description}",
+            status="completed",
+            total_duration_ms=1.0,
+        )
+
+    first = await orchestrator.run_hierarchical(
+        "做两个任务", conversation_runner=runner, session_id="s-7"
+    )
+
+    assert first.status == "paused"
+    assert runner_calls == [0, 1]
+    assert manager.metadata["multi_state"]["aggregate_only"] is True
+    assert len(manager.metadata["multi_state"]["step_results"]) == 2
+
+    resumed = AgentOrchestrator(checkpoint_manager=manager)
+    resumed_runner_calls: list[int] = []
+
+    async def resumed_runner(sub_task: Any, index: int) -> OrchestrationResult:
+        resumed_runner_calls.append(index)
+        return OrchestrationResult(
+            orchestration_id=f"child-{index}",
+            steps=[_result(sub_task.recommendedAgentType, "不该重跑")],
+            final_output="不该重跑",
+            status="completed",
+            total_duration_ms=1.0,
+        )
+
+    step = await resumed.resume_multi(
+        SimpleNamespace(metadata=copy.deepcopy(manager.metadata)), run_id="run-7"
+    )
+
+    assert step.status == "completed"
+    # aggregate_only 只汇总已有子 run，不重跑任何对话任务。
+    assert resumed_runner_calls == []
+    assert len(step.children) == 2
+    assert [child.input for child in step.children] == ["对话任务甲", "对话任务乙"]
+
+
+def test_team_and_recursive_are_explicitly_excluded_from_pause() -> None:
+    from app.services.master_tools.ops import _PAUSABLE_RUN_MODES
+
+    expected = frozenset(
+        {
+            "single",
+            "parallel",
+            "pipeline",
+            "debate",
+            "vote",
+            "critique",
+            "decomposed",
+            "hierarchical",
+        }
+    )
+    assert sorted(_PAUSABLE_RUN_MODES) == sorted(expected)
+    assert not {"team", "recursive"} & _PAUSABLE_RUN_MODES

@@ -52,8 +52,10 @@ participant 执行到一半时伪造“已完成”，也不会把未落盘的�
 
 ## 验收锚点
 
-- `tests/test_master_multimode_resume.py`：pipeline / parallel / debate / vote 的
-  暂停与续跑，断言已完成单元不重跑、续跑只补未完成部分。
+- `tests/test_master_multimode_resume.py`：pipeline / parallel / debate / vote / critique /
+  decomposed / hierarchical 的暂停与续跑，断言已完成单元不重跑、续跑只补未完成部分。
+- `tests/test_master_multimode_resume.py::test_team_and_recursive_are_explicitly_excluded_from_pause`：
+  白名单必须恰好排除 team / recursive，防止后续误加回来。
 - `tests/test_master_ops_tool.py::test_run_pause_routes_multi_mode_to_safe_boundary`：
   multi pause 不再被一刀切拒绝，而是交给控制面。
 - `tests/test_master_ops_tool.py::test_run_resume_rejects_non_paused_run`：
