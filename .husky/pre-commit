@@ -19,6 +19,13 @@ if [ -z "$GIT_INDEX_FILE" ] || [ ! -f "$GIT_INDEX_FILE" ]; then
   unset GIT_INDEX_FILE
 fi
 
+# ─── §12d 运行面硬闸(2026-12-03):新增 worktree 一律不能进 commit ───
+# 存量 worktree 在 scripts/data/worktree-allowlist.json 冻结;新树 clean 即回收,
+# 有未提交内容则阻断并点名。禁止用 worktree 做跨会话隔离。
+if [ -f scripts/check-worktree-runtime.mjs ]; then
+  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+fi
+
 # --- sh-layer machine-readable evidence (2026-11-04) -------------------------
 # Any exit 1 in this layer happens BEFORE node starts => there is no vbs round
 # marker and no pre-commit-rounds.jsonl row; the only trace would be git's

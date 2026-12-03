@@ -2521,7 +2521,6 @@ Site operators can now manage announcements and carousels from the chat itself i
 - **Pinned by tests**: `apps/ai-service/tests/test_ops_content_tools.py` (registration idempotency, schema shape, danger tiers, delegate-set ↔ module-set equality, admin matrix coverage, fail-closed local handler) and `packages/shared/src/chat/__tests__/ops-content-intent.test.ts` (intent/tool-name agreement, read-vs-write gating, no delete verbs — deletion stays in the admin console).
 ### 研发流水线（Forge，added 2026-12-03 — 对标 Qoder QBot + Forge）
 ### 全站空态/错误态 AI 接力（added 2026-12-03 — O37/O38）
-
 - **匿名诊断端点** `POST /api/ai-assist/diagnose`（公开、限流 6 次/分）：输入错误码、渠道与错误原文，返回原因与下一步；LLM 不可达时回落规则表，`source` 标明来源。
 - **统一组件** `apps/web/src/components/ai/ai-assist.tsx`：`AiAssistButton`（交给 AI / 已交草稿两态）、`AiDiagnosisCard`（匿名/加载/失败/就绪四态）、`AiAssistResumer`（登录成功后自动续接待办上下文）。
 - **接入面**：登录回调失败页、支付失败页、搜索空态/错误态、订单空态/错误态、工作区上传失败。

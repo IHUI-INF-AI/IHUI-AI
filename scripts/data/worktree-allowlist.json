@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "reason": "§12d 2026-11-12 停用 worktree；2026-12-03 冻结存量，只许收尾，不许再新建",
+  "approvedScratchRoots": ["D:/IHUI-AI/.DevEnv/Temp/ihui-scratch", "D:/DevEnv/Temp/ihui-scratch"],
+  "legacyWorktrees": [
+    {
+      "path": "D:/DevEnv/Temp/ihui-chat-0aa",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-0aa",
+      "birthtimeMs": 1796260615468
+    },
+    {
+      "path": "D:/DevEnv/Temp/ihui-chat-a3cc",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-a3cc",
+      "birthtimeMs": 1796240039635
+    },
+    {
+      "path": "D:/DevEnv/Temp/ihui-chat-e7ab",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-e7ab",
+      "birthtimeMs": 1796243158395
+    },
+    {
+      "path": "D:/DevEnv/Temp/ihui-master-restore",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-master-restore",
+      "birthtimeMs": 1796262544890
+    },
+    {
+      "path": "D:/DevEnv/Temp/ihui-verify",
+      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-verify",
+      "birthtimeMs": 1796257407030
+    }
+  ]
+}
