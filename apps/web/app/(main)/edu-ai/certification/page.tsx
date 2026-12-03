@@ -38,6 +38,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Empty } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 
@@ -210,7 +211,13 @@ export default function EduAiCertificationPage() {
       ) : isError ? (
         <Alert variant="danger" description={(error as Error).message} />
       ) : list.length === 0 ? (
-        <Empty icon={BadgeCheck} title={t('empty')} />
+        <Empty
+          icon={BadgeCheck}
+          title={t('empty')}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'eduAi.certification_empty' }} />
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {list.map((item) => (
