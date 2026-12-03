@@ -407,6 +407,26 @@ TOOL_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
         "present_files",
         "generate_chart",
         "generate_report",
+        # 业务动作面(2026-12-03 第二批):动作型工具共用 handler,结果必须能分辨工具身份。
+        # 财务/人事五枚由 api_ops_common.api_request 统一补 tool;其余工具本身已带 tool。
+        "finance_ledger_ops",
+        "finance_tax_ops",
+        "hr_lifecycle_ops",
+        "hr_payout_ops",
+        "hr_gap_ops",
+        "ai_tutor",
+        "search_knowledge",
+        "hr_my_payroll",
+        "hr_my_payroll_periods",
+        "hr_my_attendance",
+        "hr_my_leaves",
+        "hr_payroll_calc",
+        "hr_insurance_readiness",
+        "parse_document",
+        "extract_document_assets",
+        "document_tables",
+        "sheet_formula_eval",
+        "sheet_formula_validate",
     )
 }
 

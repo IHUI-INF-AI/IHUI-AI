@@ -795,6 +795,24 @@ class TestToolAnnotations:
             "present_files",
             "generate_chart",
             "generate_report",
+            "finance_ledger_ops",
+            "finance_tax_ops",
+            "hr_lifecycle_ops",
+            "hr_payout_ops",
+            "hr_gap_ops",
+            "ai_tutor",
+            "search_knowledge",
+            "hr_my_payroll",
+            "hr_my_payroll_periods",
+            "hr_my_attendance",
+            "hr_my_leaves",
+            "hr_payroll_calc",
+            "hr_insurance_readiness",
+            "parse_document",
+            "extract_document_assets",
+            "document_tables",
+            "sheet_formula_eval",
+            "sheet_formula_validate",
         }
         for tool in tools:
             if tool["name"] in with_schema:
@@ -845,6 +863,9 @@ class TestToolAnnotations:
             "browser_navigate",
             "browser_screenshot",
             "generate_chart",
+            "parse_document",
+            "extract_document_assets",
+            "document_tables",
         }
         # 注册了契约的工具必须是“结果恒带 ok/tool”的已知形状，异构代理工具不硬套。
         for tool in listed.tools:
