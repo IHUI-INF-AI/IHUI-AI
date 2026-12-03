@@ -83,8 +83,11 @@ function dockTabsEqual(a: DockedBrowserTab[], b: DockedBrowserTab[]): boolean {
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
-  // 桌面端判据(IPC 异步注入 ⇒ 必须用就绪钩子,否则首帧误判成 web 端)
-  const desktop = useTauriIpcReady()
+  // 桌面端判据(IPC 异步注入 ⇒ 必须用就绪钩子,否则首帧误判成 web 端)。
+  // 2026-12-03:再并上同步 isTauri()。钩子在面板早于 IPC 注入挂载且超过轮询窗口时
+  // 会永久停在 false(实测主窗等待 9s 注入、面板 3s 轮询已超时),导致停靠宿位永远
+  // 不渲染;面板每次重渲染(事件打开/切 Tab)时同步判据已为真,直接补齐。
+  const desktop = useTauriIpcReady() || isTauri()
   // 不注入 labels 时 @ihui/ui-react 回退 DEFAULT_LABELS(简体)⇒ 英/日/韩界面整条内置浏览器
   // 工具条、地址栏占位符与空态都是中文。20 键全量注入,新增键须同步 5 语言包。
   const workPanelLabels = React.useMemo<WorkPanelLabels>(
@@ -114,6 +117,10 @@ export function WebWorkPanel() {
       picking: tw('picking'),
       devtools: tw('devtools'),
       popout: tw('popout'),
+      fullscreen: tw('fullscreen'),
+      exitFullscreen: tw('exitFullscreen'),
+      float: tw('float'),
+      dock: tw('dock'),
     }),
     [tw],
   )
@@ -455,6 +462,29 @@ export function WebWorkPanel() {
   // 不再需要固定宽度 + resize handle + 空间不足自动关闭(由父容器 work-area 控制宽度)
   const effectiveOpen = mounted && open
 
+  // 工作区里浏览器自己的布局形态（2026-12-03 李总要求）：
+  // - docked：默认贴在右侧工作区，随工作区尺寸变化；
+  // - fullscreen：临时铺满整个应用视口，顶部仍保留浏览器工具条；
+  // - floating：浮在应用右下角，带阴影，可拖拽（暂定固定尺寸）。
+  // 三种形态都只是同一个 WorkPanel 的外层 CSS，宿位仍由 ResizeObserver
+  // 量出后报给原生层，所以原生子窗会跟着一起变，不会再多出一个 OS 窗口。
+  const [panelLayout, setPanelLayout] = React.useState<'docked' | 'fullscreen' | 'floating'>(
+    'docked',
+  )
+  React.useEffect(() => {
+    // 离开停靠档 / 收面板 / 切到非浏览器页面时回到默认停靠，避免下次打开
+    // 浏览器时无缘无故全屏或悬浮。
+    if (!effectiveOpen || !isDockedMode) setPanelLayout('docked')
+  }, [effectiveOpen, isDockedMode, activeTabId])
+  const handleToggleFullscreen = React.useCallback(() => {
+    if (!isDockedMode) return
+    setPanelLayout((prev) => (prev === 'fullscreen' ? 'docked' : 'fullscreen'))
+  }, [isDockedMode])
+  const handleToggleFloat = React.useCallback(() => {
+    if (!isDockedMode) return
+    setPanelLayout((prev) => (prev === 'floating' ? 'docked' : 'floating'))
+  }, [isDockedMode])
+
   // SSO 兜底登录成功 → 外部桥接发事件收起停靠浏览器(原生层已由桥接销毁,
   // 这里负责把面板里的 docked Tab 一并关掉,否则面板会把它重新铺回来)。
   React.useEffect(() => {
@@ -541,6 +571,8 @@ export function WebWorkPanel() {
     const host = document.querySelector('[data-ihui-dock-host]')
     const ro = host ? new ResizeObserver(() => void sync()) : null
     if (host && ro) ro.observe(host)
+    // 面板外层也观察：切全屏/悬浮时宿位尺寸可能变化，位置也可能变化。
+    if (panelRef.current && ro) ro.observe(panelRef.current)
     // 兜底轮询:resize 与 ResizeObserver 已覆盖真实的布局变化,这里只是万一有
     // 量不到的情况(如父级 transform 动画)不把原生层留在错位置 —— 2s 足够,
     // 频率降到原来的 1/2.5(每次 setInterval 唤醒都要过一遍事件循环)。
@@ -553,7 +585,7 @@ export function WebWorkPanel() {
       // 这里**不**收窗:依赖变化(切 Tab 再切回)不该销毁原生层,
       // 收窗只由下面唯一出口决定。
     }
-  }, [dockedTabId, dockedTabUrl, effectiveOpen, desktop, runDockAction])
+  }, [dockedTabId, dockedTabUrl, effectiveOpen, desktop, runDockAction, panelLayout])
 
   // 收窗唯一出口(2026-10-25 分两种):
   // - 切到工作区别的页面标签 ⇒ 只隐藏冻结,**保留多标签与页面状态**,切回来原样恢复;
@@ -778,6 +810,63 @@ export function WebWorkPanel() {
 
   if (!effectiveOpen) return null
 
+  const panelLayoutClass =
+    !isDockedMode || panelLayout === 'docked'
+      ? 'absolute inset-x-0 top-0 bottom-2 z-30 rounded-xl bg-shell-panel'
+      : panelLayout === 'fullscreen'
+        ? 'fixed inset-0 z-50 rounded-none bg-shell-panel'
+        : 'fixed right-4 top-16 bottom-16 z-50 overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-md'
+  const floatingStyle =
+    isDockedMode && panelLayout === 'floating'
+      ? { width: 'min(760px, calc(100vw - 2rem))' }
+      : undefined
+  const workPanelClass =
+    panelLayout === 'fullscreen' && isDockedMode ? 'border-l-0 rounded-none' : 'border-l-0'
+
+  // 停靠档标签条(2026-12-03):唯一一套标签 UI。之前 WorkPanel 自带的那排
+  // (单标签时显示"浏览器标签页")与原生标签重复,看起来像两排标签栏;这里把它提到
+  // 工具条之上,WorkPanel 的 tabs 在停靠档传空数组 ⇒ 只剩这一排。
+  const dockTabStrip = isDockedMode ? (
+    <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1">
+      {dockTabs.map((t) => (
+        <div
+          key={t.id}
+          className={
+            t.active
+              ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
+              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60'
+          }
+        >
+          <Tooltip content={t.title || t.url}>
+            <button
+              type="button"
+              onClick={() => handleDockTabSelect(t.id)}
+              className="min-w-0 flex-1 truncate text-left"
+            >
+              {t.title || t.url}
+            </button>
+          </Tooltip>
+          <button
+            type="button"
+            aria-label={workPanelLabels.closeTab}
+            onClick={() => handleDockTabClose(t.id)}
+            className="shrink-0 rounded p-0.5 hover:bg-muted"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        aria-label={workPanelLabels.newTab}
+        onClick={handleDockTabNew}
+        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  ) : undefined
+
   return (
     // 2026-08-01 架构改动:absolute inset-0 覆盖 GlobalShell work-area 的 children 区域
     // (用户规则:"不允许额外出来一个窗口,所有内容必须在工作内容展示区内展示")
@@ -795,8 +884,10 @@ export function WebWorkPanel() {
     <div
       ref={panelRef}
       onKeyDown={handlePanelKeyDown}
-      className="absolute inset-x-0 top-0 bottom-2 z-30 rounded-xl bg-shell-panel"
+      className={panelLayoutClass}
+      style={floatingStyle}
       data-testid="web-work-panel"
+      data-panel-layout={isDockedMode ? panelLayout : 'docked'}
     >
       <WorkPanel
         open={effectiveOpen}
@@ -815,6 +906,10 @@ export function WebWorkPanel() {
         // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
         onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}
         onPopout={isDockedMode ? handlePopout : undefined}
+        onToggleFullscreen={isDockedMode ? handleToggleFullscreen : undefined}
+        isFullscreen={isDockedMode && panelLayout === 'fullscreen'}
+        onToggleFloat={isDockedMode ? handleToggleFloat : undefined}
+        isFloating={isDockedMode && panelLayout === 'floating'}
         showStop={isDockedMode}
         isFavorite={isFavorite}
         onToggleFavorite={handleToggleFavorite}
@@ -831,14 +926,15 @@ export function WebWorkPanel() {
         canForward={isDockedMode ? true : canForward}
         isLoading={isLoading}
         isSecure={url.startsWith('https://')}
-        tabs={uiTabs}
+        tabs={isDockedMode ? [] : uiTabs}
         activeTabId={activeTabId}
         onTabChange={setActiveTab}
         onTabClose={closeTab}
         onTabReorder={reorderTabs}
         onNewTab={() => newTab()}
         labels={workPanelLabels}
-        className="border-l-0"
+        className={workPanelClass}
+        topSlot={dockTabStrip}
       >
         {isProxyMode && proxyUrl ? (
           <WebViewFrame
@@ -870,48 +966,8 @@ export function WebWorkPanel() {
              webview 按 `[data-ihui-dock-host]` 的屏幕矩形铺在上面 —— 我们只上
              报坐标系,渲染与输入全部发生在原生层。
              多标签(2026-10-24 用户要求):原生侧一个标签一个子 webview,
-             这里的标签栏与独立窗口同语义(点击切换 / X 关闭 / + 新建)。 */
-          <div className="flex h-full w-full flex-col">
-            <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1">
-              {dockTabs.map((t) => (
-                <div
-                  key={t.id}
-                  className={
-                    t.active
-                      ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
-                      : 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60'
-                  }
-                >
-                  <Tooltip content={t.title || t.url}>
-                    <button
-                      type="button"
-                      onClick={() => handleDockTabSelect(t.id)}
-                      className="min-w-0 flex-1 truncate text-left"
-                    >
-                      {t.title || t.url}
-                    </button>
-                  </Tooltip>
-                  <button
-                    type="button"
-                    aria-label={workPanelLabels.closeTab}
-                    onClick={() => handleDockTabClose(t.id)}
-                    className="shrink-0 rounded p-0.5 hover:bg-muted"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                aria-label={workPanelLabels.newTab}
-                onClick={handleDockTabNew}
-                className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div data-ihui-dock-host className="min-h-0 w-full flex-1" />
-          </div>
+             标签条 2026-12-03 已上移到工具条之上(topSlot),这里只留宿位。 */
+          <div data-ihui-dock-host className="min-h-0 h-full w-full" />
         ) : isPipWallMode && activeTab?.state.pipSessions ? (
           <PipWall
             sessions={activeTab.state.pipSessions}

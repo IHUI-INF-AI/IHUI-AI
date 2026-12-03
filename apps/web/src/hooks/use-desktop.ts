@@ -62,7 +62,10 @@ import { logger } from '@/lib/logger'
  */
 /** IPC 注入探测的时序参数(与下方 useDesktop 原实现逐字同值,只是搬进共用出口)。 */
 const IPC_POLL_INTERVAL_MS = 50
-const IPC_POLL_TIMEOUT_MS = 3000
+// 2026-12-03:桌面壳冷启动实测 IPC 注入晚于页面首帧(主窗约 6-9s 才可见),
+// 原 3s 窗口会让早挂载的工作面板永久停在 desktop=false、停靠宿位永不渲染;
+// 30s 覆盖冷启动,浏览器端只是多轮询 600 次(50ms 一次),无请求开销。
+const IPC_POLL_TIMEOUT_MS = 30_000
 
 /**
  * useTauriIpcReady — `window.__TAURI_INTERNALS__` 是否已注入。

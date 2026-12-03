@@ -1256,6 +1256,29 @@ export async function onDockedBrowserPoppedOut(handler: () => void): Promise<() 
   }
 }
 
+/**
+ * 监听 Rust 侧「请把工作区浏览器 Tab 展开」请求（2026-12-03）。
+ *
+ * AI 直接调用 desktop_browser navigate 时，原生层先建好停靠会话并发这个事件；
+ * 前端收到后必须调用 useWorkPanelStore.openPanel({ url })，否则页面只会浮在
+ * 首页右侧，工作区不会出现「浏览器」标签。
+ */
+export async function onDockedBrowserOpenRequest(
+  handler: (url: string) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<{ url?: string }>('embedded-browser://dock-open-request', (e) =>
+      handler(e.payload?.url ?? ''),
+    )
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    console.warn('[embedded-browser] listen dock open request failed:', err.code, err.message)
+    return () => {}
+  }
+}
+
 // ================== 应用菜单(2026-07-25 立) ==================
 
 /** 原生菜单 ID 联合类型(HTML 顶栏 + web 端快捷键共用,前端 dispatcher 严格 switch)。 */

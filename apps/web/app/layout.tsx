@@ -14,6 +14,7 @@ import {
 } from '@/lib/locale-cookie'
 import { Toaster } from '@/components/common'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
+import { DockOpenBridge } from '@/components/work-panel/dock-open-bridge'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
 // 供全站金额按即时汇率换算;SSR 口径经 cookie 播种,会格式化金额的服务端页面
 // 各自再调用 seedServerCurrency(layout 与 page 是不同模块实例)。
@@ -271,6 +272,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="font-sans antialiased">
         <NativeBridgeBanner />
+        <DockOpenBridge />
         {/* 自定义代码沙箱的 srcDoc 内联脚本需要与父页同一 CSP nonce 才能执行；
             没有 nonce 的分支（静态导出/无用户态页面）由 CSP 的 unsafe-inline 放行。 */}
         <meta name="ihui-csp-nonce" content={nonce ?? ''} />

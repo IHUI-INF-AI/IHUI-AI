@@ -18,6 +18,14 @@ import {
   ChevronDown,
   Trash2,
   Clock,
+  Home,
+  MousePointer2,
+  Wrench,
+  AppWindow,
+  Maximize2,
+  Minimize2,
+  PictureInPicture2,
+  PanelRight,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
@@ -93,8 +101,19 @@ export interface WorkPanelProps {
   onPickToggle?: () => void
   onDevtools?: () => void
   onPopout?: () => void
+  /** 停靠档「全屏/悬浮」布局切换（2026-12-03）：把工作区铺满应用或浮在应用之上。 */
+  onToggleFullscreen?: () => void
+  isFullscreen?: boolean
+  onToggleFloat?: () => void
+  isFloating?: boolean
   showStop?: boolean
   isPicking?: boolean
+  /**
+   * 顶部插槽：渲染在工具条**之上**（2026-12-03）。
+   * 停靠档把原生标签条放这里，形成「标签在上、地址栏在下」的浏览器层次；
+   * 不传时整块不渲染，其他端零影响。
+   */
+  topSlot?: React.ReactNode
   /** 导航能力 */
   canBack: boolean
   canForward: boolean
@@ -156,6 +175,16 @@ export interface WorkPanelLabels {
   dragInsertAfter: string
   /** 关闭单个 tab 的按钮 a11y 标签(改造前是无名 span[role=button],现降生为真 button 必须有名) */
   closeTab: string
+  /** 停靠浏览器工具条动作(2026-12-03 接入停靠档) */
+  home?: string
+  pickElement?: string
+  picking?: string
+  devtools?: string
+  popout?: string
+  fullscreen?: string
+  exitFullscreen?: string
+  float?: string
+  dock?: string
 }
 
 /** i18n 默认值(不传 labels 时回退到英文;界面语言文案一律由调用端 labels 注入) */
@@ -180,6 +209,15 @@ const DEFAULT_LABELS: WorkPanelLabels = {
   dragInsertBefore: 'Insert before this tab',
   dragInsertAfter: 'Insert after this tab',
   closeTab: 'Close tab',
+  home: 'Home',
+  pickElement: 'Pick element',
+  picking: 'Picking',
+  devtools: 'Developer tools',
+  popout: 'Open in separate window',
+  fullscreen: 'Fullscreen',
+  exitFullscreen: 'Exit fullscreen',
+  float: 'Float',
+  dock: 'Dock back',
 }
 
 export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
@@ -199,6 +237,16 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       onReload,
       onStop,
       onOpenExternal,
+      onHome,
+      onPickToggle,
+      isPicking,
+      onDevtools,
+      onPopout,
+      onToggleFullscreen,
+      isFullscreen,
+      onToggleFloat,
+      isFloating,
+      topSlot,
       canBack,
       canForward,
       isLoading,
@@ -307,6 +355,9 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           />
         )}
 
+        {/* 顶部插槽:停靠档的标签条(标签在上、地址栏在下,Chrome 式层次) */}
+        {topSlot}
+
         {/* 顶部工具栏:导航按钮 + 地址栏 + 动作 */}
         <div className="flex items-center gap-1 px-2 py-1.5">
           <ToolbarButton onClick={onBack} disabled={!canBack} title={labels.back}>
@@ -346,6 +397,61 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               )}
             </div>
           </form>
+
+          {/* 停靠档工具条（2026-12-03）：主页 / 点选 / 开发者工具 / 独立窗口 /
+              全屏 / 悬浮，均复用已经接好的原生命令。 */}
+          {onHome && (
+            <ToolbarButton onClick={onHome} title={labels.home ?? 'Home'}>
+              <Home className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {onPickToggle && (
+            <ToolbarButton
+              onClick={onPickToggle}
+              title={
+                isPicking ? (labels.picking ?? 'Picking') : (labels.pickElement ?? 'Pick element')
+              }
+              className={isPicking ? 'text-emerald-500 hover:text-emerald-500' : undefined}
+            >
+              <MousePointer2 className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {onDevtools && (
+            <ToolbarButton onClick={onDevtools} title={labels.devtools ?? 'Developer tools'}>
+              <Wrench className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {onPopout && (
+            <ToolbarButton onClick={onPopout} title={labels.popout ?? 'Open in separate window'}>
+              <AppWindow className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {onToggleFullscreen && (
+            <ToolbarButton
+              onClick={onToggleFullscreen}
+              title={
+                isFullscreen
+                  ? (labels.exitFullscreen ?? 'Exit fullscreen')
+                  : (labels.fullscreen ?? 'Fullscreen')
+              }
+              className={isFullscreen ? 'bg-muted text-foreground' : undefined}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </ToolbarButton>
+          )}
+          {onToggleFloat && (
+            <ToolbarButton
+              onClick={onToggleFloat}
+              title={isFloating ? (labels.dock ?? 'Dock back') : (labels.float ?? 'Float')}
+              className={isFloating ? 'bg-muted text-foreground' : undefined}
+            >
+              {isFloating ? (
+                <PanelRight className="h-4 w-4" />
+              ) : (
+                <PictureInPicture2 className="h-4 w-4" />
+              )}
+            </ToolbarButton>
+          )}
 
           {onToggleFavorite && (
             <ToolbarButton

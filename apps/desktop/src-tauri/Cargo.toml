@@ -138,6 +138,11 @@ lto = false
 codegen-units = 256
 opt-level = "s"
 strip = true
+# 本机 16GB 空闲提交内存下，256 CGU 的 release 代码化会 LLVM OOM；
+# 仅对本包降并发单元，依赖保持已编译产物，不改全局 profile。
+[profile.release.package.ihui-desktop]
+codegen-units = 4
+opt-level = 0
 
 # 2026-09-02:托盘图标显隐记忆根治补丁。
 # 根因:tray-icon 0.24.2 注册通知图标时只设置 (hWnd, 自增计数器 uID),不设置

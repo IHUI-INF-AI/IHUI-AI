@@ -164,7 +164,6 @@ const WebWorkPanel = React.memo(
     ssr: false,
   }),
 )
-
 /**
  * GlobalShell — 真正的全局外壳(2026-07-19 立)
  *
