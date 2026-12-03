@@ -78,49 +78,8 @@ export * from './context'
 export * from './spec'
 export * from './plan'
 export * from './chat'
-export {
-  AGENT_ROLES,
-  AGENT_ROLE_VALUES,
-  isAgentRole,
-  isScope,
-  isBuiltinAgentRole,
-  isRunStatus,
-  isDefinitionStatus,
-  isApprovalStatus,
-  isErrorCode,
-  isTerminalRunStatus,
-  httpStatusForErrorCode,
-  RUN_STATUSES,
-  TERMINAL_RUN_STATUSES,
-  ACTIVE_RUN_STATUSES,
-  DEFINITION_STATUSES,
-  APPROVAL_STATUSES,
-  SCOPES,
-  ERROR_HTTP_STATUS,
-  RETRYABLE_ERROR_CODES,
-  type BuiltinAgentRole,
-  type AgentRole as AgentRegistryRole,
-  type RunStatus,
-  type TerminalRunStatus,
-  type DefinitionStatus,
-  type ApprovalStatus,
-  type ErrorCode as AgentErrorCode,
-  type Scope,
-} from './agent-registry/contracts'
-export {
-  BUILTIN_AGENT_NAMES,
-  RESERVED_AGENT_NAMES,
-  AGENT_NAME_MAX_LENGTH,
-  AGENT_NAME_PATTERN,
-  CANONICAL_AGENT_NAME_PATTERN,
-  MASTER_AGENT_NAME,
-  canonicalAgentName,
-  isReservedAgentName,
-  isValidAgentName,
-  isAvailableAgentName,
-  normalizeAgentName,
-  buildCloneAgentName,
-} from './agent-registry/naming'
+// 2026-12-03:两段同名 barrel 合并后重复导出,保留上方完整契约块,此处只留一次。
+
 // 2026-11-23:会话标题纯文本净化(剥 Markdown 强调/行首编号/`(think)` 残片)与默认标题常量
 // 已随 `./utils` 的 barrel 覆盖 —— web 侧栏、D176 交接标题、api 生成与入库四处同一份规则。
 // G3 Beyond-Coding 泛化:统一 Artifact 交付物体系(纯类型+校验+渲染,跨端单一真相源)

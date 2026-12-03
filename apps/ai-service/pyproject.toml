@@ -13,7 +13,10 @@ dependencies = [
     "pydantic>=2.13.0",
     "pydantic-settings>=2.14.0",
     "websockets>=15.0.0",
-    "asyncpg>=0.31.0",`n    # 2026-12-03:agent_task_store 的同步池走 psycopg;缺依赖时 22 条任务存储用例整体报`n    # TaskStoreUnavailable。主依赖必须声明,不能靠开发机碰巧装过。`n    "psycopg[binary,pool]>=3.2.0",
+    "asyncpg>=0.31.0",
+    # 2026-12-03:agent_task_store 的同步池走 psycopg;缺依赖时 22 条任务存储用例整体报
+    # TaskStoreUnavailable。主依赖必须声明,不能靠开发机碰巧装过。
+    "psycopg[binary,pool]>=3.2.0",
     "cryptography>=50.0.0",
     "redis[hiredis]>=8.1.0",
     # 任务调度(2026-07-24 立):APScheduler + croniter
