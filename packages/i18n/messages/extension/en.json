@@ -253,7 +253,10 @@
     "questionMultiHint": "Multiple choices allowed",
     "questionNoSession": "Cannot locate the session — this question cannot be answered",
     "questionFailed": "Submit failed, please retry",
-    "questionExpired": "This question is no longer valid"
+    "questionExpired": "This question is no longer valid",
+    "modelSource": "Model source",
+    "poolScopePersonal": "My accounts",
+    "poolScopePlatformOps": "ZhiHui AI"
   },
   "settings": {
     "language": "Interface language",

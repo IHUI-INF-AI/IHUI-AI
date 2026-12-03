@@ -864,8 +864,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "Agent upstream config",
-        "coverageTitle": "Agent coverage",
+        "title": "智能体 upstream config",
+        "coverageTitle": "智能体 coverage",
         "coverageSubtitle": "Field-by-field audit of the real upstream config for 116 bots",
         "syncOne": "Sync this bot",
         "syncSuccess": "Synced ({status})",
@@ -877,7 +877,7 @@
         "lastSyncedAt": "Last synced",
         "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
         "credentialsConfigured": "Credential configured: {envName}",
-        "credentialsMissing": "No agent credential; batch sync returns 503",
+        "credentialsMissing": "No 智能体 credential; batch sync returns 503",
         "prompt": "Prompt",
         "model": "Model parameters",
         "onboarding": "Prologue & suggested questions",
@@ -1569,15 +1569,15 @@
       "total": "Total {total}"
     },
     "developer": {
-      "col智能体Id": "Agent ID",
+      "col智能体Id": "智能体 ID",
       "智能体Create": "Add Account",
-      "智能体CreateTitle": "Add agent account",
-      "智能体DeleteConfirm": "Delete agent \"{agentId}\"?",
-      "智能体EditTitle": "Edit agent account",
-      "智能体Export": "Export agent accounts",
-      "智能体SearchPlaceholder": "Search agent ID / account / nickname…",
-      "智能体SectionTitle": "Agent developer accounts",
-      "field智能体Id": "Agent ID *",
+      "智能体CreateTitle": "Add 智能体 Account",
+      "智能体DeleteConfirm": "Delete account \"{智能体Id}\" ?",
+      "智能体EditTitle": "Edit 智能体 Account",
+      "智能体Export": "Export 智能体 Accounts",
+      "智能体SearchPlaceholder": "Search 智能体 ID / Account / Nickname...",
+      "智能体SectionTitle": "智能体 Developer Accounts",
+      "field智能体Id": "智能体 ID *",
       "cancel": "Cancel",
       "colActions": "Actions",
       "colAgentId": "Agent ID",
@@ -10950,12 +10950,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "Agent platform",
+      "title": "智能体 agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No synced agents",
+      "empty": "No synced 智能体 agents",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",
@@ -10973,7 +10973,7 @@
       "failed": "Connection failed",
       "closed": "Disconnected",
       "notConnected": "Connection is not ready yet",
-      "connectFailed": "Failed to connect to the agent platform",
+      "connectFailed": "Failed to connect to 智能体",
       "upstreamFailed": "Upstream failed",
       "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
@@ -12814,7 +12814,9 @@
       "wenxin": "Wenxin Yiyan",
       "xai": "xAI",
       "yi": "01.AI",
-      "zhipu": "Zhipu AI"
+      "zhipu": "Zhipu AI",
+      "poolPersonal": "My pool",
+      "poolOps": "Ops pool"
     },
     "voiceInputEmpty": "No speech detected. Please speak closer to the microphone and try again",
     "voiceInputError": "Speech recognition unavailable. Check your network or use Chrome/Edge",
@@ -13002,7 +13004,17 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "Enter a commit SHA",
     "reasoningEffortDefault": "Default",
-    "officePreviewLabel": "Preview"
+    "officePreviewLabel": "Preview",
+    "modelScopeLabel": "Model source",
+    "modelScopePersonal": "My pool",
+    "modelScopePlatformOps": "ZhiHui AI",
+    "modelScopePersonalHint": "Use only accounts you own — 0 platform points",
+    "modelScopeOpsHint": "ZhiHui AI: official platform channels + shared ops pool; your personal accounts stay untouched",
+    "modelScopePersonalEmpty": "No personal pool accounts available",
+    "modelScopeAutoDisabled": "Auto routing spans sources and is unavailable in My pool",
+    "modelPoolPersonal": "My pool",
+    "modelPoolOps": "ZhiHui AI",
+    "modelRouteCount": "{count} channels"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -16025,11 +16037,9 @@
       "submitCall": "Call",
       "subtitle": "WebRTC peer-to-peer voice communication",
       "title": "Voice Call"
-    }
-  ,
+    },
     "forge": {
-      "title": "Development Pipeline"
-    ,
+      "title": "Development Pipeline",
       "subtitle": "From goal to merge: a reviewable, measurable delivery chain",
       "deliveryRate": "Delivery rate",
       "completedCount": "Completed",
@@ -16100,7 +16110,9 @@
       "verdictApprove": "Approve",
       "verdictRevise": "Revise",
       "verdictPass": "Pass",
-      "verdictFail": "Fail"}},
+      "verdictFail": "Fail"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "Back to course details",
     "loadFailed": "Failed to load",
@@ -17139,7 +17151,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "Agents",
+      "agentPlatform": "智能体",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -20841,7 +20853,6 @@
     "benefitsCenter": "Member benefits",
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
-    "master": "AI Steward",
     "workbench": "Workbench",
     "market": "AI Store",
     "aiHome": "IHUI AI",
@@ -21376,9 +21387,9 @@
     "assets": "Assets",
     "messagesShort": "Messages",
     "allFeatures": "All features",
-    "unknown": "Unknown"
-  ,
-    "forge": "Pipeline"},
+    "unknown": "Unknown",
+    "forge": "Pipeline"
+  },
   "news": {
     "allCategories": "All Categories",
     "backToList": "Back to news",
@@ -32645,8 +32656,8 @@
     "approvalAllowed": "Allowed",
     "approvalDenied": "Denied"
   },
-  "sourceApp": "Mobile",
-  "sourceMiniApp": "Mini Program",
+  "sourceApp": "手机",
+  "sourceMiniApp": "小程序",
   "hub": {
     "title": "Personal Hub",
     "subtitle": "Say one line. I turn it into something you can see.",
@@ -32654,73 +32665,26 @@
     "submit": "Hand to hub",
     "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
     "sync": "Sync",
-    "syncing": "Syncing…",
-    "submitting": "Submitting…",
     "loading": "Loading…",
+    "emptyTitle": "No work items yet.",
+    "emptyBody": "Say something above and one will appear here.",
+    "staleWarning": "Refresh failed; showing the previous reading: {message}",
+    "readFailed": "Could not read: {message}",
+    "actionFailed": "Not sent: {message}",
     "noted": "Noted and archived",
     "deferred": "Parked; still in your list",
     "created": "Ticket created; workers dispatched: {count}",
     "duplicate": "Already submitted in this turn; no duplicate ticket",
     "notAccepted": "Not accepted ({disposition})",
-    "cloudUnavailable": "Cloud machines are not connected yet; saved as a pending item",
-    "actionFailed": "Not sent: {message}",
-    "staleWarning": "Refresh failed; showing the previous reading: {message}",
-    "authFailed": "Your session has expired. Please sign in again.",
-    "readFailed": "Could not read: {message}",
-    "emptyTitle": "No work items yet.",
-    "emptyBody": "Say something above and one will appear here.",
-    "unread": "Unread",
     "markRead": "Mark read",
-    "groupNeedsPerson": "Needs you",
-    "groupWorking": "In progress",
-    "groupIdle": "Parked",
-    "groupEnded": "Archived",
-    "channelWeb": "Web",
-    "channelMobile": "Mobile",
-    "channelDesktop": "Desktop",
-    "channelIm": "IM",
-    "channelCron": "Scheduled",
-    "channelGithub": "GitHub",
-    "channelApi": "API"
+    "cloudUnavailable": "Cloud machine is not connected yet",
+    "groupNeedsPerson": "Needs a person",
+    "groupWorking": "Working",
+    "groupIdle": "Idle",
+    "groupEnded": "Ended",
+    "syncing": "Syncing…",
+    "submitting": "Submitting…",
+    "authFailed": "Session expired. Please sign in again.",
+    "unread": "Unread"
   }
-,
-  "aiAssist": {
-    "assistAction": "Let AI check"
-  ,
-    "assistSent": "Handed to AI",
-    "assistDrafted": "Drafted into chat",
-    "diagnosisTitle": "AI diagnosis",
-    "diagnosisLoading": "Analyzing the cause…",
-    "diagnosisRetry": "Retry",
-    "diagnosisFailed": "Diagnosis is temporarily unavailable, please try again later",
-    "diagnosisAnonymousHint": "Sign in to automatically analyze the cause and continue; or hand it to AI now",
-    "diagnosisLoginAction": "Sign in",
-    "diagnosisSourceAi": "AI analysis",
-    "diagnosisRulesNote": "Rule-based",
-    "diagnosisCauseLabel": "Likely cause",
-    "diagnosisStepsLabel": "Next steps",
-    "handoffPrompt": "I ran into an issue in IHUI AI, please help me troubleshoot: channel {channel}, error code {errorCode}, occurred at {time}, error message {errorText}",
-    "cause": {
-      "loginOauthDenied": "Third-party sign-in was cancelled or denied"
-    ,
-      "loginCallbackFailed": "The sign-in callback didn't complete, usually a network or cookie issue",
-      "paymentFailed": "The payment didn't complete, possibly a payment channel or network issue",
-      "paymentCancelled": "You cancelled the payment at the payment channel",
-      "searchServiceError": "Search service is temporarily unavailable",
-      "searchEmpty": "No matching results; try different keywords",
-      "uploadFailed": "The upload failed, possibly a size limit or network interruption",
-      "listServiceError": "The list failed to load, possibly a temporary service hiccup",
-      "genericUnknown": "An unexpected problem occurred"},
-    "step": {
-      "relogin": "Sign in again"
-    ,
-      "checkCookie": "Make sure cookies are allowed",
-      "checkNetwork": "Check your network connection and retry",
-      "contactSupport": "If it persists, contact support",
-      "retry": "Retry in a moment",
-      "checkPayment": "Check the payment status at the channel",
-      "viewOrders": "View my orders",
-      "repurchase": "Start the payment again",
-      "shortenQuery": "Shorten or simplify your keywords",
-      "browse": "Browse recommended content",
-      "checkFileSize": "Check whether the file exceeds the size limit"}}}
+}

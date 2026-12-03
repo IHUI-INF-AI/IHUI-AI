@@ -253,7 +253,10 @@
     "questionMultiHint": "複数選択可",
     "questionNoSession": "セッションを特定できないため回答できません",
     "questionFailed": "送信に失敗しました。再試行してください",
-    "questionExpired": "この質問は既に無効です"
+    "questionExpired": "この質問は既に無効です",
+    "modelSource": "モデルの取得元",
+    "poolScopePersonal": "自分のアカウント",
+    "poolScopePlatformOps": "智汇AI"
   },
   "settings": {
     "language": "インターフェース言語",

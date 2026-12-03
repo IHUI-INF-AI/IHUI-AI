@@ -894,8 +894,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "에이전트 업스트림 설정",
-        "coverageTitle": "에이전트 커버리지",
+        "title": "智能体 업스트림 설정",
+        "coverageTitle": "智能体 커버리지",
         "coverageSubtitle": "116개 업스트림 Bot의 실제 설정을 필드별로 점검",
         "syncOne": "이 Bot 동기화",
         "syncSuccess": "동기화 완료({status})",
@@ -907,7 +907,7 @@
         "lastSyncedAt": "최근 동기화",
         "batchHint": "기본 {size}, 최대 {max}, 동시 {concurrency}",
         "credentialsConfigured": "자격 증명 설정됨: {envName}",
-        "credentialsMissing": "에이전트 자격 증명 없음. 배치 동기화는 503을 반환합니다",
+        "credentialsMissing": "智能体 자격 증명 없음. 배치 동기화는 503을 반환합니다",
         "prompt": "프롬프트",
         "model": "모델 파라미터",
         "onboarding": "오프닝과 추천 질문",
@@ -1601,12 +1601,12 @@
     "developer": {
       "col智能体Id": "코즈 ＩＤ",
       "智能体Create": "계정 추가",
-      "智能体CreateTitle": "에이전트 계정 추가",
-      "智能体DeleteConfirm": "에이전트 \"{agentId}\"를 삭제할까요?",
-      "智能体EditTitle": "에이전트 계정 편집",
-      "智能体Export": "에이전트 계정 내보내기",
-      "智能体SearchPlaceholder": "에이전트 ID / 계정 / 닉네임 검색...",
-      "智能体SectionTitle": "에이전트 개발자 계정",
+      "智能体CreateTitle": "智能体 계정 추가",
+      "智能体DeleteConfirm": "계정 \"{智能体Id}\" 삭제 확인 ?",
+      "智能体EditTitle": "智能体 계정 편집",
+      "智能体Export": "智能体 계정 내보내기",
+      "智能体SearchPlaceholder": "智能体 ID / 계정 / 닉네임 검색...",
+      "智能体SectionTitle": "智能体 개발자 계정",
       "field智能体Id": "코즈 ＩＤ *",
       "cancel": "취소",
       "colActions": "작업",
@@ -10980,12 +10980,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "에이전트 에이전트",
+      "title": "智能体 에이전트",
       "hint": "동기화된 커뮤니티 에이전트를 선택해 실제 메시지로 연결을 확인합니다.",
       "searchPlaceholder": "에이전트 검색",
       "loading": "불러오는 중…",
       "loadFailed": "에이전트 목록을 불러오지 못했습니다",
-      "empty": "동기화된 에이전트 에이전트가 없습니다",
+      "empty": "동기화된 智能体 에이전트가 없습니다",
       "switch": "전환",
       "loadingCapabilities": "업스트림 기능 불러오는 중…",
       "plugins": "플러그인",
@@ -11003,7 +11003,7 @@
       "failed": "연결 실패",
       "closed": "연결이 끊어졌습니다",
       "notConnected": "연결이 아직 준비되지 않았습니다",
-      "connectFailed": "에이전트 연결 실패",
+      "connectFailed": "智能体 연결 실패",
       "upstreamFailed": "업스트림 실패",
       "publicOnly": "공개 기능만 표시하며 프롬프트와 모델 설정은 제외됩니다"
     },
@@ -11014,7 +11014,7 @@
     "restoreFailed": "체크포인트 복원 실패",
     "bestOfAdopted": "선택한 후보가 대화에 추가되었습니다",
     "tabs": {
-      "agentPlatform": "에이전트 에이전트",
+      "agentPlatform": "智能体 에이전트",
       "inspector": "raw 프레임",
       "goal": "목표",
       "memory": "메모리",
@@ -12749,7 +12749,9 @@
       "wenxin": "원신이얜",
       "xai": "xAI",
       "yi": "영일만물",
-      "zhipu": "지푸"
+      "zhipu": "지푸",
+      "poolPersonal": "내 풀",
+      "poolOps": "운영 풀"
     },
     "voiceInputEmpty": "음성이 인식되지 않았습니다. 마이크에 가까이서 다시 시도해 주세요",
     "voiceInputError": "음성 인식을 사용할 수 없습니다. 네트워크를 확인하거나 Chrome/Edge를 사용해 주세요",
@@ -13032,7 +13034,17 @@
     "reviewTargetCommitLabel": "커밋 SHA",
     "reviewTargetCommitPlaceholder": "커밋 SHA 입력",
     "reasoningEffortDefault": "기본값",
-    "officePreviewLabel": "미리보기"
+    "officePreviewLabel": "미리보기",
+    "modelScopeLabel": "모델 소스",
+    "modelScopePersonal": "내 풀",
+    "modelScopePlatformOps": "ZhiHui AI",
+    "modelScopePersonalHint": "내 풀 계정만 사용 — 플랫폼 포인트 0",
+    "modelScopeOpsHint": "ZhiHui AI: 공식 플랫폼 채널 + 운영 풀 공유 계정, 개인 계정은 사용하지 않음",
+    "modelScopePersonalEmpty": "사용 가능한 개인 풀 계정이 없습니다",
+    "modelScopeAutoDisabled": "자동 라우팅은 소스를 넘나들어 「내 풀」에서 사용할 수 없습니다",
+    "modelPoolPersonal": "내 풀",
+    "modelPoolOps": "ZhiHui AI",
+    "modelRouteCount": "{count}개 채널"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -16055,11 +16067,9 @@
       "submitCall": "전화",
       "subtitle": "WebRTC P2P 음성 통신",
       "title": "음성 통화"
-    }
-  ,
+    },
     "forge": {
-      "title": "개발 파이프라인"
-    ,
+      "title": "개발 파이프라인",
       "subtitle": "목표부터 병합까지, 반려와 측정이 가능한 납품 체인",
       "deliveryRate": "납품률",
       "completedCount": "완료",
@@ -16130,7 +16140,9 @@
       "verdictApprove": "승인",
       "verdictRevise": "반려",
       "verdictPass": "합격",
-      "verdictFail": "불합격"}},
+      "verdictFail": "불합격"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "강의 상세로 돌아가기",
     "loadFailed": "불러오기 실패",
@@ -17169,7 +17181,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "에이전트",
+      "agentPlatform": "智能体",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -20661,7 +20673,6 @@
     "benefitsCenter": "혜택 센터",
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
-    "master": "AI 총관",
     "workbench": "워크벤치",
     "market": "AI 스토어",
     "aiHome": "IHUI AI",
@@ -21196,9 +21207,9 @@
     "assets": "자산",
     "messagesShort": "메시지",
     "allFeatures": "모든 기능",
-    "unknown": "알 수 없음"
-  ,
-    "forge": "파이프라인"},
+    "unknown": "알 수 없음",
+    "forge": "파이프라인"
+  },
   "news": {
     "allCategories": "All categories",
     "backToList": "목록으로 돌아가기",
@@ -27479,7 +27490,7 @@
   "community": {
     "follow": "팔로우",
     "follower": "팔로워",
-    "title": "IHUI AI",
+    "title": "智匯AI",
     "subtitle": "에이전트 커뮤니티 — 모든 AI를 발견하고 활용하세요",
     "posts": "게시물",
     "searchPlaceholder": "에이전트 검색",
@@ -32645,8 +32656,8 @@
     "approvalAllowed": "허용됨",
     "approvalDenied": "거부됨"
   },
-  "sourceApp": "휴대폰",
-  "sourceMiniApp": "미니 프로그램",
+  "sourceApp": "手机",
+  "sourceMiniApp": "小程序",
   "hub": {
     "title": "개인 허브",
     "subtitle": "한마디만 하세요. 눈에 보이는 하나의 일로 바꿉니다.",
@@ -32654,73 +32665,26 @@
     "submit": "허브에 맡기기",
     "submitHint": "「기록」이라고 하면 기록만; 「보류」라고 하면 보류; 클라우드는 아직 연결되지 않았다고 안내합니다",
     "sync": "동기화",
-    "syncing": "동기화 중…",
-    "submitting": "보내는 중…",
     "loading": "불러오는 중…",
+    "emptyTitle": "아직 작업 항목이 없습니다.",
+    "emptyBody": "위에 한마디 하면 여기에 하나 생깁니다.",
+    "staleWarning": "새로 고침 실패. 이전 값을 보여 줍니다: {message}",
+    "readFailed": "읽기 실패: {message}",
+    "actionFailed": "보내지 못했습니다: {message}",
     "noted": "기록했습니다(보관됨)",
     "deferred": "보류했습니다. 목록에 남아 있습니다",
     "created": "티켓을 만들고 {count}건을 배정했습니다",
     "duplicate": "이번 턴은 이미 보냈습니다. 중복 생성하지 않았습니다",
     "notAccepted": "접수하지 않았습니다({disposition})",
-    "cloudUnavailable": "클라우드 머신은 아직 연결되지 않았습니다. 보류 항목으로 기록했습니다",
-    "actionFailed": "보내지 못했습니다: {message}",
-    "staleWarning": "새로 고침 실패. 이전 값을 보여 줍니다: {message}",
-    "authFailed": "로그인 상태가 만료되었습니다. 다시 로그인해 주세요",
-    "readFailed": "읽기 실패: {message}",
-    "emptyTitle": "아직 작업 항목이 없습니다.",
-    "emptyBody": "위에 한마디 하면 여기에 하나 생깁니다.",
-    "unread": "읽지 않음",
     "markRead": "읽음으로 표시",
-    "groupNeedsPerson": "처리 필요",
-    "groupWorking": "진행 중",
-    "groupIdle": "보류",
-    "groupEnded": "보관됨",
-    "channelWeb": "웹",
-    "channelMobile": "모바일",
-    "channelDesktop": "데스크톱",
-    "channelIm": "IM",
-    "channelCron": "예약",
-    "channelGithub": "GitHub",
-    "channelApi": "API"
+    "cloudUnavailable": "클라우드 머신이 아직 연결되지 않았습니다",
+    "groupNeedsPerson": "사람 필요",
+    "groupWorking": "작업 중",
+    "groupIdle": "대기 중",
+    "groupEnded": "종료됨",
+    "syncing": "동기화 중…",
+    "submitting": "제출 중…",
+    "authFailed": "로그인 상태가 만료되었습니다. 다시 로그인하세요.",
+    "unread": "읽지 않음"
   }
-,
-  "aiAssist": {
-    "assistAction": "AI에게 확인"
-  ,
-    "assistSent": "AI에게 넘겼습니다",
-    "assistDrafted": "채팅에 초안 작성됨",
-    "diagnosisTitle": "AI 진단",
-    "diagnosisLoading": "원인을 분석하는 중…",
-    "diagnosisRetry": "다시 시도",
-    "diagnosisFailed": "진단을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요",
-    "diagnosisAnonymousHint": "로그인하면 원인을 자동으로 분석해 이어서 처리합니다. 지금 바로 AI에게 넘길 수도 있습니다",
-    "diagnosisLoginAction": "로그인",
-    "diagnosisSourceAi": "AI 분석",
-    "diagnosisRulesNote": "규칙 진단",
-    "diagnosisCauseLabel": "가능한 원인",
-    "diagnosisStepsLabel": "다음 단계",
-    "handoffPrompt": "IHUI AI 사용 중 문제가 발생했습니다. 원인을 확인해 주세요: 채널 {channel}, 오류 코드 {errorCode}, 발생 시각 {time}, 오류 원문 {errorText}",
-    "cause": {
-      "loginOauthDenied": "외부 로그인 인증이 취소되었거나 거부되었습니다"
-    ,
-      "loginCallbackFailed": "로그인 콜백이 완료되지 않았습니다. 대부분 네트워크 또는 쿠키 문제입니다",
-      "paymentFailed": "결제가 완료되지 않았습니다. 결제 채널 또는 네트워크 문제일 수 있습니다",
-      "paymentCancelled": "결제 채널에서 결제를 취소했습니다",
-      "searchServiceError": "검색 서비스를 일시적으로 사용할 수 없습니다",
-      "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
-      "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
-      "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
-      "genericUnknown": "예기치 않은 문제가 발생했습니다"},
-    "step": {
-      "relogin": "다시 로그인"
-    ,
-      "checkCookie": "브라우저에서 쿠키가 허용되는지 확인",
-      "checkNetwork": "네트워크 연결을 확인한 후 다시 시도",
-      "contactSupport": "계속 실패하면 고객 지원에 문의",
-      "retry": "잠시 후 다시 시도",
-      "checkPayment": "결제 채널의 결제 상태 확인",
-      "viewOrders": "내 주문 보기",
-      "repurchase": "다시 결제하기",
-      "shortenQuery": "검색어를 짧고 간단하게",
-      "browse": "추천 콘텐츠 둘러보기",
-      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"}}}
+}

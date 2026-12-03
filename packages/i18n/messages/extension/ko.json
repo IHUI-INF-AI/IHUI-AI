@@ -253,7 +253,10 @@
     "questionMultiHint": "복수 선택 가능",
     "questionNoSession": "세션을 찾을 수 없어 답변할 수 없습니다",
     "questionFailed": "제출 실패, 다시 시도하세요",
-    "questionExpired": "이 질문은 더 이상 유효하지 않습니다"
+    "questionExpired": "이 질문은 더 이상 유효하지 않습니다",
+    "modelSource": "모델 소스",
+    "poolScopePersonal": "내 계정 풀",
+    "poolScopePlatformOps": "ZhiHui AI"
   },
   "settings": {
     "language": "인터페이스 언어",

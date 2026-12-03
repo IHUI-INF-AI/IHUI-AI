@@ -253,7 +253,10 @@
     "questionMultiHint": "可多选",
     "questionNoSession": "无法定位会话,此题无法作答",
     "questionFailed": "提交失败,请重试",
-    "questionExpired": "这道提问已失效"
+    "questionExpired": "这道提问已失效",
+    "modelSource": "模型来源",
+    "poolScopePersonal": "我的号池",
+    "poolScopePlatformOps": "智汇AI"
   },
   "settings": {
     "language": "界面语言",

@@ -610,7 +610,9 @@
     "chatDrawers": {
       "promptLabel": "Prompt",
       "selectModel": "Select Model",
-      "skillDetail": "Skill Details"
+      "skillDetail": "Skill Details",
+      "poolScopePersonal": "My account pool",
+      "poolScopePlatformOps": "ZhiHui AI"
     },
     "chatMessageItem": {
       "ai": "AI",

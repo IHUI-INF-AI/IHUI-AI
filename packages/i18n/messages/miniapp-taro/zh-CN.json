@@ -610,7 +610,9 @@
     "chatDrawers": {
       "promptLabel": "提示词",
       "selectModel": "选择模型",
-      "skillDetail": "技能详情"
+      "skillDetail": "技能详情",
+      "poolScopePersonal": "我的号池",
+      "poolScopePlatformOps": "智汇AI"
     },
     "chatMessageItem": {
       "ai": "AI",
