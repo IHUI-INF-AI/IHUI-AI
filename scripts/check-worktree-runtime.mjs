@@ -65,6 +65,8 @@ function git(args, opts = {}) {
     encoding: 'utf8',
     env: gitEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
+    // 2026-12-04:git 是控制台程序,父进程无控制台时漏这个键会新分配窗口(用户实报弹窗)。
+    windowsHide: true,
     ...opts,
   }).trimEnd()
 }
