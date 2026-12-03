@@ -151,7 +151,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 cd C:\IHUI-AI\apps\ai-service
 .\.venv\Scripts\python.exe -m pytest tests/test_tool_search.py tests/test_tool_schema_close.py tests/test_tool_argument_coercion.py tests/test_mcp_tool_deferral.py tests/test_agents_role_parity.py tests/test_tool_contract.py tests/test_tool_struct_contract.py tests/test_agent_loop_tools_wire.py tests/test_mcp_protocol_completeness.py -q -n 0
 
-# 从 HEAD 干净导出后复跑 MCP 三件套（本轮实测 103 passed）
+# 从 HEAD 干净导出后复跑 MCP 三件套 + PTC（本轮实测 107 passed）
 # 先 git archive HEAD apps/ai-service packages/types/generated，再在导出目录跑:
 #   python -m pytest tests/test_mcp_tasks_mrtr.py tests/test_mcp_protocol_completeness.py tests/test_tool_schema_close.py -q -n 0
 
