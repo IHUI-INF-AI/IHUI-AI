@@ -22,11 +22,12 @@ from app.routers import voice_stt
 
 def _write_wav(path, *, seconds: float = 0.3, rate: int = 16000, channels: int = 1) -> str:
     frames = int(seconds * rate)
+    samples = frames * channels  # 立体声要按"帧×声道"写，否则实际时长只有一半
     with wave.open(str(path), "wb") as handle:
         handle.setnchannels(channels)
         handle.setsampwidth(2)
         handle.setframerate(rate)
-        handle.writeframes(b"".join(struct.pack("<h", int(3000 * (i % 40 - 20) / 20)) for i in range(frames)))
+        handle.writeframes(b"".join(struct.pack("<h", int(3000 * (i % 40 - 20) / 20)) for i in range(samples)))
     return str(path)
 
 
@@ -50,6 +51,47 @@ def test_audio_source_returns_array_for_wav(tmp_path):
     wav = _write_wav(tmp_path / "tone.wav")
     arr = voice_stt._audio_source(wav)
     assert getattr(arr, "size", 0) > 0
+
+
+def test_audio_source_resamples_stereo_44k_wav(tmp_path):
+    """44.1k 立体声手机录音也要能用：WAV 腿自己下混 + 重采样到 16k 单声道。"""
+    wav = _write_wav(tmp_path / "stereo.wav", seconds=0.3, rate=44100, channels=2)
+    arr = voice_stt._audio_source(wav)
+    assert arr.dtype.name == "float32"
+    assert arr.ndim == 1
+    assert abs(arr.size - int(0.3 * 16000)) <= 32
+
+
+def _write_m4a(path, *, seconds: float = 0.4, rate: int = 44100) -> str:
+    """用 PyAV 造一条 AAC/m4a（本机没有真 ffmpeg，只有占位脚本）。编码器缺失时跳过。"""
+    av = pytest.importorskip("av")
+    import numpy as np
+
+    try:
+        out = av.open(str(path), mode="w")
+        stream = out.add_stream("aac", rate=rate)
+    except Exception as exc:  # noqa: BLE001 - 该构建没带 aac 编码器
+        pytest.skip(f"本机 PyAV 无 aac 编码器: {type(exc).__name__}")
+    stream.layout = "stereo"
+    t = np.arange(int(seconds * rate)) / rate
+    tone = (0.2 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+    frame = av.AudioFrame.from_ndarray(np.stack([tone, tone]), format="fltp", layout="stereo")
+    frame.sample_rate = rate
+    for packet in stream.encode(frame):
+        out.mux(packet)
+    for packet in stream.encode(None):
+        out.mux(packet)
+    out.close()
+    return str(path)
+
+
+def test_decode_with_av_reads_m4a_aac(tmp_path):
+    """修的就是这一类：手机会议录音常见 m4a/AAC，模型自带解码层必抛，必须自己解。"""
+    m4a = _write_m4a(tmp_path / "meeting.m4a")
+    arr = voice_stt._decode_with_av(m4a)
+    assert arr.dtype.name == "float32"
+    assert arr.ndim == 1
+    assert arr.size > 0
 
 
 class _FakeSegment:
