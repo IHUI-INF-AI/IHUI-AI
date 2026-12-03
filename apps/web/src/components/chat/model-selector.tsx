@@ -54,7 +54,7 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor } from '@/components/ai/vendor-infer'
+import { inferVendor, resolveModelVendor } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -585,9 +585,15 @@ interface VendorGroup {
  * 用户看到的是“每个模型 logo 都不对”。这里从裸模型名/真实句柄推断品牌;
  * 平台前缀(豆包的 person-、Raccoon 的 sn-)先剥掉,再交给 inferVendor。
  */
-function modelBrandOf(opt: Pick<ModelOption, 'value' | 'bareModel' | 'label'>): string | undefined {
-  const raw = (opt.bareModel ?? opt.value ?? opt.label).replace(/^(person|sn)[-_]/i, '')
-  return inferVendor(raw) ?? inferVendor(opt.label)
+function modelBrandOf(
+  opt: Pick<ModelOption, 'value' | 'bareModel' | 'label' | 'provider'>,
+): string | undefined {
+  return resolveModelVendor({
+    id: opt.value,
+    name: opt.label,
+    provider: opt.provider,
+    bareModel: opt.bareModel,
+  })
 }
 
 /** 按厂商分组模型
@@ -767,6 +773,9 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         ? m.points_multiplier
         : inferPointsMultiplierFromRules(m.id)
     const label = formatModelDisplayLabel(m.name, m.id)
+    // 号池同步偶尔把上游的占位行(0/3/5/9)当成模型名带进来;纯数字不是可读模型名,
+    // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
+    if (/^\d{1,3}$/.test(label.trim())) continue
     const routes =
       m.routes && m.routes.length > 0
         ? m.routes
