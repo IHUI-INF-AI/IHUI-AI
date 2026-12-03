@@ -10133,11 +10133,11 @@
       "maximize": "最大化",
       "restore": "还原",
       "expandWindow": "展开",
-      "checkpointChatTitle": "AI 在浏览器里等你确认",
-      "checkpointChatBody": "「{label}」这一步需要你处理，处理后浏览器任务才会继续。",
-      "checkpointChatAction": "去处理",
-      "checkpointChatMore": "另有 {count} 个等待确认",
-      "checkpointChatTimeout": "已超时，建议接管",
+      "checkpointChatTitle": "浏览器操作需要确认",
+      "checkpointChatBody": "当前网页停在需要你确认的步骤，确认后会继续执行。",
+      "checkpointChatAction": "去确认",
+      "checkpointChatMore": "查看详情",
+      "checkpointChatTimeout": "等待确认超时，本次操作已暂停。",
       "expandTask": "展开任务详情",
       "collapseTask": "收起任务详情",
       "title": "画中画",
@@ -10224,14 +10224,7 @@
       "ckPaymentConfirmDone": "支付结果确认",
       "ckDownloadExportExport": "已触发生成/导出",
       "ckDownloadExportDownload": "下载已开始",
-      "ckDownloadExportDone": "产物核对完成",
-      "maximize": "最大化",
-      "restore": "还原",
-      "checkpointChatTitle": "浏览器操作需要确认",
-      "checkpointChatBody": "当前网页停在需要你确认的步骤，确认后会继续执行。",
-      "checkpointChatTimeout": "等待确认超时，本次操作已暂停。",
-      "checkpointChatMore": "查看详情",
-      "checkpointChatAction": "去确认"
+      "ckDownloadExportDone": "产物核对完成"
     },
     "resizeFloatHint": "调整大小",
     "earlier": "更早"
@@ -15032,11 +15025,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "title": "文档文件",
       "description": "仓库 docs 下的 PDF、Office、表格、图片、音视频等非 Markdown 文件，按原格式直接预览",
+      "count": "共 {count} 个",
+      "title": "文档文件",
       "loading": "加载中...",
-      "preview": "预览",
-      "count": "共 {count} 个"
+      "preview": "预览"
     },
     "projectFiles": {
       "aiHint": "让 AI 在当前文件上直接工作：总结全文、提炼关键信息，或针对内容提问。",
@@ -15225,45 +15218,6 @@
         "title": "常见问题",
         "desc": "登录失败、积分异常、模型不可用、数据导出等高频问答。"
       }
-    },
-    "projectFiles": {
-      "aiContinueChat": "在对话中继续",
-      "aiContinuePrompt": "请阅读这份文件，并告诉我它最关键的 3 个信息。",
-      "aiSend": "发送问题",
-      "aiTitle": "AI 文档助手",
-      "aiStart": "生成摘要",
-      "preview": "预览",
-      "download": "下载原文件",
-      "aiKeypoints": "提取要点",
-      "aiCopy": "复制",
-      "retry": "重试",
-      "exitFullscreen": "退出全屏",
-      "aiUnsupported": "当前文件类型暂不支持 AI 文本分析",
-      "aiError": "AI 分析失败，请重试",
-      "title": "我的项目文件",
-      "aiSummary": "总结",
-      "aiHint": "让 AI 在当前文件上直接工作：总结全文、提炼关键信息，或针对内容提问。",
-      "aiAnalyze": "AI 解读",
-      "count": "共 {count} 个",
-      "aiClose": "关闭 AI 解读",
-      "aiSource": "基于 {chars} 个字符",
-      "aiTruncated": "文档较长，已截取开头与结尾",
-      "aiCopied": "已复制",
-      "loading": "加载中...",
-      "aiAsk": "问答",
-      "description": "项目工作区上传的文件，按原格式直接预览",
-      "previewFailed": "预览失败，请下载后查看",
-      "aiQuestionPlaceholder": "针对这份文档提问…",
-      "aiTooLarge": "文件超过 20MB，暂不支持 AI 分析",
-      "aiReading": "AI 正在阅读文档…",
-      "fullscreen": "全屏"
-    },
-    "repositoryFiles": {
-      "description": "仓库 docs 下的 PDF、Office、表格、图片、音视频等非 Markdown 文件，按原格式直接预览",
-      "count": "共 {count} 个",
-      "title": "文档文件",
-      "loading": "加载中...",
-      "preview": "预览"
     }
   },
   "drama": {
@@ -16092,11 +16046,9 @@
       "submitCall": "呼叫",
       "subtitle": "基于 WebRTC 的点对点语音通话",
       "title": "实时语音通话"
-    }
-  ,
+    },
     "forge": {
-      "title": "研发流水线"
-    ,
+      "title": "研发流水线",
       "subtitle": "从目标到合并，一条可打回、可计量的交付链",
       "deliveryRate": "交付率",
       "completedCount": "完成",
@@ -16167,7 +16119,9 @@
       "verdictApprove": "通过",
       "verdictRevise": "打回",
       "verdictPass": "合格",
-      "verdictFail": "不合格"}},
+      "verdictFail": "不合格"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "返回课程详情",
     "loadFailed": "加载失败",
@@ -16855,11 +16809,7 @@
       "noMatch": "暂无匹配的文档",
       "preview": "预览",
       "searchPlaceholder": "搜索文档标题或描述...",
-      "title": "文档集市",
-      "formatFilter": "格式",
-      "previewFailed": "预览失败,请稍后重试",
-      "catAllFormats": "全部格式",
-      "clearFilters": "清除筛选"
+      "title": "文档集市"
     },
     "enterMarketplace": "进入集市",
     "loading": "加载中...",
@@ -21599,9 +21549,9 @@
     "assets": "资产",
     "messagesShort": "消息",
     "allFeatures": "全部功能",
-    "unknown": "未知"
-  ,
-    "forge": "研发流水线"},
+    "unknown": "未知",
+    "forge": "研发流水线"
+  },
   "news": {
     "allCategories": "全部分类",
     "backToList": "返回资讯",
@@ -32744,11 +32694,9 @@
     "channelCron": "定时",
     "channelGithub": "GitHub",
     "channelApi": "接口"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "交给 AI 排查"
-  ,
+    "assistAction": "交给 AI 排查",
     "assistSent": "已交给 AI",
     "assistDrafted": "已预填到对话框",
     "diagnosisTitle": "AI 诊断",
@@ -32763,8 +32711,7 @@
     "diagnosisStepsLabel": "下一步",
     "handoffPrompt": "我在使用 IHUI AI 时遇到问题,帮我排查一下:渠道 {channel},错误码 {errorCode},发生时间 {time},错误原文 {errorText}",
     "cause": {
-      "loginOauthDenied": "第三方登录授权被取消或拒绝"
-    ,
+      "loginOauthDenied": "第三方登录授权被取消或拒绝",
       "loginCallbackFailed": "登录回调没有完成,通常与网络或浏览器 Cookie 有关",
       "paymentFailed": "支付没有完成,可能是支付渠道或网络波动",
       "paymentCancelled": "你在支付渠道取消了这笔支付",
@@ -32772,10 +32719,10 @@
       "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
       "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
       "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
-      "genericUnknown": "遇到了未预期的问题"},
+      "genericUnknown": "遇到了未预期的问题"
+    },
     "step": {
-      "relogin": "重新登录"
-    ,
+      "relogin": "重新登录",
       "checkCookie": "检查浏览器是否允许 Cookie",
       "checkNetwork": "检查网络连接后重试",
       "contactSupport": "如果仍然失败,联系客服",
@@ -32785,4 +32732,7 @@
       "repurchase": "重新发起支付",
       "shortenQuery": "缩短或简化关键词",
       "browse": "浏览推荐内容",
-      "checkFileSize": "检查文件大小是否超出限制"}}}
+      "checkFileSize": "检查文件大小是否超出限制"
+    }
+  }
+}

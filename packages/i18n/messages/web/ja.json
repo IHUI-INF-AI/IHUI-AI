@@ -10143,11 +10143,11 @@
       "maximize": "最大化",
       "restore": "元に戻す",
       "expandWindow": "展開",
-      "checkpointChatTitle": "AI がブラウザで確認を待っています",
-      "checkpointChatBody": "「{label}」の処理が終わるまで、ブラウザタスクは続行できません。",
-      "checkpointChatAction": "処理する",
-      "checkpointChatMore": "ほかに {count} 件が確認待ち",
-      "checkpointChatTimeout": "タイムアウト — 引き継ぎを推奨",
+      "checkpointChatTitle": "ブラウザ操作の確認が必要です",
+      "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
+      "checkpointChatAction": "確認する",
+      "checkpointChatMore": "詳細を表示",
+      "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
       "expandTask": "タスク詳細を展開",
       "collapseTask": "タスク詳細を折りたたむ",
       "title": "ピクチャーインピクチャー",
@@ -10234,14 +10234,7 @@
       "ckPaymentConfirmDone": "支払い結果の確認",
       "ckDownloadExportExport": "生成/エクスポートを実行",
       "ckDownloadExportDownload": "ダウンロード開始",
-      "ckDownloadExportDone": "成果物の確認完了",
-      "maximize": "最大化",
-      "restore": "元に戻す",
-      "checkpointChatTitle": "ブラウザ操作の確認が必要です",
-      "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
-      "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
-      "checkpointChatMore": "詳細を表示",
-      "checkpointChatAction": "確認する"
+      "ckDownloadExportDone": "成果物の確認完了"
     },
     "resizeFloatHint": "サイズ変更",
     "bindIssue": "Issueを紐付ける",
@@ -11056,7 +11049,8 @@
       "worlds": "ワールド",
       "agenttasks": "実行タスク",
       "unified": "タスクハブ",
-      "atomicrollback": "スタック全体ロールバック"
+      "atomicrollback": "スタック全体ロールバック",
+      "masterConsole": "マスターコンソール"
     },
     "agent": {
       "title": "Agent エージェント",
@@ -15051,11 +15045,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "title": "リポジトリのファイル",
       "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
+      "count": "全 {count} 件",
+      "title": "リポジトリのファイル",
       "loading": "読み込み中...",
-      "preview": "プレビュー",
-      "count": "全 {count} 件"
+      "preview": "プレビュー"
     },
     "projectFiles": {
       "aiHint": "このファイルを AI に直接渡して、全文の要約・要点の抽出・内容への質問ができます。",
@@ -15244,45 +15238,6 @@
         "title": "よくある質問",
         "desc": "ログイン失敗、クレジット異常、モデル利用不可、データ出力など。"
       }
-    },
-    "projectFiles": {
-      "aiContinueChat": "チャットで続ける",
-      "aiContinuePrompt": "このファイルを読み、最も重要なポイントを3つ教えてください。",
-      "aiSend": "質問を送信",
-      "aiTitle": "AI ドキュメントアシスタント",
-      "aiStart": "要約を生成",
-      "preview": "プレビュー",
-      "download": "元のファイルをダウンロード",
-      "aiKeypoints": "要点を抽出",
-      "aiCopy": "コピー",
-      "retry": "再試行",
-      "exitFullscreen": "全画面表示を終了",
-      "aiUnsupported": "このファイル形式は AI テキスト分析に未対応です",
-      "aiError": "AI 分析に失敗しました。再試行してください",
-      "title": "プロジェクトのファイル",
-      "aiSummary": "要約",
-      "aiHint": "このファイルを AI に直接渡して、全文の要約・要点の抽出・内容への質問ができます。",
-      "aiAnalyze": "AI 解説",
-      "count": "全 {count} 件",
-      "aiClose": "AI 解説を閉じる",
-      "aiSource": "{chars} 文字に基づく",
-      "aiTruncated": "長いドキュメントのため、冒頭と末尾を使用しました",
-      "aiCopied": "コピーしました",
-      "loading": "読み込み中...",
-      "aiAsk": "質問",
-      "description": "プロジェクトワークスペースにアップロードしたファイルを元の形式でプレビュー",
-      "previewFailed": "プレビューに失敗しました。ダウンロードしてご確認ください",
-      "aiQuestionPlaceholder": "このドキュメントについて質問…",
-      "aiTooLarge": "20MB を超えるファイルは AI 分析に未対応です",
-      "aiReading": "AI がドキュメントを読んでいます…",
-      "fullscreen": "全画面表示"
-    },
-    "repositoryFiles": {
-      "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
-      "count": "全 {count} 件",
-      "title": "リポジトリのファイル",
-      "loading": "読み込み中...",
-      "preview": "プレビュー"
     }
   },
   "drama": {
@@ -16111,11 +16066,9 @@
       "submitCall": "発信",
       "subtitle": "WebRTC ピアツーピア音声通話",
       "title": "音声通話"
-    }
-  ,
+    },
     "forge": {
-      "title": "開発パイプライン"
-    ,
+      "title": "開発パイプライン",
       "subtitle": "目標からマージまで、差し戻しと計測ができる納品チェーン",
       "deliveryRate": "納品率",
       "completedCount": "完了",
@@ -16186,7 +16139,9 @@
       "verdictApprove": "承認",
       "verdictRevise": "差し戻し",
       "verdictPass": "合格",
-      "verdictFail": "不合格"}},
+      "verdictFail": "不合格"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "コース詳細に戻る",
     "loadFailed": "読み込みに失敗しました",
@@ -16874,11 +16829,7 @@
       "noMatch": "するドキュメントはありません",
       "preview": "プレビュー",
       "searchPlaceholder": "ドキュメントのタイトルやを...",
-      "title": "ドキュメントマーケット",
-      "formatFilter": "形式",
-      "previewFailed": "プレビューに失敗しました。もう一度お試しください。",
-      "catAllFormats": "すべての形式",
-      "clearFilters": "フィルターをクリア"
+      "title": "ドキュメントマーケット"
     },
     "enterMarketplace": "マーケットへ",
     "loading": "読み込み中...",
@@ -21257,9 +21208,9 @@
     "assets": "アセット",
     "messagesShort": "メッセージ",
     "allFeatures": "すべての機能",
-    "unknown": "不明"
-  ,
-    "forge": "パイプライン"},
+    "unknown": "不明",
+    "forge": "パイプライン"
+  },
   "news": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -32743,11 +32694,9 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "API"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "AI に確認"
-  ,
+    "assistAction": "AI に確認",
     "assistSent": "AI に引き継ぎました",
     "assistDrafted": "チャットに下書き済み",
     "diagnosisTitle": "AI 診断",
@@ -32762,8 +32711,7 @@
     "diagnosisStepsLabel": "次のステップ",
     "handoffPrompt": "IHUI AI の利用中に問題が発生しました。原因を調べてください:チャネル {channel}、エラーコード {errorCode}、発生日時 {time}、エラーメッセージ {errorText}",
     "cause": {
-      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました"
-    ,
+      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました",
       "loginCallbackFailed": "ログインのコールバックが完了しませんでした。多くはネットワークか Cookie の問題です",
       "paymentFailed": "支払いが完了しませんでした。決済チャネルかネットワークの問題の可能性があります",
       "paymentCancelled": "決済チャネルで支払いをキャンセルしました",
@@ -32771,10 +32719,10 @@
       "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
       "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
       "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
-      "genericUnknown": "予期しない問題が発生しました"},
+      "genericUnknown": "予期しない問題が発生しました"
+    },
     "step": {
-      "relogin": "もう一度ログイン"
-    ,
+      "relogin": "もう一度ログイン",
       "checkCookie": "ブラウザで Cookie が許可されているか確認",
       "checkNetwork": "ネットワーク接続を確認して再試行",
       "contactSupport": "それでも失敗する場合はサポートに連絡",
@@ -32784,4 +32732,7 @@
       "repurchase": "もう一度支払う",
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
-      "checkFileSize": "ファイルサイズが上限を超えていないか確認"}}}
+      "checkFileSize": "ファイルサイズが上限を超えていないか確認"
+    }
+  }
+}
