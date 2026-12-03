@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { TextInput, useColorScheme } from 'react-native'
+import { TextInput, useColorScheme } from './rn'
 import { cn } from '@ihui/design-tokens'
 import {
   INPUT_BORDER_WIDTH_PX,

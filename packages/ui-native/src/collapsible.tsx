@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Text, View } from 'react-native'
+import { Animated, Text, View } from './rn'
 import { cn } from '@ihui/design-tokens'
 
 export interface CollapsibleProps {
