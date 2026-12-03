@@ -607,6 +607,8 @@ export interface ChatState {
    * - 从号池切回平台模型:调用方不传第二参 ⇒ 通道复位 platform,不残留 pool。
    */
   setModel: (model: string, channel?: 'platform' | 'pool', poolScope?: 'personal' | 'ops') => void
+  /** 只切换号池归属档,不改模型 */
+  setPoolScope: (poolScope: 'personal' | 'ops') => void
   /** 添加单个工具到已选;已存在则忽略 */
   addSelectedTool: (pluginId: string) => void
   /** 从已选移除单个工具 */
@@ -1108,6 +1110,8 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-11-12 扩展:补第二参 `channel`。不传 ⇒ 复位 'platform'(存量调用点行为不变);
   // 传 'pool' ⇒ 模型与通道一起切到号池。从号池切回平台模型时,调用方不传第二参
   // ⇒ 通道自然复位,不残留 'pool'。
+  setPoolScope: (poolScope) => set({ currentPoolScope: poolScope }),
+
   setModel: (model, channel, poolScope) =>
     set((state) => ({
       currentModel: model,

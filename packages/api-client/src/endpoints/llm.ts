@@ -43,6 +43,10 @@ export interface LlmModelRoute {
   health_status?: string
   health_reason?: string
   health_error?: string
+  /** 聚合路由行由目录派生时补的价格/倍率(消费面统一驼峰) */
+  points_multiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
 }
 
 export interface LlmModel {

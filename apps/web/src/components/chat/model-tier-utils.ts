@@ -33,8 +33,12 @@ export interface ModelRouteOption {
   bareModel?: string
   accountCount?: number
   pointsMultiplier?: number
+  points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  health_status?: string
+  health_reason?: string
+  health_error?: string
 }
 
 export interface ModelOption {
