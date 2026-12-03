@@ -28,6 +28,8 @@ COPY apps/api/package.json ./apps/api/
 # 只需在场项目的 specifier 与锁文件一致)。原清单引用了不存在的 packages/config,
 # 且遗漏 api-client/context-compaction/design-tokens/shared → docker build 必挂(2026-09-10 修正)。
 COPY packages/api-client/package.json ./packages/api-client/
+COPY packages/agent-sdk/package.json ./packages/agent-sdk/
+COPY packages/attendance-core/package.json ./packages/attendance-core/
 COPY packages/auth/package.json ./packages/auth/
 COPY packages/context-compaction/package.json ./packages/context-compaction/
 COPY packages/database/package.json ./packages/database/
