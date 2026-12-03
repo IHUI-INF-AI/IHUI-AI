@@ -9,7 +9,7 @@
 //! “能力不上报 / 端点不在线 / execute 超时”。本模块直接在主进程里完成三件事:
 //!
 //!   1. 用主窗的登录态(`auth_token` cookie,或 `IHUI_DESKTOP_AGENT_TOKEN` 环境变量)
-//!      向 api 上报 `endpoint:desktop` + `desktopBrowserActions`(15 个动作);
+//!      向 api 上报 `endpoint:desktop` + `desktopBrowserActions`(18 个动作:15 基础 + 交收权三动作);
 //!   2. 连 api 的 `/ws/notifications`,消费 `agent.action` 的 `desktop_browser` 指令;
 //!   3. 直接调 Rust `embedded_browser_agent` 执行,并把回执 POST 回
 //!      `/api/agent-control/result`。

@@ -111,6 +111,11 @@ AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + �
 用户点胶囊/「我已完成」走哨兵 `agent-control`(带 per-webview 令牌,防第三方页伪造接管),
 与 AI 的 `handoff/resume` 改的是**同一份** Rust 状态;`push_badge` 把快照推回工具条。
 
+点击语义按当前相分派:操作中点一下 = 接管(`to=user`);已接管点一下 = 交还(`to=agent`);
+等待用户点「我已完成」= `to=agent&done=1` ⇒ 回 **`idle`(待命)**,不是 `operating` ——
+用户刚干完活、AI 还没动下一步,显示「AI 操作中」就是假状态(done 语义 2026-12-03 修:
+原先该字段在哨兵入口被丢弃,完成与交还都落成 operating)。
+
 ### 拦截语义
 
 `user_taken` / `waiting_user` 下,除 `state/control` 外一律返回结构化错误码:

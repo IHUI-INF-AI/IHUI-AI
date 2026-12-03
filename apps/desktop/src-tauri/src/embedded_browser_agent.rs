@@ -212,19 +212,52 @@ fn mark_waiting(message: Option<String>) {
 }
 
 /// 用户侧改控制权(工具条胶囊/提示条点击经哨兵进来)。
-/// `to_user=true` = 用户接管;`false` = 用户交还(或点了「我已完成」)。
-pub(crate) fn apply_user_control(to_user: bool) {
+/// `to_user=true` = 用户接管;`false` = 用户交还。
+/// `done=true` = 用户点了「我已完成」⇒ 回 **idle**(待命),不是 operating ——
+/// 用户刚干完活、AI 还没动下一步,显示"AI 操作中"就是假状态。
+pub(crate) fn apply_user_control(to_user: bool, done: bool) {
     {
         let mut s = control_lock();
         s.owner = if to_user { ControlOwner::User } else { ControlOwner::Agent };
-        s.phase = if to_user { "user_taken" } else { "operating" };
+        s.phase = if to_user {
+            "user_taken"
+        } else if done {
+            "idle"
+        } else {
+            "operating"
+        };
         s.message = None;
         // 先取字面量再 to_string:直接写 `if .. {} else {}.to_string()` 会被
         // 解析成「只在 else 分支调用方法」,两侧类型不一致(编译期就红)。
-        let label = if to_user { "user-takeover" } else { "user-release" };
+        let label = if to_user {
+            "user-takeover"
+        } else if done {
+            "user-done"
+        } else {
+            "user-release"
+        };
         s.last_action = Some(label.to_string());
         s.since_ms = now_ms();
         s.seq += 1;
+    }
+}
+
+/// 把内置浏览器带到用户眼前(交收权专用):AI 说"轮到你操作"时,
+/// 窗口若在后台/最小化,提示条等于没提示 —— 交权必须可见。
+///
+/// 两种承载都要覆盖:独立窗 = `embedded-browser`;停靠模式没有独立窗,
+/// 浏览器是主窗右侧的子 webview,提前主窗即可。
+fn bring_to_front(app: &AppHandle) {
+    if let Some(win) = app.get_window(crate::embedded_browser::BROWSER_WINDOW_LABEL) {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+        return;
+    }
+    if let Some(main) = app.get_window("main") {
+        let _ = main.show();
+        let _ = main.unminimize();
+        let _ = main.set_focus();
     }
 }
 
@@ -699,6 +732,8 @@ pub async fn embedded_browser_agent(
             .or_else(|| p_str(&params, "reason"))
             .unwrap_or_else(|| "AI 需要你完成当前页面上的这一步,完成后点「我已完成」。".to_string());
         mark_waiting(Some(message));
+        // 交权必须让用户看得见:窗口在后台时提示条等于没提示(2026-12-03)。
+        bring_to_front(&app);
         push_badge(&app);
         return Ok(json!({
             "ok": true,
@@ -982,20 +1017,25 @@ mod tests {
         assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
         assert_eq!(s.get("message").and_then(Value::as_str), Some("请完成登录"));
 
-        // 用户点「我已完成」= 交还 AI
-        apply_user_control(false);
+        // 用户点「我已完成」= 交还 AI 且回待命(idle):用户刚干完活、AI 还没动,
+        // 显示 operating 就是假状态(2026-12-03 修:原来 done 被丢弃)。
+        apply_user_control(false, true);
         let s = control_snapshot();
-        assert_eq!(s.get("phase").and_then(Value::as_str), Some("operating"));
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("idle"));
         assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(
+            s.get("lastAction").and_then(Value::as_str),
+            Some("user-done")
+        );
 
         // 用户点「接管」= AI 必须停手
-        apply_user_control(true);
+        apply_user_control(true, false);
         let s = control_snapshot();
         assert_eq!(s.get("owner").and_then(Value::as_str), Some("user"));
         assert_eq!(s.get("phase").and_then(Value::as_str), Some("user_taken"));
 
-        // 用户点「交还 AI」= 恢复操作
-        apply_user_control(false);
+        // 用户点「交还 AI」= 恢复操作(非"完成"语义)
+        apply_user_control(false, false);
         let s = control_snapshot();
         assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
         assert_eq!(s.get("phase").and_then(Value::as_str), Some("operating"));

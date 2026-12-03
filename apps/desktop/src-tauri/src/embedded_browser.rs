@@ -1662,10 +1662,9 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
         }
         SentinelAction::AgentControl { to_user, done } => {
             // 交收权(2026-12-03):胶囊/提示条点击 → 改归属,并把新状态推回工具条。
-            // `done` 与 `to=agent` 同义(用户点「我已完成」),保留字段是为将来
-            // 区分"完成"与"直接交还"的审计语义。
-            let _ = done;
-            crate::embedded_browser_agent::apply_user_control(to_user);
+            // `done` 必须传下去:用户点「我已完成」要回 idle(待命),不是 operating ——
+            // 用户刚干完、AI 还没动,显示"AI 操作中"是假状态。
+            crate::embedded_browser_agent::apply_user_control(to_user, done);
             crate::embedded_browser_agent::push_badge(&app);
         }
         SentinelAction::WbCheckinLogin => {
