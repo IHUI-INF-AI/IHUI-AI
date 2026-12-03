@@ -6041,25 +6041,5 @@
     "shareFail": "分享失敗"
   },
   "sourceWeb": "Web",
-  "sourceApp": "手机",
-  "hub": {
-    "title": "個人中樞",
-    "subtitle": "說一句話給我,我把它變一件看得見的事",
-    "placeholder": "要做的事、要記的一筆、要壓著的事……",
-    "submit": "交給中樞",
-    "submitHint": "說「記一下」只記一筆;說「先壓著」先壓著;提到雲機會提示還沒接上",
-    "sync": "同步",
-    "loading": "載入中…",
-    "emptyTitle": "還沒有工作項。",
-    "emptyBody": "上面說一句,這裡就會長出一條。",
-    "staleWarning": "重新整理失敗,顯示的是上一次的讀數:{message}",
-    "readFailed": "讀取失敗:{message}",
-    "actionFailed": "沒交成:{message}",
-    "noted": "記下了,已歸檔",
-    "deferred": "先壓著,還在待辦裡",
-    "created": "已建單,派工 {count} 個",
-    "duplicate": "這一輪已經交過了,沒有重複建單",
-    "notAccepted": "沒接單({disposition})",
-    "markRead": "標為已讀"
-  }
+  "sourceApp": "手机"
 }

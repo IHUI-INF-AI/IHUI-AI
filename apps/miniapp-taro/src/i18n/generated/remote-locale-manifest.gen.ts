@@ -8,12 +8,12 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: c39982720eeecd9bd0aad5539ba8786a230e6a91
-// inputsSha256: 2b18f2219afff409f59d63948cbffabde55bb5062933313fd5932932fca76ed2
-// input: packages/i18n/messages/miniapp-taro/en.json 89ce2fc7c415dfd9596e496aa691a4228c128b2e862a95d4e7e6ba588b0d6a4f
-// input: packages/i18n/messages/miniapp-taro/ja.json f3a297dbb9a48723fd1139dceab1f92c9034611ee1738c057033b01346b024b5
-// input: packages/i18n/messages/miniapp-taro/ko.json 2393cd46b56b8d920dce4e84a295af616bc13523bd92800ed4afeb4557d54977
-// input: packages/i18n/messages/miniapp-taro/zh-TW.json 455f7c2742c398fa0facf712eacbfd1e7b8b6782dc70a78b70a3463192b00683
+// sourceCommit: a336e6b3deefbe283f09624dc0c13acff84cbfff
+// inputsSha256: 377e1cd1ac496dad6266717510c51f4b9a157eceed5fae0bdd6986e0068a2ae7
+// input: packages/i18n/messages/miniapp-taro/en.json 022c284572d5e568207a1385e1bcce035fb438695772f68814c90b926046f064
+// input: packages/i18n/messages/miniapp-taro/ja.json 4b65531d65204661217aad1bcc9c381e47377df18ad5e6ad11455226caa9d26f
+// input: packages/i18n/messages/miniapp-taro/ko.json c46273040e1844c822f013579ee17bddac2f5f4799b2edd4c68f6c3d4f52bdbd
+// input: packages/i18n/messages/miniapp-taro/zh-TW.json e9a0f8360993e3ff838c73e2e35058ac2ce543697c85e3568ff5653841f9e11a
 // input: packages/i18n/messages/mobile-rn/en.json 26dbbe9f31f9c4945376763440f4aa9ee5c71b874bf78697ccf254450b92c13d
 // input: packages/i18n/messages/mobile-rn/ja.json 42efeca97ff8308ce03cf4d42a300224a9fdcf0e9832e84d3851290aa4b0a43c
 // input: packages/i18n/messages/mobile-rn/ko.json 36eb381e02854a7874b20f650fb12bc61229ce347536ab745a58a49a19f3886a
@@ -24,13 +24,13 @@
 // input: packages/i18n/messages/shared/zh-TW.json 57789a4e6ae694434e152dfdcab05400f2ff3c1c1ca5b4e3864f9e5a471e6d26
 // carried: present
 // carriedKeys: en=1758 ja=1758 ko=1758 zh-TW=1758
-// generatedAt: 2026-12-03T00:35:58.130Z
+// generatedAt: 2026-12-03T00:39:20.930Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {
-  en: { version: 'b209cc7381f72ff25c3837b556ac292970f44c2267b76952523e081236fd4164', bytes: 160780 },
-  ja: { version: '70493283d55ac3b7c9568334d88dab27769aeaaa1dea96365dbab073c80015fb', bytes: 187456 },
-  ko: { version: 'dd5a8ae1fcacd3cd69c2288497d1c8b523d9f86075b90d29d95f9fec93d425d4', bytes: 178948 },
-  'zh-TW': { version: 'f94905e5fe7353f9586e56f64448fcda9de8ca2f1eb3cf28200cb14cb39fa038', bytes: 170828 },
+  en: { version: '85c5557b63cd5d85f0a30a8e5b018bbf589165282fa361f9da563ed9e2406bcb', bytes: 160356 },
+  ja: { version: 'b6fc4010581e27a4074d3613bb197c854335bf07b89c8b1d29a623546cf06795', bytes: 186892 },
+  ko: { version: 'f732a1eea13a5175692411ee75c04ad4e8c60a79a1a0668f33538ac049e35d3f', bytes: 178340 },
+  'zh-TW': { version: '4954393d8a19fe53655c45945871693878816ee828d5cc2e3bf0e95bb9e06ae5', bytes: 170308 },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
