@@ -22,6 +22,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { config } from '../config/index.js'
 import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
 
 export interface PoolChatInput {
@@ -304,6 +305,22 @@ export async function streamPoolChat(
     } catch (e) {
       request.log.warn(e, '[pool-chat] 工具清单加载失败,本轮按无工具继续')
     }
+  }
+
+  // #21(2026-12-03 立):号池腿开流前先发一版输入估算。
+  // 号池模型走 relay 的 OpenAI 兼容 SSE,不经过 ai-service 的 usage_estimate 帧;
+  // 客户端直接按 data.type 解析本帧。messages 只有几十 token,AI 总管的系统提示词与
+  // 工具清单在 relay 侧注入,实测固定开销约 1.5k,故带 agentTools 时加该基线。
+  // 仅展示估算,不参与结算;收尾仍由权威 usage 覆盖。
+  const promptEstimate =
+    estimateMessagesTokens(messages as Parameters<typeof estimateMessagesTokens>[0]) +
+    (input.agentTools?.length ? 1500 : 0)
+  if (promptEstimate > 0) {
+    writeSse(reply, {
+      type: 'usage_estimate',
+      promptTokens: promptEstimate,
+      estimated: true,
+    })
   }
 
   const startedAt = Date.now()

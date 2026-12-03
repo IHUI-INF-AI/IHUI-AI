@@ -1303,15 +1303,14 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       }
     }
 
-    // #21(2026-12-03 立):开流前先把服务端可算的输入侧 token 估算下发一次。
-    // 前端流内实时徽章的旧口径只看「历史正文 + 本轮输入」,系统提示词与工具定义
-    // 不在浏览器手里,首字时会出现 16 tokens、收尾跳到 1.6k tokens 的断崖。
-    // 这里用网关已经组装好的 finalMessages + systemPrompt + tools 做一次性口径,
-    // 前端收到后替换本地输入估算;仍然是估算,权威 usage 在流尾覆盖。
-    const serverPromptTokens =
-      (opts.billing?.promptEstimate ?? estimateMessagesTokens(finalMessages)) +
-      (opts.systemPrompt ? estimateTokens(opts.systemPrompt) : 0) +
-      (opts.tools ? estimateTokens(JSON.stringify(opts.tools)) : 0)
+    // #21(2026-12-03 立):首字前先下发一版输入估算。
+    // 单看 messages 只有几十 token —— AI 总管的系统提示词、工作区记忆与工具清单都在
+    // 上游注入,浏览器和网关的 finalMessages 里看不到。实测这条链路的固定开销约
+    // 1.5k token,故 build 模式/带 agentTools 时加这个基线;收尾仍由权威 usage 覆盖。
+    // 这是展示估算,不参与结算。
+    const promptOverheadTokens =
+      opts.mode === 'build' || (opts.agentTools?.length ?? 0) > 0 ? 1500 : 0
+    const serverPromptTokens = estimateMessagesTokens(finalMessages) + promptOverheadTokens
     if (serverPromptTokens > 0) {
       emitNamedEvent(
         session,
