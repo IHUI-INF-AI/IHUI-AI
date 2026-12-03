@@ -70,6 +70,7 @@ function renderHtml(meta, records) {
           if (r.consoleErrors.length) issues.push(`控制台 ${r.consoleErrors.length}`)
           if (r.unexpectedMissing.length) issues.push(`缺资源 ${r.unexpectedMissing.length}`)
           if (r.apiErrors.length) issues.push(`API 5xx ${r.apiErrors.length}`)
+          if (r.api404.length) issues.push(`API 404 ${r.api404.length}`)
           return `<td>
   <a href="${esc(r.screenshot)}" target="_blank"><img src="${esc(r.screenshot)}" alt="${esc(journey.name)} ${esc(vp.key)}" loading="lazy"></a>
   <div class="meta"><b>${esc(vp.key)}px</b> · HTTP ${esc(r.status)}${issues.length ? ` · <span class="warn">${esc(issues.join(' · '))}</span>` : ' · <span class="ok">通过</span>'}</div>
@@ -106,6 +107,7 @@ td img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid #
   <div class="card"><b>${meta.summary.overflow}</b>横向溢出</div>
   <div class="card"><b>${meta.summary.consoleErrors}</b>控制台异常</div>
   <div class="card"><b>${meta.summary.apiErrors}</b>API 5xx</div>
+  <div class="card"><b>${(meta.summary.api404 || []).length}</b>API 404</div>
 </div>
 <div class="note">本地基线未挂载生产外挂的 <code>public/images/xiaofang-assets/</code> 吉祥物位图，相关 404 单独记为 externalAsset404，不计入页面缺陷；生产站点由 CDN/外挂目录提供。</div>
 <table><tbody>
@@ -155,6 +157,7 @@ async function capture(page, journey, viewport) {
   const consoleErrors = []
   const pageErrors = []
   const apiErrors = []
+  const api404 = []
   const missingResources = []
   const onConsole = (msg) => {
     if (msg.type() !== 'error') return
@@ -167,8 +170,12 @@ async function capture(page, journey, viewport) {
   const onPageError = (err) => pageErrors.push(String(err).slice(0, 240))
   const onResponse = (res) => {
     const u = res.url()
-    if (res.status() === 404) missingResources.push(u.replace(BASE, '').slice(0, 200))
-    if (res.status() >= 500 && /\/api\//.test(u)) apiErrors.push(`${res.status()} ${u.replace(BASE, '').slice(0, 160)}`)
+    const local = u.replace(BASE, '').slice(0, 200)
+    if (res.status() === 404) {
+      if (/^\/api\//.test(local)) api404.push(local)
+      else missingResources.push(local)
+    }
+    if (res.status() >= 500 && /\/api\//.test(u)) apiErrors.push(`${res.status()} ${local.slice(0, 160)}`)
   }
   page.on('console', onConsole)
   page.on('pageerror', onPageError)
@@ -232,6 +239,7 @@ async function capture(page, journey, viewport) {
     consoleErrors,
     pageErrors,
     apiErrors,
+    api404,
     missingResources,
     externalAsset404,
     unexpectedMissing,
@@ -273,6 +281,7 @@ async function main() {
     overflow: records.filter((r) => r.overflowX).length,
     consoleErrors: records.filter((r) => r.consoleErrors.length).length,
     apiErrors: records.filter((r) => r.apiErrors.length).length,
+    api404: [...new Set(records.flatMap((r) => r.api404))],
     externalAsset404: records.filter((r) => r.externalAsset404.length).length,
     unexpectedMissing: [...new Set(records.flatMap((r) => r.unexpectedMissing))],
   }
