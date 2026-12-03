@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -83,6 +83,12 @@ function AvatarDot({ src, name }: { src?: string | null; name: string }) {
   )
 }
 
+const LEGACY_BANNER_HREFS: Record<string, string> = {
+  '/recharge': '/wallet/recharge',
+  '/activity/sd': '/activities',
+  '/course/agent': '/learn',
+}
+
 function CommunityBannerCard({
   banner,
   fallbackLabel,
@@ -95,7 +101,10 @@ function CommunityBannerCard({
   const [imageFailed, setImageFailed] = React.useState(false)
   const img = toMediaImageUrl(banner.image || banner.imageUrl || banner.cover || '')
   const hasImage = !!img && !imageFailed
-  const href = banner.linkUrl || banner.link || banner.url || '/agents'
+  // 运营侧历史 banner 仍带着已下线路径；在此做一次只读归一，避免首屏三张卡片分别落到 404。
+  // 只映射已知旧链，未知链接原样保留，不改变运营后台的可编辑语义。
+  const rawHref = banner.linkUrl || banner.link || banner.url || '/agents'
+  const href = LEGACY_BANNER_HREFS[rawHref] ?? rawHref
   const fallbackTone =
     COMMUNITY_BANNER_FALLBACK_TONES[index % COMMUNITY_BANNER_FALLBACK_TONES.length]
 
