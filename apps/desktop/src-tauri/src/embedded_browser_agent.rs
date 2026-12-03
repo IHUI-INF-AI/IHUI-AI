@@ -211,6 +211,25 @@ fn mark_waiting(message: Option<String>) {
     s.seq += 1;
 }
 
+/// 动作失败/中途返回时把"AI 操作中"收回。
+///
+/// 为什么必须有:动作走 `?` 提前返回后,胶囊还亮着「AI 操作中」而 AI 其实早停了 ——
+/// 假状态比没状态更糟(用户会以为 AI 还在跑,一直等)。只改 operating 一档:
+/// waiting_user / user_taken 是"等人",不是"AI 在动",失败不该把它们抹掉。
+/// 返回是否真的改了(调用方据此决定要不要推快照)。
+fn reset_operating_to_idle() -> bool {
+    let mut s = control_lock();
+    if s.phase != "operating" {
+        return false;
+    }
+    s.phase = "idle";
+    s.message = None;
+    s.last_action = Some("failed".to_string());
+    s.since_ms = now_ms();
+    s.seq += 1;
+    true
+}
+
 /// 用户侧改控制权(工具条胶囊/提示条点击经哨兵进来)。
 /// `to_user=true` = 用户接管;`false` = 用户交还。
 /// `done=true` = 用户点了「我已完成」⇒ 回 **idle**(待命),不是 operating ——
@@ -587,11 +606,126 @@ fn page_info_script() -> String {
     )
 }
 
-/// 截图:直接抓浏览器窗口当前画面(物理像素 → PNG → base64)。
-/// 用屏幕抓取而不是 WebView2 CapturePreview,是为了不引额外的 IStream 胶水;
+/// 截图入口:优先 WebView2 内部抓帧(停靠/独立/多标签通吃),失败才回落屏幕抓取。
+#[cfg(windows)]
+async fn capture_page(app: &AppHandle, docked: bool) -> Result<Value, String> {
+    match capture_webview(app).await {
+        Ok(v) => Ok(v),
+        Err(inner) => {
+            // 内部抓帧在极旧 WebView2 Runtime / COM 异常时可能失败。这时退回屏幕抓取
+            // 至少还能给出画面;代价是那一张会抢焦点 —— 是退化路径,不是常态。
+            let fallback = if docked {
+                capture_dock(app)
+            } else {
+                capture_window_screen(app)
+            };
+            fallback.map_err(|screen| format!("内部抓帧失败({inner});屏幕抓取也失败({screen})"))
+        }
+    }
+}
+
+/// 用 WebView2 自己的 `CapturePreview` 抓页面帧。
+///
+/// 为什么不再默认屏幕抓取(2026-12-03 改):屏幕抓取要求窗口可见且在最前,于是每截
+/// 一张图都得 `show()` + `set_focus()`,AI 连续截三张就把用户正在别处打的字打断三次。
+/// 内部抓帧只问渲染器要一帧 —— 窗口在后台、被遮挡、最小化都能拿到正确画面,零打扰。
+#[cfg(windows)]
+async fn capture_webview(app: &AppHandle) -> Result<Value, String> {
+    use base64::Engine;
+    use std::sync::mpsc;
+    use webview2_com::CapturePreviewCompletedHandler;
+    use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
+    use windows::Win32::System::Com::IStream;
+
+    let webview = crate::embedded_browser::active_webview(app)
+        .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
+    let (tx, rx) = mpsc::channel::<Result<Vec<u8>, String>>();
+    let tx_fail = tx.clone();
+    let delivered = webview.with_webview(move |pw| {
+        let controller = pw.controller();
+        let core = match unsafe { controller.CoreWebView2() } {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = tx_fail.send(Err(format!("取 CoreWebView2 失败: {e}")));
+                return;
+            }
+        };
+        let stream: IStream = match unsafe { CreateStreamOnHGlobal(Default::default(), true) } {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = tx_fail.send(Err(format!("建内存流失败: {e}")));
+                return;
+            }
+        };
+        let stream_read = stream.clone();
+        let handler = CapturePreviewCompletedHandler::create(Box::new(move |hr| {
+            let out = match hr {
+                Ok(()) => unsafe { read_stream_bytes(&stream_read) },
+                Err(e) => Err(format!("WebView2 抓帧失败: {e}")),
+            };
+            let _ = tx.send(out);
+            Ok(())
+        }));
+        unsafe {
+            let _ = core.CapturePreview(
+                webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+                &stream,
+                &handler,
+            );
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("投递抓帧请求失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(8)))
+        .await
+        .map_err(|e| format!("等待抓帧结果失败: {e}"))?;
+    let bytes = match waited {
+        Ok(Ok(b)) => b,
+        Ok(Err(e)) => return Err(e),
+        Err(_) => return Err("抓帧超时(8000ms)".to_string()),
+    };
+    if bytes.is_empty() {
+        return Err("抓帧结果为空".to_string());
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "format": "png",
+        "source": "webview2",
+    }))
+}
+
+/// 从 `IStream` 读出全部字节(CapturePreview 写进内存流的就是 PNG 编码后的图)。
+#[cfg(windows)]
+unsafe fn read_stream_bytes(stream: &windows::Win32::System::Com::IStream) -> Result<Vec<u8>, String> {
+    use windows::Win32::System::Com::{STATFLAG_NONAME, STREAM_SEEK_SET};
+    let mut stat = Default::default();
+    stream
+        .Stat(&mut stat, STATFLAG_NONAME)
+        .map_err(|e| format!("读流大小失败: {e}"))?;
+    let size = stat.cbSize as usize;
+    if size == 0 {
+        return Err("抓帧结果为空".to_string());
+    }
+    stream
+        .Seek(0, STREAM_SEEK_SET, None)
+        .map_err(|e| format!("回流首失败: {e}"))?;
+    let mut buf = vec![0u8; size];
+    let mut read: u32 = 0;
+    stream
+        .Read(buf.as_mut_ptr() as *mut _, size as u32, Some(&mut read))
+        .ok()
+        .map_err(|e| format!("读流失败: {e}"))?;
+    buf.truncate(read as usize);
+    Ok(buf)
+}
+
+/// 屏幕抓取(退化路径):抓浏览器窗口当前画面(物理像素 → PNG → base64)。
 /// 代价是窗口被遮挡时会拍到遮挡物 —— 故拍前先 show + 聚焦。
 #[cfg(windows)]
-fn capture_window(app: &AppHandle) -> Result<Value, String> {
+fn capture_window_screen(app: &AppHandle) -> Result<Value, String> {
     use base64::Engine;
     use screenshots::Screen;
     use std::io::Cursor;
@@ -630,7 +764,12 @@ fn capture_window(app: &AppHandle) -> Result<Value, String> {
 }
 
 #[cfg(not(windows))]
-fn capture_window(_app: &AppHandle) -> Result<Value, String> {
+fn capture_window_screen(_app: &AppHandle) -> Result<Value, String> {
+    Err("内置浏览器截图仅支持 Windows".to_string())
+}
+
+#[cfg(not(windows))]
+async fn capture_page(_app: &AppHandle, _docked: bool) -> Result<Value, String> {
     Err("内置浏览器截图仅支持 Windows".to_string())
 }
 
@@ -713,6 +852,23 @@ pub async fn embedded_browser_agent(
     action: String,
     params: Option<Value>,
 ) -> Result<Value, String> {
+    let reset_app = app.clone();
+    let result = embedded_browser_agent_inner(app, action, params).await;
+    // 失败即收「AI 操作中」(2026-12-03):动作走 `?` 提前返回时,胶囊还亮着蓝紫
+    // 「AI 操作中」而 AI 其实早停了 —— 假状态比没状态更糟。只复位 operating 一档,
+    // waiting_user / user_taken 是"等人",失败不该把它们抹掉。
+    if result.is_err() && reset_operating_to_idle() {
+        push_badge(&reset_app);
+    }
+    result
+}
+
+/// 真正的动作分发。错误一律上抛给包装层,由它把「AI 操作中」收回。
+async fn embedded_browser_agent_inner(
+    app: AppHandle,
+    action: String,
+    params: Option<Value>,
+) -> Result<Value, String> {
     require_enabled()?;
     let params = params.unwrap_or_else(|| json!({}));
     let action = action.trim().to_string();
@@ -728,6 +884,16 @@ pub async fn embedded_browser_agent(
         return Ok(json!({"ok": true, "action": "control", "control": control_snapshot()}));
     }
     if action == "handoff" {
+        // 用户已接管时不许 AI 单方面"替他交权":那会把 user_taken 覆盖成 waiting_user,
+        // 用户的接管状态凭空消失(2026-12-03)。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管当前浏览器,不能由 AI 交权。等用户点「交还 AI」即可。",
+                "control": control_snapshot(),
+            }));
+        }
         let message = p_str(&params, "message")
             .or_else(|| p_str(&params, "reason"))
             .unwrap_or_else(|| "AI 需要你完成当前页面上的这一步,完成后点「我已完成」。".to_string());
@@ -744,6 +910,17 @@ pub async fn embedded_browser_agent(
         }));
     }
     if action == "resume" {
+        // 用户主动接管期间,AI 不得用 resume 抢回控制权(2026-12-03):否则「接管」是假的,
+        // 用户点一下、AI 下一条 resume 就把它顶掉。只有 AI 自己交出去的(waiting_user)
+        // 才允许 AI 收回;user_taken 必须由用户点「交还 AI」。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管,resume 不能单方面抢回控制权。等用户点「交还 AI」。",
+                "control": control_snapshot(),
+            }));
+        }
         mark_operating("resume");
         push_badge(&app);
         return Ok(json!({"ok": true, "action": "resume", "control": control_snapshot()}));
@@ -752,7 +929,7 @@ pub async fn embedded_browser_agent(
         return Ok(json!({
             "ok": false,
             "code": "USER_TAKEOVER",
-            "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」,或调用 action='resume' 请求恢复。",
+            "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
             "control": control_snapshot(),
         }));
     }
@@ -874,13 +1051,7 @@ pub async fn embedded_browser_agent(
                 .clamp(500, 25000);
             wait_for_element(&app, &selector, timeout).await
         }
-        "screenshot" => {
-            if dock_tabs {
-                capture_dock(&app)
-            } else {
-                capture_window(&app)
-            }
-        }
+        "screenshot" => capture_page(&app, dock_tabs).await,
         "new_tab" => {
             let url = p_str(&params, "url");
             if let Some(ref u) = url {
@@ -890,6 +1061,9 @@ pub async fn embedded_browser_agent(
             }
             let state = dock::new_tab(&app, url)?;
             resume_active(&app);
+            // 新标签是另一份 webview,胶囊是自己 JS 里的初始 idle —— 不推一次,
+            // 切过去看就是"没有 AI"的空白态(2026-12-03)。
+            push_badge(&app);
             Ok(json!({"ok": true, "action": "new_tab", "window": state}))
         }
         "switch_tab" => {
@@ -899,6 +1073,9 @@ pub async fn embedded_browser_agent(
             if dock_tabs {
                 dock::switch_tab(&app, id)?;
                 resume_active(&app);
+                // 每个 webview 的胶囊是各自 JS 里的状态:切过去必须推一次快照,
+                // 否则新标签显示的是初始 idle,与真实控制态脱节(2026-12-03)。
+                push_badge(&app);
                 return Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": dock::state_json(&app)}));
             }
             if !app
@@ -909,6 +1086,7 @@ pub async fn embedded_browser_agent(
             }
             handle_sentinel(app.clone(), SentinelAction::Switch(id)).await;
             resume_active(&app);
+            push_badge(&app);
             Ok(json!({"ok": true, "action": "switch_tab", "tabId": id, "window": embedded_browser_state(app.clone())}))
         }
         "close_tab" => {
@@ -966,6 +1144,16 @@ pub async fn embedded_browser_agent(
 mod tests {
     use super::*;
 
+    /// 控制态是进程级单例,而 Rust 测试默认多线程并行 —— 两个用例同时改它
+    /// 会互相污染(实测 `control_state_machine...` 被另一个用例留成 operating)。
+    /// 碰控制态的用例一律先拿这把锁。
+    fn control_test_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+        LOCK.get_or_init(|| std::sync::Mutex::new(()))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
     #[test]
     fn actions_are_whitelisted() {
         for a in AGENT_ACTIONS {
@@ -1010,6 +1198,7 @@ mod tests {
 
     #[test]
     fn control_state_machine_covers_handoff_and_takeover() {
+        let _guard = control_test_lock();
         // 状态是进程级单例:全部断言收在一个用例,避免并行用例互相污染。
         mark_waiting(Some("请完成登录".into()));
         let s = control_snapshot();
@@ -1059,6 +1248,43 @@ mod tests {
         assert!(click.contains("支付"));
         let typed = type_script("input[type=password]", "x", true);
         assert!(typed.contains("sensitive:sensitive"));
+    }
+
+    #[test]
+    fn failed_action_resets_operating_but_keeps_handoff_states() {
+        let _guard = control_test_lock();
+        // 动作失败后 `?` 提前返回时胶囊还亮「AI 操作中」= 假状态(2026-12-03 修)。
+        mark_operating("click");
+        assert_eq!(control_snapshot().get("phase").and_then(Value::as_str), Some("operating"));
+        assert!(reset_operating_to_idle(), "operating 必须能复位");
+        assert_eq!(control_snapshot().get("phase").and_then(Value::as_str), Some("idle"));
+        assert_eq!(
+            control_snapshot().get("lastAction").and_then(Value::as_str),
+            Some("failed")
+        );
+
+        // waiting_user 是「等人」,不是「AI 在动」,失败不许抹掉
+        mark_waiting(Some("请完成登录".into()));
+        assert!(!reset_operating_to_idle());
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+
+        // user_taken 是用户的接管状态,更不能抹
+        apply_user_control(true, false);
+        assert!(!reset_operating_to_idle());
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("user_taken")
+        );
+        // 用户接管期间 is_user_owned 为真 ⇒ 命令入口的 resume/handoff 分支会拒绝
+        // (AI 不能单方面抢回控制权,也不能替用户交权),这里钉住判定依据。
+        assert!(is_user_owned());
+
+        // 收尾:交还 AI,别把状态留给后续用例
+        apply_user_control(false, false);
+        assert!(!is_user_owned());
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

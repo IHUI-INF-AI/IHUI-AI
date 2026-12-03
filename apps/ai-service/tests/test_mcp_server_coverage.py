@@ -1142,4 +1142,63 @@ class TestDesktopBrowserTool:
         assert out["needsUserConfirm"] is True
         assert "确认" in out["hint"]
 
+    async def test_chinese_sensitive_payload_blocks_type_without_risk(self):
+        """兜底(2026-12-03):不传 risk 时,往表单里打中文敏感内容也必须先确认。
+
+        历史缺陷:`\\b密码\\b` 在中文里永不成立(中文前后都是 \\w),整条中文敏感
+        判定形同虚设 —— "我的密码是abc123" 实测判 False。这条钉住两件事:中文词能
+        命中,且不依赖模型自觉申报 risk。
+        """
+        called = False
+
+        async def _boom(*args, **kwargs):
+            nonlocal called
+            called = True
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _boom):
+            out = await _tool_desktop_browser(
+                {"action": "type", "selector": "#pwd", "text": "我的密码是abc123"}
+            )
+
+        assert out["ok"] is False
+        assert out["errorCode"] == "CONFIRM_REQUIRED"
+        assert out["riskCategory"] == "transmit_sensitive"
+        assert called is False
+
+        # 用户明确同意后放行(且仍不依赖 risk)
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ok = await _tool_desktop_browser(
+                {
+                    "action": "type",
+                    "selector": "#pwd",
+                    "text": "我的密码是abc123",
+                    "preApproved": True,
+                }
+            )
+        assert ok["ok"] is True
+        assert len(calls) == 1
+
+    async def test_plain_type_is_not_blocked(self):
+        """反向对照:普通文本不能被误拦,否则每敲一次输入都要确认,没人受得了。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {"action": "type", "selector": "#q", "text": "长春明天天气怎么样"}
+            )
+
+        assert out["ok"] is True
+        assert len(calls) == 1
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

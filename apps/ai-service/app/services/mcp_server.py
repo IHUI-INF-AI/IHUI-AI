@@ -7522,8 +7522,28 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
     # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。
     # 目的:AI 在用户已登录的账号里静默提交/支付/删数据,不能无声发生。
+    # 兜底(2026-12-03):模型可能压根不传 risk —— `type` 往表单里打密码/验证码/
+    # 身份证号却一句不问,等于把敏感数据静默送出去。内容自己会说话,不需要模型主动
+    # 申报:先过一遍 classify_sensitive_data,命中就拦一次确认。
     risk = str(arguments.get("risk") or "").strip().lower()
     pre_approved = bool(arguments.get("preApproved"))
+    if not risk and action == "type" and not pre_approved:
+        from .browser_confirmation_policy import classify_sensitive_data
+
+        hit, classes = classify_sensitive_data(str(arguments.get("text") or ""))
+        if hit:
+            return {
+                "tool": "desktop_browser",
+                "ok": False,
+                "errorCode": "CONFIRM_REQUIRED",
+                "error": (
+                    f"输入内容命中敏感数据类别({'/'.join(classes)}),须先向用户说清"
+                    "填什么、填到哪个站点的哪个字段,得到明确同意后带 preApproved=true 重试;"
+                    "更稳的做法是 action='handoff' 让用户自己填。"
+                ),
+                "friction": "always_confirm",
+                "riskCategory": "transmit_sensitive",
+            }
     if risk and action not in ("control", "handoff", "resume", "state"):
         from .browser_confirmation_policy import FRICTION_HANDOFF, classify_browser_action
 
