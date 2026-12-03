@@ -18,7 +18,7 @@
     "resident_tokens": 4957,
     "resident_strict": 4,
     "strict_scope_total": 127,
-    "output_schema_tools": 5
+    "output_schema_tools": 15
   },
   "reduction": {
     "resident_tokens_vs_prev_autoload": 0.0948,
@@ -1631,5 +1631,5 @@
       "strict": true
     }
   ],
-  "note": "after 字段按 2026-12-03 strict/输出契约第二刀回填；tools 数组的 strict 标记按 127 枚可测工具现算，未在 dump 内的工具保留旧值。"
+  "note": "after 字段按 2026-12-03 strict/输出契约第二刀回填；tools 数组的 strict 标记按 127 枚可测工具现算，未在 dump 内的工具保留旧值。 输出契约已从 5 枚扩到 15 枚核心工具。"
 }

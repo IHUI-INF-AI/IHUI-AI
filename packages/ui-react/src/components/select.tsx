@@ -65,7 +65,10 @@ const SelectScrollDownButton = React.forwardRef<
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName
 
 const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
+  // 2026-12-03:显式写 HTMLDivElement,理由同 sheet.tsx —— React 19 下
+  // React.ElementRef<typeof SelectPrimitive.Content> 被推成 never,ref 变 ForwardedRef<never>,
+  // mergeEscStackRef<HTMLElement> 判为不可赋。Radix Select Content 渲染的就是 div。
+  HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = 'popper', onEscapeKeyDown, ...props }, ref) => {
   // 2026-09-26 Esc 层栈接入(同 dialog.tsx):Content ref callback 同步注册/注销,

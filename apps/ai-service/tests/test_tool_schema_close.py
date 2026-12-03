@@ -229,6 +229,9 @@ def test_output_schema_contract_catches_dirty_result() -> None:
 
     assert validate_tool_output("read_file", {"ok": True, "tool": "read_file", "content": "x"}) is None
     assert validate_tool_output("read_file", {"content": "x"}) is not None
+    # 写/跑类核心工具同样要求结构化结果带 ok/tool，避免只包字符串就进上下文。
+    assert validate_tool_output("run_command", {"ok": True, "tool": "run_command", "stdout": ""}) is None
+    assert validate_tool_output("write_file", {"ok": True}) is not None
     # 未登记契约的工具保持放行，避免把第三方输出误判成内部契约破坏。
     assert validate_tool_output("mcp_external_tool", {"anything": 1}) is None
 

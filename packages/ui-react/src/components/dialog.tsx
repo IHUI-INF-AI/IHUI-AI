@@ -42,7 +42,10 @@ const DialogTrigger = ({
 const DialogClose = DialogPrimitive.Close
 
 const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
+  // 2026-12-03:显式写 HTMLDivElement,不用 React.ElementRef —— React 19 + 新版 Radix 下
+  // ComponentPropsWithRef → RefAttributes<infer> 推断失败,ElementRef 落成 never,
+  // ref 变 ForwardedRef<never>,下方的 mergeEscStackRef<HTMLElement> 判为不可赋。
+  HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** 隐藏右上角内置 Close 按钮(2026-08-01 立)
      *  用于 LoginDialog 等场景:外部用 AuthShell 自管关闭按钮,

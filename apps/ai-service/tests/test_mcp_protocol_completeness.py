@@ -767,7 +767,23 @@ class TestToolAnnotations:
         """声明了 outputSchema 的工具必须真的回 structuredContent,不许空口声明。"""
         tools = mcp_official._handle_tools_list()["tools"]
         with_schema = {t["name"] for t in tools if "outputSchema" in t}
-        assert with_schema == {"read_file", "list_files", "file_search", "web_search", "image_search"}
+        assert with_schema == {
+            "read_file",
+            "list_files",
+            "file_search",
+            "web_search",
+            "image_search",
+            "write_file",
+            "file_edit",
+            "run_command",
+            "read_tool_output",
+            "read_image",
+            "image_generation",
+            "vision_analyze",
+            "db_query",
+            "git_operations",
+            "schedule_task",
+        }
         for tool in tools:
             if tool["name"] in with_schema:
                 assert tool["outputSchema"]["required"] == ["ok", "tool"]
@@ -804,6 +820,16 @@ class TestToolAnnotations:
             "file_search",
             "web_search",
             "image_search",
+            "write_file",
+            "file_edit",
+            "run_command",
+            "read_tool_output",
+            "read_image",
+            "image_generation",
+            "vision_analyze",
+            "db_query",
+            "git_operations",
+            "schedule_task",
         }
         # 注册了契约的工具必须是“结果恒带 ok/tool”的已知形状，异构代理工具不硬套。
         for tool in listed.tools:

@@ -36,7 +36,7 @@
 
 实测全量 127 枚工具中 109 枚可转（85.83%），词元开销从 27,968 增至 30,139（+7.8%，不含描述）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
 
-输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 `read_file/list_files/file_search/web_search/image_search` 五枚核心工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。MCP `tools/list` 的 `outputSchema` 与执行校验同源，当前 5 枚。
+输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。MCP `tools/list` 的 `outputSchema` 与执行校验同源，当前 15 枚。
 
 ### 网关工具链三个真 bug
 
@@ -52,7 +52,7 @@
 
 ## 当前读数
 
-工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 109/127 可转（85.83%）；outputSchema 5 枚；工具示例 0；参数说明覆盖 90.48%。
+工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 109/127 可转（85.83%）；outputSchema 15 枚；工具示例 0；参数说明覆盖 90.48%。
 
 BFCL v4 multi_turn_base（状态化评分，固定模型 `glm-5.4`）：
 
@@ -81,7 +81,7 @@ BFCL 200 题结果文件：`fc-bench/bfcl-data/bfcl-mt-1796288787430.json`；运
 
 模型层：号池强模型第一轮能出 tool_calls，但多轮稳定性差，账号切换后会出现空响应、503、参数截断。`swiftapi` 余额为负，`opencode` 免费额度 429，`codearts` token 全过期，`qoder` 本机桥未装。现在不是“没有强模型”，是“强模型不可按请求稳定复现”。
 
-壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、5 枚 `outputSchema`），但 Tasks/MRTR/subscriptions 仍未实现，能力声明里也不虚报；CLI 侧早已接完整无状态核心、Tasks、MRTR。Python 侧已有 `run_tool_plan` 作为 PTC 的安全版（2–8 步、只读、并行/串行、45 秒总预算），但还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发。工具示例仍为 0。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token；我们连 A/B 都还没跑。
+壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），但 Tasks/MRTR/subscriptions 仍未实现，能力声明里也不虚报；CLI 侧早已接完整无状态核心、Tasks、MRTR。Python 侧已有 `run_tool_plan` 作为 PTC 的安全版（2–8 步、只读、并行/串行、45 秒总预算），但还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发。工具示例仍为 0。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token；我们连 A/B 都还没跑。
 
 评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接，中文企业多轮状态集未建。
 
@@ -99,7 +99,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 从 159 枚里按“可安全转换”全量转 strict：当前 127 枚里 109 枚已开，剩下 18 枚是自由键 map/`$ref`/复杂 schema，保守跳过。所有 property 进 required，可选参数用 nullable 表达，`additionalProperties:false` 全覆盖。
 
-给前 20 枚工具补 outputSchema 和两个正例、一个反例；当前已给 5 枚核心读工具补最小输出契约并在执行后校验，下一步扩到写文件、命令执行、浏览器与生成类工具，失败回填结构化错误，不让脏结果进上下文。
+给前 20 枚工具补 outputSchema 和两个正例、一个反例；当前已给 15 枚核心读写/执行/图像/数据/日程工具补最小输出契约并在执行后校验，下一步扩到浏览器与剩余生成类工具，失败回填结构化错误，不让脏结果进上下文。
 
 入参纠偏已经落地，下一步补“缺参追问”和“枚举纠偏”：模型传了枚举外的值，返回可选值清单，而不是直接执行失败。
 
