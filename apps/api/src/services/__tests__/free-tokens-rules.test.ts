@@ -53,6 +53,22 @@ describe('prefilter 关键词撒网', () => {
   it('空文本不命中', () => {
     expect(prefilter('')).toEqual({ hit: false, terms: [] })
   })
+
+  it('严格模式：只有撒网词、没有能领的动作，不进队', () => {
+    // 实测样本：新闻标题里凑巧出现「免费」，但全文没有任何可领动作。
+    const r = prefilter('小米 18 Fold 全版本涨价，免费送碎屏险', { strict: true })
+    expect(r.hit).toBe(false)
+    expect(r.terms.length).toBeGreaterThan(0)
+  })
+
+  it('严格模式：免费额度加领取动作，正常进队', () => {
+    const r = prefilter('新用户注册即送 500 万 token 免费额度，控制台领取', { strict: true })
+    expect(r.hit).toBe(true)
+  })
+
+  it('严格模式不影响官方源的宽词口径', () => {
+    expect(prefilter('小米 18 Fold 全版本涨价，免费送碎屏险').hit).toBe(true)
+  })
 })
 
 describe('classifyReject 硬毙规则', () => {
@@ -344,7 +360,12 @@ describe('活动指纹', () => {
   const url = 'https://platform.minimaxi.com/document/price'
 
   it('同一页、同一厂商、同一组数字 → 同一个活动（措辞不同也算）', () => {
-    const a = activityFingerprint('MiniMax', url, '前 5 张图片输入免费', '视频生成免费额度（前5张图片输入免费）')
+    const a = activityFingerprint(
+      'MiniMax',
+      url,
+      '前 5 张图片输入免费',
+      '视频生成免费额度（前5张图片输入免费）',
+    )
     const b = activityFingerprint('MiniMax', url, '前 5 张图片免费', '图片输入前5张免费')
     expect(a).toBe(b)
   })

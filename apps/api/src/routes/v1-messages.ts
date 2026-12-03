@@ -196,15 +196,7 @@ async function streamAnthropicMessages(
     'X-Accel-Buffering': 'no',
   })
 
-  // 第三十八轮：工具参数分片策略。严格客户端（批量跑 agent、要求"要么参数完整要么别发"）
-  // 传 `x-ihui-tool-args-mode: buffered`，把所有工具参数缓冲到收尾、校验通过再发；
-  // 默认 incremental —— 第一个工具边到边发，保住实时感，并行的后续工具排队。
-  const toolArgsHeader = request.headers['x-ihui-tool-args-mode']
-  const toolArgsMode =
-    typeof toolArgsHeader === 'string' && toolArgsHeader.toLowerCase() === 'buffered'
-      ? 'buffered'
-      : 'incremental'
-  const state = createStreamState(opts.model, { toolArgsMode })
+  const state = createStreamState(opts.model)
   /** 累计响应文本用于估算 token(P0-5 流式无准确 usage) */
   let responseText = ''
   /** F-89:只累计真实产出的文本(不含 `[error] ...` 文案),用于判 partial/error 与计费 */

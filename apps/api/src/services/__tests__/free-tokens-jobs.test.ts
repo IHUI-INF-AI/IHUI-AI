@@ -21,7 +21,7 @@ import {
   normalizeJudgedOffers,
 } from '../../jobs/free-tokens-radar'
 import { pageSaysEnded, pickQuoteFromPage, quoteStillPresent } from '../../jobs/free-tokens-watch'
-import { extractDeepLink, extractDownloadUrl } from '../free-tokens/http'
+import { extractDeepLink, extractDownloadUrl, isFeedUrl, parseRssItems } from '../free-tokens/http'
 
 // 判定环节只打桩模型调用：这条链最容易错的是「模型回什么、我们怎么解」，不是 HTTP 本身。
 vi.mock('../../utils/ai-service-fetch.js', () => ({
@@ -211,8 +211,10 @@ describe('quoteStillPresent 原话比对', () => {
   })
 
   it('分号两侧被排版拆开也算还在', () => {
-    const quote = '图片输入：每次任务前 5 张免费，超出部分按张计费；单价不随图片或输出视频分辨率变化。'
-    const page = '图片输入：每次任务前 5 张免费，超出部分按张计费。单价不随图片或输出视频分辨率变化。'
+    const quote =
+      '图片输入：每次任务前 5 张免费，超出部分按张计费；单价不随图片或输出视频分辨率变化。'
+    const page =
+      '图片输入：每次任务前 5 张免费，超出部分按张计费。单价不随图片或输出视频分辨率变化。'
     expect(quoteStillPresent(quote, page)).toBe(true)
   })
 })
@@ -368,7 +370,9 @@ describe('judgeCandidate 判定解包与降级', () => {
 
 describe('客户端唤起信息抽取', () => {
   it('抽得到自定义协议，抽不到就是 null', () => {
-    expect(extractDeepLink('<a href="workbuddy://open?id=1">打开</a>')).toBe('workbuddy://open?id=1')
+    expect(extractDeepLink('<a href="workbuddy://open?id=1">打开</a>')).toBe(
+      'workbuddy://open?id=1',
+    )
     // 普通网页链接不是「唤起客户端」的证据
     expect(extractDeepLink('<a href="https://kimi.com">官网</a>')).toBeNull()
     expect(extractDeepLink('没有任何链接的一段话')).toBeNull()
@@ -388,3 +392,25 @@ describe('客户端唤起信息抽取', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('RSS 源解析', () => {
+  const xml = `<?xml version="1.0"?><rss><channel>
+    <item><title>某厂上线新模型，新用户免费领 100 万 token</title><link>https://example.com/a</link><description>&lt;p&gt;注册即送额度&lt;/p&gt;</description></item>
+    <item><title>纯技术文章：注意力机制</title><link>https://example.com/b</link><description>没有福利</description></item>
+  </channel></rss>`
+
+  it('解出条目标题、链接与摘要', () => {
+    const items = parseRssItems(xml, 'https://example.com/feed')
+    expect(items.length).toBe(2)
+    const first = items[0]!
+    expect(first.title).toContain('免费领')
+    expect(first.url).toBe('https://example.com/a')
+    expect(first.text).toContain('注册即送')
+  })
+
+  it('识别订阅地址', () => {
+    expect(isFeedUrl('https://www.ithome.com/rss/')).toBe(true)
+    expect(isFeedUrl('https://www.qbitai.com/feed')).toBe(true)
+    expect(isFeedUrl('https://siliconflow.cn/pricing')).toBe(false)
+  })
+})

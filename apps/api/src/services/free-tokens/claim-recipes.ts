@@ -91,6 +91,16 @@ export interface ClaimRecipe {
  * 为什么是「建密钥」而不是「点领取」：硅基流动的新人额度是注册即到账、
  * 绑在账号上，用户真正缺的是「能用的那把 key」。代点建密钥比代点一个不存在的
  * 「领取」按钮更接近用户的目的，也更容易判定成功（密钥列表里多出一行）。
+ *
+ * ## 2026-12-01 真机走完一遍后的三条事实（不要再按想象改）
+ *
+ * 1. 登录后落地页是模型广场 `https://cloud.siliconflow.cn/me/models`，不是控制台首页；
+ * 2. 左侧是「模型 / 体验中心 / 账户管理」三组，`API 密钥` 与 `实名认证` 同在账户管理组；
+ * 3. **没实名的账号，`API 密钥` 是灰色禁用项，点不动**——这是站方规则，不是选择器写错。
+ *    所以未实名用户必然走到「点不动 → 转人工」，这不是误判，正是应该给出的结果。
+ *
+ * `humanWalls` 因此不能写裸的「实名认证」：这四个字是左侧菜单的常驻项，
+ * 一进控制台就命中，会把"还没开始点"当成"撞墙了"。要匹配的是拦截性文案。
  */
 const SILICONFLOW: ClaimRecipe = {
   key: 'siliconflow-console',
@@ -105,11 +115,21 @@ const SILICONFLOW: ClaimRecipe = {
     hint: '在刚弹出的窗口里扫码或收验证码登录硅基流动，登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['cloud.siliconflow.cn'],
-    candidates: ['text=API 密钥', 'text=新建 API 密钥', 'text=创建 API 密钥'],
+    // 只认「新建」这类动作元素，不认『API 密钥』：那是左侧菜单的常驻项，
+    // 未实名时也是灰的但文本照样在，认它等于一进控制台就报成功。
+    candidates: ['text=新建 API 密钥', 'text=创建 API 密钥', 'text=添加密钥'],
     hint: '已进控制台，密钥就在这一页，复制走就能用',
   },
-  humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '验证码'],
+  humanWalls: [
+    // 只认拦截句，不认菜单项：左侧「实名认证」四个字常驻，写裸词会一进页面就误判
+    '请先完成实名认证',
+    '完成实名认证后',
+    '未实名认证',
+    '实名认证后才能',
+    '人脸识别',
+    '绑定银行卡',
+    '验证码',
+  ],
   steps: [
     {
       action: 'click',
@@ -126,7 +146,11 @@ const SILICONFLOW: ClaimRecipe = {
     {
       action: 'fill',
       label: '给密钥起个名字',
-      candidates: ['input[placeholder*="名称"]', 'input[placeholder*="密钥"]', 'input[type="text"]'],
+      candidates: [
+        'input[placeholder*="名称"]',
+        'input[placeholder*="密钥"]',
+        'input[type="text"]',
+      ],
       value: 'ihui-free-token',
       optional: true,
     },
@@ -137,7 +161,8 @@ const SILICONFLOW: ClaimRecipe = {
       optional: true,
     },
   ],
-  capability: '会替你打开控制台、点进密钥页、建一把名为 ihui-free-token 的密钥；实名与验证码停给你',
+  capability:
+    '会替你打开控制台、点进密钥页、建一把名为 ihui-free-token 的密钥；注意硅基流动没实名时「API 密钥」是灰的，会停在实名这一步等你自己认证',
 }
 
 /**
@@ -161,16 +186,34 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
     hint: '在刚弹出的窗口里登录腾讯云（扫码或账号密码），登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['console.cloud.tencent.com'],
-    candidates: ['text=API KEY', 'text=API Key', 'text=密钥', 'text=创建'],
-    hint: '已进腾讯云控制台，开通按钮就在页面上',
+    // 认控制台本体而不是裸域名：`console.cloud.tencent.com` 这个域下面还有文档、
+    // 工单、账号设置等一堆页，光看域名会把「随便落到一页」也算成到了 TokenHub。
+    urlIncludes: ['/tokenhub'],
+    candidates: ['text=创建 API Key', 'text=创建 API KEY', 'text=立即开通', 'text=TokenHub'],
+    hint: '已进 TokenHub 控制台。开通与建密钥要先做腾讯云实名认证，没实名的账号点开通会跳到文档引导页',
   },
-  humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '短信验证'],
+  // 腾讯云控制台里「实名认证」同样常驻菜单，只认拦截句
+  humanWalls: [
+    '请先完成实名认证',
+    '完成实名认证后',
+    '未实名认证',
+    '实名认证后才能',
+    '请先实名',
+    '人脸识别',
+    '绑定银行卡',
+    '短信验证',
+  ],
   steps: [
     {
       action: 'click',
       label: '点「立即开通」或「免费开通」',
-      candidates: ['text=立即开通', 'text=免费开通', 'text=开通服务', 'text=创建 API KEY', 'text=创建API KEY'],
+      candidates: [
+        'text=立即开通',
+        'text=免费开通',
+        'text=开通服务',
+        'text=创建 API KEY',
+        'text=创建API KEY',
+      ],
       timeoutMs: 15000,
     },
     {
@@ -180,7 +223,8 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
       optional: true,
     },
   ],
-  capability: '会替你打开 TokenHub 控制台并点开通；实名认证与短信验证停给你',
+  capability:
+    '会替你打开 TokenHub 控制台并点开通入口；腾讯云开通前必须实名认证（官方文档已写明），实名这一步停给你',
 }
 
 /**
@@ -203,27 +247,35 @@ const MINIMAX: ClaimRecipe = {
     hint: '在刚弹出的窗口里扫码或手机号登录 MiniMax，登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['platform.minimax.cn'],
-    candidates: ['text=接口密钥', 'text=API 密钥', 'text=创建密钥'],
-    hint: '已进 MiniMax 控制台，接口密钥在这一页',
+    // 认密钥列表本身（表头「API Key ID」），不认"创建"按钮：
+    // 真机上这个账号早就有一把 ihui-ai 的 key，代领不该再建第二把，
+    // 把人送到这一页、他自己点开复制就够了。
+    candidates: ['text=API Key ID', 'text=创建 API Key'],
+    hint: '已进 API Key 页：列表里已有的那把直接可用，点右侧图标复制即可',
   },
-  humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '短信验证'],
+  // 只认拦截句：页面上还有一条「实名认证功能升级公告」的常驻通知，
+  // 写裸词「实名认证」会在进入页面的一瞬间就被判成撞墙（实测踩过）。
+  humanWalls: [
+    '请先完成实名认证',
+    '完成实名认证后',
+    '未实名认证',
+    '实名认证后才能',
+    '请先实名',
+    '人脸识别',
+    '绑定银行卡',
+    '短信验证',
+  ],
   steps: [
     {
       action: 'click',
-      label: '打开「接口密钥」',
-      candidates: ['text=接口密钥', 'text=API 密钥', 'text=密钥管理'],
+      label: '打开「API Key」',
+      // 真机看到的菜单是英文 `API Key`（不是「接口密钥」），中文候选只作兜底
+      candidates: ['text=API Key', 'text=接口密钥', 'text=API 密钥', 'text=密钥管理'],
       timeoutMs: 15000,
-    },
-    {
-      action: 'click',
-      label: '点「创建密钥」',
-      candidates: ['text=创建密钥', 'text=新建密钥', 'text=添加密钥', 'text=创建'],
-      timeoutMs: 15000,
-      optional: true,
     },
   ],
-  capability: '会替你打开 MiniMax 控制台并点进密钥页；实名与验证码停给你',
+  capability:
+    '会替你打开 MiniMax 控制台并进到 API Key 页；已有密钥直接复制，需要新建再点「创建 API Key」',
 }
 
 /** 全部配方。顺序即匹配优先级（越具体的厂商越靠前）。 */

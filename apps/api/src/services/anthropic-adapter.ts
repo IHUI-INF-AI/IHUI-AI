@@ -125,8 +125,7 @@ export interface OpenAIChatRequest {
   messages: OpenAIChatMessage[]
   max_tokens?: number
   tools?: OpenAITool[]
-  /** Anthropic 的 any 对应 OpenAI 的 required（必须调用某个工具） */
-  tool_choice?: 'auto' | 'none' | 'required' | { type: 'function'; function: { name: string } }
+  tool_choice?: 'auto' | 'none' | { type: 'function'; function: { name: string } }
   stream?: boolean
   temperature?: number
   top_p?: number
@@ -371,8 +370,7 @@ export function anthropicRequestToOpenAI(input: AnthropicMessagesRequest): OpenA
 
   if (input.tool_choice) {
     if (input.tool_choice.type === 'auto') out.tool_choice = 'auto'
-    // Anthropic 的 any = 必须调用某个工具（OpenAI 对应 required，不是 auto）
-    else if (input.tool_choice.type === 'any') out.tool_choice = 'required'
+    else if (input.tool_choice.type === 'any') out.tool_choice = 'auto'
     else if (input.tool_choice.type === 'tool' && input.tool_choice.name) {
       out.tool_choice = { type: 'function', function: { name: input.tool_choice.name } }
     }
@@ -460,87 +458,37 @@ export function openAIResponseToAnthropic(
 // 3 & 4. 流式状态机 + OpenAI Chat 流式 chunk → Anthropic SSE 事件数组
 // =============================================================================
 
-export interface PendingToolCall {
-  /** 调用序号：按首次出现排序，也是 block 的发射顺序 */
-  seq: number
-  /** 上游 OpenAI 的 tool_calls[].index（同一帧内区分多路工具） */
-  toolIndex: number
-  id: string
-  name: string
-  /** 累计参数（分片拼起来） */
-  args: string
-  /** 已开出的 block index；null 表示还没开 */
-  block: number | null
-  closed: boolean
-  /** 同一 toolIndex 换了 id 之后，旧调用冻结，不再接收参数 */
-  frozen: boolean
-}
-
-export interface StreamStateOptions {
-  /**
-   * 工具参数的分片策略（第三十八轮）：
-   *
-   * - `incremental`（默认）：第一个出现的工具调用边到边发 `input_json_delta`，
-   *   后续并行的工具先缓冲，等前面的 block 关闭后按序号一次性发出。
-   *   常见单工具场景保住实时感，同时保证"同一时刻只有一个 block 打开"。
-   * - `buffered`：所有工具参数缓冲到本轮结束再发。好处是能在发射前校验参数完整性，
-   *   上游因 max_tokens 截断的工具调用直接不发，客户端不会拿到一个解析不了的 tool_use。
-   */
-  toolArgsMode?: 'incremental' | 'buffered'
-}
-
 export interface StreamState {
   messageStarted: boolean
-  /** 是否有 block 处于打开状态（Anthropic 同一时刻只允许一个） */
   contentBlockStarted: boolean
-  /** 下一个可用的 content block index（每开一个 block +1） */
+  /** 当前 content block 索引(Anthropic 用 index 标识 block) */
   blockIndex: number
   model: string
   /** 累计已发送的文本字符数(用于估算 output_tokens) */
   outputChars: number
   /** 已发送的 message id(Anthropic message_start 用) */
   messageId: string
-  /** 当前是否有 tool_use block 处于打开状态 */
+  /** 当前 tool_use block 是否已 start(用于 tool_calls 流式) */
   toolUseStarted: boolean
   /** 当前 tool_use 的 id / name(流式累计) */
   currentToolUseId: string
   currentToolUseName: string
   /**
-   * 兼容保留：按 OpenAI `tool_calls[].index` 记录该路工具最后开出的 block。
-   * 第三十八轮起 block 的发射受"同一时刻只能打开一个"约束，
-   * 真正的主键是调用序号（见 `toolCalls`）。
+   * F-307/F-293②(2026-11-15):按 OpenAI `tool_calls[].index` 追踪每一路工具开出的
+   * Anthropic block index。增量流靠它把同一工具的后续 args 分片路由到正确 block,
+   * 并让并行工具(index 0/1)各占独立 block(F-307 病灶正是忽略 index 致第二工具被吞)。
+   * tool-call-start 整帧路径下,每帧工具数组各自从 0 编号,天然不串号。
+   * `open` 标记该 block 是否仍开启(finish_reason 收尾时逐枚关闭,关后不再重复 stop)。
    */
   toolCallBlockByIndex: Map<number, { block: number; open: boolean }>
-  /** reasoning_content → thinking block 是否已 start */
+  /**
+   * F-726③(2026-11-16):reasoning_content → thinking block 是否已 start。
+   * reasoning 输出与 text 输出互斥占用同一 blockIndex(先关再开),用此标记避免重复 start。
+   */
   reasoningBlockStarted: boolean
-  /** 当前打开的 block：类型 + index；工具块还带调用序号 */
-  openBlock: {
-    index: number
-    kind: 'text' | 'thinking' | 'tool_use'
-    callSeq?: number
-  } | null
-  /** 本轮出现过的全部工具调用，按首次出现排序 */
-  toolCalls: PendingToolCall[]
-  /** OpenAI tool_calls[].index → 调用序号，用来把续片接到同一路调用 */
-  toolCallIndexSeq: Map<number, number>
-  nextCallSeq: number
-  /**
-   * 因为目标 block 已经关闭而无法回补的参数分片长度。
-   * 顺序协议的结构性上限：block 关了就不能再往里写。计数上报，不静默吞。
-   */
-  droppedToolArgChars: number
-  /** 参数被截断（不完整 JSON）而整枚丢弃的工具调用数 */
-  droppedToolCalls: number
-  /**
-   * 已经真的发出过 content_block_start 的 tool_use 块数。
-   * 收尾时判断"上游说在调工具、但一个 tool_use 都没发出去"只能看这个累计值 ——
-   * 增量模式下工具块在分片到达时就开好了，收尾的 flush 枚数是 0，不能当成"没发"。
-   */
-  emittedToolBlocks: number
-  toolArgsMode: 'incremental' | 'buffered'
 }
 
-export function createStreamState(model: string, options?: StreamStateOptions): StreamState {
+export function createStreamState(model: string): StreamState {
   return {
     messageStarted: false,
     contentBlockStarted: false,
@@ -554,164 +502,20 @@ export function createStreamState(model: string, options?: StreamStateOptions): 
     currentToolUseName: '',
     toolCallBlockByIndex: new Map<number, { block: number; open: boolean }>(),
     reasoningBlockStarted: false,
-    openBlock: null,
-    toolCalls: [],
-    toolCallIndexSeq: new Map<number, number>(),
-    nextCallSeq: 0,
-    droppedToolArgChars: 0,
-    droppedToolCalls: 0,
-    emittedToolBlocks: 0,
-    toolArgsMode: options?.toolArgsMode ?? 'incremental',
   }
-}
-
-/** 参数串是不是一个 JSON 对象（空串按"未给参数"处理，视为合法） */
-function isJsonObjectText(text: string): boolean {
-  if (text.trim().length === 0) return true
-  try {
-    const parsed: unknown = JSON.parse(text)
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-  } catch {
-    return false
-  }
-}
-
-/**
- * 关闭当前打开的 block（如果有）。
- * 顺序协议要求：开下一个 block 之前，先把上一个 stop 掉。
- */
-function closeOpenBlock(state: StreamState, events: AnthropicSSEEvent[]): void {
-  const open = state.openBlock
-  if (!open) return
-  events.push({ type: 'content_block_stop', index: open.index })
-  if (open.kind === 'tool_use') {
-    const call = state.toolCalls.find((c) => c.seq === open.callSeq)
-    if (call) {
-      call.closed = true
-      const tracked = state.toolCallBlockByIndex.get(call.toolIndex)
-      if (tracked && tracked.block === open.index) tracked.open = false
-    }
-    state.toolUseStarted = false
-    state.currentToolUseId = ''
-    state.currentToolUseName = ''
-  }
-  if (open.kind === 'thinking') state.reasoningBlockStarted = false
-  state.contentBlockStarted = false
-  state.openBlock = null
-}
-
-/** 打开一个 block（调用方保证此刻没有别的 block 开着） */
-function openStreamBlock(
-  state: StreamState,
-  events: AnthropicSSEEvent[],
-  kind: 'text' | 'thinking' | 'tool_use',
-  contentBlock: AnthropicTextBlock | AnthropicToolUseBlock | AnthropicThinkingBlock,
-  callSeq?: number,
-): number {
-  const index = state.blockIndex
-  state.blockIndex += 1
-  state.openBlock = { index, kind, ...(callSeq === undefined ? {} : { callSeq }) }
-  events.push({ type: 'content_block_start', index, content_block: contentBlock })
-  state.contentBlockStarted = true
-  if (kind === 'thinking') state.reasoningBlockStarted = true
-  if (kind === 'tool_use') {
-    state.emittedToolBlocks += 1
-    state.toolUseStarted = true
-    state.currentToolUseId = contentBlock.type === 'tool_use' ? contentBlock.id : ''
-    state.currentToolUseName = contentBlock.type === 'tool_use' ? contentBlock.name : ''
-  }
-  return index
-}
-
-/**
- * 把"最早出现的、还没开 block 的"工具调用提升为打开状态（incremental 模式用）。
- * 文本/思维链块会让位给工具块；已经在开工具块时什么都不做（并行工具排队）。
- */
-function promoteNextToolCall(state: StreamState, events: AnthropicSSEEvent[]): void {
-  if (state.openBlock?.kind === 'tool_use') return
-  const next = state.toolCalls.find((c) => !c.closed && !c.frozen && c.block === null)
-  if (!next) return
-  if (state.openBlock) closeOpenBlock(state, events)
-  const index = openStreamBlock(
-    state,
-    events,
-    'tool_use',
-    { type: 'tool_use', id: next.id, name: next.name, input: {} },
-    next.seq,
-  )
-  next.block = index
-  state.toolCallBlockByIndex.set(next.toolIndex, { block: index, open: true })
-  if (next.args.length > 0) {
-    events.push({
-      type: 'content_block_delta',
-      index,
-      delta: { type: 'input_json_delta', partial_json: next.args },
-    })
-    state.outputChars += next.args.length
-  }
-}
-
-/**
- * 收尾：把还排着队的工具调用按序号依次发出（start → 全量参数 → stop）。
- * 返回真正发出去的枚数；参数被截断（finish_reason=length）的直接丢弃并计数。
- */
-function flushPendingToolCalls(
-  state: StreamState,
-  events: AnthropicSSEEvent[],
-  finishReason: string,
-): number {
-  let emitted = 0
-  for (const call of state.toolCalls) {
-    // frozen 只表示"不再接收新参数"，已经攒下的参数照样要发出来
-    if (call.closed || call.block !== null) continue
-    const truncated = finishReason === 'length' && !isJsonObjectText(call.args)
-    if (truncated) {
-      call.closed = true
-      state.droppedToolCalls += 1
-      continue
-    }
-    const index = openStreamBlock(
-      state,
-      events,
-      'tool_use',
-      { type: 'tool_use', id: call.id, name: call.name, input: {} },
-      call.seq,
-    )
-    call.block = index
-    state.toolCallBlockByIndex.set(call.toolIndex, { block: index, open: true })
-    if (call.args.length > 0) {
-      events.push({
-        type: 'content_block_delta',
-        index,
-        delta: { type: 'input_json_delta', partial_json: call.args },
-      })
-      state.outputChars += call.args.length
-    }
-    closeOpenBlock(state, events)
-    emitted += 1
-  }
-  return emitted
 }
 
 /**
  * OpenAI Chat 流式 chunk → Anthropic SSE 事件数组。
  *
  * 转换规则:
- * - 首次调用:发 message_start
- * - delta.reasoning_content → thinking block + thinking_delta
- * - delta.content → text block + text_delta
- * - delta.tool_calls → tool_use block + input_json_delta
- * - finish_reason 非 null → 关掉打开的 block + message_delta(stop_reason) + message_stop
+ * - 首次调用:发 message_start + content_block_start(text block)
+ * - delta.content → content_block_delta(text_delta)
+ * - delta.tool_calls → content_block_start(tool_use) + content_block_delta(input_json_delta)
+ * - finish_reason 非 null → content_block_stop + message_delta(stop_reason) + message_stop
  *
- * 第三十八轮重写要点（协议一致性，见 anthropic-stream-conformance.ts）：
- * - **同一时刻只有一个 block 打开**。旧实现会 start 0、delta 0、start 1、delta 1、
- *   stop 0、stop 1 —— 客户端（官方 SDK / Claude Code）直接判流非法。
- * - **block index 严格递增**。旧的 `blockIndex` 在开块时自增、关块时又自增，
- *   文本→工具→再文本这类序列会跳过索引、stop 指向错误的 index。
- * - **并行工具按调用序号排队**。第一个工具实时发参数，后面的缓冲，前面的 block 关掉后
- *   再按序整段发出；交错到达的分片因此永远不会写进一个已经关掉的 block。
- *
- * 状态机：state 在调用间保持，函数 mutates state（引用传递，调用方持有同一对象）。
+ * 状态机:state 在调用间保持,函数 mutates state(引用传递,调用方持有同一对象)。
+ * 返回的事件数组按 Anthropic SSE 顺序排列,调用方逐个 `event: type\ndata: json\n\n` 写出。
  */
 export function openAIStreamChunkToAnthropicEvents(
   chunk: OpenAIChatChunk,
@@ -749,97 +553,135 @@ export function openAIStreamChunkToAnthropicEvents(
   if (typeof (delta as { reasoning_content?: unknown }).reasoning_content === 'string') {
     const reasoning = (delta as { reasoning_content: string }).reasoning_content
     if (reasoning.length > 0) {
-      if (state.openBlock?.kind !== 'thinking') {
-        closeOpenBlock(state, events)
-        openStreamBlock(state, events, 'thinking', { type: 'thinking', thinking: '' })
+      if (!state.reasoningBlockStarted) {
+        events.push({
+          type: 'content_block_start',
+          index: state.blockIndex,
+          content_block: { type: 'thinking', thinking: '' },
+        })
+        state.reasoningBlockStarted = true
+        state.contentBlockStarted = true
       }
-      const index = state.openBlock?.index ?? 0
       events.push({
         type: 'content_block_delta',
-        index,
+        index: state.blockIndex,
         delta: { type: 'thinking_delta', thinking: reasoning },
       })
       state.outputChars += reasoning.length
     }
   }
 
-  // 文本内容
+  // 文本内容(开 text block 前先关 thinking / tool block)
   if (typeof delta.content === 'string' && delta.content.length > 0) {
-    if (state.openBlock?.kind !== 'text') {
-      closeOpenBlock(state, events)
-      openStreamBlock(state, events, 'text', { type: 'text', text: '' })
+    if (state.reasoningBlockStarted) {
+      events.push({ type: 'content_block_stop', index: state.blockIndex })
+      state.blockIndex += 1
+      state.reasoningBlockStarted = false
     }
-    const index = state.openBlock?.index ?? 0
+    if (!state.contentBlockStarted || state.toolUseStarted) {
+      // 切回 text block(若之前在 tool_use block,先关闭)
+      if (state.toolUseStarted) {
+        events.push({ type: 'content_block_stop', index: state.blockIndex })
+        state.blockIndex += 1
+        state.toolUseStarted = false
+      }
+      events.push({
+        type: 'content_block_start',
+        index: state.blockIndex,
+        content_block: { type: 'text', text: '' },
+      })
+      state.contentBlockStarted = true
+    }
     events.push({
       type: 'content_block_delta',
-      index,
+      index: state.blockIndex,
       delta: { type: 'text_delta', text: delta.content },
     })
     state.outputChars += delta.content.length
   }
 
-  // 工具调用（第三十八轮重写：单一打开 block + 按调用序号排队）
+  // tool_calls 流式(F-307 + F-293② 2026-11-15 以 **OpenAI tool_calls[].index 为主键**重构)
+  //
+  // 用 state.toolCallBlockByIndex(index → {block, open})追踪每一路工具,统一覆盖两种上游形态:
+  //   ① OpenAI 原生**增量**流(F-307 并行工具):首个分片带 {index, id, function:{name}},后续
+  //      分片只带 {index, function:{arguments:续片}}(无 id/name)。靠 index 把同一工具的续片
+  //      路由到同一 block,并行工具(index 0/1)各占独立 block —— 病灶正是旧代码忽略 index,
+  //      只有一个 toolUseStarted,第二工具被吞、两段 args 拼成非法 JSON。
+  //   ② 上游 `tool-call-start` 自定义帧(F-293②,ai-service 裸 function calling 一次性发全量
+  //      args)经 parseUpstreamLineToOpenAIChunk 还原成的 chunk:每帧每个工具都带完整
+  //      {id, function:{name, arguments}},且各自 index 从 0 编号 ⇒ 每帧为该工具开一枚新
+  //      block(全量 args),多帧多工具各成独立 block,不再被 `!toolUseStarted` 折叠。
+  // finish_reason('tool_calls')负责关闭所有仍开启的工具 block + message_delta
+  // (stop_reason:'tool_use') + message_stop。
   if (Array.isArray(delta.tool_calls)) {
     for (const tc of delta.tool_calls) {
-      const toolIndex = typeof tc.index === 'number' ? tc.index : 0
-      const mappedSeq = state.toolCallIndexSeq.get(toolIndex)
-      let call = mappedSeq === undefined ? undefined : state.toolCalls.find((c) => c.seq === mappedSeq)
-      // 同一个 tool index 换了 id ⇒ 上游又起了一整帧新调用（ai-service tool-call-start 路径，
-      // 每帧都把当轮工具全量重发一次）。旧调用冻结，新起一个调用序号。
-      if (call && tc.id && call.id && tc.id !== call.id) {
-        call.frozen = true
-        call = undefined
-      }
-      if (!call) {
+      const tcIdx = typeof tc.index === 'number' ? tc.index : 0
+      let tracked = state.toolCallBlockByIndex.get(tcIdx)
+      // 该路工具首次出现(或其 block 已被收尾关闭后又来了分片)⇒ 开一枚新 tool_use block
+      if (!tracked || !tracked.open) {
+        // 开工具 block 前先关掉未关闭的 text block(仅首次;并行工具各自开 block 不互关)
+        if (!tracked && state.contentBlockStarted && !state.toolUseStarted) {
+          events.push({ type: 'content_block_stop', index: state.blockIndex })
+          state.blockIndex += 1
+          state.contentBlockStarted = false
+        }
+        const id = tc.id || `call_${randomUUID()}`
         const name = tc.function?.name
-        if (!name) continue
-        call = {
-          seq: state.nextCallSeq,
-          toolIndex,
-          id: tc.id || `call_${randomUUID()}`,
-          name,
-          args: '',
-          block: null,
-          closed: false,
-          frozen: false,
+        if (!name) {
+          // 边界帧既无已跟踪 block、又无 name ⇒ 无法开 block,丢弃该分片(与旧 null 行为一致)
+          continue
         }
-        state.nextCallSeq += 1
-        state.toolCalls.push(call)
-        state.toolCallIndexSeq.set(toolIndex, call.seq)
+        events.push({
+          type: 'content_block_start',
+          index: state.blockIndex,
+          content_block: {
+            type: 'tool_use',
+            id,
+            name,
+            input: {},
+          },
+        })
+        state.currentToolUseId = id
+        state.currentToolUseName = name
+        tracked = { block: state.blockIndex, open: true }
+        state.toolCallBlockByIndex.set(tcIdx, tracked)
+        state.blockIndex += 1
+        state.toolUseStarted = true
+        state.contentBlockStarted = true
       }
-      const fragment = tc.function?.arguments
-      if (typeof fragment === 'string' && fragment.length > 0) {
-        if (call.closed || call.frozen) {
-          // block 已关（或该调用已冻结）再来参数：顺序协议无法回补，计数上报
-          state.droppedToolArgChars += fragment.length
-        } else {
-          call.args += fragment
-          const open = state.openBlock
-          if (open?.kind === 'tool_use' && open.callSeq === call.seq) {
-            events.push({
-              type: 'content_block_delta',
-              index: open.index,
-              delta: { type: 'input_json_delta', partial_json: fragment },
-            })
-            state.outputChars += fragment.length
-          }
-        }
+      // arguments 增量(或 tool-call-start 的全量 args)→ 路由到该工具自己的 block
+      if (tc.function?.arguments) {
+        events.push({
+          type: 'content_block_delta',
+          index: tracked.block,
+          delta: { type: 'input_json_delta', partial_json: tc.function.arguments },
+        })
+        state.outputChars += tc.function.arguments.length
       }
-      if (state.toolArgsMode === 'incremental') promoteNextToolCall(state, events)
     }
   }
 
-  // finish_reason：关掉打开的 block，把排队的工具按序发出，然后 message_delta + message_stop
+  // finish_reason:关闭所有仍开启的 block + message_delta + message_stop
   if (choice.finish_reason) {
-    closeOpenBlock(state, events)
-    const emittedTools = flushPendingToolCalls(state, events, choice.finish_reason)
-    let stopReason = FINISH_REASON_MAP[choice.finish_reason] ?? 'end_turn'
-    // 上游说"在调工具"，但一个 tool_use 块都没发出去（参数全被截断丢弃）——
-    // 客户端拿到 tool_use 的 stop_reason 却无块可读会报错，按正常结束收尾。
-    if (stopReason === 'tool_use' && state.emittedToolBlocks === 0 && state.toolCalls.length > 0) {
-      stopReason = 'end_turn'
+    // 并行工具下可能有多枚开启的 tool block,index 感知逐枚关闭(F-307)
+    for (const [, tracked] of state.toolCallBlockByIndex) {
+      if (tracked.open) {
+        events.push({ type: 'content_block_stop', index: tracked.block })
+        tracked.open = false
+      }
     }
-    void emittedTools
+    if (state.reasoningBlockStarted) {
+      events.push({ type: 'content_block_stop', index: state.blockIndex })
+      state.blockIndex += 1
+      state.reasoningBlockStarted = false
+    }
+    if (state.contentBlockStarted) {
+      events.push({ type: 'content_block_stop', index: state.blockIndex })
+      state.blockIndex += 1
+      state.contentBlockStarted = false
+      state.toolUseStarted = false
+    }
+    const stopReason = FINISH_REASON_MAP[choice.finish_reason] ?? 'end_turn'
     // F-726①(2026-11-16):优先用上游真 usage(prompt→input_tokens;completion→output_tokens),
     // 缺失字段才回退"字符 ÷ 4"估算。中文(≈1 字符/token)与 tool JSON 输出旧估算系统性少计 3~6 倍。
     const realCompletion = chunkUsage?.completion_tokens

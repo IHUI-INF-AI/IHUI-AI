@@ -30,7 +30,7 @@ let base = ''
 const seen: Seen[] = []
 /** 上游剧本:每次请求按队列决定返回什么(测 401 自愈用) */
 let createStatus = 200
-let eventsFrames: 'ok' | 'risk' | 'real' = 'ok'
+let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' = 'ok'
 /** 健康检查端点剧本(测三态定级):500 = 上游故障,401 = 凭据被拒 */
 let modelListStatus = 200
 let userTokenStatus = 200
@@ -45,6 +45,17 @@ const REAL_SHAPE_FRAMES = [
   'event: message\ndata: {"id":"pi_1","thought":"好的","reasoning_content":"完毕"}\n\n',
   'event: message\ndata: {"id":"pi_1","thought":"好的","reasoning_content":"完毕"}\n\n',
   'event: usage\ndata: {"input":10,"output":2,"prompt_tokens":10,"completion_tokens":2,"reasoning_tokens":8,"total_tokens":12}\n\n',
+  'event: done\ndata: {}\n\n',
+]
+
+/** 工具模式剧本:故意把 JSON 拆成两帧,验证网关缓冲后仍能拼回完整请求单。
+ * 用单引号包裹 JSON,模拟模型实际输出过的 Python 风格(解析器必须兼容)。 */
+const TOOL_TEXT_1 = "{'tool_calls':[{'name':'get_weather',"
+const TOOL_TEXT_2 = "'arguments':{'city':'北京'}}]}"
+const TOOL_SHAPE_FRAMES = [
+  `event: message\ndata: ${JSON.stringify({ delta: TOOL_TEXT_1 })}\n\n`,
+  `event: message\ndata: ${JSON.stringify({ delta: TOOL_TEXT_2 })}\n\n`,
+  'event: tokenusage\ndata: {"input_tokens":20,"output_tokens":8}\n\n',
   'event: done\ndata: {}\n\n',
 ]
 
@@ -144,19 +155,30 @@ beforeAll(async () => {
     }
     // 新版设备证明换票:按剧本模拟"产品线不匹配"(10101)与成功
     if (url.startsWith('/trae/api/v3/oauth/ExchangeToken')) {
-      const parsed = JSON.parse(body || '{}') as { ClientID?: string; DeviceInfo?: { PlatformCode?: string } }
+      const parsed = JSON.parse(body || '{}') as {
+        ClientID?: string
+        DeviceInfo?: { PlatformCode?: string }
+      }
       if (proofMode === 'reject') {
         return json(res, 400, {
-          ResponseMetadata: { Error: { Code: 10101, Message: 'refresh token is not matched to the client' } },
+          ResponseMetadata: {
+            Error: { Code: 10101, Message: 'refresh token is not matched to the client' },
+          },
         })
       }
       if (proofMode === 'solo-only' && parsed.DeviceInfo?.PlatformCode !== 'SOLO_PC') {
         return json(res, 400, {
-          ResponseMetadata: { Error: { Code: 10101, Message: 'refresh token is not matched to the client' } },
+          ResponseMetadata: {
+            Error: { Code: 10101, Message: 'refresh token is not matched to the client' },
+          },
         })
       }
       return json(res, 200, {
-        Result: { Token: proofMode === 'solo-only' ? 'jwt-proof-solo' : 'jwt-proof-ide', RefreshToken: 'rt-proof-2', TokenExpireAt: 1_893_456_000 },
+        Result: {
+          Token: proofMode === 'solo-only' ? 'jwt-proof-solo' : 'jwt-proof-ide',
+          RefreshToken: 'rt-proof-2',
+          TokenExpireAt: 1_893_456_000,
+        },
       })
     }
     // web 官网 cookie 换票(线上实证:credentials:'include',无 body;有 cookie → 新 JWT)
@@ -187,6 +209,7 @@ beforeAll(async () => {
         ])
       }
       if (eventsFrames === 'real') return sse(res, REAL_SHAPE_FRAMES)
+      if (eventsFrames === 'tool') return sse(res, TOOL_SHAPE_FRAMES)
       return sse(res, [
         'event: message\ndata: {"delta":"你好"}\n\n',
         'event: message\ndata: {"delta":"，世界"}\n\n',
@@ -288,6 +311,99 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       chat_session_id: 'cs-http-1',
       user_message_id: 'ms-http-1',
     })
+  })
+
+  it('工具模式:query 注入协议,拆帧 JSON 缓冲后还原 tool_calls(流式 + 非流式)', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    eventsFrames = 'tool'
+    const tools = [
+      {
+        type: 'function',
+        function: {
+          name: 'get_weather',
+          description: '查询指定城市天气',
+          parameters: {
+            type: 'object',
+            properties: { city: { type: 'string' } },
+            required: ['city'],
+          },
+        },
+      },
+    ]
+    const req = {
+      model: 'auto',
+      messages: [{ role: 'user', content: '用 get_weather 查北京天气' }],
+      stream: true,
+      tools,
+      toolChoice: 'auto',
+    } as never
+    try {
+      const res = await traeAdapter.executeChat!(makeCtx(), req, {})
+      expect(res.stream).toBeTruthy()
+      const chunks: Array<Record<string, unknown>> = []
+      for await (const c of res.stream!) chunks.push(c as Record<string, unknown>)
+
+      const choices = chunks.flatMap((c) =>
+        Array.isArray(c.choices) ? (c.choices as Array<Record<string, unknown>>) : [],
+      )
+      const contentChunks = choices.filter(
+        (ch) => typeof (ch.delta as { content?: string } | undefined)?.content === 'string',
+      )
+      expect(contentChunks).toHaveLength(0)
+      const toolDelta = choices.find((ch) =>
+        Array.isArray((ch.delta as { tool_calls?: unknown } | undefined)?.tool_calls),
+      )
+      expect(toolDelta).toBeTruthy()
+      const calls = (toolDelta!.delta as { tool_calls: Array<Record<string, unknown>> }).tool_calls
+      expect(calls).toHaveLength(1)
+      expect((calls[0]!.function as { name: string }).name).toBe('get_weather')
+      expect(JSON.parse((calls[0]!.function as { arguments: string }).arguments)).toEqual({
+        city: '北京',
+      })
+      expect(choices.some((ch) => ch.finish_reason === 'tool_calls')).toBe(true)
+      expect(chunks.some((c) => c.usage)).toBe(true)
+
+      // 创建体 query 必须带工具协议提示,且原用户消息仍在
+      const create = seen.find((s) => s.path.endsWith('/chat_sessions') && s.method === 'POST')
+      const payload = JSON.parse(create!.body) as {
+        initial_message: { query: string }
+      }
+      const blocks = JSON.parse(payload.initial_message.query) as Array<{
+        type: string
+        data: { content: string }
+      }>
+      const queryText = blocks.map((b) => b.data.content).join('')
+      expect(queryText).toContain('[Function Call JSON Format]')
+      expect(queryText).toContain('get_weather')
+      expect(queryText).toContain('用 get_weather 查北京天气')
+
+      // 非流式:聚合后 message.tool_calls + finish_reason=tool_calls
+      const nonStream = await traeAdapter.executeChat!(
+        makeCtx(),
+        { ...(req as Record<string, unknown>), stream: false } as never,
+        {},
+      )
+      expect(nonStream.completion).toBeTruthy()
+      const completion = nonStream.completion as {
+        choices: Array<{
+          message: {
+            content: string
+            tool_calls?: Array<{ function: { name: string; arguments: string } }>
+          }
+          finish_reason: string
+        }>
+      }
+      const message = completion.choices[0]!.message
+      expect(message.content).toBe('')
+      expect(message.tool_calls).toHaveLength(1)
+      expect(message.tool_calls![0]!.function.name).toBe('get_weather')
+      expect(JSON.parse(message.tool_calls![0]!.function.arguments)).toEqual({ city: '北京' })
+      expect(completion.choices[0]!.finish_reason).toBe('tool_calls')
+    } finally {
+      eventsFrames = 'ok'
+    }
   })
 
   it('线上真形状:正文住 thought 累积快照(重复帧不重复),推理住 reasoning_content,usage 真字段', async () => {
@@ -422,7 +538,9 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       }
       await expect(traeAdapter.refreshToken!(ctx, {})).resolves.toBeTruthy()
       // 旧通道(假上游恒 200)兜底成功 —— 证明全拒时确实落回旧通道
-      expect(seen.filter((s) => s.path.startsWith('/trae/api/v3/oauth/ExchangeToken'))).toHaveLength(2)
+      expect(
+        seen.filter((s) => s.path.startsWith('/trae/api/v3/oauth/ExchangeToken')),
+      ).toHaveLength(2)
       expect(seen.some((s) => s.path.startsWith('/oauth/ExchangeToken'))).toBe(true)
     } finally {
       proofMode = 'ide-ok'

@@ -21,6 +21,8 @@ export function waitForPageSettled(
 ): Promise<string>
 
 export function detectHumanWall(page: unknown, words: string[]): Promise<string | null>
+/** 页面是否已是「打不开」的错误页（chrome-error / ERR_*）；错误页不能算成功。 */
+export function isBrokenPage(page: unknown): Promise<boolean>
 
 export function detectSuccess(
   page: unknown,

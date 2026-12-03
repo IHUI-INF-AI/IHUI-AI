@@ -104,15 +104,6 @@ import { capAlertMessage, flattenUntrustedText, untrustedErrorField } from '../u
  * 一封也压不住 —— 现象是"去重加了,邮件没少",比不去重更难查。
  * 取 24h:坏源持续未修时人每天仍收到一封"还在坏",新坏源永远即时到人。
  */
-/**
- * 采集连续失败轮次(2026-12-01 最终收口)。
- *
- * 6:04 的 36/42 源失败是一次全出口网络抖动:单轮 0 条、下一轮即恢复。
- * 单轮 ≥2 源失败仍按真实故障处理,但必须先连续两轮命中才寄信 ——
- * 与端点哨兵的 consecutiveFail 阈值同一口径,避免把一次瞬断当故障报人。
- */
-let aiFeedFailureStreak = 0
-
 export const AI_FEED_ALERT_COOLDOWN_SEC = 24 * 60 * 60
 
 /**
@@ -742,23 +733,11 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             // 2026-11-30 二次收口:单个源失败(且不是全量/过半)只落日志,不寄信。
             // 42 个源里 1 个源抖一下是常态,按 warning 寄出去就是假报警;两个以上
             // 或全量失败才是需要人介入的采集故障。
-            const collectFailure =
-              failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)
-            if (!collectFailure) {
-              aiFeedFailureStreak = 0
-            } else {
-              aiFeedFailureStreak += 1
-              if (aiFeedFailureStreak < 2) {
-                server.log.warn(
-                  {
-                    failedSources: failed.length,
-                    fetchedSources: result.fetchedSources,
-                    streak: aiFeedFailureStreak,
-                  },
-                  'ai-feed-collect 首轮失败,未达连续两轮阈值,只记日志',
-                )
-              } else {
-                const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
+            if (
+              failed.length > 0 &&
+              (failed.length >= 2 || failed.length === result.fetchedSources)
+            ) {
+              const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
               const severity =
                 ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
               const failedList = failed
@@ -794,7 +773,6 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
                 })
               } catch (err) {
                 server.log.error({ err }, 'pushAlert failed in ai-feed-collect')
-              }
               }
             }
             try {

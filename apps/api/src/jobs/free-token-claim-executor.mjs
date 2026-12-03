@@ -44,6 +44,7 @@ import {
   waitForPageSettled,
   detectHumanWall,
   detectSuccess,
+  isBrokenPage,
   runStepWithRecovery,
 } from './free-token-claim-page.mjs'
 
@@ -112,17 +113,36 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       '--remote-debugging-port=0',
       '--no-first-run',
       '--no-default-browser-check',
-      '--start-maximized',
+      // 不写 --start-maximized：这个 profile 一旦记住过屏幕外的窗口位置，
+      // Edge 会原样恢复成 -21333 那种负坐标、107x19 的极窄窗口，页面几乎没有
+      // 渲染区，随后自己退出——实测就是这样丢了两次运行。显式给位置和尺寸。
+      '--window-position=0,0',
+      '--window-size=1440,900',
+      // 代领目标全是国内官方域（cloud.siliconflow.cn / console.cloud.tencent.com /
+      // platform.minimax.cn），直连最稳。本机若开着 Clash 这类代理，规则一旦把
+      // 这些域甩到坏节点，OAuth 跳转就会变成 chrome-error 错误页——实测 MiniMax
+      // 就是这样"登录成功"了一秒又崩掉。Edge 直连不受系统代理影响。
+      '--no-proxy-server',
       // 不在这里带 entryUrl：Edge 会把 URL 和 Playwright 随后的 goto 当成两次导航，
       // 结果是两个标签页都停在登录页。开一个空白页，交给下面统一 goto。
       'about:blank',
     ],
-    { detached: true, stdio: 'ignore', windowsHide: false },
+    { detached: true, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: false },
   )
+  // 抓 stderr：Edge 起不来时（profile 被占、参数非法、磁盘写不下）它只在
+  // stderr 里说一句，不抓就等于两眼一抹黑，只能看到「没开端口」这个结果。
+  let stderrTail = ''
+  child.stderr?.on('data', (d) => {
+    stderrTail = (stderrTail + d.toString()).slice(-4_000)
+  })
   child.unref()
+  child.on('error', (e) => logLine(`Edge 进程启动失败：${e.message}`))
+  child.on('exit', (code, sig) => logLine(`Edge 进程退出（code=${code} signal=${sig}）`))
 
   // DevToolsActivePort 内容两行：端口 + /devtools/browser/<uuid>
-  const deadline = Date.now() + 20_000
+  // 等到 45 秒：这个 profile 冷启动实测约 14 秒，首次可能更慢（杀毒扫描），
+  // 原来 20 秒在机器忙的时候会误判成「端口没开」。
+  const deadline = Date.now() + 45_000
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 500))
     if (!existsSync(portFile)) continue
@@ -139,7 +159,10 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       if (Date.now() > deadline - 3_000) throw e
     }
   }
-  throw new Error('Edge 已启动但 20 秒内没开放调试端口（多半是同 profile 的旧窗口占着，先全部关掉）')
+  throw new Error(
+    `Edge 已启动但 45 秒内没开放调试端口（窗口可能被同一 profile 的残留实例接管；` +
+      `Edge 侧输出：${stderrTail.trim().slice(-800) || '（无）'}）`,
+  )
 }
 
 /** 杀掉整个 Edge 进程树（主进程 + 渲染/GPU/网络等子进程）。 */
@@ -160,19 +183,49 @@ function killEdgeTree(pid) {
  * 按 profile 路径精确匹配，只杀我们自己那份，不碰用户日常用的 Edge。
  */
 function killStaleProfileEdge(profileDir) {
-  const script = [
-    'Get-CimInstance Win32_Process -Filter "Name=\'msedge.exe\'"',
-    `| Where-Object { $_.CommandLine -like '*${profileDir}*' -and $_.CommandLine -notlike '*--type=*' }`,
-    '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
-  ].join(' ')
-  try {
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-      windowsHide: true,
-      timeout: 15_000,
-      stdio: 'ignore',
-    })
-  } catch {
-    /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
+  // 连 --type= 的子进程一起杀：只杀主进程会留下渲染/网络子进程，
+  // 它们还攥着 profile 的 SingletonLock，新起的 Edge 认为「已有实例」，
+  // 把参数转发过去就退出，DevToolsActivePort 永远不落盘——表现就是
+  // 「Edge 已启动但没开调试端口」，实测踩过两次。
+  //
+  // powershell 一律走绝对路径：api 是隐藏控制台 + 精简环境拉起的，
+  // 只写 'powershell.exe' 依赖 PATH，解析不到就 ENOENT 被 catch 吞掉，
+  // 结果一个进程都没杀、还什么都看不见。
+  const PS = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
+  const runPs = (script, timeout) => {
+    try {
+      return execFileSync(PS, ['-NoProfile', '-NonInteractive', '-Command', script], {
+        windowsHide: true,
+        timeout,
+        encoding: 'utf8',
+      }).trim()
+    } catch (e) {
+      return `__ERR__ ${e.message}`
+    }
+  }
+  const aliveCount = () =>
+    runPs(
+      `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' }).Count`,
+      20_000,
+    )
+  const killAll = () =>
+    runPs(
+      `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`,
+      20_000,
+    )
+
+  logLine(`残留 Edge 检查：${aliveCount()}`)
+  for (let i = 0; i < 4; i++) {
+    killAll()
+    if (aliveCount() === '0') break
+  }
+  logLine(`残留 Edge 清理后：${aliveCount()}`)
+  for (const name of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
+    try {
+      rmSync(join(profileDir, name), { force: true })
+    } catch {
+      /* 删不掉不影响后续判断，端口开不开才是判据 */
+    }
   }
 }
 
@@ -323,6 +376,7 @@ async function main() {
     const waitForGate = async (poll, maxMs, origin) => {
       const deadline = Date.now() + maxMs
       const since = new Date(origin).toISOString()
+      let emptyTimes = 0
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 3000))
         if (!(await poll())) return 'cleared'
@@ -336,14 +390,24 @@ async function main() {
         } catch {
           /* 查不到信号不算错误，继续按页面状态判断 */
         }
-        // CDP 连接下浏览器被关掉时 pages() 会抛异常，别让这句把流程带崩
+        // CDP 连接下浏览器被关掉时 pages() 会抛异常，别让这句把流程带崩。
+        // 而且要连续几次都空才算「窗口被关」：页面崩了之后浏览器会自己重开一个，
+        // 单次归零就判死会把「崩一下又回来」误判成「用户关了窗口」。
         let alive = 0
         try {
           alive = ctx.pages().length
         } catch {
           alive = 0
         }
-        if (alive === 0) return 'closed'
+        if (alive === 0) {
+          emptyTimes += 1
+          if (emptyTimes >= 3) {
+            logLine('窗口连续三次探测为空，判定浏览器已退出')
+            return 'closed'
+          }
+        } else {
+          emptyTimes = 0
+        }
       }
       return 'timeout'
     }
@@ -353,8 +417,22 @@ async function main() {
       logLine('停在登录墙，等用户扫码')
       await persist('needs_login', { needsHumanReason: recipe.loginWall.hint })
       const gate = await waitForGate(() => loginBlocked(), maxLoginWaitMs, Date.now())
-      if (gate === 'timeout' || gate === 'closed') {
+      if (gate === 'closed') {
+        // 与超时分开报：前者是窗口没了（崩溃或被关），后者是人一直没扫。
+        // 混成一句「等了 10 分钟」会让排查方向完全错。
+        await finish('failed', { error: '浏览器窗口在登录完成前就消失了（进程退出或被手动关闭），请重新发起一次' })
+        return
+      }
+      if (gate === 'timeout') {
         await finish('failed', { error: `等了 ${Math.round(maxLoginWaitMs / 60_000)} 分钟仍没完成登录` })
+        return
+      }
+      if (await isBrokenPage(page)) {
+        // 登录墙消失不等于登录成功：跳转失败会落到 chrome-error 错误页。
+        // 不加这一条，错误页会被当成"已登录"，接着一路点空还报成功（实测踩过）。
+        await finish('failed', {
+          error: `登录后页面变成了打不开的错误页（${page.url()}），多半是本机代理/网络栈把跳转掐了，检查代理后重新发起一次`,
+        })
         return
       }
       pushLog(0, '登录完成', true, page.url())
@@ -377,7 +455,11 @@ async function main() {
           maxHumanWaitMs,
           Date.now(),
         )
-        if (gate === 'timeout' || gate === 'closed') {
+        if (gate === 'closed') {
+          await finish('failed', { error: `人工步骤「${wallHit}」进行时浏览器窗口消失了（进程退出或被关闭）` })
+          return
+        }
+        if (gate === 'timeout') {
           await finish('failed', { error: `人工步骤「${wallHit}」等了 ${Math.round(maxHumanWaitMs / 60_000)} 分钟仍未完成` })
           return
         }
@@ -424,7 +506,13 @@ async function main() {
           maxHumanWaitMs,
           Date.now(),
         )
-        if (gate === 'timeout' || gate === 'closed') {
+        if (gate === 'closed') {
+          await finish('failed', {
+            error: `第 ${stepIndex} 步「${step.label}」等你手动完成时浏览器窗口消失了（进程退出或被关闭）`,
+          })
+          return
+        }
+        if (gate === 'timeout') {
           await finish('failed', {
             error: `第 ${stepIndex} 步「${step.label}」自动操作失败，等你在窗口里手动完成 ${Math.round(maxHumanWaitMs / 60_000)} 分钟仍未见到密钥`,
           })

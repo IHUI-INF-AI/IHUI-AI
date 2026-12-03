@@ -135,7 +135,11 @@ import type { ForwardResult, UpstreamForwardRequest } from './relay-upstream-for
 // 常量与进程内状态
 // =============================================================================
 
-const MAX_ACCOUNT_CANDIDATES = 3
+// 一次请求最多沿候选账号 failover 的深度。Trae 账号会因上一轮会话收尾而
+// 返回 409 operation_in_progress，且同一账号的锁可能持续数秒；只取 8 个时
+// 随机序很容易连续撞到几个忙碌号，永远轮不到空闲号。取全池上限（17），
+// 让“换号”真正覆盖整个可用池。
+const MAX_ACCOUNT_CANDIDATES = 17
 /** 进程级熔断:连续失败阈值 / 冷却时长 */
 const BREAKER_FAILURES = 3
 const BREAKER_COOLDOWN_MS = 60_000
@@ -163,6 +167,20 @@ const PROVIDER_CACHE_MAX = 1_000
 const PROXY_AGENT_MAX = 64
 /** 上游响应头超时:只约束「拿到响应」这一段,流式正文不受影响 */
 const UPSTREAM_TIMEOUT_MS = 120_000
+/**
+ * 非流式整包超时(2026-12-02 立)。
+ *
+ * 非流式请求在适配器内部是「先把上游事件流读完、再本地聚合成 completion」,
+ * 所以 executeChat 返回时正文已经生成完 —— 120s 的响应头超时实际被当成了
+ * 「整篇生成必须 120s 内结束」。长文/Word/PPT 这类任务正常就要几分钟,
+ * 会被误判成网络超时:一次 120s 超时 → 换号重试 → 再 120s,最终所有号都
+ * 被记成 network 失败,网关回落 ai-service 后拿到 MODEL_NOT_CONFIGURED 422。
+ * 这里给非流式单独放宽,流式仍保持 120s 只约束响应头。
+ */
+const NON_STREAM_TIMEOUT_MS = Math.max(
+  UPSTREAM_TIMEOUT_MS,
+  Number(process.env.IHUI_RELAY_NONSTREAM_TIMEOUT_MS) || 600_000,
+)
 
 /**
  * 流式收尾句柄(2026-10-26 记账诚实性的唯一载体)。
@@ -337,8 +355,8 @@ async function resolvePoolProviders(
   const cached = providerCache.get(rawModel)
   if (cached && cached.expiresAt > Date.now()) return cached.providers
   let providers: Array<{ providerCode: RelayProviderCode; configId: number }> = []
-  try {
-    const rows = await dbRead
+  const queryProviders = (client: typeof db) =>
+    client
       .select({
         providerCode: aiModelConfig.providerCode,
         configId: sql<number>`min(${aiModelConfig.id})`,
@@ -353,13 +371,40 @@ async function resolvePoolProviders(
         ),
       )
       .groupBy(aiModelConfig.providerCode)
+  let readError: unknown = null
+  try {
+    const rows = await queryProviders(dbRead)
     providers = rows.flatMap((r) =>
       isRelayProviderCode(r.providerCode)
         ? [{ providerCode: r.providerCode, configId: Number(r.configId) }]
         : [],
     )
-  } catch {
-    providers = []
+  } catch (err) {
+    readError = err
+  }
+  if (readError !== null) {
+    // 读副本/读池故障时改走主库。此前这里 `catch { providers = [] }` 会把
+    // “库读不动”伪装成“该模型没有平台归属”,整条请求静默回落 ai-service,
+    // 30 题基线因此全部 503。降级必须留痕,且不能改变路由结论。
+    logger.warn('[relay-account-forwarder] 模型平台归属读取失败,改走主库重试', {
+      model: rawModel,
+      error: readError instanceof Error ? readError.message : String(readError),
+    })
+    try {
+      const rows = await queryProviders(db)
+      providers = rows.flatMap((r) =>
+        isRelayProviderCode(r.providerCode)
+          ? [{ providerCode: r.providerCode, configId: Number(r.configId) }]
+          : [],
+      )
+    } catch (primaryErr) {
+      logger.error('[relay-account-forwarder] 模型平台归属主库重试仍失败,本请求按无平台处理', {
+        model: rawModel,
+        readError: readError instanceof Error ? readError.message : String(readError),
+        primaryError: primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
+      })
+      providers = []
+    }
   }
   // 登记行没命中 → 前缀兜底。configId=0 是「无全局配置行」的既有约定(号池成功形状里同值),
   // 计费按平台口径走,不依赖单条配置的定价倍数。
@@ -810,7 +855,10 @@ function kindForStreamInterrupt(adapter: RelayUpstreamAdapter, err: unknown): Fa
 }
 
 /** 区分「上游响应超时」与「客户端断开」:仅约束响应头阶段,流式正文不受限 */
-function withUpstreamTimeout(parent: AbortSignal | undefined): {
+function withUpstreamTimeout(
+  parent: AbortSignal | undefined,
+  timeoutMs: number = UPSTREAM_TIMEOUT_MS,
+): {
   signal: AbortSignal
   timedOut: () => boolean
   clear: () => void
@@ -820,7 +868,7 @@ function withUpstreamTimeout(parent: AbortSignal | undefined): {
   const timer = setTimeout(() => {
     fired = true
     controller.abort()
-  }, UPSTREAM_TIMEOUT_MS)
+  }, timeoutMs)
   timer.unref?.()
   const onParentAbort = (): void => controller.abort()
   if (parent) {
@@ -1625,7 +1673,8 @@ async function attemptWithAccount(
   if (adapter.executeChat) {
     const credentials = decryptAccountCredentials(row)
     const ctx: AdapterAccountContext = { row, credentials }
-    const timed = withUpstreamTimeout(req.signal)
+    const timeoutMs = req.stream ? UPSTREAM_TIMEOUT_MS : NON_STREAM_TIMEOUT_MS
+    const timed = withUpstreamTimeout(req.signal, timeoutMs)
     try {
       const result = await adapter.executeChat(ctx, normReq, {
         signal: timed.signal,
@@ -1641,11 +1690,11 @@ async function attemptWithAccount(
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       // 上游超时与客户端断开必须区分:前者罚号/可 failover,后者立即终止
-      if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
+      if (timed.timedOut()) return fail('network', `上游响应超时(${timeoutMs}ms)`)
       if (adapter.isAuthError?.(err)) {
         const refreshed = await refreshRowInPlace(row, adapter)
         if (refreshed) {
-          const retryTimed = withUpstreamTimeout(req.signal)
+          const retryTimed = withUpstreamTimeout(req.signal, timeoutMs)
           try {
             const retry = await adapter.executeChat(
               { row: refreshed, credentials: decryptAccountCredentials(refreshed) },
@@ -1659,7 +1708,7 @@ async function attemptWithAccount(
             if (retry.completion) return finish(Response.json(retry.completion))
           } catch (err2) {
             if (retryTimed.timedOut()) {
-              return fail('network', `刷新后上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
+              return fail('network', `刷新后上游响应超时(${timeoutMs}ms)`)
             }
             const retryKind = classifyThrownError(adapter, err2)
             return fail(
@@ -1711,7 +1760,8 @@ async function attemptWithAccount(
   }
 
   let resp: Response
-  const timed = withUpstreamTimeout(req.signal)
+  const timeoutMs = req.stream ? UPSTREAM_TIMEOUT_MS : NON_STREAM_TIMEOUT_MS
+  const timed = withUpstreamTimeout(req.signal, timeoutMs)
   try {
     resp = await doFetch(httpReq.url, {
       method: httpReq.method,
@@ -1721,7 +1771,7 @@ async function attemptWithAccount(
       signal: timed.signal,
     })
   } catch (err) {
-    if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
+    if (timed.timedOut()) return fail('network', `上游响应超时(${timeoutMs}ms)`)
     if ((err as Error)?.name === 'AbortError') throw err // 客户端断开:上抛由主循环终止
     return fail('network', `上游网络错误: ${err instanceof Error ? err.message : String(err)}`)
   } finally {
@@ -1741,7 +1791,7 @@ async function attemptWithAccount(
             credentials: decryptAccountCredentials(refreshed),
           }
           const retryReq = adapter.buildChatRequest(retryCtx, normReq)
-          const retryTimed = withUpstreamTimeout(req.signal)
+          const retryTimed = withUpstreamTimeout(req.signal, timeoutMs)
           let retryResp: Response
           try {
             retryResp = await doFetch(retryReq.url, {
@@ -1779,7 +1829,7 @@ async function attemptWithAccount(
         } catch (err) {
           if ((err as Error)?.name === 'AbortError' && !req.signal?.aborted) {
             // 重试段的超时(时刻已过)同样按网络类罚号
-            return fail('network', `刷新后上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
+            return fail('network', `刷新后上游响应超时(${timeoutMs}ms)`)
           }
           if ((err as Error)?.name === 'AbortError') throw err
           const thrownKind = classifyThrownError(adapter, err)
@@ -1883,7 +1933,16 @@ export async function forwardToAccountPool(
     if (req.n !== undefined && req.n > 1) return null
     if (req.logprobs === true) return null
     const providers = await resolvePoolProviders(rawModel)
-    if (providers.length === 0) return null
+    if (providers.length === 0) {
+      logger.warn('[relay-account-forwarder] 没有平台归属,跳过账号池', { model: rawModel })
+      return null
+    }
+    logger.info('[relay-account-forwarder] 进入账号池', {
+      model: rawModel,
+      providers: providers.map((p) => p.providerCode).join(','),
+      userId: req.userId ?? null,
+      stream: req.stream === true,
+    })
     // 选号策略每请求现读(env 旋钮单源 relay-pool-policy,默认档 = 既有确定性行为)
     const policy = readRelayPoolPolicy()
     const selection = await selectAccountCandidates(
@@ -1893,7 +1952,19 @@ export async function forwardToAccountPool(
       { policy },
     )
     const candidates = selection.rows
-    if (candidates.length === 0) return null
+    if (candidates.length === 0) {
+      logger.warn('[relay-account-forwarder] 账号池候选为 0', {
+        model: rawModel,
+        providers: providers.map((p) => p.providerCode).join(','),
+        fallbacks: selection.fallbacks.join(','),
+      })
+      return null
+    }
+    logger.info('[relay-account-forwarder] 账号池候选', {
+      model: rawModel,
+      count: candidates.length,
+      names: candidates.map((r) => r.name).join(','),
+    })
 
     const configIdByProvider = new Map<string, number>(
       providers.map((p) => [p.providerCode, p.configId]),
@@ -2055,6 +2126,14 @@ export async function forwardToAccountPool(
         }
       }
       lastError = attempt.reason ?? lastError
+      logger.warn('[relay-account-forwarder] 账号尝试失败', {
+        model: rawModel,
+        account: row.name,
+        provider: row.providerCode,
+        kind: attempt.kind,
+        httpStatus: attempt.httpStatus,
+        reason: attempt.reason,
+      })
       if (firstFailedName === null) {
         firstFailedName = row.name
         firstFailedReason = lastError
@@ -2082,8 +2161,14 @@ export async function forwardToAccountPool(
       lastHttpStatus,
       ...(lastRetryAfter ? { retryAfter: lastRetryAfter } : {}),
     }
-  } catch {
-    return null // 账号池链路任何异常 → 调用方继续回退 ai-service
+  } catch (err) {
+    // 账号池链路任何异常 → 调用方继续回退 ai-service；但异常必须留痕，
+    // 否则“选号查询慢/池内异常”与“没有该模型”在日志上完全同形。
+    logger.error('[relay-account-forwarder] 账号池链路异常', {
+      model: rawModel,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
   }
 }
 

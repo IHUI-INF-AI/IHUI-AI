@@ -44,7 +44,10 @@ export default defineConfig({
     //   16 worker : 331s ≈ 5.5min   ✅  ← 定稿
     // import 段是最大头(16 worker 累加 3556s),它吃的是模块图重建 + 磁盘/CPU 混合等待,
     // 所以在物理核上超订才有收益;再往上把核挤干会退回"争核超时"那一族。
-    maxWorkers: 16,
+    // 2026-12-03 多 agent 并行档:16 worker 在"多 agent 同时构建/测试"的机器上会把
+    // 20 线程吃干,单个 agent 感知卡顿。降到 12(物理核数),独占时约 7.6min(比 16 慢
+    // 1.4 倍),但给同机其他 agent 留 8 线程。需要极致单跑速度时用 IHUI_TEST_WORKERS=16。
+    maxWorkers: Number(process.env.IHUI_TEST_WORKERS) || 12,
     // mock 测试不连真实 DB,可并行跑(真实 DB 测试在 vitest.real.config.ts 中串行)
     fileParallelism: true,
     // 全局重试 2 次:容忍 admin-missing-routes.test.ts 等套件在全量并发时偶发的资源争抢失败

@@ -283,8 +283,8 @@ function buildCreatePayload(
     // 选用建议可以丢；只保留用户任务 + 格式提示，模型才会稳定输出函数调用 JSON。
     toolHint !== null ? req.messages.filter((m) => m.role !== 'system') : req.messages,
     {
-      maxChars: 16000,
-      toolResultMaxChars: 5000,
+      maxChars: 32000,
+      toolResultMaxChars: 20000,
       // 工具模式下 system 已整体移除；保留该选项给非工具路径的调用方兼容。
       systemLabel: toolHint !== null ? '[Task Background]' : undefined,
     },
@@ -810,7 +810,10 @@ export const traeAdapter: RelayUpstreamAdapter = {
     } catch (err) {
       // mode=chat / 自定义 agent 等非标准会话响应可能换了字段名。把原始体打出来，
       // 否则只会看到“缺少 chat_session_id”，无法判断是模式不支持还是字段改名。
-      console.warn('[trae] chat_sessions 响应缺少会话 id', JSON.stringify(createBody)?.slice(0, 600))
+      console.warn(
+        '[trae] chat_sessions 响应缺少会话 id',
+        JSON.stringify(createBody)?.slice(0, 600),
+      )
       throw err
     }
     meta.id = chatSessionId

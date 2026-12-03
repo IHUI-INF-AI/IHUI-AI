@@ -32,6 +32,7 @@ import { assertInternalAuthModeAtStartup } from './plugins/internal-service-toke
 import { assertInternalSecretAuthModeAtStartup } from './plugins/internal-secret-auth.js'
 import { createShutdownSignalHandler } from './lib/shutdown-signals.js'
 import { startWorkers } from './workers/index.js'
+import { registerAllRelayAdapters } from './services/upstream-adapters/index.js'
 import { startSchedulerWorker } from './workers/scheduler-worker.js'
 import { initVendorConfigs } from './lifecycle/init-vendor-configs.js'
 import { initOtel } from './plugins/otel.js'
@@ -496,6 +497,10 @@ async function start() {
   checkOAuthEgressConfig()
 
   const server = await buildServer()
+
+  // 账号池适配器注册不能依赖 BullMQ worker：`ENABLE_WORKER=false` 的纯 API
+  // 实例也要能转发（否则 getRelayAdapter('trae') 为 null，请求 180ms 内 503）。
+  registerAllRelayAdapters()
 
   // 启动 BullMQ Worker（异步消费者）
   // 通过 ENABLE_WORKER=false 可禁用（用于纯生产者实例）

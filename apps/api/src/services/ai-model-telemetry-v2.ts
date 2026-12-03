@@ -210,6 +210,9 @@ export interface AiModelTelemetryV2 {
     costCoverage: number | null
     retryableErrors: number
     errorBreakdown: ErrorBreakdown
+    fallbackCalls: number
+    fallbackRate: number | null
+    fallbackReasons: Record<string, number>
     activeConfigs: number
     unattributedCalls: number
     unattributedTokens: number
@@ -419,62 +422,85 @@ export async function collectAiModelTelemetryV2(
     nonTestCall,
   )
 
-  const [totalRows, configRows, realtimeRows, realtimeConfigRows, seriesRows] = await Promise.all([
-    dbRead
-      .select({
-        calls: sql<number>`count(*)::int`,
-        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
-        promptTokens: sql<number>`coalesce(sum(${llmCallLogs.promptTokens}), 0)::bigint`,
-        completionTokens: sql<number>`coalesce(sum(${llmCallLogs.completionTokens}), 0)::bigint`,
-        ...errorCounts,
-        ...latencyAgg,
-        ...costAgg,
-        unattributedCalls: sql<number>`count(*) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0)::int`,
-        unattributedTokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0), 0)::bigint`,
-      })
-      .from(llmCallLogs)
-      .where(windowWhere),
-    dbRead
-      .select({
-        configId: llmCallLogs.configId,
-        calls: sql<number>`count(*)::int`,
-        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
-        ...errorCounts,
-        ...latencyAgg,
-        ...costAgg,
-        lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
-      })
-      .from(llmCallLogs)
-      .where(and(windowWhere, sql`${llmCallLogs.configId} > 0`))
-      .groupBy(llmCallLogs.configId),
-    dbRead
-      .select({
-        calls: sql<number>`count(*)::int`,
-        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
-      })
-      .from(llmCallLogs)
-      .where(realtimeWhere),
-    dbRead
-      .select({
-        configId: llmCallLogs.configId,
-        calls: sql<number>`count(*)::int`,
-        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
-      })
-      .from(llmCallLogs)
-      .where(and(realtimeWhere, sql`${llmCallLogs.configId} > 0`))
-      .groupBy(llmCallLogs.configId),
-    dbRead
-      .select({
-        bucket: sql<number>`floor(extract(epoch from ${llmCallLogs.createdAt}) / ${range.cfg.bucketSeconds})::bigint`,
-        calls: sql<number>`count(*)::int`,
-        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
-        errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
-      })
-      .from(llmCallLogs)
-      .where(windowWhere)
-      .groupBy(sql`1`)
-      .orderBy(sql`1`),
-  ])
+  const [totalRows, configRows, realtimeRows, realtimeConfigRows, seriesRows, fallbackRows] =
+    await Promise.all([
+      dbRead
+        .select({
+          calls: sql<number>`count(*)::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+          promptTokens: sql<number>`coalesce(sum(${llmCallLogs.promptTokens}), 0)::bigint`,
+          completionTokens: sql<number>`coalesce(sum(${llmCallLogs.completionTokens}), 0)::bigint`,
+          ...errorCounts,
+          ...latencyAgg,
+          ...costAgg,
+          unattributedCalls: sql<number>`count(*) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0)::int`,
+          unattributedTokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0), 0)::bigint`,
+        })
+        .from(llmCallLogs)
+        .where(windowWhere),
+      dbRead
+        .select({
+          configId: llmCallLogs.configId,
+          calls: sql<number>`count(*)::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+          ...errorCounts,
+          ...latencyAgg,
+          ...costAgg,
+          lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+        })
+        .from(llmCallLogs)
+        .where(and(windowWhere, sql`${llmCallLogs.configId} > 0`))
+        .groupBy(llmCallLogs.configId),
+      dbRead
+        .select({
+          calls: sql<number>`count(*)::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+        })
+        .from(llmCallLogs)
+        .where(realtimeWhere),
+      dbRead
+        .select({
+          configId: llmCallLogs.configId,
+          calls: sql<number>`count(*)::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+        })
+        .from(llmCallLogs)
+        .where(and(realtimeWhere, sql`${llmCallLogs.configId} > 0`))
+        .groupBy(llmCallLogs.configId),
+      dbRead
+        .select({
+          bucket: sql<number>`floor(extract(epoch from ${llmCallLogs.createdAt}) / ${range.cfg.bucketSeconds})::bigint`,
+          calls: sql<number>`count(*)::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+          errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
+        })
+        .from(llmCallLogs)
+        .where(windowWhere)
+        .groupBy(sql`1`)
+        .orderBy(sql`1`),
+      // W1-1c：降级原因维度。llm_call_logs 没有 fallback_reason 列，但网关已经把
+      // call_route / error_kind 写进 metadata；这里按“非直连路由”聚合，原因优先取
+      // 显式 fallback_reason，其次 error_kind（429/timeout/5xx 等），再退到 call_route。
+      // 只用真实已写入的键，不造永远为空的列。
+      dbRead
+        .select({
+          reason: sql<string | null>`coalesce(
+          nullif(${llmCallLogs.metadata} ->> 'fallback_reason', ''),
+          nullif(${llmCallLogs.metadata} ->> 'error_kind', ''),
+          nullif(${llmCallLogs.metadata} ->> 'call_route', ''),
+          'unknown'
+        )`,
+          calls: sql<number>`count(*)::int`,
+        })
+        .from(llmCallLogs)
+        .where(
+          and(
+            windowWhere,
+            sql`coalesce(${llmCallLogs.metadata} ->> 'call_route', 'direct') <> 'direct'`,
+          ),
+        )
+        .groupBy(sql`1`),
+    ])
 
   const total = totalRows[0]
   const calls = toSafeCount(total?.calls)
@@ -539,6 +565,15 @@ export async function collectAiModelTelemetryV2(
   }
 
   const breakdown = asBreakdown(total ?? {})
+  let fallbackCalls = 0
+  const fallbackReasons: Record<string, number> = {}
+  for (const row of fallbackRows) {
+    const count = toSafeCount(row.calls)
+    if (count <= 0) continue
+    fallbackCalls += count
+    const reason = String(row.reason ?? 'unknown').trim() || 'unknown'
+    fallbackReasons[reason] = (fallbackReasons[reason] ?? 0) + count
+  }
   const totalPriced = toSafeCount(total?.pricedCalls)
   const totalP95LatencyMs = round0(toNullableNumber(total?.p95LatencyMs))
   const data: AiModelTelemetryV2 = {
@@ -561,6 +596,9 @@ export async function collectAiModelTelemetryV2(
       costCoverage: ratio(totalPriced, calls),
       retryableErrors: toSafeCount(total?.retryableErrors),
       errorBreakdown: breakdown,
+      fallbackCalls,
+      fallbackRate: ratio(fallbackCalls, calls),
+      fallbackReasons,
       activeConfigs: Object.keys(byConfig).length,
       unattributedCalls: toSafeCount(total?.unattributedCalls),
       unattributedTokens: toSafeCount(total?.unattributedTokens),

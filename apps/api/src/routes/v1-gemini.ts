@@ -33,16 +33,11 @@ import {
   chatToGeminiResponse,
   geminiStreamChunk,
   geminiStreamFinalChunk,
-  geminiStreamPartsChunk,
   openAiErrorToGemini,
   toGeminiModelEntry,
   type GeminiRequest,
   type ChatCoreBody,
 } from '../services/gemini-protocol.js'
-import {
-  accumulatedToGeminiParts,
-  createStreamToolAccumulator,
-} from '../services/gemini-tool-bridge.js'
 
 // =============================================================================
 // 鉴权映射:Gemini SDK 的 x-goog-api-key / ?key= → Authorization Bearer
@@ -112,9 +107,6 @@ function createGeminiStreamBridge(
   let buffer = ''
   let responseChars = 0
   let finalSent = false
-  let toolPartsSent = false
-  // 第四十一轮:流式工具调用的参数是增量片段,而 Gemini 只收完整对象 —— 收尾时统一发。
-  const toolAccumulator = createStreamToolAccumulator()
   const usage = {
     promptTokenCount: estimatedPromptTokens,
     candidatesTokenCount: 0,
@@ -122,22 +114,9 @@ function createGeminiStreamBridge(
   }
 
   const writeRaw = (s: string) => real.raw.write(s)
-  const sendToolParts = () => {
-    if (toolPartsSent) return
-    const calls = toolAccumulator.finalize()
-    if (calls.length === 0) return
-    toolPartsSent = true
-    const { parts } = accumulatedToGeminiParts(calls)
-    if (parts.length === 0) return
-    responseChars += JSON.stringify(parts).length
-    writeRaw(`data: ${JSON.stringify(geminiStreamPartsChunk(parts, model))}\n\n`)
-  }
   const sendFinal = () => {
     if (finalSent) return
     finalSent = true
-    // 先发工具调用,再发收尾 —— Gemini 客户端把 functionCall 算在"本轮产出"里,
-    // 排在 finishReason 之后会丢
-    sendToolParts()
     usage.candidatesTokenCount = Math.ceil(responseChars / 4)
     usage.totalTokenCount = usage.promptTokenCount + usage.candidatesTokenCount
     writeRaw(`data: ${JSON.stringify(geminiStreamFinalChunk(model, usage))}\n\n`)
@@ -157,10 +136,6 @@ function createGeminiStreamBridge(
     const choices = json['choices'] as Array<Record<string, unknown>> | undefined
     const delta = choices?.[0]?.['delta'] as Record<string, unknown> | undefined
     const content = delta?.['content']
-    // 第四十一轮:增量工具调用片段(OpenAI 形状)先累加,不发出去
-    if (delta && delta['tool_calls'] !== undefined) {
-      toolAccumulator.push(delta['tool_calls'])
-    }
     const usageRaw = json['usage'] as Record<string, unknown> | undefined
     if (usageRaw && typeof usageRaw === 'object') {
       const p = usageRaw['prompt_tokens']
@@ -314,17 +289,6 @@ const v1GeminiRoutes: FastifyPluginAsync = async (server) => {
       const coreBody: ChatCoreBody = {
         ...converted.body,
         stream,
-      }
-      // 第四十一轮:工具转换的可观测面 —— 丢了什么、为什么丢,按请求留痕(不落全量参数)
-      if (converted.body.toolNotes && converted.body.toolNotes.length > 0) {
-        request.log.debug(
-          {
-            model,
-            noteCount: converted.body.toolNotes.length,
-            toolNotes: converted.body.toolNotes.slice(0, 12),
-          },
-          'gemini-tools-converted',
-        )
       }
       // prompt 估算(与 OpenAI 链路同口径:字符数/4),供流式 usageMetadata 兜底
       const estimatedPromptTokens = Math.ceil(

@@ -24,6 +24,7 @@
  */
 
 import { useAuthStore } from '@/stores/auth'
+import { getAuthCookie } from '@/lib/cookie-utils'
 import { buildWsUrl } from '@/lib/ws-url'
 
 export interface RelayChatMessage {
@@ -164,7 +165,7 @@ function parseChunkData(data: string): {
  */
 export function streamRelayChat(opts: StreamRelayChatOptions): Promise<void> {
   return new Promise<void>((resolve) => {
-    const token = useAuthStore.getState().token
+    const token = useAuthStore.getState().token ?? getAuthCookie()
     if (!token) {
       opts.onError?.('未登录,无法使用个人号池模型')
       resolve()

@@ -980,8 +980,10 @@ export function resolveVideoVendorRoute(
  * 为什么也必须抽出来:与视频同型 —— 这条链的默认分支是 tongyi 兜底,一枚没登记的 vendor
  * 不会报错,而是静默由另一家出片(计费按请求方、出片按 tongyi),两头对不上而账面全绿。
  *
- * agnes 分支(2026-10-30 立):内部端点 /api/ai/agnes/image 已存在(proxy-llm.ts),
- * 同步出图(实测 40-50s),上游 OpenAI images 协议同构。
+ * agnes 分支(2026-10-30 立,2026-12-02 修正):原注释称内部端点 /api/ai/agnes/image
+ * 已存在(proxy-llm.ts),实则该文件与端点全仓皆无,vendor=agnes 一直是 404。
+ * 现指向 ai-image-edit.ts 真实存在的 /api/ai-image/agnes/text-to-image
+ * (上游 apihub.agnes-ai.com,实测 16s 出 910KB 的 1024×1024 PNG)。
  * n>1 显式拒绝而不是静默截断成 1 张:实测上游对本账号 n>1 直接回 429
  * (需平台实名认证才放开 rpm),静默截断会变成「按 n 计费、只出 1 张」= 计费与出片两头对不上。
  *
@@ -1010,7 +1012,10 @@ export function resolveImageVendorRoute(
         reject: 'Agnes 生图当前仅支持 n=1(上游按 rpm 限制,多张需平台实名认证)',
       }
     }
-    return { path: '/api/ai/agnes/image', body: { prompt, model, size, n: 1 } }
+    // 2026-12-02 更正:此前指向 `/api/ai/agnes/image`,注释称"内部端点已存在(proxy-llm.ts)",
+    // 但那个文件与端点在全仓都不存在 —— vendor=agnes 的调用一直是 404。现改指
+    // ai-image-edit.ts 里真实存在的端点(上游 apihub.agnes-ai.com,实测 16s 出 910KB PNG)。
+    return { path: '/api/ai-image/agnes/text-to-image', body: { prompt, model, size, n: 1 } }
   }
   if (v === 'pollinations') {
     // 免费通道，无需任何密钥（第六十四轮）。同步出图，返回的 URL 本身即图片；
