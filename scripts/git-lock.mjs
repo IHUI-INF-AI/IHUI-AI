@@ -140,7 +140,11 @@ function lockDir() {
   // 判据单源 lib/git-dir-boundary.mjs::assertLockDirInsideRepoTree,与 isolated-git.mjs 共用。
   // 落点详解源 = 同文件 resolveWriteLockDir(2026-11-17 收口:本文件不再自己拼路径字面量)。
   // 只在走本默认路径时触发;acquire() 注入 dir 时完全绕过本函数,镜像测试不误伤。
-  const root = repoRoot()
+  // 2026-12-03:多 worktree 共用一把写锁。repoRoot() 是当前 worktree,各 worktree 的
+  // .ihui-agent/state 各锁一把 => 并发 push 仍能同时进 5 分钟门。优先用显式共享根,
+  // 其次读仓库级 ihui.lockRoot(由 bare 配置统一下发),最后才退回当前 worktree。
+  const sharedRoot = process.env.IHUI_GIT_LOCK_ROOT || run('git config --get ihui.lockRoot', true) || ''
+  const root = sharedRoot || repoRoot()
   const dir = resolveWriteLockDir(root)
   assertLockDirInsideRepoTree(dir, { repoRoot: root })
   return dir

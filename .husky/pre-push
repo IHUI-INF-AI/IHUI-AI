@@ -1,6 +1,16 @@
 #!/bin/sh
 # ─── GIT_DIR 去污(2026-10-01,同 .husky/pre-commit 同款病理根治)───
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
+# ─── 2026-12-03 跨 worktree 共享锁根(单写者收口)───
+# 每个临时 worktree 都有自己的 .ihui-agent/state;若各自 lock,同一 repo 的多个 push 仍可并发,
+# 仍会各自跑完 5 分钟门后再 non-FF。这里统一读 bare 配置 ihui.lockRoot(指向主 worktree),
+# 并优先执行主 worktree 的 git-lock.mjs,保证 commit/push/gc 共用同一把锁。
+IHUI_LOCK_ROOT="$(git config --get ihui.lockRoot 2>/dev/null || true)"
+IHUI_LOCK_SCRIPT="scripts/git-lock.mjs"
+if [ -n "$IHUI_LOCK_ROOT" ] && [ -f "$IHUI_LOCK_ROOT/scripts/git-lock.mjs" ]; then
+  IHUI_LOCK_SCRIPT="$IHUI_LOCK_ROOT/scripts/git-lock.mjs"
+  export IHUI_GIT_LOCK_ROOT="$IHUI_LOCK_ROOT"
+fi
 command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook by deleting the 'pre-push' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks')."; exit 2; }
 # 缓冲 git 传入的推送 ref 列表(stdin),再回喂给 git-lfs —— lfs 会消费 stdin,
 # 必须先缓冲,否则后续无法据此计算「本次推送的改动文件范围」(2026-09-03 push-scope 修复)
@@ -24,10 +34,10 @@ PUSH_LOCK_HELD=0
 PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
 if [ -n "${IHUI_GIT_LOCK_UNIT:-}" ]; then
   : # 父进程已持写锁(safe-commit/post-commit 派生),同 unit 不重复抢
-elif command -v node >/dev/null 2>&1 && [ -f scripts/git-lock.mjs ]; then
-  if node scripts/git-lock.mjs acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 --stale 120000 >/dev/null 2>&1; then
+elif command -v node >/dev/null 2>&1 && [ -f "$IHUI_LOCK_SCRIPT" ]; then
+  if node "$IHUI_LOCK_SCRIPT" acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 --stale 600000 >/dev/null 2>&1; then
     PUSH_LOCK_HELD=1
-    trap 'if [ "$PUSH_LOCK_HELD" = "1" ]; then node scripts/git-lock.mjs release --unit "$PUSH_LOCK_UNIT" >/dev/null 2>&1 || true; fi' EXIT
+    trap 'if [ "$PUSH_LOCK_HELD" = "1" ]; then node "$IHUI_LOCK_SCRIPT" release --unit "$PUSH_LOCK_UNIT" >/dev/null 2>&1 || true; fi' EXIT
   else
     printf '%s\n' "❌ 推送串行锁获取失败:另一个写操作持锁超过 10 分钟。先查 node scripts/git-lock.mjs status,不要并发再推。" >&2
     exit 1
