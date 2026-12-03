@@ -36,7 +36,7 @@
 
 实测全量 127 枚可见工具中 113 枚可转（88.98%），参数词元从 26,192 增至 32,205（+6,013，+23.0%，`tiktoken cl100k_base`，只算 name+parameters）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
 
-输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。本轮再扩 6 枚浏览器/交互/生成类（`browser_navigate/browser_screenshot/ask_user_question/present_files/generate_chart/generate_report`），共 21 枚；MCP `tools/list` 的 `outputSchema` 与执行校验同源。
+输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。本轮再扩 6 枚浏览器/交互/生成类（`browser_navigate/browser_screenshot/ask_user_question/present_files/generate_chart/generate_report`），共 21 枚；MCP `tools/list` 的 `outputSchema` 与执行校验同源。提交后从干净 HEAD 导出启动 8804，`/health` 返回 200，`tools/list` 现有 161 枚工具、其中 21 枚带 `outputSchema`，能力声明含 `extensions:{"io.modelcontextprotocol/tasks":{}}`，证明提交内容本身可启动、契约确实进了运行时。
 
 工具示例本轮从 0 补到 9 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 195 词元。
 
@@ -96,7 +96,7 @@ BFCL 200 题结果文件：`fc-bench/bfcl-data/bfcl-mt-1796288787430.json`；运
 
 模型层：号池强模型第一轮能出 tool_calls，但多轮稳定性差，账号切换后会出现空响应、503、参数截断。`swiftapi` 余额为负，`opencode` 免费额度 429，`codearts` token 全过期，`qoder` 本机桥未装。现在不是“没有强模型”，是“强模型不可按请求稳定复现”。
 
-壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、21 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。PTC 侧本轮补了 prompt 级自动提示：`ptc_policy.py` 判定“多步只读请求”后在 system 段追加“优先 run_tool_plan 一次编排”，用 `PTC_AUTO_NUDGE=off` 可关；同一模块新增 `should_force_plan` 与 `agent_loop_v2._ptc_force_plan_tool_choice`，对“至少三个只读动作 + 顺承/枚举、且不含写操作词”的请求，在第一轮直接下发 `tool_choice={"type":"function","function":{"name":"run_tool_plan"}}` 锁到计划器，`PTC_HARD_SWITCH=off` 可关。实测 `GLM-5.3-Flash` 经 8802 网关返回 200，并真的回了 `run_tool_plan` 调用，证明 tool_choice 对象在网关与模型侧都能落地；完整的开/关准确率 A/B 仍未跑成，因为 flash 档当前 429 导致 12 题里 9 题基础设施失败，不能当成绩。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
+壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、21 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。PTC 侧本轮补了 prompt 级自动提示：`ptc_policy.py` 判定“多步只读请求”后在 system 段追加“优先 run_tool_plan 一次编排”，用 `PTC_AUTO_NUDGE=off` 可关；同一模块新增 `should_force_plan` 与 `agent_loop_v2._ptc_force_plan_tool_choice`，对“至少三个只读动作 + 顺承/枚举、且不含写操作词”的请求，在第一轮直接下发 `tool_choice={"type":"function","function":{"name":"run_tool_plan"}}` 锁到计划器，`PTC_HARD_SWITCH=off` 可关。实测 `GLM-5.3-Flash` 经 8802 网关返回 200，并真的回了 `run_tool_plan` 调用，证明 tool_choice 对象在网关与模型侧都能落地；但开/关准确率 A/B 仍未跑成：12 题企业多轮关闭组出现 9 条 429 基础设施失败（按自家 5% 口径整组作废），三城市探针的 auto/forced 两组又都在 60 秒超时，当前上游只能证明“链路能锁到计划器”，不能证明“硬切换提升准确率”。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
 
 评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接。中文企业多轮状态集已建 12 个场景/32 回合，目标模型不可用时用 `GLM-5.3-Flash` 降级跑出三遍中位数 6/12 整题、26/32 回合、0 基础设施失败，证明评测器可跑，但 flash 档不能当最终对标成绩。BFCL 侧本轮用 `GLM-5.3-Flash` 跑 10 题只有 5/37 回合（13.51%）、4/10 限流（40%），已超过 5% 门槛，不作为成绩，只证明降级模型不适合这项评测。
 
@@ -151,7 +151,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 cd C:\IHUI-AI\apps\ai-service
 .\.venv\Scripts\python.exe -m pytest tests/test_tool_search.py tests/test_tool_schema_close.py tests/test_tool_argument_coercion.py tests/test_mcp_tool_deferral.py tests/test_agents_role_parity.py tests/test_tool_contract.py tests/test_tool_struct_contract.py tests/test_agent_loop_tools_wire.py tests/test_mcp_protocol_completeness.py -q -n 0
 
-# 从 HEAD 干净导出后复跑 MCP 三件套 + PTC（本轮实测 107 passed）
+# 从 HEAD 干净导出后复跑 MCP/PTC/工具面六文件（本轮实测 144 passed）
 # 先 git archive HEAD apps/ai-service packages/types/generated，再在导出目录跑:
 #   python -m pytest tests/test_mcp_tasks_mrtr.py tests/test_mcp_protocol_completeness.py tests/test_tool_schema_close.py -q -n 0
 
