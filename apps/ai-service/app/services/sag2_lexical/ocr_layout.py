@@ -1,0 +1,258 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""OCR 文本行的阅读顺序重排（纯几何，不依赖任何引擎）。
+
+为什么需要
+----------
+RapidOCR 按视觉块输出。多栏画面上，它会把左栏、中间列表、右侧卡片交替吐出：
+2026-12-03 实测扣子工作台三栏页，行召回 100%、字符重合 98.1%，整段字符错误率 56%。
+这是**顺序错位**，不是认错。直接拼进索引会让语义错位，检索命中变成"有字但读不懂"。
+
+判序策略（保守优先，宁可不动也不拆坏）
+--------------------------------------
+1. 原始顺序已经是"逐行自上而下、行内自左而右" ⇒ **一字不动**。
+   单栏正文、普通列表、以及"左标签 + 右取值"的表单都落在这一档；
+   这类画面按栏切反而会把一行拆成两段。
+   判据不只看 y：同一行里若右边先出（y 没回头但 x 反了），仍要修正。
+2. 否则做 XY 切：先找竖直空白沟切栏，切不开再按横向空白切带。
+   有横跨元素（通栏标题）时竖切不成立，只横切 —— 标题先出，栏区块后出。
+3. 切出并排的多栏后判是不是表格：两栏的行 y 大量对齐 ⇒ 按行输出（左→右）；
+   否则按栏输出（栏内自上而下）。三栏界面属后者，数据表属前者。
+
+坐标约定
+--------
+框为 ``(x0, y0, x1, y1)``，原点左上、y 向下，单位与图像像素一致。
+纯函数、无 IO，可脱离 OCR 引擎单测。
+"""
+
+from __future__ import annotations
+
+from typing import Any, Sequence, TypeVar
+
+T = TypeVar("T")
+
+Box = tuple[float, float, float, float]
+Line = tuple[Box, T]
+
+#: 一条"栏间空白沟"至少要占页面宽度的这个比例（再窄的多是段间距，不是栏）。
+MIN_COLUMN_GAP_RATIO = 0.025
+
+#: 绝对的栏间空白下限（小图上按比例算会切得过细）。
+MIN_COLUMN_GAP_PX = 8.0
+
+#: 递归层数上限：防止在一堆噪声框上来回切。
+MAX_DEPTH = 6
+
+#: 两个框算"同一行"的纵向重叠比例（相对较矮那个）。
+ROW_OVERLAP_RATIO = 0.5
+
+#: 并排两栏里，行对齐到多少比例才判成表格。
+TABLE_ALIGN_RATIO = 0.5
+
+
+def _x0(line: Line[Any]) -> float:
+    return line[0][0]
+
+
+def _y0(line: Line[Any]) -> float:
+    return line[0][1]
+
+
+def _x1(line: Line[Any]) -> float:
+    return line[0][2]
+
+
+def _y1(line: Line[Any]) -> float:
+    return line[0][3]
+
+
+def _v_overlap(a: Box, b: Box) -> float:
+    """两个框纵向重叠的像素高度。"""
+    return max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _v_overlap_ratio(a: Box, b: Box) -> float:
+    """纵向重叠占较矮那个框高度的比例。"""
+    shorter = min(a[3] - a[1], b[3] - b[1])
+    if shorter <= 0:
+        return 0.0
+    return _v_overlap(a, b) / shorter
+
+
+def _h_overlap(a: Box, b: Box) -> bool:
+    """横向是否相交（同一行里不该左右重叠）。"""
+    return min(a[2], b[2]) > max(a[0], b[0])
+
+
+def _same_row(a: Box, b: Box) -> bool:
+    """两个框是否属于同一视觉行：纵向中心对齐，而不是"稍微压到一点"。
+
+    只判"有重叠"会把上下错开半行的两栏误判成表格行；
+    真表格的同一行中心线是对齐的，这里按中心距 ≤ 较矮框高度的 1/4 判。
+    """
+    if _h_overlap(a, b):
+        return False
+    shorter = min(a[3] - a[1], b[3] - b[1])
+    if shorter <= 0:
+        return False
+    return abs((a[1] + a[3]) / 2 - (b[1] + b[3]) / 2) <= shorter * 0.25
+
+
+def _free_spans(intervals: Sequence[tuple[float, float]], lo: float, hi: float) -> list[tuple[float, float]]:
+    """把若干已占用区间从 [lo, hi] 里扣掉，返回剩下的空白段。"""
+    clipped: list[tuple[float, float]] = []
+    for start, end in intervals:
+        a = max(start, lo)
+        b = min(end, hi)
+        if b > a:
+            clipped.append((a, b))
+    clipped.sort()
+    free: list[tuple[float, float]] = []
+    cursor = lo
+    for a, b in clipped:
+        if a > cursor:
+            free.append((cursor, a))
+        cursor = max(cursor, b)
+    if cursor < hi:
+        free.append((cursor, hi))
+    return free
+
+
+def _band_range(lines: Sequence[Line[Any]]) -> float:
+    if not lines:
+        return 0.0
+    top = min(_y0(line) for line in lines)
+    bottom = max(_y1(line) for line in lines)
+    return max(0.0, bottom - top)
+
+
+def _union_box(lines: Sequence[Line[Any]]) -> Box:
+    return (
+        min(_x0(line) for line in lines),
+        min(_y0(line) for line in lines),
+        max(_x1(line) for line in lines),
+        max(_y1(line) for line in lines),
+    )
+
+
+def _already_reading_order(lines: Sequence[Line[Any]]) -> bool:
+    """原始顺序是否已经是"逐行自上而下、行内自左而右"。
+
+    不只看 y：同一视觉行里若右边先出（y 没回头但 x 反了）也要修正。
+    判据就是"按行重排一遍会不会变"，比自定义阈值更不容易自相矛盾。
+    """
+    return _order_rows(lines) == list(lines)
+
+
+def _order_rows(lines: Sequence[Line[Any]]) -> list[Line[Any]]:
+    """按视觉行输出：行间自上而下，行内自左而右。"""
+
+    rows: list[list[Line[Any]]] = []
+    for line in sorted(lines, key=lambda item: (_y0(item), _x0(item))):
+        box = line[0]
+        for row in rows:
+            head = row[0]
+            if _v_overlap_ratio(box, head[0]) >= ROW_OVERLAP_RATIO and not any(
+                _h_overlap(box, other[0]) for other in row
+            ):
+                row.append(line)
+                break
+        else:
+            rows.append([line])
+    ordered: list[Line[Any]] = []
+    for row in sorted(rows, key=lambda group: min(_y0(item) for item in group)):
+        ordered.extend(sorted(row, key=_x0))
+    return ordered
+
+
+def _split_by_vertical_gutter(lines: Sequence[Line[Any]], width: float) -> tuple[list[Line[Any]], list[Line[Any]]] | None:
+    if len(lines) < 4 or width <= 0:
+        return None
+    min_gap = max(MIN_COLUMN_GAP_PX, width * MIN_COLUMN_GAP_RATIO)
+    gaps = _free_spans([(_x0(line), _x1(line)) for line in lines], 0.0, width)
+    gaps.sort(key=lambda gap: gap[1] - gap[0], reverse=True)
+    for gut_start, gut_end in gaps:
+        if gut_end - gut_start < min_gap:
+            break  # 已按宽度降序排好，后面的只会更窄
+        left = [line for line in lines if _x1(line) <= gut_start]
+        right = [line for line in lines if _x0(line) >= gut_end]
+        if len(left) < 2 or len(right) < 2:
+            continue
+        if len(left) + len(right) != len(lines):
+            continue  # 有横跨元素（通栏标题），这个切点不成立
+        # 真并排的两栏必须纵向大幅交叠；上下两段文字不该被当成左右两栏。
+        shorter = min(_band_range(left), _band_range(right))
+        if shorter <= 0:
+            continue
+        if _v_overlap(_union_box(left), _union_box(right)) < shorter * 0.3:
+            continue
+        return left, right
+    return None
+
+
+def _split_by_horizontal_belt(lines: Sequence[Line[Any]], height: float) -> tuple[list[Line[Any]], list[Line[Any]]] | None:
+    if len(lines) < 2 or height <= 0:
+        return None
+    min_belt = max(6.0, height * 0.01)
+    gaps = _free_spans([(_y0(line), _y1(line)) for line in lines], 0.0, height)
+    gaps.sort(key=lambda gap: gap[1] - gap[0], reverse=True)
+    for belt_start, belt_end in gaps:
+        if belt_end - belt_start < min_belt:
+            break
+        above = [line for line in lines if _y1(line) <= belt_start]
+        below = [line for line in lines if _y0(line) >= belt_end]
+        if not above or not below:
+            continue
+        if len(above) + len(below) != len(lines):
+            continue
+        return above, below
+    return None
+
+
+def _aligned_ratio(column: Sequence[Line[Any]], other: Sequence[Line[Any]]) -> float:
+    """本栏里有多少行在另一栏里找得到同行（中心线对齐）的同伴。"""
+    if not column:
+        return 0.0
+    hits = 0
+    for line in column:
+        box = line[0]
+        if any(_same_row(box, peer[0]) for peer in other):
+            hits += 1
+    return hits / len(column)
+
+
+def _looks_like_table(left: Sequence[Line[Any]], right: Sequence[Line[Any]]) -> bool:
+    return _aligned_ratio(left, right) >= TABLE_ALIGN_RATIO and _aligned_ratio(right, left) >= TABLE_ALIGN_RATIO
+
+
+def _xy_cut(lines: list[Line[Any]], width: float, height: float, depth: int) -> list[Line[Any]]:
+    if len(lines) <= 1 or depth >= MAX_DEPTH:
+        return _order_rows(lines)
+    columns = _split_by_vertical_gutter(lines, width)
+    if columns is not None:
+        left, right = columns
+        if _looks_like_table(left, right):
+            return _order_rows(left + right)
+        return _xy_cut(left, width, height, depth + 1) + _xy_cut(right, width, height, depth + 1)
+    belts = _split_by_horizontal_belt(lines, height)
+    if belts is not None:
+        above, below = belts
+        return _xy_cut(above, width, height, depth + 1) + _xy_cut(below, width, height, depth + 1)
+    return _order_rows(lines)
+
+
+def reading_order(lines: Sequence[Line[Any]], *, width: float, height: float) -> list[Line[Any]]:
+    """把 OCR 行按阅读顺序重排。
+
+    ``width`` / ``height`` 是原图像素尺寸，用于按比例判断栏宽与行距。
+    返回新列表，不修改入参；原始顺序已自上而下时原样返回（保序保稳）。
+    """
+    ordered = list(lines)
+    if len(ordered) <= 1:
+        return ordered
+    if _already_reading_order(ordered):
+        return ordered
+    return _xy_cut(ordered, width, height, 0)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

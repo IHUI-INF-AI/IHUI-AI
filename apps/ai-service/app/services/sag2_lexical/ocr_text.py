@@ -14,7 +14,10 @@
    → ``tesseract``（系统二进制 + 语言包）。两者都没有就**具名报缺件**，
    不返回空串伪装成功；
 2. 图片直接 OCR；扫描件 PDF 先由 ``pdf_raster`` 用 pdfium 栅格化再逐页 OCR；
-3. 引擎之间、单页之间的失败都被隔离：一页认不出不该让整份文件消失。
+3. 引擎之间、单页之间的失败都被隔离：一页认不出不该让整份文件消失；
+4. RapidOCR 的每行框用来做**阅读顺序重排**（``ocr_layout``）：多栏画面
+   RapidOCR 按视觉块输出，会把左栏、中间列表、右栏交替吐出——行是全的、
+   顺序是乱的，直接拼进索引会让语义错位。单栏与表单行序不动，避免拆坏。
 
 诚实边界
 --------
@@ -31,6 +34,7 @@ import logging
 import os
 from typing import Any
 
+from .ocr_layout import reading_order
 from .pdf_raster import MAX_DPI, rasterize_pdf
 
 logger = logging.getLogger(__name__)
@@ -125,15 +129,33 @@ def available_engines() -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
+def _box_of(raw: Any) -> tuple[float, float, float, float] | None:
+    """RapidOCR 的框是四点多边形，取外接矩形；结构不熟就返回 None，不猜。"""
+    try:
+        points = list(raw)
+        if not points:
+            return None
+        xs = [float(point[0]) for point in points]
+        ys = [float(point[1]) for point in points]
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not xs or not ys:
+        return None
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
 def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
     engine, reason = _get_rapid()
     if engine is None:
         return None, "none", reason
+    width = 0.0
+    height = 0.0
     try:
         import numpy as np  # noqa: PLC0415 - 仅在 OCR 路径需要
         from PIL import Image  # noqa: PLC0415
 
         image = Image.open(io.BytesIO(data)).convert("RGB")
+        width, height = (float(size) for size in image.size)
         array = np.asarray(image)
     except Exception as exc:  # noqa: BLE001
         return None, "none", f"decode-failed:{type(exc).__name__}"
@@ -143,7 +165,7 @@ def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
         return None, "none", f"ocr-failed:rapidocr({type(exc).__name__})"
     if not result:
         return None, "none", "empty"
-    lines: list[str] = []
+    entries: list[tuple[tuple[float, float, float, float] | None, str]] = []
     for row in result:
         # RapidOCR 返回 [box, text, score]；结构不熟就跳过该行，不猜。
         if not isinstance(row, (list, tuple)) or len(row) < 3:
@@ -153,10 +175,22 @@ def _rapid_ocr_bytes(data: bytes) -> tuple[str | None, str, str]:
             score = float(row[2])
         except (TypeError, ValueError):
             score = 1.0
-        if score < MIN_SCORE:
+        if score < MIN_SCORE or not text.strip():
             continue
-        if text.strip():
-            lines.append(text.strip())
+        entries.append((_box_of(row[0]), text.strip()))
+    boxes = [box for box, _text in entries]
+    # 有一行取不到框就不敢重排：缺一行可能让"栏间空白沟"判错，整张退回原序。
+    # 多栏画面按坐标重排：RapidOCR 按视觉块输出会把左右栏交替吐出，
+    # 行都在、顺序乱（实测整段字符错误率 56%），直接进索引会语义错位。
+    if entries and all(box is not None for box in boxes):
+        ordered = reading_order(
+            [(box, text) for box, text in entries],  # type: ignore[misc]  # 上一行已断言非 None
+            width=width,
+            height=height,
+        )
+        lines = [text for _box, text in ordered]
+    else:
+        lines = [text for _box, text in entries]
     merged = "\n".join(lines)
     if len(merged.strip()) < MIN_OCR_CHARS:
         return None, "none", "empty"
