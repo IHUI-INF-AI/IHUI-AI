@@ -48,7 +48,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -77,7 +77,7 @@ def _iso_utc(ts: float) -> str | None:
     """秒级时间戳 → ISO-8601(UTC)；0/负数一律当「从未发生」。"""
     if ts <= 0:
         return None
-    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(ts, tz=UTC).isoformat()
 
 
 def _clip_error(error: str | None, limit: int = 200) -> str | None:

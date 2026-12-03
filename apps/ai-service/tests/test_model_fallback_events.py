@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -36,7 +36,7 @@ class FakePool:
             ]
         return [
             {
-                "at": datetime(2026, 12, 2, 1, 2, 3, tzinfo=timezone.utc),
+                "at": datetime(2026, 12, 2, 1, 2, 3, tzinfo=UTC),
                 "primary_model": "leg-a",
                 "backup_model": "leg-b",
                 "reason": "rate_limit",

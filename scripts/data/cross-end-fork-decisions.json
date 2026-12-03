@@ -1,31 +1,21 @@
 {
   "version": 1,
   "note": "非色档分叉的元素级归类(2026-11-02 Phase 4)。只读台账:不改任何取值、不新增类型档。rn-only-* 是 RN 单侧渲染,必须在 cross-end-allowed-diffs.json 有 styleTier 条目(到期回红);web-align 是两端同一元素,差值进「待 web 同步对齐」清单,不登记成允许差异;undetermined 必须由人定语义,本器对非零 undetermined 判红。",
-  "face": "head",
+  "face": "staged",
   "summary": {
-    "elements": 157,
-    "fontSize": 1,
+    "elements": 140,
+    "fontSize": 0,
     "classes": {
-      "rn-only-hairline": 42,
-      "web-align": 94,
-      "rn-only-shape": 20,
-      "rn-only-display": 1
+      "rn-only-hairline": 38,
+      "web-align": 92,
+      "rn-only-shape": 10
     },
-    "forkRows": 19,
-    "forkOccurrences": 35,
-    "missingTierRows": 17,
-    "missingTierOccurrences": 122
+    "forkRows": 12,
+    "forkOccurrences": 21,
+    "missingTierRows": 16,
+    "missingTierOccurrences": 119
   },
-  "fontSizeElements": [
-    {
-      "file": "apps/mobile-rn/src/screens/LoginScreen.tsx",
-      "styleKey": "carrierWebClose",
-      "size": 26,
-      "count": 1,
-      "class": "rn-only-display",
-      "decision": "allowance"
-    }
-  ],
+  "fontSizeElements": [],
   "forkRows": [
     {
       "kind": "spacing",
@@ -84,40 +74,6 @@
       "decision": "allowance"
     },
     {
-      "kind": "spacing",
-      "prop": "paddingBottom",
-      "value": 96,
-      "occurrences": 2,
-      "classes": {
-        "web-align": 2
-      },
-      "decision": "pending-decision",
-      "changeSide": "rn",
-      "evidenceNeeded": "web 侧同元素当前取值 + 两端截图对照 + owner 签字;改 RN 侧向 web 现用档收敛,不得在本表内直接改值"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingHorizontal",
-      "value": 18,
-      "occurrences": 1,
-      "classes": {
-        "web-align": 1
-      },
-      "decision": "pending-decision",
-      "changeSide": "rn",
-      "evidenceNeeded": "web 侧同元素当前取值 + 两端截图对照 + owner 签字;改 RN 侧向 web 现用档收敛,不得在本表内直接改值"
-    },
-    {
-      "kind": "fontSize",
-      "prop": "fontSize",
-      "value": 26,
-      "occurrences": 1,
-      "classes": {
-        "rn-only-display": 1
-      },
-      "decision": "allowance"
-    },
-    {
       "kind": "radius",
       "prop": "borderRadius",
       "value": 10,
@@ -141,19 +97,9 @@
       "kind": "radius",
       "prop": "borderRadius",
       "value": 24,
-      "occurrences": 3,
+      "occurrences": 2,
       "classes": {
-        "rn-only-shape": 3
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 4,
-      "occurrences": 4,
-      "classes": {
-        "rn-only-shape": 4
+        "rn-only-shape": 2
       },
       "decision": "allowance"
     },
@@ -191,39 +137,9 @@
       "kind": "radius",
       "prop": "borderRadius",
       "value": 20,
-      "occurrences": 2,
-      "classes": {
-        "rn-only-shape": 2
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 44,
       "occurrences": 1,
       "classes": {
         "rn-only-shape": 1
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 23,
-      "occurrences": 1,
-      "classes": {
-        "rn-only-shape": 1
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 32,
-      "occurrences": 2,
-      "classes": {
-        "rn-only-shape": 2
       },
       "decision": "allowance"
     }
@@ -311,14 +227,14 @@
       "kind": "spacing",
       "prop": "paddingVertical",
       "value": 3,
-      "occurrences": 20,
+      "occurrences": 21,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 20 处),且 spacing.ts 头注已把 3 留给决策表;补表会扩张公开档而无派生收益。",
-      "evidence": "档位尺 --json: paddingVertical=3px×20(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: paddingVertical=3px×21(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -363,14 +279,14 @@
       "kind": "spacing",
       "prop": "gap",
       "value": 1,
-      "occurrences": 6,
+      "occurrences": 2,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
       "reason": "1px 是 RN 逻辑像素的细线/贴边值(RN 30 处,其中 paddingVertical:1 25 处;web 侧仅 mt-[1px] 2 处),不是间距刻度;两端都远低于准入线,且 1 < 最小档 2 ⇒ 补表会造出 web 无规模取用的档。",
-      "evidence": "档位尺 --json: gap=1px×6(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: gap=1px×2(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -426,29 +342,16 @@
     },
     {
       "kind": "spacing",
-      "prop": "paddingLeft",
-      "value": 36,
-      "occurrences": 1,
+      "prop": "paddingBottom",
+      "value": 96,
+      "occurrences": 2,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
-      "reason": "36px = Web `pl-9` 与 RN 输入框左内衬同值(为放大镜留位),两端一致;它是 Tailwind 9 档/局部布局值而非公共间距档,补表会造出无派生消费方的档。",
-      "evidence": "档位尺 --json: paddingLeft=36px×1(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingRight",
-      "value": 76,
-      "occurrences": 1,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "76px 两端同值:Web community PageClient `pr-[76px]` 与 RN CommunityHomeScreen paddingRight 76,均为语音/图片提示态右侧留位;不进档表。",
-      "evidence": "档位尺 --json: paddingRight=76px×1(missingTier:对端同值在用但不在档表)"
+      "reason": "屏级留底(paddingBottom 2 处),同上;补表会新增无派生消费方的档。",
+      "evidence": "档位尺 --json: paddingBottom=96px×2(missingTier:对端同值在用但不在档表)"
     }
   ],
   "allowanceCoverage": {

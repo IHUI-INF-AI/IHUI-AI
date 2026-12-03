@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -23,8 +22,8 @@ from bench.run_company_tools import (
     DEFAULT_TASKS,
     FIXTURES,
     _artifact_checks,
-    _tool_chain_ok,
     _required_tools,
+    _tool_chain_ok,
 )
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
@@ -283,7 +282,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "| 类别 | 题数 | 通过 | 分值 | 得分 | 耗时(秒) | token |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for key, row in doc["categories"].items():
+    for row in doc["categories"].values():
         lines.append(
             f"| {row['name']} | {row['tasks']} | {row['passed']} | {row['points']} | {row['score']} | "
             f"{row['duration_s']:.1f} | {_fmt_tokens(row['tokens'])} |"

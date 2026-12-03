@@ -97,7 +97,7 @@ export function MasterIdentityHeader({
 
   return (
     <section className="relative flex shrink-0 flex-col items-center px-4 pt-5">
-      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-[#ebe6dd] bg-white py-2 pl-2.5 pr-4 shadow-[0_2px_10px_rgba(34,28,18,0.06)]">
+      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-[#ebe6dd] bg-white py-2 pl-2.5 pr-4 shadow-elevation-md">
         <MasterPixelAvatar />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -132,7 +132,7 @@ export function MasterIdentityHeader({
       </div>
 
       {editing && (
-        <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-[#e7e2d8] bg-white p-3 text-left shadow-[0_16px_40px_rgba(34,28,18,0.14)]">
+        <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-[#e7e2d8] bg-white p-3 text-left shadow-elevation-xl">
           <p className="mb-1.5 text-[11px] text-[#8d867b]">改一个以后都用的名字</p>
           <input
             ref={inputRef}
@@ -182,6 +182,7 @@ export function MasterPixelAvatar() {
   return (
     <span
       aria-hidden
+      // 豁免类别:头像内描边(inset 发丝边,零模糊,不是投影)
       className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-[#252b39] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
     >
       <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-xs bg-[#f3efe4]" />

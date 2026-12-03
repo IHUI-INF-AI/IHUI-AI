@@ -381,7 +381,7 @@ def check_task(
         srt = work_dir / "会议.srt"
         txt = work_dir / "会议.txt"
         srt_text = _text(srt)
-        txt_text = _text(txt)
+        _text(txt)
         cues = len(re.findall(r"-->", srt_text))
         stamps = re.findall(r"(\d{2}):(\d{2}):(\d{2}),\d{3}", srt_text)
         last = max((int(h) * 3600 + int(m) * 60 + int(s)) for h, m, s in stamps) if stamps else 0
