@@ -9646,14 +9646,7 @@
           "retry": "再試行",
           "inspect": "詳細を表示"
         }
-      },
-      "catTaskMgmt": "タスク管理",
-      "toolCall": {
-        "catTaskMgmt": "タスク管理"
-      },
-      "toolSummaryDirectories": "対象ディレクトリ",
-      "toolSummaryEdits": "編集ファイル",
-      "toolSummaryTerminalCommands": "ターミナルコマンド"
+      }
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -10143,11 +10136,11 @@
       "maximize": "最大化",
       "restore": "元に戻す",
       "expandWindow": "展開",
-      "checkpointChatTitle": "ブラウザ操作の確認が必要です",
-      "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
-      "checkpointChatAction": "確認する",
-      "checkpointChatMore": "詳細を表示",
-      "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
+      "checkpointChatTitle": "AI がブラウザで確認を待っています",
+      "checkpointChatBody": "「{label}」の処理が終わるまで、ブラウザタスクは続行できません。",
+      "checkpointChatAction": "処理する",
+      "checkpointChatMore": "ほかに {count} 件が確認待ち",
+      "checkpointChatTimeout": "タイムアウト — 引き継ぎを推奨",
       "expandTask": "タスク詳細を展開",
       "collapseTask": "タスク詳細を折りたたむ",
       "title": "ピクチャーインピクチャー",
@@ -11049,8 +11042,7 @@
       "worlds": "ワールド",
       "agenttasks": "実行タスク",
       "unified": "タスクハブ",
-      "atomicrollback": "スタック全体ロールバック",
-      "masterConsole": "マスターコンソール"
+      "atomicrollback": "スタック全体ロールバック"
     },
     "agent": {
       "title": "Agent エージェント",
@@ -11294,7 +11286,6 @@
       "tasks": "タスク",
       "progress": "進捗",
       "agents": "エージェント",
-      "masterConsole": "マスターコンソール",
       "background": "バックグラウンド",
       "swarm": "スウォーム",
       "orchestration": "オーケストレーション",
@@ -11604,7 +11595,13 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
-    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
+    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください",
+    "backToHome": "ホームに戻る",
+    "loginTitle": "IHUI AI にログイン",
+    "qrFallbackHint": "二次元コードが表示されない？",
+    "qrFallbackOr": "上記の電話番号またはメールでもログインできます",
+    "qrFallbackReload": "再読み込み",
+    "qrSwitchToAccount": "電話番号またはメールでログイン"
   },
   "behavior": {
     "createdAt": "記録時間",
@@ -12154,9 +12151,7 @@
       "unpin": "固定解除",
       "bookmark": "ブックマーク",
       "unbookmark": "ブックマーク解除",
-      "flagFailed": "マーク保存に失敗",
-      "moreActions": "その他の操作",
-      "shareTurn": "会話を共有"
+      "flagFailed": "マーク保存に失敗"
     },
     "messageDeleted": "メッセージを削除しました",
     "modeAlreadyActive": "現在既に{mode}モードです",
@@ -15057,11 +15052,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
-      "count": "全 {count} 件",
       "title": "リポジトリのファイル",
+      "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
       "loading": "読み込み中...",
-      "preview": "プレビュー"
+      "preview": "プレビュー",
+      "count": "全 {count} 件"
     },
     "projectFiles": {
       "aiHint": "このファイルを AI に直接渡して、全文の要約・要点の抽出・内容への質問ができます。",
@@ -20760,7 +20755,6 @@
     "agentWorkbench": "エージェントワークベンチ",
     "agentCanvas": "エージェントキャンバス",
     "agents": "エージェント",
-    "masterConsole": "マスターコンソール",
     "aiGeneration": "AI生成",
     "aiGroupLabel": "AIエージェント",
     "aiWorld": "AIワールド",
@@ -20916,7 +20910,6 @@
     "eduCourses": "コース",
     "eduDashboard": "学習ハブ",
     "eduEnrollmentMgr": "入学管理",
-    "eduHistoryMgr": "履歴データ",
     "eduExam": "試験",
     "eduFinanceMgr": "財務管理",
     "eduGradeMgr": "成績管理",
@@ -30276,7 +30269,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件"
+    "subItems": "子項目 {count} 件",
+    "emptyNoPermission": "この分類は管理者のみ利用できます",
+    "emptyNoPermissionHint": "現在のアカウントには権限がありません。管理者アカウントでログインすると表示されます。",
+    "goLogin": "ログイン"
   },
   "pwaInstall": {
     "title": "ホーム画面に追加",
@@ -32690,61 +32686,14 @@
     "duplicate": "このターンは送信済みです。重複作成はしていません",
     "notAccepted": "受け付けませんでした({disposition})",
     "markRead": "既読にする",
-    "groupNeedsPerson": "あなたの対応待ち",
-    "groupWorking": "実行中",
-    "groupIdle": "保留中",
-    "groupEnded": "アーカイブ済み",
-    "channelWeb": "Web",
-    "channelMobile": "モバイル",
-    "channelDesktop": "デスクトップ",
-    "channelIm": "IM",
-    "channelCron": "定時",
-    "channelGithub": "GitHub",
-    "channelApi": "API",
+    "cloudUnavailable": "クラウド機はまだ接続されていません",
+    "groupNeedsPerson": "人が必要",
+    "groupWorking": "作業中",
+    "groupIdle": "待機中",
+    "groupEnded": "終了",
     "syncing": "同期中…",
     "submitting": "送信中…",
-    "authFailed": "ログイン状態が切れました。もう一度ログインしてください",
-    "unread": "未読",
-    "cloudUnavailable": "クラウド機はまだ未接続です。保留項目として記録しました"
-  },
-  "aiAssist": {
-    "assistAction": "AI に確認",
-    "assistSent": "AI に引き継ぎました",
-    "assistDrafted": "チャットに下書き済み",
-    "diagnosisTitle": "AI 診断",
-    "diagnosisLoading": "原因を分析しています…",
-    "diagnosisRetry": "再試行",
-    "diagnosisFailed": "診断は一時的に利用できません。しばらくしてから再試行してください",
-    "diagnosisAnonymousHint": "ログインすると原因を自動で分析して引き継げます。先に AI へ渡すこともできます",
-    "diagnosisLoginAction": "ログイン",
-    "diagnosisSourceAi": "AI 分析",
-    "diagnosisRulesNote": "ルール診断",
-    "diagnosisCauseLabel": "考えられる原因",
-    "diagnosisStepsLabel": "次のステップ",
-    "handoffPrompt": "IHUI AI の利用中に問題が発生しました。原因を調べてください:チャネル {channel}、エラーコード {errorCode}、発生日時 {time}、エラーメッセージ {errorText}",
-    "cause": {
-      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました",
-      "loginCallbackFailed": "ログインのコールバックが完了しませんでした。多くはネットワークか Cookie の問題です",
-      "paymentFailed": "支払いが完了しませんでした。決済チャネルかネットワークの問題の可能性があります",
-      "paymentCancelled": "決済チャネルで支払いをキャンセルしました",
-      "searchServiceError": "検索サービスが一時的に利用できません",
-      "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
-      "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
-      "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
-      "genericUnknown": "予期しない問題が発生しました"
-    },
-    "step": {
-      "relogin": "もう一度ログイン",
-      "checkCookie": "ブラウザで Cookie が許可されているか確認",
-      "checkNetwork": "ネットワーク接続を確認して再試行",
-      "contactSupport": "それでも失敗する場合はサポートに連絡",
-      "retry": "しばらくしてから再試行",
-      "checkPayment": "決済チャネルの請求状況を確認",
-      "viewOrders": "注文履歴を見る",
-      "repurchase": "もう一度支払う",
-      "shortenQuery": "キーワードを短く簡潔にする",
-      "browse": "おすすめコンテンツを見る",
-      "checkFileSize": "ファイルサイズが上限を超えていないか確認"
-    }
+    "authFailed": "ログイン状態が失効しました。再度ログインしてください。",
+    "unread": "未読"
   }
 }

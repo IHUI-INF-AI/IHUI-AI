@@ -9616,14 +9616,7 @@
           "retry": "Retry",
           "inspect": "View Details"
         }
-      },
-      "catTaskMgmt": "Task management",
-      "toolCall": {
-        "catTaskMgmt": "Task management"
-      },
-      "toolSummaryDirectories": "Directories",
-      "toolSummaryEdits": "Files edited",
-      "toolSummaryTerminalCommands": "Terminal commands"
+      }
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -10133,11 +10126,11 @@
       "maximize": "Maximize",
       "restore": "Restore",
       "expandWindow": "Expand",
-      "checkpointChatTitle": "Browser action needs confirmation",
-      "checkpointChatBody": "The page is waiting for your confirmation before it continues.",
-      "checkpointChatAction": "Confirm now",
-      "checkpointChatMore": "View details",
-      "checkpointChatTimeout": "Timed out waiting for confirmation. This action has been paused.",
+      "checkpointChatTitle": "AI is waiting for your confirmation in the browser",
+      "checkpointChatBody": "“{label}” needs your action before the browser task can continue.",
+      "checkpointChatAction": "Handle now",
+      "checkpointChatMore": "{count} more waiting for confirmation",
+      "checkpointChatTimeout": "Timed out — take over",
       "expandTask": "Expand task details",
       "collapseTask": "Collapse task details",
       "title": "Picture-in-Picture",
@@ -11019,8 +11012,7 @@
       "worlds": "Worlds",
       "agenttasks": "Agent Runs",
       "unified": "Task Hub",
-      "atomicrollback": "Full-stack Rollback",
-      "masterConsole": "Master console"
+      "atomicrollback": "Full-stack Rollback"
     },
     "agent": {
       "title": "Agent agents",
@@ -11264,7 +11256,6 @@
       "tasks": "Tasks",
       "progress": "Progress",
       "agents": "Agents",
-      "masterConsole": "Master Console",
       "background": "Background",
       "swarm": "Swarm",
       "orchestration": "Orchestration",
@@ -11574,7 +11565,13 @@
     "agreementNoticeTitle": "Please Agree to Continue",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
-    "sessionLoggedOutHint": "Session ended, please log in again to continue"
+    "sessionLoggedOutHint": "Session ended, please log in again to continue",
+    "backToHome": "Back to home",
+    "loginTitle": "Sign in to IHUI AI",
+    "qrFallbackHint": "QR code not showing?",
+    "qrFallbackOr": "You can also sign in with phone or email above",
+    "qrFallbackReload": "Reload",
+    "qrSwitchToAccount": "Use phone or email instead"
   },
   "behavior": {
     "createdAt": "Recorded At",
@@ -12212,9 +12209,7 @@
       "unpin": "Unpin",
       "bookmark": "Bookmark",
       "unbookmark": "Remove bookmark",
-      "flagFailed": "Failed to save flag",
-      "moreActions": "More actions",
-      "shareTurn": "Share conversation"
+      "flagFailed": "Failed to save flag"
     },
     "messageDeleted": "Message deleted",
     "modeAlreadyActive": "Already in {mode} mode",
@@ -15027,11 +15022,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "description": "Non-Markdown files from the docs repository — PDF, Office, spreadsheets, images, audio and video — previewed in their original format",
-      "count": "{count} files",
       "title": "Repository files",
+      "description": "Non-Markdown files from the docs repository — PDF, Office, spreadsheets, images, audio and video — previewed in their original format",
       "loading": "Loading...",
-      "preview": "Preview"
+      "preview": "Preview",
+      "count": "{count} files"
     },
     "projectFiles": {
       "aiHint": "Put AI to work on this file: summarize it, extract key points, or ask questions about its content.",
@@ -20941,7 +20936,6 @@
     "agentWorkbench": "Agent Workbench",
     "agentCanvas": "Agent Canvas",
     "agents": "Agents",
-    "masterConsole": "Master Console",
     "aiGeneration": "AI Generation",
     "aiGroupLabel": "AI Agents",
     "aiWorld": "AI World",
@@ -21097,7 +21091,6 @@
     "eduCourses": "Courses",
     "eduDashboard": "Learning Hub",
     "eduEnrollmentMgr": "Enrollment",
-    "eduHistoryMgr": "History Data",
     "eduExam": "Exams",
     "eduFinanceMgr": "Finance",
     "eduGradeMgr": "Grade Management",
@@ -30456,7 +30449,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
+    "subItems": "{count} sub-items",
+    "emptyNoPermission": "This section is for administrators only",
+    "emptyNoPermissionHint": "Your account has no access. Sign in with an administrator account to view it.",
+    "goLogin": "Sign in"
   },
   "pwaInstall": {
     "title": "Install to Home Screen",
@@ -32690,61 +32686,14 @@
     "duplicate": "Already submitted in this turn; no duplicate ticket",
     "notAccepted": "Not accepted ({disposition})",
     "markRead": "Mark read",
-    "groupNeedsPerson": "Needs you",
-    "groupWorking": "In progress",
-    "groupIdle": "Parked",
-    "groupEnded": "Archived",
-    "channelWeb": "Web",
-    "channelMobile": "Mobile",
-    "channelDesktop": "Desktop",
-    "channelIm": "IM",
-    "channelCron": "Scheduled",
-    "channelGithub": "GitHub",
-    "channelApi": "API",
+    "cloudUnavailable": "Cloud machine is not connected yet",
+    "groupNeedsPerson": "Needs a person",
+    "groupWorking": "Working",
+    "groupIdle": "Idle",
+    "groupEnded": "Ended",
     "syncing": "Syncing…",
     "submitting": "Submitting…",
-    "authFailed": "Your session has expired. Please sign in again.",
-    "unread": "Unread",
-    "cloudUnavailable": "Cloud machines are not connected yet; saved as a pending item"
-  },
-  "aiAssist": {
-    "assistAction": "Let AI check",
-    "assistSent": "Handed to AI",
-    "assistDrafted": "Drafted into chat",
-    "diagnosisTitle": "AI diagnosis",
-    "diagnosisLoading": "Analyzing the cause…",
-    "diagnosisRetry": "Retry",
-    "diagnosisFailed": "Diagnosis is temporarily unavailable, please try again later",
-    "diagnosisAnonymousHint": "Sign in to automatically analyze the cause and continue; or hand it to AI now",
-    "diagnosisLoginAction": "Sign in",
-    "diagnosisSourceAi": "AI analysis",
-    "diagnosisRulesNote": "Rule-based",
-    "diagnosisCauseLabel": "Likely cause",
-    "diagnosisStepsLabel": "Next steps",
-    "handoffPrompt": "I ran into an issue in IHUI AI, please help me troubleshoot: channel {channel}, error code {errorCode}, occurred at {time}, error message {errorText}",
-    "cause": {
-      "loginOauthDenied": "Third-party sign-in was cancelled or denied",
-      "loginCallbackFailed": "The sign-in callback didn't complete, usually a network or cookie issue",
-      "paymentFailed": "The payment didn't complete, possibly a payment channel or network issue",
-      "paymentCancelled": "You cancelled the payment at the payment channel",
-      "searchServiceError": "Search service is temporarily unavailable",
-      "searchEmpty": "No matching results; try different keywords",
-      "uploadFailed": "The upload failed, possibly a size limit or network interruption",
-      "listServiceError": "The list failed to load, possibly a temporary service hiccup",
-      "genericUnknown": "An unexpected problem occurred"
-    },
-    "step": {
-      "relogin": "Sign in again",
-      "checkCookie": "Make sure cookies are allowed",
-      "checkNetwork": "Check your network connection and retry",
-      "contactSupport": "If it persists, contact support",
-      "retry": "Retry in a moment",
-      "checkPayment": "Check the payment status at the channel",
-      "viewOrders": "View my orders",
-      "repurchase": "Start the payment again",
-      "shortenQuery": "Shorten or simplify your keywords",
-      "browse": "Browse recommended content",
-      "checkFileSize": "Check whether the file exceeds the size limit"
-    }
+    "authFailed": "Session expired. Please sign in again.",
+    "unread": "Unread"
   }
 }
