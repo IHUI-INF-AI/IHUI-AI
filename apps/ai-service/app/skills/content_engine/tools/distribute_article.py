@@ -25,6 +25,7 @@ import json
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
@@ -76,7 +77,7 @@ def build_content(fmt: str, title: str, body: str, cover: str | None) -> Publish
     )
 
 
-async def distribute(md_path: str, cover: str | None, platforms: list[str], task_id: str) -> dict[str, object]:
+async def distribute(md_path: str, cover: str | None, platforms: list[str], task_id: str) -> dict:
     title, body = load_article(md_path)
     if not title:
         raise SystemExit("article title not found: first line must be '# 标题'")
