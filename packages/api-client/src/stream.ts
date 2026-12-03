@@ -402,6 +402,8 @@ export interface StreamChatOptions {
   /** 通道声明(2026-12-02 统一入口):选择器从 /api/chat/models 拿到号池模型时带 'pool';
    *  未带 = 平台腿(旧调用点零行为变化)。服务端仍会复核号池账号候选面。 */
   channel?: 'platform' | 'pool'
+  /** 号池归属档:选择器「我的号池」= personal、「智汇AI」= ops;服务端按此复核候选面。 */
+  poolScope?: 'personal' | 'ops'
   // role 含 'tool':与 @ihui/context-compaction 的 ChatMessage 及 OpenAI 兼容协议对齐
   messages: Array<{ role: 'user' | 'assistant' | 'system' | 'tool'; content: string }>
   signal?: AbortSignal
