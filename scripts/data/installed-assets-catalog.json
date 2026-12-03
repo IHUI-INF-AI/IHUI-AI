@@ -474,8 +474,8 @@
     },
     {
       "path": ".ihui/skills/archify/explainer/vendor/pele/chunks/UPTXNAXN.js",
-      "sha256": "6a7b192a796d03a3d28bb8966fd50509f599bb4e05ada6bbb1301c7621af562d",
-      "bytes": 37161
+      "sha256": "6485153d2f06ae21f12ef17333c30ce905a3280db7e55301a0e976fbc8af0b05",
+      "bytes": 13862
     },
     {
       "path": ".ihui/skills/archify/explainer/vendor/pele/chunks/XTDUIGUI.js",
@@ -2248,5 +2248,5 @@
       "bytes": 6346
     }
   ],
-  "totalBytes": 22436882
+  "totalBytes": 22413583
 }
