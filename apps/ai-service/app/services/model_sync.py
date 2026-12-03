@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """LLM 模型自动同步服务(2026-07-31 立,深度优化 v3)。
@@ -629,6 +629,7 @@ class ModelSyncService:
                 spawn(model_availability._refresh_all_providers())
             except Exception:
                 pass
+            await self._retire_legacy_after_sync()
 
         logger.info(
             "[ModelSyncService] 全量同步完成(dry_run=%s): %d providers, +%d new, -%d removed, %dms",
@@ -636,6 +637,24 @@ class ModelSyncService:
             self._status.total_removed_models, self._status.last_sync_duration_ms,
         )
         return self.get_status()
+
+    async def _retire_legacy_after_sync(self) -> None:
+        """两代制收口:每轮同步后自动退役超出"最新 + 前一小代"的存量。
+
+        只把 is_relay_public 关掉并写 metadata 冷档,不物理删、不动 enabled ——
+        内部 fallback 仍可用,生产不被误伤;上一轮退役但重新落回窗口的会自动复活。
+        """
+        try:
+            from .model_legacy_retire import retire_legacy_generations
+
+            stats = await retire_legacy_generations(dry_run=False)
+            logger.info(
+                "[ModelSyncService] 历史模型退役: 候选=%d 退役=%d 恢复=%d 引用切换=%d",
+                stats.get("candidates", 0), stats.get("retired", 0),
+                stats.get("restored", 0), stats.get("refs_switched", 0),
+            )
+        except Exception as e:  # pragma: no cover - 退役失败不得影响同步主流程
+            logger.warning("[ModelSyncService] 历史模型退役失败: %s", e)
 
     async def sync_single_provider(
         self, provider_code: str, dry_run: bool = False
@@ -725,6 +744,7 @@ class ModelSyncService:
                 spawn(model_availability._refresh_all_providers())
             except Exception:
                 pass
+            await self._retire_legacy_after_sync()
 
         logger.info(
             "[ModelSyncService] 单 provider 同步完成(%s, dry_run=%s): +%d new, -%d removed, %dms",

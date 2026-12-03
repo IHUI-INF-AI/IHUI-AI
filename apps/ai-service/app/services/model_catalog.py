@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """模型分类引擎(2026-08-29 立)—— 解决"模型选择器塞满历史过时模型"问题。
@@ -88,10 +88,12 @@ __all__ = [
     "ModelTier",
     "ModelClassification",
     "LEGACY_RELEASE_DAYS",
+    "FRONTIER_KEEP_GENERATIONS",
     "CURATED_LATEST",
     "PROVIDER_TOP_GEN_REASON",
     "classify_model",
     "annotate_models",
+    "generation_window",
     "is_fim_model",
     "pick_fim_model",
     "derive_capabilities",
@@ -157,6 +159,11 @@ NON_CONVERSATIONAL_CATEGORIES = MODALITY_CATEGORIES | MIDDLEWARE_CATEGORIES
 
 #: 参与同系列代次比较的用途:对话类 + 模态(中间件不进比较,直接 legacy)
 FAMILY_COMPARABLE_CATEGORIES = CONVERSATIONAL_CATEGORIES | MODALITY_CATEGORIES
+
+#: 同一家族最多保留的**不同版本代次**数(2026-12-03 机主定档:最新 + 前一小代)。
+#: 只按可比较的数字版本排序取前二;清单外的新版本/同版本变体不受影响。
+#: 第 3 个及更早的版本 → legacy(选择器不展示,对外目录摘除,库内自动退役)。
+FRONTIER_KEEP_GENERATIONS = 2
 
 #: release_date 早于 N 天 → legacy
 LEGACY_RELEASE_DAYS = 365
@@ -609,6 +616,24 @@ def _version_sort_key(version: tuple[int, ...]) -> tuple[int, int, int]:
     )
 
 
+def generation_window(
+    generations: Iterable[str | None],
+    family: str | None = None,
+) -> tuple[tuple[int, int, int], ...]:
+    """返回该家族保留的最多两个版本(降序的排序键)。
+
+    "最新 + 前一小代"的唯一判据(2026-12-03 机主定档)。去重后按
+    ``_version_sort_key`` 降序取前 ``FRONTIER_KEEP_GENERATIONS`` 个。
+    只有一个版本时返回单元素;无法解析的版本直接跳过。
+    """
+    keys = {
+        _version_sort_key(_version_tuple(g, family))
+        for g in generations
+        if g and _version_tuple(g, family)
+    }
+    return tuple(sorted(keys, reverse=True)[:FRONTIER_KEEP_GENERATIONS])
+
+
 def _parse_release_date(value: Any) -> datetime | None:
     """解析 release_date(支持 datetime / ISO 字符串)。空串视为缺失。
 
@@ -958,10 +983,14 @@ def annotate_models(
         patch["fim"] = is_fim_model(model_id)
         m.update(patch)
 
-    # ---- 第二趟:同系列代次比较 ----
+    # ---- 第二趟:同系列代次比较(2026-12-03 机主定档:最新 + 前一小代) ----
+    # 只按"不同版本"取前二:最高版本 → latest,第二版本 → standard,
+    # 第三及更早 → legacy。这样同主版本的所有小版本不再全量保留
+    # (glm-5.0/5.2/5.3 并存时只留 5.3/5.2),也不再"上一主代整代消失"
+    # (gemini-4.0 出现后 gemini-3.8 作为前一小代保留、3.5 及更早退役)。
     by_family: dict[str, list[int]] = {}
     for idx, cls in enumerate(classifications):
-        # 对话类与模态模型同一套代次口径(2026-11-20);中间件已在第一趟判 legacy
+        # 对话类与模态模型同一套代次口径;中间件已在第一趟判 legacy
         if cls.category not in FAMILY_COMPARABLE_CATEGORIES:
             continue
         if not cls.generation:
@@ -971,33 +1000,45 @@ def annotate_models(
     for _family, idxs in by_family.items():
         if len(idxs) < 2:
             continue
-        versions = [
-            _version_tuple(classifications[i].generation, classifications[i].family) for i in idxs
-        ]
-        max_ver = max(versions, key=_version_sort_key)
-        max_key = _version_sort_key(max_ver)
+        window = generation_window(
+            [classifications[i].generation for i in idxs], _family
+        )
+        if len(window) < 2:
+            continue
+        top_key, prev_key = window[0], window[1]
         for i in idxs:
             cls = classifications[i]
             model = models[i]
-            # 预设档位(default_models.json 手工标注)不参与自动降级
-            if str(model.get("classify_reason") or "").startswith("preset:"):
-                continue
             ver = _version_tuple(cls.generation, cls.family)
             if not ver:
                 continue
             ver_key = _version_sort_key(ver)
-            if ver_key[0] < max_key[0]:
-                # 主版本落后一代以上 → legacy
+            preset_tier = str(model.get("model_tier") or "")
+            if ver_key < prev_key:
+                # 比"前一小代"还老 → 历史档
                 model["model_tier"] = ModelTier.LEGACY.value
                 model["classify_reason"] = (
-                    f"older-generation ({cls.family} {cls.generation} < {'.'.join(map(str, max_ver))})"
+                    f"older-generation ({cls.family} {cls.generation} < "
+                    f"{'.'.join(map(str, prev_key))})"
                 )
-            elif ver_key < max_key:
-                # 同主版本,次版本偏低(gpt-5.1 < gpt-5.6、opus-4-8 < opus-5)→ standard
-                model["model_tier"] = ModelTier.STANDARD.value
-                model["classify_reason"] = (
-                    f"minor-behind ({cls.family} {cls.generation} < {'.'.join(map(str, max_ver))})"
-                )
+            elif ver_key < top_key:
+                # 前一小代:保留展示;手工 legacy 仍按更严的意图隐藏
+                if preset_tier == ModelTier.LEGACY.value and str(
+                    model.get("classify_reason") or ""
+                ).startswith("preset:"):
+                    model["model_tier"] = ModelTier.LEGACY.value
+                else:
+                    model["model_tier"] = ModelTier.STANDARD.value
+                    model["classify_reason"] = (
+                        f"previous-generation ({cls.family} {cls.generation})"
+                    )
+            else:
+                # 最新一代:保留第一趟/白名单/厂商兜底给出的档位;
+                # 只有手工 legacy 可以把它压下去(更严不更松)。
+                if preset_tier == ModelTier.LEGACY.value and str(
+                    model.get("classify_reason") or ""
+                ).startswith("preset:"):
+                    model["model_tier"] = ModelTier.LEGACY.value
 
     # ---- 第二点四趟:免费旗舰救回(2026-10-21 立)----
     # 第一趟把 `:free` 价格变体一律压成 standard(初衷:防 `deepseek-v4-pro-0813:batch`

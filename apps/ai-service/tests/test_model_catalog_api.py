@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """号池模型代次判定内部端点测试(2026-11-20 立)。
@@ -95,10 +95,10 @@ async def test_同系列旧代号按代次比较判legacy并隐藏(client):
 
 
 async def test_模态模型可见_旧代模态仍按代次隐藏(client):
-    """2026-11-20 机主追加:图像/视频/语音等分类模型要能选;
+    """2026-11-20 机主追加:图像/视频等分类模型要能选;
 
-    同时"不要历史模型"的口径对模态同样成立 —— 同系列旧代次(seedream-4 对 seedream-5)
-    仍由版本比较压 legacy 并隐藏,不是整类放行。
+    2026-12-03 两代制:seedream-5 最新、seedream-4 前一小代均显示,
+    seedream-3 第 3 代压 legacy 并隐藏;语音/OCR 因无执行通道仍挡在选择器外。
     """
     resp = await _post(
         client,
@@ -108,22 +108,26 @@ async def test_模态模型可见_旧代模态仍按代次隐藏(client):
             {"id": "vendor/whisper-large-v3", "provider": "vendor"},
             {"id": "vendor/seedream-5", "provider": "vendor"},
             {"id": "vendor/seedream-4", "provider": "vendor"},
+            {"id": "vendor/seedream-3", "provider": "vendor"},
             {"id": "vendor/bge-reranker-v2", "provider": "vendor"},
         ],
     )
     assert resp.status_code == 200, resp.text
     by_id = {item["id"]: item for item in resp.json()["items"]}
-    # 模态模型:分类正确且不被隐藏
+    # 图像:最新两代可见
     assert by_id["vendor/flux-1-schnell"]["category"] == "image"
     assert by_id["vendor/flux-1-schnell"]["hidden"] is False
-    assert by_id["vendor/step-tts-mini"]["category"] == "tts"
-    assert by_id["vendor/step-tts-mini"]["hidden"] is False
-    assert by_id["vendor/whisper-large-v3"]["category"] == "asr"
-    assert by_id["vendor/whisper-large-v3"]["hidden"] is False
-    # 同系列模态模型:新一代显示,旧一代按代次压掉(不要历史模型)
     assert by_id["vendor/seedream-5"]["hidden"] is False
-    assert by_id["vendor/seedream-4"]["model_tier"] == "legacy"
-    assert by_id["vendor/seedream-4"]["hidden"] is True
+    assert by_id["vendor/seedream-4"]["model_tier"] == "standard"
+    assert by_id["vendor/seedream-4"]["hidden"] is False
+    # 第 3 代及更早:按代次压掉
+    assert by_id["vendor/seedream-3"]["model_tier"] == "legacy"
+    assert by_id["vendor/seedream-3"]["hidden"] is True
+    # 语音/OCR:无执行通道,不进选择器(2026-11-23 定档)
+    assert by_id["vendor/step-tts-mini"]["category"] == "tts"
+    assert by_id["vendor/step-tts-mini"]["hidden"] is True
+    assert by_id["vendor/whisper-large-v3"]["category"] == "asr"
+    assert by_id["vendor/whisper-large-v3"]["hidden"] is True
     # 重排类中间件仍挡在选择器外
     assert by_id["vendor/bge-reranker-v2"]["category"] == "rerank"
     assert by_id["vendor/bge-reranker-v2"]["hidden"] is True
