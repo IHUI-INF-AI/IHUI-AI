@@ -9616,14 +9616,7 @@
           "retry": "重試",
           "inspect": "檢視詳情"
         }
-      },
-      "catTaskMgmt": "任務管理",
-      "toolCall": {
-        "catTaskMgmt": "任務管理"
-      },
-      "toolSummaryDirectories": "涉及目錄",
-      "toolSummaryEdits": "編輯檔案",
-      "toolSummaryTerminalCommands": "終端命令"
+      }
     },
     "permissionConfirm": {
       "allow": "允許",
@@ -10133,11 +10126,11 @@
       "maximize": "最大化",
       "restore": "還原",
       "expandWindow": "展開",
-      "checkpointChatTitle": "瀏覽器操作需要確認",
-      "checkpointChatBody": "目前網頁停在需要你確認的步驟，確認後會繼續執行。",
-      "checkpointChatAction": "去確認",
-      "checkpointChatMore": "查看詳情",
-      "checkpointChatTimeout": "等待確認逾時，本次操作已暫停。",
+      "checkpointChatTitle": "AI 在瀏覽器裡等你確認",
+      "checkpointChatBody": "「{label}」這一步需要你處理，處理後瀏覽器任務才會繼續。",
+      "checkpointChatAction": "去處理",
+      "checkpointChatMore": "另有 {count} 個等待確認",
+      "checkpointChatTimeout": "已逾時，建議接管",
       "expandTask": "展開任務詳情",
       "collapseTask": "收起任務詳情",
       "title": "畫中畫",
@@ -11019,8 +11012,7 @@
       "worlds": "世界線",
       "agenttasks": "執行任務",
       "unified": "任務中心",
-      "atomicrollback": "整棧回滾",
-      "masterConsole": "總管主控台"
+      "atomicrollback": "整棧回滾"
     },
     "agent": {
       "title": "Agent 智能體",
@@ -11284,8 +11276,7 @@
       "wiki": "知識庫",
       "integrations": "整合",
       "workspace": "工作區",
-      "inspector": "檢查器",
-      "masterConsole": "總管主控台"
+      "inspector": "檢查器"
     }
   },
   "announcements": {
@@ -11574,7 +11565,13 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "點擊\"同意並繼續\"表示您已閱讀並同意以上協議",
     "agreementNoticeSafe": "我們重視您的隱私安全",
-    "agreementNoticeTitle": "用戶協議"
+    "agreementNoticeTitle": "用戶協議",
+    "backToHome": "返回首頁",
+    "loginTitle": "登入智匯 AI",
+    "qrFallbackHint": "二維碼不顯示？",
+    "qrFallbackOr": "也可用上方手機號或郵箱登入",
+    "qrFallbackReload": "重新載入",
+    "qrSwitchToAccount": "改用手機號或郵箱登入"
   },
   "behavior": {
     "createdAt": "記錄時間",
@@ -12214,9 +12211,7 @@
       "unpin": "取消釘選",
       "bookmark": "收藏",
       "unbookmark": "取消收藏",
-      "flagFailed": "標記保存失敗",
-      "moreActions": "更多操作",
-      "shareTurn": "分享對話"
+      "flagFailed": "標記保存失敗"
     },
     "messageDeleted": "已刪除消息",
     "modeAlreadyActive": "當前已是{mode}模式",
@@ -15027,11 +15022,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "description": "倉庫 docs 下的 PDF、Office、表格、圖片、音頻、視頻等非 Markdown 檔案，依原格式直接預覽",
-      "count": "共 {count} 個",
       "title": "文檔檔案",
+      "description": "倉庫 docs 下的 PDF、Office、表格、圖片、音頻、視頻等非 Markdown 檔案，依原格式直接預覽",
       "loading": "載入中...",
-      "preview": "預覽"
+      "preview": "預覽",
+      "count": "共 {count} 個"
     },
     "projectFiles": {
       "aiHint": "讓 AI 在目前檔案上直接工作：總結全文、提煉關鍵資訊，或針對內容提問。",
@@ -21093,7 +21088,6 @@
     "agentWorkbench": "智能體工作臺",
     "agentCanvas": "智能體畫布",
     "agents": "智能體",
-    "masterConsole": "總管控制臺",
     "aiGeneration": "AI 生成",
     "aiGroupLabel": "AI 智能體",
     "aiWorld": "AI 世界",
@@ -21249,7 +21243,6 @@
     "eduCourses": "課程",
     "eduDashboard": "學習中心",
     "eduEnrollmentMgr": "招生管理",
-    "eduHistoryMgr": "歷史數據",
     "eduExam": "考試",
     "eduFinanceMgr": "財務管理",
     "eduGradeMgr": "成績管理",
@@ -21552,7 +21545,8 @@
     "messagesShort": "訊息",
     "allFeatures": "全部功能",
     "unknown": "未知",
-    "forge": "研發流水線"
+    "forge": "研發流水線",
+    "master": "AI 總管"
   },
   "news": {
     "allCategories": "全部分類",
@@ -30607,7 +30601,10 @@
     "functionCount": "共 {count} 個功能",
     "searchPlaceholder": "搜尋功能",
     "empty": "沒有符合的功能",
-    "subItems": "共 {count} 個子項"
+    "subItems": "共 {count} 個子項",
+    "emptyNoPermission": "此分類僅對管理員開放",
+    "emptyNoPermissionHint": "目前帳號沒有存取權限，登入管理員帳號後即可查看",
+    "goLogin": "去登入"
   },
   "pwaInstall": {
     "title": "安裝到桌面",
@@ -32690,61 +32687,14 @@
     "duplicate": "這一輪已經交過了,沒有重複建單",
     "notAccepted": "沒接單({disposition})",
     "markRead": "標為已讀",
-    "groupNeedsPerson": "要你處理",
-    "groupWorking": "在跑",
-    "groupIdle": "壓著",
-    "groupEnded": "已歸檔",
-    "channelWeb": "網頁",
-    "channelMobile": "手機",
-    "channelDesktop": "桌面",
-    "channelIm": "即時訊息",
-    "channelCron": "定時",
-    "channelGithub": "GitHub",
-    "channelApi": "介面",
+    "cloudUnavailable": "雲機還沒接上",
+    "groupNeedsPerson": "需要人接手",
+    "groupWorking": "進行中",
+    "groupIdle": "閒置",
+    "groupEnded": "已結束",
     "syncing": "同步中…",
     "submitting": "提交中…",
-    "authFailed": "登入狀態失效了，請重新登入",
-    "unread": "未讀",
-    "cloudUnavailable": "雲機還沒接上，先記為待辦"
-  },
-  "aiAssist": {
-    "assistAction": "交給 AI 排查",
-    "assistSent": "已交給 AI",
-    "assistDrafted": "已預填到對話框",
-    "diagnosisTitle": "AI 診斷",
-    "diagnosisLoading": "正在分析原因…",
-    "diagnosisRetry": "重試",
-    "diagnosisFailed": "診斷暫時無法使用,請稍後重試",
-    "diagnosisAnonymousHint": "登入後可自動分析原因並接續處理;也可以先交給 AI",
-    "diagnosisLoginAction": "登入",
-    "diagnosisSourceAi": "AI 分析",
-    "diagnosisRulesNote": "規則診斷",
-    "diagnosisCauseLabel": "可能原因",
-    "diagnosisStepsLabel": "下一步",
-    "handoffPrompt": "我在使用 IHUI AI 時遇到問題,幫我排查一下:渠道 {channel},錯誤碼 {errorCode},發生時間 {time},錯誤原文 {errorText}",
-    "cause": {
-      "loginOauthDenied": "第三方登入授權被取消或拒絕",
-      "loginCallbackFailed": "登入回呼沒有完成,通常與網路或瀏覽器 Cookie 有關",
-      "paymentFailed": "付款沒有完成,可能是付款渠道或網路波動",
-      "paymentCancelled": "你在付款渠道取消了這筆付款",
-      "searchServiceError": "搜尋服務暫時無法使用",
-      "searchEmpty": "沒有找到符合結果,換個關鍵字可能更好",
-      "uploadFailed": "檔案上傳沒有成功,可能是大小超出限制或網路中斷",
-      "listServiceError": "清單資料載入失敗,可能是服務暫時抖動",
-      "genericUnknown": "遇到了未預期的問題"
-    },
-    "step": {
-      "relogin": "重新登入",
-      "checkCookie": "檢查瀏覽器是否允許 Cookie",
-      "checkNetwork": "檢查網路連線後重試",
-      "contactSupport": "如果仍然失敗,聯絡客服",
-      "retry": "稍後重試",
-      "checkPayment": "查看付款渠道的扣款狀態",
-      "viewOrders": "查看我的訂單",
-      "repurchase": "重新發起付款",
-      "shortenQuery": "縮短或簡化關鍵字",
-      "browse": "瀏覽推薦內容",
-      "checkFileSize": "檢查檔案大小是否超出限制"
-    }
+    "authFailed": "登入狀態失效,請重新登入",
+    "unread": "未讀"
   }
 }

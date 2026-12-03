@@ -9616,14 +9616,7 @@
           "retry": "重试",
           "inspect": "查看详情"
         }
-      },
-      "catTaskMgmt": "任务管理",
-      "toolCall": {
-        "catTaskMgmt": "任务管理"
-      },
-      "toolSummaryDirectories": "涉及目录",
-      "toolSummaryEdits": "编辑文件",
-      "toolSummaryTerminalCommands": "终端命令"
+      }
     },
     "permissionConfirm": {
       "allow": "允许",
@@ -10133,11 +10126,11 @@
       "maximize": "最大化",
       "restore": "还原",
       "expandWindow": "展开",
-      "checkpointChatTitle": "浏览器操作需要确认",
-      "checkpointChatBody": "当前网页停在需要你确认的步骤，确认后会继续执行。",
-      "checkpointChatAction": "去确认",
-      "checkpointChatMore": "查看详情",
-      "checkpointChatTimeout": "等待确认超时，本次操作已暂停。",
+      "checkpointChatTitle": "AI 在浏览器里等你确认",
+      "checkpointChatBody": "「{label}」这一步需要你处理，处理后浏览器任务才会继续。",
+      "checkpointChatAction": "去处理",
+      "checkpointChatMore": "另有 {count} 个等待确认",
+      "checkpointChatTimeout": "已超时，建议接管",
       "expandTask": "展开任务详情",
       "collapseTask": "收起任务详情",
       "title": "画中画",
@@ -11019,8 +11012,7 @@
       "worlds": "世界线",
       "agenttasks": "运行任务",
       "unified": "任务中心",
-      "atomicrollback": "整栈回滚",
-      "masterConsole": "总管控制台"
+      "atomicrollback": "整栈回滚"
     },
     "agent": {
       "title": "Agent 智能体",
@@ -11294,8 +11286,7 @@
       "wiki": "知识库",
       "integrations": "集成",
       "workspace": "工作区",
-      "inspector": "检查器",
-      "masterConsole": "总管控制台"
+      "inspector": "检查器"
     }
   },
   "announcements": {
@@ -11584,7 +11575,13 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "点击\"同意并继续\"表示您已阅读并同意以上协议",
     "agreementNoticeSafe": "我们重视您的隐私安全",
-    "agreementNoticeTitle": "用户协议"
+    "agreementNoticeTitle": "用户协议",
+    "backToHome": "返回首页",
+    "loginTitle": "登录智汇 AI",
+    "qrFallbackHint": "二维码不显示？",
+    "qrFallbackOr": "也可用上方手机号或邮箱登录",
+    "qrFallbackReload": "重新加载",
+    "qrSwitchToAccount": "改用手机号或邮箱登录"
   },
   "behavior": {
     "createdAt": "记录时间",
@@ -12224,9 +12221,7 @@
       "unpin": "取消钉选",
       "bookmark": "收藏",
       "unbookmark": "取消收藏",
-      "flagFailed": "标记保存失败",
-      "moreActions": "更多操作",
-      "shareTurn": "分享对话"
+      "flagFailed": "标记保存失败"
     },
     "messageDeleted": "已删除消息",
     "modeAlreadyActive": "当前已是{mode}模式",
@@ -15037,11 +15032,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "description": "仓库 docs 下的 PDF、Office、表格、图片、音视频等非 Markdown 文件，按原格式直接预览",
-      "count": "共 {count} 个",
       "title": "文档文件",
+      "description": "仓库 docs 下的 PDF、Office、表格、图片、音视频等非 Markdown 文件，按原格式直接预览",
       "loading": "加载中...",
-      "preview": "预览"
+      "preview": "预览",
+      "count": "共 {count} 个"
     },
     "projectFiles": {
       "aiHint": "让 AI 在当前文件上直接工作：总结全文、提炼关键信息，或针对内容提问。",
@@ -21103,7 +21098,6 @@
     "agentWorkbench": "智能体工作台",
     "agentCanvas": "智能体画布",
     "agents": "智能体",
-    "masterConsole": "总管控制台",
     "aiGeneration": "AI 生成",
     "aiGroupLabel": "AI 智能体",
     "aiWorld": "AI 世界",
@@ -21259,7 +21253,6 @@
     "eduCourses": "课程",
     "eduDashboard": "学习中心",
     "eduEnrollmentMgr": "招生管理",
-    "eduHistoryMgr": "历史数据",
     "eduExam": "考试",
     "eduFinanceMgr": "财务管理",
     "eduGradeMgr": "成绩管理",
@@ -21562,7 +21555,8 @@
     "messagesShort": "消息",
     "allFeatures": "全部功能",
     "unknown": "未知",
-    "forge": "研发流水线"
+    "forge": "研发流水线",
+    "master": "AI 总管"
   },
   "news": {
     "allCategories": "全部分类",
@@ -30617,7 +30611,10 @@
     "functionCount": "共 {count} 个功能",
     "searchPlaceholder": "搜索功能",
     "empty": "没有匹配的功能",
-    "subItems": "共 {count} 个子项"
+    "subItems": "共 {count} 个子项",
+    "emptyNoPermission": "该分类仅对管理员开放",
+    "emptyNoPermissionHint": "当前账号没有访问权限，登录管理员账号后可查看",
+    "goLogin": "去登录"
   },
   "pwaInstall": {
     "title": "安装到桌面",
@@ -32690,61 +32687,14 @@
     "duplicate": "这一轮已经交过了,没有重复建单",
     "notAccepted": "没接单({disposition})",
     "markRead": "标为已读",
-    "groupNeedsPerson": "要你处理",
-    "groupWorking": "在跑",
-    "groupIdle": "压着",
-    "groupEnded": "已归档",
-    "channelWeb": "网页",
-    "channelMobile": "手机",
-    "channelDesktop": "桌面",
-    "channelIm": "即时消息",
-    "channelCron": "定时",
-    "channelGithub": "GitHub",
-    "channelApi": "接口",
+    "cloudUnavailable": "云机还没接上",
+    "groupNeedsPerson": "需要人接手",
+    "groupWorking": "进行中",
+    "groupIdle": "空闲",
+    "groupEnded": "已结束",
     "syncing": "同步中…",
     "submitting": "提交中…",
-    "authFailed": "登录状态失效了，请重新登录",
-    "unread": "未读",
-    "cloudUnavailable": "云机还没接上，先记为待办"
-  },
-  "aiAssist": {
-    "assistAction": "交给 AI 排查",
-    "assistSent": "已交给 AI",
-    "assistDrafted": "已预填到对话框",
-    "diagnosisTitle": "AI 诊断",
-    "diagnosisLoading": "正在分析原因…",
-    "diagnosisRetry": "重试",
-    "diagnosisFailed": "诊断暂时不可用,请稍后重试",
-    "diagnosisAnonymousHint": "登录后可自动分析原因并接续处理;也可以先交给 AI",
-    "diagnosisLoginAction": "登录",
-    "diagnosisSourceAi": "AI 分析",
-    "diagnosisRulesNote": "规则诊断",
-    "diagnosisCauseLabel": "可能原因",
-    "diagnosisStepsLabel": "下一步",
-    "handoffPrompt": "我在使用 IHUI AI 时遇到问题,帮我排查一下:渠道 {channel},错误码 {errorCode},发生时间 {time},错误原文 {errorText}",
-    "cause": {
-      "loginOauthDenied": "第三方登录授权被取消或拒绝",
-      "loginCallbackFailed": "登录回调没有完成,通常与网络或浏览器 Cookie 有关",
-      "paymentFailed": "支付没有完成,可能是支付渠道或网络波动",
-      "paymentCancelled": "你在支付渠道取消了这笔支付",
-      "searchServiceError": "搜索服务暂时不可用",
-      "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
-      "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
-      "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
-      "genericUnknown": "遇到了未预期的问题"
-    },
-    "step": {
-      "relogin": "重新登录",
-      "checkCookie": "检查浏览器是否允许 Cookie",
-      "checkNetwork": "检查网络连接后重试",
-      "contactSupport": "如果仍然失败,联系客服",
-      "retry": "稍后重试",
-      "checkPayment": "查看支付渠道的扣款状态",
-      "viewOrders": "查看我的订单",
-      "repurchase": "重新发起支付",
-      "shortenQuery": "缩短或简化关键词",
-      "browse": "浏览推荐内容",
-      "checkFileSize": "检查文件大小是否超出限制"
-    }
+    "authFailed": "登录状态失效,请重新登录",
+    "unread": "未读"
   }
 }

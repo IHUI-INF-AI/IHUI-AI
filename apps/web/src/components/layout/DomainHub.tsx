@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -245,6 +245,9 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
   }, [visibleSections, q, getLabel])
 
   const total = visibleSections.reduce((sum, section) => sum + section.items.length, 0)
+  // rawTotal = 权限过滤前的条目数。total 为 0 而 rawTotal 不为 0 时,
+  // 说明不是"这个域没功能",而是当前账号看不到 —— 空态要说清原因,不能让人以为页面坏了。
+  const rawTotal = sections.reduce((sum, section) => sum + section.items.length, 0)
   const shown = searchedSections.reduce((sum, section) => sum + section.items.length, 0)
   const HeroIcon = icon ?? LayoutGrid
 
@@ -264,9 +267,11 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
           </div>
 
           <div className={HUB_TOKENS.metaRow}>
-            <span className={HUB_TOKENS.chip}>
-              {t('functionCount', { count: q ? shown : total })}
-            </span>
+            {(total > 0 || rawTotal === 0) && (
+              <span className={HUB_TOKENS.chip}>
+                {t('functionCount', { count: q ? shown : total })}
+              </span>
+            )}
           </div>
 
           <div className={HUB_TOKENS.searchWrap}>
@@ -285,7 +290,20 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
 
       <div className={HUB_TOKENS.body}>
         {searchedSections.length === 0 ? (
-          <p className={HUB_TOKENS.empty}>{t('empty')}</p>
+          total === 0 && rawTotal > 0 ? (
+            <div className={`${HUB_TOKENS.empty} space-y-2`}>
+              <p className="text-body font-medium text-foreground">{t('emptyNoPermission')}</p>
+              <p>{t('emptyNoPermissionHint')}</p>
+              <Link
+                href="/login"
+                className="inline-flex items-center rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                {t('goLogin')}
+              </Link>
+            </div>
+          ) : (
+            <p className={HUB_TOKENS.empty}>{t('empty')}</p>
+          )
         ) : (
           searchedSections.map((section) => {
             const parentItems = section.items.filter(
