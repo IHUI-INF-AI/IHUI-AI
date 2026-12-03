@@ -44,16 +44,103 @@ function contentToText(content: unknown): string {
  * OpenAI messages → Trae 单条 query 文本。
  * 每段 `[标签]\n<正文>`,段间空行;空正文/未知角色的消息跳过。
  */
-export function flattenQuery(messages: Array<{ role: string; content: unknown }>): string {
-  const sections: string[] = []
+export interface FlattenQueryOptions {
+  /** 整个 query 的硬上限（字符数）；不传保持原行为，不截断。 */
+  maxChars?: number
+  /** 单条工具结果默认保留字符数；默认 5000。 */
+  toolResultMaxChars?: number
+  /**
+   * 工具模式下 system 消息的段标签覆盖。
+   *
+   * 上游只收单条 query，工具协议提示本身也是以 `[System Instructions]` 注入的。
+   * 若客户端 system 消息继续用同一标签，模型会看到两段互相打架的“系统指令”
+   * （典型：客户端说“必须真实调用工具”，工具协议说“这是 JSON 格式转换”），
+   * 从而拒绝输出 JSON。工具模式把客户端 system 降为任务背景，只保留一段
+   * 真正的格式指令。
+   */
+  systemLabel?: string
+}
+
+export function flattenQuery(
+  messages: Array<{
+    role: string
+    content: unknown
+    /** OpenAI function-calling 回环:assistant 的 tool_calls 也要进入下一轮上下文 */
+    tool_calls?: unknown
+    name?: unknown
+    tool_call_id?: unknown
+  }>,
+  options: FlattenQueryOptions = {},
+): string {
+  const sections: Array<{ role: string; text: string }> = []
+  const toolLimit = Math.max(800, options.toolResultMaxChars ?? 5000)
   for (const m of messages) {
-    const label = ROLE_LABELS[m.role]
+    const label = m.role === 'system' && options.systemLabel ? options.systemLabel : ROLE_LABELS[m.role]
     if (!label) continue
-    const text = contentToText(m.content)
+    let text = contentToText(m.content)
+    if (options.maxChars !== undefined && text.length > toolLimit && (m.role === 'tool' || m.role === 'assistant')) {
+      text = `${text.slice(0, toolLimit)}…[单条内容已截断]`
+    }
+    // assistant 纯工具调用时 content 为空,但工具名/参数必须让上游看到,
+    // 否则下一轮只有 [Tool Result] 结果、没有"这是哪个工具的调用",模型无法闭环。
+    if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+      const calls = m.tool_calls
+        .map((raw) => {
+          if (raw === null || typeof raw !== 'object') return ''
+          const item = raw as Record<string, unknown>
+          const fn =
+            item.function !== null && typeof item.function === 'object'
+              ? (item.function as Record<string, unknown>)
+              : null
+          const name = typeof fn?.name === 'string' ? fn.name : ''
+          if (name === '') return ''
+          const args =
+            typeof fn?.arguments === 'string'
+              ? fn.arguments.length > 2000
+                ? `${fn.arguments.slice(0, 2000)}…`
+                : fn.arguments
+              : JSON.stringify(fn?.arguments ?? {})
+          return `${name}(${args})`
+        })
+        .filter((s) => s !== '')
+        .join('; ')
+      if (calls !== '') text = text === '' ? `[Tool Calls] ${calls}` : `${text}\n[Tool Calls] ${calls}`
+    }
+    if (m.role === 'tool' && typeof m.name === 'string' && m.name !== '') {
+      text = text === '' ? `(${m.name})` : `(${m.name}) ${text}`
+    }
     if (text === '') continue
-    sections.push(`${label}\n${text}`)
+    sections.push({ role: m.role, text: `${label}\n${text}` })
   }
-  return sections.join('\n\n')
+
+  const join = (items: Array<{ text: string }>): string => items.map((s) => s.text).join('\n\n')
+  const maxChars = options.maxChars
+  if (maxChars === undefined || maxChars <= 0) return join(sections)
+
+  // 首两条（系统提示 + 用户任务）是任务锚点，不能丢；其余按时间从旧到新压缩。
+  const keep = sections.slice(0, 2)
+  let rest = sections.slice(2)
+  let omitted = 0
+  while (keep.length + rest.length > 0 && join([...keep, ...rest]).length > maxChars && rest.length > 4) {
+    rest.shift()
+    omitted++
+  }
+  const prefix = omitted > 0 ? [{ text: `[Earlier Context Compressed]\n已省略 ${omitted} 段较早的工具回环，只保留最近上下文。` }] : []
+  let result = join([...keep, ...prefix, ...rest])
+  // 仍然超限时，从最旧的非锚点段落开始逐段截短，而不是直接砍掉最近结果。
+  while (result.length > maxChars && rest.length > 0) {
+    const first = rest[0]!
+    const overflow = result.length - maxChars
+    const cut = Math.min(first.text.length, Math.max(200, overflow + 200))
+    if (cut >= first.text.length) {
+      rest.shift()
+      omitted++
+      continue
+    }
+    first.text = `${first.text.slice(0, Math.max(200, first.text.length - cut))}…[段落已压缩]`
+    result = join([...keep, ...prefix, ...rest])
+  }
+  return result
 }
 
 // =============================================================================

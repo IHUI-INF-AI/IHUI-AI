@@ -399,8 +399,19 @@ export interface V1ChatCompletionResponse {
   model: string
   choices: Array<{
     index: number
-    message: { role: 'assistant'; content: string }
-    finish_reason: 'stop' | 'length'
+    message: {
+      role: 'assistant'
+      content: string
+      /** Trae 通道经网关侧工具协议透出的推理内容 */
+      reasoning_content?: string
+      /** OpenAI function-calling 回环:上游真实返回的工具调用 */
+      tool_calls?: Array<{
+        id: string
+        type: 'function'
+        function: { name: string; arguments: string }
+      }>
+    }
+    finish_reason: 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'function_call'
   }>
   usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
 }

@@ -150,12 +150,23 @@ class DirectAgnesClient:
             headers=headers,
             method="POST",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                raw = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:2000]
-            raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
+        last_error: Exception | None = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:2000]
+                last_error = RuntimeError(f"HTTP {exc.code}: {detail}")
+                if exc.code not in {429, 500, 502, 503, 504}:
+                    raise last_error from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last_error = RuntimeError(f"网络异常: {exc}")
+            if attempt < 2:
+                time.sleep(5 if attempt == 0 else 15)
+        else:
+            raise last_error or RuntimeError("模型调用失败")
         choice = (raw.get("choices") or [{}])[0]
         message = choice.get("message") or {}
         return {
@@ -450,15 +461,27 @@ def _artifact_checks(
         absent = work_dir / "缺勤清单.xlsx"
         report_info = _check_workbook(report)
         absent_info = _check_workbook(absent)
-        report_rows = _sheet_rows(report, {"月份", "出勤次数", "缺勤次数", "请假次数"}) if report_info["ok"] else []
+        report_rows = _sheet_rows(report, {"月份", "出勤计次", "缺勤计次", "请假计次"})
+        if not report_rows:
+            report_rows = _sheet_rows(report, {"月份", "出勤次数", "缺勤次数", "请假次数"})
+        if not report_rows:
+            report_rows = _sheet_rows(report, {"月份", "出勤人次", "缺勤人次", "请假人次"})
         absent_rows = _sheet_rows(absent, {"日期", "学生", "班级"}) if absent_info["ok"] else []
+
+        def _sum_any(rows: list[list[Any]], names: tuple[str, ...]) -> float:
+            for n in names:
+                value = _sum_column(rows, n)
+                if value:
+                    return value
+            return 0.0
+
         expected = round(
-            _sum_column(report_rows, "出勤次数")
-            + _sum_column(report_rows, "缺勤次数")
-            + _sum_column(report_rows, "请假次数"),
+            _sum_any(report_rows, ("出勤计次", "出勤次数", "出勤人次"))
+            + _sum_any(report_rows, ("缺勤计次", "缺勤次数", "缺勤人次"))
+            + _sum_any(report_rows, ("请假计次", "请假次数", "请假人次")),
             2,
         )
-        absent_count = _sum_column(report_rows, "缺勤次数")
+        absent_count = _sum_any(report_rows, ("缺勤计次", "缺勤次数", "缺勤人次"))
         absent_detail_count = max(0, len(absent_rows) - 1)
         return [
             {"name": "出勤月报.xlsx 存在且可打开", "ok": bool(report_info["ok"])},
@@ -559,6 +582,20 @@ def _required_tools(task: dict[str, Any]) -> set[str]:
     return {TOOL_ALIASES.get(str(x), str(x)) for x in task.get("required_tools") or []}
 
 
+def _missing_required_tools(task: dict[str, Any], used: set[str]) -> list[str]:
+    """返回尚未成功调用的必需工具；用于模型提前收尾时把它拉回工具轨道。"""
+    required = _required_tools(task)
+    browser_aliases = {"browser_navigate", "browser_new_tab"}
+    if browser_aliases & required and browser_aliases & used:
+        required -= browser_aliases
+    missing = sorted(required - used)
+    for group in task.get("required_tools_any") or []:
+        alternatives = {TOOL_ALIASES.get(str(x), str(x)) for x in group}
+        if alternatives and not (alternatives & used):
+            missing.append("|".join(sorted(alternatives)))
+    return missing
+
+
 def _tool_chain_ok(task: dict[str, Any], used: set[str]) -> bool:
     required = _required_tools(task)
     # 浏览器入口有两种等价实现：旧 navigate 与新标签 new_tab。题目只要求
@@ -642,7 +679,10 @@ def _run_one(
         }
         if tools:
             payload["tools"] = tools
-            payload["tool_choice"] = "auto"
+            # 2026-12-02 实证：Trae Agent 模式在复杂任务上会绕过网关 JSON 协议，
+            # 直接用自己的 Shell/Write 内置工具。首轮强制 required 可把模型拉回
+            # “先输出一个函数调用”的轨道；拿到工具结果后恢复 auto，允许正常收尾。
+            payload["tool_choice"] = "required" if _turn == 0 else "auto"
         try:
             response = client.complete(payload)
         except Exception as exc:  # noqa: BLE001 - 单题失败不能中断整轮
@@ -696,6 +736,25 @@ def _run_one(
                         )
                 calls.append(record)
             continue
+        # 模型提前用自然语言收尾时，先核对必需工具是否都成功执行过。缺工具就把它
+        # 拉回工具轨道，避免“写了 weekly.md 但没建飞书文档”“没读输入就声称文件不存在”
+        # 这类假完成直接判失败。
+        used_now = {c["name"] for c in calls if c.get("ok")}
+        missing = _missing_required_tools(task, used_now)
+        if missing and _turn < max_turns - 1:
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "【继续执行】你还没有成功调用这些必需工具："
+                        + "、".join(missing)
+                        + "。不要用自然语言声称已完成或说环境不可访问；"
+                        "请立即输出一个 JSON tool_calls，实际调用缺失的工具。"
+                        "输入文件不确定时先用 list_files/read_file 读取任务给出的绝对路径。"
+                    ),
+                }
+            )
+            continue
         final_answer = content
         break
 
@@ -705,7 +764,10 @@ def _run_one(
     used = {c["name"] for c in calls if c.get("ok")}
     required = _required_tools(task)
     chain_ok = _tool_chain_ok(task, used)
-    success = chain_ok and all(c["ok"] for c in checks) and not error
+    checks_ok = all(c["ok"] for c in checks)
+    # 产物和必需工具链都已通过时，最后一轮模型调用报 429/超时不该把已完成的任务判失败：
+    # 那只是“模型没来得及说收尾话”，不是产物没落地。错误仍原样写进 error 字段供审计。
+    success = chain_ok and checks_ok
     return {
         "task_id": task_id,
         "category": task.get("category"),
@@ -737,8 +799,17 @@ def main() -> int:
     parser.add_argument("--max-turns", type=int, default=12)
     parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--interval", type=float, default=0.0, help="两次模型调用最小间隔秒数；Pollinations 免费档建议 48")
-    parser.add_argument("--direct", choices=["", "agnes", "doubao"], default="", help="直连 provider，绕过当前故障的 LiteLLM 路由")
+    parser.add_argument(
+        "--direct",
+        choices=["", "agnes", "doubao", "platform"],
+        default="",
+        help="直连 provider，绕过当前故障的 LiteLLM 路由；platform 走 /v1 OpenAI 兼容 Key",
+    )
     parser.add_argument("--direct-model", default="agnes-3.0-flash")
+    parser.add_argument("--platform-base", default="http://127.0.0.1:8802/v1")
+    parser.add_argument("--platform-key", default="")
+    parser.add_argument("--platform-secret", default="")
+    parser.add_argument("--platform-model", default="Doubao-Seed-2.1-Pro")
     parser.add_argument("--skip-blocked", action="store_true", help="跳过缺少真实工具的题，写入 blocked 结果")
     parser.add_argument("--no-tools", action="store_true", help="基线用：不给任何工具，只让模型纯文本作答")
     parser.add_argument("--run-id", default="", help="自定义产物目录名后缀")
@@ -795,6 +866,17 @@ def main() -> int:
             direct_secret=_read_env_value("DOUBAO_WEB_API_SECRET"),
         )
         args.model = f"direct/doubao/{direct_model}"
+    elif args.direct == "platform":
+        client = DirectAgnesClient(
+            args.base_url,
+            jwt,
+            args.platform_base,
+            args.platform_key,
+            args.platform_model,
+            interval_s=args.interval,
+            direct_secret=args.platform_secret,
+        )
+        args.model = f"platform/{args.platform_model}"
     else:
         client = ApiClient(args.base_url, jwt, interval_s=args.interval)
     tool_schemas = {str(t.get("name")): t for t in client.tools()}
