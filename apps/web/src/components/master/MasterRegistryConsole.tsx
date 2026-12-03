@@ -246,7 +246,7 @@ function ApprovalConfirmDialog({
       aria-modal="true"
       aria-labelledby="approval-delete-title"
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-elevation-lg">
+      <div className="w-full max-w-md rounded-lg border border-master-line bg-master-canvas p-5 shadow-elevation-lg">
         <div className="flex items-start gap-2 pr-2">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
@@ -256,35 +256,35 @@ function ApprovalConfirmDialog({
             >
               确认删除
             </h2>
-            <p className="mt-3 text-[13px] leading-6 text-muted-foreground">
+            <p className="mt-3 text-[13px] leading-6 text-master-ink-muted">
               将删除「{name || '这个智能体'}」，删除后不能恢复。
             </p>
             {approval?.requestedAt && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-[11px] text-master-ink-muted">
                 发起于 {formatWhen(approval.requestedAt).replace(' 前', '')}
                 {approval.definitionVersion ? ` · 定义版本 v${approval.definitionVersion}` : ''}
               </p>
             )}
             {reason && (
-              <p className="mt-1 break-words text-[11px] text-muted-foreground">
+              <p className="mt-1 break-words text-[11px] text-master-ink-muted">
                 发起原因：{reason}
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-4 rounded-md border border-border bg-foreground/[0.03] px-3 py-2.5">
-          <p className="text-[12px] font-medium text-foreground">
+        <div className="mt-4 rounded-md border border-master-line bg-foreground/[0.03] px-3 py-2.5">
+          <p className="text-[12px] font-medium text-master-ink">
             {impactSummary(approval?.impactSnapshot)}
           </p>
           {details.length > 0 ? (
-            <ul className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-muted-foreground">
+            <ul className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-master-ink-muted">
               {details.map((item, index) => (
                 <li key={`${index}-${item}`}>· {item}</li>
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+            <p className="mt-1 text-[11px] leading-5 text-master-ink-muted">
               删除前会再检查一次，新的引用会挡住这次操作。
             </p>
           )}
@@ -295,7 +295,7 @@ function ApprovalConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-7 rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
+            className="h-7 rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             稍后处理
           </button>
@@ -303,7 +303,7 @@ function ApprovalConfirmDialog({
             type="button"
             onClick={onReject}
             disabled={busy}
-            className="h-7 rounded-md border border-border bg-background px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
+            className="h-7 rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </button>
