@@ -48,6 +48,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
@@ -72,12 +73,32 @@ from ..middleware.llm_metrics import (
 logger = logging.getLogger(__name__)
 
 
+def _iso_utc(ts: float) -> str | None:
+    """秒级时间戳 → ISO-8601(UTC)；0/负数一律当「从未发生」。"""
+    if ts <= 0:
+        return None
+    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+
+
+def _clip_error(error: str | None, limit: int = 200) -> str | None:
+    """错误文本进快照/日志前截断：只留一行，不带换行，避免日志被注入成多行。"""
+    if not error:
+        return None
+    return str(error).replace("\r", " ").replace("\n", " ")[:limit]
+
+
 class ComboStrategy(StrEnum):
     """Combo 路由策略。"""
 
     PRIORITY = "priority"  # 按预定义链顺序 fallback(对齐 OmniRoute)
     CHEAPEST = "cheapest"  # 按价格升序选可用 provider(超越 OmniRoute)
     FUSION = "fusion"  # 并发调用 + judge 票决(超越 OmniRoute)
+
+
+# W1-3 主档 SLA：按链路位置给分层超时预算（主档 60s / 备档 45s / 兜底 30s）。
+# 只作为“调用方没显式给 timeout 时的兜底”；显式 timeout 永远优先。
+TIER_LABELS: tuple[str, ...] = ("primary", "backup", "guard")
+TIER_TIMEOUT_SECONDS: tuple[float, ...] = (60.0, 45.0, 30.0)
 
 
 @dataclass
@@ -105,6 +126,10 @@ class ComboChain:
     description: str = ""
     judge_mode: str = "merge"  # "merge" | "vote"
     max_concurrency: int = 5
+    # W1-3b 档内重试：同一 provider 失败（非 429）时先原地重试，不立刻降档。
+    # 429/配额类不重试——冷却期内重打同一个 key 只会再吃一次 429。
+    retry_attempts: int = 0
+    retry_backoff_seconds: float = 1.0
 
 
 @dataclass
@@ -117,6 +142,7 @@ class ComboFallbackRecord:
     success: bool
     duration_ms: float = 0.0
     error: str | None = None
+    at: float = 0.0  # 发生时间（epoch 秒）；0 表示旧记录未打点
 
 
 @dataclass
@@ -151,11 +177,18 @@ class ProviderHealthState:
         return max(0.0, self.cooldown_seconds - (now - self.last_429_at))
 
     def mark_429(self) -> None:
-        """标记 429(配额耗尽)。"""
+        """标记 429/配额耗尽。
+
+        指数退避 60s→1800s；连续 3 次及以上额外保底 10 分钟——
+        主档连挂 3 次后 4 分钟的冷却仍可能被下一个请求撞上，属无效重试。
+        """
         self.last_429_at = time.time()
         self.consecutive_failures += 1
         # 指数退避:连续失败越多,冷却越久(上限 30 分钟)
         self.cooldown_seconds = min(60.0 * (2 ** (self.consecutive_failures - 1)), 1800.0)
+        # 连续 3 次 402/429/配额类失败 → 至少 10 分钟不再打（W1-3 第一段）
+        if self.consecutive_failures >= 3:
+            self.cooldown_seconds = max(self.cooldown_seconds, 600.0)
 
     def mark_success(self) -> None:
         """标记成功(重置计数)。"""
@@ -290,6 +323,33 @@ class ComboRouter:
         else:
             max_concurrency = max_concurrency_raw
 
+        retry_raw = config.get("retry_attempts", 0)
+        if (
+            not isinstance(retry_raw, int)
+            or isinstance(retry_raw, bool)
+            or retry_raw < 0
+            or retry_raw > 3
+        ):
+            logger.warning(
+                "Combo '%s' retry_attempts 无效: %r,降级为 0", name, retry_raw
+            )
+            retry_attempts = 0
+        else:
+            retry_attempts = retry_raw
+
+        backoff_raw = config.get("retry_backoff_seconds", 1.0)
+        if (
+            not isinstance(backoff_raw, (int, float))
+            or isinstance(backoff_raw, bool)
+            or backoff_raw < 0
+        ):
+            logger.warning(
+                "Combo '%s' retry_backoff_seconds 无效: %r,降级为 1.0", name, backoff_raw
+            )
+            retry_backoff = 1.0
+        else:
+            retry_backoff = float(backoff_raw)
+
         self._combos[name] = ComboChain(
             name=name,
             strategy=strategy,
@@ -298,6 +358,8 @@ class ComboRouter:
             description=config.get("description", ""),
             judge_mode=judge_mode,
             max_concurrency=max_concurrency,
+            retry_attempts=retry_attempts,
+            retry_backoff_seconds=retry_backoff,
         )
         self._publish_strategy_configs_metric()
 
@@ -436,44 +498,80 @@ class ComboRouter:
         last_error: str | None = None
         for i, provider in enumerate(chain):
             start = time.time()
-            try:
-                # 透传 _skip_fallback=True 防止 llm_gateway 内部 FallbackRouter 递归
-                result = await llm_gateway.complete(
-                    messages, model=provider, _skip_fallback=True, **kwargs
-                )
-                if not result.get("error"):
-                    # 成功:标记 provider 健康 + 刷新健康快照 + 记录 metric
-                    self._mark_leg_ok(provider)
-                    if i > 0:  # i=0 是 primary 成功,不算 fallback
-                        self._record_fallback(
-                            primary_model=primary or chain[0],
-                            backup_model=provider,
-                            reason="recovered",
-                            success=True,
-                            duration_ms=(time.time() - start) * 1000,
-                        )
-                    return result
-                last_error = result.get("error_message") or result.get("error")
-                # 检查是否 429(配额耗尽)
-                if self._is_rate_limit_error(result):
-                    self._mark_leg_429(provider, error_text=str(last_error or ""))
-            except Exception as e:
-                last_error = str(e)
-                if self._is_rate_limit_exception(e):
-                    self._mark_leg_429(provider, exc=e)
-                # 记录 fallback 触发
-                if i > 0 or primary:
-                    self._record_fallback(
-                        primary_model=primary or chain[0],
-                        backup_model=provider,
-                        reason=classify_fallback_reason(e),
-                        success=False,
-                        duration_ms=(time.time() - start) * 1000,
-                        error=last_error,
-                    )
-                continue
+            tier_index = min(i, len(TIER_LABELS) - 1)
+            tier_label = TIER_LABELS[tier_index]
+            tier_timeout = TIER_TIMEOUT_SECONDS[tier_index]
+            attempts = 1 + combo.retry_attempts
+            provider_error: str | None = None
+            provider_rate_limited = False
+            provider_reason: str | None = None
 
-        return {"content": "", "error": f"combo '{combo_name}' all providers failed: {last_error}"}
+            for attempt in range(attempts):
+                call_kwargs = dict(kwargs)
+                # 显式 timeout 优先；未给时才用档位预算，避免覆盖调用方的长任务预算。
+                call_kwargs.setdefault("timeout", tier_timeout)
+                try:
+                    # 透传 _skip_fallback=True 防止 llm_gateway 内部 FallbackRouter 递归
+                    result = await llm_gateway.complete(
+                        messages, model=provider, _skip_fallback=True, **call_kwargs
+                    )
+                    if not result.get("error"):
+                        # 成功:标记 provider 健康 + 刷新健康快照 + 记录 metric
+                        self._mark_leg_ok(provider)
+                        result["_ihui_tier"] = tier_label
+                        result["_ihui_tier_index"] = tier_index
+                        result["_ihui_tier_timeout_s"] = tier_timeout
+                        if attempts > 1:
+                            result["_ihui_tier_attempt"] = attempt + 1
+                        if i > 0:  # i=0 是 primary 成功,不算 fallback
+                            self._record_fallback(
+                                primary_model=primary or chain[0],
+                                backup_model=provider,
+                                reason="recovered",
+                                success=True,
+                                duration_ms=(time.time() - start) * 1000,
+                            )
+                        return result
+                    provider_error = result.get("error_message") or result.get("error")
+                    # 检查是否 429(配额耗尽)
+                    provider_rate_limited = self._is_rate_limit_error(result)
+                    provider_reason = "rate_limit" if provider_rate_limited else "api_error"
+                    if provider_rate_limited:
+                        self._mark_leg_429(provider, error_text=str(provider_error or ""))
+                        # 429 不进档内重试：冷却期内重打同一个 key 只会再吃一次 429。
+                        break
+                except Exception as e:
+                    provider_error = str(e)
+                    provider_rate_limited = self._is_rate_limit_exception(e)
+                    provider_reason = classify_fallback_reason(e)
+                    if provider_rate_limited:
+                        self._mark_leg_429(provider, exc=e)
+                        break
+
+                # 非 429 的瞬时失败：还有剩余次数就退避后原地重试
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(combo.retry_backoff_seconds * (attempt + 1))
+
+            last_error = provider_error
+            # 非异常型/异常型失败统一进降级台账：只有整档重试都失败才记一条，
+            # 档内重试成功不冒充降级。
+            if i > 0 or primary:
+                self._record_fallback(
+                    primary_model=primary or chain[0],
+                    backup_model=provider,
+                    reason=provider_reason or ("rate_limit" if provider_rate_limited else "api_error"),
+                    success=False,
+                    duration_ms=(time.time() - start) * 1000,
+                    error=str(last_error or ""),
+                )
+
+        return {
+            "content": "",
+            "error": f"combo '{combo_name}' all providers failed: {last_error}",
+            "_ihui_tier": "failed",
+            "_ihui_tier_index": -1,
+            "_ihui_tier_timeout_s": TIER_TIMEOUT_SECONDS[-1],
+        }
 
     async def _route_fusion(
         self,
@@ -504,8 +602,11 @@ class ComboRouter:
 
         async def _call_with_limit(provider: str) -> dict[str, Any]:
             async with semaphore:
+                provider_index = min(chain.index(provider), len(TIER_TIMEOUT_SECONDS) - 1)
+                call_kwargs = dict(kwargs)
+                call_kwargs.setdefault("timeout", TIER_TIMEOUT_SECONDS[provider_index])
                 return await llm_gateway.complete(
-                    messages, model=provider, _skip_fallback=True, **kwargs
+                    messages, model=provider, _skip_fallback=True, **call_kwargs
                 )
 
         # 2. 并发调用
@@ -863,11 +964,50 @@ class ComboRouter:
             reason=reason,
             success=success,
             duration_ms=duration_ms,
-            error=error,
+            error=_clip_error(error),
+            at=time.time(),
         )
         self._fallback_history.append(record)
         if len(self._fallback_history) > self._max_history:
             self._fallback_history = self._fallback_history[-self._max_history:]
+
+        # 结构化单行日志：运维按 event=model_fallback 直接检索，
+        # 不落 prompt/密钥，错误只留一行 200 字符（截断在 _clip_error）。
+        try:
+            payload = json.dumps(
+                {
+                    "event": "model_fallback",
+                    "primary": primary_model,
+                    "backup": backup_model,
+                    "reason": reason,
+                    "success": success,
+                    "durationMs": round(float(duration_ms), 1),
+                    "error": record.error,
+                },
+                ensure_ascii=False,
+            )
+            if success:
+                logger.info("model_fallback %s", payload)
+            else:
+                logger.warning("model_fallback %s", payload)
+        except Exception as log_err:  # noqa: BLE001 - 观测失败不得影响路由
+            logger.debug("fallback 日志序列化失败(忽略): %s", log_err)
+
+        # W1-1b(2026-12-02):异步落一份跨进程台账。没有事件循环(同步脚本/单测)时
+        # 自动跳过;DB 不可用由台账模块自行冷却,这里绝不阻塞路由。
+        try:
+            from .model_fallback_events import schedule_record
+
+            schedule_record(
+                primary_model=primary_model,
+                backup_model=backup_model,
+                reason=reason,
+                success=success,
+                duration_ms=duration_ms,
+                error=record.error,
+            )
+        except Exception as ledger_err:  # noqa: BLE001
+            logger.debug("fallback 台账调度失败(忽略): %s", ledger_err)
 
         # Prometheus metric 埋点(失败不阻塞业务)
         try:
@@ -957,15 +1097,126 @@ class ComboRouter:
             names.update(combo.chain)
         return names
 
+    def resolve_model_tier(self, model: str | None) -> tuple[str, int, float]:
+        """按模型在 combo 链中的位置解析档位。
+
+        返回 ``(label, index, timeout_seconds)``；找不到时按主档处理。
+        仅做内存查表，不探活、不改状态。
+        """
+        if model:
+            for combo in self._combos.values():
+                if model in combo.chain:
+                    index = min(combo.chain.index(model), len(TIER_LABELS) - 1)
+                    return TIER_LABELS[index], index, TIER_TIMEOUT_SECONDS[index]
+        return TIER_LABELS[0], 0, TIER_TIMEOUT_SECONDS[0]
+
+    def get_model_tier_snapshot(self, limit: int = 20) -> dict[str, Any]:
+        """只读快照：有几档、哪档在冷却、最近为什么降级。
+
+        纪律：不触发探活、不改路由状态、不包含 prompt/密钥。供
+        ``/health/model-tiers`` 与运维看板使用；limit 只影响返回的最近记录条数，
+        不影响内存历史（内存上限由 ``_max_history`` 管）。
+        """
+        now = time.time()
+        safe_limit = max(1, min(int(limit or 20), 200))
+        legs: dict[str, dict[str, Any]] = {}
+        legs_in_cooldown = 0
+        legs_quota_suspect = 0
+        for provider in sorted(self._known_leg_names()):
+            state = self._health.get(provider)
+            if state is None:
+                legs[provider] = {
+                    "in_cooldown": False,
+                    "cooldown_remaining_seconds": 0.0,
+                    "consecutive_failures": 0,
+                    "quota_state": POOL_QUOTA_STATE_NO_EVIDENCE,
+                    "last_429_at": None,
+                    "last_success_at": None,
+                }
+                continue
+            cooling = state.is_in_cooldown(now)
+            if cooling:
+                legs_in_cooldown += 1
+            if state.quota_suspect:
+                quota_state = POOL_QUOTA_STATE_SUSPECT
+                legs_quota_suspect += 1
+            elif state.last_success_at > 0.0:
+                quota_state = POOL_QUOTA_STATE_OK
+            else:
+                quota_state = POOL_QUOTA_STATE_NO_EVIDENCE
+            legs[provider] = {
+                "in_cooldown": cooling,
+                "cooldown_remaining_seconds": round(state.cooldown_remaining_seconds(now), 1),
+                "consecutive_failures": state.consecutive_failures,
+                "quota_state": quota_state,
+                "last_429_at": _iso_utc(state.last_429_at),
+                "last_success_at": _iso_utc(state.last_success_at),
+            }
+
+        history = self._fallback_history[-safe_limit:]
+        by_reason: dict[str, int] = {}
+        for record in history:
+            by_reason[record.reason] = by_reason.get(record.reason, 0) + 1
+        recent = [
+            {
+                "primary": record.primary_model,
+                "backup": record.backup_model,
+                "reason": record.reason,
+                "success": record.success,
+                "duration_ms": round(float(record.duration_ms), 1),
+                "error": record.error,
+                "at": _iso_utc(record.at),
+            }
+            for record in reversed(history)
+        ]
+
+        combos = [
+            {
+                "name": combo.name,
+                "strategy": combo.strategy.value,
+                "chain": list(combo.chain),
+                "judge": combo.judge,
+                "judge_mode": combo.judge_mode,
+                "description": combo.description,
+            }
+            for combo in sorted(self._combos.values(), key=lambda item: item.name)
+        ]
+
+        return {
+            "generated_at": _iso_utc(now),
+            "summary": {
+                "legs_total": len(legs),
+                "legs_in_cooldown": legs_in_cooldown,
+                "legs_quota_suspect": legs_quota_suspect,
+                "fallbacks_in_window": len(history),
+                "last_fallback_at": _iso_utc(history[-1].at) if history else None,
+            },
+            "combos": combos,
+            "legs": legs,
+            "fallbacks": {
+                "window": len(history),
+                "by_reason": by_reason,
+                "recent": recent,
+            },
+        }
+
     def get_provider_health(self) -> dict[str, dict[str, Any]]:
-        """获取所有 provider 健康状态(供 Dashboard 展示)。"""
+        """获取所有 provider 健康状态(供 Dashboard 展示)。
+
+        2026-12-01 补三项只读字段（quota_suspect/last_success_at/剩余冷却秒），
+        让调用方不必再猜「冷却还要多久」「上次成功是什么时候」；字段只加不改，
+        旧消费方按原键读取行为不变。
+        """
         now = time.time()
         return {
             provider: {
                 "in_cooldown": health.is_in_cooldown(now),
                 "last_429_at": health.last_429_at,
                 "cooldown_seconds": health.cooldown_seconds,
+                "cooldown_remaining_seconds": round(health.cooldown_remaining_seconds(now), 1),
                 "consecutive_failures": health.consecutive_failures,
+                "quota_suspect": health.quota_suspect,
+                "last_success_at": health.last_success_at,
             }
             for provider, health in self._health.items()
         }

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -3896,7 +3896,11 @@ def _effective_context_limit(req: LLMCompleteRequest) -> int:
 
 
 @router.post("/llm/complete", response_model=None)
-async def llm_complete(req: LLMCompleteRequest, request: Request) -> dict[str, Any] | JSONResponse:
+async def llm_complete(
+    req: LLMCompleteRequest,
+    request: Request,
+    response: Response,
+) -> dict[str, Any] | JSONResponse:
     """直接调用 LLM 完成对话(支持 function calling)。"""
     _apply_request_patches(req)
     # 2026-09-13 立:入站模型名官方改写(大小写归一),须在受限模型权限判定前完成,
@@ -3996,6 +4000,12 @@ async def llm_complete(req: LLMCompleteRequest, request: Request) -> dict[str, A
             )
     # 构造透传 kwargs(只透传非 None 的字段)
     kwargs: dict[str, Any] = {}
+    # W1-3：按模型在 combo 链中的位置取档位预算（主 60s / 备 45s / 兜底 30s）。
+    # 显式 timeout 优先；未给时才注入，避免改写调用方自己的长任务预算。
+    from ..services.combo_router import combo_router as _combo_router
+
+    _tier_label, _tier_index, _tier_timeout = _combo_router.resolve_model_tier(req.model)
+    kwargs.setdefault("timeout", _tier_timeout)
     if req.tools is not None:
         kwargs["tools"] = req.tools
     if req.tool_choice is not None:
@@ -4119,6 +4129,8 @@ async def llm_complete(req: LLMCompleteRequest, request: Request) -> dict[str, A
         task = asyncio.create_task(_fire_callback(url, result, req.metadata))
         _pending_callbacks.add(task)
         task.add_done_callback(_pending_callbacks.discard)
+    # W1-3：降级不静默。combo 命中备用/兜底腿时带精确档位；主档直连按模型归属标 primary。
+    response.headers["x-ihui-model-tier"] = str(result.get("_ihui_tier") or _tier_label)
     return result
 
 
@@ -4678,6 +4690,13 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
         {"billing_user_id": _billing_uid, "conversation_id": _billing_conversation_id(req)}
         if _billing_uid
         else {}
+    )
+    # W1-3：流式入口先按请求模型解析档位；真正的降级由流内 fallback 事件带 tier 上报。
+    from ..services.combo_router import TIER_LABELS as _TIER_LABELS
+    from ..services.combo_router import combo_router as _stream_combo_router
+
+    _stream_tier_label, _stream_tier_index, _stream_tier_timeout = (
+        _stream_combo_router.resolve_model_tier(req.model)
     )
     # D130(2026-09-30 立):整条流共用一次档位解析(生效值 + 回落通知)。
     # 算在 gen() 之外:done 帧有三处产出点,它们都闭包读这两个量,不得各算各的。
@@ -5550,6 +5569,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 messages, model=req.model, owner_uuid=owner_uuid,
                                 **_billing_kwargs,
                                 tools=openai_tools, tool_choice="auto",
+                                timeout=_stream_tier_timeout,
                                 # 2026-11-05 立:agent 工具循环首轮也开启逐分片直推,
                                 # 前端 ToolCallCard 在工具入参流式到达时渐进渲染。
                                 # 零破坏:逐片帧为额外 yield,末尾聚合的 tool-call-start 仍照常产出。
@@ -5609,8 +5629,13 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     # 路径的兜底 yield _sse(event_type, event) 行为对齐)。
                                     # D33(2026-09-23 立):fallback 事件同步入收集器,流收尾随
                                     # _fire_callback 落库到 metadata.fallback(与 SSE 同源同字段)。
-                                    fallback_records.append(evt)
-                                    yield _sse(SSE_FALLBACK, evt)
+                                    # W1-3：降级不静默——每条 fallback 事件带上档位标签。
+                                    _tier_evt = dict(evt)
+                                    _tier_idx = min(len(fallback_records) + 1, len(_TIER_LABELS) - 1)
+                                    _tier_evt["tier"] = _TIER_LABELS[_tier_idx]
+                                    _tier_evt["tierIndex"] = _tier_idx
+                                    fallback_records.append(_tier_evt)
+                                    yield _sse(SSE_FALLBACK, _tier_evt)
                                 elif _evt_type == "error":
                                     # 流式错误(与 1113-1119 行一致)
                                     # G-815971:限额/配额收口 ⇒ 本轮续期通道闩死
@@ -5744,6 +5769,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 messages, model=req.model, owner_uuid=owner_uuid,
                                 **_billing_kwargs,
                                 tools=openai_tools, tool_choice="auto",
+                                timeout=_stream_tier_timeout,
                                 # 2026-11-05 立:agent 工具循环后续轮也开启逐分片直推。
                                 tool_call_args_stream=True,
                             ):
@@ -5797,8 +5823,13 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     # fallback 事件同样被静默丢弃,原样转发给前端。
                                     # D33(2026-09-23 立):fallback 事件同步入收集器,流收尾随
                                     # _fire_callback 落库到 metadata.fallback(与 SSE 同源同字段)。
-                                    fallback_records.append(evt)
-                                    yield _sse(SSE_FALLBACK, evt)
+                                    # W1-3：降级不静默——每条 fallback 事件带上档位标签。
+                                    _tier_evt = dict(evt)
+                                    _tier_idx = min(len(fallback_records) + 1, len(_TIER_LABELS) - 1)
+                                    _tier_evt["tier"] = _TIER_LABELS[_tier_idx]
+                                    _tier_evt["tierIndex"] = _tier_idx
+                                    fallback_records.append(_tier_evt)
+                                    yield _sse(SSE_FALLBACK, _tier_evt)
                                 elif _evt_type == "error":
                                     # 流式错误(与第一轮一致)
                                     # G-815971:限额/配额收口 ⇒ 本轮续期通道闩死
@@ -7802,6 +7833,8 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             # 删掉这两行 = 前端选了档而上游收不到,界面仍一切正常(票第 8 栏的静默失效本体)。
             if _reasoning_effort_effective is not None:
                 _native_fc_kwargs["reasoning_effort"] = _reasoning_effort_effective
+            # W1-3：原生 FC 直连通道也带档位超时预算；显式 timeout 优先。
+            _native_fc_kwargs.setdefault("timeout", _stream_tier_timeout)
             # 2026-09-03 修复(agent 通道污染):原生 FC 本轮是否已发出 tool-call-start。
             # agent 场景模型常返回 tool_calls + 0 content,下方空回复兜底若不排除该情况,
             # 会往流里插一条"抱歉,未能生成有效回复"假文案,被 CLI 存入 assistant 消息回传 provider,污染上下文。
@@ -8304,6 +8337,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",  # 禁用 Nginx 缓冲,确保实时流式
+            "x-ihui-model-tier": str(_stream_tier_label),
         },
     )
 
