@@ -37,7 +37,7 @@ dependencies = [
     "tenacity>=9.1.0",
     "structlog>=26.1.0",
     "tiktoken>=0.13.0",
-    "numpy>=2.4.0",
+    # onnxruntime 1.18.1 的上游约束是 numpy>=1.21.6,<2.0;写 >=2.4 会让 uv 无解\n    # (2026-12-03 CI test-python 实测)。工具面只用基础数组能力,钉 1.26 与 OCR 引擎同代。\n    "numpy>=1.26,<2.0",
     "prometheus-fastapi-instrumentator>=8.1.0",
     "pyjwt>=2.13.0",
     "opentelemetry-sdk>=1.44.0",
