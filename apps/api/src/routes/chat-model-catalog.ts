@@ -26,9 +26,32 @@ import {
 } from '../services/relay-account-pool-service.js'
 import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.js'
 import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
+import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
+export type ChatModelPoolScope = 'personal' | 'ops'
+
+/** 一条接入通道(平台 id / 某平台号池 id),聚合行内部展开用 */
+export interface ChatModelRoute {
+  id: string
+  channel: ChatModelChannel
+  provider: string
+  name?: string
+  pool_scope?: ChatModelPoolScope
+  bare_model?: string
+  account_count?: number
+  source?: 'preset' | 'upstream'
+  points_multiplier?: number
+  context_length?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  /** 该通道自己的健康结论:平台通道可能额度耗尽,同行的号池通道仍可用 */
+  health_status?: string
+  health_error?: string
+  health_reason?: string
+  verified?: boolean
+}
 
 export interface ChatModelCatalogItem {
   id: string
@@ -54,6 +77,19 @@ export interface ChatModelCatalogItem {
   account_count?: number
   /** 号池行来源:preset=登记行,upstream=上游清单现拉 */
   source?: 'preset' | 'upstream'
+  /**
+   * 2026-12-03 立:模型身份键(裸名+区)。选择器按它把同名多渠道聚成一行;
+   * 不同接入端口(trae/workbuddy/…)不再是不同模型。
+   */
+  model_key?: string
+  /** 裸上游名(已剥平台前缀与区段) */
+  bare_model?: string
+  /** 号池归属档;聚合行跨档时缺省(展开 routes 各自带) */
+  pool_scope?: ChatModelPoolScope
+  /** 该模型可用的全部接入通道(平台 + 各号池平台),顺序:平台 > 本人号池 > 运营池 */
+  routes?: ChatModelRoute[]
+  /** 接入通道数 */
+  route_count?: number
   [key: string]: unknown
 }
 
@@ -69,28 +105,40 @@ function asNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-function mapPlatformModel(raw: Record<string, unknown>): ChatModelCatalogItem | null {
+function mapPlatformModel(
+  raw: Record<string, unknown>,
+  knownVendorCodes?: ReadonlySet<string>,
+): ChatModelCatalogItem | null {
   const id = asString(raw.id) ?? asString(raw.model) ?? asString(raw.name)
   if (!id) return null
+  const provider = asString(raw.provider) ?? 'unknown'
+  const identity = poolModelIdentity(provider, id, knownVendorCodes)
   return {
     ...raw,
     id,
     name: asString(raw.name) ?? id,
-    provider: asString(raw.provider) ?? 'unknown',
+    provider,
     channel: 'platform',
     context_length: asNumber(raw.context_length) ?? 0,
     input_price: asNumber(raw.input_price) ?? 0,
+    model_key: identity.key,
+    bare_model: identity.bareModel,
   }
 }
 
 function mapPoolModel(
   item: UserPoolModelItem & { reasoning_efforts?: string[] },
+  knownVendorCodes?: ReadonlySet<string>,
 ): ChatModelCatalogItem {
+  const identity = poolModelIdentity(item.provider, item.id, knownVendorCodes)
   return {
     id: item.id,
     name: item.name,
     provider: item.provider,
     channel: 'pool',
+    pool_scope: item.poolScope,
+    model_key: identity.key,
+    bare_model: identity.bareModel,
     // 2026-12-03:号池登记行已有 context_length 和真实价;上游补缺行没有登记值时
     // 才回落 0/缺省,前端据 undefined 不显示价格,不再把全表当"免费/无窗口"。
     context_length: item.contextLength ?? 0,
@@ -113,6 +161,84 @@ function mapPoolModel(
     account_count: item.accountCount,
     source: item.source,
   }
+}
+
+/** 单条 route 只留选择器需要的传输/定价字段,避免把整行元数据递归进 routes */
+function toRoute(item: ChatModelCatalogItem): ChatModelRoute {
+  return {
+    id: item.id,
+    channel: item.channel,
+    provider: item.provider,
+    name: item.name,
+    ...(item.pool_scope ? { pool_scope: item.pool_scope } : {}),
+    ...(item.bare_model ? { bare_model: item.bare_model } : {}),
+    ...(item.account_count !== undefined ? { account_count: item.account_count } : {}),
+    ...(item.source ? { source: item.source } : {}),
+    ...(item.points_multiplier !== undefined ? { points_multiplier: item.points_multiplier } : {}),
+    ...(item.context_length ? { context_length: item.context_length } : {}),
+    ...(item.inputPricePerMillion !== undefined
+      ? { inputPricePerMillion: item.inputPricePerMillion }
+      : {}),
+    ...(item.outputPricePerMillion !== undefined
+      ? { outputPricePerMillion: item.outputPricePerMillion }
+      : {}),
+    ...(item.health_status ? { health_status: item.health_status } : {}),
+    ...(item.health_error ? { health_error: item.health_error } : {}),
+    ...(item.health_reason ? { health_reason: item.health_reason } : {}),
+    ...(item.verified !== undefined ? { verified: item.verified } : {}),
+  }
+}
+
+function routeRank(route: ChatModelRoute): number {
+  if (route.channel === 'platform') return 0
+  return route.pool_scope === 'personal' ? 1 : 2
+}
+
+/**
+ * 2026-12-03 立:一个模型键聚一行。
+ * 旧行为是「同 id 平台行优先,号池行丢掉」,结果同名模型在不同端口各出一条;
+ * 现在平台与号池通道都挂到同一行,发送端按 routes 选通道。
+ * 顶层 id 仍取一条真实句柄(优先平台,其次本人号池,再运营池),旧客户端零破坏。
+ */
+function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[] {
+  const groups = new Map<string, ChatModelCatalogItem[]>()
+  for (const route of routes) {
+    const key = route.model_key ?? `${route.channel}|${route.id.toLowerCase()}`
+    const list = groups.get(key) ?? []
+    list.push(route)
+    groups.set(key, list)
+  }
+
+  const out: ChatModelCatalogItem[] = []
+  for (const [key, list] of groups) {
+    const sorted = [...list].sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
+    const platform = sorted.find((row) => row.channel === 'platform')
+    const preferred = platform ?? sorted[0]!
+    const poolRoutes = sorted.filter((row) => row.channel === 'pool')
+    const scopes = new Set(poolRoutes.map((row) => row.pool_scope).filter(Boolean))
+    const accountCount = poolRoutes.reduce((sum, row) => sum + (row.account_count ?? 0), 0)
+    out.push({
+      ...preferred,
+      id: preferred.id,
+      model_key: key,
+      bare_model: preferred.bare_model,
+      pool_scope:
+        poolRoutes.length > 0 && scopes.size === 1
+          ? (poolRoutes[0]!.pool_scope as ChatModelPoolScope)
+          : undefined,
+      account_count: poolRoutes.length > 0 ? accountCount : undefined,
+      routes: sorted.map(toRoute),
+      route_count: sorted.length,
+    })
+  }
+
+  // 平台行保持原顺序,号池独有行追加在后(与旧合并顺序一致)
+  out.sort((a, b) => {
+    const ap = a.channel === 'platform' ? 0 : 1
+    const bp = b.channel === 'platform' ? 0 : 1
+    return ap - bp
+  })
+  return out
 }
 
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
@@ -157,56 +283,93 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
     const withPoints = await attachPointsMultiplier(rawModels)
     const platformRows = Array.isArray(withPoints) ? withPoints : []
+    // 厂商 code 集合来自平台目录:号池 id 形如 `<端口>/<厂商>/<模型>` 时,
+    // 只剥这层已知厂商前缀,才能与平台腿的 `<厂商>/<模型>` 对齐成同一个模型键。
+    const knownVendorCodes = new Set<string>()
+    for (const row of platformRows) {
+      const provider = asString(asRecord(row)?.provider)
+      if (provider) knownVendorCodes.add(provider.toLowerCase())
+    }
 
-    const models: ChatModelCatalogItem[] = []
-    const seen = new Set<string>()
+    const rawRoutes: ChatModelCatalogItem[] = []
+    const routeSeen = new Set<string>()
     for (const row of platformRows) {
       const obj = asRecord(row)
       if (!obj) continue
       const id = asString(obj.id) ?? asString(obj.model) ?? asString(obj.name)
       if (!id) continue
       if (!admin && isRestrictedModel(id)) continue
-      const mapped = mapPlatformModel(obj)
-      if (!mapped || seen.has(mapped.id)) continue
-      seen.add(mapped.id)
-      models.push(mapped)
+      const mapped = mapPlatformModel(obj, knownVendorCodes)
+      if (!mapped) continue
+      const key = `${mapped.channel}|${mapped.id}`
+      if (routeSeen.has(key)) continue
+      routeSeen.add(key)
+      rawRoutes.push(mapped)
     }
 
     try {
       // 2026-12-03:目录可见面 = 执行面。转发器对任何登录用户都开放运营池/共享池,
       // 不能只给管理员开;否则普通用户看得到平台行、看不到自己实际能用的号池行。
       // 管理员差异只在平台受限模型过滤,不在号池归属。
-      const poolRows = await listUserPoolModels(userId, { includeOpsPool: true })
+      // splitScopes=true:同一模型在个人池与运营池都有号时各出一条带 poolScope 的路线,
+      // 目录聚合成一行,选择器的切换键才有真实的两档可选面。
+      const poolRows = await listUserPoolModels(userId, {
+        includeOpsPool: true,
+        splitScopes: true,
+      })
       const enriched = attachPoolReasoningEfforts(poolRows)
       for (const item of enriched) {
-        if (!item?.id || seen.has(item.id)) continue
-        seen.add(item.id)
-        models.push(mapPoolModel(item))
+        if (!item?.id) continue
+        const mapped = mapPoolModel(item, knownVendorCodes)
+        const key = `${mapped.channel}|${mapped.pool_scope ?? ''}|${mapped.id}`
+        if (routeSeen.has(key)) continue
+        routeSeen.add(key)
+        rawRoutes.push(mapped)
       }
-      // 目录响应与发送判定共用这份 id 快照:用户选中后立刻发送时不必再跑一遍号池清单。
-      // 只记最终标成 pool 的行(平台优先去重后,同 id 的平台行不应把号池通道带出去)。
-      rememberPoolChatModels(
-        userId,
-        models.filter((model) => model.channel === 'pool').map((model) => model.id),
-      )
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
+    }
+
+    const models = aggregateCatalog(rawRoutes)
+    try {
+      // 目录响应与发送判定共用这份通道快照:用户选中后立刻发送时不必再跑一遍号池清单。
+      // 记全部号池路线(含被平台行聚合进去的),发送端才能按 poolScope 跨端口选号。
+      const poolRoutes = rawRoutes.filter((route) => route.channel === 'pool')
+      rememberPoolChatModels(
+        userId,
+        poolRoutes.map((route) => ({
+          id: route.id,
+          provider: route.provider,
+          bareModel: route.bare_model ?? route.id,
+          poolScope: (route.pool_scope ?? 'ops') as PoolScope,
+        })),
+      )
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 记录号池通道快照失败(不影响本轮目录)')
     }
 
     if (!platformOk && models.length === 0) {
       return reply.status(502).send(error(502, '模型目录暂时不可用'))
     }
 
-    // 平台判死清单只约束平台行:号池与平台可能同 id 但走的是用户自己的 key,
-    // 平台的 quota/auth 结论不能跨通道把号池行也标死。平台行优先去重后,同 id
-    // 仍在 poolIds 里的就是「平台没有、号池独有」的行,必须从 unavailable 摘掉。
-    const poolIds = new Set(models.filter((m) => m.channel === 'pool').map((m) => m.id))
+    // 平台判死清单只约束「平台通道」:同 id 的号池通道走的是用户自己的 key,
+    // 平台的 quota/auth 结论不能跨通道把号池行也标死。
+    // 但平台腿自己的判死要保留 —— 选择器据此把该通道降级,首选可用的号池腿。
+    const platformRouteIds = new Set<string>()
+    const poolRouteIds = new Set<string>()
+    for (const model of models) {
+      for (const route of model.routes ?? []) {
+        if (route.channel === 'platform') platformRouteIds.add(route.id)
+        else poolRouteIds.add(route.id)
+      }
+    }
     const rawUnavailable = Array.isArray(payload.unavailable) ? payload.unavailable : []
     const unavailable = rawUnavailable.filter((row) => {
       const obj = asRecord(row)
       const id = obj ? asString(obj.id) : undefined
-      return !(id && poolIds.has(id))
+      // 只属于号池的 id:平台判死清单里的同名条目是上游平台的结论,不适用。
+      return !(id && poolRouteIds.has(id) && !platformRouteIds.has(id))
     })
 
     // 平台目录失败时 default 不能继续指向 'auto'(auto 仍要平台路由),否则降级态

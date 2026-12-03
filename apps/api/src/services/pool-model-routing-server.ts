@@ -3,54 +3,182 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 服务端号池模型判定(2026-12-02 立,替代前端 sessionStorage 登记集)。
+ * 服务端号池模型判定(2026-12-02 立,2026-12-03 扩成「通道快照」)。
  *
- * 只回答一件事:「这个 model 值,是否真的在当前用户名下的统一号池目录里」。
- * - 目录 = `/api/chat/models` 同一份号池清单:本人池 ∪ 运营池 ∪ 他人共享到运营池;
- * - 必须 id 逐字命中清单行。不能只凭 `<平台>/<上游模型>` 前缀 + 有账号就放行 ——
- *   那会让客户端拿一个当前目录根本没有的上游模型名走号池腿(上游 404 是小事,
- *   更坏的是把号池账号当成任意模型的代理);
- * - 清单取不到/异常 ⇒ fail-closed,不认号池,避免把通道判定变成猜。
+ * 回答两件事:
+ * 1. 「这个 model 值是否真的在当前用户可用的号池目录里」(isPoolChatModel);
+ * 2. 「这个裸模型名背后有哪些接入端口」(poolProvidersForBareModel)—— 同一模型名
+ *    在 trae/workbuddy/... 都有号时,一次选号就能跨端口调度,而不是一端口一模型名。
  *
- * 注意:本函数只做「通道归属」判定;模型是否可用由清单的 verified/fail-closed 保证。
+ * 目录 = `/api/chat/models` 同一份号池清单:本人池 ∪ 运营池 ∪ 他人共享到运营池。
+ * 必须逐字命中清单;清单取不到/异常 ⇒ fail-closed,不猜通道。
  */
 import { listUserPoolModels } from './relay-account-pool-service.js'
+import { poolModelIdentity, type PoolScope } from './pool-model-identity.js'
+
+/** 目录回填的一条号池通道;bareModel 已剥平台前缀,仍是请求侧的真实上游名 */
+export interface PoolChatRouteSnapshot {
+  id: string
+  provider: string
+  bareModel: string
+  poolScope: PoolScope
+}
+
+interface ScopedRoute {
+  provider: string
+  scope: PoolScope
+}
 
 interface PoolCatalogCacheEntry {
   expiresAt: number
+  /** 所有可发送句柄(平台前缀 id 与裸名都登记,后者用于跨端口选号) */
   ids: Set<string>
+  /** 精确句柄(带平台前缀的 id)→ 该句柄自己的归属档,避免拿裸名键误判 */
+  byId: Map<string, ScopedRoute[]>
+  /** 归一模型键/小写裸名 → 可接入端口 */
+  byModel: Map<string, ScopedRoute[]>
 }
 
-/** 目录接口刚下发的号池 id 快照;发送时优先命中,避免每条消息都重跑一遍号池清单。 */
+/** 目录接口刚下发的号池通道快照;发送时优先命中,避免每条消息都重跑一遍号池清单。 */
 const poolCatalogCache = new Map<string, PoolCatalogCacheEntry>()
 const POOL_CATALOG_CACHE_TTL_MS = 5 * 60_000
 const POOL_CATALOG_CACHE_MAX = 1000
 
-/** 目录接口成功后回填(只存 id;模型详情仍由 `/api/chat/models` 唯一提供)。 */
-export function rememberPoolChatModels(userId: string, ids: ReadonlyArray<string>): void {
+function normalizeInputs(
+  input: ReadonlyArray<string> | ReadonlyArray<PoolChatRouteSnapshot>,
+): PoolChatRouteSnapshot[] {
+  const rows: PoolChatRouteSnapshot[] = []
+  for (const item of input) {
+    if (typeof item === 'string') {
+      if (!item) continue
+      rows.push({ id: item, provider: '', bareModel: item, poolScope: 'ops' })
+      continue
+    }
+    if (!item || typeof item.id !== 'string' || !item.id) continue
+    rows.push({
+      id: item.id,
+      provider: item.provider ?? '',
+      bareModel: item.bareModel || item.id,
+      poolScope: item.poolScope === 'personal' ? 'personal' : 'ops',
+    })
+  }
+  return rows
+}
+
+/** 目录接口成功后回填。兼容旧调用:传 string[] 时按运营池、无端口处理(只做 id 判定)。 */
+export function rememberPoolChatModels(
+  userId: string,
+  input: ReadonlyArray<string> | ReadonlyArray<PoolChatRouteSnapshot>,
+): void {
   if (!userId) return
   if (poolCatalogCache.size >= POOL_CATALOG_CACHE_MAX && !poolCatalogCache.has(userId)) {
     const oldest = poolCatalogCache.keys().next().value
     if (oldest !== undefined) poolCatalogCache.delete(oldest)
   }
+  const ids = new Set<string>()
+  const byId = new Map<string, ScopedRoute[]>()
+  const byModel = new Map<string, ScopedRoute[]>()
+  for (const route of normalizeInputs(input)) {
+    ids.add(route.id)
+    const own = { provider: route.provider, scope: route.poolScope }
+    const idRows = byId.get(route.id) ?? []
+    if (!idRows.some((row) => row.provider === own.provider && row.scope === own.scope)) {
+      idRows.push(own)
+    }
+    byId.set(route.id, idRows)
+    const identity = poolModelIdentity(route.provider, route.id)
+    const keys = new Set<string>([
+      identity.key,
+      route.id.trim().toLowerCase(),
+      route.bareModel.trim().toLowerCase(),
+    ])
+    for (const key of keys) {
+      if (!key) continue
+      const list = byModel.get(key) ?? []
+      if (!list.some((row) => row.provider === route.provider && row.scope === route.poolScope)) {
+        list.push({ provider: route.provider, scope: route.poolScope })
+      }
+      byModel.set(key, list)
+    }
+  }
   poolCatalogCache.set(userId, {
     expiresAt: Date.now() + POOL_CATALOG_CACHE_TTL_MS,
-    ids: new Set(ids.filter((id) => typeof id === 'string' && id.length > 0)),
+    ids,
+    byId,
+    byModel,
   })
 }
 
-/** 号池目录每次发送前复核;上游清单/分类结果在 relay-account-pool-service 内有 10 分钟缓存。 */
-export async function isPoolChatModel(userId: string, model: string): Promise<boolean> {
-  if (!userId || !model || model === 'auto') return false
+function readSnapshot(userId: string): PoolCatalogCacheEntry | null {
   const cached = poolCatalogCache.get(userId)
-  if (cached && cached.expiresAt > Date.now()) return cached.ids.has(model)
+  if (cached && cached.expiresAt > Date.now()) return cached
+  return null
+}
+
+/**
+ * 这个裸模型名在指定归属档下能接到哪些端口。
+ * 只读目录快照;没有快照返回空(转发器会再走 DB 登记行兜底,绝不凭前缀猜端口)。
+ */
+export function poolProvidersForBareModel(
+  userId: string,
+  bareModel: string,
+  scope?: PoolScope,
+): string[] {
+  const snapshot = readSnapshot(userId)
+  if (!snapshot) return []
+  const key = bareModel.trim().toLowerCase()
+  const rows = snapshot.byModel.get(key) ?? []
+  const providers = new Set<string>()
+  for (const row of rows) {
+    if (!row.provider) continue
+    if (scope && row.scope !== scope) continue
+    providers.add(row.provider)
+  }
+  return [...providers]
+}
+
+/**
+ * 号池目录每次发送前复核。
+ * - 传 scope:必须命中该归属档的通道;
+ * - 不传(旧客户端):任一号池通道命中即可,语义与改动前一致。
+ */
+export async function isPoolChatModel(
+  userId: string,
+  model: string,
+  scope?: PoolScope,
+): Promise<boolean> {
+  if (!userId || !model || model === 'auto') return false
+  const cached = readSnapshot(userId)
+  if (cached) {
+    if (cached.ids.has(model)) {
+      if (!scope) return true
+      const ownRows = cached.byId.get(model) ?? []
+      // 精确句柄必须命中自己的归属档;不能借同名模型的另一档通道放行,
+      // 否则「个人档」可能拿到运营池句柄,发送时再被账号过滤成 404。
+      return ownRows.some((row) => row.scope === scope)
+    }
+    // 聚合行发送的是裸模型名(不带端口前缀),也要认
+    if (cached.byModel.has(model.trim().toLowerCase())) {
+      const rows = cached.byModel.get(model.trim().toLowerCase()) ?? []
+      return scope ? rows.some((row) => row.scope === scope) : rows.length > 0
+    }
+    return false
+  }
   try {
-    const rows = await listUserPoolModels(userId, { includeOpsPool: true })
+    const rows = await listUserPoolModels(userId, {
+      includeOpsPool: true,
+      splitScopes: true,
+    })
     rememberPoolChatModels(
       userId,
-      rows.map((row) => row.id),
+      rows.map((row): PoolChatRouteSnapshot => ({
+        id: row.id,
+        provider: row.provider,
+        bareModel: row.bareModel ?? row.id,
+        poolScope: row.poolScope === 'personal' ? 'personal' : 'ops',
+      })),
     )
-    return rows.some((row) => row.id === model)
+    return isPoolChatModel(userId, model, scope)
   } catch {
     // 目录异常一律不认号池:宁可 409 让用户刷新,也不把请求送进可能不属于他的通道。
     return false

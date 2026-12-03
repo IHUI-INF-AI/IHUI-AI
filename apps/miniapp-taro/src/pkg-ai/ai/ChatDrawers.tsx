@@ -2,10 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useMemo } from 'react'
 import { useI18n } from '@/i18n'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import type { Agent } from '@ihui/api-client'
+import {
+  groupChatModelsByScope,
+  hasPersonalPoolModels,
+  type Agent,
+  type ChatModelPoolScope,
+} from '@ihui/api-client'
+import { cn } from '@ihui/design-tokens'
 import { DrawerComponent, ModelList, type ModelItem } from '@/components'
 import type { ChatMessage } from '@/api'
 // 2026-11-23:历史脏标题兜底 —— 与 web 侧栏、RN 抽屉同一份净化规则(住共享层)。
@@ -49,22 +56,56 @@ export function ModelDrawer({
   models,
   selectedId,
   loading,
+  poolScope = 'ops',
+  onPoolScopeChange,
   onSelect,
 }: {
   visible: boolean
   onClose: () => void
+  /** 服务端统一目录原始行(含 routes);本抽屉按来源档过滤后再交给 ModelList。 */
   models: ModelItem[]
   selectedId: string
   loading: boolean
+  /** 当前来源档:personal=我的号池,ops=平台+运营池。 */
+  poolScope?: ChatModelPoolScope
+  onPoolScopeChange?: (scope: ChatModelPoolScope) => void
   onSelect: (m: ModelItem) => void
 }) {
   const { t } = useI18n()
+  const personalAvailable = useMemo(() => hasPersonalPoolModels(models), [models])
+  // 只显示当前档能走的通道;个人档绝不放平台/运营池行,运营档也绝不放个人号。
+  const visibleModels = useMemo(
+    () => groupChatModelsByScope(models, poolScope),
+    [models, poolScope],
+  )
   return (
     <DrawerComponent visible={visible} onClose={onClose} height="60vh">
       <View className="drawer-header">
         <Text className="drawer-title">{t('ai.chatDrawers.selectModel')}</Text>
       </View>
-      <ModelList models={models} selectedId={selectedId} onSelect={onSelect} loading={loading} />
+      <View className="model-scope-switch" role="radiogroup" aria-label={t('ai.chatDrawers.selectModel')}>
+        <View
+          className={cn('model-scope-option', poolScope === 'personal' && 'model-scope-option-active')}
+          role="radio"
+          aria-checked={poolScope === 'personal'}
+          onClick={() => {
+            if (personalAvailable) onPoolScopeChange?.('personal')
+          }}
+        >
+          <Text className={cn('model-scope-text', !personalAvailable && 'model-scope-text-disabled')}>
+            {t('ai.chatDrawers.poolScopePersonal')}
+          </Text>
+        </View>
+        <View
+          className={cn('model-scope-option', poolScope === 'ops' && 'model-scope-option-active')}
+          role="radio"
+          aria-checked={poolScope === 'ops'}
+          onClick={() => onPoolScopeChange?.('ops')}
+        >
+          <Text className="model-scope-text">{t('ai.chatDrawers.poolScopePlatformOps')}</Text>
+        </View>
+      </View>
+      <ModelList models={visibleModels} selectedId={selectedId} onSelect={onSelect} loading={loading} />
     </DrawerComponent>
   )
 }

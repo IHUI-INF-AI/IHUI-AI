@@ -744,6 +744,9 @@ const chatStreamSchema = z.object({
    *  不信任客户端单方面把平台模型塞进号池腿;缺省(旧客户端)保持原平台腿 ——
    *  号池 id 与平台 id 可能同形,服务端不能只凭字符串反推归属。 */
   channel: z.enum(['platform', 'pool']).optional(),
+  /** 号池归属档(2026-12-03 立):personal=只走我的号池;ops=只走平台+运营池。
+   *  仅 channel='pool' 时生效;缺省(旧客户端)= 原并集(本人∪运营∪共享),零行为变化。 */
+  poolScope: z.enum(['personal', 'ops']).optional(),
   agentId: z.string().optional(),
   materialContent: z.string().optional(),
   /** 当前绑定的本地工作区路径,透传到 ai-service 用于注入项目记忆(CLAUDE.md/AGENTS.md) */
@@ -2209,7 +2212,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       const explicitPlatform = parsed.data.channel === 'platform'
       const poolReady =
         !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
-          ? await isPoolChatModel(request.userId, resolvedModel)
+          ? await isPoolChatModel(request.userId, resolvedModel, parsed.data.poolScope)
           : false
       if (parsed.data.channel === 'pool' && !poolReady) {
         return reply
@@ -2240,6 +2243,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId: request.userId,
+            poolScope: parsed.data.poolScope,
           },
           resolvedModel,
         )
@@ -2306,6 +2310,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         })
         await streamPoolChat(request, reply, {
           model: resolvedModel,
+          poolScope: parsed.data.poolScope,
           messages: finalMessages,
           systemPrompt: poolContext.systemPrompt,
           initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],
@@ -2567,6 +2572,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         knowledgeContext,
         metadata,
         channel,
+        poolScope,
         questionId,
         answer,
       } = parsed.data
@@ -2760,7 +2766,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         const poolReady =
           Boolean(resolvedModel) &&
           Boolean(userId) &&
-          (await isPoolChatModel(userId!, resolvedModel!))
+          (await isPoolChatModel(userId!, resolvedModel!, poolScope))
         if (!poolReady || !resolvedModel || !userId) {
           return reply
             .status(409)
@@ -2778,6 +2784,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId,
+            poolScope,
           },
           resolvedModel,
         )
@@ -2834,6 +2841,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         })
         await streamPoolChat(request, reply, {
           model: resolvedModel,
+          poolScope,
           messages: finalMessages,
           systemPrompt: poolContext.systemPrompt,
           initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],

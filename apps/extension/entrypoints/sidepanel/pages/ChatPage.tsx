@@ -9,6 +9,10 @@ import {
   formatSSEError,
   isAbortError,
   getModelContextCapacity,
+  groupChatModelsByScope,
+  hasPersonalPoolModels,
+  poolScopeForModelId,
+  type ChatModelPoolScope,
   createConversation,
   sendMessage as persistChatMessage,
   branchConversation,
@@ -170,8 +174,16 @@ export default function ChatPage() {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState('')
-  const [models, setModels] = useState<LlmModel[]>(FALLBACK_MODELS)
+  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
   const [model, setModel] = useState<string>(FALLBACK_MODELS[0]!.id)
+  // 2026-12-03 来源档:扩展端与 Web/RN/小程序同一契约,顶部切换「我的号池 / 平台+运营池」,
+  // 目录过滤与发送都只认当前档,个人号与运营号绝不串用。
+  const [poolScope, setPoolScope] = useState<ChatModelPoolScope>('ops')
+  const models = useMemo(
+    () => groupChatModelsByScope(modelsRaw, poolScope),
+    [modelsRaw, poolScope],
+  )
+  const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
   // 2026-12-03 统一目录:扩展端也必须跟随模型行的 channel,不再只当平台模型发。
   const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
   const [notice, setNotice] = useState('')
@@ -300,20 +312,51 @@ export default function ChatPage() {
   // (原生 select 无法折叠,optgroup 就是它的折叠区)
   const split = useMemo(() => splitModelCatalog(models), [models])
 
+  /** 来源档切换:按 model_key 保留当前模型,当前模型在新档不可走时退到该档首项。 */
+  const handlePoolScopeChange = (next: ChatModelPoolScope) => {
+    if (next === 'personal' && !hasPersonalModels) return
+    const scoped = groupChatModelsByScope(modelsRaw, next)
+    const active = modelsRaw.find(
+      (m) =>
+        m.id === model ||
+        m.bare_model === model ||
+        m.routes?.some(
+          (route) => route.id === model || route.bare_model === model,
+        ),
+    )
+    const keep = active ? scoped.find((m) => m.model_key === active.model_key) : undefined
+    const nextModel = keep ?? scoped[0]
+    setPoolScope(next)
+    if (!nextModel) return
+    setModel(nextModel.id)
+    setModelChannel(nextModel.channel === 'pool' ? 'pool' : 'platform')
+  }
+
   useEffect(() => {
     let cancelled = false
     fetchChatModels()
       .then((res) => {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
-        setModels(list)
+        setModelsRaw(list)
+        const scope = res.default ? poolScopeForModelId(list, res.default) : 'ops'
+        const scoped = groupChatModelsByScope(list, scope)
         const def =
-          res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id
-        setModel(def)
-        setModelChannel(list.find((m) => m.id === def)?.channel === 'pool' ? 'pool' : 'platform')
+          res.default && scoped.some((m) => m.id === res.default)
+            ? res.default
+            : (scoped[0]?.id ?? list[0]?.id)
+        if (def) {
+          const picked = scoped.find((m) => m.id === def) ?? list.find((m) => m.id === def)
+          const effectiveScope = scoped.some((m) => m.id === def)
+            ? scope
+            : poolScopeForModelId(list, def)
+          setPoolScope(effectiveScope)
+          setModel(def)
+          setModelChannel(picked?.channel === 'pool' ? 'pool' : 'platform')
+        }
       })
       .catch(() => {
-        if (!cancelled) setModels(FALLBACK_MODELS)
+        if (!cancelled) setModelsRaw(FALLBACK_MODELS)
       })
     return () => {
       cancelled = true
@@ -579,6 +622,8 @@ export default function ChatPage() {
       model,
       // 2026-12-03 统一目录:号池行显式带 pool,平台行带 platform;服务端按归属复核。
       channel: modelChannel,
+      // 平台通道不带来源档;号池通道才声明「我的号池」还是「平台+运营池」。
+      ...(modelChannel === 'pool' ? { poolScope } : {}),
       // 差距①第 ① 腿:见上,复用本轮那一个值
       inputId: roundInputId,
       // 差距①第 ⓪ 腿:回执要能判 queued/rejected 就必须带会话 id。
@@ -1234,18 +1279,30 @@ export default function ChatPage() {
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('chat.title')}</h3>
+        {/* 票㉑:工作区句柄是委托执行面的前提,入口挂在标题行,与模型选择同一档 */}
+        <WorkspacePicker />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onLogout}
+          className="bg-transparent border-none text-primary cursor-pointer text-xs px-1.5 py-0.5"
+        >
+          {t('chat.exit')}
+        </Button>
+      </div>
+      <div className="flex items-center gap-1 pb-2">
         {/* 票 68 / G-53:流式中**不再禁用**档位选择(旧写法把该选择器绑在在途旗上禁用,让用户只能等
             本轮自己跑完、或先去点停止再换)。换档由上面的 effect 终止当前这一轮;新档位对下一条消息生效,
             本轮不自动用新模型重发(机主定档)。 */}
         <select
-          className="text-xs text-foreground px-2 py-1 border border-border rounded-md bg-card cursor-pointer transition-colors hover:border-muted-foreground focus:outline-none focus:border-muted-foreground"
+          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-border rounded-md bg-card cursor-pointer transition-colors hover:border-muted-foreground focus:outline-none focus:border-muted-foreground"
           value={model}
           onChange={(e) => {
             const next = e.target.value
+            const picked = models.find((m) => m.id === next)
             setModel(next)
-            setModelChannel(
-              models.find((m) => m.id === next)?.channel === 'pool' ? 'pool' : 'platform',
-            )
+            setModelChannel(picked?.channel === 'pool' ? 'pool' : 'platform')
           }}
           aria-label={t('chat.selectModel')}
         >
@@ -1267,17 +1324,39 @@ export default function ChatPage() {
             </optgroup>
           ))}
         </select>
-        {/* 票㉑:工作区句柄是委托执行面的前提,入口挂在标题行,与模型选择同一档 */}
-        <WorkspacePicker />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onLogout}
-          className="bg-transparent border-none text-primary cursor-pointer text-xs px-1.5 py-0.5"
+        <div
+          role="radiogroup"
+          aria-label={t('chat.modelSource')}
+          className="inline-flex shrink-0 items-center rounded-md bg-muted p-0.5"
         >
-          {t('chat.exit')}
-        </Button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={poolScope === 'personal'}
+            disabled={!hasPersonalModels}
+            onClick={() => handlePoolScopeChange('personal')}
+            className={`text-xs px-2 py-1 rounded border-0 transition-colors ${
+              poolScope === 'personal'
+                ? 'bg-card text-foreground font-medium'
+                : 'bg-transparent text-muted-foreground hover:text-foreground'
+            } ${hasPersonalModels ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
+          >
+            {t('chat.poolScopePersonal')}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={poolScope === 'ops'}
+            onClick={() => handlePoolScopeChange('ops')}
+            className={`text-xs px-2 py-1 rounded border-0 transition-colors ${
+              poolScope === 'ops'
+                ? 'bg-card text-foreground font-medium'
+                : 'bg-transparent text-muted-foreground hover:text-foreground'
+            } cursor-pointer`}
+          >
+            {t('chat.poolScopePlatformOps')}
+          </button>
+        </div>
       </div>
       <div
         className="flex-1 overflow-auto p-3 md:p-4 flex flex-col gap-2"

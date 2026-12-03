@@ -47,7 +47,7 @@ export interface SelectorUnavailable {
 }
 
 /** /llm/models 动态拉取返回的模型项(带积分倍数,后端非标准格式直接解析) */
-export interface SelectorModel extends LlmModel {
+export interface SelectorModel extends Omit<LlmModel, 'routes'> {
   /** 积分消耗倍数(0=免费/1=经济/3=标准/10=高级/30=旗舰,后端 free_provider_registry 推断) */
   points_multiplier?: number
   /** 连通性探测状态(2026-11-11 立):down 已被后端过滤,不会出现。
@@ -83,6 +83,36 @@ export interface SelectorModel extends LlmModel {
   verifiedAt?: number
   account_count?: number
   source?: 'preset' | 'upstream'
+  /**
+   * 2026-12-03 立:模型身份键(裸名+区)。选择器按它把同名多渠道聚成一行,
+   * 不再出现「一个端口一个模型名」的多条重复。
+   */
+  model_key?: string
+  bare_model?: string
+  pool_scope?: 'personal' | 'ops'
+  /** 该模型可用的全部接入通道;聚合行才有 */
+  routes?: SelectorModelRoute[]
+  route_count?: number
+}
+
+/** 聚合行内的一条接入通道(平台 id 或某平台号池 id) */
+export interface SelectorModelRoute {
+  id: string
+  channel?: 'platform' | 'pool'
+  provider: string
+  name?: string
+  pool_scope?: 'personal' | 'ops'
+  bare_model?: string
+  account_count?: number
+  source?: 'preset' | 'upstream'
+  points_multiplier?: number
+  context_length?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  /** 通道级健康结论:平台腿额度耗尽时,同行的号池腿仍可用 */
+  health_status?: string
+  health_error?: string
+  health_reason?: string
 }
 
 /**

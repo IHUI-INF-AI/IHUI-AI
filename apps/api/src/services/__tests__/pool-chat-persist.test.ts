@@ -19,7 +19,11 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('../../db/chat-queries.js', () => ({
   findMessageById: async () => hoisted.prev,
-  updateMessage: async (_id: string, _userId: string, patch: Record<string, unknown>) => {
+  updateMessage: async (
+    _id: string,
+    _userId: string,
+    patch: Record<string, unknown>,
+  ) => {
     hoisted.updates.push(patch)
     return hoisted.prev ? { id: hoisted.prev.id, ...patch } : undefined
   },

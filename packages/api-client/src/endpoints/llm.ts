@@ -29,6 +29,22 @@ export interface LlmModelCaps {
   // 由 cap_to_dict 显式剔除,永不出现在客户端可见的 schema 中。
 }
 
+export type ChatModelPoolScope = 'personal' | 'ops'
+
+/** 统一目录里的一条接入通道(平台 / 某端口号池),聚合行内部展开用。 */
+export interface LlmModelRoute {
+  id: string
+  channel: 'platform' | 'pool'
+  provider?: string
+  pool_scope?: ChatModelPoolScope
+  /** 该端口真实上游名(保留厂商命名空间),跨端口发送时由服务端据此回查 */
+  bare_model?: string
+  account_count?: number
+  health_status?: string
+  health_reason?: string
+  health_error?: string
+}
+
 export interface LlmModel {
   id: string
   name: string
@@ -42,6 +58,20 @@ export interface LlmModel {
    * 老接口 /llm/models 不返回该字段 ⇒ 消费方按 platform 处理。
    */
   channel?: 'platform' | 'pool'
+  /** 聚合模型键:裸名 + 区段,同一模型的不同端口共用它 */
+  model_key?: string
+  /** 首选通道的真实上游名(不带 <平台>/ 前缀) */
+  bare_model?: string
+  /** 号池归属档:personal=我的号池;ops=运营池/平台共享池 */
+  pool_scope?: ChatModelPoolScope
+  /** 聚合行的通道健康结论(平台腿额度耗尽时号池腿仍可用) */
+  health_status?: string
+  health_reason?: string
+  health_error?: string
+  /** 聚合行展开的各条通道 */
+  routes?: LlmModelRoute[]
+  route_count?: number
+  account_count?: number
   /** 模型能力位(可选,后端 /llm/models 升级后返回) */
   caps?: LlmModelCaps
   /**
@@ -68,6 +98,171 @@ export interface LlmModel {
    * 语义与 `@ihui/types` 的 `ModelCatalogFields.reasoning_efforts` 同源。
    */
   reasoning_efforts?: ReasoningEffort[]
+}
+
+/**
+ * 统一目录按来源档过滤 + 按模型键聚合成一行(跨端共用,2026-12-03 立)。
+ *
+ * - personal:只留「我的号池」通道;
+ * - ops:留平台通道 + 运营池通道,绝不动个人号;
+ * - 同一模型多端口时,若各端口真实上游名一致,发送值用裸名让服务端跨端口选号;
+ * - 平台腿额度/密钥/下线时,同行的运营池腿顶上,整行不跟着平台判死。
+ */
+export function groupChatModelsByScope(
+  models: ReadonlyArray<LlmModel>,
+  scope: ChatModelPoolScope,
+): LlmModel[] {
+  const expanded: LlmModel[] = []
+  for (const model of models) {
+    const routes = model.routes?.length
+      ? model.routes
+      : [
+          {
+            id: model.id,
+            channel: model.channel ?? 'platform',
+            provider: model.provider,
+            pool_scope: model.pool_scope,
+            bare_model: model.bare_model,
+            account_count: model.account_count,
+            health_status: model.health_status,
+            health_reason: model.health_reason,
+            health_error: model.health_error,
+          } satisfies LlmModelRoute,
+        ]
+    for (const route of routes) {
+      if (!routeVisibleInScope(route, scope)) continue
+      expanded.push({
+        ...model,
+        id: route.id,
+        channel: route.channel,
+        provider: route.provider ?? model.provider,
+        pool_scope: route.pool_scope,
+        bare_model: route.bare_model ?? model.bare_model ?? route.id,
+        account_count: route.account_count ?? model.account_count,
+        health_status: route.health_status ?? model.health_status,
+        health_reason: route.health_reason ?? model.health_reason,
+        health_error: route.health_error ?? model.health_error,
+        // 聚合元数据只在最外层保留,展开成通道后不再递归
+        routes: undefined,
+      })
+    }
+  }
+
+  const groups = new Map<string, LlmModel[]>()
+  for (const route of expanded) {
+    const key =
+      route.model_key ??
+      `${route.channel ?? 'platform'}|${route.pool_scope ?? ''}|${route.id.toLowerCase()}`
+    const list = groups.get(key) ?? []
+    list.push(route)
+    groups.set(key, list)
+  }
+
+  const out: LlmModel[] = []
+  for (const list of groups.values()) {
+    const platform = list.find((m) => (m.channel ?? 'platform') === 'platform')
+    const personal = list.find(
+      (m) => m.channel === 'pool' && m.pool_scope === 'personal',
+    )
+    const ops = list.find((m) => m.channel === 'pool' && m.pool_scope === 'ops')
+    let preferred: LlmModel
+    if (scope === 'personal') {
+      preferred = personal ?? list[0]!
+    } else {
+      preferred =
+        (platform && routeUsable(platform) ? platform : undefined) ??
+        ops ??
+        platform ??
+        list[0]!
+    }
+
+    const poolRoutes = list.filter((m) => m.channel === 'pool')
+    const bareModels = new Set(
+      poolRoutes.map((m) => m.bare_model).filter((name): name is string => Boolean(name)),
+    )
+    const sharedBare =
+      bareModels.size === 1 ? [...bareModels][0] : undefined
+    const multiPoolPort =
+      preferred.channel === 'pool' && poolRoutes.length > 1 && Boolean(sharedBare)
+    const accountCount = poolRoutes.reduce(
+      (sum, m) => sum + (m.account_count ?? 0),
+      0,
+    )
+    out.push({
+      ...preferred,
+      id: multiPoolPort ? sharedBare! : preferred.id,
+      channel: preferred.channel ?? 'platform',
+      pool_scope:
+        preferred.channel === 'pool'
+          ? (preferred.pool_scope ?? scope)
+          : undefined,
+      routes: list.map((m) => ({
+        id: m.id,
+        channel: (m.channel ?? 'platform') as 'platform' | 'pool',
+        provider: m.provider,
+        pool_scope: m.pool_scope,
+        bare_model: m.bare_model,
+        account_count: m.account_count,
+        health_status: m.health_status,
+        health_reason: m.health_reason,
+        health_error: m.health_error,
+      })),
+      route_count: list.length,
+      account_count: accountCount,
+    })
+  }
+  return out
+}
+
+const BLOCKING_MODEL_HEALTH_REASONS = new Set(['quota', 'auth', 'model_missing'])
+
+function routeVisibleInScope(
+  route: LlmModelRoute,
+  scope: ChatModelPoolScope,
+): boolean {
+  if (route.channel === 'platform') return scope === 'ops'
+  return route.pool_scope === scope
+}
+
+function routeUsable(model: LlmModel): boolean {
+  const reason = (model.health_reason ?? '').trim()
+  return !reason || !BLOCKING_MODEL_HEALTH_REASONS.has(reason)
+}
+
+/** 当前目录里有没有「我的号池」通道;没有时切换键应置灰,不制造空档。 */
+export function hasPersonalPoolModels(models: ReadonlyArray<LlmModel>): boolean {
+  return models.some(
+    (model) =>
+      (model.channel === 'pool' && model.pool_scope === 'personal') ||
+      model.routes?.some(
+        (route) => route.channel === 'pool' && route.pool_scope === 'personal',
+      ),
+  )
+}
+
+/** 按选中句柄反推应处的来源档:个人独有模型进个人档,其余(平台/运营池)进平台档。 */
+export function poolScopeForModelId(
+  models: ReadonlyArray<LlmModel>,
+  id: string,
+): ChatModelPoolScope {
+  for (const model of models) {
+    const routes = model.routes?.length
+      ? model.routes
+      : [
+          {
+            id: model.id,
+            channel: model.channel ?? 'platform',
+            pool_scope: model.pool_scope,
+            bare_model: model.bare_model,
+          } satisfies LlmModelRoute,
+        ]
+    for (const route of routes) {
+      if (route.id !== id && route.bare_model !== id) continue
+      if (route.channel === 'platform' || route.pool_scope === 'ops') return 'ops'
+      if (route.pool_scope === 'personal') return 'personal'
+    }
+  }
+  return 'ops'
 }
 
 export interface FetchModelsResult {

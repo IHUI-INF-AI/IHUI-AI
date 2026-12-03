@@ -62,6 +62,8 @@ const resumeSchema = z.object({
   model: z.string().optional(),
   /** 与 /ai/chat/stream 同口径:号池模型必须显式声明 pool,续接不能按模型名猜归属 */
   channel: z.enum(['platform', 'pool']).optional(),
+  /** 号池归属档(2026-12-03):personal=我的号池;ops=平台+运营池;缺省=原并集 */
+  poolScope: z.enum(['personal', 'ops']).optional(),
   /** ChatMode 5 态透传(与 /ai/chat/stream 同语义) */
   mode: z.string().optional(),
   /** P1-7(2026-09-13):会话级高级参数——刷新续接同样要保持原有采样参数与自定义 system prompt,
@@ -162,6 +164,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         messages,
         model,
         channel,
+        poolScope,
         mode,
         temperature,
         topP,
@@ -215,7 +218,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
       let resumePoolBillingSettled = false
       if (channel === 'pool') {
         const poolUserId = request.userId
-        if (!poolUserId || !model || !(await isPoolChatModel(poolUserId, model))) {
+        if (!poolUserId || !model || !(await isPoolChatModel(poolUserId, model, poolScope))) {
           return reply
             .status(409)
             .send(
@@ -232,6 +235,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
             messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId: poolUserId,
+            poolScope,
           },
           model,
         )
@@ -293,7 +297,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         // 号池没有服务端队列,续接语义 = 把已生成前缀作为末条 assistant 重新生成后续。
         if (channel === 'pool') {
           const userId = request.userId
-          if (!userId || !model || !(await isPoolChatModel(userId, model))) {
+          if (!userId || !model || !(await isPoolChatModel(userId, model, poolScope))) {
             raw.write(
               `data: ${JSON.stringify({
                 error: '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
@@ -310,6 +314,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
             .join('\n\n')
           await streamPoolChat(request, reply, {
             model,
+            poolScope,
             messages: finalMessages,
             systemPrompt: poolSystemPrompt || undefined,
             responseHijacked: true,

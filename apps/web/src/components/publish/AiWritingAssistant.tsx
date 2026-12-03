@@ -133,6 +133,7 @@ export function AiWritingAssistant({
   const t = useTranslations('publish')
   const model = useChatStore((s) => s.currentModel)
   const modelChannel = useChatStore((s) => s.currentModelChannel)
+  const poolScope = useChatStore((s) => s.currentPoolScope)
   const abortRef = React.useRef<AbortController | null>(null)
   const [states, setStates] = React.useState<Record<AiFunction, AiState>>({
     titles: INITIAL_STATE,
@@ -164,6 +165,7 @@ export function AiWritingAssistant({
           model: model || 'gpt-4o-mini',
           // 2026-12-03:写作助手也用当前模型,必须跟随同一通道;未选模型/auto 恒走平台。
           channel: model && model !== 'auto' ? modelChannel : 'platform',
+          ...(model && model !== 'auto' && modelChannel === 'pool' ? { poolScope } : {}),
           messages: [{ role: 'user', content: buildPrompt(fn, content, platform ?? '') }],
           signal: controller.signal,
           // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
@@ -186,7 +188,7 @@ export function AiWritingAssistant({
         }))
       }
     },
-    [content, platform, model, modelChannel],
+    [content, platform, model, modelChannel, poolScope],
   )
 
   const runAiEndpoint = React.useCallback(

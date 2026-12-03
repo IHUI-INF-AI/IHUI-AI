@@ -1,0 +1,141 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 模型选择器的「一个模型一行」聚合(2026-12-03 立)
+ *
+ * 原先是「一个接入端口一个模型名」:trae/gpt-5.4、workbuddy/gpt-5.4 各一行,
+ * 名字一模一样却各走各的端口。这里按 modelKey(裸名+区)把同名路线聚成一行:
+ * - 行内 routes 保留真实接入通道(平台 / 本人号池 / 运营池);
+ * - 发送时仍用真实句柄;只有同一归属档下挂了多个号池端口时,才改用裸模型名,
+ *   让服务端按目录快照跨端口选号。
+ *
+ * 纯函数,不依赖 React / i18n,便于单测。
+ */
+import type { ModelOption, ModelRouteOption } from './model-tier-utils'
+
+export type ModelPoolScope = 'personal' | 'ops'
+
+export const POOL_SCOPE_GROUP_VENDOR = {
+  personal: 'pool_personal',
+  ops: 'pool_ops',
+} as const
+
+function routeOf(opt: ModelOption): ModelRouteOption {
+  return {
+    id: opt.value,
+    channel: opt.channel ?? 'platform',
+    ...(opt.poolScope ? { poolScope: opt.poolScope } : {}),
+    provider: opt.provider ?? opt.vendor ?? '',
+    ...(opt.bareModel ? { bareModel: opt.bareModel } : {}),
+    ...(opt.accountCount !== undefined ? { accountCount: opt.accountCount } : {}),
+    ...(opt.pointsMultiplier !== undefined ? { pointsMultiplier: opt.pointsMultiplier } : {}),
+    ...(opt.inputPricePerMillion !== undefined
+      ? { inputPricePerMillion: opt.inputPricePerMillion }
+      : {}),
+    ...(opt.outputPricePerMillion !== undefined
+      ? { outputPricePerMillion: opt.outputPricePerMillion }
+      : {}),
+  }
+}
+
+/** 当前切换键下可见的路线:我的号池只看 personal;平台+运营池看 platform + ops。 */
+export function filterRoutesByScope(
+  options: ModelOption[],
+  scope: ModelPoolScope,
+): ModelOption[] {
+  return options.filter((opt) => {
+    if (opt.channel !== 'pool') return scope === 'ops'
+    return opt.poolScope === scope
+  })
+}
+
+function routeRank(route: ModelRouteOption, scope: ModelPoolScope): number {
+  if (route.channel === 'platform') return scope === 'ops' ? 0 : 10
+  return route.poolScope === 'personal' ? 1 : 2
+}
+
+/** 点了必失败的健康结论;rate_limit/未知不算,避免一次抖动把整行锁死 */
+const BLOCKING_HEALTH_REASONS = new Set(['quota', 'auth', 'model_missing'])
+
+function isRouteUsable(opt: ModelOption): boolean {
+  const reason = (opt.healthReason ?? '').trim()
+  return !reason || !BLOCKING_HEALTH_REASONS.has(reason)
+}
+
+/**
+ * 行首选通道的排序:先可用,再按 平台 > 本人号池 > 运营池。
+ * 平台腿被判额度/密钥/下线时,同行的运营池腿应顶上 —— 否则聚合行会被平台腿拖死,
+ * 用户明明有号也点不了。
+ */
+function selectionRank(opt: ModelOption, scope: ModelPoolScope): number {
+  if (opt.channel === 'platform') {
+    if (scope !== 'ops') return 10
+    return isRouteUsable(opt) ? 0 : 4
+  }
+  return opt.poolScope === 'personal' ? 1 : 2
+}
+
+/**
+ * 同名路线聚合。输入应是已经按当前 scope 过滤过的路线。
+ * `value` 的选取:
+ * - 平台+运营池:优先平台句柄(官方链路优先,平台没有才走运营池);
+ * - 我的号池:优先本人号池句柄;同档多端口时用裸名,服务端跨端口选号。
+ */
+export function groupModelRoutes(
+  options: ModelOption[],
+  scope: ModelPoolScope,
+): ModelOption[] {
+  const groups = new Map<string, ModelOption[]>()
+  for (const opt of options) {
+    const key = opt.modelKey ?? `${opt.channel ?? 'platform'}|${opt.value.toLowerCase()}`
+    const list = groups.get(key) ?? []
+    list.push(opt)
+    groups.set(key, list)
+  }
+
+  const out: ModelOption[] = []
+  for (const [key, list] of groups) {
+    const routes = list.map(routeOf).sort((a, b) => routeRank(a, scope) - routeRank(b, scope))
+    const preferred = [...list].sort(
+      (a, b) => selectionRank(a, scope) - selectionRank(b, scope),
+    )[0]!
+    const poolRoutes = list.filter((opt) => opt.channel === 'pool')
+    // 跨端口发送的前提:各端口的上游真实名必须一致。预置裸名与上游带命名空间的
+    // 同族模型虽然聚成一行,却不能拿其中一个名字去喂另一个端口(会 404)。
+    const bareModels = new Set(
+      poolRoutes.map((opt) => opt.bareModel).filter((name): name is string => Boolean(name)),
+    )
+    const sharedBareModel = bareModels.size === 1 ? [...bareModels][0] : undefined
+    const multiPoolPort =
+      preferred.channel === 'pool' && poolRoutes.length > 1 && Boolean(sharedBareModel)
+    const accountCount = poolRoutes.reduce((sum, opt) => sum + (opt.accountCount ?? 0), 0)
+
+    out.push({
+      ...preferred,
+      // 服务端跨端口选号的请求值:各端口一致的真实上游名(不带 <平台>/ 前缀),
+      // 由目录快照回查端口;名称不一致时退回首选句柄,宁可不跨端口也不猜错名。
+      value: multiPoolPort ? sharedBareModel! : preferred.value,
+      channel: preferred.channel,
+      poolScope: preferred.channel === 'pool' ? scope : undefined,
+      modelKey: key,
+      provider: preferred.provider ?? preferred.vendor,
+      accountCount: poolRoutes.length > 0 ? accountCount : undefined,
+      routes,
+      routeCount: routes.length,
+      // 行归属:平台保持厂商分组;号池独有归到「我的号池 / 运营池」两组,避免与平台组混排
+      vendor:
+        preferred.channel === 'platform'
+          ? (preferred.vendor ?? preferred.provider)
+          : POOL_SCOPE_GROUP_VENDOR[scope],
+    })
+  }
+  return out
+}
+
+/** 当前目录里是否存在「我的号池」通道(切换键在无个人号时置灰) */
+export function hasPersonalPoolRoutes(options: ModelOption[]): boolean {
+  return options.some((opt) => opt.channel === 'pool' && opt.poolScope === 'personal')
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

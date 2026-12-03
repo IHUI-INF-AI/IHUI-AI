@@ -3,13 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * GET /api/chat/models — 统一模型目录契约测试(2026-12-02 立)。
+ * GET /api/chat/models — 统一模型目录契约测试(2026-12-02 立,2026-12-03 聚合)。
  *
- * 锁四件事:
+ * 锁五件事:
  * 1. 平台行打 channel=platform,号池行打 channel=pool;
- * 2. 同 id 平台行优先,号池独有才追加(目录顺序稳定);
+ * 2. 同名模型按 model_key 聚成一行,routes 里同时保留平台与各端口号池通道;
  * 3. 非管理员看不到受限模型;
- * 4. 号池清单失败只降级为「只有平台行」,不拖垮整份目录。
+ * 4. 号池清单失败只降级为「只有平台行」,不拖垮整份目录;
+ * 5. 平台判死清单不跨通道误杀号池通道。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -86,14 +87,15 @@ beforeEach(async () => {
 })
 
 describe('GET /api/chat/models', () => {
-  it('平台行与号池行合并成一份清单,各自带 channel;同 id 平台优先', async () => {
+  it('平台行与号池行按模型名聚成一行,routes 展开两腿通道', async () => {
     hoisted.upstreamModels = [
       { id: 'stepfun/step-3.7-flash', name: 'Step 3.7', provider: 'stepfun' },
       { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
     ]
     hoisted.poolItems = [
       {
-        id: 'deepseek/deepseek-v4-flash',
+        // 接入端口是 workbuddy,id 还带厂商命名空间:目录仍应与平台腿聚成一行
+        id: 'workbuddy/deepseek/deepseek-v4-flash',
         name: '池里的 DeepSeek',
         provider: 'workbuddy',
         accountCount: 2,
@@ -134,20 +136,37 @@ describe('GET /api/chat/models', () => {
     expect(body.code).toBe(0)
     expect(body.data.default).toBe('auto')
     expect(body.data.unavailable).toHaveLength(1)
-    // 非管理员:stepfun 受限模型被过滤
+    // 非管理员:stepfun 受限模型被过滤;剩下 DeepSeek 一行 + HY4 Flash 一行
     expect(body.data.models.map((m) => m.id)).toEqual([
       'deepseek/deepseek-v4-flash',
       'workbuddy/hy4flash-free',
     ])
-    expect(body.data.models[0]?.channel).toBe('platform')
-    expect(body.data.models[0]?.name).toBe('DeepSeek V4')
-    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true })
-    expect(body.data.models[1]?.channel).toBe('pool')
-    expect(body.data.models[1]?.account_count).toBe(1)
-    expect(body.data.models[1]?.context_length).toBe(128000)
-    expect(body.data.models[1]?.inputPricePerMillion).toBe(3.5)
-    expect(body.data.models[1]?.outputPricePerMillion).toBe(7)
-    expect(body.data.models[1]?.health_status).toBe('healthy')
+    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true, splitScopes: true })
+
+    const deepseek = body.data.models[0]!
+    expect(deepseek.channel).toBe('platform')
+    expect(deepseek.name).toBe('DeepSeek V4')
+    expect(deepseek.model_key).toBe('|deepseek-v4-flash')
+    // 顶层发送值是平台句柄,裸名跟平台通道一致;号池通道自己保留真实上游名
+    expect(deepseek.bare_model).toBe('deepseek-v4-flash')
+    expect(deepseek.route_count).toBe(2)
+    expect(deepseek.account_count).toBe(2)
+    // 平台优先,号池通道挂在同一行的 routes 里
+    expect((deepseek.routes as Array<Record<string, unknown>>).map((r) => [r.id, r.channel])).toEqual([
+      ['deepseek/deepseek-v4-flash', 'platform'],
+      ['workbuddy/deepseek/deepseek-v4-flash', 'pool'],
+    ])
+    expect((deepseek.routes as Array<Record<string, unknown>>)[1]?.bare_model).toBe(
+      'deepseek/deepseek-v4-flash',
+    )
+
+    const hy4 = body.data.models[1]!
+    expect(hy4.channel).toBe('pool')
+    expect(hy4.account_count).toBe(1)
+    expect(hy4.context_length).toBe(128000)
+    expect(hy4.inputPricePerMillion).toBe(3.5)
+    expect(hy4.outputPricePerMillion).toBe(7)
+    expect(hy4.health_status).toBe('healthy')
   })
 
   it('管理员可见受限模型;号池失败只返回平台行', async () => {
@@ -186,6 +205,35 @@ describe('GET /api/chat/models', () => {
     expect(body.data.models[0]?.channel).toBe('pool')
     // 上游 unavailable 里写的是平台同名 id,但这份目录里该 id 只属于号池 —— 不能连带标死
     expect(body.data.unavailable).toHaveLength(0)
+  })
+
+  it('平台腿判死保留给平台通道,同模型的号池通道仍可选中', async () => {
+    hoisted.upstreamModels = [
+      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
+    ]
+    hoisted.upstreamUnavailable = [
+      { id: 'deepseek/deepseek-v4-flash', reason: 'quota' },
+    ]
+    hoisted.poolItems = [
+      {
+        id: 'workbuddy/deepseek/deepseek-v4-flash',
+        name: '池里的 DeepSeek',
+        provider: 'workbuddy',
+        accountCount: 2,
+        source: 'preset',
+        verified: true,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      data: { models: Array<Record<string, unknown>>; unavailable: Array<Record<string, unknown>> }
+    }
+    expect(body.data.models).toHaveLength(1)
+    const row = body.data.models[0]!
+    expect(row.route_count).toBe(2)
+    expect(body.data.unavailable).toHaveLength(1)
+    expect(body.data.unavailable[0]?.id).toBe('deepseek/deepseek-v4-flash')
   })
 
   it('平台目录整体失败时仍返回号池行,不把两边一起判死', async () => {

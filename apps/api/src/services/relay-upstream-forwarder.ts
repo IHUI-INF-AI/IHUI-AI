@@ -102,6 +102,11 @@ export interface UpstreamForwardRequest {
   /** stop 序列(OpenAI string | string[];账号池由适配器本地截断) */
   stop?: string | string[]
   userId?: string
+  /**
+   * 号池归属档(2026-12-03 立):personal=只在我的号池选号;ops=只在平台+运营池选号。
+   * 缺省=旧行为(本人池 ∪ 运营池 ∪ 他人共享)。只对 channel='pool' 的请求生效。
+   */
+  poolScope?: 'personal' | 'ops'
   /** session-affinity 亲和性 key(建议传 apiKeyId) */
   affinityKey?: string
   /**

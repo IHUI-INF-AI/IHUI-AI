@@ -130,6 +130,7 @@ import {
 } from './relay-socket-transport.js'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 import type { ForwardResult, UpstreamForwardRequest } from './relay-upstream-forwarder.js'
+import { poolProvidersForBareModel } from './pool-model-routing-server.js'
 
 // =============================================================================
 // 常量与进程内状态
@@ -333,8 +334,10 @@ const MODEL_REGION_RULES = (() => {
 
 async function resolvePoolProviders(
   rawModel: string,
+  opts: { userId?: string; poolScope?: 'personal' | 'ops' } = {},
 ): Promise<Array<{ providerCode: RelayProviderCode; configId: number }>> {
-  const cached = providerCache.get(rawModel)
+  const cacheKey = `${opts.userId ?? ''}|${opts.poolScope ?? ''}|${rawModel}`
+  const cached = providerCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.providers
   let providers: Array<{ providerCode: RelayProviderCode; configId: number }> = []
   try {
@@ -361,6 +364,17 @@ async function resolvePoolProviders(
   } catch {
     providers = []
   }
+  // 2026-12-03:聚合行发送真实上游名时,按目录快照补齐「同名模型还挂在哪些端口」。
+  // 只在请求显式声明 poolScope 时启用 —— 平台腿的请求不能被号池快照劫持。
+  // 上游名本身可能带厂商命名空间(`deepseek/xxx`),不能按“不含斜杠”判断是裸名。
+  if (opts.poolScope && opts.userId) {
+    const snapshotProviders = poolProvidersForBareModel(opts.userId, rawModel, opts.poolScope)
+    for (const providerCode of snapshotProviders) {
+      if (!isRelayProviderCode(providerCode)) continue
+      if (providers.some((row) => row.providerCode === providerCode)) continue
+      providers.push({ providerCode, configId: 0 })
+    }
+  }
   // 登记行没命中 → 前缀兜底。configId=0 是「无全局配置行」的既有约定(号池成功形状里同值),
   // 计费按平台口径走,不依赖单条配置的定价倍数。
   if (providers.length === 0) {
@@ -381,11 +395,11 @@ async function resolvePoolProviders(
     }
   }
   // 键上限:任意客户端模型名都能进缓存,必须封顶(逐出最早插入项)
-  if (!providerCache.has(rawModel) && providerCache.size >= PROVIDER_CACHE_MAX) {
+  if (!providerCache.has(cacheKey) && providerCache.size >= PROVIDER_CACHE_MAX) {
     const oldestKey = providerCache.keys().next().value
     if (oldestKey !== undefined) providerCache.delete(oldestKey)
   }
-  providerCache.set(rawModel, { providers, expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS })
+  providerCache.set(cacheKey, { providers, expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS })
   return providers
 }
 
@@ -423,13 +437,22 @@ async function selectAccountCandidates(
   // - 带用户身份 = 本人个人池 ∪ 运营池 ∪ 他人"共享到运营池"的号(shared_to_ops=true);
   // - 匿名/渠道 key = 运营池 ∪ 任何"共享到运营池"的号。
   // 共享号保留其个人池归属(owner 不变),仅因 shared_to_ops=true 而纳入公开服务候选。
-  const ownerCond = req.userId
-    ? or(
-        isNull(aiRelayAccountPool.ownerUserId),
-        eq(aiRelayAccountPool.ownerUserId, req.userId),
-        eq(aiRelayAccountPool.sharedToOps, true),
-      )
-    : or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
+  // 2026-12-03 立:poolScope 明确档位时收窄 —— personal 只选本人号,ops 只选运营池
+  // (含他人共享);未带(旧客户端)= 原并集,零行为变化。
+  const ownerCond =
+    req.poolScope === 'personal'
+      ? req.userId
+        ? eq(aiRelayAccountPool.ownerUserId, req.userId)
+        : sql`1 = 0`
+      : req.poolScope === 'ops'
+        ? or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
+        : req.userId
+          ? or(
+              isNull(aiRelayAccountPool.ownerUserId),
+              eq(aiRelayAccountPool.ownerUserId, req.userId),
+              eq(aiRelayAccountPool.sharedToOps, true),
+            )
+          : or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
   const rows = await dbRead
     .select()
     .from(aiRelayAccountPool)
@@ -1897,7 +1920,10 @@ export async function probeAccountPoolCapacity(
     if (req.endpoint && req.endpoint !== 'chat') return { hasCapacity: true, billable: false }
     if (req.n !== undefined && req.n > 1) return { hasCapacity: true, billable: false }
     if (req.logprobs === true) return { hasCapacity: true, billable: false }
-    const providers = await resolvePoolProviders(rawModel)
+    const providers = await resolvePoolProviders(rawModel, {
+      userId: req.userId,
+      poolScope: req.poolScope,
+    })
     if (providers.length === 0) return { hasCapacity: true, billable: false }
     const selection = await selectAccountCandidates(
       req,
@@ -1931,7 +1957,10 @@ export async function forwardToAccountPool(
     // 上游静默忽略的语义参数不在这里"假装支持":候选数 >1 / logprobs 直接交回 ai-service 链路
     if (req.n !== undefined && req.n > 1) return null
     if (req.logprobs === true) return null
-    const providers = await resolvePoolProviders(rawModel)
+    const providers = await resolvePoolProviders(rawModel, {
+      userId: req.userId,
+      poolScope: req.poolScope,
+    })
     if (providers.length === 0) return null
     // 选号策略每请求现读(env 旋钮单源 relay-pool-policy,默认档 = 既有确定性行为)
     const policy = readRelayPoolPolicy()

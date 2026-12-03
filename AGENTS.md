@@ -195,6 +195,7 @@ push 前必须确认远端无并发会话新提交(`git-push-converge.mjs` 六�
 ## 17. UI 改动验证强制规则(强制)
 UI 改动必须真机/真浏览器验证(截图或 e2e),禁止只凭代码审查声明"改好了";web 样式改动 commit message 带 `Verified-DOM:` trailer(`check-style-verification.mjs`,warn)。
 - **17b e2e skip / 固定等待**:制度与台账见 §1 与 `apps/web/e2e/SKIP-WAIT-POLICY.md`;裸 skip 或无编号 skip 判失败;固定等待只用于不可观察的计时窗口并紧邻 `// WAIT-POLICY:TIMING-<id>`;守门 311 `check-e2e-skip-wait-policy.mjs`(blocking)。
+- **17c 禁止临时页冒充项目页面(强制,2026-12-03 机主令)**:UI 截图、验收、演示只能取自真实路由与真实组件链;禁止新建 `e2e-harness`/临时预览页拼壳后当项目页面交付,更不得作为验收证据。确需隔离预览时,必须在交付说明中明确标注「临时预览、非项目页面」,且不得替代真实页面验证。
 ## 18. 启动项目语义(强制)
 "启动项目"= `pnpm dev` 全栈(web+api+ai-service);单端启动须显式说端名。`dev`/`dev:clean`/`dev:stable` 三条入口统一走启动器(拿锁在 spawn 前)。
 - **常驻服务按需启停(2026-11-10 机主令)**:开发服务只在有人用时跑,收尾必须 `pnpm dev:safe:stop` 停掉;禁止开机自启常驻白占(IHUI-DevStack / IHUI-DevStackWatchdog / IHUI-ImageCDN-Watch 三任务已禁用;自启安装器与看门狗默认拒注/拒复活,判据单源 `scripts/lib/dev-stack-residency-policy.mjs`,仅 `IHUI_DEV_AUTOSTART_OWNER_ALLOW=1` 显式放行)。
@@ -366,3 +367,4 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **AI Super App 验收清单由门 334 判**(`check-ai-super-app-acceptance.mjs`):射程 = `docs/acceptance/**/*.md`(目录即约定,存量 0 份不恒红),报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(它让 AI 多做了什么 / 入口 / 空态错误态 / 可被智能体调用 / 上下文贯通),缺子节或字数不足逐条点名;「不适用」须附 ≥24 字理由;判据数据单源 `scripts/data/ai-super-app-acceptance.json`;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`;自查 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`。
 - **worktree 运行面由 `check-worktree-runtime.mjs` 判**(2026-12-03 立):存量 worktree 只许收尾,新增路径不得过 commit/push;`--reap-clean` 只回收无未提交/未跟踪文件的新树,脏树不碰;档位与 runner 现值同形。
 <!-- 2026-12-03 体积清偿:门名全量清单(原 299-337 行,294 枚)逐字迁入 README.md「守门门名全量清单」,门名一枚未减。 -->
+

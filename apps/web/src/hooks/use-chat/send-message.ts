@@ -955,6 +955,10 @@ export function createSendMessage(
       effectiveModel !== 'auto'
         ? chatStore.getState().currentModelChannel
         : 'platform'
+    // 号池归属档只跟随「当前模型行」:历史重发/指定模型按平台发时不带 scope,
+    // 免得把用户此刻的「我的号池/运营池」偏好串到另一条通道的请求上。
+    const requestPoolScope =
+      requestChannel === 'pool' ? chatStore.getState().currentPoolScope : undefined
 
     // 2026-08-07 修复:web 端无活跃工作区 / 无 workspace handle 时,fs 类工具静默失败,
     // 给用户一个一次性 toast 提示(整个 sendMessage 周期内只弹一次,避免刷屏)。
@@ -1081,6 +1085,7 @@ export function createSendMessage(
         // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
         // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
         channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
+        ...(requestPoolScope ? { poolScope: requestPoolScope } : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
         signal: controller.signal,

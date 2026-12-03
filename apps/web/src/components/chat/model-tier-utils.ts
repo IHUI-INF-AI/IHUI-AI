@@ -31,6 +31,23 @@ export interface ModelOption {
   /** 通道归属(2026-12-02 统一目录):platform=平台 API,pool=个人/运营号池反代。
    *  选择器选中时随模型一起写进 store;旧种子/兜底行缺省按 platform。 */
   channel?: 'platform' | 'pool'
+  /**
+   * 2026-12-03 立:号池归属档(personal=我的号池,ops=平台+运营池)。
+   * 只在 channel='pool' 时有效;发送时随模型一起上行。
+   */
+  poolScope?: 'personal' | 'ops'
+  /** 模型身份键(裸名+区):同名模型即使挂在多个端口,也按它聚成一行 */
+  modelKey?: string
+  /** 裸上游名(已剥平台前缀/区段),pool 行跨端口选号的请求值 */
+  bareModel?: string
+  /** 接入平台 code(平台厂商或号池端口) */
+  provider?: string
+  /** 该聚合行可用的全部通道 */
+  routes?: ModelRouteOption[]
+  /** 通道数(用于行内「N 个通道」) */
+  routeCount?: number
+  /** 号池可调度账号数(聚合行按当前归属档合计) */
+  accountCount?: number
   /** 模型 id（可选，2026-08-31 补：Auto-Model 徽章等按 id 匹配的场景使用） */
   id?: string
   descriptionKey?: string
@@ -81,6 +98,19 @@ export interface ModelOption {
   /** 实测能力(2026-11-11 立,后端 `caps_verified` 原样透传;缺失=未知)。
    *  null = 未测/未知,与 verified(可用性已验证)相互独立。 */
   capsVerified?: CapsVerified
+}
+
+/** 聚合行内的一条接入通道(纯数据,不依赖 React) */
+export interface ModelRouteOption {
+  id: string
+  channel: 'platform' | 'pool'
+  poolScope?: 'personal' | 'ops'
+  provider: string
+  bareModel?: string
+  accountCount?: number
+  pointsMultiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
 }
 
 /** 实测能力(与后端 `caps_verified` 同形) */

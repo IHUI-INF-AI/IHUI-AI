@@ -30,6 +30,9 @@ export const VENDOR_LABEL: Record<string, string> = {
    */
   workbuddy: 'WorkBuddy',
   workbuddy_relay: 'WorkBuddy',
+  /** 2026-12-03:选择器切换键的两档分组标题(不能漏成英文 code) */
+  pool_personal: 'vendor.poolPersonal',
+  pool_ops: 'vendor.poolOps',
   stepfun: 'vendor.stepfun',
   cloudflare_workers_ai: 'vendor.cloudflareWorkersAi',
   agnes: 'vendor.agnes',
