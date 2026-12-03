@@ -188,6 +188,14 @@ def test_坏图给解码原因(_keys) -> None:
     assert reason.startswith("decode-failed:")
 
 
+def test_默认链把号池Gemini排在免费档之前() -> None:
+    """2026-12-03 实测：号池 Gemini 两套题全中，agnes 余额归零时要能接力。"""
+    providers = [provider for provider, _model, _timeout in vision_text.DEFAULT_CHAIN]
+    assert "gemini" in providers
+    assert providers.index("gemini") < providers.index("openrouter")
+    assert vision_text._BASES["gemini"].endswith("/v1beta/openai")  # noqa: SLF001 - 判据即这条端点
+
+
 def test_缩图说明记录原尺寸() -> None:
     _url, note = vision_text.to_data_url(_png(2000, 1000), max_side=1600)
     assert note == "1600x800<-2000x1000"

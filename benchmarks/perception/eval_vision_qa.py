@@ -37,10 +37,13 @@ REAL_TRUTH = ROOT / "fixtures" / "real-ui-truth.json"
 IMG_DIR = ROOT / "fixtures" / "images"
 REPO = ROOT.parents[1]
 
-#: 只按需问的两档：快的商用闪速档（余额随时可能归零）与慢的免费档。
+#: 只按需问的几档：商用闪速档（余额随时可能归零）、免费档、以及号池里的 Google 档
+#: （2026-12-03 实测：号池 gemini 键有余量，gemini-2.5-flash 已下线 404，3.5-flash-lite 可用）。
 CHAINS = {
     "agnes-3.0-flash": (("agnes", "agnes-3.0-flash", 60),),
     "nemotron-free": (("openrouter", "nvidia/nemotron-3.5-super-vl:free", 180),),
+    "gemini-3.5-flash-lite": (("gemini", "gemini-3.5-flash-lite", 90),),
+    "gemini-3.8-flash": (("gemini", "gemini-3.8-flash", 90),),
 }
 
 
