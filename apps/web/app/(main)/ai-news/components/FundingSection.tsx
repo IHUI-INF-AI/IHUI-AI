@@ -12,6 +12,7 @@ import { Badge } from '@/components/data'
 import { getFormatters } from '@/lib/date-utils'
 import type { AiFundingItem } from '@/lib/ai-news-api'
 import { EmptyState } from './EmptyState'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { parseNumeric } from './text-utils'
 
 interface Props {
@@ -74,7 +75,13 @@ export function FundingSection({ items }: Props) {
   if (items.length === 0) {
     return (
       <section aria-label={t('funding.label')}>
-        <EmptyState icon={<TrendingUp className="h-6 w-6" />} message={t('funding.empty')} />
+        <EmptyState
+          icon={<TrendingUp className="h-6 w-6" />}
+          message={t('funding.empty')}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.funding_empty' }} />
+          }
+        />
       </section>
     )
   }

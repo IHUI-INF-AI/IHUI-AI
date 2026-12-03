@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type {
@@ -2641,6 +2641,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
     // D130(2026-09-30 立):done 帧携带 reasoningEffort 回落通知(未注册回调不解析)
     const hasReasoningEffortNotice = typeof opts.onReasoningEffortNotice === 'function'
     const hasUsage = typeof opts.onUsage === 'function'
+    const hasUsageEstimate = typeof opts.onUsageEstimate === 'function'
     // Steer(中途引导,2026-09-19 立):onSteer 存在时启用解析
     const hasSteer = typeof opts.onSteer === 'function'
     // 差距①(2026-10-30 立):onSendAdmissionReceipt 存在时启用解析(未注册不解析,同口径)
@@ -3625,6 +3626,34 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
       }
     }
 
+    /** #21(2026-12-03 立):开流首帧的输入侧估算(命名帧 event: usage_estimate)。
+     *  与 usage 帧严格分开:本帧不参与结算、不置 finalUsageReceived。
+     *  形状不合法(非正数/非对象)直接丢弃,不猜。 */
+    const tryParseUsageEstimate = (line: string): void => {
+      if (!hasUsageEstimate) return
+      if (!line || line.startsWith(':')) return
+      let data = line
+      if (line.startsWith('data:')) {
+        data = line.slice(5).replace(/^\s/, '')
+      } else if (line.startsWith('event:') || line.startsWith('id:') || line.startsWith('retry:')) {
+        return
+      }
+      if (!data || data === '[DONE]') return
+      try {
+        const json = JSON.parse(data) as Record<string, unknown>
+        if (json?.type !== 'usage_estimate') return
+        const promptTokens = Number(json.promptTokens)
+        if (!Number.isFinite(promptTokens) || promptTokens <= 0) return
+        opts.onUsageEstimate!({
+          promptTokens,
+          estimated: true,
+          ...(typeof json.messageId === 'string' ? { messageId: json.messageId } : {}),
+        })
+      } catch {
+        /* 非 JSON 或非 usage_estimate 事件忽略 */
+      }
+    }
+
     /** 解析 usage 帧(D1,2026-09-19 升级):
      *  ① 命名帧 event: usage → data: { type:'usage', messageId, usage:{promptTokens,...},
      *     timing:{firstTokenMs,durationMs}, model, costUsd }(ai-service 流收尾下发);
@@ -4213,6 +4242,9 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
           // Steer(2026-09-19 立):中途引导注入确认帧
           case 'steer':
             return 'steer'
+          // #21(2026-12-03 立):开流输入侧估算帧
+          case 'usage_estimate':
+            return 'usage_estimate'
           // 差距①(2026-10-30 立):发送受理回执帧(admission,契约名见 shared/sse/contract)
           case 'admission':
             return 'admission'
@@ -4290,6 +4322,8 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
         tryParseToolDelta(line)
       } else if (route === 'thinking') {
         tryParseThinking(line)
+      } else if (route === 'usage_estimate') {
+        tryParseUsageEstimate(line)
       } else if (route === 'usage') {
         tryParseUsage(line)
         // G-425(2026-10-07 立):ai-service 的 done 帧恒带 usage 对象 ⇒ 被上方

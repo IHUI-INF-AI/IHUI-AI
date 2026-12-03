@@ -215,20 +215,31 @@ function cleanupStaleEndpoints(): void {
 }
 
 /**
- * category 对应的端是否**真的申报了**这一族动作。
+ * category 对应的端是否**真的申报了**这一族动作,给了 action 时还要**逐项**申报了它。
  *
- * 目前只对 `desktop_browser` 严格:这是 2026-11-30 新加的族,旧桌面壳的
+ * 只对 `desktop_browser` 严格:这是 2026-11-30 新加的族,旧桌面壳的
  * `/capability` 不会带 `desktopBrowserActions`。若按"最近活跃的 desktop 端"
  * 直接投递,指令会落到旧壳:它整条 WS 过滤器不认这个 category,既不执行也不回执,
  * API 只能等到整单超时 —— 表现是"AI 调了但一直转到 TIMEOUT",根因却藏在混部里。
  * 因此宁可提前返回"未连接",让用户升级桌面端,也不把指令投进黑洞。
+ *
+ * 2026-12-03 收紧为逐动作匹配:这一族在长,旧壳(15 动作)没有
+ * `handoff/resume/control`,只判"这一族非空"会把交权指令投给一个根本不认识它的端,
+ * 回执是 `UNSUPPORTED_ACTION`,AI 交权交不出去还以为是自己错了。逐项匹配后
+ * 这种端会被跳过,由调用方给出"版本过旧,请升级"的准确提示。
  */
 function endpointSupportsCategory(
   ep: RegisteredEndpoint,
   category: AgentActionRequest['category'],
+  action?: string,
 ): boolean {
   if (category === 'desktop_browser') {
-    return (ep.capability.desktopBrowserActions?.length ?? 0) > 0
+    const actions = ep.capability.desktopBrowserActions
+    if (!actions || actions.length === 0) return false
+    // 没给 action(describe 这类"先看看这一族能不能跑")只要求非空。
+    // 收窄成 string[] 再比:capability 里的元素类型是 DesktopBrowserActionType 联合,
+    // 而调用方传进来的是请求里的自由字符串(可能是端根本不认识的值)。
+    return action ? (actions as readonly string[]).includes(action) : true
   }
   return true
 }
@@ -238,11 +249,12 @@ function isNativeDesktopEndpoint(ep: RegisteredEndpoint): boolean {
   return ep.capability.instanceId.startsWith(NATIVE_DESKTOP_INSTANCE_PREFIX)
 }
 
-/** 根据 category 找到最近活跃的端(可选按实例 ID 钉定) */
+/** 根据 category 找到最近活跃的端(可选按实例 ID 钉定、可选按动作逐项匹配) */
 function findEndpointByCategory(
   category: AgentActionRequest['category'],
   userId?: string,
   targetInstanceId?: string,
+  action?: string,
 ): RegisteredEndpoint | null {
   cleanupStaleEndpoints()
   const targetEndpoint = CATEGORY_ENDPOINT[category]
@@ -253,7 +265,7 @@ function findEndpointByCategory(
     if (
       pinned &&
       pinned.capability.endpoint === targetEndpoint &&
-      endpointSupportsCategory(pinned, category) &&
+      endpointSupportsCategory(pinned, category, action) &&
       (!userId || pinned.userId === userId)
     ) {
       // **必须再验活性**:页面重载/关闭后该 instance 不会再来心跳,但注册表按
@@ -279,7 +291,7 @@ function findEndpointByCategory(
     // 2026-08-16 修复:多用户隔离——指令带 userId 时只匹配该用户的端点,
     // 避免同一 api 实例上 LLM 指令被推送到其他用户的 desktop/extension/web。
     if (userId && ep.userId !== userId) continue
-    if (!endpointSupportsCategory(ep, category)) continue
+    if (!endpointSupportsCategory(ep, category, action)) continue
     candidates.push(ep)
   }
   if (candidates.length === 0) return null
@@ -474,13 +486,21 @@ export const agentControlRoutes: FastifyPluginAsync = async (server) => {
     }
 
     // 找到对应类型的端(带 userId 过滤,2026-08-16 多用户隔离)
-    const ep = findEndpointByCategory(req.category, req.userId, req.targetInstanceId)
+    // 2026-12-03:再按具体动作过滤 —— 旧桌面壳申报 15 个动作时,
+    // handoff/resume/control 不能投给它(投进去只会得到 UNSUPPORTED_ACTION)。
+    const ep = findEndpointByCategory(req.category, req.userId, req.targetInstanceId, req.action)
     if (!ep) {
+      // 区分"没连"与"连了但旧版不支持这个动作":后者的出路是升级桌面端,
+      // 不是去检查连接,错误码与文案必须分开,否则用户按错方向排查。
+      const anyEp = findEndpointByCategory(req.category, req.userId, req.targetInstanceId)
+      const staleEndpoint = !!anyEp && req.category === 'desktop_browser'
       const response: AgentActionResponse = {
         requestId: req.requestId,
         success: false,
-        error: `${CATEGORY_LABEL[req.category]}未连接`,
-        errorCode: 'TARGET_NOT_CONNECTED',
+        error: staleEndpoint
+          ? `${CATEGORY_LABEL[req.category]}版本过旧,不支持动作 ${req.action},请升级桌面端;或让用户手动完成这一步`
+          : `${CATEGORY_LABEL[req.category]}未连接`,
+        errorCode: staleEndpoint ? 'UNSUPPORTED_ACTION' : 'TARGET_NOT_CONNECTED',
         durationMs: 0,
         executedBy: 'unknown',
       }

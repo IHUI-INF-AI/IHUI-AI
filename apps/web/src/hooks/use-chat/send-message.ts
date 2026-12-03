@@ -892,9 +892,10 @@ export function createSendMessage(
     // onProgress 节流估算实时 token 用量(#21)。
     let finalUsageReceived = false
     let lastLiveUsageAt = 0
-    // 输入侧 token 只在发送时算一次:历史正文 + 本轮用户输入。流内每 800ms 只重算输出,
-    // 避免长会话把整段历史反复过一遍 CJK 计数。
-    const livePromptTokens = estimateTokenCount(
+    // 输入侧 token 只在发送时先按本地正文估一次;服务端开流帧 usage_estimate
+    // 到达后替换为含系统提示词与工具定义的服务端估算(#21),避免首字 16、收尾 1.6k 的断崖。
+    // 流内每 800ms 只重算输出,避免长会话反复扫描历史正文。
+    let livePromptTokens = estimateTokenCount(
       [...history.map((m) => m.content), llmText].join('\n'),
     )
     const contentBatcher = createSmoothDeltaBatcher(
@@ -909,8 +910,10 @@ export function createSendMessage(
           lastLiveUsageAt = now
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
-          if (text.length === 0) return
-          chatStore.getState().updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
+          if (text.length === 0 && livePromptTokens <= 0) return
+          chatStore
+            .getState()
+            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
         },
       },
     )
@@ -1337,6 +1340,18 @@ export function createSendMessage(
           clearTimeout(timeout15sId)
           clearCompactionPreview(chatStore)
           // 响应头只清冷启动超时。不记准入:连接建立 ≠ 服务端收下这一轮。
+        },
+        // #21(2026-12-03 立):服务端开流先给一版「消息 + 系统提示词 + 工具定义」的输入估算。
+        // 用它替换浏览器本地只看正文的窄口径,首字前就能显示接近最终量级的 token。
+        // 注意:这里只更新估算徽章,不置 finalUsageReceived,不参与结算。
+        onUsageEstimate: (estimate) => {
+          if (finalUsageReceived || !(estimate.promptTokens > 0)) return
+          livePromptTokens = estimate.promptTokens
+          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+          const text = msg?.content ?? ''
+          chatStore
+            .getState()
+            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。

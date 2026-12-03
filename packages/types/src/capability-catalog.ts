@@ -176,8 +176,11 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     billable: false,
     thirdPartyEligible: true,
     idempotencyRequired: false,
-    description: '读取调用者可见的 Agent 清单与详情',
+    description: '读取调用者可见的 Agent 清单与详情,并向用户发起交互式提问',
     routes: ['GET /v1/agents', 'GET /v1/agents/:id'],
+    // ask_user_question 是交互宿主工具(elicitation/MRTR),不写业务表;
+    // 此前没进 toolScopeMap ⇒ 官方 MCP 面 tools/list 能看到、tools/call 却 403。
+    tools: ['ask_user_question'],
   }),
   c({
     scope: 'agents:call',

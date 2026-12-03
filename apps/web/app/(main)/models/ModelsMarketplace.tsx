@@ -26,6 +26,7 @@ import {
   Trophy,
   Zap,
   Cable,
+  Boxes,
   Clock,
   History,
 } from 'lucide-react'
@@ -42,6 +43,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { BrandIcon, resolveModelVendor } from '@/components/ai/brand-icon'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useAuthStore } from '@/stores/auth'
@@ -649,7 +651,7 @@ function ModelCardGrid({
 
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
-          <BrandIcon vendor={brandVendor} size={20} />
+          <BrandIcon vendor={brandVendor} size={20} fallbackIcon={Boxes} />
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1.5 text-body font-semibold leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
@@ -903,7 +905,7 @@ function ModelCardList({
       className="group flex cursor-pointer items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
-        <BrandIcon vendor={brandVendor} size={18} />
+        <BrandIcon vendor={brandVendor} size={18} fallbackIcon={Boxes} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -1154,10 +1156,14 @@ function EmptyState({ onReset }: { onReset: () => void }) {
         <Search className="h-5 w-5" />
       </div>
       <p className="text-body text-muted-foreground">{t('market.empty')}</p>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
-        <RotateCcw className="h-3.5 w-3.5" />
-        {t('market.resetFilters')}
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t('market.resetFilters')}
+        </Button>
+        {/* 筛选无结果不再只有"重置"一条路:让 AI 按用途反推候选模型(§0b) */}
+        <AiAssistButton ctx={{ channel: 'search', errorCode: 'models.market_empty' }} />
+      </div>
     </div>
   )
 }

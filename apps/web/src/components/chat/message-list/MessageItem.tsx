@@ -1869,7 +1869,9 @@ const MessageItem = React.memo(function MessageItem({
             )}
             {/* #21(2026-12-03 立):流式中的实时费用徽章 —— 只有本轮正在生成的回答挂载;
                 每 800ms 按「输入估算 + 已生成输出」刷新,流结束即卸载,由终态权威使用量接管。 */}
-            {streamingThis && showUsage && Boolean(m.meta?.usage) && <LiveUsageChip usage={m.meta?.usage} model={m.model} />}
+            {streamingThis && showUsage && Boolean(m.meta?.usage) && (
+              <LiveUsageChip usage={m.meta?.usage} model={m.model} />
+            )}
             {/* 2026-11-26 产品口径(auto 无感):自动换腿不在气泡里留交代行。
                 历史消息上的 metadata.fallback 仍照旧水合进 store(排障面板/导出可用),
                 只是正文区域不再向用户宣告"刚才换过模型"。 */}
@@ -1966,7 +1968,7 @@ const MessageItem = React.memo(function MessageItem({
       </div>
       {/* D1 消息级计量徽章行(2026-09-19 立):AI 回复底部紧凑用量,无 usage 数据不渲染
           2026-11-26:不再传 fallbackModel —— 模型名对用户隐藏(计费真值仅在后台可见) */}
-      {!isUser && <MessageUsageMetrics messageId={m.id} />}
+      {!isUser && <MessageUsageMetrics messageId={m.id} model={m.model} />}
       {/* 2026-08-02:消息交互按钮区(完全复用原项目 AIChat.vue 9 按钮 + _message-list.scss 样式)
           - 2026-08-06 修正:从气泡容器内挪到气泡外(与气泡容器同级,作为消息项子节点)
             避免被 bg-primary 包裹导致按钮显示在气泡内部

@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { NextConfig } from 'next'
@@ -293,9 +293,9 @@ const nextConfig: NextConfig = {
     // 2026-08-04 22:45 修正:限制 webpack 编译并行度,降低峰值内存。
     // SWC 大分配(15GB) + V8 堆组合在满并行时触发提交量上限,限 4 核压缩峰值。
     // 2026-08-28 内存排障:进一步降低并行度,尝试完成构建
-    // 2026-12-03 重启后重评:页面文件从 D 盘 8GB 改到 C 盘固定 32768MB,
-    // 提交上限 71.8GB → 95.8GB(实测),原 0xC0000409 的提交量前提已消失。
-    // 按"连跑两次构建都绿才保留"的条件从 2 试起;只绿一次算假绿,回退 1。
+    // 2026-12-03 修复:memoryBasedWorkersCount=true 且 cpus=1 时,Next 16.4.6 的预渲染
+    // worker 会丢 React dispatcher,/_global-error 报 useContext null 使整仓构建 exit 1。
+    // 实测置 false + cpus=2 后 1024/1024 页预渲染通过(28.6s)。
     cpus: 2,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
@@ -311,7 +311,9 @@ const nextConfig: NextConfig = {
     parallelServerBuildTraces: false,
     // 2026-08-05 00:15 生产构建排障(P1 项):按内存而非 CPU 计算 worker 数,
     // 更保守,降低并发 worker 叠加的提交量峰值。
-    memoryBasedWorkersCount: true,
+    // 2026-12-03 修复:该开关与 cpus=1 组合会触发上述预渲染崩溃,故关闭;
+    // 内存安全由 parallelServerBuildTraces=false 与 webpackMemoryOptimizations 兜底。
+    memoryBasedWorkersCount: false,
     // 2026-08-05 客户端路由缓存:staleTimes 让 Next.js 16 的客户端导航缓存 RSC 数据,
     // 避免同一页面在导航中反复重新请求。dynamic 30→120s(2026-09-02 页面切换提速·第二刀):
     // dev 实测每次导航都是服务端往返(Next 16 cache-bypass-in-dev,无客户端缓存),
@@ -446,42 +448,11 @@ const nextConfig: NextConfig = {
           source: '/uploads/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/uploads/:path*`,
         },
-        // 2026-12-03 恢复总管(原 2026-11-28 定档):总管固定人格对话与运行控制。
-        // 浏览器带 auth_token cookie 同源请求,必须放在 /api/:path* 之前,
-        // 否则会被 API 服务吞成 404(API 侧没有这两条 AI 路由)。
-        {
-          source: '/api/master/runs/:path*',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/runs/:path*`,
-        },
-        {
-          source: '/api/master/chat/history',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/history`,
-        },
-        {
-          source: '/api/master/chat',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat`,
-        },
         // 2026-08-27 立,2026-09-04 更新,2026-10-21 改判:/cdn 仍不经 web;
         // 但 /uploads **必须**经 web 代理到 8802 —— 原结论"故此处不再保留 /uploads 的
         // rewrite"在实测面前不成立(证据见下面那条规则的注释)。web 端不再有本地磁盘路由
         // (原 app/cdn 与 app/uploads 的 route.ts 已删除)这一点没变,变的是出链形态:
         // 后端 FILE_CDN_BASE 要给客户端一个绝对 URL,而快臂上只有经 web 代理才拿得到。
-        // 2026-11-28:总管固定人格对话。浏览器带 auth_token cookie 同源请求,
-        // ai-service JWT 中间件已支持 cookie 兜底;必须放在 /api/:path* 之前。
-        // 2026-11-28:总管运行控制显式 HTTP 面（pause/resume/talk/stop），
-        // 与 /api/master/chat 同源，浏览器带 auth_token cookie 直达 ai-service。
-        {
-          source: '/api/master/runs/:path*',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/runs/:path*`,
-        },
-        {
-          source: '/api/master/chat/history',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/history`,
-        },
-        {
-          source: '/api/master/chat',
-          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat`,
-        },
         // 2026-07-29 新增:ai-skills 路由直接转发到 ai-service 8803
         // 原因:api server 8802 没有注册 /api/ai-skills 路由(404),
         // 而 ai-service 8803 有完整的 19 个 skill 元数据(GET /api/ai-skills) +

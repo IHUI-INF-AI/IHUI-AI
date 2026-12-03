@@ -845,6 +845,7 @@ class TestToolAnnotations:
         with_schema = {t.name for t in listed.tools if t.output_schema}
         # 自诊断三件套由 SDK 推导;核心读工具走共享输出契约(与带内层同源)。
         assert with_schema <= export.SELF_DIAGNOSTIC_TOOLS | {
+            "ask_user_question",
             "read_file",
             "list_files",
             "file_search",

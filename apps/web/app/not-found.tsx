@@ -9,6 +9,7 @@ import { Home, ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { NotFound } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function NotFoundPage() {
   const t = useTranslations('common')
@@ -30,6 +31,8 @@ export default function NotFoundPage() {
               {t('backHome')}
             </Link>
           </Button>
+          {/* 404 不再只有返回/回首页两条死路:找不到的页面可以直接交给 AI 描述要找什么(§0b) */}
+          <AiAssistButton ctx={{ channel: 'search' }} />
         </div>
       }
     />

@@ -487,6 +487,22 @@ async def _run_tool_task(
     """后台执行一个 MCP 任务;完成/失败都写持久任务,客户端用 tasks/get 取。"""
     store = get_task_store()
     try:
+        # ask_user_question 在任务里不能阻塞 worker 等宿主:先进入 input_required,
+        # 客户端用 tasks/update 带 inputResponses 回来,由任务层直接收口。
+        if name == "ask_user_question":
+            try:
+                input_requests = _ask_user_input_requests(arguments)
+            except ValueError as exc:
+                store.fail(
+                    task_id,
+                    {"code": ERR_INVALID_PARAMS, "message": str(exc)[:300]},
+                    message=str(exc)[:300],
+                )
+                return
+            store.mark_input_required(
+                task_id, input_requests, message="waiting for user answer"
+            )
+            return
         result = await mcp_server.call_tool(
             name,
             arguments,
@@ -509,8 +525,8 @@ async def _run_tool_task(
         _RUNNING_TASKS.pop(task_id, None)
 
 
-def _mrtr_ask_user(arguments: dict[str, Any], *, principal: Principal) -> dict[str, Any]:
-    """ask_user_question → MRTR InputRequiredResult(elicitation/create)。"""
+def _ask_user_input_requests(arguments: dict[str, Any]) -> dict[str, Any]:
+    """把 ask_user_question 的参数转成 elicitation/create 的 inputRequests。"""
     question = str(arguments.get("question") or "").strip()
     if not question:
         raise ValueError("ask_user_question 缺少 question")
@@ -539,23 +555,49 @@ def _mrtr_ask_user(arguments: dict[str, Any], *, principal: Principal) -> dict[s
         "additionalProperties": False,
     }
     return {
+        "question": {
+            "method": "elicitation/create",
+            "params": {
+                "mode": "form",
+                "message": question,
+                "requestedSchema": requested_schema,
+            },
+        }
+    }
+
+
+def _mrtr_ask_user(arguments: dict[str, Any], *, principal: Principal) -> dict[str, Any]:
+    """ask_user_question → MRTR InputRequiredResult(elicitation/create)。"""
+    return {
         "resultType": "input_required",
-        "inputRequests": {
-            "question": {
-                "method": "elicitation/create",
-                "params": {
-                    "mode": "form",
-                    "message": question,
-                    "requestedSchema": requested_schema,
-                },
-            }
-        },
+        "inputRequests": _ask_user_input_requests(arguments),
         "requestState": make_request_state(
             principal_sub=principal.sub,
             tool="ask_user_question",
             arguments=arguments,
         ),
     }
+
+
+def _elicitation_decision(
+    responses: dict[str, Any], *, key: str = "question"
+) -> tuple[str, str | None]:
+    """解析 elicitation 响应,返回 (action, answer);decline/cancel 不要求 answer。"""
+    answer = responses.get(key)
+    if not isinstance(answer, dict):
+        raise ValueError(f"inputResponses.{key} 必须是 elicitation 响应对象")
+    action = str(answer.get("action") or "").strip()
+    if action and action != "accept":
+        return action, None
+    content = answer.get("content")
+    value: Any = None
+    if isinstance(content, dict):
+        value = content.get("answer") or content.get("value") or content.get("text")
+    elif isinstance(content, str):
+        value = content
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("elicitation 响应缺少 answer")
+    return "accept", value.strip()
 
 
 def _handle_mrtr_retry(
@@ -582,11 +624,8 @@ def _handle_mrtr_retry(
     responses = params.get("inputResponses")
     if not isinstance(responses, dict):
         raise ValueError("inputResponses 必须是对象")
-    answer = responses.get("question")
-    if not isinstance(answer, dict):
-        raise ValueError("inputResponses.question 必须是 elicitation 响应对象")
-    action = str(answer.get("action") or "").strip()
-    if action and action != "accept":
+    action, value = _elicitation_decision(responses, key="question")
+    if action != "accept":
         result = {
             "tool": "ask_user_question",
             "ok": False,
@@ -594,15 +633,7 @@ def _handle_mrtr_retry(
             "message": f"用户未提交答复(action={action})",
         }
         return _call_tool_result(result)
-    content = answer.get("content")
-    value: Any = None
-    if isinstance(content, dict):
-        value = content.get("answer") or content.get("value") or content.get("text")
-    elif isinstance(content, str):
-        value = content
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("elicitation 响应缺少 answer")
-    result = {"tool": "ask_user_question", "ok": True, "answer": value.strip()}
+    result = {"tool": "ask_user_question", "ok": True, "answer": value}
     return _call_tool_result(result)
 
 
@@ -638,14 +669,36 @@ def _handle_tasks_get(params: dict[str, Any], principal: Principal) -> dict[str,
 
 
 def _handle_tasks_update(params: dict[str, Any], principal: Principal) -> dict[str, Any]:
-    """tasks/update:接收 inputResponses;当前任务集没有二次输入型任务,校验后空 ack。"""
+    """tasks/update:把 inputResponses 交给等待中的任务,完成/失败都落库。"""
     _require_tasks_extension(params)
-    record = _task_or_raise(str(params.get("taskId") or "").strip(), principal)
+    task_id = str(params.get("taskId") or "").strip()
+    record = _task_or_raise(task_id, principal)
     responses = params.get("inputResponses")
     if responses is not None and not isinstance(responses, dict):
         raise ValueError("inputResponses 必须是对象")
-    if record.get("status") in {"failed", "cancelled"}:
+    status = str(record.get("status") or "")
+    if status in {"failed", "cancelled"}:
         raise ValueError("任务已终止,不能再 update")
+    if status == "completed":
+        raise ValueError("任务已完成,不能再 update")
+    if status != "input_required":
+        raise ValueError("任务当前不在等待输入")
+    if get_task_store().tool_of(task_id, owner=principal.sub) != "ask_user_question":
+        raise ValueError("当前任务不支持 inputResponses")
+    if not isinstance(responses, dict):
+        raise ValueError("任务等待输入时必须提供 inputResponses")
+    action, value = _elicitation_decision(responses, key="question")
+    if action != "accept":
+        result = {
+            "tool": "ask_user_question",
+            "ok": False,
+            "error": "USER_DECLINED",
+            "message": f"用户未提交答复(action={action})",
+        }
+    else:
+        result = {"tool": "ask_user_question", "ok": True, "answer": value}
+    if not get_task_store().complete(task_id, _call_tool_result(result)):
+        raise ValueError("任务状态已变化,提交答复失败")
     return {"resultType": "complete"}
 
 

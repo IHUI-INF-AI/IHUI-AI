@@ -26,6 +26,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton, Empty, AuthGatePrompt } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 /** 单次分析结果（与后端 StockAnalysisResult 对应；createdAt 经 JSON 序列化为 ISO 字符串） */
@@ -282,7 +283,15 @@ export default function StockAnalysePage() {
                 {result.analysis}
               </p>
             ) : (
-              !isMock && <Empty icon={LineChart} title={t('empty')} />
+              !isMock && (
+                <Empty
+                  icon={LineChart}
+                  title={t('empty')}
+                  action={
+                    <AiAssistButton ctx={{ channel: 'list', errorCode: 'stock.analysis_empty' }} />
+                  }
+                />
+              )
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -315,7 +324,13 @@ export default function StockAnalysePage() {
           ) : historyQuery.isError ? (
             <Alert variant="danger" description={(historyQuery.error as Error).message} />
           ) : historyList.length === 0 ? (
-            <Empty icon={History} title={t('noHistory')} />
+            <Empty
+              icon={History}
+              title={t('noHistory')}
+              action={
+                <AiAssistButton ctx={{ channel: 'list', errorCode: 'stock.history_empty' }} />
+              }
+            />
           ) : (
             <ul className="space-y-1">
               {historyList.map((item) => (

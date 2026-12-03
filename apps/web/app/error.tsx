@@ -8,6 +8,7 @@ import { useEffect } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useNavigationStore } from '@/stores/navigation'
 
 export default function Error({
@@ -33,10 +34,14 @@ export default function Error({
         {/* 2026-08-01 错误中文化:不直接渲染 error.message(可能英文),始终显示中文兜底 */}
         <p className="text-body text-muted-foreground">{t('errorDescription')}</p>
       </div>
-      <Button onClick={reset}>
-        <RefreshCw className="h-4 w-4" />
-        {t('retry')}
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button onClick={reset}>
+          <RefreshCw className="h-4 w-4" />
+          {t('retry')}
+        </Button>
+        {/* 页面崩溃不再只有"重试"一条死路:把 AI 接手放这里,错误原文截断后带给它(§0b 空态/错误态默认能交给 AI) */}
+        <AiAssistButton ctx={{ channel: 'generic', errorText: error.message.slice(0, 200) }} />
+      </div>
     </div>
   )
 }

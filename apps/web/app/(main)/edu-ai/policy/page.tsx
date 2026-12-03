@@ -39,6 +39,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Empty } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 
@@ -219,7 +220,13 @@ export default function EduAiPolicyPage() {
       ) : isError ? (
         <Alert variant="danger" description={(error as Error).message} />
       ) : list.length === 0 ? (
-        <Empty icon={ScrollText} title={t('empty')} />
+        <Empty
+          icon={ScrollText}
+          title={t('empty')}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'eduAi.policy_empty' }} />
+          }
+        />
       ) : (
         <div className="space-y-3">
           {list.map((item) => (
