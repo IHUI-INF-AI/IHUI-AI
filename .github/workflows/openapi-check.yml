@@ -106,6 +106,14 @@ jobs:
           pnpm openapi:export --out "$GITHUB_WORKSPACE/.ihui-agent/tmp/openapi.fresh.json"
           node scripts/openapi-check.mjs --fresh "$GITHUB_WORKSPACE/.ihui-agent/tmp/openapi.fresh.json"
 
+      - name: Upload fresh OpenAPI artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openapi-fresh
+          path: .ihui-agent/tmp/openapi.fresh.json
+          if-no-files-found: ignore
+
       # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
       # 立因与行为契约见该脚本头注;边界:只在 failure() 分支跑,不碰上面任何步骤的判据
       # 严格程度(无 continue-on-error、不删步骤、不扩 permissions、不新增 secret)。
