@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -130,6 +130,7 @@ import {
 } from './relay-socket-transport.js'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 import type { ForwardResult, UpstreamForwardRequest } from './relay-upstream-forwarder.js'
+import { poolUpstreamModelsForModel } from './pool-model-routing-server.js'
 
 // =============================================================================
 // 常量与进程内状态
@@ -234,11 +235,15 @@ function releaseAccount(id: string): void {
   if (cur <= 1) inflightByAccount.delete(id)
   else inflightByAccount.set(id, cur - 1)
 }
+/** 一个可调度的号池端口;upstreamModel = 该端口自己的真实上游模型名 */
+interface ResolvedPoolProvider {
+  providerCode: RelayProviderCode
+  configId: number
+  upstreamModel?: string
+}
+
 /** 模型→平台反查缓存 */
-const providerCache = new Map<
-  string,
-  { providers: Array<{ providerCode: RelayProviderCode; configId: number }>; expiresAt: number }
->()
+const providerCache = new Map<string, { providers: ResolvedPoolProvider[]; expiresAt: number }>()
 /** proxyUrl → ProxyAgent(连接池复用) */
 const proxyAgents = new Map<string, ProxyAgent>()
 
@@ -333,59 +338,92 @@ const MODEL_REGION_RULES = (() => {
 
 async function resolvePoolProviders(
   rawModel: string,
-): Promise<Array<{ providerCode: RelayProviderCode; configId: number }>> {
-  const cached = providerCache.get(rawModel)
-  if (cached && cached.expiresAt > Date.now()) return cached.providers
-  let providers: Array<{ providerCode: RelayProviderCode; configId: number }> = []
-  try {
-    const rows = await dbRead
-      .select({
-        providerCode: aiModelConfig.providerCode,
-        configId: sql<number>`min(${aiModelConfig.id})`,
-      })
-      .from(aiModelConfig)
-      .innerJoin(aiModelConfigModels, eq(aiModelConfigModels.configId, aiModelConfig.id))
-      .where(
-        and(
-          eq(aiModelConfig.enabled, true),
-          eq(aiModelConfigModels.modelId, rawModel),
-          or(isNull(aiModelConfigModels.enabled), eq(aiModelConfigModels.enabled, true)),
-        ),
+  opts: { userId?: string; poolScope?: 'personal' | 'ops' } = {},
+): Promise<ResolvedPoolProvider[]> {
+  const cacheKey = `${opts.userId ?? ''}|${opts.poolScope ?? ''}|${rawModel}`
+  // 目录快照每轮现读,不随 providerCache 缓存 —— 用户刷新模型列表后新挂的端口
+  // 必须立刻进入候选面,不能被 5 分钟的旧反查结果挡住。
+  const snapshotUpstream =
+    opts.poolScope && opts.userId
+      ? poolUpstreamModelsForModel(opts.userId, rawModel, opts.poolScope)
+      : new Map<string, string>()
+  const cached = providerCache.get(cacheKey)
+  let baseProviders: ResolvedPoolProvider[]
+  if (cached && cached.expiresAt > Date.now()) {
+    baseProviders = cached.providers.map((row) => ({ ...row }))
+  } else {
+    baseProviders = []
+    try {
+      const rows = await dbRead
+        .select({
+          providerCode: aiModelConfig.providerCode,
+          configId: sql<number>`min(${aiModelConfig.id})`,
+        })
+        .from(aiModelConfig)
+        .innerJoin(aiModelConfigModels, eq(aiModelConfigModels.configId, aiModelConfig.id))
+        .where(
+          and(
+            eq(aiModelConfig.enabled, true),
+            eq(aiModelConfigModels.modelId, rawModel),
+            or(isNull(aiModelConfigModels.enabled), eq(aiModelConfigModels.enabled, true)),
+          ),
+        )
+        .groupBy(aiModelConfig.providerCode)
+      baseProviders = rows.flatMap((r) =>
+        isRelayProviderCode(r.providerCode)
+          ? [{ providerCode: r.providerCode, configId: Number(r.configId) }]
+          : [],
       )
-      .groupBy(aiModelConfig.providerCode)
-    providers = rows.flatMap((r) =>
-      isRelayProviderCode(r.providerCode)
-        ? [{ providerCode: r.providerCode, configId: Number(r.configId) }]
-        : [],
-    )
-  } catch {
-    providers = []
-  }
-  // 登记行没命中 → 前缀兜底。configId=0 是「无全局配置行」的既有约定(号池成功形状里同值),
-  // 计费按平台口径走,不依赖单条配置的定价倍数。
-  if (providers.length === 0) {
-    const prefixProvider = providerFromModelPrefix(rawModel)
-    if (prefixProvider) {
-      providers = [{ providerCode: prefixProvider, configId: 0 }]
-    } else {
-      // 2026-11-17:裸名 + 内置/运维区表命中独占模型(如 qoder 的 glm-5.2/q37fmodel)时,
-      // 由规则自带平台归属 —— qoder2api 系网关的「catalog 别名与独占表」那一格。
-      // 判不了平台 ⇒ providerCode=null ⇒ 不兜底(维持原行为,绝不猜成某个平台)。
-      const route = resolveModelRoute(rawModel, {
-        isProvider: isRelayProviderCode,
-        extraRules: MODEL_REGION_RULES,
-      })
-      if (route.providerCode && isRelayProviderCode(route.providerCode)) {
-        providers = [{ providerCode: route.providerCode, configId: 0 }]
+    } catch {
+      baseProviders = []
+    }
+    // 登记行没命中 → 前缀兜底。configId=0 是「无全局配置行」的既有约定(号池成功形状里同值),
+    // 计费按平台口径走,不依赖单条配置的定价倍数。
+    if (baseProviders.length === 0) {
+      const prefixProvider = providerFromModelPrefix(rawModel)
+      if (prefixProvider) {
+        baseProviders = [{ providerCode: prefixProvider, configId: 0 }]
+      } else {
+        // 2026-11-17:裸名 + 内置/运维区表命中独占模型(如 qoder 的 glm-5.2/q37fmodel)时,
+        // 由规则自带平台归属 —— qoder2api 系网关的「catalog 别名与独占表」那一格。
+        // 判不了平台 ⇒ providerCode=null ⇒ 不兜底(维持原行为,绝不猜成某个平台)。
+        const route = resolveModelRoute(rawModel, {
+          isProvider: isRelayProviderCode,
+          extraRules: MODEL_REGION_RULES,
+        })
+        if (route.providerCode && isRelayProviderCode(route.providerCode)) {
+          baseProviders = [{ providerCode: route.providerCode, configId: 0 }]
+        }
       }
     }
+    // 键上限:任意客户端模型名都能进缓存,必须封顶(逐出最早插入项)
+    if (!providerCache.has(cacheKey) && providerCache.size >= PROVIDER_CACHE_MAX) {
+      const oldestKey = providerCache.keys().next().value
+      if (oldestKey !== undefined) providerCache.delete(oldestKey)
+    }
+    providerCache.set(cacheKey, {
+      providers: baseProviders.map((row) => ({ ...row })),
+      expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS,
+    })
   }
-  // 键上限:任意客户端模型名都能进缓存,必须封顶(逐出最早插入项)
-  if (!providerCache.has(rawModel) && providerCache.size >= PROVIDER_CACHE_MAX) {
-    const oldestKey = providerCache.keys().next().value
-    if (oldestKey !== undefined) providerCache.delete(oldestKey)
+
+  // 2026-12-03:聚合行发送的模型标识可能同时挂在多个反代端口。按目录快照补齐端口,
+  // 并把每个端口自己的真实上游名带下去(`GLM-5.3-Flash` 与 `glm-5.3-flash`
+  // 是同一模型的两种拼法,不能拿其中一种去喂另一个端口)。
+  // 只在请求显式声明 poolScope 时启用 —— 平台腿的请求不能被号池快照劫持。
+  const providers = baseProviders.map((row) => {
+    const upstreamModel = snapshotUpstream.get(row.providerCode)
+    return upstreamModel && !row.upstreamModel ? { ...row, upstreamModel } : { ...row }
+  })
+  for (const [providerCode, upstreamModel] of snapshotUpstream) {
+    if (!isRelayProviderCode(providerCode)) continue
+    const existing = providers.find((row) => row.providerCode === providerCode)
+    if (existing) {
+      if (!existing.upstreamModel) existing.upstreamModel = upstreamModel
+      continue
+    }
+    providers.push({ providerCode, configId: 0, upstreamModel })
   }
-  providerCache.set(rawModel, { providers, expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS })
   return providers
 }
 
@@ -423,13 +461,22 @@ async function selectAccountCandidates(
   // - 带用户身份 = 本人个人池 ∪ 运营池 ∪ 他人"共享到运营池"的号(shared_to_ops=true);
   // - 匿名/渠道 key = 运营池 ∪ 任何"共享到运营池"的号。
   // 共享号保留其个人池归属(owner 不变),仅因 shared_to_ops=true 而纳入公开服务候选。
-  const ownerCond = req.userId
-    ? or(
-        isNull(aiRelayAccountPool.ownerUserId),
-        eq(aiRelayAccountPool.ownerUserId, req.userId),
-        eq(aiRelayAccountPool.sharedToOps, true),
-      )
-    : or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
+  // 2026-12-03 立:poolScope 明确档位时收窄 —— personal 只选本人号,ops 只选运营池
+  // (含他人共享);未带(旧客户端)= 原并集,零行为变化。
+  const ownerCond =
+    req.poolScope === 'personal'
+      ? req.userId
+        ? eq(aiRelayAccountPool.ownerUserId, req.userId)
+        : sql`1 = 0`
+      : req.poolScope === 'ops'
+        ? or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
+        : req.userId
+          ? or(
+              isNull(aiRelayAccountPool.ownerUserId),
+              eq(aiRelayAccountPool.ownerUserId, req.userId),
+              eq(aiRelayAccountPool.sharedToOps, true),
+            )
+          : or(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.sharedToOps, true))
   const rows = await dbRead
     .select()
     .from(aiRelayAccountPool)
@@ -493,7 +540,26 @@ async function selectAccountCandidates(
       poolSize: usable.length,
     })
   }
-  return { rows: ordered.slice(0, MAX_ACCOUNT_CANDIDATES), fallbacks: sel.fallbacks }
+  // 2026-12-03:候选必须覆盖多个反代平台,不能 3 个名额全被同一平台的账号吃掉。
+  // 先保住首选(亲和/负载序第一),再按端口各取一个,最后才回填同端口的备号。
+  // 这样一个平台整体判死/风控时,下一位候选就是另一个平台,而不是同平台第二、第三个号。
+  const picked: typeof ordered = []
+  const pickedIds = new Set<string>()
+  const seenProviders = new Set<string>()
+  for (const row of ordered) {
+    if (picked.length >= MAX_ACCOUNT_CANDIDATES) break
+    if (seenProviders.has(row.providerCode)) continue
+    picked.push(row)
+    pickedIds.add(row.id)
+    seenProviders.add(row.providerCode)
+  }
+  for (const row of ordered) {
+    if (picked.length >= MAX_ACCOUNT_CANDIDATES) break
+    if (pickedIds.has(row.id)) continue
+    picked.push(row)
+    pickedIds.add(row.id)
+  }
+  return { rows: picked, fallbacks: sel.fallbacks }
 }
 
 // =============================================================================
@@ -1422,74 +1488,12 @@ interface AccountAttempt {
   terminal?: StreamTerminal
 }
 
-function contentToText(content: unknown): string {
-  if (typeof content === 'string') return content
-  if (Array.isArray(content)) {
-    return content
-      .map((part) => {
-        if (typeof part === 'string') return part
-        const rec = asRecord(part)
-        return typeof rec?.text === 'string' ? rec.text : ''
-      })
-      .filter(Boolean)
-      .join('\n')
-  }
-  return content == null ? '' : JSON.stringify(content)
-}
-
-/**
- * 工具回环消息文本化（2026-12-03 立）。
- *
- * 实测：raccoon / trae 等账号池上游收到 `role:"tool"` 或 `role:"function"` 直接
- * 400「操作失败,请稍后重试」；把工具结果并进 `role:"user"` 文本、把 assistant 的
- * tool_calls 写成 `[Tool Calls] name(args)` 后同一模型可继续推理（已真机验证）。
- * 因此账号池腿在带 tools 的请求里统一文本化，避免所有强模型的多轮工具调用在
- * 第二轮整批 400。原生支持 tool 角色的平台后续可用 adapter 能力位再切回。
- */
-function flattenToolLoopMessages(
-  messages: NormalizedChatRequest['messages'],
-): NormalizedChatRequest['messages'] {
-  return messages.map((m) => {
-    const rec = m as Record<string, unknown>
-    if (rec.role === 'tool' || rec.role === 'function') {
-      const name = typeof rec.name === 'string' && rec.name ? `(${rec.name}) ` : ''
-      return { role: 'user', content: `[Tool Result] ${name}${contentToText(rec.content)}` }
-    }
-    if (rec.role === 'assistant' && Array.isArray(rec.tool_calls)) {
-      const calls = rec.tool_calls
-        .map((raw) => {
-          const item = asRecord(raw)
-          const fn = asRecord(item?.function)
-          const name = typeof fn?.name === 'string' ? fn.name : ''
-          if (!name) return ''
-          const args =
-            typeof fn?.arguments === 'string' ? fn.arguments : JSON.stringify(fn?.arguments ?? {})
-          return `${name}(${args})`
-        })
-        .filter(Boolean)
-        .join('; ')
-      const body = contentToText(rec.content)
-      return {
-        role: 'assistant',
-        content: body ? `${body}\n[Tool Calls] ${calls}` : `[Tool Calls] ${calls}`,
-      }
-    }
-    return m
-  })
-}
-
 function toNormalized(req: UpstreamForwardRequest, rawModel: string): NormalizedChatRequest {
-  // 2026-12-03 实测:部分账号池上游(raccoon/trae)在 tools 存在但 stream=false 时
-  // 只回 finish_reason=tool_calls、message.tool_calls 整个缺失(流式通道正常)。
-  // 工具请求一律强制上游走流式,再由 consumeUpstreamResponse 的 SSE 聚合还原
-  // 成 chat.completion —— 否则账号池所有强模型的 function call 在非流式入口全丢。
-  const hasTools = Array.isArray(req.tools) && req.tools.length > 0
-  const normalizedMessages = (req.messages ?? []).map((m) => ({ content: null, ...m }))
   const norm: NormalizedChatRequest = {
     model: rawModel,
     // content 缺省归一为 null(assistant 纯 tool_calls 消息;JSON 序列化语义不变)
-    messages: hasTools ? flattenToolLoopMessages(normalizedMessages) : normalizedMessages,
-    stream: req.stream || hasTools,
+    messages: (req.messages ?? []).map((m) => ({ content: null, ...m })),
+    stream: req.stream,
   }
   if (req.temperature !== undefined) norm.temperature = req.temperature
   if (req.maxTokens !== undefined) norm.maxTokens = req.maxTokens
@@ -1522,7 +1526,7 @@ function toNormalized(req: UpstreamForwardRequest, rawModel: string): Normalized
     delete rest['messages']
     Object.assign(norm, rest)
     norm.model = rawModel
-    norm.stream = req.stream || hasTools
+    norm.stream = req.stream
     const overrideMessages = req.bodyOverride['messages']
     if (Array.isArray(overrideMessages)) {
       norm.messages = (overrideMessages as Array<Record<string, unknown>>).map((m) => ({
@@ -1531,9 +1535,6 @@ function toNormalized(req: UpstreamForwardRequest, rawModel: string): Normalized
       })) as NormalizedChatRequest['messages']
     }
   }
-  // bodyOverride 会带回原始 messages（含 role:tool），必须在它之后再做一次文本化，
-  // 否则前面的 flatten 被整段覆盖 —— 这正是第二轮仍 400 的原因。
-  if (hasTools) norm.messages = flattenToolLoopMessages(norm.messages)
   return norm
 }
 
@@ -1962,7 +1963,10 @@ export async function probeAccountPoolCapacity(
     if (req.endpoint && req.endpoint !== 'chat') return { hasCapacity: true, billable: false }
     if (req.n !== undefined && req.n > 1) return { hasCapacity: true, billable: false }
     if (req.logprobs === true) return { hasCapacity: true, billable: false }
-    const providers = await resolvePoolProviders(rawModel)
+    const providers = await resolvePoolProviders(rawModel, {
+      userId: req.userId,
+      poolScope: req.poolScope,
+    })
     if (providers.length === 0) return { hasCapacity: true, billable: false }
     const selection = await selectAccountCandidates(
       req,
@@ -1996,7 +2000,10 @@ export async function forwardToAccountPool(
     // 上游静默忽略的语义参数不在这里"假装支持":候选数 >1 / logprobs 直接交回 ai-service 链路
     if (req.n !== undefined && req.n > 1) return null
     if (req.logprobs === true) return null
-    const providers = await resolvePoolProviders(rawModel)
+    const providers = await resolvePoolProviders(rawModel, {
+      userId: req.userId,
+      poolScope: req.poolScope,
+    })
     if (providers.length === 0) return null
     // 选号策略每请求现读(env 旋钮单源 relay-pool-policy,默认档 = 既有确定性行为)
     const policy = readRelayPoolPolicy()
@@ -2011,6 +2018,12 @@ export async function forwardToAccountPool(
 
     const configIdByProvider = new Map<string, number>(
       providers.map((p) => [p.providerCode, p.configId]),
+    )
+    // 每个端口自己的真实上游名(目录快照带回);没有才回落到剥前缀的旧判据。
+    const upstreamModelByProvider = new Map<string, string>(
+      providers.flatMap((p) =>
+        p.upstreamModel ? [[p.providerCode, p.upstreamModel] as const] : [],
+      ),
     )
     let lastError = 'no account candidate succeeded'
     let lastHttpStatus: number | undefined
@@ -2027,10 +2040,13 @@ export async function forwardToAccountPool(
       }
       // 模型别名映射 + 代理池取号(两服务内部全吞异常,不会抛)
       const alias = await resolveModelAlias(row.providerCode, rawModel)
-      // 别名优先;没别名时若模型名带本平台前缀(个人号池清单的 <平台>/<上游名> 形态)则剥前缀,
+      // 别名优先;其次目录快照里该端口自己的真实上游名(同一模型各端口拼法可能不同);
+      // 都没有时若模型名带本平台前缀(个人号池清单的 <平台>/<上游名> 形态)则剥前缀,
       // 上游永远只认裸模型名。已登记为 workbuddy/xxx 且别名表能命中的模型走上面的 alias 分支。
       const upstreamModel =
-        alias?.upstreamModel ?? stripPoolProviderPrefix(row.providerCode, rawModel)
+        alias?.upstreamModel ??
+        upstreamModelByProvider.get(row.providerCode) ??
+        stripPoolProviderPrefix(row.providerCode, rawModel)
       // 账号级并发闸:超限直接换下一候选,绝不把同一账号打满(上游风控的首要触发面)
       if (!tryAcquireAccount(row.id)) {
         lastError = `账号 ${row.name} 并发已达上限(${ACCOUNT_MAX_INFLIGHT})`

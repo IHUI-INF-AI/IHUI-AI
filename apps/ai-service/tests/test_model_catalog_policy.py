@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """目录前沿化策略用例(2026-11-12)。"""
@@ -31,11 +31,7 @@ from app.services.model_catalog_policy import (
         "deepseek-ai/deepseek-r1",
         "deepseek-ai/deepseek-r1-0528-qwen3-8b",
         "workbuddy/minimax-m2.5",
-        "agnes/agnes-2.5-pro",
-        # 2026-11-22 机主点名:Agnes 图像 2.1(自称"上一代")与 2.0(上游下架)
-        "agnes/agnes-image-2.1-flash",
         "agnes/agnes-image-2.0-flash",
-        "grok-4.3",
         "ollama/llama3.3:70b",
     ],
 )
@@ -57,6 +53,11 @@ def test_legacy_models_are_hidden(model_id):
         "workbuddy/minimax-m3",
         "workbuddy/minimax-m3.1-flash",
         "agnes/agnes-3.0-flash",
+        # 2026-12-03 两代制:2.5 / 图像 2.1 / grok 4.3 是前一小代,必须保留展示
+        "agnes/agnes-2.5-flash",
+        "agnes/agnes-2.5-pro",
+        "agnes/agnes-image-2.1-flash",
+        "grok-4.3",
         "openrouter/liquid/lfm-3-1.7b:free",
         # 小参数/免费模型按代际判断,不按参数量砍
         "openrouter/gemma-4-26b-a4b-it:free",
@@ -78,9 +79,20 @@ def test_filter_frontier_drops_only_legacy(monkeypatch):
         {"id": "workbuddy/kimi-k2.5"},
         {"id": "workbuddy/glm-5.3"},
         {"id": "unknown/model"},
+        # 两代引擎判旧、但不在显式清单里的,也必须从目录摘掉
+        {"id": "legacyvendor/old-model", "model_tier": "legacy",
+         "classify_reason": "older-generation (legacyvendor 4.0 < 5.0)"},
+        # 中间件 legacy 是用途标记,不能误伤
+        {"id": "legacyvendor/embed-x", "model_tier": "legacy",
+         "classify_reason": "middleware (embedding)"},
     ]
     kept = [m["id"] for m in filter_frontier(models)]
-    assert kept == ["workbuddy/kimi-k3-1", "workbuddy/glm-5.3", "unknown/model"]
+    assert kept == [
+        "workbuddy/kimi-k3-1",
+        "workbuddy/glm-5.3",
+        "unknown/model",
+        "legacyvendor/embed-x",
+    ]
 
 
 def test_filter_frontier_can_be_disabled(monkeypatch):

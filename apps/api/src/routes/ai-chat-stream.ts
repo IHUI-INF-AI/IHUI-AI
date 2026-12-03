@@ -72,6 +72,7 @@ import {
 import { guardModelAdmission } from '../services/org-policy-service.js'
 // 2026-12-02 统一入口:号池通道由服务端判定,执行腿走 relay 转发器(SSE 直吐)
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
+import { resolveAutoChatRouteLive } from '../services/chat-auto-resolve.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
@@ -744,6 +745,9 @@ const chatStreamSchema = z.object({
    *  不信任客户端单方面把平台模型塞进号池腿;缺省(旧客户端)保持原平台腿 ——
    *  号池 id 与平台 id 可能同形,服务端不能只凭字符串反推归属。 */
   channel: z.enum(['platform', 'pool']).optional(),
+  /** 号池归属档(2026-12-03 立):personal=只走我的号池;ops=只走平台+运营池。
+   *  仅 channel='pool' 时生效;缺省(旧客户端)= 原并集(本人∪运营∪共享),零行为变化。 */
+  poolScope: z.enum(['personal', 'ops']).optional(),
   agentId: z.string().optional(),
   materialContent: z.string().optional(),
   /** 当前绑定的本地工作区路径,透传到 ai-service 用于注入项目记忆(CLAUDE.md/AGENTS.md) */
@@ -1933,7 +1937,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         knowledgeContext,
         metadata,
       } = parsed.data
-      const resolvedModel = model ?? modelId
+      let resolvedModel = model ?? modelId
 
       // F-03:先核会话归属(含 SSE 重放接管前的入口),非本人/不存在直接 404。
       // 2026-11-27:保留整行 conversation 供会话级附件索引读取(不再二次查询)。
@@ -2089,6 +2093,41 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
 
       // P39 跨端统一:88% 阈值自动压缩上下文(共享包 @ihui/context-compaction)
       // CLI / API / ai-service 共用同一套规则,前端传 contextLimit 触发,压缩结果通过 SSE 通知前端
+      // 2026-12-03:用户选「自动」时由服务端串联号池与平台,不再让前端猜通道。
+      // 候选链 = 本人号池(0 积分)→ 运营池 → 平台 auto;逐条容量预检,
+      // 第一个有可用账号的才落地;全不可用则保持 'auto' 交给平台 FallbackRouter。
+      if (resolvedModel === 'auto' && request.userId) {
+        const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+        const promptText =
+          typeof lastUser?.content === 'string'
+            ? lastUser.content
+            : JSON.stringify(lastUser?.content ?? '')
+        const promptChars = Math.min(
+          200_000,
+          messages.reduce((sum, m) => {
+            const c = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '')
+            return sum + c.length
+          }, 0),
+        )
+        const autoRoute = await resolveAutoChatRouteLive({
+          userId: request.userId,
+          promptTail: promptText.slice(-20_000),
+          promptChars,
+          hasTools: Array.isArray(tools) && tools.length > 0,
+        })
+        if (autoRoute.channel === 'pool' && autoRoute.model) {
+          resolvedModel = autoRoute.model
+          parsed.data.channel = 'pool'
+          parsed.data.poolScope = autoRoute.source === 'own' ? 'personal' : 'ops'
+          request.log.info(
+            { model: autoRoute.model, source: autoRoute.source, complexity: autoRoute.complexity },
+            '[chat-auto] 自动模式已串联到号池候选',
+          )
+        }
+      }
+
+
+
       let finalMessages: ChatMessage[] = messages
       const extraFirstEvents: Array<{ key: string; payload: unknown }> = []
 
@@ -2209,7 +2248,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       const explicitPlatform = parsed.data.channel === 'platform'
       const poolReady =
         !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
-          ? await isPoolChatModel(request.userId, resolvedModel)
+          ? await isPoolChatModel(request.userId, resolvedModel, parsed.data.poolScope)
           : false
       if (parsed.data.channel === 'pool' && !poolReady) {
         return reply
@@ -2240,6 +2279,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId: request.userId,
+            poolScope: parsed.data.poolScope,
           },
           resolvedModel,
         )
@@ -2306,6 +2346,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         })
         await streamPoolChat(request, reply, {
           model: resolvedModel,
+          poolScope: parsed.data.poolScope,
           messages: finalMessages,
           systemPrompt: poolContext.systemPrompt,
           initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],
@@ -2567,6 +2608,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         knowledgeContext,
         metadata,
         channel,
+        poolScope,
         questionId,
         answer,
       } = parsed.data
@@ -2760,7 +2802,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         const poolReady =
           Boolean(resolvedModel) &&
           Boolean(userId) &&
-          (await isPoolChatModel(userId!, resolvedModel!))
+          (await isPoolChatModel(userId!, resolvedModel!, poolScope))
         if (!poolReady || !resolvedModel || !userId) {
           return reply
             .status(409)
@@ -2778,6 +2820,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId,
+            poolScope,
           },
           resolvedModel,
         )
@@ -2834,6 +2877,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         })
         await streamPoolChat(request, reply, {
           model: resolvedModel,
+          poolScope,
           messages: finalMessages,
           systemPrompt: poolContext.systemPrompt,
           initialEvents: [...poolContext.initialEvents, ...poolExtraEvents],

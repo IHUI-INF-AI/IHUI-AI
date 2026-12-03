@@ -446,6 +446,21 @@ const nextConfig: NextConfig = {
           source: '/uploads/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/uploads/:path*`,
         },
+        // 2026-12-03 恢复总管(原 2026-11-28 定档):总管固定人格对话与运行控制。
+        // 浏览器带 auth_token cookie 同源请求,必须放在 /api/:path* 之前,
+        // 否则会被 API 服务吞成 404(API 侧没有这两条 AI 路由)。
+        {
+          source: '/api/master/runs/:path*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/runs/:path*`,
+        },
+        {
+          source: '/api/master/chat/history',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/history`,
+        },
+        {
+          source: '/api/master/chat',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat`,
+        },
         // 2026-08-27 立,2026-09-04 更新,2026-10-21 改判:/cdn 仍不经 web;
         // 但 /uploads **必须**经 web 代理到 8802 —— 原结论"故此处不再保留 /uploads 的
         // rewrite"在实测面前不成立(证据见下面那条规则的注释)。web 端不再有本地磁盘路由

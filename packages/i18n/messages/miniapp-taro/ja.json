@@ -611,7 +611,9 @@
     "chatDrawers": {
       "promptLabel": "プロンプト",
       "selectModel": "モデルを選択",
-      "skillDetail": "スキル詳細"
+      "skillDetail": "スキル詳細",
+      "poolScopePersonal": "自分のアカウント",
+      "poolScopePlatformOps": "智汇AI"
     },
     "chatMessageItem": {
       "ai": "AI",

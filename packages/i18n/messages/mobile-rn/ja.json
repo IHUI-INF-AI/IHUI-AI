@@ -969,7 +969,9 @@
     "questionWithdraw": "取り消し",
     "questionAnswer": "回答",
     "questionNoSession": "セッションを特定できないため、この質問には回答できません",
-    "questionFailed": "送信に失敗しました。再試行してください"
+    "questionFailed": "送信に失敗しました。再試行してください",
+    "modelScopePersonal": "自分のアカウント",
+    "modelScopePlatformOps": "智汇AI"
   },
   "settings": {
     "title": "設定",

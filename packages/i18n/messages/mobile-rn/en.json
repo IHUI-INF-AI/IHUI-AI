@@ -969,7 +969,9 @@
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
     "questionNoSession": "Cannot locate the session, so this question cannot be answered",
-    "questionFailed": "Submission failed, please retry"
+    "questionFailed": "Submission failed, please retry",
+    "modelScopePersonal": "My account pool",
+    "modelScopePlatformOps": "ZhiHui AI"
   },
   "settings": {
     "title": "Settings",

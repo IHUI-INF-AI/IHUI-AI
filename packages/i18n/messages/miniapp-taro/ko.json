@@ -611,7 +611,9 @@
     "chatDrawers": {
       "promptLabel": "프롬프트",
       "selectModel": "모델 선택",
-      "skillDetail": "스킬 상세"
+      "skillDetail": "스킬 상세",
+      "poolScopePersonal": "내 계정 풀",
+      "poolScopePlatformOps": "ZhiHui AI"
     },
     "chatMessageItem": {
       "ai": "AI",

@@ -107,7 +107,10 @@ import {
   getShareFirstStatus,
   getTokenBalance,
   getWorkspacePermissionDefault,
+  groupChatModelsByScope,
+  hasPersonalPoolModels,
   listConversations,
+  poolScopeForModelId,
   rateChatMessage,
   resolveFileUrl,
   setMessageFlags,
@@ -700,10 +703,23 @@ export function ChatScreen() {
   const [turnBusy, setTurnBusy] = useState(false)
   const [turnNote, setTurnNote] = useState<string | undefined>(undefined)
   const realtimeSessionRef = useRef<string | null>(null)
-  const [models, setModels] = useState<LlmModel[]>(FALLBACK_MODELS)
+  const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
+  // 2026-12-03:来源切换键。默认「平台+运营池」;个人档只显示本人号池。
+  const [poolScope, setPoolScope] = useState<'personal' | 'ops'>('ops')
+  const models = useMemo(
+    () => groupChatModelsByScope(modelsRaw, poolScope),
+    [modelsRaw, poolScope],
+  )
+  const hasPersonalModels = useMemo(
+    () => hasPersonalPoolModels(modelsRaw),
+    [modelsRaw],
+  )
   // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
   // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
   const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
+  // 通道与来源档必须跟模型一起记:聚合行发送裸名时,不能再靠 id 回查列表。
+  const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
+  const [modelPoolScope, setModelPoolScope] = useState<'personal' | 'ops'>('ops')
   // ── G-403/G-225:本轮 usage 帧的 prompt 缓存两维(上下文归因面板的数据源)──
   // 三态口径与 web ring、小程序归因条同一条:数字(含 **0**)= 上游真回报;null = 没采到(未知)。
   // 渲染位不得把 null 折成 0 —— 0 是"一次都没命中"这个结论本身,不是"没量到"。
@@ -715,6 +731,10 @@ export function ChatScreen() {
   // previousModelRef 供下面换档 effect 判「模型确实变了」—— 首帧与 fetchModels 回填两侧同值 ⇒ 不打断。
   const modelRef = useRef(model)
   const previousModelRef = useRef(model)
+  const modelChannelRef = useRef(modelChannel)
+  modelChannelRef.current = modelChannel
+  const modelPoolScopeRef = useRef(modelPoolScope)
+  modelPoolScopeRef.current = modelPoolScope
   const [agents, setAgents] = useState<Agent[]>([])
 
   const [fangdaVisible, setFangdaVisible] = useState(false)
@@ -1204,18 +1224,35 @@ export function ChatScreen() {
       .then((res) => {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
-        setModels(list)
+        setModelsRaw(list)
+        const scope = route.params?.modelId
+          ? poolScopeForModelId(list, route.params.modelId)
+          : 'ops'
+        setPoolScope(scope)
+        const scoped = groupChatModelsByScope(list, scope)
         const routeModel =
-          route.params?.modelId && list.some((m) => m.id === route.params.modelId)
+          route.params?.modelId && scoped.some((m) => m.id === route.params.modelId)
             ? route.params.modelId
             : undefined
+        const fallbackModel = scoped[0]
         const def =
           routeModel ??
-          (res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id)
+          (res.default && scoped.some((m) => m.id === res.default) ? res.default : fallbackModel?.id)
+        if (!def) {
+          setModelsRaw(FALLBACK_MODELS)
+          return
+        }
+        const picked = scoped.find((m) => m.id === def)
         setModel(def)
+        setModelChannel(picked?.channel ?? 'platform')
+        setModelPoolScope(picked?.pool_scope ?? scope)
       })
       .catch(() => {
-        if (!cancelled) setModels(FALLBACK_MODELS)
+        if (!cancelled) {
+          setModelsRaw(FALLBACK_MODELS)
+          setPoolScope('ops')
+          setModelChannel('platform')
+        }
       })
     return () => {
       cancelled = true
@@ -1458,8 +1495,8 @@ export function ChatScreen() {
     // 换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空(回填中间态)则退回入口档。
     const roundModel = resolveRoundModel(model, modelRef.current)
     // 2026-12-03 统一目录:通道由模型行决定,发送时显式声明(平台行也发 platform)。
-    const roundChannel =
-      models.find((m) => m.id === roundModel)?.channel === 'pool' ? ('pool' as const) : undefined
+    const roundChannel = modelChannelRef.current === 'pool' ? ('pool' as const) : undefined
+    const roundPoolScope = roundChannel ? modelPoolScopeRef.current : undefined
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
@@ -1468,6 +1505,7 @@ export function ChatScreen() {
       model: roundModel,
       // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
       channel: roundChannel ?? 'platform',
+      ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
       messages: apiMessages,
       // 差距①(2026-11-13):上行两把配对键。
       // ① inputId —— 服务端生产判据:缺席 ⇒ 不发 admission 帧。
@@ -1486,8 +1524,11 @@ export function ChatScreen() {
       signal: controller.signal,
       // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
       stream: true,
-      // 容量必须跟 roundModel 走:窗口尺寸与实际发出去的模型不同源,自动压缩阈值就会算错档
-      contextLimit: getModelContextCapacity(roundModel),
+      // 容量必须跟 roundModel 走:窗口尺寸与实际发出去的模型不同源,自动压缩阈值就会算错档。
+      // 聚合行发送裸名时本地表按 id 查不到,先用目录行的 context_length 兜住。
+      contextLimit:
+        models.find((m) => m.id === roundModel)?.context_length ??
+        getModelContextCapacity(roundModel),
       onDelta: (delta) => {
         // 2026-11-13(中间态收回):首个正文 delta 到达 = 重试已成功 ⇒ 撤掉 pending 留痕。
         // 只撤我们自己标记过的那几条,不碰工具结果/处置结果等实事实行。
@@ -3515,6 +3556,35 @@ export function ChatScreen() {
     [models],
   )
 
+  /** 来源档切换:尽量按 model_key 留住当前模型;没有则选新档第一项。 */
+  const handleModelScopeChange = useCallback(
+    (nextScope: 'personal' | 'ops') => {
+      if (nextScope === 'personal' && !hasPersonalModels) return
+      const active = models.find(
+        (m) =>
+          m.id === model ||
+          m.bare_model === model ||
+          m.routes?.some(
+            (route) =>
+              route.id === model ||
+              route.bare_model === model,
+          ),
+      )
+      const nextModels = groupChatModelsByScope(modelsRaw, nextScope)
+      const keep = active
+        ? nextModels.find((m) => m.model_key === active.model_key)
+        : undefined
+      const fallback = keep ?? nextModels[0]
+      setPoolScope(nextScope)
+      if (fallback) {
+        setModel(fallback.id)
+        setModelChannel(fallback.channel ?? 'platform')
+        setModelPoolScope(fallback.pool_scope ?? nextScope)
+      }
+    },
+    [models, model, modelsRaw, hasPersonalModels],
+  )
+
   // ── AgentList items(由 agents 派生,对齐 Uniapp getAgentApiList → AgentList) ──
   const agentListItems: AgentListItem[] = agents.map((a) => ({
     id: a.agentId,
@@ -4132,13 +4202,50 @@ export function ChatScreen() {
                 <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
               </Tappable>
             </View>
+            <View style={styles.modelScopeSwitch}>
+              {(
+                [
+                  ['personal', t('chat.modelScopePersonal')],
+                  ['ops', t('chat.modelScopePlatformOps')],
+                ] as const
+              ).map(([value, label]) => {
+                const active = poolScope === value
+                const disabled = value === 'personal' && !hasPersonalModels
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active, disabled }}
+                    disabled={disabled}
+                    onPress={() => handleModelScopeChange(value)}
+                    style={[
+                      styles.modelScopeOption,
+                      active && styles.modelScopeOptionActive,
+                      disabled && styles.modelScopeOptionDisabled,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.modelScopeOptionText,
+                        active && styles.modelScopeOptionTextActive,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                )
+              })}
+            </View>
             <ModelPickerList
               items={modelPickerItems}
               selectedIds={[model]}
               onSelectChange={(ids) => {
                 const next = ids[0]
                 if (next) {
+                  const picked = models.find((m) => m.id === next)
                   setModel(next)
+                  setModelChannel(picked?.channel ?? 'platform')
+                  setModelPoolScope(picked?.pool_scope ?? poolScope)
                   setModelListVisible(false)
                 }
               }}
@@ -4953,6 +5060,34 @@ const styles = StyleSheet.create({
     height: rnGeometry.tapBox,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // 模型来源切换键:我的号池 / 平台+运营池(与 Web 选择器同一档位口径)
+  modelScopeSwitch: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    backgroundColor: tokens.surface.muted,
+    borderRadius: rnRadius.xl,
+    padding: rpx(3),
+    marginBottom: rpx(12),
+  },
+  modelScopeOption: {
+    paddingHorizontal: rpx(20),
+    paddingVertical: rpx(8),
+    borderRadius: rnRadius.xl,
+  },
+  modelScopeOptionActive: {
+    backgroundColor: tokens.brand.cta,
+  },
+  modelScopeOptionDisabled: {
+    opacity: 0.45,
+  },
+  modelScopeOptionText: {
+    fontSize: rnType.label.size,
+    color: tokens.text.secondary,
+  },
+  modelScopeOptionTextActive: {
+    color: tokens.brand.ctaForeground,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 素材详情弹窗内容区(复用 listDialogContent/Header,以下为正文/字段/错误态) ──
   detailDialogBody: {

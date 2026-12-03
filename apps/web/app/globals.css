@@ -8,24 +8,18 @@
    原因:Tailwind v4 的 CSS @import 解析器不跟随 pnpm 软链,裸包名 katex/dist/katex.min.css
    在生产构建报 "Can't resolve"。改为在 app/layout.tsx 用 JS `import 'katex/dist/katex.min.css'`,
    走 Turbopack/webpack 打包器解析(可靠跟随软链 + exports),渲染数学公式样式一致生效。 */
-@import 'tailwindcss';
+/* 2026-12-03 根治 postcss/Tailwind 构建死锁:
+   不再让 Tailwind v4 自动扫描整个 apps/web。自动扫描会把 .next-blue/.next-green/
+   .next-rollback/.next-staging、public 产物和历史 Turbopack 缓存一起当源码,其中
+   .sst/.meta 含裸 0x1A 字节,导致 postcss worker 解析爆炸/卡死(实测 >10 分钟无输出)。
+   改用 source(none) 关闭自动发现,只显式登记真实源码目录,构建面固定、换机一致。 */
+@import 'tailwindcss' source(none);
 @plugin '@tailwindcss/typography';
 @plugin 'tailwindcss-animate';
-@source '../../../packages/ui-react/src';
-/* 2026-10-30 修复 CSS 解析失败(Delim('\u{1a}')):把构建产物目录从 Tailwind v4 的
-   内容扫描面里摘掉。自动扫描按 .gitignore 裁剪,而蓝绿/回滚目录(.next-blue/.next-green/
-   .next-rollback)此前没被忽略 ⇒ 它们被当源码扫描。实测:在 .next-blue 里放一个探针
-   组件,其类名会出现在生成的 CSS 里;旧产物里还留着源码已删除的类名(部署失败那版
-   CSS 中的 max-[767px]:left-3 在全仓源码与现存产物里都找不到,只可能来自被扫到的历史
-   构建产物);这些目录里的 Turbopack 持久缓存 .sst/.meta 携带裸 0x1A 字节,是整棵
-   apps/web 里唯一存在 0x1A 的地方 —— 一旦被扫进 CSS 就是 Delim 解析失败。
-   这里显式排除(不依赖 .gitignore,净面检出/换机同样成立),扫描面收敛到真源码。 */
-@source not '../.next-blue';
-@source not '../.next-green';
-@source not '../.next-rollback';
-@source not '../.rollback';
-@source not '../out';
-@source not '../tmp';
+@source './**/*.{ts,tsx,mdx}';
+@source '../src/**/*.{ts,tsx,mdx}';
+@source '../../../packages/ui-react/src/**/*.{ts,tsx}';
+@source '../../../packages/app/src/**/*.{ts,tsx}';
 @import '../src/styles/animations.css';
 @import '../src/styles/transitions.css';
 @import '../src/styles/theme-presets.css';
@@ -495,30 +489,6 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
-html[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 45%);
-  --color-input: hsl(0 0% 50%);
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 65%);
-  --color-input: hsl(0 0% 60%);
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
-}
-
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -659,6 +629,82 @@ html[data-custom-theme='true'] {
   );
   --color-sidebar-item-hover-bg: var(--custom-light-card);
   --color-shell-panel: var(--custom-light-card);
+  /* 2026-12-03 补齐皮肤覆盖(门 329):描边/文字层级/选中/链接/容器底整族跟随皮肤,
+   * 此前漏在皮肤外,换肤后仍是中性灰,观感是"半套换肤"。派生一律 color-mix 自六键色板。 */
+  --color-text-medium: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 72%,
+    var(--custom-light-muted)
+  );
+  --color-text-tertiary: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 45%,
+    var(--custom-light-muted)
+  );
+  --color-border-medium: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 30%,
+    var(--custom-light-border)
+  );
+  --color-stroke-default: var(--custom-light-border);
+  --color-stroke-field: var(--custom-light-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 10%,
+    var(--custom-light-border)
+  );
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 55%,
+    var(--custom-light-border)
+  );
+  --color-stroke-focus: var(--custom-light-primary);
+  --color-stroke-selected: var(--custom-light-primary);
+  --color-selection: var(--custom-light-primary);
+  --color-selection-foreground: var(--custom-light-primary-foreground);
+  --color-link: var(--custom-light-primary);
+  --color-link-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 12%,
+    var(--custom-light-background)
+  );
+  --color-ring: var(--custom-light-primary);
+  --color-glass-bg: color-mix(
+    in srgb,
+    var(--custom-light-card) 82%,
+    var(--custom-light-background)
+  );
+  --color-chrome: var(--custom-light-muted);
+  --color-screen-canvas: var(--custom-light-background);
+  --color-muted-soft: color-mix(
+    in srgb,
+    var(--custom-light-muted) 60%,
+    var(--custom-light-background)
+  );
+  --color-tag-inactive-bg: var(--custom-light-muted);
+  --color-track-active-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 18%,
+    var(--custom-light-muted)
+  );
+  --color-float-indicator-bg: var(--custom-light-card);
+  --color-pinned-tag-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 12%,
+    var(--custom-light-muted)
+  );
+  --color-streamed-container-bg: color-mix(
+    in srgb,
+    var(--custom-light-muted) 50%,
+    var(--custom-light-card)
+  );
+  --color-streamed-container-bg-hover: color-mix(
+    in srgb,
+    var(--custom-light-muted) 70%,
+    var(--custom-light-card)
+  );
+  --color-cta: var(--custom-light-primary);
+  --color-cta-foreground: var(--custom-light-primary-foreground);
 }
 
 html.dark[data-custom-theme='true'] {
@@ -707,6 +753,103 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
+  /* 暗档与亮档逐键同集(门 329 V4):任何一侧漏配 = 切明暗时半套换肤。 */
+  --color-text-medium: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 72%,
+    var(--custom-dark-muted)
+  );
+  --color-text-tertiary: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 45%,
+    var(--custom-dark-muted)
+  );
+  --color-border-medium: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 30%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-default: var(--custom-dark-border);
+  --color-stroke-field: var(--custom-dark-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 10%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 55%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-focus: var(--custom-dark-primary);
+  --color-stroke-selected: var(--custom-dark-primary);
+  --color-selection: var(--custom-dark-primary);
+  --color-selection-foreground: var(--custom-dark-primary-foreground);
+  --color-link: var(--custom-dark-primary);
+  --color-link-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 12%,
+    var(--custom-dark-background)
+  );
+  --color-ring: var(--custom-dark-primary);
+  --color-glass-bg: color-mix(in srgb, var(--custom-dark-card) 82%, var(--custom-dark-background));
+  --color-chrome: var(--custom-dark-muted);
+  --color-screen-canvas: var(--custom-dark-background);
+  --color-muted-soft: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 60%,
+    var(--custom-dark-background)
+  );
+  --color-tag-inactive-bg: var(--custom-dark-muted);
+  --color-track-active-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 18%,
+    var(--custom-dark-muted)
+  );
+  --color-float-indicator-bg: var(--custom-dark-card);
+  --color-pinned-tag-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 12%,
+    var(--custom-dark-muted)
+  );
+  --color-streamed-container-bg: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 50%,
+    var(--custom-dark-card)
+  );
+  --color-streamed-container-bg-hover: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 70%,
+    var(--custom-dark-card)
+  );
+  --color-cta: var(--custom-dark-primary);
+  --color-cta-foreground: var(--custom-dark-primary-foreground);
+}
+
+/* 高对比档必须排在皮肤段之后(门 329 V2):同特异度后写者胜,顺序即优先级。
+ * 反之皮肤会以同等特异度覆盖掉可读性补偿,观感让位于对比度。 */
+html[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 45%);
+  --color-input: hsl(0 0% 50%);
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-field: hsl(0 0% 50%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 65%);
+  --color-input: hsl(0 0% 60%);
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-field: hsl(0 0% 60%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------

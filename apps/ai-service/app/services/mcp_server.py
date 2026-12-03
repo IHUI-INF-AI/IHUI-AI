@@ -6350,9 +6350,9 @@ def _rg_files_with_matches(
     返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
     返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
     """
-    import subprocess
+    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
 
-    from .rg_fallback_parity import resolve_rg_binary, rg_is_disabled_by_env
+    import subprocess
 
     if rg_is_disabled_by_env():
         return None
@@ -10607,9 +10607,6 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     ai_tax_filing as _ai_tax_filing,
 )
-from ..tools import (  # noqa: E402
-    ai_tutor as _ai_tutor,
-)
 
 # G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具(artifact_tools,
 # payload 落 tmp/artifacts 白名单目录 + 元数据经 artifacts_store 挂会话附件)
@@ -10710,6 +10707,12 @@ from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
+)
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
+)
+from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
 from ..tools import (
@@ -10726,9 +10729,6 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     publish_preflight as _publish_preflight,
-)
-from ..tools import (  # noqa: E402
-    search_knowledge as _search_knowledge,
 )
 
 # G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
@@ -10762,6 +10762,12 @@ from ..tools.hr_ops_tools import (  # noqa: E402
     HR_GAP_DESCRIPTION,
     HR_LIFECYCLE_DESCRIPTION,
     HR_PAYOUT_DESCRIPTION,
+)
+
+# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
+from ..tools.conversation_tools import (  # noqa: E402
+    CONVERSATION_MANAGE_DESCRIPTION,
+    conversation_manage as _conversation_manage,
 )
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
@@ -18863,6 +18869,34 @@ _TOOLS: list[MCPTool] = [
             "additionalProperties": False,
         },
     ),
+    MCPTool(
+        # 会话管理(2026-12-03 立):把"关闭/结束/删除对话"接成一次真实删除
+        name="conversation_manage",
+        description=CONVERSATION_MANAGE_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["delete"],
+                    "description": "动作名:delete=删除当前对话(不可撤销)",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "参数对象;conversationId 可省略,默认取当前会话",
+                    "properties": {
+                        "conversationId": {
+                            "type": "string",
+                            "description": "要删除的对话 id;省略则用当前会话 id",
+                        },
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
 ]
 
 
@@ -19679,6 +19713,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "finance_tax_ops": _finance_tax_ops,
     "hr_lifecycle_ops": _hr_lifecycle_ops,
     "hr_payout_ops": _hr_payout_ops,
+    # 会话管理(2026-12-03 立):定义 ↔ 处理函数双射,缺一条会当场红
+    "conversation_manage": _conversation_manage,
     # 人事补口(2026-11-24 立):排班/社保增减员/年终奖/经济补偿/算薪复核
     "hr_gap_ops": _hr_gap_ops,
     # 财务部五腿扩展(2026-11-13 立):一键报销 / 社保医保精算 / 个税专项附加

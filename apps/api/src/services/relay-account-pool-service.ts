@@ -32,6 +32,7 @@ import { db, dbRead } from '../db/index.js'
 import { encryptField, decryptField } from '../utils/crypto.js'
 import { logger } from '../utils/logger.js'
 import { classifyPoolModels, poolModelClassKey } from './model-catalog-classify-client.js'
+import { splitPoolModelId, type PoolScope } from './pool-model-identity.js'
 import {
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
@@ -2436,6 +2437,13 @@ export interface UserPoolModelItem {
   provider: string
   /** 该平台下当前可调度的账号数(选号面同源判据,不是行数) */
   accountCount: number
+  /**
+   * 归属档(2026-12-03 立):personal=本人号池,ops=运营池(含他人共享)。
+   * 仅在 splitScopes=true 时逐档返回;缺省(旧调用面)不拆档,语义与改动前一致。
+   */
+  poolScope?: PoolScope
+  /** 裸上游名(已剥 `<平台>/` 与区段),选择器按它把同名模型聚成一行 */
+  bareModel?: string
   /** preset = 全局登记行(有展示名/定价);upstream = 上游模型清单现拉 */
   source: 'preset' | 'upstream'
   /**
@@ -2681,15 +2689,16 @@ export function poolModelHiddenReason(
  */
 export async function listUserPoolModels(
   userId: string,
-  opts: { refresh?: boolean; includeOpsPool?: boolean } = {},
+  opts: { refresh?: boolean; includeOpsPool?: boolean; splitScopes?: boolean } = {},
 ): Promise<UserPoolModelItem[]> {
   const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
+  const includeOpsPool = opts.includeOpsPool ?? opts.splitScopes ?? false
   // 归属面与转发器 selectAccountCandidates 对齐(2026-12-03 收口):
   // - includeOpsPool=true = 对话可用面:本人池 ∪ 运营池(owner_user_id IS NULL)∪ 他人共享到运营池;
   // - includeOpsPool=false = 旧「我的号池」管理面:只列本人池。
   // 线上号池绝大多数是运营池/共享池;新统一目录必须列全转发器实际会选的号,
   // 否则用户看得见的清单 < 发送时能用的通道,模型选择器会漏行。
-  const ownerCond = opts.includeOpsPool
+  const ownerCond = includeOpsPool
     ? or(
         eq(aiRelayAccountPool.ownerUserId, userId),
         isNull(aiRelayAccountPool.ownerUserId),
@@ -2708,13 +2717,21 @@ export async function listUserPoolModels(
   // 拉清单时按健康度逐个试(见 fetchUpstreamModelIdsAcrossAccounts),好号自动顶上坏号。
   // count 仍记该平台可调度号总数(给选择器做 accountCount 展示)。
   const byProvider = new Map<string, { rows: AiRelayAccountPool[]; count: number }>()
+  /** 每平台按归属拆开后的可调度号数(2026-12-03):选择器「我的号池 / 运营池」两档的口径 */
+  const scopeCounts = new Map<string, { personal: number; ops: number }>()
   for (const row of accounts) {
     const hit = byProvider.get(row.providerCode)
     if (hit) {
       hit.count += 1
       hit.rows.push(row)
     } else byProvider.set(row.providerCode, { rows: [row], count: 1 })
+    const scoped = scopeCounts.get(row.providerCode) ?? { personal: 0, ops: 0 }
+    if (row.ownerUserId === userId) scoped.personal += 1
+    if (row.ownerUserId === null || row.sharedToOps === true) scoped.ops += 1
+    scopeCounts.set(row.providerCode, scoped)
   }
+  /** 缓存键与读取处同形:拆档时上游清单在个人/运营两档间共用一份,避免双倍探测 */
+  const cacheMode = opts.splitScopes ? 'both' : includeOpsPool ? 'ops' : 'me'
 
   const providers = [...byProvider.keys()]
   const pointsOverrides = await loadPointsMultiplierOverrides()
@@ -2772,7 +2789,7 @@ export async function listUserPoolModels(
   const upstreamByProvider = new Map<string, { ok: boolean; ids: string[] }>()
   await Promise.all(
     [...byProvider.entries()].map(async ([code, hit]) => {
-      const cacheKey = `${userId}:${opts.includeOpsPool ? 'ops' : 'me'}:${code}`
+      const cacheKey = `${userId}:${cacheMode}:${code}`
       const cached = poolModelCache.get(cacheKey)
       if (!opts.refresh && cached && cached.expiresAt > Date.now()) {
         upstreamByProvider.set(code, { ok: cached.ok, ids: cached.upstreamIds })
@@ -2826,6 +2843,7 @@ export async function listUserPoolModels(
         name: preset.name,
         provider: code,
         accountCount: hit.count,
+        bareModel: splitPoolModelId(code, preset.id).bareModel,
         source: 'preset',
         verified: true,
         verifiedAt: verifiedAtMs,
@@ -2865,6 +2883,7 @@ export async function listUserPoolModels(
         name: upstreamId,
         provider: code,
         accountCount: hit.count,
+        bareModel: splitPoolModelId(code, upstreamId).bareModel,
         source: 'upstream',
         verified: true,
         verifiedAt: verifiedAtMs,
@@ -2883,7 +2902,7 @@ export async function listUserPoolModels(
     }
     // 回写缓存:只存上游那一半(预置每次现读,登记变更立即生效);ok 随清单一起缓存,
     // 命中时沿用(本轮没探上游,结论仍是上一轮的)。键必须与读取处同形(三段含 ops/me)。
-    const cacheKey = `${userId}:${opts.includeOpsPool ? 'ops' : 'me'}:${code}`
+    const cacheKey = `${userId}:${cacheMode}:${code}`
     if (poolModelCache.size >= POOL_MODEL_CACHE_MAX && !poolModelCache.has(cacheKey)) {
       const oldestKey = poolModelCache.keys().next().value
       if (oldestKey !== undefined) poolModelCache.delete(oldestKey)
@@ -2923,6 +2942,25 @@ export async function listUserPoolModels(
     }
   } else {
     logger.warn('[relay-account-pool] 模型代次判定不可用:号池照常返回(不隐藏、不标代次)')
+  }
+
+  /**
+   * 2026-12-03 立:按归属拆档。同一平台的同一个模型,只要个人池与运营池都有号,
+   * 就各出一行(poolScope 区分、accountCount 各记各的),选择器再按模型名聚回一行。
+   * 不拆档的旧调用面(splitScopes 缺省)保持一条,零行为变化。
+   */
+  if (opts.splitScopes) {
+    finalItems = finalItems.flatMap((item) => {
+      const scoped = scopeCounts.get(item.provider) ?? { personal: 0, ops: 0 }
+      const copies: UserPoolModelItem[] = []
+      if (scoped.personal > 0) {
+        copies.push({ ...item, poolScope: 'personal', accountCount: scoped.personal })
+      }
+      if (scoped.ops > 0) {
+        copies.push({ ...item, poolScope: 'ops', accountCount: scoped.ops })
+      }
+      return copies
+    })
   }
 
   const hiddenTotal = hiddenByIntersection + hiddenByDown + hiddenByUnverified + hiddenByLegacy

@@ -969,7 +969,9 @@
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答"
+    "questionAnswer": "回答",
+    "modelScopePersonal": "我的号池",
+    "modelScopePlatformOps": "智汇AI"
   },
   "settings": {
     "title": "设置",

@@ -1038,6 +1038,16 @@ async def lifespan(app: FastAPI) -> Any:
 
     spawn(_restore_browser_sessions(), name="restore-browser-sessions")
 
+    # 总管智能体:订阅注册表失效频道(2026-12-03 自 lost-commit 恢复)。
+    # 只推进进程代次,请求级 provider 下一次 prepare 各自重拉;未配 Redis 时留一条
+    # warning 后退回 TTL,不阻塞启动。
+    try:
+        from app.services.agent_registry_events import start_registry_invalidation_listener
+
+        await start_registry_invalidation_listener()
+    except Exception as exc:  # noqa: BLE001 - 订阅失败不得阻塞启动
+        logger.warning("[agent-registry] 失效订阅启动失败(退回 TTL): %s", exc)
+
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,
     # 保留末尾(所有 cleanup 之后)的 shutdown_telemetry() 作为最后清理,避免重复 shutdown。

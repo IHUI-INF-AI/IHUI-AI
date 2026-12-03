@@ -65,6 +65,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     currentModel,
     models,
     modelsLoading,
+    modelPoolScope,
+    handleModelScopeChange,
     // 提示留痕(页内独立 state):只读消费,记录规则全在 shared,壳不判去重/上限
     notices,
     modelDrawerVisible,
@@ -571,6 +573,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         models={models}
         selectedId={currentModel}
         loading={modelsLoading}
+        poolScope={modelPoolScope}
+        onPoolScopeChange={handleModelScopeChange}
         onSelect={selectModel}
       />
       <MaterialPopup

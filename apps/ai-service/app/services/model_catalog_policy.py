@@ -1,16 +1,18 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""目录展示策略:只给用户前沿模型(2026-11-12 立)。
+"""目录展示策略:只给用户前沿模型(2026-11-12 立,2026-12-03 收口两代制)。
 
 口径(与机主确认):
-- 同一家族只保留最新两代;小参数/免费模型按代际判断,不按参数量砍
-  (lfm-3-1.7b、gpt-oss:20b 这类虽然小,但属当前代,继续展示)。
+- 同一家族只保留**最新 + 前一小代**两个不同版本;第 3 个及更早版本一律 legacy
+  (目录摘除、选择器不展示、库内自动退役)。同版本的变体(flash/pro/小参数/免费档)
+  按代际判断,不按参数量砍(lfm-3-1.7b、gpt-oss:20b 这类虽然小,但属当前代,继续展示)。
 - 不用启发式版本比较:grok-4.20 与 grok-4.3、hy3-x 与 hy4-preview 这种 marketing
-  版本号混排,自动比较必然误判(会把新模型当旧的藏掉)。全部走显式清单,
-  **清单里没有的新模型一律显示**,新增目录时默认不会被误伤。
-- 清单只收"同一目录里已有更新一代"的旧模型,以及仓库里明确过时的 llama3.3。
+  版本号混排,自动比较必然误判。grok 的 4.20 已由 model_catalog 按 4.2 归一;
+  其余无法解析的版本不进比例比较,全部走显式清单。**清单里没有的新模型一律显示**。
+- 显式清单是"人工加严"的最后一道:只收版本引擎判不出/需要点名下架的旧档
+   以及仓库里明确过时的 llama3.3。清单与自动两代制冲突时,以更严(隐藏)为准。
 - MODEL_CATALOG_HIDE_LEGACY=0 可整体关掉(排障/对比用),默认开启。
 """
 
@@ -24,10 +26,11 @@ from .model_catalog import MODALITY_CATEGORIES
 #: 模态用途的字符串值集合(与 model_catalog.MODALITY_CATEGORIES 同源,禁另写一份)
 _MODALITY_CATEGORY_VALUES = frozenset(c.value for c in MODALITY_CATEGORIES)
 
-# 历史模型清单(2026-11-12 目录快照)。
+# 历史模型清单(2026-11-12 目录快照;2026-12-03 起与两代制对齐)。
 # 保留:workbuddy/kimi-k2.8-preview、kimi-k3-1;glm-5.2、glm-5.3(+flash/5v-turbo);
-#      deepseek-v4-flash/pro、v4.1-flash;minimax-m3、m3.1-flash;agnes-3.0-flash;
-#      openrouter/liquid/lfm-3-1.7b;grok-4.6、4.7(及 4.20 变体,版本序不明确不砍)。
+#      deepseek-v4-flash/pro、v4.1-flash;minimax-m3、m3.1-flash;
+#      agnes-3.0-flash 与 2.5(前一小代);agnes-image-2.5 与 2.1(前一小代);
+#      openrouter/liquid/lfm-3-1.7b;grok-4.6、4.7(4.3/4.5 由两代引擎裁决)。
 LEGACY_MODEL_IDS = frozenset(
     {
         # Kimi:2.5/2.6/2.7 与初代 thinking 均被 k2.8-preview、k3-1 取代
@@ -53,18 +56,14 @@ LEGACY_MODEL_IDS = frozenset(
         "deepseek-ai/deepseek-r1-0528-qwen3-8b",
         # MiniMax:m3/m3.1 已取代 m2.5
         "workbuddy/minimax-m2.5",
-        # Agnes:3.0 已取代 2.5(图像/视频模型不走本清单,由 chat 能力过滤负责)
-        "agnes/agnes-2.5-flash",
-        "agnes/agnes-2.5-pro",
-        # Agnes 图像:2.5 是当前代,2.1 / 2.0 属上一代(2026-11-22 机主点名:
-        # 2.1 展示名自己都写着"上一代",2.0 上游已下架 ⇒ 两条都不许再进选择器)
-        "agnes/agnes-image-2.1-flash",
+        # Agnes 对话:2.5 是 3.0 的前一小代,按两代制保留(2026-12-03 从清单移除)
+        # Agnes 图像:2.1 是 2.5 的前一小代,按两代制保留(2026-12-03 从清单移除);
+        #             2.0 属更早代,继续点名下架
         "agnes/agnes-image-2.0-flash",
         # Liquid:lfm-3 已取代 lfm-2.5
         "openrouter/liquid/lfm-2.5-2.6b:free",
-        # Grok:保留 4.6/4.7 与版本序不明的 4.20 变体,4.3/4.5 属旧代
-        "grok-4.3",
-        "grok-4.5",
+        # Grok:4.3 / 4.5 是否算前一小代交由两代引擎裁决(2026-12-03 从清单移除);
+        #      仅保留版本序无法解析备注用的 4.20 不在清单内
         # Llama 3.3:上游已到 Llama 4,本地两家只挂了 3.3,属明确过时
         "ollama/llama3.3:70b",
         "lmstudio/llama-3.3-70b",
@@ -81,10 +80,24 @@ def is_legacy_model(model_id: str) -> bool:
 
 
 def filter_frontier(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """把历史模型从对外目录里摘掉。清单外的模型原样保留。"""
+    """只留前沿模型:显式清单 + 两代引擎判的 ``older-generation`` 一律摘除。
+
+    2026-12-03 机主定档:目录本身也只留"最新 + 前一小代",不再把历史档
+    留给模型市场/Agent 创建器"按用途看全量"。中间件(embedding/rerank)的
+    legacy 是用途标记,不在此处误伤;时间窗判旧但仍是该族最新代的保留。
+    """
     if not _hide_enabled():
         return models
-    return [m for m in models if not is_legacy_model(str(m.get("id") or ""))]
+    kept: list[dict[str, Any]] = []
+    for m in models:
+        mid = str(m.get("id") or "")
+        reason = str(m.get("classify_reason") or "")
+        if is_legacy_model(mid):
+            continue
+        if reason.startswith("older-generation"):
+            continue
+        kept.append(m)
+    return kept
 
 
 #: 选择器挡在门外的用途(2026-11-20 立,2026-11-23 按机主要求扩到"不能调通的一律不展示")。
@@ -103,7 +116,7 @@ def is_hidden_from_selector(model: dict[str, Any]) -> bool:
 
     三条并集(任何一条成立即隐藏,不是折叠):
       1. 命中 ``LEGACY_MODEL_IDS`` —— 与 ``/llm/models`` 出口同一份清单裁决;
-      2. ``model_tier == "legacy"`` —— 版本比较判旧的(如 gpt-4o 对 gpt-5.6),
+      2. ``model_tier == "legacy"`` —— 两代制判旧的(最新 + 前一小代之外的版本),
          清单没收但确实旧一代的也一并藏掉;
       3. 用途落在 ``_SELECTOR_EXCLUDED_CATEGORIES`` —— 嵌入/重排/审核类中间件
          不进聊天选择器;语音/OCR 因没有产品执行通道同样不进(2026-11-23 定档);

@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """模型分类引擎回归测试(2026-08-29 立)。
@@ -162,12 +162,13 @@ def test_curated_models_still_compare_generation() -> None:
 
 
 def test_version_tuple_compares_major_first() -> None:
-    """(4, 8) 不能因为位数多就大于 (5,)。"""
-    models = [_mk("claude-opus-4-8"), _mk("claude-opus-5")]
+    """(4, 8) 不能因为位数多就大于 (5,);两代制下 4.8 是前一小代,4.7 才是历史。"""
+    models = [_mk("claude-opus-4-7"), _mk("claude-opus-4-8"), _mk("claude-opus-5")]
     annotate_models(models, now=NOW)
     by_id = {m["id"]: m["model_tier"] for m in models}
     assert by_id["claude-opus-5"] == ModelTier.LATEST.value
-    assert by_id["claude-opus-4-8"] == ModelTier.LEGACY.value
+    assert by_id["claude-opus-4-8"] == ModelTier.STANDARD.value
+    assert by_id["claude-opus-4-7"] == ModelTier.LEGACY.value
 
 
 def test_xai_grok_420_is_generation_4_2() -> None:
@@ -347,12 +348,13 @@ def test_modality_models_are_selectable_not_legacy(model_id: str) -> None:
 
 
 def test_old_modality_generation_still_suppressed() -> None:
-    """模态模型也吃"不要历史模型"的口径:同系列旧代次压 legacy,新代次可见。"""
-    models = [_mk("vendor/seedream-4"), _mk("vendor/seedream-5")]
+    """模态模型也吃两代制:最新 + 前一小代可见,第 3 代及更早压 legacy。"""
+    models = [_mk("vendor/seedream-3"), _mk("vendor/seedream-4"), _mk("vendor/seedream-5")]
     annotate_models(models, now=NOW)
     by_id = {m["id"]: m["model_tier"] for m in models}
-    assert by_id["vendor/seedream-4"] == ModelTier.LEGACY.value
     assert by_id["vendor/seedream-5"] != ModelTier.LEGACY.value
+    assert by_id["vendor/seedream-4"] == ModelTier.STANDARD.value
+    assert by_id["vendor/seedream-3"] == ModelTier.LEGACY.value
 
 
 # ---------------------------------------------------------------------------
@@ -556,9 +558,10 @@ def test_annotate_models_attaches_capabilities_after_tier_downgrade() -> None:
 
 
 def test_annotate_models_legacy_model_tools_false() -> None:
-    """legacy 对话模型(被代次比较压级)→ tools False;latest 旗舰 tools True。"""
+    """legacy 对话模型(两代窗口之外)→ tools False;latest 旗舰 tools True。"""
     models = [
         _mk("gpt-5.6"),
+        _mk("gpt-5.5"),
         _mk("gpt-4"),
     ]
     annotate_models(models)
@@ -630,9 +633,16 @@ def test_zero_curated_provider_top_generation_is_promoted() -> None:
 
 
 def test_zero_curated_provider_older_generations_stay_suppressed() -> None:
-    """兜底不能变成"整家放出":同系列旧代次、厂商内次高系列仍留在折叠区。"""
-    tiers = _annotate(_UNLISTED_VENDOR_BATCH, "zzvendor")
-    # 同系列旧主版本 → 第二趟已压成 legacy,兜底不认它
+    """兜底不能变成"整家放出":超出前两代的旧版本仍留在历史档。"""
+    models = [
+        _mk("fakevendor/nova-2.5-flash", "zzvendor"),
+        _mk("fakevendor/nova-2.0-chat", "zzvendor"),
+        _mk("fakevendor/nova-1.8-plus", "zzvendor"),
+        _mk("fakevendor/pulsar-1.2-chat", "zzvendor"),
+    ]
+    annotate_models(models, now=NOW)
+    tiers = {str(m["id"]): str(m["model_tier"]) for m in models}
+    # 两代窗口 = 2.5 + 2.0;1.8 是第 3 代 → legacy
     assert tiers["fakevendor/nova-1.8-plus"] == ModelTier.LEGACY.value
     # 另一系列但版本低于厂商最高代次 → 保持 standard
     assert tiers["fakevendor/pulsar-1.2-chat"] == ModelTier.STANDARD.value

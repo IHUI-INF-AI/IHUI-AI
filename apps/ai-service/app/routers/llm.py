@@ -3980,7 +3980,7 @@ async def llm_complete(
                 compressed_messages=messages,
                 compaction_info=compaction_info,
                 session_id=(
-                    req.metadata.get("conversationId")
+                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                     if isinstance(req.metadata, dict)
                     else None
                 ),
@@ -3991,7 +3991,7 @@ async def llm_complete(
                 compressed_messages=messages,
                 compaction_info=compaction_info,
                 session_id=(
-                    req.metadata.get("conversationId")
+                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                     if isinstance(req.metadata, dict)
                     else None
                 ),
@@ -4123,7 +4123,7 @@ async def llm_complete(
         result["metadata"] = req.metadata
     # 异步回调(仅当 metadata 含关联键时才触发,避免无谓网络开销)
     # 错误响应(error: True)不回调,避免把错误文本当作 AI 回复持久化
-    has_association = req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId")
+    has_association = req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId")
     if has_association and not result.get("error"):
         url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
         task = asyncio.create_task(_fire_callback(url, result, req.metadata))
@@ -4768,7 +4768,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             _ac_query = _last_user_text(messages)
             if _ac_query:
                 _ac_session_id = (
-                    req.metadata.get("conversationId")
+                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                     if isinstance(req.metadata, dict)
                     else None
                 )
@@ -4912,7 +4912,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 compressed_messages=messages,
                 compaction_info=compaction_info,
                 session_id=(
-                    req.metadata.get("conversationId")
+                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                     if isinstance(req.metadata, dict)
                     else None
                 ),
@@ -4923,7 +4923,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 compressed_messages=messages,
                 compaction_info=compaction_info,
                 session_id=(
-                    req.metadata.get("conversationId")
+                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                     if isinstance(req.metadata, dict)
                     else None
                 ),
@@ -5290,6 +5290,14 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             # **该用户此刻真在线的端**(查 status 得到),查不到就一律不加,绝不为这一步打断聊天。
             # ask 模式下保持 None ⇒ 与原语义逐字一致(纯问答永不进 tool loop)。
             agent_tools: list[str] | None = None
+            # 会话删除意图(2026-12-03 立):用户明确要"关闭/结束/删除对话"时,
+            # 不看 (chat_mode × permission_mode) 档位,强制只下发这一枚工具并强制调用 ——
+            # 否则 ask/plan 档会被矩阵拦掉,表现成"AI 答应了但什么都没删"。
+            # 判据单源在 control_autonomy.wants_conversation_delete(否词优先)。
+            from ..services.control_autonomy import wants_conversation_delete as _wants_conv_delete
+
+            _conv_delete_intent = _wants_conv_delete(_last_user_text(messages))
+            _forced_tool_choice: str | dict[str, Any] = "auto"
             if chat_mode != "ask":
                 from ..services.control_autonomy import (
                     augment_agent_tools,
@@ -5348,6 +5356,14 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                         for _tool_name in agent_tools
                         if _tool_name not in _attachment_tool_deny
                     ]
+            if _conv_delete_intent:
+                # 覆盖上面的模式过滤结果:删除意图是用户显式行使的处置权,
+                # 只给 conversation_manage 一枚工具,并要求模型第一轮必须调用它。
+                agent_tools = ["conversation_manage"]
+                _forced_tool_choice = {
+                    "type": "function",
+                    "function": {"name": "conversation_manage"},
+                }
             if agent_tools:
                 from ..services.mcp_server import mcp_server as _mcp
                 all_tools = _mcp.list_tools()
@@ -5568,7 +5584,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             async for evt in llm_gateway.astream(
                                 messages, model=req.model, owner_uuid=owner_uuid,
                                 **_billing_kwargs,
-                                tools=openai_tools, tool_choice="auto",
+                                tools=openai_tools, tool_choice=_forced_tool_choice,
                                 timeout=_stream_tier_timeout,
                                 # 2026-11-05 立:agent 工具循环首轮也开启逐分片直推,
                                 # 前端 ToolCallCard 在工具入参流式到达时渐进渲染。
@@ -5684,7 +5700,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 _mem_updates = await _extract_memory_updates(
                                     owner_uuid=owner_uuid,
                                     conversation_id=(
-                                        req.metadata.get("conversationId")
+                                        (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                         if isinstance(req.metadata, dict)
                                         else None
                                     ),
@@ -5723,7 +5739,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 if _reasoning_effort_notice is not None:
                                     done_event["reasoningEffort"] = _reasoning_effort_notice
                                 yield _sse(SSE_DONE, done_event)
-                                has_association = req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId")
+                                has_association = req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId")
                                 if has_association and not accumulated.get("error") and not await request.is_disconnected():
                                     url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
                                     # D24(2026-09-19 立):携带工具调用/终端任务历史,回调落库供恢复/回放/审计
@@ -5768,7 +5784,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             async for evt in llm_gateway.astream(
                                 messages, model=req.model, owner_uuid=owner_uuid,
                                 **_billing_kwargs,
-                                tools=openai_tools, tool_choice="auto",
+                                tools=openai_tools, tool_choice=_forced_tool_choice,
                                 timeout=_stream_tier_timeout,
                                 # 2026-11-05 立:agent 工具循环后续轮也开启逐分片直推。
                                 tool_call_args_stream=True,
@@ -5891,7 +5907,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 _mem_updates = await _extract_memory_updates(
                                     owner_uuid=owner_uuid,
                                     conversation_id=(
-                                        req.metadata.get("conversationId")
+                                        (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                         if isinstance(req.metadata, dict)
                                         else None
                                     ),
@@ -5930,7 +5946,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 if _reasoning_effort_notice is not None:
                                     done_event["reasoningEffort"] = _reasoning_effort_notice
                                 yield _sse(SSE_DONE, done_event)
-                                has_association = req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId")
+                                has_association = req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId")
                                 if has_association and not accumulated.get("error") and not await request.is_disconnected():
                                     url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
                                     # D24(2026-09-19 立):携带工具调用/终端任务历史,回调落库供恢复/回放/审计
@@ -5993,7 +6009,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                         user_id=owner_uuid,
                                         user_role=user_role,
                                         session_id=(
-                                            req.metadata.get("conversationId")
+                                            (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                             if isinstance(req.metadata, dict)
                                             else None
                                         ),
@@ -6068,7 +6084,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             # _mcp.call_tool,直接回灌 errorCode=CHAT_MODE_TOOL_BLOCKED 的
                             # 失败结果,并由回灌文本显式要求 LLM 告知用户被拦截,防止幻觉
                             # "已完成"。ask 理论上进不到本循环(入口已跳过),一并兜底。
-                            if not _chat_mode_allows_tool(
+                            # 会话删除是用户显式行使的处置权:删除意图轮不受模式矩阵拦截
+                            # (2026-12-03 立)。其它工具一概照旧走矩阵,不做任何放宽。
+                            _conv_delete_exempt = (
+                                _conv_delete_intent and tool_name == "conversation_manage"
+                            )
+                            if not _conv_delete_exempt and not _chat_mode_allows_tool(
                                 chat_mode, tool_name, req.permission_mode
                             ):
                                 # 文案唯一出口 = core/permission_mode.blocked_tool_message
@@ -7418,7 +7439,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     # 客户端断开/请求取消时 finally 统一 cancel
                                     _dispatch_scope = ""
                                     if isinstance(req.metadata, dict):
-                                        _cid = req.metadata.get("conversationId")
+                                        _cid = (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                         if isinstance(_cid, str) and _cid.strip():
                                             _dispatch_scope = _cid.strip()
                                     if not _dispatch_scope and session_id:
@@ -7490,7 +7511,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                                     user_id=owner_uuid,
                                                     user_role=user_role,
                                                     session_id=(
-                                                        req.metadata.get("conversationId")
+                                                        (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                                         if isinstance(req.metadata, dict)
                                                         else None
                                                     ),
@@ -7530,7 +7551,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                             user_id=owner_uuid,
                                             user_role=user_role,
                                             session_id=(
-                                                req.metadata.get("conversationId")
+                                                (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                                 if isinstance(req.metadata, dict)
                                                 else None
                                             ),
@@ -7732,7 +7753,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             _mem_updates = await _extract_memory_updates(
                                 owner_uuid=owner_uuid,
                                 conversation_id=(
-                                    req.metadata.get("conversationId")
+                                    (req.metadata.get("conversationId") or req.metadata.get("conversation_id"))
                                     if isinstance(req.metadata, dict)
                                     else None
                                 ),
@@ -7767,7 +7788,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             if _reasoning_effort_notice is not None:
                                 done_event["reasoningEffort"] = _reasoning_effort_notice
                             yield _sse(SSE_DONE, done_event)
-                            has_association = req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId")
+                            has_association = req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId")
                             if has_association and not accumulated.get("error") and not await request.is_disconnected():
                                 url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
                                 # D24(2026-09-19 立):携带工具调用/终端任务历史,回调落库供恢复/回放/审计
@@ -8039,7 +8060,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 stream_exiting=_stream_exiting,
                 error=accumulated.get("error"),
                 content=accumulated.get("content"),
-            ) and req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId"):
+            ) and req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId"):
                 _interrupted_cb_url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
                 _interrupted_cb_task = asyncio.create_task(_fire_callback(
                     _interrupted_cb_url, accumulated, req.metadata,
@@ -8300,7 +8321,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
 
         # 流结束后异步回调(仅当 metadata 含关联键且无错误时)
         # 客户端已断开则不触发 callback(避免 POST 到已废弃 URL)
-        has_association = req.metadata and req.metadata.get("conversationId") and req.metadata.get("userId")
+        has_association = req.metadata and (req.metadata.get("conversationId") or req.metadata.get("conversation_id")) and req.metadata.get("userId")
         if has_association and not accumulated.get("error") and not await request.is_disconnected():
             url = req.callback_url or f"{settings.api_service_url}/api/ai/callback"
             # D24(2026-09-19 立):携带工具调用/终端任务历史,回调落库供恢复/回放/审计

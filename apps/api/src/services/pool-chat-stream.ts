@@ -26,6 +26,8 @@ import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.
 
 export interface PoolChatInput {
   model: string
+  /** 号池归属档(2026-12-03):personal=只选本人号;ops=只选运营池;缺省=原并集 */
+  poolScope?: 'personal' | 'ops'
   messages: Array<{
     role: string
     content?: unknown
@@ -357,6 +359,7 @@ export async function streamPoolChat(
         messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
         stream: true,
         userId: request.userId,
+        poolScope: input.poolScope,
         affinityKey: input.conversationId,
         temperature: input.temperature,
         maxTokens: input.maxTokens,
