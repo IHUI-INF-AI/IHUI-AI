@@ -14,7 +14,7 @@ import { formatShortDateTime } from '@/lib/date-utils'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
 type LessonType = 'failure_pattern' | 'improvement_tip' | 'best_practice'
@@ -485,13 +485,39 @@ export default function MetaLearnerPage() {
         {lessonsQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : lessonsQuery.isError ? (
-          <Alert variant="danger" description={(lessonsQuery.error as Error).message} />
+          <div className="space-y-2">
+            <Alert variant="danger" description={(lessonsQuery.error as Error).message} />
+            <AiDiagnosisCard
+              ctx={{
+                channel: 'list',
+                errorCode: 'metaLearner.lessons_failed',
+                errorText: (lessonsQuery.error as Error).message,
+              }}
+              actions={[
+                {
+                  id: 'reload-lessons',
+                  label: t('refresh'),
+                  confirm: false,
+                  run: () => void lessonsQuery.refetch(),
+                },
+              ]}
+            />
+          </div>
         ) : lessons.length === 0 ? (
           <EmptyState
             icon={<Brain className="h-8 w-8 text-muted-foreground" />}
             label={t('noLessons')}
             action={
-              <AiAssistButton ctx={{ channel: 'list', errorCode: 'metaLearner.lessons_empty' }} />
+              <AiDiagnosisCard
+                ctx={{ channel: 'list', errorCode: 'metaLearner.lessons_empty' }}
+                actions={[
+                  {
+                    id: 'refresh-memory',
+                    label: t('refresh'),
+                    run: () => refreshMutation.mutate(),
+                  },
+                ]}
+              />
             }
           />
         ) : (
@@ -554,7 +580,24 @@ export default function MetaLearnerPage() {
         {historyQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : historyQuery.isError ? (
-          <Alert variant="danger" description={(historyQuery.error as Error).message} />
+          <div className="space-y-2">
+            <Alert variant="danger" description={(historyQuery.error as Error).message} />
+            <AiDiagnosisCard
+              ctx={{
+                channel: 'list',
+                errorCode: 'metaLearner.history_failed',
+                errorText: (historyQuery.error as Error).message,
+              }}
+              actions={[
+                {
+                  id: 'reload-history',
+                  label: t('refresh'),
+                  confirm: false,
+                  run: () => void historyQuery.refetch(),
+                },
+              ]}
+            />
+          </div>
         ) : history.length === 0 ? (
           <EmptyState
             icon={<Clock className="h-8 w-8 text-muted-foreground" />}
