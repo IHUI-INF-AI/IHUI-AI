@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 2026-12-03 立:§12d worktree 运行面硬闸。存量 worktree 只许收尾;任何新增路径
 // 都不能过 commit/push;--reap-clean 只回收「无任何未提交/未跟踪文件」的新树,脏树不碰。
 import { execFileSync } from 'node:child_process'
-import { closeSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -65,10 +65,42 @@ function git(args, opts = {}) {
     encoding: 'utf8',
     env: gitEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
-    // 2026-12-04:git 是控制台程序,父进程无控制台时漏这个键会新分配窗口(用户实报弹窗)。
-    windowsHide: true,
     ...opts,
   }).trimEnd()
+}
+
+/**
+ * 2026-12-04 实测的根因补丁:worktrees 空目录会被 `git worktree prune` 整个删掉,
+ * 挂在上面的 `Everyone:(AD)` 拒写 ACE 随之消失 —— 下一棵树就能建进来(pinwt/pinwt2
+ * 即此型,建完还是脏树,把全队 commit/push 一起卡住)。
+ * 改成 `(D,AD)`:DENY(D) 让 prune 删不掉目录本身,目录永存 ⇒ ACE 永存;
+ * DENY(AD) 让任何进程建不出子目录 ⇒ `git worktree add` 直接 Permission denied。
+ * 每次 --reap-clean 顺手自愈一次(先 remove:d 再 deny,防 ACE 累积)。
+ * 非 Windows(CI/Linux)没有这套 ACL,直接跳过;任何一步失败都不阻断判读。
+ */
+function ensureWorktreesDirGuard() {
+  if (process.platform !== 'win32') return
+  let dir
+  try {
+    dir = resolve(ROOT, git(['rev-parse', '--git-common-dir']), 'worktrees')
+  } catch {
+    return
+  }
+  try {
+    mkdirSync(dir, { recursive: true })
+  } catch {
+    /* 已存在或权限不足:交给后面的 icacls 判 */
+  }
+  for (const args of [
+    [dir, '/remove:d', '*S-1-1-0'],
+    [dir, '/deny', '*S-1-1-0:(D,AD)'],
+  ]) {
+    try {
+      execFileSync('icacls', args, { stdio: 'ignore', windowsHide: true })
+    } catch {
+      /* icacls 不可用/无权限:不阻断判读 */
+    }
+  }
 }
 
 function normPath(p) {
@@ -169,6 +201,7 @@ function main() {
       } catch {
         /* prune 失败不影响下面的判读 */
       }
+      ensureWorktreesDirGuard()
     }
     rows = listWorktrees()
   } catch (e) {
