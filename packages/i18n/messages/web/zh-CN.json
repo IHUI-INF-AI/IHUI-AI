@@ -21555,7 +21555,8 @@
     "messagesShort": "消息",
     "allFeatures": "全部功能",
     "unknown": "未知",
-    "forge": "研发流水线"
+    "forge": "研发流水线",
+    "master": "AI 总管"
   },
   "news": {
     "allCategories": "全部分类",

@@ -21214,7 +21214,8 @@
     "messagesShort": "메시지",
     "allFeatures": "모든 기능",
     "unknown": "알 수 없음",
-    "forge": "파이프라인"
+    "forge": "파이프라인",
+    "master": "AI 마스터"
   },
   "news": {
     "allCategories": "All categories",

@@ -21394,7 +21394,8 @@
     "messagesShort": "Messages",
     "allFeatures": "All features",
     "unknown": "Unknown",
-    "forge": "Pipeline"
+    "forge": "Pipeline",
+    "master": "AI Master"
   },
   "news": {
     "allCategories": "All Categories",
