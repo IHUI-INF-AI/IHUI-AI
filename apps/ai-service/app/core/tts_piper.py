@@ -31,6 +31,25 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL_PATH = r"D:\IHUI-AI-models\piper\zh\zh_CN\huayan\medium\zh_CN-huayan-medium.onnx"
 
 _voice: Any = None
+_syn_config: Any = None
+
+
+def _cfg() -> Any:
+    """合成参数(语速/音量)。只在首次调用时构造。
+
+    语速默认 0.95:默认 1.0 是"播报腔",念长句明显拖;0.95 在实测里听感更利落,
+    又不至于快到吃字。可用 PIPER_LENGTH_SCALE 覆盖(>1 变慢,<1 变快)。
+    """
+    global _syn_config
+    if _syn_config is None:
+        from piper import SynthesisConfig
+
+        try:
+            scale = float(os.environ.get("PIPER_LENGTH_SCALE") or "0.95")
+        except ValueError:
+            scale = 0.95
+        _syn_config = SynthesisConfig(length_scale=scale, volume=1.0)
+    return _syn_config
 
 
 def model_path() -> Path:
@@ -103,15 +122,16 @@ def _synthesize_wav_sync(text: str) -> bytes:
 
 def _write_frames(voice: Any, text: str, wav: Any) -> bool:
     """把 text 合成进已打开的 wav；整段失败就切小块逐块补。返回是否写进了任何音频。"""
+    cfg = _cfg()
     try:
-        voice.synthesize_wav(text, wav)
+        voice.synthesize_wav(text, wav, syn_config=cfg)
         return True
     except Exception as e:  # noqa: BLE001 - 单段失败不上升为链路故障
         logger.warning("[tts-piper] 整段合成失败(%d 字)，改逐块补: %s", len(text), e)
     wrote = False
     for piece in _chunks(text, 4):
         try:
-            voice.synthesize_wav(piece, wav)
+            voice.synthesize_wav(piece, wav, syn_config=cfg)
             wrote = True
         except Exception as e2:  # noqa: BLE001 - 小块也失败就跳过这几字
             logger.warning("[tts-piper] 小块合成失败: %r %s", piece, e2)

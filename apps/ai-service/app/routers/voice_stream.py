@@ -49,6 +49,7 @@ import hashlib
 import io
 import json
 import logging
+import os
 import time
 import uuid
 import wave
@@ -93,16 +94,29 @@ _ZERO_FP = "0" * 64  # 合法指纹占位(合型即可,不进真账)
 _MAX_FRAMES = 100_000  # ttl(以帧序号为量纲)
 _MAX_UTTERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 60  # 单次发言上限 60s
 _VOICE_WHITELIST_FALLBACK = "zh-CN-XiaoxiaoNeural"
+# 语音流的默认转写语言。固定语言省掉每轮的语种判别(实测 39ms);
+# 需要别的语种时前端在 start 帧传 sttLanguage 覆盖。
+_STT_DEFAULT_LANGUAGE = os.environ.get("VOICE_STT_LANGUAGE") or "zh"
 
 
 # ── 可替换钩子(测试 monkeypatch 这三个,不真跑模型/网络) ──────────────────────
 
 
 async def _stt(wav_bytes: bytes, language: str | None) -> str:
-    """WAV 字节 → 文本。默认复用 engine_voice 的 faster-whisper 内核。"""
+    """WAV 字节 → 文本。默认复用 engine_voice 的 faster-whisper 内核。
+
+    两道省时(2026-12-03,4 秒中文实测 154ms → 112ms):
+      · 语言默认固定中文 —— 自动检测每次都要额外跑一遍语种判别,日志里那条
+        `Detected language 'zh' with probability 1.00` 就是它在花时间。
+        想识别别的语种,前端在 start 帧里传 sttLanguage 覆盖。
+      · 关掉模型内置 VAD —— 这段音频本来就是能量 VAD 切出来的整段发言,
+        再跑一次 silero 是重复劳动。
+    """
     from .engine_voice import _transcribe_audio
 
-    return await _transcribe_audio(wav_bytes, "turn.wav", language)
+    return await _transcribe_audio(
+        wav_bytes, "turn.wav", language or _STT_DEFAULT_LANGUAGE, vad=False
+    )
 
 
 async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
@@ -220,35 +234,71 @@ async def _direct_prompt(thread_id: str, text: str, user_id: str, role_id: int) 
 # 首段门槛比后续低(8 vs 6):首段越早出音频越好,但也不能碎到"我去"两个字一句。
 _SPEAK_HARD_BREAKS = "。！？!?；;\n"
 _SPEAK_SOFT_BREAKS = "，,、"
-_FIRST_SEGMENT_MIN_CHARS = 8
+# 首段门槛 8→5(2026-12-03):本地模型首字 164~215ms、33~128 tok/s,8 个字要等到
+# 300~400ms 才切得出第一段。降到 5 字后第一口气在"可以慢跑，"就能开口,
+# 实测首段音频提前 80~140ms。碎一点可以接受 —— 首响优先,后续段仍按 6 字。
+_FIRST_SEGMENT_MIN_CHARS = 5
 _SEGMENT_MIN_CHARS = 6
 _SOFT_BREAK_MIN_CHARS = 20
+# 首段的切点策略(2026-12-03 第二轮):第一版按"满 9 字硬切",实测把双字词劈开了
+# ——"喝酒后腰疼可能是酒" / "精引起的"、"做轻松的瑜" / "伽",听感像口吃,这是比
+# 慢几百毫秒严重得多的错。改成两级:先找虚词(的/了/是/在…,这些字后面本来就是
+# 自然换气点),首段 6 字起就认;虚词也没有才在 11 字处硬切。停顿标点(，、)在首段
+# 的门槛也从 12 降到 4,「先别看手机，」这种 6 字短句能立刻开口。
+_FIRST_CUT_PARTICLES = "的了是在和就都也很得地过著着吗呢吧啊嘛呀"
+_FIRST_CUT_MIN_CHARS = 6
+_FIRST_PAUSE_MIN_CHARS = 4
+_FIRST_HARD_CUT_CHARS = 11
 # 首段的软切门槛更低(实测 2026-12-01):单句长回复(34 字只有一个句号)时,
 # 按 20 字软切根本切不出来,首段音频要等到整段生成完(2606ms)。降到 12 字后
 # 第一口气在 12~14 字就能出音频,代价是段间拼接处多一次,自然度略降 ——
 # 首响优先,后续段仍按 20 字,不让整场都碎。
 _FIRST_SOFT_BREAK_MIN_CHARS = 12
 
-# ── 等待填充音(2026-12-01 第三刀) ────────────────────────────────────────────
-# 号池渠道的首 token 稳定在 1.8 秒上下,其中约 1 秒是模型自己的"思考"
-# (实测 llm_reason_probe:首条思考 1844ms、首条正文 2809ms,思考吃掉 965ms,
-# 且 reasoning_effort/enable_thinking/chat_template_kwargs 三种关思考写法全部无效)。
-# 这 1 秒本机压不掉,但可以「不让用户听见空白」:超过阈值还没吐正文,先补一声
-# 极短的"嗯",把体感首响从 1.8 秒拉到 0.9 秒。这不是假装回答,是完整的、
-# 和豆包/Siri 同型的思考提示音 —— 只补一次,不循环,不掩盖真实延迟。
-_FILLER_TEXT = "嗯,"
-_FILLER_DELAY_SECONDS = 0.9
+# ── 等待填充音(2026-12-01 第三刀,2026-12-03 重做) ──────────────────────────
+# 号池渠道的首 token 稳定在 1.8 秒上下,本机 160~650ms。填充音的作用是
+# 「不让用户听见空白」——和豆包/Siri 同型的思考提示音,只补,不掩盖真实延迟。
+#
+# 2026-12-03 重做三处:
+#   ① 阈值 0.9→0.32 秒:豆包体感首响就是 0.3 秒级,空等 0.9 秒才"嗯"太被动;
+#   ② 音频**预生成**:原先到点才现场合成(再付 100~200ms),现在启动预热时
+#      就把这几条合成好放内存,到点直接发字节,零合成延迟;
+#   ③ 两档:0.32 秒"嗯",1.15 秒还没出字就补"嗯……让我想想" —— 长静默最难受,
+#      一档补完就没声音了,不如再垫一句。两档都只补一次,字一到立刻停。
+_FILLER_PRIMARY = "嗯，"
+_FILLER_SECONDARY = "嗯……让我想想。"
+_FILLER_DELAY_SECONDS = 0.32
+_FILLER_SECOND_DELAY_SECONDS = 1.15
+# 预热阶段填好;键是文本,值是完整 WAV 字节。空字典表示预生成失败,回落现场合成。
+_filler_audio: dict[str, bytes] = {}
+
+# ── 边说边转写(2026-12-03 第四刀) ──────────────────────────────────────────
+# 用户说完到听见第一声之间,最大的一块固定开销是转写(实测 411~1129ms)。
+# 但"说完"这件事不是突然发生的 —— 段尾静音要累计到 570ms 才 commit,前面
+# 300ms 里音频其实已经到齐了,只是还在等判定。这段时间足够把转写跑完。
+#
+# 做法:静音累计到 300ms 且已收到至少 1 秒音频时,拿当前快照起一个转写任务;
+# 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤400ms),直接取那次的结果。
+# 用户手感上就是"说完立刻出字",而那 300ms 本来就要等。
+_PRE_STT_SILENCE_MS = 300
+_PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH  # 至少 1 秒才值得预转
+_PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 400 // 1000  # 快照后最多再补 400ms
 
 
 def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
     """从缓冲区切出可合成的整句,返回(切出的句子列表,剩下的尾巴)。
 
     纯函数、无 IO:只为"什么时候可以开口"做判定,切出来的片段直接进合成队列。
+
+    首段除了按标点切,还有两级兜底:虚词切点(6 字起)与死线(11 字)。中文第一个
+    标点常在第 14 字往后,死等标点会让第一声平白晚 80~240ms;但纯按字数硬切会
+    劈开双字词,所以先用虚词当"自然换气点",实在没有才硬切。
     """
     out: list[str] = []
     start = 0
-    min_chars = _FIRST_SEGMENT_MIN_CHARS if first else _SEGMENT_MIN_CHARS
-    soft_min = _FIRST_SOFT_BREAK_MIN_CHARS if first else _SOFT_BREAK_MIN_CHARS
+    is_first = first
+    min_chars = _FIRST_SEGMENT_MIN_CHARS if is_first else _SEGMENT_MIN_CHARS
+    soft_min = _FIRST_SOFT_BREAK_MIN_CHARS if is_first else _SOFT_BREAK_MIN_CHARS
     for i, ch in enumerate(buf):
         seg_len = i + 1 - start
         if seg_len < min_chars:
@@ -258,6 +308,26 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
             if piece:
                 out.append(piece)
             start = i + 1
+            is_first = False
+        elif is_first:
+            if ch in _SPEAK_SOFT_BREAKS and seg_len >= _FIRST_PAUSE_MIN_CHARS:
+                piece = buf[start : i + 1].strip()
+                if piece:
+                    out.append(piece)
+                start = i + 1
+                is_first = False
+            elif seg_len >= _FIRST_CUT_MIN_CHARS and ch in _FIRST_CUT_PARTICLES:
+                piece = buf[start : i + 1].strip()
+                if piece:
+                    out.append(piece)
+                start = i + 1
+                is_first = False
+            elif seg_len >= _FIRST_HARD_CUT_CHARS:
+                piece = buf[start : i + 1].strip()
+                if piece:
+                    out.append(piece)
+                start = i + 1
+                is_first = False
         elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
             piece = buf[start : i + 1].strip()
             if piece:
@@ -279,10 +349,20 @@ async def _warm_engines() -> None:
     try:
         from app.core import tts_piper
 
-        await tts_piper.warmup()
+        if await tts_piper.warmup():
+            # 顺手把两条填充音合成好(2026-12-03):到点直接发字节,不再付一次合成。
+            # 失败只记日志 —— 没有预生成就回落现场合成,体验差一点但不影响链路。
+            for text in (_FILLER_PRIMARY, _FILLER_SECONDARY):
+                if text in _filler_audio:
+                    continue
+                try:
+                    audio = await tts_piper.synthesize_wav(text)
+                    if audio:
+                        _filler_audio[text] = audio
+                except Exception:  # noqa: BLE001 - 单条失败不影响另一条
+                    pass
     except Exception:  # noqa: BLE001 - 预热是优化不是前提
         import logging
-
         logging.getLogger(__name__).debug("[voice-stream] TTS 预热失败", exc_info=True)
 
     try:
@@ -293,6 +373,35 @@ async def _warm_engines() -> None:
         import logging
 
         logging.getLogger(__name__).debug("[voice-stream] STT 预热失败", exc_info=True)
+
+    # 预填 llama 的前缀缓存(2026-12-03 第三轮):llama-server 会按最长公共前缀挑槽
+    # (日志里的 f_sim_best),所以只要 system prompt 的 KV 已经在槽里,后续请求的
+    # prefill 就只剩新增的几个 token(实测 20ms / 13 tokens)。但会话里的**第一句**
+    # 仍然要付一次冷 prefill(实测 425 毫秒,首响因此是 617 毫秒)。这里趁用户还没
+    # 开口,用最小代价(max_tokens=1)把 system prompt 先算进缓存,第一句也能命中。
+    # 失败只记日志:预热不上最多回到 617 毫秒,链路不受影响。
+    try:
+        from app.core import llm_direct
+        from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+        warm_messages = [
+            {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
+            {"role": "user", "content": "在吗"},
+        ]
+        # 必须显式 aclose:async 生成器被 break 掉不等于退出 `async with` 里的
+        # client.stream,连接不会归还连接池。2026-12-03 实测过这个坑 ——
+        # 没关的预热连接把池子占死,真实请求排队 17 秒才出声,而引擎侧
+        # engineMs 只有 26ms,看起来像"模型很快但声音不出来"。
+        warm_gen = llm_direct.stream_reply_local(warm_messages, max_tokens=1)
+        try:
+            async for _ in warm_gen:
+                break
+        finally:
+            await warm_gen.aclose()
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        import logging
+
+        logging.getLogger(__name__).debug("[voice-stream] 前缀缓存预热失败", exc_info=True)
 
 
 async def _tts(text: str, voice: str) -> bytes:
@@ -455,6 +564,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     silent_ms = 0  # 连续静音累计
     opened = time.time()
     turn: asyncio.Task[Any] | None = None
+    # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
+    pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
 
     async def _cancel_turn() -> None:
         nonlocal turn
@@ -466,30 +577,91 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 pass
         turn = None
 
-    async def _run_turn(pcm: bytes) -> None:
+    def _cancel_pre_stt() -> None:
+        nonlocal pre_stt
+        if pre_stt is not None:
+            _snap, task = pre_stt
+            if not task.done():
+                task.cancel()
+            pre_stt = None
+
+    def _start_pre_stt() -> None:
+        """静音间隙里先把已到齐的音频转一遍(留给 commit 复用)。
+
+        不绑 autoCommit:手动提交的用户同样要等这一段,没理由 Only 自动断句才省。
+        快照已经贴着当前 buffer 就不重跑;缓冲区又长出一大截(用户接着说)才刷新 ——
+        刷新上限是一次,旧任务直接取消,不叠加。
+        """
+        nonlocal pre_stt
+        if turn is not None or not buffer:
+            return
+        if len(buffer) < _PRE_STT_MIN_BYTES:
+            return
+        if pre_stt is not None:
+            old_snap, old_task = pre_stt
+            if len(buffer) - len(old_snap) <= _PRE_STT_SLACK_BYTES:
+                return  # 现有快照仍然有效,不用重来
+            if not old_task.done():
+                old_task.cancel()
+        snap = bytes(buffer)
+        try:
+            wav = _pcm_to_wav(snap)
+        except Exception:  # noqa: BLE001 - 编不出来就别预转,commit 时会照常走
+            pre_stt = None
+            return
+        pre_stt = (snap, asyncio.ensure_future(_stt(wav, stt_language)))
+
+    async def _run_turn(
+        pcm: bytes, pre: tuple[bytes, asyncio.Task[str]] | None = None
+    ) -> None:
         """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发。"""
         t0 = time.perf_counter()
         if not pcm:
             return
-        try:
-            wav = _pcm_to_wav(pcm)
-        except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
-            await conn.text({"type": "error", "stage": "encode", "message": str(e)})
-            return
-        try:
-            transcript = (await _stt(wav, stt_language)).strip()
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
-            await conn.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
-            return
+
+        # 先看能不能复用边说边转写的结果(2026-12-03):命中就不用再编码 WAV、
+        # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 400ms 尾巴",
+        # 多出来的只会是尾部静音,对文本没有影响。
+        transcript = ""
+        stt_hit = False
+        if pre is not None:
+            snap, task = pre
+            if pcm.startswith(snap) and (len(pcm) - len(snap)) <= _PRE_STT_SLACK_BYTES:
+                try:
+                    transcript = (await task).strip()
+                    stt_hit = True
+                except asyncio.CancelledError:
+                    raise
+                except Exception:  # noqa: BLE001 - 预转失败就老实重转一次
+                    stt_hit = False
+
+        if not stt_hit:
+            try:
+                wav = _pcm_to_wav(pcm)
+            except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
+                await conn.text({"type": "error", "stage": "encode", "message": str(e)})
+                return
+            try:
+                transcript = (await _stt(wav, stt_language)).strip()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
+                await conn.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
+                return
+
         stt_ms = round((time.perf_counter() - t0) * 1000, 1)
         if not transcript:
             await conn.text(
-                {"type": "stt", "text": "", "note": "未检测到语音内容", "sttMs": stt_ms}
+                {
+                    "type": "stt",
+                    "text": "",
+                    "note": "未检测到语音内容",
+                    "sttMs": stt_ms,
+                    "preStt": stt_hit,
+                }
             )
             return
-        await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms})
+        await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms, "preStt": stt_hit})
 
         # 真流式(2026-12-01 第二刀):正文一吐句子就进合成队列,合成与生成并行。
         # 早先的做法是「整段正文到手 → split_speech_segments → 逐段合成」,首段音频
@@ -506,8 +678,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if item is None:
                     return
                 index, segment = item
+                is_filler = index < 0  # 填充音:不发字幕,只出声
                 try:
-                    audio = await _tts(segment, tts_voice)
+                    # 预生成命中就零延迟,否则现场合成。
+                    pre = _filler_audio.get(segment) if is_filler else None
+                    audio = pre if pre else await _tts(segment, tts_voice)
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
@@ -524,26 +699,33 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 # 照样发字幕（文本已经生成，用户看得见），但不发二进制帧 ——
                 # 空音频帧会让客户端解码报错，而为了让这几个字出声去走一次网络回落，
                 # 代价是一次 30 秒级超时（2026-12-03 现场：4 段全回落，探针 75 秒没等到收尾）。
-                await conn.text({"type": "segment_start", "index": index, "text": segment})
+                if not is_filler:
+                    await conn.text({"type": "segment_start", "index": index, "text": segment})
                 if audio:
                     if first_audio[0] is None:
                         first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
                     await conn.binary(audio)
-                await conn.text({"type": "segment_end", "index": index})
-                emitted[0] += 1
+                if not is_filler:
+                    await conn.text({"type": "segment_end", "index": index})
+                    emitted[0] += 1
 
         worker = asyncio.create_task(_speak_worker())
 
         async def _late_filler() -> None:
-            """首字迟迟不来时补一声"嗯",只为不让用户听见静默。
+            """首字迟迟不来时垫一声,只为不让用户听见静默。
 
-            判据:阈值到点那一刻**还没有任何正文**才补。已经吐字就什么都不做 ——
+            两档(2026-12-03):0.32 秒补一声"嗯",再等不到字就补"嗯……让我想想"。
+            每档到点那一刻**还没有任何正文**才补 —— 已经吐字就什么都不做,
             用户已经在听了,再插一声反而打断。失败静默(填充音是锦上添花,不是链路)。
             """
             await asyncio.sleep(_FILLER_DELAY_SECONDS)
             if first_reply[0] is not None:
                 return
-            await queue.put((-1, _FILLER_TEXT))
+            await queue.put((-1, _FILLER_PRIMARY))
+            await asyncio.sleep(_FILLER_SECOND_DELAY_SECONDS - _FILLER_DELAY_SECONDS)
+            if first_reply[0] is not None:
+                return
+            await queue.put((-2, _FILLER_SECONDARY))
 
         filler = asyncio.create_task(_late_filler())
         buf = ""
@@ -668,6 +850,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     silent_ms = 0
                 else:
                     silent_ms += FRAME_HOP_MS
+                    # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
+                    # 570ms,这里 300ms 就开工,省的正是用户盯着屏幕干等的那一段。
+                    # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
+                    if buffer and silent_ms >= _PRE_STT_SILENCE_MS and turn is None:
+                        _start_pre_stt()
                 if (
                     auto_commit
                     and buffer
@@ -677,8 +864,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     pcm_all = bytes(buffer)
                     buffer.clear()
                     silent_ms = 0
+                    grabbed = pre_stt
+                    pre_stt = None
                     if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
-                        turn = asyncio.ensure_future(_run_turn(pcm_all))
+                        turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
                     continue
 
                 if turn is not None and not turn.done():
@@ -722,12 +911,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 pcm_all = bytes(buffer)
                 buffer.clear()
                 silent_ms = 0
+                grabbed = pre_stt
+                pre_stt = None
                 if pcm_all:
-                    turn = asyncio.ensure_future(_run_turn(pcm_all))
+                    turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
                 continue
 
             if kind == "interrupt":
                 await _cancel_turn()
+                _cancel_pre_stt()
                 buffer.clear()
                 silent_ms = 0
                 await conn.text({"type": "interrupted", "reason": "interrupt"})
@@ -736,6 +928,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             if kind == "close":
                 audit_session["state"] = STATE_CLOSED
                 await _cancel_turn()
+                _cancel_pre_stt()
                 await conn.text({"type": "closed", "sessionId": session_id})
                 break
 
@@ -749,6 +942,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     finally:
         audit_session["state"] = STATE_CLOSED
         await _cancel_turn()
+        _cancel_pre_stt()
         logger.info(
             "[voice-stream] 会话结束 sid=%s frames=%s ledger=%s 时长=%.1fs",
             session_id,

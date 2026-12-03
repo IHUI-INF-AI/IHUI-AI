@@ -196,6 +196,10 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
           setState((prev) => (prev === 'speaking' ? prev : 'listening'))
           break
         case 'interrupted':
+          // 服务端打断(用户又开口/提交了新一句)时,浏览器这边必须**立刻闭嘴**。
+          // 2026-12-03:原先只把 state 改回 listening,已经收到的音频还在播 ——
+          // 表现就是"我说了新的话,它还在念上一句",这是最刺耳的一种错。
+          stopAllAudio()
           setState((prev) => (prev === 'listening' ? prev : 'listening'))
           break
         case 'error':
@@ -209,7 +213,7 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
           break
       }
     },
-    [options],
+    [options, stopAllAudio],
   )
 
   const start = React.useCallback(async () => {
