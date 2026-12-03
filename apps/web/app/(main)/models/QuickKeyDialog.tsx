@@ -28,7 +28,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Boxes, CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
+import { CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 
 import {
   Button,
@@ -234,7 +234,6 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
                 <BrandIcon
                   vendor={brandVendor}
                   size={12}
-                  fallbackIcon={Boxes}
                   className="text-muted-foreground"
                 />
                 <span>{resolveVendorDisplayName(model.provider, tChat)}</span>

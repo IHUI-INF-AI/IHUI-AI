@@ -16,7 +16,6 @@ import {
   Cpu,
   Gift,
   KeyRound,
-  Boxes,
   Sparkles,
   Tags,
   Zap,
@@ -128,7 +127,7 @@ export function ModelDetailDialog({
         <DialogHeader className="gap-2 p-3 pb-3">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-              <BrandIcon vendor={brandVendor} size={26} fallbackIcon={Boxes} />
+              <BrandIcon vendor={brandVendor} size={26} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
