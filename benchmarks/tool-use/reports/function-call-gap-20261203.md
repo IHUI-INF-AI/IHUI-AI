@@ -42,6 +42,8 @@
 
 计划器的“只读”承诺补了执行前硬校验：此前只挡高危名单，财务/人事动作型工具不在名单里，模型仍可经 `run_tool_plan` 一次改多笔账。现在 `_is_plan_read_only` 用保守白名单（`list_/read_/get_/search_/hr_my_/edu_my_` 前缀 + 浏览器读取/文档解析/表格计算等显式工具），不在名单内直接回 `TOOL_NOT_READ_ONLY`；写工具、生成工具、外发工具必须单独调用并走原审批门。`test_tool_search.py` 增了 `finance_ledger_ops` 经计划器被拒的反例。
 
+Tasks 的“`tasks/list` 未实现”按 2026-07-28 扩展规范不是缺口：该版本已删除 `tasks/list` 和 `tasks/result`，只保留 `tasks/get/update/cancel`；`tasks/update` 的规范动作就是接收 `inputResponses` 后空 ack，未知或已满足键忽略（规范：https://modelcontextprotocol.io/extensions/tasks/overview）。当前实现与规范一致，真正的缺口是“还没有任何任务会进入 `input_required` 并由 worker 续跑”，不是协议方法缺一枚。
+
 ### 网关工具链三个真 bug
 
 这三个 bug 是这轮最有价值的发现，全部在 `/v1/chat/completions` 真实链路上复现并修掉。
