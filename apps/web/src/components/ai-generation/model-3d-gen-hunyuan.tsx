@@ -13,6 +13,7 @@ import { toast } from '@/components/common'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const TEXTAREA_CLS =
   'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
@@ -128,7 +129,16 @@ export function Model3dGenHunyuan() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && models.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>

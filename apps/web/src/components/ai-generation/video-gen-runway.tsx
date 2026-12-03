@@ -27,6 +27,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const DURATIONS = ['5', '10'] as const
 const RATIOS = ['1280:720', '720:1280', '1104:832', '832:1104'] as const
@@ -198,7 +199,16 @@ export function VideoGenRunway() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && videos.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>

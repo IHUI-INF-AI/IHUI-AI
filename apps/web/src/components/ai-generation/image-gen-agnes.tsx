@@ -28,6 +28,7 @@ import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ModelSelect, NumImagesSelect, useVendorModels } from './vendor-models'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 // Agnes 生图模型 fallback(动态拉取失败时使用):agnes-image-2.5-flash(最新,默认)/ 2.1(2026-10-10 实测仅存这 2 个)
 const MODELS = ['agnes-image-2.5-flash', 'agnes-image-2.1-flash'] as const
@@ -195,7 +196,16 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && images.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>

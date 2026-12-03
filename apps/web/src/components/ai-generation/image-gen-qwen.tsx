@@ -27,6 +27,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaImageUrl } from '@/lib/media-proxy'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
 const COUNTS = ['1', '2', '3', '4'] as const
@@ -164,7 +165,16 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && images.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>

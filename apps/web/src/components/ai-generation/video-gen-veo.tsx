@@ -26,6 +26,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const ASPECT_RATIOS = ['16:9', '9:16'] as const
 const MODELS = ['veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview'] as const
@@ -164,7 +165,16 @@ export function VideoGenVeo() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && videos.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>

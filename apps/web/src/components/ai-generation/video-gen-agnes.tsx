@@ -27,6 +27,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 // Agnes 视频模型(2026-10-10 /v1/models 实测仅 2.5 系列 2 个,v2.0 已下架;默认 agnes-video-2.5-flash 最新)
 const MODELS = ['agnes-video-2.5-flash', 'agnes-video-2.5'] as const
@@ -284,7 +285,16 @@ export function VideoGenAgnes() {
               </div>
             ) : null}
             {task?.status === 'failed' && task.error ? (
-              <p className="text-body text-destructive">{task.error}</p>
+              <div className="space-y-2">
+                <p className="text-body text-destructive">{task.error}</p>
+                <AiDiagnosisCard
+                  ctx={{
+                    channel: 'generic',
+                    errorCode: 'aiGen.task_failed',
+                    errorText: task.error,
+                  }}
+                />
+              </div>
             ) : null}
             {task?.status === 'succeeded' && videos.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>
