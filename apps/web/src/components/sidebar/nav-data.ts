@@ -194,11 +194,9 @@ const MODELS_CHILDREN: NavItem[] = [
   { href: '/models/skills', labelKey: 'modelsSkills', icon: Sparkles, advancedOnly: 'relayOps' },
 ]
 
-/** /messages 6 项作为 /messages 的三级子菜单(带未读数 badge) */
+/** /messages 4 项作为 /messages 的三级子菜单(带未读数 badge);like/favorite 无后端数据,不占可见入口 */
 const MESSAGES_CHILDREN: NavItem[] = [
   { href: '/messages/notice', labelKey: 'messagesNotice', icon: Bell, badge: 'notification' },
-  { href: '/messages/like', labelKey: 'messagesLike', icon: Heart },
-  { href: '/messages/favorite', labelKey: 'messagesFavorite', icon: Star },
   { href: '/messages/comment', labelKey: 'messagesComment', icon: MessageSquare },
   { href: '/messages/fans', labelKey: 'messagesFans', icon: Users },
   {

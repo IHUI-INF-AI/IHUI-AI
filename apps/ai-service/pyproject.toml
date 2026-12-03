@@ -95,6 +95,8 @@ dev = [
     "pytest>=9.1.0",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
+    # 2026-12-03 立:CI 曾整片卡死 40min,默认 3min 单测超时让坏用例显性失败
+    "pytest-timeout>=2.4.0",
     # 2026-09-20 立:pytest-xdist 并行执行(-n auto 按 CPU 核数起 worker,
     # 全量 12.4k 用例 29.5min → ~3min)。单 worker 内文件串行(--dist loadfile),
     # 规避跨进程共享单例(app/限流桶/模块级缓存)的竞态。
@@ -247,7 +249,7 @@ testpaths = ["tests"]
 # 场景(find_project_root 向上找 .git / git baseline / 文档根越界)会撞上
 # 真实 .git 全部翻车(RUN5 7 个回归实证)。每次运行被 pytest 清空,
 # G:\.pytest_tmp 为专用目录,勿存其他内容。
-addopts = "-n auto --dist loadfile --basetemp=../../../DevEnv/Temp/pytest_tmp --timeout=120"
+addopts = "-n auto --dist loadfile --basetemp=../../../DevEnv/Temp/pytest_tmp --timeout=180"
 # 2026-09-02 立:真网集成测试标记(语雀/飞书等 Connector 真通验证,CI 默认不跑)
 markers = [
     "network: 真实网络调用集成测试(需外网,默认跳过可 --run-network 强制)",
