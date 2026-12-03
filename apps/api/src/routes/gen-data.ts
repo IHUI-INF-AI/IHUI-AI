@@ -29,13 +29,25 @@
  *   - 软删除 / 租户隔离（本接口只做最朴素的物理 CRUD）。
  */
 
-import type { FastifyInstance, FastifyPluginAsync, FastifyReply } from 'fastify'
+import type {
+  FastifyInstance,
+  FastifyPluginAsync,
+  FastifyReply,
+  FastifyRequest,
+} from 'fastify'
 import { z } from 'zod'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { genTable, genTableColumn } from '@ihui/database'
 import { success, paginatedSuccess, error } from '../utils/response.js'
 import { requireAdmin } from '../plugins/require-permission.js'
+import { checkSpecDrift } from '@ihui/shared/spec/gen-ui-drift'
+import { loadTablePayload } from '../services/gen-ui-drift-patrol.js'
+import {
+  SPEC_TOKEN_HEADER,
+  loadPublishedSpec,
+  verifySpecToken,
+} from './gen-ui-spec-token.js'
 import {
   buildWhere,
   coerceValue,
@@ -138,6 +150,69 @@ function rejectReadOnly(context: TableContext, reply: FastifyReply): boolean {
   return true
 }
 
+/**
+ * 写闸：POST/PATCH/DELETE 必须携带“本页面 spec 的写票据”。
+ * 票据绑定 specId、来源表、内容 sha 与登录主体；缺一不可，且旧 x-gen-spec-id
+ * 与任何降级开关都不再被识别（历史开关只保留在回归测试里证明 fail-closed）。
+ */
+async function requireSpecWriteToken(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const header = request.headers[SPEC_TOKEN_HEADER]
+  const raw = Array.isArray(header) ? header[0] : header
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    void reply
+      .status(403)
+      .send(error(403, '缺少写页令牌，请携带 x-gen-spec-token', 'GEN_SPEC_TOKEN_REQUIRED'))
+    return
+  }
+
+  const verified = await verifySpecToken(raw)
+  if (!verified.ok) {
+    void reply
+      .status(403)
+      .send(error(403, '写页令牌无效或已过期', 'GEN_SPEC_TOKEN_INVALID'))
+    return
+  }
+
+  const actor = request.userId ?? request.jwtPayload?.userId
+  if (!actor || actor !== verified.claims.userId) {
+    void reply
+      .status(403)
+      .send(error(403, '写页令牌不属于当前登录主体', 'GEN_SPEC_TOKEN_SUBJECT_MISMATCH'))
+    return
+  }
+
+  const params = request.params as { table?: string }
+  if (!params.table || params.table !== verified.claims.rootTable) {
+    void reply
+      .status(403)
+      .send(error(403, '写页令牌与目标表不匹配', 'GEN_SPEC_TOKEN_TABLE_MISMATCH'))
+    return
+  }
+
+  const published = await loadPublishedSpec(verified.claims.specId)
+  if (!published.ok || published.specSha !== verified.claims.specSha) {
+    void reply
+      .status(403)
+      .send(error(403, '页面 spec 已变更，请重新签发写页令牌', 'GEN_SPEC_TOKEN_STALE'))
+    return
+  }
+
+  // 令牌只证明“身份与 spec 版本一致”，真正写之前还要再核一次表结构。
+  // spec 是按发布时的列生成的；实时表若已漂移，盲目写入会把数据写进错列/丢字段。
+  const payload = await loadTablePayload(verified.claims.rootTable)
+  const drift = checkSpecDrift(published.spec, payload)
+  if (drift.blocking) {
+    const detail = drift.errors.length > 0 ? `：${drift.errors.join('；')}` : ''
+    void reply
+      .status(409)
+      .send(error(409, `表结构阻断，写页 spec 已过期${detail}`, 'GEN_SPEC_DRIFT_BLOCKED'))
+    return
+  }
+}
+
 const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
   server.addHook('preHandler', requireAdmin)
 
@@ -175,7 +250,7 @@ const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
   })
 
   // 新建
-  server.post('/:table', async (request, reply) => {
+  server.post('/:table', { preHandler: requireSpecWriteToken }, async (request, reply) => {
     const { table } = request.params as { table: string }
     const context = await loadTable(table)
     if (!context) return reply.status(404).send(error(404, `表 ${table} 未导入或不存在`))
@@ -219,7 +294,10 @@ const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
   })
 
   // 更新
-  server.patch('/:table/:id', async (request, reply) => {
+  server.patch(
+    '/:table/:id',
+    { preHandler: requireSpecWriteToken },
+    async (request, reply) => {
     const { table, id } = request.params as { table: string; id: string }
     const context = await loadTable(table)
     if (!context) return reply.status(404).send(error(404, `表 ${table} 未导入或不存在`))
@@ -258,7 +336,10 @@ const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
   })
 
   // 删除
-  server.delete('/:table/:id', async (request, reply) => {
+  server.delete(
+    '/:table/:id',
+    { preHandler: requireSpecWriteToken },
+    async (request, reply) => {
     const { table, id } = request.params as { table: string; id: string }
     const context = await loadTable(table)
     if (!context) return reply.status(404).send(error(404, `表 ${table} 未导入或不存在`))

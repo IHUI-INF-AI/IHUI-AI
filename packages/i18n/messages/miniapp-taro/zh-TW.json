@@ -23,6 +23,7 @@
     "sourceWechat": "微信聊天記錄",
     "sourceWechatHint": "匯出檔案:.zip 壓縮檔 / .txt 純文字",
     "pickFile": "從微信對話中選擇匯出檔案",
+    "parse": "解析",
     "uploadHint": "支援文字匯出格式(zip 壓縮檔 / txt 純文字),單一檔案不超過 20MB",
     "fileSelected": "已選擇:{name}",
     "parsing": "處理中...",

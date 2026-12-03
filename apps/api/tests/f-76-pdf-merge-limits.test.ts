@@ -32,8 +32,11 @@ function mkTmp(): string {
   return base
 }
 
-const TMP = mkTmp()
-process.env.UPLOAD_DIR = TMP
+const PDF_ROOT = mkTmp()
+// UPLOAD_DIR 已统一为 uploads 根；公开静态面固定在其下的 public。
+const TMP = join(PDF_ROOT, 'public')
+mkdirSync(TMP, { recursive: true })
+process.env.UPLOAD_DIR = PDF_ROOT
 const { pdfRoutes, MAX_MERGE_FILES } = await import('../src/routes/other/pdf-routes.js')
 
 const ROUTE_SOURCE = join(
@@ -71,7 +74,7 @@ describe('F-76 /pdf-service/merge 上限与异步读', () => {
 
   afterAll(async () => {
     await server.close()
-    rmSync(TMP, { recursive: true, force: true })
+    rmSync(PDF_ROOT, { recursive: true, force: true })
   })
 
   it('上限常量导出且为 20,mergeSchema.fileIds 带 .max()', () => {

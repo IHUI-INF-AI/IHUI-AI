@@ -23,6 +23,7 @@
     "sourceWechat": "WeChat Chat History",
     "sourceWechatHint": "Exported files: .zip archive / .txt plain text",
     "pickFile": "Choose an exported file from a WeChat chat",
+    "parse": "Parse",
     "uploadHint": "Text export formats supported (.zip archive / .txt plain text), up to 20MB per file",
     "fileSelected": "Selected: {name}",
     "parsing": "Processing...",

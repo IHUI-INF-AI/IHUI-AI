@@ -89,7 +89,8 @@ const ICU_KEYS: readonly IcuKey[] = [
   // pkg-content/news/detail.tsx 收为壳后由 packages/app 的 NewsArticleScreen 承载,端内零消费,
   // 五语言同时删除。留在这里等于断言一个已删的键(结构上永远红),故按实收紧 ——
   // 不是放宽判据:其余活键照旧全量判 ICU 占位符五语言 parity。
-  { key: 'wallet.recharge.tokenRate', placeholder: 'n' },
+  // `wallet.recharge.tokenRate` 已于本轮摘除：充值页迁入共享屏后不再直引该键，
+  // 五语言包里也均不存在。留在这里等于断言一个已删的键（结构上永远红）。
   { key: 'ai.historyPage.msgCount', placeholder: 'n' },
 ] as const
 

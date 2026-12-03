@@ -10,6 +10,7 @@
  * 都进入 android.notification 与 message.data。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { generateKeyPairSync } from 'node:crypto'
 import { env } from 'node:process'
 
 const KEYS = [
@@ -157,31 +158,41 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     expect(JSON.parse(body.payload?.extraData ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
   })
 
-  it('HarmonyOS 用独立应用级 OAuth 凭据换 token，不复用 Android', async () => {
+  it('HarmonyOS 用独立服务账号 JWT 换 token，不复用 Android、不回落 OAuth', async () => {
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
-    env.HUAWEI_HARMONY_PUSH_APP_ID = '6917623203991477542'
-    env.HUAWEI_HARMONY_PUSH_APP_SECRET = 'harmony-app-secret'
     delete env.HUAWEI_HARMONY_PUSH_TOKEN
-    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
-    const requests: Array<{ url: string; body?: string }> = []
+    delete env.HUAWEI_HARMONY_PUSH_APP_ID
+    delete env.HUAWEI_HARMONY_PUSH_APP_SECRET
+    // HarmonyOS v3 只认服务账号 PS256 JWT；OAuth Access Token 会返回 80200001
+    // （实现见 getHuaweiHarmonyAccessToken 的注释）。这里用真 RSA 私钥签一枚可验签的 JWT。
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    })
+    env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON = JSON.stringify({
+      project_id: '461323198430636223',
+      key_id: 'harmony-key-id',
+      private_key: privateKey,
+      sub_account: 'harmony-sub-account',
+      token_uri: 'https://oauth-login.cloud.huawei.com/oauth2/v3/token',
+    })
+    const requests: Array<{
+      url: string
+      body?: string
+      headers?: RequestInit['headers']
+    }> = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown, init?: RequestInit) => {
-        const url = String(input)
-        requests.push({ url, body: String(init?.body ?? '') })
-        if (url.includes('/oauth2/v3/token')) {
-          return new Response(
-            JSON.stringify({ access_token: 'harmony-oauth-at', expires_in: 3600 }),
-            {
-              status: 200,
-            },
-          )
-        }
+        requests.push({
+          url: String(input),
+          body: String(init?.body ?? ''),
+          headers: init?.headers,
+        })
         return new Response(
           JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr2' }),
-          {
-            status: 200,
-          },
+          { status: 200 },
         )
       }),
     )
@@ -192,12 +203,25 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
       { title: 't', body: 'b' },
     )
     expect(result.success).toBe(true)
-    expect(requests[0]?.url).toContain('/oauth2/v3/token')
-    expect(requests[0]?.body).toContain('client_id=6917623203991477542')
-    expect(requests[0]?.body).toContain('client_secret=harmony-app-secret')
-    expect(requests[1]?.url).toBe(
+    // 不再先打 OAuth 端点:应只有一条消息发送请求
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.url).toBe(
       'https://push-api.cloud.huawei.com/v3/461323198430636223/messages:send',
     )
+    const auth = (requests[0]?.headers as Record<string, string> | undefined)?.Authorization
+    expect(auth).toMatch(/^Bearer eyJ/)
+    const jwt = String(auth).replace(/^Bearer /, '')
+    const [, payloadB64] = jwt.split('.')
+    const payload = JSON.parse(Buffer.from(String(payloadB64), 'base64url').toString('utf8')) as {
+      iss?: string
+      aud?: string
+    }
+    expect(payload.iss).toBe('harmony-sub-account')
+    expect(payload.aud).toBe('https://oauth-login.cloud.huawei.com/oauth2/v3/token')
+    const header = JSON.parse(
+      Buffer.from(jwt.split('.')[0] ?? '', 'base64url').toString('utf8'),
+    ) as { alg?: string; kid?: string }
+    expect(header).toMatchObject({ alg: 'PS256', kid: 'harmony-key-id' })
   })
 
   it('未配置项目 ID 时明确失败，不回落 Android v1', async () => {

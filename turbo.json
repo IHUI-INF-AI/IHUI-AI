@@ -16,7 +16,15 @@
         "vite.config.*"
       ],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "build/**", ".output/**", ".wxt/**"],
-      "env": ["NODE_ENV", "DATABASE_URL", "REDIS_URL", "JWT_SECRET"]
+      "env": [
+        "NODE_ENV",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_SECRET",
+        "TARO_APP_API_BASE_URL",
+        "TARO_APP_API_BASE",
+        "TARO_APP_AI_SERVICE_BASE"
+      ]
     },
     "@ihui/desktop#build": {
       "dependsOn": ["@ihui/web#build"]

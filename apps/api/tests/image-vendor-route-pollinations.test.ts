@@ -40,7 +40,9 @@ describe('resolveImageVendorRoute', () => {
     expect(resolveImageVendorRoute('doubao', input).path).toBe('/api/ai/doubao/image')
     expect(resolveImageVendorRoute('gemini', input).path).toBe('/api/ai/gemini/image')
     expect(resolveImageVendorRoute('recraft', input).path).toBe('/api/ai/recraft/generate')
-    expect(resolveImageVendorRoute('agnes', { ...input, n: 1 }).path).toBe('/api/ai/agnes/image')
+    expect(resolveImageVendorRoute('agnes', { ...input, n: 1 }).path).toBe(
+      '/api/ai-image/agnes/text-to-image',
+    )
     expect(resolveImageVendorRoute(undefined, input).path).toBe('/api/ai-image/tongyi/text-to-image')
   })
 

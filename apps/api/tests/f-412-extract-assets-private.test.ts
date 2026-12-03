@@ -38,9 +38,10 @@ describe('F-412:私有文档内嵌资产不得落入匿名公开目录', () => {
   })
 
   it('缺陷锁:私有资产目录在 uploads/private 下,不再复用公开 UPLOAD_DIR', () => {
-    expect(filesSrc).toMatch(
-      /const PRIVATE_ASSETS_DIR = join\(process\.cwd\(\), 'uploads', 'private', 'assets'\)/,
-    )
+    // 目录口径已收敛到 upload-paths 单一真相源：私有根由 privateUploadsDir() 决定，
+    // 资产再拼 assets 子目录；不再各自复制一份 process.cwd() 路径。
+    expect(filesSrc).toMatch(/const PRIVATE_UPLOAD_ROOT = privateUploadsDir\(\)/)
+    expect(filesSrc).toMatch(/const PRIVATE_ASSETS_DIR = join\(PRIVATE_UPLOAD_ROOT, 'assets'\)/)
   })
 
   it('缺陷锁:私有资产返回受鉴权端点 URL,不再无条件返回 /uploads/<uuid>', () => {
@@ -59,8 +60,7 @@ describe('F-412:私有文档内嵌资产不得落入匿名公开目录', () => {
   })
 
   it('对照锁:server.ts 静态服务仍只暴露 uploads/public(未放宽鉴权面)', () => {
-    expect(serverSrc).toContain("join(resolve(process.env.UPLOAD_DIR), 'public')")
-    expect(serverSrc).toContain("join(process.cwd(), 'uploads', 'public')")
+    expect(serverSrc).toContain('const publicUploadRoot = publicUploadsDir()')
     expect(serverSrc).toContain('root: publicUploadRoot')
   })
 })

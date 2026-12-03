@@ -54,6 +54,9 @@ WORKDIR /app
 COPY --from=deps /app/ ./
 COPY . .
 # 用 ... 递归构建 @ihui/api 及其 workspace 依赖(@ihui/database/@ihui/auth/@ihui/types 等)
+# 2026-12-03:API tsc 已到默认 512MB 堆上限,alpine 2C 机器上稳定 OOM(effective mark-compacts);
+# 显式抬到 6GB 由容器内存上限兜底,避免 CI 假红。
+ENV NODE_OPTIONS=--max-old-space-size=6144
 RUN pnpm --filter @ihui/api... run build
 
 # 供应链安全:同 base 阶段,生产部署前应改为 digest pinning(见顶部注释)
