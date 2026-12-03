@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton, Empty } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type ComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
 type ComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -505,7 +506,13 @@ export default function EduAiVideoComposePage() {
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
           {tasks.length === 0 ? (
-            <Empty icon={Clapperboard} title={t('noTasks')} />
+            <Empty
+              icon={Clapperboard}
+              title={t('noTasks')}
+              action={
+                <AiAssistButton ctx={{ channel: 'list', errorCode: 'eduAi.videoCompose_noTasks' }} />
+              }
+            />
           ) : (
             <ul className="space-y-1">
               {tasks.map((task) => {
