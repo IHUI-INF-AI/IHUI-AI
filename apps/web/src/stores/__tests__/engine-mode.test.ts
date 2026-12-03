@@ -38,7 +38,6 @@ describe('engine-mode store 桥接', () => {
 
   it('非法值回退 auto,且两侧一致', () => {
     // 故意绕过类型传非法值,验证运行时守卫。
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     useEngineModeStore.getState().setMode('bogus' as any)
     expect(useEngineModeStore.getState().mode).toBe('auto')
     expect(getGlobalEngineMode()).toBe('auto')

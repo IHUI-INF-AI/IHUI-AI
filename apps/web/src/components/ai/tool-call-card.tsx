@@ -1040,7 +1040,7 @@ function ImageResultBlock({
               {t('imageLoadFailed')}
             </div>
           )}
-          {/* eslint-disable-next-line @next/next/no-img-element -- next/image 不适用动态远程图片,降级用 img */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- 工具结果缩略图来源不定,保留原图比例 */}
           <img
             src={toMediaImageUrl(imageUrl)}
             alt={prompt || t('imageAltDefault')}
@@ -2004,7 +2004,8 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                           }
                         }}
                       >
-                        <img src={imagePreview} alt="" className="max-h-40 max-w-full" />
+                                      {/* eslint-disable-next-line @next/next/no-img-element -- 工具结果缩略图来源不定,保留原图比例 */}
+                                      <img src={imagePreview} alt="" className="max-h-40 max-w-full" />
                       </button>
                     )}
                     {result !== undefined && (
@@ -2040,3 +2041,6 @@ export const ToolCallCard = React.memo(function ToolCallCard({
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+

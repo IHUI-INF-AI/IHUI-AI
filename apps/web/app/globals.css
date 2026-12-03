@@ -2728,8 +2728,8 @@ html.dark .ink-scenery__map {
 /* 侧栏选中:整块黑底 → 书签式(2px 朱砂竖条 + 7% 朱底 + 墨字) */
 html[data-skin='ink'] nav a.bg-cta {
   position: relative;
-  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent) !important;
-  color: var(--ink-ink) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent);
+  color: var(--ink-ink);
   border-radius: var(--radius-xs);
   font-weight: var(--font-weight-semibold);
 }
@@ -2746,40 +2746,40 @@ html[data-skin='ink'] nav a.bg-cta::before {
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta {
-  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent) !important;
-  color: var(--ink-ink) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
+  color: var(--ink-ink);
 }
 
 /* 选中项 hover 仍是书签,不能被主按钮的 hover 规则抢走 */
 html[data-skin='ink'] nav a.bg-cta:hover {
-  background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent) !important;
-  color: var(--ink-ink) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent);
+  color: var(--ink-ink);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 16%, transparent);
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta:hover {
-  background: color-mix(in srgb, var(--ink-vermilion) 16%, transparent) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 16%, transparent);
 }
 
 /* 输入框:白卡 → 宣纸卷(1px 墨边 + 纸边高光 + 底部压痕);聚焦时朱砂细边（内阴影豁免） */
 html[data-skin='ink'] .ai-input-shell {
-  border-radius: var(--radius-xs) !important;
-  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent) !important;
+  border-radius: var(--radius-xs);
+  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent),
     0 1px 0 color-mix(in srgb, var(--ink-ink) 8%, transparent);
 }
 
 html[data-skin='ink'] .ai-input-shell:focus-within {
-  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
 }
 
 /* 主按钮:纯黑方块 → 墨锭(松烟墨 + 3px 方切 + 内高光;hover 出朱砂细边)（内阴影豁免） */
 html[data-skin='ink'] button.bg-cta,
 html[data-skin='ink'] a.bg-cta {
-  background-color: #202623 !important;
-  border-radius: var(--radius-xs) !important;
+  background-color: #202623;
+  border-radius: var(--radius-xs);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 8%, transparent);
   transition:
     background-color 0.18s ease,
@@ -2788,7 +2788,7 @@ html[data-skin='ink'] a.bg-cta {
 
 html[data-skin='ink'] button.bg-cta:hover,
 html[data-skin='ink'] a.bg-cta:hover {
-  background-color: #2a322f !important;
+  background-color: #2a322f;
   /* 豁免类别: hover 内高光与压痕效果(非层级投影) */
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 55%, transparent),
@@ -2798,13 +2798,13 @@ html[data-skin='ink'] a.bg-cta:hover {
 html.dark[data-skin='ink'] button.bg-cta,
 html.dark[data-skin='ink'] a.bg-cta {
   /* 暗档的墨块会和面板糊成一片 —— 主 CTA 改用朱砂压暗,回到「朱砂点题」 */
-  background-color: #9a4136 !important;
-  color: #fcfaf2 !important;
+  background-color: #9a4136;
+  color: #fcfaf2;
 }
 
 html.dark[data-skin='ink'] button.bg-cta:hover,
 html.dark[data-skin='ink'] a.bg-cta:hover {
-  background-color: #a8473a !important;
+  background-color: #a8473a;
   /* 豁免类别: 暗档 hover 内高光与压痕效果(非层级投影) */
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fcfaf2 18%, transparent),
@@ -2821,12 +2821,12 @@ html[data-skin='ink'] a.bg-cta:active {
 
 /* 登录等 `bg-foreground` 按钮:同走墨锭形制,不要一页两种黑块 */
 html[data-skin='ink'] button.bg-foreground {
-  background-color: #202623 !important;
-  border-radius: var(--radius-xs) !important;
+  background-color: #202623;
+  border-radius: var(--radius-xs);
 }
 
 html.dark[data-skin='ink'] button.bg-foreground {
-  background-color: #232b2e !important;
+  background-color: #232b2e;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-ink) 22%, transparent);
 }
 

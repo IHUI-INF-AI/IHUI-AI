@@ -76,8 +76,8 @@ import {
   isAIQuestionAnswered,
   isChatMessage,
 } from '@/hooks/use-websocket'
-import { MessageList } from '@/components/chat/message-list'
 import { MessageInput } from '@/components/chat/message-input'
+import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
 // 槽位(横幅 + 入口按钮)与 ChatPaneBody 共用 ImportProvenanceSlot,不各写一份;
@@ -2736,149 +2736,120 @@ export function AISidePanel() {
     <div
       className={cn('flex min-h-0 w-full flex-col overflow-hidden', inPane ? 'h-full' : 'flex-1')}
     >
-      {/* 消息区(v6.3:加 relative 让 popover 可定位到本容器右上角) */}
-      <div className="relative min-h-0 flex-1">
-        {/* D28 补齐层:导入会话的来源交代 + 分析入口(槽位实现与非根窗格共用
-            ImportProvenanceSlot,两处不会说不同的话)。
-            自建会话(importProvenance === null)整块不渲染,不留占位。 */}
-        {importProvenance && (
-          <ImportProvenanceSlot
-            provenance={importProvenance}
-            onOpenAnalysis={() => setAnalysisOpen(true)}
-          />
-        )}
-        <MessageList
-          messages={messages}
-          isStreaming={isStreaming}
-          isLoading={loadingHistory}
-          emptyTitle={
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty')
-          }
-          emptyHint={
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR
-              ? t('turnAnchorUnresolvedHint')
-              : t('emptyHint')
-          }
-          emptyKind={chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome'}
-          assistantLabel={t('assistant')}
-          loadingLabel={t('loading')}
-          hasMoreHistory={hasMoreHistory}
-          loadingMoreHistory={loadingMoreHistory}
-          onLoadMoreHistory={handleLoadMoreHistory}
-          // W5 死链修复(2026-09-18):Inline Diff 卡的 Accept/Reject/批量/hunk 级回调
-          // 此前在面板处断链(props 恒 undefined → 按钮不渲染),此处接通 useApplyDiff 通道
-          onApplyDiff={applyDiff}
-          onRejectDiff={rejectDiff}
-          onApplyAllDiffs={applyAllDiffs}
-          onRejectAllDiffs={rejectAllDiffs}
-          onApplyPartialDiff={applyDiffSelection}
-          onTemplateSelect={(content) => {
-            useChatStore.setState({ draftInput: content })
-          }}
-          // Phase 18.2: 传递 subAgentActivities 到 MessageList,
-          // 对话流 inline 渲染在最后一条 AI 消息下方(而非 AI 面板底部)
-          subAgentActivities={subAgentActivities}
-          // Phase 18.4: step budget(从 store 派生,目前用固定 60 上限)
-          stepBudget={
-            subAgentActivities.length > 0
-              ? {
-                  used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
-                  total: 60,
-                }
-              : undefined
-          }
-          // 2026-11-08 立:提问内联卡跟随最后一条消息,处于滚动区内(非模态浮层)
-          trailing={
-            <InlineQuestionCard
-              question={pendingQuestion}
-              onSubmit={submitQuestionResponse}
-              className="mb-2 px-1"
-            />
-          }
-        />
-        {/* Agent 任务进度 popover(v14:absolute 锚定到本容器右上角,不再 fixed 到视口)
-                由 store.open 联动显隐,trigger 在 MessageInput 上方居中切换 store
-                双重保险(2026-07-31):父组件 AISidePanel 也检查 isLoginOpen,
-                登录弹窗打开时不渲染 pane,避免 z-popover(2001) 浮在 z-modal(2000) 遮罩之上 */}
-        {!isLoginOpen && <AgentTaskProgressPane />}
-        {/* 2026-08-17 环境信息 popover(同消息区右上角锚定,与 agent progress pane 互斥) */}
-        <EnvironmentInfoPopover />
-      </div>
-
-      {/* Sub-agent 活动流:已移至 MessageList 中 inline 渲染(Phase 18.2,AI 工作台 风格)
-            历史:此区域之前独立在 AI 面板底部,但 AI 工作台 的 subagent 卡片是 inline 在对话流中。
-            为保持视觉一致性,所有 subagent 卡片现在统一在最后一条 AI 消息下方展示。 */}
-
-      {/* W10 工具面板(2026-09-13 立):tab 化挂载 15 个孤儿组件(plan/tasks/progress/agents/
-              background/swarm/orchestration/trace/checkpoints/tokens/spec/runtime),位于消息区与
-              压缩状态栏之间,默认折叠 */}
-      <AiSidePanelTools />
-
-      {/* 压缩状态栏(2026-08-16 立):在输入框上方显示压缩进度和结果 */}
-      <CompactionStatusBar />
-
-      {/* P3 #43 成本协商 v1(2026-09-16 立):发送前成本预检估算 + 流后实际对比 */}
-      <CostEstimateBar />
-
-      {/* 输入区 */}
-      <MessageInput
+      {/* 2026-11-29 收口:主体会话区只挂唯一共享壳 ChatStreamPanel(内部固定
+          MessageList + MessageInput),宿主不再拼第二套消息流/输入框。 */}
+      <ChatStreamPanel
+        className="min-h-0 flex-1"
+        contentClassName="relative min-h-0 flex-1"
+        messages={messages}
+        isStreaming={isStreaming}
         onSend={sendMessageWithAttachments}
         onStop={stop}
-        isStreaming={isStreaming}
-        // 2026-11-16:ChatMode 手动入口已移除,placeholder 恒为默认值。
         placeholder={t('placeholder')}
         sendLabel={t('send')}
         stopLabel={t('stop')}
         model={currentModel}
         onModelChange={setModel}
         modelLabel={t('model')}
-        autoResolvedModel={conversationModel}
-        forceToolbarText
+        inputProps={{
+          autoResolvedModel: conversationModel,
+          forceToolbarText: true,
+        }}
+        messageListBefore={
+          importProvenance ? (
+            <ImportProvenanceSlot
+              provenance={importProvenance}
+              onOpenAnalysis={() => setAnalysisOpen(true)}
+            />
+          ) : null
+        }
+        messageListProps={{
+          isLoading: loadingHistory,
+          emptyTitle:
+            chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty'),
+          emptyHint:
+            chatError === TURN_ANCHOR_UNRESOLVED_ERROR
+              ? t('turnAnchorUnresolvedHint')
+              : t('emptyHint'),
+          emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
+          assistantLabel: t('assistant'),
+          loadingLabel: t('loading'),
+          hasMoreHistory,
+          loadingMoreHistory,
+          onLoadMoreHistory: handleLoadMoreHistory,
+          onApplyDiff: applyDiff,
+          onRejectDiff: rejectDiff,
+          onApplyAllDiffs: applyAllDiffs,
+          onRejectAllDiffs: rejectAllDiffs,
+          onApplyPartialDiff: applyDiffSelection,
+          onTemplateSelect: (content) => {
+            useChatStore.setState({ draftInput: content })
+          },
+          subAgentActivities,
+          stepBudget:
+            subAgentActivities.length > 0
+              ? {
+                  used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
+                  total: 60,
+                }
+              : undefined,
+          trailing: (
+            <InlineQuestionCard
+              question={pendingQuestion}
+              onSubmit={submitQuestionResponse}
+              className="mb-2 px-1"
+            />
+          ),
+        }}
+        messageListAfter={
+          <>
+            {!isLoginOpen && <AgentTaskProgressPane />}
+            <EnvironmentInfoPopover />
+          </>
+        }
+        beforeInput={
+          <>
+            <AiSidePanelTools />
+            <CompactionStatusBar />
+            <CostEstimateBar />
+          </>
+        }
+        afterInput={
+          <>
+            {importProvenance && (
+              <ImportAnalysisDialog
+                open={analysisOpen}
+                onOpenChange={setAnalysisOpen}
+                source={importProvenance.source}
+              />
+            )}
+            {pendingPermissionSetup && (
+              <WorkspacePermissionDialog
+                open={!!pendingPermissionSetup}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    const ws = useAiPanelStore.getState().activeWorkspace
+                    if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
+                      useAiPanelStore.getState().setActiveWorkspace(null)
+                    }
+                    setPendingPermissionSetup(null)
+                  }
+                }}
+                workspacePath={pendingPermissionSetup.path}
+                workspaceName={pendingPermissionSetup.name}
+                techStack={pendingPermissionSetup.techStack}
+                onSaved={(perm) => {
+                  if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
+                    setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
+                  }
+                  setPendingPermissionSetup(null)
+                }}
+              />
+            )}
+            <AiTerminalDock />
+          </>
+        }
       />
-
-      {/* AI 主动提问已改为消息流内联卡(MessageList trailing 插槽),不再渲染弹窗 */}
-      {/* D28 补齐层:「用场景分析」弹窗。自建会话永不挂载(没有可选的来源族,
-          场景推荐也无从判断),避免挂一个点开就是"无推荐"的空壳。 */}
-      {importProvenance && (
-        <ImportAnalysisDialog
-          open={analysisOpen}
-          onOpenChange={setAnalysisOpen}
-          source={importProvenance.source}
-        />
-      )}
-      {/* 工作区权限确认弹窗(2026-07-25 立,深度对齐统一规范):
-            用户绑定新工作区但 perm=null 时,WorkspaceSelector 写入 pendingPermissionSetup,
-            这里弹 Dialog 让用户主动选择权限模式(完全访问/请求批准/替我审批),
-            用户在弹窗中保存后:回写 activeWorkspace.mode + 清空 pendingPermissionSetup。 */}
-      {pendingPermissionSetup && (
-        <WorkspacePermissionDialog
-          open={!!pendingPermissionSetup}
-          onOpenChange={(open) => {
-            if (!open) {
-              // 2026-11-16:用户取消权限 setup 时,服务端还没有该工作区的权限行。
-              // 保持绑定会留下「看起来已选中、一用就 401」的半绑定态 —— 直接解绑。
-              const ws = useAiPanelStore.getState().activeWorkspace
-              if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
-                useAiPanelStore.getState().setActiveWorkspace(null)
-              }
-              setPendingPermissionSetup(null)
-            }
-          }}
-          workspacePath={pendingPermissionSetup.path}
-          workspaceName={pendingPermissionSetup.name}
-          techStack={pendingPermissionSetup.techStack}
-          onSaved={(perm) => {
-            // 弹窗保存成功:回写 store.activeWorkspace.mode(已绑定 workspace 的 mode)
-            if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
-              setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
-            }
-            setPendingPermissionSetup(null)
-          }}
-        />
-      )}
-
-      {/* 底部 PowerShell 终端停靠面板(2026-08-17 立,open=false 时渲染 null) */}
-      <AiTerminalDock />
     </div>
   )
 
