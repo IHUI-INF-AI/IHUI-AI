@@ -21,7 +21,8 @@ import {
   estimateMessagesTokens,
   type ChatMessage,
 } from '@ihui/context-compaction'
-import { authenticate } from '../plugins/auth.js'
+import { authenticate, checkAuthOrInternalService } from '../plugins/auth.js'
+import { logAction } from '../services/audit-service.js'
 import { db } from '../db/index.js'
 import {
   backflowMiniappPatch,
@@ -1105,6 +1106,43 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       parsed.data.model,
     )
     return reply.send(success({ suggestions }))
+  })
+
+  // POST /conversations/:id/agent-delete —— 供 AI 工具调用的删除端点(2026-12-03 立)
+  // 与用户 JWT 的 DELETE /conversations/:id 同语义,差别只有两点:
+  //   1) 鉴权走 checkAuthOrInternalService(ai-service 用内部票 + x-user-id,无用户 JWT);
+  //   2) 归属校验前置,删不掉/不是本人的一律 404,不把"没删成"说成"删了"。
+  server.post('/conversations/:id/agent-delete', async (request, reply) => {
+    const authenticated = await checkAuthOrInternalService(request, reply)
+    if (!authenticated) return
+    if (!request.userId) return
+    const userId = request.userId
+
+    const { id } = idParam.parse(request.params)
+    const owned = await db
+      .select({ id: chatConversations.id })
+      .from(chatConversations)
+      .where(and(eq(chatConversations.id, id), eq(chatConversations.userId, userId)))
+    if (owned.length === 0) {
+      return reply.status(404).send(error(404, '对话不存在或不属于当前用户'))
+    }
+
+    const removed = await deleteConversation(id)
+    // 业务审计(2026-12-03 立):谁、通过哪条通道删了哪个对话。
+    // logAction 自身吞异常,审计失败不影响删除结果。
+    await logAction({
+      userId,
+      action: 'chat.conversation.delete',
+      resourceType: 'conversation',
+      resourceId: id,
+      details: { via: 'ai-tool' },
+    })
+    return reply.send(
+      success({
+        deleted: removed.length > 0,
+        conversationId: id,
+      }),
+    )
   })
 
   // DELETE /conversations/:id - 删除对话（级联删除消息）

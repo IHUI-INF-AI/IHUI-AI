@@ -59,6 +59,36 @@ _PAGE_FAMILY_PREFIX = "browser_page_"
 
 _API_ENTRY_TOOLS: tuple[str, ...] = ("api_endpoints_search", "api_endpoint_call")
 
+# 会话删除意图(2026-12-03 立):把"关闭/结束/删除对话"接成 conversation_manage 的真实删除。
+# 先判否词:"不要删除对话""先别结束这个对话"表达的是**保留**,不能被当成删除指令。
+_CONVERSATION_KEEP_RE = re.compile(
+    r"(不要|不用|不必|别|勿|先别|暂不|暂缓|不想)\s*(删除|删掉|关闭|结束|退出|清空)"
+)
+_CONVERSATION_DELETE_RE = re.compile(
+    r"(删除|删掉|关闭|结束|退出|清空)\s*(这个|当前|本|这条)?\s*(对话|会话|聊天)"
+    r"|(这个|当前|本|这条|把)?\s*(对话|会话|聊天)\s*(给我)?\s*(删除|删掉|关闭|结束|退出|清空)"
+    r"|删除当前对话|结束当前对话|关闭当前对话"
+)
+# 询问不是指令:"怎么删除对话""能不能删"判为否,宁可漏判也不误删一整段对话。
+_CONVERSATION_QUESTION_RE = re.compile(r"(怎么|如何|怎样|能否|能不能|可不可以|是否可以|吗|？|\?)")
+_CONVERSATION_DELETE_TOOL = "conversation_manage"
+
+
+def _wants_conversation_delete(text: str) -> bool:
+    """用户是否在明确要求删除/结束当前对话(否词优先、只认陈述不认询问)。"""
+    if not text or not text.strip():
+        return False
+    if _CONVERSATION_KEEP_RE.search(text):
+        return False
+    if _CONVERSATION_QUESTION_RE.search(text):
+        return False
+    return bool(_CONVERSATION_DELETE_RE.search(text))
+
+
+def wants_conversation_delete(text: str) -> bool:
+    """公开出口(供 llm.py 的强制调用分支复用同一判据,避免第二份抄本)。"""
+    return _wants_conversation_delete(text)
+
 # 桌面 App 原生内置浏览器(2026-12-01):该工具不属于 web_ui_* 四族,也不能靠
 # “选了插件才带”的客户端清单 —— 用户直接说“在内置浏览器打开知乎/截个图”时,
 # 服务端必须自己把它并进本轮工具面。判据分两段:话术命中 + 端真的申报了
@@ -351,6 +381,18 @@ async def augment_agent_tools(
         return out or None
 
     already = bool(out)
+    # 会话删除意图:工具必须真的递到模型手里,否则"删对话"只能嘴上答应。
+    # 与 UI 操控族无关,单独判、单独注入;已携带清单里有时不重复加。
+    if text and _wants_conversation_delete(text):
+        if _CONVERSATION_DELETE_TOOL not in out:
+            out.append(_CONVERSATION_DELETE_TOOL)
+            logger.info(
+                "[control_autonomy] 会话删除意图 => 注入 %s user=%s",
+                _CONVERSATION_DELETE_TOOL,
+                str(user_id)[:8],
+            )
+        return out
+
     # verbs is None = "整族";frozenset() = "没有任何 UI 意图"。两者别混(混了就静默不注入)
     verbs: frozenset[str] | None = None if mode == "always" else frozenset()
     want_api = False
