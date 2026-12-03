@@ -40,6 +40,8 @@
 
 工具示例从 0 补到 10 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate/run_tool_plan` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 245 词元。
 
+计划器的“只读”承诺补了执行前硬校验：此前只挡高危名单，财务/人事动作型工具不在名单里，模型仍可经 `run_tool_plan` 一次改多笔账。现在 `_is_plan_read_only` 用保守白名单（`list_/read_/get_/search_/hr_my_/edu_my_` 前缀 + 浏览器读取/文档解析/表格计算等显式工具），不在名单内直接回 `TOOL_NOT_READ_ONLY`；写工具、生成工具、外发工具必须单独调用并走原审批门。`test_tool_search.py` 增了 `finance_ledger_ops` 经计划器被拒的反例。
+
 ### 网关工具链三个真 bug
 
 这三个 bug 是这轮最有价值的发现，全部在 `/v1/chat/completions` 真实链路上复现并修掉。
@@ -122,7 +124,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用、`structuredContent`、Tasks/MRTR/subscriptions；下一步与 CLI 共用一套协议版本判据，给任务存储补跨进程恢复与多实例一致性，并把 optional capability 一格格补齐。
 
-PTC/code mode 已有 `run_tool_plan` 安全版（2–8 步、只读、并行/串行、45 秒总预算）和 prompt 级自动提示 `ptc_policy.py`：多步只读请求会在 system 段提示优先一次编排，`PTC_AUTO_NUDGE=off` 可关。下一步做硬切换（工具数 ≥3 或子意图 ≥2 时强制走计划器）并用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
+PTC/code mode 已有 `run_tool_plan` 安全版（2–8 步、只读白名单硬校验、并行/串行、45 秒总预算）和 prompt 级自动提示 `ptc_policy.py`：多步只读请求会在 system 段提示优先一次编排，`PTC_AUTO_NUDGE=off` 可关。硬切换已落地，下一步用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
 
 并行批次从当前的 10/64 上限继续压测，重点看 20 路并发下的 tool_calls 完整率和 429 率。
 
