@@ -70,7 +70,7 @@ describe('Trae 工具协议桥', () => {
     expect(hint).toContain('{"tool_calls":[{"name":"函数名","arguments":{...}}]}')
     expect(hint).toContain('一次最多只能生成一个函数调用')
     expect(hint).toContain('不要判断函数是否已注册')
-    expect(hint).toContain('禁止使用任何内置工具')
+    expect(hint).toContain('禁止改用 Trae 自带的内置工具')
   })
 
   it('tool_choice=none → 不注入协议', () => {

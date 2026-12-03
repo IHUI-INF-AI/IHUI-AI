@@ -291,6 +291,9 @@ describe('G-815983 ③:唯一出口的源码级锁(第二份手写形态出现�
       'apps/api/src/routes/message.ts',
       'apps/api/src/routes/task-messages.ts',
       'apps/api/src/utils/cursor-page.ts',
+      // Agent Registry 定义列表的 rows.length > limit 是分页越界探测(决定 hasMore / 下一页游标),
+      // 不是文本截断。2026-12-03 新面登记,语义已核对:输出仍是完整行对象,不做字符串切割。
+      'apps/api/src/services/agent-registry-service.ts',
     ])
     const roots = [resolve(API_ROOT, 'src'), resolve(REPO_ROOT, 'packages')]
     const files: string[] = []

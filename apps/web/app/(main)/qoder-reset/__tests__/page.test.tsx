@@ -286,9 +286,14 @@ describe('Qoder 一键重置页', () => {
   it('执行进度条:逐条目回传渲染当前条目与计数', async () => {
     ;(useTauriIpcReady as ReturnType<typeof vi.fn>).mockReturnValue(true)
     let push: ((ev: { layer: number; done: number; total: number; item: string }) => void) | undefined
+    let finish!: () => void
     vi.mocked(qoderResetMaintenance).mockImplementationOnce(async (_k, onP) => {
       push = onP as typeof push
-      await new Promise((r) => setTimeout(r, 30))
+      // 维护动作必须保持"在飞"直到进度三件套断言完;否则 30ms 后收尾会把进度卡撤掉,
+      // 全仓满载时 waitFor 第一次轮询就已经看不到任何进度(单跑绿/全仓红)。
+      await new Promise<void>((resolve) => {
+        finish = resolve
+      })
       return { layers: [{ layer: 1, name: 'maintenance_clean', ok: true, detail: 'x' }] }
     })
     render(<QoderResetPage />)
@@ -302,7 +307,8 @@ describe('Qoder 一键重置页', () => {
       expect(screen.getByText('logs/20261010/main.log')).toBeTruthy()
       expect(screen.getByText('1/2')).toBeTruthy()
     })
-    // 完成后进度卡撤下
+    // 放行维护动作,完成态才撤下进度卡
+    act(() => finish())
     await waitFor(() => expect(screen.queryByText('progressLabel')).toBeNull())
   })
 
