@@ -224,7 +224,7 @@ export default function PlazaPageClient() {
       </div>
 
       {categories.length > 0 ? (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           <button
             type="button"
             onClick={() => setSelectedCategory('')}
@@ -357,7 +357,7 @@ function PlazaCard({ item }: { item: PlazaItem }) {
     <Card className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
       <Link href={`/plaza/${item.id}`} className="flex h-full flex-col">
         {cover && !coverFailed ? (
-          <div className="aspect-[16/9] w-full overflow-hidden bg-secondary/40">
+          <div className="aspect-video w-full overflow-hidden bg-secondary/40">
             <img
               src={cover}
               alt={item.title}
@@ -393,7 +393,7 @@ function PlazaCard({ item }: { item: PlazaItem }) {
             {cycle ? <div className="pl-5">{`${t('cycle')}: ${cycle}`}</div> : null}
             <div className="flex items-center gap-1.5">
               <UserRound className="h-3.5 w-3.5" />
-              <div className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-[10px] text-foreground">
+              <div className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-xs text-foreground">
                 {avatarText(author)}
               </div>
               <span className="truncate">{author}</span>
