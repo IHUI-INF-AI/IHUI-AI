@@ -194,7 +194,7 @@ async def synthesize_wav(text: str) -> bytes:
         return await asyncio.wait_for(
             asyncio.to_thread(_synthesize_wav_sync, text), timeout=_SYNTH_TIMEOUT_SECONDS
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "[tts-piper] 合成超时(%.0fs)，放弃这一段并回落: %r",
             _SYNTH_TIMEOUT_SECONDS,

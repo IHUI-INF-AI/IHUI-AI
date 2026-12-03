@@ -314,19 +314,7 @@ def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
             start = i + 1
             is_first = False
         elif is_first:
-            if ch in _SPEAK_SOFT_BREAKS and seg_len >= _FIRST_PAUSE_MIN_CHARS:
-                piece = buf[start : i + 1].strip()
-                if piece:
-                    out.append(piece)
-                start = i + 1
-                is_first = False
-            elif seg_len >= _FIRST_CUT_MIN_CHARS and ch in _FIRST_CUT_PARTICLES:
-                piece = buf[start : i + 1].strip()
-                if piece:
-                    out.append(piece)
-                start = i + 1
-                is_first = False
-            elif seg_len >= _FIRST_HARD_CUT_CHARS:
+            if ch in _SPEAK_SOFT_BREAKS and seg_len >= _FIRST_PAUSE_MIN_CHARS or seg_len >= _FIRST_CUT_MIN_CHARS and ch in _FIRST_CUT_PARTICLES or seg_len >= _FIRST_HARD_CUT_CHARS:
                 piece = buf[start : i + 1].strip()
                 if piece:
                     out.append(piece)
@@ -560,7 +548,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
 
     buffer = bytearray()  # 未 commit 的 PCM
-    leftover = bytearray()  # 不足一帧的尾巴
+    bytearray()  # 不足一帧的尾巴
     thread_id = ""
     tts_voice = _VOICE_WHITELIST_FALLBACK
     stt_language: str | None = None
@@ -652,7 +640,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 transcript = (
                     await asyncio.wait_for(_stt(wav, stt_language), timeout=_STT_TIMEOUT_SECONDS)
                 ).strip()
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning("[voice-stream] 转写超时(%.0fs),退回预转写结果", _STT_TIMEOUT_SECONDS)
                 if pre is not None:
                     try:

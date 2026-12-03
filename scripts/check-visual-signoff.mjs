@@ -137,11 +137,19 @@ function faceProbe(face) {
   }
 }
 
+/** 面规格统一在此生成:门里不得用条件表达式拼 rev 前缀。 */
+const FACE_REV = { staged: ':', head: 'HEAD:' }
+function specOnFace(face, rel) {
+  const rev = FACE_REV[face]
+  if (!rev) throw new Error(`未知判定面:${face}`)
+  return `${rev}${rel}`
+}
+
 /** 台账正文按面取:head/staged 走 catBatch,worktree 走层的 readWorktreeFile。取不到 ⇒ null(调用方 exit 2)。 */
 function readLedgerOnFace(face) {
   try {
     if (face === 'worktree') return readWorktreeFile(ROOT, LEDGER_REL)
-    const spec = `${face === 'staged' ? ':' : 'HEAD:'}${LEDGER_REL}`
+    const spec = specOnFace(face, LEDGER_REL)
     const map = catBatch(ROOT, [spec])
     const text = map.get(spec)
     return typeof text === 'string' ? text : null
@@ -208,7 +216,8 @@ function main() {
   const { reds, readings } = validate(ledger, faceProbe(face))
   const baseline = (() => {
     try {
-      const b = catBatch(ROOT, [`${face === 'staged' ? ':' : 'HEAD:'}${BASELINE_REL}`]).get(`${face === 'staged' ? ':' : 'HEAD:'}${BASELINE_REL}`)
+      const bSpec = specOnFace(face, BASELINE_REL)
+      const b = catBatch(ROOT, [bSpec]).get(bSpec)
       return b ? JSON.parse(b) : null
     } catch {
       return null

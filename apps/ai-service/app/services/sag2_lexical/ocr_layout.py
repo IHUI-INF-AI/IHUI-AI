@@ -29,7 +29,8 @@ RapidOCR 按视觉块输出。多栏画面上，它会把左栏、中间列表�
 
 from __future__ import annotations
 
-from typing import Any, Sequence, TypeVar
+from collections.abc import Sequence
+from typing import Any, TypeVar
 
 T = TypeVar("T")
 

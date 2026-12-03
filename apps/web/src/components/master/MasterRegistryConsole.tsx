@@ -854,7 +854,7 @@ export function MasterRegistryConsole({
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-white ${
               embedded
                 ? 'rounded-none'
-                : 'rounded-xl border border-[#e8e3da] shadow-[0_1px_2px_rgba(34,28,18,0.03)]'
+                : 'rounded-xl border border-[#e8e3da] shadow-elevation-sm'
             }`}
           >
             {embedded && (
@@ -1045,7 +1045,7 @@ export function MasterRegistryConsole({
                       {visibleItems.map((item) => (
                         <article
                           key={item.id}
-                          className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
+                          className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-elevation-md"
                         >
                           <div className="flex items-start gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
@@ -1276,6 +1276,7 @@ export function MasterRegistryConsole({
       </div>
 
       {view === 'registry' && selected && (
+        // 豁免类别:方向性边缘影(右侧抽屉向左投影,档位表无方向位)
         <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
           <section>
               <div className="flex items-start justify-between gap-2">
@@ -1346,12 +1347,12 @@ export function MasterRegistryConsole({
       {(error || notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
           {error && (
-            <p className="rounded-md border border-[#e6c2b8] bg-[#fdf0ec] px-3.5 py-2.5 text-center text-[12px] text-[#99493a] shadow-lg">
+            <p className="rounded-md border border-[#e6c2b8] bg-[#fdf0ec] px-3.5 py-2.5 text-center text-[12px] text-[#99493a] shadow-elevation-lg">
               {error}
             </p>
           )}
           {notice && (
-            <p className="mt-1 rounded-md border border-[#cdddca] bg-[#f1f7ef] px-3.5 py-2.5 text-center text-[12px] text-[#4b724d] shadow-lg">
+            <p className="mt-1 rounded-md border border-[#cdddca] bg-[#f1f7ef] px-3.5 py-2.5 text-center text-[12px] text-[#4b724d] shadow-elevation-lg">
               {notice}
             </p>
           )}

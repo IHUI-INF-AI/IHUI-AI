@@ -178,8 +178,7 @@ def _run_ffmpeg(args: list[str], cwd: Path | None = None) -> dict[str, Any]:
     proc = subprocess.run(
         args,
         cwd=str(cwd) if cwd else None,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=900,
     )
     tail = proc.stderr.decode("utf-8", errors="replace")[-4000:]
@@ -191,8 +190,7 @@ def _probe_video(path: Path) -> dict[str, Any]:
     ffmpeg = _ffmpeg_bin()
     proc = subprocess.run(
         [ffmpeg, "-hide_banner", "-i", str(path)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=60,
     )
     text = proc.stderr.decode("utf-8", errors="replace")

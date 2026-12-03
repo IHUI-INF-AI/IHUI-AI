@@ -194,7 +194,6 @@ class TestInvoke:
 
     @pytest.mark.asyncio
     async def test_pause_writes_eager_checkpoint_with_owner_metadata(self):
-        from app.services.agent_checkpoint import AgentLoopCheckpoint
 
         class FakeCheckpointManager:
             def __init__(self):

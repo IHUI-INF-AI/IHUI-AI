@@ -30,9 +30,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-import csv
 import hashlib
-import io
 import json
 import os
 import re
@@ -40,13 +38,13 @@ import sys
 import uuid
 from collections import defaultdict
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import psycopg2
-from psycopg2.extras import Json, RealDictCursor
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from psycopg2.extras import Json, RealDictCursor
 
 ROOT = Path(__file__).resolve().parents[3]
 AI_SERVICE = ROOT / "apps" / "ai-service"
@@ -211,9 +209,7 @@ def is_valid_name(name: str) -> bool:
         return False
     if re.search(r"(休息|请假|没来|不来|✅|❌|上午|下午|晚上|班|课)$", name):
         return False
-    if not re.search(r"[\u4e00-\u9fff]", name):
-        return False
-    return True
+    return re.search(r"[\u4e00-\u9fff]", name)
 
 
 def parse_amount(raw: Any) -> tuple[float | None, str]:
@@ -714,7 +710,7 @@ def parse_kindergarten(ctx: Context, sheet_id: str, rows: list[tuple[int, list[s
 
 def parse_cbc3e1(ctx: Context, sheet_id: str, rows: list[tuple[int, list[str]]]) -> None:
     ref = ctx.ref_date(sheet_id)
-    by_no = {n: r for n, r in rows}
+    by_no = dict(rows)
 
     # 第一块: 高中补课, 表头第3行, 日期列 4/5/6/8/10
     header = by_no.get(3, [])
@@ -888,7 +884,6 @@ def parse_study_room(ctx: Context, sheet_id: str, rows: list[tuple[int, list[str
 def parse_attendance_sheet(ctx: Context, sheet_id: str, class_code: str, rows: list[tuple[int, list[str]]]) -> None:
     ref = ctx.ref_date(sheet_id)
     current_dates: dict[int, date] = {}
-    last_header_dates: list[date] = []
     for row_no, row in rows:
         # 1) 先判断这一行是不是日期表头
         found: dict[int, date] = {}
@@ -913,7 +908,7 @@ def parse_attendance_sheet(ctx: Context, sheet_id: str, class_code: str, rows: l
                     except ValueError:
                         pass
                 prev = found[col_idx]
-            dates_sorted = sorted(found.values())
+            sorted(found.values())
             # 同一块里日期明显倒退(例如 8.19 后面出现 8.2), 视为笔误, 丢弃该列
             bad_cols: set[int] = set()
             prev = None
@@ -940,7 +935,7 @@ def parse_attendance_sheet(ctx: Context, sheet_id: str, class_code: str, rows: l
                 else:
                     prev = d
             current_dates = {k: v for k, v in found.items() if k not in bad_cols}
-            last_header_dates = list(current_dates.values())
+            list(current_dates.values())
             continue
 
         if not current_dates:

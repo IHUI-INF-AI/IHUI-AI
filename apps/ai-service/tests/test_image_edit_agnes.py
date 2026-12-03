@@ -5,8 +5,8 @@
 import base64
 from types import SimpleNamespace
 
-import pytest
 import httpx
+import pytest
 
 from app.core import config as config_module
 from app.services import mcp_server as ms

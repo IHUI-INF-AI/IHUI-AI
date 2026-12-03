@@ -199,9 +199,9 @@ def _clipboard_set(params: dict[str, Any]) -> dict[str, Any]:
         return _ok(format="text", chars=len(content), executedBy="local-python")
     if fmt == "image":
         try:
-            from PIL import Image
             import win32clipboard
             import win32con
+            from PIL import Image
         except ImportError:
             return _fail("LOCAL_COMPUTER_UNAVAILABLE", "本机缺少 Pillow/pywin32，无法写入剪贴板图片")
         raw = content.strip()

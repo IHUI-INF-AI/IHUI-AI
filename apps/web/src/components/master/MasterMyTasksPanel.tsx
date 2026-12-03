@@ -895,7 +895,7 @@ function ClearTaskGroupDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="clear-task-group-title"
-        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-[#e6dccb] bg-[#fffdf8] p-5 shadow-[0_24px_70px_rgba(35,27,17,0.24)]"
+        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-[#e6dccb] bg-[#fffdf8] p-5 shadow-elevation-xl"
       >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef5ec]">
@@ -1238,7 +1238,7 @@ function RunDetailDialog({
       aria-modal="true"
       aria-labelledby="run-detail-title"
     >
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e5ded2] bg-[#fffdf9] p-5 shadow-[0_18px_60px_rgba(40,32,20,0.25)]">
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e5ded2] bg-[#fffdf9] p-5 shadow-elevation-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] text-[#a29a8e]">任务详情</p>

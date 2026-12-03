@@ -6,8 +6,6 @@ import asyncio
 import sys
 import types
 
-import pytest
-
 from app.tools import hr_tools
 from app.tools.hr_tools import HR_IMPORT_OPS_DESCRIPTION, hr_import_ops
 

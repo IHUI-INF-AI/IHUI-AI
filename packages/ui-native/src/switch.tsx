@@ -91,6 +91,7 @@ export function Switch({
         disabled && 'opacity-50',
         className,
       )}
+      // 豁免类别:Neo-Brutalist 硬投影(与 web `shadow-[3px_3px_0_var(--color-foreground)]` 同源,零模糊、方向固定)
       style={{
         shadowColor: foreground,
         shadowOffset: { width: 3, height: 3 },
