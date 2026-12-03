@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -143,7 +143,7 @@ export function preflightOpts(gates = {}) {
     smokeCommand: normalized.cmd,
     // 20s 在冷启动/并发满载时不够(2026-11-26 实测同一 CLI --version 32.5s 返回 1.0.0,
     // 被判 timeout-ETIMEDOUT 拦在派发前);60s 给足冷启动,仍能在真挂死时熔断。
-    smokeTimeoutMs: 60000,
+    smokeTimeoutMs: 180000,
   }
 }
 
@@ -166,6 +166,41 @@ export const VALVE_LIST_JSON = join(ROOT, 'scripts', 'data', 'human-valve-list.j
  * 与人工阀清单分开是有意的:阀答"这个动作需不需要人",这一本答"这张票已被别人做了、只是账面没跟上"。
  */
 export const SUPPLY_HOLDS_JSON = join(ROOT, 'scripts', 'data', 'auto-evolve-supply-holds.jsonl')
+/**
+ * 票类机读台账(2026-12-04 立,第 4 步 `票面改机读`)。
+ * 每行:{key, id, classes[], note, updatedAt}。key = ticketKeyOf(题面),与派单面同源;
+ * classes 是**显式票类词**,只从 `auto-evolve-gates.json` 的 `ticketWhitelist` 取值。
+ * 有本记录的票,白名单判定只读 `classes`,不再读标题前 60 字(那个窗口会被
+ * `（认领已释放@…）` 前缀吃满,B67/B70/B71 的真实类词落在窗外)。
+ * 无本记录的票,退回标题窗(旧行为),不因台账没跟上而饿死环。
+ */
+export const TICKET_CLASSES_JSONL = join(ROOT, 'scripts', 'data', 'ticket-classes.jsonl')
+/** 供给器(2026-12-04 立):白名单全空时从可观测缺口造一条低风险票,让环不在空窗里停摆。 */
+export const SUPPLY_SCRIPT = join(ROOT, 'scripts', 'autonomy-supply.mjs')
+
+let ticketClassCache = null
+export function ticketClassesOf(rowText) {
+  if (ticketClassCache === null) {
+    ticketClassCache = new Map()
+    try {
+      for (const line of readFileSync(TICKET_CLASSES_JSONL, 'utf8').split(/\r?\n/)) {
+        const t = line.trim()
+        if (!t || t.startsWith('#')) continue
+        const rec = JSON.parse(t)
+        if (rec && typeof rec.key === 'string' && Array.isArray(rec.classes)) {
+          ticketClassCache.set(rec.key, rec.classes)
+        }
+      }
+    } catch {
+      // 台账没建/坏了 ⇒ 空表 ⇒ 全走旧标题窗。不把"台账缺失"变成"无票"。
+    }
+  }
+  try {
+    return ticketClassCache.get(ticketKeyOf(String(rowText ?? ''))) ?? null
+  } catch {
+    return null
+  }
+}
 /** O6504 人工阀清单 / O6502 成本熔断(调度层读同一份真源,不另写第二份判据) */
 const HUMAN_GATES_JSON = join(ROOT, 'scripts', 'data', 'human-gates.json')
 const COST_CAPS_JSON = join(ROOT, 'scripts', 'data', 'cost-caps.json')
@@ -358,9 +393,14 @@ export function loadGates(readFile = (p) => readFileSync(p, 'utf8')) {
  * 不匹配全文 —— 实测(2026-10-25 --once 真派)第 3 期票的**正文**含"依赖升级"就命中了,
  * 而它的标题"第 3 期·进化回流"根本不是白名单票类。宽匹配 = 大工程票被误派。
  */
-export function matchWhitelist(rowText, patterns) {
-  const m = /\*\*([^*]+)\*\*/.exec(String(rowText))
-  const hay = (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
+export function matchWhitelist(rowText, patterns, explicitClasses = null) {
+  // 机读票类优先(第 4 步):有侧车记录就只认显式类词,不再赌标题窗。
+  // 侧车没记录 ⇒ 退标题窗;显式类词**不回退**到标题窗(否则前缀吃窗的老毛病原样复发)。
+  const m = explicitClasses === null ? /\*\*([^*]+)\*\*/.exec(String(rowText)) : null
+  const hay =
+    explicitClasses !== null
+      ? explicitClasses.join(' ').toLowerCase()
+      : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
   return patterns.some((p) => hay.includes(String(p).toLowerCase()))
 }
 
@@ -1640,12 +1680,10 @@ function pickTickets() {
     stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
     windowsHide: true,
-    // 超时按当次实测抬到 300s(2026-11-05 现读:`plan-tasks --open` 112s;+`--dispatchable` 97s;
-    // +`--exclude-inflight` 79s;机器忙时冲到 170s)。旧值 120s 在多席共树的忙时段**必然被击穿**,
-    // 表现就是 `pickTickets ETIMEDOUT` ⇒ 环整天拿不到票池(这是 `artifact-committed=0` 的第一因)。
-    // 这一档的失效方向仍是"取不到 ⇒ 未判定不派"(不会因抬额度而误派),所以抬是安全的;
-    // 治本在取票口自身提速(已登记台账单),不是把超时再叠一层。
-    timeout: 300_000,
+    // 2026-12-04 现读:脏树 23331 条时 `git status` 单趟 134s,plan-tasks 合计已过 5 分钟;
+    // 300s 仍会被击穿,故抬到 600s。取票口是只读派生,抬额度只会"晚一点拿到票",
+    // 不会因超时把"取不到"误判成"没票";治本仍是收敛脏树(已登记)。
+    timeout: 600_000,
     encoding: 'utf8',
   })
   if (r.error) throw new Error(`派单面取不到:${r.error.message}`)
@@ -2041,10 +2079,15 @@ function dispatchSession(gates, ticket, dryRun) {
     `## 工序(硬性顺序,治"整班只读")`,
     `0. **第 1 轮就要发出工具调用本身**,不要在正文里写"我打算调用 read_file" —— 实测到过一种班次:`,
     `   七轮里全是文字叙述 + 描述性计划、零次真实工具调用而 exit=0,那种班对票面推进等于没上。`,
-    `1. 只读与本品直接相关的目标文件(带行区间/grep 取段,禁止整份读大文件)。`,
+    `1. 改已有文件:只读与本品直接相关的目标文件(带行区间/grep 取段,禁止整份读大文件)。`,
+    `   **新建文件:第 1 步直接 \`write_file\` 写骨架**,不要先读目标(它还不存在);骨架可以先放"待读"占位,后面再补。`,
     `2. **读完目标文件后,下一次工具调用就必须是 \`write_file\`/\`edit_file\` 动笔** —— 不是继续检索。`,
     `   实测到的失效形态:19 轮 grep/read/list_dir 零写入,班次白烧到 end_turn。`,
     `   还需要上下文时,先把已经能确定的一部分改动写下去,再针对那一处补读。`,
+    `   **目标目录不存在时直接 write_file**:写工具会自动建父目录,禁止先 list_dir 探目录。`,
+    `   **最多 3 次读工具**:同一票连续读第 4 次前必须先写一版,写不下去就按"超预算"正常退出。`,
+    `   **只用原生 function calling**:禁止在正文里输出 \`<tool_call>\` / \`<parameter name=.\` 这类 XML。`,
+    `   如果你发现自己正在写 XML 工具标记,立即停下,改为发真正的工具调用;否则写类计数为 0,整班作废。`,
     `3. 收尾前最后一步写落账清单(见下)。整票做不完就保持未改并如实说明(账面会如实记为没动手,`,
     `   下一轮还会再来),禁止"写完了你看下"式半成品。`,
     ``,
@@ -2079,6 +2122,7 @@ function dispatchSession(gates, ticket, dryRun) {
     windowsHide: true,
     windowsVerbatimArguments: true,
     timeout: gates.maxSessionMinutes * 60_000,
+    env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
     encoding: 'utf8',
   })
   try {
@@ -3162,7 +3206,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       `派单面现读 ${allRows.length} 行 / 判期 ${decisionReadout} / 本轮候选 ${rows.length} 行(空转扣住 ${npHeld.length} 行)/ 今日已派 ${dispatched}/${gates.dailyDispatchBudget} 轮` +
       faceNote +
       (willNotDispatch
-        ? ` / ${poolWinnabilityNote(rows.filter((t) => matchWhitelist(t.text, gates.ticketWhitelist)))}`
+        ? ` / ${poolWinnabilityNote(rows.filter((t) => matchWhitelist(t.text, gates.ticketWhitelist, ticketClassesOf(t.text))))}`
         : '')
     if (rows.length === 0) {
       record({
@@ -3207,7 +3251,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         console.log(`⏭ L${ticket.line} 封禁中(至 ${new Date(qUntil).toISOString()})⇒ 跳过`)
         continue
       }
-      if (!matchWhitelist(ticket.text, gates.ticketWhitelist)) {
+      if (!matchWhitelist(ticket.text, gates.ticketWhitelist, ticketClassesOf(ticket.text))) {
         console.log(`⏭ L${ticket.line} 未命中票类白名单 ⇒ 跳过(第一期保守起步)`)
         continue
       }
@@ -3633,21 +3677,45 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     const openFaceCount = Array.isArray(rows) ? rows.length : 0
     const whitelistCensus = (gates.ticketWhitelist || []).map((p) => ({
       pattern: String(p),
-      hits: (rows || []).filter((tk) => matchWhitelist(String(tk?.text ?? ''), [p])).length,
+      hits: (rows || []).filter((tk) => {
+        const t = String(tk?.text ?? '')
+        return matchWhitelist(t, [p], ticketClassesOf(t))
+      }).length,
     }))
     const stall = decideSupplyStall(readLedger(), {
       streakN: gates.supplyStallRounds,
       now: Date.now(),
     })
+    const whitelistHitCount = whitelistCensus.filter((c) => c.hits > 0).length
     console.log(
-      `ℹ 本轮无派发(未命中白名单或在封;其中已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistCensus.filter((c) => c.hits > 0).length}/${whitelistCensus.length} 档`,
+      `ℹ 本轮无派发(未命中白名单或在封;其中已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
     )
+    // 供给腿(2026-12-04 立):只在真轮、且白名单零命中时跑。造出的票下一轮才进派单面,
+    // 本轮不重读台账(那张票要经 plan-tasks 的归属/在飞/封禁全套过滤才可派,不能在这里抄近路)。
+    let supply = null
+    if (!dryRun && whitelistHitCount === 0) {
+      const r = spawnSync(process.execPath, [SUPPLY_SCRIPT, '--apply', '--json'], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        timeout: 300_000,
+        maxBuffer: 20 * 1024 * 1024,
+      })
+      const tail = `${r.stdout ?? ''}`.trim().split('\n').filter(Boolean).slice(-1)[0] ?? ''
+      try {
+        supply = { rc: r.status, ...(tail ? JSON.parse(tail) : {}) }
+      } catch {
+        supply = { rc: r.status, action: 'unparsed', tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-400) }
+      }
+      console.log(
+        `🌱 供给器: ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
+      )
+    }
     record({
       mode: dryRun ? 'dryrun' : 'dispatch',
       action: openFaceCount === 0 ? 'no-open-tickets' : 'no-whitelist-hit',
       openFaceCount,
       whitelistPatterns: whitelistCensus.length,
-      whitelistHitPatterns: whitelistCensus.filter((c) => c.hits > 0).length,
+      whitelistHitPatterns: whitelistHitCount,
       // 只带非零命中档与" stranded 前两行"的短标题,防把整段票面塞进台账(§5e-3 不许把抖动明细写进身份)
       whitelistTop: whitelistCensus
         .filter((c) => c.hits > 0)
@@ -3658,6 +3726,8 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           .replace(/^-\s*\[[ x]\]\s*/, '')
           .slice(0, 60),
       ),
+      // 供给腿读数:造了哪张票/为什么没造。不是"本轮派了谁",下一轮才可能派。
+      supply: supply ?? null,
       note: `${summary} / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
     })
     // 轮级终局:同型连续 N 轮(缺省 6 轮;现读调度节拍约每小时一轮 ⇒ 6 小时无人管即响)。
@@ -4011,6 +4081,11 @@ function selfTest() {
   )
   // S2 白名单
   ok('S2a 白名单命中(标题区)', matchWhitelist('**README 数字收尾** 同步四语', ['readme']) === true)
+  ok(
+    'S2e 机读票类压过标题窗(前缀吃满窗口的回归)',
+    matchWhitelist('（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字', ['文档'], ['文档']) === true &&
+      matchWhitelist('（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字', ['文档'], ['质量']) === false,
+  )
   ok(
     'S2b 白名单不命中(标题无关)',
     matchWhitelist('**重构鉴权中间件** 参考 readme 格式', ['readme', '文档']) === false,

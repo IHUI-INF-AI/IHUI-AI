@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+/**
+ * autonomy-cycle — 自治环的一轮完整链路(2026-12-04 立,全链路自动化的调度入口)。
+ *
+ * 顺序不是随便排的:
+ *   1) `autonomy-supply --apply`  先补票:白名单空窗时从可观测缺口造一张低风险票;
+ *   2) `auto-evolve --once`      真跑一轮:plan-tasks → 会话 → 落账 → 提交;
+ *   3) `autonomy-close --apply`  把"已有落地提交、票行仍 - [ ]"的票结清。
+ *
+ * 第 1 步造出的票能在第 2 步同轮被看到(plan-tasks 每次重读 HEAD),所以一轮就能
+ * 从"没票"推到"派单";第 3 步只认 `票键:` 提交,不猜。
+ *
+ * 单飞:`.ihui-agent/state/autonomy-cycle.lock` 持锁运行,防上一轮 45 分钟会话
+ * 还没结束、下一轮整点又压进来。锁超过 3 小时视为陈旧(进程被强杀),自动摘除。
+ *
+ * 用法:
+ *   node scripts/autonomy-cycle.mjs            # 跑一轮
+ *   node scripts/autonomy-cycle.mjs --dry-run  # 只打印将做什么
+ *   node scripts/autonomy-cycle.mjs --self-test
+ */
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
+const STATE = join(ROOT, '.ihui-agent', 'state')
+const LOCK = join(STATE, 'autonomy-cycle.lock')
+const NODE = process.execPath
+const SUPPLY = join(ROOT, 'scripts', 'autonomy-supply.mjs')
+const AUTO = join(ROOT, 'scripts', 'auto-evolve.mjs')
+const CLOSE = join(ROOT, 'scripts', 'autonomy-close.mjs')
+
+function nowIso() {
+  return new Date().toISOString()
+}
+
+function run(script, args, timeoutMs) {
+  const started = Date.now()
+  const r = spawnSync(NODE, [script, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: timeoutMs,
+    maxBuffer: 64 * 1024 * 1024,
+    env: process.env,
+  })
+  const ms = Date.now() - started
+  const out = `${r.stdout ?? ''}`.trim()
+  const err = `${r.stderr ?? ''}`.trim()
+  let json = null
+  try {
+    json = JSON.parse(out.split('\n').filter(Boolean).slice(-1)[0] ?? '')
+  } catch {
+    /* 非 JSON 输出不是失败,原样带回 */
+  }
+  return { rc: r.status, ms, out, err, json }
+}
+
+function acquireLock() {
+  if (existsSync(LOCK)) {
+    const ageMs = Date.now() - statSync(LOCK).mtimeMs
+    if (ageMs < 3 * 3600_000) return { ok: false, reason: `locked ${Math.round(ageMs / 60_000)}min` }
+    try {
+      unlinkSync(LOCK)
+    } catch {
+      return { ok: false, reason: 'stale-lock-unremovable' }
+    }
+  }
+  try {
+    const fd = openSync(LOCK, 'wx')
+    writeSync(fd, `${nowIso()} pid=${process.pid}\n`)
+    closeSync(fd)
+    return { ok: true }
+  } catch {
+    return { ok: false, reason: 'lock-race' }
+  }
+}
+
+function releaseLock() {
+  try {
+    unlinkSync(LOCK)
+  } catch {
+    /* 已被外部摘除 */
+  }
+}
+
+function appendCycle(rec) {
+  try {
+    appendFileSync(join(STATE, 'autonomy-cycle.jsonl'), `${JSON.stringify(rec)}\n`, 'utf8')
+  } catch {
+    /* 账本写不进去不该让整轮失败 */
+  }
+}
+
+function selfTest() {
+  let ok = true
+  const assert = (n, c) => {
+    if (!c) ok = false
+    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
+  }
+  assert('三段脚本都在位', [SUPPLY, AUTO, CLOSE].every((p) => existsSync(p)))
+  assert('锁路径落在 state', LOCK.includes(`${join('.ihui-agent', 'state')}`))
+  const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
+  assert('锁陈旧阈值是 3 小时', src.includes('3 * 3600_000'))
+  // 顺序断言跑一次 dry-run 看真实输出,不在源码里找自己写的字面量(会撞上断言行本身)。
+  const dry = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--dry-run'], { encoding: 'utf8' })
+  const plan = `${dry.stdout ?? ''}`
+  assert('供给在 auto-evolve 之前', plan.indexOf('supply --apply') < plan.indexOf('auto-evolve --once'))
+  assert('结清在 auto-evolve 之后', plan.indexOf('auto-evolve --once') < plan.indexOf('close --apply'))
+  process.exit(ok ? 0 : 1)
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  if (argv.includes('--self-test')) return selfTest()
+  if (argv.includes('--dry-run')) {
+    console.log(JSON.stringify({ action: 'dry-run', steps: ['supply --apply', 'auto-evolve --once', 'close --apply'] }))
+    return 0
+  }
+  const lock = acquireLock()
+  if (!lock.ok) {
+    console.log(JSON.stringify({ ok: true, action: 'skipped', reason: lock.reason }))
+    return 0
+  }
+  const rec = { ts: nowIso(), pid: process.pid }
+  try {
+    const supply = run(SUPPLY, ['--apply', '--json'], 300_000)
+    rec.supply = { rc: supply.rc, ms: supply.ms, action: supply.json?.action ?? null, id: supply.json?.id ?? null, reason: supply.json?.reason ?? null }
+    console.log(`① 供给: ${rec.supply.action ?? 'unparsed'}${rec.supply.id ? ` ⇒ ${rec.supply.id}` : ''} rc=${supply.rc} ${Math.round(supply.ms / 1000)}s`)
+
+    const auto = run(AUTO, ['--once'], 0)
+    rec.autoEvolve = { rc: auto.rc, ms: auto.ms, tail: auto.out.slice(-500), err: auto.err.slice(-300) }
+    console.log(`② 执行: rc=${auto.rc} ${Math.round(auto.ms / 1000)}s`)
+    if (auto.out) console.log(auto.out.slice(-1200))
+
+    const close = run(CLOSE, ['--apply', '--json'], 300_000)
+    rec.close = { rc: close.rc, ms: close.ms, action: close.json?.action ?? null, closed: close.json?.closed ?? null }
+    console.log(`③ 结清: ${rec.close.action ?? 'unparsed'} ${rec.close.closed ? `⇒ ${rec.close.closed.map((x) => x.key).join(',')}` : ''} rc=${close.rc}`)
+
+    rec.ok = auto.rc === 0
+    return rec.ok ? 0 : 2
+  } finally {
+    releaseLock()
+    appendCycle(rec)
+  }
+}
+
+try {
+  process.exitCode = main()
+} catch (e) {
+  releaseLock()
+  console.error(`❌ autonomy-cycle: ${e?.message ?? e}`)
+  process.exitCode = 2
+}
