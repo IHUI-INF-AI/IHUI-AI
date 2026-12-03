@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # 工作区指令链(第七遍遵循统一工程规范)纯函数测试。
@@ -121,9 +121,44 @@ def test_fragment_builders_carry_digest_and_notice():
 
 
 def test_default_name_constants():
-    assert DEFAULT_BASE_INSTRUCTION_FILENAMES == ("AGENTS.md", "CLAUDE.md")
+    assert DEFAULT_BASE_INSTRUCTION_FILENAMES == ("AGENTS.md", "CLAUDE.md", "agent.md")
     assert DEFAULT_OVERLAY_INSTRUCTION_FILENAMES == (
         "AGENTS.local.md",
         "CLAUDE.local.md",
     )
+
+
+def test_agent_md_recognized_after_agents_md(tmp_path):
+    """agent.md 与 AGENTS.md 同目录叠加;AGENTS.md 在前(判据源先读)。"""
+    ws = _mk(
+        tmp_path / "repo",
+        {".git/HEAD": "", "AGENTS.md": "A-RULE", "agent.md": "AGENT-RULE"},
+    )
+    got = load_workspace_instructions(ws)
+    assert "A-RULE" in got.content and "AGENT-RULE" in got.content
+    assert got.content.index("A-RULE") < got.content.index("AGENT-RULE")
+    assert got.files == [
+        str((ws / "AGENTS.md").resolve()),
+        str((ws / "agent.md").resolve()),
+    ]
+
+
+def test_agent_md_readable_when_only_it_exists(tmp_path):
+    """只有 agent.md 的项目也必须读到,不做 AGENTS.md 的附属条件。"""
+    ws = _mk(tmp_path / "repo", {".git/HEAD": "", "agent.md": "ONLY-AGENT"})
+    got = load_workspace_instructions(ws)
+    assert "ONLY-AGENT" in got.content
+    assert got.files == [str((ws / "agent.md").resolve())]
+
+
+def test_agent_md_survives_tight_budget(tmp_path):
+    """预算吃紧时 agent.md 先保真,AGENTS.md 尾部让位(不挤掉强制指令)。"""
+    ws = _mk(
+        tmp_path / "repo",
+        {".git/HEAD": "", "AGENTS.md": "H" * 400, "agent.md": "AGENT-KEEP"},
+    )
+    got = load_workspace_instructions(ws, max_bytes=60)
+    assert "AGENT-KEEP" in got.content
+    assert got.truncated
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
