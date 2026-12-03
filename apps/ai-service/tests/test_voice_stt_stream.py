@@ -31,8 +31,12 @@ class _FakeModel:
         self._segments = segments
         self.transcribe_calls: list[dict[str, object]] = []
 
-    def transcribe(self, audio: str, *, language: str | None, vad_filter: bool):
-        self.transcribe_calls.append({"audio": audio, "language": language, "vad": vad_filter})
+    def transcribe(self, audio: str, *, language: str | None, vad_filter: bool, initial_prompt: str | None = None):
+        # `initial_prompt` 必须跟真 faster-whisper 签名对齐：产品默认会传简体引导词，
+        # 假模型不接这个形参就会以 TypeError 假装"转写失败"。
+        self.transcribe_calls.append(
+            {"audio": audio, "language": language, "vad": vad_filter, "prompt": initial_prompt}
+        )
         # 返回真正的生成器,使惰性推进可被观测
         return (seg for seg in self._segments), {"language": language, "duration": 0.0}
 

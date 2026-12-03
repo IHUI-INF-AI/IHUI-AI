@@ -36,8 +36,7 @@ import logging
 import os
 import urllib.error
 import urllib.request
-from collections.abc import Callable
-from typing import Any
+from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
@@ -203,29 +202,31 @@ def strip_code_fence(text: str) -> str:
     return "\n".join(lines).strip()
 
 
-def _messages(data_url: str) -> list[dict[str, Any]]:
-    return [
-        {
-            "role": "user",
-            "content": [
-                {"type": "text", "text": TRANSCRIBE_PROMPT},
-                {"type": "image_url", "image_url": {"url": data_url}},
-            ],
-        }
-    ]
+#: 看图问答的提示词。三件事说死：只给答案、答案要短、图上没有就说没有。
+#: 不这样写，模型会先复述一遍问题再"分析"，答案没法直接用，也把成本和延迟抬上去。
+ANSWER_PROMPT = (
+    "看这张图，只回答下面这一个问题。\n"
+    "规则：\n"
+    "1. 只输出答案本身：一个词、一个数字或一句话，不要解释、不要复述问题。\n"
+    "2. 图上找不到答案就回答「图中未显示」，不要猜、不要编。\n"
+    "问题：{question}"
+)
 
 
-def transcribe_bytes(
+def _vision_chat(
     data: bytes,
     *,
+    prompt: str,
     chain: tuple[tuple[str, str, int], ...] | None = None,
     max_side: int = DEFAULT_MAX_SIDE,
     post: Callable[..., dict[str, Any]] | None = None,
+    max_tokens: int = 3000,
+    min_chars: int = MIN_VISION_CHARS,
 ) -> tuple[str | None, str, str]:
-    """图片字节 → ``(文字, 引擎名, 原因)``，与 OCR 同一套返回形状。
+    """视觉模型单轮问答的共同实现：缩图 → 逐档试模型 → 返回 ``(文本, 引擎, 原因)``。
 
-    ``engine`` 形如 ``vision:agnes-3.0-flash``；全部失败时 ``engine="none"``，
-    ``reason`` 逐档列出为什么不行（缺件 / 配额 / 超时 / 空结果）。
+    抽出来只为一件事：转写与问答的**降级口径必须一模一样**（缺件/配额/超时/空结果
+    都只算"这档不可用"，继续试下一档否则两份实现必然漂移成两种行为）。
     """
     post = post or _http_post_json
     try:
@@ -247,9 +248,17 @@ def transcribe_bytes(
                 f"{base}/chat/completions",
                 {
                     "model": model,
-                    "messages": _messages(data_url),
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {"type": "image_url", "image_url": {"url": data_url}},
+                            ],
+                        }
+                    ],
                     "temperature": 0,
-                    "max_tokens": 3000,
+                    "max_tokens": max_tokens,
                 },
                 key,
                 timeout,
@@ -264,11 +273,26 @@ def transcribe_bytes(
         choices = body.get("choices") or []
         message = (choices[0] if choices else {}).get("message") or {}
         text = strip_code_fence(str(message.get("content") or ""))
-        if len(text.replace("\n", "").strip()) < MIN_VISION_CHARS:
+        if len(text.replace("\n", "").strip()) < min_chars:
             reasons.append(f"{model}:empty")
             continue
         return text, f"vision:{model}", ""
     return None, "none", ";".join(reasons) or "no-vision-model"
+
+
+def transcribe_bytes(
+    data: bytes,
+    *,
+    chain: tuple[tuple[str, str, int], ...] | None = None,
+    max_side: int = DEFAULT_MAX_SIDE,
+    post: Callable[..., dict[str, Any]] | None = None,
+) -> tuple[str | None, str, str]:
+    """图片字节 → ``(文字, 引擎名, 原因)``，与 OCR 同一套返回形状。
+
+    ``engine`` 形如 ``vision:agnes-3.0-flash``；全部失败时 ``engine="none"``，
+    ``reason`` 逐档列出为什么不行（缺件 / 配额 / 超时 / 空结果）。
+    """
+    return _vision_chat(data, prompt=TRANSCRIBE_PROMPT, chain=chain, max_side=max_side, post=post)
 
 
 def transcribe_image(
@@ -292,4 +316,47 @@ def transcribe_image(
     except OSError as exc:
         return None, "none", f"io-error:{type(exc).__name__}"
     return transcribe_bytes(data, chain=chain, max_side=max_side, post=post)
+
+
+def answer_bytes(
+    data: bytes,
+    question: str,
+    *,
+    chain: tuple[tuple[str, str, int], ...] | None = None,
+    max_side: int = DEFAULT_MAX_SIDE,
+    post: Callable[..., dict[str, Any]] | None = None,
+) -> tuple[str | None, str, str]:
+    """图片字节 + 一个问题 → ``(答案, 引擎名, 原因)``。
+
+    与转写分家的理由：**"把字读出来"和"看懂这张图"是两件事**。图表里的
+    "哪一项最高"不在文字里——OCR 把每个坐标轴标签都读对，也回答不了这个问题。
+    """
+    prompt = ANSWER_PROMPT.format(question=question.strip())
+    return _vision_chat(
+        data, prompt=prompt, chain=chain, max_side=max_side, post=post, max_tokens=600, min_chars=1
+    )
+
+
+def answer_image(
+    path: str,
+    question: str,
+    *,
+    chain: tuple[tuple[str, str, int], ...] | None = None,
+    max_side: int = DEFAULT_MAX_SIDE,
+    max_bytes: int = 32 * 1024 * 1024,
+    post: Callable[..., dict[str, Any]] | None = None,
+) -> tuple[str | None, str, str]:
+    """图片文件 + 一个问题 → ``(答案, 引擎名, 原因)``。读文件失败也给具名原因。"""
+    try:
+        size = os.path.getsize(path)
+    except OSError as exc:
+        return None, "none", f"io-error:{type(exc).__name__}"
+    if size > max_bytes:
+        return None, "none", "too-large-for-vision"
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as exc:
+        return None, "none", f"io-error:{type(exc).__name__}"
+    return answer_bytes(data, question, chain=chain, max_side=max_side, post=post)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
