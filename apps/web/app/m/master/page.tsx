@@ -26,10 +26,13 @@ export default function MobileMasterPage() {
     setReady(true)
   }, [])
 
-  const handleSessionIdChange = useCallback((next: string) => {
-    setSessionId(next)
+  // 2026-12-04:放宽到 string | null —— 面板里的「新对话」要把会话清掉,
+  // 只接受 string 的话那条路只能传空串,存进 localStorage 后下次打开又是一个假会话。
+  const handleSessionIdChange = useCallback((next: string | null) => {
+    setSessionId(next ?? undefined)
     try {
-      window.localStorage.setItem(SESSION_KEY, next)
+      if (next) window.localStorage.setItem(SESSION_KEY, next)
+      else window.localStorage.removeItem(SESSION_KEY)
     } catch {
       // 存不下也不影响当前会话继续。
     }

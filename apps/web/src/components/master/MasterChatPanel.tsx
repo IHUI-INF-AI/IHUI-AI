@@ -14,7 +14,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, Plus } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
 
@@ -81,7 +81,7 @@ interface MasterChatPanelProps {
   /** 当前总管对话 sessionId(面板重开时继续同一会话;由 ai-panel store 提供) */
   initialSessionId?: string
   /** 会话创建/续接时把 sessionId 交给外层,供总管对话续接；运行列表按 owner 收口，不再按会话裁剪 */
-  onSessionIdChange?: (sessionId: string) => void
+  onSessionIdChange?: (sessionId: string | null) => void
 }
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
@@ -200,7 +200,12 @@ export function MasterChatPanel({
   const idRef = useRef(0)
   const messagesRef = useRef<ChatMessage[]>(messages)
   const previousInitialSessionRef = useRef<string | undefined>(initialSessionId)
+  // 2026-12-04:当前会话 ID 的 ref 副本。effect 里不能直接用 sessionId(会把自己挂进依赖循环),
+  // 也不能只信 previousInitialSessionRef —— 从历史列表切过去的会话只改了 state、prop 仍是 undefined,
+  // 点「新建任务」时 previous 读到空就清不掉画面。
+  const sessionIdRef = useRef<string | undefined>(initialSessionId)
   messagesRef.current = messages
+  sessionIdRef.current = sessionId
   const [historyOpen, setHistoryOpen] = useState(false)
 
   /**
@@ -252,6 +257,8 @@ export function MasterChatPanel({
     setMessages([])
   }, [onSessionIdChange])
 
+  const queryClient = useQueryClient()
+
   /** 历史列表:只在抽屉打开时拉,避免每次打开面板都扫一遍会话空间。 */
   const sessionsQuery = useQuery({
     queryKey: ['master-chat-sessions'],
@@ -278,8 +285,9 @@ export function MasterChatPanel({
       return
     }
     // 「新建任务」会把 store 里的 masterSessionId 置空；此时必须清掉已显示的历史，
-    // 否则用户点了新建，画面还停在上一轮。
-    if (previous) {
+    // 否则用户点了新建，画面还停在上一轮。sessionIdRef 覆盖"从历史列表切过去"那条路:
+    // 那条路上 prop 一直是 undefined,只看 previous 会漏。
+    if (previous || sessionIdRef.current) {
       setSessionId(undefined)
       setMessages([])
     }
@@ -585,6 +593,8 @@ export function MasterChatPanel({
           sendingRef.current = false
           setSending(false)
           if (abortRef.current === controller) abortRef.current = null
+          // 一段对话结束后列表里的"最近更新"要跟上,否则抽屉里还是旧标题与旧时间。
+          void queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
         }
       })()
 
