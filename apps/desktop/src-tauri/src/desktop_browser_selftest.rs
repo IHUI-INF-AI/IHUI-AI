@@ -217,9 +217,11 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
         .get("desktopBrowserActions")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    if actions < 15 {
+    // 18 = 15 个基础动作 + 交收权三动作(control/handoff/resume)。门槛按现行动作面判:
+    // 只报 15 的旧壳不认这三个动作,模型调 handoff 会被端侧打成 UNSUPPORTED_ACTION。
+    if actions < 18 {
         return Err(format!(
-            "desktop 端上报的 desktopBrowserActions={actions}(期望 ≥15,说明能力上报没带上新字段)"
+            "desktop 端上报的 desktopBrowserActions={actions}(期望 ≥18:15 基础 + control/handoff/resume 交收权三动作;不到说明桌面端没升级)"
         ));
     }
 
