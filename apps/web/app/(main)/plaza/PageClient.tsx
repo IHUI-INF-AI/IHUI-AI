@@ -354,7 +354,7 @@ function PlazaCard({ item }: { item: PlazaItem }) {
         : t('statusWaiting')
 
   return (
-    <Card className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-elevation-md">
       <Link href={`/plaza/${item.id}`} className="flex h-full flex-col">
         {cover && !coverFailed ? (
           <div className="aspect-video w-full overflow-hidden bg-secondary/40">

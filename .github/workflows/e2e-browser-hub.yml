@@ -91,6 +91,9 @@ env:
   # 0 jobs / log not found / run 名退化为文件路径。同一 job 共享 VM,用 /tmp 字面量等价
   # (与本文件既有探针落点 /tmp/ai-health.json、/tmp/probe-body.txt 同一口径)。
   AI_SERVICE_LOG: /tmp/ai-service-browser-hub.log
+  # API 的 tsc 在 Browser Hub 档实测到 4GB 堆上限后 OOM(该档同时装了 Playwright/Python 依赖);
+  # 与 ci.yml / e2e.yml 同档 6144。只影响本 workflow,不改构建产物。
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   browser-hub-e2e:

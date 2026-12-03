@@ -1495,11 +1495,12 @@ export class IhuiAcpAgent {
     }
     const fallbackChannel =
       value === state.session.modelId
-        ? state.session.modelChannel
+        ? (state.session.modelChannel ?? 'platform')
         : this.opts.modelChannel;
     const currentChannel =
       this.modelChannelCache.get(value) ??
-      (value === state.session.modelId ? fallbackChannel : undefined) ??
+      // 同模型回写走会话既有通道;切换新模型走启动通道(两者都没有才查目录)。
+      fallbackChannel ??
       (await lookupChatChannel(value));
     // 2026-12-03:目录无法判定时拒绝切换,不把新模型静默写成 platform。
     // 同一模型重设(客户端回写 currentValue)走已知通道,不额外打目录。
@@ -1827,6 +1828,11 @@ export class IhuiAcpAgent {
     if (inMemory) return inMemory;
     const existing = loadSession(sessionId);
     if (!existing) throw new Error(`Session ${sessionId} not found`);
+    if (!existing.modelChannel) {
+      // 老会话/外部落盘可能缺通道字段:收养时先归一,后续 prompt / set_config 不再把
+      // 缺字段当成需要打模型目录(CI 无外网时那条路会直接 Internal error)。
+      existing.modelChannel = this.opts.modelChannel ?? 'platform';
+    }
     const adopted: AcpSessionState = {
       session: existing,
       pendingAbort: null,

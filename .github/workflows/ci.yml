@@ -520,7 +520,9 @@ jobs:
 
   python-ai-service:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 2026-12-03:psycopg 装齐后 DB 用例真实执行,31k 用例 + 4 核 xdist 启动需 35-45min;
+    # 30min 会在测试跑完前硬取消,注释/摘要全丢。给到 90min(仍低于仓库单 job 上限)。
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/ai-service

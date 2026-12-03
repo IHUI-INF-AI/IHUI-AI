@@ -34,6 +34,13 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(queryRef.current),
 }))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next/link', () => ({
+  default: ({ children, href }: { children?: ReactNode; href?: string }) =>
+    createElement('a', { href }, children),
+}))
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: { getState: () => ({ isAuthenticated: true, user: null }) },
+}))
 
 // @ihui/api-client 的工厂必须与实际面同形 —— 但"同形"不靠手抄清单:本包在扩容
 // (setTokenProvider / setBaseUrl …)后会立刻出现"mock 少一项 ⇒ 模块图初始化即崩"。
@@ -166,12 +173,12 @@ describe('G-413② /login 的 redirect 落点(router.replace 实参)', () => {
     expect(navigated()).toContain(target)
   })
 
-  it('有 history 时仍走 back(),本次收紧没有把"回前一页"改坏(正向对照)', () => {
+  it('已登录访问 /login 时 replace 目标,不再 back 出站(2026-12-03 独立登录页)', () => {
     Object.defineProperty(window.history, 'length', { configurable: true, value: 3 })
     queryRef.current = 'redirect=%2Flearn'
     render(createElement(LoginPageClient))
-    expect(backMock).toHaveBeenCalledTimes(1)
-    expect(navigated()).toHaveLength(0)
+    expect(backMock).not.toHaveBeenCalled()
+    expect(navigated()).toEqual(['/learn'])
   })
 
   it('无 redirect 参数时 replace 的是 `/` 且不产生回落告警(正常流程不被当攻击)', () => {
