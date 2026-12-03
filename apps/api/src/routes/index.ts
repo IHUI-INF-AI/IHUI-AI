@@ -475,6 +475,8 @@ import v1GeminiRoutes from './v1-gemini.js'
 import v1AiCoreRoutes from './v1-ai-core.js'
 // 对外公开 API — 多模态类路由(/v1/*,2026-07-22 立,21 个端点:audio/images/videos/3d/generation)
 import v1MultimodalRoutes from './v1-multimodal.js'
+// mcode 号池媒体生成(/api/minimax-mcode/*,OAuth 票 + agent 积分账本,2026-12-03 立)
+import minimaxMcodeMediaRoutes from './minimax-mcode-media.js'
 // 对外公开 API — 知识工具类路由(/v1/*,2026-07-22 立,57 个端点:knowledge/mcp/memory/messages/files/user/workflow)
 import v1KnowledgeToolsRoutes from './v1-knowledge-tools.js'
 // P3 深度层:Inline Diff Apply 后端入口(POST /api/v1/ai/apply-diff,2026-07-22 立)
@@ -654,6 +656,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(workspaceAttributionRoutes, { prefix: '/api/workspace' })
   // 文件管理增强 API：/api/files/*（/api/tags 已迁至 socialRoutes）
   server.register(fileRoutes, { prefix: '/api' })
+  // mcode 号池媒体生成：/api/minimax-mcode/{pool,credits,images,videos}
+  server.register(minimaxMcodeMediaRoutes, { prefix: '/api/minimax-mcode' })
   server.register(adminRoutes, { prefix: '/api/admin' })
   server.register(i18nDashboardRoutes, { prefix: '/api/admin' })
   server.register(notificationRoutes, { prefix: '/api' })
