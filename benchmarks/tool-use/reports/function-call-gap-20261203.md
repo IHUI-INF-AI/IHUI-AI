@@ -152,9 +152,13 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 ## 收口状态（2026-12-03）
 
-第二批收口提交 `6f83bc468` 把输出契约从 21 枚扩到 39 枚，覆盖财务/人事/文档/表格 18 枚业务动作工具；动作型工具成功结果由 `api_ops_common.api_request` 统一补 `tool`，后端 `data` 不能覆盖。计划器补了只读白名单硬校验，`finance_ledger_ops` 这类写动作不再能经 `run_tool_plan` 绕过审批。七文件复跑 **153 passed / 21.32 秒**，`HEAD` 树内 `output_schema_tools=39`、`tool_examples=10` 现读成立。干净 HEAD 导出启动 8804 复验：`/health` 200、`tools/list` 161 枚、39 枚带 `outputSchema`，`finance_ledger_ops/hr_my_payroll/sheet_formula_eval/document_tables` 均在列，`server_capabilities().extensions` 仍含 `io.modelcontextprotocol/tasks`。8802 API 与 8803 ai-service 均已恢复监听并返回 200；8803 从干净 HEAD 导出目录启动，8802 从工作区启动。
+第二批收口提交 `6f83bc468` 把输出契约从 21 枚扩到 39 枚，覆盖财务/人事/文档/表格 18 枚业务动作工具；动作型工具成功结果由 `api_ops_common.api_request` 统一补 `tool`，后端 `data` 不能覆盖。计划器补了只读白名单硬校验，`finance_ledger_ops` 这类写动作不再能经 `run_tool_plan` 绕过审批。`HEAD` 树内 `output_schema_tools=39`、`tool_examples=10` 现读成立。
 
-生产面仍未收口：8803 仍是旧进程，8802 因 `drizzle-orm` 依赖目录缺 `package.json`/`index.js` 无监听，多个 pnpm 安装进程并发未收敛；这是运行环境问题，不是本轮代码问题，未在未验证的情况下重启生产。
+任务输入回流与能力注册已提交 `11db14cf4`：`ask_user_question` 登记到 `agents:read`，`capabilities.json` 的 `toolScopeMap` 从 99 条变 100 条；七文件复跑 **157 passed / 20.82 秒**，能力目录守门 64 scope/64 登记/100 映射通过，TS 能力目录两文件 34 passed。`HEAD`、`origin/main`、`gitee/main` 三处同为 `11db14cf42753b7189a96f5011dba6eafdf53c23`。
+
+生产面已恢复：8802 API 与 8803 ai-service 都返回 `/health` 200。8803 已从 `11db14cf4` 干净导出到 `.ihui-agent/prod/ai-service-11db14cf4`，不再跑旧 `9bb0ad4d4`；注入旧根密钥后启动日志不再出现 `JWT 密文不可解`，但多条签到记录仍由“解密环第 1 把旧密钥”解开并告警，说明主密钥仍未重写这些行，后续应做一次重加密迁移。HTTP `/api/mcp` 真实验证：`initialize` 200（protocolVersion `2026-07-28`），`tools/list` 对 roleId=1 返回 90 枚可见工具、`ask_user_question` 在列，`tools/call` 返回 `resultType:"task"`，任务进入 `input_required`，`tasks/update` 接受答案后 `tasks/get` 读到 `completed` 与 `answer:"A"`。这次 JWT 由 8803 自身 `.env` 的 `JWT_SECRET` 现场签发，之前“本地验签通过、服务端 401”的差异按“签发进程与校验进程密钥不一致”处理，不再复现。
+
+剩余未完成仍是能力问题而不是部署问题：`run_tool_plan` 只有只读白名单，带审批的写计划未实现；第三方代理工具与审批流的输出契约未扩；PTC 硬切换的开/关准确率 A/B 仍被上游 60 秒超时阻塞，不能把“链路能锁到计划器”当成“准确率提升”。8802 本轮是手工拉起，计划任务 `IHUI-Services` 每 5 分钟会兜底；8803 的手工导出目录与 supervisor 的 `apps/ai-service` 启动面并存，下次机器重启后由 supervisor 拉起工作区代码，导出目录只作为当前生产快照保留。
 
 ## 复现命令
 
