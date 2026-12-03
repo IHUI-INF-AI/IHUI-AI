@@ -60,7 +60,7 @@ _VALID_TRIGGER_TYPES = ("cron", "date", "interval")
 # 外部导入(apply_bundle)等不可信入口不传 is_admin ⇒ shell 回调被拒,
 # 杜绝"任意登录用户 → 服务进程 RCE"。
 _CALLBACK_TYPE_PRIVILEGED = frozenset({"shell"})
-_CALLBACK_TYPE_ALLOWED = frozenset({"http_webhook", "mcp_tool", "shell"})
+_CALLBACK_TYPE_ALLOWED = frozenset({"http_webhook", "mcp_tool", "shell", "master_notify"})
 
 
 def _validate_callback(callback: dict[str, Any], is_admin: bool) -> str | None:
@@ -73,6 +73,13 @@ def _validate_callback(callback: dict[str, Any], is_admin: bool) -> str | None:
         return f"不支持的 callback 类型: {cb_type!r}(允许: {allowed})"
     if cb_type in _CALLBACK_TYPE_PRIVILEGED and not is_admin:
         return "shell 回调仅限管理员创建(INVALID_CALLBACK)"
+    if cb_type == "master_notify":
+        user_id = callback.get("userId")
+        if not isinstance(user_id, str) or not user_id.strip():
+            return "master_notify 回调需要 userId(任务归属用户)"
+        text = callback.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return "master_notify 回调需要非空 text"
     return None
 # CronTrigger 原生参数(apscheduler 3.x)
 _CRON_FIELDS = {
@@ -622,6 +629,39 @@ class TaskScheduler:
             result = handler(args)
             if asyncio.iscoroutine(result):
                 await result
+        elif cb_type == "master_notify":
+            from app.services.master_notify import notify_master
+
+            result = await notify_master(
+                user_id=str(callback.get("userId") or "").strip(),
+                text=str(callback.get("text") or ""),
+                session_id=(
+                    str(callback.get("sessionId")).strip()
+                    if callback.get("sessionId")
+                    else None
+                ),
+                title=(
+                    str(callback.get("title")).strip()
+                    if callback.get("title")
+                    else None
+                ),
+                source="scheduler",
+                push_im=bool(callback.get("pushIm", True)),
+                platform=(
+                    str(callback.get("platform")).strip()
+                    if callback.get("platform")
+                    else None
+                ),
+                chat_id=(
+                    str(callback.get("chatId")).strip()
+                    if callback.get("chatId")
+                    else None
+                ),
+            )
+            if not result.get("ok"):
+                raise RuntimeError(
+                    f"master_notify 写会话失败: {result.get('errorCode') or result.get('message') or 'unknown'}"
+                )
         elif cb_type == "shell":
             command = callback.get("command")
             if not command:

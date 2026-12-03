@@ -60,6 +60,22 @@ def test_validator_accepts_whitelisted_suffixes_past_the_extension_gate(suffix: 
     assert err != "INVALID_EXTENSION"
 
 
+@pytest.mark.parametrize(
+    "validator,relative_path",
+    [
+        (ms._validate_image_save_path, "out/pic.png"),
+        (ms._validate_audio_save_path, "out/voice.mp3"),
+        (ms._validate_video_save_path, "out/clip.mp4"),
+    ],
+)
+def test_relative_media_save_path_is_rejected_with_specific_code(validator, relative_path: str) -> None:
+    """媒体落盘只接受绝对路径,避免 cwd 前缀重复拼出 apps/ai-service/apps/ai-service/...。"""
+    ok, resolved, err = validator(relative_path)
+    assert ok is False
+    assert resolved == ""
+    assert err == "PATH_NOT_ABSOLUTE"
+
+
 def test_no_second_implementation_reappears() -> None:
     """防回潮:被删的两份未接线副本不得被重新引入而不做说明。
 

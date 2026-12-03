@@ -766,7 +766,11 @@ export function ModelSelector({
   // refresh 完成后才写入——此时发请求必 401。短路后等 bootstrap setToken → token 变化 → effect 重跑 → 200。
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const token = useAuthStore((s) => s.token)
-  const authedWithToken = isAuthenticated && !!token
+  // 2026-11-30:本地 UI 鉴权桥把 token 注入放在服务端，页面刷新后 store 里可能
+  // 没有 accessToken；浏览器同源请求仍能凭 httpOnly cookie 走 Next 代理，所以
+  // 浏览器端只要有登录态就允许拉模型清单，避免选择器退回硬编码兜底列表。
+  const authedWithToken =
+    isAuthenticated && (!!token || typeof window !== 'undefined')
   const [options, setOptions] = React.useState<ModelOption[]>(seedOptions)
   const [loading, setLoading] = React.useState(true)
   // 2026-11-07 立:手动"刷新模型状态"期间按钮转圈并轮询后端进度

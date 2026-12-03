@@ -561,7 +561,7 @@ class TestSemanticMemory:
         """add_semantic:未提供 embedding → 调 gateway.embed。"""
         mock_conn.fetchrow.return_value = _semantic_row()
         await service.add_semantic("u1", "内容")
-        mock_gateway.embed.assert_awaited_once_with("内容")
+        mock_gateway.embed.assert_awaited_once_with("内容", allow_local_fallback=True)
 
     async def test_add_semantic_wrong_dimension(self, service, mock_gateway):
         """add_semantic:embedding 维度 != 1536 → ValueError。"""
@@ -578,7 +578,7 @@ class TestSemanticMemory:
         result = await service.recall("u1", "query", top_k=5)
         assert len(result) == 1
         assert result[0]["score"] == 0.95
-        mock_gateway.embed.assert_awaited_once_with("query")
+        mock_gateway.embed.assert_awaited_once_with("query", allow_local_fallback=True)
 
     async def test_recall_fallback_on_exception(self, service, mock_conn, mock_gateway):
         """recall:pgvector SQL 失败 → 降级 _recall_fallback。"""

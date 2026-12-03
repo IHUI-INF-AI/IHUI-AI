@@ -7,7 +7,7 @@
 // 用途:初始化 ai_feed_source 源配置表(此前生产为 0 条 → ai-feed-collect 空转)。
 // 全部用原生 RSS/Atom 源(sourceType='rss' + 完整 URL),collectAllSources 的
 // fetchRssXml 分支直接抓取,不依赖 DAILYHOT_API_URL / RSSHUB_URL(本机实测
-// rsshub.app 403 被 Cloudflare 拦、aihot.virxact.com 无公开 API)。
+// rsshub.app 403 被 Cloudflare 拦、AIHOT v2 只给 Markdown 不给 RSS)。
 // 源清单(2026-08-05 生产实测可达,返回 <rss>/<feed>):9 个
 // 幂等:同一 sql.begin 事务内先清空再插入,任一 INSERT 失败整批回滚。ai_feed_source 无 RLS。
 // 用法:

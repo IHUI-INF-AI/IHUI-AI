@@ -26,10 +26,13 @@ import logging
 import os
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .agent_definition import RuntimeAgentDefinition
 
 from ..core.default_model import default_chat_model_for
 from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff
@@ -50,12 +53,36 @@ from ..core.permission_mode import (
 from ..core.permission_mode import (
     tool_allowed_by_policy as _tool_allowed_by_policy,
 )
+from .agent_resolver import AgentResolveError
 from .mcp_server import mcp_server
 from .memory import memory_store
 from .prompt_registry import prompt_registry
+from .run_ledger import RunLedgerClient, RunLedgerSession
 from .tool_context_boundary import scan_and_frame_tool_result
 
 logger = logging.getLogger(__name__)
+
+# Orchestrator 的步骤状态是“编排语义”，agent_runs 的列是“注册表枚举”，两者不能直接相等。
+# `completed` 直写会被 R1 的 run 写面按非法枚举拒绝，事件进 outbox 重试后变孤儿。
+_RUN_REGISTRY_STATUS: dict[str, str] = {
+    "completed": "succeeded",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "stub": "failed",
+    "skipped": "canceled",
+    "canceled": "canceled",
+    "cancelled": "canceled",
+    "timeout": "timeout",
+    "blocked": "blocked",
+    "running": "running",
+    "paused": "paused",
+    "queued": "queued",
+}
+
+
+def to_run_registry_status(status: str) -> str:
+    """把步骤状态收敛到 agent_runs 允许的枚举；未知状态一律 failed，不编造成功。"""
+    return _RUN_REGISTRY_STATUS.get(status, "failed")
 
 
 def _resolve_parallel_default() -> int:
@@ -109,6 +136,15 @@ class AgentStepResult:
     iterations: int = 0
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     error: str | None = None
+    error_code: str | None = None
+    definition_id: str | None = None
+    definition_version: int | None = None
+    prompt_hash: str | None = None
+    # 分层编排:顶层「对话任务」步骤挂它自己拆出来的 subagent 子步骤。
+    # 默认空列表 ⇒ 既有单层模式序列化逐键不变。
+    children: list[AgentStepResult] = field(default_factory=list)
+    # 分层编排里顶层对话任务对应的独立子 run；单层模式为 None。
+    run_id: str | None = None
 
 
 @dataclass
@@ -317,12 +353,392 @@ class AgentRegistry:
 class AgentOrchestrator:
     """多智能体编排器。"""
 
-    def __init__(self, registry: AgentRegistry | None = None) -> None:
+    def __init__(
+        self,
+        registry: AgentRegistry | None = None,
+        definition_provider: Callable[[str], RuntimeAgentDefinition] | None = None,
+        run_ledger: RunLedgerClient | None = None,
+        available_tool_names: set[str] | None = None,
+        owner_user_id: str | None = None,
+        checkpoint_manager: Any | None = None,
+        definition_id: str | None = None,
+    ) -> None:
         self._registry = registry or AgentRegistry()
+        self._definition_provider = definition_provider
+        self._run_ledger = run_ledger
+        self._available_tool_names = available_tool_names
+        self._tool_names_loaded = available_tool_names is not None
+        self._owner_user_id = owner_user_id
+        self._checkpoint_manager = checkpoint_manager
+        self._definition_id = definition_id
+        # `agent_ops.run_stop` 的优雅停止信号：只在轮次边界生效，不中途 task.cancel()。
+        self._stop_requested = False
+        # `agent_ops.run_pause` 的暂停信号；与 stop 分开，暂停要落 checkpoint 才能续跑。
+        self._pause_requested = False
+        self._steer_queue: list[str] = []
+        self._accepting_steer = False
+        # multi 模式的可续跑状态：mode + config + 已完成单元 + 游标。
+        # 只在 multi 方法内写；single 路径保持 None，checkpoint 形状不变。
+        self._multi_state: dict[str, Any] | None = None
+        self._multi_started_at: float = 0.0
+        self._multi_orchestration_id: str = ""
+        self._current_messages: list[dict[str, Any]] | None = None
+        self._current_iteration = 0
+        self._current_output = ""
+        self._current_session_id: str | None = None
+        self._current_run_id: str | None = None
+        self._current_agent_name: str | None = None
+        self._current_user_input = ""
+        self._current_model: str | None = None
+        self._current_chat_mode: str | None = None
+        self._current_permission_mode: str | None = None
+        self._current_tool_allow: list[str] | None = None
+        self._current_tool_deny: list[str] | None = None
+
+    def request_stop(self) -> None:
+        """请求在当前轮次结束后停止；幂等，不改变已完成的输出。"""
+        self._stop_requested = True
+
+    def request_pause(self) -> None:
+        """请求在当前轮次结束后暂停；续跑需要 checkpoint，落盘失败由 pause() 明说。"""
+        self._pause_requested = True
+
+    def steer(self, text: str) -> bool:
+        """把一条中途提示排进下一轮；run 已不在接收态时返回 False。"""
+        if not self._accepting_steer or self._stop_requested or self._pause_requested:
+            return False
+        message = text.strip()
+        if not message:
+            return False
+        self._steer_queue.append(message)
+        return True
+
+    def _checkpoint_metadata(self, *, stage: str) -> dict[str, Any]:
+        return {
+            "agent_name": self._current_agent_name,
+            "definition_id": self._definition_id,
+            "user_input": self._current_user_input,
+            "model": self._current_model,
+            "session_id": self._current_session_id,
+            "run_id": self._current_run_id,
+            "chat_mode": self._current_chat_mode,
+            "permission_mode": self._current_permission_mode,
+            "tool_allow": self._current_tool_allow,
+            "tool_deny": self._current_tool_deny,
+            "output": self._current_output,
+            "iteration": self._current_iteration,
+            "checkpoint_stage": stage,
+            **({"multi_state": self._multi_state} if self._multi_state else {}),
+        }
+
+    async def _save_pause_checkpoint(self, *, stage: str) -> str | None:
+        if self._checkpoint_manager is None or not self._current_messages:
+            return None
+        if not self._current_session_id:
+            return None
+        try:
+            return await self._checkpoint_manager.save_checkpoint(
+                self._current_session_id,
+                self._current_iteration,
+                self._current_messages,
+                {},
+                status="paused",
+                metadata=self._checkpoint_metadata(stage=stage),
+                owner_user_id=self._owner_user_id,
+            )
+        except Exception as error:  # noqa: BLE001 -- checkpoint 落盘失败要显式报不可续跑
+            logger.warning("[orchestrator] pause checkpoint save failed: %s", error)
+            return None
+
+    # ------------------------------------------------------------------
+    # multi 暂停/续跑（2026-12-03）
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _step_to_dict(step: AgentStepResult) -> dict[str, Any]:
+        return {
+            "agent_name": step.agent_name,
+            "input": step.input,
+            "output": step.output,
+            "status": step.status,
+            "duration_ms": step.duration_ms,
+            "iterations": step.iterations,
+            "tool_calls": step.tool_calls,
+            "error": step.error,
+            "error_code": step.error_code,
+            "definition_id": step.definition_id,
+            "definition_version": step.definition_version,
+            "prompt_hash": step.prompt_hash,
+            "children": [AgentOrchestrator._step_to_dict(child) for child in step.children],
+            "run_id": step.run_id,
+        }
+
+    @classmethod
+    def _step_from_dict(cls, data: dict[str, Any]) -> AgentStepResult:
+        children = data.get("children")
+        return AgentStepResult(
+            agent_name=str(data.get("agent_name") or ""),
+            input=str(data.get("input") or ""),
+            output=str(data.get("output") or ""),
+            status=str(data.get("status") or "completed"),
+            duration_ms=float(data.get("duration_ms") or 0.0),
+            iterations=int(data.get("iterations") or 0),
+            tool_calls=list(data.get("tool_calls") or []),
+            error=data.get("error"),
+            error_code=data.get("error_code"),
+            definition_id=data.get("definition_id"),
+            definition_version=data.get("definition_version"),
+            prompt_hash=data.get("prompt_hash"),
+            children=[
+                cls._step_from_dict(item)
+                for item in children
+                if isinstance(item, dict)
+            ]
+            if isinstance(children, list)
+            else [],
+            run_id=data.get("run_id"),
+        )
+
+    def _begin_multi(
+        self,
+        *,
+        mode: str,
+        config: dict[str, Any],
+        session_id: str,
+        label: str,
+        orchestration_id: str,
+    ) -> dict[str, Any]:
+        """multi 方法入口：登记父级上下文 + 初始化可续跑状态。"""
+        self._multi_started_at = time.monotonic()
+        self._multi_orchestration_id = orchestration_id
+        self._multi_state = {
+            "kind": "multi",
+            "mode": mode,
+            "config": config,
+            "completed": {},
+            "cursor": {},
+            "trace": [],
+            "status": "running",
+        }
+        self._current_session_id = session_id
+        self._current_agent_name = "master"
+        self._current_user_input = label
+        self._current_model = None
+        self._current_chat_mode = None
+        self._current_permission_mode = None
+        self._current_tool_allow = None
+        self._current_tool_deny = None
+        self._current_output = ""
+        self._current_iteration = 0
+        self._current_messages = [{"role": "user", "content": label}]
+        return self._multi_state
+
+    async def _save_multi_checkpoint(self) -> str | None:
+        if self._multi_state is None:
+            return None
+        self._multi_state["status"] = "paused"
+        return await self._save_pause_checkpoint(stage="multi_boundary")
+
+    async def _finish_multi_pause(
+        self,
+        *,
+        orchestration_id: str,
+        steps: list[AgentStepResult],
+        trace: list[dict[str, Any]],
+    ) -> OrchestrationResult:
+        """在安全边界落 checkpoint；落盘失败不冒充 paused。"""
+        checkpoint_id = await self._save_multi_checkpoint()
+        if checkpoint_id is None:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=steps,
+                final_output="",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - self._multi_started_at) * 1000, 2),
+                trace=[
+                    *trace,
+                    {
+                        "phase": "pause",
+                        "status": "failed",
+                        "error": "AGENT_PAUSE_CHECKPOINT_UNAVAILABLE",
+                    },
+                ],
+            )
+        assert self._multi_state is not None
+        self._multi_state["checkpointId"] = checkpoint_id
+        return OrchestrationResult(
+            orchestration_id=orchestration_id,
+            steps=steps,
+            final_output="",
+            status="paused",
+            total_duration_ms=round((time.monotonic() - self._multi_started_at) * 1000, 2),
+            trace=[
+                *trace,
+                {
+                    "phase": "pause",
+                    "status": "paused",
+                    "checkpointId": checkpoint_id,
+                },
+            ],
+        )
+
+    def _restore_multi(self, resume_state: dict[str, Any] | None) -> None:
+        """续跑时恢复父级上下文与状态；不重建已完成单元。"""
+        if not isinstance(resume_state, dict):
+            return
+        self._multi_state = resume_state
+        self._multi_started_at = time.monotonic()
+        self._multi_orchestration_id = str(
+            resume_state.get("orchestrationId") or self._multi_orchestration_id
+        )
+        self._current_session_id = str(resume_state.get("sessionId") or "") or None
+        self._current_agent_name = "master"
+        self._current_user_input = str(resume_state.get("label") or "")
+        self._current_iteration = int(resume_state.get("iteration") or 0)
+        self._current_messages = [{"role": "user", "content": self._current_user_input}]
+
+    async def resume_multi(self, checkpoint: Any, *, run_id: str) -> AgentStepResult:
+        """从 multi checkpoint 续跑；返回带 children 的父步骤。"""
+        metadata = getattr(checkpoint, "metadata", None) or {}
+        state = metadata.get("multi_state")
+        if not isinstance(state, dict):
+            raise AgentResolveError(
+                "AGENT_RESUME_CONTEXT_MISSING",
+                "multi checkpoint 缺少 multi_state，无法续跑",
+            )
+        mode = str(state.get("mode") or "")
+        config = state.get("config") or {}
+        self._restore_multi(state)
+        self._current_run_id = run_id
+        self._pause_requested = False
+        dispatch = {
+            "pipeline": self.run_pipeline,
+            "parallel": self.run_parallel,
+            "debate": self.run_debate,
+            "vote": self.run_vote,
+            "critique": self.run_critique,
+            "decomposed": self.run_decomposed,
+            "hierarchical": self.run_hierarchical,
+        }
+        runner = dispatch.get(mode)
+        if runner is None:
+            raise AgentResolveError(
+                "AGENT_RESUME_UNSUPPORTED",
+                f"multi 模式 {mode!r} 不支持 pause/resume",
+            )
+        result = await runner(resume_state=state, **config)
+        first_error = next(
+            (step.error for step in result.steps if step.status == "failed"),
+            None,
+        )
+        return AgentStepResult(
+            agent_name="master",
+            input=str(state.get("label") or ""),
+            output=result.final_output,
+            status=result.status,
+            duration_ms=result.total_duration_ms,
+            children=result.steps,
+            error=first_error,
+            error_code=(
+                "AGENT_STUB_RESULT" if result.status == "stub"
+                else ("AGENT_RUN_PAUSED" if result.status == "paused" else None)
+            ),
+            iterations=len(result.steps),
+        )
+
+    async def pause(self) -> str | None:
+        """立即落一份 eager checkpoint 并请求轮次边界暂停，返回 checkpoint id。
+
+        与 AgentLoopV2 的既有形状一致：eager checkpoint 只用于当场回执；真正可续跑的
+        权威点是轮次边界那份，续跑按 session 取最新。
+        """
+        self._pause_requested = True
+        return await self._save_pause_checkpoint(stage="eager")
+
+    async def resume(self, checkpoint: Any, *, run_id: str) -> AgentStepResult:
+        """从暂停 checkpoint 继续同一 run；只用于真实 paused checkpoint。"""
+        metadata = getattr(checkpoint, "metadata", None) or {}
+        agent_name = str(metadata.get("agent_name") or "").strip()
+        user_input = str(metadata.get("user_input") or "")
+        if not agent_name:
+            raise AgentResolveError(
+                "AGENT_RESUME_CONTEXT_MISSING",
+                "暂停 checkpoint 缺少 agent_name，无法续跑",
+            )
+        return await self.invoke(
+            agent_name,
+            user_input,
+            session_id=str(metadata.get("session_id") or "") or None,
+            model_override=str(metadata.get("model") or "") or None,
+            chat_mode=str(metadata.get("chat_mode") or "") or None,
+            permission_mode=str(metadata.get("permission_mode") or "") or None,
+            tool_allow=(
+                metadata.get("tool_allow")
+                if isinstance(metadata.get("tool_allow"), list)
+                else None
+            ),
+            tool_deny=(
+                metadata.get("tool_deny")
+                if isinstance(metadata.get("tool_deny"), list)
+                else None
+            ),
+            run_id=run_id,
+            resume_checkpoint=checkpoint,
+        )
 
     @property
     def registry(self) -> AgentRegistry:
         return self._registry
+
+    def _get_runtime(self, agent_name: str) -> RuntimeAgentDefinition | None:
+        """有 provider 时走注册表快照；provider 抛错就交给 invoke 转为明确失败。"""
+        if self._definition_provider is None:
+            return None
+        return self._definition_provider(agent_name)
+
+    def _get_agent(self, agent_name: str) -> AgentDefinition | None:
+        try:
+            runtime = self._get_runtime(agent_name)
+        except AgentResolveError as exc:
+            logger.warning("[orchestrator] 定义解析失败 agent=%s code=%s", agent_name, exc.code)
+            return None
+        if runtime is not None:
+            return runtime.to_legacy()
+        return self._registry.get(agent_name)
+
+    def _known_tool_names(self) -> set[str]:
+        if not self._tool_names_loaded:
+            self._available_tool_names = {tool.name for tool in mcp_server.list_tools()}
+            self._tool_names_loaded = True
+        return self._available_tool_names or set()
+
+    def _validate_definition_tools(
+        self,
+        runtime: RuntimeAgentDefinition,
+        *,
+        tool_deny: list[str] | None,
+    ) -> None:
+        """派发前校验：未知工具、显式 deny 都拒绝；不做静默过滤。"""
+        unknown = [name for name in runtime.tools if name not in self._known_tool_names()]
+        if unknown:
+            raise AgentResolveError(
+                "AGENT_TOOL_UNKNOWN",
+                f"定义引用了未登记的 MCP 工具: {', '.join(sorted(unknown))}",
+                {"definitionId": runtime.id, "tools": unknown},
+            )
+        denied = [name for name in runtime.tools if name in set(tool_deny or ())]
+        if denied:
+            raise AgentResolveError(
+                "AGENT_TOOL_DENIED",
+                f"定义所需工具被显式禁止: {', '.join(sorted(denied))}",
+                {"definitionId": runtime.id, "tools": denied},
+            )
+
+    def validate_dispatch_definition(
+        self, runtime: RuntimeAgentDefinition, tool_deny: list[str] | None = None
+    ) -> None:
+        """给不走 `invoke` 的编排模式（debate/vote/critique）复用的派发前校验。"""
+        self._validate_definition_tools(runtime, tool_deny=tool_deny)
 
     # =========================================================================
     # Single agent invoke
@@ -339,6 +755,10 @@ class AgentOrchestrator:
         permission_mode: str | None = None,
         tool_allow: list[str] | None = None,
         tool_deny: list[str] | None = None,
+        run_id: str | None = None,
+        resume_checkpoint: Any | None = None,
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """调用单个 agent 执行任务。
 
@@ -353,27 +773,115 @@ class AgentOrchestrator:
                                 **绝不**在本处再猜一个方向。
         """
         start = time.monotonic()
-        agent = self._registry.get(agent_name)
-        if not agent:
-            return AgentStepResult(
-                agent_name=agent_name,
-                input=user_input,
-                output="",
-                status="failed",
-                duration_ms=round((time.monotonic() - start) * 1000, 2),
-                error=f"Agent 不存在: {agent_name}",
+        self._accepting_steer = True
+        self._current_session_id = session_id
+        self._current_run_id = run_id
+        self._current_agent_name = agent_name
+        self._current_user_input = user_input
+        self._current_model = model_override
+        self._current_chat_mode = chat_mode
+        self._current_permission_mode = permission_mode
+        self._current_tool_allow = tool_allow
+        self._current_tool_deny = tool_deny
+        ledger_session: RunLedgerSession | None = None
+        if self._run_ledger is not None and run_id:
+            start_seq = 1
+            max_event_seq = getattr(self._run_ledger, "max_event_seq", None)
+            if callable(max_event_seq):
+                try:
+                    start_seq = int(await max_event_seq(run_id)) + 1
+                except Exception as error:  # noqa: BLE001 - 撞号顺延仍能自愈
+                    logger.warning("[orchestrator] 读取 run 最大事件 seq 失败: %s", error)
+            ledger_session = self._run_ledger.session(run_id, start_seq=start_seq)
+            await ledger_session.status("running")
+
+        async def finish(result: AgentStepResult) -> AgentStepResult:
+            self._accepting_steer = False
+            if ledger_session is not None:
+                registry_status = to_run_registry_status(result.status)
+                error_code = result.error_code
+                error_message = result.error if result.status in ("failed", "stub", "canceled") else None
+                if result.status == "stub":
+                    error_code = error_code or "AGENT_STUB_RESULT"
+                # 终态必须落在步骤事件之后；否则时间线会变成“已结束又执行了一步”。
+                for index, call in enumerate(result.tool_calls, start=1):
+                    await ledger_session.append(
+                        "step",
+                        {
+                            "iteration": index,
+                            "tool": call.get("tool"),
+                            "ok": call.get("ok"),
+                            "blocked": bool(call.get("blocked")),
+                        },
+                    )
+                await ledger_session.status(
+                    registry_status,
+                    error_code=error_code,
+                    error_message=error_message,
+                )
+            return result
+
+        runtime: RuntimeAgentDefinition | None
+        try:
+            runtime = self._get_runtime(agent_name)
+            if runtime is not None:
+                self._validate_definition_tools(runtime, tool_deny=tool_deny)
+        except AgentResolveError as exc:
+            return await finish(
+                AgentStepResult(
+                    agent_name=agent_name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    error=exc.message,
+                    error_code=exc.code,
+                )
             )
-        return await self._run_agent(
-            agent,
-            user_input,
-            session_id,
-            model_override,
-            progress_callback,
-            chat_mode=chat_mode,
-            permission_mode=permission_mode,
-            tool_allow=tool_allow,
-            tool_deny=tool_deny,
-        )
+        agent = runtime.to_legacy() if runtime is not None else self._get_agent(agent_name)
+        if not agent:
+            return await finish(
+                AgentStepResult(
+                    agent_name=agent_name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    error=f"Agent 不存在: {agent_name}",
+                    error_code="AGENT_NOT_FOUND",
+                )
+            )
+        from .agent_task_registry import register_task, run_task_key, unregister_task
+
+        run_key = run_task_key(run_id) if run_id else ""
+        task = asyncio.current_task()
+        register_task(run_key, task)
+        resume_meta = getattr(resume_checkpoint, "metadata", None) or {}
+        try:
+            result = await self._run_agent(
+                agent,
+                user_input,
+                session_id,
+                model_override,
+                progress_callback,
+                chat_mode=chat_mode,
+                permission_mode=permission_mode,
+                tool_allow=tool_allow,
+                tool_deny=tool_deny,
+                resume_messages=getattr(resume_checkpoint, "messages", None),
+                resume_iteration=int(getattr(resume_checkpoint, "iteration", 0) or 0),
+                resume_output=str(resume_meta.get("output") or ""),
+                user_id=user_id,
+                user_role=user_role,
+            )
+        finally:
+            self._accepting_steer = False
+            unregister_task(run_key, task)
+        if runtime is not None:
+            result.definition_id = runtime.id
+            result.definition_version = runtime.version
+            result.prompt_hash = runtime.prompt_hash
+        return await finish(result)
 
     # =========================================================================
     # Pipeline(串行)
@@ -384,28 +892,92 @@ class AgentOrchestrator:
         steps: list[dict[str, Any]],
         initial_input: str,
         session_id: str | None = None,
+        *,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """执行串行 pipeline。
-
-        Args:
-            steps: 每步 {agent, input_template},input_template 含 {input} / {prev_output} 占位符。
-            initial_input: 初始输入。
-            session_id: 共享 session id。
-
-        Returns:
-            OrchestrationResult 含每步结果 + final_output。
-        """
+        """执行串行 pipeline；支持在步骤边界暂停并从已完成步骤之后续跑。"""
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        trace: list[dict[str, Any]] = []
-        step_results: list[AgentStepResult] = []
-        current_input = initial_input
-        sid = session_id or f"{orchestration_id}-session"
-        final_output = ""
-        status = "completed"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {
+            "steps": steps,
+            "initial_input": initial_input,
+            "session_id": session_id,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                int(key): self._step_from_dict(value)
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            cursor = resume_state.get("cursor") or {}
+            index = int(cursor.get("index") or 0)
+            final_output = str(resume_state.get("final_output") or "")
+            current_input = str(cursor.get("current_input") or initial_input)
+            trace = list(resume_state.get("trace") or [])
+            status = (
+                "failed"
+                if any(item.status == "failed" for item in completed.values())
+                else (
+                    "stub"
+                    if completed and all(item.status == "stub" for item in completed.values())
+                    else "completed"
+                )
+            )
+        else:
+            state = self._begin_multi(
+                mode="pipeline",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=initial_input,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = initial_input
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            index = 0
+            final_output = ""
+            current_input = initial_input
+            trace = []
+            status = "completed"
 
-        for i, step in enumerate(steps):
+        while index < len(steps):
+            if index in completed:
+                result = completed[index]
+                trace.append({
+                    "step": index + 1,
+                    "agent": result.agent_name,
+                    "duration_ms": result.duration_ms,
+                    "status": result.status,
+                    "resumed": True,
+                })
+                final_output = result.output
+                current_input = final_output
+                index += 1
+                continue
+            if self._pause_requested:
+                assert self._multi_state is not None
+                self._multi_state["cursor"] = {
+                    "index": index,
+                    "current_input": current_input,
+                }
+                self._multi_state["final_output"] = final_output
+                self._multi_state["status"] = "running"
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=[completed[key] for key in sorted(completed)],
+                    trace=trace,
+                )
+            step = steps[index]
             if not isinstance(step, dict):
+                index += 1
                 continue
             agent_name = str(step.get("agent", ""))
             template = str(step.get("input_template", "{input}"))
@@ -413,7 +985,7 @@ class AgentOrchestrator:
                 step_input = template.format(
                     input=current_input,
                     prev_output=final_output,
-                    step=i + 1,
+                    step=index + 1,
                 )
             except (KeyError, IndexError):
                 step_input = current_input
@@ -433,25 +1005,44 @@ class AgentOrchestrator:
                     duration_ms=round((time.monotonic() - t0) * 1000, 2),
                     error=str(e),
                 )
-            step_results.append(result)
+            completed[index] = result
             trace.append({
-                "step": i + 1,
+                "step": index + 1,
                 "agent": agent_name,
                 "duration_ms": result.duration_ms,
                 "status": result.status,
             })
             if result.status == "failed":
                 status = "failed"
-                break
-            # 模拟步骤不能把整条流水线收成真实完成。
-            if result.status == "stub":
+            elif result.status == "stub" and status != "failed":
                 status = "stub"
             final_output = result.output
             current_input = final_output
+            index += 1
+            failed_step = result.status == "failed"
+            assert self._multi_state is not None
+            self._multi_state["completed"][str(index - 1)] = self._step_to_dict(result)
+            self._multi_state["cursor"] = {
+                "index": index,
+                "current_input": current_input,
+            }
+            self._multi_state["final_output"] = final_output
+            self._multi_state["trace"] = trace
+            self._current_iteration = index
+            self._current_output = final_output
+            if failed_step:
+                # 失败即停：后续步骤没有可信输入，继续跑只会放大错误。
+                break
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=[completed[key] for key in sorted(completed)],
+                    trace=trace,
+                )
 
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=step_results,
+            steps=[completed[key] for key in sorted(completed)],
             final_output=final_output,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
@@ -466,69 +1057,110 @@ class AgentOrchestrator:
         self,
         agent_inputs: list[dict[str, Any]],
         session_id: str | None = None,
+        *,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """并行调用多个 agent。
-
-        Args:
-            agent_inputs: 每项 {agent, input}。
-            session_id: 共享 session id。
-
-        Returns:
-            OrchestrationResult 含每步结果,final_output = 所有 output 拼接。
-        """
+        """并行调用多个 agent；暂停时等在飞参与者收口，再落已完成结果。"""
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        sid = session_id or f"{orchestration_id}-session"
-
-        async def _one(idx: int, item: dict[str, Any]) -> AgentStepResult:
-            agent_name = str(item.get("agent", ""))
-            user_input = str(item.get("input", ""))
-            t0 = time.monotonic()
-            try:
-                r = await self.invoke(agent_name, user_input, session_id=sid)
-                if r.duration_ms == 0.0:
-                    r.duration_ms = round((time.monotonic() - t0) * 1000, 2)
-                return r
-            except Exception as e:
-                return AgentStepResult(
-                    agent_name=agent_name,
-                    input=user_input,
-                    output="",
-                    status="failed",
-                    duration_ms=round((time.monotonic() - t0) * 1000, 2),
-                    error=str(e),
-                )
-
-        results = await asyncio.gather(
-            *[_one(i, item) for i, item in enumerate(agent_inputs)]
-        )
-        # 拼接 output
-        joined = "\n\n---\n\n".join(
-            f"[{r.agent_name}]: {r.output}" for r in results if r.status == "completed"
-        )
-        any_failed = any(r.status == "failed" for r in results)
-        any_stub = any(r.status == "stub" for r in results)
-        if any_failed:
-            batch_status = "failed"
-        elif any_stub:
-            batch_status = "stub"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {"agent_inputs": agent_inputs, "session_id": session_id}
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                int(key): self._step_from_dict(value)
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            trace = list(resume_state.get("trace") or [])
         else:
-            batch_status = "completed"
+            state = self._begin_multi(
+                mode="parallel",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label="parallel",
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = "parallel"
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            trace = []
+
+        pending = [
+            (index, item)
+            for index, item in enumerate(agent_inputs)
+            if index not in completed
+        ]
+        if pending and not self._pause_requested:
+            async def _one(idx: int, item: dict[str, Any]) -> AgentStepResult:
+                agent_name = str(item.get("agent", ""))
+                user_input = str(item.get("input", ""))
+                t0 = time.monotonic()
+                try:
+                    r = await self.invoke(agent_name, user_input, session_id=sid)
+                    if r.duration_ms == 0.0:
+                        r.duration_ms = round((time.monotonic() - t0) * 1000, 2)
+                    return r
+                except Exception as e:
+                    return AgentStepResult(
+                        agent_name=agent_name,
+                        input=user_input,
+                        output="",
+                        status="failed",
+                        duration_ms=round((time.monotonic() - t0) * 1000, 2),
+                        error=str(e),
+                    )
+
+            results = await asyncio.gather(
+                *[_one(index, item) for index, item in pending]
+            )
+            for (index, _), result in zip(pending, results, strict=True):
+                completed[index] = result
+                trace.append({
+                    "step": index + 1,
+                    "agent": result.agent_name,
+                    "duration_ms": result.duration_ms,
+                    "status": result.status,
+                })
+            assert self._multi_state is not None
+            self._multi_state["completed"] = {
+                str(key): self._step_to_dict(value) for key, value in completed.items()
+            }
+            self._multi_state["trace"] = trace
+            self._current_iteration = len(completed)
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=[completed[key] for key in sorted(completed)],
+                    trace=trace,
+                )
+        elif pending and self._pause_requested:
+            return await self._finish_multi_pause(
+                orchestration_id=orchestration_id,
+                steps=[],
+                trace=trace,
+            )
+
+        ordered = [completed[index] for index in sorted(completed)]
+        joined = "\n\n---\n\n".join(
+            f"[{r.agent_name}]: {r.output}" for r in ordered if r.status == "completed"
+        )
+        any_failed = any(r.status == "failed" for r in ordered)
+        any_stub = any(r.status == "stub" for r in ordered)
+        batch_status = "failed" if any_failed else ("stub" if any_stub else "completed")
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=list(results),
+            steps=ordered,
             final_output=joined,
             status=batch_status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
-            trace=[
-                {
-                    "step": i + 1,
-                    "agent": r.agent_name,
-                    "duration_ms": r.duration_ms,
-                    "status": r.status,
-                }
-                for i, r in enumerate(results)
-            ],
+            trace=trace,
         )
 
     # =========================================================================
@@ -542,22 +1174,62 @@ class AgentOrchestrator:
         max_rounds: int = 3,
         session_id: str | None = None,
         model_override: str | None = None,
+        *,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """辩论模式:多 Agent 多轮交替发言,每轮给出立场(agree/disagree/neutral)。
+        """辩论模式:多 Agent 多轮交替发言，每轮给出立场(agree/disagree/neutral)。
 
-        流程:
-        1. 第 1 轮:每个 Agent 基于主题给出初始观点 + 立场
-        2. 第 2+ 轮:每个 Agent 看到其他 Agent 上一轮发言后,给出回应 + 可能更新立场
-        3. 最后一轮后,LLM 综合所有发言生成最终结论
+        暂停在轮次边界生效：本轮在飞发言收口后落 checkpoint；续跑从下一轮继续，
+        已完成的轮次不重跑（避免重复消耗模型配额和重复副作用）。
         """
         import re as _re
 
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        sid = session_id or f"{orchestration_id}-session"
-        trace: list[dict[str, Any]] = []
-        step_results: list[AgentStepResult] = []
-        status = "completed"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {
+            "agents": agents,
+            "topic": topic,
+            "max_rounds": max_rounds,
+            "session_id": session_id,
+            "model_override": model_override,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                str(key): self._step_from_dict(value)
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            rounds_history = list(resume_state.get("rounds_history") or [])
+            trace = list(resume_state.get("trace") or [])
+            step_results = [
+                completed[key] for key in sorted(completed) if key in completed
+            ]
+            status = str(resume_state.get("status") or "completed")
+            if status in {"running", "paused"}:
+                status = "completed"
+        else:
+            state = self._begin_multi(
+                mode="debate",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=topic,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = topic
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            rounds_history = []
+            trace = []
+            step_results = []
+            status = "completed"
 
         if len(agents) < 2:
             return OrchestrationResult(
@@ -570,21 +1242,22 @@ class AgentOrchestrator:
             )
 
         # 每轮每个 Agent 的发言记录:[{agent, output, stance, status}]
-        rounds_history: list[list[dict[str, Any]]] = []
-
         # P2 修复:限制 prev_text 总字符数,防止 prompt 随轮次线性增长
-        # 每条发言截断 500 字符 × N 个 agent,agent 多或发言长时累计可能超 3000 字符
-        # 超过阈值时进一步截断每条发言到 200 字符,控制 prompt 体积(约 750 token 上限)
         MAX_PREV_TEXT_CHARS = 3000
 
-        # P2 修复:每轮内 N 个 agent 并行执行(asyncio.gather),轮次间保持串行
-        # 原实现 N agent × M 轮 = N×M 次串行 LLM 调用(5×3=15 次,总耗时 1-7 分钟)
-        # 修复后每轮仅等待最慢的 1 个 agent,总耗时 ≈ M × max_per_agent(参考 run_vote 并行模式)
+        def _ordered_steps() -> list[AgentStepResult]:
+            return [
+                completed[f"{round_idx}:{agent}"]
+                for round_idx in range(max_rounds)
+                for agent in agents
+                if f"{round_idx}:{agent}" in completed
+            ]
+
         async def run_one(
             round_idx: int, prev_text: str, agent_name: str,
         ) -> tuple[AgentStepResult, dict[str, Any], dict[str, Any]]:
             """单 agent 单轮发言(供并行 gather 调用)。返回 (step_result, trace_item, round_record)。"""
-            agent = self._registry.get(agent_name)
+            agent = self._get_agent(agent_name)
             if not agent:
                 step_r = AgentStepResult(
                     agent_name=agent_name, input="", output="",
@@ -627,7 +1300,6 @@ class AgentOrchestrator:
                     error=str(e),
                 )
 
-            # 解析立场(取 output 中首个 agree/disagree/neutral 词)
             stance = "neutral"
             m = _re.search(r"\b(agree|disagree|neutral)\b", (result.output or "").lower())
             if m:
@@ -645,7 +1317,34 @@ class AgentOrchestrator:
             return result, trace_r, round_r
 
         for round_idx in range(max_rounds):
-            round_records: list[dict[str, Any]] = []
+            round_key_prefix = f"{round_idx}:"
+            if all(f"{round_key_prefix}{agent}" in completed for agent in agents):
+                round_records = [
+                    {
+                        "agent": agent,
+                        "output": completed[f"{round_key_prefix}{agent}"].output,
+                        "stance": next(
+                            (
+                                item.get("stance", "neutral")
+                                for item in (rounds_history[round_idx] if round_idx < len(rounds_history) else [])
+                                if item.get("agent") == agent
+                            ),
+                            "neutral",
+                        ),
+                        "status": completed[f"{round_key_prefix}{agent}"].status,
+                    }
+                    for agent in agents
+                ]
+                if round_idx >= len(rounds_history):
+                    rounds_history.append(round_records)
+                continue
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=_ordered_steps(),
+                    trace=trace,
+                )
+
             prev_round = rounds_history[-1] if rounds_history else []
             prev_text = ""
             if prev_round:
@@ -654,9 +1353,6 @@ class AgentOrchestrator:
                     f"{r.get('output', '')[:500]}"
                     for r in prev_round
                 ) + "\n\n"
-                # P2 修复:prev_text 超过阈值时,进一步截断每条发言到 200 字符
-                # 原每条 500 字符,N 个 agent 累计可能超 3000 字符(约 750 token)
-                # 截断到 200 字符后,N=5 时约 1000+格式开销,控制在 3000 字符内
                 if len(prev_text) > MAX_PREV_TEXT_CHARS:
                     prev_text = "前序发言(已截断):\n" + "\n".join(
                         f"[{r['agent']}](立场:{r.get('stance', 'unknown')}): "
@@ -664,20 +1360,40 @@ class AgentOrchestrator:
                         for r in prev_round
                     ) + "\n\n"
 
-            # 并行执行本轮所有 agent(gather 保序,与原串行结果顺序一致)
             gathered = await asyncio.gather(
                 *[run_one(round_idx, prev_text, a) for a in agents]
             )
+            round_records: list[dict[str, Any]] = []
             for step_r, trace_r, round_r in gathered:
+                completed[f"{round_key_prefix}{step_r.agent_name}"] = step_r
                 step_results.append(step_r)
                 trace.append(trace_r)
                 round_records.append(round_r)
                 if step_r.status == "failed":
                     status = "failed"
-
             rounds_history.append(round_records)
 
-        # 最终综合:LLM 汇总所有发言
+            assert self._multi_state is not None
+            self._multi_state["completed"] = {
+                key: self._step_to_dict(value) for key, value in completed.items()
+            }
+            self._multi_state["rounds_history"] = rounds_history
+            self._multi_state["trace"] = trace
+            self._current_iteration = round_idx + 1
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=_ordered_steps(),
+                    trace=trace,
+                )
+
+        if self._pause_requested:
+            return await self._finish_multi_pause(
+                orchestration_id=orchestration_id,
+                steps=_ordered_steps(),
+                trace=trace,
+            )
+
         all_speeches = "\n\n".join(
             f"=== 第 {i + 1} 轮 ===\n" + "\n".join(
                 f"[{r['agent']}](立场:{r.get('stance', 'unknown')}): "
@@ -702,7 +1418,7 @@ class AgentOrchestrator:
 
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=step_results,
+            steps=_ordered_steps(),
             final_output=final_output,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
@@ -719,24 +1435,68 @@ class AgentOrchestrator:
         topic: str,
         session_id: str | None = None,
         model_override: str | None = None,
+        *,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """投票模式:每个 Agent 独立出方案,然后所有 Agent 对每个方案投票。
+        """投票模式:每个 Agent 独立出方案，然后所有 Agent 投票。
 
-        流程:
-        1. 第 1 阶段:每个 Agent 独立生成方案(parallel)
-        2. 第 2 阶段:每个 Agent 对所有方案(含自己)投票(每个 Agent 1 票,可投自己)
-        3. 统计票数,票数最高的方案为最终结论
-        4. OrchestrationResult.final_output 含获胜方案 + 票数
-        5. trace 最后一项加 votes 字段(OrchestrationResult 无 votes 字段)
+        暂停在阶段边界生效：方案阶段或投票阶段收口后落 checkpoint；续跑跳过已完成阶段，
+        不重复让同一批 Agent 出方案/投票。
         """
         import re as _re
 
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        sid = session_id or f"{orchestration_id}-session"
-        trace: list[dict[str, Any]] = []
-        step_results: list[AgentStepResult] = []
-        status = "completed"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {
+            "agents": agents,
+            "topic": topic,
+            "session_id": session_id,
+            "model_override": model_override,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                str(key): value
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            trace = list(resume_state.get("trace") or [])
+            proposals = list(resume_state.get("proposals") or [])
+            vote_results = [tuple(item) for item in (resume_state.get("vote_results") or [])]
+            phase = str(resume_state.get("phase") or "propose")
+            status = str(resume_state.get("status") or "completed")
+            if status in {"running", "paused"}:
+                status = "completed"
+            step_results = [
+                self._step_from_dict(value)
+                for key, value in completed.items()
+                if key.startswith("propose:")
+            ]
+        else:
+            state = self._begin_multi(
+                mode="vote",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=topic,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = topic
+            state["phase"] = "propose"
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            trace = []
+            proposals = []
+            vote_results = []
+            phase = "propose"
+            status = "completed"
+            step_results = []
 
         if len(agents) < 2:
             return OrchestrationResult(
@@ -748,46 +1508,62 @@ class AgentOrchestrator:
                 trace=[{"error": "至少需要 2 个 Agent"}],
             )
 
-        # 第 1 阶段:并行生成方案
-        async def _gen(idx: int, agent_name: str) -> tuple[int, str, AgentStepResult]:
-            agent = self._registry.get(agent_name)
-            if not agent:
-                r = AgentStepResult(
-                    agent_name=agent_name, input="", output="",
-                    status="failed", error=f"Agent 不存在: {agent_name}",
-                )
+        if phase == "propose":
+            async def _gen(idx: int, agent_name: str) -> tuple[int, str, AgentStepResult]:
+                agent = self._get_agent(agent_name)
+                if not agent:
+                    r = AgentStepResult(
+                        agent_name=agent_name, input="", output="",
+                        status="failed", error=f"Agent 不存在: {agent_name}",
+                    )
+                    return idx, agent_name, r
+                user_input = f"主题:{topic}\n\n请提出你的方案(含核心思路 + 关键步骤)。"
+                t0 = time.monotonic()
+                try:
+                    r = await self._run_agent(agent, user_input, sid, model_override)
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator.run_vote agent 方案生成失败(agent=%s): %s",
+                        agent_name, e, exc_info=True,
+                    )
+                    r = AgentStepResult(
+                        agent_name=agent_name, input=user_input, output="",
+                        status="failed",
+                        duration_ms=round((time.monotonic() - t0) * 1000, 2),
+                        error=str(e),
+                    )
                 return idx, agent_name, r
-            user_input = f"主题:{topic}\n\n请提出你的方案(含核心思路 + 关键步骤)。"
-            t0 = time.monotonic()
-            try:
-                r = await self._run_agent(agent, user_input, sid, model_override)
-            except Exception as e:
-                logger.warning(
-                    "agent_orchestrator.run_vote agent 方案生成失败(agent=%s): %s",
-                    agent_name, e, exc_info=True,
-                )
-                r = AgentStepResult(
-                    agent_name=agent_name, input=user_input, output="",
-                    status="failed",
-                    duration_ms=round((time.monotonic() - t0) * 1000, 2),
-                    error=str(e),
-                )
-            return idx, agent_name, r
 
-        gen_results = await asyncio.gather(
-            *[_gen(i, n) for i, n in enumerate(agents)]
-        )
-        proposals: list[dict[str, Any]] = []
-        for idx, agent_name, r in gen_results:
-            step_results.append(r)
-            trace.append({
-                "phase": "propose", "agent": agent_name,
-                "duration_ms": r.duration_ms, "status": r.status,
-            })
-            if r.status == "completed":
-                proposals.append({"idx": idx, "agent": agent_name, "output": r.output})
-            else:
-                status = "failed"
+            gen_results = await asyncio.gather(
+                *[_gen(i, n) for i, n in enumerate(agents)]
+            )
+            proposals = []
+            step_results = []
+            for idx, agent_name, r in gen_results:
+                completed[f"propose:{idx}"] = self._step_to_dict(r)
+                step_results.append(r)
+                trace.append({
+                    "phase": "propose", "agent": agent_name,
+                    "duration_ms": r.duration_ms, "status": r.status,
+                })
+                if r.status == "completed":
+                    proposals.append({"idx": idx, "agent": agent_name, "output": r.output})
+                else:
+                    status = "failed"
+
+            assert self._multi_state is not None
+            self._multi_state["completed"] = completed
+            self._multi_state["trace"] = trace
+            self._multi_state["proposals"] = proposals
+            self._multi_state["phase"] = "vote"
+            self._current_iteration = 1
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=step_results,
+                    trace=trace,
+                )
+            phase = "vote"
 
         if not proposals:
             return OrchestrationResult(
@@ -799,53 +1575,73 @@ class AgentOrchestrator:
                 trace=trace,
             )
 
-        # 第 2 阶段:每个 Agent 投票
-        proposals_text = "\n".join(
-            f"[方案{i + 1} - {p['agent']}]: {p['output'][:600]}"
-            for i, p in enumerate(proposals)
-        )
-        n_proposals = len(proposals)
-
-        async def _vote(voter_name: str) -> tuple[str, int]:
-            agent = self._registry.get(voter_name)
-            if not agent:
-                return voter_name, -1
-            user_input = (
-                f"主题:{topic}\n\n以下是 {n_proposals} 个方案:\n{proposals_text}\n\n"
-                f"请投票选出最佳方案,只回复方案编号(1-{n_proposals})。"
+        if phase == "vote":
+            proposals_text = "\n".join(
+                f"[方案{i + 1} - {p['agent']}]: {p['output'][:600]}"
+                for i, p in enumerate(proposals)
             )
-            try:
-                r = await self._run_agent(agent, user_input, sid, model_override)
-            except Exception as e:
-                logger.warning("agent_orchestrator._vote agent 投票失败(voter=%s): %s", voter_name, e, exc_info=True)
-                return voter_name, -1
-            nums = _re.findall(r"\d+", r.output or "")
-            if not nums:
-                return voter_name, 1  # 解析失败默认投 1
-            vote = int(nums[0])
-            if vote < 1 or vote > n_proposals:
-                vote = 1  # 越界默认投 1
-            return voter_name, vote
+            n_proposals = len(proposals)
 
-        vote_results = await asyncio.gather(*[_vote(n) for n in agents])
-        votes_count: dict[int, int] = {i + 1: 0 for i in range(n_proposals)}
-        votes_detail: list[dict[str, Any]] = []
-        for voter, vote in vote_results:
-            if vote >= 1:
-                votes_count[vote] += 1
-            votes_detail.append({"voter": voter, "vote": vote})
-            trace.append({
-                "phase": "vote", "agent": voter, "vote": vote,
-                "status": "completed" if vote >= 1 else "failed",
-            })
+            async def _vote(voter_name: str) -> tuple[str, int]:
+                agent = self._get_agent(voter_name)
+                if not agent:
+                    return voter_name, -1
+                user_input = (
+                    f"主题:{topic}\n\n以下是 {n_proposals} 个方案:\n{proposals_text}\n\n"
+                    f"请投票选出最佳方案,只回复方案编号(1-{n_proposals})。"
+                )
+                try:
+                    r = await self._run_agent(agent, user_input, sid, model_override)
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator._vote agent 投票失败(voter=%s): %s",
+                        voter_name, e, exc_info=True,
+                    )
+                    return voter_name, -1
+                nums = _re.findall(r"\d+", r.output or "")
+                if not nums:
+                    return voter_name, 1
+                vote = int(nums[0])
+                if vote < 1 or vote > n_proposals:
+                    vote = 1
+                return voter_name, vote
 
-        # 获胜方案(票数最高,平票取编号最小)
+            vote_results = await asyncio.gather(*[_vote(n) for n in agents])
+            votes_count: dict[int, int] = {i + 1: 0 for i in range(n_proposals)}
+            votes_detail: list[dict[str, Any]] = []
+            for voter, vote in vote_results:
+                if vote >= 1:
+                    votes_count[vote] += 1
+                votes_detail.append({"voter": voter, "vote": vote})
+                trace.append({
+                    "phase": "vote", "agent": voter, "vote": vote,
+                    "status": "completed" if vote >= 1 else "failed",
+                })
+            assert self._multi_state is not None
+            self._multi_state["vote_results"] = [list(item) for item in vote_results]
+            self._multi_state["trace"] = trace
+            self._multi_state["phase"] = "tally"
+            self._current_iteration = 2
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=step_results,
+                    trace=trace,
+                )
+        else:
+            n_proposals = len(proposals)
+            votes_count = {i + 1: 0 for i in range(n_proposals)}
+            votes_detail = []
+            for voter, vote in vote_results:
+                if vote >= 1:
+                    votes_count[vote] += 1
+                votes_detail.append({"voter": voter, "vote": vote})
+
         winner_idx = min(
             range(1, n_proposals + 1),
             key=lambda i: (-votes_count[i], i),
         )
         winner = proposals[winner_idx - 1]
-
         trace.append({
             "phase": "tally",
             "votes": votes_count,
@@ -853,13 +1649,11 @@ class AgentOrchestrator:
             "winner_idx": winner_idx,
             "winner_agent": winner["agent"],
         })
-
         final_output = (
             f"获胜方案(方案{winner_idx} - {winner['agent']},"
             f"得票 {votes_count[winner_idx]}/{len(agents)}):\n\n"
             f"{winner['output']}\n\n投票明细:{votes_count}"
         )
-
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=step_results,
@@ -869,10 +1663,6 @@ class AgentOrchestrator:
             trace=trace,
         )
 
-    # =========================================================================
-    # Critique(批判:出方案 + 挑刺 + 改进,P1-2)
-    # =========================================================================
-
     async def run_critique(
         self,
         agents: list[str],
@@ -880,21 +1670,58 @@ class AgentOrchestrator:
         max_rounds: int = 2,
         session_id: str | None = None,
         model_override: str | None = None,
+        *,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """批判模式:第一个 Agent 出方案,其余 Agent 挑刺,出方案者迭代改进。
+        """批判模式：出方案 → 并行批判 → 改进，循环 max_rounds 轮。
 
-        流程:
-        1. agents[0] 出初始方案
-        2. agents[1:] 每个 Agent 提出批判意见(并行)
-        3. agents[0] 基于批判意见改进方案(迭代 max_rounds 轮)
-        4. 最终输出改进后的方案
+        暂停在轮次边界生效；续跑从下一轮继续，已完成的批判/改进不重跑。
         """
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        sid = session_id or f"{orchestration_id}-session"
-        trace: list[dict[str, Any]] = []
-        step_results: list[AgentStepResult] = []
-        status = "completed"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {
+            "agents": agents,
+            "topic": topic,
+            "max_rounds": max_rounds,
+            "session_id": session_id,
+            "model_override": model_override,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                str(key): self._step_from_dict(value)
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            trace = list(resume_state.get("trace") or [])
+            current_proposal = str(resume_state.get("current_proposal") or "")
+            start_round = int(resume_state.get("round") or 0)
+            status = str(resume_state.get("status") or "completed")
+            if status in {"running", "paused"}:
+                status = "completed"
+        else:
+            state = self._begin_multi(
+                mode="critique",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=topic,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = topic
+            state["round"] = 0
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            trace = []
+            current_proposal = ""
+            start_round = 0
+            status = "completed"
 
         if len(agents) < 2:
             return OrchestrationResult(
@@ -908,8 +1735,7 @@ class AgentOrchestrator:
 
         proposer_name = agents[0]
         critic_names = agents[1:]
-        proposer = self._registry.get(proposer_name)
-
+        proposer = self._get_agent(proposer_name)
         if not proposer:
             return OrchestrationResult(
                 orchestration_id=orchestration_id,
@@ -920,48 +1746,87 @@ class AgentOrchestrator:
                 trace=[{"error": f"proposer_not_found: {proposer_name}"}],
             )
 
-        # 第 1 轮:出方案者给初始方案
-        t0 = time.monotonic()
-        try:
-            r0 = await self._run_agent(
-                proposer,
-                f"主题:{topic}\n\n请提出你的方案(含核心思路 + 关键步骤 + 预期效果)。",
-                sid, model_override,
-            )
-        except Exception as e:
-            logger.warning(
-                "agent_orchestrator.run_critique proposer 方案生成失败(agent=%s): %s",
-                proposer_name, e, exc_info=True,
-            )
-            r0 = AgentStepResult(
-                agent_name=proposer_name, input="", output="",
-                status="failed",
-                duration_ms=round((time.monotonic() - t0) * 1000, 2),
-                error=str(e),
-            )
-        step_results.append(r0)
-        trace.append({
-            "round": 1, "phase": "propose", "agent": proposer_name,
-            "duration_ms": r0.duration_ms, "status": r0.status,
-        })
-        current_proposal = r0.output if r0.status == "completed" else ""
-        if r0.status == "failed":
-            status = "failed"
+        def _ordered_steps() -> list[AgentStepResult]:
+            ordered: list[AgentStepResult] = []
+            if "r0" in completed:
+                ordered.append(completed["r0"])
+            for round_idx in range(max_rounds):
+                for critic in critic_names:
+                    key = f"critique:{round_idx}:{critic}"
+                    if key in completed:
+                        ordered.append(completed[key])
+                key = f"revise:{round_idx}"
+                if key in completed:
+                    ordered.append(completed[key])
+            return ordered
 
-        # 迭代 max_rounds 轮:批判 + 改进
-        for round_idx in range(max_rounds):
-            # 批判阶段(并行)
+        # 初始方案
+        if "r0" not in completed:
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=_ordered_steps(),
+                    trace=trace,
+                )
+            t0 = time.monotonic()
+            try:
+                r0 = await self._run_agent(
+                    proposer,
+                    f"主题:{topic}\n\n请提出你的方案(含核心思路 + 关键步骤 + 预期效果)。",
+                    sid, model_override,
+                )
+            except Exception as e:
+                logger.warning(
+                    "agent_orchestrator.run_critique proposer 方案生成失败(agent=%s): %s",
+                    proposer_name, e, exc_info=True,
+                )
+                r0 = AgentStepResult(
+                    agent_name=proposer_name, input="", output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - t0) * 1000, 2),
+                    error=str(e),
+                )
+            completed["r0"] = r0
+            trace.append({
+                "round": 1, "phase": "propose", "agent": proposer_name,
+                "duration_ms": r0.duration_ms, "status": r0.status,
+            })
+            current_proposal = r0.output if r0.status == "completed" else ""
+            if r0.status == "failed":
+                status = "failed"
+            assert self._multi_state is not None
+            self._multi_state["completed"] = {
+                key: self._step_to_dict(value) for key, value in completed.items()
+            }
+            self._multi_state["trace"] = trace
+            self._multi_state["current_proposal"] = current_proposal
+            self._current_iteration = 1
+        else:
+            r0 = completed["r0"]
+            current_proposal = current_proposal or (r0.output if r0.status == "completed" else "")
+
+        for round_idx in range(start_round, max_rounds):
+            if self._pause_requested:
+                assert self._multi_state is not None
+                self._multi_state["round"] = round_idx
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=_ordered_steps(),
+                    trace=trace,
+                )
+
+            # 批判阶段：只跑本轮缺失的 critic
             async def _critique(
-                critic_name: str, current_proposal: str = current_proposal
+                critic_name: str, current: str = current_proposal
             ) -> AgentStepResult:
-                agent = self._registry.get(critic_name)
+                agent = self._get_agent(critic_name)
                 if not agent:
                     return AgentStepResult(
                         agent_name=critic_name, input="", output="",
                         status="failed", error=f"Agent 不存在: {critic_name}",
                     )
                 user_input = (
-                    f"主题:{topic}\n\n以下是当前方案:\n{current_proposal}\n\n"
+                    f"主题:{topic}\n\n以下是当前方案:\n{current}\n\n"
                     "请挑出该方案的问题/风险/可改进点(列出 3-5 条具体批判)。"
                 )
                 t0c = time.monotonic()
@@ -979,60 +1844,108 @@ class AgentOrchestrator:
                         error=str(e),
                     )
 
-            crit_results = await asyncio.gather(
-                *[_critique(n) for n in critic_names]
-            )
-            critiques_text = ""
-            for cr in crit_results:
-                step_results.append(cr)
-                trace.append({
-                    "round": round_idx + 1, "phase": "critique",
-                    "agent": cr.agent_name,
-                    "duration_ms": cr.duration_ms, "status": cr.status,
-                })
-                if cr.status == "completed":
-                    critiques_text += f"[{cr.agent_name}]: {cr.output[:600]}\n\n"
-                else:
-                    status = "failed"
+            missing_critics = [
+                name
+                for name in critic_names
+                if f"critique:{round_idx}:{name}" not in completed
+            ]
+            if missing_critics:
+                crit_results = await asyncio.gather(
+                    *[_critique(name) for name in missing_critics]
+                )
+                for cr in crit_results:
+                    completed[f"critique:{round_idx}:{cr.agent_name}"] = cr
+                    trace.append({
+                        "round": round_idx + 1, "phase": "critique",
+                        "agent": cr.agent_name,
+                        "duration_ms": cr.duration_ms, "status": cr.status,
+                    })
+                assert self._multi_state is not None
+                self._multi_state["completed"] = {
+                    key: self._step_to_dict(value) for key, value in completed.items()
+                }
+                self._multi_state["trace"] = trace
+                self._current_iteration = round_idx + 1
+                if self._pause_requested:
+                    self._multi_state["round"] = round_idx
+                    return await self._finish_multi_pause(
+                        orchestration_id=orchestration_id,
+                        steps=_ordered_steps(),
+                        trace=trace,
+                    )
 
+            critiques_text = "".join(
+                f"[{name}]: {completed[f'critique:{round_idx}:{name}'].output[:600]}\n\n"
+                for name in critic_names
+                if f"critique:{round_idx}:{name}" in completed
+                and completed[f"critique:{round_idx}:{name}"].status == "completed"
+            )
             if not critiques_text.strip():
-                break  # 无批判意见,提前结束
+                break
 
             # 改进阶段
-            t0p = time.monotonic()
-            try:
-                rp = await self._run_agent(
-                    proposer,
-                    f"主题:{topic}\n\n当前方案:\n{current_proposal}\n\n"
-                    f"批判意见:\n{critiques_text}\n\n"
-                    "请基于以上批判改进方案,输出改进后的完整方案。",
-                    sid, model_override,
-                )
-            except Exception as e:
-                logger.warning(
-                    "agent_orchestrator.run_critique proposer 改进失败(agent=%s): %s",
-                    proposer_name, e, exc_info=True,
-                )
-                rp = AgentStepResult(
-                    agent_name=proposer_name, input="", output="",
-                    status="failed",
-                    duration_ms=round((time.monotonic() - t0p) * 1000, 2),
-                    error=str(e),
-                )
-            step_results.append(rp)
-            trace.append({
-                "round": round_idx + 1, "phase": "revise",
-                "agent": proposer_name,
-                "duration_ms": rp.duration_ms, "status": rp.status,
-            })
-            if rp.status == "completed" and rp.output:
-                current_proposal = rp.output
+            revise_key = f"revise:{round_idx}"
+            if revise_key not in completed:
+                if self._pause_requested:
+                    assert self._multi_state is not None
+                    self._multi_state["round"] = round_idx
+                    return await self._finish_multi_pause(
+                        orchestration_id=orchestration_id,
+                        steps=_ordered_steps(),
+                        trace=trace,
+                    )
+                t0p = time.monotonic()
+                try:
+                    rp = await self._run_agent(
+                        proposer,
+                        f"主题:{topic}\n\n当前方案:\n{current_proposal}\n\n"
+                        f"批判意见:\n{critiques_text}\n\n"
+                        "请基于以上批判改进方案,输出改进后的完整方案。",
+                        sid, model_override,
+                    )
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator.run_critique proposer 改进失败(agent=%s): %s",
+                        proposer_name, e, exc_info=True,
+                    )
+                    rp = AgentStepResult(
+                        agent_name=proposer_name, input="", output="",
+                        status="failed",
+                        duration_ms=round((time.monotonic() - t0p) * 1000, 2),
+                        error=str(e),
+                    )
+                completed[revise_key] = rp
+                trace.append({
+                    "round": round_idx + 1, "phase": "revise",
+                    "agent": proposer_name,
+                    "duration_ms": rp.duration_ms, "status": rp.status,
+                })
+                if rp.status == "completed" and rp.output:
+                    current_proposal = rp.output
+                else:
+                    status = "failed"
+                assert self._multi_state is not None
+                self._multi_state["completed"] = {
+                    key: self._step_to_dict(value) for key, value in completed.items()
+                }
+                self._multi_state["trace"] = trace
+                self._multi_state["current_proposal"] = current_proposal
+                self._multi_state["round"] = round_idx + 1
+                self._current_iteration = round_idx + 2
+                if self._pause_requested:
+                    return await self._finish_multi_pause(
+                        orchestration_id=orchestration_id,
+                        steps=_ordered_steps(),
+                        trace=trace,
+                    )
             else:
-                status = "failed"
+                rp = completed[revise_key]
+                if rp.status == "completed" and rp.output:
+                    current_proposal = rp.output
 
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=step_results,
+            steps=_ordered_steps(),
             final_output=current_proposal,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
@@ -1048,31 +1961,94 @@ class AgentOrchestrator:
         task: str,
         strategy: str = "dag",
         session_id: str | None = None,
+        agent_refs: list[str] | None = None,
+        *,
+        max_sub_tasks: int = 10,
+        namespace: str | None = None,
+        resume_state: dict[str, Any] | None = None,
     ) -> OrchestrationResult:
-        """分解式执行:任务分解 → 调度 → 按并行批次执行 → 重试/故障转移 → 汇总。
+        """分解式执行：任务分解 → 调度 → 按并行批次执行 → 重试/故障转移 → 汇总。
 
-        流程:
-        1. TaskDecomposer.decompose 分解任务为子任务(含拓扑排序 + 并行批次)
-        2. TaskScheduler.schedule 按能力匹配分配 agent
-        3. 按并行批次执行(同批 asyncio.gather,批次间串行)
-        4. 每个子任务调 execute_with_retry,失败时调 execute_with_failover
-        5. 通过 AgentMessageBus + AgentBlackboard 共享中间结果
-        6. 汇总所有子任务结果
+        暂停在批次边界生效；分解结果与调度决策一并写入 checkpoint，续跑不再重新分解，
+        已完成的子任务按 id 跳过，避免重复执行带副作用的子任务。
         """
-        # 懒导入避免循环依赖(scheduler 导入本模块的 AgentDefinition/AgentStepResult)
+        from types import SimpleNamespace
+
         from .agent_comm import BlackboardEntry, agent_blackboard, agent_message_bus
         from .scheduler import FailoverConfig, RetryPolicy, TaskScheduler
-        from .task_decomposer import TaskDecompositionRequest, task_decomposer
+        from .task_decomposer import (
+            SubTask,
+            SubTaskDependency,
+            TaskDecompositionRequest,
+            TaskDecompositionResult,
+            task_decomposer,
+        )
 
         start = time.monotonic()
-        orchestration_id = f"orch-{uuid.uuid4().hex[:8]}"
-        sid = session_id or f"{orchestration_id}-session"
-        trace: list[dict[str, Any]] = []
-        step_results: list[AgentStepResult] = []
-        status = "completed"
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"orch-{uuid.uuid4().hex[:8]}"
+        config = {
+            "task": task,
+            "strategy": strategy,
+            "session_id": session_id,
+            "agent_refs": agent_refs,
+            "max_sub_tasks": max_sub_tasks,
+            "namespace": namespace,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            completed = {
+                str(key): self._step_from_dict(value)
+                for key, value in (resume_state.get("completed") or {}).items()
+                if isinstance(value, dict)
+            }
+            trace = list(resume_state.get("trace") or [])
+            batch_index = int(resume_state.get("batch_index") or 0)
+            decomp_data = resume_state.get("decomposition") or {}
+            decision_data = resume_state.get("decisions") or []
+            status = (
+                "failed"
+                if any(item.status == "failed" for item in completed.values())
+                else (
+                    "stub"
+                    if completed and all(item.status == "stub" for item in completed.values())
+                    else "completed"
+                )
+            )
+        else:
+            state = self._begin_multi(
+                mode="decomposed",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=task,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = task
+            state["batch_index"] = 0
+            sid = session_id or f"{orchestration_id}-session"
+            completed = {}
+            trace = []
+            batch_index = 0
+            decomp_data = {}
+            decision_data = []
+            status = "completed"
 
-        # 1. 构建可用 agent 列表(注册表转 decomposer 格式)
-        all_agents = self._registry.list_agents()
+        # 1. 可用 agent 列表
+        if agent_refs:
+            all_agents = []
+            for ref in agent_refs:
+                runtime = self._get_runtime(ref)
+                if runtime is None:
+                    raise AgentResolveError("AGENT_NOT_FOUND", f"分解调度找不到定义 {ref}")
+                all_agents.append(runtime.to_legacy())
+        else:
+            all_agents = self._registry.list_agents()
         available_agents_info = [
             {
                 "name": a.name,
@@ -1083,38 +2059,93 @@ class AgentOrchestrator:
             }
             for a in all_agents
         ]
-
-        # 注册所有 agent 到消息总线
         for a in all_agents:
             agent_message_bus.register(a.name)
 
-        # 2. 分解任务
-        decomp_request = TaskDecompositionRequest(
-            task=task,
-            availableAgents=available_agents_info,
-            strategy=strategy,  # type: ignore[arg-type]
-            maxSubTasks=10,
-        )
-        try:
-            decomp_result = await task_decomposer.decompose(decomp_request)
-        except Exception as e:
-            logger.warning("agent_orchestrator.run_decomposed 任务分解失败: %s", e, exc_info=True)
-            return OrchestrationResult(
-                orchestration_id=orchestration_id,
-                steps=[],
-                final_output=f"任务分解失败: {e}",
-                status="failed",
-                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
-                trace=[{"error": str(e)}],
+        # 2. 分解：续跑直接用 checkpoint 里的分解结果
+        if decomp_data:
+            sub_tasks = [
+                SubTask(
+                    id=str(item.get("id") or ""),
+                    description=str(item.get("description") or ""),
+                    recommendedAgentType=str(item.get("recommendedAgentType") or ""),
+                    requiredCapabilities=list(item.get("requiredCapabilities") or []),
+                    dependencies=[
+                        SubTaskDependency(
+                            dependsOn=str(dep.get("dependsOn") or ""),
+                            type=str(dep.get("type") or "completion"),  # type: ignore[arg-type]
+                        )
+                        for dep in (item.get("dependencies") or [])
+                        if isinstance(dep, dict)
+                    ],
+                    priority=int(item.get("priority") or 5),
+                    estimatedDurationSeconds=item.get("estimatedDurationSeconds"),
+                    retryable=bool(item.get("retryable", True)),
+                    maxRetries=int(item.get("maxRetries") or 3),
+                )
+                for item in (decomp_data.get("subTasks") or [])
+                if isinstance(item, dict)
+            ]
+            decomp_result = TaskDecompositionResult(
+                subTasks=sub_tasks,
+                executionOrder=list(decomp_data.get("executionOrder") or []),
+                parallelBatches=list(decomp_data.get("parallelBatches") or []),
+                strategy=decomp_data.get("strategy") or strategy,  # type: ignore[arg-type]
+                totalEstimatedDurationSeconds=decomp_data.get(
+                    "totalEstimatedDurationSeconds"
+                ),
             )
-
-        trace.append({
-            "phase": "decompose",
-            "strategy": strategy,
-            "sub_task_count": len(decomp_result.subTasks),
-            "execution_order": decomp_result.executionOrder,
-            "parallel_batches": decomp_result.parallelBatches,
-        })
+        else:
+            decomp_request = TaskDecompositionRequest(
+                task=task,
+                availableAgents=available_agents_info,
+                strategy=strategy,  # type: ignore[arg-type]
+                maxSubTasks=max(1, min(int(max_sub_tasks), 10)),
+            )
+            try:
+                decomp_result = await task_decomposer.decompose(decomp_request)
+            except Exception as e:
+                logger.warning(
+                    "agent_orchestrator.run_decomposed 任务分解失败: %s", e, exc_info=True
+                )
+                return OrchestrationResult(
+                    orchestration_id=orchestration_id,
+                    steps=[],
+                    final_output=f"任务分解失败: {e}",
+                    status="failed",
+                    total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    trace=[{"error": str(e)}],
+                )
+            trace.append({
+                "phase": "decompose",
+                "strategy": strategy,
+                "sub_task_count": len(decomp_result.subTasks),
+                "execution_order": decomp_result.executionOrder,
+                "parallel_batches": decomp_result.parallelBatches,
+            })
+            if namespace:
+                prefix = namespace.strip()
+                if prefix:
+                    id_map = {
+                        sub_task.id: f"{prefix}-{sub_task.id}"
+                        for sub_task in decomp_result.subTasks
+                    }
+                    for sub_task in decomp_result.subTasks:
+                        sub_task.id = id_map[sub_task.id]
+                        for dependency in sub_task.dependencies:
+                            dependency.dependsOn = id_map.get(
+                                dependency.dependsOn, dependency.dependsOn
+                            )
+                    decomp_result.executionOrder = [
+                        id_map.get(task_id, task_id)
+                        for task_id in decomp_result.executionOrder
+                    ]
+                    decomp_result.parallelBatches = [
+                        [id_map.get(task_id, task_id) for task_id in batch]
+                        for batch in decomp_result.parallelBatches
+                    ]
+            assert self._multi_state is not None
+            self._multi_state["decomposition"] = decomp_result.to_dict()
 
         if not decomp_result.subTasks:
             return OrchestrationResult(
@@ -1126,45 +2157,78 @@ class AgentOrchestrator:
                 trace=trace,
             )
 
-        # 3. 调度(能力匹配)
-        local_scheduler = TaskScheduler(
-            executor=self._make_executor(sid)
-        )
-        sched_result = await local_scheduler.schedule(
-            decomp_result.subTasks, all_agents, strategy="capability_match"
-        )
-        trace.append({
-            "phase": "schedule",
-            "decisions": [
+        # 3. 调度：续跑直接用 checkpoint 里的决策
+        if decision_data:
+            decisions = [
+                SimpleNamespace(
+                    subTaskId=str(item.get("subTaskId") or ""),
+                    assignedAgent=str(item.get("agent") or ""),
+                    matchScore=float(item.get("score") or 0.0),
+                    reason=str(item.get("reason") or ""),
+                )
+                for item in decision_data
+                if isinstance(item, dict)
+            ]
+        else:
+            local_scheduler = TaskScheduler(executor=self._make_executor(sid))
+            sched_result = await local_scheduler.schedule(
+                decomp_result.subTasks, all_agents, strategy="capability_match"
+            )
+            decisions = list(sched_result.decisions)
+            trace.append({
+                "phase": "schedule",
+                "decisions": [
+                    {
+                        "subTaskId": d.subTaskId,
+                        "agent": d.assignedAgent,
+                        "score": d.matchScore,
+                        "reason": d.reason,
+                    }
+                    for d in decisions
+                ],
+                "concurrency": sched_result.concurrency,
+                "estimated_duration_s": sched_result.estimatedTotalDurationSeconds,
+            })
+            assert self._multi_state is not None
+            self._multi_state["decisions"] = [
                 {
                     "subTaskId": d.subTaskId,
                     "agent": d.assignedAgent,
                     "score": d.matchScore,
                     "reason": d.reason,
                 }
-                for d in sched_result.decisions
-            ],
-            "concurrency": sched_result.concurrency,
-            "estimated_duration_s": sched_result.estimatedTotalDurationSeconds,
-        })
+                for d in decisions
+            ]
 
-        # 构建 subTaskId → assignedAgent 映射
         subtask_map = {st.id: st for st in decomp_result.subTasks}
-        decision_map = {d.subTaskId: d for d in sched_result.decisions}
+        decision_map = {d.subTaskId: d for d in decisions}
+        local_scheduler = TaskScheduler(executor=self._make_executor(sid))
 
-        # 4. 按并行批次执行
-        for batch_idx, batch in enumerate(decomp_result.parallelBatches):
+        for current_batch_index, batch in enumerate(decomp_result.parallelBatches):
+            if current_batch_index < batch_index:
+                continue
+            if self._pause_requested:
+                assert self._multi_state is not None
+                self._multi_state["batch_index"] = current_batch_index
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=[completed[key] for key in decomp_result.executionOrder if key in completed],
+                    trace=trace,
+                )
             trace.append({
                 "phase": "execute_batch",
-                "batch": batch_idx + 1,
+                "batch": current_batch_index + 1,
                 "sub_tasks": batch,
             })
+            pending_ids = [sub_task_id for sub_task_id in batch if sub_task_id not in completed]
+            if not pending_ids:
+                continue
 
             async def _exec_one(sub_task_id: str) -> AgentStepResult:
                 st = subtask_map[sub_task_id]
                 decision = decision_map.get(sub_task_id)
                 agent_name = decision.assignedAgent if decision else st.recommendedAgentType
-                agent = self._registry.get(agent_name)
+                agent = self._get_agent(agent_name)
                 if agent is None:
                     return AgentStepResult(
                         agent_name=agent_name,
@@ -1173,8 +2237,6 @@ class AgentOrchestrator:
                         status="failed",
                         error=f"agent 不存在: {agent_name}",
                     )
-
-                # 重试策略
                 retry_policy = RetryPolicy(
                     maxRetries=st.maxRetries if st.retryable else 0,
                     backoff="exponential",
@@ -1182,12 +2244,9 @@ class AgentOrchestrator:
                     maxDelayMs=10000,
                     retryableErrors=["timeout", "rate_limited", "overloaded", "network", "unknown"],
                 )
-
                 result = await local_scheduler.execute_with_retry(
                     st, agent, retry_policy, session_id=sid
                 )
-
-                # 失败且有其他可用 agent → 故障转移
                 if result.status == "failed" and len(all_agents) > 1:
                     fallback_agents = [a for a in all_agents if a.name != agent_name]
                     failover_config = FailoverConfig(
@@ -1198,8 +2257,6 @@ class AgentOrchestrator:
                     result = await local_scheduler.execute_with_failover(
                         st, all_agents, failover_config, session_id=sid
                     )
-
-                # 写入黑板(共享中间结果)
                 if result.status == "completed" and result.output:
                     await agent_blackboard.write(BlackboardEntry(
                         id=f"bb-{uuid.uuid4().hex[:8]}",
@@ -1208,8 +2265,6 @@ class AgentOrchestrator:
                         writtenBy=agent.name,
                         subTaskId=sub_task_id,
                     ))
-
-                # 广播完成通知
                 await agent_message_bus.broadcast(
                     from_agent=agent.name,
                     content=f"子任务 {sub_task_id} 完成(状态:{result.status})",
@@ -1218,24 +2273,354 @@ class AgentOrchestrator:
                 return result
 
             batch_results = await asyncio.gather(
-                *[_exec_one(sid_) for sid_ in batch]
+                *[_exec_one(sub_task_id) for sub_task_id in pending_ids]
             )
-            step_results.extend(batch_results)
-            if any(r.status == "failed" for r in batch_results):
-                status = "failed"
+            for sub_task_id, result in zip(pending_ids, batch_results, strict=True):
+                completed[sub_task_id] = result
+                if result.status == "failed":
+                    status = "failed"
+            assert self._multi_state is not None
+            self._multi_state["completed"] = {
+                key: self._step_to_dict(value) for key, value in completed.items()
+            }
+            self._multi_state["batch_index"] = current_batch_index + 1
+            self._multi_state["trace"] = trace
+            self._current_iteration = len(completed)
+            if self._pause_requested:
+                return await self._finish_multi_pause(
+                    orchestration_id=orchestration_id,
+                    steps=[completed[key] for key in decomp_result.executionOrder if key in completed],
+                    trace=trace,
+                )
 
-        # 5. 汇总
+        ordered = [completed[key] for key in decomp_result.executionOrder if key in completed]
         final_output = "\n\n---\n\n".join(
             f"[{r.agent_name}]: {r.output}"
-            for r in step_results if r.status == "completed" and r.output
+            for r in ordered if r.status == "completed" and r.output
         ) or "[所有子任务执行失败]"
+        return OrchestrationResult(
+            orchestration_id=orchestration_id,
+            steps=ordered,
+            final_output=final_output,
+            status=status,
+            total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+            trace=trace,
+        )
 
+    # =========================================================================
+    # Hierarchical(两级编排:对话任务 → 每任务再拆 subagent,P2-1)
+    # =========================================================================
+
+    def _hierarchical_result(
+        self,
+        *,
+        orchestration_id: str,
+        start: float,
+        step_results: list[AgentStepResult],
+        trace: list[dict[str, Any]],
+    ) -> OrchestrationResult:
+        statuses = [step.status for step in step_results]
+        status = (
+            "failed"
+            if any(item == "failed" for item in statuses)
+            else (
+                "stub"
+                if statuses and all(item == "stub" for item in statuses)
+                else "completed"
+            )
+        )
+        parts = [
+            f"## 对话任务 {index + 1}: {step.input}\n\n{step.output}"
+            for index, step in enumerate(step_results)
+            if step.status == "completed" and step.output
+        ]
+        final_output = "\n\n---\n\n".join(parts) or "[所有对话任务执行失败]"
+        trace.append({
+            "phase": "conversation_summary",
+            "conversation_task_count": len(step_results),
+            "sub_task_count": sum(len(step.children) for step in step_results),
+            "status": status,
+        })
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=step_results,
             final_output=final_output,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+            trace=trace,
+        )
+
+    async def run_hierarchical(
+        self,
+        task: str,
+        *,
+        agent_refs: list[str] | None = None,
+        max_conversation_tasks: int = 4,
+        max_sub_tasks: int = 5,
+        session_id: str | None = None,
+        conversation_runner: Callable[[Any, int], Awaitable[OrchestrationResult]]
+        | None = None,
+        resume_state: dict[str, Any] | None = None,
+    ) -> OrchestrationResult:
+        """两级编排:先把目标拆成多个「对话任务」,每个对话任务再独立拆 subagent。
+
+        与 `run_decomposed` 的单层分解不同:
+        - 第一层由 `TaskDecomposer` 只拆「对话任务」,每个任务是一个可独立推进的目标;
+        - 第二层每个任务各自调用一次 `run_decomposed`,拥有独立子任务 id 命名空间、
+          独立黑板 key、独立 session,避免并发时 `st-1` 互相覆盖;
+        - `conversation_runner` 由调用方注入,用来把每个对话任务落成独立子 run
+          (`parentRunId` 指向本次总管运行),这样「我的任务」里能看到每个对话任务,
+          而顶层步骤的 `children` 保留每个任务的 subagent 明细;
+        - 顶层只做结果汇总,不再把子任务输出直接拼成最终答复,给总管留二次汇总空间。
+        """
+        from .task_decomposer import TaskDecompositionRequest, task_decomposer
+
+        start = time.monotonic()
+        orchestration_id = (
+            str(resume_state.get("orchestrationId") or "")
+            if isinstance(resume_state, dict)
+            else ""
+        ) or f"hier-{uuid.uuid4().hex[:8]}"
+        config = {
+            "task": task,
+            "agent_refs": agent_refs,
+            "max_conversation_tasks": max_conversation_tasks,
+            "max_sub_tasks": max_sub_tasks,
+            "session_id": session_id,
+        }
+        if isinstance(resume_state, dict):
+            self._restore_multi(resume_state)
+            sid = str(resume_state.get("sessionId") or session_id or f"{orchestration_id}-session")
+            trace = list(resume_state.get("trace") or [])
+            restored_steps = [
+                self._step_from_dict(item)
+                for item in (resume_state.get("step_results") or [])
+                if isinstance(item, dict)
+            ]
+            aggregate_only = bool(resume_state.get("aggregate_only"))
+        else:
+            state = self._begin_multi(
+                mode="hierarchical",
+                config=config,
+                session_id=session_id or f"{orchestration_id}-session",
+                label=task,
+                orchestration_id=orchestration_id,
+            )
+            state["orchestrationId"] = orchestration_id
+            state["sessionId"] = session_id or f"{orchestration_id}-session"
+            state["label"] = task
+            sid = session_id or f"{orchestration_id}-session"
+            trace = []
+            restored_steps = []
+            aggregate_only = False
+
+        if agent_refs:
+            all_agents = []
+            for ref in agent_refs:
+                runtime = self._get_runtime(ref)
+                if runtime is None:
+                    raise AgentResolveError("AGENT_NOT_FOUND", f"分层编排找不到定义 {ref}")
+                all_agents.append(runtime.to_legacy())
+        else:
+            all_agents = self._registry.list_agents()
+        if not all_agents:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="没有可用的智能体，无法进行两级编排",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": "agents 列表为空"}],
+            )
+        if aggregate_only:
+            return self._hierarchical_result(
+                orchestration_id=orchestration_id,
+                start=start,
+                step_results=restored_steps,
+                trace=trace,
+            )
+
+        available_agents_info = [
+            {
+                "name": agent.name,
+                "capabilities": agent.tools + (
+                    [str(agent.metadata.get("category"))]
+                    if agent.metadata.get("category") else []
+                ),
+            }
+            for agent in all_agents
+        ]
+
+        # 对话任务是“可独立推进的目标”，不要求一个任务一个不同 agent；
+        # 同一个 lead 可以承接多个任务，所以这里不按 agent 数截断。
+        conversation_task_limit = max(1, min(int(max_conversation_tasks), 6))
+        top_request = TaskDecompositionRequest(
+            task=task,
+            availableAgents=available_agents_info,
+            strategy="parallel",
+            maxSubTasks=conversation_task_limit,
+        )
+        try:
+            top_result = await task_decomposer.decompose(top_request)
+        except Exception as e:
+            logger.warning(
+                "agent_orchestrator.run_hierarchical 对话任务分解失败: %s",
+                e,
+                exc_info=True,
+            )
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output=f"对话任务分解失败: {e}",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": str(e)}],
+            )
+
+        conversation_tasks = top_result.subTasks[:conversation_task_limit]
+        trace.append({
+            "phase": "conversation_decompose",
+            "strategy": "parallel",
+            "conversation_task_count": len(conversation_tasks),
+            "conversation_tasks": [
+                {
+                    "id": sub_task.id,
+                    "description": sub_task.description,
+                    "lead_agent": sub_task.recommendedAgentType,
+                }
+                for sub_task in conversation_tasks
+            ],
+        })
+        if not conversation_tasks:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="对话任务分解未产生任何任务",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=trace,
+            )
+
+        async def _default_runner(
+            sub_task: Any, index: int
+        ) -> OrchestrationResult:
+            return await self.run_decomposed(
+                sub_task.description,
+                strategy="dag",
+                session_id=f"{sid[:50]}-conv-{index + 1}",
+                agent_refs=agent_refs,
+                max_sub_tasks=max_sub_tasks,
+                namespace=f"conv-{index + 1}",
+            )
+
+        runner = conversation_runner or _default_runner
+        # 对话任务之间有真实并发价值,但每个任务内部还会再 fan-out 子 agent;
+        # 同时开太多会把模型配额和工具体打满,固定在 3 路已是当前供应商的安全上限。
+        semaphore = asyncio.Semaphore(3)
+
+        async def _run_one(
+            index: int, sub_task: Any
+        ) -> tuple[int, Any, OrchestrationResult | None, Exception | None, float]:
+            async with semaphore:
+                task_start = time.monotonic()
+                try:
+                    result = await runner(sub_task, index)
+                    return (
+                        index,
+                        sub_task,
+                        result,
+                        None,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator.run_hierarchical 对话任务执行失败(index=%s): %s",
+                        index,
+                        e,
+                        exc_info=True,
+                    )
+                    return (
+                        index,
+                        sub_task,
+                        None,
+                        e,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+
+        outcomes = await asyncio.gather(
+            *[
+                _run_one(index, sub_task)
+                for index, sub_task in enumerate(conversation_tasks)
+            ]
+        )
+
+        step_results: list[AgentStepResult] = []
+        for index, sub_task, result, error, duration_ms in outcomes:
+            if result is None:
+                step_results.append(
+                    AgentStepResult(
+                        agent_name=sub_task.recommendedAgentType or "conversation-task",
+                        input=sub_task.description,
+                        output="",
+                        status="failed",
+                        duration_ms=duration_ms,
+                        error=str(error) if error else "对话任务执行失败",
+                    )
+                )
+                trace.append({
+                    "phase": "conversation_task",
+                    "index": index + 1,
+                    "id": sub_task.id,
+                    "agent": sub_task.recommendedAgentType,
+                    "status": "failed",
+                    "error": str(error) if error else "conversation_task_failed",
+                })
+                continue
+
+            first_error = next(
+                (child.error for child in result.steps if child.error),
+                None,
+            )
+            step_results.append(
+                AgentStepResult(
+                    agent_name=sub_task.recommendedAgentType or "conversation-task",
+                    input=sub_task.description,
+                    output=result.final_output,
+                    status=result.status,
+                    duration_ms=result.total_duration_ms,
+                    children=result.steps,
+                    error=first_error,
+                    run_id=getattr(sub_task, "child_run_id", None),
+                )
+            )
+            trace.append({
+                "phase": "conversation_task",
+                "index": index + 1,
+                "id": sub_task.id,
+                "agent": sub_task.recommendedAgentType,
+                "status": result.status,
+                "sub_task_count": len(result.steps),
+                "duration_ms": result.total_duration_ms,
+            })
+
+        if self._pause_requested:
+            assert self._multi_state is not None
+            self._multi_state["step_results"] = [
+                self._step_to_dict(step) for step in step_results
+            ]
+            self._multi_state["trace"] = trace
+            self._multi_state["aggregate_only"] = True
+            self._current_iteration = len(step_results)
+            return await self._finish_multi_pause(
+                orchestration_id=orchestration_id,
+                steps=step_results,
+                trace=trace,
+            )
+
+        return self._hierarchical_result(
+            orchestration_id=orchestration_id,
+            start=start,
+            step_results=step_results,
             trace=trace,
         )
 
@@ -1297,7 +2682,7 @@ class AgentOrchestrator:
 
         # 3. 每个 agent 依次处理(可读黑板 + 请求协助)
         for _idx, agent_name in enumerate(agents):
-            agent = self._registry.get(agent_name)
+            agent = self._get_agent(agent_name)
             if not agent:
                 step_results.append(AgentStepResult(
                     agent_name=agent_name, input="", output="",
@@ -1450,7 +2835,7 @@ class AgentOrchestrator:
                 task_cb = _task_cb
 
             # 先检查 agent 是否存在(不占用 semaphore,失败不影响其他 task)
-            if not self._registry.get(name):
+            if not self._get_agent(name):
                 return {
                     "name": name,
                     "task": task_desc,
@@ -1526,6 +2911,54 @@ class AgentOrchestrator:
         permission_mode: str | None = None,
         tool_allow: list[str] | None = None,
         tool_deny: list[str] | None = None,
+        resume_messages: list[dict[str, Any]] | None = None,
+        resume_iteration: int = 0,
+        resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
+    ) -> AgentStepResult:
+        """登记当前 asyncio 任务后执行单 agent；供进程内 cancel 按 session 查找。"""
+        from .agent_task_registry import register_task, session_task_key, unregister_task
+
+        key = session_task_key(session_id) if session_id else ""
+        task = asyncio.current_task()
+        register_task(key, task)
+        try:
+            return await self._run_agent_impl(
+                agent,
+                user_input,
+                session_id,
+                model_override,
+                progress_callback,
+                chat_mode=chat_mode,
+                permission_mode=permission_mode,
+                tool_allow=tool_allow,
+                tool_deny=tool_deny,
+                resume_messages=resume_messages,
+                resume_iteration=resume_iteration,
+                resume_output=resume_output,
+                user_id=user_id,
+                user_role=user_role,
+            )
+        finally:
+            unregister_task(key, task)
+
+    async def _run_agent_impl(
+        self,
+        agent: AgentDefinition,
+        user_input: str,
+        session_id: str | None,
+        model_override: str | None,
+        progress_callback: Callable[[dict[str, Any]], None] | None = None,
+        chat_mode: str | None = None,
+        permission_mode: str | None = None,
+        tool_allow: list[str] | None = None,
+        tool_deny: list[str] | None = None,
+        resume_messages: list[dict[str, Any]] | None = None,
+        resume_iteration: int = 0,
+        resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """执行单个 agent(直接调 LLM + tools,不走 agent_loop 任务管理)。
 
@@ -1538,6 +2971,29 @@ class AgentOrchestrator:
                 - {"phase": "output_ready", "output_preview": str} — 最终输出就绪
             chat_mode / permission_mode: G2 权限并轨(2026-09-27)的两轴输入。见 invoke。
         """
+        if self._pause_requested:
+            await self._save_pause_checkpoint(stage="boundary")
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output=resume_output,
+                status="paused",
+                duration_ms=0.0,
+                iterations=resume_iteration,
+                error="用户请求暂停执行",
+                error_code="AGENT_RUN_PAUSED",
+            )
+        if self._stop_requested:
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output=resume_output,
+                status="canceled",
+                duration_ms=0.0,
+                iterations=resume_iteration,
+                error="用户请求停止执行",
+                error_code="AGENT_RUN_STOPPED",
+            )
         # D6①/G1 收敛开关接线点(2026-09-27 由"裸守卫"改为"消费 handoff"):
         #   默认档(ORCHESTRATION_CONVERGENCE_EXECUTOR 未设 = legacy)⇒
         #     take_loop_v2_handoff 第一行就 return None,紧接着的 guard 也是空操作,
@@ -1560,15 +3016,12 @@ class AgentOrchestrator:
             session_id=session_id,
             permission_mode=permission_mode,
             progress_callback=progress_callback,
+            user_id=user_id,
+            user_role=user_role,
         )
         if handoff is not None:
-            # 身份缺口如实登记(不是本票漏改):本服务层全文件没有任何 principal 入参
-            # (grep user_id / user_role 于 agent_orchestrator.py = 0 处),所以这里
-            # **传不了** user_id —— 底座按 AGENTS §5 把 None 判为**回退**而非"已授权",
-            # user_role 落最严的 0。记忆隔离与审批属主登记因此在 v2 档不生效;
-            # 要收口得由承载层(routers)显式下传,那是另一票、不在此代拍。
-            # progress_callback 的时序也已降级(循环结束后按真实顺序回灌,非实时),
-            # 详见 core/executor_switch.take_loop_v2_handoff 的 docstring。
+            # 身份由承载层沿 invoke → _run_agent → handoff 显式下传；未传仍是
+            # fail-closed 的 role=0，绝不从 session/agent 记录反推 principal。
             return AgentStepResult(**handoff.step_result)
         # 只在 legacy 档可达(上一行在 v2 档要么 return 要么抛)。保留它是为了
         # "日后有人把该 surface 从登记表摘掉而不改源码"时仍然 fail-fast。
@@ -1595,7 +3048,8 @@ class AgentOrchestrator:
         )
         stub = False
         tool_calls: list[dict[str, Any]] = []
-        iterations = 0
+        iterations = max(0, resume_iteration)
+        output = resume_output
 
         # 安全调用进度回调(回调异常不影响执行)
         def _emit(evt: dict[str, Any]) -> None:
@@ -1604,17 +3058,23 @@ class AgentOrchestrator:
                     progress_callback(evt)
 
         try:
-            await memory_store.add(sid, "user", user_input)
-            history = await memory_store.get(sid, limit=20)
-            messages: list[dict[str, Any]] = [
-                {"role": "system", "content": agent.system_prompt},
-            ]
-            for m in history[:-1]:
-                role = m.get("role")
-                content = m.get("content", "")
-                if role in ("user", "assistant") and content:
-                    messages.append({"role": role, "content": content})
-            messages.append({"role": "user", "content": user_input})
+            if resume_messages:
+                messages = [dict(item) for item in resume_messages]
+            else:
+                await memory_store.add(sid, "user", user_input)
+                history = await memory_store.get(sid, limit=20)
+                messages = [
+                    {"role": "system", "content": agent.system_prompt},
+                ]
+                for m in history[:-1]:
+                    role = m.get("role")
+                    content = m.get("content", "")
+                    if role in ("user", "assistant") and content:
+                        messages.append({"role": role, "content": content})
+                messages.append({"role": "user", "content": user_input})
+            self._current_messages = messages
+            self._current_output = output
+            self._current_iteration = iterations
 
             # 准备 tools:能力名单(agent.tools)∩ 注册表在 _filter_tools 里映射,
             # 而「这一档允许哪些工具」只由 core/permission_mode.allowed_tool_names
@@ -1624,9 +3084,40 @@ class AgentOrchestrator:
                 mode_policy,
             )
 
-            output = ""
-            for it in range(agent.max_iterations):
+            for it in range(iterations, agent.max_iterations):
                 iterations = it + 1
+                self._current_iteration = it
+                self._current_output = output
+                if self._pause_requested:
+                    # 暂停与 stop 分开：落权威 checkpoint 后以 paused 收口，不丢已完成轮次。
+                    await self._save_pause_checkpoint(stage="boundary")
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="paused",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=it,
+                        tool_calls=tool_calls,
+                        error="用户请求暂停执行",
+                        error_code="AGENT_RUN_PAUSED",
+                    )
+                if self._stop_requested:
+                    # 优雅停止：上一轮已完成的输出保留，不在工具批中途硬砍。
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="canceled",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=it,
+                        tool_calls=tool_calls,
+                        error="用户请求停止执行",
+                        error_code="AGENT_RUN_STOPPED",
+                    )
+                while self._steer_queue:
+                    steer_text = self._steer_queue.pop(0)
+                    messages.append({"role": "user", "content": steer_text})
                 _emit({"phase": "thinking", "iteration": iterations})
                 # 子代理 context 预算隔离(Codex subagent_default_context_limits 对位):
                 # 每轮进 LLM 前把 messages 裁到 token 预算内(保 system + 末轮 user,
@@ -1648,6 +3139,33 @@ class AgentOrchestrator:
                 tc_raw = result.get("tool_calls") or []
                 if not tc_raw:
                     output = content
+                    if self._pause_requested:
+                        self._current_output = output
+                        self._current_iteration = iterations
+                        await self._save_pause_checkpoint(stage="boundary")
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="paused",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求暂停执行",
+                            error_code="AGENT_RUN_PAUSED",
+                        )
+                    if self._stop_requested:
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="canceled",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求停止执行",
+                            error_code="AGENT_RUN_STOPPED",
+                        )
                     # 工具能力不成立(2026-11-08):网已判该端点只会把工具调用写成文本。
                     # 此时禁止"不带 tools 再总结一次"的退路 —— 那只会再造一次
                     # 「零工具执行但 completed」的假成功;直接按失败上报。
@@ -1717,7 +3235,13 @@ class AgentOrchestrator:
                             "content": blocked_msg,
                         })
                         continue
-                    exec_result = await mcp_server.call_tool(tool_name, args)
+                    exec_result = await mcp_server.call_tool(
+                        tool_name,
+                        args,
+                        user_id=self._owner_user_id,
+                        session_id=sid,
+                        user_role=user_role,
+                    )
                     _tool_ok = bool(exec_result.get("ok"))
                     tool_calls.append({
                         "tool": tool_name,
@@ -1734,11 +3258,68 @@ class AgentOrchestrator:
                             str(exec_result)[:4000], tool_name=tool_name
                         ),
                     })
+                if self._pause_requested:
+                    # 工具批已经跑完，checkpoint 带上最近消息；下一轮由 resume 继续。
+                    output = content or output
+                    self._current_output = output
+                    self._current_iteration = iterations
+                    await self._save_pause_checkpoint(stage="boundary")
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=output,
+                        status="paused",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=iterations,
+                        tool_calls=tool_calls,
+                        error="用户请求暂停执行",
+                        error_code="AGENT_RUN_PAUSED",
+                    )
+                if self._stop_requested:
+                    # 工具批已经跑完，保留本批 side effect；下一轮不再进入。
+                    return AgentStepResult(
+                        agent_name=agent.name,
+                        input=user_input,
+                        output=content or output,
+                        status="canceled",
+                        duration_ms=round((time.monotonic() - start) * 1000, 2),
+                        iterations=iterations,
+                        tool_calls=tool_calls,
+                        error="用户请求停止执行",
+                        error_code="AGENT_RUN_STOPPED",
+                    )
                 if it == agent.max_iterations - 1:
                     # 最后一轮:让 LLM 总结
                     summary = await llm_gateway.complete(messages, model=used_model)
                     output = str(summary.get("content", "") or "")
                     stub = stub or bool(summary.get("stub", False))
+                    if self._pause_requested:
+                        self._current_output = output
+                        self._current_iteration = iterations
+                        await self._save_pause_checkpoint(stage="boundary")
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="paused",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求暂停执行",
+                            error_code="AGENT_RUN_PAUSED",
+                        )
+                    if self._stop_requested:
+                        return AgentStepResult(
+                            agent_name=agent.name,
+                            input=user_input,
+                            output=output,
+                            status="canceled",
+                            duration_ms=round((time.monotonic() - start) * 1000, 2),
+                            iterations=iterations,
+                            tool_calls=tool_calls,
+                            error="用户请求停止执行",
+                            error_code="AGENT_RUN_STOPPED",
+                        )
                     _emit({"phase": "output_ready", "output_preview": output[:200]})
                     break
             else:
@@ -1830,7 +3411,7 @@ class AgentOrchestrator:
 
     @staticmethod
     def step_result_to_dict(r: AgentStepResult) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "agent_name": r.agent_name,
             "input": r.input,
             "output": r.output,
@@ -1840,6 +3421,13 @@ class AgentOrchestrator:
             "tool_calls": r.tool_calls,
             "error": r.error,
         }
+        if r.children:
+            data["children"] = [
+                AgentOrchestrator.step_result_to_dict(child) for child in r.children
+            ]
+        if r.run_id:
+            data["run_id"] = r.run_id
+        return data
 
     @staticmethod
     def orchestration_to_dict(r: OrchestrationResult) -> dict[str, Any]:

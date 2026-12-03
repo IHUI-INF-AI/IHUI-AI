@@ -47,6 +47,10 @@ type LedgerExecutor = Pick<typeof db, 'select' | 'update' | 'insert' | 'delete' 
 export const PAYMENT_CREDIT_STATUSES: readonly string[] = ['paid']
 /** 已经真金白银退出去的退费状态。 */
 export const REFUND_SETTLED_STATUSES: readonly string[] = ['approved', 'completed']
+/** 金额比较容差：数据库 numeric(12,2) 逐笔求和后，JS 浮点仍可能带 1e-12 级尾差。 */
+const MONEY_EPS = 1e-6
+/** 对外输出的金额一律回到“分”，不让 1.42e-14 这种尾差漏进页面或催费文案。 */
+const roundMoney = (v: number): number => Math.round(v * 100) / 100
 /** 计算"该流水还能退多少"时要扣掉的退费状态:驳回/撤销不算占用额度。 */
 const REFUND_COUNTED_STATUSES: readonly string[] = ['pending', 'approved', 'completed']
 /** 到期前多少天算「即将到期」,与 edu_fee_schedule.grace_days 无关(那是逾期宽限)。 */
@@ -79,7 +83,7 @@ export function hasArrearsCond() {
   return sql`${eduEnrollment.totalFee} > ${eduEnrollment.paidAmount}`
 }
 
-/** 金额单位:整数元(与 edu_enrollment.total_fee / edu_payment_record.amount 一致)。 */
+/** 金额单位:元、两位小数(与 edu_enrollment.total_fee / edu_payment_record.amount 一致)。 */
 export interface ScheduleLike {
   id: string
   dueDate: string
@@ -190,20 +194,20 @@ export function deriveEnrollmentLedger(input: LedgerInput): EnrollmentLedger {
 
   // 未归属的钱按到期日升序摊给未清账期(先填最紧的),摊完余量留报名级
   for (const s of schedules) {
-    if (unassignedPaid <= 0) break
+    if (unassignedPaid <= MONEY_EPS) break
     const already = paidBySchedule.get(s.id) ?? 0
     const need = Math.max(0, s.amountDue - already)
-    if (need === 0) continue
+    if (need <= MONEY_EPS) continue
     const take = Math.min(need, unassignedPaid)
     paidBySchedule.set(s.id, already + take)
     unassignedPaid -= take
   }
   // 未归属的退费同样从最早期开始冲
   for (const s of schedules) {
-    if (unassignedRefund <= 0) break
+    if (unassignedRefund <= MONEY_EPS) break
     const already = refundBySchedule.get(s.id) ?? 0
     const room = Math.max(0, (paidBySchedule.get(s.id) ?? 0) - already)
-    if (room === 0) continue
+    if (room <= MONEY_EPS) continue
     const take = Math.min(room, unassignedRefund)
     refundBySchedule.set(s.id, already + take)
     unassignedRefund -= take
@@ -215,8 +219,8 @@ export function deriveEnrollmentLedger(input: LedgerInput): EnrollmentLedger {
     const netPaid = Math.max(0, paid - refunded)
     const rawOverdueDays = Math.max(0, dayDiff(today, s.dueDate) - Math.max(0, s.graceDays))
     let status: string
-    if (s.amountDue > 0 && netPaid >= s.amountDue) status = 'paid'
-    else if (netPaid > 0) status = 'partial'
+    if (s.amountDue > MONEY_EPS && netPaid + MONEY_EPS >= s.amountDue) status = 'paid'
+    else if (netPaid > MONEY_EPS) status = 'partial'
     else if (rawOverdueDays > 0) status = 'overdue'
     else status = 'pending'
     // F-317:已缴清账期不得背逾期天数(旧实现按日期差算,已结清期次会永久报"逾期 347 天")
@@ -226,22 +230,26 @@ export function deriveEnrollmentLedger(input: LedgerInput): EnrollmentLedger {
     return {
       id: s.id,
       dueDate: s.dueDate,
-      paidAmount: paid,
-      refundAmount: refunded,
-      netPaid,
+      paidAmount: roundMoney(paid),
+      refundAmount: roundMoney(refunded),
+      netPaid: roundMoney(netPaid),
       status,
-      overdue: overdueDays > 0 && netPaid < s.amountDue,
+      overdue: overdueDays > 0 && netPaid + MONEY_EPS < s.amountDue,
       overdueDays,
     }
   })
 
-  const creditedAmount = input.payments
-    .filter((p) => PAYMENT_CREDIT_STATUSES.includes(p.status))
-    .reduce((sum, p) => sum + p.amount, 0)
-  const settledRefund = input.refunds
-    .filter((r) => REFUND_SETTLED_STATUSES.includes(r.status))
-    .reduce((sum, r) => sum + r.amount, 0)
-  const paidAmount = Math.max(0, creditedAmount - settledRefund)
+  const creditedAmount = roundMoney(
+    input.payments
+      .filter((p) => PAYMENT_CREDIT_STATUSES.includes(p.status))
+      .reduce((sum, p) => sum + p.amount, 0),
+  )
+  const settledRefund = roundMoney(
+    input.refunds
+      .filter((r) => REFUND_SETTLED_STATUSES.includes(r.status))
+      .reduce((sum, r) => sum + r.amount, 0),
+  )
+  const paidAmount = Math.max(0, roundMoney(creditedAmount - settledRefund))
 
   const open = outcomes.filter((o) => o.status !== 'paid')
   const nextDueDate = open.map((o) => o.dueDate).sort()[0] ?? null
@@ -251,10 +259,10 @@ export function deriveEnrollmentLedger(input: LedgerInput): EnrollmentLedger {
     creditedAmount,
     settledRefund,
     paidAmount,
-    arrears: Math.max(0, totalFee - paidAmount),
+    arrears: Math.max(0, roundMoney(totalFee - paidAmount)),
     nextDueDate,
     schedules: outcomes,
-    unallocatedPaid: unassignedPaid,
+    unallocatedPaid: roundMoney(unassignedPaid),
     overdueCount: outcomes.filter((o) => o.overdue).length,
     // 「即将到期」= 未逾期、未缴清,且距到期日 0..DUE_SOON_LEAD_DAYS 天。
     // 这一档才是"自动分析什么时间缴费"的产出:机构要提前而不是事后催。
@@ -286,8 +294,8 @@ export function shouldAdoptUnattributed(activeEnrollmentsForStudentClass: number
  * 绝不替使用者编一个"看起来合理"的到期日(编出来的到期日会直接变成催缴文案里的日期)。
  *
  * 两条确定性要求:
- *  ① 金额摊派必须**逐期相加恰好等于总额**(整数元,余数给末期) —— 摊完少 1 元,
- *     末期永远"差一点缴清",而那 1 元会一直挂在欠费里。
+ *  ① 金额摊派必须**逐期相加恰好等于总额**(按分计算,余数给末期) —— 摊完少 1 分,
+ *     末期永远"差一点缴清",而那 1 分会一直挂在欠费里。
  *  ② 月末钳制:1/31 起按月推,2 月没有 31 日 ⇒ 落到当月最后一天,
  *     不得产出 `2026-02-31` 这种能被字符串比较排序、却永远 parse 不出的日期。
  */
@@ -325,7 +333,16 @@ export function buildSchedulePlan(
 ): Array<{ periodLabel: string; dueDate: string; amountDue: number }> | null {
   const { periodCount, amountTotal, firstDueDate, cycle } = input
   if (!Number.isInteger(periodCount) || periodCount < 1) return null
-  if (!Number.isInteger(amountTotal) || amountTotal < 0) return null
+  // 金额按“分”计算，允许两位小数；超过两位或越界一律拒绝，不静默四舍五入。
+  const totalCents = Math.round(amountTotal * 100)
+  if (
+    !Number.isFinite(amountTotal) ||
+    amountTotal < 0 ||
+    !Number.isSafeInteger(totalCents) ||
+    Math.abs(amountTotal * 100 - totalCents) > 1e-6
+  ) {
+    return null
+  }
   if (!ISO_DATE_RE.test(firstDueDate)) return null
   if (Number.isNaN(Date.parse(`${firstDueDate}T00:00:00Z`))) return null
   if (cycle !== 'once' && cycle !== 'monthly' && cycle !== 'termly') return null
@@ -337,16 +354,17 @@ export function buildSchedulePlan(
   if (cycle === 'termly' && (!Number.isInteger(stepMonths) || stepMonths < 1)) return null
 
   // 摊派:基础值 × (n-1) + 末期(带余数) = 总额,逐分不差
-  const base = Math.floor(amountTotal / periodCount)
-  const last = amountTotal - base * (periodCount - 1)
+  const baseCents = Math.floor(totalCents / periodCount)
+  const lastCents = totalCents - baseCents * (periodCount - 1)
   const out: Array<{ periodLabel: string; dueDate: string; amountDue: number }> = []
   for (let i = 0; i < periodCount; i++) {
     const dueDate = i === 0 ? firstDueDate : addMonthsClamped(firstDueDate, stepMonths * i)
     if (!dueDate) return null
+    const cents = i === periodCount - 1 ? lastCents : baseCents
     out.push({
       periodLabel: periodCount === 1 ? '全额' : `第 ${i + 1}/${periodCount} 期`,
       dueDate,
-      amountDue: i === periodCount - 1 ? last : base,
+      amountDue: cents / 100,
     })
   }
   return out

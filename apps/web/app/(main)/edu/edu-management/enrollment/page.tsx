@@ -676,6 +676,7 @@ function EnrollmentDialog({
               <Input
                 type="number"
                 min={0}
+                step="0.01"
                 value={form.totalFee}
                 onChange={(e) => update('totalFee', Number(e.target.value))}
                 placeholder="0"
@@ -686,6 +687,7 @@ function EnrollmentDialog({
               <Input
                 type="number"
                 min={0}
+                step="0.01"
                 value={form.paidAmount}
                 onChange={(e) => update('paidAmount', Number(e.target.value))}
                 placeholder="0"

@@ -256,6 +256,7 @@ def test_result_to_dict_basic():
     assert d["intent"]["needs_tool"] is True
     assert d["tool_calls"][0]["tool"] == "search_codebase"
     assert d["tool_calls"][0]["ok"] is True
+    assert d["tool_calls"][0]["result"]["ok"] is True
     assert d["final_response"] == "answer"
     assert d["iterations"] == 1
     assert d["stub"] is True

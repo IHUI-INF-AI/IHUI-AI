@@ -1,0 +1,754 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+"""总管智能体 · `master_memory` 工具（P3-06 / R3）。
+
+用户作用域走四层记忆服务；团队作用域走 `apps/api` 的 `/api/team-memory`
+（短期内部票 scope=team-memory），权限由 API 统一按团队成员/管理员判定。
+`agent` 作用域仍明确拒绝：v2 的 `agent_memory.py` 只是进程内缓存，不是长期 DB 权威。
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+TOOL_NAME = "master_memory"
+
+ACTION_VALUES = ["memory_search", "memory_write", "memory_forget", "project_brief"]
+TEAM_KINDS = frozenset({"decision", "convention", "pitfall", "fingerprint", "fact"})
+
+# 项目作用域只读文件的硬白名单:不跑任意 glob,不读 .env / 密钥 / node_modules。
+_PROJECT_BRIEF_FILES = (
+    "AGENTS.md",
+    "README.md",
+    "PROJECT_PLAN.md",
+    "package.json",
+    "pnpm-workspace.yaml",
+)
+_PROJECT_SCAN_SKIP_DIRS = frozenset(
+    {
+        ".git",
+        ".next",
+        ".turbo",
+        "node_modules",
+        "dist",
+        "build",
+        "coverage",
+        ".venv",
+        "__pycache__",
+        ".ihui-agent",
+    }
+)
+_PROJECT_SCAN_SUFFIXES = frozenset(
+    {
+        ".md",
+        ".txt",
+        ".json",
+        ".yaml",
+        ".yml",
+        ".toml",
+        ".ts",
+        ".tsx",
+        ".js",
+        ".jsx",
+        ".py",
+        ".sql",
+        ".css",
+        ".html",
+    }
+)
+_PROJECT_BRIEF_MAX_CHARS = 1600
+_PROJECT_SCAN_MAX_FILES = 400
+_PROJECT_SCAN_MAX_BYTES = 256 * 1024
+_PROJECT_SEARCH_MAX_RESULTS = 20
+
+INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["action"],
+    "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": ACTION_VALUES},
+        "query": {"type": "string", "maxLength": 500},
+        "scope": {
+            "type": "string",
+            "enum": ["user", "team", "project", "agent"],
+            "default": "user",
+        },
+        "scopeId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "团队作用域必填：团队 UUID 或共享 workspace key",
+        },
+        "projectPath": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "项目作用域必填：项目绝对路径（必须在 MASTER_PROJECT_ROOTS 白名单内）",
+        },
+        "project": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "projectPath 的别名，二选一",
+        },
+        "kind": {
+            "type": "string",
+            "enum": [
+                "preference",
+                "fact",
+                "event",
+                "skill",
+                "relationship",
+                "decision",
+                "convention",
+                "pitfall",
+                "fingerprint",
+            ],
+        },
+        "tags": {
+            "type": "array",
+            "items": {"type": "string", "maxLength": 64},
+            "maxItems": 30,
+        },
+        "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
+        "content": {"type": "string", "maxLength": 4000},
+        "summary": {"type": "string", "maxLength": 200},
+        "importance": {"type": "number", "minimum": 0, "maximum": 1},
+        "source": {"type": "string", "maxLength": 200},
+        "memoryId": {"type": "string"},
+        "reason": {"type": "string", "maxLength": 500},
+    },
+}
+
+DESCRIPTION = (
+    "检索、写入、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
+    "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
+    "可读项目白名单文件（AGENTS.md/README.md/PROJECT_PLAN.md/package.json/"
+    "pnpm-workspace.yaml）并在项目内检索，写入落在当前用户的 project 记忆，路径必须在 "
+    "MASTER_PROJECT_ROOTS 白名单内。project_brief 直接返回项目摘要，不改任何文件。"
+    "只在明确“记住”或稳定偏好时写；一次性任务、日程、提醒、订阅不写。"
+    "agent 作用域未接：进程内记忆不是长期权威，不假装持久化。"
+)
+
+
+class MemoryToolError(Exception):
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        retryable: bool = False,
+        details: dict[str, Any] | None = None,
+        suggestion: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.retryable = retryable
+        self.details = details or {}
+        self.suggestion = suggestion
+
+
+def _api_base_url() -> str:
+    override = os.environ.get("API_INTERNAL_BASE_URL", "").strip()
+    if override:
+        return override.rstrip("/")
+    from ...core.config import settings
+
+    return str(getattr(settings, "api_service_url", "http://localhost:8802")).rstrip("/")
+
+
+def _legacy_secret() -> str:
+    return (
+        os.environ.get("AI_CALLBACK_SECRET", "").strip()
+        or os.environ.get("INTERNAL_SERVICE_TOKEN", "").strip()
+    )
+
+
+def _project_roots() -> list[Path]:
+    """项目白名单根。
+
+    `MASTER_PROJECT_ROOTS` 用系统路径分隔符（Windows `;` / Linux `:`）声明；
+    未声明时给本机常见根兜底，仍逐条 `resolve()` 后比对，不做字符串前缀匹配。
+    """
+    raw = os.environ.get("MASTER_PROJECT_ROOTS", "").strip()
+    candidates: list[str] = []
+    if raw:
+        candidates.extend(part for part in raw.split(os.pathsep) if part.strip())
+    else:
+        candidates.extend(
+            [
+                str(Path.cwd()),
+                str(Path.home() / "ma-api"),
+                str(Path.home() / "IHUI-AI-closeout"),
+                r"C:\IHUI-AI",
+                r"D:\IHUI-Work\ma-api",
+                r"D:\IHUI-Work",
+            ]
+        )
+    roots: list[Path] = []
+    seen: set[str] = set()
+    for item in candidates:
+        try:
+            resolved = Path(item).expanduser().resolve()
+        except (OSError, RuntimeError):
+            continue
+        key = str(resolved).lower() if os.name == "nt" else str(resolved)
+        if key in seen or not resolved.is_dir():
+            continue
+        seen.add(key)
+        roots.append(resolved)
+    return roots
+
+
+def _resolve_project_path(arguments: dict[str, Any]) -> Path:
+    raw = str(arguments.get("projectPath") or arguments.get("project") or "").strip()
+    if not raw:
+        raise MemoryToolError(
+            "MEMORY_PROJECT_PATH_REQUIRED",
+            "project 作用域需要 projectPath（项目绝对路径）",
+        )
+    try:
+        target = Path(raw).expanduser().resolve()
+    except (OSError, RuntimeError) as error:
+        raise MemoryToolError(
+            "MEMORY_PROJECT_PATH_INVALID",
+            f"项目路径无法解析: {error}",
+            details={"projectPath": raw},
+        ) from error
+    if not target.is_dir():
+        raise MemoryToolError(
+            "MEMORY_PROJECT_NOT_FOUND",
+            "项目路径不存在或不是目录",
+            details={"projectPath": str(target)},
+        )
+    roots = _project_roots()
+    if not any(target == root or root in target.parents for root in roots):
+        raise MemoryToolError(
+            "MEMORY_PROJECT_FORBIDDEN",
+            "项目路径不在白名单根内，拒绝读取",
+            details={
+                "projectPath": str(target),
+                "allowedRoots": [str(root) for root in roots],
+            },
+            suggestion="把项目根加进 MASTER_PROJECT_ROOTS 后再试",
+        )
+    return target
+
+
+def _read_text_limited(path: Path, limit: int = _PROJECT_BRIEF_MAX_CHARS) -> str:
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    text = raw.strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit].rstrip() + "\n…（已截断）"
+
+
+def _git_snapshot(project: Path) -> dict[str, str]:
+    """只跑只读 git 命令；超时/未安装一律返回空，不把失败当项目事实。"""
+    try:
+        branch = subprocess.run(
+            ["git", "-C", str(project), "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        head = subprocess.run(
+            ["git", "-C", str(project), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    snapshot: dict[str, str] = {}
+    if branch.returncode == 0 and branch.stdout.strip():
+        snapshot["branch"] = branch.stdout.strip()
+    if head.returncode == 0 and head.stdout.strip():
+        snapshot["head"] = head.stdout.strip()
+    return snapshot
+
+
+def _package_summary(project: Path) -> dict[str, Any]:
+    path = project / "package.json"
+    if not path.is_file():
+        return {}
+    try:
+        import json
+
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    scripts = data.get("scripts")
+    return {
+        "name": str(data.get("name") or ""),
+        "version": str(data.get("version") or ""),
+        "scripts": sorted(scripts.keys())[:20] if isinstance(scripts, dict) else [],
+    }
+
+
+def _plan_summary(project: Path) -> dict[str, Any]:
+    path = project / "PROJECT_PLAN.md"
+    if not path.is_file():
+        return {}
+    text = _read_text_limited(path, 200_000)
+    open_tasks: list[str] = []
+    closed = 0
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- [ ]"):
+            open_tasks.append(stripped[5:].strip()[:160])
+        elif stripped.startswith("- [x]") or stripped.startswith("- [X]"):
+            closed += 1
+    return {
+        "openCount": len(open_tasks),
+        "closedCount": closed,
+        "openTasks": open_tasks[:12],
+    }
+
+
+def _project_brief(project: Path) -> dict[str, Any]:
+    sections: list[str] = [f"项目：{project.name}", f"路径：{project}"]
+    git = _git_snapshot(project)
+    if git:
+        sections.append(
+            f"Git：{git.get('branch', '未知分支')} @ {(git.get('head') or '')[:12]}"
+        )
+    package = _package_summary(project)
+    if package:
+        sections.append(
+            f"包：{package.get('name') or '未命名'} {package.get('version') or ''}".strip()
+        )
+        if package.get("scripts"):
+            sections.append("可用脚本：" + "、".join(package["scripts"]))
+    plan = _plan_summary(project)
+    if plan:
+        sections.append(
+            f"计划：未完成 {plan['openCount']} 条，已完成 {plan['closedCount']} 条"
+        )
+        if plan["openTasks"]:
+            sections.append("未完成摘录：\n" + "\n".join(f"- {item}" for item in plan["openTasks"]))
+    for filename in _PROJECT_BRIEF_FILES:
+        path = project / filename
+        if filename in {"package.json", "PROJECT_PLAN.md"} or not path.is_file():
+            continue
+        text = _read_text_limited(path)
+        if text:
+            sections.append(f"## {filename}\n{text}")
+    try:
+        dirs = sorted(
+            item.name
+            for item in project.iterdir()
+            if item.is_dir() and item.name not in _PROJECT_SCAN_SKIP_DIRS
+        )[:20]
+    except OSError:
+        dirs = []
+    if dirs:
+        sections.append("顶层目录：" + "、".join(dirs))
+    return {
+        "project": str(project),
+        "name": project.name,
+        "git": git,
+        "package": package,
+        "plan": plan,
+        "brief": "\n\n".join(sections),
+        "sources": [str(project / name) for name in _PROJECT_BRIEF_FILES if (project / name).is_file()],
+    }
+
+
+def _project_search(project: Path, query: str, limit: int) -> list[dict[str, Any]]:
+    needle = query.casefold()
+    results: list[dict[str, Any]] = []
+    scanned = 0
+    for root, dirs, files in os.walk(project):
+        dirs[:] = [name for name in dirs if name not in _PROJECT_SCAN_SKIP_DIRS]
+        if len(results) >= limit or scanned >= _PROJECT_SCAN_MAX_FILES:
+            break
+        for filename in files:
+            if len(results) >= limit or scanned >= _PROJECT_SCAN_MAX_FILES:
+                break
+            path = Path(root) / filename
+            if path.suffix.lower() not in _PROJECT_SCAN_SUFFIXES:
+                continue
+            try:
+                if path.stat().st_size > _PROJECT_SCAN_MAX_BYTES:
+                    continue
+            except OSError:
+                continue
+            scanned += 1
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for line_no, line in enumerate(text.splitlines(), start=1):
+                if needle in line.casefold():
+                    results.append(
+                        {
+                            "file": path.relative_to(project).as_posix(),
+                            "line": line_no,
+                            "snippet": line.strip()[:300],
+                        }
+                    )
+                    if len(results) >= limit:
+                        break
+    return results
+
+
+class MasterMemoryTool:
+    name = TOOL_NAME
+    description = DESCRIPTION
+    input_schema = INPUT_SCHEMA
+
+    def __init__(
+        self,
+        service: Any | None = None,
+        *,
+        base_url: str | None = None,
+        transport: Any | None = None,
+    ) -> None:
+        self._service = service
+        self._base_url = (base_url or _api_base_url()).rstrip("/")
+        self._transport = transport
+
+    def _memory_service(self) -> Any:
+        if self._service is None:
+            from ..memory_service import memory_service
+
+            self._service = memory_service
+        return self._service
+
+    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        request_id = f"req_{uuid.uuid4().hex[:12]}"
+        started = time.monotonic()
+
+        def envelope(data: Any = None, error: MemoryToolError | None = None) -> dict[str, Any]:
+            body: dict[str, Any] = {
+                "action": str(arguments.get("action") or ""),
+                "meta": {
+                    "requestId": request_id,
+                    "durationMs": round((time.monotonic() - started) * 1000, 2),
+                },
+            }
+            if error is not None:
+                body["ok"] = False
+                body["error"] = {
+                    "code": error.code,
+                    "message": error.message,
+                    "retryable": error.retryable,
+                    "details": error.details,
+                    **({"suggestion": error.suggestion} if error.suggestion else {}),
+                }
+            else:
+                body["ok"] = True
+                body["data"] = data
+            return body
+
+        try:
+            action, data = await self._dispatch(arguments, user_id=user_id)
+        except MemoryToolError as error:
+            return envelope(error=error)
+        except Exception as error:  # noqa: BLE001 -- 工具永不抛裸异常
+            return envelope(
+                error=MemoryToolError(
+                    "MEMORY_UNAVAILABLE",
+                    f"记忆服务不可用: {error}",
+                    retryable=True,
+                )
+            )
+        return envelope(data)
+
+    async def _dispatch(self, arguments: dict[str, Any], *, user_id: str) -> tuple[str, Any]:
+        action = str(arguments.get("action") or "").strip()
+        if action not in ACTION_VALUES:
+            raise MemoryToolError("AGENT_ACTION_INVALID", f"未知 action: {action!r}")
+        scope = str(arguments.get("scope") or "user")
+        if action == "project_brief":
+            project = _resolve_project_path(arguments)
+            return action, _project_brief(project)
+        if scope == "agent":
+            raise MemoryToolError(
+                "MEMORY_SCOPE_UNSUPPORTED",
+                "agent 作用域未接：进程内 agent_memory 不是长期权威",
+                suggestion="要长期保留请用 user / team / project 作用域",
+            )
+        if scope == "project":
+            return await self._project_dispatch(action, arguments, user_id=user_id)
+        if scope == "team":
+            return await self._team_dispatch(action, arguments, user_id=user_id)
+        if scope != "user":
+            raise MemoryToolError("MEMORY_SCOPE_UNSUPPORTED", f"未知作用域: {scope!r}")
+
+        service = self._memory_service()
+        if action == "memory_search":
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                raise MemoryToolError("MEMORY_QUERY_REQUIRED", "memory_search 需要 query")
+            rows = await service.recall(
+                user_id,
+                query,
+                top_k=int(arguments.get("limit") or 5),
+            )
+            return action, {"items": rows}
+
+        if action == "memory_write":
+            content = str(arguments.get("content") or "").strip()
+            if not content:
+                raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_write 需要 content")
+            metadata = {
+                "kind": arguments.get("kind") or "fact",
+                "source": arguments.get("source"),
+            }
+            row = await service.save(
+                user_id=user_id,
+                content=content,
+                layer="semantic",
+                summary=arguments.get("summary"),
+                importance_score=arguments.get("importance"),
+                metadata=metadata,
+            )
+            return action, row
+
+        memory_id = str(arguments.get("memoryId") or "").strip()
+        if not memory_id:
+            raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        deleted = await service.delete_semantic(user_id, memory_id)
+        if not deleted:
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在或不属于当前用户",
+                details={"memoryId": memory_id},
+            )
+        return action, {"memoryId": memory_id, "status": "deleted"}
+
+    # ── 项目作用域：项目现场只读 + 当前用户的 project 记忆 ──
+
+    async def _project_dispatch(
+        self, action: str, arguments: dict[str, Any], *, user_id: str
+    ) -> tuple[str, Any]:
+        project = _resolve_project_path(arguments)
+        project_key = str(project)
+        service = self._memory_service()
+
+        if action == "memory_search":
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                raise MemoryToolError("MEMORY_QUERY_REQUIRED", "memory_search 需要 query")
+            source = str(arguments.get("source") or "files").strip().lower()
+            if source == "memory":
+                rows = await service.recall(
+                    user_id, query, top_k=max(int(arguments.get("limit") or 5) * 4, 10)
+                )
+                items: list[dict[str, Any]] = []
+                for row in rows:
+                    entry = row.get("entry") if isinstance(row, dict) else None
+                    metadata = (entry or {}).get("metadata") if isinstance(entry, dict) else None
+                    if not isinstance(metadata, dict):
+                        continue
+                    if metadata.get("scope") != "project":
+                        continue
+                    if str(metadata.get("project") or "") != project_key:
+                        continue
+                    items.append(row)
+                    if len(items) >= int(arguments.get("limit") or 5):
+                        break
+                return action, {"items": items, "project": project_key, "source": "memory"}
+            limit = max(1, min(int(arguments.get("limit") or 5), _PROJECT_SEARCH_MAX_RESULTS))
+            hits = _project_search(project, query, limit)
+            return action, {
+                "items": hits,
+                "project": project_key,
+                "source": "files",
+                "query": query,
+            }
+
+        if action == "memory_write":
+            content = str(arguments.get("content") or "").strip()
+            if not content:
+                raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_write 需要 content")
+            metadata = {
+                "kind": arguments.get("kind") or "fact",
+                "scope": "project",
+                "project": project_key,
+                "source": arguments.get("source"),
+            }
+            row = await service.save(
+                user_id=user_id,
+                content=content,
+                layer="semantic",
+                summary=arguments.get("summary"),
+                importance_score=arguments.get("importance"),
+                metadata=metadata,
+            )
+            return action, {"item": row, "project": project_key, "scope": "project"}
+
+        memory_id = str(arguments.get("memoryId") or "").strip()
+        if not memory_id:
+            raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        deleted = await service.delete_semantic(user_id, memory_id)
+        if not deleted:
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在或不属于当前用户",
+                details={"memoryId": memory_id, "project": project_key},
+            )
+        return action, {"memoryId": memory_id, "status": "deleted", "project": project_key}
+
+    # ── 团队作用域：apps/api /api/team-memory（内部票 scope=team-memory） ──
+
+    async def _team_dispatch(
+        self, action: str, arguments: dict[str, Any], *, user_id: str
+    ) -> tuple[str, Any]:
+        scope_id = str(arguments.get("scopeId") or "").strip()
+        if not scope_id:
+            raise MemoryToolError(
+                "MEMORY_SCOPE_ID_REQUIRED",
+                "team 作用域需要 scopeId（团队 UUID 或共享 workspace key）",
+            )
+
+        if action == "memory_search":
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                raise MemoryToolError("MEMORY_QUERY_REQUIRED", "memory_search 需要 query")
+            kind = arguments.get("kind")
+            if kind is not None and kind not in TEAM_KINDS:
+                raise MemoryToolError(
+                    "MEMORY_KIND_UNSUPPORTED",
+                    f"团队记忆不支持 kind={kind!r}",
+                    details={"allowedKinds": sorted(TEAM_KINDS)},
+                )
+            params: dict[str, Any] = {
+                "scopeId": scope_id,
+                "keyword": query,
+                "limit": int(arguments.get("limit") or 5),
+            }
+            if kind:
+                params["kind"] = kind
+            body = await self._team_request("GET", "/api/team-memory", user_id=user_id, params=params)
+            rows = body.get("data")
+            if not isinstance(rows, list):
+                raise MemoryToolError("MEMORY_UNAVAILABLE", "团队记忆响应缺少数组 data")
+            return action, {"items": rows, "scopeId": scope_id}
+
+        if action == "memory_write":
+            content = str(arguments.get("content") or "").strip()
+            if not content:
+                raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_write 需要 content")
+            kind = str(arguments.get("kind") or "decision")
+            if kind not in TEAM_KINDS:
+                raise MemoryToolError(
+                    "MEMORY_KIND_UNSUPPORTED",
+                    f"团队记忆不支持 kind={kind!r}",
+                    details={"allowedKinds": sorted(TEAM_KINDS)},
+                    suggestion="团队记忆只收 decision/convention/pitfall/fingerprint",
+                )
+            title = str(arguments.get("summary") or "").strip() or content[:120]
+            tags = arguments.get("tags")
+            if not isinstance(tags, list):
+                tags = []
+            payload = {
+                "scopeId": scope_id,
+                "kind": kind,
+                "title": title[:300],
+                "content": content,
+                "tags": [str(tag)[:64] for tag in tags][:30],
+            }
+            body = await self._team_request(
+                "POST", "/api/team-memory", user_id=user_id, json=payload
+            )
+            return action, {"item": body.get("data"), "scopeId": scope_id}
+
+        memory_id = str(arguments.get("memoryId") or "").strip()
+        if not memory_id:
+            raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        await self._team_request(
+            "DELETE", f"/api/team-memory/{memory_id}", user_id=user_id
+        )
+        return action, {"memoryId": memory_id, "status": "deleted", "scopeId": scope_id}
+
+    async def _team_request(
+        self,
+        method: str,
+        path: str,
+        *,
+        user_id: str,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        import httpx
+
+        from ...core.internal_ticket import (
+            InternalServiceCredentialError,
+            internal_service_headers,
+        )
+
+        try:
+            headers = internal_service_headers(
+                user_id,
+                "team-memory",
+                legacy_token=_legacy_secret(),
+            )
+        except InternalServiceCredentialError as error:
+            raise MemoryToolError(
+                "MEMORY_UNAVAILABLE",
+                f"内部服务凭据不可用: {error}",
+                retryable=True,
+            ) from error
+        try:
+            async with httpx.AsyncClient(timeout=15.0, transport=self._transport) as client:
+                response = await client.request(
+                    method,
+                    f"{self._base_url}{path}",
+                    headers=headers,
+                    params=params,
+                    json=json,
+                )
+        except httpx.HTTPError as error:
+            raise MemoryToolError(
+                "MEMORY_UNAVAILABLE",
+                f"团队记忆请求失败: {error}",
+                retryable=True,
+            ) from error
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise MemoryToolError(
+                "MEMORY_UNAVAILABLE",
+                f"团队记忆响应不是 JSON (HTTP {response.status_code})",
+                retryable=response.status_code >= 500,
+            ) from error
+        if response.status_code == 404:
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                str(body.get("message") or "团队记忆不存在或无权限"),
+                details={"httpStatus": 404},
+            )
+        if response.status_code == 403:
+            raise MemoryToolError(
+                "MEMORY_SCOPE_FORBIDDEN",
+                str(body.get("message") or "无权访问该团队作用域"),
+                details={"httpStatus": 403},
+            )
+        if response.status_code >= 400 or body.get("code") != 0:
+            raise MemoryToolError(
+                str(body.get("errorCode") or "MEMORY_UNAVAILABLE"),
+                str(body.get("message") or f"团队记忆请求失败 HTTP {response.status_code}"),
+                retryable=response.status_code >= 500,
+                details={"httpStatus": response.status_code},
+            )
+        if not isinstance(body, dict):
+            raise MemoryToolError("MEMORY_UNAVAILABLE", "团队记忆响应不是对象")
+        return body
+
+
+master_memory_tool = MasterMemoryTool()
+

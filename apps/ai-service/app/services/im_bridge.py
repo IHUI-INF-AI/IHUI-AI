@@ -54,6 +54,12 @@ _INBOUND_KEY_PREFIX = "im:inbound:"
 # 死信 key 前缀(见模块 docstring:必须落在 SCAN 匹配面之外)
 _DEAD_KEY_PREFIX = "im:bridge:dead:"
 
+# 总管绑定 key 前缀(与 apps/api im-gateway 的 master-binding 路由同源)
+_MASTER_BINDING_PREFIX = "im:master:bind:"
+
+_MASTER_ON_COMMANDS = frozenset({"/master", "/master on", "绑定总管", "master on"})
+_MASTER_OFF_COMMANDS = frozenset({"/master off", "解绑总管", "master off"})
+
 # SCAN 批次大小(每次扫描 key 数量)
 _SCAN_COUNT = 100
 
@@ -522,6 +528,98 @@ class ImBridgeService:
         return sum(self._metrics.get(name, 0) for name in self._UNREADABLE_METRICS)
 
     # ------------------------------------------------------------------
+    # 总管路由（IM 里绑定后走总管人格与五件套工具）
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _binding_key(user_id: str, platform: str, chat_id: str) -> str:
+        return f"{_MASTER_BINDING_PREFIX}{user_id}:{platform}:{chat_id}"
+
+    async def _is_master_bound(self, user_id: str, platform: str, chat_id: str) -> bool:
+        if self._redis is None:
+            return False
+        try:
+            return bool(
+                await self._redis.get(self._binding_key(user_id, platform, chat_id))
+            )
+        except Exception as error:  # noqa: BLE001 -- 读不到绑定按未绑定处理，仍走原 LLM
+            logger.warning("[ImBridge] 读取总管绑定失败: %s", error)
+            return False
+
+    async def _send_text(
+        self, user_id: str, platform: str, chat_id: str, text: str
+    ) -> bool:
+        """发一条纯文本到 IM；返回是否确认送达。与主回复共用同一发送出口。"""
+        send_url = f"{settings.api_service_url}/api/im-gateway/send"
+        payload: dict[str, Any] = {
+            "platform": platform,
+            "chatId": chat_id,
+            "messageType": "text",
+            "text": text,
+        }
+        has_credential = bool(settings.ai_callback_secret or jwt_secret_for_ticket())
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        headers.update(
+            internal_service_headers(
+                user_id if has_credential else "",
+                "im-bridge",
+                legacy_token=settings.ai_callback_secret,
+            )
+        )
+        try:
+            from .api_client import get_api_client
+
+            response = await get_api_client().post(send_url, json=payload, headers=headers)
+        except Exception as error:  # noqa: BLE001
+            logger.warning("[ImBridge] 发送 IM 文本失败: %s", error)
+            return False
+        if response.status_code >= 400:
+            logger.warning(
+                "[ImBridge] 发送 IM 文本返回 %d: %s",
+                response.status_code,
+                response.text[:200],
+            )
+            return False
+        return True
+
+    async def _handle_master_message(
+        self, user_id: str, platform: str, chat_id: str, text: str
+    ) -> bool:
+        """绑定后走总管：固定人格 + MASTER_TOOL_NAMES，session 按 chat 隔离。"""
+        from ..agents.master_profile import MASTER_TOOL_NAMES, build_master_system_prompt
+        from .conversation import conversation_service
+
+        try:
+            result = await asyncio.wait_for(
+                conversation_service.chat(
+                    text,
+                    # conversation.chat 的复合键首段必须是票据主体；否则会被判成冒用他人会话。
+                    session_id=f"{user_id}:im-master:{platform}:{chat_id}",
+                    system_prompt=build_master_system_prompt(),
+                    allowed_tools=list(MASTER_TOOL_NAMES),
+                    max_iterations=6,
+                    user_id=user_id,
+                ),
+                timeout=180.0,
+            )
+        except TimeoutError:
+            logger.warning("[ImBridge] 总管回复超时(platform=%s, chat=%s)", platform, chat_id)
+            await self._send_text(
+                user_id, platform, chat_id, "这次处理超时了，任务还在后台跑；稍后可以让我查运行状态。"
+            )
+            return False
+        except Exception as error:  # noqa: BLE001 -- 总管链路失败要回一句人话，不能静默
+            logger.warning("[ImBridge] 总管回复失败: %s", error)
+            await self._send_text(
+                user_id, platform, chat_id, f"总管这次没跑通：{type(error).__name__}: {str(error)[:160]}"
+            )
+            return False
+        reply = (result.final_response or "").strip()
+        if not reply:
+            reply = "这次没有生成可回复的内容；你可以让我先查一下运行状态。"
+        return await self._send_text(user_id, platform, chat_id, reply[:1800])
+
+    # ------------------------------------------------------------------
     # 消息处理
     # ------------------------------------------------------------------
 
@@ -563,6 +661,43 @@ class ImBridgeService:
                 self._metrics.get("skipped_unanswered", 0),
             )
             return True
+
+        command = str(text).strip().casefold()
+        binding_key = self._binding_key(user_id, platform, chat_id)
+        if command in _MASTER_ON_COMMANDS:
+            if self._redis is None:
+                await self._send_text(
+                    user_id, platform, chat_id, "本实例暂未连接 Redis，绑定总管不可用。"
+                )
+                return False
+            try:
+                await self._redis.set(binding_key, "1")
+            except Exception as error:  # noqa: BLE001
+                logger.warning("[ImBridge] 写总管绑定失败: %s", error)
+                await self._send_text(user_id, platform, chat_id, "绑定没写成功，稍后再试。")
+                return False
+            await self._send_text(
+                user_id,
+                platform,
+                chat_id,
+                "已绑定总管。接下来这个会话直接派活、查运行、要交付物；发「/master off」解绑。",
+            )
+            return True
+        if command in _MASTER_OFF_COMMANDS:
+            if self._redis is not None:
+                try:
+                    await self._redis.delete(binding_key)
+                except Exception as error:  # noqa: BLE001
+                    logger.warning("[ImBridge] 删除总管绑定失败: %s", error)
+                    await self._send_text(user_id, platform, chat_id, "解绑没成功，稍后再试。")
+                    return False
+            await self._send_text(
+                user_id, platform, chat_id, "已解绑总管，这个会话回到普通助手。"
+            )
+            return True
+
+        if await self._is_master_bound(user_id, platform, chat_id):
+            return await self._handle_master_message(user_id, platform, chat_id, text)
 
         # 3. 调 LLM 生成回复(延迟 import 避免顶部 import 触发 litellm 重加载)
         # 用项目 llm_gateway:自动 stub 降级 + provider 路由 + fallback 容错

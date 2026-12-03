@@ -63,17 +63,23 @@ from .hr_ops_tools import (
 )
 from .hr_tools import (
     HR_INSURANCE_READINESS_DESCRIPTION,
+    HR_IMPORT_OPS_DESCRIPTION,
     HR_MY_ATTENDANCE_DESCRIPTION,
     HR_MY_LEAVES_DESCRIPTION,
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
+    HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+    HR_SETTLE_OPS_DESCRIPTION,
+    hr_import_ops,
     hr_insurance_readiness,
     hr_my_attendance,
     hr_my_leaves,
     hr_my_payroll,
     hr_my_payroll_periods,
+    hr_org_ops,
     hr_payroll_calc,
+    hr_settle_ops,
 )
 from .init_agents_md import init_agents_md
 from .knowledge_tools import search_knowledge
@@ -139,6 +145,9 @@ __all__ = [
     "hr_my_leaves",
     "hr_payroll_calc",
     "hr_insurance_readiness",
+    "hr_org_ops",
+    "hr_import_ops",
+    "hr_settle_ops",
     "finance_ledger_ops",
     "finance_tax_ops",
     "hr_lifecycle_ops",

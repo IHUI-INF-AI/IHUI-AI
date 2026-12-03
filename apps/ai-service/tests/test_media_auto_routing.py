@@ -310,11 +310,18 @@ class TestImageRuntimeFailover:
 
 
 class TestTtsEngineChain:
-    def test_chain_only_edge(self):
+    def test_chain_only_edge(self, monkeypatch):
+        monkeypatch.delenv("STEPFUN_API_KEY", raising=False)
         assert _tts_engine_chain("auto", "") == ["edge"]
 
-    def test_explicit_engine_single(self):
+    def test_auto_includes_stepfun_when_key_present(self, monkeypatch):
+        monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
+        assert _tts_engine_chain("auto", "") == ["edge", "stepfun"]
+
+    def test_explicit_engine_single(self, monkeypatch):
+        monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
         assert _tts_engine_chain("edge", "") == ["edge"]
+        assert _tts_engine_chain("stepfun", "") == ["stepfun"]
 
 
 class TestTtsRuntime:
@@ -331,6 +338,8 @@ class TestTtsRuntime:
         assert out["audio_url"].startswith("data:audio/mpeg;base64,")
 
     async def test_edge_failure_aggregated(self, monkeypatch):
+        monkeypatch.delenv("STEPFUN_API_KEY", raising=False)
+
         async def _fake_once(engine, text, arguments):
             return b"", "", "", "edge-tts", {
                 "ok": False, "provider": "edge-tts",
@@ -341,6 +350,23 @@ class TestTtsRuntime:
         out = await _tool_voice_tts({"text": "你好"})
         assert out["ok"] is False
         assert out["errorCode"] == "ENGINE_ERROR"
+
+    async def test_stepfun_fallback_after_edge_failure(self, monkeypatch):
+        monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
+
+        async def _fake_once(engine, text, arguments):
+            if engine == "edge":
+                return b"", "", "", "edge-tts", {
+                    "ok": False, "provider": "edge-tts",
+                    "error": "edge blocked", "errorCode": "ENGINE_ERROR", "audio_url": None,
+                }
+            return b"audio-bytes", "audio/mpeg", "cixingnansheng", "stepfun", None
+
+        monkeypatch.setattr(mcp_server, "_tts_once", _fake_once)
+        out = await _tool_voice_tts({"text": "你好"})
+        assert out["ok"] is True
+        assert out["provider"] == "stepfun"
+        assert out["engine"] == "stepfun"
 
     async def test_unknown_engine_rejected(self):
         out = await _tool_voice_tts({"text": "你好", "engine": "azure"})

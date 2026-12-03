@@ -1839,10 +1839,18 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               items: {
                 type: 'object',
                 properties: {
-                  role: { type: 'string', enum: ['system', 'user', 'assistant'] },
-                  content: { type: 'string' },
+                  // 2026-12-01:Trae 工具回环必须接受 tool 角色与 assistant.tool_calls;
+                  // 这份 JSON Schema 在 Zod 之前执行,枚举缺 tool 会直接把第二轮打成 400。
+                  role: {
+                    type: 'string',
+                    enum: ['system', 'user', 'assistant', 'tool', 'developer', 'function'],
+                  },
+                  content: { type: ['string', 'array', 'null'] },
+                  name: { type: 'string' },
+                  tool_call_id: { type: 'string' },
+                  tool_calls: { type: 'array', items: { type: 'object' } },
                 },
-                required: ['role', 'content'],
+                required: ['role'],
               },
             },
             stream: { type: 'boolean' },
@@ -1890,6 +1898,26 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                       properties: {
                         role: { type: 'string' },
                         content: { type: 'string' },
+                        // 2026-12-01:Trae 通道经网关侧工具协议返回 tool_calls / 推理内容;
+                        // 不在这里声明,fast-json-stringify 会把它们整段剥掉。
+                        reasoning_content: { type: 'string' },
+                        tool_calls: {
+                          type: 'array',
+                          items: {
+                            type: 'object',
+                            properties: {
+                              id: { type: 'string' },
+                              type: { type: 'string' },
+                              function: {
+                                type: 'object',
+                                properties: {
+                                  name: { type: 'string' },
+                                  arguments: { type: 'string' },
+                                },
+                              },
+                            },
+                          },
+                        },
                       },
                     },
                     finish_reason: { type: 'string' },

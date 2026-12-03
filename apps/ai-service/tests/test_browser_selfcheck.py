@@ -55,6 +55,27 @@ def _fake_capture_slow(url, viewport, full_page, wait_ms):
 # =============================================================================
 # 1. URL 协议拒绝
 # =============================================================================
+def test_launch_chromium_falls_back_to_local_chrome():
+    """自带 Chromium 未下载时，第二次必须带 channel=chrome 重试。"""
+    calls = []
+
+    class _FakeChromium:
+        def launch(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                raise RuntimeError("Executable doesn't exist")
+            return "browser-handle"
+
+    class _FakePlaywright:
+        chromium = _FakeChromium()
+
+    assert bs._launch_chromium(_FakePlaywright()) == "browser-handle"
+    assert len(calls) == 2
+    assert calls[0].get("channel") is None
+    assert calls[1]["channel"] == "chrome"
+    assert calls[1]["headless"] is True
+
+
 async def test_scheme_rejected_file(monkeypatch):
     """file:// 等非 http/https 协议必须被拒绝,且不触发浏览器。"""
     called = {"n": 0}

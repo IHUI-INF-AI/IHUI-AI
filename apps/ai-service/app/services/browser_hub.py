@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import csv
+import io
 import json
 import os
 import shutil
@@ -321,6 +323,29 @@ _SYSTEM_BROWSER_CANDIDATES = (
     ("PROGRAMFILES(X86)", r"Google\Chrome\Application\chrome.exe"),
     ("LOCALAPPDATA", r"Google\Chrome\Application\chrome.exe"),
 )
+
+
+def _resolve_locator(page: Any, selector: str) -> Any:
+    """把裸 ID 写法(`site-search`)解析成 `#site-search`，其余选择器原样使用。
+
+    模型有时会漏掉 CSS 的 `#`；若直接按标签选择器查会超时 30 秒。这里先
+    用 count() 快速判断同名 ID 是否存在，存在则优先用 ID，不存在再按原样查。
+    """
+    text = str(selector or "").strip()
+    if (
+        text
+        and text[0] not in "#.[:*"
+        and " " not in text
+        and ">" not in text
+        and "[" not in text
+    ):
+        try:
+            id_locator = page.locator("#" + text)
+            if id_locator.count() > 0:
+                return id_locator.first
+        except Exception:  # noqa: BLE001 - 纯探测，失败就回退原选择器
+            pass
+    return page.locator(text).first
 
 
 def _find_chromium_executable() -> str | None:
@@ -982,7 +1007,10 @@ class BrowserSession:
     ) -> None:
         self.session_id = session_id
         self._context = context
-        self._page = page
+        # 一个 BrowserContext 可挂多枚 Page。自动化动作面默认只认当前页；
+        # switch_tab/new_tab/close_tab 在这里换 `_page_index`，不改会话归属。
+        self._pages: list[Page] = [page]
+        self._page_index = 0
         self._executor = executor
         self._main_loop = main_loop
         self._user_agent = user_agent or ""
@@ -1040,6 +1068,15 @@ class BrowserSession:
         self._observability_warned = False
 
     # ---- 内部辅助 ----
+    @property
+    def _page(self) -> Page:
+        """当前活动页；`_pages` 由 tab 动作在 executor 线程维护。"""
+        if not self._pages:
+            raise RuntimeError("浏览器会话没有可用页面")
+        if self._page_index >= len(self._pages):
+            self._page_index = len(self._pages) - 1
+        return self._pages[self._page_index]
+
     async def _run_sync(self, func: Callable[[], _T]) -> _T:
         """在专用 executor 线程运行 sync 函数,返回结果。"""
         loop = asyncio.get_running_loop()
@@ -1283,9 +1320,128 @@ class BrowserSession:
             return self._page.screenshot(type="png", full_page=full_page)
         return await self._run_sync(_sync)
 
+    async def screenshot_selector(self, selector: str, *, timeout: int = 30000) -> bytes:
+        """按 CSS 选择器截取单个元素;失败抛异常,由调用方转成具名错误。"""
+        def _sync() -> bytes:
+            locator = _resolve_locator(self._page, selector)
+            locator.wait_for(state="visible", timeout=timeout)
+            return locator.screenshot(type="png", timeout=timeout)
+
+        return await self._run_sync(_sync)
+
     async def execute_js(self, script: str) -> Any:
         def _sync() -> Any:
             return self._page.evaluate(script)
+        return await self._run_sync(_sync)
+
+    # ---- 标签页 ----
+    def _refresh_pages_sync(self) -> list[Page]:
+        """在 executor 线程刷新 context.pages，保持当前活动页不漂移。"""
+        active = self._page if self._pages else None
+        try:
+            pages = [p for p in self._context.pages if not p.is_closed()]
+        except Exception:  # noqa: BLE001
+            pages = list(self._pages)
+        if not pages:
+            pages = list(self._pages) or ([active] if active is not None else [])
+        self._pages = pages
+        if active is not None and active in pages:
+            self._page_index = pages.index(active)
+        elif self._page_index >= len(pages):
+            self._page_index = max(0, len(pages) - 1)
+        return pages
+
+    @staticmethod
+    def _tab_info(index: int, page: Page) -> dict[str, Any]:
+        try:
+            url = page.url
+        except Exception:  # noqa: BLE001
+            url = ""
+        try:
+            title = page.title()
+        except Exception:  # noqa: BLE001
+            title = ""
+        return {"index": index, "url": url, "title": title}
+
+    async def list_tabs(self) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            pages = self._refresh_pages_sync()
+            return {
+                "ok": True,
+                "total": len(pages),
+                "activeIndex": self._page_index,
+                "tabs": [self._tab_info(i, p) for i, p in enumerate(pages)],
+            }
+
+        return await self._run_sync(_sync)
+
+    async def new_tab(self, url: str | None = None) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            page = self._context.new_page()
+            pages = self._refresh_pages_sync()
+            self._pages = pages
+            self._page_index = pages.index(page) if page in pages else 0
+            if url:
+                page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.bring_to_front()
+            return {
+                "ok": True,
+                "activeIndex": self._page_index,
+                "total": len(pages),
+                **self._tab_info(self._page_index, page),
+            }
+
+        return await self._run_sync(_sync)
+
+    async def switch_tab(self, index: int) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            pages = self._refresh_pages_sync()
+            if index < 0 or index >= len(pages):
+                return {
+                    "ok": False,
+                    "error": f"标签页索引越界: {index},共 {len(pages)} 个",
+                    "errorCode": "TAB_INDEX_OUT_OF_RANGE",
+                    "total": len(pages),
+                }
+            page = pages[index]
+            page.bring_to_front()
+            self._page_index = index
+            return {
+                "ok": True,
+                "activeIndex": index,
+                "total": len(pages),
+                **self._tab_info(index, page),
+            }
+
+        return await self._run_sync(_sync)
+
+    async def close_active_tab(self) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            pages = self._refresh_pages_sync()
+            if len(pages) <= 1:
+                return {
+                    "ok": False,
+                    "error": "只剩一个标签页，不能关闭；关闭会话请用会话关闭动作",
+                    "errorCode": "LAST_TAB",
+                    "total": len(pages),
+                }
+            old_index = self._page_index
+            self._page.close()
+            pages = [
+                p for p in self._context.pages if not p.is_closed()
+            ]
+            self._pages = pages
+            new_index = min(old_index, len(pages) - 1)
+            self._page_index = new_index
+            pages[new_index].bring_to_front()
+            return {
+                "ok": True,
+                "closedIndex": old_index,
+                "activeIndex": new_index,
+                "total": len(pages),
+                **self._tab_info(new_index, pages[new_index]),
+            }
+
         return await self._run_sync(_sync)
 
     # ---- 导航事件监听 ----
@@ -2019,6 +2175,252 @@ class BrowserSession:
                     "text": char,
                 })
         await self._run_sync(_sync)
+
+    # ---- 选择器级动作(本地 agent 回退用) ----
+    async def click_selector(
+        self, selector: str, *, timeout: int = 30000, button: str = "left", click_count: int = 1
+    ) -> dict[str, Any]:
+        """按 CSS 选择器点击元素;失败返回具名错误,不向上抛。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                locator.click(button=button, click_count=max(1, int(click_count)), timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def fill_selector(
+        self, selector: str, text: str, *, timeout: int = 30000, clear: bool = True
+    ) -> dict[str, Any]:
+        """按 CSS 选择器填写输入框;clear=False 时追加到现有值。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                if clear:
+                    locator.fill(text, timeout=timeout)
+                else:
+                    locator.focus(timeout=timeout)
+                    locator.press_sequentially(text, timeout=timeout)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "value": locator.input_value(timeout=timeout),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def hover_selector(self, selector: str, *, timeout: int = 30000) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                locator.hover(timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def scroll_page(
+        self, direction: str, *, amount: int = 300, selector: str | None = None
+    ) -> dict[str, Any]:
+        """滚动页面或把指定元素滚进视口。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                if selector:
+                    locator = _resolve_locator(self._page, selector)
+                    locator.scroll_into_view_if_needed(timeout=30000)
+                step = max(1, int(amount))
+                dx = step if direction == "right" else -step if direction == "left" else 0
+                dy = step if direction == "down" else -step if direction == "up" else 0
+                self._page.mouse.wheel(dx, dy)
+                self._page.wait_for_timeout(200)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "scrollY": self._page.evaluate("() => window.scrollY"),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SCROLL_FAILED"}
+
+        return await self._run_sync(_sync)
+
+    async def select_option_selector(
+        self, selector: str, value: str, *, timeout: int = 30000
+    ) -> dict[str, Any]:
+        """选择 select 下拉项；先按 value 匹配，失败再按可见文本匹配。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                try:
+                    selected = locator.select_option(value=value, timeout=timeout)
+                except Exception:  # noqa: BLE001 - value 不匹配时按 label 再试
+                    selected = locator.select_option(label=value, timeout=timeout)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "selected": selected,
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECT_OPTION_FAILED"}
+
+        return await self._run_sync(_sync)
+
+    async def wait_for_selector(
+        self, selector: str, *, state: str = "visible", timeout: int = 30000
+    ) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state=state, timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "WAIT_TIMEOUT"}
+
+        return await self._run_sync(_sync)
+
+    async def get_attribute_selector(
+        self, selector: str, attribute: str, *, timeout: int = 30000
+    ) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="attached", timeout=timeout)
+                return {
+                    "ok": True,
+                    "value": locator.get_attribute(attribute, timeout=timeout),
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def extract_dom(
+        self,
+        selector: str = "",
+        *,
+        attributes: list[str] | None = None,
+        max_nodes: int = 100,
+    ) -> dict[str, Any]:
+        """提取页面节点；selector 空=body 可见节点，all=全文档，其它=CSS 选择器。"""
+        attrs = list(attributes or ["text", "href", "src", "value"])
+        limit = max(1, min(int(max_nodes or 100), 500))
+
+        def _sync() -> dict[str, Any]:
+            try:
+                result = self._page.evaluate(
+                    """(args) => {
+                        const selector = args.selector || '';
+                        let nodes;
+                        if (selector === 'all') {
+                            nodes = Array.from(document.querySelectorAll('*'));
+                        } else if (selector) {
+                            // 精确选择器应返回全部命中的顶层节点（如招聘卡片 .joblist-item），
+                            // 不能只取第一个元素再把它的后代摊平，否则 20 张卡片会被误判成 65 个嵌套节点。
+                            nodes = Array.from(document.querySelectorAll(selector));
+                        } else {
+                            nodes = Array.from(document.body ? document.body.querySelectorAll('*') : []);
+                        }
+                        const total = nodes.length;
+                        const out = nodes.slice(0, args.maxNodes).map((el) => {
+                            const item = { tag: el.tagName.toLowerCase() };
+                            if (args.attributes.includes('text')) {
+                                item.text = (el.innerText || el.textContent || '').trim().slice(0, 500);
+                            }
+                            for (const attr of args.attributes) {
+                                if (attr === 'text') continue;
+                                if (attr === 'value') {
+                                    item.value = el.value || '';
+                                } else {
+                                    const value = el.getAttribute(attr);
+                                    if (value !== null) item[attr] = value;
+                                }
+                            }
+                            return item;
+                        });
+                        return { ok: true, count: total, truncated: total > args.maxNodes, nodes: out };
+                    }""",
+                    {"selector": selector, "attributes": attrs, "maxNodes": limit},
+                )
+                result["url"] = self._page.url
+                result["title"] = self._page.title()
+                return result
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "EXTRACT_DOM_FAILED"}
+
+        return await self._run_sync(_sync)
+
+    async def copy_table(
+        self,
+        *,
+        max_rows: int = 500,
+        timeout: int = 30000,
+    ) -> dict[str, Any]:
+        """把当前页面的表格复制到剪贴板并转成 CSV。
+
+        飞书表格用 canvas 渲染，DOM 文本拿不到单元格；真实浏览器里
+        Ctrl+A / Ctrl+C 能复制选中区域，这是页面提供的只读复制能力，
+        不是后台 API 读取。只对当前可见页面生效。
+        """
+
+        def _sync() -> dict[str, Any]:
+            try:
+                page = self._page
+                page.bring_to_front()
+                with contextlib.suppress(Exception):
+                    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+                canvases = page.locator("canvas").all()
+                boxes: list[tuple[float, Any]] = []
+                for canvas in canvases:
+                    with contextlib.suppress(Exception):
+                        box = canvas.bounding_box()
+                        if box and box.get("width") and box.get("height"):
+                            boxes.append((float(box["width"]) * float(box["height"]), box))
+                if not boxes:
+                    return {"ok": False, "error": "页面没有可复制的表格画布", "errorCode": "NO_TABLE_CANVAS"}
+                box = max(boxes, key=lambda item: item[0])[1]
+                # 点进表格左上角单元格，保证 Ctrl+A 的焦点在表格内。
+                page.mouse.click(
+                    float(box["x"]) + min(40.0, float(box["width"]) / 4),
+                    float(box["y"]) + min(20.0, float(box["height"]) / 4),
+                )
+                page.wait_for_timeout(300)
+                page.keyboard.press("Control+A")
+                page.wait_for_timeout(300)
+                page.keyboard.press("Control+C")
+                page.wait_for_timeout(800)
+                text = page.evaluate("navigator.clipboard.readText()")
+                if not isinstance(text, str) or not text.strip():
+                    return {"ok": False, "error": "剪贴板为空，表格可能未获得焦点", "errorCode": "EMPTY_CLIPBOARD"}
+                rows = list(csv.reader(io.StringIO(text), delimiter="\t"))
+                rows = [row for row in rows if any(str(cell).strip() for cell in row)]
+                rows = rows[: max(1, min(int(max_rows or 500), 2000))]
+                out = io.StringIO()
+                csv.writer(out, lineterminator="\n").writerows(rows)
+                return {
+                    "ok": True,
+                    "csv": out.getvalue(),
+                    "rows": len(rows),
+                    "columns": max((len(row) for row in rows), default=0),
+                    "url": page.url,
+                    "title": page.title(),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "COPY_TABLE_FAILED"}
+
+        return await self._run_sync(_sync)
 
     def _ensure_cdp(self) -> Any:
         """获取或创建 CDP session(必须在 executor 线程调用)。"""

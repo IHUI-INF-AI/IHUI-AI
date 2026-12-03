@@ -522,6 +522,12 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
     # 仅列举的 connector_write_capabilities 不在此表(免审批)。身份服务端 principal
     # 注入,confirm 由 handler 恒 True。
     "connector_call_write",
+    # 飞书高层写工具(2026-12-01):建文档/写表格/发消息同样是外发写操作。
+    # 它们底层复用 connector_call_write 的审批链,但工具名不同,必须在这里
+    # 显式判高危,否则 handler 前不会弹审批,等于绕过写门。
+    "feishu_doc_create",
+    "feishu_sheet_write",
+    "feishu_message_send",
 })
 
 # 前缀高危:computer_* 系列(电脑控制)整体视为高危
@@ -540,6 +546,28 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     # 连接器写工具同样在 lifespan 运行时经 register_external_tool 注入,
     # 不进静态 _TOOLS 快照;已入 _DEFAULT_HIGH_RISK_TOOLS,在此登记为判据盲区豁免。
     "connector_call_write",
+    # 飞书七个高层工具全部在 lifespan 注入,静态快照读不到;
+    # 其中三个写工具已入高危表,登记为运行时盲区豁免。
+    "feishu_doc_read",
+    "feishu_doc_create",
+    "feishu_sheet_info",
+    "feishu_sheet_read",
+    "feishu_sheet_write",
+    "feishu_bitable_query",
+    "feishu_message_send",
+    # Office 十二个成品工具同样在 lifespan 注入,静态快照看不到。
+    "excel_read",
+    "excel_aggregate",
+    "excel_write",
+    "excel_report",
+    "excel_filter_write",
+    "word_read",
+    "word_create",
+    "ppt_create",
+    "ppt_report",
+    "chart_create",
+    "pdf_read",
+    "pdf_batch_read",
 })
 
 

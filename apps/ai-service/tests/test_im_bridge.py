@@ -687,3 +687,72 @@ async def test_init_redis_ping_failure_raises(monkeypatch):
         await svc._init_redis()
     assert svc._redis is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+# =============================================================================
+# 总管绑定（2026-12-03）
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_master_command_binds_and_routes_to_master_persona(monkeypatch):
+    fake = _FakeRedis()
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+
+    bound = await svc._handle_message(
+        _queue_key(), {"text": "/master", "chatId": "chat-1"}
+    )
+    assert bound is True
+    assert fake._data["im:master:bind:u-123:wechat:chat-1"] == "1"
+    assert "已绑定总管" in sent[-1]
+
+    import app.services.conversation as conversation_mod
+
+    captured: dict[str, object] = {}
+
+    async def fake_chat(text, **kwargs):
+        captured.update(kwargs)
+        captured["text"] = text
+        return type("R", (), {"final_response": "总管收到"})()
+
+    monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
+
+    routed = await svc._handle_message(
+        _queue_key(), {"text": "帮我看下有哪些任务", "chatId": "chat-1"}
+    )
+
+    assert routed is True
+    assert captured["text"] == "帮我看下有哪些任务"
+    assert str(captured["session_id"]).startswith("u-123:im-master:wechat:chat-1")
+    assert "master_memory" in captured["allowed_tools"]
+    assert "agent_ops" in captured["allowed_tools"]
+    assert sent[-1] == "总管收到"
+
+
+@pytest.mark.asyncio
+async def test_master_off_unbinds_and_returns_to_generic_llm(monkeypatch):
+    fake = _FakeRedis()
+    fake._data["im:master:bind:u-123:wechat:chat-1"] = "1"
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+
+    off = await svc._handle_message(
+        _queue_key(), {"text": "/master off", "chatId": "chat-1"}
+    )
+
+    assert off is True
+    assert "im:master:bind:u-123:wechat:chat-1" not in fake._data
+    assert "已解绑总管" in sent[-1]

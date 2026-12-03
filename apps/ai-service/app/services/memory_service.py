@@ -670,7 +670,9 @@ class MemoryService:
         不再硬编码 0.5。
         """
         if embedding is None:
-            embedding = await self._gateway.embed(content)
+            # 长期记忆在离线/无 embedding 凭据时也必须可写;网关会在远端失败时
+            # 降级为 1536 维 local-hash 并留 WARNING,不把记忆写入整条打断。
+            embedding = await self._gateway.embed(content, allow_local_fallback=True)
         if len(embedding) != 1536:
             raise ValueError(
                 f"embedding 维度必须为 1536,实际 {len(embedding)}"
@@ -718,6 +720,17 @@ class MemoryService:
                 )
         return self._row_to_semantic(row)
 
+    async def delete_semantic(self, user_id: str, memory_id: str) -> bool:
+        """按 id + 属主删除一条语义记忆；返回是否真的删到。"""
+        pool = await _get_pool()
+        async with pool.acquire() as conn:
+            result = await conn.execute(
+                "DELETE FROM agent_memory_semantic WHERE id = $1::uuid AND user_id = $2::uuid",
+                memory_id,
+                user_id,
+            )
+        return str(result).endswith("1")
+
     async def recall(
         self,
         user_id: str,
@@ -731,7 +744,7 @@ class MemoryService:
         Returns:
             排序后的记忆列表,每条含 entry 字段(不含 embedding)+ score 字段(0-1,越接近 1 越相关)。
         """
-        query_embedding = await self._gateway.embed(query)
+        query_embedding = await self._gateway.embed(query, allow_local_fallback=True)
         pool = await _get_pool()
         try:
             async with pool.acquire() as conn:

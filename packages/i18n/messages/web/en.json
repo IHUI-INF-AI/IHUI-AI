@@ -9616,7 +9616,14 @@
           "retry": "Retry",
           "inspect": "View Details"
         }
-      }
+      },
+      "catTaskMgmt": "Task management",
+      "toolCall": {
+        "catTaskMgmt": "Task management"
+      },
+      "toolSummaryDirectories": "Directories",
+      "toolSummaryEdits": "Files edited",
+      "toolSummaryTerminalCommands": "Terminal commands"
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -10217,7 +10224,14 @@
       "ckPaymentConfirmDone": "Payment result",
       "ckDownloadExportExport": "Export triggered",
       "ckDownloadExportDownload": "Download started",
-      "ckDownloadExportDone": "File verified"
+      "ckDownloadExportDone": "File verified",
+      "maximize": "Maximize",
+      "restore": "Restore",
+      "checkpointChatTitle": "Browser action needs confirmation",
+      "checkpointChatBody": "The page is waiting for your confirmation before it continues.",
+      "checkpointChatTimeout": "Timed out waiting for confirmation. This action has been paused.",
+      "checkpointChatMore": "View details",
+      "checkpointChatAction": "Confirm now"
     },
     "resizeFloatHint": "Resize",
     "earlier": "Earlier"
@@ -11256,6 +11270,7 @@
       "tasks": "Tasks",
       "progress": "Progress",
       "agents": "Agents",
+      "masterConsole": "Master Console",
       "background": "Background",
       "swarm": "Swarm",
       "orchestration": "Orchestration",
@@ -12203,7 +12218,9 @@
       "unpin": "Unpin",
       "bookmark": "Bookmark",
       "unbookmark": "Remove bookmark",
-      "flagFailed": "Failed to save flag"
+      "flagFailed": "Failed to save flag",
+      "moreActions": "More actions",
+      "shareTurn": "Share conversation"
     },
     "messageDeleted": "Message deleted",
     "modeAlreadyActive": "Already in {mode} mode",
@@ -15197,6 +15214,45 @@
         "title": "FAQ",
         "desc": "Login failures, credit issues, unavailable models, data export and other common questions."
       }
+    },
+    "projectFiles": {
+      "aiContinueChat": "Continue in chat",
+      "aiContinuePrompt": "Please read this file and tell me its 3 most important points.",
+      "aiSend": "Send question",
+      "aiTitle": "AI document assistant",
+      "aiStart": "Generate summary",
+      "preview": "Preview",
+      "download": "Download original",
+      "aiKeypoints": "Key points",
+      "aiCopy": "Copy",
+      "retry": "Retry",
+      "exitFullscreen": "Exit fullscreen",
+      "aiUnsupported": "AI text analysis is not available for this file type yet",
+      "aiError": "AI analysis failed. Please retry.",
+      "title": "My project files",
+      "aiSummary": "Summary",
+      "aiHint": "Put AI to work on this file: summarize it, extract key points, or ask questions about its content.",
+      "aiAnalyze": "AI analyze",
+      "count": "{count} files",
+      "aiClose": "Close AI analyze",
+      "aiSource": "Based on {chars} characters",
+      "aiTruncated": "Long document — beginning and end were used",
+      "aiCopied": "Copied",
+      "loading": "Loading...",
+      "aiAsk": "Ask",
+      "description": "Files uploaded to your project workspaces, previewed in their original format",
+      "previewFailed": "Preview failed — download the file to view it",
+      "aiQuestionPlaceholder": "Ask about this document…",
+      "aiTooLarge": "Files over 20 MB are not supported for AI analysis yet",
+      "aiReading": "AI is reading the document…",
+      "fullscreen": "Fullscreen"
+    },
+    "repositoryFiles": {
+      "description": "Non-Markdown files from the docs repository — PDF, Office, spreadsheets, images, audio and video — previewed in their original format",
+      "count": "{count} files",
+      "title": "Repository files",
+      "loading": "Loading...",
+      "preview": "Preview"
     }
   },
   "drama": {
@@ -16788,7 +16844,11 @@
       "noMatch": "No matching documents",
       "preview": "Preview",
       "searchPlaceholder": "Search document title or description...",
-      "title": "Docs Marketplace"
+      "title": "Docs Marketplace",
+      "formatFilter": "Format",
+      "previewFailed": "Preview failed. Please try again.",
+      "catAllFormats": "All formats",
+      "clearFilters": "Clear filters"
     },
     "enterMarketplace": "Enter Marketplace",
     "loading": "Loading...",
@@ -20918,6 +20978,7 @@
     "agentWorkbench": "Agent Workbench",
     "agentCanvas": "Agent Canvas",
     "agents": "Agents",
+    "masterConsole": "Master Console",
     "aiGeneration": "AI Generation",
     "aiGroupLabel": "AI Agents",
     "aiWorld": "AI World",
@@ -21073,6 +21134,7 @@
     "eduCourses": "Courses",
     "eduDashboard": "Learning Hub",
     "eduEnrollmentMgr": "Enrollment",
+    "eduHistoryMgr": "History Data",
     "eduExam": "Exams",
     "eduFinanceMgr": "Finance",
     "eduGradeMgr": "Grade Management",
