@@ -1622,6 +1622,10 @@ const LINE_TRANSPORT_RE =
 /** next.config.ts 里两条 destination 目标常量的**字面**判别式(取值处专用) */
 const REWRITE_TARGET_AI = 'IHUI_AI_PROXY_TARGET' // ai-service 进程(非 apps/api)
 const REWRITE_TARGET_API = 'IHUI_API_PROXY_TARGET' // apps/api 进程(= 本门对账对象)
+// 2026-12-03 语音拆进程:next rewrite 把 /api/voice/* 单独转发到 8808(只挂语音路由),
+// destination 常量不再走 IHUI_AI_PROXY_TARGET。该面同样不是 apps/api、且 source 被限定在
+// /api/voice/ 一族内,故与 ai 面一样可作为「已转发」豁免来源;限定不到的规则仍落 otherRules。
+const REWRITE_TARGET_VOICE = 'IHUI_VOICE_PROXY_TARGET'
 
 /**
  * 一条 next `source` 模式 → 段序列。`/api/llm/:path*` ⇒ `['api','llm',':path*']`。
@@ -1755,6 +1759,16 @@ function parseNextRewriteForwardFaces(src) {
     if (dest.includes(REWRITE_TARGET_API)) {
       // apps/api 自己 = 本门对账对象。这条**只登记不豁免**;`/api/:path*` 兜底就在这里。
       out.selfFacePrefixes.push(source)
+    } else if (dest.includes(REWRITE_TARGET_VOICE)) {
+      // 语音独立进程只服务 /api/voice/*;source 不限定时不豁免,避免把任意前缀当成已验面。
+      if (!source.startsWith('/api/voice/')) {
+        out.otherRules.push({ source, destination: dest })
+        continue
+      }
+      if (rewriteSourceSegments(source).some((seg) => seg === '')) out.unknownSource++
+      out.forwardedPrefixes.push(source)
+      const dp = dest.match(/\/api\/[^`'"\s]*/)
+      if (dp) out.pathMaps.push({ source, destPath: dp[0] })
     } else if (dest.includes(REWRITE_TARGET_AI)) {
       // 未知形态计数放在这里而不是匹配处:分面已定,剩下的只是"这条 source 认不认得"
       if (rewriteSourceSegments(source).some((seg) => seg === '')) out.unknownSource++
@@ -3648,7 +3662,7 @@ const fallbackOnlyIndex = (() => {
  * 只证明"某个 ID 路由存在",不证明 `/asks/my` 这条静态路由存在。主腿现由 `backendCoverage`
  * 分档处理(param 档落「未判定」桶,不记绿);本函数保留布尔语义供前缀假设/通道等价两腿复用。
  */
-function matchSegs(fParts, bParts) {
+export function matchSegs(fParts, bParts) {
   return classifyRouteCoverage(fParts, bParts) !== null
 }
 /** 原 pathMatches '*' catch-all 分支逐行搬移 */

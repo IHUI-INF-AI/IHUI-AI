@@ -602,7 +602,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             : `${analytics.summary.conversionRate.toFixed(1)}%`}
                         </div>
                         {analytics.summary.conversionRate === null && (
-                          <div className="mt-1 text-[10px] text-slate-400">访问样本不足</div>
+                          <div className="mt-1 text-badge text-slate-400">访问样本不足</div>
                         )}
                       </div>
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -612,7 +612,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         </div>
                       </div>
                     </div>
-                    <p className="mt-3 text-[11px] text-slate-400">
+                    <p className="mt-3 text-caption text-slate-400">
                       {analytics.meta.viewsSince
                         ? `访问统计自 ${new Date(analytics.meta.viewsSince).toLocaleString('zh-CN')} 起累计；`
                         : '该应用尚未产生广场访问；'}
@@ -653,7 +653,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )}
                               style={{ height: `${Math.max(4, (point.count / max) * 100)}%` }}
                             />
-                            <span className="text-[9px] text-slate-400">{point.date.slice(5)}</span>
+                            <span className="text-badge text-slate-400">{point.date.slice(5)}</span>
                           </div>
                         )
                       })}
@@ -697,7 +697,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                 {collection.total} 条
                               </span>
                             </div>
-                            <div className="mt-1 text-[11px] text-slate-400">
+                            <div className="mt-1 text-caption text-slate-400">
                               待审 {collection.pending} · 通过 {collection.approved} · 驳回{' '}
                               {collection.rejected}
                             </div>

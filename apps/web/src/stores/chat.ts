@@ -1385,7 +1385,9 @@ const buildChatState: ChatStateCreator = (set, get) => ({
             ...(surface.reasoning !== undefined ? { reasoning: surface.reasoning } : {}),
             ...(surface.toolCalls !== undefined ? { toolCalls: surface.toolCalls } : {}),
             ...(surface.planSteps !== undefined ? { planSteps: surface.planSteps } : {}),
-            ...(surface.terminalTasks !== undefined ? { terminalTasks: surface.terminalTasks } : {}),
+            ...(surface.terminalTasks !== undefined
+              ? { terminalTasks: surface.terminalTasks }
+              : {}),
             createdAt: Date.now(),
           },
         ],

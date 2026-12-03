@@ -24,9 +24,9 @@ from pydantic import BaseModel, Field
 
 # §30 状态词汇一等契约(2026-10-31 立):done 帧的「失败结局 + 停摆位置」两键判定全在词表模块,
 # 本路由只搬运已取到的**类型化**信号(最后一个带 error_type 的工具结果),不从 error 散文反推。
-from ..core.default_model import default_chat_model_for
 from ..core.agent_failure_vocabulary import failure_signal as _failure_signal
 from ..core.budget_reason import normalize_budget_reason, scope_for_budget_reason
+from ..core.default_model import default_chat_model_for
 from ..core.goal_round_prompt import render_goal_round_prompt
 from ..core.jwt_auth import require_request_user_id, resolve_request_role_id
 from ..core.sse_buffer import REPLAY_HIT, sse_buffer

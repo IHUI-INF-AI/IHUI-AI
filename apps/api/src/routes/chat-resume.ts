@@ -217,11 +217,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         // 号池没有服务端队列,续接语义 = 把已生成前缀作为末条 assistant 重新生成后续。
         if (channel === 'pool') {
           const userId = request.userId
-          if (
-            !userId ||
-            !model ||
-            !(await isPoolChatModel(userId, model))
-          ) {
+          if (!userId || !model || !(await isPoolChatModel(userId, model))) {
             raw.write(
               `data: ${JSON.stringify({
                 error: '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',

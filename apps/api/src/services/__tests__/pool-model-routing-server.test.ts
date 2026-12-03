@@ -17,10 +17,7 @@ const hoisted = vi.hoisted(() => ({
 }))
 
 vi.mock('../relay-account-pool-service.js', () => ({
-  listUserPoolModels: async (
-    _userId: string,
-    opts: unknown,
-  ): Promise<Array<{ id: string }>> => {
+  listUserPoolModels: async (_userId: string, opts: unknown): Promise<Array<{ id: string }>> => {
     hoisted.opts = opts
     if (hoisted.error) throw new Error('pool catalog down')
     return hoisted.models

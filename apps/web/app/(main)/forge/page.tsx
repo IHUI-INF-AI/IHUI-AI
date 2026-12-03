@@ -255,10 +255,7 @@ export default function ForgePage() {
         setRuns(runsData)
         const targetId = focusId ?? selectedId
         if (targetId) {
-          const run = await apiFetch<RunDetail>(
-            `/api/forge/runs/${targetId}`,
-            t('errorFallback'),
-          )
+          const run = await apiFetch<RunDetail>(`/api/forge/runs/${targetId}`, t('errorFallback'))
           setDetail(run)
         }
       } catch (e) {
@@ -345,7 +342,11 @@ export default function ForgePage() {
           <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+          {loading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="mr-2 h-4 w-4" />
+          )}
           {t('refresh')}
         </Button>
       </div>
@@ -464,7 +465,9 @@ export default function ForgePage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {runs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{loading ? t('loading') : t('noRuns')}</p>
+                <p className="text-sm text-muted-foreground">
+                  {loading ? t('loading') : t('noRuns')}
+                </p>
               ) : (
                 runs.map((run) => (
                   <button
@@ -519,7 +522,11 @@ export default function ForgePage() {
                       {t((RUN_STATUS_KEY[detail.status] ?? 'statusPending') as never)}
                     </span>
                     {detail.status === 'interrupted' || detail.status === 'failed' ? (
-                      <Button size="sm" variant="outline" onClick={() => void resumeRun(detail.run_id)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void resumeRun(detail.run_id)}
+                      >
                         <Play className="mr-1 h-3.5 w-3.5" />
                         {t('execute')}
                       </Button>
@@ -531,7 +538,8 @@ export default function ForgePage() {
               <CardContent className="space-y-4">
                 <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
                   <span>
-                    {t('currentStage')}:{detail.current_stage ? stageLabel(detail.current_stage) : '-'}
+                    {t('currentStage')}:
+                    {detail.current_stage ? stageLabel(detail.current_stage) : '-'}
                   </span>
                   <span>
                     {t('round')}:{detail.round} / {detail.max_rounds}
@@ -564,17 +572,28 @@ export default function ForgePage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span className={cn('rounded-full px-2 py-0.5', STAGE_TONE[stage.status] ?? STAGE_TONE.pending)}>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5',
+                              STAGE_TONE[stage.status] ?? STAGE_TONE.pending,
+                            )}
+                          >
                             {t((STAGE_STATUS_KEY[stage.status] ?? 'stagePending') as never)}
                           </span>
-                          {stage.verdict ? <span>{t('verdict')}:{verdictLabel(stage.verdict)}</span> : null}
+                          {stage.verdict ? (
+                            <span>
+                              {t('verdict')}:{verdictLabel(stage.verdict)}
+                            </span>
+                          ) : null}
                           <span>{formatDuration(stage.duration_ms)}</span>
                         </div>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{stage.instruction}</p>
                       {stage.output ? (
                         <details className="mt-2">
-                          <summary className="cursor-pointer text-xs text-sky-600">{t('output')}</summary>
+                          <summary className="cursor-pointer text-xs text-sky-600">
+                            {t('output')}
+                          </summary>
                           <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 text-xs">
                             {stage.output}
                           </pre>
@@ -590,7 +609,9 @@ export default function ForgePage() {
                     <div className="space-y-1 text-xs text-muted-foreground">
                       {detail.events.slice(-10).map((event, index) => (
                         <div key={`${event.at}-${index}`} className="flex flex-wrap gap-2">
-                          <span className="font-medium text-foreground">{eventLabel(event.type)}</span>
+                          <span className="font-medium text-foreground">
+                            {eventLabel(event.type)}
+                          </span>
                           {event.stage ? <span>{stageLabel(event.stage)}</span> : null}
                           {event.from_stage && event.to_stage ? (
                             <span>
@@ -643,6 +664,5 @@ function MetricCard({
     </Card>
   )
 }
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -583,7 +583,7 @@
     "heroBadge": "關於智匯 AI",
     "heroSubtitle": "智匯 AI(IHUI AI)是開源的全棧 AI 操作系統,把 Agent 設計、知識庫、多模型調度、跨端協作和團隊運營裝進同一個平臺。",
     "heroTitle": "一碼六端,一站 AI",
-    "metaDescription": "IHUI AI（智匯 AI）是一站式全端 AI 操作系統：整合 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議，支持 Web / 桌面 / 小程序 / 瀏覽器擴展 / React Native / CLI 六端同源，Apache 2.0 開源。",
+    "metaDescription": "IHUI AI（智匯 AI）是一站式全端 AI 操作系統：整合 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議，支持 Web / 桌面 / 小程式 / 瀏覽器擴展 / React Native / CLI 六端同源，Apache 2.0 開源。",
     "numbersTitle": "數字見證",
     "platformAgentsDesc": "可視化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
     "platformAgentsTitle": "Agent 市場與編排",
@@ -610,7 +610,7 @@
     "storyP1": "2024 年,我們發現企業在落地 AI 時普遍面臨\"四件套難題\":選模型難、接知識庫難、跨端分發難、協作計費難。市面上的產品要麼只解決一件,要麼閉源鎖死,要麼貴到用不起。",
     "storyP2": "於是我們做了智匯 AI:開源、統一、跨端、可私有化。把 12-18 個月的自研時間,壓縮到 30 分鐘開通賬號。",
     "storyTitle": "為什麼做智匯 AI?",
-    "valueCrossDesc": "Web / 桌面 / 小程序 / 瀏覽器插件 / React Native / CLI,一套代碼,一次發布,全端觸達。",
+    "valueCrossDesc": "Web / 桌面 / 小程式 / 瀏覽器插件 / React Native / CLI,一套代碼,一次發布,全端觸達。",
     "valueCrossTitle": "六端同源",
     "valueEnterpriseDesc": "SSO/OAuth、審計日誌、角色權限、私有化部署,服務多家上市公司。",
     "valueEnterpriseTitle": "企業級安全",
@@ -854,7 +854,7 @@
       "panelPlatforms": "平臺分佈",
       "platformNoData": "暫無平臺資料",
       "platformRn": "原生應用",
-      "platformMp": "小程序",
+      "platformMp": "小程式",
       "platformEx": "擴充",
       "platformWeb": "網頁",
       "platformNever": "90天內未瀏覽",
@@ -1165,8 +1165,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "智能体 上游設定",
-        "coverageTitle": "智能体 覆蓋率",
+        "title": "智能體 上游設定",
+        "coverageTitle": "智能體 覆蓋率",
         "coverageSubtitle": "逐欄位核對 116 個上游 Bot 的真實設定同步情況",
         "syncOne": "同步此 Bot",
         "syncSuccess": "同步成功（{status}）",
@@ -1178,7 +1178,7 @@
         "lastSyncedAt": "最近同步",
         "batchHint": "單批預設 {size}，上限 {max}，並發 {concurrency}",
         "credentialsConfigured": "憑據已設定：{envName}",
-        "credentialsMissing": "未設定 智能体 憑據，批次同步會回傳 503",
+        "credentialsMissing": "未設定 智能體 憑據，批次同步會回傳 503",
         "prompt": "提示詞",
         "model": "模型參數",
         "onboarding": "開場白與建議問題",
@@ -1870,15 +1870,15 @@
       "total": "共 {total} 條"
     },
     "developer": {
-      "col智能体Id": "智能体 ID",
+      "col智能体Id": "智能體 ID",
       "智能体Create": "新增賬號",
-      "智能体CreateTitle": "新增 智能体 賬號",
-      "智能体DeleteConfirm": "確認刪除賬號 \"{智能体Id}\" ?",
-      "智能体EditTitle": "編輯 智能体 賬號",
-      "智能体Export": "導出 智能体 賬號",
-      "智能体SearchPlaceholder": "搜索 智能体 ID / 賬號 / 暱稱...",
-      "智能体SectionTitle": "智能体 開發者賬號",
-      "field智能体Id": "智能体 ID *",
+      "智能体CreateTitle": "新增 智能體 賬號",
+      "智能体DeleteConfirm": "確認刪除智能體「{agentId}」？",
+      "智能体EditTitle": "編輯 智能體 賬號",
+      "智能体Export": "導出 智能體 賬號",
+      "智能体SearchPlaceholder": "搜索 智能體 ID / 賬號 / 暱稱...",
+      "智能体SectionTitle": "智能體 開發者賬號",
+      "field智能体Id": "智能體 ID *",
       "cancel": "取消",
       "colActions": "操作",
       "colAgentId": "Agent ID",
@@ -1992,7 +1992,7 @@
       "pendingNotConnected": "未接入",
       "pendingStatus": "狀態",
       "pendingTitle": "待接入端運營指引",
-      "pendingWechatGuide": "微信小程序發布後填入掃碼落地頁 URL 或 scheme",
+      "pendingWechatGuide": "微信小程式發布後填入掃碼落地頁 URL 或 scheme",
       "platform": "平臺",
       "platformAndroidApk": "Android APK",
       "platformCli": "命令行工具",
@@ -2001,7 +2001,7 @@
       "platformIos": "iOS App",
       "platformMobile": "移動端 H5",
       "platformWeb": "Web 版",
-      "platformWechatMiniapp": "微信小程序",
+      "platformWechatMiniapp": "微信小程式",
       "ratio": "佔比",
       "startDate": "開始日期",
       "title": "下載統計",
@@ -5767,7 +5767,7 @@
         "tabConflict": "回單異常",
         "conflict": {
           "title": "回單號衝突",
-          "subtitle": "同一提現回單號或退回憑證被兩張提現單占用時，操作會回傳 409；這裡保留衝突記錄，人工核對後標記已處理。",
+          "subtitle": "同一提現回單號或退回憑證被兩張提現單佔用時，操作會回傳 409；這裡保留衝突記錄，人工核對後標記已處理。",
           "statusOpen": "待核對",
           "statusResolved": "已核對",
           "statusAll": "全部",
@@ -5779,7 +5779,7 @@
             "kind": "類型",
             "outBillNo": "商戶提現單號",
             "transferBillNo": "微信回單號",
-            "ownerPartnerTradeNo": "已占用單號",
+            "ownerPartnerTradeNo": "已佔用單號",
             "attempts": "重投次數",
             "lastSeenAt": "最近發生",
             "status": "狀態",
@@ -9435,8 +9435,8 @@
           "action": "確認帳號權限後重試"
         },
         "CURSORIGNORE_DENIED": {
-          "title": "忽略游標被拒絕",
-          "action": "調整游標參數後重試"
+          "title": "忽略遊標被拒絕",
+          "action": "調整遊標參數後重試"
         },
         "LIST_FAILED": {
           "title": "列表載入失敗",
@@ -10950,12 +10950,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "智能体 智能體",
+      "title": "智能體 智能體",
       "hint": "選一個已同步的社群智能體，直接發訊息聯調。",
       "searchPlaceholder": "搜尋智能體",
       "loading": "載入中…",
       "loadFailed": "智能體列表載入失敗",
-      "empty": "暫無已同步的 智能体 智能體",
+      "empty": "暫無已同步的 智能體 智能體",
       "switch": "切換",
       "loadingCapabilities": "讀取上游能力…",
       "plugins": "外掛",
@@ -10973,7 +10973,7 @@
       "failed": "連線失敗",
       "closed": "連線已中斷",
       "notConnected": "連線尚未就緒，請稍後重試",
-      "connectFailed": "連線 智能体 失敗",
+      "connectFailed": "連線 智能體 失敗",
       "upstreamFailed": "上游回傳失敗",
       "publicOnly": "僅顯示公開能力，不含提示詞與模型參數"
     },
@@ -10984,7 +10984,7 @@
     "restoreFailed": "還原檢查點失敗",
     "bestOfAdopted": "已把選中的候選寫入對話",
     "tabs": {
-      "agentPlatform": "智能体 智能體",
+      "agentPlatform": "智能體 智能體",
       "inspector": "原始幀",
       "goal": "目標",
       "memory": "記憶",
@@ -16717,7 +16717,7 @@
     "q11Question": "我的數據安全嗎?",
     "q12Answer": "絕對不會。我們既不訓練自有模型,也不會用你的數據訓練任何第三方模型。OpenAI/Anthropic 等 API 提供商的 data retention 政策請參考其官方文檔(均默認不訓練,API 模式下數據 30 天後自動刪除)。",
     "q12Question": "智匯 AI 會被用於訓練你們的模型嗎?",
-    "q1Answer": "智匯 AI(英文名 IHUI AI)是一站式全棧 AI 操作系統。它把 Agent 設計、知識庫 RAG、多模型統一調度、跨端協作和團隊運營裝進同一個平臺,支持 Web、桌面、小程序、瀏覽器插件、React Native、CLI 共六個客戶端同源分發,核心代碼 Apache 2.0 開源,可私有化部署。",
+    "q1Answer": "智匯 AI(英文名 IHUI AI)是一站式全棧 AI 操作系統。它把 Agent 設計、知識庫 RAG、多模型統一調度、跨端協作和團隊運營裝進同一個平臺,支持 Web、桌面、小程式、瀏覽器插件、React Native、CLI 共六個客戶端同源分發,核心代碼 Apache 2.0 開源,可私有化部署。",
     "q1Question": "智匯 AI 是什麼?",
     "q2Answer": "Dify 偏 LLM 應用開發(僅 Web);Agent 閉源(不支持私有化);FastGPT 偏知識庫 Q&A。智匯 AI 是當前少數同時覆蓋 Agent 市場 + 知識庫 + 六端分發 + 團隊協作 + 積分計費的開源平臺,一個平臺頂 Dify + Agent + FastGPT 三件套。",
     "q2Question": "智匯 AI 與 Dify、Agent、FastGPT 的區別?",
@@ -16725,7 +16725,7 @@
     "q3Question": "智匯 AI 適合誰?",
     "q4Answer": "OpenAI(GPT-4o/o1/GPT-4.1)、Anthropic Claude(Opus 4/Sonnet 4)、Google Gemini、阿裡通義千問(Qwen-Max/Plus)、DeepSeek(V3/R1)、智譜 GLM-4、文心一言、豆包、Kimi,以及 Ollama 等本地模型和任何 OpenAI 兼容端點。統一計費、自動 fallback、成本路由。",
     "q4Question": "支持哪些 AI 模型?",
-    "q5Answer": "Web、桌面(Tauri 2)、微信/支付寶/抖音小程序(Taro 4)、瀏覽器插件(WXT MV3)、iOS/Android(React Native)、CLI(Node.js/Bun)六個客戶端共享同一套 React 組件庫、同一套 API 契約、同一套業務邏輯。你寫一次,六端同步發布,不用為每個端重寫。",
+    "q5Answer": "Web、桌面(Tauri 2)、微信/支付寶/抖音小程式(Taro 4)、瀏覽器插件(WXT MV3)、iOS/Android(React Native)、CLI(Node.js/Bun)六個客戶端共享同一套 React 組件庫、同一套 API 契約、同一套業務邏輯。你寫一次,六端同步發布,不用為每個端重寫。",
     "q5Question": "\"六端同源\"是什麼意思?",
     "q6Answer": "三種方式:① OpenAPI 3.1 REST API(SDK 覆蓋 TypeScript/Python/Go);② Webhook 事件訂閱;③ MCP 工具協議(你的內部系統可以發布為 MCP Server,被智匯 AI 的 Agent 調用)。企業版還支持 SSO/SAML 2.0/OIDC 單點登錄。",
     "q6Question": "怎麼和已有的業務系統集成?",
@@ -17139,7 +17139,7 @@
       "wechat": "微信支付"
     },
     "platforms": {
-      "agentPlatform": "智能体",
+      "agentPlatform": "智能體",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -18841,7 +18841,7 @@
       },
       "modelIntegration": {
         "benefit": "1 賬號 8 端",
-        "description": "Web/Desktop/Mobile/小程序/CLI/Extension 6 + API/AI-Service 2,全棧覆蓋,統一賬號無縫切換",
+        "description": "Web/Desktop/Mobile/小程式/CLI/Extension 6 + API/AI-Service 2,全棧覆蓋,統一賬號無縫切換",
         "title": "8 端全覆蓋"
       },
       "multimodal": {
@@ -18901,13 +18901,13 @@
       "connect": "聯系我們",
       "content": "內容",
       "explore": "探索",
-      "qrAlt": "小程序二維碼",
-      "scanTip": "打開微信掃一掃,進入小程序",
-      "title": "微信小程序",
+      "qrAlt": "小程式二維碼",
+      "scanTip": "打開微信掃一掃,進入小程式",
+      "title": "微信小程式",
       "typewriter": {
         "ctaPrimary": "立即諮詢",
         "ctaSecondary": "瞭解更多",
-        "miniappBtn": "打開小程序"
+        "miniappBtn": "打開小程式"
       }
     },
     "news": {
@@ -18959,7 +18959,7 @@
       "title": "選擇適合您的方案",
       "titleEn": "CHOOSE YOUR PLAN"
     },
-    "qrAlt": "小程序二維碼",
+    "qrAlt": "小程式二維碼",
     "roi": {
       "cache": {
         "calculation": "Claude API ¥0.3/次 → 緩存命中 ¥0.024/次 = 省 92%",
@@ -19013,7 +19013,7 @@
       "title": "可量化收益 · ROI 數據",
       "titleEn": "QUANTIFIED ROI"
     },
-    "scanTip": "掃碼體驗小程序",
+    "scanTip": "掃碼體驗小程式",
     "scenarios": {
       "costReduction": {
         "benefit": "省 ¥18-30 萬/年",
@@ -19062,14 +19062,14 @@
       "ctaPrimary": "立即體驗",
       "ctaSecondary": "瞭解更多",
       "explore": "100+ LLM 大模型 · 一個 API Key 全部訪問 · 省 ¥18 萬/年",
-      "miniappBtn": "微信小程序",
-      "qrAlt": "小程序二維碼",
-      "scanTip": "掃碼體驗小程序",
+      "miniappBtn": "微信小程式",
+      "qrAlt": "小程式二維碼",
+      "scanTip": "掃碼體驗小程式",
       "title": "標題",
       "typewriter": {
         "ctaPrimary": "立即諮詢",
         "ctaSecondary": "瞭解更多",
-        "miniappBtn": "打開小程序"
+        "miniappBtn": "打開小程式"
       }
     },
     "welcome": {
@@ -19082,7 +19082,7 @@
         "benefit6": "不滿意全額退款"
       },
       "brandSubtitle": "8 端全覆蓋 · 100+ 大模型 · 1029+ API · 省 ¥18 萬/年",
-      "description": "智匯 AI 集成 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支持 Web / 桌面 / 小程序 / 瀏覽器插件 / React Native / CLI 六端同源,Apache 2.0 開源,支持私有化部署。",
+      "description": "智匯 AI 集成 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支持 Web / 桌面 / 小程式 / 瀏覽器插件 / React Native / CLI 六端同源,Apache 2.0 開源,支持私有化部署。",
       "earlyBird": "早鳥價 ¥6000/年 · 3.3 折",
       "multiEnd": "8 端全覆蓋 · 覆蓋範圍較廣",
       "perYear": "/年",
@@ -21162,8 +21162,8 @@
     "downloadWebDesc": "瀏覽器直接訪問,無需安裝",
     "downloadWebInstallGuide": "直接訪問首頁即可使用,無需安裝。建議添加到主屏幕作為 PWA 應用。",
     "downloadWebSysReq": "任何現代瀏覽器(Chrome 90+ / Edge 90+ / Firefox 88+ / Safari 14+)",
-    "downloadWechatInstallGuide": "微信掃碼即可打開小程序,無需安裝。",
-    "downloadWechatMiniApp": "微信小程序",
+    "downloadWechatInstallGuide": "微信掃碼即可打開小程式,無需安裝。",
+    "downloadWechatMiniApp": "微信小程式",
     "downloadWechatSysReq": "微信 8.0 或更高版本",
     "downloadWinBadge": "正常現象",
     "downloadWinDialogApp": "應用程式：智匯AI 安裝程式",
@@ -21688,11 +21688,11 @@
     "step2": "在授權頁勾選同意使用者協議與隱私政策",
     "step3": "還是不行就換手機號或其他方式登錄",
     "stepAuthorize": "授權確認",
-    "stepEnter": "進入工作台",
+    "stepEnter": "進入工作臺",
     "stepVerify": "校驗憑證",
     "stillFailing": "還是無法登錄？",
     "success": "登錄成功,即將跳轉...",
-    "successDescription": "身分已確認，AI 工作台正在開啟…",
+    "successDescription": "身分已確認，AI 工作臺正在開啟…",
     "successTitle": "登錄成功",
     "supportLink": "聯繫支援"
   },
@@ -24023,8 +24023,8 @@
     "loginSecurityDesc": "自動登錄與 token 續期偏好",
     "loginSecurityTitle": "登錄管理",
     "marketingEmail": "營銷郵件",
-    "miniappQr": "小程序碼",
-    "miniappQrDesc": "掃碼體驗小程序版本",
+    "miniappQr": "小程式碼",
+    "miniappQrDesc": "掃碼體驗小程式版本",
     "modelRecordAlgorithmType": "算法類型",
     "modelRecordAlgorithmTypeValue": "生成合成類",
     "modelRecordApplicant": "備案主體",
@@ -25192,7 +25192,7 @@
       "authorJobTitle": "客戶成功總監",
       "datePublished": "2026-07-26",
       "itemReviewed": "智匯 AI 智能客服 Agent",
-      "reviewBody": "接入智匯 AI 智能客服 3 個月,人工客服日均接待量從 800 降至 240(降幅 70%),夜間與節假日諮詢 100% 由 AI 處理,客戶滿意度從 4.1 提升到 4.7。統一知識庫讓所有渠道(微信/網頁/小程序)答案一致,人機協同把復雜問題無縫轉人工並附 AI 推薦答復,客服團隊終於把時間花在真正需要判斷力的工單上。",
+      "reviewBody": "接入智匯 AI 智能客服 3 個月,人工客服日均接待量從 800 降至 240(降幅 70%),夜間與節假日諮詢 100% 由 AI 處理,客戶滿意度從 4.1 提升到 4.7。統一知識庫讓所有渠道(微信/網頁/小程式)答案一致,人機協同把復雜問題無縫轉人工並附 AI 推薦答復,客服團隊終於把時間花在真正需要判斷力的工單上。",
       "reviewRating": {
         "ratingValue": "4.8"
       }
@@ -25400,7 +25400,7 @@
       "rejectedTitle": "認證被駁回",
       "source": "來源",
       "sourceH5": "H5",
-      "sourceMiniapp": "小程序",
+      "sourceMiniapp": "小程式",
       "sourcePC": "PC",
       "subtitle": "完成實名認證以解鎖更多功能",
       "success": "實名認證已提交，請等待審核",
@@ -32521,7 +32521,7 @@
       }
     },
     "providerRelay": "反代",
-    "providerRelayHint": "此配置屬於號池反代平台，轉發由對應適配器處理"
+    "providerRelayHint": "此配置屬於號池反代平臺，轉發由對應適配器處理"
   },
   "agentTaskCenter": {
     "pageTitle": "AI 任務",
@@ -32644,35 +32644,42 @@
     "approvalAllowed": "已允許",
     "approvalDenied": "已拒絕"
   },
-  "sourceApp": "手机",
-  "sourceMiniApp": "小程序",
+  "sourceApp": "手機",
+  "sourceMiniApp": "小程式",
   "hub": {
     "title": "個人中樞",
-    "subtitle": "說一句話給我,我把它變一件看得見的事",
+    "subtitle": "說一句話給我，我把它變一件看得見的事",
     "placeholder": "要做的事、要記的一筆、要壓著的事……",
     "submit": "交給中樞",
-    "submitHint": "說「記一下」只記一筆;說「先壓著」先壓著;提到雲機會提示還沒接上",
+    "submitHint": "說「記一下」只記一筆；說「先壓著」先壓著；提到雲機會提示還沒接上",
     "sync": "同步",
-    "loading": "載入中…",
-    "emptyTitle": "還沒有工作項。",
-    "emptyBody": "上面說一句,這裡就會長出一條。",
-    "staleWarning": "重新整理失敗,顯示的是上一次的讀數:{message}",
-    "readFailed": "讀取失敗:{message}",
-    "actionFailed": "沒交成:{message}",
-    "noted": "記下了,已歸檔",
-    "deferred": "先壓著,還在待辦裡",
-    "created": "已建單,派工 {count} 個",
-    "duplicate": "這一輪已經交過了,沒有重複建單",
-    "notAccepted": "沒接單({disposition})",
-    "markRead": "標為已讀",
-    "cloudUnavailable": "雲機還沒接上",
-    "groupNeedsPerson": "需要人接手",
-    "groupWorking": "進行中",
-    "groupIdle": "閒置",
-    "groupEnded": "已結束",
     "syncing": "同步中…",
     "submitting": "提交中…",
-    "authFailed": "登入狀態失效,請重新登入",
-    "unread": "未讀"
+    "loading": "載入中…",
+    "noted": "記下了，已歸檔",
+    "deferred": "先壓著，還在待辦裡",
+    "created": "已建單，派工 {count} 個",
+    "duplicate": "這一輪已經交過了，沒有重複建單",
+    "notAccepted": "沒接單（{disposition}）",
+    "cloudUnavailable": "雲機還沒接上，先記為待辦",
+    "actionFailed": "沒交成：{message}",
+    "staleWarning": "重新整理失敗，顯示的是上一次的讀數：{message}",
+    "authFailed": "登入狀態失效了，請重新登入",
+    "readFailed": "讀取失敗：{message}",
+    "emptyTitle": "還沒有工作項。",
+    "emptyBody": "上面說一句，這裡就會長出一條。",
+    "unread": "未讀",
+    "markRead": "標為已讀",
+    "groupNeedsPerson": "要你處理",
+    "groupWorking": "在跑",
+    "groupIdle": "壓著",
+    "groupEnded": "已歸檔",
+    "channelWeb": "網頁",
+    "channelMobile": "手機",
+    "channelDesktop": "桌面",
+    "channelIm": "即時訊息",
+    "channelCron": "定時",
+    "channelGithub": "GitHub",
+    "channelApi": "介面"
   }
 }

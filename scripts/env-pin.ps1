@@ -1,24 +1,25 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿#requires -Version 7
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # env-pin.ps1 —— PowerShell 侧的进程环境变量纠偏(与 scripts/env-pin.mjs 同一套判据)。
 #
-# 立因:注册表里的用户/机器环境变量已是系统盘值,但**长期驻留的父进程**(桌面壳、自动化宿主)
-# 仍持有旧 D 盘值,派生的 shell 与 node 子进程继续往 D 盘写缓存。
+# 立因:此前环境变量把缓存钉在系统盘,导致 C 盘被缓存/依赖持续灌满。
 # 本脚本按注册表现值重排当前 shell 的 $env:*,由 PowerShell profile 在每次启动时点(source)执行。
-# 只纠"指向非系统盘"的项;其余值(含用户刻意覆盖)一律不动,幂等可重复执行。
+# 缓存盘统一为 D 盘;只纠指向 C 盘的缓存项,其余值不动,幂等可重复执行。
 
 $systemDrive = ($env:SystemDrive -replace '[\\:]', '').ToUpper()
-$legacy = @('D', 'E', 'F', 'G')  # 仅用于日志措辞,判定仍以 SystemDrive 为准
+$cacheDrive = 'D'  # 开发缓存统一放 D 盘,禁止再钉回系统盘
+$legacy = @('D', 'E', 'F', 'G')  # 仅用于日志措辞,判定以 CacheDrive 为准
 
 $names = @(
   'TEMP', 'TMP', 'TMPDIR',
   'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
-  'PNPM_HOME', 'PNPM_CACHE_DIR',
+  'PNPM_HOME', 'PNPM_CACHE_DIR', 'PNPM_STORE_DIR', 'NPM_CONFIG_CACHE',
   'GRADLE_USER_HOME', 'RUSTUP_HOME', 'CARGO_HOME', 'CARGO_TARGET_DIR',
   'UV_CACHE_DIR', 'PIP_CACHE_DIR', 'NUGET_PACKAGES',
-  'GOPATH', 'GOMODCACHE', 'GOCACHE', 'PLAYWRIGHT_BROWSERS_PATH',
+  'GOPATH', 'GOMODCACHE', 'GOCACHE', 'PLAYWRIGHT_BROWSERS_PATH', 'TURBO_CACHE_DIR',
   'NODE_OPTIONS'
 )
 
@@ -44,8 +45,8 @@ foreach ($name in $names) {
   $drive = $null
   $m = [regex]::Match($target, '^(?:file:///)?([A-Za-z]):[\\/]')
   if ($m.Success) { $drive = $m.Groups[1].Value.ToUpper() }
-  # 注册表值本身指向非系统盘 ⇒ 拒绝搬运
-  if ($drive -and $drive -ne $systemDrive) { continue }
+  # 注册表值本身指向非缓存盘 ⇒ 拒绝搬回 C 盘
+  if ($drive -and $drive -ne $cacheDrive) { continue }
 
   $current = [Environment]::GetEnvironmentVariable($name)
   if ($current -eq $target) { continue }
@@ -60,8 +61,7 @@ foreach ($name in $names) {
   }
 
   $m2 = [regex]::Match([string]$current, '^(?:file:///)?([A-Za-z]):[\\/]')
-  if (-not $m2.Success) { continue }
-  if ($m2.Groups[1].Value.ToUpper() -eq $systemDrive) { continue }
+  if ($m2.Success -and $m2.Groups[1].Value.ToUpper() -eq $cacheDrive) { continue }
 
   [Environment]::SetEnvironmentVariable($name, $target)
   $changed += ('  {0}: {1} -> {2}' -f $name, $current, $target)

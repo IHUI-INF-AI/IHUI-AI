@@ -535,3 +535,4 @@
 {"web":"admin/i18n-dashboard/compare","status":"excluded","reason":"i18n 差异对比面板，管理后台工具页，App/小程序不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
 {"web":"admin/hr-lifecycle","status":"excluded","reason":"员工全生命周期管理台，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
 {"web":"admin/gen-apps/reports","status":"excluded","reason":"生成应用报表页，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
+{"web":"forge","status":"excluded","reason":"研发流水线工作台（多阶段团队编排与运行监控，i18n namespace eduAi.forge），面向开发/运营的 Web 工作台；RN 与小程序零原生屏，不是终端用户功能面。","at":"2026-12-02","reviewBy":"2027-04-30"}

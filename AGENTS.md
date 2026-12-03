@@ -356,3 +356,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **横向边线单一源由门判** — `scripts/check-horizontal-gutter.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+## 守门脚本速查(压缩索引,2026-12-03 移入归档)
+原 18KB 逐条索引已整区移入 `docs/AGENTS_guard-index-archive-2026-12-03.md`,避免逐字注入面超预算。
+查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
+- 品牌 Logo 统一由门 333 判(`check-brand-logo.mjs`):品牌 SVG 必须内嵌官方 `logo.png` 且不得含纯文字标;自查 `node scripts/check-brand-logo.mjs`,应急 `HUSKY_SKIP_BRAND_LOGO=1`。

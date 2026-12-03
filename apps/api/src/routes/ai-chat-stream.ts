@@ -671,8 +671,7 @@ async function buildPoolSystemContext(params: {
     let knowledgeBlock: string | null = null
     if (params.knowledgeContext !== false) {
       const lastUser = [...params.messages].reverse().find((m) => m.role === 'user')
-      const queryText =
-        typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
+      const queryText = typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
       const knowledge = await loadKnowledgeContext(params.userId ?? null, queryText)
       if (knowledge) {
         citations = knowledge.citations
@@ -2207,10 +2206,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       //   不能只凭字符串反推归属,通道声明必须由统一目录随行下发。
       const explicitPlatform = parsed.data.channel === 'platform'
       const poolReady =
-        !explicitPlatform &&
-        parsed.data.channel === 'pool' &&
-        resolvedModel &&
-        request.userId
+        !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
           ? await isPoolChatModel(request.userId, resolvedModel)
           : false
       if (parsed.data.channel === 'pool' && !poolReady) {

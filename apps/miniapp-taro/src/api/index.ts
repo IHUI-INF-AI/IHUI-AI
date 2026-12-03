@@ -1898,8 +1898,7 @@ export const getModelPlazaList = () => get('/models/plaza')
  * 端内不再并发拉 `/account-pool/models` 再本地拼接 —— 两份来源的代次/价格/
  * 展示名字段口径不同,拼出来的列表早晚会出现"平台有、号池没有"的漂移。
  */
-export const fetchModels = (): Promise<FetchModelsResult> =>
-  get<FetchModelsResult>('/chat/models')
+export const fetchModels = (): Promise<FetchModelsResult> => get<FetchModelsResult>('/chat/models')
 
 /* ============ 排行榜 ============ */
 export const getRankingList = (type?: string) => get('/ranking', { type })

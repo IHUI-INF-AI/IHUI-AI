@@ -380,7 +380,9 @@ describe('装车证明:判据必须真接在主链路上', () => {
 
   it('send-answer.ts:续答同样显式声明通道,auto 恒走平台', () => {
     const src = read('../send-answer.ts')
-    expect(src).toContain("channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel")
+    expect(src).toContain(
+      "channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel",
+    )
   })
 
   it('resume-stream.ts:断点续接也显式声明通道,不按模型名反推平台腿', () => {

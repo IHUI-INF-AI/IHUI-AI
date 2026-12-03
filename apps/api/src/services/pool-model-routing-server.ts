@@ -46,7 +46,10 @@ export async function isPoolChatModel(userId: string, model: string): Promise<bo
   if (cached && cached.expiresAt > Date.now()) return cached.ids.has(model)
   try {
     const rows = await listUserPoolModels(userId, { includeOpsPool: true })
-    rememberPoolChatModels(userId, rows.map((row) => row.id))
+    rememberPoolChatModels(
+      userId,
+      rows.map((row) => row.id),
+    )
     return rows.some((row) => row.id === model)
   } catch {
     // 目录异常一律不认号池:宁可 409 让用户刷新,也不把请求送进可能不属于他的通道。

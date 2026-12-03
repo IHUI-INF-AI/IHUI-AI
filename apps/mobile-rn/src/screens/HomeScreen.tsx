@@ -155,7 +155,14 @@ import { inferVendor } from '../lib/vendor-infer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+} from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 

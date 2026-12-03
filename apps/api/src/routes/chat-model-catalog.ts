@@ -174,9 +174,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       // 只记最终标成 pool 的行(平台优先去重后,同 id 的平台行不应把号池通道带出去)。
       rememberPoolChatModels(
         userId,
-        models
-          .filter((model) => model.channel === 'pool')
-          .map((model) => model.id),
+        models.filter((model) => model.channel === 'pool').map((model) => model.id),
       )
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。

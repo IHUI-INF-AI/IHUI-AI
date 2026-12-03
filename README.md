@@ -3875,3 +3875,59 @@ scan-web-dead-i18n-keys
 - 📚 文档:同步最近更新区块(钩子自动生成,非手改) (111f0d469e)
 - 🚀 新功能/改进:个人中枢批次0.5——work_admission_tickets 收编进迁移账本 (c0fbb861d3)
 - 🚀 新功能/改进:个人中枢批次0——工作项三表与投影收件箱(GET 只读 + POST 幂等同步) (d7d9988351)
+- 🐞 修复:缓存盘统一钉 D 盘，补齐 pnpm/npm/turbo 缓存项，env-pin.ps1 补 pwsh7 版本声明 (9766f5a0a)
+- 🐞 修复:visual-signoff 派生 git 显式接管 stdio (4739ca88f)
+- 🐞 修复:RN linking 生成物先过项目 Prettier，消除生成/格式化互相判 stale (2e406c0ea)
+- 🔧 工程/其他:生成器原样落库 RN linking（避免格式化破坏 inputSha 校验） (9517cfa10)
+- 🐞 修复:登记 forge 为 Web 专用并重生成 RN linking/路由契约 (a03295e85)
+- 🐞 修复:补登门333品牌Logo点名 (a82239dfc)
+- 🐞 修复:清空合并后残留的五道全量阻塞门 (ce38ed3a7)
+- 🐞 修复:清空合并后残留的五道全量阻塞门 (6a666debe)
+- 🔧 工程/其他:补齐主线新增文件水印与四语 README 摘要 (52832abe7)
+- 🐞 修复:补齐号池续接/引用落库与目录判定缓存 (2b857d7c7)
+- 🐞 修复:piper 返回空音频时改走 edge-tts，不让回答没声音 (1ad52af72)
+- 🐞 修复:发布脚本同步到 .next-prod (8eddab535)
+- 🚀 新功能/改进:数据库自愈哨兵 + 语音直连回落留痕 (d6047a3a9)
+- 🐞 修复:生产产物独占 .next-prod，构建改隔离目录并加哨兵自愈 (0d42c9a6f)
+- 🐞 修复:首轮转写不再罚 7 秒，自愈拉起改高优先级并脱离进程树 (4294aa27a)
+- 🐞 修复:补齐号池落库/工具回路/跨端通道与目录降级 (1ef530094)
+- 🐞 修复:自愈脚本恢复可移植推导，运行件目录单独回落 (b69f32617)
+- 🐞 修复:推理开双槽，避免第二句话排队把首字拖到六秒以上 (da8c0086d)
+- 🐞 修复:本地合成整段失败改逐块补救，并在空音频时只发字幕不发空帧 (5fc242ae6)
+- 🐞 修复:收敛器显式开启推送窗口，杜绝窗口未开误判 (5d808ea96)
+- 🔧 工程/其他:补录三份远端删除通知书 (7eda276bd)
+- 🐞 修复:恢复部署门禁 curl 探测与调度审计修复 (79d9e2a45)
+- 🐞 修复:恢复 curl+浏览器UA 公网探测修复 (beabe37bc)
+- 🐞 修复:部署门禁公网探测改curl+浏览器UA;开机审计快照不再冒充调度失效;修正测试契约与日志文案 (952b76ad2)
+- 🚀 新功能/改进:新增 Forge 研发流水线与常驻团队、独立工作区 (623ce740a)
+- 🐞 修复:监控改用curl+浏览器UA根治边缘误判;30天可用率降为记账不发信;AM投递失败需持续两次 (33d638da1)
+- 🚀 新功能/改进:补充 Forge 研发流水线五语文案 (5733acbda)
+- 🐞 修复:收口全量 CI 的 22 道阻塞门 (b6c13dbc2)
+- 🐞 修复:补齐个人中枢三端五语词条并重建离线包 (6476222bb)
+- 🐞 修复:自愈脚本改用生产根与端口探测,适配D盘部署 (2f43b07b5)
+- 🐞 修复:语音 WS 直连 8808，不再经 8802 中转 (8587e101e)
+- 🐞 修复:部署门禁公网探测改curl+浏览器UA,根治边缘WAF假502导致的假部署失败 (b51897a8d)
+- 🐞 修复:多 Agent push 单例锁 (c958f755a)
+- 🐞 修复:公网探测改用curl+浏览器UA,根治PowerShell栈被边缘误判为502 (b16b52c64)
+- 🔧 工程/其他:主线删键后刷新 303 基线并摘除两条腐烂裁定 (157bdcf95a)
+- 🐞 修复:统一 RN 登录无关文案与小程序同名键(303p 回归) (9e8ae8be13)
+- 🐞 修复:收口合并后的按钮描边、web↔RN 缺口与小程序 knip 入口 (c27910e7a4)
+- 🐞 修复:语音合成写头前置并挡空文本，语音上游独立到 8808 (1b3ab40553)
+- 🐞 修复:部署门禁公网探测改curl+浏览器UA,根治边缘WAF假502导致的假部署失败 (b51897a8d2)
+- 🐞 修复:多 Agent push 单例锁 (c958f755a4)
+- 🐞 修复:公网探测改用curl+浏览器UA,根治PowerShell栈被边缘误判为502 (b16b52c64b)
+- 🐞 修复:三次确认/24h重复/端口与服务瞬时复测,消除监控假告警 (77c9387497)
+## 守门脚本补充索引(2026-12-02)
+以下门已接线(档位与应急跳过变量以 `scripts/guardian-runner.mjs` 现值为准):
+- `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
+- `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
+- `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
+- `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
+- `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。
+- `check-shared-nonde-node-purity.mjs`:共享层非 Node 纯净性;自查 `node scripts/check-shared-nonde-node-purity.mjs`。
+- `check-shared-type-not-redeclared.mjs`:共享类型不得端内重复声明;自查 `node scripts/check-shared-type-not-redeclared.mjs`。
+- `check-sheet-flex-contract.mjs`:表格 flex 布局契约;自查 `node scripts/check-sheet-flex-contract.mjs`。
+- `check-shrinkable-text-button.mjs`:可收缩文字按钮布局;自查 `node scripts/check-shrinkable-text-button.mjs`。
+- `check-sidebar-width-consistency.mjs`:侧栏宽度跨端一致性;自查 `node scripts/check-sidebar-width-consistency.mjs`。
+- `check-typography-tokens.mjs`:字号/字重/字族/字形唯一 token;自查 `node scripts/check-typography-tokens.mjs`。
+- `check-visual-signoff.mjs`:视觉签核留痕判定;自查 `node scripts/check-visual-signoff.mjs`。

@@ -81,7 +81,9 @@ export function BusinessCardManageScreen({
               style={styles.createBtn}
               onPress={onCreate}
             >
-              <Text style={styles.createBtnText}>{t('businessCardManage.create') || '新建名片'}</Text>
+              <Text style={styles.createBtnText}>
+                {t('businessCardManage.create') || '新建名片'}
+              </Text>
             </TouchableOpacity>
           </View>
           {cards.length === 0 ? (
@@ -128,7 +130,9 @@ export function BusinessCardManageScreen({
             {t('businessCardManage.favorites') || '收藏的名片'}
           </Text>
           {favorites.length === 0 ? (
-            <Text style={styles.empty}>{t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}</Text>
+            <Text style={styles.empty}>
+              {t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
+            </Text>
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -143,7 +147,9 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <TouchableOpacity onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
-                  <Text style={styles.actionText}>{t('businessCardManage.unfavorite') || '取消收藏'}</Text>
+                  <Text style={styles.actionText}>
+                    {t('businessCardManage.unfavorite') || '取消收藏'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ))
@@ -164,7 +170,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
@@ -191,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     createBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     empty: {
       paddingVertical: rnSpacing['2xl'],
@@ -208,7 +218,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     cardInfo: { flex: 1, gap: 2 },
-    cardName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardName: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
     cardDate: { fontSize: rnType.caption.size, color: tk.text.secondary },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },

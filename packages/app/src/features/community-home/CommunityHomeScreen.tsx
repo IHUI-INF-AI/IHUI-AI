@@ -247,6 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchBtn: {
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
       width: 40,
       height: rnControlHeight.medium,
       borderRadius: rnRadiusFor.full,
@@ -401,6 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
     vipBadge: {
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
       position: 'absolute',
       top: 8,
       left: 8,
@@ -509,7 +511,9 @@ export function CommunityHomeScreen({
                 styles.input,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
                 { color: txt.primary },
-                onVoiceHint || onImageHint ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md } : null,
+                onVoiceHint || onImageHint
+                  ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md }
+                  : null,
               ]}
               value={keyword}
               onChangeText={onKeywordChange}

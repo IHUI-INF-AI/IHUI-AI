@@ -76,7 +76,12 @@ export function mergeShot(prev, next) {
 }
 
 function gitShortCommit() {
-  const r = spawnSync('git', ['rev-parse', '--short=9', 'HEAD'], { windowsHide: true, cwd: ROOT, encoding: 'utf8' })
+  const r = spawnSync('git', ['rev-parse', '--short=9', 'HEAD'], {
+    windowsHide: true,
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   return (r.stdout ?? '').trim() || null
 }
 
