@@ -4,9 +4,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 2026-12-03 立:§12d worktree 运行面硬闸。存量 worktree 只许收尾;任何新增路径
-// 都不能过 commit/push;--reap-clean 只回收「无任何未提交/未跟踪文件」的新树,脏树不碰。
+// 都不能过 commit/push。
+// 2026-12-04 改:--reap-clean 对「脏新树」不再一律阻断——先把它未提交/未跟踪的内容
+// 打成 refs/heads/preserve/worktree-<slug>-<时间> 保全,再摘注册条目并删目录。
+// 立因:脏新树只报不删时,一棵别人的脏树就能把全队 commit/push 卡死(实测 pinwt/pinwt2),
+// 全队只能跳钩,禁令反而作废(§12e/§12f 同型)。ACL 硬拒一并撤掉:它同样会挡住提交链
+// 自己的基线树(scripts/safe-commit.mjs 的 gate 归因面),等于用一条禁令换掉整条门链。
 import { execFileSync } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { closeSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -67,40 +72,6 @@ function git(args, opts = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
     ...opts,
   }).trimEnd()
-}
-
-/**
- * 2026-12-04 实测的根因补丁:worktrees 空目录会被 `git worktree prune` 整个删掉,
- * 挂在上面的 `Everyone:(AD)` 拒写 ACE 随之消失 —— 下一棵树就能建进来(pinwt/pinwt2
- * 即此型,建完还是脏树,把全队 commit/push 一起卡住)。
- * 改成 `(D,AD)`:DENY(D) 让 prune 删不掉目录本身,目录永存 ⇒ ACE 永存;
- * DENY(AD) 让任何进程建不出子目录 ⇒ `git worktree add` 直接 Permission denied。
- * 每次 --reap-clean 顺手自愈一次(先 remove:d 再 deny,防 ACE 累积)。
- * 非 Windows(CI/Linux)没有这套 ACL,直接跳过;任何一步失败都不阻断判读。
- */
-function ensureWorktreesDirGuard() {
-  if (process.platform !== 'win32') return
-  let dir
-  try {
-    dir = resolve(ROOT, git(['rev-parse', '--git-common-dir']), 'worktrees')
-  } catch {
-    return
-  }
-  try {
-    mkdirSync(dir, { recursive: true })
-  } catch {
-    /* 已存在或权限不足:交给后面的 icacls 判 */
-  }
-  for (const args of [
-    [dir, '/remove:d', '*S-1-1-0'],
-    [dir, '/deny', '*S-1-1-0:(D,AD)'],
-  ]) {
-    try {
-      execFileSync('icacls', args, { stdio: 'ignore', windowsHide: true })
-    } catch {
-      /* icacls 不可用/无权限:不阻断判读 */
-    }
-  }
 }
 
 function normPath(p) {
@@ -185,6 +156,51 @@ function statusPorcelain(path) {
   return git(['-C', path, 'status', '--porcelain', '--untracked-files=normal'])
 }
 
+/**
+ * 脏新树的保全:把该树的全部未提交/未跟踪内容打成 preserve/ 分支(带 parent,可 diff 复核)。
+ * 任何一步失败就返回 null,由调用方按「保全失败 ⇒ 阻断」处理 —— 绝不静默吞内容。
+ */
+function preserveUnapproved(row) {
+  try {
+    git(['-C', row.path, 'add', '-A'], { timeout: 120_000 })
+    const tree = git(['-C', row.path, 'write-tree'])
+    const head = git(['-C', row.path, 'rev-parse', 'HEAD'])
+    const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 12)
+    const slug = (row.pathNorm.split('/').filter(Boolean).pop() || 'wt').replace(/[^a-z0-9._-]/gi, '-')
+    const base = `preserve/worktree-${slug}-${stamp}`
+    let ref = base
+    for (let i = 2; i < 100; i += 1) {
+      try {
+        git(['rev-parse', '--verify', '--quiet', `refs/heads/${ref}`])
+        ref = `${base}-${i}`
+      } catch {
+        break
+      }
+    }
+    const commit = git(['commit-tree', tree, '-p', head, '-m', `preserve: snapshot uncommitted work in ${row.path}`])
+    git(['update-ref', `refs/heads/${ref}`, commit])
+    return ref
+  } catch {
+    return null
+  }
+}
+
+/** 摘注册条目:先 worktree remove;删不动(文件被占用)就 prune 注销,目录残留但不计入违规。 */
+function dropRegistration(row) {
+  try {
+    git(['worktree', 'remove', '--force', '--force', row.path], { timeout: 120_000 })
+    return 'removed'
+  } catch {
+    /* 落到 prune 注销 */
+  }
+  try {
+    git(['worktree', 'prune'])
+    return 'deregistered'
+  } catch {
+    return 'failed'
+  }
+}
+
 function main() {
   const argv = process.argv.slice(2)
   const json = argv.includes('--json')
@@ -201,7 +217,6 @@ function main() {
       } catch {
         /* prune 失败不影响下面的判读 */
       }
-      ensureWorktreesDirGuard()
     }
     rows = listWorktrees()
   } catch (e) {
@@ -217,6 +232,7 @@ function main() {
 
   const { legacy, approvedScratch, unapproved } = classify(rows, policy)
   const removed = []
+  const quarantined = []
   const violations = []
 
   for (const row of unapproved) {
@@ -236,6 +252,20 @@ function main() {
         continue
       }
     }
+    if (reapClean && dirty) {
+      const ref = preserveUnapproved(row)
+      if (!ref) {
+        violations.push({ ...row, reason: '脏树保全失败,拒绝回收(内容不能静默丢)' })
+        continue
+      }
+      const outcome = dropRegistration(row)
+      if (outcome === 'failed') {
+        violations.push({ ...row, reason: `脏树已保全到 ${ref},但注册条目摘不掉` })
+        continue
+      }
+      quarantined.push({ ...row, ref, outcome })
+      continue
+    }
     violations.push({
       ...row,
       reason: dirty ? '未提交/未跟踪内容,拒绝回收' : '未批准的 worktree',
@@ -248,6 +278,7 @@ function main() {
     legacy: legacy.map((r) => r.path),
     approvedScratch: approvedScratch.map((r) => r.path),
     removed: removed.map((r) => r.path),
+    quarantined: quarantined.map((r) => ({ path: r.path, ref: r.ref, outcome: r.outcome })),
     violations,
   }
 
@@ -264,6 +295,9 @@ function main() {
   } else {
     if (removed.length) {
       for (const row of removed) console.log(`♻️ 已回收未批准的干净 worktree: ${row.path}`)
+    }
+    for (const row of quarantined) {
+      console.log(`🧷 已保全并回收未批准的脏 worktree: ${row.path} → ${row.ref} (${row.outcome})`)
     }
     if (violations.length) {
       for (const v of violations) {
