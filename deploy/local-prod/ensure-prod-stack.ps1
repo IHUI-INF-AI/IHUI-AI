@@ -18,7 +18,14 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
+# 根目录一律以「本脚本所在位置」为准:deploy\local-prod\x.ps1 ⇒ 上两级 = 仓库根。
+# 环境变量只当覆盖用,且必须自证存在 —— deploy2 那种已删掉的旧路径残留在这里时直接忽略,
+# 否则自愈脚本会一直去调一个不存在的启动器(2026-12-03 现场:8801 因此永久起不来)。
+$Root = if ($env:IHUI_PROD_ROOT -and (Test-Path -LiteralPath $env:IHUI_PROD_ROOT)) {
+  $env:IHUI_PROD_ROOT
+} else {
+  Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+}
 $Pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
 $LogDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -105,7 +112,7 @@ try {
     $apiOut = Join-Path $LogDir 'api-prod.out.log'
     $apiErr = Join-Path $LogDir 'api-prod.err.log'
     Rotate-LogPair 'api'
-    Start-HiddenLauncher (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-api-prod-auth.ps1') $apiOut $apiErr
+    Start-HiddenLauncher (Join-Path $Root 'deploy\local-prod\run-api-prod-auth.ps1') $apiOut $apiErr
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start api (8802)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} api ok (8802)" -f (Get-Date))
@@ -125,7 +132,7 @@ try {
     $webOut = Join-Path $LogDir 'web-prod.out.log'
     $webErr = Join-Path $LogDir 'web-prod.err.log'
     Rotate-LogPair 'web'
-    Start-HiddenLauncher (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-web-prod-auth.ps1') $webOut $webErr
+    Start-HiddenLauncher (Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1') $webOut $webErr
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start web (8801)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web ok (8801)" -f (Get-Date))
@@ -158,8 +165,8 @@ try {
     # 输出统一由 run-ai-prod.ps1 自己接管（pythonw + cmd 文件重定向，全程无控制台）。
     Start-Process -FilePath $Pwsh -ArgumentList @(
       '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-      '-File', (Join-Path 'C:\IHUI-AI-deploy2\deploy\local-prod' 'run-ai-prod-auth.ps1')
-    ) -WorkingDirectory 'C:\IHUI-AI-deploy2' -WindowStyle Hidden | Out-Null
+      '-File', (Join-Path $Root 'deploy\local-prod\run-ai-prod-auth.ps1')
+    ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803)" -f (Get-Date))
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service ok (8803)" -f (Get-Date))

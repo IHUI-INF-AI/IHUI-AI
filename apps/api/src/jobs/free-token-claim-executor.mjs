@@ -30,8 +30,8 @@
  */
 
 import { existsSync, readdirSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join, dirname } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawn, execFileSync } from 'node:child_process'
 
 import postgres from 'postgres'
@@ -47,6 +47,9 @@ import {
   runStepWithRecovery,
 } from './free-token-claim-page.mjs'
 
+/** 本模块所在仓库根：apps/api/src/jobs ⇒ 上溯四级。用它兜底，不写死任何副本目录。 */
+const REPO_ROOT_FROM_MODULE = dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))))
+
 /** 定位 playwright 的入口文件：版本号会变，所以扫 `.pnpm` 目录而不是写死。 */
 function resolvePlaywright() {
   const envPath = process.env.IHUI_PLAYWRIGHT_PATH
@@ -57,8 +60,10 @@ function resolvePlaywright() {
     process.env.IHUI_API_ROOT ? join(process.env.IHUI_API_ROOT, '..', '..') : null,
     process.cwd(),
     join(process.cwd(), '..', '..'),
-    'D:/IHUI-AI-free-tokens-20261130',
-    'C:/IHUI-AI-deploy2',
+    // 2026-12-03：原来这里写死过 `D:/IHUI-AI-free-tokens-*` 与 `C:/IHUI-AI-deploy2` 两个副本目录。
+    // 那等于把「整仓复制」在代码里合法化——副本被清掉后这段就指向虚空，而副本存在时又在鼓励保留它。
+    // 现在只认「本模块上溯得到的仓库根」。
+    REPO_ROOT_FROM_MODULE,
   ].filter(Boolean)
 
   for (const root of roots) {
@@ -94,7 +99,7 @@ function resolveEdge() {
  *
  * 返回 { browser, ctx, page, pid }；pid 用于收尾时杀掉整个进程树。
  */
-async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
+async function launchEdgeWithCdp(chromium, edge, profileDir, _entryUrl) {
   if (!existsSync(profileDir)) mkdirSync(profileDir, { recursive: true })
   const portFile = join(profileDir, 'DevToolsActivePort')
   // 上一次残留的端口文件会让这次读到旧端口，先删掉。
@@ -194,13 +199,13 @@ async function main() {
   const payload = decodePayload()
   const {
     runId,
-    recipeKey,
+    recipeKey: _recipeKey,
     recipe,
     databaseUrl,
     profileDir,
     maxLoginWaitMs = 600_000,
     maxHumanWaitMs = 480_000,
-    totalTimeoutMs = 900_000,
+    totalTimeoutMs: _totalTimeoutMs = 900_000,
     shotDir,
   } = payload
 
