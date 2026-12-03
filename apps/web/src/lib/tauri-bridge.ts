@@ -786,7 +786,7 @@ export async function openDockedBrowser(
 ): Promise<string | null> {
   if (!isTauri()) return '仅桌面端支持工作区内置浏览器'
   try {
-    await invokeIpc<null>('embedded_browser_dock_open', {
+    await invokeDockIpc<null>('embedded_browser_dock_open', {
       url,
       x: rect.x,
       y: rect.y,
@@ -813,7 +813,7 @@ export async function openDockedBrowser(
 export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<void> {
   if (!isTauri()) return
   try {
-    await invokeIpc<null>('embedded_browser_dock_bounds', {
+    await invokeDockIpc<null>('embedded_browser_dock_bounds', {
       x: rect.x,
       y: rect.y,
       width: rect.width,
@@ -832,7 +832,7 @@ export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<v
 export async function closeDockedBrowser(): Promise<void> {
   if (!isTauri()) return
   try {
-    await invokeIpc<null>('embedded_browser_dock_close')
+    await invokeDockIpc<null>('embedded_browser_dock_close')
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] dock close failed:', err.code, err.message)
@@ -843,7 +843,7 @@ export async function closeDockedBrowser(): Promise<void> {
 export async function destroyDockedBrowser(): Promise<void> {
   if (!isTauri()) return
   try {
-    await invokeIpc<null>('embedded_browser_dock_destroy')
+    await invokeDockIpc<null>('embedded_browser_dock_destroy')
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] dock destroy failed:', err.code, err.message)
@@ -963,13 +963,34 @@ export async function storeAccountProbe(profileKey: string): Promise<StoreProbeR
  * 停靠档是 OS 级子 webview,store 里 iframe/代理那套导航对它无效,必须直连原生命令。
  * 返回错误文案(成功/未打开均为 null),调用方负责提示。
  */
+/**
+ * 停靠浏览器专用通道(2026-12-03)。
+ *
+ * 不吃 `invokeIpc` 的桥握手闸:当前安装的桌面壳(1.28.5)的 native bridge 清单只登记了
+ * 20 个命令,`embedded_browser_dock_*` 这一族**不在清单里** —— 命令本身实现可用,
+ * 只是没写进 manifest ⇒ 握手判 command-mismatch ⇒ `featuresEnabled=false` ⇒ 整族调用
+ * 被统一拒绝。表现就是"AI 已经开了浏览器,但顶部没有「浏览器」页签、工作区也不展开"。
+ *
+ * 这一族的语义全是"拿不到就当没有"的可选能力(读标签列表 / 切标签 / 取收藏历史),
+ * 每个调用点自己 catch 后回落空值,不会造成"点了没反应"的静默死路,因此允许绕过握手闸。
+ * 其它桌面命令仍走 `invokeIpc`,不放宽。
+ */
+async function invokeDockIpc<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (!isTauri()) throw new Error('仅桌面端支持工作区内置浏览器')
+  try {
+    return await invoke<T>(cmd, args)
+  } catch (e) {
+    throw toDesktopIpcError(e)
+  }
+}
+
 async function invokeDockAction(
   command: string,
   args?: Record<string, unknown>,
 ): Promise<string | null> {
   if (!isTauri()) return '仅桌面端支持工作区内置浏览器'
   try {
-    await invokeIpc<null>(command, args)
+    await invokeDockIpc<null>(command, args)
     return null
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
@@ -1015,7 +1036,7 @@ export function dockedBrowserDevtools(): Promise<string | null> {
 export async function getDockedBrowserUrl(): Promise<string | null> {
   if (!isTauri()) return null
   try {
-    return await invokeIpc<string | null>('embedded_browser_dock_url')
+    return await invokeDockIpc<string | null>('embedded_browser_dock_url')
   } catch {
     return null
   }
@@ -1157,7 +1178,7 @@ export function dockedBrowserCloseTab(id: number): Promise<string | null> {
 export async function getDockedBrowserTabs(): Promise<DockedBrowserTab[]> {
   if (!isTauri()) return []
   try {
-    const r = await invokeIpc<{ tabs: DockedBrowserTab[] }>('embedded_browser_dock_tabs')
+    const r = await invokeDockIpc<{ tabs: DockedBrowserTab[] }>('embedded_browser_dock_tabs')
     return r?.tabs ?? []
   } catch {
     return []
@@ -1200,7 +1221,7 @@ const EMPTY_DOCK_STORE: DockedBrowserStore = { favorites: [], history: [] }
 export async function getDockedBrowserStore(): Promise<DockedBrowserStore> {
   if (!isTauri()) return EMPTY_DOCK_STORE
   try {
-    const r = await invokeIpc<DockedBrowserStore>('embedded_browser_dock_store')
+    const r = await invokeDockIpc<DockedBrowserStore>('embedded_browser_dock_store')
     return { favorites: r?.favorites ?? [], history: r?.history ?? [] }
   } catch {
     return EMPTY_DOCK_STORE
@@ -1211,7 +1232,7 @@ export async function getDockedBrowserStore(): Promise<DockedBrowserStore> {
 export async function dockedBrowserFavoriteToggle(): Promise<DockedBrowserStore | null> {
   if (!isTauri()) return null
   try {
-    return await invokeIpc<DockedBrowserStore>('embedded_browser_dock_favorite_toggle')
+    return await invokeDockIpc<DockedBrowserStore>('embedded_browser_dock_favorite_toggle')
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] favorite toggle failed:', err.code, err.message)
@@ -1223,7 +1244,7 @@ export async function dockedBrowserFavoriteToggle(): Promise<DockedBrowserStore 
 export async function dockedBrowserFavoriteRemove(url: string): Promise<DockedBrowserStore | null> {
   if (!isTauri()) return null
   try {
-    return await invokeIpc<DockedBrowserStore>('embedded_browser_dock_favorite_remove', { url })
+    return await invokeDockIpc<DockedBrowserStore>('embedded_browser_dock_favorite_remove', { url })
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] favorite remove failed:', err.code, err.message)
@@ -1235,7 +1256,7 @@ export async function dockedBrowserFavoriteRemove(url: string): Promise<DockedBr
 export async function dockedBrowserHistoryClear(): Promise<DockedBrowserStore | null> {
   if (!isTauri()) return null
   try {
-    return await invokeIpc<DockedBrowserStore>('embedded_browser_dock_history_clear')
+    return await invokeDockIpc<DockedBrowserStore>('embedded_browser_dock_history_clear')
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] history clear failed:', err.code, err.message)

@@ -10,6 +10,10 @@ export const vueToNextRedirects = [
   { source: '/privacy-policy', destination: '/agreement/privacy-policy', permanent: true },
   { source: '/terms', destination: '/agreement/user-agreement', permanent: true },
   { source: '/user-agreement', destination: '/agreement/user-agreement', permanent: true },
+  // 2026-12-03:社区页「充值返现活动」卡片指向 /recharge,而真页在 /wallet/recharge
+  // (app/(main)/wallet/recharge/page.tsx),点进去 404。活动是运营可改的数据,
+  // 短链归一到真页;用 307 不用 308 —— 活动换落地页时别被浏览器永久缓存钉死。
+  { source: '/recharge', destination: '/wallet/recharge', permanent: false },
   // 2026-11-27 超级 App 入口收口:/start 已是真页(app/(main)/start),不再走重定向。
   { source: '/admin/user-management', destination: '/admin/users', permanent: true },
   { source: '/admin/refund-audit', destination: '/admin/refund', permanent: true },

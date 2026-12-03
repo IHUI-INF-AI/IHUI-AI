@@ -4,12 +4,6 @@
 
 import { AppSquareAuthorPage } from '@/gen-app/square-author'
 
-// output:'export' 要求动态路由给出非空静态参数；作者页在客户端读真实 userId，
-// 这里只预渲染一枚占位壳，避免 Next 在 build:static 阶段判 missing。
-export function generateStaticParams() {
-  return [{ userId: '1' }]
-}
-
 export default function AppSquareAuthorRoutePage() {
   return <AppSquareAuthorPage />
 }

@@ -28,10 +28,8 @@ import * as React from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
-import { Mic, AudioLines, Volume2, VolumeX, PhoneCall } from 'lucide-react'
+import { Mic, AudioLines, Volume2, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-
-import { RealtimeVoiceDialog } from './realtime-voice-dialog'
 
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
@@ -100,9 +98,6 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
   const { onTranscript, disabled, variant = 'bar', voiceId } = props
   const t = useTranslations('chat')
   const [menuOpen, setMenuOpen] = React.useState(false)
-  // 实时语音对话浮层:与「+ 菜单里的三件套」并列的第四个入口,浮层本身挂在 Root 之外,
-  // 菜单收起后会话不受影响(菜单是条件挂载的,Dialog 不能住在里面)。
-  const [realtimeOpen, setRealtimeOpen] = React.useState(false)
   const fallbackVoiceId = React.useId()
   const instanceId = voiceId ?? fallbackVoiceId
   // 引擎与状态都在常驻 VoiceCompanion,这里只读(菜单开合不再影响录音/快捷键/字幕)
@@ -110,6 +105,11 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
 
   const handleMainClick = () => {
     if (disabled) return
+    // 2026-12-03 实测缺陷:本按钮同时是 DropdownMenu.Trigger,row 形态(住在「+ 更多工具」
+    // 抽屉里)点一下会「先由 Trigger 开子菜单、再由这里 toggleVoiceRecording」——
+    // 用户想展开菜单却先被录了一段音(浏览器当场弹麦克风授权)。row 形态交给 Trigger,
+    // bar 形态(底栏独立按钮,单测钉住行为)保留单击即录。
+    if (variant === 'row') return
     toggleVoiceRecording(instanceId)
   }
 
@@ -314,23 +314,13 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                 )}
               />
             </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => {
-                setMenuOpen(false)
-                setRealtimeOpen(true)
-              }}
-              className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
-              )}
-            >
-              <PhoneCall className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="flex-1 truncate font-medium">{t('voiceRealtime')}</span>
-            </DropdownMenu.Item>
+            {/* 2026-12-03:实时语音对话已上提为输入区常驻按钮(<RealtimeVoiceButton>)——
+                原来这里要「+ / 更多工具 / 语音输入 / 实时语音」4 击,且本组件只在抽屉展开时
+                挂载,抽屉一收就把会话连 WS 一起卸载。同一动作不允许两个入口分属两种击数,
+                故此处整项移除。 */}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      {realtimeOpen && <RealtimeVoiceDialog open onClose={() => setRealtimeOpen(false)} />}
     </>
   )
 }

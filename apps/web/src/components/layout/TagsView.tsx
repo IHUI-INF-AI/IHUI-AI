@@ -9,13 +9,15 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { X, ChevronDown, XCircle, Search, Pin, PinOff } from 'lucide-react'
+import { X, ChevronDown, XCircle, Search, Pin, PinOff, Globe } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
 import { useTagsViewStore, type TagItem } from '@/stores/tags-view'
+import { useWorkPanelStore } from '@/stores/work-panel'
+import { destroyDockedBrowser } from '@/lib/tauri-bridge'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
 /** 层栈 id(见 @/lib/overlay-stack):TagsView 搜索弹层的 Esc 只在栈顶时被消费 */
@@ -368,6 +370,138 @@ export function TagsView() {
   const pinnedPaths = useTagsViewStore((s) => s.pinnedPaths)
   const togglePin = useTagsViewStore((s) => s.togglePin)
 
+  // 2026-12-03:「浏览器」独立页签(用户定案:浏览器不能算在「首页」里,标签就叫「浏览器」)。
+  // 三层事实源,按可用性降级:
+  //   ① store 里的 docked Tab(state.mode === 'docked') —— 正常路径;
+  //   ② 原生停靠层自己报的标签快照 —— 壳已开浏览器但前端 store 还没补上时的兜底;
+  //   ③ 都没有 ⇒ 不渲染这个页签。
+  // 对账也放在本组件(而不是根布局):顶部标签栏是唯一必然渲染的位置,实测根布局里的
+  // effect 在 WebView2 中不触发(9 秒零次 invoke),而这里必然跑得起来。
+  const panelOpen = useWorkPanelStore((s) => s.open)
+  const panelTabs = useWorkPanelStore((s) => s.tabs)
+  const panelActiveTabId = useWorkPanelStore((s) => s.activeTabId)
+  const openPanel = useWorkPanelStore((s) => s.openPanel)
+  const closePanel = useWorkPanelStore((s) => s.closePanel)
+  const closePanelTab = useWorkPanelStore((s) => s.closeTab)
+  const setPanelActiveTab = useWorkPanelStore((s) => s.setActiveTab)
+  const openPanelDockedTab = useWorkPanelStore((s) => s.openDockedTab)
+  const dockBrowserTab = panelTabs.find((t) => t.state.mode === 'docked') ?? null
+
+  // 原生停靠层的标签快照(拿不到就是 null;非桌面端永远是 null)。
+  const [nativeDock, setNativeDock] = React.useState<{ url: string; title?: string } | null>(null)
+  // 「浏览器」页签的记忆(2026-12-03):路由一跳转,session 私有重置会清掉 store 里的 docked Tab;
+  // 收起面板时原生层也会被销毁。两处一清,页签就自己消失,用户点回「首页」后再也点不开浏览器。
+  // 因此页签一出现就记住 URL,直到用户点 × 主动关闭浏览器。
+  const [browserSession, setBrowserSession] = React.useState<{
+    url: string
+    title?: string
+  } | null>(null)
+  React.useEffect(() => {
+    const url = nativeDock?.url || dockBrowserTab?.url
+    if (!url) return
+    const title = nativeDock?.title ?? dockBrowserTab?.title
+    setBrowserSession((prev) =>
+      prev?.url === url && prev?.title === title ? prev : { url, title },
+    )
+  }, [nativeDock, dockBrowserTab])
+  // 已见过的原生标签 id:用来区分「AI/外部新开了一个标签」与「用户手动收起了工作区」。
+  // 只有新标签出现才自动展开,否则用户关掉面板后会被对账每秒弹回来。
+  const dockKnownRef = React.useRef<Set<number>>(new Set())
+  // 用户主动收起(点别的页签):在出现**新的原生标签**之前,对账不许把工作区再弹回来。
+  // 少了这一条,收起后 2.5 秒轮询又 set open=true,表现为"点了首页,浏览器还赖在那"。
+  const suppressAutoOpenRef = React.useRef(false)
+  React.useEffect(() => {
+    let stopped = false
+    type NativeTab = { id?: number; url?: string; title?: string; active?: boolean }
+    // 返回类型必须保留 filter 谓词窄化后的形态:注解成 NativeTab[] 会把 url 重新放宽成
+    // string | undefined,调用侧两处 setNativeDock/openDockedTab 立刻 TS2322。
+    const readNative = async (): Promise<(NativeTab & { url: string })[]> => {
+      if (typeof window === 'undefined') return []
+      const internals = (
+        window as unknown as {
+          __TAURI_INTERNALS__?: {
+            invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>
+          }
+        }
+      ).__TAURI_INTERNALS__
+      if (typeof internals?.invoke !== 'function') return []
+      const raw = (await internals.invoke('embedded_browser_dock_tabs', {})) as {
+        tabs?: NativeTab[]
+      } | null
+      return (raw?.tabs ?? []).filter((t): t is NativeTab & { url: string } => {
+        return typeof t?.url === 'string' && !!t.url
+      })
+    }
+    const tick = async () => {
+      if (stopped) return
+      try {
+        const tabs = await readNative()
+        if (stopped) return
+        if (!tabs.length) {
+          // 原生一层已空了(用户关掉/销毁)→ 页签回落到 store 判定
+          setNativeDock(null)
+          return
+        }
+        const target = tabs.find((t) => t.active) ?? tabs[0]!
+        setNativeDock({ url: target.url, title: target.title })
+        const st = useWorkPanelStore.getState()
+        const ids = tabs.map((t) => t.id).filter((id): id is number => typeof id === 'number')
+        const hasNewTab = ids.some((id) => !dockKnownRef.current.has(id))
+        dockKnownRef.current = new Set(ids)
+        if (hasNewTab) suppressAutoOpenRef.current = false
+        const dockedTab = st.tabs.find((t) => t.state.mode === 'docked')
+        if (dockedTab) {
+          // 已有停靠 Tab:落点变了就跟过去;只是新开了一个标签就把收起的工区再展开
+          if (target.url && dockedTab.url !== target.url) {
+            // 工作区已被用户收起时不要被 URL 变化拽开,只等用户点「浏览器」页签
+            if (st.open) st.openDockedTab(target.url)
+          } else if (hasNewTab && !st.open) st.openPanel()
+          return
+        }
+        // 用户刚把工作区收起,原生层里那批老标签不构成"要展开"的理由
+        if (suppressAutoOpenRef.current) return
+        // 原生有标签、前端没有停靠 Tab ⇒ 建占位并展开工作区。
+        // 每个 tick 都重试,不做"只接管一次"短路:一次 set 被加密 persist 抖动打断,
+        // 不该让工作区永远不展开 —— seen 短路正是「页签出现但面板空着」的成因。
+        // openDockedTab 内部 set({open:true}) ⇒ AI/原生打开浏览器时工作区自动展开。
+        st.openDockedTab(target.url)
+      } catch {
+        /* 非桌面端 / 壳里没有这条命令时静默,页签回落到 store 判定 */
+      }
+    }
+    void tick()
+    const timer = setInterval(() => void tick(), 2500)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [])
+
+  const hasBrowserTab = !!dockBrowserTab || !!nativeDock || !!browserSession
+  const browserActive = !!dockBrowserTab && panelOpen && dockBrowserTab.id === panelActiveTabId
+
+  const handleBrowserTagClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    if (dockBrowserTab) {
+      setPanelActiveTab(dockBrowserTab.id)
+      if (!panelOpen) openPanel()
+      return
+    }
+    const url = nativeDock?.url || browserSession?.url
+    if (url) openPanelDockedTab(url)
+  }
+  const handleCloseBrowserTag = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const wasLast = panelTabs.filter((t) => t.state.mode !== 'docked').length === 0
+    if (dockBrowserTab) closePanelTab(dockBrowserTab.id)
+    // 关闭 = 彻底销毁原生停靠层,否则它只是被隐藏、下一轮对账又把标签拉回来
+    void destroyDockedBrowser()
+    setNativeDock(null)
+    setBrowserSession(null)
+    if (wasLast) closePanel()
+  }
+
   // 路由切换:把当前 path 加入标签栏(只存 path+query,标题由渲染时派生)
   //
   // 2026-10-16 CLS 修复(实测:@1280px /checkin 量到 value=0.10094@2502ms,
@@ -535,7 +669,7 @@ export function TagsView() {
             搜索按钮和 chevron 按钮已抽出为 TagsViewSearchButton / TagsViewChevronButton 独立组件,
             移到 GlobalTopBar 内层 flex 直接渲染,本组件只保留 a 标签 + 关闭按钮 (a 标签本身)。
             顺序契约:GlobalTopBar 内部 flex 顺序 = 搜索 → chevron → Plus → 标签栏(TagsView) */}
-        {tags.length === 0 ? (
+        {tags.length === 0 && !hasBrowserTab ? (
           // 2026-07-25 用户反馈:无 tag 时不返回 null,显示一行 placeholder 占位文本
           // 2026-07-28 立:走 tagsview 命名空间(用户反馈"标签栏卡片文本没做好 i18n"),
           // 翻译 fallback 链:tTagsView('empty') → '暂无打开的页面'
@@ -546,93 +680,153 @@ export function TagsView() {
             {tTagsView('empty')}
           </span>
         ) : (
-          tags.map((tag, index) => {
-            const active = tag.path === activePath
-            const isPinned = pinnedPaths.has(tag.path)
-            // pinned 标签不可拖拽(Chrome 风格,位置固定在 pinned 区)
-            const draggable = !active && !isPinned
-            const isOver = overIndex === index && dragIndex !== null
-            const isDirty = dirtyPaths.has(tag.path)
-            return (
-              // 标签布局(2026-08-14 修正:加入路由图标,pl-8 → pl-2.5):
-              // - [icon] [text] [X close] 三段式布局,图标在前(对齐 Chrome 标签页 favicon)
-              // - pinned 标签:Pin 图标替代路由图标(图钉 = 固定状态指示)
-              <Link
-                key={tag.path}
-                href={buildHref(tag)}
-                draggable={draggable}
-                onDragStart={(e) => onDragStart(e, index)}
-                onDragOver={(e) => onDragOver(e, index)}
-                onDrop={(e) => onDrop(e, index)}
-                onDragEnd={onDragEnd}
-                onContextMenu={(e) => handleContextMenu(e, tag.path)}
+          <>
+            {tags.map((tag, index) => {
+              // 浏览器页签激活时,路由页签一律不显示为激活态(同一时刻只有一个"当前")
+              const active = tag.path === activePath && !browserActive
+              const isPinned = pinnedPaths.has(tag.path)
+              // pinned 标签不可拖拽(Chrome 风格,位置固定在 pinned 区)
+              const draggable = !active && !isPinned
+              const isOver = overIndex === index && dragIndex !== null
+              const isDirty = dirtyPaths.has(tag.path)
+              return (
+                // 标签布局(2026-08-14 修正:加入路由图标,pl-8 → pl-2.5):
+                // - [icon] [text] [X close] 三段式布局,图标在前(对齐 Chrome 标签页 favicon)
+                // - pinned 标签:Pin 图标替代路由图标(图钉 = 固定状态指示)
+                <Link
+                  key={tag.path}
+                  href={buildHref(tag)}
+                  draggable={draggable}
+                  onDragStart={(e) => onDragStart(e, index)}
+                  onDragOver={(e) => onDragOver(e, index)}
+                  onDrop={(e) => onDrop(e, index)}
+                  onDragEnd={onDragEnd}
+                  onContextMenu={(e) => handleContextMenu(e, tag.path)}
+                  // 点任何路由页签都先把停靠浏览器收起(只收面板不销毁标签,点「浏览器」页签即恢复)。
+                  // 同时打"用户主动收起"标记,否则 2.5 秒对账轮询会把面板重新弹开。
+                  onClick={() => {
+                    // 判据不能只看 browserActive:browserActive 还要求 store 里有 docked Tab,
+                    // 而"原生已开标签、前端 store 还没补建 Tab"这段窗口里它恒为 false,
+                    // 面板就成了点名关不掉。这里只问「面板开着且存在浏览器页签」。
+                    if (panelOpen && hasBrowserTab) {
+                      suppressAutoOpenRef.current = true
+                      closePanel()
+                    }
+                  }}
+                  className={cn(
+                    // 2026-07-30 第七轮"做减法 v3 根治":
+                    // - 改用共享 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)
+                    // - 真去掉所有 border(第六轮 v2 没做干净,残留 border-primary/30 /
+                    //   border-border/40 / border-dashed border-primary/50 / 主类 border)
+                    // - active 态:2026-08-01 用户反馈"bg-primary/20 跟底色一样看不出容器"
+                    //   → 改用 bg-accent text-accent-foreground(与 sidebar/GlobalTopBar 全局选中态一致,
+                    //     对比度足够,浅深模式都清晰可辨)+ font-medium
+                    // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
+                    // - pl-2.5 (10px) + 图标 (14px) + gap-1 (4px) = 28px 文字到左边缘
+                    //   pl-8 → pl-2.5:原 pl-8 为与关闭按钮对称的空白,现改为图标填充左侧空间
+                    // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
+                    //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
+                    //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
+                    TOPBAR_BTN_BASE,
+                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
+                    active
+                      ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
+                        //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-border(主题灰)。
+                        //   2026-08-17 重构误回退成 outline-black/white,现恢复定稿方案(见 85294855d5)。
+                        'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-border'
+                      : isPinned
+                        ? // pinned 标签(2026-08-07 立):改用专用 token --color-pinned-tag-bg。
+                          //   亮色 88% L 接近 muted(92% L)略深;暗色 24% L 与 tag-inactive-bg 同档,
+                          //   清晰可辨但低调不抢 active 风头。
+                          //   原 bg-muted/70 在暗色下实际显示 14.6% L,几乎与 background 14% L 重合,
+                          //   pinned tab 在深色模式下完全看不出边界。
+                          'bg-pinned-tag-bg font-medium text-foreground'
+                        : // 未选中标签:2026-08-07 用户反馈"未激活状态背景色可以再稍微亮一些"。
+                          //   改用专用 token --color-tag-inactive-bg(亮色 88% L 同 accent;
+                          //   暗色 24% L 提 7% L,与 background 14% L 差 10% L 清晰可辨,
+                          //   与 border 22% L 接近提供稳定轮廓,不抢 active(bg-card 10% L + border) 风头)。
+                          //   hover 反馈仅靠文字色加深(hover:text-foreground);原 hover:bg-accent/80
+                          //   在暗色基色提高后,会变成"hover 反而变暗 2% L"反人类反馈,故移除。
+                          'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
+                    // 拖拽中视觉简化:isOver 给 placeholder 半透明,源项半透明
+                    dragIndex !== null && isOver && 'opacity-50',
+                    dragIndex === index && 'opacity-40',
+                    draggable && 'cursor-grab active:cursor-grabbing',
+                  )}
+                >
+                  {/* 标签图标(2026-08-14):pinned 时显示 Pin 图钉,否则显示路由对应图标。
+                    TOPBAR_BTN_BASE 的 [&>svg]:!h-3.5 [&>svg]:!w-3.5 自动统一图标尺寸为 14px。 */}
+                  {isPinned ? (
+                    <Pin aria-label={tCommon('pin')} className="shrink-0 text-primary/70" />
+                  ) : (
+                    <TagIcon path={tag.path} />
+                  )}
+                  {/* 性能修复:TagLabel 子组件内部根据 path 解析到的 ns 只调用 1 次 useTranslations,
+                  而非顶层 22 个 translator 全量初始化。React.memo 浅比较 path 避免无关重渲染。 */}
+                  <TagLabel path={tag.path} />
+                  {/* Feature 5: 未保存指示点 - 文字左侧小圆点,使用 amber-500 与项目主色区分 */}
+                  {isDirty && (
+                    <span
+                      aria-label={tCommon('unsaved')}
+                      data-testid="tag-dirty-dot"
+                      className="ml-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 motion-reduce:animate-none"
+                    />
+                  )}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => handleClose(e, tag.path)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleClose(e as unknown as React.MouseEvent, tag.path)
+                      }
+                    }}
+                    className={cn(
+                      'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
+                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
+                      'focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                    )}
+                    aria-label={tCommon('close')}
+                  >
+                    <X className="h-4 w-4" />
+                  </span>
+                </Link>
+              )
+            })}
+            {hasBrowserTab && (
+              <div
+                role="button"
+                tabIndex={0}
+                data-testid="tagsview-browser-tag"
+                aria-current={browserActive ? 'page' : undefined}
+                title={dockBrowserTab?.title || nativeDock?.title || tTagsView('browser')}
+                onClick={handleBrowserTagClick}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleBrowserTagClick(e as unknown as React.MouseEvent)
+                  }
+                }}
                 className={cn(
-                  // 2026-07-30 第七轮"做减法 v3 根治":
-                  // - 改用共享 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)
-                  // - 真去掉所有 border(第六轮 v2 没做干净,残留 border-primary/30 /
-                  //   border-border/40 / border-dashed border-primary/50 / 主类 border)
-                  // - active 态:2026-08-01 用户反馈"bg-primary/20 跟底色一样看不出容器"
-                  //   → 改用 bg-accent text-accent-foreground(与 sidebar/GlobalTopBar 全局选中态一致,
-                  //     对比度足够,浅深模式都清晰可辨)+ font-medium
-                  // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
-                  // - pl-2.5 (10px) + 图标 (14px) + gap-1 (4px) = 28px 文字到左边缘
-                  //   pl-8 → pl-2.5:原 pl-8 为与关闭按钮对称的空白,现改为图标填充左侧空间
-                  // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
-                  //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
-                  //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
                   TOPBAR_BTN_BASE,
                   'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
-                  active
-                    ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
-                      //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-border(主题灰)。
-                      //   2026-08-17 重构误回退成 outline-black/white,现恢复定稿方案(见 85294855d5)。
-                      'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-border'
-                    : isPinned
-                      ? // pinned 标签(2026-08-07 立):改用专用 token --color-pinned-tag-bg。
-                        //   亮色 88% L 接近 muted(92% L)略深;暗色 24% L 与 tag-inactive-bg 同档,
-                        //   清晰可辨但低调不抢 active 风头。
-                        //   原 bg-muted/70 在暗色下实际显示 14.6% L,几乎与 background 14% L 重合,
-                        //   pinned tab 在深色模式下完全看不出边界。
-                        'bg-pinned-tag-bg font-medium text-foreground'
-                      : // 未选中标签:2026-08-07 用户反馈"未激活状态背景色可以再稍微亮一些"。
-                        //   改用专用 token --color-tag-inactive-bg(亮色 88% L 同 accent;
-                        //   暗色 24% L 提 7% L,与 background 14% L 差 10% L 清晰可辨,
-                        //   与 border 22% L 接近提供稳定轮廓,不抢 active(bg-card 10% L + border) 风头)。
-                        //   hover 反馈仅靠文字色加深(hover:text-foreground);原 hover:bg-accent/80
-                        //   在暗色基色提高后,会变成"hover 反而变暗 2% L"反人类反馈,故移除。
-                        'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
-                  // 拖拽中视觉简化:isOver 给 placeholder 半透明,源项半透明
-                  dragIndex !== null && isOver && 'opacity-50',
-                  dragIndex === index && 'opacity-40',
-                  draggable && 'cursor-grab active:cursor-grabbing',
+                  browserActive
+                    ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-border'
+                    : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
                 )}
               >
-                {/* 标签图标(2026-08-14):pinned 时显示 Pin 图钉,否则显示路由对应图标。
-                    TOPBAR_BTN_BASE 的 [&>svg]:!h-3.5 [&>svg]:!w-3.5 自动统一图标尺寸为 14px。 */}
-                {isPinned ? (
-                  <Pin aria-label={tCommon('pin')} className="shrink-0 text-primary/70" />
-                ) : (
-                  <TagIcon path={tag.path} />
-                )}
-                {/* 性能修复:TagLabel 子组件内部根据 path 解析到的 ns 只调用 1 次 useTranslations,
-                  而非顶层 22 个 translator 全量初始化。React.memo 浅比较 path 避免无关重渲染。 */}
-                <TagLabel path={tag.path} />
-                {/* Feature 5: 未保存指示点 - 文字左侧小圆点,使用 amber-500 与项目主色区分 */}
-                {isDirty && (
-                  <span
-                    aria-label={tCommon('unsaved')}
-                    data-testid="tag-dirty-dot"
-                    className="ml-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 motion-reduce:animate-none"
-                  />
-                )}
+                <Globe aria-hidden className="shrink-0 text-primary/70" />
+                <span className="truncate">{tTagsView('browser')}</span>
                 <span
                   role="button"
                   tabIndex={0}
-                  onClick={(e) => handleClose(e, tag.path)}
+                  onClick={handleCloseBrowserTag}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      handleClose(e as unknown as React.MouseEvent, tag.path)
+                      handleCloseBrowserTag(e as unknown as React.MouseEvent)
                     }
                   }}
                   className={cn(
@@ -645,9 +839,9 @@ export function TagsView() {
                 >
                   <X className="h-4 w-4" />
                 </span>
-              </Link>
-            )
-          })
+              </div>
+            )}
+          </>
         )}
       </div>
       {/* Feature 3: 右键菜单本体(独立 fixed 定位,避免父容器 transform 影响) */}

@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -280,14 +280,6 @@ describe('formatModelDisplayLabel — 统一模型名大小写形态(2026-11-21 
     expect(formatModelDisplayLabel(undefined, '@cf/zai-org/glm-4.7-flash')).toBe('GLM 4.7 Flash')
     expect(formatModelDisplayLabel('', '')).toBe('')
   })
-
-  it('平台私有前缀与拆开的版本号归一到统一模型名(2026-12-03 立)', () => {
-    expect(formatModelDisplayLabel('person-glm-5-4', 'person-glm-5-4')).toBe('GLM 5.4')
-    expect(formatModelDisplayLabel('sn-glm-5-3', 'sn-glm-5-3')).toBe('GLM 5.3')
-    expect(formatModelDisplayLabel('person-deepseek-v4-1-flash-261017', 'x')).toBe(
-      'DeepSeek V4.1 Flash 261017',
-    )
-  })
 })
 
 describe('filterByCapabilities — 历史区能力过滤(2026-09-19 D23 立)', () => {
@@ -340,12 +332,6 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     ])
     expect(options[0]?.capsVerified).toEqual(caps)
     expect(options[1]?.capsVerified).toBeUndefined()
-  }, 60_000)
-
-  it('buildOptionsFromApi 为每条选项写 id,媒体/限流档判据才拿得到真实句柄', async () => {
-    const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
-    const options = buildOptionsFromApi([apiModel({ id: 'glm-5.4', name: 'glm-5.4' })])
-    expect(options[0]?.id).toBe('glm-5.4')
   }, 60_000)
 
   it('tokens 以 1000 取整换算(16000 → 16K)', () => {

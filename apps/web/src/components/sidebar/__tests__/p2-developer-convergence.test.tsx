@@ -117,8 +117,6 @@ function domainHubHrefs(items: NavItem[]): string[] {
   const { container } = render(<DomainHub title="hub" sections={[{ items }]} />)
   const hrefs = Array.from(container.querySelectorAll('a[href]'))
     .map((a) => a.getAttribute('href'))
-    // 空域页会渲染「去登录」CTA(/login),它不是域清单项;Sidebar 无此空态,比较时必须排除
-    .filter((href) => href !== '/login')
     .filter((h): h is string => h !== null)
   cleanup()
   return [...new Set(hrefs)].sort()

@@ -16,6 +16,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TooltipProvider } from '@/components/feedback'
 // 2026-09-30 用户强制要求(0ms 在场):AISidePanel 回归静态 import(见下方大段注释的 2026-09-30 修订)
 import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'
+// 移动端实时语音常驻入口(2026-12-03):桌面输入框整片挂在 ai-panel-root(hidden min-[640px]:block),
+// 手机宽度下连按钮一起被 display:none,必须挂在面板树之外才有得点。
+import { MobileVoiceFab } from '@/components/chat/mobile-voice-fab'
 
 /** 层栈 id(见 @/lib/overlay-stack):移动端菜单的 Esc 只在栈顶时被消费 */
 const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'
@@ -235,6 +238,12 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 2026-11-25:TRAE 同款「AI 一开浏览器小窗自动出现」;基线之外的 Browser Hub
   // 新会话会开原生监看窗。只在 Tauri + 已登录时工作(见 hook 内注释)。
   useAutoAiPip()
+
+  // 2026-12-03:原生的停靠浏览器与前端 store 的对账已移到 TagsView。
+  // 原因(实测):WebView2 里这段 effect 在根布局挂载阶段并不可靠触发(9 秒内零次 invoke),
+  // 而对账必须"一定有人跑"才有意义 —— 顶部标签栏是唯一必然渲染且用户能看见的位置,
+  // 由它自己轮询原生标签、并在需要时补建 docked Tab(顺带展开工作区)。
+
   // 2026-09-13 性能修复:此处**不要**订阅 useNavigationStore 的 pending。
   // GlobalShell 包着整棵路由树(children),在这里订阅会让每次点击侧栏都重渲染全站,
   // 实测给 click→pushState 增加 85ms 并产生 56ms 首帧同步长任务。
@@ -376,7 +385,10 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         size="icon"
         onClick={() => setMobileOpen((o) => !o)}
         className={cn(
-          'relative ml-1.5 shrink-0 min-[640px]:hidden',
+          // 2026-12-03:去掉 ml-1.5(6px)。顶栏内层 flex 与工作区卡片同起点(x=60,侧栏右缘),
+          // 再叠 6px 会让「第一个按钮容器左缘 66」和「工作区卡片左缘 60」差一条 6px 竖缝
+          // (用户实报"第一个按钮容器左侧跟下面工作区容器左侧没对齐")。归零后两者同一条线。
+          'relative shrink-0 min-[640px]:hidden',
           mobileOpen && 'z-popover',
           TOPBAR_BTN_BASE,
           TOPBAR_BTN_W9,
@@ -419,29 +431,29 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-dvh overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
           {/* 左列:桌面端全高侧边栏(占据左上角,不再有 40px 顶部空) */}
           <React.Suspense
-              // 2026-08-28 CLS 根治:此前 fallback={null},Sidebar 因内部 useSearchParams() 在
-              // 预渲染/挂起阶段不渲染,懒加载完成后才以 160px 宽度插入 flex 流,
-              // 把右列 work-area 从 x=0 全宽挤到 x=160 —— 一次性 0.30 CLS(web-vitals.spec.ts 实锤)。
-              // 修复:fallback 渲染等宽占位 aside,预留与真实 Sidebar 相同的空间:
-              // - width 引用 layout.tsx inline script 预设的 --sidebar-width(160-180,fallback 160;
-              //   折叠持久化时 inline script 预设 60px),与 sidebar.tsx 真实 aside 的宽度策略一致
-              // - data-viewport-collapsed="true" 复用 globals.css <1024px 强制 60px 规则,
-              //   移动端占位与真实 sidebar 行为字节级一致
-              // - bg-background 避免占位期间透出底色闪烁
-              fallback={
-                <aside
-                  aria-hidden
-                  // 与真实桌面侧栏同锚点:沉浸模式隐藏时占位也要一起收,否则留下 160px 空洞
-                  data-main-sidebar=""
-                  data-viewport-collapsed="true"
-                  className="relative h-screen shrink-0 bg-background"
-                  // fallback 宽度取几何档(不再写字面量 160px),与真实 Sidebar 同一来源
-                  style={{ width: `var(--sidebar-width, ${SIDEBAR_WIDTH}px)` }}
-                />
-              }
-            >
-              <Sidebar id={sidebarId} mobileOpen={mobileOpen} onCloseMobile={handleCloseMobile} />
-            </React.Suspense>
+            // 2026-08-28 CLS 根治:此前 fallback={null},Sidebar 因内部 useSearchParams() 在
+            // 预渲染/挂起阶段不渲染,懒加载完成后才以 160px 宽度插入 flex 流,
+            // 把右列 work-area 从 x=0 全宽挤到 x=160 —— 一次性 0.30 CLS(web-vitals.spec.ts 实锤)。
+            // 修复:fallback 渲染等宽占位 aside,预留与真实 Sidebar 相同的空间:
+            // - width 引用 layout.tsx inline script 预设的 --sidebar-width(160-180,fallback 160;
+            //   折叠持久化时 inline script 预设 60px),与 sidebar.tsx 真实 aside 的宽度策略一致
+            // - data-viewport-collapsed="true" 复用 globals.css <1024px 强制 60px 规则,
+            //   移动端占位与真实 sidebar 行为字节级一致
+            // - bg-background 避免占位期间透出底色闪烁
+            fallback={
+              <aside
+                aria-hidden
+                // 与真实桌面侧栏同锚点:沉浸模式隐藏时占位也要一起收,否则留下 160px 空洞
+                data-main-sidebar=""
+                data-viewport-collapsed="true"
+                className="relative h-screen shrink-0 bg-background"
+                // fallback 宽度取几何档(不再写字面量 160px),与真实 Sidebar 同一来源
+                style={{ width: `var(--sidebar-width, ${SIDEBAR_WIDTH}px)` }}
+              />
+            }
+          >
+            <Sidebar id={sidebarId} mobileOpen={mobileOpen} onCloseMobile={handleCloseMobile} />
+          </React.Suspense>
 
           {/* 右列:flex-row 横向排列(AISidePanel + work-area + WebWorkPanel)
             2026-07-30 彻底根治:AISidePanel 从 fixed 改为 flex 子元素,
@@ -458,22 +470,22 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             - --ai-panel-occupy CSS 变量仍同步到 :root(供 WebWorkPanel 计算最大可用宽度)
           */}
             <React.Suspense
-                // 2026-08-28 CLS 根治:与 Sidebar 同模式。此前 fallback={null},AISidePanel 挂起期间
-                // 不占空间,挂载后以 width+6px(默认 386px)插入 flex 流,把 work-area 从 1120px
-                // 压到 734px —— 一次性 0.26 CLS。修复:fallback 渲染等宽占位:
-                // - width 引用 layout.tsx inline script 预设的 --ai-panel-width(读 localStorage
-                //   ihui-ai-panel state.width,范围 320-720,fallback 380),与真实面板宽度策略一致
-                // - hidden + min-[640px]:block 复制真实容器的响应式显隐(<640px 走浮窗不占 flex 空间)
-                // - mr-1.5 py-2 shrink-0 与真实容器(展开态)class 一致,占位与实体几何对齐
-                // - open 恒为 true(store merge 强制)、floatMode/workAreaCollapsed 恒为默认 false
-                //   (不持久化),首帧占位宽度与挂载后真实宽度必然一致
-                // 2026-09-30:改为复用 AiPanelPlaceholder 组件本体(此前是内联复制的一份
-                // 同形 div,两份几何会各自漂移)。注:next/dynamic 自带内层 Suspense 边界,
-                // 真正渲染的是 dynamic 的 loading 插槽;此处保留只为语义兜底与几何一致。
-                fallback={<AiPanelPlaceholder />}
-              >
-                <AISidePanel />
-              </React.Suspense>
+              // 2026-08-28 CLS 根治:与 Sidebar 同模式。此前 fallback={null},AISidePanel 挂起期间
+              // 不占空间,挂载后以 width+6px(默认 386px)插入 flex 流,把 work-area 从 1120px
+              // 压到 734px —— 一次性 0.26 CLS。修复:fallback 渲染等宽占位:
+              // - width 引用 layout.tsx inline script 预设的 --ai-panel-width(读 localStorage
+              //   ihui-ai-panel state.width,范围 320-720,fallback 380),与真实面板宽度策略一致
+              // - hidden + min-[640px]:block 复制真实容器的响应式显隐(<640px 走浮窗不占 flex 空间)
+              // - mr-1.5 py-2 shrink-0 与真实容器(展开态)class 一致,占位与实体几何对齐
+              // - open 恒为 true(store merge 强制)、floatMode/workAreaCollapsed 恒为默认 false
+              //   (不持久化),首帧占位宽度与挂载后真实宽度必然一致
+              // 2026-09-30:改为复用 AiPanelPlaceholder 组件本体(此前是内联复制的一份
+              // 同形 div,两份几何会各自漂移)。注:next/dynamic 自带内层 Suspense 边界,
+              // 真正渲染的是 dynamic 的 loading 插槽;此处保留只为语义兜底与几何一致。
+              fallback={<AiPanelPlaceholder />}
+            >
+              <AISidePanel />
+            </React.Suspense>
             {/*
             work-area-portal-root:作为 TagsView 搜索弹层(TagsViewSearchButton) 的 portal 目标。
             overflow-hidden 裁剪搜索弹层 slide-in-from-top 动画的初始 translateY(-100%)。
@@ -572,9 +584,10 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         trigger + popover 已内嵌到 MessageInput 输入框附加栏(上方居中),
         点击 trigger 弹小 popover 显示 plan steps 列表,不再全局挂载底部大弹窗。
       */}
+        {/* 移动端实时语音常驻入口(2026-12-03):只在 <640px 出现,桌面由输入框工具栏承担。 */}
+        <MobileVoiceFab />
       </>
     </TooltipProvider>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

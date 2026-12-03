@@ -1,18 +1,17 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { useEffect } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useAuthStore } from '@/stores/auth'
+import { useLoginDialogStore } from '@/stores/login-dialog'
 import { QrTab } from '@ihui/ui-react'
 import type { ThirdPartyPlatform } from '@ihui/types'
 import { QrCodeLogin } from '@/components/login/QrCodeLogin'
-import { LoginFormContent, QR_PLATFORMS } from '@/components/login/LoginFormContent'
+import { QR_PLATFORMS } from '@/components/login/LoginFormContent'
 import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
 
 /**
@@ -21,9 +20,9 @@ import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
  * 三种模式:
  *
  * 1. 正常模式(无 method 参数):
- *    - 渲染独立登录页(带完整登录表单),直链 /login 不再被重定向到营销首页
- *    - 侧栏/顶栏的「登录」入口仍走全局 LoginDialog 弹窗,不经过本页
- *    - 已登录访问本页时直接跳 redirect 目标或首页
+ *    - 不渲染独立页面(用户偏好:登录/注册应该是弹窗形式,不要独立页)
+ *    - 挂载时立即打开全局 LoginDialog,然后 router.back() 回前一页
+ *    - 无 history 时降级到 router.replace(redirect || '/')
  *
  * 2. 嵌入式二维码面板模式(?method=qr&platform=wechat):
  *    - 渲染带平台切换 tab 的完整二维码面板(QrTab + QrCodeLogin)
@@ -36,8 +35,8 @@ import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
  *    - mobile-rn 端已有自己的平台切换 tab,iframe 内不需要重复
  *
  * 兼容场景:
- * - account-deletion 注销账号后 window.location.href='/login' → 独立登录页
- * - 站内 ai-assist「去登录」链接 → 独立登录页
+ * - use-user-menu.ts 未登录菜单"登录"按钮 href='/login' → 弹窗 + 回前一页
+ * - account-deletion 注销账号后 window.location.href='/login' → 弹窗 + 回前一页或首页
  * - mobile-rn WebView 加载 /login?method=qr&platform=wechat&embed=true → 纯二维码面板
  */
 export default function LoginPageClient() {
@@ -67,17 +66,36 @@ export default function LoginPageClient() {
       if (params.get('method') === 'qr') return
     }
 
-    // 2026-12-03: /login 改成真正的独立登录页,不再「先弹窗再回退」。
-    // 原实现直链会 replace('/') 把用户带到营销首页,登录页永远看不见。
+    // 1. 打开全局登录弹窗
+    //    redirectUrl=null:登录成功后留在当前页(router.back 已回前一页),不强制跳转
+    //    带 ?redirect=xxx(外部指定):登录成功后跳到该地址
+    useLoginDialogStore.getState().open('login', redirect ?? undefined)
 
-    // 已登录访问 /login:直接回目标页;未登录则停留在本页展示登录表单。
-    if (useAuthStore.getState().isAuthenticated) {
-      router.replace(
-        resolveSafeRedirectTarget(redirect || '/', {
-          allowedOrigins: [window.location.origin],
-        }),
-      )
-    }
+    // 2. 回到前一页(保留工作展示区前一页内容)
+    //    判据 = history.length > 2。凭据:2026-10-22 对生产做 n=20 + n=20 成组对照,两档零重叠
+    //    —— 新标签直链恒 2(about:blank 占一格,back() 会把用户退回空白页 = 白屏),
+    //    先到过站内任意一页再进 /login 恒 ≥3。
+    //    上一枚加的 document.referrer 条件已撤:同批实测**直链与站内两种场景 referrer 都是空串**
+    //    (本站无外部来源页 ⇒ 它恒空),拿它当条件等于把所有 /login 都降级,把正在看 /topics 的
+    //    用户踢回首页 —— 修过头了。延迟一帧导航(2026-08-29):挂载期立即 back/replace 可能命中
+    //    Next.js Router 初始化窗口("Router action dispatched before initialization");
+    //    下一帧 Router 必已就绪,组件提前卸载时 cleanup 取消,避免幽灵导航。
+    const raf = requestAnimationFrame(() => {
+      if (typeof window !== 'undefined' && window.history.length > 2) {
+        router.back()
+      } else {
+        // G-413②:`redirect` 是客户端可整写的查询参数,裸喂 router 会把 `/\evil.com`(WHATWG
+        // 解析成外站)、`javascript:` 与跨站绝对地址送进导航。这里判"只认本站 origin 或站内
+        // 相对路径",用的是 sso-redirect-guard 的 allowedOrigins 档(与 /sso/* 同一份判据、
+        // 同一份实现),而不是端内再写一条 origin 比对(AGENTS §3)。
+        router.replace(
+          resolveSafeRedirectTarget(redirect || '/', {
+            allowedOrigins: [window.location.origin],
+          }),
+        )
+      }
+    })
+    return () => cancelAnimationFrame(raf)
   }, [router, redirect, isQrMode])
 
   // 纯二维码嵌入模式:只渲染 QrCodeLogin(280x280),无外层容器、无平台切换 tab
@@ -114,44 +132,11 @@ export default function LoginPageClient() {
               <QrCodeLogin platform={platform} refreshKey={refreshKey} />
             )}
           />
-          <p className="mt-3 text-center text-label text-muted-foreground">
-            {t('auth.qrFallbackHint')}{' '}
-            <Link href="/login" className="font-medium text-primary hover:underline">
-              {t('auth.qrSwitchToAccount')}
-            </Link>
-          </p>
         </div>
       </div>
     )
   }
 
-  // 独立登录页(2026-12-03):直链 /login 现在能看到完整登录表单,
-  // 不再落到营销首页;侧栏「登录」仍走全局弹窗,两条路径都可用。
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <p className="text-2xl font-semibold text-foreground">{t('auth.loginTitle')}</p>
-          <p className="mt-1 text-body text-muted-foreground">{t('auth.loginSubtitle')}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-shell-panel p-6 shadow-elevation-md">
-          <LoginFormContent
-            onSuccess={() => {
-              router.replace(
-                resolveSafeRedirectTarget(redirect || '/', {
-                  allowedOrigins: [window.location.origin],
-                }),
-              )
-            }}
-          />
-        </div>
-        <p className="mt-4 text-center text-body text-muted-foreground">
-          <Link href="/" className="text-brand-accent-deep hover:underline">
-            {t('auth.backToHome')}
-          </Link>
-        </p>
-      </div>
-    </div>
-  )
+  return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

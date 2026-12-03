@@ -38,6 +38,11 @@ const currentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+// 2026-12-03:固定空数组引用。zustand v5 的 useSyncExternalStore 每帧都会比对
+// getSnapshot 返回值,selector 里 `return []` 每次新建数组 ⇒ 快照恒不等 ⇒
+// React error #185(Maximum update depth exceeded),整页被 error boundary 兜成「出错了」。
+const EMPTY_PLAN_STEPS: PlanStep[] = []
+
 const parseJsonOr = (raw: string): unknown[] | null => {
   const text = raw.trim()
   if (!text) return null
@@ -65,12 +70,13 @@ export default function FinanceAiPage() {
   const [taxWages, setTaxWages] = React.useState('')
 
   // 进度回显:取当前会话最近一条带 planSteps 的 assistant 消息(与气泡内 inline 卡同源数据)
+  // 无命中时必须返回 EMPTY_PLAN_STEPS 这个稳定引用,不能返回字面量 []。
   const planSteps = useChatStore((s) => {
     for (let i = s.messages.length - 1; i >= 0; i--) {
       const m = s.messages[i]
       if (m && m.role === 'assistant' && m.planSteps?.length) return m.planSteps as PlanStep[]
     }
-    return []
+    return EMPTY_PLAN_STEPS
   })
   const isStreaming = useChatStore((s) => s.isStreaming)
   const conversationId = useChatStore((s) => s.conversationId)

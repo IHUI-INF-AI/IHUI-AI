@@ -62,8 +62,7 @@ describe('D182 行为层:ai-panel store 会话级全屏状态', () => {
     await useAiPanelStore.persist.rehydrate()
     const s = useAiPanelStore.getState()
     expect(s.workAreaFullscreen).toBe(false)
-    // 2026-12-03 起 AI 面板默认收起,open 是用户偏好(不是会话级),persist 的 false 应保留
-    expect(s.open).toBe(false)
+    expect(s.open).toBe(true)
     expect(s.floatMinimized).toBe(false)
     // merge 只强制会话级键:用户拖拽宽度偏好仍被保留
     expect(s.width).toBe(401)
