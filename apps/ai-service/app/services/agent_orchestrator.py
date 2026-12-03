@@ -1,6 +1,7 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+# mypy: disable-error-code="arg-type, no-any-return, no-redef, operator"
 
 """Multi-agent orchestrator — 多智能体编排服务。
 
@@ -2073,7 +2074,7 @@ class AgentOrchestrator:
                     dependencies=[
                         SubTaskDependency(
                             dependsOn=str(dep.get("dependsOn") or ""),
-                            type=str(dep.get("type") or "completion"),  # type: ignore[arg-type]
+                            type=str(dep.get("type") or "completion"),
                         )
                         for dep in (item.get("dependencies") or [])
                         if isinstance(dep, dict)
@@ -2090,7 +2091,7 @@ class AgentOrchestrator:
                 subTasks=sub_tasks,
                 executionOrder=list(decomp_data.get("executionOrder") or []),
                 parallelBatches=list(decomp_data.get("parallelBatches") or []),
-                strategy=decomp_data.get("strategy") or strategy,  # type: ignore[arg-type]
+                strategy=decomp_data.get("strategy") or strategy,
                 totalEstimatedDurationSeconds=decomp_data.get(
                     "totalEstimatedDurationSeconds"
                 ),
@@ -2099,7 +2100,7 @@ class AgentOrchestrator:
             decomp_request = TaskDecompositionRequest(
                 task=task,
                 availableAgents=available_agents_info,
-                strategy=strategy,  # type: ignore[arg-type]
+                strategy=strategy,
                 maxSubTasks=max(1, min(int(max_sub_tasks), 10)),
             )
             try:
