@@ -152,7 +152,7 @@ export default function GenUiConsolePage() {
     queryFn: () => listPageSpecRows(webSpecStore),
   })
 
-  const rows = listQuery.data ?? []
+  const rows = React.useMemo(() => listQuery.data ?? [], [listQuery.data])
   const summary = React.useMemo(() => summarizeSpecs(rows), [rows])
   const ids = React.useMemo(() => Array.from(new Set(summary.map((item) => item.id))), [summary])
 

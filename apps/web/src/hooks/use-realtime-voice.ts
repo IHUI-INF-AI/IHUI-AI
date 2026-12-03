@@ -30,7 +30,7 @@ import {
   type VoiceStreamEvent,
   type VoiceTurnMetrics,
 } from '@ihui/api-client'
-import { getStreamBaseUrl } from '@/lib/api'
+import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth'
 
 /** 采集/播放状态(UI 只需这五态) */
@@ -318,7 +318,7 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
       return
     }
     const client = new VoiceStreamClient({
-      baseUrl: getStreamBaseUrl(),
+      baseUrl: resolveWsApiBaseUrl(),
       tokenProvider: () => useAuthStore.getState().token,
     })
     clientRef.current = client
@@ -470,7 +470,6 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
         if (stoppedRef.current) return
         const slice = f32.subarray(i, Math.min(i + FRAME_SAMPLES, f32.length))
         clientRef.current?.sendAudio(new Uint8Array(floatToPcm16(slice).buffer))
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((r) => setTimeout(r, 100))
       }
       clientRef.current?.commit()

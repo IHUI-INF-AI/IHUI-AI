@@ -10,8 +10,9 @@ import { Download, Loader2 } from 'lucide-react'
 
 import { eduAttendanceExport } from '@ihui/api-client'
 import { Button, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { ClassSelect } from './ClassSelect'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 考勤导出(text/csv,后端带 BOM):GET /api/edu-ai-management/attendance/export */
 export function ExportButton({
@@ -103,7 +104,13 @@ export function ExportButton({
         )}
         {t('exportCsv')}
       </Button>
-      {failed && <Alert variant="danger" description={failureMessage || t('exportFailed')} />}
+      {failed && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+          variant="danger"
+          description={failureMessage || t('exportFailed')}
+        />
+      )}
     </div>
   )
 }

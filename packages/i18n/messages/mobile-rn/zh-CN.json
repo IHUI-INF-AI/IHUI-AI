@@ -1566,7 +1566,12 @@
     "range7d": "7天",
     "range1m": "一个月",
     "range1y": "近一年",
-    "rangeAll": "全部"
+    "rangeAll": "全部",
+    "rangeToday": "今天",
+    "range30d": "30天",
+    "rangeCustom": "自定义",
+    "fromDate": "开始日期",
+    "toDate": "结束日期"
   },
   "messageInput": {
     "document": "文档",
@@ -2645,7 +2650,18 @@
     "recentTitle": "最近操作回执",
     "statusSuccess": "成功",
     "statusFailed": "失败",
-    "noRecent": "暂无操作记录"
+    "noRecent": "暂无操作记录",
+    "exportPackageTitle": "数据导出包",
+    "exportPackageDesc": "生成包含账号与使用数据的 JSON 导出包,下载链接有有效期。",
+    "exportPackageCreate": "生成导出包",
+    "exportPackageLoading": "正在读取上次导出…",
+    "exportPackageLast": "最近导出",
+    "exportPackageExpires": "有效期至",
+    "exportPackageDownload": "下载",
+    "exportPackageRecreate": "重新生成",
+    "exportPackageEmpty": "暂无导出记录",
+    "exportPackageFailed": "导出包生成失败",
+    "exportPackageSuccess": "导出包已生成"
   },
   "connectedAccounts": {
     "title": "已连接账号",
@@ -2683,7 +2699,17 @@
     "modelTitle": "按模型用量",
     "noData": "暂无数据",
     "loadFailed": "加载失败",
-    "retry": "重试"
+    "retry": "重试",
+    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTabHeatmap": "热力",
+    "creditsHeatmapTabSessions": "会话",
+    "creditsHeatmapLegendLabel": "图例",
+    "creditsHeatmapLegendZero": "无消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暂无会话明细"
   },
   "chatTemplates": {
     "title": "对话模板",
@@ -4508,7 +4534,8 @@
     "new": {
       "submitNow": "立即发布",
       "submitSchedule": "定时发布"
-    }
+    },
+    "statsRate": "成功率"
   },
   "spec": {
     "title": "规范模板库",
@@ -5631,7 +5658,8 @@
     "introTitle": "简介",
     "detailFailed": "详情加载失败",
     "fileSize": "文件大小",
-    "publishedAt": "发布于 {date}"
+    "publishedAt": "发布于 {date}",
+    "relatedResources": "相关推荐"
   },
   "workspace": {
     "title": "工作区",
@@ -6884,7 +6912,10 @@
     "kindAdded": "新增",
     "kindRemoved": "移除",
     "kindModified": "修改",
-    "kindUnchanged": "未变"
+    "kindUnchanged": "未变",
+    "compareFrom": "对比起点",
+    "compareTo": "对比终点",
+    "compareSameVersion": "两端选择同一轮，请选择不同版本"
   },
   "studentPage": {
     "title": "学习中心",
@@ -7808,5 +7839,42 @@
     "channelCron": "定时",
     "channelGithub": "GitHub",
     "channelApi": "接口"
+  },
+  "cliImport": {
+    "title": "CLI 配置导入",
+    "pageTitle": "数据导入",
+    "loadFailed": "加载失败",
+    "sourceTitle": "选择配置来源",
+    "sourceHint": "选择对应的 CLI 工具后上传配置文件",
+    "fileTitle": "配置文件",
+    "chooseFile": "选择配置文件",
+    "parse": "解析配置",
+    "parsing": "解析中…",
+    "parseSuccess": "解析成功，发现 {count} 个供应商",
+    "parseFailed": "解析失败",
+    "fileTooLarge": "文件超过 5MB",
+    "filePickFailed": "选择文件失败",
+    "previewTitle": "解析结果（{count} 个供应商）",
+    "selectAll": "全选",
+    "unselectAll": "取消全选",
+    "strategyTitle": "重复配置处理",
+    "strategy": {
+      "skip": "跳过",
+      "overwrite": "覆盖",
+      "clone": "克隆"
+    },
+    "commit": "导入选中的 {count} 项",
+    "committing": "导入中…",
+    "commitSuccess": "导入完成：成功 {imported}，跳过 {skipped}，失败 {failed}",
+    "commitFailed": "导入失败",
+    "historyTitle": "导入历史",
+    "historyEmpty": "暂无导入记录",
+    "historyMeta": "成功 {imported} · 跳过 {skipped} · 失败 {failed} · {date}",
+    "status": {
+      "success": "成功",
+      "partial": "部分成功",
+      "failed": "失败"
+    },
+    "securityHint": "API Key 只提交到服务端加密保存，不会在端上留存"
   }
 }

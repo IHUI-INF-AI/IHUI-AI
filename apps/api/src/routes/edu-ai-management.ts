@@ -6168,7 +6168,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/attendance', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const { page, pageSize } = paginationSchema.parse(request.query)
     const parsed = z

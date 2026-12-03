@@ -45,7 +45,6 @@ function runBoot(opts: {
   if (opts.theme !== undefined) window.localStorage.setItem('theme', opts.theme)
   if (opts.tauri) (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
 
-  // eslint-disable-next-line no-new-func
   new Function(extractBootScript())()
 }
 

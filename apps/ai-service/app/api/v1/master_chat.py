@@ -13,11 +13,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ...agents.master_profile import (
@@ -37,6 +41,7 @@ from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.memory import memory_store
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class MasterChatRequest(BaseModel):
@@ -108,6 +113,84 @@ def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+_LLM_FAILURE_PREFIX = "[LLM 调用失败]"
+
+
+def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
+    """把裸上游错误翻成用户看得懂、能行动的一句话(2026-12-03 打磨)。
+
+    现状:上游 429/超时/凭据错误被原样吐进 final_response,正文是
+    `litellm.RateLimitError: OpenAIException - Error code: 429 ...`,
+    用户既不知道发生了什么,也不知道下一步该做什么 —— 这是"不顺滑"里
+    最伤人的一种:等了十几秒,换来一段英文报错。
+
+    这里只改**呈现**:原文保留在 llm_error.raw_excerpt 与 trace.error_message,
+    排障口径不变;final_response 换成中文动作句。
+    """
+    text = str(data.get("final_response") or "")
+    if not text.startswith(_LLM_FAILURE_PREFIX):
+        return data
+    raw = text[len(_LLM_FAILURE_PREFIX):].strip()
+    low = raw.lower()
+    if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
+        kind = "rate_limit"
+        tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
+    elif "timeout" in low or "timed out" in low or "超时" in raw:
+        kind = "timeout"
+        tip = "模型响应超时，通常是网络或上游拥堵。请重试一次；连续超时说明这条链路需要换模型。"
+    elif "api key" in low or "unauthorized" in low or "401" in low or "凭据" in raw:
+        kind = "auth"
+        tip = "模型凭据无效或未配置。这需要服务端补齐密钥，不是重试能解决的。"
+    else:
+        kind = "other"
+        tip = "模型调用失败。请稍后重试；若持续失败，需要查看 ai-service 日志里的上游原文。"
+    data["final_response"] = tip
+    data["llm_error"] = {
+        "humanized": True,
+        "kind": kind,
+        "raw_excerpt": raw[:300],
+    }
+    return data
+
+
+def _finalize_master_data(data: dict[str, Any], display_name: str) -> dict[str, Any]:
+    """两个端点共用的出口后处理:回退校正 → 错误人话化 → 风控 → AI 标注 → 固定字段。
+
+    单一真相源:流式与非流式必须给出同一份最终 data,否则同一句话在两个入口
+    可能得到不同文本(刷新前后看到不一样的答复,属于新的事实错误)。
+    """
+    data = _enforce_browser_fallback_notice(data)
+    data = _humanize_llm_failure(data)
+    response_text = str(data.get("final_response", "") or "")
+    check = scan_output(response_text) if response_text else None
+    if check is not None:
+        data["final_response"] = apply_disclaimers(response_text, check)
+        if check.blocked:
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中高风险模式,已附加合规免责提示",
+            }
+        elif check.risk == "low":
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中疑似误导性表述,已追加仅供参考提示",
+            }
+    data = annotate_ai_generated(data)
+    data["persona"] = "master"
+    data["display_name"] = display_name
+    data["default_display_name"] = MASTER_DISPLAY_NAME
+    data["tools"] = list(MASTER_TOOL_NAMES)
+    return data
+
+
+def _sse_frame(event: str, payload: dict[str, Any]) -> str:
+    """SSE 帧:event 名 + JSON 载荷 + 空行。ensure_ascii=False 保住中文可读。"""
+    body = json.dumps(payload, ensure_ascii=False, default=str)
+    return f"event: {event}\ndata: {body}\n\n"
+
+
 @router.post("/chat")
 async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
     """总管对话：固定人格 + 编排四工具 + tool_pack，仍是同一套 tool loop。"""
@@ -124,30 +207,13 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             user_id=user_id,
             user_role=resolve_request_role_id(request),
             system_prompt=build_master_system_prompt(display_name),
+            # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+            # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
+            skip_intent=True,
         )
-        data = conversation_service.result_to_dict(result)
-        data = _enforce_browser_fallback_notice(data)
-        response_text = str(data.get("final_response", "") or "")
-        check = scan_output(response_text) if response_text else None
-        if check is not None:
-            data["final_response"] = apply_disclaimers(response_text, check)
-            if check.blocked:
-                data["safety"] = {
-                    "risk": check.risk,
-                    "categories": sorted(check.categories),
-                    "note": "输出命中高风险模式,已附加合规免责提示",
-                }
-            elif check.risk == "low":
-                data["safety"] = {
-                    "risk": check.risk,
-                    "categories": sorted(check.categories),
-                    "note": "输出命中疑似误导性表述,已追加仅供参考提示",
-                }
-        data = annotate_ai_generated(data)
-        data["persona"] = "master"
-        data["display_name"] = display_name
-        data["default_display_name"] = MASTER_DISPLAY_NAME
-        data["tools"] = list(MASTER_TOOL_NAMES)
+        data = _finalize_master_data(
+            conversation_service.result_to_dict(result), display_name
+        )
         return {"code": 0, "message": "ok", "data": data}
     except SessionOwnershipError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
@@ -155,6 +221,86 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         raise
     except Exception as exc:  # noqa: BLE001 - 与通用 chat 一致：结构化 500，不吐栈
         raise HTTPException(status_code=500, detail=f"总管对话失败: {type(exc).__name__}") from exc
+
+
+@router.post("/chat/stream")
+async def master_chat_stream(req: MasterChatRequest, request: Request) -> StreamingResponse:
+    """总管对话的 SSE 版本(2026-12-03 流式打磨)。
+
+    与非流式 /chat 的差别只在"过程怎么交给前端":
+    - `stage`:工具调用开始/结束、摘要开始 —— 用户能看到"它在做什么",不是干等;
+    - `token`:摘要腿逐字推送 —— 回答边生成边出现;
+    - `final`:与非流式端点同形、同后处理的完整 data,前端以此为准覆盖;
+    - `error`:结构化失败(带 status),不吐内部栈。
+
+    编排本身仍是同一个 conversation_service.chat():两条通道不可能走出两种行为。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    display_name = normalize_master_display_name(req.master_name)
+
+    async def event_gen() -> AsyncIterator[str]:
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def on_event(event: str, payload: dict[str, Any]) -> None:
+            await queue.put(_sse_frame(event, payload))
+
+        async def on_token(text: str) -> None:
+            await queue.put(_sse_frame("token", {"text": text}))
+
+        async def run() -> None:
+            try:
+                result = await conversation_service.chat(
+                    user_input=req.message,
+                    session_id=req.session_id,
+                    model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
+                    allowed_tools=list(MASTER_TOOL_NAMES),
+                    max_iterations=req.max_iterations,
+                    user_id=user_id,
+                    user_role=resolve_request_role_id(request),
+                    system_prompt=build_master_system_prompt(display_name),
+                    skip_intent=True,
+                    on_event=on_event,
+                    on_token=on_token,
+                )
+                data = _finalize_master_data(
+                    conversation_service.result_to_dict(result), display_name
+                )
+                await queue.put(_sse_frame("final", data))
+            except SessionOwnershipError as exc:
+                await queue.put(_sse_frame("error", {"message": str(exc), "status": 403}))
+            except Exception as exc:  # noqa: BLE001 - SSE 通道同样不吐栈
+                logger.exception("总管流式对话失败")
+                await queue.put(
+                    _sse_frame(
+                        "error",
+                        {"message": f"总管对话失败: {type(exc).__name__}", "status": 500},
+                    )
+                )
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(run())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            # 反代(nginx/next rewrite)不得攒包,否则流式退化成一次性
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 def _history_timestamp(value: Any) -> str | None:

@@ -64,7 +64,8 @@ import {
   Label,
   Badge,
 } from '@ihui/ui-react'
-import { Alert, Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 
@@ -1105,7 +1106,11 @@ export default function MealPage() {
     return (
       <div className="space-y-4 px-4 py-4">
         <BackButton />
-        <Alert variant="danger" description={t('page.loadError')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.meal.error' }}
+          variant="danger"
+          description={t('page.loadError')}
+        />
       </div>
     )
   }

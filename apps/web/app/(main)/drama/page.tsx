@@ -10,8 +10,9 @@ import { Loader2, Sparkles, PenLine } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface EnhanceResult {
   consistency: unknown
@@ -134,7 +135,13 @@ export default function DramaPage() {
               </Button>
             </div>
           </form>
-          {enhanceErr && <Alert variant="danger" description={enhanceErr} />}
+          {enhanceErr && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.drama.error' }}
+              variant="danger"
+              description={enhanceErr}
+            />
+          )}
           {enhanceResult && (
             <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-body">
               <div>
@@ -214,7 +221,13 @@ export default function DramaPage() {
               {t('lineRewrite.submitBtn')}
             </Button>
           </form>
-          {lineErr && <Alert variant="danger" description={lineErr} />}
+          {lineErr && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.drama.error' }}
+              variant="danger"
+              description={lineErr}
+            />
+          )}
           {lineResult && (
             <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-body">
               <div>

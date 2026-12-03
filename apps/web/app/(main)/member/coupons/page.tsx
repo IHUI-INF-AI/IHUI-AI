@@ -10,11 +10,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Ticket, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
 
@@ -98,7 +99,13 @@ export default function MemberCouponsPage() {
         ))}
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.coupons.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的优惠券" />

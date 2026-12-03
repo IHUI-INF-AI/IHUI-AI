@@ -1,8 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, desc, asc, sql, ilike, inArray, gt } from 'drizzle-orm'
+import { eq, and, desc, asc, sql, ilike, inArray, gt, ne, notInArray } from 'drizzle-orm'
 import { db } from './index.js'
 import { asContainsTerm } from '../utils/like-escape.js'
 import {
@@ -165,6 +165,38 @@ export async function findResourceById(
     .where(and(...conds))
     .limit(1)
   return rows[0]
+}
+
+/** 按 ID 列表批量查询资源(列表不返回 intro;默认只返回已发布+启用)。 */
+export async function findRelatedResources(
+  id: string,
+  categoryId: string | null,
+  limit = 6,
+): Promise<Resource[]> {
+  const baseConds = [ne(resources.id, id), eq(resources.isPublished, true), eq(resources.status, 1)]
+  const sameCategory = categoryId
+    ? await db
+        .select()
+        .from(resources)
+        .where(and(...baseConds, eq(resources.categoryId, categoryId)))
+        .orderBy(desc(resources.downloadCount), desc(resources.viewCount), desc(resources.sort))
+        .limit(limit)
+    : []
+
+  const seen = new Set(sameCategory.map((row) => row.id))
+  const fill = await db
+    .select()
+    .from(resources)
+    .where(
+      and(
+        ...baseConds,
+        ...(seen.size > 0 ? [notInArray(resources.id, Array.from(seen))] : []),
+      ),
+    )
+    .orderBy(desc(resources.downloadCount), desc(resources.viewCount), desc(resources.sort))
+    .limit(Math.max(0, limit - sameCategory.length))
+
+  return [...sameCategory, ...fill]
 }
 
 /** 按 ID 列表批量查询资源(列表不返回 intro;默认只返回已发布+启用)。 */

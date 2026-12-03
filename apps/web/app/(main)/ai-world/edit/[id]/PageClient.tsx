@@ -13,7 +13,8 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AiWorldItem {
   id: string
@@ -202,7 +203,13 @@ export default function AiWorldEditPage() {
           </CardContent>
         </Card>
 
-        {err && <Alert variant="danger" description={err} />}
+        {err && (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edit.[id].error' }}
+            variant="danger"
+            description={err}
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           <Button

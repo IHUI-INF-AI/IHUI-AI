@@ -137,6 +137,26 @@ AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + �
 没收到新快照就自动隐藏,AI 断线/崩溃也不会永远亮着假状态。`waiting_user`/`user_taken`
 是"等人",不自动收。
 
+**超时判定权在 Rust**(2026-12-04):`control_snapshot()` 对 `operating` 同样按 120s
+判 stale 并上报 `idle`,与前端兜底同档。前端隐藏只是显示层,`state`/`control` 是 AI
+判断进度的唯一入口 —— 两处判定不同档,就会出现"用户看着是 idle、AI 以为还在操作"。
+
+**导航后胶囊不丢**(2026-12-04):`__ihuiAgentBadge` 是页面级函数,新文档里它的内部
+状态归 `idle`。`push_bar_state` 现在把工具条与胶囊同一批推,`on_page_load` →
+`refresh_active_bar` 因此能把 `operating` 重新画到新页面上 —— 否则「AI 操作中翻到
+下一页」胶囊就永久消失,用户以为 AI 收工了,而 AI 其实还在下一页继续点。
+
+### 值本身永不回传(2026-12-04)
+
+`click` 回执的 `text`、`type` 回执的 `value`、`extract_dom` 的 `value` 属性统一过
+`ihuiRedactValue`:密码框(`type=password`)、支付卡(`cc-number/cc-csc/cc-exp`)、
+一次性验证码(`one-time-code`)、以及 `name` 里带 `password|pwd|cvv|cvc` 整词的,
+一律回 `••••`。
+
+回 `••••` 而不是空串,是因为调用方需要知道"这里有值"才能继续流程(判断表单填没填),
+但不需要值本身。原实现把刚写进密码框的密码原文当 `value` 回执 —— 等于 AI 每帮用户
+填一次密码,密码就抄进模型上下文、日志与 `state` 上报。
+
 ### 登录墙与敏感动作
 
 - `state` 的 `page.loginWall` 为 true(登录域/登录路径/页面有密码框),模型应先 `handoff`。
@@ -175,6 +195,9 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 只操作**活动标签顶层帧**;跨域 iframe 内的元素点不到。
 - 点击是 DOM 合成事件(`isTrusted=false`)。少数强校验真实指针的站点(如部分
   滑块/签名控件)会拒;此时退回 `computer_mouse_click` 屏幕级方案。
+- `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
+  会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
+  是空的」。清 tracker 只改 React 内部记账、不动 DOM,是社区标准做法。
 - 截图默认走 WebView2 内部抓帧(`CapturePreview`,窗口在后台/被遮挡/最小化都能拿到正确
   画面,不打断用户);只有内部抓帧失败时才回落屏幕抓取,那一张会 show+focus。
 - 单次动作服务端超时默认 30s(`timeout` 可调);`wait_for_element` 的等待上限 25s,
@@ -188,7 +211,7 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 单测:
 
 ```
-cargo test --lib embedded_browser_agent          # Rust 纯判据 5 项
+cargo test --lib embedded_browser_agent          # Rust 纯判据 13 项
 pnpm -C apps/web exec vitest run src/hooks/__tests__/use-agent-control-desktop-browser.test.ts
 pnpm -C apps/api exec vitest run tests/agent-control-ui.test.ts
 ```

@@ -15,6 +15,9 @@
 - [ ] O22 ITCP 导出面纳入 Python 工具：`scripts/itcp-export.mjs` 扫描面现只覆盖 `apps/cli/src/tools/*`，`protocol/itcp-registry.json` 127 枚全来自 TS 面，`apps/ai-service/app/tools/` 的 46 个工具 0 契约；等 46 条 permission 档逐条读实现定完再落，凭名字猜档会造"声明与实现不符"的假绿。
 - [ ] O23 按 effectScope 分级审批：现 `requiresApproval=true` 仅 3 枚、`alwaysAsk` 仅 2 枚，`effectScope=workspace` 的 33 枚写档没有分级；等 O 族上一条的契约数据落地后按数据改判，不按目录猜。
 - [ ] O24 `GET /api/tools` 与 ITCP 导出物对齐：两面字段不同源（前者读路由表、后者读 `protocol/itcp-registry.json`）；等前两条定档后一次对齐，避免对两遍。
-- [ ] O25 AiDiagnosisCard 接进统一 ErrorBoundary：`apps/web` 976 个 `page.tsx` 现只 6 类接入面手接，新页面不会自动继承错误态 AI 接力；正解是挂在统一 ErrorBoundary 上让新页面默认继承，等该组件持有人确认挂载点（2026-12-03 立）。
+
 - [ ] O26 ai-assist 六面端到端复跑：`apps/web/e2e/ai-assist-surfaces.spec.ts` 已存在但 2026-12-03 本轮只跑了 11 例单测、e2e 未跑；等真实浏览器环境空窗（本机浏览器会被并发会话占用）。
-- [ ] O60 `.tmp/` 副本与 vitest 取材面：`.gitignore` 明文写着 `.tmp/` "不搬不删(可能含他席会话现场)"，故副本保留不动；真实风险不在副本本身 —— 在仓库根传路径参数跑 vitest（如 `vitest run packages/ui-react/src`）会把 root 提到仓库根、连带扫进 `.tmp/wt-update/`（实测 367 个用例、335 条假失败）；`packages/ui-react` 已用 include 白名单 + `.tmp/**` exclude 挡住，其余 15 个包按 `cd <pkg> && vitest run` 跑时 root 是包目录、不会中招；依赖链接层已修（`packages/ui-react` 复跑 11 文件 94 用例全绿），按包内调用复跑即可（2026-12-03 更正）。
+
+- [ ] O89 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-04/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=2 first=2026-12-02T19:46:01.540Z last=2026-12-03T12:48:25.844Z route=/deploy/build-fail cause="构建失败,未切流,保持当前在线版本:workspace 包 @ihui/shared dist 重建失败(exit 2)"）
+
+- [ ] O90 [deploy-feedback] [deploy_outcome/alert_firing] pass-unproven /deploy/pass-unproven 部署异常 ⇒ 排查链路并修复（登记@2026-12-04/deploy-feedback;来源:deploy_outcome;证据:dims=api action=pass-unproven 窗口=1440min count=1 first=2026-12-03T07:19:05.666Z last=2026-12-03T07:19:05.666Z route=/deploy/pass-unproven cause="已切流但无任何一轮三项全绿"）

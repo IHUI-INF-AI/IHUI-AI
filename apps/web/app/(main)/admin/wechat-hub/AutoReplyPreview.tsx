@@ -8,9 +8,10 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatAutoReplyRuleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function AutoReplyPreview({
   accountId,
@@ -57,10 +58,13 @@ export default function AutoReplyPreview({
             )}
             生成预览
           </Button>
-          <span className="font-[weight:inherit] text-label text-muted-foreground">规则：{rule.name}</span>
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
+            规则：{rule.name}
+          </span>
         </div>
         {previewMutation.isError ? (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="生成失败"
             description={

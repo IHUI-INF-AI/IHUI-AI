@@ -12,8 +12,9 @@ import { HelpCircle, Loader2, Search, Mail } from 'lucide-react'
 
 import { listHelpArticles } from '@ihui/api-client'
 import { Card, CardContent, Button, Input } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function MemberHelpPage() {
   const locale = useLocale()
@@ -70,7 +71,13 @@ export default function MemberHelpPage() {
         />
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.help.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">

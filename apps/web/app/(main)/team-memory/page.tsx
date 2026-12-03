@@ -16,7 +16,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, RefreshCw, Search } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { Alert, confirmDialog } from '@/components/feedback'
+import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import {
   createTeamMemory,
@@ -28,6 +28,7 @@ import {
 } from '@ihui/api-client'
 import { MemoryEditPanel, type EditingState } from './_components/MemoryEditPanel'
 import { MemoryCard } from './_components/MemoryCard'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const SCOPE_STORAGE_KEY = 'ihui:team-memory:scopeId'
 const KINDS: TeamMemoryKind[] = ['decision', 'convention', 'pitfall', 'fingerprint']
@@ -196,7 +197,14 @@ export default function TeamMemoryPage() {
         </div>
       </div>
 
-      {error && <Alert variant="danger" description={error} className="items-start" />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.team-memory.error' }}
+          variant="danger"
+          description={error}
+          className="items-start"
+        />
+      )}
 
       <div className="flex items-center justify-between">
         <h2 className="text-body font-medium">{t('listTitle')}</h2>

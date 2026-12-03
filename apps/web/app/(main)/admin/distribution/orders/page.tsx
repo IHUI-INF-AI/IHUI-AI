@@ -12,10 +12,11 @@ import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, SearchInput } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   try {
@@ -82,7 +83,12 @@ export default function AdminDistributionOrdersPage() {
       </div>
 
       {listQ.isError && (
-        <Alert variant="danger" title="加载失败" description="无法获取分销订单列表" />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.distribution.orders.error' }}
+          variant="danger"
+          title="加载失败"
+          description="无法获取分销订单列表"
+        />
       )}
 
       <Card>

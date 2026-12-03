@@ -53,10 +53,7 @@ const { probeReport } = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations:
-    () =>
-    (key: string) =>
-      key,
+  useTranslations: () => (key: string) => key,
 }))
 
 vi.mock('lucide-react', () => {
@@ -102,7 +99,12 @@ vi.mock('@/lib/tauri-bridge', () => ({
     onProgress?.({ layer: 1, done: 1, total: 2, item: 'logs/20261010/main.log' })
     return {
       layers: [
-        { layer: 0, name: 'kill_workbuddy_processes', ok: true, detail: '已强杀 5 个 WorkBuddy 进程' },
+        {
+          layer: 0,
+          name: 'kill_workbuddy_processes',
+          ok: true,
+          detail: '已强杀 5 个 WorkBuddy 进程',
+        },
         { layer: 1, name: 'maintenance_clean', ok: true, detail: '已清理 9 项' },
       ],
     }
@@ -151,10 +153,17 @@ vi.mock('@/lib/tauri-bridge', () => ({
 vi.mock('@ihui/ui-react', () => {
   const Passthrough = (tag: string) =>
     function Passthrough({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) {
-      return <div data-testid={tag} {...rest}>{children}</div>
+      return (
+        <div data-testid={tag} {...rest}>
+          {children}
+        </div>
+      )
     }
   return {
-    Button: function Button({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) {
+    Button: function Button({
+      children,
+      ...rest
+    }: React.PropsWithChildren<Record<string, unknown>>) {
       return <button {...rest}>{children}</button>
     },
     Badge: Passthrough('badge'),
@@ -285,7 +294,8 @@ describe('Qoder 一键重置页', () => {
 
   it('执行进度条:逐条目回传渲染当前条目与计数', async () => {
     ;(useTauriIpcReady as ReturnType<typeof vi.fn>).mockReturnValue(true)
-    let push: ((ev: { layer: number; done: number; total: number; item: string }) => void) | undefined
+    let push:
+      ((ev: { layer: number; done: number; total: number; item: string }) => void) | undefined
     vi.mocked(qoderResetMaintenance).mockImplementationOnce(async (_k, onP) => {
       push = onP as typeof push
       await new Promise((r) => setTimeout(r, 30))

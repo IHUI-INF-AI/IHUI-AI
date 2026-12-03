@@ -6,7 +6,7 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "node --watch --import tsx src/index.ts",
+    "dev": "node --watch-path=src --import tsx src/index.ts",
     "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "start": "node --import tsx dist/index.js",
     "lint": "eslint .",

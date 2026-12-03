@@ -3147,6 +3147,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "계획이 차단되었습니다",
+      "planWriteRequiresApproval": "계획에 쓰기 작업이 포함되어 승인이 필요합니다",
       "securityBlocked": "보안 정책에 따라 차단됨",
       "roleDenied": "역할 권한으로 거부됨",
       "turnDenied": "이 턴에서는 사용 불가",

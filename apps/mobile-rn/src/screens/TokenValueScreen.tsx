@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
@@ -32,18 +32,37 @@ import { taroSpacing } from '@ihui/design-tokens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/** 记录时间范围 key(对齐 Uniapp token_value.vue barList 的 value: w/m/y/a) */
-type RangeKey = 'w' | 'm' | 'y' | 'a'
+/** 记录时间范围 key(对齐 web /token-value 的 today/7d/30d/custom) */
+type RangeKey = 'today' | '7d' | '30d' | 'custom'
 
 const RANGE_ITEMS: readonly { key: RangeKey; labelKey: string }[] = [
-  { key: 'w', labelKey: 'tokenValue.range7d' },
-  { key: 'm', labelKey: 'tokenValue.range1m' },
-  { key: 'y', labelKey: 'tokenValue.range1y' },
-  { key: 'a', labelKey: 'tokenValue.rangeAll' },
+  { key: 'today', labelKey: 'tokenValue.rangeToday' },
+  { key: '7d', labelKey: 'tokenValue.range7d' },
+  { key: '30d', labelKey: 'tokenValue.range30d' },
+  { key: 'custom', labelKey: 'tokenValue.rangeCustom' },
 ]
 
-/** 各范围的天数(a=全部不设限) */
-const RANGE_DAYS: Record<RangeKey, number> = { w: 7, m: 30, y: 365, a: Number.POSITIVE_INFINITY }
+/** 非自定义范围的起始毫秒(today 从本地零点起算,与 web 一致) */
+function rangeStartMs(range: Exclude<RangeKey, 'custom'>): number {
+  if (range === 'today') {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.getTime()
+  }
+  const days = range === '7d' ? 7 : 30
+  return Date.now() - days * 24 * 60 * 60 * 1000
+}
+
+/** 严格 YYYY-MM-DD;半截输入不送服务端,避免把 2026-1 当日期查询 */
+function isDateInput(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return false
+  const y = Number(match[1])
+  const m = Number(match[2])
+  const d = Number(match[3])
+  const date = new Date(y, m - 1, d)
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
+}
 
 /** 单页记录条数(与端内 /token/records 的 PAGE_SIZE 对齐) */
 const PAGE_SIZE = 20
@@ -67,8 +86,14 @@ export default function TokenValueScreen() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  // 时间范围(对齐 Uniapp token_value.vue type 默认 'w' 7天)
-  const [range, setRange] = useState<RangeKey>('w')
+  // 时间范围(对齐 web 默认 7d) + 自定义 from/to
+  const [range, setRange] = useState<RangeKey>('7d')
+  const [customFrom, setCustomFrom] = useState('')
+  const [customTo, setCustomTo] = useState('')
+  // 输入框草稿与已生效区间分离:RN TextInput 每次按键都触发 onChangeText,
+  // 若直接进查询会打出一串半截日期的请求;失焦/提交时才把完整值落到查询。
+  const [appliedFrom, setAppliedFrom] = useState('')
+  const [appliedTo, setAppliedTo] = useState('')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -106,11 +131,18 @@ export default function TokenValueScreen() {
     [t],
   )
 
-  /** 取第 p 页记录;任一端点还有剩余即「还有下一页」 */
+  /** 取第 p 页记录;时间区间走服务端,充值记录按同区间在前端过滤 */
   const fetchPage = useCallback(
     async (p: number) => {
+      const flowQuery = {
+        range,
+        page: p,
+        pageSize: PAGE_SIZE,
+        ...(range === 'custom' && isDateInput(appliedFrom) ? { from: appliedFrom } : {}),
+        ...(range === 'custom' && isDateInput(appliedTo) ? { to: appliedTo } : {}),
+      }
       const [flowRes, topUpRes] = await Promise.all([
-        getTokenFlows({ page: p, pageSize: PAGE_SIZE }),
+        getTokenFlows(flowQuery),
         getTopUpRecords({ page: p, pageSize: PAGE_SIZE }),
       ])
       const flowItems = flowRes.success ? (flowRes.data.list ?? []) : []
@@ -122,7 +154,7 @@ export default function TokenValueScreen() {
         hasMore: flowTotal > p * PAGE_SIZE || topUpTotal > p * PAGE_SIZE,
       }
     },
-    [tagPage],
+    [appliedFrom, appliedTo, range, tagPage],
   )
 
   const load = useCallback(async () => {
@@ -178,16 +210,30 @@ export default function TokenValueScreen() {
   // 端内同样只跳 /pkg-shop/wallet/recharge/index,不按套餐伪造选中态(后端无在册套餐下单端点)
   const handleRecharge = () => navigation.navigate('Recharge')
 
-  // 时间范围过滤(对齐 Uniapp token_value.vue onTabChange → type 参数重新拉取;此处前端过滤已加载记录)
+  // 时间范围过滤:消耗流水由服务端 range/from/to 拉取;充值记录没有区间参数,
+  // 与流水合并后在这里按同一时间窗过滤,避免自定义区间里混进区间外充值。
   const records = useMemo(() => {
-    if (range === 'a') return tagged.map((item) => item.rec)
-    const cutoff = Date.now() - RANGE_DAYS[range] * 24 * 60 * 60 * 1000
-    return tagged.filter((item) => new Date(item.iso).getTime() >= cutoff).map((item) => item.rec)
-  }, [tagged, range])
+    const fromMs =
+      range === 'custom'
+        ? isDateInput(appliedFrom)
+          ? new Date(`${appliedFrom}T00:00:00`).getTime()
+          : Number.NEGATIVE_INFINITY
+        : rangeStartMs(range)
+    const toMs =
+      range === 'custom' && isDateInput(appliedTo)
+        ? new Date(`${appliedTo}T23:59:59.999`).getTime()
+        : Number.POSITIVE_INFINITY
+    return tagged
+      .filter((item) => {
+        const ms = new Date(item.iso).getTime()
+        return Number.isFinite(ms) && ms >= fromMs && ms <= toMs
+      })
+      .map((item) => item.rec)
+  }, [appliedFrom, appliedTo, range, tagged])
 
   return (
     <View style={styles.container}>
-      {/* 记录时间范围切换(统一分类条;对齐 Uniapp token_value.vue TabBar barList: 7天/一个月/近一年/全部) */}
+      {/* 记录时间范围切换 + 自定义 from/to(对齐 web TokenValueFilters) */}
       <View style={styles.studyBarWrap}>
         <CategoryInlineBar
           items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
@@ -196,6 +242,36 @@ export default function TokenValueScreen() {
           colorScheme={resolvedTheme}
           contentPaddingHorizontal={0}
         />
+        {range === 'custom' ? (
+          <View style={styles.customRangeRow}>
+            <TextInput
+              value={customFrom}
+              onChangeText={setCustomFrom}
+              onEndEditing={() => setAppliedFrom(customFrom.trim())}
+              accessibilityLabel={t('tokenValue.fromDate')}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={tokens.text.medium}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="numbers-and-punctuation"
+              style={[styles.dateInput, { color: tokens.text.primary }]}
+            />
+            <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
+            <TextInput
+              value={customTo}
+              onChangeText={setCustomTo}
+              onEndEditing={() => setAppliedTo(customTo.trim())}
+              onSubmitEditing={() => setAppliedTo(customTo.trim())}
+              accessibilityLabel={t('tokenValue.toDate')}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={tokens.text.medium}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="numbers-and-punctuation"
+              style={[styles.dateInput, { color: tokens.text.primary }]}
+            />
+          </View>
+        ) : null}
       </View>
       <View style={styles.sharedWrap}>
         <SharedTokenValueScreen
@@ -223,6 +299,23 @@ export default function TokenValueScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   studyBarWrap: { paddingHorizontal: rpx(taroSpacing.lg), paddingTop: rpx(16) },
+  customRangeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: rpx(8),
+    gap: rpx(8),
+  },
+  dateInput: {
+    flex: 1,
+    height: rpx(40),
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+    borderRadius: rpx(8),
+    backgroundColor: tokens.surface.card,
+    paddingHorizontal: rpx(12),
+    fontSize: rpx(13),
+  },
+  rangeTilde: { fontSize: rpx(13), paddingHorizontal: rpx(2) },
   sharedWrap: { flex: 1 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

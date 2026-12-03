@@ -9,16 +9,68 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname);
 const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
-const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'multiturn-cases.json'), 'utf8'));
+const cases = JSON.parse(
+  fs.readFileSync(path.join(ROOT, process.env.CASES || 'multiturn-cases.json'), 'utf8'),
+);
 const MODEL = process.env.MODEL || 'glm-5.4';
 const BASE = (process.env.OPENROUTER_API_BASE || 'http://127.0.0.1:8802/v1').replace(/\/$/, '');
 const LIMIT = Number(process.env.LIMIT || cases.length);
+const OFFSET = Math.max(0, Number(process.env.CASES_OFFSET || 0));
 const CONC = Math.max(1, Number(process.env.CONC || 2));
 const MIN_INTERVAL_MS = Math.max(0, Number(process.env.MIN_INTERVAL_MS || 0));
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 120000);
 const MAX_TOKENS = Number(process.env.MAX_TOKENS || 2048);
+const PTC_MODE = String(process.env.PTC_MODE || 'off').trim().toLowerCase();
 const OUT = process.env.OUT || path.join(ROOT, `enterprise-multiturn-${Date.now()}.json`);
-const toolPayload = tools.map((t) => ({ type: 'function', function: t }));
+const PLAN_TOOL = {
+  name: 'run_tool_plan',
+  description: '把多个只读步骤编排成一次计划调用，步骤按顺序执行',
+  parameters: {
+    type: 'object',
+    properties: {
+      steps: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            tool: { type: 'string', enum: tools.map((t) => t.name) },
+            arguments: { type: 'object' },
+          },
+          required: ['tool'],
+        },
+      },
+    },
+    required: ['steps'],
+  },
+};
+const toolPayload = (PTC_MODE === 'off' ? tools : [...tools, PLAN_TOOL]).map((t) => ({
+  type: 'function',
+  function: t,
+}));
+
+// 与 apps/ai-service/app/services/ptc_policy.py 的 should_force_plan 同口径：
+// 至少 3 个动作词、无写操作词，且出现顺承连接词或两项以上枚举。
+// 这里只用于评测强制组，产品侧判据仍以 Python 单一真相源为准。
+const PTC_ACTION_WORDS = ['查', '读', '列', '搜', '看', '找', '打开', '统计', '对比', '汇总', '提取', '检索'];
+const PTC_CONNECTORS = ['先', '再', '然后', '接着', '同时', '并且', '顺便', '之后'];
+const PTC_WRITE_WORDS = ['写', '改', '创建', '新建', '删除', '移除', '发送', '保存', '生成', '导出', '提交', '更新', '下单', '支付', '审批', '发布', '上传', '下载'];
+
+function actionHits(text) {
+  return PTC_ACTION_WORDS.reduce((sum, word) => sum + String(text).split(word).length - 1, 0);
+}
+
+function shouldForcePlan(text) {
+  const s = String(text || '').trim();
+  if (s.length < 8) return false;
+  if (PTC_WRITE_WORDS.some((word) => s.includes(word))) return false;
+  if (actionHits(s) < 3) return false;
+  if (PTC_CONNECTORS.some((word) => s.includes(word))) return true;
+  const enumHits = ['1.', '2.', '3.', '①', '②', '③', '、'].reduce(
+    (sum, mark) => sum + s.split(mark).length - 1,
+    0,
+  );
+  return enumHits >= 2;
+}
 
 function loadKey() {
   if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
@@ -83,6 +135,17 @@ const STATIC = {
 
 function applyCall(state, name, args) {
   const a = args && typeof args === 'object' ? args : {};
+  if (name === 'run_tool_plan') {
+    const steps = Array.isArray(a.steps) ? a.steps : [];
+    if (steps.length === 0) return { ok: false, tool: name, error: 'EMPTY_PLAN' };
+    const results = steps.map((step) => {
+      if (!step || typeof step !== 'object') {
+        return { ok: false, error: 'INVALID_STEP' };
+      }
+      return applyCall(state, String(step.tool || ''), step.arguments || {});
+    });
+    return { ok: results.every((r) => r && r.ok !== false), tool: name, results };
+  }
   if (name === 'schedule_event') {
     const event_id = nextId(state, 'EVT');
     state.schedule.push({
@@ -337,23 +400,35 @@ async function throttle() {
   lastCall = Date.now();
 }
 
-async function callModel(messages) {
+async function callModel(messages, forcePlan = false) {
   await throttle();
   const started = Date.now();
-  const res = await fetch(`${BASE}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${API_KEY}` },
-    body: JSON.stringify({
-      model: MODEL,
-      messages,
-      tools: toolPayload,
-      tool_choice: 'auto',
-      temperature: 0,
-      max_tokens: MAX_TOKENS,
-      stream: false,
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${API_KEY}` },
+      body: JSON.stringify({
+        model: MODEL,
+        messages,
+        tools: toolPayload,
+        tool_choice: forcePlan
+          ? { type: 'function', function: { name: 'run_tool_plan' } }
+          : 'auto',
+        temperature: 0,
+        max_tokens: MAX_TOKENS,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    return {
+      status: 0,
+      body: null,
+      text: `${error?.name || 'FETCH_ERROR'}: ${error?.message || error}`,
+      duration: Date.now() - started,
+    };
+  }
   const text = await res.text();
   let body = null;
   try {
@@ -378,12 +453,14 @@ async function runCase(testCase) {
     const turn = testCase.turns[index];
     messages.push({ role: 'user', content: turn.prompt });
     const started = Date.now();
-    const response = await callModel(messages);
+    const forcePlan = PTC_MODE === 'forced' && shouldForcePlan(turn.prompt);
+    const response = await callModel(messages, forcePlan);
     if (response.status !== 200 || !response.body?.choices?.[0]?.message) {
       infra = true;
       turnResults.push({
         index,
         prompt: turn.prompt,
+        ptcForced: forcePlan,
         pass: false,
         infra: true,
         error: `HTTP ${response.status}: ${(response.body?.message || response.text).slice(0, 200)}`,
@@ -397,6 +474,7 @@ async function runCase(testCase) {
       turnResults.push({
         index,
         prompt: turn.prompt,
+        ptcForced: forcePlan,
         pass: false,
         infra: false,
         actualTools: [],
@@ -432,14 +510,28 @@ async function runCase(testCase) {
       const error = checkAssertion(state, assertion);
       if (error) assertionErrors.push(error);
     }
-    const toolOk = actualTools.includes(turn.expectTool);
+    const leafTools = toolResults.flatMap((r) =>
+      Array.isArray(r.result?.results)
+        ? r.result.results.map((x) => String(x?.tool || ''))
+        : [r.name],
+    );
+    const leafResults = toolResults.flatMap((r) =>
+      Array.isArray(r.result?.results) ? r.result.results : [r.result],
+    );
+    const leafOk = leafResults.every((r) => !(r && typeof r === 'object' && r.ok === false));
+    const toolOk =
+      (actualTools.includes(turn.expectTool) || leafTools.includes(turn.expectTool)) &&
+      leafOk;
     turnResults.push({
       index,
       prompt: turn.prompt,
+      ptcForced: forcePlan,
       pass: toolOk && assertionErrors.length === 0,
       infra: false,
       expectTool: turn.expectTool,
       actualTools,
+      leafTools,
+      planUsed: actualTools.includes('run_tool_plan'),
       toolOk,
       assertionErrors,
       toolResults,
@@ -458,7 +550,7 @@ async function runCase(testCase) {
   };
 }
 
-const selected = cases.slice(0, LIMIT);
+const selected = cases.slice(OFFSET, OFFSET + LIMIT);
 const results = [];
 let cursor = 0;
 async function worker() {
@@ -474,6 +566,14 @@ const valid = results.filter((r) => !r.infra);
 const pass = valid.filter((r) => r.pass);
 const totalTurns = results.reduce((sum, r) => sum + r.turns, 0);
 const passedTurns = results.reduce((sum, r) => sum + r.passedTurns, 0);
+const forcedTurns = results.reduce(
+  (sum, r) => sum + r.turnResults.filter((t) => t.ptcForced).length,
+  0,
+);
+const planTurns = results.reduce(
+  (sum, r) => sum + r.turnResults.filter((t) => t.planUsed).length,
+  0,
+);
 const byDomain = {};
 for (const r of valid) {
   const bucket = (byDomain[r.domain] ||= { cases: 0, pass: 0, turns: 0, passedTurns: 0 });
@@ -493,6 +593,9 @@ const summary = {
   passedTurns,
   turnPassRate: totalTurns ? passedTurns / totalTurns : null,
   infraFailures: infra.length,
+  ptcMode: PTC_MODE,
+  forcedTurns,
+  planTurns,
   generatedAt: new Date().toISOString(),
   byDomain: Object.fromEntries(
     Object.entries(byDomain).map(([k, v]) => [

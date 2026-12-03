@@ -14,7 +14,7 @@ import { formatShortDateTime } from '@/lib/date-utils'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
 type LessonType = 'failure_pattern' | 'improvement_tip' | 'best_practice'
@@ -216,7 +216,8 @@ export default function MetaLearnerPage() {
 
       {triggerMutation.isSuccess && <Alert variant="success" title={t('triggerSuccess')} />}
       {triggerMutation.isError && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
           variant="danger"
           title={t('triggerError')}
           description={(triggerMutation.error as Error).message}
@@ -286,7 +287,8 @@ export default function MetaLearnerPage() {
         </div>
       )}
       {refreshMutation.isError && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
           variant="danger"
           title={t('refreshFailed')}
           description={(refreshMutation.error as Error).message}
@@ -301,7 +303,11 @@ export default function MetaLearnerPage() {
         {statusQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : statusQuery.isError ? (
-          <Alert variant="danger" description={(statusQuery.error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
+            variant="danger"
+            description={(statusQuery.error as Error).message}
+          />
         ) : status ? (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
             <Card>
@@ -366,7 +372,11 @@ export default function MetaLearnerPage() {
         {failuresQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : failuresQuery.isError ? (
-          <Alert variant="danger" description={(failuresQuery.error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
+            variant="danger"
+            description={(failuresQuery.error as Error).message}
+          />
         ) : (
           (() => {
             const f = failuresQuery.data
@@ -485,13 +495,43 @@ export default function MetaLearnerPage() {
         {lessonsQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : lessonsQuery.isError ? (
-          <Alert variant="danger" description={(lessonsQuery.error as Error).message} />
+          <div className="space-y-2">
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
+              variant="danger"
+              description={(lessonsQuery.error as Error).message}
+            />
+            <AiDiagnosisCard
+              ctx={{
+                channel: 'list',
+                errorCode: 'metaLearner.lessons_failed',
+                errorText: (lessonsQuery.error as Error).message,
+              }}
+              actions={[
+                {
+                  id: 'reload-lessons',
+                  label: t('refresh'),
+                  confirm: false,
+                  run: () => void lessonsQuery.refetch(),
+                },
+              ]}
+            />
+          </div>
         ) : lessons.length === 0 ? (
           <EmptyState
             icon={<Brain className="h-8 w-8 text-muted-foreground" />}
             label={t('noLessons')}
             action={
-              <AiAssistButton ctx={{ channel: 'list', errorCode: 'metaLearner.lessons_empty' }} />
+              <AiDiagnosisCard
+                ctx={{ channel: 'list', errorCode: 'metaLearner.lessons_empty' }}
+                actions={[
+                  {
+                    id: 'refresh-memory',
+                    label: t('refresh'),
+                    run: () => refreshMutation.mutate(),
+                  },
+                ]}
+              />
             }
           />
         ) : (
@@ -554,7 +594,28 @@ export default function MetaLearnerPage() {
         {historyQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : historyQuery.isError ? (
-          <Alert variant="danger" description={(historyQuery.error as Error).message} />
+          <div className="space-y-2">
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
+              variant="danger"
+              description={(historyQuery.error as Error).message}
+            />
+            <AiDiagnosisCard
+              ctx={{
+                channel: 'list',
+                errorCode: 'metaLearner.history_failed',
+                errorText: (historyQuery.error as Error).message,
+              }}
+              actions={[
+                {
+                  id: 'reload-history',
+                  label: t('refresh'),
+                  confirm: false,
+                  run: () => void historyQuery.refetch(),
+                },
+              ]}
+            />
+          </div>
         ) : history.length === 0 ? (
           <EmptyState
             icon={<Clock className="h-8 w-8 text-muted-foreground" />}

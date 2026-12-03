@@ -37,6 +37,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Trader {
   id: string
@@ -253,7 +254,8 @@ export default function TradersPage() {
               (isDuplicate ? (
                 <Alert variant="warning" title={t('applyDuplicate')} />
               ) : (
-                <Alert
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
                   variant="danger"
                   title={t('error')}
                   description={applyError?.message ?? ''}
@@ -285,7 +287,11 @@ export default function TradersPage() {
             {tc('loading')}
           </div>
         ) : isError ? (
-          <Alert variant="danger" description={(error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
         ) : traders.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
             <UserRound className="h-8 w-8 text-muted-foreground" />
@@ -363,7 +369,11 @@ export default function TradersPage() {
               {tc('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <Alert variant="danger" description={(detailQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
+              variant="danger"
+              description={(detailQuery.error as Error).message}
+            />
           ) : detail ? (
             <div className="space-y-4 text-body">
               <div className="space-y-1.5">

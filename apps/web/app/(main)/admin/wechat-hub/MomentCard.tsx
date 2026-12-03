@@ -33,6 +33,7 @@ import {
 import { formatMomentComments, formatMomentBody } from './moment-comment-format'
 import MomentArchivePanel from './MomentArchivePanel'
 import MomentLocalMedia from './MomentLocalMedia'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function momentTime(value: number | null): string {
   if (!value) return '时间未识别'
@@ -132,7 +133,9 @@ export default function MomentCard({
                 className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
                 placeholder="这条会发到账号朋友圈。"
               />
-              <p className="font-[weight:inherit] text-label text-muted-foreground">{text.length} / 5000</p>
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
+                {text.length} / 5000
+              </p>
             </div>
             <div className="space-y-1">
               <Label htmlFor="wechat-moment-media">图片 URL（逗号或换行分隔，可选）</Label>
@@ -153,7 +156,10 @@ export default function MomentCard({
                 OCR 后台滚屏，默认 10 页，最多 30 页；wcfhttp 刷新最新页并等回调。
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <Label htmlFor="wechat-moment-pages" className="font-[weight:inherit] text-label text-muted-foreground">
+                <Label
+                  htmlFor="wechat-moment-pages"
+                  className="font-[weight:inherit] text-label text-muted-foreground"
+                >
                   页数
                 </Label>
                 <Input
@@ -180,7 +186,14 @@ export default function MomentCard({
               <span>遍历朋友圈</span>
             </Button>
           </div>
-          {fetchError ? <Alert variant="danger" title="遍历失败" description={fetchError} /> : null}
+          {fetchError ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="遍历失败"
+              description={fetchError}
+            />
+          ) : null}
           {fetchResult && fetchStatus ? (
             <Alert
               variant={fetchStatus.tone}
@@ -198,7 +211,9 @@ export default function MomentCard({
               {formatMomentFields(fetchResult.fields)}
             </p>
           ) : null}
-          {mediaStats ? <p className="font-[weight:inherit] text-label text-muted-foreground">{mediaStats}</p> : null}
+          {mediaStats ? (
+            <p className="font-[weight:inherit] text-label text-muted-foreground">{mediaStats}</p>
+          ) : null}
           {fetchResult && fetchResult.moments.length > 0 ? (
             <div className="max-h-64 space-y-2 overflow-auto pr-1">
               {fetchResult.moments.map((moment) => {
@@ -208,7 +223,10 @@ export default function MomentCard({
                 const expanded = Boolean(expandedMomentIds[moment.id])
                 const bodyText = body.collapsed && !expanded ? body.text : moment.content
                 return (
-                  <div key={moment.id} className="font-[weight:inherit] rounded-md bg-muted/40 p-2 text-body">
+                  <div
+                    key={moment.id}
+                    className="font-[weight:inherit] rounded-md bg-muted/40 p-2 text-body"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{moment.authorName}</span>
                       <span className="font-[weight:inherit] text-label text-muted-foreground">
@@ -264,7 +282,11 @@ export default function MomentCard({
                         ) : null}
                       </div>
                     ) : null}
-                    {extra ? <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">{extra}</p> : null}
+                    {extra ? (
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+                        {extra}
+                      </p>
+                    ) : null}
                   </div>
                 )
               })}
@@ -289,7 +311,14 @@ export default function MomentCard({
                 description={result.reason ?? (result.ok ? '动作已交给桥执行。' : '桥未返回原因')}
               />
             ) : null}
-            {error ? <Alert variant="danger" title="请求失败" description={error} /> : null}
+            {error ? (
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+                variant="danger"
+                title="请求失败"
+                description={error}
+              />
+            ) : null}
             <Button
               onClick={() => {
                 setResult(null)

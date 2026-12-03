@@ -62,21 +62,24 @@ nodeLinker: isolated
 # 部署守护本身以 SYSTEM 运行,建链正常。故 store 钉到 §26 真身 D:\DevEnv\tools\pnpm\store
 # (与 deploy 的 PNPM_HOME 是同一份),不再另起缓存目录。
 #
-# 2026-12-03 实测纠正:上面原写"与本仓同卷 ⇒ 硬链接",与事实不符。本仓在 C:\IHUI-AI,
+# 2026-12-03 根治(执行中):上面原写"与本仓同卷 ⇒ 硬链接",与事实不符。本仓在 C:\IHUI-AI,
 # store 在 D:,**跨卷**;Windows 硬链接不能跨卷,故 node_modules 里是逐文件实体复制
 # (抽查 react/next/.bin 的 LinkType 均为空) —— C 盘常驻一份与 store 等量的副本。
-# 三种消除方案已逐一评估并**主动放弃**,不要再试:
-#   ① virtualStoreDir 挪出仓库 → 2026-09-10、2026-10-17 实测两次失败:Turbopack
-#      (next dev 与 next build 都算)强制 hermetic root,仓库外虚拟仓的 realpath 被判
-#      outside of root ⇒ "Could not find the Next.js package" / 8801 全站 500。
-#   ② storeDir 挪到 C 盘 → 虚拟仓不动、Turbopack 不受影响,理论可行;但需先把内容寻址库
-#      跨盘搬过去(2026-12-03 实测 robocopy 约 160MB/分钟),且 2026-10-22 记载过
-#      "store 指向别处 ⇒ install 判定变更 ⇒ 非交互管道等确认输入 ⇒ 部署链整轮卡死"。
-#      净收益仅数 GB(D 盘空闲 1483GB),与一次全量重装 + 该事故面不成比例,故不做。
-#   ③ 整仓迁到 D 盘 → 路径变更波及脚本/服务/计划任务里的硬编码,风险更高。
-# 结论:**接受这份重复**。将来若 C 盘真吃紧到必须处理,正解是 ③ 整体迁移,
-# 而不是单独挪 store 或虚拟仓。
-storeDir: 'D:/DevEnv/tools/pnpm/store'
+# 三条路线逐一评估,选 ② 作为根治,三条的判据全部留档:
+#   ① virtualStoreDir 挪出仓库 → **永久否决**:2026-09-10、2026-10-17 实测两次失败,
+#      Turbopack(next dev 与 next build 都算)强制 hermetic root,仓库外虚拟仓的 realpath
+#      被判 outside of root ⇒ "Could not find the Next.js package" / 8801 全站 500。
+#      虚拟仓必须留在仓库内,这条不可越过。
+#   ② storeDir 挪到 C 盘 → **采用**。虚拟仓不动 ⇒ Turbopack 不受影响;store 与仓库同卷
+#      ⇒ 硬链接生效 ⇒ 全仓只留一份。两条历史顾虑都有解:
+#      a) "非交互管道等确认 ⇒ 部署链卡死"(2026-10-22):由下方 confirmModulesPurge: false
+#         从配置层消除,不再有任何需要人工确认的交互点;
+#      b) 搬运慢:一次性成本,32 线程后台跑。
+#   ③ 整仓迁到 D 盘 → 否决:仓库与 .git 落在 C 盘 NVMe 是刻意的性能选择,迁到机械盘会
+#      拖慢全仓构建/typecheck;且路径变更波及脚本/服务/计划任务里的硬编码。
+# 结论:store 与仓库同卷,node_modules 全部变硬链接,重复归零。
+confirmModulesPurge: false
+storeDir: 'C:/IHUI-PNPM-STORE'
 
 # ============== mobile-rn (Expo + RN) Metro hoist 配置 ==============
 # 解决 pnpm isolated linker 与 Metro bundler 不兼容问题(2026-07-25)

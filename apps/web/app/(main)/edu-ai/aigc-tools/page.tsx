@@ -30,9 +30,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type ToolCategory = 'text' | 'image' | 'video' | 'audio' | 'code' | '3d' | 'agent'
 
@@ -240,7 +241,11 @@ export default function EduAiAigcToolsPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : tools.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Sparkles className="h-8 w-8 text-muted-foreground" />
@@ -375,7 +380,11 @@ export default function EduAiAigcToolsPage() {
               {t('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <Alert variant="danger" description={(detailQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
+              variant="danger"
+              description={(detailQuery.error as Error).message}
+            />
           ) : detail ? (
             <div className="space-y-4 text-body">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

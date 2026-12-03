@@ -443,12 +443,6 @@ export interface ChatState {
    * 不进 setModel 之外的任何写路径;发送时按此字段决定走哪条上行通道。
    */
   currentModelChannel: 'platform' | 'pool'
-  /**
-   * 号池归属档(2026-12-03 立):`personal` = 只走我的号池;`ops` = 平台 + 运营池
-   * (含他人共享到运营池)。选择器顶部的切换键直接改它;发送时随 channel='pool' 上行。
-   * 缺省 `ops`:平台模型始终可见,不把没有个人号池的用户打空。
-   */
-  currentPoolScope: 'personal' | 'ops'
   isStreaming: boolean
   error: string | null
   /** 当前绑定的会话 ID；为 null 表示新会话尚未持久化 */
@@ -610,9 +604,7 @@ export interface ChatState {
    * - 传 `'pool'`:模型与通道一起切到号池。
    * - 从号池切回平台模型:调用方不传第二参 ⇒ 通道复位 platform,不残留 pool。
    */
-  setModel: (model: string, channel?: 'platform' | 'pool', poolScope?: 'personal' | 'ops') => void
-  /** 只切来源档(2026-12-03):目录里已无「我的号池」时把残留的个人档收回运营档。 */
-  setPoolScope: (poolScope: 'personal' | 'ops') => void
+  setModel: (model: string, channel?: 'platform' | 'pool') => void
   /** 添加单个工具到已选;已存在则忽略 */
   addSelectedTool: (pluginId: string) => void
   /** 从已选移除单个工具 */
@@ -1037,7 +1029,6 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   currentModel: 'auto',
   /** 模型通道默认 platform(2026-11-12 立):号池能力上线后存量路径零行为变化 */
   currentModelChannel: 'platform',
-  currentPoolScope: 'ops',
   isStreaming: false,
   error: null,
   conversationId: null,
@@ -1114,16 +1105,14 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-11-12 扩展:补第二参 `channel`。不传 ⇒ 复位 'platform'(存量调用点行为不变);
   // 传 'pool' ⇒ 模型与通道一起切到号池。从号池切回平台模型时,调用方不传第二参
   // ⇒ 通道自然复位,不残留 'pool'。
-  setModel: (model, channel, poolScope) =>
+  setModel: (model, channel) =>
     set((state) => ({
       currentModel: model,
       // 2026-12-03:不传 channel 时,同模型保留原通道(跨端广播同步只带模型名,
       // 不得把正在用的号池模型悄悄改判成平台腿);换模型才回到默认平台。
       currentModelChannel:
         channel ?? (model === state.currentModel ? state.currentModelChannel : 'platform'),
-      currentPoolScope: poolScope ?? state.currentPoolScope,
     })),
-  setPoolScope: (poolScope) => set({ currentPoolScope: poolScope }),
   addSelectedTool: (pluginId) =>
     set((s) =>
       s.selectedTools.includes(pluginId) ? s : { selectedTools: [...s.selectedTools, pluginId] },
@@ -1396,7 +1385,9 @@ const buildChatState: ChatStateCreator = (set, get) => ({
             ...(surface.reasoning !== undefined ? { reasoning: surface.reasoning } : {}),
             ...(surface.toolCalls !== undefined ? { toolCalls: surface.toolCalls } : {}),
             ...(surface.planSteps !== undefined ? { planSteps: surface.planSteps } : {}),
-            ...(surface.terminalTasks !== undefined ? { terminalTasks: surface.terminalTasks } : {}),
+            ...(surface.terminalTasks !== undefined
+              ? { terminalTasks: surface.terminalTasks }
+              : {}),
             createdAt: Date.now(),
           },
         ],
@@ -2634,7 +2625,6 @@ export function createChatStore(persistName: string = 'ihui-chat') {
       partialize: (s: ChatState) => ({
         currentModel: s.currentModel,
         currentModelChannel: s.currentModelChannel,
-        currentPoolScope: s.currentPoolScope,
         conversationId: s.conversationId,
         draftInput: s.draftInput,
         // W27(2026-09-14):输入历史持久化 —— Esc+Esc 历史导航跨会话/刷新可用

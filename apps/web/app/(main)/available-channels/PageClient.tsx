@@ -16,10 +16,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Server, RefreshCw } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { fetchApi } from '@/lib/api'
 import { formatCny } from '@/lib/display-currency'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 与 relay-public.ts 的 ChannelAcc 输出一致 */
 interface PublicChannel {
@@ -79,7 +80,13 @@ export default function AvailableChannelsClient() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.available-channels.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">

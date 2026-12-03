@@ -11,9 +11,10 @@ import { FlaskConical, Send, Loader2, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface HeaderRow {
   key: string
@@ -180,7 +181,13 @@ export default function SandboxPage() {
         </CardContent>
       </Card>
 
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.sandbox.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       {resp && (
         <Card>

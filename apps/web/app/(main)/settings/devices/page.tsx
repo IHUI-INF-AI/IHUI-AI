@@ -63,6 +63,7 @@ import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 会话行(仅取委派选择器需要的字段;与侧栏 /api/chat/conversations 响应同形) */
 interface ConversationRow {
@@ -517,7 +518,13 @@ export default function DevicesPage() {
             <Alert variant="warning" title={t('devices.noOnlineHint')} closable className="mb-3" />
           )}
           {devicesError && (
-            <Alert variant="danger" title={devicesError} closable className="mb-3" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={devicesError}
+              closable
+              className="mb-3"
+            />
           )}
           {devicesLoading ? (
             <p className="py-8 text-center text-body text-muted-foreground">
@@ -624,7 +631,13 @@ export default function DevicesPage() {
             />
           )}
           {pairError === 'failed' && (
-            <Alert variant="danger" title={t('devices.pairFailed')} closable className="mb-3" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={t('devices.pairFailed')}
+              closable
+              className="mb-3"
+            />
           )}
           {pairCode ? (
             <div className="space-y-3">
@@ -815,7 +828,14 @@ export default function DevicesPage() {
               {t('devices.tasksRefresh')}
             </Button>
           </div>
-          {tasksError && <Alert variant="danger" title={tasksError} closable />}
+          {tasksError && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
+              variant="danger"
+              title={tasksError}
+              closable
+            />
+          )}
           {tasksLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
               {t('devices.loading')}

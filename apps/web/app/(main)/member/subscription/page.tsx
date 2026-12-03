@@ -17,8 +17,9 @@ import {
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const SUBSCRIPTION_STATUS_KEYS: Record<'active' | 'cancelled' | 'expired', string> = {
   active: 'status.active',
@@ -102,7 +103,13 @@ export default function MemberSubscriptionPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.subscription.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的订阅" />
@@ -183,10 +190,18 @@ export default function MemberSubscriptionPage() {
           )}
 
           {cancelMut.isError && (
-            <Alert variant="danger" description={(cancelMut.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.member.subscription.error' }}
+              variant="danger"
+              description={(cancelMut.error as Error).message}
+            />
           )}
           {renewMut.isError && (
-            <Alert variant="danger" description={(renewMut.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.member.subscription.error' }}
+              variant="danger"
+              description={(renewMut.error as Error).message}
+            />
           )}
         </>
       )}

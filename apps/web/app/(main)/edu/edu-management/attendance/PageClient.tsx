@@ -73,6 +73,7 @@ import {
 } from './AttendanceTrendChart'
 import { AttendanceRulePanel } from './AttendanceRulePanel'
 import { CheckInQrPanel } from './CheckInQrPanel'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   backfillBlocked,
   bizDay,
@@ -919,7 +920,11 @@ export default function AttendancePage() {
           <CheckInQrPanel classId={selectedClassId} onClassChange={setSelectedClassId} />
 
           {attendanceQuery.error ? (
-            <Alert variant="danger" description={t('loadRecordsFailed')} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+              variant="danger"
+              description={t('loadRecordsFailed')}
+            />
           ) : attendanceQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1125,7 +1130,11 @@ export default function AttendancePage() {
           </Card>
 
           {statsQuery.error ? (
-            <Alert variant="danger" description={t('loadStatsFailed')} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+              variant="danger"
+              description={t('loadStatsFailed')}
+            />
           ) : statsQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1328,7 +1337,11 @@ export default function AttendancePage() {
           </Card>
 
           {leaveQuery.error ? (
-            <Alert variant="danger" description={t('loadLeavesFailed')} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
+              variant="danger"
+              description={t('loadLeavesFailed')}
+            />
           ) : leaveQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">

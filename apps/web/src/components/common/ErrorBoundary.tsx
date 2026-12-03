@@ -10,6 +10,7 @@ import { AlertCircle, RefreshCw } from 'lucide-react'
 import { redactCrashText } from '@ihui/shared/utils/redact'
 import { resolveErrorAttribution } from '@/lib/error-attribution'
 import { useNavigationStore } from '@/stores/navigation'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 interface ErrorBoundaryProps {
   children: React.ReactNode
@@ -70,6 +71,62 @@ function StaticErrorFallback({ onReset }: { onReset?: () => void }) {
       <AlertCircle className="h-10 w-10 text-destructive" />
       <h1 className="text-display font-bold">页面出错了</h1>
       <p className="text-muted-foreground">应用发生了错误,请刷新页面重试</p>
+      <button
+        type="button"
+        onClick={onReset}
+        className="rounded-md bg-cta px-4 py-2 text-cta-foreground"
+      >
+        重试
+      </button>
+    </div>
+  )
+}
+
+/**
+ * 内层兜底槽(2026-12-03,O25):只负责一件事 —— 增强 fallback 自身崩掉时交出零依赖版本。
+ *
+ * 为什么必须有它:AiDiagnosisCard 依赖 next-intl Provider 与鉴权 store,
+ * 而 ErrorBoundary 恰恰可能在 Provider 已崩的场景被触发(本文件 StaticErrorFallback
+ * 头注的 Bug 9 就是这种)。把增强内容直接放进默认出口,等于让"兜底"跟着一起崩。
+ * 这一层捕获的是**增强内容自己的渲染异常**,不碰业务子树的错误。
+ */
+class FallbackSlot extends React.Component<
+  { children: React.ReactNode; fallback: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render(): React.ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
+}
+
+/**
+ * 默认错误出口(2026-12-03,O25):零依赖骨架 + AI 诊断卡。
+ *
+ * 骨架文案与 StaticErrorFallback 逐字一致(那是 Provider 崩溃时唯一能活的版本);
+ * AI 诊断卡是叠加项 —— 页面级边界一旦触发,用户不需要自己描述"刚才发生了什么",
+ * 诊断卡直接给出原因判断与下一步,重试按钮仍在原位。
+ * 卡片异常由外层 FallbackSlot 兜住,退回纯骨架,绝不让错误出口二次失效。
+ */
+function AiAssistErrorFallback({ error, onReset }: { error?: Error; onReset?: () => void }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-3">
+      <AlertCircle className="h-10 w-10 text-destructive" />
+      <h1 className="text-display font-bold">页面出错了</h1>
+      <p className="text-muted-foreground">应用发生了错误,请刷新页面重试</p>
+      <div className="w-full max-w-md text-left">
+        <AiDiagnosisCard
+          ctx={{
+            channel: 'generic',
+            errorText: error?.message ? redactCrashText(error.message) : undefined,
+          }}
+        />
+      </div>
       <button
         type="button"
         onClick={onReset}
@@ -178,8 +235,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render(): React.ReactNode {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback
-      // 2026-08-02 修复: Bug 9 — 默认 fallback 用 StaticErrorFallback(不依赖任何 Provider)
-      return <StaticErrorFallback onReset={this.handleReset} />
+      // 2026-08-02 修复: Bug 9 — 默认 fallback 必须有一份不依赖任何 Provider 的形态。
+      // 2026-12-03(O25): 默认出口升级为「AI 诊断卡 + 同款骨架」,增强内容由 FallbackSlot
+      // 单独兜底 —— Provider 崩时自动退回 StaticErrorFallback,既有兜底能力一个字不减。
+      return (
+        <FallbackSlot fallback={<StaticErrorFallback onReset={this.handleReset} />}>
+          <AiAssistErrorFallback error={this.state.error} onReset={this.handleReset} />
+        </FallbackSlot>
+      )
     }
     return this.props.children
   }

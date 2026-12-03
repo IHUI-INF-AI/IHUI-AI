@@ -20,9 +20,10 @@ import {
   TableCell,
   Button,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Settlement {
   id: string
@@ -125,7 +126,12 @@ export default function AdminDistributionSettlementsPage() {
       </div>
 
       {listQ.isError && (
-        <Alert variant="danger" title="加载失败" description="无法获取结算记录列表" />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.distribution.settlements.error' }}
+          variant="danger"
+          title="加载失败"
+          description="无法获取结算记录列表"
+        />
       )}
 
       <div className="overflow-hidden rounded-lg border">

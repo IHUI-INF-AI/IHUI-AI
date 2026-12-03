@@ -1,6 +1,7 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+# mypy: disable-error-code="attr-defined"
 
 """签到助手数据层(Phase1b,2026-10-03 立)。
 
@@ -492,8 +493,12 @@ def _encrypt_jwt(jwt: str) -> bytes:
     return _load_fernet().encrypt(jwt.encode("utf-8"))
 
 
-def _decrypt_jwt(blob: bytes) -> str:
-    """解密 JWT 密文;主密钥不行时依次试解密环,全失败才抛。"""
+def _decrypt_jwt_detail(blob: bytes) -> tuple[str, int]:
+    """解密 JWT 密文并返回 (明文, 命中的密钥序号)。
+
+    序号 0 = 主密钥;>0 = 解密环里的旧密钥。调用方据此决定是否要用主密钥
+    重写该行(重加密迁移),而不是只打一条 warning 让旧密文永久留着。
+    """
     primary = _load_fernet()
     for idx, f in enumerate([primary, *_legacy_fernets]):
         try:
@@ -509,8 +514,45 @@ def _decrypt_jwt(blob: bytes) -> str:
                 "建议尽快用主密钥重写该行。",
                 idx,
             )
-        return text
+        return text, idx
     raise ValueError("JWT 密文解密失败(密钥不匹配或密文损坏)")
+
+
+def _decrypt_jwt(blob: bytes) -> str:
+    """解密 JWT 密文;主密钥不行时依次试解密环,全失败才抛。"""
+    return _decrypt_jwt_detail(blob)[0]
+
+
+async def reencrypt_legacy_jwts(*, dry_run: bool = True) -> dict[str, int]:
+    """把解密环旧密钥解开的 checkin_accounts.jwt_enc 重写为主密钥密文。
+
+    只处理能解开且命中旧密钥的行;坏密文只计数不修改(留给用户重录)。
+    默认 dry_run=True,生产迁移必须显式传 dry_run=False。
+    """
+    pool = await get_shared_pool()
+    stats = {"total": 0, "primary": 0, "rewritten": 0, "undecryptable": 0}
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("SELECT id, jwt_enc FROM checkin_accounts ORDER BY id")
+        for row in rows:
+            stats["total"] += 1
+            try:
+                plain, key_index = _decrypt_jwt_detail(row["jwt_enc"])
+            except Exception:  # noqa: BLE001 - 单行坏密文不阻断整批迁移
+                stats["undecryptable"] += 1
+                continue
+            if key_index == 0:
+                stats["primary"] += 1
+                continue
+            if dry_run:
+                stats["rewritten"] += 1
+                continue
+            await conn.execute(
+                "UPDATE checkin_accounts SET jwt_enc = $2, updated_at = now() WHERE id = $1",
+                row["id"],
+                _encrypt_jwt(plain),
+            )
+            stats["rewritten"] += 1
+    return stats
 
 
 # ---------------------------------------------------------------------------

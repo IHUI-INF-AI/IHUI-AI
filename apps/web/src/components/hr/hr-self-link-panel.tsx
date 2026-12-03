@@ -112,7 +112,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
       </div>
       {pending.map((p) => (
         <Card key={p.id}>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3 min-[640px]:p-3">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-heading font-semibold">{p.name}</span>

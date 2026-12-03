@@ -10,9 +10,9 @@ import { useRouter, useParams } from 'next/navigation'
 import { Save, Trash2, Copy, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ThemeForm {
   name: string
@@ -243,7 +243,14 @@ export default function EditThemePage() {
               </span>
             </div>
 
-            {err && <Alert variant="danger" description={err} className="mt-3" />}
+            {err && (
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edit.[id].error' }}
+                variant="danger"
+                description={err}
+                className="mt-3"
+              />
+            )}
 
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button

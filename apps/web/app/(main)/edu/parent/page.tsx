@@ -64,6 +64,7 @@ import {
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 
@@ -338,7 +339,13 @@ function ChildrenListView({
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('childrenLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('childrenLoadFailed')}
+      />
+    )
   }
 
   if (items.length === 0) {
@@ -500,7 +507,13 @@ function CoursesView({ childId }: { childId: string }) {
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('coursesLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('coursesLoadFailed')}
+      />
+    )
   }
 
   if (courses.length === 0) {
@@ -590,7 +603,13 @@ function MealsView({ childId }: { childId: string }) {
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('mealsLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('mealsLoadFailed')}
+      />
+    )
   }
 
   if (meals.length === 0) {
@@ -796,7 +815,13 @@ function StudyPlansView({ childId }: { childId: string }) {
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('studyPlansLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('studyPlansLoadFailed')}
+      />
+    )
   }
 
   if (plans.length === 0) {
@@ -885,7 +910,13 @@ function GradesView({ childId }: { childId: string }) {
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('gradesLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('gradesLoadFailed')}
+      />
+    )
   }
 
   if (grades.length === 0) {
@@ -1021,7 +1052,13 @@ function AttendanceView({ childId }: { childId: string }) {
   }
 
   if (error) {
-    return <Alert variant="danger" description={t('attendanceLoadFailed')} />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+        variant="danger"
+        description={t('attendanceLoadFailed')}
+      />
+    )
   }
 
   if (records.length === 0) {
@@ -1238,7 +1275,11 @@ function BindingsManagement() {
               {t('submitBinding')}
             </Button>
             {createMutation.isError && (
-              <Alert variant="danger" description={(createMutation.error as Error).message} />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
+                variant="danger"
+                description={(createMutation.error as Error).message}
+              />
             )}
             {createMutation.isSuccess && (
               <Alert variant="success" description={t('bindingSubmitted')} />

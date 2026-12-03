@@ -1,5 +1,5 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # app/core/agents_md.py
@@ -174,12 +174,27 @@ def load_project_instructions(
 # 默认值的选择:
 #   - 基础候选 AGENTS.md + CLAUDE.md,本地叠加 AGENTS.local.md +
 #     CLAUDE.local.md(与 外部实现 同名单);`AGENTS.override.md` 仍排最前
+#   - 基础候选另含 `agent.md`(2026-12-04 补,机主令「每个用户都受用」):
+#     机主把「每次会话开始必须先读本文件」写在该文件第 3/4 条;此前只有 web 端
+#     两条链路认识它(`use-agent-md-reference.ts:16`、
+#     `workspace-context-loader.ts:276`),引擎侧 `fallback_filenames` 默认空
+#     ⇒ 服务端工作区一律读不到,AI 只能靠自觉。位置排在 CLAUDE.md 之后、
+#     *.local.md(本地叠加)之前:同目录多文件全量叠加,预算吃紧时
+#     `_allocate_by_specificity` 自尾向前分配 ⇒ agent.md 先保真,
+#     AGENTS.md 尾部让位(头部铁律与读取协议都不动)。
+#   - 上面那份 Codex 版单一链(`collect_agents_md_candidates`)不在生产路径上
+#     (调用方只剩测试);agent.md 只登记在工作区链一处,不另开第二份候选
+#     口径(§0.6 单一真相源)。
 #     (既有 Codex 语义,本地调优先于版本库文件)。
 #   - **不读用户级全局指令**(`~/.ihui/AGENTS.md` 一类):§6.3-4 已判定 ——
 #     服务端在云端,读到的只会是服务器主目录,跨租户注入既不可达也不该越界。
 # 纪律:任何读失败都只记账不抛错;空文件不占篇幅;绝不越过项目根。
 
-DEFAULT_BASE_INSTRUCTION_FILENAMES: tuple[str, ...] = ("AGENTS.md", "CLAUDE.md")
+DEFAULT_BASE_INSTRUCTION_FILENAMES: tuple[str, ...] = (
+    "AGENTS.md",
+    "CLAUDE.md",
+    "agent.md",
+)
 DEFAULT_OVERLAY_INSTRUCTION_FILENAMES: tuple[str, ...] = (
     "AGENTS.local.md",
     "CLAUDE.local.md",

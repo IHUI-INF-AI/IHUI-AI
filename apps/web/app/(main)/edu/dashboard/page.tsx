@@ -21,10 +21,11 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DashboardData {
   studyHours: number
@@ -88,7 +89,11 @@ export default function EduDashboardPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.dashboard.error' }}
+          variant="danger"
+          description={tc('loadFailed')}
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

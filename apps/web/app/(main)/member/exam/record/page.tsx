@@ -21,8 +21,9 @@ import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RecordRow {
   id: string
@@ -91,7 +92,13 @@ export default function MemberExamRecordPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
@@ -202,7 +209,11 @@ export default function MemberExamRecordPage() {
               {t('loading')}
             </div>
           ) : detailQ.error ? (
-            <Alert variant="danger" description={(detailQ.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
+              variant="danger"
+              description={(detailQ.error as Error).message}
+            />
           ) : detail ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4 gap-3">

@@ -13,10 +13,11 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatGroupWritePolicy } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { describeGroupActionError, type GroupActionErrorView } from './group-action-errors'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface GroupWritePolicyCardProps {
   accountId: string
@@ -77,7 +78,14 @@ export default function GroupWritePolicyCard({
     )
   }
   if (!policy) {
-    return <Alert variant="danger" title="群写策略加载失败" description="请刷新页面后重试。" />
+    return (
+      <AiAlert
+        ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+        variant="danger"
+        title="群写策略加载失败"
+        description="请刷新页面后重试。"
+      />
+    )
   }
 
   const targetsLimit = parseLimit(targetsDraft)
@@ -183,7 +191,8 @@ export default function GroupWritePolicyCard({
         </p>
       )}
       {policyError ? (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
           variant="danger"
           title={policyError.title}
           description={policyError.detail || undefined}

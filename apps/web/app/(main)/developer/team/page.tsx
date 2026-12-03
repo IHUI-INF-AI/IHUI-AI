@@ -12,12 +12,13 @@ import { Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TeamList } from './TeamList'
 import { TeamDialog } from './TeamDialog'
 import type { TeamMember } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function TeamPage() {
   const locale = useLocale()
@@ -133,7 +134,13 @@ export default function TeamPage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.team.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <TeamList
         list={list}

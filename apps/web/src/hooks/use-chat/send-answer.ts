@@ -305,9 +305,6 @@ export function createSendAnswer(
         model: effectiveModel,
         // 2026-12-03:续答与首答同上行通道,auto 恒走平台;用户当前选中的号池行继续走号池腿。
         channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel,
-        ...(effectiveModel !== 'auto' && store.currentModelChannel === 'pool'
-          ? { poolScope: store.currentPoolScope }
-          : {}),
         messages: history,
         path: '/ai/chat/answer',
         // P1-7:采样参数透传(undefined = 模型默认)

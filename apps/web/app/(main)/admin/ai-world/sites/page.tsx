@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AiCategory {
   id: string
@@ -89,7 +90,13 @@ export default function AdminAiWorldSitesPage() {
 
       <Alert variant="info" description={t('notice')} />
 
-      {isError && <Alert variant="danger" description={(error as Error).message} />}
+      {isError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.ai-world.sites.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">

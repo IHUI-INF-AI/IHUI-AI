@@ -134,7 +134,7 @@ export function PersonalHubScreen() {
       onSubmit={() => void submit()}
       onSync={() => void sync()}
       onRefresh={() => void load(true)}
-      onMarkRead={(id) => void markRead(id)}
+      onMarkRead={(id: string) => void markRead(id)}
       onBack={() => navigation.goBack()}
     />
   )

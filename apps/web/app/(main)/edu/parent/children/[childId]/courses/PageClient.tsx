@@ -13,9 +13,10 @@ import { BookOpen, Loader2, Clock, MapPin } from 'lucide-react'
 import { eduParentChildCourses } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CHART_BLUE } from '@ihui/design-tokens'
-import { Alert } from '@/components/feedback'
+
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface CourseItem {
   id: string
@@ -81,7 +82,11 @@ export default function ChildCoursesPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.[childId].courses.error' }}
+          variant="danger"
+          description={tc('loadFailed')}
+        />
       ) : courses.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <BookOpen className="h-8 w-8 text-muted-foreground" />

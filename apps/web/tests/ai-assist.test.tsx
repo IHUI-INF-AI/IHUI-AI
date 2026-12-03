@@ -203,6 +203,60 @@ describe('AiDiagnosisCard', () => {
     expect(screen.queryByText(/totally\.unknown/)).toBeNull()
     expect(screen.queryByText(/no_such_step/)).toBeNull()
   })
+
+  it('actions 默认带确认:点按钮不执行,确认后才执行', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.fetchApi.mockResolvedValue({
+      success: true,
+      data: {
+        diagnosis: {
+          causeCode: 'list.empty',
+          stepIds: ['retry'],
+          aiSummary: null,
+          source: 'rules',
+          retryable: false,
+        },
+      },
+    })
+    const run = vi.fn()
+    render(
+      <AiDiagnosisCard
+        ctx={{ channel: 'list' }}
+        actions={[{ id: 'reload', label: '重新加载', run }]}
+      />,
+    )
+    await screen.findByText('aiAssist.cause.genericUnknown')
+    fireEvent.click(screen.getByTestId('ai-action-reload'))
+    expect(run).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('aiAssist.actionConfirmOk'))
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('confirm:false 的只读动作点击即执行', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.fetchApi.mockResolvedValue({
+      success: true,
+      data: {
+        diagnosis: {
+          causeCode: 'list.empty',
+          stepIds: ['retry'],
+          aiSummary: null,
+          source: 'rules',
+          retryable: false,
+        },
+      },
+    })
+    const run = vi.fn()
+    render(
+      <AiDiagnosisCard
+        ctx={{ channel: 'list' }}
+        actions={[{ id: 'refresh', label: '刷新', confirm: false, run }]}
+      />,
+    )
+    await screen.findByText('aiAssist.cause.genericUnknown')
+    fireEvent.click(screen.getByTestId('ai-action-refresh'))
+    expect(run).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('AiAssistResumer', () => {

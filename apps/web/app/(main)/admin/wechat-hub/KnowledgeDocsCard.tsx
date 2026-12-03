@@ -21,9 +21,10 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function DocRow({
   doc,
@@ -115,7 +116,9 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
             placeholder="粘贴制度、价格表、FAQ；入库后按切片检索。"
           />
-          <p className="font-[weight:inherit] text-label text-muted-foreground">{text.length} / 200000</p>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
+            {text.length} / 200000
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -132,7 +135,8 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
           ) : null}
         </div>
         {ingestMutation.isError ? (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="入库失败"
             description={
@@ -145,7 +149,9 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
           {docsQuery.isLoading ? (
             <p className="font-[weight:inherit] text-body text-muted-foreground">加载文档…</p>
           ) : docs.length === 0 ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">还没有文档，先入库一份。</p>
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
+              还没有文档，先入库一份。
+            </p>
           ) : (
             docs.map((doc) => (
               <DocRow

@@ -20,8 +20,9 @@ import {
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface BotItem {
   id: string
@@ -86,7 +87,12 @@ export default function ClawdbotDashboardPage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="加载失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.clawdbot.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error}
+        />
       </div>
     )
   }

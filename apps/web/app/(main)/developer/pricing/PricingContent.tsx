@@ -11,13 +11,14 @@ import { Coins, Loader2, Search, Database, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Input, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { formatFrom } from '@/lib/display-currency'
 
 import { BillingRules } from './BillingRules'
 import { CodeExamples } from './CodeExamples'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RegionPricing {
   cn?: number | null
@@ -125,7 +126,11 @@ export function PricingContent(): React.JSX.Element {
       </div>
 
       {(listQ.error || statsQ.error) && (
-        <Alert variant="danger" description={((listQ.error || statsQ.error) as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.pricing.error' }}
+          variant="danger"
+          description={((listQ.error || statsQ.error) as Error).message}
+        />
       )}
 
       {/* 搜索 + 厂商 Tab */}

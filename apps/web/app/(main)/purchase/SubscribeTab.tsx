@@ -21,7 +21,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { Building2, Check, Loader2, Sparkles, Zap } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -33,6 +33,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { formatCents, formatCountdown, formatDate, formatTokens, windowPercent } from './helpers'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type WindowType = SubscriptionWindowStatus['windowType']
 
@@ -213,7 +214,13 @@ export function SubscribeTab() {
 
   return (
     <div className="space-y-4">
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.purchase.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {subscription ? (
         <Card className="border-emerald-500/30 bg-emerald-500/5">

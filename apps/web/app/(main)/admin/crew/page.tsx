@@ -19,7 +19,7 @@ import {
   Activity,
   TrendingUp,
 } from 'lucide-react'
-import { Alert } from '@/components/feedback'
+
 import {
   Button,
   Dialog,
@@ -39,6 +39,7 @@ import {
 } from '@ihui/api-client'
 import { EMPTY_FORM, fmtTime, statusBadgeClass } from './helpers'
 import type { CreateSessionForm, HealthState } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function CrewPage() {
   const router = useRouter()
@@ -279,7 +280,12 @@ export default function CrewPage() {
       </div>
 
       {sessionsQ.error && (
-        <Alert variant="danger" title="查询失败" description={(sessionsQ.error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.crew.error' }}
+          variant="danger"
+          title="查询失败"
+          description={(sessionsQ.error as Error).message}
+        />
       )}
 
       <Dialog open={open} onOpenChange={(v) => !createMut.isPending && setOpen(v)}>

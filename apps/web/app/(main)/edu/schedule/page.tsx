@@ -11,11 +11,12 @@ import { CalendarDays, Loader2, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ScheduleItem {
   id: string
@@ -74,7 +75,11 @@ export default function EduSchedulePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.schedule.error' }}
+          variant="danger"
+          description={tc('loadFailed')}
+        />
       ) : (data ?? []).length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <CalendarDays className="h-8 w-8 text-muted-foreground" />

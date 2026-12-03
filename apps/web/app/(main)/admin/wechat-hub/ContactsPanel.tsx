@@ -23,6 +23,7 @@ import type { WechatBackend, WechatContactView } from '@ihui/types'
 import GroupMembersCard from './GroupMembersCard'
 import ContactPlatformActions from './ContactPlatformActions'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string | null): string {
   if (!value) return '从未'
@@ -67,7 +68,7 @@ export default function ContactsPanel({
     onSuccess: () => void contactsQuery.refetch(),
   })
 
-  const contacts = contactsQuery.data ?? []
+  const contacts = React.useMemo(() => contactsQuery.data ?? [], [contactsQuery.data])
   const selected: WechatContactView | undefined = contacts.find((item) => item.id === contactId)
 
   React.useEffect(() => {
@@ -218,7 +219,8 @@ export default function ContactsPanel({
                   </span>
                 </div>
                 {saveMutation.isError ? (
-                  <Alert
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
                     variant="danger"
                     title="保存失败"
                     description={

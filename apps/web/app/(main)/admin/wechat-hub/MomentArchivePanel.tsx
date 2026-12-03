@@ -17,6 +17,7 @@ import type { WechatMomentArchiveView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { formatMomentComments, dedupeMomentLikeUsers } from './moment-comment-format'
 import MomentLocalMedia from './MomentLocalMedia'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const ARCHIVE_PAGE_SIZE = 50
 
@@ -80,7 +81,8 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       ) : null}
 
       {archiveQuery.isError ? (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
           variant="danger"
           title="归档加载失败"
           description={

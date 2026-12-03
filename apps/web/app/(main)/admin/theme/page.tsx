@@ -10,9 +10,9 @@ import Link from 'next/link'
 import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Theme {
   id: string
@@ -78,7 +78,13 @@ export default function ThemeListPage() {
       </div>
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.theme.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       {!loading && !error && themes.length === 0 && (
         <Card>

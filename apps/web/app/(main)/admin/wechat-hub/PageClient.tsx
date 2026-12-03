@@ -42,6 +42,7 @@ import ReportPanel from './ReportPanel'
 import AskPanel from './AskPanel'
 import JobsPanel from './JobsPanel'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type TabKey =
   | 'conversations'
@@ -123,7 +124,8 @@ export default function PageClient() {
       </div>
 
       {accountsQuery.isError ? (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
           variant="danger"
           title="加载微信账号失败"
           description={

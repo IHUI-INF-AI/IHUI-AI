@@ -330,7 +330,7 @@ progress {
   --color-warning-light: #fffbeb;
   --color-danger-light: #fee2e2;
   --color-danger-bright: #f87171;
-  --color-success-deep: #15803d;
+  --color-success-deep: #166534;
   --color-success-lighter: #d1fae5;
   --color-black: #000000;
   --color-screen-canvas: #171717;
@@ -534,7 +534,7 @@ progress {
   --text-display-xl--font-weight: 700;
 
   /* 以下 5 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-toast-success-bg: #15803d;
+  --color-toast-success-bg: #166534;
   --color-toast-error-bg: #b91c1c;
   --color-toast-warning-bg: #b45309;
   --color-toast-info-bg: #1f2937;
@@ -814,7 +814,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-warning-light: #fffbeb;
   --color-danger-light: #fee2e2;
   --color-danger-bright: #f87171;
-  --color-success-deep: #15803d;
+  --color-success-deep: #166534;
   --color-success-lighter: #d1fae5;
   --color-black: #000000;
   --color-screen-canvas: #171717;
@@ -860,7 +860,7 @@ iframe#webpack-dev-server-client-overlay {
      全仓已统一为 --shadow-elevation-*(唯一源 elevation.ts),别名删除、不得回填。 */
 
   /* 以下 5 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-toast-success-bg: #15803d;
+  --color-toast-success-bg: #166534;
   --color-toast-error-bg: #b91c1c;
   --color-toast-warning-bg: #b45309;
   --color-toast-info-bg: #1f2937;

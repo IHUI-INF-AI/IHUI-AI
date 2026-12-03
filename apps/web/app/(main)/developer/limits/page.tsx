@@ -12,10 +12,11 @@ import { Gauge, Loader2, ArrowUp } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface LimitItem {
   key: string
@@ -75,7 +76,13 @@ export default function LimitsPage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.limits.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
       {allow ? (

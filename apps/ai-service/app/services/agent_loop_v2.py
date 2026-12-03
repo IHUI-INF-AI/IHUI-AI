@@ -203,6 +203,11 @@ from .durable_resume import (
     DURABLE_LAUNCHED_AT_METADATA_KEY,
 )
 from .engine_tool_bridge import capability_equivalent as _capability_equivalent
+from .tool_plan_policy import (
+    plan_has_write_steps,
+    plan_requires_user_approval,
+    plan_write_approval,
+)
 
 if TYPE_CHECKING:
     # 79 号票双轴类型:仅给类型检查器一条线索,运行时不 import(循环"只判定不构造"的
@@ -9530,6 +9535,28 @@ class AgentLoopV2:
             except Exception as e:  # noqa: BLE001 - 钩子异常降级为"照旧问人"
                 logger.warning("permission_request 钩子异常(降级照旧审批): %s", e)
 
+        # 写计划:模型可以把业务写工具混进 run_tool_plan。只读白名单在执行器里
+        # fail-closed,但“拒绝”不是产品答案 —— 这里在宿主侧对整份计划发起一次
+        # 人工审批,批准后只在本轮执行上下文里置位,模型无法从参数伪造。
+        _plan_has_write_steps = tc.name == "run_tool_plan" and plan_has_write_steps(
+            tc.args, set(self._tools)
+        )
+        _plan_needs_write_approval = _plan_has_write_steps and (
+            plan_requires_user_approval(
+                tc.args,
+                set(self._tools),
+                approval_enabled=self._approval_enabled,
+                permission_mode=self._permission_mode,
+                policy=_policy,
+            )
+        )
+        if _plan_needs_write_approval and not needs_approval:
+            needs_approval = True
+            self._decision_hints[tc.id] = (
+                "plan_write_requires_approval",
+                "计划含写步骤:整份计划先给用户审批,批准后才执行",
+            )
+
         if needs_approval:
             denial = await self._request_approval(tc, auto_review=auto_review_payload)
             if denial is not None:
@@ -9560,6 +9587,16 @@ class AgentLoopV2:
                 )
             # 审批门已批准(本 tc 一次会话内不再二次弹窗)
             gate_approved = True
+
+        # 写计划批准位:人工 approve 或显式 bypassPermissions 才置位。没有批准位
+        # 时执行器仍回 TOOL_NOT_READ_ONLY,不会因为“计划里写了”就放行。
+        _plan_write_approved = bool(
+            _plan_has_write_steps
+            and (
+                gate_approved
+                or self._permission_mode == "bypassPermissions"
+            )
+        )
 
         # 批 42 接线:内置 get_context_remaining(对标 codex tools/handlers/
         # get_context_remaining.rs)——模型可主动查询当前上下文窗口剩余 token,
@@ -9695,13 +9732,18 @@ class AgentLoopV2:
                     cancel_event = asyncio.Event()
                     cancel_token = set_tool_cancel_event(cancel_event)
                 try:
-                    result = await asyncio.wait_for(
-                        self._wait_interruptible(
-                            self._open_tool_executor(tool.executor, tc.args, cancel_event),
-                            cancel_event,
-                        ),
-                        timeout=_budget.loop_timeout_s,
-                    )
+                    with (
+                        plan_write_approval()
+                        if _plan_write_approved
+                        else contextlib.nullcontext()
+                    ):
+                        result = await asyncio.wait_for(
+                            self._wait_interruptible(
+                                self._open_tool_executor(tool.executor, tc.args, cancel_event),
+                                cancel_event,
+                            ),
+                            timeout=_budget.loop_timeout_s,
+                        )
                     # P0-3:exec_policy PROMPT 档转真实用户审批(命中时升级处理)。
                     tr_override = await self._resolve_exec_policy_approval(
                         tc, tool, result, start, retry_count, gate_approved=gate_approved

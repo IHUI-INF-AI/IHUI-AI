@@ -28,9 +28,10 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import { Alert, confirmDialog } from '@/components/feedback'
+import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   createKnowledgeCard,
   deleteKnowledgeCard,
@@ -379,7 +380,14 @@ export default function KnowledgeCardsPage() {
         <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={error} className="items-start" />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.knowledge-cards.error' }}
+          variant="danger"
+          description={error}
+          className="items-start"
+        />
+      )}
 
       {/* 仓库区:仓库名 + 加载 + 新建 */}
       <Card>

@@ -166,4 +166,83 @@ async def test_master_history_returns_text_and_tool_calls(monkeypatch: pytest.Mo
     assert messages[1]["created_at"] == "2026-11-30T00:48:57.381Z"
     assert messages[1]["tool_calls"][0]["tool"] == "agent_ops"
     assert messages[1]["tool_calls"][0]["duration_ms"] == 16.0
+
+
+# 2026-12-03 打磨:工具全失败时的提示必须按真实错误码分派。
+# 旧版不管哪个工具失败都硬甩"浏览器扩展未启动/选择器未找到",拿注册表连不上的错
+# 去劝用户开浏览器,照做也修不好 —— 这组用例钉住"已知码给对应动作、未知码不瞎猜"。
+def test_tool_failure_hint_maps_known_codes() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    assert "账号" in _tool_failure_hint("AGENT_API_ERROR", "User not found")
+    assert "数据服务" in _tool_failure_hint("STORAGE_UNAVAILABLE", "boom")
+    assert "登录" in _tool_failure_hint("IDENTITY_REQUIRED", "")
+    assert "浏览器" in _tool_failure_hint("TARGET_NOT_CONNECTED", "x")
+
+
+def test_tool_failure_hint_keeps_unknown_code_verbatim() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    hint = _tool_failure_hint("SOME_NEW_CODE", "raw detail")
+    assert "SOME_NEW_CODE" in hint
+    assert "raw detail" in hint
+    # 未知码不许编一个像模像样的原因,只许指向日志
+    assert "日志" in hint
+
+
+def test_tool_failure_hint_truncates_long_detail() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    assert len(_tool_failure_hint("X", "a" * 500)) < 300
+
+
+def test_tool_failure_hint_handles_none_detail() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    hint = _tool_failure_hint("", None)
+    assert "UNKNOWN" in hint
+    assert "None" not in hint
+
+
+# 2026-12-03 修:注册表真实回执是 {"error": {"code", "message"}},旧提取只看顶层
+# errorCode ⇒ 连"数据服务连不上"都被读成 UNKNOWN,用户拿到"未归类"。这三条钉住三种形态。
+def test_extract_tool_error_reads_registry_shape() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    code, msg = _extract_tool_error(
+        {"ok": False, "error": {"code": "STORAGE_UNAVAILABLE", "message": "注册表服务不可用"}}
+    )
+    assert code == "STORAGE_UNAVAILABLE"
+    assert "注册表" in msg
+
+
+def test_extract_tool_error_reads_wrapped_and_flat_shapes() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    assert (
+        _extract_tool_error({"result": {"errorCode": "TIMEOUT", "error": "超时"}})[0] == "TIMEOUT"
+    )
+    assert _extract_tool_error({"errorCode": "X", "error": "y"}) == ("X", "y")
+
+
+def test_extract_tool_error_never_returns_none() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    assert _extract_tool_error({}) == ("UNKNOWN", "")
+    assert _extract_tool_error("plain")[0] == "UNKNOWN"
+    assert _extract_tool_error(None) == ("UNKNOWN", "")
+
+
+def test_failure_hint_reaches_storage_branch() -> None:
+    from app.services.conversation import _extract_tool_error, _tool_failure_hint
+
+    code, msg = _extract_tool_error(
+        {
+            "ok": False,
+            "error": {"code": "STORAGE_UNAVAILABLE", "message": "All connection attempts failed"},
+        }
+    )
+    hint = _tool_failure_hint(code, msg)
+    assert "数据服务" in hint
+    assert "未归类" not in hint
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

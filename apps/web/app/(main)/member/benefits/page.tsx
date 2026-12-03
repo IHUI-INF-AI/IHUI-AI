@@ -11,8 +11,9 @@ import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Benefit {
   id: string
@@ -46,7 +47,13 @@ export default function MemberBenefitsPage() {
         <p className="mt-0.5 text-body text-muted-foreground">不同等级会员可享受的专属权益</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.benefits.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">

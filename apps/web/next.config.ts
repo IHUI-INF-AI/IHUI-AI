@@ -101,6 +101,11 @@ const nextConfig: NextConfig = {
   // [临时] 2026-12-02: 用于恢复 8801 生产构建的临时开关 —— 主树当前工作分支存在 ui-native 类型错误,
   // 构建期 tsc 会拦住产物生成;类型门禁仍由仓库 pnpm typecheck 负责,构建完成后本段应恢复。
   ...(process.env.IHUI_SKIP_TS_CHECK === '1' ? { typescript: { ignoreBuildErrors: true } } : {}),
+  // 2026-12-04 立(总管流式打磨):关掉 Next 自带的响应压缩 —— 否则 SSE 会被 gzip 压缩器
+  // 攒成一整包再吐,前端"逐字出现"退化成"一次性刷出"(实测:36 个 SSE 帧在 t=2659ms 一起到达,
+  // 浏览器侧只收到 1 个 chunk;关掉后每 20ms 一个 chunk)。生产若经 nginx/EdgeOne,
+  // 需对 /api/ 同样关 gzip 并设 proxy_buffering off,两处口径必须一致。
+  compress: false,
   // 静态导出供 Tauri WebView 加载(仅 EXPORT_STATIC/GITHUB_PAGES 时启用;
   // 生产服务端模式不设 output,保留 rewrites/headers/middleware 全部能力)
   ...(isStaticExport ? { output: 'export' as const } : {}),
@@ -495,6 +500,16 @@ const nextConfig: NextConfig = {
         {
           source: '/api/llm/:path*',
           destination: `${IHUI_AI_PROXY_TARGET}/api/llm/:path*`,
+        },
+        // 2026-12-04 立(总管流式):把 /api/master/chat/* 直转 ai-service 8803。
+        // 2026-12-03 实测:8802 api 层没有该路由,请求会落到 /api/:path* 兜底并被 8802
+        // 回 404 "Route POST:/api/master/chat/stream not found";而 ai-service 8803 原生
+        // 提供 /api/v1/ai/master/chat{,/stream,/history} 三条,其 jwt_auth 认 cookie
+        // 里的 auth_token(httpOnly 同源请求可直接用)。:path* 覆盖 0 段,三条端点一条规则全收。
+        // 必须放在 /api/:path* 兜底之前(rewrites 按顺序匹配,先命中先转发)。
+        {
+          source: '/api/master/chat/:path*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/:path*`,
         },
         // 2026-09-09 新增(0-4 LSP 四核心前端接线):/api/lsp/* 转发到 ai-service 8803 的 /api/v1/lsp/*。
         // 原因:lsp router 注册在 ai-service prefix="/api/v1" 之下的 /lsp(APIRouter prefix="/lsp"),

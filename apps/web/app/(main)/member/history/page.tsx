@@ -10,11 +10,12 @@ import { History, Loader2, LogIn, Trash2, FileText, Folder } from 'lucide-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import type { HistoryItem } from '@ihui/types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // 图标映射按 targetType 取值并带兜底(FileText)：targetType 在共享契约里是开放值域，
 // 后端上报白名单只是它的子集，所以这里用 Record<string, …> 而不是再锁一份本地联合类型。
@@ -91,7 +92,13 @@ export default function MemberHistoryPage() {
         )}
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.history.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!ready ? (
         // 「还没查完」≠「确认未登录」(2026-10-26,与 admin/layout 同口径):校验中只给"正在校验…"

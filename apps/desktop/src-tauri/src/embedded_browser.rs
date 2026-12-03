@@ -1098,9 +1098,15 @@ fn bar_state_json(s: &Session) -> serde_json::Value {
 /// 把状态渲染进某个 webview 的工具条。
 fn push_bar_state(app: &AppHandle, webview_label: &str, s: &Session) {
     if let Some(wv) = app.get_webview(webview_label) {
+        // badge 与工具条同一批推(2026-12-04):`__ihuiAgentBadge` 是页面级函数,
+        // 导航到新文档后它的内部 `agentPhase` 归 idle —— 只推 bar 不推 badge,
+        // AI 明明还在 operating,新页面上的胶囊却永远不出现(用户以为 AI 收工了)。
+        // on_page_load → refresh_active_bar 走的正是这里,于是"AI 操作中翻到下一页,
+        // 胶囊仍在"。
         let js = format!(
-            "if(window.__ihuiBarRender){{window.__ihuiBarRender({});}}",
-            bar_state_json(s)
+            "if(window.__ihuiBarRender){{window.__ihuiBarRender({});}} if(window.__ihuiAgentBadge){{window.__ihuiAgentBadge({});}}",
+            bar_state_json(s),
+            crate::embedded_browser_agent::control_snapshot()
         );
         let _ = wv.eval(js);
     }

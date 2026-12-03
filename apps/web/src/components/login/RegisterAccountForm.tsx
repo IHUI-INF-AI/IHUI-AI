@@ -28,6 +28,7 @@ import { useLoginDialogStore } from '@/stores/login-dialog'
 // 跨端类型契约对齐(2026-07-29):仅引入共享类型,不替换 RHF 集成
 // 详见 packages/shared/src/hooks/use-register-form.ts;mobile-rn / miniapp-taro 用 useRegisterForm,web 保留 RHF
 import type { RegisterApiResult, SendCodeApiResult } from '@ihui/shared/hooks'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type AccountType = 'phone' | 'email'
 
@@ -212,7 +213,13 @@ export function RegisterAccountForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {serverError && <Alert variant="danger" description={serverError} />}
+      {serverError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.login.error' }}
+          variant="danger"
+          description={serverError}
+        />
+      )}
       {serverInfo && <Alert variant="success" description={serverInfo} />}
 
       <div className="space-y-1.5">

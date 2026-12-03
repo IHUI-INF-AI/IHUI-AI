@@ -225,13 +225,21 @@ def why_target(pid):
             # 命令行里只有 @ihui/api 与沙箱路径、没有 ihui-ai 字样 ⇒ 旧判据漏掉，弹了一个 cmd 黑框。
             # 2026-11-30 补：D:\IHUI-Work\ma-api 的 pwsh 计划任务不含 ihui-ai 字样，
             # 旧判据漏掉 ⇒ 登录时弹 PowerShell。项目路径族一并认定为“自己人”。
-            is_ours = ('ihui-ai' in cmd) or ('@ihui/' in cmd) or ('ihui-work' in cmd) or ('ma-api' in cmd)
+            is_ours = (
+                'ihui-ai' in cmd or '@ihui/' in cmd or 'ihui-work' in cmd or 'ma-api' in cmd or
+                'ihui-pnpm-store' in cmd or 'programdata\\ihui' in cmd or '\\.ihui-agent\\' in cmd
+            )
             # 只认"批处理式"调用；用户手开的交互终端（命令行无这些特征）永远不匹配。
             batchy = (
                 '-file' in cmd or '-command' in cmd or
                 '\\deploy\\' in cmd or '/deploy/' in cmd or
                 '\\scripts\\' in cmd or '/scripts/' in cmd or
-                ('--filter' in cmd and (' exec ' in cmd or ' dev' in cmd or ' start' in cmd))
+                ('--filter' in cmd and (' exec ' in cmd or ' dev' in cmd or ' start' in cmd)) or
+                # 2026-12-04 补:cmd /c 是"执行完即退"的批处理形态,不是给人交互的终端。
+                # 某会话用 WMI 起 `cmd /c cd /d C:\IHUI-AI\apps\api && node ...` 常驻服务,
+                # 命令行既无 -File 也无 deploy/scripts 字样 ⇒ 旧判据漏掉,黑框常驻桌面。
+                # 用户手开的 cmd 命令行不带 /c,不受影响。
+                (base == 'cmd.exe' and (' /c ' in cmd or ' /c"' in cmd or cmd.endswith(' /c')))
             )
             if cmd and is_ours and batchy:
                 why = 'shell=ihui-batch'

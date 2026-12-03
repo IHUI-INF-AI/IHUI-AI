@@ -13,8 +13,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type FeedbackType = 'bug' | 'suggestion' | 'question' | 'other'
 
@@ -132,7 +133,13 @@ export default function MemberFeedbackPage() {
         ))}
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.feedback.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的反馈" />
@@ -242,7 +249,11 @@ export default function MemberFeedbackPage() {
                 </Button>
               </div>
               {createMut.isError && (
-                <Alert variant="danger" description={(createMut.error as Error).message} />
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.member.feedback.error' }}
+                  variant="danger"
+                  description={(createMut.error as Error).message}
+                />
               )}
             </form>
           </CardContent>

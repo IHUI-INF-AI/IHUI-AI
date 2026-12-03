@@ -18,9 +18,10 @@ import {
   Label,
   Switch,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatAccountView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function readList(value: unknown): string {
   if (!Array.isArray(value)) return ''
@@ -113,7 +114,14 @@ export default function SettingsDialog({
             Webhook 可把每条入站消息转发给 n8n / Dify / 自建系统。
           </DialogDescription>
         </DialogHeader>
-        {error ? <Alert variant="danger" title="保存失败" description={error} /> : null}
+        {error ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="保存失败"
+            description={error}
+          />
+        ) : null}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Switch
@@ -179,7 +187,9 @@ export default function SettingsDialog({
                 {testMutation.isPending ? '测试中…' : '测试'}
               </Button>
             </div>
-            {testNotice ? <p className="font-[weight:inherit] text-label text-muted-foreground">{testNotice}</p> : null}
+            {testNotice ? (
+              <p className="font-[weight:inherit] text-label text-muted-foreground">{testNotice}</p>
+            ) : null}
             <p className="font-[weight:inherit] text-label text-muted-foreground">
               只允许公网 HTTPS；留空关闭。若账号已配置 bridge webhookSecret，会附带 HMAC-SHA256
               签名头，接收方可按时间戳 + 原始 body 验签。

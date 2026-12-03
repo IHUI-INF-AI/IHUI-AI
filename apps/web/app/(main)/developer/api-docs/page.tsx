@@ -12,12 +12,13 @@ import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Input } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
 import { SdkExamples } from '@/components/api-docs/SdkExamples'
 import { CurlPlayground } from '@/components/api-docs/CurlPlayground'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ApiParam {
   name: string
@@ -188,7 +189,13 @@ export default function ApiDocsPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.api-docs.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <Section icon={Rocket} title={t('sections.quickStart')}>
         <ol className="space-y-1 text-label text-muted-foreground">

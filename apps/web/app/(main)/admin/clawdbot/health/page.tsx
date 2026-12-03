@@ -10,8 +10,9 @@ import { Activity, Loader2, RefreshCw, CheckCircle, XCircle, AlertTriangle } fro
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DependencyCheck {
   name: string
@@ -81,7 +82,12 @@ export default function ClawdbotHealthPage() {
     return (
       <div className="space-y-4 px-4 py-4">
         <div className="p-3">
-          <Alert variant="danger" title="加载失败" description={error} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.clawdbot.health.error' }}
+            variant="danger"
+            title="加载失败"
+            description={error}
+          />
         </div>
         <div className="flex justify-center">
           <Button variant="outline" size="sm" onClick={() => void load(true)}>

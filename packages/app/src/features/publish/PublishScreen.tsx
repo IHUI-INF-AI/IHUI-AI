@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
@@ -24,7 +24,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
  * PublishScreen 内容发布中心(共享层)
  *
  * 2026-09-15 承接 mobile-rn PublishScreen 1:1 迁移(M3 web /publish 移动端原生入口):
- * - 结构:顶部导航行 → 简易统计条(总计/成功/失败,由 tasks 派生)
+ * - 结构:顶部导航行 → 服务端统计条(总数/成功/失败/成功率,取 /publish/stats)
  *   → 任务列表卡(标题/状态徽章/平台目标/时间/错误信息/取消·重试操作)→ 下拉刷新
  * - 平台无关:API(listPublishTasks/cancel/retry)、Alert 确认、导航由 wrapper 注入
  * - 样式:getTokens(colorScheme) 语义 token(零 hex),对齐原屏 tailwind 间距(dp)
@@ -44,9 +44,20 @@ export interface PublishTaskItem {
   errorMessage?: string | null
 }
 
+/** 服务端发布统计(对齐 /api/publish/stats tasks 段;失败时 wrapper 传 null 回退列表自算) */
+export interface PublishStatsSummary {
+  total: number
+  success: number
+  failed: number
+  partial?: number
+  draft?: number
+}
+
 export interface PublishScreenProps {
   t: TFunction
   tasks: PublishTaskItem[]
+  /** 服务端统计(时间窗内全量任务,不受当前 50 条列表限制);null/undefined 时回退列表自算 */
+  stats?: PublishStatsSummary | null
   loading: boolean
   refreshing: boolean
   /** 加载失败文案(wrapper 已本地化;空串表示无错误) */
@@ -128,6 +139,7 @@ function statusBadge(tk: AppThemeTokens, status: string): { bg: string; text: st
 export function PublishScreen({
   t,
   tasks,
+  stats,
   loading,
   refreshing,
   error,
@@ -143,9 +155,18 @@ export function PublishScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  // 简易统计条(从当前列表计算,不再单独请求 /publish/stats)
-  const successCount = tasks.filter((i) => i.status === 'success').length
-  const failedCount = tasks.filter((i) => i.status === 'failed' || i.status === 'partial').length
+  // 统计优先用服务端时间窗聚合;端点失败时回退当前列表,页面不至于整块空白。
+  const totalCount = stats?.total ?? tasks.length
+  const successCount = stats?.success ?? tasks.filter((i) => i.status === 'success').length
+  const failedCount =
+    stats?.failed ??
+    tasks.filter((i) => i.status === 'failed' || i.status === 'partial').length
+  // 草稿未进调度,不拉低成功率分母(与 web StatsCards 同口径)。
+  const executedCount = Math.max(0, totalCount - (stats?.draft ?? 0))
+  const successRate =
+    executedCount > 0 && successCount > 0
+      ? `${((successCount / executedCount) * 100).toFixed(1)}%`
+      : '-'
 
   if (loading) {
     return (
@@ -172,11 +193,11 @@ export function PublishScreen({
         styles={styles}
       />
 
-      {/* 简易统计条 */}
+      {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
           <Text style={styles.statLabel}>{t('publish.statsTotal')}</Text>
-          <Text style={styles.statValue}>{tasks.length}</Text>
+          <Text style={styles.statValue}>{totalCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.success.lightest }]}>
           <Text style={[styles.statLabel, styles.statLabelSuccess]}>
@@ -187,6 +208,10 @@ export function PublishScreen({
         <View style={[styles.statCard, { backgroundColor: tk.danger.light }]}>
           <Text style={[styles.statLabel, styles.statLabelFailed]}>{t('publish.statsFailed')}</Text>
           <Text style={[styles.statValue, styles.statValueFailed]}>{failedCount}</Text>
+        </View>
+        <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
+          <Text style={styles.statLabel}>{t('publish.statsRate')}</Text>
+          <Text style={styles.statValue}>{successRate}</Text>
         </View>
       </View>
 
@@ -365,16 +390,19 @@ function createStyles(tk: AppThemeTokens) {
     headerSidePlaceholder: {
       width: 32,
     },
-    /* 统计条 */
+    /* 统计条:四卡两行(窄屏可读,宽屏仍保持两列) */
     statsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: rnSpacing.sm, // gap-2
       marginHorizontal: rnSpacing.lg, // mx-4
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs, // mb-1
     },
     statCard: {
-      flex: 1,
+      flexBasis: '48%',
+      flexGrow: 1,
+      flexShrink: 1,
       borderRadius: rnRadius.lg, // rounded-lg
       padding: rnSpacing.sm, // p-2
     },

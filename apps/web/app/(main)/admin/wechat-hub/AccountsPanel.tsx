@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, LogIn, LogOut, QrCode, Settings, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatAccountView } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import CreateAccountDialog from './CreateAccountDialog'
@@ -17,6 +17,7 @@ import QrLoginDialog from './QrLoginDialog'
 import SettingsDialog from './SettingsDialog'
 import { BACKEND_LABELS, WechatStatusBadge } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string | null): string {
   if (!value) return '从未'
@@ -79,7 +80,14 @@ export default function AccountsPanel({
         <CreateAccountDialog onCreated={invalidate} />
       </div>
 
-      {error ? <Alert variant="danger" title="操作失败" description={error} /> : null}
+      {error ? (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="操作失败"
+          description={error}
+        />
+      ) : null}
 
       {accounts.length === 0 ? (
         <Card>

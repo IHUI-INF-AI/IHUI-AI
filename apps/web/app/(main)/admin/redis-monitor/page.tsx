@@ -5,6 +5,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import * as React from 'react'
 import { useLocale } from 'next-intl'
 import { Cpu, Database, HardDrive, Zap, Trash2, Server, Target, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -13,6 +14,8 @@ import { StatCard } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { RedisMonitorResponse } from './types'
 import { BackButton } from '@/components/common'
+
+import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const FB: RedisMonitorResponse = {
   overview: {
@@ -39,16 +42,17 @@ const TB: Record<RedisMonitorResponse['topKeys'][number]['type'], string> = {
   zset: 'bg-purple-500/10 text-purple-600',
   stream: 'bg-indigo-500/10 text-indigo-600',
 }
-const Empty = () => (
+const Empty = ({ action }: { action?: React.ReactNode }) => (
   <div className="mt-3 ui-card rounded-lg border border-dashed py-6 text-center text-body text-muted-foreground">
     暂无数据
+    {action ? <div className="mt-2 flex justify-center">{action}</div> : null}
   </div>
 )
 
 export default function RedisMonitorPage() {
   const locale = useLocale()
   const qc = useQueryClient()
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'monitor', 'redis'],
     queryFn: async () => {
       const r = await fetchApi<RedisMonitorResponse>('/api/admin/monitor/redis')
@@ -78,6 +82,30 @@ export default function RedisMonitorPage() {
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
+      {isError && (
+        <div className="space-y-2">
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.redis-monitor.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'list',
+              errorCode: 'redis.monitor_failed',
+              errorText: (error as Error).message,
+            }}
+            actions={[
+              {
+                id: 'reload',
+                label: '刷新',
+                confirm: false,
+                run: () => void refetch(),
+              },
+            ]}
+          />
+        </div>
+      )}
       <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
         <Cpu className="h-6 w-6 text-primary" />
         Redis 监控
@@ -107,7 +135,9 @@ export default function RedisMonitorPage() {
       <section className="rounded-lg border p-3">
         <h2 className="text-base font-semibold">按前缀分布</h2>
         {p.length === 0 ? (
-          <Empty />
+          <Empty
+            action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'redis.prefix_empty' }} />}
+          />
         ) : (
           <div className="mt-3 space-y-2">
             {p.map((x) => (
@@ -138,7 +168,9 @@ export default function RedisMonitorPage() {
           {isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         {k.length === 0 ? (
-          <Empty />
+          <Empty
+            action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'redis.hotkeys_empty' }} />}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="mt-3 w-full text-body">

@@ -9,9 +9,9 @@ import { Check, Copy, Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Preset {
   id: string
@@ -176,7 +176,13 @@ export default function PresetsPage() {
         <p className="mt-1 text-body text-muted-foreground">一键应用内置主题</p>
       </div>
 
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.presets.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
         {presets.map((p) => (

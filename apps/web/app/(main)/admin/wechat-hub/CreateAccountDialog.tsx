@@ -22,10 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { PasswordInput } from '@/components/ui/password-input'
 import type { WechatAccountCreateInput, WechatBackend } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function CreateAccountDialog({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = React.useState(false)
@@ -99,7 +100,14 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {error ? <Alert variant="danger" title="创建失败" description={error} /> : null}
+          {error ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="创建失败"
+              description={error}
+            />
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="wechat-label">账号名称</Label>
             <Input

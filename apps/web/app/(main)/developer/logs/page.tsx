@@ -11,11 +11,12 @@ import { Loader2, ChevronDown, ChevronRight, Search } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Input, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface LogItem {
   id: string
@@ -94,7 +95,13 @@ export default function LogsPage() {
   return (
     <div className="px-4 py-4 space-y-4">
       <BackButton />
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.logs.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex shrink-0 flex-nowrap gap-1">

@@ -12,10 +12,11 @@ import { ClipboardList, Loader2, CalendarDays, Clock } from 'lucide-react'
 
 import { eduParentChildStudyPlans } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Badge } from '@/components/data'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface StudyPlanItem {
   id: string
@@ -88,7 +89,11 @@ export default function ChildStudyPlansPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.[childId].study-plans.error' }}
+          variant="danger"
+          description={tc('loadFailed')}
+        />
       ) : plans.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <ClipboardList className="h-8 w-8 text-muted-foreground" />

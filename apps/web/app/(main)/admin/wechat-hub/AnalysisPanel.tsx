@@ -23,10 +23,11 @@ import {
   SelectValue,
   Switch,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatAnalysisKind, WechatAnalysisRunView } from '@ihui/types'
 import AnalysisResultView from './AnalysisResultView'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const KIND_OPTIONS: Array<{ value: WechatAnalysisKind; label: string }> = [
   { value: 'summary', label: '会话总结' },
@@ -84,7 +85,14 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {error ? <Alert variant="danger" title="分析失败" description={error} /> : null}
+          {error ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="分析失败"
+              description={error}
+            />
+          ) : null}
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-3">
             <div className="space-y-1">
               <Label>分析类型</Label>
@@ -164,7 +172,14 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
         </CardContent>
       </Card>
       {run?.result ? <AnalysisResultView result={run.result} /> : null}
-      {run?.error ? <Alert variant="danger" title="模型调用失败" description={run.error} /> : null}
+      {run?.error ? (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+          variant="danger"
+          title="模型调用失败"
+          description={run.error}
+        />
+      ) : null}
     </div>
   )
 }

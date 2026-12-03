@@ -14,8 +14,9 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface MemberSummary {
   levelName?: string
@@ -120,7 +121,13 @@ export default function MemberDashboardPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('description')}</p>
       </div>
 
-      {summaryQ.error && <Alert variant="danger" description={(summaryQ.error as Error).message} />}
+      {summaryQ.error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.dashboard.error' }}
+          variant="danger"
+          description={(summaryQ.error as Error).message}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3 min-[1024px]:grid-cols-4">
         {stats.map((s) => {

@@ -82,6 +82,63 @@ async def test_coerce_day_date_passthrough():
     assert checkin_store._coerce_day(d) is d
 
 
+async def test_reencrypt_legacy_jwts_rewrites_only_legacy(monkeypatch):
+    """旧密钥解开的行必须用主密钥重写;主密钥行不动,坏密文只计数。"""
+    from cryptography.fernet import Fernet
+
+    primary = Fernet(Fernet.generate_key())
+    legacy = Fernet(Fernet.generate_key())
+    monkeypatch.setattr(checkin_store, "_fernet", primary)
+    monkeypatch.setattr(checkin_store, "_legacy_fernets", [legacy])
+    monkeypatch.setattr(checkin_store, "_load_fernet", lambda: primary)
+
+    rows = [
+        {"id": 1, "jwt_enc": legacy.encrypt(b"jwt-legacy")},
+        {"id": 2, "jwt_enc": primary.encrypt(b"jwt-primary")},
+        {"id": 3, "jwt_enc": b"not-a-fernet-token"},
+    ]
+
+    class _Conn:
+        def __init__(self) -> None:
+            self.executed: list[tuple[object, ...]] = []
+
+        async def fetch(self, _sql: str) -> list[dict[str, object]]:
+            return rows
+
+        async def execute(self, _sql: str, *args: object) -> None:
+            self.executed.append(args)
+
+    class _Pool:
+        def __init__(self) -> None:
+            self.conn = _Conn()
+
+        def acquire(self):
+            outer = self
+
+            class _Ctx:
+                async def __aenter__(self):
+                    return outer.conn
+
+                async def __aexit__(self, *_a: object) -> bool:
+                    return False
+
+            return _Ctx()
+
+    pool = _Pool()
+
+    async def _factory():
+        return pool
+
+    monkeypatch.setattr(checkin_store, "get_shared_pool", _factory)
+    stats = await checkin_store.reencrypt_legacy_jwts(dry_run=False)
+
+    assert stats == {"total": 3, "primary": 1, "rewritten": 1, "undecryptable": 1}
+    assert len(pool.conn.executed) == 1
+    row_id, ciphertext = pool.conn.executed[0]
+    assert row_id == 1
+    assert primary.decrypt(ciphertext).decode() == "jwt-legacy"
+
+
 async def test_sum_credits_delta_binds_date_object(monkeypatch):
     """str 进来,交给 asyncpg 的第三个参数也必须是 date 对象。"""
     factory = _FakePoolFactory()

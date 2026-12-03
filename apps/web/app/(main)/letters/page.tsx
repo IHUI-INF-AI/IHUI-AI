@@ -13,11 +13,12 @@ import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, Input } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
 import { formatLetterTime } from './helpers'
 import type { LetterMember, LetterMembersData } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const PAGE_SIZE = 100
 
@@ -99,7 +100,11 @@ export default function LettersPage() {
                 </div>
               ) : isError ? (
                 <div className="p-3">
-                  <Alert variant="danger" description={(error as Error).message} />
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
+                    variant="danger"
+                    description={(error as Error).message}
+                  />
                 </div>
               ) : members.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">

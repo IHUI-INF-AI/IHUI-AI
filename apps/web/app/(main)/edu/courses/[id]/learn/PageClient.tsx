@@ -22,11 +22,12 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiTutorPanel } from '@/components/learn/ai-tutor-panel'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Section {
   id: string
@@ -154,7 +155,11 @@ export default function EduCourseLearnPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
         </button>
-        <Alert variant="danger" description={(error as Error)?.message ?? t('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.[id].learn.error' }}
+          variant="danger"
+          description={(error as Error)?.message ?? t('loadFailed')}
+        />
       </div>
     )
   }

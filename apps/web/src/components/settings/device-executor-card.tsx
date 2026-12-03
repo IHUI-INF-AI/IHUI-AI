@@ -18,7 +18,6 @@ import { Cpu, Loader2, Play, RefreshCw, Square, Zap } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { getBaseUrl, issueSelfDeviceToken } from '@ihui/api-client'
 
-import { Alert } from '@/components/feedback'
 import {
   adoptDeviceExecutor,
   getDeviceExecutorStatus,
@@ -29,6 +28,7 @@ import {
   type DeviceExecutorStatus,
 } from '@/lib/device-executor'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export function DeviceExecutorCard() {
   const t = useTranslations('settings')
@@ -180,7 +180,14 @@ export function DeviceExecutorCard() {
       </CardHeader>
       <CardContent className="space-y-2">
         <p className="text-label text-muted-foreground">{t('devices.executorHint')}</p>
-        {error ? <Alert variant="danger" title={error} closable /> : null}
+        {error ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.settings.error' }}
+            variant="danger"
+            title={error}
+            closable
+          />
+        ) : null}
         {status && !status.supported ? (
           <p className="text-label text-muted-foreground">{t('devices.executorUnsupported')}</p>
         ) : null}

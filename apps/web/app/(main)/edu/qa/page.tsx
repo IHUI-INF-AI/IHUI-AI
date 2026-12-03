@@ -22,11 +22,12 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface QAItem {
   id: string
@@ -155,7 +156,11 @@ export default function EduQAPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <HelpCircle className="h-8 w-8 text-muted-foreground" />
@@ -195,7 +200,13 @@ export default function EduQAPage() {
           ))}
         </div>
       )}
-      {askMut.isError && <Alert variant="danger" description={(askMut.error as Error)?.message} />}
+      {askMut.isError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
+          variant="danger"
+          description={(askMut.error as Error)?.message}
+        />
+      )}
     </FeaturePageShell>
   )
 }

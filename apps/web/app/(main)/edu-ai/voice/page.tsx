@@ -11,8 +11,9 @@ import { Loader2, Mic, Phone, PhoneOff } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface SessionResponse {
   sessionId: string
@@ -188,7 +189,14 @@ export default function VoicePage() {
               />
             </div>
 
-            {errorMsg && <Alert variant="danger" title={t('callError')} description={errorMsg} />}
+            {errorMsg && (
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.voice.error' }}
+                variant="danger"
+                title={t('callError')}
+                description={errorMsg}
+              />
+            )}
 
             {!isCallActive && (
               <Button type="submit" disabled={startCall.isPending || !calleeId.trim()}>

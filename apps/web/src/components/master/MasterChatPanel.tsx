@@ -82,10 +82,7 @@ function toMasterToolCalls(
 }
 
 /** 后端历史 → 共用消息形状；旧会话没有 metadata 时只回放文字。 */
-function historyMessageToChat(
-  row: MasterHistoryMessage,
-  index: number,
-): ChatMessage | null {
+function historyMessageToChat(row: MasterHistoryMessage, index: number): ChatMessage | null {
   if (row.role !== 'user' && row.role !== 'assistant') return null
   const toolCalls = toMasterToolCalls(Array.isArray(row.tool_calls) ? row.tool_calls : undefined)
   const parsed = row.created_at ? Date.parse(row.created_at) : Number.NaN
@@ -203,45 +200,155 @@ export function MasterChatPanel({
       abortRef.current = controller
 
       void (async () => {
+        const assistantId = nextMessageId('assistant')
+        // 2026-12-03 流式分段:过渡语(调工具前那句"我看看")与最终答案分开累积。
+        // 只有答案阶段才写进气泡正文,避免两种文字粘在一起、收尾时又整段被覆盖而跳字。
+        let accumulated = ''
+        let answer = ''
+        let phase: 'opening' | 'tool' | 'answer' = 'opening'
+        let finalArrived = false
+
+        /** 同一条助手气泡按 id 就地更新:流式追加文字、收尾时用权威文本覆盖。
+         *  extra 只收三个可选展示字段,且逐个显式赋值 —— 用 `...extra` 整体覆盖会把
+         *  ChatMessage 的必填身份字段(id/role/content/createdAt)推断成可选,类型检查直接红。
+         *  注意 tsconfig 开了 noUncheckedIndexedAccess:prev[index] 是 `ChatMessage | undefined`,
+         *  必须先判空再展开,否则 spread 会把 createdAt 也拉成可选。 */
+        const upsertBubble = (
+          content: string,
+          extra?: Partial<Pick<ChatMessage, 'model' | 'toolCalls' | 'error'>>,
+        ) => {
+          setMessages((prev) => {
+            const index = prev.findIndex((item) => item.id === assistantId)
+            const current = index === -1 ? undefined : prev[index]
+            if (!current) {
+              const fresh: ChatMessage = {
+                id: assistantId,
+                role: 'assistant',
+                content,
+                createdAt: Date.now(),
+              }
+              if (extra?.model !== undefined) fresh.model = extra.model
+              if (extra?.toolCalls !== undefined) fresh.toolCalls = extra.toolCalls
+              if (extra?.error !== undefined) fresh.error = extra.error
+              return [...prev, fresh]
+            }
+            const merged: ChatMessage = { ...current, content }
+            if (extra?.model !== undefined) merged.model = extra.model
+            if (extra?.toolCalls !== undefined) merged.toolCalls = extra.toolCalls
+            if (extra?.error !== undefined) merged.error = extra.error
+            const next = prev.slice()
+            next[index] = merged
+            return next
+          })
+        }
+
+        const requestBody = JSON.stringify({
+          message,
+          session_id: sessionId,
+          max_iterations: 6,
+          master_name: masterName,
+          ...(model && model !== 'auto' ? { model } : {}),
+        })
+
         try {
-          const response = await fetch('/api/master/chat', {
+          // 2026-12-03 流式打磨:优先走 SSE —— 文字边生成边出现,工具调用有阶段提示。
+          const response = await fetch('/api/master/chat/stream', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              message,
-              session_id: sessionId,
-              max_iterations: 6,
-              master_name: masterName,
-              ...(model && model !== 'auto' ? { model } : {}),
-            }),
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+            },
+            body: requestBody,
             signal: controller.signal,
           })
-          const payload = (await response.json().catch(() => ({}))) as {
-            code?: number
-            message?: string
-            errorCode?: string
-            data?: MasterReply
+          if (!response.ok || !response.body) {
+            throw new Error(`流式通道不可用（HTTP ${response.status}）`)
           }
-          if (!response.ok || payload.code !== 0 || !payload.data) {
-            throw new Error(payload.errorCode || payload.message || `HTTP ${response.status}`)
+
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            // SSE 帧以空行结束;兼容 \r\n 的写法
+            for (;;) {
+              const match = /\r?\n\r?\n/.exec(buffer)
+              if (!match) break
+              const frame = buffer.slice(0, match.index)
+              buffer = buffer.slice(match.index + match[0].length)
+
+              let name = 'message'
+              const dataLines: string[] = []
+              for (const line of frame.split(/\r?\n/)) {
+                if (line.startsWith('event:')) name = line.slice(6).trim()
+                else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart())
+              }
+              if (dataLines.length === 0) continue
+              let payload: Record<string, unknown>
+              try {
+                payload = JSON.parse(dataLines.join('\n')) as Record<string, unknown>
+              } catch {
+                continue
+              }
+
+              if (name === 'token') {
+                const text = String(payload.text ?? '')
+                if (phase === 'tool') phase = 'answer'
+                if (phase === 'answer') {
+                  answer += text
+                  upsertBubble(answer)
+                } else {
+                  accumulated += text
+                  upsertBubble(accumulated)
+                }
+                continue
+              }
+              if (name === 'stage') {
+                const tools = Array.isArray(payload.tools) ? payload.tools.join('、') : ''
+                if (payload.stage === 'tool_call') {
+                  // 进入工具阶段:后续文字只可能是答案,过渡语到此为止
+                  phase = 'tool'
+                  upsertBubble(tools ? `正在调用 ${tools}…` : '正在处理…')
+                } else if (payload.stage === 'tool_result') {
+                  // tool_result 的载荷是 results[]，不带 tools；用具名结果拼一句真实进度
+                  const done = Array.isArray(payload.results)
+                    ? payload.results
+                        .map((item) => (item as { tool?: string }).tool)
+                        .filter((tool): tool is string => Boolean(tool))
+                        .join('、')
+                    : ''
+                  upsertBubble(answer || (done ? `已调用 ${done}，正在整理结果…` : '正在整理结果…'))
+                } else if (payload.stage === 'summarize') {
+                  upsertBubble(answer || '正在整理结果…')
+                }
+                continue
+              }
+              if (name === 'final') {
+                finalArrived = true
+                const data = payload as MasterReply
+                if (data.session_id) {
+                  setSessionId(data.session_id)
+                  onSessionIdChange?.(data.session_id)
+                }
+                const toolCalls = toMasterToolCalls(data.tool_calls)
+                upsertBubble(data.final_response || `（${masterName}没有返回文本）`, {
+                  model: data.model,
+                  ...(toolCalls.length > 0 ? { toolCalls } : {}),
+                })
+                continue
+              }
+              if (name === 'error') {
+                throw new Error(String(payload.message ?? '流式调用失败'))
+              }
+            }
           }
-          if (payload.data.session_id) {
-            setSessionId(payload.data.session_id)
-            onSessionIdChange?.(payload.data.session_id)
+
+          if (!finalArrived) {
+            throw new Error('流式连接意外中断，请重试')
           }
-          const toolCalls = toMasterToolCalls(payload.data?.tool_calls)
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextMessageId('assistant'),
-              role: 'assistant',
-              content:
-                payload.data?.final_response || `（${masterName}没有返回文本）`,
-              createdAt: Date.now(),
-              model: payload.data?.model,
-              ...(toolCalls.length > 0 ? { toolCalls } : {}),
-            },
-          ])
         } catch (err) {
           if (err instanceof Error && err.name === 'AbortError') {
             setMessages((prev) => [
@@ -255,17 +362,54 @@ export function MasterChatPanel({
             ])
             return
           }
+
+          // 一个字的正文都没拿到 ⇒ 退回非流式老通道,不让"新通道故障"变成"完全不能用"。
+          if (!accumulated && !answer) {
+            try {
+              const fallback = await fetch('/api/master/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: requestBody,
+                signal: controller.signal,
+              })
+              const payload = (await fallback.json().catch(() => ({}))) as {
+                code?: number
+                message?: string
+                errorCode?: string
+                data?: MasterReply
+              }
+              if (!fallback.ok || payload.code !== 0 || !payload.data) {
+                throw new Error(payload.errorCode || payload.message || `HTTP ${fallback.status}`)
+              }
+              if (payload.data.session_id) {
+                setSessionId(payload.data.session_id)
+                onSessionIdChange?.(payload.data.session_id)
+              }
+              const toolCalls = toMasterToolCalls(payload.data.tool_calls)
+              upsertBubble(payload.data.final_response || `（${masterName}没有返回文本）`, {
+                model: payload.data.model,
+                ...(toolCalls.length > 0 ? { toolCalls } : {}),
+              })
+              return
+            } catch (fallbackErr) {
+              if (fallbackErr instanceof Error && fallbackErr.name === 'AbortError') {
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    id: nextMessageId('system'),
+                    role: 'system',
+                    content: '已停止本次回答。',
+                    createdAt: Date.now(),
+                  },
+                ])
+                return
+              }
+              // 落到下面的统一错误提示
+            }
+          }
+
           const text = err instanceof Error ? err.message : '发送失败'
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextMessageId('assistant'),
-              role: 'assistant',
-              content: `调用失败：${text}`,
-              createdAt: Date.now(),
-              error: true,
-            },
-          ])
+          upsertBubble(`调用失败：${text}`, { error: true })
         } finally {
           sendingRef.current = false
           setSending(false)
@@ -280,12 +424,8 @@ export function MasterChatPanel({
 
   const welcomePrompts = (
     <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
-      <p>
-        你专心做你的，有进展或需要你拿主意的事，我会回来找你。
-      </p>
-      <p className="mt-1.5">
-        我现在叫{masterName}，你也可以给我换个名字，以后随时能改。
-      </p>
+      <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
+      <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
     </div>
   )
 

@@ -16,9 +16,10 @@ import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { FALLBACK_MODELS } from '@ihui/shared'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ChatSettings {
   model: string
@@ -183,7 +184,13 @@ export default function ChatSettingsPage() {
             </CardContent>
           </Card>
 
-          {err && <Alert variant="danger" description={err} />}
+          {err && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.chat.settings.error' }}
+              variant="danger"
+              description={err}
+            />
+          )}
 
           <div className="flex justify-end gap-2">
             <Button

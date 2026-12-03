@@ -54,6 +54,12 @@ def test_inject_method_adds_nudge_once(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_force_plan_requires_three_read_actions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
     names = {"run_tool_plan", "read_file", "list_files", "file_search"}
+    # 7 条干净 A/B：forced 7/7，自动选择 5/7，因此硬切换改为默认开；
+    # 现场可用 PTC_HARD_SWITCH=off 一键退回。
+    assert should_force_plan("先列目录再读文件，然后汇总", names)
+    monkeypatch.setenv("PTC_HARD_SWITCH", "off")
+    assert not should_force_plan("先列目录再读文件，然后汇总", names)
+    monkeypatch.setenv("PTC_HARD_SWITCH", "on")
     assert should_force_plan("先列目录再读文件，然后汇总", names)
     assert should_force_plan("查 A、查 B、查 C，最后对比", names)
     # 两个动作只走提示档；带写操作的混合请求不许锁进只读计划器。

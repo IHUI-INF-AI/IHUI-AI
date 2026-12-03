@@ -160,11 +160,14 @@ function spawnApi() {
   try {
     // Windows 上 pnpm 是 .cmd,必须经 shell 拉起(Node 18.20+ 禁止无 shell 直接 exec .cmd,
     // 实测裸 spawn 抛 EINVAL —— 2026-11-15 自测踩到)。
+    // 2026-12-04 修:此前 windowsHide:false 每重启一次 api 就弹一个 cmd 黑框(用户实报
+    // "cmd 总弹出来")。日志仍走 log() 落文件;子进程输出 inherit 到看门狗自身的隐藏控制台,
+    // 不影响可观测性,也没必要让用户看见。
     child = spawn('pnpm', ['--filter', '@ihui/api', 'dev'], {
       cwd: ROOT,
       stdio: 'inherit',
       shell: true,
-      windowsHide: false,
+      windowsHide: true,
     });
   } catch (err) {
     log(`[child] 拉起失败:${err?.message || err}`);

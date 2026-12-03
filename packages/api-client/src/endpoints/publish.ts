@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -606,6 +606,36 @@ export async function getAccountsHealthSummary(): Promise<ApiResult<AccountHealt
 // =============================================================================
 // 数据分析(2026-08-01 新增)
 // =============================================================================
+
+/** 发布历史统计(对齐 ai-service GET /publish/stats,按当前 JWT 用户与时间窗聚合)。 */
+export interface PublishStats {
+  since?: string
+  days?: number
+  tasks: {
+    total: number
+    success: number
+    failed: number
+    partial?: number
+    draft?: number
+    cancelled?: number
+    running?: number
+    scheduled?: number
+    overdue?: number
+    nextScheduledAt?: string | null
+  }
+  platforms?: ReadonlyArray<{
+    platform: string
+    total: number
+    success: number
+    failed: number
+    avgMs: number
+    successRate: number
+  }>
+}
+
+export async function getPublishStats(days = 30): Promise<ApiResult<PublishStats>> {
+  return fetchApi<PublishStats>('/api/publish/stats', { params: { days } })
+}
 
 export type AnalyticsPeriod = '7d' | '30d' | '90d'
 

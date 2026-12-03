@@ -27,6 +27,7 @@ import { formatDate } from '@/lib/date-utils'
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { Alert } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   Button,
   Card,
@@ -128,7 +129,13 @@ function MemberPanel({ group }: { group: Group }) {
         />
       )}
       {error && (
-        <Alert variant="danger" description={error} closable onClose={() => setError('')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.groups.error' }}
+          variant="danger"
+          description={error}
+          closable
+          onClose={() => setError('')}
+        />
       )}
 
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
@@ -221,7 +228,13 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
         </DialogHeader>
         <div className="space-y-4 py-2">
           {error && (
-            <Alert variant="danger" description={error} closable onClose={() => setError('')} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.groups.error' }}
+              variant="danger"
+              description={error}
+              closable
+              onClose={() => setError('')}
+            />
           )}
           <div className="space-y-1.5">
             <Label htmlFor="group-name">{t('groupName')}</Label>
@@ -484,7 +497,11 @@ export default function GroupsPage() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.groups.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : groups.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <UsersRound className="h-8 w-8 text-muted-foreground" />

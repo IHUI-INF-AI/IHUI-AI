@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -46,6 +47,17 @@ interface AiAssistDiagnosis {
   aiSummary: string | null
   source: 'ai' | 'rules'
   retryable: boolean
+}
+
+/**
+ * 诊断卡可附带的「可确认动作」:AI 给出下一步之外,若页面有能直接执行的一步,
+ * 由接入方以数据形式提供;写操作默认弹确认,只读/幂等动作可显式 confirm:false。
+ */
+export interface AiAssistAction {
+  id: string
+  label: string
+  confirm?: boolean
+  run: () => void | Promise<void>
 }
 
 /** 未登录诊断上下文的 sessionStorage 键(测试从本常量取,禁复制字面量 §22c)。 */
@@ -243,11 +255,20 @@ type DiagnosisState =
   | { kind: 'failed' }
 
 /** 页内 AI 诊断卡(O37):已登录自动发起;未登录存档并给登录续接入口。 */
-export function AiDiagnosisCard({ ctx, className }: { ctx: AiAssistContext; className?: string }) {
+export function AiDiagnosisCard({
+  ctx,
+  className,
+  actions,
+}: {
+  ctx: AiAssistContext
+  className?: string
+  actions?: AiAssistAction[]
+}) {
   const t = useTranslations('aiAssist')
   const authenticated = useAuthStore((s) => s.isAuthenticated)
   const occurredAt = useOccurredAt(ctx)
   const [state, setState] = React.useState<DiagnosisState>({ kind: 'anonymous' })
+  const [pending, setPending] = React.useState<AiAssistAction | null>(null)
   const attemptedRef = React.useRef(false)
   // 上下文签名:同一页面上 ctx 变了(换了错误)才允许重新自动发起
   const signature = `${ctx.channel}|${ctx.errorCode ?? ''}|${ctx.errorText ?? ''}`
@@ -431,7 +452,55 @@ export function AiDiagnosisCard({ ctx, className }: { ctx: AiAssistContext; clas
             <span>{t('diagnosisRetry')}</span>
           </Button>
         )}
+        {actions?.map((action) => (
+          <Button
+            key={action.id}
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid={`ai-action-${action.id}`}
+            onClick={() => {
+              if (action.confirm === false) void action.run()
+              else setPending(action)
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{action.label}</span>
+          </Button>
+        ))}
       </div>
+
+      <Dialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('actionConfirmTitle')}</DialogTitle>
+          </DialogHeader>
+          <p className="text-pretty text-body leading-relaxed text-muted-foreground">
+            {t('actionConfirmDesc')}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setPending(null)}>
+              {t('actionCancel')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                const action = pending
+                setPending(null)
+                if (action) void action.run()
+              }}
+            >
+              {t('actionConfirmOk')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }
@@ -474,5 +543,34 @@ export function AiAssistResumer() {
   }, [authenticated, t])
 
   return null
+}
+
+/**
+ * AiAlert —— 页面级错误警示的 AI 版:在既有 Alert 下方补一张诊断卡。
+ * 用法与 Alert 完全一致,只多一个必填 ctx;有 onRetry 时一并给出只读刷新动作。
+ * 目的:让「已经写了 Alert 的页面」只改一处组件名,就获得 AI 接手入口(§0b)。
+ */
+export function AiAlert({
+  ctx,
+  onRetry,
+  actions,
+  ...props
+}: React.ComponentProps<typeof Alert> & {
+  ctx: AiAssistContext
+  onRetry?: () => void
+  actions?: AiAssistAction[]
+}) {
+  const t = useTranslations('aiAssist')
+  const allActions: AiAssistAction[] | undefined =
+    actions ??
+    (onRetry
+      ? [{ id: 'reload', label: t('diagnosisRetry'), confirm: false, run: onRetry }]
+      : undefined)
+  return (
+    <div className="space-y-2">
+      <Alert {...props} />
+      <AiDiagnosisCard ctx={ctx} actions={allActions} />
+    </div>
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7,8 +7,9 @@
 import { Loader2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { AddressInput } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Props {
   editing: AddressInput
@@ -92,7 +93,13 @@ export function AddressForm({
               {t('cancel')}
             </Button>
           </div>
-          {errorMessage && <Alert variant="danger" description={errorMessage} />}
+          {errorMessage && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.member.addresses.error' }}
+              variant="danger"
+              description={errorMessage}
+            />
+          )}
         </form>
       </CardContent>
     </Card>
