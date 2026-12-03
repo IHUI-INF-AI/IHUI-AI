@@ -304,6 +304,93 @@ function formatSeconds(ms: number): string {
 const SEP = '·'
 
 /**
+ * #21 流内实时费用徽章(2026-12-03 立):回复还在生成时,按「输入估算 + 已生成输出」
+ * 计算 token 与费用,每 500ms 更新一次;流结束、权威 usage 到达后由 MessageUsageMetrics 接管。
+ * 只在 streaming 阶段挂载,数字带 ≈,明确是估算,不冒充账单。
+ */
+function formatEstimatedCny(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '¥0'
+  if (value < 0.0001) return '<¥0.0001'
+  return formatCny(value, { digits: 4 })
+}
+
+export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string }) {
+  const t = useTranslations('chat')
+  const price = useModelPriceCny(model)
+  if (typeof usage !== 'object' || usage === null) return null
+  const u = usage as Record<string, unknown>
+  if (u.estimated !== true) return null
+  const total = typeof u.totalTokens === 'number' ? u.totalTokens : 0
+  if (total <= 0) return null
+  const prompt = typeof u.promptTokens === 'number' ? u.promptTokens : null
+  const completion = typeof u.completionTokens === 'number' ? u.completionTokens : null
+  const calibrated = u.promptCalibrated === true
+  const priced = computeMessageCostCny(price, {
+    promptTokens: prompt,
+    completionTokens: completion,
+  }).totalCost
+  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
+  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
+  const totalCost = priced ?? (total / 1000) * 0.02
+  const detail = (
+    <div className="space-y-0.5 leading-4">
+      <div className="mb-0.5 font-medium">
+        {calibrated ? t('usageCalibrated') : t('usageEstimated')}
+      </div>
+      {prompt !== null && (
+        <div>
+          {t('sessionUsage.promptTokens')}: <span className="tabular-nums">{prompt}</span>
+        </div>
+      )}
+      {completion !== null && (
+        <div>
+          {t('sessionUsage.completionTokens')}: <span className="tabular-nums">{completion}</span>
+        </div>
+      )}
+      <div>
+        {t('messageUsage.total')}: <span className="tabular-nums">{total}</span>
+      </div>
+      <div className="text-muted-foreground/70">{t('sessionUsage.pricingHint')}</div>
+    </div>
+  )
+  return (
+    <Tooltip content={detail}>
+      <span
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
+        data-testid="message-live-usage"
+        aria-label={t('messageUsage.ariaLabel')}
+      >
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary/80" aria-hidden />
+        <span className="shrink-0 text-muted-foreground/70">
+          {calibrated ? t('usageCalibrated') : t('usageEstimated')}
+        </span>
+        {prompt !== null && (
+          <>
+            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="tabular-nums">
+              {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
+            </span>
+          </>
+        )}
+        {completion !== null && (
+          <>
+            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="tabular-nums">
+              {t('sessionUsage.completionTokens')} {formatCompactTokens(completion)}
+            </span>
+          </>
+        )}
+        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+        <span className="tabular-nums opacity-70" suppressHydrationWarning>
+          ≈ {formatEstimatedCny(totalCost)}
+        </span>
+      </span>
+    </Tooltip>
+  )
+}
+
+
+/**
  * D1 消息级计量徽章行(2026-09-19 立):AI 回复消息底部展示紧凑用量。
  * 形如 `1.2k tok · 3.4s · 首 0.8s · ¥0.01`,各项条件性渲染:
  *   - tokens:formatCompactTokens 千分位缩写(1.2k),totalTokens<=0 不渲染整行
@@ -374,8 +461,18 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
         data-testid={`message-usage-metrics-${messageId}`}
         aria-label={tc('messageUsage.ariaLabel')}
       >
+        {usage.promptTokens > 0 && (
+          <span data-testid="usage-prompt" className="tabular-nums">
+            {tc('sessionUsage.promptTokens')} {formatCompactTokens(usage.promptTokens)}
+          </span>
+        )}
+        {usage.completionTokens > 0 && (
+          <span data-testid="usage-completion" className="tabular-nums">
+            {SEP} {tc('sessionUsage.completionTokens')} {formatCompactTokens(usage.completionTokens)}
+          </span>
+        )}
         <span data-testid="usage-total" className="tabular-nums">
-          {formatCompactTokens(usage.totalTokens)} {t('tokens')}
+          {SEP} {tc('messageUsage.total')} {formatCompactTokens(usage.totalTokens)} {t('tokens')}
         </span>
         {usage.durationMs > 0 && (
           <span data-testid="usage-duration" className="tabular-nums">
