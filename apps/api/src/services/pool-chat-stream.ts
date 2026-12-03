@@ -158,7 +158,7 @@ export async function readPromptOverhead(
   return null
 }
 
-export async function rememberPromptOverhead(
+async function rememberPromptOverhead(
   request: FastifyRequest,
   key: string | null,
   overhead: number,

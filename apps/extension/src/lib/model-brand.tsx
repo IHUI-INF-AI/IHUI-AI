@@ -11,7 +11,7 @@
  */
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 
-export function modelBrandIconUrl(input: {
+function modelBrandIconUrl(input: {
   id?: string | null
   name?: string | null
   provider?: string | null

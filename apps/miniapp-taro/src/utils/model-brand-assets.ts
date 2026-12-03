@@ -88,8 +88,6 @@ const VENDOR_DARK: Record<string, string> = {
   zhipu: ZhipuDark,
 }
 
-export const MODEL_PLATFORM_LOGO = platformLogo
-
 export function modelVendorAsset(vendor: string | undefined | null, dark: boolean): string {
   const key = (vendor ?? '').trim().toLowerCase()
   const table = dark ? VENDOR_DARK : VENDOR_LIGHT
