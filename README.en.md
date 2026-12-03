@@ -99,6 +99,9 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🚀 Feature/Improvement:补齐 web 个人中枢 27 键五语文案 (f813a8c71a)
+- 🔧 Chore/Other:修正 pele 分块资产的 HEAD 哈希与字节数 (efdc41d1a6)
+- 🔧 Chore/Other:清理小程序 hub 命名空间 18 键并同步离线包 (d511a7b050)
 - 🔧 Chore/Other:按 HEAD 对齐三端路由与离线语言包生成物 (a336e6b3de)
 - 🐞 Fix:dry-run/空 ref 也走快进前置，锁 stale 降到 2 分钟 (134ee1d81d)
 - 🐞 Fix:串行化推送并前置/收尾校验快进，阻断 non-FF 空跑 (c39982720e)

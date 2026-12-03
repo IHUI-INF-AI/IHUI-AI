@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🚀 機能/改善:补齐 web 个人中枢 27 键五语文案 (f813a8c71a)
+- 🔧 その他:修正 pele 分块资产的 HEAD 哈希与字节数 (efdc41d1a6)
+- 🔧 その他:清理小程序 hub 命名空间 18 键并同步离线包 (d511a7b050)
 - 🔧 その他:按 HEAD 对齐三端路由与离线语言包生成物 (a336e6b3de)
 - 🐞 修正:dry-run/空 ref 也走快进前置，锁 stale 降到 2 分钟 (134ee1d81d)
 - 🐞 修正:串行化推送并前置/收尾校验快进，阻断 non-FF 空跑 (c39982720e)

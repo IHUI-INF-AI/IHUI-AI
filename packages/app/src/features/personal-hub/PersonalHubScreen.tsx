@@ -142,7 +142,7 @@ export function PersonalHubScreen({
           value={draft}
           onChangeText={onDraftChange}
           placeholder={t('hub.placeholder')}
-          placeholderTextColor={tk.text.tertiary}
+          placeholderTextColor={tk.text.secondary}
           multiline
           maxLength={8000}
         />
