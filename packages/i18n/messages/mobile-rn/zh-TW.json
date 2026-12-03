@@ -7417,7 +7417,8 @@
     "apkInstalling": "正在開啟安裝程式…",
     "apkBrowserOpening": "已交給瀏覽器下載，依提示安裝即可",
     "apkCancel": "取消",
-    "apkHint": "安裝檔較大，建議在 Wi-Fi 下更新"
+    "apkHint": "安裝檔較大，建議在 Wi-Fi 下更新",
+    "action": "立即更新"
   },
   "cloudRuns": {
     "title": "雲託管 Agent 運行",

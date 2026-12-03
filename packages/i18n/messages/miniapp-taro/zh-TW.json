@@ -4440,7 +4440,16 @@
     "title": "退款詳情"
   },
   "securitySettings": {
-    "title": "安全設定"
+    "title": "安全設定",
+    "password": "密碼登入",
+    "biometric": "生物辨識",
+    "twoFactor": "兩步驟驗證",
+    "loginAlert": "登入提醒",
+    "desc": "管理帳號安全相關的開關",
+    "loadFailed": "載入安全設定失敗",
+    "readOnlyHint": "本頁只顯示目前狀態，不提供修改入口。",
+    "stateOn": "已開啟",
+    "stateOff": "未開啟"
   },
   "selfMedia": {
     "title": "自媒體助手",

@@ -7417,7 +7417,8 @@
     "apkInstalling": "インストーラーを起動しています…",
     "apkBrowserOpening": "ブラウザに引き継ぎました。案内に従ってインストールしてください",
     "apkCancel": "キャンセル",
-    "apkHint": "パッケージが大きいため、Wi-Fi での更新を推奨します"
+    "apkHint": "パッケージが大きいため、Wi-Fi での更新を推奨します",
+    "action": "今すぐ更新"
   },
   "cloudRuns": {
     "title": "クラウドエージェント実行",

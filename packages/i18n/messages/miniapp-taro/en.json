@@ -4440,7 +4440,16 @@
     "title": "Refund Details"
   },
   "securitySettings": {
-    "title": "Security Settings"
+    "title": "Security Settings",
+    "password": "Password Login",
+    "biometric": "Biometric Unlock",
+    "twoFactor": "Two-Factor Authentication",
+    "loginAlert": "Login Alerts",
+    "desc": "Manage your account security options",
+    "loadFailed": "Failed to load",
+    "readOnlyHint": "This page only shows the current status; changes are not available here.",
+    "stateOn": "On",
+    "stateOff": "Off"
   },
   "selfMedia": {
     "title": "Self-Media Assistant",

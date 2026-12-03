@@ -4443,7 +4443,16 @@
     "title": "退款详情"
   },
   "securitySettings": {
-    "title": "安全设置"
+    "title": "安全设置",
+    "password": "密码登录",
+    "biometric": "生物识别",
+    "twoFactor": "两步验证",
+    "loginAlert": "登录提醒",
+    "desc": "管理账号安全相关的开关",
+    "loadFailed": "加载安全设置失败",
+    "readOnlyHint": "本页只展示当前状态，不提供修改入口。",
+    "stateOn": "已开启",
+    "stateOff": "未开启"
   },
   "selfMedia": {
     "title": "自媒体助手",

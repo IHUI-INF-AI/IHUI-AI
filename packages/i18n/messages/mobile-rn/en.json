@@ -7417,7 +7417,8 @@
     "apkInstalling": "Opening installer…",
     "apkBrowserOpening": "Handed to your browser — follow the prompt to install",
     "apkCancel": "Cancel",
-    "apkHint": "The package is large; Wi-Fi is recommended"
+    "apkHint": "The package is large; Wi-Fi is recommended",
+    "action": "Update Now"
   },
   "cloudRuns": {
     "title": "Cloud Agent Runs",
