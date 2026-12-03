@@ -29,7 +29,7 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   batchDeleteKnowledgeDocs,
   checkKnowledgeHealth,
@@ -374,10 +374,15 @@ export default function KnowledgeRagPage() {
         )}
         {searchMut.isError && (
           <div className="p-3">
-            <Alert
+            <AiAlert
               variant="danger"
               title="检索失败"
               description={(searchMut.error as Error).message}
+              ctx={{
+                channel: 'search',
+                errorCode: 'knowledgeRag.search_failed',
+                errorText: (searchMut.error as Error).message,
+              }}
             />
           </div>
         )}

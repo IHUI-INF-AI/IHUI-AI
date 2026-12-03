@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -542,5 +543,34 @@ export function AiAssistResumer() {
   }, [authenticated, t])
 
   return null
+}
+
+/**
+ * AiAlert —— 页面级错误警示的 AI 版:在既有 Alert 下方补一张诊断卡。
+ * 用法与 Alert 完全一致,只多一个必填 ctx;有 onRetry 时一并给出只读刷新动作。
+ * 目的:让「已经写了 Alert 的页面」只改一处组件名,就获得 AI 接手入口(§0b)。
+ */
+export function AiAlert({
+  ctx,
+  onRetry,
+  actions,
+  ...props
+}: React.ComponentProps<typeof Alert> & {
+  ctx: AiAssistContext
+  onRetry?: () => void
+  actions?: AiAssistAction[]
+}) {
+  const t = useTranslations('aiAssist')
+  const allActions: AiAssistAction[] | undefined =
+    actions ??
+    (onRetry
+      ? [{ id: 'reload', label: t('diagnosisRetry'), confirm: false, run: onRetry }]
+      : undefined)
+  return (
+    <div className="space-y-2">
+      <Alert {...props} />
+      <AiDiagnosisCard ctx={ctx} actions={allActions} />
+    </div>
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
