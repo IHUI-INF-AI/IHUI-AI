@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -31,6 +31,23 @@ export interface ModelOption {
   /** 通道归属(2026-12-02 统一目录):platform=平台 API,pool=个人/运营号池反代。
    *  选择器选中时随模型一起写进 store;旧种子/兜底行缺省按 platform。 */
   channel?: 'platform' | 'pool'
+  /**
+   * 2026-12-03 立:号池归属档(personal=我的号池,ops=平台+运营池)。
+   * 只在 channel='pool' 时有效;发送时随模型一起上行。
+   */
+  poolScope?: 'personal' | 'ops'
+  /** 模型身份键(裸名+区):同名模型即使挂在多个端口,也按它聚成一行 */
+  modelKey?: string
+  /** 裸上游名(已剥平台前缀/区段),pool 行跨端口选号的请求值 */
+  bareModel?: string
+  /** 接入平台 code(平台厂商或号池端口) */
+  provider?: string
+  /** 该聚合行可用的全部通道 */
+  routes?: ModelRouteOption[]
+  /** 通道数(用于行内「N 个通道」) */
+  routeCount?: number
+  /** 号池可调度账号数(聚合行按当前归属档合计) */
+  accountCount?: number
   /** 模型 id（可选，2026-08-31 补：Auto-Model 徽章等按 id 匹配的场景使用） */
   id?: string
   descriptionKey?: string
@@ -81,6 +98,19 @@ export interface ModelOption {
   /** 实测能力(2026-11-11 立,后端 `caps_verified` 原样透传;缺失=未知)。
    *  null = 未测/未知,与 verified(可用性已验证)相互独立。 */
   capsVerified?: CapsVerified
+}
+
+/** 聚合行内的一条接入通道(纯数据,不依赖 React) */
+export interface ModelRouteOption {
+  id: string
+  channel: 'platform' | 'pool'
+  poolScope?: 'personal' | 'ops'
+  provider: string
+  bareModel?: string
+  accountCount?: number
+  pointsMultiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
 }
 
 /** 实测能力(与后端 `caps_verified` 同形) */
@@ -312,13 +342,19 @@ function isRawModelCode(value: string): boolean {
   return !!value && RAW_MODEL_CODE_RE.test(value) && /[a-z]/.test(value)
 }
 
+/** 号池上游给模型名加的“人/账号”前缀，不是模型身份的一部分。 */
+const PLATFORM_MODEL_PREFIX_RE = /^(person|sn)[-_]/i
+
 /** 把裸模型代码整理成人类可读名:`deepseek-v4.1-flash` → `DeepSeek V4.1 Flash`。
- *  只在名称本身是裸代码时才用,已带大写/中文的展示名一律原样保留(不乱改品牌写法)。 */
+ *  只在名称本身是裸代码时才用,已带大写/中文的展示名一律原样保留(不乱改品牌写法)。
+ *  2026-12-03:剥掉 `person-` / `sn-` 平台前缀,并把被连字符拆开的版本号拼回小数点
+ *  (`person-glm-5-4` → `GLM 5.4`),用户看到的只有统一模型名,不是平台私有命名。 */
 function prettifyModelCode(code: string): string {
   // 去掉上游命名空间(openrouter/、@cf/zai-org/…),只留最后一段模型本体
   const raw = code.trim()
   const body = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw
-  return body
+  const cleanBody = body.replace(PLATFORM_MODEL_PREFIX_RE, '')
+  const parts = cleanBody
     .split(/[/\-_:\s]+/)
     .filter(Boolean)
     .map((token) => {
@@ -329,7 +365,21 @@ function prettifyModelCode(code: string): string {
       if (/^\d+[a-z]$/.test(lower)) return token.slice(0, -1) + token.slice(-1).toUpperCase()
       return token.charAt(0).toUpperCase() + token.slice(1)
     })
-    .join(' ')
+  // `glm-5-4` / `claude-fable-5-1` / `deepseek-v4-1`:连续纯数字段是版本号,
+  // 拼成 5.4 / 5.1 / V4.1,不摊成两个空格段。
+  const joined: string[] = []
+  for (const part of parts) {
+    if (
+      /^\d+$/.test(part) &&
+      joined.length > 0 &&
+      /^V?\d+$/.test(joined[joined.length - 1]!)
+    ) {
+      joined[joined.length - 1] = `${joined[joined.length - 1]}.${part}`
+    } else {
+      joined.push(part)
+    }
+  }
+  return joined.join(' ')
 }
 
 /**

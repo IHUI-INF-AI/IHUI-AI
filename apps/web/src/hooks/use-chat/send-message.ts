@@ -130,7 +130,7 @@ import {
 import { createSmoothDeltaBatcher } from './smooth-delta-batcher'
 // 票60 步序三(2026-10-18):CustomEvent 触发面注册 + abort 域按 store 实例隔离
 import { getStreamRuntime } from './stream-runtime'
-import { estimateLiveUsage } from './live-usage'
+import { estimateLiveUsage, estimateTokenCount } from './live-usage'
 // 票64(2026-10-18 立):AI 消息编辑落新版本后,服务端回写行按与历史加载同一份白名单水合
 import { hydrateHistoryMessage } from './history-message'
 // V3 #69:budget 命名帧的唯一落点(输入框上方 ContextBudgetBar 读它;toast 照旧)
@@ -892,6 +892,12 @@ export function createSendMessage(
     // onProgress 节流估算实时 token 用量(#21)。
     let finalUsageReceived = false
     let lastLiveUsageAt = 0
+    // 输入侧 token 只在发送时先按本地正文估一次;服务端开流帧 usage_estimate
+    // 到达后替换为含系统提示词与工具定义的服务端估算(#21),避免首字 16、收尾 1.6k 的断崖。
+    // 流内每 800ms 只重算输出,避免长会话反复扫描历史正文。
+    let livePromptTokens = estimateTokenCount(
+      [...history.map((m) => m.content), llmText].join('\n'),
+    )
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
@@ -904,8 +910,10 @@ export function createSendMessage(
           lastLiveUsageAt = now
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
-          if (text.length === 0) return
-          chatStore.getState().updateMessageMeta(assistantId, { usage: estimateLiveUsage(text) })
+          if (text.length === 0 && livePromptTokens <= 0) return
+          chatStore
+            .getState()
+            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
         },
       },
     )
@@ -955,6 +963,10 @@ export function createSendMessage(
       effectiveModel !== 'auto'
         ? chatStore.getState().currentModelChannel
         : 'platform'
+    // 号池归属档只跟随「当前模型行」:历史重发/指定模型按平台发时不带 scope,
+    // 免得把用户此刻的「我的号池/运营池」偏好串到另一条通道的请求上。
+    const requestPoolScope =
+      requestChannel === 'pool' ? chatStore.getState().currentPoolScope : undefined
 
     // 2026-08-07 修复:web 端无活跃工作区 / 无 workspace handle 时,fs 类工具静默失败,
     // 给用户一个一次性 toast 提示(整个 sendMessage 周期内只弹一次,避免刷屏)。
@@ -1081,6 +1093,7 @@ export function createSendMessage(
         // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
         // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
         channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
+        ...(requestPoolScope ? { poolScope: requestPoolScope } : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
         signal: controller.signal,
@@ -1327,6 +1340,18 @@ export function createSendMessage(
           clearTimeout(timeout15sId)
           clearCompactionPreview(chatStore)
           // 响应头只清冷启动超时。不记准入:连接建立 ≠ 服务端收下这一轮。
+        },
+        // #21(2026-12-03 立):服务端开流先给一版「消息 + 系统提示词 + 工具定义」的输入估算。
+        // 用它替换浏览器本地只看正文的窄口径,首字前就能显示接近最终量级的 token。
+        // 注意:这里只更新估算徽章,不置 finalUsageReceived,不参与结算。
+        onUsageEstimate: (estimate) => {
+          if (finalUsageReceived || !(estimate.promptTokens > 0)) return
+          livePromptTokens = estimate.promptTokens
+          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+          const text = msg?.content ?? ''
+          chatStore
+            .getState()
+            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。

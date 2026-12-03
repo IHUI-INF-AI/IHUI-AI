@@ -32,6 +32,9 @@ import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
 import { hasHan, isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 
 interface DefinitionView {
   id: string
@@ -183,7 +186,10 @@ function agentSlug(displayName: string): string {
 }
 
 /** 审批目标优先用中文展示名；找不到时明确说“已停用或已删除”，不甩英文 slug。 */
-function approvalDisplayName(item: ApprovalView, names: Record<string, string>): string {
+function approvalDisplayName(
+  item: ApprovalView,
+  names: Record<string, string>,
+): string {
   const mapped = item.definitionId ? names[item.definitionId] : ''
   if (mapped) return mapped
   if (item.definitionName && hasHan(item.definitionName)) return item.definitionName
@@ -215,11 +221,18 @@ function ApprovalConfirmDialog({
   const busy = deciding !== null
   useEffect(() => {
     if (!open) return
+    pushOverlay(REGISTRY_DELETE_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onCancel()
+      if (event.key === 'Escape' && !busy) {
+        if (!isTopOverlay(REGISTRY_DELETE_OVERLAY_ID)) return
+        onCancel()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(REGISTRY_DELETE_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [busy, onCancel, open])
 
   if (!open) return null
@@ -372,74 +385,71 @@ export function MasterRegistryConsole({
     tools: '',
   })
 
-  const reload = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true)
-      setError('')
-      try {
-        const params = new URLSearchParams({ limit: '30' })
-        if (query.trim()) params.set('q', query.trim())
-        if (status) params.set('status', status)
-        const allParams = new URLSearchParams({ limit: '100' })
-        const approvalParams = new URLSearchParams()
-        if (approvalTab === 'pending') approvalParams.set('status', 'pending')
-        approvalParams.set('limit', String(approvalLimit))
-        const [defs, apps, allDefs] = await Promise.all([
-          api<{ items: DefinitionView[]; total: number }>(
-            `/api/agent-registry/definitions?${params}`,
-          ),
-          api<{ items?: ApprovalView[]; total?: number }>(
-            `/api/agent-registry/approvals?${approvalParams.toString()}`,
-          ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
-          api<{ items?: DefinitionView[]; total?: number }>(
-            `/api/agent-registry/definitions?${allParams}`,
-          ).catch(() => ({ items: [] as DefinitionView[], total: 0 })),
-        ])
-        setItems(defs.items)
-        const names: Record<string, string> = {}
-        for (const item of [...defs.items, ...(allDefs.items ?? [])]) {
-          if (isTestDefinition(item.name)) continue
-          const label = item.displayName?.trim()
-          if (label) names[item.id] = label
-        }
-        setDefinitionNames(names)
-
-        const rawApprovals = apps.items ?? []
-        const now = Date.now()
-        const expired = rawApprovals.filter(
-          (item) =>
-            item.status === 'pending' &&
-            item.expiresAt &&
-            new Date(item.expiresAt).getTime() <= now,
-        )
-        const pendingRaw = rawApprovals.filter(
-          (item) =>
-            item.status === 'pending' &&
-            !isTestDefinition(item.definitionName) &&
-            (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
-        )
-        setPendingApprovalCount(pendingRaw.length)
-        setExpiredApprovalCount(approvalTab === 'pending' ? expired.length : 0)
-        setApprovalApiCount(rawApprovals.length)
-        setApprovalTotal(apps.total ?? rawApprovals.length)
-        setApprovals(
-          rawApprovals.filter((item) => {
-            if (isTestDefinition(item.definitionName)) return false
-            if (approvalTab === 'history') return item.status !== 'pending'
-            return (
-              item.status === 'pending' &&
-              (!item.expiresAt || new Date(item.expiresAt).getTime() > now)
-            )
-          }),
-        )
-      } catch (err) {
-        if (!silent) setError(err instanceof Error ? err.message : '加载失败')
-      } finally {
-        if (!silent) setLoading(false)
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    setError('')
+    try {
+      const params = new URLSearchParams({ limit: '30' })
+      if (query.trim()) params.set('q', query.trim())
+      if (status) params.set('status', status)
+      const allParams = new URLSearchParams({ limit: '100' })
+      const approvalParams = new URLSearchParams()
+      if (approvalTab === 'pending') approvalParams.set('status', 'pending')
+      approvalParams.set('limit', String(approvalLimit))
+      const [defs, apps, allDefs] = await Promise.all([
+        api<{ items: DefinitionView[]; total: number }>(
+          `/api/agent-registry/definitions?${params}`,
+        ),
+        api<{ items?: ApprovalView[]; total?: number }>(
+          `/api/agent-registry/approvals?${approvalParams.toString()}`,
+        ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
+        api<{ items?: DefinitionView[]; total?: number }>(
+          `/api/agent-registry/definitions?${allParams}`,
+        ).catch(() => ({ items: [] as DefinitionView[], total: 0 })),
+      ])
+      setItems(defs.items)
+      const names: Record<string, string> = {}
+      for (const item of [...defs.items, ...(allDefs.items ?? [])]) {
+        if (isTestDefinition(item.name)) continue
+        const label = item.displayName?.trim()
+        if (label) names[item.id] = label
       }
-    },
-    [approvalLimit, approvalTab, query, status],
-  )
+      setDefinitionNames(names)
+
+      const rawApprovals = apps.items ?? []
+      const now = Date.now()
+      const expired = rawApprovals.filter(
+        (item) =>
+          item.status === 'pending' &&
+          item.expiresAt &&
+          new Date(item.expiresAt).getTime() <= now,
+      )
+      const pendingRaw = rawApprovals.filter(
+        (item) =>
+          item.status === 'pending' &&
+          !isTestDefinition(item.definitionName) &&
+          (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
+      )
+      setPendingApprovalCount(pendingRaw.length)
+      setExpiredApprovalCount(approvalTab === 'pending' ? expired.length : 0)
+      setApprovalApiCount(rawApprovals.length)
+      setApprovalTotal(apps.total ?? rawApprovals.length)
+      setApprovals(
+        rawApprovals.filter((item) => {
+          if (isTestDefinition(item.definitionName)) return false
+          if (approvalTab === 'history') return item.status !== 'pending'
+          return (
+            item.status === 'pending' &&
+            (!item.expiresAt || new Date(item.expiresAt).getTime() > now)
+          )
+        }),
+      )
+    } catch (err) {
+      if (!silent) setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [approvalLimit, approvalTab, query, status])
 
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
@@ -733,7 +743,9 @@ export function MasterRegistryConsole({
         </div>
       </header>
 
-      <div className={`flex min-h-0 flex-1 overflow-hidden ${embedded ? '' : 'pt-6'}`}>
+      <div
+        className={`flex min-h-0 flex-1 overflow-hidden ${embedded ? '' : 'pt-6'}`}
+      >
         <aside
           className={`flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px] ${
             embedded ? 'hidden' : ''
@@ -849,8 +861,10 @@ export function MasterRegistryConsole({
 
         <main className={`min-w-0 flex-1 ${embedded ? '' : 'pb-3 pr-3'}`}>
           <div
-            className={`flex h-full min-h-0 flex-col overflow-hidden bg-white ${
-              embedded ? 'rounded-none' : 'rounded-xl border border-[#e8e3da] shadow-elevation-sm'
+            className={`flex h-full min-h-0 flex-col overflow-hidden bg-master-surface ${
+              embedded
+                ? 'rounded-none'
+                : 'rounded-xl border border-[#e8e3da] shadow-elevation-sm'
             }`}
           >
             {embedded && (
@@ -880,7 +894,7 @@ export function MasterRegistryConsole({
                       {item.key === 'approvals' && approvals.length > 0 && (
                         <span
                           className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] tabular-nums ${
-                            active ? 'bg-white/20 text-white' : 'bg-[#f0e0c8] text-[#8b5e20]'
+                            active ? 'bg-master-surface/20 text-white' : 'bg-[#f0e0c8] text-[#8b5e20]'
                           }`}
                         >
                           {approvals.length}
@@ -905,9 +919,7 @@ export function MasterRegistryConsole({
                     className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-[#eee2cf] bg-[#fbf7ef] px-3 py-2 text-left text-[12px] text-[#7d5a1f] transition hover:bg-[#f7f1e6]"
                   >
                     <span>有 {pendingApprovalCount} 条删除申请等你确认。</span>
-                    <span className="shrink-0 font-medium underline underline-offset-2">
-                      去处理
-                    </span>
+                    <span className="shrink-0 font-medium underline underline-offset-2">去处理</span>
                   </button>
                 )}
                 <MasterIdentityHeader
@@ -961,7 +973,7 @@ export function MasterRegistryConsole({
                       placeholder="智能体名称（中文）"
                       value={form.displayName}
                       onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                      className="rounded-md border border-[#e3ddd2] bg-master-surface px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
                     <div className="flex items-center rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[11px] text-[#8d8579]">
                       内部标识由系统自动生成，不需要你起英文名。
@@ -969,7 +981,7 @@ export function MasterRegistryConsole({
                     <select
                       value={form.scope}
                       onChange={(event) => setForm({ ...form, scope: event.target.value })}
-                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none"
+                      className="rounded-md border border-[#e3ddd2] bg-master-surface px-3 py-2 text-[12px] text-[#3b352c] outline-none"
                     >
                       <option value="personal">个人</option>
                       <option value="team">团队（需先选团队）</option>
@@ -980,21 +992,21 @@ export function MasterRegistryConsole({
                         placeholder="团队 ID"
                         value={form.teamId}
                         onChange={(event) => setForm({ ...form, teamId: event.target.value })}
-                        className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                        className="rounded-md border border-[#e3ddd2] bg-master-surface px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                       />
                     )}
                     <input
                       placeholder="可调用的工具（可留空）"
                       value={form.tools}
                       onChange={(event) => setForm({ ...form, tools: event.target.value })}
-                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                      className="rounded-md border border-[#e3ddd2] bg-master-surface px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
                     <textarea
                       required
                       placeholder="它是谁、负责什么、怎么做事"
                       value={form.systemPrompt}
                       onChange={(event) => setForm({ ...form, systemPrompt: event.target.value })}
-                      className="min-h-24 rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] md:col-span-2"
+                      className="min-h-24 rounded-md border border-[#e3ddd2] bg-master-surface px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] md:col-span-2"
                     />
                     <button
                       type="submit"
@@ -1025,7 +1037,7 @@ export function MasterRegistryConsole({
                   <button
                     type="button"
                     onClick={() => void reload()}
-                    className="rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                    className="rounded-md border border-[#ded8ce] bg-master-surface px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
                   >
                     刷新
                   </button>
@@ -1043,7 +1055,7 @@ export function MasterRegistryConsole({
                       {visibleItems.map((item) => (
                         <article
                           key={item.id}
-                          className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-elevation-md"
+                          className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-master-surface hover:shadow-elevation-md"
                         >
                           <div className="flex items-start gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
@@ -1128,7 +1140,7 @@ export function MasterRegistryConsole({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div
-                      className="inline-flex items-center gap-0.5 rounded-md border border-[#ded8ce] bg-white p-0.5"
+                      className="inline-flex items-center gap-0.5 rounded-md border border-[#ded8ce] bg-master-surface p-0.5"
                       role="tablist"
                       aria-label="审批记录"
                     >
@@ -1168,7 +1180,7 @@ export function MasterRegistryConsole({
                       type="button"
                       onClick={() => void reload()}
                       disabled={loading}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                       刷新
@@ -1193,7 +1205,7 @@ export function MasterRegistryConsole({
                         <button
                           type="button"
                           onClick={() => setApprovalLimit((value) => value + 20)}
-                          className="rounded border border-[#e4d6bd] bg-white px-2 py-1 text-[11px] text-[#7d5a1f]"
+                          className="rounded border border-[#e4d6bd] bg-master-surface px-2 py-1 text-[11px] text-[#7d5a1f]"
                         >
                           加载更多
                         </button>
@@ -1256,7 +1268,7 @@ export function MasterRegistryConsole({
                                 onClick={() => {
                                   setApproval(item)
                                 }}
-                                className="rounded-md border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
+                                className="rounded-md border border-[#ded8ce] bg-master-surface px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
                               >
                                 去确认
                               </button>
@@ -1275,60 +1287,60 @@ export function MasterRegistryConsole({
 
       {view === 'registry' && selected && (
         // 豁免类别:方向性边缘影(右侧抽屉向左投影,档位表无方向位)
-        <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
+        <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-master-surface p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
           <section>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[20px] font-semibold text-[#23211c]">
-                  {selected.displayName || '未命名智能体'}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="rounded-md border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
-                onClick={() => setSelected(null)}
-              >
-                关闭
-              </button>
-            </div>
-            <dl className="mt-6 grid grid-cols-2 gap-3 text-[12px]">
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">编号</dt>
-                <dd className="mt-1 break-all text-[#6d665b]">{selected.id}</dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">版本</dt>
-                <dd className="mt-1 tabular-nums text-[#6d665b]">{selected.version}</dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">可用工具</dt>
-                <dd className="mt-1 break-words text-[#6d665b]">
-                  {selected.tools.join(', ') || '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">最近更新</dt>
-                <dd className="mt-1 break-all text-[#6d665b]">{selected.updatedAt}</dd>
-              </div>
-            </dl>
-            <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-[#a29a8e]">
-              历史版本
-            </h3>
-            <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-lg border border-[#eee9e1]">
-              {versions.length === 0 && (
-                <li className="px-3.5 py-3 text-[12px] text-[#a29a8e]">暂无版本</li>
-              )}
-              {versions.map((version) => (
-                <li
-                  key={String(version.version)}
-                  className="px-3.5 py-2.5 text-[12px] text-[#6d665b]"
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[20px] font-semibold text-[#23211c]">
+                    {selected.displayName || '未命名智能体'}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="rounded-md border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
+                  onClick={() => setSelected(null)}
                 >
-                  v{String(version.version)} · {String(version.changeKind ?? '')} ·{' '}
-                  {String(version.createdAt ?? '')}
-                </li>
-              ))}
-            </ul>
-          </section>
+                  关闭
+                </button>
+              </div>
+              <dl className="mt-6 grid grid-cols-2 gap-3 text-[12px]">
+                <div>
+                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">编号</dt>
+                  <dd className="mt-1 break-all text-[#6d665b]">{selected.id}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">版本</dt>
+                  <dd className="mt-1 tabular-nums text-[#6d665b]">{selected.version}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">可用工具</dt>
+                  <dd className="mt-1 break-words text-[#6d665b]">
+                    {selected.tools.join(', ') || '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">最近更新</dt>
+                  <dd className="mt-1 break-all text-[#6d665b]">{selected.updatedAt}</dd>
+                </div>
+              </dl>
+              <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-[#a29a8e]">
+                历史版本
+              </h3>
+              <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-lg border border-[#eee9e1]">
+                {versions.length === 0 && (
+                  <li className="px-3.5 py-3 text-[12px] text-[#a29a8e]">暂无版本</li>
+                )}
+                {versions.map((version) => (
+                  <li
+                    key={String(version.version)}
+                    className="px-3.5 py-2.5 text-[12px] text-[#6d665b]"
+                  >
+                    v{String(version.version)} · {String(version.changeKind ?? '')} ·{' '}
+                    {String(version.createdAt ?? '')}
+                  </li>
+                ))}
+              </ul>
+            </section>
         </aside>
       )}
 

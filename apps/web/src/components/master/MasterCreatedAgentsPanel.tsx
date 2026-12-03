@@ -196,7 +196,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           type="button"
           onClick={() => void load(false)}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           刷新
@@ -283,7 +283,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             aria-modal="true"
             aria-labelledby="delete-agent-title"
             onSubmit={confirmDelete}
-            className="relative w-full max-w-[440px] rounded-xl border border-[#e7e1d7] bg-white p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-[#e7e1d7] bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#fbefed]">
@@ -314,7 +314,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleteBusy}
-                className="rounded-md border border-[#ded8ce] bg-white px-3.5 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:opacity-50"
+                className="rounded-md border border-[#ded8ce] bg-master-surface px-3.5 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:opacity-50"
               >
                 取消
               </button>
@@ -347,7 +347,7 @@ function AgentDefinitionCard({
 }) {
   const active = item.status === 'active'
   return (
-    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-white">
+    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-master-surface">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#f1ede6]">
           <Bot className="h-4 w-4 text-[#8a6a2f]" />
@@ -381,7 +381,7 @@ function AgentDefinitionCard({
               type="button"
               onClick={onToggle}
               disabled={busy}
-              className="inline-flex items-center gap-1 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[#ded8ce] bg-master-surface px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -396,7 +396,7 @@ function AgentDefinitionCard({
               type="button"
               onClick={onDelete}
               disabled={busy || item.isBuiltin}
-              className="inline-flex items-center gap-1 rounded-md border border-[#f0d9d4] bg-white px-2.5 py-1.5 text-[11px] text-[#a2483b] transition hover:bg-[#fbf4f2] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md border border-[#f0d9d4] bg-master-surface px-2.5 py-1.5 text-[11px] text-[#a2483b] transition hover:bg-[#fbf4f2] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 className="h-3.5 w-3.5" />
               删除

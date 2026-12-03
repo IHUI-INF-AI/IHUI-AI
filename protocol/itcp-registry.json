@@ -2,12 +2,1288 @@
   "schema": "itcp-registry/v0.1",
   "source": {
     "generatedBy": "scripts/itcp-export.mjs",
-    "toolFiles": 125,
-    "registeredTools": 127,
-    "declaredTools": 127,
-    "skippedNonLiteral": 3
+    "toolFiles": 151,
+    "registeredTools": 182,
+    "declaredTools": 182,
+    "skippedNonLiteral": 5,
+    "pythonToolFiles": 28,
+    "pythonTools": 53,
+    "pythonDeclaredTools": 53,
+    "pythonOrphanContracts": []
   },
   "tools": [
+    {
+      "name": "create_artifact",
+      "file": "apps/ai-service/app/tools/artifact_tools.py",
+      "line": 182,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "artifact.create.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "create_automation",
+      "file": "apps/ai-service/app/tools/automation_tools.py",
+      "line": 239,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "automation.create.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_chart",
+      "file": "apps/ai-service/app/tools/chart_tools.py",
+      "line": 263,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "artifact.chart.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "precheck_content",
+      "file": "apps/ai-service/app/tools/content_compliance_tools.py",
+      "line": 150,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "content.precheck.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_content",
+      "file": "apps/ai-service/app/tools/content_tools.py",
+      "line": 97,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "content.generate.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "extract_document_assets",
+      "file": "apps/ai-service/app/tools/document_asset_tools.py",
+      "line": 131,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "document.assets.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "document_tables",
+      "file": "apps/ai-service/app/tools/document_asset_tools.py",
+      "line": 296,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "document.tables.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "parse_document",
+      "file": "apps/ai-service/app/tools/document_tools.py",
+      "line": 292,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "document.parse.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "finance_ledger_ops",
+      "file": "apps/ai-service/app/tools/finance_ops_tools.py",
+      "line": 144,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.ledger.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "finance_tax_ops",
+      "file": "apps/ai-service/app/tools/finance_ops_tools.py",
+      "line": 149,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.tax.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "ai_bookkeeping",
+      "file": "apps/ai-service/app/tools/finance_tools.py",
+      "line": 1917,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.bookkeeping.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "ai_tax_filing",
+      "file": "apps/ai-service/app/tools/finance_tools.py",
+      "line": 1941,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.filing.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "plan_gen_app",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 163,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "genapp.plan.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "create_gen_app",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 194,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "genapp.create.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "query_gen_app_records",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 312,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "genapp.records.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "review_gen_app_records",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 380,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "genapp.records.review",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "rollback_gen_app",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 452,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "dangerous",
+      "permission": {
+        "permissionKey": "genapp.rollback.dangerous",
+        "riskLevel": "dangerous",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": true
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "publish_gen_app",
+      "file": "apps/ai-service/app/tools/gen_app_tools.py",
+      "line": 497,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "dangerous",
+      "permission": {
+        "permissionKey": "genapp.publish.dangerous",
+        "riskLevel": "dangerous",
+        "effectScope": "network",
+        "requiresApproval": true,
+        "alwaysAsk": true
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_lifecycle_ops",
+      "file": "apps/ai-service/app/tools/hr_ops_tools.py",
+      "line": 187,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.lifecycle.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_payout_ops",
+      "file": "apps/ai-service/app/tools/hr_ops_tools.py",
+      "line": 192,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.payout.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_gap_ops",
+      "file": "apps/ai-service/app/tools/hr_ops_tools.py",
+      "line": 197,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.gap.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_my_payroll_periods",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 295,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "hr.self.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_my_payroll",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 316,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "hr.self.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_my_attendance",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 346,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "hr.self.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_my_leaves",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 404,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "hr.self.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_payroll_calc",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 430,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.payroll.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_insurance_readiness",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 465,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "hr.salary_config.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_org_ops",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 518,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.org.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_import_ops",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 651,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.import.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "hr_settle_ops",
+      "file": "apps/ai-service/app/tools/hr_tools.py",
+      "line": 834,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "hr.settle.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "init_agents_md",
+      "file": "apps/ai-service/app/tools/init_agents_md.py",
+      "line": 429,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "workspace.agents_md.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "search_knowledge",
+      "file": "apps/ai-service/app/tools/knowledge_tools.py",
+      "line": 26,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "knowledge.search.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "ai_tutor",
+      "file": "apps/ai-service/app/tools/learning_tools.py",
+      "line": 28,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "learning.tutor.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "ai_payroll_handoff",
+      "file": "apps/ai-service/app/tools/payroll_handoff_tools.py",
+      "line": 102,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.payroll_handoff.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "prepare_publish_draft",
+      "file": "apps/ai-service/app/tools/pipeline_tools.py",
+      "line": 90,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "publish.draft.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "list_publish_accounts",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 184,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.account.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "publish_preflight",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 299,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.preflight.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "create_publish_draft",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 414,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "publish.draft.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "update_publish_draft",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 544,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "publish.draft.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "list_publish_tasks",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 775,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.task.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "get_publish_task",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 869,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.task.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "get_publish_acceptance",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 1139,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.acceptance.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "get_publish_stats",
+      "file": "apps/ai-service/app/tools/publish_tools.py",
+      "line": 1185,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.stats.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "ai_reimbursement",
+      "file": "apps/ai-service/app/tools/reimbursement_tools.py",
+      "line": 1711,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.reimbursement.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_report",
+      "file": "apps/ai-service/app/tools/report_tools.py",
+      "line": 182,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "artifact.report.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "social_insurance_calc",
+      "file": "apps/ai-service/app/tools/social_insurance_tools.py",
+      "line": 1317,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "finance.social_insurance.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "special_deduction_calc",
+      "file": "apps/ai-service/app/tools/special_deduction_tools.py",
+      "line": 508,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "finance.special_deduction.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "sheet_formula_eval",
+      "file": "apps/ai-service/app/tools/spreadsheet_formula.py",
+      "line": 1399,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "sheet.formula.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "sheet_formula_validate",
+      "file": "apps/ai-service/app/tools/spreadsheet_formula.py",
+      "line": 1472,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "sheet.formula.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "fetch_readable",
+      "file": "apps/ai-service/app/tools/web_crawl_tools.py",
+      "line": 496,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "web.crawl.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "map_site",
+      "file": "apps/ai-service/app/tools/web_crawl_tools.py",
+      "line": 560,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "web.crawl.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "crawl_site",
+      "file": "apps/ai-service/app/tools/web_crawl_tools.py",
+      "line": 621,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "web.crawl.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "extract_web",
+      "file": "apps/ai-service/app/tools/web_crawl_tools.py",
+      "line": 919,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "web.crawl.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
     {
       "name": "ai_list_endpoints",
       "file": "apps/cli/src/tools/ai-bridge.ts",
@@ -827,7 +2103,7 @@
     {
       "name": "read_file",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 668,
+      "line": 670,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -851,7 +2127,7 @@
     {
       "name": "list_dir",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 983,
+      "line": 985,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -875,7 +2151,7 @@
     {
       "name": "grep",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1123,
+      "line": 1125,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -899,7 +2175,7 @@
     {
       "name": "glob",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1234,
+      "line": 1236,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -923,7 +2199,7 @@
     {
       "name": "run_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1499,
+      "line": 1501,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -947,7 +2223,7 @@
     {
       "name": "list_background_tasks",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1690,
+      "line": 1748,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -971,7 +2247,7 @@
     {
       "name": "get_command_output",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1727,
+      "line": 1785,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -995,7 +2271,7 @@
     {
       "name": "wait_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1785,
+      "line": 1843,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1019,7 +2295,7 @@
     {
       "name": "kill_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1868,
+      "line": 1926,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -1595,7 +2871,7 @@
     {
       "name": "write_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 235,
+      "line": 238,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1619,7 +2895,7 @@
     {
       "name": "edit_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 459,
+      "line": 860,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1643,7 +2919,7 @@
     {
       "name": "delete_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 629,
+      "line": 1183,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2433,6 +3709,30 @@
       }
     },
     {
+      "name": "image_generate",
+      "file": "apps/cli/src/tools/image-tools.ts",
+      "line": 203,
+      "declared": true,
+      "contractForm": "literal",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "ai.imageGenerate",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 32768,
+        "providerVisibleLimitBytes": 16384,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "lsp_workspace_symbol",
       "file": "apps/cli/src/tools/lsp-workspace.ts",
       "line": 164,
@@ -2747,7 +4047,7 @@
     {
       "name": "dispatch_subagent",
       "file": "apps/cli/src/tools/subagent.ts",
-      "line": 287,
+      "line": 312,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2769,9 +4069,33 @@
       }
     },
     {
+      "name": "subagent_message",
+      "file": "apps/cli/src/tools/subagent.ts",
+      "line": 958,
+      "declared": true,
+      "contractForm": "literal",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "agent.messageSubagent",
+        "riskLevel": "write",
+        "effectScope": "none",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 2048,
+        "providerVisibleLimitBytes": 1024,
+        "previewBytes": 512
+      }
+    },
+    {
       "name": "spawn_parallel",
       "file": "apps/cli/src/tools/subagent.ts",
-      "line": 877,
+      "line": 1019,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",

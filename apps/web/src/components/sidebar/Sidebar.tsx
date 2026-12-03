@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -456,7 +456,8 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
           //  侧栏以全亮度浮在暗化页面之上,表现为"登录框弹出侧栏高亮";
           //  对齐 ai-side-panel/agent-task-progress-pane 的既有 z-sticky 做法。
           //  侧栏内 Tooltip/PortalPanel 均 Portal 到 body 自带 z-popover,不依赖本层。)
-          'relative h-screen shrink-0 flex-col overflow-visible bg-background transition-[width] duration-200 flex z-sticky',
+          // <640:让位给移动抽屉 + 顶栏汉堡按钮,桌面侧栏不再以 60px 图标条常驻抢宽
+          'relative h-screen shrink-0 flex-col overflow-visible bg-background transition-[width] duration-200 hidden min-[640px]:flex z-sticky',
           // 折叠态宽度不再配 `w-[60px]` 类:宽度只留 inline style 一处来源
           // ({ width: SIDEBAR_COLLAPSED_WIDTH },值来自几何档 sidebarCollapsedWidth)。
           // 类名里再写一份 60px 就是第二份真相,且 Tailwind JIT 认不出模板插值 ⇒ 改档必漏。
@@ -484,9 +485,6 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
           variant="desktop"
           collapsed={effectiveCollapsed}
           onToggleCollapse={onToggleCollapse}
-          // 窄视口(<1024)强制折叠,展开按钮点了不会有任何变化 —— 不渲染,避免死按钮
-          // 与顶栏汉堡重复(2026-12-03 用户实报)。
-          canToggle={!isNarrowViewport}
         />
         {/* relative 包裹层:ScrollEdgeFades 的绝对定位淡出锚定在菜单滚动视口的上/下边缘,
             不随内容滚动;nav 自身 overflow-y-auto 承担滚动。 */}

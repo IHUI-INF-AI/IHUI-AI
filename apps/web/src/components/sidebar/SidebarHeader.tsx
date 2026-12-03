@@ -25,14 +25,6 @@ interface SidebarHeaderProps {
   collapsed: boolean
   onToggleCollapse?: () => void
   onCloseMobile?: () => void
-  /**
-   * 展开按钮是否可点/是否渲染。
-   * 窄视口(<1024px)下 Sidebar 的 effectiveCollapsed 恒 true(视口强制折叠),
-   * onToggleCollapse 改不了任何视觉 —— 按钮点着没反应,且与顶栏汉堡(mobileMenu,
-   * <640px 打开完整抽屉)功能重叠。故窄视口传 false:直接不渲染这枚死按钮,
-   * 头部只留 logo(点 logo 回首页)。2026-12-03 用户实报"最上面那个按钮是不是重复了"。
-   */
-  canToggle?: boolean
 }
 
 /**
@@ -98,7 +90,6 @@ export function SidebarHeader({
   collapsed,
   onToggleCollapse,
   onCloseMobile,
-  canToggle = true,
 }: SidebarHeaderProps) {
   const t = useTranslations('nav')
   const tc = useTranslations('common')
@@ -242,21 +233,19 @@ export function SidebarHeader({
             h-full 需要"确定高度"父容器才成立:包一层 36×36 定尺寸 wrapper(原生 div,
             Button 守门豁免),按钮 h-full/w-9 在其中正确解析为 36×36 正方形。 */}
         {/* 注意:整条按钮类不得再挂 hidden min-[1024px]:flex —— 640-1023px 视口强制折叠时按钮必须可见 */}
-        {canToggle && (
-          <div className={ICON_BTN_36_WRAPPER}>
-            <Tooltip content={t('expand')} side="right">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onToggleCollapse}
-                className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
-                aria-label={t('expand')}
-              >
-                <PanelLeftRounded open className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_RIGHT} />
-              </Button>
-            </Tooltip>
-          </div>
-        )}
+        <div className={ICON_BTN_36_WRAPPER}>
+          <Tooltip content={t('expand')} side="right">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
+              aria-label={t('expand')}
+            >
+              <PanelLeftRounded open className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_RIGHT} />
+            </Button>
+          </Tooltip>
+        </div>
       </div>
     )
   }

@@ -160,9 +160,43 @@ class McpStoreReviewRequest(BaseModel):
 
 @router.get("/mcp/tools")
 async def list_tools() -> dict[str, Any]:
-    """列出全部 MCP 工具。"""
-    tools = [asdict(t) for t in mcp_server.list_tools()]
-    return {"tools": tools, "count": len(tools)}
+    """列出全部 MCP 工具。
+
+    2026-12-03(O24)：每条工具附 `itcp` 契约，与 `protocol/itcp-registry.json` 同源。
+    此前本端点只读运行时注册表、契约表读导出物，同一枚工具在两处字段各说各话；
+    现在把契约作为**附加字段**挂在同一条记录上，消费方不必再对两遍。
+
+    三态如实（见 `tool_contract_registry` 模块头注）：
+    - declared：注册表可用且这枚工具有条目；
+    - absent：注册表可用但确实没有这条；
+    - unjudged：注册表本身不可用 —— **不得**读成"没有契约"，要原样透出 reason。
+    """
+    from app.core.tool_contract_registry import load_registry
+
+    registry = load_registry()
+    tools: list[dict[str, Any]] = []
+    for item in (asdict(t) for t in mcp_server.list_tools()):
+        name = str(item.get("name") or "")
+        if not registry.usable:
+            item["itcp"] = {
+                "state": "unjudged",
+                "reason": registry.reason or str(registry.state.value),
+            }
+        else:
+            hit = registry.lookup(name)
+            if hit.state.value == "declared" and hit.entry is not None:
+                item["itcp"] = {
+                    "state": "declared",
+                    "permission": dict(hit.entry.permission or {}),
+                    "requiresApproval": hit.entry.human_approval_mandated(),
+                    "touchesExternalWorld": hit.entry.touches_external_world(),
+                    "mayWriteWorkspace": hit.entry.may_write_workspace(),
+                    "form": hit.entry.contract_form,
+                }
+            else:
+                item["itcp"] = {"state": "absent"}
+        tools.append(item)
+    return {"tools": tools, "count": len(tools), "registry": str(registry.state.value)}
 
 
 @router.post("/mcp/tools/call")

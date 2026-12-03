@@ -42,7 +42,6 @@ import {
 } from '@ihui/shared/utils/agent-action-addressing'
 import type {
   AgentActionAssignment,
-  AgentActionErrorCode,
   AgentActionRequest,
   AgentActionResponse,
   AgentControlCapability,
@@ -227,25 +226,16 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
       const ok = data.ok !== false
       // 交收权(2026-12-03):把端侧的控制权错误码原样回传,模型才知道
       // "用户已接管/正在等人"该停手,而不是当普通失败反复重试。
-      // 2026-12-04 扩到脚本码:只认两枚控制码时,ELEMENT_NOT_FOUND 被折成
-      // EXECUTION_FAILED —— 模型看着像"通路坏了",其实只是元素没渲染出来,
-      // 该等或换选择器。白名单与 Rust 脚本的 code 逐字一致。
+      // 先落成字符串再收窄:data.code 是 unknown,直接比较收窄不了类型。
       const rawCode = String(data.code ?? '')
-      const passthroughCode: AgentActionErrorCode | undefined =
-        rawCode === 'USER_TAKEOVER'
-        || rawCode === 'AWAITING_USER'
-        || rawCode === 'ELEMENT_NOT_FOUND'
-        || rawCode === 'ELEMENT_DISABLED'
-        || rawCode === 'NOT_AN_INPUT'
-        || rawCode === 'SCRIPT_ERROR'
-          ? (rawCode as AgentActionErrorCode)
-          : undefined
+      const controlCode: 'USER_TAKEOVER' | 'AWAITING_USER' | undefined =
+        rawCode === 'USER_TAKEOVER' || rawCode === 'AWAITING_USER' ? rawCode : undefined
       return {
         requestId: req.requestId,
         success: ok,
         data,
         error: ok ? undefined : String(data.error ?? '内置浏览器动作失败'),
-        errorCode: ok ? undefined : (passthroughCode ?? 'EXECUTION_FAILED'),
+        errorCode: ok ? undefined : (controlCode ?? 'EXECUTION_FAILED'),
         durationMs: done(),
         executedBy: 'desktop',
       }

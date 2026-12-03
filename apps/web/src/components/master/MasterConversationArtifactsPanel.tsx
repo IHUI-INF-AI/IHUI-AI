@@ -195,14 +195,14 @@ export function MasterConversationArtifactsPanel({
               data-testid="master-artifact-refresh"
               onClick={() => void load(false)}
               disabled={loading || !masterSessionId}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新
             </button>
             <Link
               href="/artifacts"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-[#fbfaf7] px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-white hover:text-[#2c2823]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-[#fbfaf7] px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-master-surface hover:text-[#2c2823]"
             >
               <PackageOpen className="h-3.5 w-3.5" />
               产物中心
@@ -298,7 +298,7 @@ function ArtifactCard({
   return (
     <li
       data-testid={`master-artifact-row-${item.id}`}
-      className="rounded-xl border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white"
+      className="rounded-xl border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-master-surface"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f1ede6]">
@@ -341,14 +341,14 @@ function ArtifactCard({
           <button
             type="button"
             onClick={onPreview}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
           >
             预览
           </button>
         )}
         <a
           href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
         >
           <Download className="h-3.5 w-3.5" />
           下载

@@ -251,18 +251,6 @@ export function resolveStreamApiBaseUrl(): string {
 export function resolveWsApiBaseUrl(): string {
   const wsEnv = process.env.NEXT_PUBLIC_WS_BASE_URL
   if (wsEnv) return wsEnv.replace(/\/+$/, '')
-  // 2026-12-03 真机实测:手机经 LAN(http://<内网IP>:8801)访问时,next start(生产模式)
-  // 对 `/ws/:path*` 的 rewrite **不转发 WebSocket upgrade**,实探 /ws/voice/stream 返 403;
-  // 而 next dev 下同一规则握手能通。语音流必须直连 API 的 8802(已在 .env 开 HOST=0.0.0.0)。
-  // 只对"非回环 hostname + 8801 端口"这一形态生效:域名(443)与 localhost 仍走原路。
-  if (
-    typeof window !== 'undefined' &&
-    !LOCAL_HOSTNAMES.has(window.location.hostname) &&
-    window.location.port === '8801'
-  ) {
-    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    return `${proto}://${window.location.hostname}:8802`
-  }
   // 桌面本地壳的 WS 一律直连本机 8802。注意理由**不是**"next 不反代 WS"——
   // apps/web/next.config.ts 的 `/ws/:path*` 规则实测加上后 dev 握手即通(2026-09 那次
   // /ws/ticket 404 就是这么修的)。保留直连是因为:① REST 同源是为了拿第一方 cookie,

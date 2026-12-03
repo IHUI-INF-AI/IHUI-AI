@@ -220,11 +220,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
             {modelsQuery.isError ? (
               <Empty
                 text="模型级遥测读取失败。"
-                action={
-                  <AiAssistButton
-                    ctx={{ channel: 'generic', errorCode: 'aiModels.telemetry_failed' }}
-                  />
-                }
+                action={<AiAssistButton ctx={{ channel: 'generic', errorCode: 'aiModels.telemetry_failed' }} />}
               />
             ) : models.length === 0 ? (
               <Empty text="该配置在所选窗口内没有模型调用。" />
@@ -317,11 +313,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
             {callsQuery.isError ? (
               <Empty
                 text="调用明细读取失败。"
-                action={
-                  <AiAssistButton
-                    ctx={{ channel: 'generic', errorCode: 'aiModels.calls_failed' }}
-                  />
-                }
+                action={<AiAssistButton ctx={{ channel: 'generic', errorCode: 'aiModels.calls_failed' }} />}
               />
             ) : calls.length === 0 ? (
               <Empty text="所选窗口内没有调用明细。" />

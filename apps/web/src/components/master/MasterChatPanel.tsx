@@ -14,6 +14,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { History, Plus } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -44,6 +46,30 @@ interface MasterHistoryMessage {
   tool_calls?: MasterToolCallRecord[]
 }
 
+/** GET /chat/sessions 的一行(2026-12-04)。 */
+interface MasterSessionSummary {
+  session_id: string
+  title: string
+  last_message: string
+  updated_at: string | null
+}
+
+/**
+ * 会话时间显示(月-日 时:分)。
+ * 用 Intl 而不是手拼 —— 手拼要自己处理补零与 12/24 小时制,是全仓反复踩过的坑。
+ */
+function formatSessionTime(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
 interface MasterHistoryReply {
   code?: number
   message?: string
@@ -60,6 +86,71 @@ interface MasterChatPanelProps {
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
 const MASTER_CHAT_PANE_ID = 'master-chat-panel'
+
+/** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值,超出直接不读、不静默截号。 */
+const MAX_ATTACHMENTS_PER_TURN = 10
+/**
+ * 附件正文总预算:与 api 的 MAX_CHAT_ATTACHMENT_CHARS 同值(60k 字符,约 1.5 万 token)。
+ * 超预算时截断并在正文末尾显式标注 —— 宁可让总管知道"后面还有",也不能让它以为读全了。
+ */
+const MAX_ATTACHMENT_CONTEXT_CHARS = 60_000
+
+interface AttachmentContextBlock {
+  context: string
+  failures: string[]
+}
+
+/**
+ * 把附件读成正文块(2026-12-04 立)。
+ *
+ * 为什么走 `/api/files/:id/convert-markdown` 而不是前端硬解:
+ * PDF / 旧版 Office 在前端没有稳定的文本层,主聊天早就把抽取放在服务端
+ * (`apps/api/src/services/chat-attachment-context.ts`),总管这里复用同一套,
+ * 不再造第二份解析器 —— 两份解析器的结果迟早会漂。
+ *
+ * 失败不阻断本轮:每个没读成的文件写一条原因,由调用方作为系统消息显示,
+ * 避免用户以为总管"看过了"。
+ */
+async function readAttachmentContext(files: ChatAttachmentInput[]): Promise<AttachmentContextBlock> {
+  const chunks: string[] = []
+  const failures: string[] = []
+
+  for (const file of files) {
+    const isImage = (file.mimeType ?? '').startsWith('image/')
+    if (isImage) {
+      // 总管这条链是纯文本 tool loop,图片正文进不来;如实说清并给出可走的路,
+      // 比塞一句"已收到图片"然后让模型瞎猜要诚实。
+      failures.push(`${file.name}:图片暂时读不到内容,请用文字描述,或把图片放到工作区后告诉我路径`)
+      continue
+    }
+    try {
+      const response = await fetch(`/api/files/${encodeURIComponent(file.fileId)}/convert-markdown`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      })
+      const payload = (await response.json().catch(() => ({}))) as {
+        code?: number
+        message?: string
+        data?: { markdown?: string; fileName?: string }
+      }
+      const markdown = payload.data?.markdown
+      if (!response.ok || payload.code !== 0 || typeof markdown !== 'string' || !markdown.trim()) {
+        failures.push(`${file.name}:${payload.message || `解析失败(HTTP ${response.status})`}`)
+        continue
+      }
+      chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
+    } catch (err) {
+      failures.push(`${file.name}:${err instanceof Error ? err.message : '读取失败'}`)
+    }
+  }
+
+  let context = chunks.join('\n\n')
+  if (context.length > MAX_ATTACHMENT_CONTEXT_CHARS) {
+    context = `${context.slice(0, MAX_ATTACHMENT_CONTEXT_CHARS)}\n\n(附件正文过长,已截断)`
+  }
+  return { context, failures }
+}
 
 /** 总管工具记录 → 共用消息组件的工具卡数据；让用户在气泡里看到真实调用，而不是只看到总结。 */
 function toMasterToolCalls(
@@ -110,6 +201,74 @@ export function MasterChatPanel({
   const messagesRef = useRef<ChatMessage[]>(messages)
   const previousInitialSessionRef = useRef<string | undefined>(initialSessionId)
   messagesRef.current = messages
+  const [historyOpen, setHistoryOpen] = useState(false)
+
+  /**
+   * 读一个会话的历史并将其还原成消息数组(2026-12-04 抽成公共件)。
+   *
+   * 抽出来的理由:初始化回放与"从历史列表切过去"必须用同一份读取口径,
+   * 两份实现迟早会有一份忘记处理 403/空数据。
+   * 失败返回 null 而不抛:历史读不出来不该阻断"继续在同一会话上说话"。
+   */
+  const loadHistory = useCallback(async (sid: string): Promise<ChatMessage[] | null> => {
+    try {
+      const response = await fetch(`/api/master/chat/history?session_id=${encodeURIComponent(sid)}`)
+      const payload = (await response.json().catch(() => ({}))) as MasterHistoryReply
+      if (!response.ok || payload.code !== 0 || !payload.data) return null
+      return (payload.data.messages ?? [])
+        .map((row, index) => historyMessageToChat(row, index))
+        .filter((message): message is ChatMessage => message !== null)
+    } catch {
+      return null
+    }
+  }, [])
+
+  /**
+   * 切到某个历史会话。
+   *
+   * 流式中不切:正在跑的回答属于当前会话,切走会让它在错误的上下文里落库。
+   * 切换后立即清空画面再异步回填 —— 否则用户会先看到上一段对话停留在屏幕上。
+   */
+  const switchToSession = useCallback(
+    async (sid: string) => {
+      if (sendingRef.current) return
+      setHistoryOpen(false)
+      if (sid === sessionId) return
+      setSessionId(sid)
+      onSessionIdChange?.(sid)
+      setMessages([])
+      const restored = await loadHistory(sid)
+      setMessages(restored ?? [])
+    },
+    [loadHistory, onSessionIdChange, sessionId],
+  )
+
+  /** 新开一段总管对话:清空 session 与画面,由下一轮发送生成 master- 前缀的新 ID。 */
+  const startNewSession = useCallback(() => {
+    if (sendingRef.current) return
+    setHistoryOpen(false)
+    setSessionId(undefined)
+    onSessionIdChange?.(null)
+    setMessages([])
+  }, [onSessionIdChange])
+
+  /** 历史列表:只在抽屉打开时拉,避免每次打开面板都扫一遍会话空间。 */
+  const sessionsQuery = useQuery({
+    queryKey: ['master-chat-sessions'],
+    enabled: historyOpen,
+    staleTime: 10_000,
+    queryFn: async (): Promise<MasterSessionSummary[]> => {
+      const response = await fetch('/api/master/chat/sessions')
+      const payload = (await response.json().catch(() => ({}))) as {
+        code?: number
+        data?: { sessions?: MasterSessionSummary[] }
+      }
+      if (!response.ok || payload.code !== 0 || !payload.data) {
+        throw new Error('会话列表读取失败')
+      }
+      return payload.data.sessions ?? []
+    },
+  })
 
   useEffect(() => {
     const previous = previousInitialSessionRef.current
@@ -132,26 +291,14 @@ export function MasterChatPanel({
 
     let alive = true
     void (async () => {
-      try {
-        const response = await fetch(
-          `/api/master/chat/history?session_id=${encodeURIComponent(initialSessionId)}`,
-        )
-        const payload = (await response.json().catch(() => ({}))) as MasterHistoryReply
-        if (!alive || !response.ok || payload.code !== 0 || !payload.data) return
-        const restored = (payload.data.messages ?? [])
-          .map((row, index) => historyMessageToChat(row, index))
-          .filter((message): message is ChatMessage => message !== null)
-        if (restored.length > 0) {
-          setMessages((prev) => (prev.length > 0 ? prev : restored))
-        }
-      } catch {
-        // 历史读取失败不阻断继续对话；用户仍可在同一 session 上发下一条。
-      }
+      const restored = await loadHistory(initialSessionId)
+      if (!alive || !restored || restored.length === 0) return
+      setMessages((prev) => (prev.length > 0 ? prev : restored))
     })()
     return () => {
       alive = false
     }
-  }, [initialSessionId])
+  }, [initialSessionId, loadHistory])
 
   useEffect(() => {
     return () => abortRef.current?.abort()
@@ -171,18 +318,9 @@ export function MasterChatPanel({
       const message = content.trim()
       if (!message || sendingRef.current) return false
 
-      if (attachments && attachments.length > 0) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextMessageId('system'),
-            role: 'system',
-            content: '总管对话暂不支持附件，请直接用文字描述需求。',
-            createdAt: Date.now(),
-          },
-        ])
-        return false
-      }
+      // 附件先收下,正文在异步块里读(2026-12-04:此前这里直接拒收,用户想扔份
+      // PDF / 日志给总管看只能靠口述)。上限与 api 层同值,超出的不读、不静默。
+      const files = (attachments ?? []).slice(0, MAX_ATTACHMENTS_PER_TURN)
 
       sendingRef.current = true
       setSending(true)
@@ -191,7 +329,10 @@ export function MasterChatPanel({
         {
           id: nextMessageId('user'),
           role: 'user',
-          content: message,
+          content:
+            files.length > 0
+              ? `${message}\n\n📎 ${files.map((file) => file.name).join('、')}`
+              : message,
           createdAt: Date.now(),
         },
       ])
@@ -242,11 +383,33 @@ export function MasterChatPanel({
           })
         }
 
+        // 附件正文:先按 fileId 转 markdown,再整块走 attachment_context 上送。
+        // 不拼进 message —— message 上限 8000 字,一份 PDF 动辄数万字,拼进去只会被截掉。
+        let attachmentContext = ''
+        if (files.length > 0) {
+          const block = await readAttachmentContext(files)
+          attachmentContext = block.context
+          if (block.failures.length > 0) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: nextMessageId('system'),
+                role: 'system',
+                content: `有些附件没能读成正文:\n${block.failures
+                  .map((item) => `- ${item}`)
+                  .join('\n')}`,
+                createdAt: Date.now(),
+              },
+            ])
+          }
+        }
+
         const requestBody = JSON.stringify({
           message,
           session_id: sessionId,
           max_iterations: 6,
           master_name: masterName,
+          ...(attachmentContext ? { attachment_context: attachmentContext } : {}),
           ...(model && model !== 'auto' ? { model } : {}),
         })
 
@@ -404,7 +567,15 @@ export function MasterChatPanel({
                 ])
                 return
               }
-              // 落到下面的统一错误提示
+              // 两条通道都失败:以**回落通道**的原因为准。
+              // 流式那句"流式通道不可用（HTTP 403）"是内部降级路径的中间态,直接吐给用户
+              // 等于让人去看实现细节;回落这一步才是真正让这次发送失败的地方。
+              // (2026-12-04:此前落到下面的统一提示用的是外层 err,报的正是那句内部术语。)
+              upsertBubble(
+                `调用失败：${fallbackErr instanceof Error ? fallbackErr.message : '发送失败'}`,
+                { error: true },
+              )
+              return
             }
           }
 
@@ -422,8 +593,82 @@ export function MasterChatPanel({
     [masterName, model, nextMessageId, onSessionIdChange, sessionId],
   )
 
-  const welcomePrompts = (
-    <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
+  /**
+   * 面板顶部的一行会话工具(2026-12-04 立,对应"总管对话找不回来"这条)。
+   *
+   * 摆放口径:不用分割线,靠留白与圆角浮层区分层级 —— 本仓禁止把单边边框当分隔线。
+   * 颜色一律取 token(bg-card / text-muted-foreground / border-stroke-default),
+   * 不写死 hex,暗色主题下与其余界面同源。
+   */
+  const sessionBar = (
+    <div className="flex items-center justify-between gap-2 px-3 pt-2">
+      <div className="relative">
+        {historyOpen ? (
+          <div
+            className="fixed inset-0 z-40"
+            aria-hidden
+            onClick={() => setHistoryOpen(false)}
+          />
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setHistoryOpen((open) => !open)}
+          aria-expanded={historyOpen}
+          className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <History className="h-3.5 w-3.5" aria-hidden />
+          <span>历史对话</span>
+        </button>
+        {historyOpen ? (
+          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-card p-1 shadow-lg">
+            {sessionsQuery.isPending ? (
+              <p className="px-3 py-6 text-center text-xs text-muted-foreground">正在读取…</p>
+            ) : sessionsQuery.isError ? (
+              <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+                会话列表读取失败，稍后再试。
+              </p>
+            ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
+              <p className="px-3 py-6 text-center text-xs leading-5 text-muted-foreground">
+                还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
+              </p>
+            ) : (
+              <ul className="space-y-0.5">
+                {(sessionsQuery.data ?? []).map((item) => (
+                  <li key={item.session_id}>
+                    <button
+                      type="button"
+                      onClick={() => void switchToSession(item.session_id)}
+                      className={`w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted ${
+                        item.session_id === sessionId ? 'bg-muted' : ''
+                      }`}
+                    >
+                      <span className="block truncate text-xs font-medium text-foreground">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className="truncate">{item.last_message}</span>
+                        <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        onClick={startNewSession}
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden />
+        <span>新对话</span>
+      </button>
+    </div>
+  )
+
+  const welcomePrompts = (    <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
       <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
     </div>
@@ -433,7 +678,7 @@ export function MasterChatPanel({
     <ChatPaneProvider paneId={MASTER_CHAT_PANE_ID}>
       <ChatStreamPanel
         data-testid="master-chat-panel"
-        className="flex-1 bg-white"
+        className="flex-1 bg-master-surface"
         messages={messages}
         isStreaming={sending}
         onSend={sendMessage}
@@ -441,6 +686,7 @@ export function MasterChatPanel({
         placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
         model={model}
         onModelChange={setModel}
+        messageListBefore={sessionBar}
         messageListProps={{
           emptyTitle: `嗨，我是${masterName}！`,
           emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',

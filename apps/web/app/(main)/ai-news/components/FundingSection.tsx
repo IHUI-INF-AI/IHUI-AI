@@ -78,7 +78,9 @@ export function FundingSection({ items }: Props) {
         <EmptyState
           icon={<TrendingUp className="h-6 w-6" />}
           message={t('funding.empty')}
-          action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.funding_empty' }} />}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.funding_empty' }} />
+          }
         />
       </section>
     )

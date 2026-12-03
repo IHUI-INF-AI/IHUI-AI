@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Maximize2, Minimize2, PictureInPicture2, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -80,22 +80,6 @@ function dockTabsEqual(a: DockedBrowserTab[], b: DockedBrowserTab[]): boolean {
  * - 新:absolute inset-0 覆盖 GlobalShell work-area 的 children 区域(替换展示,非独立窗口)
  *   用户规则:"不允许额外出来一个窗口,所有内容必须在工作内容展示区内展示"
  */
-
-/**
- * 停靠标签的显示名(2026-12-03):原生层还没上报网页标题时,t.title 为空或干脆等于 url,
- * 直接把 `https://www.baidu.com/` 摆在标签条上又长又糙。退化顺序:
- * 真标题 → 域名(去掉 www.) → 原始 url。
- */
-function dockTabLabel(t: { title?: string; url: string }): string {
-  const title = t.title?.trim()
-  if (title && title !== t.url && !title.startsWith('http')) return title
-  try {
-    return new URL(t.url).hostname.replace(/^www\./, '') || t.url
-  } catch {
-    return t.url
-  }
-}
-
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
@@ -466,17 +450,6 @@ export function WebWorkPanel() {
     void runDockAction(dockedBrowserPopout)
   }, [isDockedMode, runDockAction])
 
-  // 工作区三态(2026-12-03 用户要求「全屏」「悬浮」可用):
-  // dock = 停在主界面工作区内 / full = 铺满整窗 / float = 浮在右下。
-  // 三态共用同一棵 DOM,只换外层定位 —— 原生子窗按 dockHost 的矩形跟随,不需要第二条通道。
-  const [panelLayout, setPanelLayout] = React.useState<'dock' | 'full' | 'float'>('dock')
-  const panelLayoutClass = React.useMemo(() => {
-    if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
-    if (panelLayout === 'float')
-      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg'
-    return 'absolute inset-x-0 top-0 bottom-2 z-[1000] rounded-xl bg-shell-panel'
-  }, [panelLayout])
-
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑
   // 原因:WebWorkPanel 从右列独立面板改为 absolute inset-0 覆盖 work-area children,
   // 不再需要固定宽度 + resize handle + 空间不足自动关闭(由父容器 work-area 控制宽度)
@@ -623,85 +596,6 @@ export function WebWorkPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- next-intl 4.13.4 的 t 每次渲染换新引用(实测 same=false),补进依赖会让本 effect 每渲染重跑
     [tabs],
   )
-
-  // 停靠档的原生标签条(单独一排,经 WorkPanel 的 topSlot 渲染在工具条之上):
-  // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
-  const dockTabStrip = isDockedMode ? (
-    <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1">
-      {dockTabs.map((t) => (
-        <div
-          key={t.id}
-          className={
-            t.active
-              ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
-              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60'
-          }
-        >
-          <Tooltip content={t.title || t.url}>
-            <button
-              type="button"
-              onClick={() => handleDockTabSelect(t.id)}
-              className="min-w-0 flex-1 truncate text-left"
-            >
-              {dockTabLabel(t)}
-            </button>
-          </Tooltip>
-          <button
-            type="button"
-            aria-label={workPanelLabels.closeTab}
-            onClick={() => handleDockTabClose(t.id)}
-            className="shrink-0 rounded p-0.5 hover:bg-muted"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        aria-label={workPanelLabels.newTab}
-        onClick={handleDockTabNew}
-        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
-      >
-        <Plus className="h-3.5 w-3.5" />
-      </button>
-      <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
-        <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
-          <button
-            type="button"
-            aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
-            aria-pressed={panelLayout === 'float'}
-            onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
-            className={
-              panelLayout === 'float'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-background/60'
-            }
-          >
-            <PictureInPicture2 className="h-3.5 w-3.5" />
-          </button>
-        </Tooltip>
-        <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
-          <button
-            type="button"
-            aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
-            aria-pressed={panelLayout === 'full'}
-            onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
-            className={
-              panelLayout === 'full'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-background/60'
-            }
-          >
-            {panelLayout === 'full' ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </Tooltip>
-      </div>
-    </div>
-  ) : null
 
   const handleOpenExternal = React.useCallback(() => {
     // 2026-10-24 用户规则:独立窗口只能由停靠浏览器工具条上的「切换为独立窗口」
@@ -901,7 +795,7 @@ export function WebWorkPanel() {
     <div
       ref={panelRef}
       onKeyDown={handlePanelKeyDown}
-      className={panelLayoutClass}
+      className="absolute inset-x-0 top-0 bottom-2 z-30 rounded-xl bg-shell-panel"
       data-testid="web-work-panel"
     >
       <WorkPanel
@@ -937,8 +831,7 @@ export function WebWorkPanel() {
         canForward={isDockedMode ? true : canForward}
         isLoading={isLoading}
         isSecure={url.startsWith('https://')}
-        topSlot={dockTabStrip}
-        tabs={isDockedMode ? [] : uiTabs}
+        tabs={uiTabs}
         activeTabId={activeTabId}
         onTabChange={setActiveTab}
         onTabClose={closeTab}
@@ -973,9 +866,52 @@ export function WebWorkPanel() {
             labels={webViewFrameLabels}
           />
         ) : isDockedMode ? (
-          /* 停靠浏览器:真正的页面由桌面端把原生 webview 按 `[data-ihui-dock-host]`
-             的屏幕矩形铺在上面,这里只留宿位。标签条已上移到 topSlot(全面板只有一排)。 */
-          <div data-ihui-dock-host className="h-full w-full" />
+          /* 停靠浏览器(2026-10-24):标签栏 + 宿位。真正的页面由桌面端把原生
+             webview 按 `[data-ihui-dock-host]` 的屏幕矩形铺在上面 —— 我们只上
+             报坐标系,渲染与输入全部发生在原生层。
+             多标签(2026-10-24 用户要求):原生侧一个标签一个子 webview,
+             这里的标签栏与独立窗口同语义(点击切换 / X 关闭 / + 新建)。 */
+          <div className="flex h-full w-full flex-col">
+            <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1">
+              {dockTabs.map((t) => (
+                <div
+                  key={t.id}
+                  className={
+                    t.active
+                      ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
+                      : 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60'
+                  }
+                >
+                  <Tooltip content={t.title || t.url}>
+                    <button
+                      type="button"
+                      onClick={() => handleDockTabSelect(t.id)}
+                      className="min-w-0 flex-1 truncate text-left"
+                    >
+                      {t.title || t.url}
+                    </button>
+                  </Tooltip>
+                  <button
+                    type="button"
+                    aria-label={workPanelLabels.closeTab}
+                    onClick={() => handleDockTabClose(t.id)}
+                    className="shrink-0 rounded p-0.5 hover:bg-muted"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                aria-label={workPanelLabels.newTab}
+                onClick={handleDockTabNew}
+                className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div data-ihui-dock-host className="min-h-0 w-full flex-1" />
+          </div>
         ) : isPipWallMode && activeTab?.state.pipSessions ? (
           <PipWall
             sessions={activeTab.state.pipSessions}

@@ -8,24 +8,18 @@
    原因:Tailwind v4 的 CSS @import 解析器不跟随 pnpm 软链,裸包名 katex/dist/katex.min.css
    在生产构建报 "Can't resolve"。改为在 app/layout.tsx 用 JS `import 'katex/dist/katex.min.css'`,
    走 Turbopack/webpack 打包器解析(可靠跟随软链 + exports),渲染数学公式样式一致生效。 */
-@import 'tailwindcss';
+/* 2026-12-03 根治 postcss/Tailwind 构建死锁:
+   不再让 Tailwind v4 自动扫描整个 apps/web。自动扫描会把 .next-blue/.next-green/
+   .next-rollback/.next-staging、public 产物和历史 Turbopack 缓存一起当源码,其中
+   .sst/.meta 含裸 0x1A 字节,导致 postcss worker 解析爆炸/卡死(实测 >10 分钟无输出)。
+   改用 source(none) 关闭自动发现,只显式登记真实源码目录,构建面固定、换机一致。 */
+@import 'tailwindcss' source(none);
 @plugin '@tailwindcss/typography';
 @plugin 'tailwindcss-animate';
-@source '../../../packages/ui-react/src';
-/* 2026-10-30 修复 CSS 解析失败(Delim('\u{1a}')):把构建产物目录从 Tailwind v4 的
-   内容扫描面里摘掉。自动扫描按 .gitignore 裁剪,而蓝绿/回滚目录(.next-blue/.next-green/
-   .next-rollback)此前没被忽略 ⇒ 它们被当源码扫描。实测:在 .next-blue 里放一个探针
-   组件,其类名会出现在生成的 CSS 里;旧产物里还留着源码已删除的类名(部署失败那版
-   CSS 中的 max-[767px]:left-3 在全仓源码与现存产物里都找不到,只可能来自被扫到的历史
-   构建产物);这些目录里的 Turbopack 持久缓存 .sst/.meta 携带裸 0x1A 字节,是整棵
-   apps/web 里唯一存在 0x1A 的地方 —— 一旦被扫进 CSS 就是 Delim 解析失败。
-   这里显式排除(不依赖 .gitignore,净面检出/换机同样成立),扫描面收敛到真源码。 */
-@source not '../.next-blue';
-@source not '../.next-green';
-@source not '../.next-rollback';
-@source not '../.rollback';
-@source not '../out';
-@source not '../tmp';
+@source './**/*.{ts,tsx,mdx}';
+@source '../src/**/*.{ts,tsx,mdx}';
+@source '../../../packages/ui-react/src/**/*.{ts,tsx}';
+@source '../../../packages/app/src/**/*.{ts,tsx}';
 @import '../src/styles/animations.css';
 @import '../src/styles/transitions.css';
 @import '../src/styles/theme-presets.css';
@@ -224,7 +218,7 @@
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
 @font-face {
   font-family: 'HarmonyOS Sans SC';
-  font-weight: 600 800;
+  font-weight: 600 700;
   font-style: normal;
   font-display: swap;
   src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
@@ -397,23 +391,28 @@
   animation-timing-function: cubic-bezier(0.7, 0, 1, 1);
 }
 
-/* 顶栏内容左偏移(2026-08-01 立;2026-12-03 全线归零):
-   MainShell 外层 pl=var(--topbar-content-left),本意是让工作区卡片左边缘对齐顶栏搜索按钮。
+/* 顶栏内容左偏移(2026-08-01 立,根治移动端搜索按钮与工作区卡片 46px 错位):
+   移动端(<640px):GlobalTopBar 内层 flex 第 0 个元素是移动端汉堡按钮(mobileMenu),
+     占 ml-1.5(6px) + w-9(36px) + gap-1(4px) = 46px,把搜索按钮挤到 left=46px。
+     MainShell 工作区卡片无 pl 紧贴 left=0,与搜索按钮错位 46px。
+   桌面端(≥640px):汉堡按钮 min-[640px]:hidden 隐藏(2026-09-07 从 1024 下调到 768,
+     2026-10-11 再下调到 640 —— Trae 内置浏览器 ~718px 窄面板曾落在 <768 区间被整条隐藏侧栏):
+     640-1023px 侧边栏常驻 60px 图标条,汉堡按钮纯多余,且曾把工作区卡片 pl 撑到 46px,
+     造成 AI 面板与工作区之间 ~52px 大空隙),搜索按钮紧贴 left=0,偏移 0。
+   MainShell 外层 pl=var(--topbar-content-left) 让工作区卡片对齐搜索按钮 left。
 
-   历史:手机(<640px)侧栏曾整条隐藏,顶栏汉堡是唯一导航入口,占 ml-1.5+w-9+gap-1=46px,
-   把搜索按钮挤到 left=46,卡片跟着缩 46 对齐。但 2026-11-29 起手机侧栏改为常驻 60px 图标条
-   (不再隐藏),汉堡仍在顶栏第一格 —— 于是侧栏 60 + 偏移 46 = 卡片从 106 才开始,左侧多出
-   一条 46px 的竖向空白(2026-12-03 用户实报"按钮右侧空那么大一条")。
-   同一形态在 640-1023px 早已判定为"汉堡纯多余 + 46px 大空隙"并归零,手机档属于漏网。
-
-   结论:三档一律 0。卡片左边缘 = 侧栏右边缘(60px),横向空间全给内容。
-   搜索按钮仍在 106 位置(顶栏自己那排按钮的排布,与内容卡片不强求对齐)。
-
-   ⚠️ 此处 :root 定义仅作 SSR 首屏 fallback(JS 未执行时)。JS 执行后 GlobalTopBar 的
-   ResizeObserver 会把测量值写回同名变量;它在 <640px 时按 0 写(见 GlobalTopBar.tsx
-   measure 内的窄视口分支),与本文件口径一致。 */
+   ⚠️ 此处 :root + @media 定义仅作 SSR 首屏 fallback(JS 未执行时防错位)。
+   JS 执行后,GlobalTopBar 的 ResizeObserver 会动态测量搜索按钮实际 left,
+   用 document.documentElement.style.setProperty('--topbar-content-left', ...) 覆盖
+   (inline style 优先级 > stylesheet)。工作区卡片自动跟随 mobileMenu 样式变化,
+   无需手动同步本文件。详见 GlobalTopBar.tsx useEffect 注释。 */
 :root {
-  --topbar-content-left: 0px;
+  --topbar-content-left: calc(0.375rem + 2.25rem + 0.25rem);
+}
+@media (min-width: 640px) {
+  :root {
+    --topbar-content-left: 0px;
+  }
 }
 
 /* 全站默认描边色(Tailwind v4 preflight 只给 `border: 0 solid`,不给颜色;删掉这条
@@ -488,30 +487,6 @@ html[data-reduce-motion='true'] *::after {
   animation-iteration-count: 1 !important; /* -- ihui-allow-important: 同上,单次迭代才能让 0.01ms 的时长真正生效 */
   transition-duration: 0.01ms !important; /* -- ihui-allow-important: 同上,过渡同样需要压过组件自带动效 */
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
-}
-
-html[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 45%);
-  --color-input: hsl(0 0% 50%);
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 65%);
-  --color-input: hsl(0 0% 60%);
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 html[data-link-underline='true'] a {
@@ -654,6 +629,82 @@ html[data-custom-theme='true'] {
   );
   --color-sidebar-item-hover-bg: var(--custom-light-card);
   --color-shell-panel: var(--custom-light-card);
+  /* 2026-12-03 补齐皮肤覆盖(门 329):描边/文字层级/选中/链接/容器底整族跟随皮肤,
+   * 此前漏在皮肤外,换肤后仍是中性灰,观感是"半套换肤"。派生一律 color-mix 自六键色板。 */
+  --color-text-medium: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 72%,
+    var(--custom-light-muted)
+  );
+  --color-text-tertiary: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 45%,
+    var(--custom-light-muted)
+  );
+  --color-border-medium: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 30%,
+    var(--custom-light-border)
+  );
+  --color-stroke-default: var(--custom-light-border);
+  --color-stroke-field: var(--custom-light-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 10%,
+    var(--custom-light-border)
+  );
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 55%,
+    var(--custom-light-border)
+  );
+  --color-stroke-focus: var(--custom-light-primary);
+  --color-stroke-selected: var(--custom-light-primary);
+  --color-selection: var(--custom-light-primary);
+  --color-selection-foreground: var(--custom-light-primary-foreground);
+  --color-link: var(--custom-light-primary);
+  --color-link-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 12%,
+    var(--custom-light-background)
+  );
+  --color-ring: var(--custom-light-primary);
+  --color-glass-bg: color-mix(
+    in srgb,
+    var(--custom-light-card) 82%,
+    var(--custom-light-background)
+  );
+  --color-chrome: var(--custom-light-muted);
+  --color-screen-canvas: var(--custom-light-background);
+  --color-muted-soft: color-mix(
+    in srgb,
+    var(--custom-light-muted) 60%,
+    var(--custom-light-background)
+  );
+  --color-tag-inactive-bg: var(--custom-light-muted);
+  --color-track-active-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 18%,
+    var(--custom-light-muted)
+  );
+  --color-float-indicator-bg: var(--custom-light-card);
+  --color-pinned-tag-bg: color-mix(
+    in srgb,
+    var(--custom-light-primary) 12%,
+    var(--custom-light-muted)
+  );
+  --color-streamed-container-bg: color-mix(
+    in srgb,
+    var(--custom-light-muted) 50%,
+    var(--custom-light-card)
+  );
+  --color-streamed-container-bg-hover: color-mix(
+    in srgb,
+    var(--custom-light-muted) 70%,
+    var(--custom-light-card)
+  );
+  --color-cta: var(--custom-light-primary);
+  --color-cta-foreground: var(--custom-light-primary-foreground);
 }
 
 html.dark[data-custom-theme='true'] {
@@ -702,6 +753,103 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
+  /* 暗档与亮档逐键同集(门 329 V4):任何一侧漏配 = 切明暗时半套换肤。 */
+  --color-text-medium: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 72%,
+    var(--custom-dark-muted)
+  );
+  --color-text-tertiary: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 45%,
+    var(--custom-dark-muted)
+  );
+  --color-border-medium: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 30%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-default: var(--custom-dark-border);
+  --color-stroke-field: var(--custom-dark-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 10%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 55%,
+    var(--custom-dark-border)
+  );
+  --color-stroke-focus: var(--custom-dark-primary);
+  --color-stroke-selected: var(--custom-dark-primary);
+  --color-selection: var(--custom-dark-primary);
+  --color-selection-foreground: var(--custom-dark-primary-foreground);
+  --color-link: var(--custom-dark-primary);
+  --color-link-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 12%,
+    var(--custom-dark-background)
+  );
+  --color-ring: var(--custom-dark-primary);
+  --color-glass-bg: color-mix(in srgb, var(--custom-dark-card) 82%, var(--custom-dark-background));
+  --color-chrome: var(--custom-dark-muted);
+  --color-screen-canvas: var(--custom-dark-background);
+  --color-muted-soft: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 60%,
+    var(--custom-dark-background)
+  );
+  --color-tag-inactive-bg: var(--custom-dark-muted);
+  --color-track-active-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 18%,
+    var(--custom-dark-muted)
+  );
+  --color-float-indicator-bg: var(--custom-dark-card);
+  --color-pinned-tag-bg: color-mix(
+    in srgb,
+    var(--custom-dark-primary) 12%,
+    var(--custom-dark-muted)
+  );
+  --color-streamed-container-bg: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 50%,
+    var(--custom-dark-card)
+  );
+  --color-streamed-container-bg-hover: color-mix(
+    in srgb,
+    var(--custom-dark-muted) 70%,
+    var(--custom-dark-card)
+  );
+  --color-cta: var(--custom-dark-primary);
+  --color-cta-foreground: var(--custom-dark-primary-foreground);
+}
+
+/* 高对比档必须排在皮肤段之后(门 329 V2):同特异度后写者胜,顺序即优先级。
+ * 反之皮肤会以同等特异度覆盖掉可读性补偿,观感让位于对比度。 */
+html[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 45%);
+  --color-input: hsl(0 0% 50%);
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-field: hsl(0 0% 50%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 65%);
+  --color-input: hsl(0 0% 60%);
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-field: hsl(0 0% 60%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
@@ -1374,13 +1522,6 @@ iframe::-webkit-scrollbar {
   /* 隐藏导航项文字 span(只显示图标),覆盖 collapsed=false 时的展开态文字 */
   aside[data-viewport-collapsed='true'] nav a > span:not([class*='sr-only']),
   aside[data-viewport-collapsed='true'] nav button > span:not([class*='sr-only']) {
-    display: none;
-  }
-  /* 2026-12-03 补漏(用户反馈"图标态还显示被裁切的字"):上一条只管 nav 内部,
-     而 footer 的侧栏登录按钮在 nav 之外,首帧(isNarrowViewport 尚未水合)渲染出
-     「登录」两字后被 60px 宽裁成半截。凡打了 data-sidebar-collapsed-hide 的文字
-     一律在折叠档隐藏 —— 新增 footer/header 里的文字也自动纳入,不再按容器逐个补选择器。 */
-  aside[data-viewport-collapsed='true'] [data-sidebar-collapsed-hide] {
     display: none;
   }
   /* 折叠态导航项强制居中 + 正方形(覆盖展开态的 w-full + flex-row) */
@@ -2599,13 +2740,13 @@ html.dark .ink-scenery__grain {
   padding: 3px 2px;
   writing-mode: vertical-rl;
   font-family: var(--font-ink-serif);
-  font-size: var(--text-label);
+  font-size: 12px;
   line-height: 1.05;
   letter-spacing: 2px;
   text-align: center;
   color: var(--ink-vermilion);
   border: 1.5px solid color-mix(in srgb, var(--ink-vermilion) 48%, transparent);
-  border-radius: var(--radius-xs);
+  border-radius: 3px;
   transform: rotate(-3deg);
   opacity: 0.45;
 }
@@ -2622,7 +2763,7 @@ html[data-skin='ink'] .ihui-brand-slogan__accent,
 html[data-skin='ink'] .ihui-brand-slogan__accent-a,
 html[data-skin='ink'] .ihui-brand-slogan__accent-i {
   font-family: var(--font-ink-serif);
-  font-weight: var(--font-weight-medium);
+  font-weight: 500;
   line-height: 1.04;
   letter-spacing: 0.06em;
   color: var(--ink-ink);
@@ -2640,13 +2781,13 @@ html[data-skin='ink'] h1.font-edix {
 /* 标题层级走衬线;正文仍用用户的字体设置,不粗暴整站换字 */
 html[data-skin='ink'] :is(h2, h3, h4) {
   font-family: var(--font-ink-serif);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
 html[data-skin='ink'] p.text-base.font-medium {
   font-family: var(--font-ink-serif);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
@@ -2728,10 +2869,10 @@ html.dark .ink-scenery__map {
 /* 侧栏选中:整块黑底 → 书签式(2px 朱砂竖条 + 7% 朱底 + 墨字) */
 html[data-skin='ink'] nav a.bg-cta {
   position: relative;
-  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent) !important;
-  color: var(--ink-ink) !important;
-  border-radius: var(--radius-xs);
-  font-weight: var(--font-weight-semibold);
+  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent);
+  color: var(--ink-ink);
+  border-radius: 3px;
+  font-weight: 600;
 }
 
 html[data-skin='ink'] nav a.bg-cta::before {
@@ -2746,40 +2887,40 @@ html[data-skin='ink'] nav a.bg-cta::before {
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta {
-  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent) !important;
-  color: var(--ink-ink) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
+  color: var(--ink-ink);
 }
 
 /* 选中项 hover 仍是书签,不能被主按钮的 hover 规则抢走 */
 html[data-skin='ink'] nav a.bg-cta:hover {
-  background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent) !important;
-  color: var(--ink-ink) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent);
+  color: var(--ink-ink);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 16%, transparent);
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta:hover {
-  background: color-mix(in srgb, var(--ink-vermilion) 16%, transparent) !important;
+  background: color-mix(in srgb, var(--ink-vermilion) 16%, transparent);
 }
 
 /* 输入框:白卡 → 宣纸卷(1px 墨边 + 纸边高光 + 底部压痕);聚焦时朱砂细边（内阴影豁免） */
 html[data-skin='ink'] .ai-input-shell {
-  border-radius: var(--radius-xs) !important;
-  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent) !important;
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent),
     0 1px 0 color-mix(in srgb, var(--ink-ink) 8%, transparent);
 }
 
 html[data-skin='ink'] .ai-input-shell:focus-within {
-  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
 }
 
 /* 主按钮:纯黑方块 → 墨锭(松烟墨 + 3px 方切 + 内高光;hover 出朱砂细边)（内阴影豁免） */
 html[data-skin='ink'] button.bg-cta,
 html[data-skin='ink'] a.bg-cta {
-  background-color: #202623 !important;
-  border-radius: var(--radius-xs) !important;
+  background-color: #202623;
+  border-radius: 3px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 8%, transparent);
   transition:
     background-color 0.18s ease,
@@ -2788,7 +2929,7 @@ html[data-skin='ink'] a.bg-cta {
 
 html[data-skin='ink'] button.bg-cta:hover,
 html[data-skin='ink'] a.bg-cta:hover {
-  background-color: #2a322f !important;
+  background-color: #2a322f;
   /* 豁免类别: hover 内高光与压痕效果(非层级投影) */
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--ink-vermilion) 55%, transparent),
@@ -2798,13 +2939,13 @@ html[data-skin='ink'] a.bg-cta:hover {
 html.dark[data-skin='ink'] button.bg-cta,
 html.dark[data-skin='ink'] a.bg-cta {
   /* 暗档的墨块会和面板糊成一片 —— 主 CTA 改用朱砂压暗,回到「朱砂点题」 */
-  background-color: #9a4136 !important;
-  color: #fcfaf2 !important;
+  background-color: #9a4136;
+  color: #fcfaf2;
 }
 
 html.dark[data-skin='ink'] button.bg-cta:hover,
 html.dark[data-skin='ink'] a.bg-cta:hover {
-  background-color: #a8473a !important;
+  background-color: #a8473a;
   /* 豁免类别: 暗档 hover 内高光与压痕效果(非层级投影) */
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fcfaf2 18%, transparent),
@@ -2821,12 +2962,12 @@ html[data-skin='ink'] a.bg-cta:active {
 
 /* 登录等 `bg-foreground` 按钮:同走墨锭形制,不要一页两种黑块 */
 html[data-skin='ink'] button.bg-foreground {
-  background-color: #202623 !important;
-  border-radius: var(--radius-xs) !important;
+  background-color: #202623;
+  border-radius: 3px;
 }
 
 html.dark[data-skin='ink'] button.bg-foreground {
-  background-color: #232b2e !important;
+  background-color: #232b2e;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-ink) 22%, transparent);
 }
 
@@ -2864,7 +3005,7 @@ html[data-skin='ink'] ::-webkit-scrollbar {
 
 html[data-skin='ink'] ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--ink-ink) 22%, transparent);
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 html[data-skin='ink'] ::-webkit-scrollbar-thumb:hover {

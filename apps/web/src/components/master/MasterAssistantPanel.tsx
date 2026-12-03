@@ -113,7 +113,7 @@ export function MasterAssistantPanel() {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-1 flex-col bg-white" data-testid="master-assistant-panel">
+    <section className="flex h-full min-h-0 flex-1 flex-col bg-master-surface" data-testid="master-assistant-panel">
       <MasterIdentityHeader
         name={masterName}
         maxLength={maxLength}
@@ -125,7 +125,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master"
           data-testid="master-open-artifacts"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-master-surface hover:text-[#2c2823]"
         >
           <PackageOpen className="h-3.5 w-3.5" />
           当前对话产物
@@ -133,7 +133,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/agents"
           data-testid="master-open-agents"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-master-surface hover:text-[#2c2823]"
         >
           <Users className="h-3.5 w-3.5" />
           我的智能体
@@ -141,7 +141,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/tasks"
           data-testid="master-open-tasks"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-master-surface hover:text-[#2c2823]"
         >
           <ListTodo className="h-3.5 w-3.5" />
           我的任务
@@ -149,7 +149,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/approvals"
           data-testid="master-open-approvals"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-master-surface hover:text-[#2c2823]"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           待你确认

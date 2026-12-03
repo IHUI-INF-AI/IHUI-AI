@@ -14,11 +14,6 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { ModelsSection } from '@/components/status/models-section'
 
 export const revalidate = 60
-// 2026-12-03:状态页改为按请求渲染,不参与构建期静态生成。
-// 实测:本页 revalidate=60 ⇒ next build 会强制预渲染一次,而它要打三个后端接口;
-// 机器负载高时单页渲染被 Next 判超 60s(连试 3 次全超时),整次构建作废、线上不敢切换。
-// 状态页本就是"看当下"的页面,ISR 缓存没有价值;改成动态渲染后构建不再依赖后端可用性。
-export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: '系统状态 — IHUI AI',
@@ -171,14 +166,7 @@ export function parseIncidents(d: unknown): IncidentsPayload | null {
 async function fetchJson<T>(url: string, parse: (d: unknown) => T | null): Promise<T | null> {
   // 2026-09-09 0-5-f 豁免确认:RSC 服务端数据获取(无浏览器鉴权上下文),
   // 依赖 Next.js next:{revalidate:60} 数据缓存语义;fetchApi 为客户端传输层设计。
-  // 2026-12-03:补 5s 硬超时。本页 revalidate=60,构建期会强制预渲染一次,
-  // 而下面三个 fetch 原先无超时 —— 后端一慢就把 next build 拖过 60s 上限直接判死
-  // (实测 /status 连试 3 次全超时、整次构建作废)。超时走 getStatus 的 catch 降级为
-  // 「状态获取失败」卡片,不写缓存,下个请求自动重试。
-  const res = await fetch(url, {
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(5000),
-  })
+  const res = await fetch(url, { next: { revalidate: 60 } })
   if (!res.ok) return null
   const raw: unknown = await res.json()
   if (!isRecord(raw) || raw.code !== 0) return null

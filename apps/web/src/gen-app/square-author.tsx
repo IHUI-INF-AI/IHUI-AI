@@ -9,7 +9,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Heart, Loader2, UserRound } from 'lucide-react'
+import { ArrowLeft, Heart, Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { getSquareAuthor, toggleFavorite } from './client'
@@ -140,18 +140,9 @@ export function AppSquareAuthorPage() {
       ) : data ? (
         <>
           <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6">
-            {data.user.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.user.avatar}
-                alt={data.user.name || '应用作者头像'}
-                className="h-16 w-16 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                <UserRound className="h-8 w-8" />
-              </div>
-            )}
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 text-heading font-bold text-white">
+              {(data.user.name || 'A').slice(0, 1)}
+            </div>
             <div>
               <h1 className="text-heading font-bold text-slate-900">
                 {data.user.name || '应用作者'}

@@ -7401,6 +7401,23 @@ async def _tool_agent_control(
                 "action": action,
                 "category": category,
                 "result": data,
+            # 端侧结构化错误码抬到顶层(2026-12-04):USER_TAKEOVER / AWAITING_USER /
+            # ELEMENT_NOT_FOUND / ELEMENT_DISABLED / NOT_AN_INPUT / SCRIPT_ERROR 是
+            # 「下一步该怎么走」的指令,不是普通失败。埋在 result.data.errorCode 里,
+            # 模型会当 EXECUTION_FAILED 反复重试 —— SPA 上元素还没渲染就点,最典型。
+            if not result["ok"]:
+                code = data.get("errorCode")
+                if isinstance(code, str) and code:
+                    result["errorCode"] = code
+                if not result.get("error"):
+                    msg = data.get("error")
+                    if isinstance(msg, str) and msg:
+                        result["error"] = msg
+                inner = data.get("data") if isinstance(data, dict) else None
+                if isinstance(inner, dict):
+                    ctrl = inner.get("control")
+                    if isinstance(ctrl, dict):
+                        result["control"] = ctrl
             }
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。

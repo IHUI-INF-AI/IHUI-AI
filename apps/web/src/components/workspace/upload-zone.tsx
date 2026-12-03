@@ -102,6 +102,7 @@ export function UploadZone({
         type="file"
         multiple
         className="hidden"
+        data-testid="workspace-upload-input"
         onChange={(e) => {
           handleSelected(e.target.files)
           // 允许重复选择同名文件

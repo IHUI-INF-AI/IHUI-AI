@@ -76,9 +76,9 @@ AI 工具 desktop_browser
 |---|---|---|---|
 | state | — | `window{open,url,tabs,active}`, `page{url,title,readyState,viewport}` | 先看这个 |
 | navigate | `url` | `window` | 仅 http/https(`is_browsable_url` 单源) |
-| click | `selector` | `tag,text,rect,url` | scrollIntoView + pointer/mouse 事件 + `el.click()` |
-| type | `selector,text,clear` | `value` | 原生 setter + input/change,兼容 React 受控组件 |
-| extract_dom | `selector,attributes,maxNodes` | `count,nodes[]` | 只回可见节点;`text`/`value` 是特殊属性名 |
+| click | `selector` | `tag,text,rect,url,sensitive` | scrollIntoView + pointer/mouse 事件 + `el.click()`;`text` 对敏感字段脱敏 |
+| type | `selector,text,clear` | `value`(敏感字段回 `••••`),`sensitive` | 原生 setter + 先清 React `_valueTracker` + input/change |
+| extract_dom | `selector,attributes,maxNodes` | `count,nodes[]` | 只回可见节点;`text`/`value` 是特殊属性名,`value` 对敏感字段脱敏 |
 | scroll | `direction,amount,selector` | `scrollX/Y` | 默认 window,可指定容器 |
 | wait_for_element | `selector,waitMs` | `found,visible` | 端侧每 300ms 探一次,封顶 25s;整单超时至少比 `waitMs` 多 5s |
 | screenshot | — | `screenshot(base64 PNG),width,height` | 走 WebView2 内部抓帧(`CapturePreview`),窗口在后台/被遮挡也能拍,不抢焦点;抓帧失败才回落屏幕抓取 |

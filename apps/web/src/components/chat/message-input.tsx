@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { SlashCommandPalette } from '@/components/ai/slash-command-palette'
 import { VoiceToolbar } from './voice-toolbar'
-import { RealtimeVoiceButton } from './realtime-voice-button'
 import { VoiceCompanion } from './voice-companion'
 import { VoiceNote } from './voice-note'
 import { readHandsFree } from '@/components/chat/voice-stream-speaker'
@@ -271,7 +270,7 @@ interface MessageInputProps {
   model: string
   /** 2026-12-02:第二参带通道(platform|pool),宿主 setModel 原样落 store;
    *  不接第二参的旧宿主行为不变。 */
-  onModelChange: (model: string, channel?: 'platform' | 'pool') => void
+  onModelChange: (model: string, channel?: 'platform' | 'pool', poolScope?: 'personal' | 'ops') => void
   modelLabel: string
   /** auto 模式下当前对话实际使用的模型(宿主传入),模型按钮据此显示真实模型名 */
   autoResolvedModel?: string
@@ -1797,9 +1796,6 @@ export function MessageInput({
                   与 Stop 并列(时间敏感动作必须 1 击可达);空闲仍只有发送一枚。 */}
               <div className="ai-input-toolbar-right flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
                 <div className="ai-input-toolbar-actions flex min-w-0 flex-wrap items-center justify-end gap-1">
-                  {/* 实时语音对话(2026-12-03):一击直达,与「+ 菜单」的抽屉生命周期解耦。
-                      原路要 4 击且藏在条件挂载的抽屉里,说到一半鼠标移开就断线。 */}
-                  <RealtimeVoiceButton disabled={isStreaming} />
                   {/* 模型选择器 + 顶部推理强度卡片(2026-11-20 用户定档):D130 第三轴由弹层
                     **底栏**上移到弹层**顶部**,样式为"模型名 + 当前档位 + 紫色滑轨"一枚卡片。
                     D130 守门判据要求 <ReasoningEffortInputAxis model={model} 挂载行留在本文件,

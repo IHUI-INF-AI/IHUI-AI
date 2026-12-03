@@ -58,7 +58,9 @@ export function HotRanking({ items, sources }: Props) {
         <EmptyState
           icon={<Flame className="h-6 w-6" />}
           message={t('hotRanking.empty')}
-          action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.hot_empty' }} />}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.hot_empty' }} />
+          }
         />
       </section>
     )

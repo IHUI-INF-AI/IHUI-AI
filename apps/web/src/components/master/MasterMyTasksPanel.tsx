@@ -31,6 +31,10 @@ import {
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import { isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
+const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
 
 interface AgentRunView {
   id: string
@@ -650,14 +654,14 @@ export function MasterMyTasksPanel({
                 onChange={(event) => setTaskQuery(event.target.value)}
                 placeholder="搜索任务"
                 aria-label="搜索任务"
-                className="h-8 w-[170px] rounded-md border border-[#ded8ce] bg-white pl-7 pr-2 text-[11px] text-[#4f493f] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
+                className="h-8 w-[170px] rounded-md border border-[#ded8ce] bg-master-surface pl-7 pr-2 text-[11px] text-[#4f493f] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
               />
             </label>
             <button
               type="button"
               onClick={() => void load(false)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-master-surface px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新
@@ -852,8 +856,10 @@ function ClearTaskGroupDialog({
     const focusables = () =>
       Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
     const focusTimer = window.setTimeout(() => focusables()[0]?.focus(), 0)
+    pushOverlay(TASK_DIALOG_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(TASK_DIALOG_OVERLAY_ID)) return
         if (busyRef.current) return
         event.preventDefault()
         dismissRef.current()
@@ -881,6 +887,7 @@ function ClearTaskGroupDialog({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
+      popOverlay(TASK_DIALOG_OVERLAY_ID)
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
@@ -912,7 +919,7 @@ function ClearTaskGroupDialog({
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-[#e9dfce] bg-white px-4 py-3 text-[12px] leading-6 text-[#5d564b]">
+        <div className="mt-4 rounded-xl border border-[#e9dfce] bg-master-surface px-4 py-3 text-[12px] leading-6 text-[#5d564b]">
           <p>
             成功 <strong className="font-medium text-[#3f7144]">{succeeded}</strong> 个
             {failed > 0 ? (
@@ -939,7 +946,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-lg border border-[#ded8ce] bg-white px-4 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-[#ded8ce] bg-master-surface px-4 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
           >
             先保留
           </button>
@@ -992,7 +999,7 @@ function HierarchySection({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto rounded border border-[#d8cdb9] bg-white px-2 py-0.5 text-[9px] text-[#8a6b3f] transition hover:bg-[#fdf8ec]"
+            className="ml-auto rounded border border-[#d8cdb9] bg-master-surface px-2 py-0.5 text-[9px] text-[#8a6b3f] transition hover:bg-[#fdf8ec]"
           >
             清除记录
           </button>
@@ -1000,7 +1007,7 @@ function HierarchySection({
       </div>
 
       <div className="p-3">
-        <div className="rounded-lg border border-[#e9dfce] bg-white px-2.5 py-2">
+        <div className="rounded-lg border border-[#e9dfce] bg-master-surface px-2.5 py-2">
           <div className="flex items-start gap-2">
             <SubAgentAvatar seed={parent.id} name="总管" className="mt-0.5 h-7 w-7" />
             <div className="min-w-0 flex-1">
@@ -1103,7 +1110,7 @@ function ChildTaskCard({
             </p>
           )}
 
-          <div className="mt-1 rounded border border-[#efe9de] bg-white px-1.5 py-1">
+          <div className="mt-1 rounded border border-[#efe9de] bg-master-surface px-1.5 py-1">
             <div className="flex flex-wrap gap-1">
               {steps.length === 0 ? (
                 <span className="text-[9px] text-[#a29a8e]">{stepsError ?? '暂无执行明细'}</span>
@@ -1224,11 +1231,17 @@ function RunDetailDialog({
   }, [run.id])
 
   useEffect(() => {
+    pushOverlay(RUN_DETAIL_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      if (!isTopOverlay(RUN_DETAIL_OVERLAY_ID)) return
+      onClose()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(RUN_DETAIL_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [onClose])
 
   return (
@@ -1261,7 +1274,7 @@ function RunDetailDialog({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+            className="shrink-0 rounded-md border border-[#ded8ce] bg-master-surface px-2.5 py-1 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
           >
             关闭
           </button>
@@ -1309,7 +1322,7 @@ function RunDetailDialog({
               {steps.map((step, index) => (
                 <li
                   key={`${step.agent ?? 'step'}-${index}`}
-                  className="flex items-center gap-2 rounded border border-[#eee9e1] bg-white px-2 py-1 text-[11px]"
+                  className="flex items-center gap-2 rounded border border-[#eee9e1] bg-master-surface px-2 py-1 text-[11px]"
                 >
                   <span className="min-w-0 flex-1 truncate text-[#5f574b]">
                     {step.agent ? agentLabel(step.agent) : `步骤 ${index + 1}`}
@@ -1334,7 +1347,7 @@ function RunDetailDialog({
           <button
             type="button"
             onClick={onClose}
-            className="h-7 rounded-md border border-[#ded8ce] bg-white px-3 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+            className="h-7 rounded-md border border-[#ded8ce] bg-master-surface px-3 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
           >
             先不处理
           </button>
@@ -1368,7 +1381,7 @@ function AgentRunRow({
   const title = taskName(run.goal)
   const showFullGoal = run.goal.trim() !== title
   return (
-    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-2.5 py-2 transition hover:border-[#ddd5c8] hover:bg-white">
+    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-2.5 py-2 transition hover:border-[#ddd5c8] hover:bg-master-surface">
       <div className="flex items-start gap-2">
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#f1ede6]">
           {isActive ? (
@@ -1413,14 +1426,14 @@ function AgentRunRow({
               <button
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                className="inline-flex items-center rounded border border-[#ded8ce] bg-master-surface px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
               >
                 详情
               </button>
               <button
                 type="button"
                 onClick={() => onControl(run.id)}
-                className="inline-flex items-center gap-0.5 rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                className="inline-flex items-center gap-0.5 rounded border border-[#ded8ce] bg-master-surface px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
               >
                 <Settings2 className="h-3 w-3" />
                 控制

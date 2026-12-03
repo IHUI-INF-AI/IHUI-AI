@@ -344,11 +344,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       const innerRect = inner.getBoundingClientRect()
       const searchRect = searchBtn.getBoundingClientRect()
       const offset = Math.round(searchRect.left - innerRect.left)
-      // 2026-12-03:窄视口(<640px)恒写 0。手机侧栏自 2026-11-29 起常驻 60px 图标条,
-      // 顶栏汉堡虽然还在第一格(把搜索按钮挤到 106),但内容卡片若再让 46px,左侧就会
-      // 多出一条 46px 竖向空白(用户实报)。对齐搜索按钮的价值 << 横向可用宽度。
-      const applied = window.innerWidth < 640 ? 0 : offset
-      document.documentElement.style.setProperty('--topbar-content-left', `${applied}px`)
+      document.documentElement.style.setProperty('--topbar-content-left', `${offset}px`)
     }
     measure()
     const t1 = setTimeout(measure, 100)

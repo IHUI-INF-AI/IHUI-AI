@@ -1,7 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-# mypy: disable-error-code="no-any-return"
 
 """小红书 适配器(基于 Playwright 浏览器自动化框架)。
 
@@ -232,9 +231,18 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                     page = await context.new_page()
 
                     # 打开发布页
+                    # 2026-12-04 修:图文笔记直接带 ?target=image 进图文态(实测 1366/1920
+                    # 视口都直达「上传图片」,input 为 multiple 图片态);不再依赖点 tab—
+                    # 页面里 .creator-tab 有 3 份副本,一份在 (-9726,-9918) 视口外,
+                    # 且副本互相遮挡,locator/坐标点击都可能点空而静默停在视频态。
                     await human_pause(1.5, 3.0)
+                    publish_entry = (
+                        "https://creator.xiaohongshu.com/publish/publish?target=image"
+                        if not video_path
+                        else "https://creator.xiaohongshu.com/publish/publish"
+                    )
                     await page.goto(
-                        "https://creator.xiaohongshu.com/publish/publish",
+                        publish_entry,
                         wait_until="networkidle",
                         timeout=60000,
                     )
@@ -259,18 +267,49 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                         # 图文笔记：默认落在「上传视频」tab，必须先点「上传图文」；
                         # 否则把 jpg 塞进视频 input 会静默失败，页面仍是视频上传态。
                         switched = False
-                        tabs = page.locator('div.creator-tab:has-text("上传图文"):not([aria-hidden="true"])')
-                        for i in range(min(await tabs.count(), 6)):
-                            tab = tabs.nth(i)
-                            try:
-                                box = await tab.bounding_box()
-                                if box and box.get("x", 0) > 250:
-                                    await tab.click()
+                        # 2026-12-04:若 ?target=image 已生效,页面直接是图文态,跳过点 tab。
+                        try:
+                            switched = await page.locator(
+                                'input[type="file"][accept*="png"], '
+                                'input[type="file"][accept*="jpg"]'
+                            ).count() > 0
+                        except Exception:
+                            switched = False
+                        # 2026-12-04 修:页面里有多个 .creator-tab 副本,其中一份被移到
+                        # (-9726,-9918) 视口外;且副本互相重叠,locator.click() 即使加
+                        # force 也可能点到被遮挡的那份而无效(实测点完仍在视频态)。
+                        # 改为:取视口内那份的中心坐标,用 page.mouse.click 真实点击,
+                        # 点完用「图片 input / 上传图片文案」验证是否真切到图文态。
+                        if not switched:
+                            tabs = page.locator('div.creator-tab:has-text("上传图文")')
+                            viewport_size = page.viewport_size or {"width": 1280, "height": 720}
+                            centers = []
+                            for i in range(min(await tabs.count(), 6)):
+                                try:
+                                    box = await tabs.nth(i).bounding_box()
+                                except Exception:
+                                    continue
+                                if not box:
+                                    continue
+                                x, y = box.get("x", 0), box.get("y", 0)
+                                if (
+                                    0 <= x < viewport_size["width"]
+                                    and 0 <= y < viewport_size["height"]
+                                ):
+                                    centers.append((x + box["width"] / 2, y + box["height"] / 2))
+                            for cx, cy in centers:
+                                await page.mouse.click(cx, cy)
+                                await page.wait_for_timeout(2000)
+                                try:
+                                    img_ready = await page.locator(
+                                        'input[type="file"][accept*="png"], '
+                                        'input[type="file"][accept*="jpg"]'
+                                    ).count() > 0
+                                except Exception:
+                                    img_ready = False
+                                if img_ready or "上传图片" in (await page.evaluate("document.body.innerText")):
                                     switched = True
-                                    await page.wait_for_timeout(1200)
                                     break
-                            except Exception:
-                                continue
                         if not switched:
                             logger.warning("[xiaohongshu] 上传图文 tab 未找到，继续用首个 file input")
                         valid_images = [str(Path(p)) for p in images if p and Path(p).is_file()]
@@ -279,21 +318,34 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                                 success=False, platform=self.platform_id,
                                 error_message=f"no valid image files: {images}",
                             )
+                        # 2026-12-04 修:图片 input 是切 tab 后才异步挂载的,立即查会拿到
+                        # 视频 input(accept=.mp4),把 png 塞进去静默失败、页面停在视频态,
+                        # 后续标题/正文/发布全落空并超时。必须先等图片 input 出现。
+                        # 2026-12-04 修:小红书图片 input 的 accept 是扩展名列表
+                        # ".jpg,.jpeg,.png,.webp",不含 "image" 字样;旧选择器
+                        # accept*="image" 永远匹配 0,会退回视频 input。改为按扩展名匹配。
+                        img_input_sel = (
+                            'input[type="file"][accept*="png"], '
+                            'input[type="file"][accept*="jpg"], '
+                            'input[type="file"][accept*="jpeg"], '
+                            'input[type="file"][accept*="webp"]'
+                        )
+                        try:
+                            await page.wait_for_selector(img_input_sel, timeout=8000)
+                        except Exception:
+                            logger.warning("[xiaohongshu] 等待图片 input 超时,继续按现有 DOM 尝试")
                         # 2026-12-03 修:页面上图片类 input 不止一个(封面/背景图那种是
                         # 单文件 input),直接对第一个传列表会抛
                         # 「Non-multiple file input can only accept single file」,
                         # 整篇图文失败。必须先取 multiple 那个;真拿不到才退回单张。
+                        # 2026-12-04 修:匹配改按扩展名(见上),并**禁止**回落到视频 input。
                         multi_input = page.locator(
-                            'input[type="file"][accept*="image"][multiple]'
+                            f'{img_input_sel}[multiple]'
                         ).first
                         if await multi_input.count() > 0:
                             await multi_input.set_input_files(valid_images[:9])
                         else:
-                            file_input = page.locator(
-                                'input[type="file"][accept*="image"]'
-                            ).first
-                            if await file_input.count() == 0:
-                                file_input = page.locator('input[type="file"]').first
+                            file_input = page.locator(img_input_sel).first
                             if len(valid_images) > 1:
                                 logger.warning(
                                     "[xiaohongshu] 图片 input 非 multiple,只传首张(共 %d 张)",

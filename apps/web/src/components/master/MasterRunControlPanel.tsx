@@ -132,8 +132,8 @@ export function MasterRunControlPanel({
     <section
       className={
         compact
-          ? 'rounded-xl border border-[#eee9e1] bg-white p-4'
-          : 'flex h-full min-h-0 flex-col bg-white'
+          ? 'rounded-xl border border-[#eee9e1] bg-master-surface p-4'
+          : 'flex h-full min-h-0 flex-col bg-master-surface'
       }
     >
       <header className={compact ? '' : 'shrink-0 border-b border-[#eee9e1] px-7 py-6'}>
@@ -214,7 +214,7 @@ export function MasterRunControlPanel({
               <button
                 type="submit"
                 disabled={!runId.trim() || !message.trim() || busy !== null}
-                className="rounded-md border border-[#ded8ce] bg-white px-3.5 py-2.5 text-[12px] font-medium text-[#5e574d] transition hover:bg-[#f7f4ef] disabled:opacity-25"
+                className="rounded-md border border-[#ded8ce] bg-master-surface px-3.5 py-2.5 text-[12px] font-medium text-[#5e574d] transition hover:bg-[#f7f4ef] disabled:opacity-25"
               >
                 {busy === 'talk' ? '发送中' : '发送'}
               </button>

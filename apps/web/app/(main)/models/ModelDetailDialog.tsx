@@ -16,6 +16,7 @@ import {
   Cpu,
   Gift,
   KeyRound,
+  Boxes,
   Sparkles,
   Tags,
   Zap,
@@ -29,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ihui/ui-react'
-import { BrandIcon } from '@/components/ai/brand-icon'
+import { BrandIcon, resolveModelVendor } from '@/components/ai/brand-icon'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -98,6 +99,11 @@ export function ModelDetailDialog({
   const isOutputEstimated = outputPrice !== undefined && model.outputPrice === undefined
   const isMetered = isMeteredRelay(model)
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
+  const brandVendor = resolveModelVendor({
+    id: model.id,
+    name: model.name,
+    provider: model.provider,
+  })
   const description = model.description ? t(model.description) : t('market.defaultDescription')
 
   // P0-5g 中转站定价:与模型卡片 RelayPriceCompare 同源(CNY 分/千 token ×10 = 元/百万),
@@ -122,7 +128,7 @@ export function ModelDetailDialog({
         <DialogHeader className="gap-2 p-3 pb-3">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-              <BrandIcon vendor={model.provider} size={26} />
+              <BrandIcon vendor={brandVendor} size={26} fallbackIcon={Boxes} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">

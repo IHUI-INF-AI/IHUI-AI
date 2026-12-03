@@ -406,6 +406,35 @@ class ZhihuAdapter(BasePlatformAdapter):
     # ------------------------------------------------------------------
     # DOM 流(兜底,已实测 insertHTML 不可靠)
     # ------------------------------------------------------------------
+    async def _verify_public_article(self, page: Any, url: str, title: str) -> bool:
+        """发布后验证公开页真的可读。
+
+        2026-12-04 立:Draft.js 编辑器"点发布"后,URL 可能已在 /p/<id>(编辑态),
+        但文章仍是草稿,公开页显示「你似乎来到了没有知识存在的荒原」。必须以
+        页面正文里能找到标题、且不是 404 荒原页为准。
+        """
+        if not url:
+            return False
+        check = None
+        try:
+            check = await page.context.new_page()
+            await check.goto(url, wait_until="domcontentloaded", timeout=30000)
+            await check.wait_for_timeout(2500)
+            txt = await check.evaluate("document.body.innerText")
+            if "没有知识存在的荒原" in txt:
+                return False
+            probe = (title or "").strip()[:12]
+            return bool(probe) and probe in txt
+        except Exception as e:
+            logger.warning("[zhihu] 公开页验证失败: %s", e)
+            return False
+        finally:
+            if check is not None:
+                try:
+                    await check.close()
+                except Exception:
+                    pass
+
     async def _publish_via_dom(
         self,
         page: Page,
@@ -486,6 +515,24 @@ class ZhihuAdapter(BasePlatformAdapter):
             # 而编辑页 URL 也不是能分享出去的公开链接。取 id 与规范化都走同一份出口。
             article_id = content_id_after_segment(raw_url, "p")
             published_url = public_view_url(raw_url, segment="p", content_id=article_id)
+
+            # 2026-12-04 修:URL 跳到 /p/<id> 不等于文章已发布 —— 实测「创建草稿 + 变体失败后
+            # 回退 DOM」的路径会停在文章编辑页,公开页 404("你似乎来到了没有知识存在的荒原")。
+            # 判定必须以公开页真实可读为准,否则把草稿当发布成功。
+            if not await self._verify_public_article(page, published_url, title):
+                return PublishResult(
+                    success=False, platform=self.platform_id,
+                    error_message=(
+                        "public page not readable after publish (likely draft only): "
+                        f"{published_url}"
+                    ),
+                    payload={
+                        "title": title,
+                        "flow": "dom",
+                        "draft_only": True,
+                        "draft_url": published_url,
+                    },
+                )
 
             return PublishResult(
                 success=True, platform=self.platform_id,

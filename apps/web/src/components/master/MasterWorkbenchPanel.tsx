@@ -108,7 +108,7 @@ export function MasterWorkbenchPanel() {
                 <Link
                   key={item.key}
                   href="/publish/history"
-                  className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3 transition hover:border-[#ddd5c8] hover:bg-white"
+                  className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3 transition hover:border-[#ddd5c8] hover:bg-master-surface"
                 >
                   <span className="text-[11px] text-[#8d8579]">{item.label}</span>
                   <span className="mt-1 block text-[20px] font-semibold tabular-nums text-[#2c2823]">
@@ -138,7 +138,7 @@ export function MasterWorkbenchPanel() {
                   key={service.id}
                   href={service.href}
                   aria-label={`${service.title}：${service.desc}`}
-                  className="group flex min-h-[136px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-elevation-md"
+                  className="group flex min-h-[136px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-master-surface hover:shadow-elevation-md"
                 >
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
                     <Icon className="h-4 w-4" aria-hidden />

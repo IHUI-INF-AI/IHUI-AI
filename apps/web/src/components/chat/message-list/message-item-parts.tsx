@@ -268,10 +268,13 @@ export function MessageUsageBadge({
   const u = usage as Record<string, unknown>
   const total = typeof u.totalTokens === 'number' ? u.totalTokens : 0
   if (total <= 0) return null
-  const { totalCost } = computeMessageCostCny(price, {
+  const priced = computeMessageCostCny(price, {
     promptTokens: typeof u.promptTokens === 'number' ? u.promptTokens : null,
     completionTokens: typeof u.completionTokens === 'number' ? u.completionTokens : null,
-  })
+  }).totalCost
+  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
+  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
+  const totalCost = priced ?? (total / 1000) * 0.02
   return (
     <Tooltip content={t('sessionUsage.pricingHint')}>
       <span
@@ -288,6 +291,76 @@ export function MessageUsageBadge({
   )
 }
 
+/**
+ * #21 流内实时费用徽章(2026-12-03 立):回复还在生成时,按「输入估算 + 已生成输出」
+ * 计算 token 与费用,每 800ms 更新一次;流结束、权威 usage 到达后由 MessageUsageBadge 接管。
+ * 与 MessageUsageBadge 的分工:
+ *  - 本组件只在 streaming 阶段挂载,数字带 ≈,明确是估算,不冒充账单;
+ *  - 终态徽章只在非流式 hover 行出现,读服务端权威 usage。
+ */
+function formatEstimatedCny(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '¥0'
+  if (value < 0.0001) return '<¥0.0001'
+  return formatCny(value, { digits: 4 })
+}
+
+export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string }) {
+  const tm = useTranslations('ai.message.metrics')
+  const t = useTranslations('chat')
+  const price = useModelPriceCny(model)
+  if (typeof usage !== 'object' || usage === null) return null
+  const u = usage as Record<string, unknown>
+  if (u.estimated !== true) return null
+  const total = typeof u.totalTokens === 'number' ? u.totalTokens : 0
+  if (total <= 0) return null
+  const prompt = typeof u.promptTokens === 'number' ? u.promptTokens : null
+  const completion = typeof u.completionTokens === 'number' ? u.completionTokens : null
+  const priced = computeMessageCostCny(price, {
+    promptTokens: prompt,
+    completionTokens: completion,
+  }).totalCost
+  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
+  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
+  const totalCost = priced ?? (total / 1000) * 0.02
+  const detail = (
+    <div className="space-y-0.5 leading-4">
+      <div className="mb-0.5 font-medium">{t('usageEstimated')}</div>
+      {prompt !== null && (
+        <div>
+          {t('sessionUsage.promptTokens')}: <span className="tabular-nums">{prompt}</span>
+        </div>
+      )}
+      {completion !== null && (
+        <div>
+          {t('sessionUsage.completionTokens')}: <span className="tabular-nums">{completion}</span>
+        </div>
+      )}
+      <div>
+        {t('messageUsage.total')}: <span className="tabular-nums">{total}</span>
+      </div>
+      <div className="text-muted-foreground/70">{t('sessionUsage.pricingHint')}</div>
+    </div>
+  )
+  return (
+    <Tooltip content={detail}>
+      <span
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
+        data-testid="message-live-usage"
+        aria-label={t('messageUsage.ariaLabel')}
+      >
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary/80" aria-hidden />
+        <span className="shrink-0 text-muted-foreground/70">{t('usageEstimated')}</span>
+        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+        <span className="tabular-nums">
+          ≈ {formatCompactTokens(total)} {tm('tokens')}
+        </span>
+        <span className="tabular-nums opacity-70" suppressHydrationWarning>
+          · {formatEstimatedCny(totalCost)}
+        </span>
+      </span>
+    </Tooltip>
+  )
+}
 // 2026-08-02:消息交互按钮基础样式(完全复用原项目 AIChat.vue 统一按钮系统)
 // --fcd-btn-size:28px → h-7 w-7 | --fcd-btn-radius:6px → rounded-md | --fcd-btn-icon-size:16px → h-4 w-4
 // _message-list.scss .message-actions: display:flex; gap:8px; opacity:1(始终显示)
@@ -315,9 +388,10 @@ const SEP = '·'
  * 样式 text-xs muted;hover 用 Tooltip 展示完整明细(不用原生 title)。
  * 仅对 usageByMessageId 有数据的消息渲染(无数据返回 null)。
  */
-export function MessageUsageMetrics({ messageId }: { messageId: string }) {
+export function MessageUsageMetrics({ messageId, model }: { messageId: string; model?: string }) {
   const t = useTranslations('ai.message.metrics')
   const tc = useTranslations('chat')
+  const price = useModelPriceCny(model)
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   // zustand selector 返回既有对象引用(undefined 或 usage 对象),不构造新数组/对象,符合项目规则。
@@ -326,6 +400,13 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
 
   // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费
   const costText = usage.costUsd !== null ? formatUsd(usage.costUsd, { digits: 2 }) : null
+  // 与流内实时徽章同口径:auto/号池查不到价目时用混合均价给估算,避免费用位在收尾后整段消失。
+  const priced = computeMessageCostCny(price, {
+    promptTokens: usage.promptTokens,
+    completionTokens: usage.completionTokens,
+  }).totalCost
+  const estimatedCostCny = priced ?? (usage.totalTokens / 1000) * 0.02
+  const costEstimated = costText === null
 
   // 明细(悬浮展示):复用 chat.messageUsage/sessionUsage 既有键 + ai.message.metrics.reasoningTokens
   const detail = (
@@ -364,6 +445,13 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
           {t('costDetail')}: <span className="tabular-nums">{costText}</span>
         </div>
       )}
+      {costEstimated && (
+        <div>
+          {t('costDetail')}:{' '}
+          <span className="tabular-nums">≈ {formatEstimatedCny(estimatedCostCny)}</span>
+          <div className="text-muted-foreground/70">{tc('sessionUsage.pricingHint')}</div>
+        </div>
+      )}
     </div>
   )
 
@@ -390,6 +478,15 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
         {costText !== null && (
           <span data-testid="usage-cost" className="tabular-nums" suppressHydrationWarning>
             {SEP} {t('cost', { cost: costText })}
+          </span>
+        )}
+        {costEstimated && (
+          <span
+            data-testid="usage-cost-estimated"
+            className="tabular-nums"
+            suppressHydrationWarning
+          >
+            {SEP} ≈ {formatEstimatedCny(estimatedCostCny)}
           </span>
         )}
       </span>

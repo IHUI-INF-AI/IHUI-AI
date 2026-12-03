@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -362,7 +362,7 @@ export function SidebarUserRow({
               >
                 {n.title}
               </span>
-              <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {formatNoticeTime(n.createdAt)}
               </span>
             </span>
@@ -411,7 +411,7 @@ export function SidebarUserRow({
     icon: Bell,
     trailing:
       unreadCount > 0 ? (
-        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-badge font-medium text-white">
+        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-medium text-white">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       ) : null,
@@ -484,18 +484,18 @@ export function SidebarUserRow({
                 {t(dl.labelKey)}
               </span>
               {version && available && (
-                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-badge font-medium text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-[9px] font-medium text-muted-foreground">
                   v{version}
                 </span>
               )}
               {!available && (
-                <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-px text-badge font-medium text-amber-600 dark:text-amber-400">
+                <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-px text-[9px] font-medium text-amber-600 dark:text-amber-400">
                   {t('downloadComingSoon')}
                 </span>
               )}
             </span>
             {dl.descKey && (
-              <span className="block truncate text-caption text-muted-foreground">
+              <span className="block truncate text-[11px] text-muted-foreground">
                 {t(dl.descKey)}
               </span>
             )}
@@ -536,7 +536,7 @@ export function SidebarUserRow({
             <span className="flex items-center gap-2">
               <span
                 data-lang-code={lang.code}
-                className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-border text-badge font-bold tracking-wide text-foreground"
+                className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-border text-[10px] font-bold tracking-wide text-foreground"
               >
                 {lang.badge}
               </span>
@@ -797,19 +797,11 @@ export function SidebarUserRow({
         // 图标 14px vs 20px、字号 body vs sm。这里按 NAV_ITEM_BASE_CLASS 口径逐项对齐
         // (圆角除外:按钮是 control 档=sm,守门 150 于 2026-11-11 根治时定档);
         // 同时去掉 justify-center,内容与导航项一样左对齐(与已登录态 userTrigger 同源)。
-        // 2026-12-03 折叠条修复(用户反馈"图标态还显示出被裁切的字"):两处漏网 —
-        // ① 文字只靠 `!collapsed` 条件渲染,而 SSR/首帧 isNarrowViewport 恒 false ⇒
-        //    首帧输出「登录」两字,globals.css 的隐藏规则又只覆盖 `nav a/button > span`,
-        //    footer 在 nav 之外,60px 宽里当场被裁成半截;
-        // ② 外框固定 w-full+px-2.5,60px 条里是 44px 宽,图标靠左、右侧空一截,
-        //    与已登录态 userTrigger(collapsed ? w-9 居中)不是一套几何。
-        // 现在:span 打 data-sidebar-collapsed-hide 供 CSS 兜底;折叠态与头像行同档 36×36 居中。
-        'flex h-9 items-center rounded-md text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
-        collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
+        'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
       )}
     >
       <LogIn className="h-5 w-5 shrink-0" />
-      {!collapsed && <span data-sidebar-collapsed-hide>{tc('login')}</span>}
+      {!collapsed && <span>{tc('login')}</span>}
     </button>
   )
 
@@ -847,7 +839,6 @@ export function SidebarUserRow({
       </span>
       {!collapsed && (
         <span
-          data-sidebar-collapsed-hide
           className={cn(
             'min-w-0 truncate text-body font-medium text-foreground/70 transition-colors group-hover/row:text-foreground',
           )}
@@ -913,7 +904,15 @@ export function SidebarUserRow({
         items={showAuthed ? userMenuItems : guestMenuItems}
         trigger={showAuthed ? userTrigger : loginTrigger}
         open={menuOpen}
-        onOpenChange={setMenuOpen}
+        onOpenChange={(v) => {
+          // 未登录:点「登录」一次即弹登录框,不再先展开「外观/消息/货币/下载/关于」菜单
+          // (2026-12-03 界面审计修复:登录曾被藏在该菜单最后一项,还要二次点击)
+          if (!showAuthed) {
+            if (v) useLoginDialogStore.getState().open('login')
+            return
+          }
+          setMenuOpen(v)
+        }}
       />
       {/* 站内消息弹窗(承继原 SidebarActions MessageCenter 的 PortalPanel):
           NotificationCenter 为"裸内容"组件,自带"通知中心"头部 + 全部已读 + max-h-60vh 滚动,
