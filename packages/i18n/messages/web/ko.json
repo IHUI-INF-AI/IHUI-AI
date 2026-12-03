@@ -10143,11 +10143,11 @@
       "maximize": "최대화",
       "restore": "복원",
       "expandWindow": "펼치기",
-      "checkpointChatTitle": "AI가 브라우저에서 확인을 기다리고 있습니다",
-      "checkpointChatBody": "「{label}」 단계를 처리해야 브라우저 작업이 계속됩니다.",
-      "checkpointChatAction": "처리하기",
-      "checkpointChatMore": "확인 대기 {count}건 더 있음",
-      "checkpointChatTimeout": "시간 초과 — 인수 진행 권장",
+      "checkpointChatTitle": "브라우저 작업 확인이 필요합니다",
+      "checkpointChatBody": "확인이 필요한 단계에서 멈췄습니다. 확인 후 계속 진행합니다.",
+      "checkpointChatAction": "확인하기",
+      "checkpointChatMore": "상세 보기",
+      "checkpointChatTimeout": "확인 대기 시간이 초과되어 이번 작업이 일시 중지되었습니다.",
       "expandTask": "작업 상세 열기",
       "collapseTask": "작업 상세 접기",
       "title": "화면 중 화면",
@@ -10234,14 +10234,7 @@
       "ckPaymentConfirmDone": "결제 결과 확인",
       "ckDownloadExportExport": "생성/내보내기 실행됨",
       "ckDownloadExportDownload": "다운로드 시작됨",
-      "ckDownloadExportDone": "결과물 확인 완료",
-      "maximize": "최대화",
-      "restore": "복원",
-      "checkpointChatTitle": "브라우저 작업 확인이 필요합니다",
-      "checkpointChatBody": "확인이 필요한 단계에서 멈췄습니다. 확인 후 계속 진행합니다.",
-      "checkpointChatTimeout": "확인 대기 시간이 초과되어 이번 작업이 일시 중지되었습니다.",
-      "checkpointChatMore": "상세 보기",
-      "checkpointChatAction": "확인하기"
+      "ckDownloadExportDone": "결과물 확인 완료"
     },
     "resizeFloatHint": "크기 조절",
     "bindIssue": "이슈 연결",
@@ -11056,7 +11049,8 @@
       "worlds": "월드",
       "agenttasks": "실행 작업",
       "unified": "작업 허브",
-      "atomicrollback": "전체 스택 롤백"
+      "atomicrollback": "전체 스택 롤백",
+      "masterConsole": "마스터 콘솔"
     },
     "agent": {
       "title": "Agent 에이전트",
@@ -15051,11 +15045,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "title": "저장소 파일",
       "description": "docs 저장소의 PDF, Office, 스프레드시트, 이미지, 오디오, 비디오 등 비 Markdown 파일을 원본 형식으로 미리보기",
+      "count": "총 {count}개",
+      "title": "저장소 파일",
       "loading": "불러오는 중...",
-      "preview": "미리보기",
-      "count": "총 {count}개"
+      "preview": "미리보기"
     },
     "projectFiles": {
       "aiHint": "이 파일을 AI에 직접 넘겨 전체 요약, 핵심 추출, 내용 질문을 할 수 있습니다.",
@@ -15244,45 +15238,6 @@
         "title": "자주 묻는 질문",
         "desc": "로그인 실패, 크레딧 이상, 모델 사용 불가, 데이터 내보내기 등."
       }
-    },
-    "projectFiles": {
-      "aiContinueChat": "대화에서 계속",
-      "aiContinuePrompt": "이 파일을 읽고 가장 중요한 정보 3가지를 알려 주세요.",
-      "aiSend": "질문 보내기",
-      "aiTitle": "AI 문서 도우미",
-      "aiStart": "요약 생성",
-      "preview": "미리보기",
-      "download": "원본 파일 다운로드",
-      "aiKeypoints": "핵심 추출",
-      "aiCopy": "복사",
-      "retry": "다시 시도",
-      "exitFullscreen": "전체 화면 종료",
-      "aiUnsupported": "이 파일 형식은 아직 AI 텍스트 분석을 지원하지 않습니다",
-      "aiError": "AI 분석에 실패했습니다. 다시 시도하세요",
-      "title": "내 프로젝트 파일",
-      "aiSummary": "요약",
-      "aiHint": "이 파일을 AI에 직접 넘겨 전체 요약, 핵심 추출, 내용 질문을 할 수 있습니다.",
-      "aiAnalyze": "AI 해석",
-      "count": "총 {count}개",
-      "aiClose": "AI 해석 닫기",
-      "aiSource": "{chars}자 기반",
-      "aiTruncated": "문서가 길어 앞부분과 끝부분을 사용했습니다",
-      "aiCopied": "복사됨",
-      "loading": "불러오는 중...",
-      "aiAsk": "질문",
-      "description": "프로젝트 워크스페이스에 업로드한 파일을 원본 형식으로 미리보기",
-      "previewFailed": "미리보기에 실패했습니다. 다운로드 후 확인하세요",
-      "aiQuestionPlaceholder": "이 문서에 대해 질문…",
-      "aiTooLarge": "20MB를 초과하는 파일은 아직 AI 분석을 지원하지 않습니다",
-      "aiReading": "AI가 문서를 읽는 중…",
-      "fullscreen": "전체 화면"
-    },
-    "repositoryFiles": {
-      "description": "docs 저장소의 PDF, Office, 스프레드시트, 이미지, 오디오, 비디오 등 비 Markdown 파일을 원본 형식으로 미리보기",
-      "count": "총 {count}개",
-      "title": "저장소 파일",
-      "loading": "불러오는 중...",
-      "preview": "미리보기"
     }
   },
   "drama": {
@@ -16111,11 +16066,9 @@
       "submitCall": "전화",
       "subtitle": "WebRTC P2P 음성 통신",
       "title": "음성 통화"
-    }
-  ,
+    },
     "forge": {
-      "title": "개발 파이프라인"
-    ,
+      "title": "개발 파이프라인",
       "subtitle": "목표부터 병합까지, 반려와 측정이 가능한 납품 체인",
       "deliveryRate": "납품률",
       "completedCount": "완료",
@@ -16186,7 +16139,9 @@
       "verdictApprove": "승인",
       "verdictRevise": "반려",
       "verdictPass": "합격",
-      "verdictFail": "불합격"}},
+      "verdictFail": "불합격"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "강의 상세로 돌아가기",
     "loadFailed": "불러오기 실패",
@@ -16874,11 +16829,7 @@
       "noMatch": "일치하는 문서가 없습니다",
       "preview": "미리보기",
       "searchPlaceholder": "문서 제목이나 설명 검색...",
-      "title": "문서 마켓",
-      "formatFilter": "형식",
-      "previewFailed": "미리보기 실패. 다시 시도해 주세요.",
-      "catAllFormats": "모든 형식",
-      "clearFilters": "필터 초기화"
+      "title": "문서 마켓"
     },
     "enterMarketplace": "마켓 진입",
     "loading": "로딩 중...",
@@ -21257,9 +21208,9 @@
     "assets": "자산",
     "messagesShort": "메시지",
     "allFeatures": "모든 기능",
-    "unknown": "알 수 없음"
-  ,
-    "forge": "파이프라인"},
+    "unknown": "알 수 없음",
+    "forge": "파이프라인"
+  },
   "news": {
     "allCategories": "All categories",
     "backToList": "목록으로 돌아가기",
@@ -32743,11 +32694,9 @@
     "channelCron": "예약",
     "channelGithub": "GitHub",
     "channelApi": "API"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "AI에게 확인"
-  ,
+    "assistAction": "AI에게 확인",
     "assistSent": "AI에게 넘겼습니다",
     "assistDrafted": "채팅에 초안 작성됨",
     "diagnosisTitle": "AI 진단",
@@ -32762,8 +32711,7 @@
     "diagnosisStepsLabel": "다음 단계",
     "handoffPrompt": "IHUI AI 사용 중 문제가 발생했습니다. 원인을 확인해 주세요: 채널 {channel}, 오류 코드 {errorCode}, 발생 시각 {time}, 오류 원문 {errorText}",
     "cause": {
-      "loginOauthDenied": "외부 로그인 인증이 취소되었거나 거부되었습니다"
-    ,
+      "loginOauthDenied": "외부 로그인 인증이 취소되었거나 거부되었습니다",
       "loginCallbackFailed": "로그인 콜백이 완료되지 않았습니다. 대부분 네트워크 또는 쿠키 문제입니다",
       "paymentFailed": "결제가 완료되지 않았습니다. 결제 채널 또는 네트워크 문제일 수 있습니다",
       "paymentCancelled": "결제 채널에서 결제를 취소했습니다",
@@ -32771,10 +32719,10 @@
       "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
       "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
       "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
-      "genericUnknown": "예기치 않은 문제가 발생했습니다"},
+      "genericUnknown": "예기치 않은 문제가 발생했습니다"
+    },
     "step": {
-      "relogin": "다시 로그인"
-    ,
+      "relogin": "다시 로그인",
       "checkCookie": "브라우저에서 쿠키가 허용되는지 확인",
       "checkNetwork": "네트워크 연결을 확인한 후 다시 시도",
       "contactSupport": "계속 실패하면 고객 지원에 문의",
@@ -32784,4 +32732,7 @@
       "repurchase": "다시 결제하기",
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
-      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"}}}
+      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
+    }
+  }
+}
