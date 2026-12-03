@@ -26,6 +26,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -630,9 +631,133 @@ def _tool_calls_metadata(tool_calls: list[ToolCallRecord]) -> dict[str, Any] | N
     }
 
 
+# 2026-12-03 打磨:工具全失败时按真实错误码给下一步。
+# 旧版不论哪个工具失败,一律硬甩"浏览器扩展未启动/选择器未找到"三条 —— 拿"智能体注册表
+# 连不上"的错去劝用户开浏览器,用户照做也修不好,属于误导。这里按 code 分派,未登记的
+# 错误如实报原始码 + 截断详情,不编一个"看起来像原因"的猜测。
+_TOOL_FAILURE_HINTS: dict[str, str] = {
+    "IDENTITY_REQUIRED": "这次调用没有拿到可识别的用户身份:请重新登录后再试。",
+    "STORAGE_UNAVAILABLE": "后台数据服务暂时连不上:稍等一会儿重试;若服务刚启动,后端可能还在预热。",
+    "AGENT_API_ERROR": "智能体服务返回了错误:最常见是当前账号在后台不存在(User not found),需要确认账号状态。",
+    "TOOL_PACK_TOOL_NOT_ALLOWED": "这个工具不在总管可调用的范围内:换一种说法或换一个能力再试。",
+    "TIMEOUT": "操作超时:重试一次;连续超时说明这条链路太慢。",
+    "TARGET_NOT_CONNECTED": "需要先打开对应的浏览器页面或桌面端,并保持登录。",
+    "SELECTOR_NOT_FOUND": "目标页面元素没找到:确认页面停在正确位置,不要停在空白页或登录页。",
+    "MODEL_NOT_CONFIGURED": "这个模型没配置密钥:需要服务端补齐,重试无用。",
+    "TOOL_NOT_FOUND": "调用的工具不存在:可能拼写不对,或该工具没有注册。",
+}
+
+
+def _tool_failure_hint(code: str, detail: Any) -> str:
+    """按工具回执里的真实错误码给一步可执行的下一步(未登记则不猜,如实报)。"""
+    key = str(code or "").strip().upper()
+    hint = _TOOL_FAILURE_HINTS.get(key)
+    if hint:
+        return hint
+    text = detail if isinstance(detail, str) else ("" if detail is None else str(detail))
+    text = " ".join(text.split())
+    if len(text) > 160:
+        text = text[:160] + "…"
+    return (
+        f"未归类的工具错误({key or 'UNKNOWN'}):{text or '无详情'};"
+        f"需要查 ai-service 日志里的上游原文。"
+    )
+
+
+def _extract_tool_error(result: Any) -> tuple[str, str]:
+    """从工具回执里取 (错误码, 错误详情),兼容三种既有形态。
+
+    2026-12-03 修:注册表工具真实回执是 ``{"ok": false, "error": {"code":
+    "STORAGE_UNAVAILABLE", "message": "..."}}``,旧代码只看顶层 ``errorCode``
+    ⇒ 一律读成 UNKNOWN,连"数据服务连不上"都被归到"未归类",用户拿不到可执行提示。
+    """
+    if not isinstance(result, dict):
+        return "UNKNOWN", "" if result is None else str(result)
+    # 形态一: {"error": {"code": ..., "message": ...}} —— agent_registry/agent_ops 实际形态
+    err = result.get("error")
+    if isinstance(err, dict) and (err.get("code") or err.get("message")):
+        return str(err.get("code") or "UNKNOWN"), str(err.get("message") or "")
+    # 形态二: {"result": {"errorCode": ..., "error": ...}} —— agent_control 包裹形态
+    inner = result.get("result")
+    if isinstance(inner, dict):
+        code = inner.get("errorCode") or inner.get("code")
+        msg = inner.get("error") or inner.get("message")
+        if code or msg:
+            return str(code or "UNKNOWN"), "" if msg is None else str(msg)
+    # 形态三: 顶层 errorCode / code + error / message
+    code = result.get("errorCode") or result.get("code")
+    msg = result.get("error") or result.get("message")
+    if isinstance(msg, str) or msg is None:
+        return str(code or "UNKNOWN"), (msg or "")
+    return str(code or "UNKNOWN"), str(msg)
+
+
 # ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
+
+
+async def _emit_event(
+    on_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None,
+    event: str,
+    payload: dict[str, Any],
+) -> None:
+    """阶段事件的安全出口:回调自身出问题绝不能拖垮对话主流程。"""
+    if on_event is None:
+        return
+    try:
+        await on_event(event, payload)
+    except Exception:  # noqa: BLE001 - 下游(SSE 客户端)断连属于可预期噪声
+        logger.debug("on_event 回调异常(已忽略)", exc_info=True)
+
+
+async def _stream_round(
+    messages: list[dict[str, Any]],
+    model: str | None,
+    call_kwargs: dict[str, Any],
+    on_token: Callable[[str], Awaitable[None]],
+) -> dict[str, Any]:
+    """单轮流式调用:边推 token 边聚合,返回与 complete() 同形的结果。
+
+    形状对齐 complete():content / tool_calls / model / stub[/error/error_message]。
+    astream 的 tool_calls 事件与 complete 的 tool_calls 同形(流尾聚合产出),
+    所以下游的解析与错误分支一字不用改,只是"拿结果的时机"变成流结束后。
+    """
+    parts: list[str] = []
+    tool_calls: list[dict[str, Any]] = []
+    used_model: str | None = None
+    stub = False
+    error_message: str | None = None
+    async for ev in llm_gateway.astream(messages, model=model, **call_kwargs):
+        if not isinstance(ev, dict):
+            continue
+        kind = ev.get("type")
+        if kind == "chunk":
+            text = str(ev.get("content") or "")
+            if not text:
+                continue
+            parts.append(text)
+            try:
+                await on_token(text)
+            except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+        elif kind == "tool_calls":
+            tool_calls.extend(ev.get("tool_calls") or [])
+        elif kind == "done":
+            used_model = str(ev.get("model") or used_model or "") or used_model
+            stub = bool(ev.get("stub", False))
+        elif kind == "error":
+            error_message = str(ev.get("message") or "未知错误")
+    result: dict[str, Any] = {
+        "content": "".join(parts),
+        "tool_calls": tool_calls,
+        "model": used_model,
+        "stub": stub,
+    }
+    if error_message is not None:
+        result["error"] = True
+        result["error_message"] = error_message
+    return result
 
 
 class ConversationService:
@@ -736,6 +861,9 @@ class ConversationService:
         user_id: str | None = None,
         user_role: int = 0,
         system_prompt: str | None = None,
+        skip_intent: bool = False,
+        on_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
+        on_token: Callable[[str], Awaitable[None]] | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -746,6 +874,17 @@ class ConversationService:
             allowed_tools: 允许的工具列表(空则尝试自动选择)。
             max_iterations: tool loop 最大迭代次数。
             system_prompt: 额外人格提示词（总管端点用；普通对话为空，不改变既有行为）。
+            skip_intent: 跳过意图分类那次独立 LLM 往返（2026-12-03）。
+                只对「工具面已由调用方固定」（allowed_tools 非空）的端点安全：
+                意图分类的全部输出只进 trace 和 allowed_tools 为空时的工具猜测分支，
+                固定工具面下它不改变任何执行分支，却要白等一次完整 LLM 往返
+                （实测上游限流时 15.9s）。默认 False，普通对话行为一字不变。
+            on_event: 阶段事件回调（2026-12-03 流式打磨）。默认 None ⇒ 一个事件都不产，
+                既有调用方与断言零行为变化。传入时会在工具调用前后与摘要前发
+                ("stage", {...})，用于 SSE 通道让用户看到"正在做什么"。
+            on_token: 逐字回调（2026-12-03）。默认 None ⇒ 仍走 complete()，
+                行为一字不变。传入时摘要腿改走 astream() 逐块推送；只影响
+                "产出给用户看的文本"的那一次 LLM 调用，工具决策轮不动。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -816,16 +955,29 @@ class ConversationService:
                 logger.warning("memory_store.add user 消息失败: %s", e)
 
             # 2. 意图分类
+            # skip_intent:工具面已由调用方固定时,这次独立 LLM 往返回答不进任何分支 ⇒ 不跑。
+            # 只把 trace 的 detail 记成 skipped,让"为什么没有这一段"在账上可读,不是缺失。
             intent_clock = stages.clock()
-            intent = await self._classify_intent(user_input, model=model)
+            intent_ms: float | None
+            if skip_intent:
+                intent = IntentResult(intent="other", confidence=1.0)
+                intent_ms = 0.0
+            else:
+                intent = await self._classify_intent(user_input, model=model)
+                intent_ms = intent_clock.elapsed_ms()
             trace.append({
                 "node": "intent_classify",
                 "duration_ms": _stage_ms(
-                    "intent_classify", "ok", intent_clock.elapsed_ms(), 1,
-                    f"intent={intent.intent} needs_tool={intent.needs_tool}",
+                    "intent_classify", "ok", intent_ms, 0 if skip_intent else 1,
+                    (
+                        "skipped(allowed_tools 已固定,意图不参与分支)"
+                        if skip_intent
+                        else f"intent={intent.intent} needs_tool={intent.needs_tool}"
+                    ),
                 ),
                 "intent": intent.intent,
                 "needs_tool": intent.needs_tool,
+                "skipped": skip_intent,
             })
 
             # 3. 工具选择
@@ -990,9 +1142,16 @@ class ConversationService:
                 if tools:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = "auto"
-                result = await llm_gateway.complete(
-                    messages, model=model, **call_kwargs
-                )
+                if on_token is None:
+                    result = await llm_gateway.complete(
+                        messages, model=model, **call_kwargs
+                    )
+                else:
+                    # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
+                    # 说的话(过渡语或最终答案)边生成边交给前端,不用等整轮跑完。
+                    result = await _stream_round(
+                        messages, model, call_kwargs, on_token
+                    )
                 used_model = result.get("model", used_model)
                 stub = result.get("stub", False) or stub
 
@@ -1071,6 +1230,16 @@ class ConversationService:
                         args = raw_args or {}
                     parsed_calls.append((tc, tool_name, args))
 
+                await _emit_event(
+                    on_event,
+                    "stage",
+                    {
+                        "stage": "tool_call",
+                        "iteration": iterations,
+                        "tools": [name for _, name, _ in parsed_calls],
+                    },
+                )
+
                 # 并行执行,单轮最大 MAX_PARALLEL_TOOL_CALLS,超出分批 gather
                 round_exec: list[
                     tuple[dict[str, Any], str, dict[str, Any], dict[str, Any], float]
@@ -1101,6 +1270,23 @@ class ConversationService:
                         else:
                             exec_result, duration_ms = outcome
                         round_exec.append((tc, tool_name, args, exec_result, duration_ms))
+
+                await _emit_event(
+                    on_event,
+                    "stage",
+                    {
+                        "stage": "tool_result",
+                        "iteration": iterations,
+                        "results": [
+                            {
+                                "tool": name,
+                                "ok": bool(res.get("ok")),
+                                "duration_ms": round(float(dur or 0.0), 1),
+                            }
+                            for _, name, _, res, dur in round_exec
+                        ],
+                    },
+                )
 
                 for tc, tool_name, args, exec_result, duration_ms in round_exec:
                     ok = bool(exec_result.get("ok"))
@@ -1143,22 +1329,29 @@ class ConversationService:
                     )
                     result_json = raw_tool_json
                     if not ok:
-                        err_detail = (
-                            exec_result.get("error")
-                            or exec_result.get("message")
-                            or "unknown error"
-                        )
-                        err_code = exec_result.get("errorCode", "UNKNOWN")
-                        # 嵌入 result.result 兼容 agent_control 返回格式
-                        inner = exec_result.get("result", {})
-                        if isinstance(inner, dict) and inner.get("errorCode"):
-                            err_code = inner.get("errorCode", err_code)
-                            err_detail = inner.get("error", err_detail)
+                        err_code, err_detail = _extract_tool_error(exec_result)
+                        # 给模型的指令按错误码分派:只有连接类错误才让它劝用户开浏览器,
+                        # 数据面/身份类错误劝用户开浏览器是误导(用户照做也修不好)。
+                        if err_code in ("TARGET_NOT_CONNECTED", "SELECTOR_NOT_FOUND"):
+                            steer = (
+                                "Tell the user the browser extension / desktop app may not be running "
+                                "or the page is not where it was expected."
+                            )
+                        elif err_code == "STORAGE_UNAVAILABLE":
+                            steer = (
+                                "Tell the user the backend data service is unreachable and to retry "
+                                "shortly; do NOT blame the browser."
+                            )
+                        elif err_code == "IDENTITY_REQUIRED":
+                            steer = "Tell the user the request had no identifiable user and to sign in again."
+                        else:
+                            steer = (
+                                "Tell the user it failed and quote the errorCode verbatim; "
+                                "do not invent a cause."
+                            )
                         result_json = (
                             f"TOOL EXECUTION FAILED. errorCode={err_code}. error={err_detail}. "
-                            f"You MUST tell the user the tool failed and suggest checking if the "
-                            f"browser extension / desktop app is running. "
-                            f"Do NOT claim success. Raw result: {raw_tool_json}"
+                            f"{steer} Do NOT claim success. Raw result: {raw_tool_json}"
                         )
                     messages.append({
                         "role": "tool",
@@ -1170,26 +1363,21 @@ class ConversationService:
                 # 5.3.1 全部 tool 失败时直接构造失败响应,不让 LLM 总结(防止幻觉"已完成")
                 round_calls = tool_calls[-len(round_exec):] if round_exec else []
                 if round_calls and all(not tc.ok for tc in round_calls):
-                    failed_details = []
+                    failed_details: list[str] = []
+                    hint_lines: list[str] = []
                     for tc in round_calls:
-                        inner = tc.result.get("result", {})
-                        err_code = (
-                            inner.get("errorCode", tc.result.get("errorCode", "UNKNOWN"))
-                            if isinstance(inner, dict)
-                            else "UNKNOWN"
-                        )
-                        err_msg = (
-                            inner.get("error", tc.result.get("error", "unknown"))
-                            if isinstance(inner, dict)
-                            else "unknown"
-                        )
-                        failed_details.append(f"- {tc.tool}: {err_code} — {err_msg}")
+                        err_code, err_msg = _extract_tool_error(tc.result)
+                        # 详情可能是 dict/JSON 串,直接塞进正文会糊成一大坨;截到 200 字保住可读性
+                        err_text = err_msg if isinstance(err_msg, str) else str(err_msg)
+                        if len(err_text) > 200:
+                            err_text = err_text[:200] + "…"
+                        failed_details.append(f"- {tc.tool}: {err_code} — {err_text}")
+                        hint_lines.append(_tool_failure_hint(err_code, err_msg))
                     final_response = (
-                        "工具执行失败,未能完成您的请求:\n" + "\n".join(failed_details) + "\n\n"
-                        "可能的原因:\n"
-                        "- TARGET_NOT_CONNECTED:浏览器扩展或桌面端未启动,请确保对应端已打开并登录\n"
-                        "- TIMEOUT:操作超时,请稍后重试\n"
-                        "- SELECTOR_NOT_FOUND:页面元素未找到,请检查选择器是否正确\n"
+                        "工具执行失败,未能完成您的请求:\n"
+                        + "\n".join(failed_details)
+                        + "\n\n下一步:\n"
+                        + "\n".join(f"- {line}" for line in dict.fromkeys(hint_lines))
                     )
                     _stage_ms(
                         "all_tools_failed", "failed", None, len(round_calls),
@@ -1205,7 +1393,14 @@ class ConversationService:
                 # 5.4 最后一轮不再继续
                 if it == max_iterations - 1:
                     # 让 LLM 总结工具结果
-                    summary = await llm_gateway.complete(messages, model=model)
+                    # 2026-12-03 流式打磨:调用方要逐字推送时(on_token 非空),摘要腿改走
+                    # astream —— 这是整轮里唯一"产出给用户看文本"的 LLM 调用;工具决策轮
+                    # 产出的是 tool_calls,换成流式会把判断逻辑整个改掉,不动。
+                    if on_token is not None:
+                        await _emit_event(on_event, "stage", {"stage": "summarize"})
+                        summary = await _stream_round(messages, model, {}, on_token)
+                    else:
+                        summary = await llm_gateway.complete(messages, model=model)
                     # P0-7: summarize 调用检查 error
                     if summary.get("error"):
                         err_msg = summary.get("error_message", "未知错误")

@@ -54,6 +54,53 @@ class OllamaProvider(BaseProvider):
         # Ollama 本地服务无需 Authorization,仅设 Content-Type
         return {"Content-Type": "application/json"}
 
+    @staticmethod
+    def _to_ollama_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """OpenAI 形状的消息 → Ollama 原生形状(2026-12-03 修)。
+
+        Ollama 的 /api/chat 与 OpenAI 有两处硬差异,原样转发会直接 400:
+        1. assistant.tool_calls[].function.arguments **必须是对象**,不能是 JSON 字符串
+           (发字符串时 Ollama 报 "Value looks like object, but can't find closing '}'")；
+        2. tool 消息只认 role + content,不接受 tool_call_id / name;
+           tool_calls 项也不接受 id / type。
+        实测同一组消息:OpenAI 形状 400、转换后 200 且流式逐帧正常。
+        """
+        out: list[dict[str, Any]] = []
+        for raw in messages:
+            if not isinstance(raw, dict):
+                continue
+            role = raw.get("role")
+            if role == "tool":
+                # Ollama 只认 content:多带的 tool_call_id/name 会让校验器困惑
+                out.append({"role": "tool", "content": raw.get("content") or ""})
+                continue
+            msg: dict[str, Any] = {"role": role, "content": raw.get("content") or ""}
+            calls = raw.get("tool_calls")
+            if isinstance(calls, list) and calls:
+                converted: list[dict[str, Any]] = []
+                for call in calls:
+                    if not isinstance(call, dict):
+                        continue
+                    fn = call.get("function") or {}
+                    args = fn.get("arguments")
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args) if args.strip() else {}
+                        except (json.JSONDecodeError, ValueError):
+                            args = {"_raw": args}
+                    converted.append(
+                        {
+                            "function": {
+                                "name": fn.get("name"),
+                                "arguments": args if isinstance(args, dict) else {},
+                            }
+                        }
+                    )
+                if converted:
+                    msg["tool_calls"] = converted
+            out.append(msg)
+        return out
+
     def _build_payload(
         self,
         messages: list[dict[str, Any]],
@@ -65,13 +112,20 @@ class OllamaProvider(BaseProvider):
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self._strip_prefix(model),
-            "messages": messages,
+            "messages": self._to_ollama_messages(messages),
             "stream": stream,
         }
         # Ollama 0.3.0+ 原生 tools function calling
         if tools:
             payload["tools"] = tools
+        # 2026-12-04:上下文窗口与 qwen_local 对齐到 32768。
+        # 此前不传 options.num_ctx 时走模型默认 8192,长会话直接报
+        # "request (8647 tokens) exceeds the available context size (8192 tokens)"。
+        # 调用方显式传 options 时只补缺的键,不覆盖自定义值。
+        options = dict(kwargs.pop("options", None) or {})
+        options.setdefault("num_ctx", 32768)
         payload.update(kwargs)
+        payload["options"] = options
         return payload
 
     @staticmethod
