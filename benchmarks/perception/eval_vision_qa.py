@@ -33,7 +33,9 @@ sys.path.insert(0, str(SERVICE))
 from app.services.sag2_lexical import vision_text  # noqa: E402
 
 TRUTH = ROOT / "fixtures" / "chart-truth.json"
+REAL_TRUTH = ROOT / "fixtures" / "real-ui-truth.json"
 IMG_DIR = ROOT / "fixtures" / "images"
+REPO = ROOT.parents[1]
 
 #: 只按需问的两档：快的商用闪速档（余额随时可能归零）与慢的免费档。
 CHAINS = {
@@ -74,10 +76,20 @@ def main() -> int:
     parser.add_argument("--models", default="agnes-3.0-flash,nemotron-free")
     parser.add_argument("--attempts", type=int, default=3)
     parser.add_argument("--pause", type=float, default=3.0, help="每条之间的间隔秒数（免费档限流）")
+    parser.add_argument(
+        "--truth",
+        default="",
+        help="换真值文件：relative-to-fixtures 的 chart-truth.json，或 real-ui 表示真实界面截图那一档",
+    )
     args = parser.parse_args()
 
-    truth = json.loads(TRUTH.read_text(encoding="utf-8"))["images"]
-    result: dict = {"providers": list(CHAINS), "models": []}
+    if args.truth == "real-ui":
+        truth = json.loads(REAL_TRUTH.read_text(encoding="utf-8"))["images"]
+    elif args.truth:
+        truth = json.loads(Path(args.truth).read_text(encoding="utf-8"))["images"]
+    else:
+        truth = json.loads(TRUTH.read_text(encoding="utf-8"))["images"]
+    result: dict = {"providers": list(CHAINS), "truth": args.truth or "chart", "models": []}
     for name in [part.strip() for part in args.models.split(",") if part.strip()]:
         chain = CHAINS.get(name)
         if not chain:
@@ -85,7 +97,8 @@ def main() -> int:
             continue
         rows = []
         for item in truth:
-            path = IMG_DIR / item["file"]
+            raw = item["file"]
+            path = Path(raw) if Path(raw).is_absolute() else (REPO / raw if "/" in raw else IMG_DIR / raw)
             for qa in item["questions"]:
                 started = time.perf_counter()
                 answer, engine, reason, tries = _answer_with_retry(path, qa["q"], chain, attempts=args.attempts)
