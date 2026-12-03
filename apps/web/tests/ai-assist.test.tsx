@@ -19,10 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
   const authState = { isAuthenticated: false }
+  const chatState = { draftInput: null as string | null, draftAutoSend: false }
   const chatSetState = vi.fn()
   const openPanel = vi.fn()
   const fetchApi = vi.fn()
-  return { authState, chatSetState, openPanel, fetchApi }
+  return { authState, chatState, chatSetState, openPanel, fetchApi }
 })
 
 vi.mock('next-intl', () => ({
@@ -41,7 +42,7 @@ vi.mock('@/stores/auth', () => {
 })
 
 vi.mock('@/stores/chat', () => ({
-  useChatStore: { setState: mocks.chatSetState },
+  useChatStore: { setState: mocks.chatSetState, getState: () => mocks.chatState },
 }))
 
 vi.mock('@/stores/ai-panel', () => ({
@@ -67,6 +68,8 @@ function tStub() {
 
 beforeEach(() => {
   mocks.authState.isAuthenticated = false
+  mocks.chatState.draftInput = null
+  mocks.chatState.draftAutoSend = false
   mocks.chatSetState.mockReset()
   mocks.openPanel.mockReset()
   mocks.fetchApi.mockReset()
@@ -118,7 +121,9 @@ describe('AiAssistButton', () => {
 
 describe('AiDiagnosisCard', () => {
   it('未登录:显示登录入口并把上下文存档,不发请求', async () => {
-    render(<AiDiagnosisCard ctx={{ channel: 'upload', errorCode: 'failed', errorText: '文件过大' }} />)
+    render(
+      <AiDiagnosisCard ctx={{ channel: 'upload', errorCode: 'failed', errorText: '文件过大' }} />,
+    )
     expect(screen.getByText('aiAssist.diagnosisTitle')).toBeTruthy()
     // 登录链接
     const link = screen.getByRole('link')
@@ -228,6 +233,25 @@ describe('AiAssistResumer', () => {
     render(<AiAssistResumer />)
     await Promise.resolve()
     expect(mocks.chatSetState).not.toHaveBeenCalled()
+    expect(mocks.openPanel).not.toHaveBeenCalled()
+  })
+
+  it('登录后把未登录预填的草稿端回用户面前:只开面板,不改草稿、不自动发送', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.chatState.draftInput = 'aiAssist.handoffPrompt(channel,errorCode,time,errorText)'
+    mocks.chatState.draftAutoSend = false
+    render(<AiAssistResumer />)
+    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(1))
+    expect(mocks.chatSetState).not.toHaveBeenCalled()
+  })
+
+  it('草稿已被标记自动发送时不重复开面板(已登录直发那一路)', async () => {
+    mocks.authState.isAuthenticated = true
+    mocks.chatState.draftInput = 'aiAssist.handoffPrompt(channel,errorCode,time,errorText)'
+    mocks.chatState.draftAutoSend = true
+    render(<AiAssistResumer />)
+    await Promise.resolve()
+    await Promise.resolve()
     expect(mocks.openPanel).not.toHaveBeenCalled()
   })
 })
