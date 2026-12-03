@@ -11,11 +11,12 @@ import { BarChart3, Loader2, Clock, BookOpen, Award, TrendingUp } from 'lucide-r
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert, Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ProgressData {
   totalStudyHours: number
@@ -65,7 +66,11 @@ export default function EduProgressPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.progress.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : !data ? null : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

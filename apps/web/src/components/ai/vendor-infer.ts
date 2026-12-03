@@ -105,8 +105,6 @@ export const VENDOR_CODES = [
   'stepfun',
   'minimax',
   'hunyuan',
-  'xiaomi_mimo',
-  'cursor',
   'baidu',
   'kimi',
   'baichuan',
@@ -358,88 +356,3 @@ export function isKnownVendor(code: string | undefined | null): boolean {
   if (!code) return false
   return VENDOR_CODE_SET.has(code)
 }
-
-export interface ModelVendorInput {
-  id?: string | null
-  name?: string | null
-  provider?: string | null
-  bareModel?: string | null
-}
-
-/**
- * 模型品牌 → 厂商代码的唯一解析入口(2026-12-03 立)。
- *
- * 模型广场与对话模型选择器共用本函数,不再各自维护一套“从模型名猜 logo”的规则。
- * 解析顺序:
- *   1. 平台专属别名(如 Cursor 的 Auto/Composer/Muse、CodeArts 的 Speed)
- *   2. 模型家族别名(MiMo→小米、Hy4→混元、OpenPangu→华为、Seed→豆包)
- *   3. inferVendor 的通用前缀规则
- *   4. provider 本身是模型厂商时直接用 provider
- *   5. 平台 code 的语义兜底(CodeArts→华为)
- * 全部未命中才返回 undefined,由 UI 用中性图标兜底,不再挂平台/项目 logo。
- */
-const MODEL_VENDOR_ALIAS_RULES: ReadonlyArray<{ test: RegExp; vendor: string }> = [
-  { test: /^(?:mi-?mo)(?:[ ._-]|$)/, vendor: 'xiaomi_mimo' },
-  { test: /^hy[-_]?[0-9]/, vendor: 'hunyuan' },
-  { test: /^(?:open)?pangu/, vendor: 'huawei' },
-  { test: /^seed(?:[ ._-]|$)/, vendor: 'doubao' },
-]
-
-/** 平台类型别名不是模型厂商,但用户认知上就是这个平台的模型(如 Cursor 的 Composer/Muse)。 */
-const CURSOR_MODEL_ALIAS = /^(?:auto|default|composer|muse|balanced|deep|fast)(?:[ ._-]|$)/
-
-const PLATFORM_VENDOR_FALLBACK: Readonly<Record<string, string>> = {
-  codearts: 'huawei',
-}
-
-/** 这些 code 只是接入平台,不是模型品牌;不能因为 provider 恰好有图标就把平台 logo 当模型 logo。 */
-const PLATFORM_ONLY_VENDORS: ReadonlySet<string> = new Set([
-  'opencode',
-  'opencode_zen',
-  'workbuddy',
-  'codearts',
-  'zcode',
-  'loomy',
-  'raccoon',
-])
-
-function modelVendorCandidates(input: ModelVendorInput): string[] {
-  const values = [input.bareModel, input.id, input.name]
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const value of values) {
-    if (typeof value !== 'string' || !value.trim()) continue
-    // 去掉号池后缀与端口/厂商命名空间,只留真正上游模型名;provider 前缀由 inferVendor 处理。
-    let token = value.trim().toLowerCase().replace(/\s+\[[^\]]*\]$/, '')
-    if (token.includes('/')) token = token.split('/').pop() ?? token
-    token = token.replace(/^(?:person|sn)[-_]/, '')
-    if (!token || seen.has(token)) continue
-    seen.add(token)
-    out.push(token)
-  }
-  return out
-}
-
-export function resolveModelVendor(input: ModelVendorInput): string | undefined {
-  const candidates = modelVendorCandidates(input)
-  const provider = typeof input.provider === 'string' ? input.provider.trim().toLowerCase() : ''
-
-  if (provider === 'cursor' && candidates.some((candidate) => CURSOR_MODEL_ALIAS.test(candidate))) {
-    return 'cursor'
-  }
-
-  for (const candidate of candidates) {
-    for (const rule of MODEL_VENDOR_ALIAS_RULES) {
-      if (rule.test.test(candidate)) return rule.vendor
-    }
-  }
-
-  for (const candidate of candidates) {
-    const inferred = inferVendor(candidate)
-    if (inferred) return inferred
-  }
-
-  if (provider && isKnownVendor(provider) && !PLATFORM_ONLY_VENDORS.has(provider)) return provider
-  return PLATFORM_VENDOR_FALLBACK[provider]
-}
-

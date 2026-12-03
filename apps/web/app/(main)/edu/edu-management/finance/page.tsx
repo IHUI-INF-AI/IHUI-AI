@@ -71,6 +71,7 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { Alert, confirmDialog } from '@/components/feedback'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 
@@ -1606,7 +1607,11 @@ export default function FinancePage() {
           </Card>
 
           {tuitionQuery.error ? (
-            <Alert variant="danger" description="加载学费标准失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+              variant="danger"
+              description="加载学费标准失败，请稍后重试"
+            />
           ) : tuitionQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1825,7 +1830,11 @@ export default function FinancePage() {
           )}
 
           {paymentQuery.error ? (
-            <Alert variant="danger" description="加载缴费记录失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+              variant="danger"
+              description="加载缴费记录失败，请稍后重试"
+            />
           ) : paymentQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -2026,7 +2035,11 @@ export default function FinancePage() {
           </Card>
 
           {refundQuery.error ? (
-            <Alert variant="danger" description="加载退费记录失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+              variant="danger"
+              description="加载退费记录失败，请稍后重试"
+            />
           ) : refundQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -2186,7 +2199,11 @@ export default function FinancePage() {
           </Card>
 
           {arrearsQuery.error ? (
-            <Alert variant="danger" description="加载欠费名单失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+              variant="danger"
+              description="加载欠费名单失败，请稍后重试"
+            />
           ) : arrearsQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -2269,7 +2286,11 @@ export default function FinancePage() {
           <div className="space-y-2">
             <h2 className="text-body font-semibold">催缴触达统计（近 30 天）</h2>
             {reminderStatsQuery.error ? (
-              <Alert variant="danger" description="加载催缴统计失败，请稍后重试" />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+                variant="danger"
+                description="加载催缴统计失败，请稍后重试"
+              />
             ) : reminderStatsQuery.isLoading ? (
               <Card>
                 <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
@@ -2356,7 +2377,11 @@ export default function FinancePage() {
             </Card>
 
             {reminderRecordsQuery.error ? (
-              <Alert variant="danger" description="加载催费记录失败，请稍后重试" />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
+                variant="danger"
+                description="加载催费记录失败，请稍后重试"
+              />
             ) : reminderRecords.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center text-body text-muted-foreground">

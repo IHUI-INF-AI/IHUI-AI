@@ -12,10 +12,11 @@ import { CreditCard, Loader2, ArrowUp, RefreshCw, Check } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface PlanInfo {
   id: string
@@ -100,7 +101,13 @@ export default function SubscriptionPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.subscription.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
       {!allow ? (

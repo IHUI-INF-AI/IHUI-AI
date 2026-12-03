@@ -12,11 +12,12 @@ import { Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Input } from '@ihui/ui-react'
-import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
+import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
 import type { LetterListData, PrivateLetter } from './types'
 import { apiFailureToError } from '@ihui/shared/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ChatWindowProps {
   /** 聊天对象 userId */
@@ -135,7 +136,11 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
             {t('loading')}
           </div>
         ) : isError ? (
-          <Alert variant="danger" description={(error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
             <MessageSquare className="h-8 w-8" />
@@ -198,7 +203,8 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       {/* 发送区 */}
       <div className="p-3">
         {sendError && (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
             variant="danger"
             description={sendError}
             className="mb-2"

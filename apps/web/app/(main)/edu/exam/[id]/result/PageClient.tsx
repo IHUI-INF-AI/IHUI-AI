@@ -17,6 +17,7 @@ import { Alert } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface QuestionResult {
   questionId: string
@@ -71,23 +72,21 @@ export default function EduExamResultPage() {
     // 结果按答题记录取，标准端点是 /api/exam/records/:recordId；
     // 旧实现误调 /api/edu/exam/:id/result（后端不存在该路由），且把试卷 ID 当成记录 ID。
     queryFn: () =>
-      apiOrThrow<ApiExamResult>(`/api/exam/records/${recordId}`).then(
-        (d): ExamResult => ({
-          score: d.score,
-          totalScore: d.totalScore,
-          passed: d.isPassed,
-          duration: d.duration,
-          submittedAt: d.submittedAt,
-          results: (d.details ?? []).map((item) => ({
-            questionId: item.questionId,
-            title: item.title,
-            correct: item.isCorrect,
-            score: item.score,
-            myAnswer: answerText(item.userAnswer),
-            correctAnswer: answerText(item.correctAnswer),
-          })),
-        }),
-      ),
+      apiOrThrow<ApiExamResult>(`/api/exam/records/${recordId}`).then((d): ExamResult => ({
+        score: d.score,
+        totalScore: d.totalScore,
+        passed: d.isPassed,
+        duration: d.duration,
+        submittedAt: d.submittedAt,
+        results: (d.details ?? []).map((item) => ({
+          questionId: item.questionId,
+          title: item.title,
+          correct: item.isCorrect,
+          score: item.score,
+          myAnswer: answerText(item.userAnswer),
+          correctAnswer: answerText(item.correctAnswer),
+        })),
+      })),
     enabled: allow && !!recordId,
   })
 
@@ -152,7 +151,11 @@ export default function EduExamResultPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <Alert variant="danger" description={(error as Error)?.message ?? t('notExists')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.[id].result.error' }}
+          variant="danger"
+          description={(error as Error)?.message ?? t('notExists')}
+        />
       </div>
     )
   }
@@ -198,7 +201,9 @@ export default function EduExamResultPage() {
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-4 text-center text-body">
             <div>
               <p className="text-muted-foreground">{t('correct')}</p>
-              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">{correctCount}</p>
+              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">
+                {correctCount}
+              </p>
             </div>
             <div>
               <p className="text-muted-foreground">{t('wrong')}</p>

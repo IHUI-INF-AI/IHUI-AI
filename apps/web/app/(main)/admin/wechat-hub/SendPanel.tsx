@@ -26,6 +26,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatMessageKind, WechatSendResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type SendKind = Exclude<WechatMessageKind, 'system' | 'other'>
 
@@ -50,7 +51,8 @@ function ResultView({ result }: { result: WechatSendResult }) {
     )
   }
   return (
-    <Alert
+    <AiAlert
+      ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
       variant="danger"
       title={`发送失败 · ${result.status}`}
       description={`${result.reason ?? '未知原因'}${result.rejectedBy ? `（规则：${result.rejectedBy}）` : ''}`}
@@ -163,7 +165,9 @@ export default function SendPanel({ accountId }: { accountId: string }) {
               className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
               placeholder="支持多行；iLink 会剥离 Markdown 标记后按纯文本发送。"
             />
-            <p className="font-[weight:inherit] text-label text-muted-foreground">{text.length} / 5000</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              {text.length} / 5000
+            </p>
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-[1fr_1fr_auto]">
@@ -191,7 +195,14 @@ export default function SendPanel({ accountId }: { accountId: string }) {
           </div>
         </div>
         {result ? <ResultView result={result} /> : null}
-        {error ? <Alert variant="danger" title="请求失败" description={error} /> : null}
+        {error ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="请求失败"
+            description={error}
+          />
+        ) : null}
         <div className="flex items-center gap-2">
           <Button
             onClick={() => {

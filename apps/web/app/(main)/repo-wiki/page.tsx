@@ -16,9 +16,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Eye, FolderOpen, Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert, confirmDialog } from '@/components/feedback'
+import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   generateRepoWiki,
   listRepoWiki,
@@ -308,7 +309,14 @@ export default function RepoWikiPage() {
         <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={error} className="items-start" />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.repo-wiki.error' }}
+          variant="danger"
+          description={error}
+          className="items-start"
+        />
+      )}
 
       {/* 上半区:生成入口 */}
       <Card>

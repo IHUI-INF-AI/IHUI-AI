@@ -45,7 +45,20 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CORE_CACHE)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      // 逐项预缓存，失败只记警告，不再拖垮整个 install。
+      // 病因(2026-12-03 真机实测复现)：CORE_ASSETS 里的 /offline.html 在 public/ 下
+      // 根本不存在，而 cache.addAll 是「全有或全无」——一个 404 就让 SW 永远装不上。
+      // 真机表现：页面卡「加载中」、偶发「应用发生严重错误」、清缓存后长时间白屏。
+      .then((cache) =>
+        Promise.all(
+          CORE_ASSETS.map((url) =>
+            cache.add(url).catch((err) => {
+              // eslint-disable-next-line no-console
+              console.warn('[sw] 预缓存跳过:', url, err && err.message)
+            }),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   )
 })

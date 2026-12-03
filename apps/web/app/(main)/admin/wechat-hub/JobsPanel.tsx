@@ -25,6 +25,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatJobView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const WEEKDAYS = ['每天', '周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -157,7 +158,14 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {error ? <Alert variant="danger" title="操作失败" description={error} /> : null}
+          {error ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title="操作失败"
+              description={error}
+            />
+          ) : null}
           {message ? <Alert variant="info" title="执行结果" description={message} /> : null}
 
           <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
@@ -324,7 +332,9 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
               <Loader2 className="h-4 w-4 animate-spin" /> 加载中…
             </div>
           ) : jobs.length === 0 ? (
-            <div className="font-[weight:inherit] text-body text-muted-foreground">还没有定时任务。</div>
+            <div className="font-[weight:inherit] text-body text-muted-foreground">
+              还没有定时任务。
+            </div>
           ) : (
             jobs.map((job) => (
               <div
@@ -334,7 +344,9 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 <div className="min-w-0">
                   <div className="text-body font-medium">
                     {job.kind === 'report' ? '定时报告' : '定时群发'}
-                    <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">{describe(job)}</span>
+                    <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
+                      {describe(job)}
+                    </span>
                   </div>
                   <div className="font-[weight:inherit] text-label text-muted-foreground">
                     最近执行{' '}

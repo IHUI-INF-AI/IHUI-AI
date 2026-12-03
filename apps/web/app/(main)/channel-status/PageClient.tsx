@@ -15,9 +15,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface MonitorChannel {
   providerCode: string
@@ -79,7 +80,13 @@ export default function ChannelStatusClient() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.channel-status.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">

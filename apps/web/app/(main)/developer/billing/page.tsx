@@ -12,10 +12,11 @@ import { Receipt, Loader2, Download, CreditCard, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const BILL_STATUS_KEYS: Record<'paid' | 'pending' | 'failed', string> = {
   paid: 'status.paid',
@@ -102,7 +103,13 @@ export default function BillingPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.billing.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看账单与支付方式" />

@@ -8,9 +8,9 @@ import * as React from 'react'
 import { Download, Upload, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Theme {
   id: string
@@ -120,7 +120,13 @@ export default function ExportPage() {
         <p className="mt-1 text-body text-muted-foreground">主题配置的导出与导入</p>
       </div>
 
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.export.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>

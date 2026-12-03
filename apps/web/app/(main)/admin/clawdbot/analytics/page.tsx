@@ -8,8 +8,9 @@ import * as React from 'react'
 import { BarChart, Loader2, Activity, Clock, CheckCircle, XCircle } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AnalyticsSummary {
   totalCalls: number
@@ -48,7 +49,12 @@ export default function ClawdbotAnalyticsPage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="加载失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.clawdbot.analytics.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error}
+        />
       </div>
     )
   }

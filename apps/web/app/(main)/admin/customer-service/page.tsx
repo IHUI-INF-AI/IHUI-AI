@@ -10,11 +10,12 @@ import { Send, Loader2, MessageCircle, Users } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Input } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { MessageBubble, type CsMessage } from '@/components/customer-service/MessageBubble'
 import { StatCards } from './StatCards'
 import type { CsSession, CsStats, SessionsData } from './types'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function AdminCustomerServicePage() {
   const locale = useLocale()
@@ -111,7 +112,12 @@ export default function AdminCustomerServicePage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="加载失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.customer-service.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error}
+        />
       </div>
     )
   }

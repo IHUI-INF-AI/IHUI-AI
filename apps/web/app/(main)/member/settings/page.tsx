@@ -13,8 +13,9 @@ import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent, Button, Label } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface NotificationPrefs {
   orderUpdates: boolean
@@ -185,7 +186,13 @@ export default function MemberSettingsPage() {
         )}
       </div>
 
-      {saveMut.isError && <Alert variant="danger" description={(saveMut.error as Error).message} />}
+      {saveMut.isError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.settings.error' }}
+          variant="danger"
+          description={(saveMut.error as Error).message}
+        />
+      )}
     </div>
   )
 }

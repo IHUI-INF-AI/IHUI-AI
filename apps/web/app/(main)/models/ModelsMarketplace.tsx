@@ -26,7 +26,6 @@ import {
   Trophy,
   Zap,
   Cable,
-  Boxes,
   Clock,
   History,
 } from 'lucide-react'
@@ -42,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
-import { BrandIcon, resolveModelVendor } from '@/components/ai/brand-icon'
+import { BrandIcon } from '@/components/ai/brand-icon'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -615,11 +614,6 @@ function ModelCardGrid({
   const outputPrice =
     model.outputPrice ?? (typeof model.inputPrice === 'number' ? model.inputPrice * 3 : undefined)
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
-  const brandVendor = resolveModelVendor({
-    id: model.id,
-    name: model.name,
-    provider: model.provider,
-  })
   const description = model.description ? t(model.description) : t('market.defaultDescription')
 
   const handleViewRanking = () => {
@@ -651,7 +645,7 @@ function ModelCardGrid({
 
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
-          <BrandIcon vendor={brandVendor} size={20} fallbackIcon={Boxes} />
+          <BrandIcon vendor={model.provider} size={20} />
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1.5 text-body font-semibold leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
@@ -881,11 +875,6 @@ function ModelCardList({
   const tChat = useTranslations('chat')
   const router = useRouter()
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
-  const brandVendor = resolveModelVendor({
-    id: model.id,
-    name: model.name,
-    provider: model.provider,
-  })
 
   const handleViewRanking = () => {
     router.push(`/ai-news?model=${encodeURIComponent(model.id)}`)
@@ -905,7 +894,7 @@ function ModelCardList({
       className="group flex cursor-pointer items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
-        <BrandIcon vendor={brandVendor} size={18} fallbackIcon={Boxes} />
+        <BrandIcon vendor={model.provider} size={18} />
       </div>
 
       <div className="min-w-0 flex-1">

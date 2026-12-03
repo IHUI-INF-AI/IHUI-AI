@@ -16,13 +16,14 @@ import {
   updateAddress,
 } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AddressForm } from './AddressForm'
 import { AddressesList } from './AddressesList'
 import { EMPTY_ADDRESS } from './types'
 import type { Address, AddressInput } from './types'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function MemberAddressesPage() {
   const qc = useQueryClient()
@@ -117,7 +118,13 @@ export default function MemberAddressesPage() {
         )}
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.member.addresses.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后管理收货地址" />

@@ -10,13 +10,11 @@ import { useTranslations } from 'next-intl'
 import { Loader2, QrCode, RefreshCw, KeyRound } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 
-import {
-  eduAttendanceQrcode,
-  eduAttendanceRuleRotateQrSecret,
-} from '@ihui/api-client'
-import { Alert } from '@/components/feedback'
+import { eduAttendanceQrcode, eduAttendanceRuleRotateQrSecret } from '@ihui/api-client'
+
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { ClassSelect } from './ClassSelect'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /**
  * `GET /api/edu-ai-management/attendance/qrcode` 出参(现读 edu-ai-management.ts):
@@ -169,7 +167,8 @@ export function CheckInQrPanel({
             </div>
           </>
         ) : (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
             variant="danger"
             description={String((qrQuery.error as Error | null)?.message ?? t('qrLoadFailed'))}
             action={<p className="font-[weight:inherit] text-label">{t('qrNeedSetup')}</p>}
@@ -177,7 +176,8 @@ export function CheckInQrPanel({
         )}
 
         {rotateMutation.error ? (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
             variant="danger"
             description={String((rotateMutation.error as Error).message)}
             action={<p className="font-[weight:inherit] text-label">{t('qrNeedSetup')}</p>}

@@ -12,10 +12,11 @@ import { CalendarCheck, Loader2, Clock, LogOut } from 'lucide-react'
 
 import { eduParentChildrenAttendance } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Badge } from '@/components/data'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AttendanceRecord {
   id: string
@@ -100,7 +101,11 @@ export default function ChildAttendancePage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.[childId].attendance.error' }}
+          variant="danger"
+          description={tc('loadFailed')}
+        />
       ) : records.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <CalendarCheck className="h-8 w-8 text-muted-foreground" />

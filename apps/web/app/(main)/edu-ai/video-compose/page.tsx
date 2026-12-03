@@ -24,9 +24,9 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton, Empty } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 
 type ComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
 type ComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -351,7 +351,8 @@ export default function EduAiVideoComposePage() {
           </div>
 
           {createError && (
-            <Alert
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
               variant="danger"
               title={t('error')}
               description={createError}
@@ -481,7 +482,8 @@ export default function EduAiVideoComposePage() {
             </ol>
 
             {regenerateError && (
-              <Alert
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
                 variant="danger"
                 title={t('error')}
                 description={regenerateError}
@@ -491,7 +493,8 @@ export default function EduAiVideoComposePage() {
               />
             )}
             {viewTask.status === 'failed' && !regenerateError && (
-              <Alert
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.video-compose.error' }}
                 variant="danger"
                 title={t('error')}
                 description={failedStep?.error ?? t('error')}
@@ -510,7 +513,9 @@ export default function EduAiVideoComposePage() {
               icon={Clapperboard}
               title={t('noTasks')}
               action={
-                <AiAssistButton ctx={{ channel: 'list', errorCode: 'eduAi.videoCompose_noTasks' }} />
+                <AiAssistButton
+                  ctx={{ channel: 'list', errorCode: 'eduAi.videoCompose_noTasks' }}
+                />
               }
             />
           ) : (

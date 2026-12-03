@@ -24,8 +24,9 @@ import {
 import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
 import { Button, Card, CardContent, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const SIZES = ['1024x1024', '1024x1792', '1792x1024']
 
@@ -140,7 +141,13 @@ export default function ImageGenPage() {
           </CardContent>
         </Card>
 
-        {err && <Alert variant="danger" description={err} />}
+        {err && (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.image-gen.error' }}
+            variant="danger"
+            description={err}
+          />
+        )}
 
         <div className="flex justify-end">
           <Button type="submit" disabled={genMut.isPending}>

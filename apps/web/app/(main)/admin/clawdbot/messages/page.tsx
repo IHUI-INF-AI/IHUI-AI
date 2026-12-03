@@ -10,8 +10,9 @@ import { Loader2, MessageSquare } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { CloseButton, SearchInput } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /**
  * clawdbot 会话消息(管理后台审计视图)。
@@ -74,7 +75,12 @@ export default function ClawdbotMessagesPage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="加载失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.clawdbot.messages.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error}
+        />
       </div>
     )
   }

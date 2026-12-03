@@ -11,6 +11,7 @@ import { Button, Card, CardContent, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
 import { fetchAiServiceJson } from '@/lib/api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -218,7 +219,13 @@ export default function VoiceSttPage() {
               {loading ? t('transcribing') : t('transcribe')}
             </Button>
             {error && (
-              <Alert variant="danger" title={t('error')} description={error} className="flex-1" />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.tools.voice-stt.error' }}
+                variant="danger"
+                title={t('error')}
+                description={error}
+                className="flex-1"
+              />
             )}
           </div>
         </CardContent>

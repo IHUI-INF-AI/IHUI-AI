@@ -17,6 +17,7 @@ import { Alert } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Question {
   id: string
@@ -110,7 +111,11 @@ export default function EduExamTakePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <Alert variant="danger" description={(error as Error)?.message ?? t('notExists')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.exam.[id].error' }}
+          variant="danger"
+          description={(error as Error)?.message ?? t('notExists')}
+        />
       </div>
     )
   }
@@ -232,7 +237,11 @@ export default function EduExamTakePage() {
         )}
       </div>
       {submitMut.isError && (
-        <Alert variant="danger" description={(submitMut.error as Error)?.message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.exam.[id].error' }}
+          variant="danger"
+          description={(submitMut.error as Error)?.message}
+        />
       )}
     </div>
   )

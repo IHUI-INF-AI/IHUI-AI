@@ -19,7 +19,7 @@ import {
   Terminal,
 } from 'lucide-react'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import {
   getCrewSession,
   listCrewSessionMessages,
@@ -30,6 +30,7 @@ import {
 import { formatTimeOnly } from '@/lib/date-utils'
 import { fmtTime, parseSseChunk, sseToLogEntry, statusBadgeClass } from '../helpers'
 import type { StreamLogEntry } from '../types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function CrewSessionDetailPage() {
   const params = useParams<{ id: string }>()
@@ -143,7 +144,12 @@ export default function CrewSessionDetailPage() {
         <Button variant="ghost" size="sm" onClick={() => router.push('/admin/crew')}>
           <ArrowLeft className="mr-1 h-4 w-4" /> 返回列表
         </Button>
-        <Alert variant="danger" title="加载失败" description={(sessionQ.error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.crew.[id].error' }}
+          variant="danger"
+          title="加载失败"
+          description={(sessionQ.error as Error).message}
+        />
       </div>
     )
   }

@@ -14,8 +14,8 @@ import { StatCard } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { RedisMonitorResponse } from './types'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
-import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
+
+import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const FB: RedisMonitorResponse = {
   overview: {
@@ -84,7 +84,11 @@ export default function RedisMonitorPage() {
       <BackButton />
       {isError && (
         <div className="space-y-2">
-          <Alert variant="danger" description={(error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.redis-monitor.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
           <AiDiagnosisCard
             ctx={{
               channel: 'list',

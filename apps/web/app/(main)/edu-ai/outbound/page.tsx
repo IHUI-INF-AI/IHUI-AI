@@ -42,6 +42,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 type CampaignStatus = 'created' | 'running' | 'paused' | 'stopped' | 'completed'
 interface Campaign {
@@ -223,7 +224,8 @@ export default function OutboundPage() {
               <p className="text-label text-muted-foreground">{t('phoneNumbersHint')}</p>
             </div>
             {createMutation.isError && (
-              <Alert
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
                 variant="danger"
                 title={t('error')}
                 description={(createMutation.error as Error).message}
@@ -250,7 +252,11 @@ export default function OutboundPage() {
             {tc('loading')}
           </div>
         ) : isError ? (
-          <Alert variant="danger" description={(error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
+            variant="danger"
+            description={(error as Error).message}
+          />
         ) : campaigns.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
             <PhoneOutgoing className="h-8 w-8 text-muted-foreground" />
@@ -339,7 +345,11 @@ export default function OutboundPage() {
               {tc('loading')}
             </div>
           ) : statsQuery.isError ? (
-            <Alert variant="danger" description={(statsQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
+              variant="danger"
+              description={(statsQuery.error as Error).message}
+            />
           ) : stats ? (
             <div className="grid grid-cols-2 gap-3">
               {statItems.map((s) => (

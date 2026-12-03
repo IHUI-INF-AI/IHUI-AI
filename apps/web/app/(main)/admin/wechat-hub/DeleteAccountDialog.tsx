@@ -15,9 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatAccountView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function DeleteAccountDialog({
   account,
@@ -46,7 +47,14 @@ export default function DeleteAccountDialog({
             将同时删除该账号的会话、消息、分析记录与动作审计，且不可恢复。
           </DialogDescription>
         </DialogHeader>
-        {error ? <Alert variant="danger" title="删除失败" description={error} /> : null}
+        {error ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="删除失败"
+            description={error}
+          />
+        ) : null}
         <p className="font-[weight:inherit] text-body">确认删除「{account?.label}」？</p>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

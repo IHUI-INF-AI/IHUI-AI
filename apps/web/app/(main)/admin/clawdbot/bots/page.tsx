@@ -10,9 +10,10 @@ import { Bot, Plus, Loader2, Trash2, Pencil, Play, Square } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface BotItem {
   id: string
@@ -121,7 +122,14 @@ export default function ClawdbotBotsPage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" title="操作失败" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.clawdbot.bots.error' }}
+          variant="danger"
+          title="操作失败"
+          description={error}
+        />
+      )}
 
       {showForm && (
         <form onSubmit={submit} className="space-y-3 rounded-lg border bg-card p-3">

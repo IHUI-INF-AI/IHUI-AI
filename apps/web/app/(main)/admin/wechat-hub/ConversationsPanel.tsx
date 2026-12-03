@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type { WechatMessageView } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import ConversationExportButton from './ConversationExportButton'
@@ -16,6 +16,7 @@ import HistoryImportButton from './HistoryImportButton'
 import HistorySyncButton from './HistorySyncButton'
 import VoiceTranscribeButton from './VoiceTranscribeButton'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string | null): string {
   if (!value) return ''
@@ -283,7 +284,8 @@ export default function ConversationsPanel({
             <p className="font-[weight:inherit] text-label text-muted-foreground">{switchNotice}</p>
           ) : null}
           {messagesQuery.isError ? (
-            <Alert
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
               variant="danger"
               title="读取消息失败"
               description={

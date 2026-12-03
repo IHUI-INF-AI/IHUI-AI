@@ -20,6 +20,7 @@ import { Alert } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout'
 import { SelfAttendanceTable, type StudentAttendanceRecord } from './SelfAttendanceTable'
 import { monthKey, monthRange, shiftMonth, todayStr } from './month'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 状态码 → 取词键(与教师端协议码同源);value 是协议码不得取词 */
 const STATUS_KEYS: Record<string, string> = {
@@ -221,20 +222,23 @@ export default function MyAttendancePageClient() {
       {signed && <Alert variant="success" description={t('selfCheckInSuccess')} />}
       {checkedOut && <Alert variant="success" description={t('selfCheckOutSuccess')} />}
       {selfCheckOutMutation.error && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
           variant="danger"
           description={serverMessage(selfCheckOutMutation.error, 'selfCheckOutFailed')}
         />
       )}
       {selfCheckInMutation.error && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
           variant="danger"
           description={serverMessage(selfCheckInMutation.error, 'selfCheckInFailed')}
         />
       )}
 
       {recordsQuery.error ? (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
           variant="danger"
           description={serverMessage(recordsQuery.error, 'loadRecordsFailed')}
         />

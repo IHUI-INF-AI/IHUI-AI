@@ -11,10 +11,11 @@ import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, Loader2, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RelayKey {
   id: string
@@ -134,7 +135,13 @@ export default function RelayOverviewPage() {
         </p>
       </div>
 
-      {keysError && <Alert variant="danger" description={(keysError as Error).message} />}
+      {keysError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.relay.error' }}
+          variant="danger"
+          description={(keysError as Error).message}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
         <StatCard

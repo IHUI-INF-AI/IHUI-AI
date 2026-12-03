@@ -22,8 +22,9 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
-import { Alert, Drawer } from '@/components/feedback'
+import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Rule {
   id: string
@@ -127,7 +128,12 @@ export default function AdminDistributionRulesPage() {
       </div>
 
       {listQ.isError && (
-        <Alert variant="danger" title="加载失败" description="无法获取佣金规则列表" />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.distribution.rules.error' }}
+          variant="danger"
+          title="加载失败"
+          description="无法获取佣金规则列表"
+        />
       )}
 
       <div className="overflow-hidden rounded-lg border">

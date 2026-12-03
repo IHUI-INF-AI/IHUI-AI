@@ -13,12 +13,13 @@ import { MessageSquare, Trash2, ChevronDown, ChevronUp, Pencil, Loader2 } from '
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // --- 类型定义(与后端 schema 对齐,JSON 序列化后 Date → string) ---
 interface Conversation {
@@ -159,7 +160,13 @@ export default function ConversationsPage() {
         </p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.conversations.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <Card>
         <CardContent className="p-0">

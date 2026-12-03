@@ -36,9 +36,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { Empty } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 
@@ -209,7 +209,11 @@ export default function EduAiCertificationPage() {
           {t('loading')}
         </div>
       ) : isError ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : list.length === 0 ? (
         <Empty
           icon={BadgeCheck}
@@ -312,7 +316,11 @@ export default function EduAiCertificationPage() {
               {t('loading')}
             </div>
           ) : detailError ? (
-            <Alert variant="danger" description={(detailErrorObj as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+              variant="danger"
+              description={(detailErrorObj as Error).message}
+            />
           ) : detail ? (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

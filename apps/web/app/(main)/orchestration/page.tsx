@@ -22,10 +22,11 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -248,7 +249,11 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
-            <Alert variant="danger" description={dashboardError} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
+              variant="danger"
+              description={dashboardError}
+            />
           ) : status ? (
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
               <div className={statItemClass}>
@@ -314,7 +319,11 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
-            <Alert variant="danger" description={dashboardError} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
+              variant="danger"
+              description={dashboardError}
+            />
           ) : dashboard ? (
             <>
               <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -455,7 +464,11 @@ export default function OrchestrationPage() {
               {t('loading')}
             </div>
           ) : eventsError && events.length === 0 ? (
-            <Alert variant="danger" description={eventsError} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.orchestration.error' }}
+              variant="danger"
+              description={eventsError}
+            />
           ) : events.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
               <Radio className="h-8 w-8 text-muted-foreground" />

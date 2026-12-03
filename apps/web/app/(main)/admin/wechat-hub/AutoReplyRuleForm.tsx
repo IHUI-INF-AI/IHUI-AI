@@ -22,13 +22,14 @@ import {
   SelectValue,
   Switch,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import type {
   WechatAutoReplyMatchType,
   WechatAutoReplyRuleView,
   WechatAutoReplyScope,
 } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RuleForm {
   name: string
@@ -114,7 +115,9 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
       </CardHeader>
       <CardContent className="space-y-3">
         {!visible ? (
-          <p className="font-[weight:inherit] text-body text-muted-foreground">从左侧选择规则，或点「新建规则」。</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
+            从左侧选择规则，或点「新建规则」。
+          </p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 min-[760px]:grid-cols-2">
@@ -229,7 +232,8 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
               </div>
             </div>
             {saveMutation.isError ? (
-              <Alert
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
                 variant="danger"
                 title="保存失败"
                 description={

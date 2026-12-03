@@ -17,9 +17,9 @@ import {
   Label,
   Switch,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DarkConfig {
   enabled: boolean
@@ -182,7 +182,13 @@ export default function DarkModePage() {
         </CardContent>
       </Card>
 
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.dark-mode.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
     </form>
   )
 }

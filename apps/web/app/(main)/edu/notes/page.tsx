@@ -11,10 +11,11 @@ import { NotebookPen, Loader2, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, SearchInput } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Note {
   id: string
@@ -95,7 +96,11 @@ export default function EduNotesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error)?.message || tc('loadFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.notes.error' }}
+          variant="danger"
+          description={(error as Error)?.message || tc('loadFailed')}
+        />
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <NotebookPen className="h-8 w-8 text-muted-foreground" />

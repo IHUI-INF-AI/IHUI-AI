@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -299,28 +299,7 @@ function QrCodeLoginEmbedded({
   platform: ThirdPartyPlatform
   refreshKey: number
 }) {
-  // 2026-12-03:二维码由第三方 SDK 注入 iframe,加载失败(被网络/风控页拦截)时
-  // 父页面读不到 iframe 内容,无法自动判定 —— 所以常驻一条降级指引 + 重新加载,
-  // 不让用户对着空白/报错框手足无措。
-  const t = useTranslations()
-  const [reload, setReload] = React.useState(0)
-  return (
-    <div className="w-full">
-      <QrCodeLogin key={reload} platform={platform} refreshKey={refreshKey} />
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-label text-muted-foreground">
-        <span>{t('auth.qrFallbackHint')}</span>
-        <button
-          type="button"
-          onClick={() => setReload((v) => v + 1)}
-          className="font-medium text-primary transition-colors hover:underline"
-        >
-          {t('auth.qrFallbackReload')}
-        </button>
-        <span aria-hidden="true">·</span>
-        <span>{t('auth.qrFallbackOr')}</span>
-      </div>
-    </div>
-  )
+  return <QrCodeLogin platform={platform} refreshKey={refreshKey} />
 }
 
 export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {

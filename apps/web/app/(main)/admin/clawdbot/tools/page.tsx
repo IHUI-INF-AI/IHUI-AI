@@ -10,8 +10,9 @@ import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Button, CloseButton, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ToolItem {
   name: string
@@ -99,7 +100,12 @@ export default function ClawdbotToolsPage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="加载失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.clawdbot.tools.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error}
+        />
       </div>
     )
   }

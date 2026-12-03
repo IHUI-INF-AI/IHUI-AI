@@ -22,6 +22,7 @@ import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface BindingRecord {
   id: string
@@ -189,7 +190,11 @@ export default function ParentBindPage() {
               {t('bind.submit')}
             </Button>
             {createMutation.isError && (
-              <Alert variant="danger" description={(createMutation.error as Error).message} />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.parent.bind.error' }}
+                variant="danger"
+                description={(createMutation.error as Error).message}
+              />
             )}
             {createMutation.isSuccess && (
               <Alert variant="success" description={t('bind.success')} />

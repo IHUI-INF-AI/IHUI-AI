@@ -9,9 +9,10 @@ import { Shield, Loader2, Plus, Trash2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface PermissionRule {
   id: string
@@ -80,7 +81,12 @@ export default function ClawdbotPermissionsPage() {
   if (error) {
     return (
       <div className="p-3">
-        <Alert variant="danger" title="操作失败" description={error} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.clawdbot.permissions.error' }}
+          variant="danger"
+          title="操作失败"
+          description={error}
+        />
       </div>
     )
   }

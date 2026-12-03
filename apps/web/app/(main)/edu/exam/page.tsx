@@ -12,11 +12,12 @@ import { FileCheck, Clock, ListChecks, Target, Loader2, ArrowRight, Award } from
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Exam {
   id: string
@@ -59,7 +60,11 @@ export default function EduExamPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu.exam.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : exams.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <FileCheck className="h-8 w-8 text-muted-foreground" />

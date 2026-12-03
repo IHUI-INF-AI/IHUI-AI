@@ -23,6 +23,7 @@ import {
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { ClassSelect } from './ClassSelect'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   backfillBlocked,
   buildBatchCheckInPayload,
@@ -132,7 +133,8 @@ export function BatchCheckInDialog({
           </div>
           {momentMissing ? <Alert variant="warning" description={t('backfillNeedsTime')} /> : null}
           {mutation.error ? (
-            <Alert
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
               variant="danger"
               description={
                 mutation.error.message.trim().length > 0 ? mutation.error.message : t('batchFailed')

@@ -21,10 +21,11 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Label, Switch } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface NotificationPrefs {
   apiError: boolean
@@ -172,7 +173,13 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {saveMut.isError && <Alert variant="danger" description={(saveMut.error as Error).message} />}
+      {saveMut.isError && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.notifications.error' }}
+          variant="danger"
+          description={(saveMut.error as Error).message}
+        />
+      )}
     </div>
   )
 }

@@ -19,9 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 function formatTime(value: string): string {
   return new Intl.DateTimeFormat('zh-CN', {
@@ -58,7 +59,8 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
       </CardHeader>
       <CardContent className="space-y-2">
         {actionsQuery.isError ? (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="读取审计失败"
             description={
@@ -92,7 +94,9 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
                     <TableCell className="font-[weight:inherit] whitespace-nowrap text-label text-muted-foreground">
                       {formatTime(item.createdAt)}
                     </TableCell>
-                    <TableCell className="font-[weight:inherit] font-mono text-label">{item.action}</TableCell>
+                    <TableCell className="font-[weight:inherit] font-mono text-label">
+                      {item.action}
+                    </TableCell>
                     <TableCell className="font-[weight:inherit] max-w-[220px] break-all text-label">
                       {item.target ?? '—'}
                     </TableCell>

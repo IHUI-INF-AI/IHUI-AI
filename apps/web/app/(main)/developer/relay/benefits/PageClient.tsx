@@ -9,10 +9,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Gift, Loader2, Ticket, TrendingUp } from 'lucide-react'
 import { Card, CardContent, Button, Input } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface TierInfo {
   fromTokens: number
@@ -157,7 +158,13 @@ export default function RelayBenefitsPage() {
               {t('loading')}
             </div>
           )}
-          {tierQ.error && <Alert variant="danger" description={(tierQ.error as Error).message} />}
+          {tierQ.error && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.relay.benefits.error' }}
+              variant="danger"
+              description={(tierQ.error as Error).message}
+            />
+          )}
           {tier && tier.tiers.length === 0 && (
             <p className="py-2 text-body text-muted-foreground">{t('tierEmpty')}</p>
           )}
@@ -233,7 +240,11 @@ export default function RelayBenefitsPage() {
             </Button>
           </div>
           {claimM.isError && (
-            <Alert variant="danger" description={(claimM.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.relay.benefits.error' }}
+              variant="danger"
+              description={(claimM.error as Error).message}
+            />
           )}
           <p className="text-label font-medium text-muted-foreground">{t('couponList')}</p>
           {couponsQ.isLoading ? (

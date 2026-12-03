@@ -38,6 +38,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RelayKey {
   id: string
@@ -299,7 +300,13 @@ export default function RelayKeysPage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.relay.keys.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <div className="rounded-lg border border-border bg-card">
         {isLoading ? (

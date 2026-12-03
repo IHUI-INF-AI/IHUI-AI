@@ -10,11 +10,12 @@ import { useLocale } from 'next-intl'
 import { Clock, Calendar, Play, Pause, Edit, Plus, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { CronEditor } from '@/components/cron/CronEditor'
 import { getNextRuns, describeCron } from '@/components/cron/cron-parser'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ScheduleTask {
   id: string
@@ -87,7 +88,12 @@ export default function AdminSchedulePage() {
       </div>
 
       {isError && (
-        <Alert variant="danger" title="加载失败" description="无法获取定时任务列表,请稍后重试" />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.admin.schedule.error' }}
+          variant="danger"
+          title="加载失败"
+          description="无法获取定时任务列表,请稍后重试"
+        />
       )}
 
       <div className="space-y-2">

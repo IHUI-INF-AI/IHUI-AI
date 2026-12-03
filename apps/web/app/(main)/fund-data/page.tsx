@@ -24,8 +24,9 @@ import {
   DialogTitle,
   Input,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Fund {
   id: string
@@ -133,7 +134,12 @@ export default function FundDataPage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <Alert variant="danger" title={t('error')} description={(error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
+              variant="danger"
+              title={t('error')}
+              description={(error as Error).message}
+            />
           ) : funds.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
               <DollarSign className="h-8 w-8 text-muted-foreground" />
@@ -209,7 +215,8 @@ export default function FundDataPage() {
               {t('loading')}
             </div>
           ) : historyQuery.isError ? (
-            <Alert
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
               variant="danger"
               title={t('error')}
               description={(historyQuery.error as Error).message}

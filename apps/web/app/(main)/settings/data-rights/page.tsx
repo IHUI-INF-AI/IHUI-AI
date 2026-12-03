@@ -34,10 +34,11 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { exportGdprData, getGdprPortabilityData, eraseGdprAccount } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ============ 类型定义(与 apps/api/src/routes/gdpr.ts 返回结构对齐) ============ */
 
@@ -317,7 +318,13 @@ export default function DataRightsPage() {
                 {exporting ? t('exporting') : t('exportBtn')}
               </Button>
 
-              {exportError && <Alert variant="danger" description={exportError} />}
+              {exportError && (
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.settings.data-rights.error' }}
+                  variant="danger"
+                  description={exportError}
+                />
+              )}
 
               {exportData && (
                 <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
@@ -384,7 +391,13 @@ export default function DataRightsPage() {
                 {t('portabilityBtn')}
               </Button>
 
-              {portabilityError && <Alert variant="danger" description={portabilityError} />}
+              {portabilityError && (
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.settings.data-rights.error' }}
+                  variant="danger"
+                  description={portabilityError}
+                />
+              )}
 
               {portabilityData && (
                 <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
@@ -419,7 +432,11 @@ export default function DataRightsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Alert variant="danger" title={t('eraseDesc')} />
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.settings.data-rights.error' }}
+                variant="danger"
+                title={t('eraseDesc')}
+              />
 
               <Button
                 variant="destructive"
@@ -452,7 +469,11 @@ export default function DataRightsPage() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <Alert variant="danger" title={t('eraseDesc')} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.data-rights.error' }}
+              variant="danger"
+              title={t('eraseDesc')}
+            />
             <div className="space-y-1">
               <Label htmlFor="erase-confirm">{t('eraseConfirmText')}</Label>
               <Input

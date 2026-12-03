@@ -29,11 +29,12 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DevSummary {
   callCount?: number
@@ -211,7 +212,13 @@ export default function DeveloperHomePageClient() {
   return (
     <div className="px-4 py-4 space-y-4">
       <BackButton />
-      {summaryQ.error && <Alert variant="danger" description={(summaryQ.error as Error).message} />}
+      {summaryQ.error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.error' }}
+          variant="danger"
+          description={(summaryQ.error as Error).message}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3 min-[1024px]:grid-cols-4">
         {stats.map((s) => {

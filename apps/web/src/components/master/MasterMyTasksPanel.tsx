@@ -31,10 +31,6 @@ import {
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import { isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-
-const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
-const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
 
 interface AgentRunView {
   id: string
@@ -856,10 +852,8 @@ function ClearTaskGroupDialog({
     const focusables = () =>
       Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
     const focusTimer = window.setTimeout(() => focusables()[0]?.focus(), 0)
-    pushOverlay(TASK_DIALOG_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (!isTopOverlay(TASK_DIALOG_OVERLAY_ID)) return
         if (busyRef.current) return
         event.preventDefault()
         dismissRef.current()
@@ -887,7 +881,6 @@ function ClearTaskGroupDialog({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      popOverlay(TASK_DIALOG_OVERLAY_ID)
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
@@ -1231,17 +1224,11 @@ function RunDetailDialog({
   }, [run.id])
 
   useEffect(() => {
-    pushOverlay(RUN_DETAIL_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (!isTopOverlay(RUN_DETAIL_OVERLAY_ID)) return
-      onClose()
+      if (event.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => {
-      popOverlay(RUN_DETAIL_OVERLAY_ID)
-      document.removeEventListener('keydown', onKeyDown)
-    }
+    return () => document.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
   return (

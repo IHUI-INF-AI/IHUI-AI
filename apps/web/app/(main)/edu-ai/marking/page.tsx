@@ -8,9 +8,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Sparkles, Loader2, CheckCircle, XCircle, Lightbulb, PenLine } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { fetchAiServiceJson } from '@/lib/api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -217,7 +218,14 @@ export default function EduAiMarkingPage() {
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {loading ? t('grading') : t('gradeBtn')}
             </Button>
-            {error && <Alert variant="danger" description={error} className="flex-1" />}
+            {error && (
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
+                variant="danger"
+                description={error}
+                className="flex-1"
+              />
+            )}
           </div>
         </CardContent>
       </Card>

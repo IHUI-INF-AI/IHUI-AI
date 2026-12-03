@@ -8,10 +8,11 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { UserCircle, FileJson, Loader2, Search, ChevronDown } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, Input } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -207,7 +208,8 @@ export default function PersonasPage() {
       </div>
 
       {error ? (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.personas.error' }}
           variant="danger"
           title={t('error')}
           description={error}
@@ -289,7 +291,12 @@ export default function PersonasPage() {
               {t('loading')}
             </div>
           ) : detailError ? (
-            <Alert variant="danger" title={t('error')} description={detailError} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.personas.error' }}
+              variant="danger"
+              title={t('error')}
+              description={detailError}
+            />
           ) : detail ? (
             <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
               <Card>

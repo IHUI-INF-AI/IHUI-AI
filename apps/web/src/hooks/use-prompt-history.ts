@@ -220,14 +220,10 @@ export function usePromptHistory(params: UsePromptHistoryParams): UsePromptHisto
     // pushSent 只记账(否则整桶历史会被覆盖成最后一条),翻历史键记账后重放。
     loadingRef.current = true
     void (async () => {
-      // 先读目标桶:切换会话时不能先等旧桶(旧桶解密被卡住会让新桶历史一直空)。
+      const oldEntries =
+        prevKey && prevKey !== newKey ? parsePromptHistory(await storage.read(prevKey)) : []
       const loaded = parsePromptHistory(await storage.read(newKey))
       if (cancelled) return
-      let oldEntries: string[] = []
-      if (loaded.length === 0 && prevKey && prevKey !== newKey) {
-        oldEntries = parsePromptHistory(await storage.read(prevKey))
-        if (cancelled) return
-      }
       if (loaded.length === 0 && oldEntries.length > 0) {
         // 跨桶搬运 + 落盘;失败不阻断(存储异常/配额)
         try {

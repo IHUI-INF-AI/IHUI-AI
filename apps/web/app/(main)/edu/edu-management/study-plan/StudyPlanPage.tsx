@@ -11,7 +11,7 @@ import { Loader2, ClipboardList } from 'lucide-react'
 
 import { BackButton } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
-import { Alert } from '@/components/feedback'
+
 import {
   eduClassCreate,
   eduClassList,
@@ -51,6 +51,7 @@ import { StudyPlanEditDialog } from './StudyPlanEditDialog'
 import { PlanItemEditDialog } from './PlanItemEditDialog'
 import { TermDialog } from './TermDialog'
 import { ClassDialog } from './ClassDialog'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function StudyPlanPage() {
   const t = useTranslations('eduStudyPlan')
@@ -588,7 +589,11 @@ export default function StudyPlanPage() {
     return (
       <div className="space-y-4">
         <BackButton />
-        <Alert variant="danger" description={t('loadTermsFailed')} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-management.study-plan.error' }}
+          variant="danger"
+          description={t('loadTermsFailed')}
+        />
       </div>
     )
   }
@@ -597,7 +602,12 @@ export default function StudyPlanPage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     // 主分支已带壳,早退分支(loading/error)保留裸 BackButton 以免壳依赖未就绪的数据。
-    <FeaturePageShell title={t('pageTitle')} description={t('pageSubtitle')} icon={ClipboardList} domain="edu">
+    <FeaturePageShell
+      title={t('pageTitle')}
+      description={t('pageSubtitle')}
+      icon={ClipboardList}
+      domain="edu"
+    >
       <StudyPlanToolbar
         terms={terms}
         classes={classes}

@@ -17,13 +17,14 @@ import { Coins, KeyRound, Loader2, ArrowRight, Sparkles } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
-import { Alert } from '@/components/feedback'
+
 import { useEarnings } from '@/hooks/use-earnings'
 import { EarningsOverview } from '@/components/earnings/EarningsOverview'
 import { ByokIncomeChart } from '@/components/earnings/ByokIncomeChart'
 import { ReferralStats } from '@/components/earnings/ReferralStats'
 import { ConversionFunnel } from '@/components/earnings/ConversionFunnel'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function EarningsPage() {
   const t = useTranslations('earnings')
@@ -78,7 +79,14 @@ export default function EarningsPage() {
       </Card>
 
       {/* 加载失败提示(真实数据加载失败时,刷新页面重试) */}
-      {error && !loading && <Alert variant="danger" title="加载失败" description={error.message} />}
+      {error && !loading && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.earnings.error' }}
+          variant="danger"
+          title="加载失败"
+          description={error.message}
+        />
+      )}
 
       {loading && (
         <div className="flex items-center justify-center py-4 text-muted-foreground">

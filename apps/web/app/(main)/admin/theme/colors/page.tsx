@@ -9,9 +9,10 @@ import { confirmDialog } from '@/components/feedback'
 import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-import { Alert, Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ColorScheme {
   id: string
@@ -90,7 +91,13 @@ export default function ColorsPage() {
       </div>
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.colors.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
         {list.map((c) => (

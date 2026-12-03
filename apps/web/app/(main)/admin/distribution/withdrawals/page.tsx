@@ -13,11 +13,11 @@ import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
 
 import { WithdrawalsFilter } from './WithdrawalsFilter'
 import { WithdrawalsTable } from './WithdrawalsTable'
 import { PAGE_SIZE, fetchWithdrawals } from './helpers'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function AdminDistributionWithdrawalsPage() {
   const locale = useLocale()
@@ -81,7 +81,12 @@ export default function AdminDistributionWithdrawalsPage() {
       </div>
 
       {listQ.isError && (
-        <Alert variant="danger" title="加载失败" description="无法获取提现申请列表" />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.distribution.withdrawals.error' }}
+          variant="danger"
+          title="加载失败"
+          description="无法获取提现申请列表"
+        />
       )}
 
       <WithdrawalsFilter

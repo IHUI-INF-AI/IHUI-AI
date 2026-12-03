@@ -20,9 +20,10 @@ import {
   SelectContent,
   SelectItem,
 } from '@ihui/ui-react'
-import { Alert, Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // ===================== 既有基础用量展示(保留) =====================
 
@@ -82,7 +83,7 @@ function exportCsv(rows: UsageRow[], groupBy: 'model' | 'day', head: readonly st
       .map(neutralizeFormulaCell)
       .join(','),
   )
-  const csv = '﻿' + [head.map(neutralizeFormulaCell).join(','), ...lines].join('\n')
+  const csv = '' + [head.map(neutralizeFormulaCell).join(','), ...lines].join('\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
   const a = document.createElement('a')
   a.href = url
@@ -313,7 +314,13 @@ export default function RelayUsagePage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.relay.usage.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {/* 基础用量筛选 */}
       <div className="flex flex-wrap items-center gap-2">

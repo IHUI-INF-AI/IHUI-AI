@@ -21,6 +21,7 @@ import { ApiError } from '@ihui/api-client'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { WechatFriendRequestKind } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const MIN_LIMIT = 1
 const MAX_LIMIT = 10
@@ -48,7 +49,10 @@ function describeFriendError(e: unknown): FriendErrorView {
   const rawMessage = e instanceof Error ? e.message : ''
   const mappedTitle = errorCode ? FRIEND_ERROR_TITLES[errorCode] : undefined
   if (mappedTitle) {
-    return { title: mappedTitle, detail: rawMessage && rawMessage !== mappedTitle ? rawMessage : '' }
+    return {
+      title: mappedTitle,
+      detail: rawMessage && rawMessage !== mappedTitle ? rawMessage : '',
+    }
   }
   return { title: rawMessage || '操作失败', detail: '' }
 }
@@ -201,7 +205,9 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                 已开启，每小时最多 {policy.maxAcceptsPerHour} 个
               </span>
             ) : (
-              <span className="font-[weight:inherit] text-label text-muted-foreground">已关闭，开启后才会点客户端</span>
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
+                已关闭，开启后才会点客户端
+              </span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -249,7 +255,10 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             <>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
-                  <Label htmlFor="wechat-friends-max-per-hour" className="font-[weight:inherit] text-label text-muted-foreground">
+                  <Label
+                    htmlFor="wechat-friends-max-per-hour"
+                    className="font-[weight:inherit] text-label text-muted-foreground"
+                  >
                     每小时上限
                   </Label>
                   <Input
@@ -296,7 +305,12 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             </p>
           )}
           {policyError ? (
-            <Alert variant="danger" title={policyError.title} description={policyError.detail || undefined} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title={policyError.title}
+              description={policyError.detail || undefined}
+            />
           ) : null}
         </div>
 
@@ -306,12 +320,18 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             title="桥未开启好友自动化（BRIDGE_FRIENDS_AUTOMATION），扫描不可用"
           />
         ) : scan?.status === 'failed' ? (
-          <Alert variant="danger" title="申请扫描失败" description={scan.reason || '桥未返回原因'} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="申请扫描失败"
+            description={scan.reason || '桥未返回原因'}
+          />
         ) : scan ? (
           <div className="space-y-2">
             {scan.stale ? (
               <p className="font-[weight:inherit] text-label text-amber-600">
-                微信窗口已收起，界面读不到实时数据；下面是 {Math.round((scan.cacheAgeMs ?? 0) / 1000)} 秒前采集的快照，打开微信后会自动更新。
+                微信窗口已收起，界面读不到实时数据；下面是{' '}
+                {Math.round((scan.cacheAgeMs ?? 0) / 1000)} 秒前采集的快照，打开微信后会自动更新。
               </p>
             ) : null}
             {scan.requests.length === 0 ? (
@@ -345,10 +365,14 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                           </span>
                         </div>
                         {request.source ? (
-                          <p className="font-[weight:inherit] text-label text-muted-foreground">来源：{request.source}</p>
+                          <p className="font-[weight:inherit] text-label text-muted-foreground">
+                            来源：{request.source}
+                          </p>
                         ) : null}
                         {cannotClick ? (
-                          <p className="font-[weight:inherit] text-label text-amber-600">控件不可点，请人工处理</p>
+                          <p className="font-[weight:inherit] text-label text-amber-600">
+                            控件不可点，请人工处理
+                          </p>
                         ) : null}
                       </div>
                       <Button
@@ -373,21 +397,36 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         )}
 
         {acceptError ? (
-          <Alert variant="danger" title={acceptError.title} description={acceptError.detail || undefined} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title={acceptError.title}
+            description={acceptError.detail || undefined}
+          />
         ) : null}
 
-        {exportError ? <Alert variant="danger" title="导出审计失败" description={exportError} /> : null}
+        {exportError ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+            variant="danger"
+            title="导出审计失败"
+            description={exportError}
+          />
+        ) : null}
 
         {lastQuota ? (
           <p className="font-[weight:inherit] text-label text-muted-foreground">
-            刚才那次通过之后：本小时还能通过 {lastQuota.hour} 个，24 小时内还能通过 {lastQuota.today} 个。
+            刚才那次通过之后：本小时还能通过 {lastQuota.hour} 个，24 小时内还能通过{' '}
+            {lastQuota.today} 个。
           </p>
         ) : null}
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-body font-medium">最近操作</span>
-            <span className="font-[weight:inherit] text-label text-muted-foreground">最近 5 条</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              最近 5 条
+            </span>
           </div>
           {auditEntries.length === 0 ? (
             <p className="font-[weight:inherit] text-label text-muted-foreground">暂无操作记录</p>
@@ -415,10 +454,13 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         </div>
 
         {overviewQuery.isError ? (
-          <Alert
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="读取新朋友数据失败"
-            description={overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined}
+            description={
+              overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined
+            }
           />
         ) : null}
         {/* useConfirm 的弹窗必须挂进组件树，否则二次确认点了没反应 */}

@@ -22,6 +22,7 @@ import { Alert } from '@/components/feedback/Alert'
 import { BackButton } from '@/components/common/BackButton'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // 未显式配置 ai-service 地址时走同源 /api/forge，由 next.config.ts 白名单反代到 8803；
 // 避免生产 CSP 禁止浏览器直连本机端口，也避免云用户访问到自己设备上的 8803。
@@ -355,7 +356,13 @@ export default function ForgePage() {
         </Button>
       </div>
 
-      {error ? <Alert variant="danger" description={error} /> : null}
+      {error ? (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.forge.error' }}
+          variant="danger"
+          description={error}
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard

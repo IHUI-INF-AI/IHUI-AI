@@ -32,9 +32,6 @@ import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
 import { hasHan, isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-
-const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 
 interface DefinitionView {
   id: string
@@ -186,10 +183,7 @@ function agentSlug(displayName: string): string {
 }
 
 /** 审批目标优先用中文展示名；找不到时明确说“已停用或已删除”，不甩英文 slug。 */
-function approvalDisplayName(
-  item: ApprovalView,
-  names: Record<string, string>,
-): string {
+function approvalDisplayName(item: ApprovalView, names: Record<string, string>): string {
   const mapped = item.definitionId ? names[item.definitionId] : ''
   if (mapped) return mapped
   if (item.definitionName && hasHan(item.definitionName)) return item.definitionName
@@ -221,18 +215,11 @@ function ApprovalConfirmDialog({
   const busy = deciding !== null
   useEffect(() => {
     if (!open) return
-    pushOverlay(REGISTRY_DELETE_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
-        if (!isTopOverlay(REGISTRY_DELETE_OVERLAY_ID)) return
-        onCancel()
-      }
+      if (event.key === 'Escape' && !busy) onCancel()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => {
-      popOverlay(REGISTRY_DELETE_OVERLAY_ID)
-      document.removeEventListener('keydown', onKeyDown)
-    }
+    return () => document.removeEventListener('keydown', onKeyDown)
   }, [busy, onCancel, open])
 
   if (!open) return null
@@ -385,71 +372,74 @@ export function MasterRegistryConsole({
     tools: '',
   })
 
-  const reload = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true)
-    setError('')
-    try {
-      const params = new URLSearchParams({ limit: '30' })
-      if (query.trim()) params.set('q', query.trim())
-      if (status) params.set('status', status)
-      const allParams = new URLSearchParams({ limit: '100' })
-      const approvalParams = new URLSearchParams()
-      if (approvalTab === 'pending') approvalParams.set('status', 'pending')
-      approvalParams.set('limit', String(approvalLimit))
-      const [defs, apps, allDefs] = await Promise.all([
-        api<{ items: DefinitionView[]; total: number }>(
-          `/api/agent-registry/definitions?${params}`,
-        ),
-        api<{ items?: ApprovalView[]; total?: number }>(
-          `/api/agent-registry/approvals?${approvalParams.toString()}`,
-        ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
-        api<{ items?: DefinitionView[]; total?: number }>(
-          `/api/agent-registry/definitions?${allParams}`,
-        ).catch(() => ({ items: [] as DefinitionView[], total: 0 })),
-      ])
-      setItems(defs.items)
-      const names: Record<string, string> = {}
-      for (const item of [...defs.items, ...(allDefs.items ?? [])]) {
-        if (isTestDefinition(item.name)) continue
-        const label = item.displayName?.trim()
-        if (label) names[item.id] = label
-      }
-      setDefinitionNames(names)
+  const reload = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      setError('')
+      try {
+        const params = new URLSearchParams({ limit: '30' })
+        if (query.trim()) params.set('q', query.trim())
+        if (status) params.set('status', status)
+        const allParams = new URLSearchParams({ limit: '100' })
+        const approvalParams = new URLSearchParams()
+        if (approvalTab === 'pending') approvalParams.set('status', 'pending')
+        approvalParams.set('limit', String(approvalLimit))
+        const [defs, apps, allDefs] = await Promise.all([
+          api<{ items: DefinitionView[]; total: number }>(
+            `/api/agent-registry/definitions?${params}`,
+          ),
+          api<{ items?: ApprovalView[]; total?: number }>(
+            `/api/agent-registry/approvals?${approvalParams.toString()}`,
+          ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
+          api<{ items?: DefinitionView[]; total?: number }>(
+            `/api/agent-registry/definitions?${allParams}`,
+          ).catch(() => ({ items: [] as DefinitionView[], total: 0 })),
+        ])
+        setItems(defs.items)
+        const names: Record<string, string> = {}
+        for (const item of [...defs.items, ...(allDefs.items ?? [])]) {
+          if (isTestDefinition(item.name)) continue
+          const label = item.displayName?.trim()
+          if (label) names[item.id] = label
+        }
+        setDefinitionNames(names)
 
-      const rawApprovals = apps.items ?? []
-      const now = Date.now()
-      const expired = rawApprovals.filter(
-        (item) =>
-          item.status === 'pending' &&
-          item.expiresAt &&
-          new Date(item.expiresAt).getTime() <= now,
-      )
-      const pendingRaw = rawApprovals.filter(
-        (item) =>
-          item.status === 'pending' &&
-          !isTestDefinition(item.definitionName) &&
-          (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
-      )
-      setPendingApprovalCount(pendingRaw.length)
-      setExpiredApprovalCount(approvalTab === 'pending' ? expired.length : 0)
-      setApprovalApiCount(rawApprovals.length)
-      setApprovalTotal(apps.total ?? rawApprovals.length)
-      setApprovals(
-        rawApprovals.filter((item) => {
-          if (isTestDefinition(item.definitionName)) return false
-          if (approvalTab === 'history') return item.status !== 'pending'
-          return (
+        const rawApprovals = apps.items ?? []
+        const now = Date.now()
+        const expired = rawApprovals.filter(
+          (item) =>
             item.status === 'pending' &&
-            (!item.expiresAt || new Date(item.expiresAt).getTime() > now)
-          )
-        }),
-      )
-    } catch (err) {
-      if (!silent) setError(err instanceof Error ? err.message : '加载失败')
-    } finally {
-      if (!silent) setLoading(false)
-    }
-  }, [approvalLimit, approvalTab, query, status])
+            item.expiresAt &&
+            new Date(item.expiresAt).getTime() <= now,
+        )
+        const pendingRaw = rawApprovals.filter(
+          (item) =>
+            item.status === 'pending' &&
+            !isTestDefinition(item.definitionName) &&
+            (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
+        )
+        setPendingApprovalCount(pendingRaw.length)
+        setExpiredApprovalCount(approvalTab === 'pending' ? expired.length : 0)
+        setApprovalApiCount(rawApprovals.length)
+        setApprovalTotal(apps.total ?? rawApprovals.length)
+        setApprovals(
+          rawApprovals.filter((item) => {
+            if (isTestDefinition(item.definitionName)) return false
+            if (approvalTab === 'history') return item.status !== 'pending'
+            return (
+              item.status === 'pending' &&
+              (!item.expiresAt || new Date(item.expiresAt).getTime() > now)
+            )
+          }),
+        )
+      } catch (err) {
+        if (!silent) setError(err instanceof Error ? err.message : '加载失败')
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [approvalLimit, approvalTab, query, status],
+  )
 
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
@@ -743,9 +733,7 @@ export function MasterRegistryConsole({
         </div>
       </header>
 
-      <div
-        className={`flex min-h-0 flex-1 overflow-hidden ${embedded ? '' : 'pt-6'}`}
-      >
+      <div className={`flex min-h-0 flex-1 overflow-hidden ${embedded ? '' : 'pt-6'}`}>
         <aside
           className={`flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px] ${
             embedded ? 'hidden' : ''
@@ -862,9 +850,7 @@ export function MasterRegistryConsole({
         <main className={`min-w-0 flex-1 ${embedded ? '' : 'pb-3 pr-3'}`}>
           <div
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-white ${
-              embedded
-                ? 'rounded-none'
-                : 'rounded-xl border border-[#e8e3da] shadow-elevation-sm'
+              embedded ? 'rounded-none' : 'rounded-xl border border-[#e8e3da] shadow-elevation-sm'
             }`}
           >
             {embedded && (
@@ -919,7 +905,9 @@ export function MasterRegistryConsole({
                     className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-[#eee2cf] bg-[#fbf7ef] px-3 py-2 text-left text-[12px] text-[#7d5a1f] transition hover:bg-[#f7f1e6]"
                   >
                     <span>有 {pendingApprovalCount} 条删除申请等你确认。</span>
-                    <span className="shrink-0 font-medium underline underline-offset-2">去处理</span>
+                    <span className="shrink-0 font-medium underline underline-offset-2">
+                      去处理
+                    </span>
                   </button>
                 )}
                 <MasterIdentityHeader
@@ -1289,58 +1277,58 @@ export function MasterRegistryConsole({
         // 豁免类别:方向性边缘影(右侧抽屉向左投影,档位表无方向位)
         <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
           <section>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-[20px] font-semibold text-[#23211c]">
-                    {selected.displayName || '未命名智能体'}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  className="rounded-md border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
-                  onClick={() => setSelected(null)}
-                >
-                  关闭
-                </button>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#23211c]">
+                  {selected.displayName || '未命名智能体'}
+                </h2>
               </div>
-              <dl className="mt-6 grid grid-cols-2 gap-3 text-[12px]">
-                <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">编号</dt>
-                  <dd className="mt-1 break-all text-[#6d665b]">{selected.id}</dd>
-                </div>
-                <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">版本</dt>
-                  <dd className="mt-1 tabular-nums text-[#6d665b]">{selected.version}</dd>
-                </div>
-                <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">可用工具</dt>
-                  <dd className="mt-1 break-words text-[#6d665b]">
-                    {selected.tools.join(', ') || '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">最近更新</dt>
-                  <dd className="mt-1 break-all text-[#6d665b]">{selected.updatedAt}</dd>
-                </div>
-              </dl>
-              <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-[#a29a8e]">
-                历史版本
-              </h3>
-              <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-lg border border-[#eee9e1]">
-                {versions.length === 0 && (
-                  <li className="px-3.5 py-3 text-[12px] text-[#a29a8e]">暂无版本</li>
-                )}
-                {versions.map((version) => (
-                  <li
-                    key={String(version.version)}
-                    className="px-3.5 py-2.5 text-[12px] text-[#6d665b]"
-                  >
-                    v{String(version.version)} · {String(version.changeKind ?? '')} ·{' '}
-                    {String(version.createdAt ?? '')}
-                  </li>
-                ))}
-              </ul>
-            </section>
+              <button
+                type="button"
+                className="rounded-md border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
+                onClick={() => setSelected(null)}
+              >
+                关闭
+              </button>
+            </div>
+            <dl className="mt-6 grid grid-cols-2 gap-3 text-[12px]">
+              <div>
+                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">编号</dt>
+                <dd className="mt-1 break-all text-[#6d665b]">{selected.id}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">版本</dt>
+                <dd className="mt-1 tabular-nums text-[#6d665b]">{selected.version}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">可用工具</dt>
+                <dd className="mt-1 break-words text-[#6d665b]">
+                  {selected.tools.join(', ') || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase tracking-[0.12em] text-[#a29a8e]">最近更新</dt>
+                <dd className="mt-1 break-all text-[#6d665b]">{selected.updatedAt}</dd>
+              </div>
+            </dl>
+            <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-[#a29a8e]">
+              历史版本
+            </h3>
+            <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-lg border border-[#eee9e1]">
+              {versions.length === 0 && (
+                <li className="px-3.5 py-3 text-[12px] text-[#a29a8e]">暂无版本</li>
+              )}
+              {versions.map((version) => (
+                <li
+                  key={String(version.version)}
+                  className="px-3.5 py-2.5 text-[12px] text-[#6d665b]"
+                >
+                  v{String(version.version)} · {String(version.changeKind ?? '')} ·{' '}
+                  {String(version.createdAt ?? '')}
+                </li>
+              ))}
+            </ul>
+          </section>
         </aside>
       )}
 

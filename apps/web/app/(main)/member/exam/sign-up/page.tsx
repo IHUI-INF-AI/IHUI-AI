@@ -22,8 +22,9 @@ import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Alert } from '@/components/feedback'
+import {} from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface SignUpRow {
   id: string
@@ -166,7 +167,13 @@ export default function MemberExamSignUpPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('description')}</p>
       </div>
 
-      {queryError && !denied && <Alert variant="danger" description={queryError.message} />}
+      {queryError && !denied && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.exam.sign-up.error' }}
+          variant="danger"
+          description={queryError.message}
+        />
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的考试报名" />

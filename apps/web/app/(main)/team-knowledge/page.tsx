@@ -24,11 +24,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { Input, Select } from '@/components/form'
 import { createKnowledgeSpace, listKnowledgeSpaces, type KnowledgeSpaceDTO } from '@ihui/api-client'
 import { SpaceMembersPanel } from './_components/SpaceMembersPanel'
 import { KnowledgeItemList } from './_components/KnowledgeItemList'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const TEAM_STORAGE_KEY = 'ihui:team-knowledge:teamId'
 
@@ -124,7 +125,14 @@ export default function TeamKnowledgePage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={error} className="items-start" />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.team-knowledge.error' }}
+          variant="danger"
+          description={error}
+          className="items-start"
+        />
+      )}
 
       {!teamId.trim() && (
         <div className="text-muted-foreground flex items-center gap-2 text-body">

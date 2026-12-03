@@ -30,6 +30,7 @@ import {
   MonitorPlay,
   LayoutGrid,
   ChevronUp,
+  ChevronDown,
   SquareTerminal,
   Columns2,
   Loader2,
@@ -75,7 +76,7 @@ import {
   isAIQuestionAnswered,
   isChatMessage,
 } from '@/hooks/use-websocket'
-import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
+import { MessageList } from '@/components/chat/message-list'
 import { MessageInput } from '@/components/chat/message-input'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
@@ -839,6 +840,28 @@ export function AISidePanel() {
     return () => clearTimeout(t)
   }, [bucket])
 
+  // 手机全屏抽屉「页面优先」(2026-12-03 P0):进入 sheet 档即把面板收成 FAB。
+  // 病灶:sheet(<640)的面板是 fixed inset-0 整屏覆盖,而 store 默认 open=true ——
+  // 手机打开 web 的第一屏就是 AI 面板,首页/商店/所有页面内容连同按钮全部压在下面,
+  // 点侧边栏导航虽然路由变了、页面也确实切了,但视觉上仍停在面板里(用户实报
+  // "手机尺寸下啥按钮根本没法用")。本档改为:进入即落成右下角 FAB,点 FAB 再展开;
+  // 主动展开不翻转 isSheet ⇒ 本 effect 不会再把人踢回去。
+  const sheetFirstRef = React.useRef<boolean | null>(null)
+  React.useEffect(() => {
+    const prev = sheetFirstRef.current
+    sheetFirstRef.current = isSheet
+    if (!isSheet || prev === true) return
+    if (useAiPanelStore.getState().open) useAiPanelStore.getState().closePanel()
+  }, [isSheet])
+
+  // 手机档路由切换自动让位:不做这一步,用户在展开的面板里点侧边栏导航后
+  // 目标页仍在面板底下,等于「导航点了没用」。桌面/平板档不接管。
+  const handleRouteChange = React.useCallback(() => {
+    if (!isSheet) return
+    const st = useAiPanelStore.getState()
+    if (st.open) st.closePanel()
+  }, [isSheet])
+
   const setFloatMode = useAiPanelStore((s) => s.setFloatMode)
   const setFloatMinimized = useAiPanelStore((s) => s.setFloatMinimized)
   const setFloatCollapsed = useAiPanelStore((s) => s.setFloatCollapsed)
@@ -882,9 +905,7 @@ export function AISidePanel() {
       if (!isAuthenticated) {
         if (ready) {
           openLoginDialogOnce(
-            typeof window === 'undefined'
-              ? '/'
-              : window.location.pathname + window.location.search,
+            typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
           )
         }
         return false
@@ -2377,7 +2398,11 @@ export function AISidePanel() {
   // 已登录用户与非文档路由的条件项各自为假 ⇒ 行为逐字节不变。
   const guestQuietDocs = ready && !allow && isMobileSmall && publicDocsRoute
   const workspaceNameSync = (
-    <WorkspaceNameSync onNameChange={setWorkspaceName} onPublicDocsRoute={handlePublicDocsRoute} />
+    <WorkspaceNameSync
+      onNameChange={setWorkspaceName}
+      onPublicDocsRoute={handlePublicDocsRoute}
+      onRouteChange={handleRouteChange}
+    />
   )
 
   // ─── D73 多任务窗格宿主侧:Hook 取值(2026-09-27 提到无条件位置)───
@@ -2478,11 +2503,14 @@ export function AISidePanel() {
             'hover:translate-y-[var(--lift-offset)] hover:scale-[var(--lift-scale)] hover:shadow-elevation-xl',
             // 按住拖拽:压回去且略缩,投影收紧到 md —— 明确「被手指抓住」的反馈
             'active:translate-y-0 active:scale-[0.96] active:shadow-elevation-md',
-            // 手机:FAB 更大(56px 适合触屏),固定左下角(与桌面端浮窗默认位置一致)
+            // 手机:FAB 更大(56px 适合触屏),固定**右下角**(2026-12-03 改):
+            // 原先钉左下角 16px,56px 圆钮正好压住 60px 图标侧边栏最底部的
+            // 「设置 / 我的」两枚图标 —— 用户点导航却点到 AI 球,同属"按钮没法用"。
+            // 右侧内容区右下角无同权重控件,且与移动端 FAB 习惯一致。
             // 安全区:CSS 变量是 fixed 定位,不受 GlobalShell 的 pb-[env(safe-area-inset-bottom)]
             // 影响 —— 必须自己叠加,否则全面屏手势条会压住按钮(数字键盘弹出时尤其明显)
             isMobileSmall
-              ? 'h-14 w-14 bottom-[calc(env(safe-area-inset-bottom)_+_1rem)] left-[calc(env(safe-area-inset-left)_+_1rem)]'
+              ? 'h-14 w-14 bottom-[calc(env(safe-area-inset-bottom)_+_1rem)] right-[calc(env(safe-area-inset-right)_+_1rem)]'
               : // 桌面/平板端:48px FAB,可拖拽(手机档固定位,不接管指针)
                 'h-12 w-12 cursor-grab active:cursor-grabbing',
           )}
@@ -2705,112 +2733,153 @@ export function AISidePanel() {
    * 的标记(= 同一会话的双视图);要不要把拆分语义改成真分叉(岔开出一个新会话)属产品定档,不是缺接口。
    */
   const d73ConversationBody = (_paneConversationId: string | null, inPane: boolean) => (
-    <ChatStreamPanel
-      className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
-      contentClassName="relative"
-      messages={messages}
-      isStreaming={isStreaming}
-      onSend={sendMessageWithAttachments}
-      onStop={stop}
-      placeholder={t('placeholder')}
-      model={currentModel}
-      onModelChange={setModel}
-      inputProps={{ autoResolvedModel: conversationModel, forceToolbarText: true }}
-      messageListBefore={
-        importProvenance ? (
+    <div
+      className={cn('flex min-h-0 w-full flex-col overflow-hidden', inPane ? 'h-full' : 'flex-1')}
+    >
+      {/* 消息区(v6.3:加 relative 让 popover 可定位到本容器右上角) */}
+      <div className="relative min-h-0 flex-1">
+        {/* D28 补齐层:导入会话的来源交代 + 分析入口(槽位实现与非根窗格共用
+            ImportProvenanceSlot,两处不会说不同的话)。
+            自建会话(importProvenance === null)整块不渲染,不留占位。 */}
+        {importProvenance && (
           <ImportProvenanceSlot
             provenance={importProvenance}
             onOpenAnalysis={() => setAnalysisOpen(true)}
           />
-        ) : null
-      }
-      messageListAfter={
-        <>
-          {!isLoginOpen && <AgentTaskProgressPane />}
-          <EnvironmentInfoPopover />
-        </>
-      }
-      beforeInput={
-        <>
-          <AiSidePanelTools />
-          <CompactionStatusBar />
-          <CostEstimateBar />
-        </>
-      }
-      afterInput={
-        <>
-          {importProvenance && (
-            <ImportAnalysisDialog
-              open={analysisOpen}
-              onOpenChange={setAnalysisOpen}
-              source={importProvenance.source}
-            />
-          )}
-          {pendingPermissionSetup && (
-            <WorkspacePermissionDialog
-              open={!!pendingPermissionSetup}
-              onOpenChange={(open) => {
-                if (!open) {
-                  const ws = useAiPanelStore.getState().activeWorkspace
-                  if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
-                    useAiPanelStore.getState().setActiveWorkspace(null)
-                  }
-                  setPendingPermissionSetup(null)
+        )}
+        <MessageList
+          messages={messages}
+          isStreaming={isStreaming}
+          isLoading={loadingHistory}
+          emptyTitle={
+            chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty')
+          }
+          emptyHint={
+            chatError === TURN_ANCHOR_UNRESOLVED_ERROR
+              ? t('turnAnchorUnresolvedHint')
+              : t('emptyHint')
+          }
+          emptyKind={chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome'}
+          assistantLabel={t('assistant')}
+          loadingLabel={t('loading')}
+          hasMoreHistory={hasMoreHistory}
+          loadingMoreHistory={loadingMoreHistory}
+          onLoadMoreHistory={handleLoadMoreHistory}
+          // W5 死链修复(2026-09-18):Inline Diff 卡的 Accept/Reject/批量/hunk 级回调
+          // 此前在面板处断链(props 恒 undefined → 按钮不渲染),此处接通 useApplyDiff 通道
+          onApplyDiff={applyDiff}
+          onRejectDiff={rejectDiff}
+          onApplyAllDiffs={applyAllDiffs}
+          onRejectAllDiffs={rejectAllDiffs}
+          onApplyPartialDiff={applyDiffSelection}
+          onTemplateSelect={(content) => {
+            useChatStore.setState({ draftInput: content })
+          }}
+          // Phase 18.2: 传递 subAgentActivities 到 MessageList,
+          // 对话流 inline 渲染在最后一条 AI 消息下方(而非 AI 面板底部)
+          subAgentActivities={subAgentActivities}
+          // Phase 18.4: step budget(从 store 派生,目前用固定 60 上限)
+          stepBudget={
+            subAgentActivities.length > 0
+              ? {
+                  used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
+                  total: 60,
                 }
-              }}
-              workspacePath={pendingPermissionSetup.path}
-              workspaceName={pendingPermissionSetup.name}
-              techStack={pendingPermissionSetup.techStack}
-              onSaved={(perm) => {
-                if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
-                  setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
-                }
-                setPendingPermissionSetup(null)
-              }}
+              : undefined
+          }
+          // 2026-11-08 立:提问内联卡跟随最后一条消息,处于滚动区内(非模态浮层)
+          trailing={
+            <InlineQuestionCard
+              question={pendingQuestion}
+              onSubmit={submitQuestionResponse}
+              className="mb-2 px-1"
             />
-          )}
-          <AiTerminalDock />
-        </>
-      }
-      messageListProps={{
-        isLoading: loadingHistory,
-        emptyTitle:
-          chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty'),
-        emptyHint:
-          chatError === TURN_ANCHOR_UNRESOLVED_ERROR
-            ? t('turnAnchorUnresolvedHint')
-            : t('emptyHint'),
-        emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
-        assistantLabel: t('assistant'),
-        loadingLabel: t('loading'),
-        hasMoreHistory,
-        loadingMoreHistory,
-        onLoadMoreHistory: handleLoadMoreHistory,
-        onApplyDiff: applyDiff,
-        onRejectDiff: rejectDiff,
-        onApplyAllDiffs: applyAllDiffs,
-        onRejectAllDiffs: rejectAllDiffs,
-        onApplyPartialDiff: applyDiffSelection,
-        onTemplateSelect: (content) => {
-          useChatStore.setState({ draftInput: content })
-        },
-        subAgentActivities,
-        stepBudget:
-          subAgentActivities.length > 0
-            ? {
-                used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
-                total: 60,
+          }
+        />
+        {/* Agent 任务进度 popover(v14:absolute 锚定到本容器右上角,不再 fixed 到视口)
+                由 store.open 联动显隐,trigger 在 MessageInput 上方居中切换 store
+                双重保险(2026-07-31):父组件 AISidePanel 也检查 isLoginOpen,
+                登录弹窗打开时不渲染 pane,避免 z-popover(2001) 浮在 z-modal(2000) 遮罩之上 */}
+        {!isLoginOpen && <AgentTaskProgressPane />}
+        {/* 2026-08-17 环境信息 popover(同消息区右上角锚定,与 agent progress pane 互斥) */}
+        <EnvironmentInfoPopover />
+      </div>
+
+      {/* Sub-agent 活动流:已移至 MessageList 中 inline 渲染(Phase 18.2,AI 工作台 风格)
+            历史:此区域之前独立在 AI 面板底部,但 AI 工作台 的 subagent 卡片是 inline 在对话流中。
+            为保持视觉一致性,所有 subagent 卡片现在统一在最后一条 AI 消息下方展示。 */}
+
+      {/* W10 工具面板(2026-09-13 立):tab 化挂载 15 个孤儿组件(plan/tasks/progress/agents/
+              background/swarm/orchestration/trace/checkpoints/tokens/spec/runtime),位于消息区与
+              压缩状态栏之间,默认折叠 */}
+      <AiSidePanelTools />
+
+      {/* 压缩状态栏(2026-08-16 立):在输入框上方显示压缩进度和结果 */}
+      <CompactionStatusBar />
+
+      {/* P3 #43 成本协商 v1(2026-09-16 立):发送前成本预检估算 + 流后实际对比 */}
+      <CostEstimateBar />
+
+      {/* 输入区 */}
+      <MessageInput
+        onSend={sendMessageWithAttachments}
+        onStop={stop}
+        isStreaming={isStreaming}
+        // 2026-11-16:ChatMode 手动入口已移除,placeholder 恒为默认值。
+        placeholder={t('placeholder')}
+        sendLabel={t('send')}
+        stopLabel={t('stop')}
+        model={currentModel}
+        onModelChange={setModel}
+        modelLabel={t('model')}
+        autoResolvedModel={conversationModel}
+        forceToolbarText
+      />
+
+      {/* AI 主动提问已改为消息流内联卡(MessageList trailing 插槽),不再渲染弹窗 */}
+      {/* D28 补齐层:「用场景分析」弹窗。自建会话永不挂载(没有可选的来源族,
+          场景推荐也无从判断),避免挂一个点开就是"无推荐"的空壳。 */}
+      {importProvenance && (
+        <ImportAnalysisDialog
+          open={analysisOpen}
+          onOpenChange={setAnalysisOpen}
+          source={importProvenance.source}
+        />
+      )}
+      {/* 工作区权限确认弹窗(2026-07-25 立,深度对齐统一规范):
+            用户绑定新工作区但 perm=null 时,WorkspaceSelector 写入 pendingPermissionSetup,
+            这里弹 Dialog 让用户主动选择权限模式(完全访问/请求批准/替我审批),
+            用户在弹窗中保存后:回写 activeWorkspace.mode + 清空 pendingPermissionSetup。 */}
+      {pendingPermissionSetup && (
+        <WorkspacePermissionDialog
+          open={!!pendingPermissionSetup}
+          onOpenChange={(open) => {
+            if (!open) {
+              // 2026-11-16:用户取消权限 setup 时,服务端还没有该工作区的权限行。
+              // 保持绑定会留下「看起来已选中、一用就 401」的半绑定态 —— 直接解绑。
+              const ws = useAiPanelStore.getState().activeWorkspace
+              if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
+                useAiPanelStore.getState().setActiveWorkspace(null)
               }
-            : undefined,
-        trailing: (
-          <InlineQuestionCard
-            question={pendingQuestion}
-            onSubmit={submitQuestionResponse}
-            className="mb-2 px-1"
-          />
-        ),
-      }}
-    />
+              setPendingPermissionSetup(null)
+            }
+          }}
+          workspacePath={pendingPermissionSetup.path}
+          workspaceName={pendingPermissionSetup.name}
+          techStack={pendingPermissionSetup.techStack}
+          onSaved={(perm) => {
+            // 弹窗保存成功:回写 store.activeWorkspace.mode(已绑定 workspace 的 mode)
+            if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
+              setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
+            }
+            setPendingPermissionSetup(null)
+          }}
+        />
+      )}
+
+      {/* 底部 PowerShell 终端停靠面板(2026-08-17 立,open=false 时渲染 null) */}
+      <AiTerminalDock />
+    </div>
   )
 
   /** 侧栏会话拖入空窗格 = 该窗格承载此会话(标记)。null=成功;reason=失败(容器渲染 forkFailureView) */
@@ -3067,6 +3136,20 @@ export function AISidePanel() {
                 className="flex shrink-0 items-center"
                 data-testid="ai-panel-header-actions-group"
               >
+                {/* 手机全屏抽屉的显式收起键(2026-12-03):此前只有「⋯ → 关闭」和标题栏
+                    下滑手势两条隐蔽出路,用户被困在整屏面板里找不到返回页面的入口。
+                    收起 = 落成 FAB(非 closed 必有可见表面),不改变桌面/平板任何行为。 */}
+                {isMobileSmall && floatMode && (
+                  <Tooltip content={tcommon('close')}>
+                    <IconButton
+                      aria-label={tcommon('close')}
+                      data-testid="ai-panel-sheet-close"
+                      onClick={handleClosePanel}
+                    >
+                      <ChevronDown />
+                    </IconButton>
+                  </Tooltip>
+                )}
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
@@ -3445,11 +3528,23 @@ export function AISidePanel() {
 function WorkspaceNameSync({
   onNameChange,
   onPublicDocsRoute,
+  onRouteChange,
 }: {
   onNameChange: (name: string | null) => void
   onPublicDocsRoute: (isPublicDocs: boolean) => void
+  onRouteChange: () => void
 }) {
   const pathname = usePathname()
+
+  // 路由切换回调(不含首次挂载):手机档据此把整屏 AI 面板让位给目标页面。
+  // 订阅仍留在本子组件,面板根不直接 usePathname(性能约定,见上方注释)。
+  const prevPathnameRef = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (prevPathnameRef.current !== null && prevPathnameRef.current !== pathname) {
+      onRouteChange()
+    }
+    prevPathnameRef.current = pathname
+  }, [pathname, onRouteChange])
 
   React.useEffect(() => {
     // 路由身份回传(2026-11-03 S5 票):公开文档路由判定留在本子组件,面板根只接一个布尔

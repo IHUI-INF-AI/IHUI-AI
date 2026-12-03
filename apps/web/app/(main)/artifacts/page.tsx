@@ -44,9 +44,10 @@ import { fetchAiServiceJson, fetchApi } from '@ihui/api-client'
 import type { DeliverableKind } from '@ihui/shared/artifact'
 
 import { BackButton, AuthGatePrompt } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 枚举端投影行(与 apps/api GET /api/artifacts 的 list 项逐字段对齐) */
 interface ArtifactListItem {
@@ -200,9 +201,23 @@ export default function ArtifactsPage() {
         </CardHeader>
         <CardContent>
           <p className="mb-3 text-label text-muted-foreground">{t('desc')}</p>
-          {error && <Alert variant="danger" title={error} closable className="mb-3" />}
+          {error && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.artifacts.error' }}
+              variant="danger"
+              title={error}
+              closable
+              className="mb-3"
+            />
+          )}
           {previewError && (
-            <Alert variant="danger" title={previewError} closable className="mb-3" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.artifacts.error' }}
+              variant="danger"
+              title={previewError}
+              closable
+              className="mb-3"
+            />
           )}
           {loading ? (
             <p className="py-8 text-center text-body text-muted-foreground">{t('loading')}</p>

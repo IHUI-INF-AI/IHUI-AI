@@ -32,8 +32,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { FeaturePageShell } from '@/components/layout'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface LiveCategory {
   id: string
@@ -172,7 +173,11 @@ export default function LivePage() {
       </div>
 
       {categoriesError && (
-        <Alert variant="danger" description={(categoriesError as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.live.error' }}
+          variant="danger"
+          description={(categoriesError as Error).message}
+        />
       )}
 
       {isLoading ? (
@@ -181,7 +186,11 @@ export default function LivePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <Alert variant="danger" description={(error as Error).message} />
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.live.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       ) : channels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <PlayCircle className="h-8 w-8 text-muted-foreground" />

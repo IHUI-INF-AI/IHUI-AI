@@ -30,7 +30,7 @@ import {
   DialogFooter,
   Input,
 } from '@ihui/ui-react'
-import { Alert, Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   fetchProvidersHealthSummary,
@@ -53,6 +53,7 @@ import {
 } from 'lucide-react'
 
 import type { ModelSyncResult, ModelSyncHistoryRecord, SyncStatsResult } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // 筛选项的**取值**是状态机(与后端 ProviderHealthStatus 对齐),**文案**走 i18n。
 // 2026-10-26:此前这里硬编码英文 All/OK/Invalid Key/Unreachable/Not Configured ——
@@ -349,7 +350,8 @@ export function ProvidersHealthTab() {
 
       {/* Error */}
       {error && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
           variant="danger"
           title="Error"
           description={error instanceof Error ? error.message : 'Failed to load'}

@@ -35,9 +35,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 // =============================================================================
 // 类型定义(与 packages/database/src/schema 对齐,禁止 any)
@@ -257,7 +258,11 @@ export default function EduAiLearnMapPage() {
             {t('loading')}
           </div>
         ) : mapQuery.error ? (
-          <Alert variant="danger" description={(mapQuery.error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
+            variant="danger"
+            description={(mapQuery.error as Error).message}
+          />
         ) : maps.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <MapIcon className="h-8 w-8 text-muted-foreground" />
@@ -339,7 +344,11 @@ export default function EduAiLearnMapPage() {
             {t('loading')}
           </div>
         ) : topicQuery.error ? (
-          <Alert variant="danger" description={(topicQuery.error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
+            variant="danger"
+            description={(topicQuery.error as Error).message}
+          />
         ) : topics.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <Layers className="h-8 w-8 text-muted-foreground" />
@@ -446,7 +455,11 @@ export default function EduAiLearnMapPage() {
               {t('loading')}
             </div>
           ) : mapDetailQuery.isError ? (
-            <Alert variant="danger" description={(mapDetailQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
+              variant="danger"
+              description={(mapDetailQuery.error as Error).message}
+            />
           ) : mapDetail ? (
             <div className="space-y-4 text-body">
               {coverSrc(mapDetail.cover) && (
@@ -519,7 +532,11 @@ export default function EduAiLearnMapPage() {
               {t('loading')}
             </div>
           ) : topicDetailQuery.isError ? (
-            <Alert variant="danger" description={(topicDetailQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
+              variant="danger"
+              description={(topicDetailQuery.error as Error).message}
+            />
           ) : topicDetail ? (
             <div className="space-y-4 text-body">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -554,7 +571,8 @@ export default function EduAiLearnMapPage() {
                     {t('loading')}
                   </div>
                 ) : topicLessonsQuery.isError ? (
-                  <Alert
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
                     variant="danger"
                     description={(topicLessonsQuery.error as Error).message}
                   />

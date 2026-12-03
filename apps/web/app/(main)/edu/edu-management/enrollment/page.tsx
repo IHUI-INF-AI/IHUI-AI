@@ -55,7 +55,8 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 
@@ -997,7 +998,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {leadQuery.error ? (
-            <Alert variant="danger" description="加载线索数据失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
+              variant="danger"
+              description="加载线索数据失败，请稍后重试"
+            />
           ) : leadQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1121,7 +1126,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {trialQuery.error ? (
-            <Alert variant="danger" description="加载试听预约数据失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
+              variant="danger"
+              description="加载试听预约数据失败，请稍后重试"
+            />
           ) : trialQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1314,7 +1323,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {enrollQuery.error ? (
-            <Alert variant="danger" description="加载报名记录失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
+              variant="danger"
+              description="加载报名记录失败，请稍后重试"
+            />
           ) : enrollQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -1482,7 +1495,11 @@ export default function EnrollmentPage() {
           </Card>
 
           {rosterQuery.error ? (
-            <Alert variant="danger" description="加载学生名册失败，请稍后重试" />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-management.enrollment.error' }}
+              variant="danger"
+              description="加载学生名册失败，请稍后重试"
+            />
           ) : rosterQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">

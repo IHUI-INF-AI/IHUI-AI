@@ -28,26 +28,6 @@ import { test, expect, type Page } from './fixtures'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const SHOTS = path.join(ROOT, '.ihui-agent', 'tmp', 'o37-o38', 'screens')
 
-// dev 档首跑时 next dev 要按需编译每个路由,30s 默认导航预算会被编译吃掉;
-// 用例预算放宽到 3 分钟,并在 beforeAll 里先触发全部目标路由的编译。
-test.describe.configure({ timeout: 180_000 })
-
-test.beforeAll(async ({ request }) => {
-  // 先打一遍目标路由(不带 route-mock),让 next dev 完成按需编译;
-  // 编译产物落 .next-e2e-<port>,后续 goto 即热路径。失败(登录墙/404)不影响编译触发。
-  test.setTimeout(600_000)
-  const warmups = [
-    '/callback?platform=wechat&code=WARMUP',
-    '/search?q=warmup',
-    '/orders',
-    '/learn/payment/confirm?orderNo=WARMUP',
-    '/workspace/warmup',
-  ]
-  for (const route of warmups) {
-    await request.get(route, { timeout: 180_000 }).catch(() => {})
-  }
-})
-
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true })
 }
@@ -78,7 +58,7 @@ test.describe('O37/O38 · 未登录面(匿名诊断卡 + 续接存档)', () => {
       route.fulfill(bizError(400, 'E2E 模拟:授权码无效或已过期')),
     )
 
-    await page.goto('/callback?platform=wechat&code=E2E_FAKE_CODE', { timeout: 120_000 })
+    await page.goto('/callback?platform=wechat&code=E2E_FAKE_CODE')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 })
 
     const card = page.locator('[data-testid="ai-diagnosis-card"]')
@@ -101,7 +81,7 @@ test.describe('O37/O38 · 未登录面(匿名诊断卡 + 续接存档)', () => {
   test('② 搜索错误态:页内诊断卡(匿名态)', async ({ page }) => {
     await page.route('**/api/search*', (route) => route.fulfill(bizError(500, 'E2E 模拟搜索失败')))
 
-    await page.goto('/search?q=e2e-o37', { timeout: 120_000 })
+    await page.goto('/search?q=e2e-o37')
     const card = page.locator('[data-testid="ai-diagnosis-card"]')
     await expect(card).toHaveAttribute('data-state', 'anonymous', { timeout: 20_000 })
     await expect(card.locator('a[href="/login"]')).toBeVisible()
@@ -114,7 +94,7 @@ test.describe('O37/O38 · 未登录面(匿名诊断卡 + 续接存档)', () => {
       route.fulfill(ok({ users: [], projects: [], files: [] })),
     )
 
-    await page.goto('/search?q=e2e-o38-no-result', { timeout: 120_000 })
+    await page.goto('/search?q=e2e-o38-no-result')
     const button = page.locator('[data-testid="ai-assist-button"]').first()
     await expect(button).toBeVisible({ timeout: 20_000 })
 
@@ -128,7 +108,7 @@ test.describe('O37 · 已登录面(诊断端点真打隔离栈后端)', () => {
       route.fulfill(bizError(500, 'E2E 模拟订单加载失败')),
     )
 
-    await adminPage.goto('/orders', { timeout: 120_000 })
+    await adminPage.goto('/orders')
     const card = adminPage.locator('[data-testid="ai-diagnosis-card"]')
     // 已登录 ⇒ 自动发起;后端 LLM 不可达时回落规则表,两条路都会到 ready
     await expect(card).toHaveAttribute('data-state', 'ready', { timeout: 30_000 })
@@ -143,7 +123,7 @@ test.describe('O37 · 已登录面(诊断端点真打隔离栈后端)', () => {
       route.fulfill(ok({ list: [], total: 0, page: 1, pageSize: 10 })),
     )
 
-    await adminPage.goto('/orders', { timeout: 120_000 })
+    await adminPage.goto('/orders')
     const button = adminPage.locator('[data-testid="ai-assist-button"]').first()
     await expect(button).toBeVisible({ timeout: 20_000 })
 
@@ -166,7 +146,7 @@ test.describe('O37 · 已登录面(诊断端点真打隔离栈后端)', () => {
       ),
     )
 
-    await adminPage.goto('/learn/payment/confirm?orderNo=E2E-ORDER-1', { timeout: 120_000 })
+    await adminPage.goto('/learn/payment/confirm?orderNo=E2E-ORDER-1')
     const card = adminPage.locator('[data-testid="ai-diagnosis-card"]')
     await expect(card).toHaveAttribute('data-state', 'ready', { timeout: 30_000 })
     await expect(card.getByTestId('ai-diagnosis-cause')).not.toBeEmpty()
@@ -194,9 +174,8 @@ test.describe('O37 · 已登录面(诊断端点真打隔离栈后端)', () => {
       ),
     )
 
-    await adminPage.goto('/workspace/e2e-proj', { timeout: 120_000 })
-    // 整页有多个 file input(右侧常驻 AI 面板也有附件口),必须用工作区上传区的专属锚点
-    const input = adminPage.getByTestId('workspace-upload-input')
+    await adminPage.goto('/workspace/e2e-proj')
+    const input = adminPage.locator('input[type="file"]')
     await expect(input).toBeAttached({ timeout: 20_000 })
     await input.setInputFiles({
       name: 'e2e-o37.txt',

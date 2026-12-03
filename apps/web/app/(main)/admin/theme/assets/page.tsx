@@ -10,9 +10,9 @@ import Image from 'next/image'
 import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback/Alert'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Asset {
   id: string
@@ -73,7 +73,13 @@ export default function AssetsPage() {
       </div>
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-      {error && <Alert variant="danger" description={error} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.theme.assets.error' }}
+          variant="danger"
+          description={error}
+        />
+      )}
 
       <Card>
         <CardContent className="min-[640px]:p-3 grid grid-cols-1 gap-4 p-3 min-[640px]:grid-cols-3">

@@ -12,7 +12,7 @@ import { ShoppingCart, Loader2, ChevronLeft, ChevronRight, Sparkles } from 'luci
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { ConfirmDialog } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { AuthGatePrompt } from '@/components/common'
@@ -20,6 +20,7 @@ import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Course {
   id: string
@@ -169,8 +170,12 @@ export default function EduShopPage() {
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={ShoppingCart} domain="edu">
-
+    <FeaturePageShell
+      title={t('title')}
+      description={t('subtitle')}
+      icon={ShoppingCart}
+      domain="edu"
+    >
       <Tabs defaultValue="all">
         <TabsList>
           <TabsTrigger value="all">{t('tabAll')}</TabsTrigger>
@@ -185,7 +190,11 @@ export default function EduShopPage() {
               {t('loading')}
             </div>
           ) : coursesQuery.isError ? (
-            <Alert variant="danger" description={(coursesQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
+              variant="danger"
+              description={(coursesQuery.error as Error).message}
+            />
           ) : (courses?.list ?? []).length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground" />
@@ -269,7 +278,11 @@ export default function EduShopPage() {
               {t('loading')}
             </div>
           ) : ordersQuery.isError ? (
-            <Alert variant="danger" description={(ordersQuery.error as Error).message} />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
+              variant="danger"
+              description={(ordersQuery.error as Error).message}
+            />
           ) : (orders?.list ?? []).length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground" />

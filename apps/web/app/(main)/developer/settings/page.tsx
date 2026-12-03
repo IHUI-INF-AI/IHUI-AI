@@ -12,11 +12,12 @@ import { Settings, Loader2, Save, AlertTriangle, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label, Switch } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface DevInfo {
   name: string
@@ -251,7 +252,8 @@ export default function SettingsPage() {
       </Card>
 
       {(saveInfoMut.isError || savePrefsMut.isError || deleteMut.isError) && (
-        <Alert
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.settings.error' }}
           variant="danger"
           description={
             ((saveInfoMut.error || savePrefsMut.error || deleteMut.error) as Error).message

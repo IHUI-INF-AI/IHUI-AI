@@ -28,14 +28,11 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import type {
-  WechatActionResult,
-  WechatGroupActionInput,
-  WechatGroupActionPlan,
-} from '@ihui/types'
+import type { WechatActionResult, WechatGroupActionInput, WechatGroupActionPlan } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import GroupActionPlanCard from './GroupActionPlanCard'
 import { describeGroupActionError, type GroupActionErrorView } from './group-action-errors'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 const GROUP_ACTIONS: Array<{ value: WechatGroupActionInput['action']; label: string }> = [
   { value: 'create', label: '建群' },
@@ -161,141 +158,148 @@ export default function GroupActionCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <>
-            <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
-              <div className="space-y-1">
-                <Label>动作</Label>
-                <Select
-                  value={action}
-                  onValueChange={(v) => {
-                    discardPlan()
-                    setAction(v as typeof action)
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GROUP_ACTIONS.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>目标群</Label>
-                <Select
-                  value={conversationId}
-                  onValueChange={(v) => {
-                    discardPlan()
-                    setConversationId(v)
-                  }}
-                  disabled={action === 'create' || groups.length === 0}
-                >
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={
-                        action === 'create'
-                          ? '建群不需要选群'
-                          : groups.length === 0
-                            ? '暂无群会话'
-                            : '选择已同步的群'
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {groups.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.title || item.platformChatId}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {selected ? (
-                  <p className="font-[weight:inherit] text-label text-muted-foreground">
-                    chatId：{selected.platformChatId} · 成员 {selected.memberCount}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="wechat-group-members">成员 ID（逗号分隔）</Label>
-                <Input
-                  id="wechat-group-members"
-                  value={memberIds}
-                  onChange={(e) => {
-                    discardPlan()
-                    setMemberIds(e.target.value)
-                  }}
-                  placeholder="邀请/移人时填写；建群时作为初始成员"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="wechat-group-title">群名 / 公告标题</Label>
-                <Input
-                  id="wechat-group-title"
-                  value={title}
-                  onChange={(e) => {
-                    discardPlan()
-                    setTitle(e.target.value)
-                  }}
-                  placeholder="改名或建群时填写"
-                />
-              </div>
+          <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
+            <div className="space-y-1">
+              <Label>动作</Label>
+              <Select
+                value={action}
+                onValueChange={(v) => {
+                  discardPlan()
+                  setAction(v as typeof action)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {GROUP_ACTIONS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wechat-group-text">公告正文（可选）</Label>
-              <textarea
-                id="wechat-group-text"
-                value={text}
+              <Label>目标群</Label>
+              <Select
+                value={conversationId}
+                onValueChange={(v) => {
+                  discardPlan()
+                  setConversationId(v)
+                }}
+                disabled={action === 'create' || groups.length === 0}
+              >
+                <SelectTrigger>
+                  <SelectValue
+                    placeholder={
+                      action === 'create'
+                        ? '建群不需要选群'
+                        : groups.length === 0
+                          ? '暂无群会话'
+                          : '选择已同步的群'
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {groups.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.title || item.platformChatId}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selected ? (
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
+                  chatId：{selected.platformChatId} · 成员 {selected.memberCount}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="wechat-group-members">成员 ID（逗号分隔）</Label>
+              <Input
+                id="wechat-group-members"
+                value={memberIds}
                 onChange={(e) => {
                   discardPlan()
-                  setText(e.target.value)
+                  setMemberIds(e.target.value)
                 }}
-                rows={3}
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
-                placeholder="发群公告时填写；其余动作可留空。"
+                placeholder="邀请/移人时填写；建群时作为初始成员"
               />
             </div>
-            <Button
-              onClick={() => {
-                setResult(null)
-                setError(null)
-                planMutation.mutate()
+            <div className="space-y-1">
+              <Label htmlFor="wechat-group-title">群名 / 公告标题</Label>
+              <Input
+                id="wechat-group-title"
+                value={title}
+                onChange={(e) => {
+                  discardPlan()
+                  setTitle(e.target.value)
+                }}
+                placeholder="改名或建群时填写"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="wechat-group-text">公告正文（可选）</Label>
+            <textarea
+              id="wechat-group-text"
+              value={text}
+              onChange={(e) => {
+                discardPlan()
+                setText(e.target.value)
               }}
-              disabled={previewDisabled}
-            >
-              {planMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              <span>预览影响面</span>
-            </Button>
-            {plan ? (
-              <GroupActionPlanCard
-                plan={plan}
-                remainingSeconds={remainingSeconds}
-                expired={expired}
-                confirming={actionMutation.isPending}
-                writeEnabled={writeEnabled}
-                onConfirm={() => actionMutation.mutate()}
-              />
-            ) : null}
-            {result ? (
-              <Alert
-                variant={result.ok ? 'success' : result.status === 'unsupported' ? 'warning' : 'danger'}
-                title={
-                  result.ok
-                    ? '桥已接受'
-                    : result.status === 'unsupported'
-                      ? '当前后端不支持'
-                      : '动作失败'
-                }
-                description={result.reason ?? (result.ok ? '动作已交给桥执行。' : '桥未返回原因')}
-              />
-            ) : null}
-            {error ? (
-              <Alert variant="danger" title={error.title} description={error.detail || undefined} />
-            ) : null}
+              rows={3}
+              className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+              placeholder="发群公告时填写；其余动作可留空。"
+            />
+          </div>
+          <Button
+            onClick={() => {
+              setResult(null)
+              setError(null)
+              planMutation.mutate()
+            }}
+            disabled={previewDisabled}
+          >
+            {planMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <span>预览影响面</span>
+          </Button>
+          {plan ? (
+            <GroupActionPlanCard
+              plan={plan}
+              remainingSeconds={remainingSeconds}
+              expired={expired}
+              confirming={actionMutation.isPending}
+              writeEnabled={writeEnabled}
+              onConfirm={() => actionMutation.mutate()}
+            />
+          ) : null}
+          {result ? (
+            <Alert
+              variant={
+                result.ok ? 'success' : result.status === 'unsupported' ? 'warning' : 'danger'
+              }
+              title={
+                result.ok
+                  ? '桥已接受'
+                  : result.status === 'unsupported'
+                    ? '当前后端不支持'
+                    : '动作失败'
+              }
+              description={result.reason ?? (result.ok ? '动作已交给桥执行。' : '桥未返回原因')}
+            />
+          ) : null}
+          {error ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
+              variant="danger"
+              title={error.title}
+              description={error.detail || undefined}
+            />
+          ) : null}
         </>
       </CardContent>
     </Card>

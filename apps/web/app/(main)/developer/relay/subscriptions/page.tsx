@@ -10,10 +10,11 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Check, Loader2, Sparkles, Zap, Building2 } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { formatCnyCents } from '@/lib/display-currency'
+import { AiAlert } from '@/components/ai/ai-assist'
 import {
   fetchApiSubscriptionPlans,
   subscribeApiPlan,
@@ -78,7 +79,13 @@ export default function RelaySubscriptionsPage() {
         </p>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.relay.subscriptions.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       {activePlan && (
         <Card className="bg-emerald-500/5 border-emerald-500/30">

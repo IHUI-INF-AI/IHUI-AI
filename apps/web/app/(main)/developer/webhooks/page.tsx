@@ -12,11 +12,12 @@ import { Webhook, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
 import { WebhooksList } from './WebhooksList'
 import { WebhookDialog } from './WebhookDialog'
 import type { WebhookItem } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function WebhooksPage() {
   const locale = useLocale()
@@ -132,7 +133,13 @@ export default function WebhooksPage() {
         </Button>
       </div>
 
-      {error && <Alert variant="danger" description={(error as Error).message} />}
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.developer.webhooks.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
+      )}
 
       <WebhooksList
         list={list}

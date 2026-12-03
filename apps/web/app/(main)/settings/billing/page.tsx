@@ -45,7 +45,7 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Alert } from '@/components/feedback'
+
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { buildQs, type PageData } from '@/lib/edu'
@@ -62,6 +62,7 @@ import { OrdersTab } from './OrdersTab'
 import { InvoicesTab } from './InvoicesTab'
 import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
 const BILLING_MODE_KEY: Record<PricingRuleMode, string> = {
@@ -245,7 +246,12 @@ export default function BillingPage() {
             {t('billing.formula')}
           </p>
           {rulesQuery.error ? (
-            <Alert variant="danger" title={t('billing.loadFailed')} closable />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
+              variant="danger"
+              title={t('billing.loadFailed')}
+              closable
+            />
           ) : null}
           {rulesQuery.isLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
@@ -363,7 +369,12 @@ export default function BillingPage() {
         <CardContent className="space-y-4">
           <p className="text-label text-muted-foreground">{t('billing.usageDesc')}</p>
           {aiUsageQuery.error ? (
-            <Alert variant="danger" title={t('billing.usageLoadFailed')} closable />
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
+              variant="danger"
+              title={t('billing.usageLoadFailed')}
+              closable
+            />
           ) : null}
 
           {/* 按日:积分(credits)消耗,UTC 分桶缺日补零 */}

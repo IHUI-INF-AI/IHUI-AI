@@ -1186,9 +1186,16 @@ export const useWorkPanelStore = create<WorkPanelState>()(
           const target = nextId ?? null
           if (s.conversationId === target) return s
           const now = Date.now()
+          // 停靠浏览器是 App 级单例,不属于任何会话:分桶时先摘出来、切完拼回。
+          // 不这么做的话切会话会把 docked Tab stash 进旧桶,当前视图瞬间变空态
+          // (首页加载完成时 chat store 一触发作用域切换,浏览器面板就"自己关了")。
+          const dockedTabs = s.tabs.filter((t) => t.state.mode === 'docked')
+          const scopedTabs = s.tabs.filter((t) => t.state.mode !== 'docked')
+          const scopedActiveId =
+            s.activeTabId && scopedTabs.some((t) => t.id === s.activeTabId) ? s.activeTabId : null
           // 1) 活视图 stash 进它所属旧作用域的桶(空 tabs → 移桶,不留空桶)
           const oldKey = s.conversationId ?? WORK_PANEL_GLOBAL_BUCKET_KEY
-          let buckets = stashBucket(s.conversationTabs, oldKey, s.tabs, s.activeTabId, now)
+          let buckets = stashBucket(s.conversationTabs, oldKey, scopedTabs, scopedActiveId, now)
           // 2) 取出目标桶并删除 —— 桶一旦成为活视图就不再留在归档里(单份真相)。
           //    stashBucket 返回的是浅拷贝,delete 不污染原 state 的 record。
           const bucket = buckets[target ?? WORK_PANEL_GLOBAL_BUCKET_KEY]
@@ -1197,13 +1204,17 @@ export const useWorkPanelStore = create<WorkPanelState>()(
           buckets = pruneTabBuckets(buckets, MAX_CONVERSATION_TAB_BUCKETS, {
             globalKey: WORK_PANEL_GLOBAL_BUCKET_KEY,
           })
-          const tabs = bucket?.tabs ?? []
+          const bucketTabs = (bucket?.tabs ?? []).filter((t) => t.state.mode !== 'docked')
+          const tabs = [...bucketTabs, ...dockedTabs]
+          const previousActiveId = s.activeTabId
           const activeTabId =
             tabs.length === 0
               ? null
-              : bucket?.activeTabId && tabs.some((t) => t.id === bucket.activeTabId)
-                ? bucket.activeTabId
-                : tabs[0]!.id
+              : previousActiveId && dockedTabs.some((t) => t.id === previousActiveId)
+                ? previousActiveId
+                : bucket?.activeTabId && tabs.some((t) => t.id === bucket.activeTabId)
+                  ? bucket.activeTabId
+                  : tabs[0]!.id
           const addressInput = tabs.find((t) => t.id === activeTabId)?.url ?? ''
           return {
             conversationId: target,

@@ -36,8 +36,9 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+
 import { BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Device {
   id: string
@@ -195,7 +196,8 @@ export default function TboxPage() {
               {field('deviceType', 'deviceType', 'tbox')}
             </div>
             {registerMutation.error && (
-              <Alert
+              <AiAlert
+                ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
                 variant="danger"
                 title={t('error')}
                 description={(registerMutation.error as Error).message}
@@ -220,7 +222,12 @@ export default function TboxPage() {
             {t('loading')}
           </div>
         ) : isError ? (
-          <Alert variant="danger" title={t('error')} description={(error as Error).message} />
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
+            variant="danger"
+            title={t('error')}
+            description={(error as Error).message}
+          />
         ) : devices.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
             <Cpu className="h-8 w-8 text-muted-foreground" />
@@ -287,7 +294,8 @@ export default function TboxPage() {
               {t('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <Alert
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
               variant="danger"
               title={t('error')}
               description={(detailQuery.error as Error).message}
@@ -349,7 +357,8 @@ export default function TboxPage() {
                   ))}
                 </div>
                 {commandMutation.isError && (
-                  <Alert
+                  <AiAlert
+                    ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
                     variant="danger"
                     title={t('error')}
                     description={(commandMutation.error as Error).message}
