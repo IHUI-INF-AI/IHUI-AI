@@ -1566,7 +1566,12 @@
     "range7d": "7天",
     "range1m": "一個月",
     "range1y": "近一年",
-    "rangeAll": "全部"
+    "rangeAll": "全部",
+    "rangeToday": "今天",
+    "range30d": "30天",
+    "rangeCustom": "自定義",
+    "fromDate": "開始日期",
+    "toDate": "結束日期"
   },
   "messageInput": {
     "document": "文件",
@@ -2645,7 +2650,18 @@
     "recentTitle": "最近操作回執",
     "statusSuccess": "成功",
     "statusFailed": "失敗",
-    "noRecent": "尚無操作紀錄"
+    "noRecent": "尚無操作紀錄",
+    "exportPackageTitle": "資料匯出包",
+    "exportPackageDesc": "產生包含帳號與使用資料的 JSON 匯出包,下載連結有有效期限。",
+    "exportPackageCreate": "產生匯出包",
+    "exportPackageLoading": "正在讀取上次匯出…",
+    "exportPackageLast": "最近匯出",
+    "exportPackageExpires": "有效期限至",
+    "exportPackageDownload": "下載",
+    "exportPackageRecreate": "重新產生",
+    "exportPackageEmpty": "暫無匯出記錄",
+    "exportPackageFailed": "匯出包產生失敗",
+    "exportPackageSuccess": "匯出包已產生"
   },
   "connectedAccounts": {
     "title": "已連結帳號",
@@ -2683,7 +2699,17 @@
     "modelTitle": "按模型用量",
     "noData": "尚無資料",
     "loadFailed": "載入失敗",
-    "retry": "重試"
+    "retry": "重試",
+    "creditsHeatmapTitle": "積分消耗熱力圖",
+    "creditsHeatmapTabHeatmap": "熱力",
+    "creditsHeatmapTabSessions": "會話",
+    "creditsHeatmapLegendLabel": "圖例",
+    "creditsHeatmapLegendZero": "無消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暫無會話明細"
   },
   "chatTemplates": {
     "title": "對話範本",
@@ -4508,7 +4534,8 @@
     "new": {
       "submitNow": "立即發布",
       "submitSchedule": "定時發布"
-    }
+    },
+    "statsRate": "成功率"
   },
   "spec": {
     "title": "規範模板庫",
@@ -5631,7 +5658,8 @@
     "introTitle": "簡介",
     "detailFailed": "詳情載入失敗",
     "fileSize": "檔案大小",
-    "publishedAt": "發佈於 {date}"
+    "publishedAt": "發佈於 {date}",
+    "relatedResources": "相關推薦"
   },
   "workspace": {
     "title": "工作區",
@@ -6884,7 +6912,10 @@
     "kindAdded": "新增",
     "kindRemoved": "移除",
     "kindModified": "修改",
-    "kindUnchanged": "未變"
+    "kindUnchanged": "未變",
+    "compareFrom": "對比起點",
+    "compareTo": "對比終點",
+    "compareSameVersion": "兩端選擇同一輪，請選擇不同版本"
   },
   "studentPage": {
     "title": "學習中心",
@@ -7808,5 +7839,42 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "介面"
+  },
+  "cliImport": {
+    "title": "CLI 設定匯入",
+    "pageTitle": "資料匯入",
+    "loadFailed": "載入失敗",
+    "sourceTitle": "選擇設定來源",
+    "sourceHint": "選擇對應的 CLI 工具後上傳設定檔",
+    "fileTitle": "設定檔",
+    "chooseFile": "選擇設定檔",
+    "parse": "解析設定",
+    "parsing": "解析中…",
+    "parseSuccess": "解析成功，發現 {count} 個供應商",
+    "parseFailed": "解析失敗",
+    "fileTooLarge": "檔案超過 5MB",
+    "filePickFailed": "選擇檔案失敗",
+    "previewTitle": "解析結果（{count} 個供應商）",
+    "selectAll": "全選",
+    "unselectAll": "取消全選",
+    "strategyTitle": "重複設定處理",
+    "strategy": {
+      "skip": "跳過",
+      "overwrite": "覆蓋",
+      "clone": "複製"
+    },
+    "commit": "匯入選取的 {count} 項",
+    "committing": "匯入中…",
+    "commitSuccess": "匯入完成：成功 {imported}，跳過 {skipped}，失敗 {failed}",
+    "commitFailed": "匯入失敗",
+    "historyTitle": "匯入歷史",
+    "historyEmpty": "暫無匯入記錄",
+    "historyMeta": "成功 {imported} · 跳過 {skipped} · 失敗 {failed} · {date}",
+    "status": {
+      "success": "成功",
+      "partial": "部分成功",
+      "failed": "失敗"
+    },
+    "securityHint": "API Key 只提交到伺服器加密儲存，不會留在端上"
   }
 }

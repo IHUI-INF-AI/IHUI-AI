@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
@@ -11,9 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 
 /**
- * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息)。
- * 降级说明(如实):RN 的 Search 路由为无参路由(RootNavigator `Search: undefined`,本包禁改),
- * web 行点击「带词重搜」不可复刻 ⇒ 行为只读展示,删除/清空两腿全真。
+ * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
  * 平台无关:GET/DELETE /api/search/history 与时间 Intl 格式化由薄壳注入。
  */
 export interface SearchHistoryRowView {
@@ -36,6 +34,8 @@ export interface SearchHistoryScreenProps {
   deletingId: string | null
   onClearAll: () => void
   onDelete: (id: string) => void
+  /** 点行带词重搜(与 web /search/history 行点击同口径);缺省则行只读 */
+  onSelect?: (query: string) => void
 }
 
 export function SearchHistoryScreen({
@@ -50,6 +50,7 @@ export function SearchHistoryScreen({
   deletingId,
   onClearAll,
   onDelete,
+  onSelect,
 }: SearchHistoryScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -101,10 +102,15 @@ export function SearchHistoryScreen({
           {rows.map((item) => (
             <View key={item.id} style={styles.row}>
               <Clock size={15} color={tk.text.secondary} />
-              <View style={styles.rowMain}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={!onSelect}
+                onPress={() => onSelect?.(item.query)}
+                style={styles.rowMain}
+              >
                 <Text style={styles.rowQuery}>{item.query}</Text>
                 <Text style={styles.rowMeta}>{item.metaText}</Text>
-              </View>
+              </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
                 style={styles.deleteBtn}

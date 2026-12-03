@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -24,8 +24,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 /**
  * RN 端「搜索历史」薄壳 —— 承载 web /search/history。渲染全部委托共享屏,本文件只管:
  * 取数(GET /api/search/history)、清空(DELETE /api/search/history)、单删(DELETE /api/search/history/:id)、
- * 时间 Intl 格式化(与 web 同参 locale,MM/DD HH:mm)、登录门(与 web useAuthGate 同口径)。
- * 降级说明:RN Search 路由为无参路由,web 的「点行带词重搜」不可复刻 ⇒ 行只读。
+ * 时间 Intl 格式化(与 web 同参 locale,MM/DD HH:mm)、登录门(与 web useAuthGate 同口径)、
+ * 点行带词跳 Search(`Search: { q?: string }`,与 web `?q=` 同口径)。
  */
 export function SearchHistoryScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -123,6 +123,7 @@ export function SearchHistoryScreen() {
       deletingId={deletingId}
       onClearAll={() => void clearAll()}
       onDelete={(id) => void removeOne(id)}
+      onSelect={(query) => navigation.navigate('Search', { q: query })}
     />
   )
 }

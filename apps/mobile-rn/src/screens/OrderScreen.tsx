@@ -1,13 +1,18 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getOrders, type OrderStatus } from '@ihui/api-client'
-import { OrderScreen as SharedOrderScreen, type OrderItem, type OrderTab } from '@ihui/rn-app'
+import { getDailyCreditsUsage, getOrders, type OrderStatus } from '@ihui/api-client'
+import {
+  CreditsHeatmapCard,
+  OrderScreen as SharedOrderScreen,
+  type OrderItem,
+  type OrderTab,
+} from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { formatDateByTemplate } from '../utils/date-utils'
@@ -74,6 +79,8 @@ export function OrderScreen() {
   const [hasMore, setHasMore] = useState(true)
   const pageRef = useRef(1)
   const [error, setError] = useState('')
+  const [heatmapDayCounts, setHeatmapDayCounts] = useState<Record<string, number> | null>(null)
+  const [heatmapSessionCounts, setHeatmapSessionCounts] = useState<Record<string, number>>({})
 
   // t 包装:Uniapp 对齐文案优先,其余回落 i18n
   const uniappT = useCallback(
@@ -132,6 +139,28 @@ export function OrderScreen() {
     void load()
   }, [load])
 
+  // 积分消耗热力图(对齐 web billing 页 90 天 daily-usage 卡);取不到就不渲染,不阻断订单主链路。
+  useEffect(() => {
+    let cancelled = false
+    void getDailyCreditsUsage({ days: 90 })
+      .then((res) => {
+        if (cancelled || !res.success || !res.data) return
+        const buckets = res.data.buckets ?? []
+        setHeatmapDayCounts(Object.fromEntries(buckets.map((b) => [b.date, b.count])))
+        setHeatmapSessionCounts(
+          Object.fromEntries(
+            buckets.filter((b) => b.sessions > 0).map((b) => [b.date, b.sessions]),
+          ),
+        )
+      })
+      .catch(() => {
+        // 热力图是附加卡,失败静默收起
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const onSelectTab = (tab: OrderTab) => {
     if (tab === activeTab) return
     setActiveTab(tab)
@@ -181,6 +210,16 @@ export function OrderScreen() {
       onLoadMore={onLoadMore}
       loadingMore={loadingMore}
       hasMore={hasMore}
+      listHeader={
+        heatmapDayCounts ? (
+          <CreditsHeatmapCard
+            t={t}
+            colorScheme={resolvedTheme}
+            dayCounts={heatmapDayCounts}
+            sessionCounts={heatmapSessionCounts}
+          />
+        ) : null
+      }
     />
   )
 }
