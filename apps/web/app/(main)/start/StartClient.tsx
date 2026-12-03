@@ -29,6 +29,8 @@ import { StartReview } from '@/components/start/StartReview'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { START_SERVICES, type StartService, type StartServiceIcon } from '@/config/start-services'
 import { fetchApi } from '@/lib/api'
+import { loadPoolAutoModel } from '@/lib/pool-auto-model'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 
 const ICONS: Record<StartServiceIcon, LucideIcon> = {
@@ -53,10 +55,51 @@ export default function StartClient() {
   const [overdue, setOverdue] = React.useState(0)
   const [nextScheduledAt, setNextScheduledAt] = React.useState<string | null>(null)
   const [scheduler, setScheduler] = React.useState<SchedulerSnapshot | undefined>()
+  const authToken = useAuthStore((s) => s.token)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const [poolAutoModelId, setPoolAutoModelId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!authToken && !isAuthenticated) return
+    let cancelled = false
+    void loadPoolAutoModel()
+      .then((chosen) => {
+        if (cancelled || !chosen) return
+        setPoolAutoModelId(chosen.id)
+      })
+      .catch(() => {
+        // 号池清单不可用不阻塞八卡:继续按原 auto 链路走。
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [authToken, isAuthenticated])
 
   const handoffToAgent = React.useCallback(
-    (service: StartService) => {
+    async (service: StartService) => {
       if (!service.agentTool) return
+      /**
+       * 八卡默认是 `auto`。平台 auto 在带工具时可能落到已耗尽额度的渠道(429),
+       * 而用户号池里已有可用账号 —— 此时优先切到号池的对话模型再执行,
+       * 不改用户显式选过的模型;没有号池模型时保持 auto 原行为。
+       *
+       * 这里直接 await 预取(与挂载时的 effect 共用同一条 in-flight):
+       * 不能只依赖 React state,首屏预取未落定时点卡会把 `auto` 带进 /chat,
+       * 出现"卡片看起来选了号池、实际仍是自动"的竞态。
+       */
+      if (useChatStore.getState().currentModel === 'auto') {
+        let chosenId = poolAutoModelId
+        if (!chosenId) {
+          const chosen = await loadPoolAutoModel()
+          if (chosen) {
+            chosenId = chosen.id
+            setPoolAutoModelId(chosen.id)
+          }
+        }
+        if (chosenId) {
+          useChatStore.setState({ currentModel: chosenId, currentModelChannel: 'pool' })
+        }
+      }
       useChatStore.setState({
         draftInput: service.agentPrompt,
         draftAutoSend: service.agentAutoSend,
@@ -64,7 +107,7 @@ export default function StartClient() {
       })
       router.push('/chat')
     },
-    [router],
+    [poolAutoModelId, router],
   )
 
   React.useEffect(() => {
@@ -197,7 +240,9 @@ export default function StartClient() {
                         <button
                           type="button"
                           data-testid={`start-agent-${service.id}`}
-                          onClick={() => handoffToAgent(service)}
+                          onClick={() => {
+                            void handoffToAgent(service)
+                          }}
                           title={
                             service.agentAutoSend
                               ? '点击后直接执行只读查询'
