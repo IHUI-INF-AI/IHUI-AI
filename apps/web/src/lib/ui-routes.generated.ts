@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 52879826b2c45ed648316ad4d120ade33886f2fc
-// inputsSha256: 670fef4774e320c933829e83055e46a755bab47e83e6c4bf5cd85b84e0d2cdb4
+// sourceCommit: b3c7b4c0afc4916350aafa159071dff6d10bb393
+// inputsSha256: 2d480c51933fd669ed51a9ecaa9b7abe0d8dedb46cafcb3ff5574abbb6a02b2a
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -721,6 +721,10 @@
 // input: apps/web/app/(main)/live/[id]/play/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/live/host/page.tsx 7c8870b75aac09c7f9f3682fe4fcca02004fcf47e3c118aff6f62e5b42c3546c
 // input: apps/web/app/(main)/live/page.tsx 92ee114b0821b3394bf305c1e60db2e46d4e66c7895f984cd17899768bf36e75
+// input: apps/web/app/(main)/master/agents/page.tsx 91e2dbd73e55f31c2e6c8bc038523050d5333908cd434d09c16a62832e71356f
+// input: apps/web/app/(main)/master/approvals/page.tsx 13e51ff766d7c1de78d5ee5a089514c61e1149f0f5eeaa77b75affe0a342fd5d
+// input: apps/web/app/(main)/master/page.tsx 42cd2d772b80dd1e79b9472854efff9f1ce7b308bf1d6f2ad8a5e699895938ac
+// input: apps/web/app/(main)/master/tasks/page.tsx bd0a00696b7b7d12979ae4f4c0fac43bb7990eaabb2fb8238d9724b3c6d5e754
 // input: apps/web/app/(main)/mcp-projects/page.tsx 8083d86a1ffdc43d0480d154482c92eeb73b0ea5ca834c4ff5d3811cc1194eca
 // input: apps/web/app/(main)/mcp-store/page.tsx 3801930b21799b9b5fdfda53588178b765ed08d5dcf53aedd69fa6f0591fae38
 // input: apps/web/app/(main)/media-tasks/page.tsx 7f5084f4fd02af5d8bd402adf0f4d75afd208a86169d51ccd4c5558c5e373e7b
@@ -990,7 +994,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx bf75df2bfcad093f6ec6405984b9a3fa2e7cba0c353f405066f6809c382bceca
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-03T01:41:33.666Z
+// generatedAt: 2026-12-03T02:42:59.962Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1713,6 +1717,10 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/live/:id/play', param: true, group: 'live' },
   { path: '/live/host', param: false, group: 'live' },
   { path: '/login', param: false, group: 'login' },
+  { path: '/master', param: false, group: 'master' },
+  { path: '/master/agents', param: false, group: 'master' },
+  { path: '/master/approvals', param: false, group: 'master' },
+  { path: '/master/tasks', param: false, group: 'master' },
   { path: '/mcp-projects', param: false, group: 'mcp-projects' },
   { path: '/mcp-store', param: false, group: 'mcp-store' },
   { path: '/media-tasks', param: false, group: 'media-tasks' },

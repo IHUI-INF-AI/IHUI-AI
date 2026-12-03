@@ -24,6 +24,8 @@ import { join, resolve } from 'node:path'
 import { mkdirSync } from 'node:fs'
 
 import { registerRoutes } from './routes/index.js'
+import { agentRegistryRoutes } from './routes/agent-registry.js'
+import { agentRegistryInternalRoutes } from './routes/agent-registry-internal.js'
 import { livenessRoutes } from './routes/liveness.js'
 import { relayDiagnosticsRoutes } from './routes/admin/relay-diagnostics.js'
 import { systemUpdateCheckRoutes } from './routes/admin/update-check.js'
@@ -463,6 +465,11 @@ export async function buildServer(): Promise<FastifyInstance> {
   })
 
   registerRoutes(server)
+
+  // 总管智能体注册表(2026-11-27 立,2026-12-03 自 lost-commit 恢复):
+  // 公共面走用户 JWT + scope/owner/team 三档裁决;内部面只认内部服务票据,供 ai-service 解析/回写。
+  server.register(agentRegistryRoutes, { prefix: '/api/agent-registry' })
+  server.register(agentRegistryInternalRoutes, { prefix: '/api/internal/agent-registry' })
 
   // 根路径健康检查(兼容 CI e2e.yml 的 curl localhost:8802/health 与 k8s/dns 存活探针)
   // 完整就绪探针走 /api/health/ready(DB/Redis/AI service 三项连通性)

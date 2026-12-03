@@ -508,5 +508,6 @@
 {"version":"7","idx":506,"when":1796133600000,"tag": "20261201120000_free_token_reports_links","breakpoints":true},
 {"version":"7","idx":507,"when":1796148000000,"tag": "20261201160000_free_token_claim_runs","breakpoints":true},
 {"version":"7","idx":508,"when":1796162400000,"tag": "20261201180000_free_token_claim_resume","breakpoints":true},
-{"version":"7","idx":509,"when":1796184000000,"tag":"20261202120000_business_card_contact_fields","breakpoints":true}
+{"version":"7","idx":509,"when":1796184000000,"tag":"20261202120000_business_card_contact_fields","breakpoints":true},
+{"version":"7","idx":510,"when":1796270400000,"tag":"20261203120000_agent_registry","breakpoints":true}
 ]}

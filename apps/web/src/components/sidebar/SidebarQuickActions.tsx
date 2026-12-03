@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Plus, Package, Clock, PackageOpen, Sparkles } from 'lucide-react'
+import { Plus, Package, Clock, PackageOpen, Sparkles, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BTN_NEW_CONVERSATION_CLASS } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
@@ -44,6 +44,37 @@ export function SidebarQuickActions({
 
   return (
     <>
+      {/* AI总管(2026-12-03 恢复,用户定档 2026-11-28):「总管第一入口、AI对话第二」。
+          整块反色,是侧边栏唯一的主入口;工作台/新建任务退居其后。 */}
+      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+        {collapsed ? (
+          <Tooltip content={t('master')} side="right">
+            <Link
+              href="/master"
+              onClick={onCloseMobile}
+              aria-label={t('master')}
+              aria-current={pathname.startsWith('/master') ? 'page' : undefined}
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-cta text-cta-foreground transition-opacity hover:opacity-90"
+            >
+              <Crown className="h-5 w-5" />
+            </Link>
+          </Tooltip>
+        ) : (
+          <Link
+            href="/master"
+            onClick={onCloseMobile}
+            aria-current={pathname.startsWith('/master') ? 'page' : undefined}
+            className={cn(
+              BTN_NEW_CONVERSATION_CLASS,
+              'bg-cta text-cta-foreground font-semibold hover:opacity-90',
+            )}
+          >
+            <Crown className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 whitespace-nowrap text-left">{t('master')}</span>
+          </Link>
+        )}
+      </div>
+
       {/* 工作台入口(2026-11-27):/start 八卡是"一人公司操作系统"的每日入口。
           没有这个侧边栏入口,八卡只是藏在 URL 里的页面;放在新建任务上方,
           不改变新建任务的流式门控能力。 */}

@@ -1,0 +1,490 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""总管统一工具包：用一个入口接入全量项目工具，不把 161 个 schema 全塞进提示词。
+
+背景：豆包网页文本协议在多工具 schema 下会拒绝调用；总管直接挂 161 个工具不可行。
+本工具按 pack 暴露经过挑选的高频能力，实际执行仍走 mcp_server.call_tool，
+因此权限矩阵、身份注入、审批和审计与普通工具完全同源。
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+DESCRIPTION = (
+    "总管统一工具包。按 pack 选择高频能力，避免把全部工具 schema 塞进模型提示词。"
+    "action=list 查看工具包；action=schema 查看某个工具的参数；"
+    "action=call 时 tool 必须是所填 pack 内的工具，arguments 是参数对象。"
+    "pack 包含 code(读写/命令/git/测试)、search(AIHOT/搜索/抓取/截图)、content(内容/报告/图表)、"
+    "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉)、office(工作簿/公式)、"
+    "browser(浏览器自动化)、computer(桌面控制)、productivity(待办/日程/协作)、"
+    "publish(发布草稿与账号)、business(财务/HR/教务)、data(数据库/表格/图表)、"
+    "ops(编排/工作流/产物)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
+    "普通用户会被底座拒绝。"
+)
+
+PACKS: dict[str, tuple[str, ...]] = {
+    "code": (
+        "read_file",
+        "write_file",
+        "file_edit",
+        "apply_patch_set",
+        "list_files",
+        "file_search",
+        "search_codebase",
+        "index_codebase",
+        "investigate_codebase",
+        "analyze_code",
+        "render_repo_tree",
+        "run_command",
+        "terminal",
+        "sandbox_session",
+        "run_in_background",
+        "bg_task_status",
+        "git_operations",
+        "generate_test",
+        "notebook_edit",
+        "get_diagnostics",
+        "init_agents_md",
+        "resolve_conflict",
+        "review_pr",
+        "read_project_rule",
+        "list_project_rules",
+        "list_symbol_definitions",
+        "find_import_edges",
+        "auto_rebuild_codebase",
+    ),
+    "search": (
+        "aihot_search",
+        "search_web",
+        "web_search",
+        "fetch_url",
+        "fetch_readable",
+        "extract_web",
+        "crawl_site",
+        "screenshot_url",
+        "map_site",
+        "knowledge_lookup",
+    ),
+    "content": (
+        "generate_content",
+        "generate_report",
+        "generate_chart",
+        "summarize_artifacts",
+        "parse_document",
+    ),
+    "document": (
+        "parse_document",
+        "document_tables",
+        "extract_document_assets",
+        "extract_web",
+        "summarize_artifacts",
+        "generate_report",
+    ),
+    "media": (
+        "image_search",
+        "image_generation",
+        "image_edit",
+        "read_image",
+        "vision_analyze",
+        "video_generation",
+        "music_generation",
+        "voice_tts",
+        "audio_transcription",
+    ),
+    "office": (
+        "workbook_open",
+        "workbook_read_range",
+        "workbook_write_cells",
+        "workbook_close",
+        "sheet_formula_eval",
+        "sheet_formula_validate",
+        "document_tables",
+        "generate_chart",
+    ),
+    "browser": (
+        "browser_navigate",
+        "browser_click_element",
+        "browser_type_text",
+        "browser_hover",
+        "browser_scroll",
+        "browser_select_option",
+        "browser_new_tab",
+        "browser_switch_tab",
+        "browser_close_tab",
+        "browser_screenshot",
+        "browser_extract_dom",
+        "browser_get_attribute",
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_wait_for_element",
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+    ),
+    "computer": (
+        "computer_active_window",
+        "computer_clipboard_get",
+        "computer_clipboard_set",
+        "computer_keyboard_hotkey",
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "computer_mouse_click",
+        "computer_mouse_move",
+        "computer_mouse_scroll",
+        "computer_screenshot_screen",
+    ),
+    "productivity": (
+        "todo_read",
+        "todo_write",
+        "ask_user_question",
+        "advisor_consult",
+        "proactive_suggestion",
+        "schedule_task",
+        "list_scheduled_tasks",
+        "cancel_scheduled_task",
+        "schedule_wakeup",
+        "create_automation",
+        "configure_automation_task",
+        "read_team_inbox",
+        "send_team_message",
+        "send_to_session",
+        "team_task",
+        "session_search",
+        "context_recall",
+        "skill",
+    ),
+    "publish": (
+        "create_publish_draft",
+        "update_publish_draft",
+        "prepare_publish_draft",
+        "list_publish_accounts",
+        "list_publish_tasks",
+        "get_publish_acceptance",
+        "get_publish_stats",
+        "get_publish_task",
+        "precheck_content",
+        "publish_preflight",
+    ),
+    "business": (
+        "ai_bookkeeping",
+        "ai_payroll_handoff",
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "finance_ledger_ops",
+        "finance_tax_ops",
+        "social_insurance_calc",
+        "special_deduction_calc",
+        "hr_gap_ops",
+        "hr_insurance_readiness",
+        "hr_lifecycle_ops",
+        "hr_my_attendance",
+        "hr_my_leaves",
+        "hr_my_payroll",
+        "hr_my_payroll_periods",
+        "hr_payout_ops",
+        "hr_payroll_calc",
+        "edu_approve_refund",
+        "edu_create_payment_record",
+        "edu_create_refund",
+        "edu_list_arrears",
+        "edu_list_fee_reminders",
+        "edu_list_payment_records",
+        "edu_list_refunds",
+        "edu_list_students",
+        "edu_list_tuition_fees",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_reject_refund",
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+    ),
+    "data": (
+        "db_query",
+        "workbook_open",
+        "workbook_read_range",
+        "workbook_write_cells",
+        "workbook_close",
+        "sheet_formula_eval",
+        "sheet_formula_validate",
+        "document_tables",
+        "generate_chart",
+    ),
+    "ops": (
+        "agent_registry",
+        "agent_ops",
+        "create_artifact",
+        "present_files",
+        "run_workflow",
+        "workflow_instance_status",
+        "workflow_trigger",
+        "workflow_resume",
+        "orchestrate_agents",
+        "subagent_job",
+        "team_task",
+    ),
+}
+
+# 需要管理员角色的包：代码会改盘/执行命令，浏览器和桌面会操作本机，
+# 业务/发布/数据会动真实台账或外部账号。普通角色一律在入口先被拒绝。
+PACK_MIN_ROLE: dict[str, int] = {
+    "code": 1,
+    "browser": 1,
+    "computer": 1,
+    "productivity": 1,
+    "publish": 1,
+    "business": 1,
+    "data": 1,
+    "ops": 1,
+    "all": 1,
+}
+
+# 不是工具包内容、但属于总管直接工具的项，避免 all 里出现递归入口。
+_ALL_EXCLUDED = {"tool_pack", "get_tool_schema", "read_tool_output"}
+
+_TOOL_TO_PACK = {tool: pack for pack, tools in PACKS.items() for tool in tools}
+
+# 模型常见的简写/漏前缀叫法：只在显式 call 时归一，避免“screenshot”这种
+# 裸名字直接撞 TOOL_PACK_TOOL_NOT_ALLOWED，把已经成功的浏览器动作带成失败。
+_TOOL_ALIASES: dict[str, str] = {
+    "screenshot": "browser_screenshot",
+    "navigate": "browser_navigate",
+    "click": "browser_click_element",
+    "click_element": "browser_click_element",
+    "type": "browser_type_text",
+    "type_text": "browser_type_text",
+    "hover": "browser_hover",
+    "wait_for_element": "browser_wait_for_element",
+    "get_attribute": "browser_get_attribute",
+}
+
+
+INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["action"],
+    "additionalProperties": False,
+    "properties": {
+        "action": {
+            "type": "string",
+            "enum": ["list", "schema", "call"],
+            "description": "list 查看包；schema 查参数；call 执行工具",
+        },
+        "pack": {
+            "type": "string",
+            "enum": [*PACKS, "all"],
+            "description": "工具包名；call 时可省略，由 tool 自动归属；all 为全量工具目录",
+        },
+        "tool": {
+            "type": "string",
+            "description": "要执行/查参数的工具名，例如 run_command、generate_content",
+        },
+        "arguments": {
+            "type": "object",
+            "description": "传给目标工具的 JSON 参数对象",
+        },
+    },
+}
+
+
+class MasterToolPackTool:
+    """总管工具包入口。"""
+
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        user_role: int = 0,
+        session_id: str | None = None,
+        master_session_id: str | None = None,
+    ) -> dict[str, Any]:
+        action = str(arguments.get("action") or "").strip()
+        pack = str(arguments.get("pack") or "").strip()
+        tool = str(arguments.get("tool") or "").strip()
+        tool = _TOOL_ALIASES.get(tool, tool)
+
+        if action == "list":
+            packs = {
+                name: {"count": len(tools), "tools": list(tools)}
+                for name, tools in PACKS.items()
+            }
+            packs["all"] = {
+                "count": len(self._all_tool_names()),
+                "tools": [],
+                "note": "全量目录；用 action=schema, pack=all 查看全部工具名",
+            }
+            return {"ok": True, "packs": packs}
+
+        if action == "schema":
+            if not tool:
+                if pack == "all":
+                    return {"ok": True, "pack": "all", "tools": list(self._all_tool_names())}
+                if pack not in PACKS:
+                    return {
+                        "ok": False,
+                        "error": {
+                            "code": "TOOL_PACK_PACK_REQUIRED",
+                            "message": "schema 需要 tool，或指定有效 pack 查看整包工具名",
+                        },
+                    }
+                return {
+                    "ok": True,
+                    "pack": pack,
+                    "tools": list(PACKS[pack]),
+                }
+            imported = self._tool_schema(tool)
+            if imported is None:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_TOOL_NOT_FOUND",
+                        "message": f"没有找到工具 {tool}",
+                    },
+                }
+            return {"ok": True, "tool": imported}
+
+        if action != "call":
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_ACTION_INVALID",
+                    "message": "action 只支持 list / schema / call",
+                },
+            }
+
+        if not tool:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_TOOL_REQUIRED",
+                    "message": "call 需要 tool",
+                },
+            }
+        inferred_pack = _TOOL_TO_PACK.get(tool)
+        if pack and pack not in PACKS and pack != "all":
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_PACK_INVALID",
+                    "message": f"未知 pack：{pack}",
+                },
+            }
+        if pack == "all":
+            if tool not in self._all_tool_names():
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_TOOL_NOT_ALLOWED",
+                        "message": f"工具 {tool} 不在全量工具目录内",
+                    },
+                }
+        else:
+            if inferred_pack is None:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_TOOL_NOT_ALLOWED",
+                        "message": f"工具 {tool} 不在任何已开放的工具包内；如确需使用请传 pack=all",
+                    },
+                }
+            if pack and tool not in PACKS[pack]:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_TOOL_MISMATCH",
+                        "message": f"工具 {tool} 不属于 pack={pack}",
+                        "details": {"actualPack": inferred_pack},
+                    },
+                }
+        if not user_id:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_USER_REQUIRED",
+                    "message": "缺少认证主体，拒绝执行工具包",
+                },
+            }
+        role = int(user_role or 0)
+        required_role = PACK_MIN_ROLE.get(pack or inferred_pack or "all", 0)
+        if role < required_role:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_ADMIN_REQUIRED",
+                    "message": f"工具包 {pack or inferred_pack} 需要 admin 角色(role >= {required_role})，当前 role={role}",
+                },
+            }
+
+        raw_args = arguments.get("arguments")
+        if isinstance(raw_args, str):
+            try:
+                raw_args = json.loads(raw_args) if raw_args.strip() else {}
+            except ValueError:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_ARGUMENTS_INVALID",
+                        "message": "arguments 字符串不是合法 JSON 对象",
+                    },
+                }
+        if not isinstance(raw_args, dict):
+            return {
+                "ok": False,
+                "error": {
+                    "code": "TOOL_PACK_ARGUMENTS_REQUIRED",
+                    "message": "call 需要 arguments 对象",
+                },
+            }
+
+        # 延迟导入：mcp_server 在模块级导入本工具，反向导入会成环。
+        from app.services.mcp_server import mcp_server
+
+        try:
+            return await mcp_server.call_tool(
+                tool,
+                raw_args,
+                user_id=user_id,
+                session_id=session_id,
+                user_role=int(user_role or 0),
+            )
+        except Exception as exc:  # noqa: BLE001 - 工具包入口必须回结构化错误
+            return {
+                "ok": False,
+                "tool": tool,
+                "error": {
+                    "code": "TOOL_PACK_CALL_FAILED",
+                    "message": str(exc)[:500],
+                },
+            }
+
+    @staticmethod
+    def _all_tool_names() -> tuple[str, ...]:
+        from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+
+        excluded = _ALL_EXCLUDED | set(_EXTERNAL_TOOL_NAMES)
+        return tuple(
+            sorted(tool.name for tool in _TOOLS if tool.name not in excluded)
+        )
+
+    @staticmethod
+    def _tool_schema(name: str) -> dict[str, Any] | None:
+        from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+
+        if name in _EXTERNAL_TOOL_NAMES:
+            return None
+        for tool in _TOOLS:
+            if getattr(tool, "name", "") != name:
+                continue
+            return {
+                "name": name,
+                "description": str(getattr(tool, "description", "") or ""),
+                "input_schema": getattr(tool, "input_schema", None)
+                or {"type": "object", "properties": {}},
+            }
+        return None
+
+
+master_tool_pack = MasterToolPackTool()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
