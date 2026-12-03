@@ -13,9 +13,27 @@ import preset from '../src/tailwind-preset.js'
 describe('tailwind preset standard type scale', () => {
   const scale = preset.theme.extend.fontSize as Record<string, [string, { lineHeight: string }]>
 
-  it('covers exactly the ten standard text classes', () => {
+  it('covers the ten standard text classes plus project aliases', () => {
     expect(Object.keys(scale).sort()).toEqual(
-      ['2xl', '3xl', '4xl', '5xl', '6xl', 'base', 'lg', 'sm', 'xl', 'xs'].sort(),
+      [
+        '2xl',
+        '3xl',
+        '4xl',
+        '5xl',
+        '6xl',
+        'base',
+        'body',
+        'display',
+        'display-lg',
+        'heading',
+        'label',
+        'lg',
+        'sm',
+        'subtitle',
+        'title',
+        'xl',
+        'xs',
+      ].sort(),
     )
   })
 

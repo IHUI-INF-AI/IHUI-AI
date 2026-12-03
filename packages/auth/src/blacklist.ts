@@ -60,7 +60,6 @@ export class TokenBlacklist {
     if (isReady()) return true
     await new Promise<void>((resolve) => {
       let settled = false
-      let timer: ReturnType<typeof setTimeout> | undefined
       const finish = () => {
         if (settled) return
         settled = true
@@ -69,7 +68,7 @@ export class TokenBlacklist {
         this.redis.off('error', finish)
         resolve()
       }
-      timer = setTimeout(finish, timeoutMs)
+      const timer = setTimeout(finish, timeoutMs)
       this.redis.once('ready', finish)
       this.redis.once('error', finish)
     })
