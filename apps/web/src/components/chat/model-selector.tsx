@@ -1423,7 +1423,7 @@ export function ModelSelector({
                     className={cn(
                       'flex-1 rounded px-2 py-1 text-size-badge font-medium transition-colors',
                       active
-                        ? 'bg-card text-foreground shadow-sm'
+                        ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
                       disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
                     )}
