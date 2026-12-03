@@ -11749,6 +11749,16 @@
     "expiryDate": "Expiry date"
   },
   "chat": {
+    "modelPoolPersonal": "Personal model pool",
+    "modelPoolOps": "Platform ops pool",
+    "modelRouteCount": "{count} routes",
+    "modelScopeLabel": "Model source scope",
+    "modelScopePersonal": "Personal",
+    "modelScopePlatformOps": "Platform ops",
+    "modelScopePersonalEmpty": "No personal model configured yet",
+    "modelScopePersonalHint": "Uses only your model quota",
+    "modelScopeOpsHint": "Uses the platform shared ops models",
+    "modelScopeAutoDisabled": "Auto routing is unavailable for personal models",
     "feedbackLike": "Like",
     "feedbackDislike": "Dislike",
     "charCount": "{count} characters",

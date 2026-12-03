@@ -11779,6 +11779,16 @@
     "expiryDate": "有効期限"
   },
   "chat": {
+    "modelPoolPersonal": "個人モデルプール",
+    "modelPoolOps": "プラットフォーム運用プール",
+    "modelRouteCount": "{count} ルート",
+    "modelScopeLabel": "モデル提供元の範囲",
+    "modelScopePersonal": "個人",
+    "modelScopePlatformOps": "プラットフォーム運用",
+    "modelScopePersonalEmpty": "個人モデル未設定のため選択不可",
+    "modelScopePersonalHint": "ご自身のモデル枠のみ使用",
+    "modelScopeOpsHint": "プラットフォーム共通の運用モデルを使用",
+    "modelScopeAutoDisabled": "個人モデルでは自動ルーティング不可",
     "feedbackLike": "いいね",
     "feedbackDislike": "よくない",
     "charCount": "{count} 文字",

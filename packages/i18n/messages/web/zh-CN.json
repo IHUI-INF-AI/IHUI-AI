@@ -11759,6 +11759,16 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "modelPoolPersonal": "个人模型池",
+    "modelPoolOps": "平台运维池",
+    "modelRouteCount": "{count} 条线路",
+    "modelScopeLabel": "模型来源范围",
+    "modelScopePersonal": "个人",
+    "modelScopePlatformOps": "平台运维",
+    "modelScopePersonalEmpty": "尚未配置个人模型,暂不可选",
+    "modelScopePersonalHint": "仅消耗你名下的模型额度",
+    "modelScopeOpsHint": "使用平台统一运维模型",
+    "modelScopeAutoDisabled": "个人模型范围下不支持自动路由",
     "feedbackLike": "点赞",
     "feedbackDislike": "点踩",
     "charCount": "{count} 字符",
