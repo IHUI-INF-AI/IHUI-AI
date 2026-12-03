@@ -2427,6 +2427,8 @@
     "bindBtn": "绑定"
   },
   "register": {
+    "show": "显示密码",
+    "hide": "隐藏密码",
     "phone": "手机号",
     "phonePlaceholder": "请输入手机号",
     "code": "验证码",

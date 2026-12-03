@@ -46,6 +46,8 @@ vi.mock('react-native', () => {
       disabled?: boolean
       onPress?: () => void
     }) => createElement('button', { disabled: disabled === true, onClick: onPress }, children),
+    TextInput: el('input'),
+    Image: ({ source }: { source?: { uri?: string } }) => createElement('img', { src: source?.uri }),
     RefreshControl: () => null,
     Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
       createElement('div', { onClick: onPress }, children),

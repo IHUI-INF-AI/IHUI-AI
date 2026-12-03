@@ -1935,6 +1935,8 @@
     "defaultTitle": "参加する"
   },
   "register": {
+    "show": "パスワードを表示",
+    "hide": "パスワードを非表示",
     "resendIn": "{{countdown}}秒後に再送信",
     "enterPhone": "電話番号を入力",
     "codeSent": "コード送信済み",

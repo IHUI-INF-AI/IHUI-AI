@@ -101,6 +101,12 @@ vi.mock('react-native', () => {
         src: p.source?.uri,
         'data-style': JSON.stringify(flatten(p.style)),
       }),
+    TextInput: (p: { style?: unknown; placeholder?: string }) =>
+      createElement('input', {
+        'data-input': '',
+        'data-style': JSON.stringify(flatten(p.style)),
+        placeholder: p.placeholder,
+      }),
     Switch: (p: { value?: boolean; onValueChange?: (v: boolean) => void }) =>
       createElement('input', {
         type: 'checkbox',
