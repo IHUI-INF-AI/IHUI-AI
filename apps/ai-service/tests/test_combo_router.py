@@ -1337,4 +1337,98 @@ def test_combo_strategy_gauge_failure_does_not_break_configure(monkeypatch):
     router.configure_combo("p1", {"strategy": "priority", "chain": ["m1"]})
     combo = router.get_combo("p1")
     assert combo is not None  # 配置照常生效,业务未被观测层带崩
+
+
+@pytest.mark.asyncio
+async def test_route_priority_retries_transient_error_before_fallback():
+    """W1-3b 档内重试:主档瞬时失败先原地重试,第二次成功不降档。"""
+    router = ComboRouter()
+    router.configure_combo("retry1", {
+        "strategy": "priority",
+        "chain": ["agnes/agnes-3.0-flash", "nvidia/nvidia/nemotron-3-ultra-550b-a55b"],
+        "retry_attempts": 1,
+        "retry_backoff_seconds": 0,
+    })
+
+    mock_gateway = MagicMock()
+    mock_gateway.complete = AsyncMock(side_effect=[
+        {"content": "", "error": True, "error_message": "502 bad gateway"},
+        {"content": "retry ok", "model": "agnes/agnes-3.0-flash", "usage": {}, "stub": False},
+    ])
+
+    with patch("app.core.llm_gateway.llm_gateway", mock_gateway):
+        result = await router.route_with_combo(
+            messages=[{"role": "user", "content": "hi"}],
+            combo_name="retry1",
+            primary="agnes/agnes-3.0-flash",
+        )
+
+    assert result["content"] == "retry ok"
+    assert result["_ihui_tier"] == "primary"
+    assert result["_ihui_tier_attempt"] == 2
+    assert mock_gateway.complete.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_route_priority_does_not_retry_429():
+    """W1-3b:429 不参与档内重试,直接落下一档(冷却期重打同一 key 只会再吃 429)。"""
+    router = ComboRouter()
+    router.configure_combo("retry2", {
+        "strategy": "priority",
+        "chain": ["agnes/agnes-3.0-flash", "nvidia/nvidia/nemotron-3-ultra-550b-a55b"],
+        "retry_attempts": 3,
+        "retry_backoff_seconds": 0,
+    })
+
+    calls: list[str] = []
+
+    async def _complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "agnes/agnes-3.0-flash":
+            return {"content": "", "error": True, "error_message": "429 rate limit"}
+        return {"content": "backup ok", "model": model, "usage": {}, "stub": False}
+
+    mock_gateway = MagicMock()
+    mock_gateway.complete = AsyncMock(side_effect=_complete)
+
+    with patch("app.core.llm_gateway.llm_gateway", mock_gateway):
+        result = await router.route_with_combo(
+            messages=[{"role": "user", "content": "hi"}],
+            combo_name="retry2",
+            primary="agnes/agnes-3.0-flash",
+        )
+
+    assert result["content"] == "backup ok"
+    assert result["_ihui_tier"] == "backup"
+    # 主档只打 1 次(不重试),备档 1 次
+    assert calls == ["agnes/agnes-3.0-flash", "nvidia/nvidia/nemotron-3-ultra-550b-a55b"]
+
+
+def test_configure_combo_clamps_bad_retry_attempts():
+    """W1-3b:非法 retry_attempts(负数/布尔/超上限)降为 0,不得把链路卡死。"""
+    router = ComboRouter()
+    for bad in (-1, True, 99):
+        router.configure_combo(f"bad{bad}", {
+            "strategy": "priority",
+            "chain": ["m1"],
+            "retry_attempts": bad,
+        })
+        combo = router.get_combo(f"bad{bad}")
+        assert combo is not None
+        assert combo.retry_attempts == 0
+
+
+def test_configure_combo_reads_retry_settings():
+    """W1-3b:合法重试配置按值生效。"""
+    router = ComboRouter()
+    router.configure_combo("r-ok", {
+        "strategy": "priority",
+        "chain": ["m1", "m2"],
+        "retry_attempts": 2,
+        "retry_backoff_seconds": 0.5,
+    })
+    combo = router.get_combo("r-ok")
+    assert combo is not None
+    assert combo.retry_attempts == 2
+    assert combo.retry_backoff_seconds == 0.5
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

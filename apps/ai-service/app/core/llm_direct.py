@@ -16,6 +16,7 @@ provider 都命中这一种形态,不需要逐家适配。
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -33,6 +34,28 @@ logger = logging.getLogger(__name__)
 # 但直连要的是"真实模型名 + provider 的 base/key",所以这里按 "/" 拆。
 _DEFAULT_PROVIDER = "ihui_relay"
 _DEFAULT_TIMEOUT = httpx.Timeout(connect=10.0, read=120.0, write=10.0, pool=10.0)
+
+# 语音每轮都是一次短请求,首响里最不该花的就是"重新建一条连接"。
+# 2026-12-03:原先每个请求 `async with httpx.AsyncClient(...)`,等于每句话都新建
+# 连接池、重建 TCP、丢一次 keep-alive。改成进程级共享 client,连接常驻复用。
+# 不做 close():这是长驻服务的常驻连接池,退出时由进程回收。
+_shared_client: httpx.AsyncClient | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    global _shared_client
+    if _shared_client is None or _shared_client.is_closed:
+        _shared_client = httpx.AsyncClient(
+            timeout=_DEFAULT_TIMEOUT,
+            limits=httpx.Limits(max_keepalive_connections=16, keepalive_expiry=180.0),
+        )
+    return _shared_client
+
+
+@contextlib.asynccontextmanager
+async def _conn():
+    """借出共享连接,但**不**在退出时关闭它(关闭等于又回到每句重连)。"""
+    yield _client()
 
 
 def _split_model(model: str | None) -> tuple[str, str]:
@@ -130,7 +153,7 @@ async def stream_reply_local(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
-    async with httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT) as client:
+    async with _conn() as client:
         async with client.stream(
             "POST", f"{_LOCAL_FALLBACK_BASE}/chat/completions", json=payload
         ) as resp:
@@ -190,7 +213,7 @@ async def stream_reply(
         "temperature": temperature,
     }
 
-    async with httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT) as client:
+    async with _conn() as client:
         async with client.stream(
             "POST", f"{base}/chat/completions", json=payload, headers=headers
         ) as resp:

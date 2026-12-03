@@ -124,8 +124,13 @@ def _prune_sessions() -> None:
             _sessions.pop(sid, None)
 
 
-async def _transcribe_audio(data: bytes, filename: str, language: str | None) -> str:
-    """音频字节 → 文本(faster-whisper 本地推理;复用 voice_stt 内核)。"""
+async def _transcribe_audio(
+    data: bytes, filename: str, language: str | None, *, vad: bool = True
+) -> str:
+    """音频字节 → 文本(faster-whisper 本地推理;复用 voice_stt 内核)。
+
+    ``vad=False`` 供实时语音流用:音频已由能量 VAD 切好,不需要再过滤一遍。
+    """
     from .voice_stt import _get_suffix, _get_whisper_model, _transcribe_sync
 
     model = await asyncio.to_thread(_get_whisper_model)
@@ -133,7 +138,7 @@ async def _transcribe_audio(data: bytes, filename: str, language: str | None) ->
     # 避免请求取消时 close 与在飞 write 跨线程竞争。
     tmp_path = await asyncio.to_thread(write_bytes_to_tempfile, data, _get_suffix(filename))
     try:
-        return await asyncio.to_thread(_transcribe_sync, model, tmp_path, language)
+        return await asyncio.to_thread(_transcribe_sync, model, tmp_path, language, vad=vad)
     finally:
         with contextlib.suppress(OSError):
             os.unlink(tmp_path)

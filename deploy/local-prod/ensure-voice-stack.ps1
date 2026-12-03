@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -51,13 +51,7 @@ function Write-Log([string]$Text) {
 
 try {
   function Test-Port([int]$Port) {
-    try {
-      $client = New-Object System.Net.Sockets.TcpClient
-      $client.Connect('127.0.0.1', $Port)
-      $ok = $client.Connected
-      $client.Close()
-      return $ok
-    } catch { return $false }
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
   }
 
   function Rotate-LogPair([string]$Base) {
@@ -120,7 +114,14 @@ try {
       $err = Join-Path $LogDir 'voice-llama.err.log'
       # -np 2：两个并行槽。默认 auto 只给 1 个槽，第二个用户/第二句话必须排队，
       # 实测排队时首字从 0.86 秒涨到 6~10 秒。语音是短上下文，4096/槽足够。
-      $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 -np 2 --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
+      # -fa on：显式开 Flash Attention，decode 稳定不掉速（auto 在部分卡上会退成 off）。
+      # --cache-reuse **暂不启用**(2026-12-03 实测)：它确实能把同一会话第二句起的
+      # 引擎耗时压到 22ms，但那一轮同时出现了 6.7 秒首响 / 54 秒长尾。事后定位到
+      # 长尾的真凶是预热连接没关（`async for` 里 break 不归还连接池，已在
+      # voice_stream._warm_engines 里用 aclose 修掉），所以 cache-reuse 本身未必有害，
+      # 只是**没有单独验证过**。撤掉之后实测首响稳定 105~202ms，已经够用；
+      # 等哪天要再往下压，先单独开它跑 20 轮看波动，别和别的变量一起动。
+      $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 -np 2 -fa on --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
       Start-ViaCmd $cmdLine $llamaDir
       Write-Log 'start llama-server (8807)'
     } else {
@@ -136,13 +137,14 @@ try {
     $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
     # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
     $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }
+    $whisperDir = (Join-Path $VoiceRoot 'models\faster-whisper-base').Replace('\', '/')
     $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { 'D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface' }
     if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
       # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
-      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={0}" && cd /d "{1}" && "{2}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{3}" 2>>"{4}"' -f $hfHome, $AiDir, $Python, $out, $err
+      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR={0}" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={1}" && cd /d "{2}" && "{3}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{4}" 2>>"{5}"' -f $whisperDir, $hfHome, $AiDir, $Python, $out, $err
       Start-ViaCmd $cmdLine $AiDir
       Write-Log 'start voice-service (8808)'
     } else {
