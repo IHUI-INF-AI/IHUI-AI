@@ -1315,7 +1315,6 @@ async def test_no_continuation_without_sink_support():
 async def test_ptc_hard_switch_pins_plan_tool_on_multi_step_read(monkeypatch):
     """强多步只读请求：第一轮 tool_choice 锁到 run_tool_plan，第二轮放开。"""
     monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
-    monkeypatch.setenv("PTC_HARD_SWITCH", "on")
     seen: list[object] = []
     calls = 0
 

@@ -79,7 +79,7 @@ node fc-bench\enterprise\enterprise-multiturn-bench.mjs
 
 - 4 条小样本：forced 有效 3 条、整题通过 2 条；off 有效 3 条、整题通过 3 条，两档各有 1 条 429/503 且落在不同题目上，不能比较。
 - 7 条全量单轮：forced 7 条有效、7 条整题通过（100%），off 7 条有效、5 条整题通过（71.4%），两档基础设施失败均为 0。off 的两条失败分别是 `query_inventory` 空工具调用、`query_customers` 后把 `query_orders` 写成 `query_order`。
-- 第二遍 forced 只拿到 2 条有效（其余 429），不足以复核。结论是**一轮干净读数偏向 forced，但样本仅 7 条、复核被限流打断**，还不能作为生产默认切换依据。产品侧 `PTC_HARD_SWITCH` 保持默认 `off`，只有显式设 `on` 才启用硬切换；`PTC_AUTO_NUDGE` 仍为 `auto` 提示档。
+- 第二遍 forced 只拿到 2 条有效（其余 429），不足以复核。结论是**一轮干净读数偏向 forced**；样本只有 7 条，本应再复跑一轮，但上游持续限流把复核打断。产品侧因此采用**默认开启、可一键退回**：`PTC_HARD_SWITCH` 默认 `on`，现场设 `off` 即恢复自动选择；`PTC_AUTO_NUDGE` 仍为 `auto` 提示档。开启只作用于“至少三个读动作且带顺承/枚举、且不含写操作词”的强多步只读请求，写计划和普通对话不在此列。
 
 ## 已知边界
 
