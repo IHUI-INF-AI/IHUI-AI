@@ -126,6 +126,10 @@ class ComboChain:
     description: str = ""
     judge_mode: str = "merge"  # "merge" | "vote"
     max_concurrency: int = 5
+    # W1-3b 档内重试：同一 provider 失败（非 429）时先原地重试，不立刻降档。
+    # 429/配额类不重试——冷却期内重打同一个 key 只会再吃一次 429。
+    retry_attempts: int = 0
+    retry_backoff_seconds: float = 1.0
 
 
 @dataclass
@@ -319,6 +323,33 @@ class ComboRouter:
         else:
             max_concurrency = max_concurrency_raw
 
+        retry_raw = config.get("retry_attempts", 0)
+        if (
+            not isinstance(retry_raw, int)
+            or isinstance(retry_raw, bool)
+            or retry_raw < 0
+            or retry_raw > 3
+        ):
+            logger.warning(
+                "Combo '%s' retry_attempts 无效: %r,降级为 0", name, retry_raw
+            )
+            retry_attempts = 0
+        else:
+            retry_attempts = retry_raw
+
+        backoff_raw = config.get("retry_backoff_seconds", 1.0)
+        if (
+            not isinstance(backoff_raw, (int, float))
+            or isinstance(backoff_raw, bool)
+            or backoff_raw < 0
+        ):
+            logger.warning(
+                "Combo '%s' retry_backoff_seconds 无效: %r,降级为 1.0", name, backoff_raw
+            )
+            retry_backoff = 1.0
+        else:
+            retry_backoff = float(backoff_raw)
+
         self._combos[name] = ComboChain(
             name=name,
             strategy=strategy,
@@ -327,6 +358,8 @@ class ComboRouter:
             description=config.get("description", ""),
             judge_mode=judge_mode,
             max_concurrency=max_concurrency,
+            retry_attempts=retry_attempts,
+            retry_backoff_seconds=retry_backoff,
         )
         self._publish_strategy_configs_metric()
 
@@ -468,60 +501,69 @@ class ComboRouter:
             tier_index = min(i, len(TIER_LABELS) - 1)
             tier_label = TIER_LABELS[tier_index]
             tier_timeout = TIER_TIMEOUT_SECONDS[tier_index]
-            call_kwargs = dict(kwargs)
-            # 显式 timeout 优先；未给时才用档位预算，避免覆盖调用方的长任务预算。
-            call_kwargs.setdefault("timeout", tier_timeout)
-            try:
-                # 透传 _skip_fallback=True 防止 llm_gateway 内部 FallbackRouter 递归
-                result = await llm_gateway.complete(
-                    messages, model=provider, _skip_fallback=True, **call_kwargs
+            attempts = 1 + combo.retry_attempts
+            provider_error: str | None = None
+            provider_rate_limited = False
+            provider_reason: str | None = None
+
+            for attempt in range(attempts):
+                call_kwargs = dict(kwargs)
+                # 显式 timeout 优先；未给时才用档位预算，避免覆盖调用方的长任务预算。
+                call_kwargs.setdefault("timeout", tier_timeout)
+                try:
+                    # 透传 _skip_fallback=True 防止 llm_gateway 内部 FallbackRouter 递归
+                    result = await llm_gateway.complete(
+                        messages, model=provider, _skip_fallback=True, **call_kwargs
+                    )
+                    if not result.get("error"):
+                        # 成功:标记 provider 健康 + 刷新健康快照 + 记录 metric
+                        self._mark_leg_ok(provider)
+                        result["_ihui_tier"] = tier_label
+                        result["_ihui_tier_index"] = tier_index
+                        result["_ihui_tier_timeout_s"] = tier_timeout
+                        if attempts > 1:
+                            result["_ihui_tier_attempt"] = attempt + 1
+                        if i > 0:  # i=0 是 primary 成功,不算 fallback
+                            self._record_fallback(
+                                primary_model=primary or chain[0],
+                                backup_model=provider,
+                                reason="recovered",
+                                success=True,
+                                duration_ms=(time.time() - start) * 1000,
+                            )
+                        return result
+                    provider_error = result.get("error_message") or result.get("error")
+                    # 检查是否 429(配额耗尽)
+                    provider_rate_limited = self._is_rate_limit_error(result)
+                    provider_reason = "rate_limit" if provider_rate_limited else "api_error"
+                    if provider_rate_limited:
+                        self._mark_leg_429(provider, error_text=str(provider_error or ""))
+                        # 429 不进档内重试：冷却期内重打同一个 key 只会再吃一次 429。
+                        break
+                except Exception as e:
+                    provider_error = str(e)
+                    provider_rate_limited = self._is_rate_limit_exception(e)
+                    provider_reason = classify_fallback_reason(e)
+                    if provider_rate_limited:
+                        self._mark_leg_429(provider, exc=e)
+                        break
+
+                # 非 429 的瞬时失败：还有剩余次数就退避后原地重试
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(combo.retry_backoff_seconds * (attempt + 1))
+
+            last_error = provider_error
+            # 非异常型/异常型失败统一进降级台账：只有整档重试都失败才记一条，
+            # 档内重试成功不冒充降级。
+            if i > 0 or primary:
+                self._record_fallback(
+                    primary_model=primary or chain[0],
+                    backup_model=provider,
+                    reason=provider_reason or ("rate_limit" if provider_rate_limited else "api_error"),
+                    success=False,
+                    duration_ms=(time.time() - start) * 1000,
+                    error=str(last_error or ""),
                 )
-                if not result.get("error"):
-                    # 成功:标记 provider 健康 + 刷新健康快照 + 记录 metric
-                    self._mark_leg_ok(provider)
-                    result["_ihui_tier"] = tier_label
-                    result["_ihui_tier_index"] = tier_index
-                    result["_ihui_tier_timeout_s"] = tier_timeout
-                    if i > 0:  # i=0 是 primary 成功,不算 fallback
-                        self._record_fallback(
-                            primary_model=primary or chain[0],
-                            backup_model=provider,
-                            reason="recovered",
-                            success=True,
-                            duration_ms=(time.time() - start) * 1000,
-                        )
-                    return result
-                last_error = result.get("error_message") or result.get("error")
-                # 检查是否 429(配额耗尽)
-                _is_rate_limited = self._is_rate_limit_error(result)
-                if _is_rate_limited:
-                    self._mark_leg_429(provider, error_text=str(last_error or ""))
-                # 非异常型失败（上游返回 error dict）同样要进降级台账，否则
-                # “配额耗尽 / 5xx”这两类最常见的降级在账本里是空的。
-                if i > 0 or primary:
-                    self._record_fallback(
-                        primary_model=primary or chain[0],
-                        backup_model=provider,
-                        reason="rate_limit" if _is_rate_limited else "api_error",
-                        success=False,
-                        duration_ms=(time.time() - start) * 1000,
-                        error=str(last_error or ""),
-                    )
-            except Exception as e:
-                last_error = str(e)
-                if self._is_rate_limit_exception(e):
-                    self._mark_leg_429(provider, exc=e)
-                # 记录 fallback 触发
-                if i > 0 or primary:
-                    self._record_fallback(
-                        primary_model=primary or chain[0],
-                        backup_model=provider,
-                        reason=classify_fallback_reason(e),
-                        success=False,
-                        duration_ms=(time.time() - start) * 1000,
-                        error=last_error,
-                    )
-                continue
 
         return {
             "content": "",
