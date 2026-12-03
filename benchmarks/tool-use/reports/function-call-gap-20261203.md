@@ -120,7 +120,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 ## 复现命令
 
-评测用的临时 key `bench-fc-eval-20261203` 只在评测窗口内 active，收尾会撤销；复跑前用后台重新建一条 `models:read,chat:write` 的 key，或换成固定渠道 key。
+评测用的临时 key `bench-fc-eval-20261203` 已在收尾时撤销（`status=revoked`）；复跑前用后台重新建一条 `models:read,chat:write` 的 key，或换成固定渠道 key。
 
 ```powershell
 # 工具面测试
