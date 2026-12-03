@@ -711,6 +711,8 @@
     "annotImgAdded": "注釈画像を入力欄に追加しました",
     "annotAdded": "注釈を入力欄に追加しました",
     "menuSwitchModel": "モデル切替",
+    "modelScopePersonal": "自分のプール",
+    "modelScopePlatformOps": "智汇AI",
     "menuClear": "会話を消去",
     "menuExport": "会話をエクスポート",
     "menuShare": "会話を共有",

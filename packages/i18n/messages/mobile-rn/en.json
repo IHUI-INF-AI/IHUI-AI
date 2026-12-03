@@ -711,6 +711,8 @@
     "annotImgAdded": "Annotation image inserted into input",
     "annotAdded": "Annotation inserted into input",
     "menuSwitchModel": "Switch model",
+    "modelScopePersonal": "My pool",
+    "modelScopePlatformOps": "ZhiHui AI",
     "menuClear": "Clear chat",
     "menuExport": "Export chat",
     "menuShare": "Share chat",

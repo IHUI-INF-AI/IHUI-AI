@@ -711,6 +711,8 @@
     "annotImgAdded": "標註圖已加入輸入框",
     "annotAdded": "標註已加入輸入框",
     "menuSwitchModel": "切換模型",
+    "modelScopePersonal": "我的號池",
+    "modelScopePlatformOps": "智匯AI",
     "menuClear": "清空對話",
     "menuExport": "匯出對話",
     "menuShare": "分享對話",
