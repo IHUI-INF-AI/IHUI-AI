@@ -39,7 +39,7 @@ from ..codebase_indexer import _IGNORED_DIRS as IGNORED_DIRS
 from .fs_watch import DirWatcher
 from .index import sha256_text
 from .media_text import MEDIA_SUFFIXES, transcribe_media
-from .ocr_text import IMAGE_SUFFIXES, ocr_image, ocr_pdf
+from .ocr_text import IMAGE_SUFFIXES, ocr_pdf, read_image_text
 from .pdf_raster import extract_text_pdfium
 from .pdf_text import extract_pdf_text
 from .service import Sag2LexicalService
@@ -393,11 +393,15 @@ def _extract_pdf(path: str) -> tuple[str | None, str, str]:
     return None, "none", _pdf_fail_reason(chain)
 
 
-def extract_text(path: str) -> tuple[str | None, str, str]:
+def extract_text(path: str, *, vision_fallback: bool = False) -> tuple[str | None, str, str]:
     """抽取正文 → ``(text, parser, reason)``。
 
     ``text is None`` 时 ``parser`` 为 ``"none"``，``reason`` 是具名原因
     （``unsupported:<后缀>`` / ``missing-dep:<包>`` / ``binary`` / ``empty`` / ...）。
+
+    ``vision_fallback`` 只影响图片分支：打开后走 ``read_image_text(mode="auto")``，
+    即本地 OCR 读不到时才请视觉模型补读（每张 1–6 秒）。批量入库默认关闭——
+    一个目录里几百张读不出的图会把免费额度吃光；要开就整目录显式开。
     """
     suffix = os.path.splitext(path)[1].lower()
     try:
@@ -426,7 +430,8 @@ def extract_text(path: str) -> tuple[str | None, str, str]:
         if suffix == ".pdf":
             return _extract_pdf(path)
         if suffix in IMAGE_SUFFIXES:
-            return ocr_image(path)
+            # 默认 fast（纯本地、确定性）；开了 vision_fallback 才允许读不到时请视觉模型。
+            return read_image_text(path, mode="auto" if vision_fallback else "fast")
         if suffix in MEDIA_SUFFIXES:
             return transcribe_media(path)
         return None, "none", f"unsupported:{suffix or '<noext>'}"
@@ -444,6 +449,13 @@ class FolderIngest:
     def __init__(self, service: Sag2LexicalService, *, state_path: str | None = None) -> None:
         self.service = service
         self.state_path = (state_path or os.environ.get("SAG2_FOLDER_STATE", "")).strip()
+        #: 图片读不出时是否请视觉模型补读（1–6 秒/张，走免费额度）。默认关。
+        self.vision_fallback = os.environ.get("SAG2_INGEST_VISION_FALLBACK", "").strip() not in {
+            "",
+            "0",
+            "false",
+            "False",
+        }
         self._folders: dict[str, FolderEntry] = {}
         #: path → (mtime_ns, size, doc_hash)：命中即**不读盘**，这是对照的预筛语义。
         self._seen: dict[str, tuple[int, int, str]] = {}
@@ -601,7 +613,7 @@ class FolderIngest:
             stats.unchanged += 1
             return
 
-        text, _parser, reason = extract_text(path)
+        text, _parser, reason = extract_text(path, vision_fallback=self.vision_fallback)
         if text is None:
             if reason.startswith("unsupported:") or reason.startswith("missing-dep:"):
                 stats.unsupported += 1
