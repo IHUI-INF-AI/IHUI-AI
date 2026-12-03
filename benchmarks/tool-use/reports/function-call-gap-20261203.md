@@ -144,7 +144,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 ## 收口状态（2026-12-03）
 
-最终主链提交 `3df0e51314ee188334c03a8a37932e04fe6c8f91` 已推进到双远端，`HEAD`、`origin/main`、`gitee/main` 三处逐 sha 相同；本轮 `a2fd4666e`、`274046496`、`34c58fe0b` 均在该提交历史内，21 枚输出契约、10 枚工具示例与 PTC 硬切换随主链生效。合并后复跑六文件 **144 passed / 23.18 秒**，`HEAD` 树内 `output_schema_tools=21`、`tool_examples=10` 现读成立。
+主链在 `3df0e51314ee188334c03a8a37932e04fe6c8f91` 时已推进到双远端，`HEAD`、`origin/main`、`gitee/main` 三处逐 sha 相同；本轮 `a2fd4666e`、`274046496`、`34c58fe0b` 均在该提交历史内，21 枚输出契约、10 枚工具示例与 PTC 硬切换随主链生效。合并后复跑六文件 **144 passed / 23.18 秒**，`HEAD` 树内 `output_schema_tools=21`、`tool_examples=10` 现读成立。
 
 生产面仍未收口：8803 仍是旧进程，8802 因 `drizzle-orm` 依赖目录缺 `package.json`/`index.js` 无监听，多个 pnpm 安装进程并发未收敛；这是运行环境问题，不是本轮代码问题，未在未验证的情况下重启生产。
 
