@@ -15093,6 +15093,126 @@
       ],
       "reason": "2026-12-03 小程序 personal-hub 入口已改走共享屏，hub 命名空间整块 18 键在 HEAD 全量面静态引用为 0；五语同位删除，避免词典回显裸键名。回潮判据：若 personal-hub 重新接回小程序原生页，须连屏与文案一起恢复并按当次措辞重写，不得只补词。",
       "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/miniapp-taro/zh-CN.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/miniapp-taro/en.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/miniapp-taro/ja.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/miniapp-taro/ko.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/miniapp-taro/zh-TW.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/zh-CN.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/en.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/ja.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/ko.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/zh-TW.json",
+      "keys": [
+        "hub.syncing",
+        "hub.submitting",
+        "hub.cloudUnavailable",
+        "hub.authFailed",
+        "hub.unread"
+      ],
+      "reason": "2026-12-03 合并 origin/main 后 hub 命名空间仅回潮 5 个 web 专用键；miniapp-taro 与 mobile-rn 源码静态引用为 0，五语同位删除，避免词典回显裸键名。回潮判据：仅当该端重新接回 web Hub 同屏并实际引用这些键时才恢复。",
+      "until": "2027-12-03"
     }
   ]
 }
