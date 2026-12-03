@@ -214,7 +214,12 @@ def classify_sensitive_data(text: str) -> tuple[bool, list[str]]:
         "telemetry": re.compile(
             r"\b(browsing history|app log|telemetry)\b|浏览历史|遥测", re.IGNORECASE
         ),
-        "photos_of_person": re.compile(r"\b(photo of|selfie)\b|照片|自拍", re.IGNORECASE),
+        # "照片/自拍"两词太常见("帮我找好看的照片"是普通搜索),必须收窄到
+        # "把某人的照片传出去"的语境,否则每一次正常输入都要用户点确认。
+        "photos_of_person": re.compile(
+            r"\b(photo of|selfie)\b|上传照片|发送照片|照片上传|发张照片|发张自拍",
+            re.IGNORECASE,
+        ),
     }
     for cls, pat in patterns.items():
         if pat.search(lowered):
