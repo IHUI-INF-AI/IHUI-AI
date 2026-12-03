@@ -229,7 +229,7 @@ export default function MyPayrollPage() {
             const expanded = expandedMonth === r.periodMonth
             return (
               <Card key={r.periodMonth} className="transition-colors hover:bg-accent">
-                <CardContent className="space-y-2 p-3">
+                <CardContent className="space-y-2 p-3 min-[640px]:p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="font-medium">{r.periodMonth}</h3>

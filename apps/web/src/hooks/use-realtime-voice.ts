@@ -470,7 +470,6 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
         if (stoppedRef.current) return
         const slice = f32.subarray(i, Math.min(i + FRAME_SAMPLES, f32.length))
         clientRef.current?.sendAudio(new Uint8Array(floatToPcm16(slice).buffer))
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((r) => setTimeout(r, 100))
       }
       clientRef.current?.commit()

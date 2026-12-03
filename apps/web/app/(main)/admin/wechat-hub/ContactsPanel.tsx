@@ -68,7 +68,7 @@ export default function ContactsPanel({
     onSuccess: () => void contactsQuery.refetch(),
   })
 
-  const contacts = contactsQuery.data ?? []
+  const contacts = React.useMemo(() => contactsQuery.data ?? [], [contactsQuery.data])
   const selected: WechatContactView | undefined = contacts.find((item) => item.id === contactId)
 
   React.useEffect(() => {

@@ -200,7 +200,7 @@ export default function MyLeavePage() {
       ) : (
         <>
           <Card>
-            <CardContent className="space-y-3 p-3">
+            <CardContent className="space-y-3 p-3 min-[640px]:p-3">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-heading font-semibold">{employee.name}</span>
                 <span className="text-label text-muted-foreground">{employee.employeeNo}</span>

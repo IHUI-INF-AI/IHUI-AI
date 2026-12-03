@@ -140,7 +140,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
                 </div>
               )}
             </div>
-            <CardContent className="flex flex-1 flex-col gap-1.5 p-3">
+            <CardContent className="flex flex-1 flex-col gap-1.5 p-3 min-[640px]:p-3">
               <span className="line-clamp-2 min-h-[2.75rem] break-words text-size-title font-semibold leading-[22px]">
                 {a.name}
               </span>

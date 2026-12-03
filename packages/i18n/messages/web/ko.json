@@ -11779,6 +11779,16 @@
     "expiryDate": "만료 날짜"
   },
   "chat": {
+    "modelPoolPersonal": "개인 모델 풀",
+    "modelPoolOps": "플랫폼 운영 풀",
+    "modelRouteCount": "{count}개 경로",
+    "modelScopeLabel": "모델 공급 범위",
+    "modelScopePersonal": "개인",
+    "modelScopePlatformOps": "플랫폼 운영",
+    "modelScopePersonalEmpty": "개인 모델이 아직 설정되지 않았습니다",
+    "modelScopePersonalHint": "내 모델 할당량만 사용",
+    "modelScopeOpsHint": "플랫폼 공용 운영 모델 사용",
+    "modelScopeAutoDisabled": "개인 모델 범위에서는 자동 라우팅을 사용할 수 없습니다",
     "feedbackLike": "좋아요",
     "feedbackDislike": "싫어요",
     "charCount": "{count}자",
