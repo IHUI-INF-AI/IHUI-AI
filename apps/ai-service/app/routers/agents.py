@@ -967,6 +967,7 @@ def _build_run_tool_plan_tool(
     """
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import _ADMIN_ONLY_TOOLS, mcp_server
+    from ..services.tool_schema import coerce_tool_arguments
 
     async def _run(args: dict[str, Any]) -> Any:
         raw_steps = args.get("steps")
@@ -1029,11 +1030,18 @@ def _build_run_tool_plan_tool(
                     "error": f"step[{index}] 工具不在当前角色可见面: {name}",
                     "step": index,
                 }
-            invalid = _validate_tool_arguments(
-                getattr(by_name[name], "input_schema", None)
-                or getattr(by_name[name], "parameters", None),
-                raw_args,
+            schema = getattr(by_name[name], "input_schema", None) or getattr(
+                by_name[name], "parameters", None
             )
+            # 与单工具入口同口径：strict 档把可选参数表达成 nullable，模型会把
+            # 未填字段写成 null。计划器旧实现直接拿原始 args 过 jsonschema，
+            # 一个 `classId: null` 就把整条多步计划判死（2026-12-04 任务集实测
+            # edu_my_bills + edu_payment_summary 因此整轮失败）。这里先做保守
+            # 纠偏/剥 null，再校验并执行同一份参数，避免“校验通过、执行换一份”。
+            coerced_args = coerce_tool_arguments(schema, raw_args)
+            if not isinstance(coerced_args, dict):
+                coerced_args = raw_args
+            invalid = _validate_tool_arguments(schema, coerced_args)
             if invalid is not None:
                 return {
                     **invalid,
@@ -1045,7 +1053,7 @@ def _build_run_tool_plan_tool(
                 {
                     "id": str(raw.get("id") or f"step-{index + 1}"),
                     "tool": name,
-                    "arguments": raw_args,
+                    "arguments": coerced_args,
                 }
             )
 

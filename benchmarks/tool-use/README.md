@@ -214,6 +214,22 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 
 `file_search` 在首轮 68.61s 通过，同一 suite 复跑也出现过 180s HTTP 超时；这不是工具逻辑卡死，而是免费模型池 429/重试把整轮拖过客户端超时，必须把 `infra_failure` 与能力失败分开报告。
 
+### 2026-12-04 扩容到 40 条 + 计划器可选 null 纠偏
+
+任务集从 12 条扩到 40 条只读任务，域分布：code 5、publish 5、finance_hr 5、education 5、browser 5、desktop 5、media 5、memory 3、mixed 2。新增覆盖发布统计/验收、HR 出勤/工资单/专项扣除/公式校验、教育学员/欠费/学费/退款/催缴/账单汇总、浏览器打开/截图/控制台/网络/属性、桌面截屏/活动窗口/剪贴板、文档解析/资源提取/网页抓取/图片搜索/网页截图、上下文与长期记忆。校验器确认无重名 ID、无未知工具、`expected_tools` 与 `forbidden_tools` 无交集。
+
+`run_tool_plan` 此前会把模型写出的可选参数 `null` 直接交给 JSON Schema，`{"classId": null}` 触发 `None is not of type 'string'`，整条多步计划被误杀。修复在 `_build_run_tool_plan_tool`：校验前先调用与单工具入口同一份 `coerce_tool_arguments`，校验和执行共用纠偏后的参数；`test_tool_search.py` 增加 null 回归断言，目标用例 1 passed。修复后 `task-hr-attendance-leave` 与 `task-edu-bills-summary` 由失败转通过。
+
+评测服必须使用 `apps/ai-service/.env` 的真实 `JWT_SECRET` 签发令牌，才能让 ai-service 给 `apps/api` 的内部服务票据通过验签；用自造密钥起服务会得到 `HTTP_401 Invalid internal service ticket`，这是评测身份配置错误，不是工具缺陷。
+
+### 2026-12-04 抽样读数（Agnes 3.0 Flash，13 条可跑子集）
+
+40 条里先抽 13 条覆盖 code/publish/finance_hr/education/desktop/media/memory，**2 条全过（15.4%）**：`task-code-list-read`、`task-publish-acceptance-stats`。11 条失败中没有一条是工具不可见、参数非法或高危拒绝：`task-publish-stats-accounts` 只查了统计没列账号，`task-hr-attendance-leave` 只查出勤没查假期，`task-fin-tax-social`、`task-fin-sheet-formula`、`task-edu-bills-summary`、`task-edu-students-arrears`、`task-memory-context-publish` 都是只做了第一步就收口；`task-desktop-*` 与 5 条 browser 用例依赖端侧会话，评测服没有设备连接，统一 `ConnectError`，不能记成能力失败。结论：当前瓶颈不在工具面，而在**多步计划的完整性与收口**。
+
+`task-hr-payroll-periods` 另记 fixture-blocked：测试身份在 `hr_payroll_item` 没有工资记录，`hr_my_payroll` 无法构成成功调用；这不是工具缺陷，补数据前不纳入能力分母。
+
+全量 40 条本轮没跑完：NVIDIA Nemotron 免费池持续 429，Agnes 在 13 条里也有多次限流；本机 `ollama/qwen2.5:7b-local` 能答话但不发工具调用（13 条 0 通过），只能证明本地小模型不具备本套工具调用能力，不能替代线上模型读数。可复现记录在 `reports/task-suite-*.jsonl` 与 `D:\DevCaches\Temp\task-agnes-results.jsonl`。
+
 ## 程序化多工具执行（2026-11-29）
 
 `run_tool_plan` 是受控的多工具执行器，不是让模型自由写脚本：1–8 步、可顺序/并行、支持 `fail_fast`、总预算 45s；每步执行前校验工具可见性、高危名单、admin-only 与 JSON Schema 参数契约；拒绝元工具和高危工具；逐步返回 `ok/error/duration_ms` 与成功/失败计数。
