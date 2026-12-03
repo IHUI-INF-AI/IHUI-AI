@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
@@ -17,6 +18,8 @@ export interface EmptyStateProps {
   onTemplateSelect?: (content: string) => void
   /** 平台口号(2026-12-01 立):只在「刚打开」的欢迎空态出现,锚点失败等异常态不渲染。 */
   brandSlogan?: string
+  /** 宿主自定义空态附加区(总管开屏提示等),渲染在提示文案之后、模板之前。 */
+  emptyExtra?: ReactNode
   t: (key: string) => string
 }
 
@@ -29,6 +32,7 @@ export function EmptyState({
   showTemplates = true,
   onTemplateSelect,
   brandSlogan,
+  emptyExtra,
   t,
 }: EmptyStateProps) {
   // 空状态引导模板与附加栏 Popover 共用同一组 5 个核心模板(i18n key 一致)。
@@ -60,6 +64,9 @@ export function EmptyState({
       )}
       {!isLoading && brandSlogan && (
         <BrandSlogan text={brandSlogan} size="panel" className="-mt-1" />
+      )}
+      {!isLoading && emptyExtra && (
+        <div className="w-full max-w-2xl">{emptyExtra}</div>
       )}
       {!isLoading && templates.length > 0 && (
         // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。

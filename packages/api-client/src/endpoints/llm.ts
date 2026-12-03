@@ -804,3 +804,35 @@ export async function deleteUserLlmGroup<T = { id: number; deleted: boolean }>(
 // 模型选择器只认 GET /api/chat/models;平台与个人/运营号池的合并、channel 归属都在服务端完成。
 // 旧的 /api/account-pool/models 只作为后台号池管理接口保留,不再给聊天选择器供数。
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// ===== 个人号池 → 对话模型(恢复总管构建所需契约)=====
+export interface PoolChatModel {
+  id: string
+  name: string
+  provider: string
+  accountCount: number
+  source: 'preset' | 'upstream'
+  verified?: boolean
+  verifiedAt?: number
+  pointsMultiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  category?: string
+  modelTier?: string
+  reasoning_efforts?: string[]
+}
+
+/** 拉取当前账号个人号池的可用模型 — GET /api/account-pool/models。 */
+export async function fetchPoolChatModels(
+  opts: { refresh?: boolean } = {},
+): Promise<PoolChatModel[]> {
+  try {
+    const res = await fetchApi<{ list: PoolChatModel[]; total: number }>(
+      `/api/account-pool/models${opts.refresh ? '?refresh=true' : ''}`,
+      { method: 'GET' },
+    )
+    return res.success ? (res.data?.list ?? []) : []
+  } catch {
+    return []
+  }
+}
