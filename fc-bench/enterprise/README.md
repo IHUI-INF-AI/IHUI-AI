@@ -52,8 +52,13 @@ $env:OPENROUTER_API_KEY="$($k.key).$($k.secret)"
 $env:MODEL='glm-5.4'
 $env:LIMIT='12'
 $env:CONC='2'
+$env:MAX_TOKENS='2048'
 node fc-bench\enterprise\enterprise-multiturn-bench.mjs
 ```
+
+## 多轮实测（2026-12-03）
+
+目标模型 `glm-5.4` 当前返回 `Trae` 上游 `503 code=1005` / 30 秒超时，用通道可用的 `GLM-5.3-Flash` 降级跑三遍：整题 7/12、5/12、6/12，中位数 6/12（50.00%）；回合 27/32、25/32、26/32，中位数 26/32（81.25%）；三遍基础设施失败都是 0。`GLM-5.3-Flash` 是 flash 档，这个数不能直接对标 Claude Opus 4.5 的 68.38，只证明评测器能真实跑完状态推进。剩余失败集中在第三回合：模型拿到上一轮结果后倾向用文本回答，不再调读取工具。
 
 ## 已知边界
 

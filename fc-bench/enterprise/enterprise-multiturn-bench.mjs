@@ -16,6 +16,7 @@ const LIMIT = Number(process.env.LIMIT || cases.length);
 const CONC = Math.max(1, Number(process.env.CONC || 2));
 const MIN_INTERVAL_MS = Math.max(0, Number(process.env.MIN_INTERVAL_MS || 0));
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 120000);
+const MAX_TOKENS = Number(process.env.MAX_TOKENS || 2048);
 const OUT = process.env.OUT || path.join(ROOT, `enterprise-multiturn-${Date.now()}.json`);
 const toolPayload = tools.map((t) => ({ type: 'function', function: t }));
 
@@ -300,7 +301,15 @@ function applyCall(state, name, args) {
 function readPath(root, dotted) {
   return String(dotted)
     .split('.')
-    .reduce((value, key) => (value == null ? undefined : value[key]), root);
+    .reduce((value, key) => {
+      if (value == null) return undefined;
+      // tickets 是 id 键对象，用例写 tickets.length；数组与对象都按“元素个数”解释。
+      if (key === 'length') {
+        if (Array.isArray(value)) return value.length;
+        if (typeof value === 'object') return Object.keys(value).length;
+      }
+      return value[key];
+    }, root);
 }
 
 function checkAssertion(state, assertion) {
@@ -311,7 +320,9 @@ function checkAssertion(state, assertion) {
     }
   }
   if (Object.prototype.hasOwnProperty.call(assertion, 'contains')) {
-    if (typeof actual !== 'string' || !actual.includes(assertion.contains)) {
+    // 中文地点/标题常被模型补空格（“3 楼会议室” vs “3楼会议室”），比较前去掉空白。
+    const norm = (value) => String(value).replace(/\s+/g, '');
+    if (typeof actual !== 'string' || !norm(actual).includes(norm(assertion.contains))) {
       return `${assertion.path}: 期望包含 ${JSON.stringify(assertion.contains)} 实际 ${JSON.stringify(actual)}`;
     }
   }
@@ -338,7 +349,7 @@ async function callModel(messages) {
       tools: toolPayload,
       tool_choice: 'auto',
       temperature: 0,
-      max_tokens: 512,
+      max_tokens: MAX_TOKENS,
       stream: false,
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -389,6 +400,7 @@ async function runCase(testCase) {
         pass: false,
         infra: false,
         actualTools: [],
+        expectTool: turn.expectTool,
         error: '没有返回 tool_calls',
         duration: Date.now() - started,
       });

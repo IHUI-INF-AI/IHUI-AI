@@ -43,6 +43,7 @@ const BASE = (
 const MODEL = process.env.BFCL_MODEL || 'baidu/ernie-5.5-flash-preview:free';
 const LIMIT = Number(process.env.BFCL_LIMIT || 20);
 const CONC = Number(process.env.BFCL_CONC || 2);
+const MAX_TOKENS = Number(process.env.BFCL_MAX_TOKENS || 1024);
 // 免费档常有硬性 RPM 限制：串行 + 最小间隔，避免 4 次退避后仍被 429 打成 ERR。
 const MIN_INTERVAL = Number(process.env.BFCL_MIN_INTERVAL_MS || 0);
 let nextSlotAt = 0;
@@ -191,7 +192,7 @@ function aggregateSse(text) {
 }
 
 async function chat(messages, tools) {
-  const body = { model: MODEL, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: 1024 }
+  const body = { model: MODEL, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: MAX_TOKENS }
   if (USE_STREAM) body.stream = true
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await throttle();
