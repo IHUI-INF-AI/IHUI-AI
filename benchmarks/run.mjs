@@ -86,8 +86,10 @@ async function run(ids) {
   const cmd = resolveCmd();
   const timeoutMs = Number(process.env.BENCH_TIMEOUT_MS || 300000);
   // 每次 agent 执行前自动 login（确保 token 有效;密码经 BENCH_ADMIN_PASSWORD 注入,不入仓库）
+  // BENCH_SKIP_LOGIN=1 供离线/本地 provider 基准使用：不登录，也不要求口令。
   const benchPwd = process.env.BENCH_ADMIN_PASSWORD;
-  if (!benchPwd) { console.error('[LOGIN] 缺少 BENCH_ADMIN_PASSWORD'); process.exit(1); }
+  const skipLogin = process.env.BENCH_SKIP_LOGIN === '1';
+  if (!skipLogin && !benchPwd) { console.error('[LOGIN] 缺少 BENCH_ADMIN_PASSWORD'); process.exit(1); }
   const trialsParsed = parseTrialCount(process.env.BENCH_TRIALS);
   if (!trialsParsed.ok) {
     console.error(trialsParsed.error);
@@ -96,18 +98,39 @@ async function run(ids) {
   const trialCount = trialsParsed.value;
   const loginExe = cmd[0];
   const loginArgs = [...cmd.slice(1), 'login', '-a', 'admin', '-p', benchPwd];
-  const loginR = await spawnCaptured(loginExe, loginArgs, { timeout: 30000 });
-  const loginGate = gateLogin(loginR.status);
-  if (loginGate.abort) {
-    const detail = (loginR.stderr || loginR.stdout || loginR.error?.message || '').split('\n').slice(0, 5).join('\n');
-    console.error('[LOGIN] 失败 status=' + String(loginR.status) + (detail ? '\n' + detail : ''));
-    return loginGate.code;
+  if (!skipLogin) {
+    const loginR = await spawnCaptured(loginExe, loginArgs, { timeout: 30000 });
+    const loginGate = gateLogin(loginR.status);
+    if (loginGate.abort) {
+      const detail = (loginR.stderr || loginR.stdout || loginR.error?.message || '').split('\n').slice(0, 5).join('\n');
+      console.error('[LOGIN] 失败 status=' + String(loginR.status) + (detail ? '\n' + detail : ''));
+      return loginGate.code;
+    }
+    console.log('[LOGIN] admin token 刷新成功');
+  } else {
+    console.log('[LOGIN] BENCH_SKIP_LOGIN=1，跳过登录');
   }
-  console.log('[LOGIN] admin token 刷新成功');
+  console.log(`[MODEL] ${process.env.BENCH_MODEL || '(默认)'} HOME=${process.env.BENCH_HOME || process.env.HOME || ''}`);
   // 任务间隔。重复次数由 BENCH_TRIALS 决定，每一次都写入报告；失败不会被后一次成功替换掉。
   const gapMs = Number(process.env.BENCH_GAP_MS || 5000);
   const cooldownMs = Number(process.env.BENCH_COOLDOWN_MS || 15000);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // CLI --output-format json 的末行是 complete 事件；迭代数/token 用量只在这里，
+  // 不解析就只能拿到墙钟，脑力榜的 avgIterations/avgPromptTokens 无从谈起。
+  function parseAgentCompletion(stdout) {
+    let last = null;
+    for (const line of String(stdout || '').split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('{')) continue;
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed?.type === 'complete') last = parsed;
+      } catch {
+        // 非 JSON 行（日志/警告）忽略
+      }
+    }
+    return last;
+  }
   async function runOne(id) {
     const taskDir = join(TASKS_DIR, id);
     const prompt = readFileSync(join(taskDir, 'task.md'), 'utf8').trim();
@@ -119,17 +142,24 @@ async function run(ids) {
       // BENCH_MODEL: 指定 agent 模型(如 agnes/agnes-2.5-flash)。IHUI_DEFAULT_MODEL 环境变量
       // 在一次性 agent 命令路径不生效(settings.json defaultModel 优先),故显式传 -m。
       const modelArgs = process.env.BENCH_MODEL ? ['-m', process.env.BENCH_MODEL] : [];
+      // BENCH_API_URL: 走真实生产网关做对照；不设则沿用 CLI 默认（隔离 HOME 的 provider 直连）。
+      const apiUrlArgs = process.env.BENCH_API_URL ? ['--api-url', process.env.BENCH_API_URL] : [];
       const agentStart = Date.now();
       const r = await spawnCaptured(
         cmd[0],
-        [...cmd.slice(1), 'agent', prompt, ...modelArgs, '--output-format', 'json', '--permission-mode', 'bypassPermissions', '--allow-dangerous'],
+        [...cmd.slice(1), 'agent', prompt, ...modelArgs, ...apiUrlArgs, '--output-format', 'json', '--permission-mode', 'bypassPermissions', '--allow-dangerous'],
         {
           cwd: workDir,
           timeout: timeoutMs,
-          env: { ...process.env, IHUI_YOLO: '1' },
+          env: {
+            ...process.env,
+            IHUI_YOLO: '1',
+            ...(process.env.BENCH_HOME ? { HOME: process.env.BENCH_HOME } : {}),
+          },
         },
       );
       const agentMs = Date.now() - agentStart;
+      const completion = parseAgentCompletion(r.stdout);
       if (r.status !== 0) console.log(`[${id}] agent 异常退出, stderr:\n` + String(r.stderr || '').split('\n').slice(0, 10).join('\n'));
       const verifyStart = Date.now();
       const verify = await runVerify(taskDir, workDir);
@@ -140,6 +170,11 @@ async function run(ids) {
         prepMs,
         agentMs,
         verifyMs,
+        iterations: completion?.iterations ?? null,
+        stopReason: completion?.stopReason ?? null,
+        promptTokens: completion?.usage?.promptTokens ?? null,
+        completionTokens: completion?.usage?.completionTokens ?? null,
+        totalTokens: completion?.usage?.totalTokens ?? null,
         verifyOutput: verify.pass ? '' : verify.output.split('\n').slice(0, 8).join('\n'),
       };
     } finally {
@@ -147,6 +182,36 @@ async function run(ids) {
     }
   }
   const taskRuns = [];
+  // 断点续跑：每完成一个任务就把 taskRuns 写盘。进程被系统/外部清理杀掉后，
+  // 带同一个 BENCH_CHECKPOINT 重跑只补未完成任务，不再把整组重跑一遍。
+  const checkpointPath = process.env.BENCH_CHECKPOINT ? resolve(process.env.BENCH_CHECKPOINT) : null;
+  let resumedRuns = [];
+  if (checkpointPath && existsSync(checkpointPath)) {
+    const checkpoint = JSON.parse(readFileSync(checkpointPath, 'utf8'));
+    const checkpointModel = checkpoint.model || null;
+    if (checkpointModel && process.env.BENCH_MODEL && checkpointModel !== process.env.BENCH_MODEL) {
+      console.error(`[RESUME] 检查点模型 ${checkpointModel} 与当前 ${process.env.BENCH_MODEL} 不一致，拒绝续跑`);
+      return 2;
+    }
+    resumedRuns = Array.isArray(checkpoint.taskRuns) ? checkpoint.taskRuns : [];
+    const done = new Set(resumedRuns.map((task) => task.id));
+    ids = ids.filter((id) => !done.has(id));
+    console.log(`[RESUME] 已恢复 ${resumedRuns.length} 个任务，剩余 ${ids.length} 个`);
+  }
+  taskRuns.push(...resumedRuns);
+  const writeCheckpoint = () => {
+    if (!checkpointPath) return;
+    mkdirSync(dirname(checkpointPath), { recursive: true });
+    writeFileSync(
+      checkpointPath,
+      JSON.stringify(
+        { date: new Date().toISOString(), cmd, model: process.env.BENCH_MODEL || null, home: process.env.BENCH_HOME || null, taskRuns },
+        null,
+        2,
+      ),
+    );
+  };
+  writeCheckpoint();
   for (const id of ids) {
     const trials = [];
     for (let attempt = 1; attempt <= trialCount; attempt += 1) {
@@ -166,11 +231,21 @@ async function run(ids) {
     const failCount = trials.length - passCount;
     console.log(`[${id}] 成功 ${passCount} 次 / 失败 ${failCount} 次`);
     taskRuns.push({ id, trials });
+    writeCheckpoint();
     await sleep(gapMs);
   }
-  const report = assembleReport({ date: new Date().toISOString(), cmd, taskRuns });
+  const report = assembleReport({
+    date: new Date().toISOString(),
+    cmd,
+    taskRuns,
+    model: process.env.BENCH_MODEL || null,
+    home: process.env.BENCH_HOME || null,
+  });
   mkdirSync(REPORTS_DIR, { recursive: true });
-  const reportPath = join(REPORTS_DIR, 'benchmark-report.json');
+  const reportPath = process.env.BENCH_REPORT
+    ? resolve(process.env.BENCH_REPORT)
+    : join(REPORTS_DIR, 'benchmark-report.json');
+  mkdirSync(dirname(reportPath), { recursive: true });
   writeFileSync(reportPath, JSON.stringify(report, null, 2));
   console.log(`\n===== 汇总: ${report.trialPassed}/${report.trialTotal} 次试验通过 (通过率 ${report.passRate}%) =====`);
   console.log(`报告: ${reportPath}`);

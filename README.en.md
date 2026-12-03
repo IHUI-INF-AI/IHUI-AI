@@ -98,7 +98,40 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 ## Recent updates (auto-maintained)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-03**
+- 🔧 Chore/Other:本地生产栈脚本与 web 安全构建入口 (02514d6d6)
+- 🚀 Feature/Improvement:mcode 媒体产物站内落盘 + 视频异步任务闭环 (f833c369f)
+- 🚀 Feature/Improvement:浏览器共享池、office/feishu 技能与语音栈 (2a6782d41)
+- 🚀 Feature/Improvement:Trae 工具协议、号池领取与 relay 转发链路 (ec0d0c667)
+- 🚀 Feature/Improvement:内置浏览器 AI 控制与 work-panel 停靠面板 (5e2ad684f)
+- 🐞 Fix:打通 ui-native 的 className 类型链并补齐 publish:submit 权限位 (533626104)
+- 🚀 Feature/Improvement:补免费额度雷达「存入号池」与工具库排序/免费额度文案（五语言） (4ce34af5c)
+- 🚀 Feature/Improvement:Trae/WorkBuddy 进雷达与工具库，两套数据同源，领到的密钥可直接存号池 (a5191e03a)
+- 🐞 Fix:号池选型不被慢清单判死回 auto，并预取 /chat (4cd92bca5)
+- 🚀 Feature/Improvement:mcode 号池接入 agent 积分媒体生成(生图/生视频) (4337061f8)
+- 🐞 Fix:语音 WS 直连 8808，不再经 8802 中转 (7853c917d)
+- 🚀 Feature/Improvement:/start 八卡 auto 号池优先与点击即时兜底 (d1d096de5)
+- 🚀 Feature/Improvement:反爬兜底改走 jina 文本代理，渲染通道加代理与超时护栏，补去重规则单测 (1fea381ab)
+- 🐞 Fix:语音合成写头前置并挡空文本，语音上游独立到 8808 (0fa5c8cf6)
+- 🐞 Fix:删掉 trae-adapter 里声明未使用的 isToolMode，类型检查恢复 0 错误 (b9843393d)
+- 🐞 Fix:Agnes 视频端点按上游真实参数表重写，tsconfig 排除他人遗留备份目录 (eda81a1b5)
+- 🚀 Feature/Improvement:转写改用标准库解码绕开 PyAV 版本差异，新增语音专用精简入口 (137386c7a)
+- 🚀 Feature/Improvement:软件类免费活动全覆盖——别名去重、核实时过滤、反爬通道、120 信源 (cd572bac1)
+
+**2026-12-02**
+- 🚀 Feature/Improvement:AI Horde 403 自动降档重试，纠正 kudos 门槛口径 (997662732)
+- 🚀 Feature/Improvement:接入 AI Horde 文生图，补排队任务追查端点 (bf4d2ebfb)
+- 🔧 Chore/Other:main 工作树未提交改动存档 20261202（删除前保护，未并入 main） (f5920fec4)
+- 🔧 Chore/Other:README 对齐远端统一水印版本(去掉重复追加) (e1fad1fcc)
+- 🔧 Chore/Other:入库 README 水印头(hook 自动追加) (c235abdef)
+- 🔧 Chore/Other:对外生图接口接上免费通道，产品层真出图 (61d414a1a)
+
 **2026-12-01**
+- 🔧 Chore/Other:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4)
+- 🚀 Feature/Improvement:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b4)
+- 🔧 Chore/Other:image_generate 接免费直连通道，真出图闭环 (8e342440b)
+- 🚀 Feature/Improvement:真跑 BFCL 多轮基准（第六十三轮） (581709640)
+- 🚀 Feature/Improvement:preToolCall 认三态应答，补上覆盖窄的硬缺口（第六十二轮） (dbc73c715)
 - 🔧 Chore/Other:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
 - 🔧 Chore/Other:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
 - 🔧 Chore/Other:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)

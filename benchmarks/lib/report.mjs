@@ -26,11 +26,16 @@ export function attemptTiming(trial) {
     agentMs: trial.agentMs,
     verifyMs: trial.verifyMs,
     durationMs: trial.agentMs,
+    iterations: trial.iterations ?? null,
+    stopReason: trial.stopReason ?? null,
+    promptTokens: trial.promptTokens ?? null,
+    completionTokens: trial.completionTokens ?? null,
+    totalTokens: trial.totalTokens ?? null,
     verifyOutput: trial.verifyPass ? '' : trial.verifyOutput || '',
   };
 }
 
-export function assembleReport({ date, cmd, taskRuns }) {
+export function assembleReport({ date, cmd, taskRuns, model = null, home = null }) {
   const results = taskRuns.map((task) => {
     const trials = task.trials.map((trial, index) => ({
       attempt: index + 1,
@@ -45,6 +50,8 @@ export function assembleReport({ date, cmd, taskRuns }) {
   const passRate = trialTotal === 0 ? 0 : Number(((trialPassed / trialTotal) * 100).toFixed(1));
   return {
     date,
+    model,
+    home,
     cmd,
     total: results.length,
     trialTotal,

@@ -1240,4 +1240,17 @@ apps/web/public/images/xiaofang-assets/
 
 # HarmonyOS AGC config contains app keys; never commit
 apps/mobile-rn/harmony/entry/src/main/resources/rawfile/agconnect-services.json
->>>>>>> 9a67101d7
+
+# ---- 本地依赖缓存与临时工作区（2026-12-03 登记）----
+# .npm-deps: 38k 文件 / 364MB 的本机依赖落点，纯缓存，任何机器可重建。
+.npm-deps/
+# benchmarks 的一次性运行现场：cli-deps 与 brain 都带各自的 node_modules / home-* / logs，
+# 只有脚本与报告有复用价值，运行时产物不入库。
+benchmarks/cli-deps/
+benchmarks/brain/
+# 根目录临时实验区：e2e 桩、aiworld 探针、asyncpg 打桩层，均非交付物。
+tmp_e2e_stub/
+tmp-aiworld/
+tmp_stub/
+# 根目录遗留的补丁产物（内容已并入对应提交）。
+/*.patch

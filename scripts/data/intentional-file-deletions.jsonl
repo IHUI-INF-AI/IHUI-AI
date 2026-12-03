@@ -20,7 +20,6 @@
 {"path":"apps/desktop/src-tauri/icons/Square89x89Logo.png","reason":"HEAD 删除历史重建:apps/desktop/src-tauri/icons/Square89x89Logo.png 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/desktop/src-tauri/icons/StoreLogo.png","reason":"HEAD 删除历史重建:apps/desktop/src-tauri/icons/StoreLogo.png 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/desktop/src-tauri/src/checkin_trae_web_login.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
-{"path":"apps/desktop/src-tauri/src/embedded_browser_dock.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/desktop/src/lib/approval-card.ts","reason":"HEAD 删除历史重建:apps/desktop/src/lib/approval-card.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/desktop/src/lib/task-receiver.ts","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除","until":null}
 {"path":"apps/miniapp-taro/probe-tmp/probe.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/probe-tmp/probe.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
