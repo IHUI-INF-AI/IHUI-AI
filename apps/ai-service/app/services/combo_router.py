@@ -95,6 +95,12 @@ class ComboStrategy(StrEnum):
     FUSION = "fusion"  # 并发调用 + judge 票决(超越 OmniRoute)
 
 
+# W1-3 主档 SLA：按链路位置给分层超时预算（主档 60s / 备档 45s / 兜底 30s）。
+# 只作为“调用方没显式给 timeout 时的兜底”；显式 timeout 永远优先。
+TIER_LABELS: tuple[str, ...] = ("primary", "backup", "guard")
+TIER_TIMEOUT_SECONDS: tuple[float, ...] = (60.0, 45.0, 30.0)
+
+
 @dataclass
 class ComboChain:
     """单个 Combo 链配置。
@@ -167,11 +173,18 @@ class ProviderHealthState:
         return max(0.0, self.cooldown_seconds - (now - self.last_429_at))
 
     def mark_429(self) -> None:
-        """标记 429(配额耗尽)。"""
+        """标记 429/配额耗尽。
+
+        指数退避 60s→1800s；连续 3 次及以上额外保底 10 分钟——
+        主档连挂 3 次后 4 分钟的冷却仍可能被下一个请求撞上，属无效重试。
+        """
         self.last_429_at = time.time()
         self.consecutive_failures += 1
         # 指数退避:连续失败越多,冷却越久(上限 30 分钟)
         self.cooldown_seconds = min(60.0 * (2 ** (self.consecutive_failures - 1)), 1800.0)
+        # 连续 3 次 402/429/配额类失败 → 至少 10 分钟不再打（W1-3 第一段）
+        if self.consecutive_failures >= 3:
+            self.cooldown_seconds = max(self.cooldown_seconds, 600.0)
 
     def mark_success(self) -> None:
         """标记成功(重置计数)。"""
@@ -452,14 +465,23 @@ class ComboRouter:
         last_error: str | None = None
         for i, provider in enumerate(chain):
             start = time.time()
+            tier_index = min(i, len(TIER_LABELS) - 1)
+            tier_label = TIER_LABELS[tier_index]
+            tier_timeout = TIER_TIMEOUT_SECONDS[tier_index]
+            call_kwargs = dict(kwargs)
+            # 显式 timeout 优先；未给时才用档位预算，避免覆盖调用方的长任务预算。
+            call_kwargs.setdefault("timeout", tier_timeout)
             try:
                 # 透传 _skip_fallback=True 防止 llm_gateway 内部 FallbackRouter 递归
                 result = await llm_gateway.complete(
-                    messages, model=provider, _skip_fallback=True, **kwargs
+                    messages, model=provider, _skip_fallback=True, **call_kwargs
                 )
                 if not result.get("error"):
                     # 成功:标记 provider 健康 + 刷新健康快照 + 记录 metric
                     self._mark_leg_ok(provider)
+                    result["_ihui_tier"] = tier_label
+                    result["_ihui_tier_index"] = tier_index
+                    result["_ihui_tier_timeout_s"] = tier_timeout
                     if i > 0:  # i=0 是 primary 成功,不算 fallback
                         self._record_fallback(
                             primary_model=primary or chain[0],
@@ -471,8 +493,20 @@ class ComboRouter:
                     return result
                 last_error = result.get("error_message") or result.get("error")
                 # 检查是否 429(配额耗尽)
-                if self._is_rate_limit_error(result):
+                _is_rate_limited = self._is_rate_limit_error(result)
+                if _is_rate_limited:
                     self._mark_leg_429(provider, error_text=str(last_error or ""))
+                # 非异常型失败（上游返回 error dict）同样要进降级台账，否则
+                # “配额耗尽 / 5xx”这两类最常见的降级在账本里是空的。
+                if i > 0 or primary:
+                    self._record_fallback(
+                        primary_model=primary or chain[0],
+                        backup_model=provider,
+                        reason="rate_limit" if _is_rate_limited else "api_error",
+                        success=False,
+                        duration_ms=(time.time() - start) * 1000,
+                        error=str(last_error or ""),
+                    )
             except Exception as e:
                 last_error = str(e)
                 if self._is_rate_limit_exception(e):
@@ -489,7 +523,13 @@ class ComboRouter:
                     )
                 continue
 
-        return {"content": "", "error": f"combo '{combo_name}' all providers failed: {last_error}"}
+        return {
+            "content": "",
+            "error": f"combo '{combo_name}' all providers failed: {last_error}",
+            "_ihui_tier": "failed",
+            "_ihui_tier_index": -1,
+            "_ihui_tier_timeout_s": TIER_TIMEOUT_SECONDS[-1],
+        }
 
     async def _route_fusion(
         self,
@@ -520,8 +560,11 @@ class ComboRouter:
 
         async def _call_with_limit(provider: str) -> dict[str, Any]:
             async with semaphore:
+                provider_index = min(chain.index(provider), len(TIER_TIMEOUT_SECONDS) - 1)
+                call_kwargs = dict(kwargs)
+                call_kwargs.setdefault("timeout", TIER_TIMEOUT_SECONDS[provider_index])
                 return await llm_gateway.complete(
-                    messages, model=provider, _skip_fallback=True, **kwargs
+                    messages, model=provider, _skip_fallback=True, **call_kwargs
                 )
 
         # 2. 并发调用
@@ -1011,6 +1054,19 @@ class ComboRouter:
         for combo in self._combos.values():
             names.update(combo.chain)
         return names
+
+    def resolve_model_tier(self, model: str | None) -> tuple[str, int, float]:
+        """按模型在 combo 链中的位置解析档位。
+
+        返回 ``(label, index, timeout_seconds)``；找不到时按主档处理。
+        仅做内存查表，不探活、不改状态。
+        """
+        if model:
+            for combo in self._combos.values():
+                if model in combo.chain:
+                    index = min(combo.chain.index(model), len(TIER_LABELS) - 1)
+                    return TIER_LABELS[index], index, TIER_TIMEOUT_SECONDS[index]
+        return TIER_LABELS[0], 0, TIER_TIMEOUT_SECONDS[0]
 
     def get_model_tier_snapshot(self, limit: int = 20) -> dict[str, Any]:
         """只读快照：有几档、哪档在冷却、最近为什么降级。

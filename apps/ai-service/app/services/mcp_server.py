@@ -3543,6 +3543,31 @@ async def _tool_write_file(arguments: dict[str, Any]) -> dict[str, Any]:
     path = arguments.get("path", "")
     content = arguments.get("content", "")
     force = bool(arguments.get("force", False))
+    # Office 扩展名不是 UTF-8 文本：用 write_file 写出来只是改了后缀的纯文本，
+    # Word/Excel/PPT 打开会报损坏。这里直接拒绝并指回专用工具，模型拿到错误
+    # 后才会改用 word_create / excel_write / ppt_create，而不是生成打不开的假产物。
+    _suffix = Path(str(path)).suffix.lower()
+    if _suffix in {".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt"}:
+        _office_tool = {
+            ".docx": "word_create",
+            ".doc": "word_create",
+            ".xlsx": "excel_write",
+            ".xls": "excel_write",
+            ".pptx": "ppt_create",
+            ".ppt": "ppt_create",
+        }[_suffix]
+        return {
+            "tool": "write_file",
+            "path": path,
+            "ok": False,
+            "errorCode": "OFFICE_FORMAT_REQUIRES_DEDICATED_TOOL",
+            "error": (
+                f"{_suffix} 是二进制 Office 格式，不能用 write_file 写纯文本。"
+                f"请改用 {_office_tool}：docx 可用 word_create(path, title, content) "
+                f"或 word_create(path, blocks=[...])；xlsx 用 excel_write；pptx 用 ppt_create。"
+                f"纯文本清单/说明请写成 .md 或 .txt。"
+            ),
+        }
     ok, info = _validate_write_path_in_workspace(path)
     if not ok:
         return {"tool": "write_file", "path": path, "ok": False, "error": info}

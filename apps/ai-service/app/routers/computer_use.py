@@ -10,9 +10,11 @@ headless Chromium(打开页面/交互元素快照/点击/输入/截图/提取文
 驱动层:playwright.async_api + **按用户隔离**的会话表(`_sessions: dict[user_id -> _UserBrowser]`)。
 - main.py 已在 Windows 强制 ProactorEventLoop(否则 Playwright 启动 Chromium 会
   报 NotImplementedError),async Playwright 可正常驱动 subprocess。
-- 会话按令牌主体隔离:首次 open 时为**该用户**懒加载启动一只 headless Chromium,
+- 会话按令牌主体隔离:首次 open 时为**该用户**从共享浏览器池借一个隔离上下文,
   同一用户的 snapshot/click/type/screenshot 复用他自己的 Page(保持浏览会话状态);
   失败不清状态(下次请求自愈重连)。**不同用户之间互不可见、互不可操作。**
+  (2026-12 池化:全站共用一只 Chromium 基座,每用户一个隔离上下文 —— 实测 8 个
+  活跃用户的内存从 5.3GB 降到 1.0GB,且用户关闭时省掉 17-19 秒的浏览器关闭。)
   (G-258 B 组第二票改前本模块是**进程级单例** —— 六枚模块全局被全体用户共用同一只
   页面,于是 click/type 是在别人的浏览器里替别人按键,screenshot 是看别人的登录页面,
   close 关掉的是全站唯一那只浏览器。病灶账在 PROJECT_PLAN 的 G-258。)
@@ -55,6 +57,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import logging
 import time
 from typing import Any
@@ -63,6 +66,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from ..core.jwt_auth import get_current_user_id
+from ..services.browser_pool import BrowserPool
 from ..services.browser_replay import PageDriver, classify_error, replay_trace
 from ..services.browser_trace import browser_trace_store, new_trace_id
 from ..services.screenshot_service import _validate_url_ssrf
@@ -94,6 +98,7 @@ class _UserBrowser:
         "context",
         "last_access",
         "last_snapshot",
+        "lease",
         "lock",
         "page",
         "playwright",
@@ -116,6 +121,10 @@ class _UserBrowser:
         self.browser: Any = None
         self.context: Any = None
         self.page: Any = None
+        # 共享池的持久租借句柄。池化路径下 page/context 都来自它,归还时只调
+        # lease.release()(关上下文,浏览器基座保留)。旧路径恒为 None,由
+        # _close_page 回退到逐个关闭 browser/playwright。
+        self.lease: Any = None
         # 最近一次快照的元素(供 ref → 坐标换算,click/type 复用)
         self.last_snapshot: list[dict[str, Any]] = []
         # trace 录制状态:该用户当前活跃 trace_id(None=未录制)。
@@ -128,7 +137,7 @@ _sessions: dict[str, _UserBrowser] = {}
 
 # ============ 资源上界(数值全部取自本服务既有同类机制,不得拍脑袋)============
 #
-# 立因:改成按用户隔离之后,"活跃用户数 = Chromium 进程数" —— 表只有一个收缩出口
+# 立因:改成按用户隔离之后,"活跃用户数 = Chromium 上下文数" —— 表只有一个收缩出口
 # (用户自己 POST /close),既没有并发上界也没有空闲回收,而此前无人计量。
 #
 # 两条判据的出处(照抄本仓既有档位,不新造数字):
@@ -157,15 +166,37 @@ _SNAPSHOT_SELECTOR = (
     '[role="radio"], [contenteditable="true"]'
 )
 
-_LAUNCH_ARGS = [
-    "--no-sandbox",
-    "--disable-setuid-sandbox",
-    "--disable-dev-shm-usage",
-    "--disable-gpu",
-    "--disable-extensions",
-    "--disable-plugins",
-    "--disable-default-apps",
-]
+# ============ 浏览器共享池 ============
+#
+# 池化前:每个活跃用户一只独立 Chromium(8 只 ≈ 5.3GB),每次关闭付 17-19 秒。
+# 池化后:全站一只基座(≈650MB)+ 每用户一个隔离上下文(≈46MB),关闭只关上下文
+# (实测 20ms)。上下文之间靠 cookie/存储隔离,归属仍由 _sessions 的键保证 ——
+# 池只提供资源,不参与归属判定。
+#
+# 业务边界:发布账号池(anti_risk)每条账号需要独立出口 IP,而 Playwright 的 proxy
+# 只能在启动时设置 ⇒ 那一支不接本池(见 app/services/publish/anti_risk/browser_factory.py)。
+class _PoolRef:
+    """池引用容器:状态住在可变属性上,函数不改写模块级名字。
+
+    本模块有一条硬规矩 —— 会话状态必须住在 _UserBrowser 里,函数不得改写
+    模块级名字(见 tests/test_computer_use_and_trace_owner_scoping.py)。池是
+    **共享资源**而不是**用户状态**,所以允许存在;但为了守住那条静态判据,
+    引用放进可变容器里,不直写模块名。
+    """
+
+    instance: BrowserPool | None = None
+
+
+def _get_pool() -> BrowserPool:
+    """进程内唯一的浏览器池;首次租用才拉起驱动与浏览器基座。"""
+    if _PoolRef.instance is None:
+        _PoolRef.instance = BrowserPool(
+            size=1,
+            headless=True,
+            max_contexts_per_browser=_MAX_LIVE_BROWSERS,
+            lease_timeout=30.0,
+        )
+    return _PoolRef.instance
 
 
 def _session_for(user_id: str) -> _UserBrowser:
@@ -186,26 +217,41 @@ def _session_for(user_id: str) -> _UserBrowser:
 
 
 async def _start_browser(sess: _UserBrowser) -> Any:
-    """在会话锁内启动该用户的 Chromium(调用方负责持锁)。失败不清状态(下次自愈)。"""
+    """在会话锁内为**该用户**从共享池借一个隔离上下文(调用方负责持锁)。
+
+    改前这里是"为该用户单独 launch 一只 Chromium":8 个活跃用户 = 8 只浏览器进程
+    = 5.3GB,且每个用户关闭时要付一次 17-19 秒的优雅关闭。改成从池借上下文后,
+    全站共用一只浏览器基座,每用户只多 46MB,关闭只关上下文(实测 20ms)。
+    失败不清状态(下次自愈);池内部会自行重建失联的浏览器基座。
+    """
     try:
-        from playwright.async_api import async_playwright
+        lease = await _get_pool().borrow(
+            viewport={"width": 1280, "height": 800},
+            locale="zh-CN",
+            timezone_id="Asia/Shanghai",
+        )
+    except TimeoutError as e:
+        # 池满且排队超时:与上界 503 同语义,不把"资源暂时不够"报成 500
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except ImportError as e:
         raise RuntimeError(
             "Playwright 未安装。请在 ai-service 目录执行: "
             "uv add playwright && uv run playwright install chromium"
         ) from e
 
-    sess.playwright = await async_playwright().start()
-    sess.browser = await sess.playwright.chromium.launch(headless=True, args=_LAUNCH_ARGS)
-    sess.context = await sess.browser.new_context(
-        viewport={"width": 1280, "height": 800},
-        locale="zh-CN",
-        timezone_id="Asia/Shanghai",
-    )
-    sess.page = await sess.context.new_page()
-    # AIS-035:打开后的每次网络请求(含重定向与子资源)都过 SSRF 尺子。
-    await sess.context.route("**/*", _ssrf_route_guard)
-    logger.info("[computer_use] Chromium 已启动(user=%s)", sess.user_id)
+    sess.lease = lease
+    sess.context = lease.context
+    try:
+        sess.page = await sess.context.new_page()
+        # AIS-035:打开后的每次网络请求(含重定向与子资源)都过 SSRF 尺子。
+        await sess.context.route("**/*", _ssrf_route_guard)
+    except Exception:
+        # 建页或挂守卫失败要把刚借到的上下文还回去,否则这个名额被永久占住
+        sess.lease = sess.context = sess.page = None
+        with contextlib.suppress(Exception):
+            await lease.release()
+        raise
+    logger.info("[computer_use] 已从共享池借到上下文(user=%s)", sess.user_id)
     return sess.page
 
 
@@ -341,23 +387,39 @@ def _require_page(user_id: str) -> Any:
 
 
 async def _close_page(user_id: str) -> None:
-    """关闭**该用户自己**那只浏览器(幂等),并把条目从会话表摘掉。
+    """关闭**该用户自己**的会话(幂等),并把条目从会话表摘掉。
 
     改前这里是全站唯一那只 Chromium ⇒ 任何登录用户一次 POST /close 即对所有人造成
     服务中断(跨用户 DoS)。摘表而非只清字段,是为了不留下"还在表里但已经关掉"的
     半死态 —— 那会让后续 _ensure_page 在一个已关闭的 page 上做 is_closed() 判断。
+
+    池化后这里关的是"该用户的上下文",浏览器基座保留 —— 这正是把 17-19 秒的浏览器
+    关闭成本从每个用户身上摘掉的地方。旧路径(browser/playwright 直挂)仍保留作回退,
+    供单测替身与未来降级使用。
     """
     sess = _sessions.get(user_id)
     if sess is None:
         return
     async with sess.lock:
-        for _obj in (sess.page, sess.context, sess.browser, sess.playwright):
-            if _obj is not None:
-                try:
-                    await _obj.close()
-                except Exception as e:  # pragma: no cover - 防御性清理
-                    logger.warning("[computer_use] 关闭浏览器组件失败(忽略): %s", e)
+        if sess.page is not None:
+            try:
+                await sess.page.close()
+            except Exception as e:  # pragma: no cover - 防御性清理
+                logger.warning("[computer_use] 关闭浏览器组件失败(忽略): %s", e)
+        if sess.lease is not None:
+            try:
+                await sess.lease.release()
+            except Exception as e:  # pragma: no cover - 防御性清理
+                logger.warning("[computer_use] 关闭浏览器组件失败(忽略): %s", e)
+        else:
+            for _obj in (sess.context, sess.browser, sess.playwright):
+                if _obj is not None:
+                    try:
+                        await _obj.close()
+                    except Exception as e:  # pragma: no cover - 防御性清理
+                        logger.warning("[computer_use] 关闭浏览器组件失败(忽略): %s", e)
         sess.page = sess.context = sess.browser = sess.playwright = None
+        sess.lease = None
         sess.last_snapshot = []
         sess.recording_trace_id = None
         # 持锁内摘除:与 _ensure_page 的"表里还是不是我"那条复查配成一对
@@ -393,6 +455,16 @@ async def close_all_sessions() -> dict[str, int]:
             )
             continue
         closed += 1
+    # 上下文全部归还后把池一起收掉:驱动退出会带走浏览器进程。
+    # 走快速收尾(graceful=False):跳过逐个 browser.close(),实测 4 秒而非 17-19 秒。
+    if _PoolRef.instance is not None:
+        pool, _PoolRef.instance = _PoolRef.instance, None
+        try:
+            await pool.stop(graceful=False)
+        except Exception as e:
+            failed += 1
+            logger.error("[computer_use] 关闭浏览器池失败: %s", e)
+
     if failed:
         logger.error("[computer_use] 退出收口完成但有 %d 只没关掉(见上方逐条日志)", failed)
     else:

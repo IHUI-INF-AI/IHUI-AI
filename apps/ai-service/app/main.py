@@ -976,6 +976,35 @@ async def lifespan(app: FastAPI) -> Any:
             logger.info("[ops-content] 启动注册运营内容工具(2 读 + 4 写): %d 个", _n_ops)
     except Exception as e:
         logger.error("[ops-content] 启动注册异常(降级不阻断): %s", e)
+    # 飞书高层技能工具：读文档/建文档/查工作表/读表/写表/查多维表格/发消息七个固定入口。
+    try:
+        from app.services.feishu_skills import setup_feishu_skill_tools
+
+        _n_feishu_skill = setup_feishu_skill_tools()
+        if _n_feishu_skill == 0:
+            logger.error(
+                "[feishu-skill] 飞书七个高层工具全部注册失败(0/7):对话无飞书技能入口;"
+                "服务降级但继续启动,请检查 register_external_tool 同名冲突"
+            )
+        else:
+            logger.info("[feishu-skill] 启动注册飞书高层工具: %d/7", _n_feishu_skill)
+    except Exception as e:
+        logger.error("[feishu-skill] 启动注册异常(降级不阻断): %s", e)
+    # Office 成品工具(2026-12-01 立):Excel/Word/PPT/图表/PDF/内容规划固定入口。
+    # 不依赖 LibreOffice,直接生成标准 OOXML;注册失败只降级,不阻断启动。
+    try:
+        from app.services.office_skills import setup_office_skill_tools
+
+        _n_office_skill = setup_office_skill_tools()
+        if _n_office_skill == 0:
+            logger.error(
+                "[office-skill] Office 成品与内容规划工具全部注册失败(0/13):对话无 Office 成品入口;"
+                "服务降级但继续启动,请检查 register_external_tool 同名冲突"
+            )
+        else:
+            logger.info("[office-skill] 启动注册 Office 高层工具: %d/13", _n_office_skill)
+    except Exception as e:
+        logger.error("[office-skill] 启动注册异常(降级不阻断): %s", e)
     try:
         from app.services.ui_action_bridge import (
             register_app_ui_tools,

@@ -401,6 +401,15 @@ def _fill_template(value: Any, params: dict[str, Any]) -> Any:
     """递归替换 ``{name}`` 占位符;缺参数抛错(fail-closed)。"""
 
     if isinstance(value, str):
+        # 整个字符串就是单一占位符时保留参数原类型（数组/对象），
+        # 供飞书表格 values 这类结构化 body 直接透传；否则按文本替换。
+        whole = re.fullmatch(r"\{([A-Za-z0-9_]+)\}", value.strip())
+        if whole:
+            name = whole.group(1)
+            if name not in params or params[name] is None:
+                raise ConnectorExecutionError(f"缺少参数: {name}")
+            return params[name]
+
         def repl(match: re.Match[str]) -> str:
             name = match.group(1)
             if name not in params or params[name] is None:
