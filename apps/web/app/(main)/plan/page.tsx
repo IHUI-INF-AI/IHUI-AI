@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { usePlanStore } from '@/lib/plan-store'
 import { PlanCard } from '@/components/plan/PlanCard'
 import { BackButton, Empty } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import type { PlanDocument } from '@ihui/shared/plan/index'
 
 type StatusFilter = 'all' | PlanDocument['status']
@@ -102,13 +103,19 @@ export default function PlanListPage() {
           }
           action={
             plans.length === 0 ? (
-              <Button asChild>
-                <Link href="/plan/new">
-                  <Plus className="h-4 w-4" />
-                  新建 Plan
-                </Link>
-              </Button>
-            ) : undefined
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button asChild>
+                  <Link href="/plan/new">
+                    <Plus className="h-4 w-4" />
+                    新建 Plan
+                  </Link>
+                </Button>
+                {/* 没有计划时可以直接让 AI 帮你拆目标(§0b 空态默认能交给 AI) */}
+                <AiAssistButton ctx={{ channel: 'generic', errorCode: 'plan.empty' }} />
+              </div>
+            ) : (
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'plan.filter_empty' }} />
+            )
           }
         />
       )}
