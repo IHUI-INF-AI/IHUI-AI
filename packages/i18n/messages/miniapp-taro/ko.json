@@ -23,6 +23,7 @@
     "sourceWechat": "WeChat 대화 기록",
     "sourceWechatHint": "내보낸 파일: .zip 압축 / .txt 텍스트",
     "pickFile": "WeChat 대화에서 내보낸 파일 선택",
+    "parse": "분석",
     "uploadHint": "텍스트 내보내기 형식 지원(.zip 압축 / .txt 텍스트), 파일당 최대 20MB",
     "fileSelected": "선택됨: {name}",
     "parsing": "처리 중...",

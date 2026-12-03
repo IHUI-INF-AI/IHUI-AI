@@ -23,6 +23,7 @@
     "sourceWechat": "WeChat チャット履歴",
     "sourceWechatHint": "エクスポートファイル: .zip 圧縮 / .txt テキスト",
     "pickFile": "WeChat チャットからエクスポートファイルを選択",
+    "parse": "解析",
     "uploadHint": "テキスト形式のエクスポートに対応(.zip 圧縮 / .txt テキスト)、1 ファイルあたり 20MB まで",
     "fileSelected": "選択済み:{name}",
     "parsing": "処理中...",

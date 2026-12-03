@@ -207,4 +207,110 @@ async def test_team_requires_scope_id_and_maps_forbidden(
         user_id=UID,
     )
     assert forbidden["error"]["code"] == "MEMORY_SCOPE_FORBIDDEN"
+
+
+
+# ── project 作用域（2026-12-03） ──────────────────────────────────────────
+
+
+def _make_project(tmp_path: Any) -> Any:
+    project = tmp_path / "demo-project"
+    project.mkdir()
+    (project / "AGENTS.md").write_text("# AGENTS\n\n项目约定：中文回复。\n", encoding="utf-8")
+    (project / "PROJECT_PLAN.md").write_text(
+        "- [ ] 未完成任务A\n- [x] 已完成任务B\n", encoding="utf-8"
+    )
+    (project / "package.json").write_text(
+        '{"name":"demo","version":"1.2.3","scripts":{"dev":"vite"}}', encoding="utf-8"
+    )
+    (project / "src").mkdir()
+    (project / "src" / "main.ts").write_text("export const needle = '找得到';\n", encoding="utf-8")
+    return project
+
+
+@pytest.mark.asyncio
+async def test_project_brief_reads_whitelisted_files(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _make_project(tmp_path)
+    monkeypatch.setenv("MASTER_PROJECT_ROOTS", str(tmp_path))
+
+    envelope = await MasterMemoryTool(FakeMemoryService()).handle(
+        {"action": "project_brief", "scope": "project", "projectPath": str(project)},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    data = envelope["data"]
+    assert data["name"] == "demo-project"
+    assert data["plan"]["openCount"] == 1
+    assert data["package"]["name"] == "demo"
+    assert "项目约定" in data["brief"]
+
+
+@pytest.mark.asyncio
+async def test_project_search_is_bounded_and_returns_line_hits(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _make_project(tmp_path)
+    monkeypatch.setenv("MASTER_PROJECT_ROOTS", str(tmp_path))
+
+    envelope = await MasterMemoryTool(FakeMemoryService()).handle(
+        {
+            "action": "memory_search",
+            "scope": "project",
+            "projectPath": str(project),
+            "query": "找得到",
+            "source": "files",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    items = envelope["data"]["items"]
+    assert items and items[0]["file"] == "src/main.ts"
+    assert items[0]["line"] == 1
+
+
+@pytest.mark.asyncio
+async def test_project_write_lands_in_project_scoped_memory(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _make_project(tmp_path)
+    monkeypatch.setenv("MASTER_PROJECT_ROOTS", str(tmp_path))
+    service = FakeMemoryService()
+
+    envelope = await MasterMemoryTool(service).handle(
+        {
+            "action": "memory_write",
+            "scope": "project",
+            "projectPath": str(project),
+            "content": "该项目的发布分支是 main",
+            "kind": "fact",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    saved = service.saved[0]
+    assert saved["metadata"]["scope"] == "project"
+    assert saved["metadata"]["project"] == str(project.resolve())
+
+
+@pytest.mark.asyncio
+async def test_project_path_outside_roots_is_denied(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _make_project(tmp_path)
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    monkeypatch.setenv("MASTER_PROJECT_ROOTS", str(allowed))
+
+    envelope = await MasterMemoryTool(FakeMemoryService()).handle(
+        {"action": "project_brief", "scope": "project", "projectPath": str(project)},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "MEMORY_PROJECT_FORBIDDEN"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

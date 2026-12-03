@@ -13,7 +13,15 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Bot, Loader2, PauseCircle, PlayCircle, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Bot,
+  Loader2,
+  PauseCircle,
+  PlayCircle,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 
 import { isTestDefinition } from './master-utils'
 
@@ -275,7 +283,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             aria-modal="true"
             aria-labelledby="delete-agent-title"
             onSubmit={confirmDelete}
-            className="relative w-full max-w-[440px] rounded-xl border border-[#e7e1d7] bg-white p-5 shadow-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-[#e7e1d7] bg-white p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#fbefed]">

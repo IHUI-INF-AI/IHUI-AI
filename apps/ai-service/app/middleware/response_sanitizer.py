@@ -133,6 +133,14 @@ class ResponseSanitizerMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         response = await call_next(request)
 
+        # 2026-12-01: `/api/mcp/tools` 返回的是工具 JSON Schema，不是业务数据。
+        # 字段名 spreadsheets_token 等会命中 "token" 子串，被替换成 "***" 后
+        # schema 变成 {"type":"object","properties":{"spreadsheet_token":"***"}}，
+        # OpenAI 兼容模型直接 400（Tool parameters 不是 object）。schema 本身不含
+        # 凭据值，必须原样返回；工具调用结果仍照常脱敏。
+        if request.url.path.rstrip("/") == "/api/mcp/tools":
+            return response
+
         # 数据主体访问自身数据时跳过脱敏(GDPR 导出等场景)
         if getattr(request.state, "skip_response_sanitization", False):
             return response

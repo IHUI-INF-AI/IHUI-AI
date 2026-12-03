@@ -28,8 +28,11 @@ function mkTmp(): string {
   return base
 }
 
-const TMP = mkTmp()
-process.env.UPLOAD_DIR = TMP
+const PDF_ROOT = mkTmp()
+// UPLOAD_DIR 的语义已统一为 uploads 根；公开静态面固定在其下的 public。
+const TMP = join(PDF_ROOT, 'public')
+mkdirSync(TMP, { recursive: true })
+process.env.UPLOAD_DIR = PDF_ROOT
 const { otherRoutes } = await import('../src/routes/other/index.js')
 
 const USER_ID = '00000000-0000-4000-8000-000000000001'
@@ -86,7 +89,7 @@ describe('pdf-service routes — /api/pdf-service/*', () => {
 
   afterAll(async () => {
     await server.close()
-    rmSync(TMP, { recursive: true, force: true })
+    rmSync(PDF_ROOT, { recursive: true, force: true })
   })
 
   beforeEach(() => {

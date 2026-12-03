@@ -13,13 +13,13 @@ export interface EmptyStateProps {
   loadingLabel?: string
   emptyTitle: string
   emptyHint: string
+  /** 空态附加内容(总管等宿主追加开屏提示;不改变空态主体与交互模板)。 */
+  extra?: ReactNode
   /** 深链锚点失败等场景置 false:只显示空态文案,不渲染「开始新任务」模板。 */
   showTemplates?: boolean
   onTemplateSelect?: (content: string) => void
   /** 平台口号(2026-12-01 立):只在「刚打开」的欢迎空态出现,锚点失败等异常态不渲染。 */
   brandSlogan?: string
-  /** 宿主自定义空态附加区(总管开屏提示等),渲染在提示文案之后、模板之前。 */
-  emptyExtra?: ReactNode
   t: (key: string) => string
 }
 
@@ -29,10 +29,10 @@ export function EmptyState({
   loadingLabel,
   emptyTitle,
   emptyHint,
+  extra,
   showTemplates = true,
   onTemplateSelect,
   brandSlogan,
-  emptyExtra,
   t,
 }: EmptyStateProps) {
   // 空状态引导模板与附加栏 Popover 共用同一组 5 个核心模板(i18n key 一致)。
@@ -65,9 +65,7 @@ export function EmptyState({
       {!isLoading && brandSlogan && (
         <BrandSlogan text={brandSlogan} size="panel" className="-mt-1" />
       )}
-      {!isLoading && emptyExtra && (
-        <div className="w-full max-w-2xl">{emptyExtra}</div>
-      )}
+      {!isLoading && extra}
       {!isLoading && templates.length > 0 && (
         // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。
         <div className="w-full max-w-2xl">

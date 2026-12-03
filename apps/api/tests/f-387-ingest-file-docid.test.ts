@@ -65,6 +65,12 @@ vi.mock('../src/plugins/auth.js', () => ({
     request.userId = 'f387-user'
     return true
   },
+  // 路由已改走“登录或内部服务”统一鉴权；旧桩只导出 checkAuth 会让钩子拿到
+  // undefined 并在进入路由前抛 TypeError，表现为所有上传都 500。
+  checkAuthOrInternalService: async (request: { userId?: string }) => {
+    request.userId = 'f387-user'
+    return true
+  },
 }))
 
 import {

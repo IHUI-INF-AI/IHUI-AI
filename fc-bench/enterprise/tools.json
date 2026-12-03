@@ -1,0 +1,458 @@
+[
+  {
+    "name": "schedule_event",
+    "description": "创建日程并邀请参会人",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "event_title": {
+          "type": "string"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "ISO 8601 本地时间"
+        },
+        "duration_minutes": {
+          "type": "integer"
+        },
+        "location": {
+          "type": "string"
+        },
+        "attendees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["event_title", "start_time", "duration_minutes", "location", "attendees"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_schedule",
+    "description": "查询某一天的日程",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": ["date"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_schedule",
+    "description": "修改已有日程的时间和地点",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "start_time": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        }
+      },
+      "required": ["event_id", "start_time", "location"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_document",
+    "description": "在指定文件夹创建文档",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        }
+      },
+      "required": ["title", "content", "folder"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_document",
+    "description": "读取文档正文",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string"
+        }
+      },
+      "required": ["document_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_document",
+    "description": "覆盖更新文档正文",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": ["document_id", "content"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "write_spreadsheet",
+    "description": "向表格指定范围写入二维数组",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "spreadsheet_id": {
+          "type": "string"
+        },
+        "range": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        }
+      },
+      "required": ["spreadsheet_id", "range", "values"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_spreadsheet",
+    "description": "读取表格指定范围",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "spreadsheet_id": {
+          "type": "string"
+        },
+        "range": {
+          "type": "string"
+        }
+      },
+      "required": ["spreadsheet_id", "range"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_spreadsheet",
+    "description": "创建新表格并指定工作表名称",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "sheet_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["title", "sheet_names"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "submit_approval",
+    "description": "发起审批申请",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "approval_type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["approval_type", "title", "amount", "reason"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "approve_request",
+    "description": "批准或驳回一条审批",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["approve", "reject"]
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": ["request_id", "decision", "comment"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_pending_approvals",
+    "description": "按部门列出待审批事项",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "department": {
+          "type": "string"
+        }
+      },
+      "required": ["department"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_expense",
+    "description": "创建报销单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "employee_id": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string"
+        },
+        "expense_date": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": ["employee_id", "amount", "category", "expense_date", "description"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "submit_expense",
+    "description": "提交已创建的报销单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "expense_id": {
+          "type": "string"
+        }
+      },
+      "required": ["expense_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_reimbursement",
+    "description": "查询员工某月报销进度",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "employee_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string"
+        }
+      },
+      "required": ["employee_id", "month"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_contract",
+    "description": "创建合同",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "contract_title": {
+          "type": "string"
+        },
+        "counterparty": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "start_date": {
+          "type": "string"
+        },
+        "end_date": {
+          "type": "string"
+        }
+      },
+      "required": ["contract_title", "counterparty", "amount", "start_date", "end_date"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_contract",
+    "description": "按合同编号查询合同",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "contract_id": {
+          "type": "string"
+        }
+      },
+      "required": ["contract_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_contract",
+    "description": "修改合同单个字段",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "contract_id": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "new_value": {
+          "type": "string"
+        }
+      },
+      "required": ["contract_id", "field", "new_value"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_ticket",
+    "description": "创建客服工单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "customer_name": {
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "normal", "high", "urgent"]
+        }
+      },
+      "required": ["customer_name", "issue", "priority"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_ticket",
+    "description": "查询工单状态",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string"
+        }
+      },
+      "required": ["ticket_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "reply_ticket",
+    "description": "回复客户工单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": ["ticket_id", "message"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_orders",
+    "description": "按客户、状态和起始日期查询订单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "start_date": {
+          "type": "string"
+        }
+      },
+      "required": ["customer_id", "status", "start_date"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_customers",
+    "description": "按区域和关键词查询客户",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "region": {
+          "type": "string"
+        },
+        "keyword": {
+          "type": "string"
+        }
+      },
+      "required": ["region", "keyword"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "query_inventory",
+    "description": "查询指定仓库的 SKU 库存",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "warehouse": {
+          "type": "string"
+        }
+      },
+      "required": ["sku", "warehouse"],
+      "additionalProperties": false
+    }
+  }
+]

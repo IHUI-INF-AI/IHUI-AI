@@ -368,7 +368,13 @@
     "toolHrMyPayrollPeriodsCard": "급여 대상월 조회",
     "toolHrPayrollCalcCard": "월급여 계산",
     "toolSocialInsuranceCalc": "사회보험 계산",
-    "toolSpecialDeductionCalc": "특별공제 계산"
+    "toolSpecialDeductionCalc": "특별공제 계산",
+    "toolAgentRegistry": "에이전트 레지스트리",
+    "toolAgentOps": "실행 원장",
+    "toolMasterMemory": "마스터 메모리",
+    "toolAgentRegistryActivity": "{state, select, running {에이전트 레지스트리를 조회 중} completed {에이전트 레지스트리를 조회함} other {에이전트 레지스트리 조회}}",
+    "toolAgentOpsActivity": "{state, select, running {실행 원장을 조회 중} completed {실행 원장을 조회함} other {실행 원장 조회}}",
+    "toolMasterMemoryActivity": "{state, select, running {마스터 메모리를 조회 중} completed {마스터 메모리를 조회함} other {마스터 메모리 조회}}"
   },
   "a11y": {
     "addAttachment": "첨부 파일 추가(이미지/동영상/파일)",

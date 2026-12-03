@@ -113,10 +113,7 @@ export function MasterAssistantPanel() {
   }
 
   return (
-    <section
-      className="flex h-full min-h-0 flex-1 flex-col bg-white"
-      data-testid="master-assistant-panel"
-    >
+    <section className="flex h-full min-h-0 flex-1 flex-col bg-white" data-testid="master-assistant-panel">
       <MasterIdentityHeader
         name={masterName}
         maxLength={maxLength}

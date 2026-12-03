@@ -186,13 +186,7 @@ function useOccurredAt(ctx: AiAssistContext): string {
 type AssistState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 /** 「交给 AI」按钮(空态/错误态通用)。 */
-export function AiAssistButton({
-  ctx,
-  className,
-}: {
-  ctx: AiAssistContext
-  className?: string
-}) {
+export function AiAssistButton({ ctx, className }: { ctx: AiAssistContext; className?: string }) {
   const t = useTranslations('aiAssist')
   const occurredAt = useOccurredAt(ctx)
   const [state, setState] = React.useState<AssistState>('idle')
@@ -213,7 +207,10 @@ export function AiAssistButton({
       <span
         data-testid="ai-assist-button"
         data-state={state}
-        className={cn('inline-flex items-center gap-1.5 text-caption text-muted-foreground', className)}
+        className={cn(
+          'inline-flex items-center gap-1.5 text-caption text-muted-foreground',
+          className,
+        )}
       >
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
         {state === 'sent' ? t('assistSent') : t('assistDrafted')}
@@ -246,13 +243,7 @@ type DiagnosisState =
   | { kind: 'failed' }
 
 /** 页内 AI 诊断卡(O37):已登录自动发起;未登录存档并给登录续接入口。 */
-export function AiDiagnosisCard({
-  ctx,
-  className,
-}: {
-  ctx: AiAssistContext
-  className?: string
-}) {
+export function AiDiagnosisCard({ ctx, className }: { ctx: AiAssistContext; className?: string }) {
   const t = useTranslations('aiAssist')
   const authenticated = useAuthStore((s) => s.isAuthenticated)
   const occurredAt = useOccurredAt(ctx)
@@ -457,13 +448,29 @@ export function AiAssistResumer() {
   React.useEffect(() => {
     if (!authenticated || consumedRef.current) return
     const ctx = readPendingAssist()
-    if (!ctx) return
+    if (ctx) {
+      consumedRef.current = true
+      clearPendingAssist()
+      const prompt = buildAiAssistPrompt(ctx, t, ctx.occurredAt ?? new Date().toISOString())
+      void handoffToAi(prompt).catch(() => {
+        /* 交接失败不阻断登录后主流程;上下文已清,用户仍可在页面点「交给 AI」 */
+      })
+      return
+    }
+    // O40(2026-12-03):未登录时点「交给 AI」只把提示词写进 draftInput(不发送),
+    // 登录跳转会重建内存但草稿随 chat store 持久化留存 —— 这里负责把它重新端到用户面前:
+    // 只打开面板让人看见草稿,不自动发送(用户没有确认过),也不改写草稿一个字。
     consumedRef.current = true
-    clearPendingAssist()
-    const prompt = buildAiAssistPrompt(ctx, t, ctx.occurredAt ?? new Date().toISOString())
-    void handoffToAi(prompt).catch(() => {
-      /* 交接失败不阻断登录后主流程;上下文已清,用户仍可在页面点「交给 AI」 */
-    })
+    void Promise.all([import('@/stores/chat'), import('@/stores/ai-panel')])
+      .then(([{ useChatStore }, { useAiPanelStore }]) => {
+        const { draftInput, draftAutoSend } = useChatStore.getState()
+        if (typeof draftInput === 'string' && draftInput.trim().length > 0 && !draftAutoSend) {
+          useAiPanelStore.getState().openPanel()
+        }
+      })
+      .catch(() => {
+        /* 面板打不开不阻断登录后主流程 */
+      })
   }, [authenticated, t])
 
   return null

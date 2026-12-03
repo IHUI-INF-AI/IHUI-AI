@@ -99,9 +99,8 @@ async def test_run_decomposed_only_uses_explicit_agent_refs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """分解/调度不能把进程内旧注册表的其他定义混进来。"""
-    from types import SimpleNamespace
 
-    from app.services.task_decomposer import TaskDecomposer
+    from app.services.task_decomposer import TaskDecomposer, TaskDecompositionResult
 
     runtimes = {
         "def-a": _runtime(definition_id="def-a", name="agent-a"),
@@ -115,7 +114,7 @@ async def test_run_decomposed_only_uses_explicit_agent_refs(
 
     async def fake_decompose(self, request):  # type: ignore[no-untyped-def]
         captured["agents"] = request.availableAgents
-        return SimpleNamespace(
+        return TaskDecompositionResult(
             subTasks=[], executionOrder=[], parallelBatches=[], strategy="dag"
         )
 
@@ -134,10 +133,9 @@ async def test_run_hierarchical_splits_conversation_tasks_and_namespaces_childre
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """两级编排：顶层只拆对话任务；每个任务再独立命名空间拆 subagent。"""
-    from types import SimpleNamespace
 
     from app.services.agent_orchestrator import OrchestrationResult
-    from app.services.task_decomposer import SubTask, TaskDecomposer
+    from app.services.task_decomposer import SubTask, TaskDecomposer, TaskDecompositionResult
 
     runtimes = {
         "def-a": _runtime(definition_id="def-a", name="agent-a"),
@@ -150,7 +148,7 @@ async def test_run_hierarchical_splits_conversation_tasks_and_namespaces_childre
     calls: list[dict[str, Any]] = []
 
     async def fake_top_decompose(self, request):  # type: ignore[no-untyped-def]
-        return SimpleNamespace(
+        return TaskDecompositionResult(
             subTasks=[
                 SubTask(id="st-1", description="对话任务1", recommendedAgentType="agent-a"),
                 SubTask(id="st-2", description="对话任务2", recommendedAgentType="agent-b"),
@@ -245,10 +243,14 @@ async def test_run_decomposed_namespace_prefixes_ids_and_dependencies(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """并发跑多个对话任务时，st-1 必须变成 conv-1-st-1，黑板 key 才不互相覆盖。"""
-    from types import SimpleNamespace
 
     from app.services.scheduler import ScheduleDecision, SchedulingResult, TaskScheduler
-    from app.services.task_decomposer import SubTask, SubTaskDependency, TaskDecomposer
+    from app.services.task_decomposer import (
+        SubTask,
+        SubTaskDependency,
+        TaskDecomposer,
+        TaskDecompositionResult,
+    )
 
     runtime = _runtime(definition_id="def-a", name="agent-a")
     orchestrator = AgentOrchestrator(
@@ -258,7 +260,7 @@ async def test_run_decomposed_namespace_prefixes_ids_and_dependencies(
     captured: dict[str, Any] = {"executed": []}
 
     async def fake_decompose(self, request):  # type: ignore[no-untyped-def]
-        return SimpleNamespace(
+        return TaskDecompositionResult(
             subTasks=[
                 SubTask(
                     id="st-1",

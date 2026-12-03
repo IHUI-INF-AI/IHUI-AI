@@ -61,7 +61,8 @@ dependencies = [
     "playwright>=1.62.0",
     "slowapi>=0.1.10",
     # 免费 TTS(2026-09-01 立):edge-tts 零 key 零成本语音合成(对齐 GPT-5 Voice)
-    "edge-tts>=7.2.0",
+    # 2026-11-30:微软 10 月升级 token 校验,7.2.x 全量 403;7.3.1+ 已修复,锁到 7.3.1 以上。
+    "edge-tts>=7.3.1",
     # 语音 STT(2026-07-28 立):faster-whisper 本地 CPU 推理,替代 litellm Whisper 付费 API
     # CTranslate2 后端,base 模型 74MB,首次下载后离线可用,零成本
     "faster-whisper>=1.2.0",
@@ -72,6 +73,10 @@ dependencies = [
     # 自媒体 content_engine 技能(publish_pipeline→build_gpt56_sol DOCX 构建 / 封面图渲染)
     # 2026-09-14 补声明:此前未声明,publish_pipeline 在 [4/6] 构建 DOCX 时 ModuleNotFoundError
     "python-docx>=1.2.0",
+    # Office 成品工具(2026-12-01 立):xlsx/docx/pptx 生成与图表渲染
+    "openpyxl>=3.1.5",
+    "python-pptx>=1.0.2",
+    "matplotlib>=3.11.2",
     "pillow>=12.0.0",
 ]
 

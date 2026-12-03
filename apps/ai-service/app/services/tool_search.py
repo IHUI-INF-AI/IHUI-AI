@@ -50,15 +50,26 @@ DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "ask_user_question",
 )
 
+# 自动档阈值（2026-12-03 立）：可见工具超过 40 枚才切检索装载。
+# 依据：现读 159 枚全量 51,586 tokens、deferral 后仍 42,634 tokens；
+# 小工具集（≤40）多一次检索跳转不划算，保持全量直给。
+AUTO_TOOL_SEARCH_MIN_TOOLS = 40
 
-def is_tool_search_enabled() -> bool:
-    """生产开关：默认 off，显式 on/1/true/yes 才启用。"""
-    return os.environ.get("TOOL_SEARCH_ENABLED", "off").strip().lower() in (
-        "on",
-        "1",
-        "true",
-        "yes",
-    )
+
+def is_tool_search_enabled(tool_count: int | None = None) -> bool:
+    """工具检索装载开关（env TOOL_SEARCH_ENABLED，默认 auto）。
+
+    auto（默认）→ 可见工具数 > AUTO_TOOL_SEARCH_MIN_TOOLS 时启用；≤40 保持全量直给。
+    显式 on/1/true/yes 强制启用，off/0/false/no 强制关闭，两者都压过 auto。
+    判不出工具数（None）时按本仓“判不了 ⇒ 全量可见”的失效方向返回 False，
+    绝不因为读不到计数就擅自收窄工具面。
+    """
+    raw = os.environ.get("TOOL_SEARCH_ENABLED", "auto").strip().lower()
+    if raw in ("on", "1", "true", "yes"):
+        return True
+    if raw in ("off", "0", "false", "no"):
+        return False
+    return tool_count is not None and tool_count > AUTO_TOOL_SEARCH_MIN_TOOLS
 
 
 def is_tool_search_embedding_enabled() -> bool:

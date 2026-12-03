@@ -82,15 +82,20 @@ from ..services.capability_gate import (
     tools_revision,
 )
 from ..services.mcp_server import _PROMPTS, _RESOURCES, _TOOLS, MCPResource, mcp_server
+from ..services.tool_schema import TOOL_OUTPUT_SCHEMAS
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# 本层真实实现的协议版本集合(2025-03-26 引入 streamable HTTP;2025-06-18 是当前上限)。
-# 不虚报:2025-11-25 起的 per-request 信封 / structuredContent 强绑定 / subscriptions/listen
-# 由 mcp_export(官方 SDK transport)承载,本手写带内层不声明、不协商。
-SUPPORTED_PROTOCOL_VERSIONS: Final[tuple[str, ...]] = ("2025-03-26", "2025-06-18")
+# 本层真实实现的协议版本集合:2025-03-26 引入 streamable HTTP;2025-06-18
+# 是旧握手上限;2026-07-28 是无状态核心(server/discover + 无会话 + structuredContent)。
+# 只声明真做到的:Tasks/MRTR/subscriptions 不在本层能力里,故不出现在 capabilities。
+SUPPORTED_PROTOCOL_VERSIONS: Final[tuple[str, ...]] = (
+    "2025-03-26",
+    "2025-06-18",
+    "2026-07-28",
+)
 MCP_PROTOCOL_VERSION: Final = SUPPORTED_PROTOCOL_VERSIONS[-1]
 SERVER_NAME: Final = "ihui-ai-ai-service"
 # 版本单一源头 = app/__init__.py 的 __version__(app/services/mcp_export.py 早已这么取);
@@ -192,6 +197,21 @@ def _handle_initialize(params: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _handle_server_discover() -> dict[str, Any]:
+    """MCP 2026-07-28 无状态核心:客户端无需 initialize/会话即可发现服务。
+
+    与 initialize 共用同一份能力声明与 serverInfo，避免两条发现面各报一套。
+    未实现的 Tasks/MRTR/subscriptions 不在这里虚报。
+    """
+    return {
+        "protocolVersion": MCP_PROTOCOL_VERSION,
+        "supportedProtocolVersions": list(SUPPORTED_PROTOCOL_VERSIONS),
+        "capabilities": server_capabilities(),
+        "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+        "instructions": SERVER_INSTRUCTIONS,
+    }
+
+
 # ---------------------------------------------------------------------------
 # 2. 视图(工具 / 资源):与裁决同源
 # ---------------------------------------------------------------------------
@@ -211,6 +231,9 @@ def tool_view_for_principal(principal: Principal | None) -> list[dict[str, Any]]
         hints = annotation_hints_for_tool(t.name)
         if hints is not None:
             entry["annotations"] = hints.as_wire()
+        output_schema = TOOL_OUTPUT_SCHEMAS.get(t.name)
+        if output_schema is not None:
+            entry["outputSchema"] = output_schema
         view.append(entry)
     return view
 
@@ -359,10 +382,14 @@ async def _handle_tools_call(params: dict[str, Any], *, principal: Principal) ->
         release()
     is_error = bool(result.get("ok") is False or result.get("error"))
     text = json.dumps(result, ensure_ascii=False, default=str)
-    return {
+    payload: dict[str, Any] = {
         "content": [{"type": "text", "text": text}],
         "isError": is_error,
     }
+    # 2026-07-28:结构化结果与 outputSchema 配套；非对象结果不硬塞。
+    if isinstance(result, dict):
+        payload["structuredContent"] = result
+    return payload
 
 
 # ---------------------------------------------------------------------------
@@ -392,6 +419,7 @@ async def _handle_notification(method: str) -> dict[str, Any]:
 _HANDLED_METHODS: Final[frozenset[str]] = frozenset(
     {
         "initialize",
+        "server/discover",
         "tools/list",
         "tools/call",
         "ping",
@@ -437,6 +465,8 @@ async def _dispatch_message(payload: dict[str, Any], principal: Principal) -> tu
     try:
         if method == "initialize":
             result: Any = _handle_initialize(params)
+        elif method == "server/discover":
+            result = _handle_server_discover()
         elif method == "ping":
             result = {}
         elif method == "tools/list":

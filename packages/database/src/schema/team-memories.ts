@@ -20,7 +20,7 @@
 import { pgTable, uuid, varchar, text, timestamp, index } from 'drizzle-orm/pg-core'
 
 /** 记忆类型枚举 */
-export const TEAM_MEMORY_KINDS = ['decision', 'convention', 'pitfall', 'fingerprint'] as const
+export const TEAM_MEMORY_KINDS = ['decision', 'convention', 'pitfall', 'fingerprint', 'fact'] as const
 export type TeamMemoryKind = (typeof TEAM_MEMORY_KINDS)[number]
 
 export const teamMemories = pgTable(
@@ -29,7 +29,7 @@ export const teamMemories = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     /** 隔离维度:teamId 或 workspaceKey(同一 scope 内成员共享) */
     scopeId: varchar('scope_id', { length: 128 }).notNull(),
-    /** 记忆类型:decision | convention | pitfall | fingerprint */
+    /** 记忆类型:decision | convention | pitfall | fingerprint | fact */
     kind: varchar('kind', { length: 20 }).notNull(),
     title: varchar('title', { length: 300 }).notNull(),
     content: text('content').notNull(),

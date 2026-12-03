@@ -35,11 +35,24 @@ function loadEnv(p) {
   );
 }
 const env = loadEnv(ENV_FILE);
-const KEY = env.OPENROUTER_API_KEY;
-const BASE = (env.OPENROUTER_API_BASE || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
+// 进程环境优先于 .env：CI/本地换供应商（OpenRouter / NVIDIA / 中转）时不改生产 .env。
+const KEY = process.env.OPENROUTER_API_KEY || env.OPENROUTER_API_KEY;
+const BASE = (
+  process.env.OPENROUTER_API_BASE || env.OPENROUTER_API_BASE || 'https://openrouter.ai/api/v1'
+).replace(/\/$/, '');
 const MODEL = process.env.BFCL_MODEL || 'baidu/ernie-5.5-flash-preview:free';
 const LIMIT = Number(process.env.BFCL_LIMIT || 20);
 const CONC = Number(process.env.BFCL_CONC || 2);
+// 免费档常有硬性 RPM 限制：串行 + 最小间隔，避免 4 次退避后仍被 429 打成 ERR。
+const MIN_INTERVAL = Number(process.env.BFCL_MIN_INTERVAL_MS || 0);
+let nextSlotAt = 0;
+async function throttle() {
+  if (!MIN_INTERVAL) return;
+  const now = Date.now();
+  const wait = Math.max(0, nextSlotAt - now);
+  nextSlotAt = Math.max(now, nextSlotAt) + MIN_INTERVAL;
+  if (wait) await new Promise((res) => setTimeout(res, wait));
+}
 
 const GH = 'https://raw.githubusercontent.com/ShishirPatil/gorilla/main/berkeley-function-call-leaderboard/bfcl_eval/data';
 const DOCS = ['gorilla_file_system', 'math_api', 'message_api', 'posting_api', 'ticket_api', 'trading_bot', 'travel_booking', 'vehicle_control'];
@@ -130,17 +143,70 @@ function roundMatch(calls, truth) {
   return left.length === 0;
 }
 
+const USE_STREAM = process.env.BFCL_STREAM === '1'
+
+/** 把 OpenAI SSE 帧聚合成一个 chat.completion（账号池非流式入口会丢 tool_calls，必须走流式）。 */
+function aggregateSse(text) {
+  let content = ''
+  let reasoning = ''
+  let finishReason = null
+  let usage = null
+  let model = MODEL
+  const calls = new Map()
+  for (const line of text.split('\n')) {
+    const s = line.trim()
+    if (!s.startsWith('data:')) continue
+    const payload = s.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    let chunk
+    try { chunk = JSON.parse(payload) } catch { continue }
+    if (chunk.model) model = chunk.model
+    if (chunk.usage) usage = chunk.usage
+    const choice = chunk.choices?.[0]
+    if (!choice) continue
+    if (choice.finish_reason) finishReason = choice.finish_reason
+    const delta = choice.delta || choice.message || {}
+    if (typeof delta.content === 'string') content += delta.content
+    if (typeof delta.reasoning_content === 'string') reasoning += delta.reasoning_content
+    for (let i = 0; i < (delta.tool_calls || []).length; i += 1) {
+      const tc = delta.tool_calls[i] || {}
+      const idx = typeof tc.index === 'number' ? tc.index : i
+      const slot = calls.get(idx) || { id: '', type: 'function', name: '', args: '' }
+      if (tc.id) slot.id = tc.id
+      if (tc.type) slot.type = tc.type
+      if (tc.function?.name) slot.name = tc.function.name
+      if (typeof tc.function?.arguments === 'string') slot.args += tc.function.arguments
+      calls.set(idx, slot)
+    }
+  }
+  const message = { role: 'assistant', content }
+  if (reasoning) message.reasoning_content = reasoning
+  if (calls.size) {
+    message.tool_calls = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => ({
+      id: s.id || 'call_0', type: s.type || 'function',
+      function: { name: s.name, arguments: s.args },
+    }))
+  }
+  return { model, choices: [{ index: 0, message, finish_reason: finishReason || 'stop' }], usage }
+}
+
 async function chat(messages, tools) {
-  const body = { model: MODEL, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: 1024 };
+  const body = { model: MODEL, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: 1024 }
+  if (USE_STREAM) body.stream = true
   for (let attempt = 0; attempt < 4; attempt += 1) {
+    await throttle();
     const r = await fetch(`${BASE}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
       body: JSON.stringify(body),
       // 没有超时的 fetch 一旦连接挂住就永不返回，整批会被一条卡死。
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(120000),
     });
-    if (r.ok) return await r.json();
+    if (r.ok) {
+      const text = await r.text()
+      if (USE_STREAM) return aggregateSse(text)
+      return JSON.parse(text)
+    }
     if (r.status === 429 || r.status >= 500) {
       await new Promise((res) => setTimeout(res, Math.min(20000, 2000 * 2 ** attempt)));
       continue;
@@ -150,7 +216,36 @@ async function chat(messages, tools) {
   throw new Error('rate-limited after 4 attempts');
 }
 
-const safeParse = (s) => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
+const safeParse = (s) => { try { return JSON.parse(s || '{}') } catch { return {} } };
+
+// 状态机（2026-12-03）：工具返回真实输出，并按回合结束后的文件系统状态评分。
+// 这是把“调用集合字符串相等”升级成“状态执行校验”的最小实现。
+import { applyCall, cloneState, createState, statesEqual } from './lib/gorilla-fs.mjs'
+
+// ground_truth 是 Python 调用串：既有 cd(folder='workspace')，也有 sort('a.pdf') 这种位置参数。
+const POSITIONAL = {
+  cd: ['folder'], mkdir: ['dir_name'], touch: ['file_name'], mv: ['source', 'destination'],
+  cp: ['source', 'destination'], rm: ['file_name'], cat: ['file_name'], echo: ['content', 'file_name'],
+  grep: ['file_name', 'pattern'], sort: ['file_name'], tail: ['file_name', 'lines'],
+  diff: ['file_name1', 'file_name2'], find: ['name'], pwd: [], ls: ['a'],
+}
+function parseGtCall(call) {
+  const m = String(call).match(/^([A-Za-z0-9_]+)\((.*)\)$/s)
+  if (!m) return null
+  const [, name, raw] = m
+  const body = raw.trim()
+  if (!body) return { name, args: {} }
+  if (body.includes('=')) {
+    return { name, args: safeParse(`{${body.replace(/'/g, '"')}}`) }
+  }
+  const values = [...body.matchAll(/'([^']*)'|"([^"]*)"|([^,]+)/g)]
+    .map((x) => (x[1] ?? x[2] ?? x[3] ?? '').trim())
+    .filter((x) => x !== '')
+  const keys = POSITIONAL[name] ?? []
+  const args = {}
+  values.forEach((v, i) => { if (keys[i]) args[keys[i]] = v })
+  return { name, args }
+}
 
 await ensureData();
 
@@ -170,6 +265,9 @@ async function worker() {
     const messages = [];
     const tools = toolsOf(item.involved_classes);
     const rounds = [];
+    const baseState = createState(item.initial_config);
+    const actualState = cloneState(baseState);
+    const expectedState = cloneState(baseState);
     let passed = 0;
     try {
       for (let t = 0; t < item.question.length; t += 1) {
@@ -177,9 +275,22 @@ async function worker() {
         const resp = await chat(messages, tools);
         const msgOut = resp.choices?.[0]?.message ?? {};
         const rawCalls = (msgOut.tool_calls || []).map((tc) => ({ name: tc.function?.name ?? '', args: safeParse(tc.function?.arguments) }));
-        const ok = gt?.[t] ? roundMatch(rawCalls, gt[t]) : false;
+        // 期望状态：把官方 ground_truth 依次应用；实际状态：把模型调用依次应用。
+        for (const call of gt?.[t] ?? []) {
+          const parsed = parseGtCall(call);
+          if (parsed) applyCall(expectedState, parsed.name, parsed.args);
+        }
+        const toolOutputs = [];
+        for (const call of rawCalls) {
+          const result = applyCall(actualState, call.name, call.args);
+          toolOutputs.push(result.output);
+        }
+        const callsOk = gt?.[t] ? roundMatch(rawCalls, gt[t]) : false;
+        const stateOk = statesEqual(actualState, expectedState);
+        // 防“空调用也满分”：有标准答案的回合，模型一个工具都没调不能算状态通过。
+        const ok = stateOk && (rawCalls.length > 0 || (gt?.[t] ?? []).length === 0);
         if (ok) passed += 1;
-        rounds.push({ turn: t, ok, calls: rawCalls, truth: gt?.[t] ?? [] });
+        rounds.push({ turn: t, ok, stateOk, callsOk, calls: rawCalls, truth: gt?.[t] ?? [] });
         messages.push({
           role: 'assistant', content: msgOut.content ?? '',
           tool_calls: (msgOut.tool_calls || []).map((tc, i) => ({
@@ -187,7 +298,10 @@ async function worker() {
             function: { name: tc.function?.name ?? '', arguments: tc.function?.arguments ?? '{}' },
           })),
         });
-        for (const tc of msgOut.tool_calls || []) messages.push({ role: 'tool', tool_call_id: tc.id ?? `c${t}_0`, content: 'ok' });
+        for (let i = 0; i < (msgOut.tool_calls || []).length; i += 1) {
+          const tc = msgOut.tool_calls[i];
+          messages.push({ role: 'tool', tool_call_id: tc.id ?? `c${t}_${i}`, content: toolOutputs[i] ?? 'ok' });
+        }
       }
     } catch (e) {
       rounds.push({ turn: rounds.length, ok: false, error: String(e && e.message).slice(0, 160) });
@@ -210,7 +324,7 @@ const fullPass = results.filter((r) => r.passed === r.turns && r.turns > 0).leng
 const out = {
   bench: 'bfcl-multi-turn-base',
   model: MODEL,
-  scope: '轮级 tool_calls 集合与官方 ground_truth 相等；不含官方状态执行校验',
+  scope: '回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用',
   startedAt: new Date().toISOString(),
   elapsedMs,
   items: results.length,

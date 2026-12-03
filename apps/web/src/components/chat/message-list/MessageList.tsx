@@ -90,10 +90,10 @@ interface MessageListProps {
   isLoading?: boolean
   emptyTitle: string
   emptyHint: string
+  /** 空态附加内容(总管等宿主追加开屏提示;不改变空态主体与交互模板)。 */
+  emptyExtra?: React.ReactNode
   /** 深链锚点失败时用 anchor-unresolved:空态不渲染「开始新任务」模板。 */
   emptyKind?: 'welcome' | 'anchor-unresolved'
-  /** 宿主自定义空态附加区(总管开屏提示等),透传给 EmptyState。 */
-  emptyExtra?: React.ReactNode
   assistantLabel: string
   loadingLabel?: string
   onTemplateSelect?: (content: string) => void
@@ -146,8 +146,8 @@ export function MessageList({
   isLoading,
   emptyTitle,
   emptyHint,
-  emptyKind = 'welcome',
   emptyExtra,
+  emptyKind = 'welcome',
   assistantLabel,
   loadingLabel,
   onTemplateSelect,
@@ -726,7 +726,7 @@ export function MessageList({
         loadingLabel={loadingLabel}
         emptyTitle={emptyTitle}
         emptyHint={emptyHint}
-        emptyExtra={emptyExtra}
+        extra={emptyExtra}
         onTemplateSelect={emptyKind === 'anchor-unresolved' ? undefined : onTemplateSelect}
         brandSlogan={emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined}
         t={t}

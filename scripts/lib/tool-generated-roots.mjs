@@ -65,6 +65,8 @@ export function loadToolGeneratedEntries(repoRoot) {
     }
     if (typeof e?.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.expires))
       problems.push(`${where}:expires 必须写成 YYYY-MM-DD(§0.7:豁免会到期)`)
+    if (e?.include !== undefined && (!Array.isArray(e.include) || e.include.length === 0 || e.include.some((x) => typeof x !== 'string' || !x)))
+      problems.push(`${where}:include 若提供必须是非空字符串数组(精确到文件,用于目录内单文件生成物)`)
     if (!Array.isArray(e?.evidence) || e.evidence.length === 0)
       problems.push(`${where}:evidence 至少一条(能在被审面核验的内容锚点:文件 + 须含文本)`)
     if (typeof e?.reason !== 'string' || e.reason.trim().length < 12)
@@ -91,7 +93,12 @@ export function judgeToolGenerated({ rel, text, entries, today }) {
   const norm = String(rel ?? '')
     .split(path.sep)
     .join('/')
-  const hit = (entries ?? []).find((e) => norm.startsWith(e.root))
+  const hit = (entries ?? []).find((e) => {
+    if (!norm.startsWith(e.root)) return false
+    // 目录 root 下可能只有个别文件是生成物；登记 include 时只豁免列出的精确文件，
+    // 其余同目录手写源码照旧进覆盖面（避免把整目录 560 份人类源码当成“前提失效”）。
+    return Array.isArray(e.include) ? e.include.includes(norm) : true
+  })
   if (!hit) return { exempt: false, why: null, entryId: null, state: 'not-registered' }
   const day =
     typeof today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(today)

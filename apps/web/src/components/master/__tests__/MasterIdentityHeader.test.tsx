@@ -12,7 +12,14 @@ afterEach(cleanup)
 function renderHeader(overrides: Partial<Parameters<typeof MasterIdentityHeader>[0]> = {}) {
   const onRename = vi.fn().mockResolvedValue(undefined)
   const onReset = vi.fn().mockResolvedValue(undefined)
-  render(<MasterIdentityHeader name="总管" onRename={onRename} onReset={onReset} {...overrides} />)
+  render(
+    <MasterIdentityHeader
+      name="总管"
+      onRename={onRename}
+      onReset={onReset}
+      {...overrides}
+    />,
+  )
   return { onRename, onReset }
 }
 

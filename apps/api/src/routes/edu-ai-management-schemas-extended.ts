@@ -32,6 +32,19 @@ import { EDU_REMINDER_CHANNELS } from '../services/edu-ledger.js'
 
 import { emptyToUndefined } from '../utils/response.js'
 
+/**
+ * 教育财务金额入参：单位元、最多两位小数，上限对齐数据库 numeric(12,2)。
+ * 2026-12-01 起学费标准、报名应收、缴费、退费、账期全部走同一把尺；
+ * 不再用 `.int()` 把 1112.50 这类真实学费挡在接口外。
+ */
+const moneyAmountSchema = z
+  .number()
+  .min(0)
+  .max(9_999_999_999.99)
+  .refine((v) => Number.isFinite(v) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+    message: '金额最多两位小数',
+  })
+
 // 12. 考试成绩管理 (edu_exam_score)
 // =============================================================================
 
@@ -257,7 +270,7 @@ export const createEnrollmentSchema = z.object({
   classId: z.string().uuid(),
   termId: z.string().uuid(),
   enrollDate: z.string().min(1),
-  totalFee: z.number().int().min(0),
+  totalFee: moneyAmountSchema,
   operatorId: z.string().uuid().optional(),
 })
 
@@ -282,7 +295,7 @@ export const createTuitionFeeSchema = z.object({
   classId: z.string().uuid(),
   termId: z.string().uuid(),
   feeName: z.string().min(1).max(100),
-  amount: z.number().int().min(0),
+  amount: moneyAmountSchema,
   billingCycle: z.string().max(30).optional(),
   effectiveDate: z.string().min(1),
 })
@@ -312,7 +325,7 @@ export const createPaymentRecordSchema = z.object({
   studentId: z.string().uuid().optional(),
   classId: z.string().uuid().optional(),
   feeId: z.string().uuid().optional(),
-  amount: z.number().int().min(0),
+  amount: moneyAmountSchema,
   paymentDate: z.string().min(1),
   paymentMethod: z.string().min(1).max(30),
   status: z.string().max(20).optional(),
@@ -404,7 +417,7 @@ export const createRefundRecordSchema = z.object({
   studentId: z.string().uuid(),
   classId: z.string().uuid(),
   paymentId: z.string().uuid().optional(),
-  amount: z.number().int().min(0),
+  amount: moneyAmountSchema,
   refundDate: z.string().min(1),
   refundMethod: z.string().max(30).optional(),
   reason: z.string().min(1),

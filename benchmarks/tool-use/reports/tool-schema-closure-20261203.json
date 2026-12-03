@@ -1,0 +1,1635 @@
+{
+  "bench": "tool-schema-closure",
+  "measured_at": "2026-12-03",
+  "scope": "app.routers.agents._build_loop_v2_tools 真实装配面（AGENT_SUPERTOOL_ENABLED 默认，user_role=0，TOOL_SEARCH_ENABLED 未设置=auto，TOOL_DEFERRAL 未设置=on）",
+  "before": {
+    "total": 159,
+    "strict_compatible": 12,
+    "strict_ratio": 0.0755,
+    "additional_properties_false": 91
+  },
+  "after": {
+    "total": 159,
+    "strict_compatible": 109,
+    "strict_ratio": 0.8583,
+    "additional_properties_false": 157,
+    "closed_added": 66,
+    "resident_tools": 22,
+    "resident_tokens": 4957,
+    "resident_strict": 4,
+    "strict_scope_total": 127,
+    "output_schema_tools": 15
+  },
+  "reduction": {
+    "resident_tokens_vs_prev_autoload": 0.0948,
+    "resident_tokens_vs_full": 0.9039,
+    "strict_gain": 97
+  },
+  "mechanism": [
+    "递归给“声明了 properties 的对象”补 additionalProperties:false；没有 properties 的自由键值 map 保持原样（run_command.env 这类合法动态键不被关死）。",
+    "只在模型装配面做（全量面、常驻面、tool_search 反查面、超级工具池同一变换），不改注册表，执行期仍按原 schema 校验。",
+    "显式 additionalProperties:true 尊重原意；返回深拷贝，幂等，不回写入参。"
+  ],
+  "evidence": [
+    "apps/ai-service/tests/test_tool_schema_close.py（14 用例）",
+    "apps/ai-service/tests/test_tool_argument_coercion.py（8 用例）",
+    "工具面与 MCP 相关 11 文件 654 passed（串行 -n 0）",
+    "glm-5.4 strict 探针：200 + read_file + offset=0/limit=null，2.6s"
+  ],
+  "rollback": [
+    "TOOL_SEARCH_ENABLED=off 回到全量直给；闭包硬化为纯函数，回滚只需撤掉装配面 _closed_tool_parameters 包装。"
+  ],
+  "tools": [
+    {
+      "name": "search_codebase",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "list_symbol_definitions",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "list_project_rules",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "read_project_rule",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "find_import_edges",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "index_codebase",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "auto_rebuild_codebase",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "knowledge_lookup",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "context_recall",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "request_business_form",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "read_file",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "read_image",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "read_tool_output",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "list_files",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "render_repo_tree",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "apply_patch_set",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "write_file",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "file_edit",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "resolve_conflict",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "sandbox_session",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "terminal",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "run_command",
+      "has_properties": true,
+      "prop_count": 9,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "web_search",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "image_search",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "search_web",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "analyze_code",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "generate_test",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "file_search",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "git_operations",
+      "has_properties": true,
+      "prop_count": 17,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "db_query",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "browser_screenshot",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_click_element",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_type_text",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_scroll",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_extract_dom",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_navigate",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_wait_for_element",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_get_attribute",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_hover",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_select_option",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_switch_tab",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_close_tab",
+      "has_properties": false,
+      "prop_count": 0,
+      "ap_before": null,
+      "ap_after": null,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "desktop_browser",
+      "has_properties": true,
+      "prop_count": 13,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_console_messages",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_network_requests",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "get_diagnostics",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "computer_screenshot_screen",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_mouse_move",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_mouse_click",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_keyboard_type",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_mouse_scroll",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_keyboard_press",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "computer_keyboard_hotkey",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "computer_active_window",
+      "has_properties": false,
+      "prop_count": 0,
+      "ap_before": null,
+      "ap_after": null,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_clipboard_get",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "computer_clipboard_set",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "configure_automation_task",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "screenshot_url",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "vision_analyze",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "orchestrate_agents",
+      "has_properties": true,
+      "prop_count": 19,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "subagent_job",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "team_task",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "session_search",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "fetch_url",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "image_generation",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "image_edit",
+      "has_properties": true,
+      "prop_count": 10,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "video_generation",
+      "has_properties": true,
+      "prop_count": 16,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "music_generation",
+      "has_properties": true,
+      "prop_count": 12,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "voice_tts",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "audio_transcription",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "review_pr",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "summarize_artifacts",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "present_files",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "schedule_task",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "list_scheduled_tasks",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "cancel_scheduled_task",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "schedule_wakeup",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "proactive_suggestion",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "generate_chart",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "generate_report",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "generate_content",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "precheck_content",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "list_publish_accounts",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "search_knowledge",
+      "has_properties": true,
+      "prop_count": 8,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "ai_tutor",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "publish_preflight",
+      "has_properties": true,
+      "prop_count": 14,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "create_publish_draft",
+      "has_properties": true,
+      "prop_count": 15,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "prepare_publish_draft",
+      "has_properties": true,
+      "prop_count": 10,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "update_publish_draft",
+      "has_properties": true,
+      "prop_count": 15,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "get_publish_acceptance",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "get_publish_stats",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "list_publish_tasks",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "get_publish_task",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "create_artifact",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "create_automation",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "ai_bookkeeping",
+      "has_properties": true,
+      "prop_count": 8,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "ai_tax_filing",
+      "has_properties": true,
+      "prop_count": 26,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "ai_payroll_handoff",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "hr_my_payroll",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "hr_my_payroll_periods",
+      "has_properties": false,
+      "prop_count": 0,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "hr_my_attendance",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "hr_my_leaves",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "hr_payroll_calc",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "hr_insurance_readiness",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "finance_ledger_ops",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "finance_tax_ops",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "hr_lifecycle_ops",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "hr_payout_ops",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "hr_gap_ops",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "ai_reimbursement",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "social_insurance_calc",
+      "has_properties": true,
+      "prop_count": 8,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "special_deduction_calc",
+      "has_properties": true,
+      "prop_count": 8,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "parse_document",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "sheet_formula_eval",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "sheet_formula_validate",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "init_agents_md",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "extract_document_assets",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "document_tables",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "fetch_readable",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "map_site",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "crawl_site",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "extract_web",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "get_tool_schema",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": null,
+      "ap_after": false,
+      "closed_added": true,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "run_in_background",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "bg_task_status",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "browser_selfcheck_screenshot",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "browser_selfcheck",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_students",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_arrears",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_fee_reminders",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_payment_records",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_payment_summary",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_refunds",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_list_tuition_fees",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_my_bills",
+      "has_properties": false,
+      "prop_count": 0,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "edu_send_fee_reminder",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_send_fee_reminder_batch",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_create_payment_record",
+      "has_properties": true,
+      "prop_count": 9,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_create_refund",
+      "has_properties": true,
+      "prop_count": 7,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_approve_refund",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "edu_reject_refund",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "workflow_trigger",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "workflow_resume",
+      "has_properties": true,
+      "prop_count": 2,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "workflow_instance_status",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "investigate_codebase",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "send_team_message",
+      "has_properties": true,
+      "prop_count": 11,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "read_team_inbox",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "send_to_session",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "notebook_edit",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "advisor_consult",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "run_workflow",
+      "has_properties": true,
+      "prop_count": 5,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "workbook_open",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "workbook_read_range",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "workbook_write_cells",
+      "has_properties": true,
+      "prop_count": 4,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "workbook_close",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "skill",
+      "has_properties": true,
+      "prop_count": 3,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "todo_write",
+      "has_properties": true,
+      "prop_count": 1,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    },
+    {
+      "name": "todo_read",
+      "has_properties": false,
+      "prop_count": 0,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": false,
+      "strict": false
+    },
+    {
+      "name": "ask_user_question",
+      "has_properties": true,
+      "prop_count": 6,
+      "ap_before": false,
+      "ap_after": false,
+      "closed_added": false,
+      "all_required": true,
+      "strict": true
+    }
+  ],
+  "note": "after 字段按 2026-12-03 strict/输出契约第二刀回填；tools 数组的 strict 标记按 127 枚可测工具现算，未在 dump 内的工具保留旧值。 输出契约已从 5 枚扩到 15 枚核心工具。"
+}

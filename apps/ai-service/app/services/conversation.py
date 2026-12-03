@@ -397,6 +397,7 @@ async def _execute_tool_call(
     args: dict[str, Any],
     user_id: str | None = None,
     session_id: str | None = None,
+    user_role: int = 0,
 ) -> tuple[dict[str, Any], float]:
     """执行单个工具调用,返回 (result, duration_ms)。
 
@@ -411,7 +412,11 @@ async def _execute_tool_call(
         t1 = time.monotonic()
         try:
             result = await mcp_server.call_tool(
-                tool_name, args, user_id=user_id, session_id=session_id
+                tool_name,
+                args,
+                user_id=user_id,
+                session_id=session_id,
+                user_role=user_role,
             )
         except Exception as e:
             result = {"ok": False, "error": f"工具 {tool_name} 执行失败: {e}"}
@@ -557,6 +562,74 @@ class ConversationResult:
     trace: list[dict[str, Any]] = field(default_factory=list)
 
 
+def _safe_tool_payload(value: Any, *, max_chars: int = 4000) -> Any:
+    """工具参数/结果落历史前做一次可序列化快照。
+
+    master 四件套的结果都是普通 dict；这里仍兜一层，避免第三方工具把 Path/异常对象
+    写进 Redis 后，历史接口 JSON 序列化直接 500。超长文本截断，防止单条消息把会话撑爆。
+
+    2026-11-30 修：原实现只做了「能否 json.dumps」判断，可序列化的大结果原样入库，
+    注释里的「超长文本截断」实际从未发生。历史接口会把整份 metadata 回放给浏览器，
+    单条 registry/list 结果就足以把一次刷新放大到数 MB。现在按字符预算递归裁剪字符串、
+    列表和字典；仍超预算时退化为带原文长度的预览对象，保证历史接口体积可控。
+    """
+    try:
+        raw = json.dumps(value, ensure_ascii=False)
+    except (TypeError, ValueError):
+        raw = str(value)
+        value = {"text": raw}
+
+    if len(raw) <= max_chars:
+        return value
+
+    string_budget = max(64, max_chars // 8)
+
+    def _clip(node: Any, depth: int = 0) -> Any:
+        if depth > 6:
+            return "…[层级过深已截断]"
+        if isinstance(node, str):
+            return node if len(node) <= string_budget else node[:string_budget] + "…[截断]"
+        if isinstance(node, list):
+            kept = [_clip(item, depth + 1) for item in node[:10]]
+            if len(node) > 10:
+                kept.append(f"…[其余 {len(node) - 10} 项已截断]")
+            return kept
+        if isinstance(node, dict):
+            return {str(key): _clip(item, depth + 1) for key, item in node.items()}
+        return node
+
+    clipped = _clip(value)
+    text = json.dumps(clipped, ensure_ascii=False, default=str)
+    if len(text) <= max_chars:
+        return clipped
+    return {
+        "_truncated": True,
+        "_original_chars": len(raw),
+        "text": text[:max_chars],
+    }
+
+
+def _tool_calls_metadata(tool_calls: list[ToolCallRecord]) -> dict[str, Any] | None:
+    """把本轮真实工具调用压成 assistant 消息 metadata，供刷新后回放工具卡。
+
+    只留 UI 需要的五字段；最多 8 条（与文本桥单轮上限一致），不把内部 trace 写进历史。
+    """
+    if not tool_calls:
+        return None
+    return {
+        "tool_calls": [
+            {
+                "tool": record.tool,
+                "arguments": _safe_tool_payload(record.arguments),
+                "result": _safe_tool_payload(record.result),
+                "ok": bool(record.ok),
+                "duration_ms": float(record.duration_ms or 0.0),
+            }
+            for record in tool_calls[:8]
+        ]
+    }
+
+
 # ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
@@ -661,6 +734,8 @@ class ConversationService:
         allowed_tools: list[str] | None = None,
         max_iterations: int = 3,
         user_id: str | None = None,
+        user_role: int = 0,
+        system_prompt: str | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -670,6 +745,7 @@ class ConversationService:
             model: 模型名称(空用默认)。
             allowed_tools: 允许的工具列表(空则尝试自动选择)。
             max_iterations: tool loop 最大迭代次数。
+            system_prompt: 额外人格提示词（总管端点用；普通对话为空，不改变既有行为）。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -818,6 +894,10 @@ class ConversationService:
             # 4. 加载历史上下文
             history = await memory_store.get(sid, limit=20, user_id=memory_user_id)
             messages: list[dict[str, Any]] = []
+            # 人格提示词必须排在工具规范/画像之前：它是“谁在说话”，后者是“怎么说”。
+            # 空串/纯空白不注入，避免普通聊天多一条空 system 打乱缓存前缀。
+            if system_prompt and system_prompt.strip():
+                messages.append({"role": "system", "content": system_prompt.strip()})
             # 工具结果诚实报告指令:防止 LLM 在 tool 失败时幻觉"已完成"
             if tools:
                 guidance = (
@@ -1000,7 +1080,11 @@ class ConversationService:
                     outcomes = await asyncio.gather(
                         *(
                             _execute_tool_call(
-                                name, args, user_id=user_id, session_id=sid
+                                name,
+                                args,
+                                user_id=user_id,
+                                session_id=sid,
+                                user_role=user_role,
                             )
                             for _, name, args in batch
                         ),
@@ -1161,7 +1245,13 @@ class ConversationService:
             # 支路用中断标注补一条形状不同的记录 —— 把完整回答标成中断是新的事实错误。
             assistant_written = True
             try:
-                await memory_store.add(sid, "assistant", final_response, user_id=memory_user_id)
+                await memory_store.add(
+                    sid,
+                    "assistant",
+                    final_response,
+                    metadata=_tool_calls_metadata(tool_calls),
+                    user_id=memory_user_id,
+                )
             except Exception as e:
                 logger.warning("memory_store.add assistant 响应失败: %s", e)
             # 6.1 媒体产物记忆延续(2026-09-09 全模态深度适配):
@@ -1477,6 +1567,7 @@ class ConversationService:
                     "arguments": tc.arguments,
                     "ok": tc.ok,
                     "duration_ms": tc.duration_ms,
+                    "result": _safe_tool_payload(tc.result),
                     "result_preview": str(tc.result)[:300],
                 }
                 for tc in result.tool_calls

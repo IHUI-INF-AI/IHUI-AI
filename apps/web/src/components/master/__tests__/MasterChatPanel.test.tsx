@@ -49,7 +49,8 @@ vi.mock('@/components/chat/message-input', async () => {
         React.createElement('textarea', {
           placeholder,
           value,
-          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setValue(event.target.value),
+          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setValue(event.target.value),
         }),
         isStreaming
           ? React.createElement(
@@ -88,10 +89,10 @@ const sharedMessages = JSON.parse(
 ) as Record<string, unknown>
 // 运行时 I18nProvider 是 shared + web 深合并；测试如果只塞 web，taskStatus 等
 // 真实存在的键会被误报成 MISSING_MESSAGE，掩盖真正要防的裸键回归。
-const messages = mergeMessages(sharedMessages as never, webMessages as never) as unknown as Record<
-  string,
-  unknown
->
+const messages = mergeMessages(
+  sharedMessages as never,
+  webMessages as never,
+) as unknown as Record<string, unknown>
 
 import { MasterChatPanel } from '../MasterChatPanel'
 
@@ -196,9 +197,9 @@ describe('MasterChatPanel', () => {
 
     await screen.findByText('健康检查完成')
     expect(screen.getByText('查一下健康')).toBeTruthy()
-    expect(
-      calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1')),
-    ).toBe(true)
+    expect(calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1'))).toBe(
+      true,
+    )
   })
 
   it('失败时显示错误码，不伪造成功', async () => {

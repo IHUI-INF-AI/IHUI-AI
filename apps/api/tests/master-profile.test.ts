@@ -65,7 +65,9 @@ describe('master profile routes', () => {
       payload: { displayName: '小度' },
     })
     expect(put.statusCode).toBe(200)
-    expect(state.upsertCalls).toEqual([['u-master', 'master_profile', 'display_name', '小度']])
+    expect(state.upsertCalls).toEqual([
+      ['u-master', 'master_profile', 'display_name', '小度'],
+    ])
 
     const get = await server.inject({ method: 'GET', url: '/api/master/profile' })
     expect(get.json()).toMatchObject({ data: { displayName: '小度', isCustom: true } })

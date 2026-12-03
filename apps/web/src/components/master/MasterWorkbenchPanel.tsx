@@ -75,8 +75,12 @@ export function MasterWorkbenchPanel() {
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent">
       <header className="shrink-0 border-b border-[#f0ebe3] px-7 py-6">
-        <p className="text-[10px] font-medium tracking-[0.16em] text-[#a29a8e]">AI总管 · 今日</p>
-        <h2 className="mt-1 text-[22px] font-semibold leading-8 text-[#23211c]">今天要做什么</h2>
+        <p className="text-[10px] font-medium tracking-[0.16em] text-[#a29a8e]">
+          AI总管 · 今日
+        </p>
+        <h2 className="mt-1 text-[22px] font-semibold leading-8 text-[#23211c]">
+          今天要做什么
+        </h2>
         <p className="mt-1 text-[12px] text-[#8d8579]">
           从下面挑一件开始；也可以直接在左边跟总管说，让它安排。
         </p>
@@ -86,10 +90,7 @@ export function MasterWorkbenchPanel() {
         {queue && (
           <section className="pt-5" aria-labelledby="master-workbench-queue-title">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h3
-                id="master-workbench-queue-title"
-                className="text-[14px] font-semibold text-[#2c2823]"
-              >
+              <h3 id="master-workbench-queue-title" className="text-[14px] font-semibold text-[#2c2823]">
                 今日队列
               </h3>
               <span className="text-[11px] text-[#aaa298]">最近 30 天</span>
@@ -137,7 +138,7 @@ export function MasterWorkbenchPanel() {
                   key={service.id}
                   href={service.href}
                   aria-label={`${service.title}：${service.desc}`}
-                  className="group flex min-h-[136px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
+                  className="group flex min-h-[136px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-elevation-md"
                 >
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
                     <Icon className="h-4 w-4" aria-hidden />

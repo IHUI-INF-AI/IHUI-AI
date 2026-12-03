@@ -9646,7 +9646,14 @@
           "retry": "다시 시도",
           "inspect": "상세 보기"
         }
-      }
+      },
+      "catTaskMgmt": "작업 관리",
+      "toolCall": {
+        "catTaskMgmt": "작업 관리"
+      },
+      "toolSummaryDirectories": "대상 디렉터리",
+      "toolSummaryEdits": "편집 파일",
+      "toolSummaryTerminalCommands": "터미널 명령"
     },
     "permissionConfirm": {
       "allow": "허용",
@@ -10136,11 +10143,11 @@
       "maximize": "최대화",
       "restore": "복원",
       "expandWindow": "펼치기",
-      "checkpointChatTitle": "AI가 브라우저에서 확인을 기다리고 있습니다",
-      "checkpointChatBody": "「{label}」 단계를 처리해야 브라우저 작업이 계속됩니다.",
-      "checkpointChatAction": "처리하기",
-      "checkpointChatMore": "확인 대기 {count}건 더 있음",
-      "checkpointChatTimeout": "시간 초과 — 인수 진행 권장",
+      "checkpointChatTitle": "브라우저 작업 확인이 필요합니다",
+      "checkpointChatBody": "확인이 필요한 단계에서 멈췄습니다. 확인 후 계속 진행합니다.",
+      "checkpointChatAction": "확인하기",
+      "checkpointChatMore": "상세 보기",
+      "checkpointChatTimeout": "확인 대기 시간이 초과되어 이번 작업이 일시 중지되었습니다.",
       "expandTask": "작업 상세 열기",
       "collapseTask": "작업 상세 접기",
       "title": "화면 중 화면",
@@ -11042,7 +11049,8 @@
       "worlds": "월드",
       "agenttasks": "실행 작업",
       "unified": "작업 허브",
-      "atomicrollback": "전체 스택 롤백"
+      "atomicrollback": "전체 스택 롤백",
+      "masterConsole": "마스터 콘솔"
     },
     "agent": {
       "title": "Agent 에이전트",
@@ -11286,6 +11294,7 @@
       "tasks": "작업",
       "progress": "진행",
       "agents": "에이전트",
+      "masterConsole": "마스터 콘솔",
       "background": "백그라운드",
       "swarm": "스웜",
       "orchestration": "오케스트레이션",
@@ -12145,7 +12154,9 @@
       "unpin": "고정 해제",
       "bookmark": "북마크",
       "unbookmark": "북마크 해제",
-      "flagFailed": "저장 실패 표시"
+      "flagFailed": "저장 실패 표시",
+      "moreActions": "더 많은 작업",
+      "shareTurn": "대화 공유"
     },
     "messageDeleted": "메시지 삭제됨",
     "modeAlreadyActive": "현재 이미 {mode} 모드입니다",
@@ -15046,11 +15057,11 @@
   },
   "docs": {
     "repositoryFiles": {
-      "title": "저장소 파일",
       "description": "docs 저장소의 PDF, Office, 스프레드시트, 이미지, 오디오, 비디오 등 비 Markdown 파일을 원본 형식으로 미리보기",
+      "count": "총 {count}개",
+      "title": "저장소 파일",
       "loading": "불러오는 중...",
-      "preview": "미리보기",
-      "count": "총 {count}개"
+      "preview": "미리보기"
     },
     "projectFiles": {
       "aiHint": "이 파일을 AI에 직접 넘겨 전체 요약, 핵심 추출, 내용 질문을 할 수 있습니다.",
@@ -20749,6 +20760,7 @@
     "agentWorkbench": "에이전트 워크벤치",
     "agentCanvas": "에이전트 캔버스",
     "agents": "에이전트",
+    "masterConsole": "마스터 콘솔",
     "aiGeneration": "AI 생성",
     "aiGroupLabel": "AI 에이전트",
     "aiWorld": "AI 월드",
@@ -20904,6 +20916,7 @@
     "eduCourses": "강좌",
     "eduDashboard": "학습 허브",
     "eduEnrollmentMgr": "입학 관리",
+    "eduHistoryMgr": "이력 데이터",
     "eduExam": "시험",
     "eduFinanceMgr": "재무 관리",
     "eduGradeMgr": "성적 관리",
@@ -32677,14 +32690,61 @@
     "duplicate": "이번 턴은 이미 보냈습니다. 중복 생성하지 않았습니다",
     "notAccepted": "접수하지 않았습니다({disposition})",
     "markRead": "읽음으로 표시",
-    "cloudUnavailable": "클라우드 머신이 아직 연결되지 않았습니다",
-    "groupNeedsPerson": "사람 필요",
-    "groupWorking": "작업 중",
-    "groupIdle": "대기 중",
-    "groupEnded": "종료됨",
+    "groupNeedsPerson": "처리 필요",
+    "groupWorking": "진행 중",
+    "groupIdle": "보류",
+    "groupEnded": "보관됨",
+    "channelWeb": "웹",
+    "channelMobile": "모바일",
+    "channelDesktop": "데스크톱",
+    "channelIm": "IM",
+    "channelCron": "예약",
+    "channelGithub": "GitHub",
+    "channelApi": "API",
     "syncing": "동기화 중…",
-    "submitting": "제출 중…",
-    "authFailed": "로그인 상태가 만료되었습니다. 다시 로그인하세요.",
-    "unread": "읽지 않음"
+    "submitting": "보내는 중…",
+    "authFailed": "로그인 상태가 만료되었습니다. 다시 로그인해 주세요",
+    "unread": "읽지 않음",
+    "cloudUnavailable": "클라우드 머신은 아직 연결되지 않았습니다. 보류 항목으로 기록했습니다"
+  },
+  "aiAssist": {
+    "assistAction": "AI에게 확인",
+    "assistSent": "AI에게 넘겼습니다",
+    "assistDrafted": "채팅에 초안 작성됨",
+    "diagnosisTitle": "AI 진단",
+    "diagnosisLoading": "원인을 분석하는 중…",
+    "diagnosisRetry": "다시 시도",
+    "diagnosisFailed": "진단을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요",
+    "diagnosisAnonymousHint": "로그인하면 원인을 자동으로 분석해 이어서 처리합니다. 지금 바로 AI에게 넘길 수도 있습니다",
+    "diagnosisLoginAction": "로그인",
+    "diagnosisSourceAi": "AI 분석",
+    "diagnosisRulesNote": "규칙 진단",
+    "diagnosisCauseLabel": "가능한 원인",
+    "diagnosisStepsLabel": "다음 단계",
+    "handoffPrompt": "IHUI AI 사용 중 문제가 발생했습니다. 원인을 확인해 주세요: 채널 {channel}, 오류 코드 {errorCode}, 발생 시각 {time}, 오류 원문 {errorText}",
+    "cause": {
+      "loginOauthDenied": "외부 로그인 인증이 취소되었거나 거부되었습니다",
+      "loginCallbackFailed": "로그인 콜백이 완료되지 않았습니다. 대부분 네트워크 또는 쿠키 문제입니다",
+      "paymentFailed": "결제가 완료되지 않았습니다. 결제 채널 또는 네트워크 문제일 수 있습니다",
+      "paymentCancelled": "결제 채널에서 결제를 취소했습니다",
+      "searchServiceError": "검색 서비스를 일시적으로 사용할 수 없습니다",
+      "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
+      "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
+      "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
+      "genericUnknown": "예기치 않은 문제가 발생했습니다"
+    },
+    "step": {
+      "relogin": "다시 로그인",
+      "checkCookie": "브라우저에서 쿠키가 허용되는지 확인",
+      "checkNetwork": "네트워크 연결을 확인한 후 다시 시도",
+      "contactSupport": "계속 실패하면 고객 지원에 문의",
+      "retry": "잠시 후 다시 시도",
+      "checkPayment": "결제 채널의 결제 상태 확인",
+      "viewOrders": "내 주문 보기",
+      "repurchase": "다시 결제하기",
+      "shortenQuery": "검색어를 짧고 간단하게",
+      "browse": "추천 콘텐츠 둘러보기",
+      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
+    }
   }
 }

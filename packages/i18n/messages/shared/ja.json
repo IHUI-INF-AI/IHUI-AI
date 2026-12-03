@@ -368,7 +368,13 @@
     "toolHrMyPayrollPeriodsCard": "給与対象月一覧",
     "toolHrPayrollCalcCard": "月次給与計算",
     "toolSocialInsuranceCalc": "社会保険計算",
-    "toolSpecialDeductionCalc": "特別控除計算"
+    "toolSpecialDeductionCalc": "特別控除計算",
+    "toolAgentRegistry": "エージェントレジストリ",
+    "toolAgentOps": "実行台帳",
+    "toolMasterMemory": "マスター記憶",
+    "toolAgentRegistryActivity": "{state, select, running {エージェントレジストリを照会中} completed {エージェントレジストリを照会済み} other {エージェントレジストリを照会}}",
+    "toolAgentOpsActivity": "{state, select, running {実行台帳を照会中} completed {実行台帳を照会済み} other {実行台帳を照会}}",
+    "toolMasterMemoryActivity": "{state, select, running {マスター記憶を照会中} completed {マスター記憶を照会済み} other {マスター記憶を照会}}"
   },
   "a11y": {
     "addAttachment": "添付ファイルを追加（画像/動画/ファイル）",

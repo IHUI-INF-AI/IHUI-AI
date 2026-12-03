@@ -166,7 +166,9 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
   server.get('/artifacts', async (request, reply) => {
     const parsed = conversationArtifactsQuerySchema.safeParse(request.query ?? {})
     if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '缺少 sessionId'))
+      return reply
+        .status(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '缺少 sessionId'))
     }
     const data = await readConversationArtifacts(actorOf(request), parsed.data.sessionId)
     return reply.send(
@@ -178,7 +180,9 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.put('/profile', async (request, reply) => {
-    const parsed = z.object({ displayName: displayNameSchema }).safeParse(request.body ?? {})
+    const parsed = z
+      .object({ displayName: displayNameSchema })
+      .safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '名字不合法'))
     }

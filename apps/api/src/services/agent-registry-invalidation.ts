@@ -37,7 +37,10 @@ export async function publishAgentRegistryChanged(
   payload: AgentRegistryChangedPayload,
 ): Promise<boolean> {
   try {
-    const delivered = await server.redis.publish(AGENT_REGISTRY_CHANNEL, JSON.stringify(payload))
+    const delivered = await server.redis.publish(
+      AGENT_REGISTRY_CHANNEL,
+      JSON.stringify(payload),
+    )
     return delivered > 0
   } catch (error) {
     server.log.warn(

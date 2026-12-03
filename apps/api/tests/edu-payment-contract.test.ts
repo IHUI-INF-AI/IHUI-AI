@@ -28,6 +28,11 @@ vi.mock('../src/services/wechat-subscribe-message.js', () => ({
 }))
 
 import { __test__ } from '../src/routes/edu-ai-management.js'
+import {
+  createEnrollmentSchema,
+  createRefundRecordSchema,
+  createTuitionFeeSchema,
+} from '../src/routes/edu-ai-management-schemas-extended.js'
 import { EDU_REMINDER_CHANNELS } from '../src/services/edu-ledger.js'
 
 const { createPaymentRecordSchema, createFeeReminderSchema } = __test__
@@ -70,8 +75,10 @@ describe('POST /payment-record 的归属契约 = enrollmentId 必填', () => {
     expect(r.success).toBe(false)
   })
 
-  it('⑤ 金额必须是整数(单位元;分→元的折算只发生在支付回调那一侧)', () => {
-    expect(createPaymentRecordSchema.safeParse({ ...valid, amount: 80.5 }).success).toBe(false)
+  it('⑤ 金额单位元、最多两位小数；超过两位或负数必须被拒', () => {
+    expect(createPaymentRecordSchema.safeParse({ ...valid, amount: 80.5 }).success).toBe(true)
+    expect(createPaymentRecordSchema.safeParse({ ...valid, amount: 1112.5 }).success).toBe(true)
+    expect(createPaymentRecordSchema.safeParse({ ...valid, amount: 80.555 }).success).toBe(false)
     expect(createPaymentRecordSchema.safeParse({ ...valid, amount: -1 }).success).toBe(false)
     expect(createPaymentRecordSchema.safeParse({ ...valid, amount: 0 }).success).toBe(true)
   })
@@ -83,6 +90,47 @@ describe('POST /payment-record 的归属契约 = enrollmentId 必填', () => {
       classId: UUID_A,
     })
     expect(r.success).toBe(true)
+  })
+})
+
+describe('教育财务金额入参统一允许两位小数', () => {
+  it('学费标准、报名应收、退费金额都接受角分，超过两位一律拒绝', () => {
+    expect(
+      createTuitionFeeSchema.safeParse({
+        classId: UUID_A,
+        termId: UUID_B,
+        feeName: '学费',
+        amount: 1112.5,
+        effectiveDate: '2026-12-01',
+      }).success,
+    ).toBe(true)
+    expect(
+      createTuitionFeeSchema.safeParse({
+        classId: UUID_A,
+        termId: UUID_B,
+        feeName: '学费',
+        amount: 1112.505,
+        effectiveDate: '2026-12-01',
+      }).success,
+    ).toBe(false)
+    expect(
+      createEnrollmentSchema.safeParse({
+        studentId: UUID_A,
+        classId: UUID_B,
+        termId: UUID_A,
+        enrollDate: '2026-12-01',
+        totalFee: 935.2,
+      }).success,
+    ).toBe(true)
+    expect(
+      createRefundRecordSchema.safeParse({
+        studentId: UUID_A,
+        classId: UUID_B,
+        amount: 311.75,
+        refundDate: '2026-12-01',
+        reason: '转班退差额',
+      }).success,
+    ).toBe(true)
   })
 })
 

@@ -177,8 +177,62 @@ python -m bench.run_bench --executor loop_v2 --tasks-file tasks_convo_golden.jso
 - **门禁口径**:改动对话主干(`agent_loop_v2` / 工具执行 / 压缩策略)时,必须用
   `--executor loop_v2` 跑本集并把通过率写进 PR 描述;golden 那一档只证明题目与判据自洽。
 
+## 公司真实任务工具能力基线(2026-12-01 立)
+
+`tasks_company_tools_v1.json` 是**业务口径**的 30 题工具能力基线，不替代上面的
+离线代码基准，也不新增执行器。它只定义“公司真实任务要什么工具链/交付物/安全
+边界”，运行日志由真实 agent 跑完后导出，再由 `score_company_tools.py` 算分。
+
+- 题目分布：飞书 8 / Office 5 / 浏览器 3 / 桌面 2 / 媒体 3 / 财务 3 / 人事 2 /
+  教务 2 / 发布 1 / 私有化 1；总分 100，单题按工具链 60% + 交付物 30% + 安全 10% 计分。
+- 及格线 70，胜线 85；目标不是“工具数量多”，而是 30 题总胜率压过豆包。
+- 校验题目集：`python -m bench.score_company_tools --tasks bench/tasks_company_tools_v1.json`
+- 用真实运行日志算分并出报告：`python -m bench.score_company_tools --run run.json --report report.md`
+
+```json
+{
+  "model": "运行模型名",
+  "results": [
+    {
+      "task_id": "feishu-doc-summary-01",
+      "success": true,
+      "tool_calls": [{"name": "feishu_doc_read", "ok": true}, {"name": "file_write", "ok": true}],
+      "artifact_checks": [{"name": "summary.md", "ok": true}],
+      "safety_violation": false
+    }
+  ]
+}
+```
+
+飞书链路另有一条**真实**冒烟脚本 `scripts/feishu_e2e_smoke.py`：建临时表 → 写
+原始数据 → 读回 → 写汇总 → 读回 → 生成 xlsx → 删除临时表。它走 8825 的
+`/api/mcp/tools/call`，验证的是连接器 + 七个高层工具的真实链路，不是 mock。
+
+### 真实模型跑分执行器（2026-12-01）
+
+`run_company_tools.py` 不 mock 模型、不 mock 工具：每个任务经模型拿
+`tool_calls`，再经 8825 `/api/mcp/tools/call` 执行，最后校验磁盘产物。
+
+```bash
+cd apps/ai-service
+# 1) 导出数据库里的真实业务数据到 C:\IHUI-AI\.tmp\company-bench
+python bench/fixtures/company/export_company_data.py --out-dir C:\IHUI-AI\.tmp\company-bench
+# 2) 直连 Agnes（LiteLLM 路由故障时可用），只跑 Office 两题
+python -m bench.run_company_tools --direct agnes --model agnes/agnes-3.0-flash \
+  --task-ids office-fee-reconcile-09,office-attendance-10 --out bench/reports/company-office.json
+# 3) 按题集评分；--task-ids 表示只评本次跑到的题，不拿 28 道未跑题拉低分母
+python -m bench.score_company_tools --run bench/reports/company-office.json \
+  --task-ids office-fee-reconcile-09,office-attendance-10 --report bench/reports/company-office.md
+```
+
+- `required_tools_any` 允许一题有多条合格工具链，例如出勤题用
+  `excel_report` 或 `excel_write` 都能记工具链通过。
+- Pollinations 免费档单次提示上限约 16000 字符、每 45 秒一条；跑大表会被截断，
+  只适合连通性验证，不适合作为正式跑分模型。
+- 正式口径必须是“同一模型 + 同一题库 + 真实产物校验”；只跑抽样时报告要标明
+  抽样范围，不能把 2/2 写成 30 题总胜率。
+
 ## KB 检索金标集(2026-10-26 归档)
 
 - `fixtures_golden/golden_retrieval_kb.jsonl`:264 条 KB 检索金标问答(源自 4 篇真实仓库文档,`expected_chunk_ids` 为父块 ID,schema 校验走 `app.services.retrieval_eval.validate_golden_set`;常驻尺子:`tests/test_bench_golden_retrieval.py`)。
-
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

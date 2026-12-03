@@ -237,16 +237,7 @@ const registryOpsSchema = z
     status: z.enum(['active', 'disabled', 'deleted']).optional(),
     mine: z.boolean().optional(),
     runStatus: z
-      .enum([
-        'queued',
-        'running',
-        'paused',
-        'succeeded',
-        'failed',
-        'canceled',
-        'timeout',
-        'blocked',
-      ])
+      .enum(['queued', 'running', 'paused', 'succeeded', 'failed', 'canceled', 'timeout', 'blocked'])
       .optional(),
     afterSeq: z.number().int().min(0).optional(),
     limit: z.number().int().min(1).max(100).default(20),
@@ -363,7 +354,10 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         })
         break
       case 'inspect': {
-        const definition = await getAgentDefinition(actor, requireField(body.id, 'id'))
+        const definition = await getAgentDefinition(
+          actor,
+          requireField(body.id, 'id'),
+        )
         result = body.includeVersions
           ? {
               definition,
@@ -513,7 +507,9 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
       !(typeof result === 'object' && result !== null && 'requiresApproval' in result)
     if (mutating) {
       const record =
-        result !== null && typeof result === 'object' ? (result as Record<string, unknown>) : {}
+        result !== null && typeof result === 'object'
+          ? (result as Record<string, unknown>)
+          : {}
       await publishAgentRegistryChanged(request.server, {
         version: snapshotVersionFromUpdatedAt(record.updatedAt),
         ids: typeof record.id === 'string' ? [record.id] : [],

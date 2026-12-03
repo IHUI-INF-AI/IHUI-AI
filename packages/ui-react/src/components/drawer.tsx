@@ -52,13 +52,13 @@ const drawerSideVariants = cva(
   },
 )
 
-interface DrawerContentProps
-  extends
-    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
-    VariantProps<typeof drawerSideVariants> {}
+// 2026-12-03:同 sheet.tsx —— 必须用交叉类型字面量;放进 interface extends 会被提前求值成 never。
+type DrawerContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> &
+  VariantProps<typeof drawerSideVariants>
 
 const DrawerContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
+  // 2026-12-03:显式写 HTMLDivElement,理由同 sheet.tsx / dialog.tsx。
+  HTMLDivElement,
   DrawerContentProps
 >(({ side = 'right', className, children, onEscapeKeyDown, ...props }, ref) => {
   // 2026-09-16:无 Root 时渲染 null(同 dialog.tsx Content 降级,防 prerender 抛错)。

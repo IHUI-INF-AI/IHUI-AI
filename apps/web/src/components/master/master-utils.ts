@@ -12,7 +12,8 @@
 /** 自动化/验收专用定义名，不能进入用户列表。 */
 export function isTestDefinition(name?: string | null): boolean {
   return Boolean(
-    name && /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(name.trim()),
+    name &&
+      /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(name.trim()),
   )
 }
 
@@ -24,7 +25,10 @@ export function hasHan(value?: string | null): boolean {
 /** 去掉 goal/名称里的 e2e 测试标识和裸 UUID，避免用户看到乱码。 */
 export function stripInternalIds(value: string): string {
   return value
-    .replace(/\b(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi, '测试任务')
+    .replace(
+      /\b(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi,
+      '测试任务',
+    )
     .replace(/\b[0-9a-f]{8,}(?:-[0-9a-f]{4,}){1,4}\b/gi, '')
     .replace(/\s+/g, ' ')
     .trim()

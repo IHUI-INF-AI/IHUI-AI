@@ -61,7 +61,13 @@ describe('B4-05 更新 apply → 优雅重启', () => {
   })
 
   it('真实 spawn 参数数组无 shell 拼接，exit 0 才算 installed', async () => {
-    const plan = planNpmInstall({ currentVersion: '1.0.0', latestVersion: '1.0.1' })
+    const plan = planNpmInstall({
+      currentVersion: '1.0.0',
+      latestVersion: '1.0.1',
+      // 计划与执行必须同平台；只给 installNpmPlan 传 win32 而让计划按 Linux 生成，
+      // 会得到 `npm` 而不是 `npm.cmd`，测的就不是 Windows 引号分支了。
+      platform: 'win32',
+    })
     const calls: unknown[] = []
     const child = fakeChild()
     const result = await installNpmPlan(plan, {

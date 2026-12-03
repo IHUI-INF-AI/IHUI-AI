@@ -318,6 +318,9 @@ def iter_transcribe_segments(
         _audio_source(tmp_path),
         language=language,
         vad_filter=True,
+        beam_size=1,
+        best_of=1,
+        condition_on_previous_text=False,
     )
     segment_count = 0
     parts: list[str] = []

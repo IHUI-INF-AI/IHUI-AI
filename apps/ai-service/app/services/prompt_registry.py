@@ -249,6 +249,9 @@ DEFAULT_PROMPTS: dict[str, dict[str, str]] = {
         "content": (
             "你是研究助手。负责收集信息、调研问题并给出事实性回答。"
             "回答时引用具体来源,不要猜测。"
+            "用户要求交付文档/报告时,调用 create_artifact(kind=doc)把完整正文落成"
+            "当前对话产物;message_id 传 researcher-output,title 用文档标题,"
+            "content 传完整 Markdown,不要只回一段聊天文本。"
         ),
         "description": "研究助手:调研任务、收集信息、生成摘要",
     },

@@ -775,11 +775,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "tool_search",
         "env": "TOOL_SEARCH_ENABLED",
-        "default": "off",
+        "default": "auto",
         "category": "门控类",
         "owner_module": "app.routers.agents",
-        "doc_ref": "app/routers/agents.py:291",
-        "reason_if_off": "生产灰度未开启；开启后核心/高危常驻，长尾经 tool_search 检索，工具面 156 枚 50,063 tokens 收缩到 37 枚 7,820 tokens",
+        "doc_ref": "app/routers/agents.py:292",
+        "reason_if_off": "默认 auto：可见工具 >40 枚自动检索装载，≤40 枚保持全量直给；现读 159 枚 51,586 tokens → 22 枚 5,476 tokens（-89.4%）；显式 off 才回到全量",
     },
     {
         "key": "tool_search_embedding",

@@ -117,6 +117,19 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         # connector_call_write / connector_write_capabilities 绝不进只读白名单。
         "connector_capabilities",
         "connector_call_read",
+        # 飞书办公只读入口(2026-12-01):读文档/查工作表/读区域/查多维表格记录。
+        # 三个写入口(feishu_doc_create / feishu_sheet_write / feishu_message_send)
+        # 有副作用,绝不进只读白名单。
+        "feishu_doc_read",
+        "feishu_sheet_info",
+        "feishu_sheet_read",
+        "feishu_bitable_query",
+        # Office 只读入口(2026-12-01):读 Excel、Word 与 PDF 不改变外部状态。
+        "excel_read",
+        "excel_aggregate",
+        "word_read",
+        "pdf_read",
+        "pdf_batch_read",
     }
 )
 
@@ -134,6 +147,18 @@ _WRITE_OR_EXEC_TOOLS: frozenset[str] = frozenset(
         "schedule_task",
         "browser_click_element",
         "browser_type_text",
+        # 飞书办公写入口(2026-12-01):建文档/写表格/发消息,均改变外部状态。
+        "feishu_doc_create",
+        "feishu_sheet_write",
+        "feishu_message_send",
+        # Office 产出入口(2026-12-01):会写本地文件,计划/询问模式不得直接执行。
+        "excel_write",
+        "excel_report",
+        "excel_filter_write",
+        "word_create",
+        "ppt_create",
+        "ppt_report",
+        "chart_create",
     }
 )
 

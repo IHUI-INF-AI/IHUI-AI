@@ -312,7 +312,7 @@ def _real_catalog() -> dict[str, Any]:
 
 
 class TestVersionNegotiation:
-    @pytest.mark.parametrize("version", ["2025-03-26", "2025-06-18"])
+    @pytest.mark.parametrize("version", ["2025-03-26", "2025-06-18", "2026-07-28"])
     def test_supported_version_is_echoed_back(self, version: str) -> None:
         r = _send("initialize", {"protocolVersion": version, "capabilities": {}})
         assert r.status_code == 200
@@ -321,11 +321,11 @@ class TestVersionNegotiation:
         assert "_meta" not in result  # 满足了客户端要的版本 → 不该出现回退说明
 
     def test_unsupported_version_falls_back_to_latest_with_note(self) -> None:
-        r = _send("initialize", {"protocolVersion": "2026-07-28", "capabilities": {}})
+        r = _send("initialize", {"protocolVersion": "2027-01-01", "capabilities": {}})
         result = r.json()["result"]
         assert result["protocolVersion"] == mcp_official.MCP_PROTOCOL_VERSION
         note = result["_meta"][mcp_official.NEGOTIATION_META_KEY]
-        assert note["requested"] == "2026-07-28"
+        assert note["requested"] == "2027-01-01"
         assert note["negotiated"] == mcp_official.MCP_PROTOCOL_VERSION
         assert note["supported"] == list(mcp_official.SUPPORTED_PROTOCOL_VERSIONS)
         assert note["reason"]
@@ -337,7 +337,15 @@ class TestVersionNegotiation:
 
     def test_server_never_claims_versions_it_does_not_implement(self) -> None:
         assert mcp_official.MCP_PROTOCOL_VERSION in mcp_official.SUPPORTED_PROTOCOL_VERSIONS
-        assert "2026-07-28" not in mcp_official.SUPPORTED_PROTOCOL_VERSIONS
+        assert "2027-01-01" not in mcp_official.SUPPORTED_PROTOCOL_VERSIONS
+
+    def test_server_discover_serves_stateless_2026_core(self) -> None:
+        result = _send("server/discover", {}).json()["result"]
+        assert result["protocolVersion"] == "2026-07-28"
+        assert "2026-07-28" in result["supportedProtocolVersions"]
+        # 未实现的 Tasks/MRTR/subscriptions 不得出现在能力声明里。
+        assert "tasks" not in result["capabilities"]
+        assert "subscriptions" not in result["capabilities"]
 
 
 class TestCapabilityHonesty:
@@ -755,9 +763,30 @@ class TestToolAnnotations:
         }
         assert "desktop_browser" in broad
 
-    def test_no_output_schema_without_structured_content(self) -> None:
-        """带内层只回 text content,故一个 outputSchema 都不许声明(声明即虚报)。"""
-        assert all("outputSchema" not in t for t in mcp_official._handle_tools_list()["tools"])
+    def test_output_schema_only_where_structured_content_is_returned(self) -> None:
+        """声明了 outputSchema 的工具必须真的回 structuredContent,不许空口声明。"""
+        tools = mcp_official._handle_tools_list()["tools"]
+        with_schema = {t["name"] for t in tools if "outputSchema" in t}
+        assert with_schema == {
+            "read_file",
+            "list_files",
+            "file_search",
+            "web_search",
+            "image_search",
+            "write_file",
+            "file_edit",
+            "run_command",
+            "read_tool_output",
+            "read_image",
+            "image_generation",
+            "vision_analyze",
+            "db_query",
+            "git_operations",
+            "schedule_task",
+        }
+        for tool in tools:
+            if tool["name"] in with_schema:
+                assert tool["outputSchema"]["required"] == ["ok", "tool"]
 
     async def test_export_side_annotations_are_identical(self) -> None:
         """两端 annotations 逐字一致(同一推导函数 + 同一清单)。"""
@@ -784,10 +813,28 @@ class TestToolAnnotations:
             _ReqCtx(_headers([cg.ALL_SCOPES])), None
         )
         with_schema = {t.name for t in listed.tools if t.output_schema}
-        # 自诊断三件套:返回类型即契约,SDK 推导得出(形状可证)
-        assert with_schema <= export.SELF_DIAGNOSTIC_TOOLS
-        # 内部代理工具结果异构 → 不声明(与带内层同一诚实口径)
-        assert PROXIED_TOOL not in with_schema
+        # 自诊断三件套由 SDK 推导;核心读工具走共享输出契约(与带内层同源)。
+        assert with_schema <= export.SELF_DIAGNOSTIC_TOOLS | {
+            "read_file",
+            "list_files",
+            "file_search",
+            "web_search",
+            "image_search",
+            "write_file",
+            "file_edit",
+            "run_command",
+            "read_tool_output",
+            "read_image",
+            "image_generation",
+            "vision_analyze",
+            "db_query",
+            "git_operations",
+            "schedule_task",
+        }
+        # 注册了契约的工具必须是“结果恒带 ok/tool”的已知形状，异构代理工具不硬套。
+        for tool in listed.tools:
+            if tool.output_schema and "ok" in (tool.output_schema.get("properties") or {}):
+                assert tool.output_schema.get("required") == ["ok", "tool"]
 
 
 # ---------------------------------------------------------------------------

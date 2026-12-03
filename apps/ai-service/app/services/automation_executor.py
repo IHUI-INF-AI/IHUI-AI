@@ -81,7 +81,7 @@ async def execute_step(step: dict[str, Any], context: dict[str, Any]) -> dict[st
 
 
 async def handle_success(task_config: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
-    """全步骤成功后执行 on_success action(callback / save_artifact / next_workflow)。"""
+    """全步骤成功后执行 on_success action(callback / save_artifact / next_workflow / master_notify)。"""
     on_success = task_config.get("on_success") or {}
     action = on_success.get("action", "")
     target = on_success.get("target")
@@ -92,6 +92,35 @@ async def handle_success(task_config: dict[str, Any], trace: list[dict[str, Any]
         info["artifact_id"] = target
     elif action == "next_workflow" and target:
         info["next_workflow"] = target
+    elif action == "master_notify":
+        from .master_notify import notify_master
+
+        user_id = str(
+            on_success.get("userId") or task_config.get("user_id") or ""
+        ).strip()
+        text = str(on_success.get("text") or "").strip()
+        if not user_id:
+            info["notify_error"] = "MASTER_NOTIFY_USER_MISSING"
+        elif not text:
+            info["notify_error"] = "MASTER_NOTIFY_TEXT_MISSING"
+        else:
+            info["notify"] = await notify_master(
+                user_id=user_id,
+                text=text,
+                session_id=(
+                    str(on_success.get("sessionId")).strip()
+                    if on_success.get("sessionId")
+                    else None
+                ),
+                title=(
+                    str(on_success.get("title")).strip()
+                    if on_success.get("title")
+                    else None
+                ),
+                source="automation",
+                push_im=bool(on_success.get("pushIm", True)),
+                metadata={"taskId": task_config.get("task_id")},
+            )
     return info
 
 

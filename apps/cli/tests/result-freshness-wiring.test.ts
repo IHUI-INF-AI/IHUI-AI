@@ -77,14 +77,6 @@ const mutateTool: Tool = {
   },
 }
 
-function setStreamResponses(responses: string[]): void {
-  for (const text of responses) {
-    streamChatMock.mockImplementationOnce(async (opts: StreamChatOpts) => {
-      opts.onDelta(text)
-    })
-  }
-}
-
 const call = (name: string, args: Record<string, unknown>) =>
   '```tool_call\n' + JSON.stringify({ name, arguments: args }) + '\n```'
 

@@ -853,7 +853,34 @@ async def test_dispatch_single_accepts_one_participant_in_agents(monkeypatch: py
 
 
 @pytest.mark.asyncio
-async def test_run_pause_rejects_multi_mode() -> None:
+async def test_run_pause_routes_multi_mode_to_safe_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """multi 不再一刀切拒绝：pause_session 交给编排器的安全边界检查点。"""
+    import app.services.agent_run_control as run_control
+
+    seen: list[tuple[str, str]] = []
+
+    async def fake_pause_session(session_id: str, user_id: str):
+        seen.append((session_id, user_id))
+        return run_control.PauseResult(
+            outcome=run_control.PauseOutcome.PAUSED,
+            changed=True,
+            checkpoint_id="ckpt-multi",
+            detail="multi boundary",
+        )
+
+    async def fake_await_paused(self, *, run_id: str, user_id: str, data: dict):
+        data["runStatus"] = "paused"
+        return data
+
+    monkeypatch.setattr(run_control, "pause_session", fake_pause_session)
+    monkeypatch.setattr(
+        type(_tool(httpx.MockTransport(lambda _r: httpx.Response(200, json={})))),
+        "_await_paused",
+        fake_await_paused,
+    )
+
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200,
@@ -875,8 +902,9 @@ async def test_run_pause_rejects_multi_mode() -> None:
         {"action": "run_pause", "runId": "run-multi"}, user_id="user-1"
     )
 
-    assert envelope["ok"] is False
-    assert envelope["error"]["code"] == "AGENT_RUN_PAUSE_UNSUPPORTED"
+    assert seen == [("session-multi", "user-1")]
+    assert envelope["ok"] is True
+    assert envelope["data"]["checkpointId"] == "ckpt-multi"
 
 
 @pytest.mark.asyncio
@@ -1297,4 +1325,70 @@ async def test_run_retry_replays_dispatch_snapshot(monkeypatch: pytest.MonkeyPat
     assert envelope["data"]["run"]["runStatus"] == "succeeded"
     create_call = next(c for c in calls if c[0] == "POST" and c[1].endswith("/runs"))
     assert create_call[2]["sessionId"].endswith("-session")
+
+
+@pytest.mark.asyncio
+async def test_dispatch_cloud_forwards_with_local_target_and_returns_remote_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "runId": "run-cloud",
+                    "status": "completed",
+                    "runStatus": "succeeded",
+                    "output": "云端做完了",
+                },
+            },
+        )
+
+    monkeypatch.setenv("CLOUD_EXECUTOR_URL", "http://cloud.test")
+    monkeypatch.setenv("AI_CALLBACK_SECRET", "internal-service")
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "dispatch",
+            "mode": "single",
+            "executionTarget": "cloud",
+            "definitionId": "00000000-0000-4000-8000-000000000001",
+            "goal": "在云上跑",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert envelope["data"]["runId"] == "run-cloud"
+    assert envelope["data"]["executionTarget"] == "cloud"
+    assert seen["url"] == "http://cloud.test/api/v1/ai/master/remote-dispatch"
+    assert seen["body"]["payload"]["executionTarget"] == "local"
+    assert seen["body"]["ownerUserId"] == "user-1"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_cloud_without_url_is_explicitly_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CLOUD_EXECUTOR_URL", raising=False)
+
+    envelope = await _tool(lambda _r: httpx.Response(200, json={})).handle(
+        {
+            "action": "dispatch",
+            "mode": "single",
+            "executionTarget": "cloud",
+            "definitionId": "00000000-0000-4000-8000-000000000001",
+            "goal": "在云上跑",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "CLOUD_EXECUTOR_NOT_CONFIGURED"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -53,6 +53,20 @@ _REMOTE_CANCEL_TIMEOUT_SECONDS = 10.0
 _REMOTE_CANCEL_POLL_SECONDS = 0.5
 # 优雅停止要等当前步骤收口，给足时间；超时只报 stop_requested，不硬砍。
 _GRACEFUL_STOP_TIMEOUT_SECONDS = 30.0
+# 只在「安全边界」暂停：参与者/阶段之间不留下半条中间状态。
+# team/recursive 的扇出没有可序列化的参与者边界，暂不纳入，避免报出假暂停。
+_PAUSABLE_RUN_MODES = frozenset(
+    {
+        "single",
+        "parallel",
+        "pipeline",
+        "debate",
+        "vote",
+        "critique",
+        "decomposed",
+        "hierarchical",
+    }
+)
 
 ACTION_VALUES = [
     "dispatch",
@@ -192,6 +206,12 @@ INPUT_SCHEMA: dict[str, Any] = {
         },
         "runId": {"type": "string", "format": "uuid"},
         "message": {"type": "string", "maxLength": 4000},
+        "executionTarget": {
+            "type": "string",
+            "enum": ["local", "cloud"],
+            "default": "local",
+            "description": "dispatch 执行位置：local 本实例；cloud 转发到 CLOUD_EXECUTOR_URL 指定的云端执行器",
+        },
         "delivery": {"type": "string", "enum": ["auto", "steer", "queue", "continue"]},
         "reason": {"type": "string", "maxLength": 500},
         "includeEvents": {"type": "boolean", "default": False},
@@ -521,11 +541,15 @@ class AgentOpsTool:
 
         if action in ("run_pause", "run_resume"):
             mode = str(run.get("mode") or "") if isinstance(run, dict) else ""
-            if mode != "single":
+            if mode not in _PAUSABLE_RUN_MODES:
                 raise OpsToolError(
                     "AGENT_RUN_PAUSE_UNSUPPORTED",
-                    "pause/resume 只支持 single 模式；multi 模式的检查点无法安全重建全部参与者",
-                    details={"runId": run_id, "mode": mode},
+                    "pause/resume 不支持该模式；multi 编排只在安全边界暂停",
+                    details={
+                        "runId": run_id,
+                        "mode": mode,
+                        "supportedModes": sorted(_PAUSABLE_RUN_MODES),
+                    },
                 )
             run_status = str(run.get("status") or "") if isinstance(run, dict) else ""
             if action == "run_pause" and run_status in {
@@ -967,6 +991,15 @@ class AgentOpsTool:
         from ..run_ledger import RunLedgerClient
 
         metadata = getattr(checkpoint, "metadata", None) or {}
+        multi_state = metadata.get("multi_state")
+        if isinstance(multi_state, dict) and multi_state:
+            return await self._resume_multi_checkpoint(
+                run,
+                run_id=run_id,
+                user_id=user_id,
+                checkpoint=checkpoint,
+                multi_state=multi_state,
+            )
         definition_ref = str(
             metadata.get("definition_id")
             or (run.get("definitionId") if isinstance(run, dict) else "")
@@ -1041,6 +1074,139 @@ class AgentOpsTool:
             "errorCode": result.error_code,
             "iterations": result.iterations,
             "durationMs": result.duration_ms,
+        }
+
+    async def _resume_multi_checkpoint(
+        self,
+        run: Any,
+        *,
+        run_id: str,
+        user_id: str,
+        checkpoint: Any,
+        multi_state: dict[str, Any],
+    ) -> dict[str, Any]:
+        """multi 编排从安全边界续跑：恢复已完成步骤，只跑未完成部分。"""
+        from ..agent_checkpoint import get_agent_checkpoint_manager
+        from ..agent_definition_provider import AgentDefinitionProvider
+        from ..agent_orchestrator import AgentOrchestrator, to_run_registry_status
+        from ..agent_registry_client import AgentRegistryClient
+        from ..run_ledger import RunLedgerClient
+
+        mode = str(multi_state.get("mode") or "").strip()
+        session_id = str(
+            multi_state.get("sessionId")
+            or getattr(checkpoint, "session_id", "")
+            or (run.get("sessionId") if isinstance(run, dict) else "")
+            or ""
+        ).strip()
+        if not mode or mode not in _PAUSABLE_RUN_MODES:
+            raise OpsToolError(
+                "AGENT_RESUME_CONTEXT_MISSING",
+                "multi checkpoint 缺少可续跑的模式",
+                details={"runId": run_id, "mode": mode},
+            )
+        if not session_id:
+            raise OpsToolError(
+                "AGENT_RESUME_CONTEXT_MISSING",
+                "multi checkpoint 缺少 session_id，无法重建控制面载体",
+                details={"runId": run_id},
+            )
+        definition_ref = str(
+            (run.get("definitionId") if isinstance(run, dict) else "")
+            or multi_state.get("definitionId")
+            or ""
+        ).strip()
+        client = AgentRegistryClient(
+            user_id=user_id, base_url=self._base_url, transport=self._transport
+        )
+        provider = AgentDefinitionProvider(client, user_id=user_id)
+        await provider.prepare()
+        definition = _resolve_dispatchable(provider, definition_ref) if definition_ref else None
+        ledger = RunLedgerClient(
+            user_id=user_id, base_url=self._base_url, transport=self._transport
+        )
+        orchestrator = AgentOrchestrator(
+            definition_provider=provider,
+            run_ledger=ledger,
+            owner_user_id=user_id,
+            checkpoint_manager=get_agent_checkpoint_manager(),
+            definition_id=definition.id if definition else None,
+        )
+        from ..agent_run_control import RunRegistration, detach_run, register_run
+
+        registration = await register_run(
+            session_id,
+            owner_user_id=user_id,
+            loop=orchestrator,
+            max_turns=definition.max_iterations if definition else None,
+        )
+        if registration != RunRegistration.REGISTERED:
+            raise OpsToolError(
+                "AGENT_SESSION_BUSY",
+                "该会话已有未终态 run，拒绝覆盖续跑控制面载体",
+                details={
+                    "runId": run_id,
+                    "sessionId": session_id,
+                    "registration": registration.value,
+                },
+            )
+        register_run_control(run_id, orchestrator)
+        try:
+            result = await orchestrator.resume_multi(checkpoint, run_id=run_id)
+        finally:
+            unregister_run_control(run_id, orchestrator)
+            await detach_run(session_id, owner_user_id=user_id)
+
+        # 父 run 的步骤事件：checkpoint 里已有的步骤不重复落账，只补续跑新增的部分。
+        baseline = multi_state.get("completed") or {}
+        baseline_payloads = set()
+        if isinstance(baseline, dict):
+            for value in baseline.values():
+                if isinstance(value, dict):
+                    baseline_payloads.add(
+                        (
+                            str(value.get("agent_name") or ""),
+                            str(value.get("input") or ""),
+                            str(value.get("status") or ""),
+                        )
+                    )
+        start_seq = await ledger.max_event_seq(run_id) + 1
+        session = ledger.session(run_id, start_seq=start_seq)
+        for step in result.steps:
+            key = (
+                str(step.agent_name or ""),
+                str(step.input or ""),
+                str(step.status or ""),
+            )
+            if key in baseline_payloads:
+                continue
+            await session.append(
+                "step",
+                {
+                    "iteration": len(baseline_payloads) + 1,
+                    "agent": step.agent_name,
+                    "status": to_run_registry_status(step.status),
+                    "durationMs": step.duration_ms,
+                    **({"runId": step.run_id} if step.run_id else {}),
+                    **({"error": step.error[:500]} if step.error else {}),
+                },
+            )
+        registry_status = to_run_registry_status(result.status)
+        first_error = next((step for step in result.steps if step.status == "failed"), None)
+        await session.status(
+            registry_status,
+            error_code=first_error.error_code if first_error else None,
+            error_message=first_error.error if first_error else None,
+        )
+        return {
+            "status": result.status,
+            "runStatus": registry_status,
+            "stop_reason": "paused" if result.status == "paused" else None,
+            "output": result.final_output,
+            "error": first_error.error if first_error else None,
+            "errorCode": first_error.error_code if first_error else None,
+            "iterations": len(result.steps),
+            "durationMs": result.total_duration_ms,
         }
 
     async def _retry_run(
@@ -1161,6 +1327,104 @@ class AgentOpsTool:
         )
         return True
 
+    async def _dispatch_cloud(
+        self,
+        payload: dict[str, Any],
+        *,
+        user_id: str,
+        master_session_id: str | None = None,
+    ) -> dict[str, Any]:
+        """把 dispatch 转发给云端执行器；未配置时显式拒绝，不在本机假装云执行。
+
+        远端只接受内部票主体；请求体里的 ownerUserId 只是透传提示，不是身份来源。
+        远端会强制 executionTarget=local，防止云 → 云递归。
+        """
+        import os
+
+        import httpx
+
+        from ...core.internal_ticket import (
+            InternalServiceCredentialError,
+            internal_service_headers,
+        )
+
+        base_url = os.environ.get("CLOUD_EXECUTOR_URL", "").strip().rstrip("/")
+        if not base_url:
+            raise OpsToolError(
+                "CLOUD_EXECUTOR_NOT_CONFIGURED",
+                "未配置 CLOUD_EXECUTOR_URL，云端执行不可用",
+                suggestion="配置云端执行器地址后重试，或改用 executionTarget=local",
+            )
+        try:
+            headers = internal_service_headers(
+                user_id,
+                "master-cloud-dispatch",
+                legacy_token=os.environ.get("AI_CALLBACK_SECRET", "").strip() or None,
+            )
+        except InternalServiceCredentialError as error:
+            raise OpsToolError(
+                "CLOUD_EXECUTOR_UNAVAILABLE",
+                f"云端执行凭据不可用: {error}",
+                retryable=True,
+            ) from error
+        remote_payload = {**payload, "executionTarget": "local"}
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(1800.0, connect=15.0),
+                transport=self._transport,
+            ) as client:
+                response = await client.post(
+                    f"{base_url}/api/v1/ai/master/remote-dispatch",
+                    json={
+                        "payload": remote_payload,
+                        "ownerUserId": user_id,
+                        "masterSessionId": master_session_id,
+                    },
+                    headers=headers,
+                )
+        except httpx.HTTPError as error:
+            raise OpsToolError(
+                "CLOUD_EXECUTOR_UNAVAILABLE",
+                f"云端执行器请求失败: {error}",
+                retryable=True,
+                details={"baseUrl": base_url},
+            ) from error
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise OpsToolError(
+                "CLOUD_EXECUTOR_UNAVAILABLE",
+                f"云端执行器返回非 JSON (HTTP {response.status_code})",
+                retryable=response.status_code >= 500,
+            ) from error
+        if response.status_code >= 400 or (
+            isinstance(body, dict) and body.get("code") not in (0, None)
+        ):
+            message = (
+                str(body.get("message") or body.get("detail") or "云端执行失败")
+                if isinstance(body, dict)
+                else "云端执行失败"
+            )
+            code = (
+                str(body.get("errorCode") or "CLOUD_EXECUTOR_ERROR")
+                if isinstance(body, dict)
+                else "CLOUD_EXECUTOR_ERROR"
+            )
+            raise OpsToolError(
+                code,
+                message,
+                retryable=response.status_code >= 500,
+                details={"baseUrl": base_url, "httpStatus": response.status_code},
+            )
+        data = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(data, dict):
+            raise OpsToolError(
+                "CLOUD_EXECUTOR_UNAVAILABLE",
+                "云端执行器响应缺少 data 对象",
+                details={"baseUrl": base_url},
+            )
+        return {**data, "executionTarget": "cloud"}
+
     async def _dispatch(
         self,
         payload: dict[str, Any],
@@ -1169,6 +1433,12 @@ class AgentOpsTool:
         user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
+        if str(payload.get("executionTarget") or "local") == "cloud":
+            return await self._dispatch_cloud(
+                payload,
+                user_id=user_id,
+                master_session_id=master_session_id,
+            )
         from ..agent_definition_provider import AgentDefinitionProvider
         from ..agent_orchestrator import AgentOrchestrator, to_run_registry_status
         from ..agent_registry_client import AgentRegistryClient
@@ -1329,6 +1599,7 @@ class AgentOpsTool:
             unregister_run_control(run_id, orchestrator)
             unregister_task(run_task_key(run_id), task)
             await stop_remote_cancel_watch(watcher)
+            # 暂停时保留控制面记录(供 resume_session 取 checkpoint)，其余终态直接解绑。
             await detach_run(session_id, owner_user_id=user_id)
 
         return {
@@ -1549,10 +1820,32 @@ class AgentOpsTool:
         session = ledger.session(run_id)
         await session.status("running")
 
+        from ..agent_checkpoint import get_agent_checkpoint_manager
+        from ..agent_run_control import RunRegistration, detach_run, register_run
+
         orchestrator = AgentOrchestrator(
             definition_provider=provider,
             run_ledger=ledger,
+            owner_user_id=user_id,
+            checkpoint_manager=get_agent_checkpoint_manager(),
+            definition_id=parent.id,
         )
+        registration = await register_run(
+            session_id,
+            owner_user_id=user_id,
+            loop=orchestrator,
+            max_turns=parent.max_iterations,
+        )
+        if registration != RunRegistration.REGISTERED:
+            raise OpsToolError(
+                "AGENT_SESSION_BUSY",
+                "该会话已有未终态 run，拒绝覆盖控制面载体",
+                details={
+                    "runId": run_id,
+                    "sessionId": session_id,
+                    "registration": registration.value,
+                },
+            )
         register_run_control(run_id, orchestrator)
         task = asyncio.current_task()
         register_task(run_task_key(run_id), task)
@@ -1641,8 +1934,18 @@ class AgentOpsTool:
                     )
                     child_session = ledger.session(child_run_id)
                     await child_session.status("running")
+                    # 子任务必须用独立编排器实例：父 run_hierarchical 的 _multi_state
+                    # 还挂着对话任务清单，同实例跑 run_decomposed 会把它覆盖掉，
+                    # 导致父 run 暂停时 checkpoint 里只剩最后一个子任务的分解状态。
+                    child_orchestrator = AgentOrchestrator(
+                        definition_provider=provider,
+                        run_ledger=ledger,
+                        owner_user_id=user_id,
+                        checkpoint_manager=orchestrator._checkpoint_manager,
+                        definition_id=lead.id,
+                    )
                     try:
-                        child_result = await orchestrator.run_decomposed(
+                        child_result = await child_orchestrator.run_decomposed(
                             str(getattr(sub_task, "description", "") or goal),
                             strategy=str(
                                 payload.get("decomposeStrategy") or "dag"
@@ -1861,6 +2164,8 @@ class AgentOpsTool:
             unregister_run_control(run_id, orchestrator)
             unregister_task(run_task_key(run_id), task)
             await stop_remote_cancel_watch(watcher)
+            # 暂停时保留控制面记录(供 resume_session 取 checkpoint)，其余终态直接解绑。
+            await detach_run(session_id, owner_user_id=user_id)
 
         stopped_steps = [step for step in result.steps if step.status == "canceled"]
         if stopped_steps:

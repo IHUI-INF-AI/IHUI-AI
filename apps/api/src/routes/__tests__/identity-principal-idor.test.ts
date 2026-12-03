@@ -82,6 +82,18 @@ vi.mock('../../plugins/auth.js', () => ({
     request.jwtPayload = principal
     return true
   }),
+  // 知识库路由统一鉴权已切到 checkAuthOrInternalService；缺这个导出会让 preHandler
+  // 调用 undefined，鉴权反而退化成 500，越权用例会以错误码而非 401 失败。
+  checkAuthOrInternalService: vi.fn(async (request: any, reply: any) => {
+    const principal = principalOf(request)
+    if (!principal) {
+      reply.status(401).send({ code: 401, message: 'Authentication required' })
+      return false
+    }
+    request.userId = principal.userId
+    request.jwtPayload = principal
+    return true
+  }),
   requireActiveUser: vi.fn(),
 }))
 

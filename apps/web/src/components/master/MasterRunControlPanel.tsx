@@ -166,7 +166,10 @@ export function MasterRunControlPanel({
 
       <div className={compact ? 'mt-3' : 'min-h-0 flex-1 overflow-y-auto px-7 py-6'}>
         <div className={compact ? '' : 'w-full max-w-[820px]'}>
-          <label htmlFor="master-run-id" className="mb-1.5 block text-[12px] text-[#8d8579]">
+          <label
+            htmlFor="master-run-id"
+            className="mb-1.5 block text-[12px] text-[#8d8579]"
+          >
             任务编号
           </label>
           <div className="flex flex-wrap gap-2">
@@ -192,7 +195,10 @@ export function MasterRunControlPanel({
           </div>
 
           <form onSubmit={talk} className={compact ? 'mt-4' : 'mt-6'}>
-            <label htmlFor="master-run-talk" className="mb-1.5 block text-[12px] text-[#8d8579]">
+            <label
+              htmlFor="master-run-talk"
+              className="mb-1.5 block text-[12px] text-[#8d8579]"
+            >
               给它补一句话
             </label>
             <div className="flex flex-wrap gap-2">
@@ -228,9 +234,7 @@ export function MasterRunControlPanel({
             </div>
           )}
 
-          <p
-            className={`${compact ? 'mt-5' : 'mt-7'} border-t border-[#f0ebe3] pt-3 text-[12px] leading-5 text-[#a49c90]`}
-          >
+          <p className={`${compact ? 'mt-5' : 'mt-7'} border-t border-[#f0ebe3] pt-3 text-[12px] leading-5 text-[#a49c90]`}>
             任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
           </p>
         </div>

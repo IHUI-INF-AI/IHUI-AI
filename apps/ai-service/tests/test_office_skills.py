@@ -1,0 +1,558 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""Office 十二个高层工具契约测试(2026-12-01 立)。
+
+覆盖:
+- 注册幂等与 _TOOLS/_TOOL_HANDLERS 双射
+- 十二个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
+- xlsx 写入/读取/公式/金额格式/覆盖保护/更新追加
+- excel_aggregate 分组、筛选、多聚合与未知列报错
+- docx 标题/段落/表格可被 python-docx 回读
+- pptx 页数/图片/备注可被 python-pptx 回读
+- chart_create 输出 PNG 可被 Pillow 打开
+- pdf_read 真实抽取文本
+- 路径越界、敏感文件、错误扩展名被拒
+- 技能 allowed-tools 只含只读工具
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import shutil
+import uuid
+from pathlib import Path
+
+import pytest
+
+from app.services import agent_loop_v2 as loop
+from app.services import mcp_server
+from app.services import office_skills as office
+from app.services import skills as skills_mod
+from app.services.plan_mode import _WRITE_OR_EXEC_TOOLS, READONLY_TOOLS
+
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _clean_registry():
+    mcp_server.unregister_external_tools(office.OFFICE_ALL_TOOLS)
+    yield
+    mcp_server.unregister_external_tools(office.OFFICE_ALL_TOOLS)
+
+
+@pytest.fixture
+def office_dir() -> Path:
+    base = SERVICE_ROOT / ".tmp" / f"office-test-{uuid.uuid4().hex}"
+    base.mkdir(parents=True, exist_ok=True)
+    try:
+        yield base
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def test_setup_registers_twelve_tools_and_is_idempotent():
+    assert office.setup_office_skill_tools() == 12
+    assert office.setup_office_skill_tools() == 0
+    names = {t.name for t in mcp_server._TOOLS}
+    assert set(office.OFFICE_ALL_TOOLS) <= names
+    assert len(mcp_server._TOOLS) == len(mcp_server._TOOL_HANDLERS)
+
+
+def test_runtime_blind_spot_and_plan_mode_cover_office():
+    missing = set(office.OFFICE_ALL_TOOLS) - set(loop.BRIDGE_ENTRY_RUNTIME_TOOLS)
+    assert not missing, f"未登记运行时盲区豁免: {sorted(missing)}"
+    assert set(office.OFFICE_READ_TOOLS) <= READONLY_TOOLS
+    assert not (set(office.OFFICE_WRITE_TOOLS) & READONLY_TOOLS)
+    assert set(office.OFFICE_WRITE_TOOLS) <= _WRITE_OR_EXEC_TOOLS
+
+
+def test_skill_allowed_tools_are_read_only():
+    skill = skills_mod.skill_registry.get("office-suite")
+    assert skill is not None, "office-suite 技能未加载"
+    assert set(skill.allowed_tools) == set(office.OFFICE_READ_TOOLS)
+    assert not (set(skill.allowed_tools) & set(office.OFFICE_WRITE_TOOLS))
+
+
+@pytest.mark.asyncio
+async def test_excel_write_read_roundtrip_with_formula_and_money(office_dir: Path):
+    path = office_dir / "roundtrip.xlsx"
+    result = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "报名数", "缴费金额", "核对"],
+                ["1月", 12, 1200.5, "=B2*100"],
+                ["2月", 15, 1500, "=B3*100"],
+            ],
+            "money_columns": ["C"],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["cells_written"] == 12
+
+    read = await office._excel_read({"path": str(path), "header": True})
+    assert read["ok"] is True, read
+    sheet = read["sheets"][0]
+    assert sheet["headers"] == ["月份", "报名数", "缴费金额", "核对"]
+    assert sheet["values"][0] == ["1月", 12, 1200.5, "=B2*100"]
+    assert {f["cell"] for f in sheet["formulas"]} == {"D2", "D3"}
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    assert wb["Sheet1"]["C2"].number_format == "#,##0.00"
+    assert wb["Sheet1"]["D2"].value == "=B2*100"
+    wb.close()
+
+
+@pytest.mark.asyncio
+async def test_excel_write_refuses_blind_overwrite_and_allows_explicit(office_dir: Path):
+    path = office_dir / "guard.xlsx"
+    assert (await office._excel_write({"path": str(path), "rows": [["A"], [1]]}))["ok"] is True
+    refused = await office._excel_write({"path": str(path), "rows": [["B"], [2]]})
+    assert refused["ok"] is False
+    assert refused["errorCode"] == "FILE_EXISTS"
+    allowed = await office._excel_write({"path": str(path), "rows": [["B"], [2]], "overwrite": True})
+    assert allowed["ok"] is True
+    read = await office._excel_read({"path": str(path)})
+    assert read["sheets"][0]["headers"] == ["B"]
+
+
+@pytest.mark.asyncio
+async def test_excel_update_appends_rows(office_dir: Path):
+    path = office_dir / "update.xlsx"
+    assert (await office._excel_write({"path": str(path), "rows": [["月份", "金额"], ["1月", 10]]}))["ok"] is True
+    result = await office._excel_write({"path": str(path), "mode": "update", "rows": [["2月", 20]]})
+    assert result["ok"] is True, result
+    read = await office._excel_read({"path": str(path), "header": True})
+    assert read["sheets"][0]["values"] == [["1月", 10], ["2月", 20]]
+
+
+@pytest.mark.asyncio
+async def test_excel_read_csv(office_dir: Path):
+    path = office_dir / "simple.csv"
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["姓名", "金额"])
+        writer.writerow(["张三", "10.00"])
+    result = await office._excel_read({"path": str(path), "header": True})
+    assert result["ok"] is True, result
+    assert result["format"] == "csv"
+    assert result["sheets"][0]["headers"] == ["姓名", "金额"]
+    assert result["sheets"][0]["values"] == [["张三", "10.00"]]
+
+
+@pytest.mark.asyncio
+async def test_excel_aggregate_groups_filters_and_sums(office_dir: Path):
+    path = office_dir / "attendance.xlsx"
+    rows = [
+        ["月份", "班级", "学生", "状态", "课时"],
+        ["2026-03", "幼儿园", "甲", "present", 2],
+        ["2026-03", "幼儿园", "乙", "absent", 0],
+        ["2026-03", "托管班", "丙", "present", 2],
+        ["2026-04", "幼儿园", "甲", "present", 2],
+        ["2026-04", "幼儿园", "乙", "leave", 0],
+        ["2026-04", "托管班", "丙", "absent", 0],
+    ]
+    assert (await office._excel_write({"path": str(path), "rows": rows}))["ok"] is True
+    result = await office._excel_aggregate(
+        {
+            "path": str(path),
+            "group_by": ["月份", "班级"],
+            "aggregations": [
+                {"column": "课时", "op": "sum", "as": "总课时"},
+                {"column": "状态", "op": "count", "as": "记录数"},
+                {"column": "学生", "op": "count_distinct", "as": "人数"},
+            ],
+            "sort_by": "总课时",
+            "sort_desc": True,
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["scanned_rows"] == 6
+    assert result["filtered_rows"] == 6
+    assert result["group_count"] == 4
+    top = result["rows"][0]
+    assert top == {"月份": "2026-03", "班级": "幼儿园", "总课时": 2.0, "记录数": 2, "人数": 2}
+
+    absent = await office._excel_aggregate(
+        {
+            "path": str(path),
+            "filters": {"状态": "absent"},
+            "aggregations": [{"column": "学生", "op": "count", "as": "缺勤人数"}],
+        }
+    )
+    assert absent["ok"] is True, absent
+    assert absent["filtered_rows"] == 2
+    assert absent["rows"] == [{"缺勤人数": 2}]
+
+    detail = await office._excel_aggregate(
+        {"path": str(path), "filters": {"状态": "absent"}, "detail": True}
+    )
+    assert detail["ok"] is True, detail
+    assert len(detail["detail_rows"]) == 2
+    assert detail["detail_columns"][0] == "月份"
+    assert detail["detail_rows"][0][3] == "absent"
+
+
+@pytest.mark.asyncio
+async def test_excel_aggregate_rejects_unknown_column(office_dir: Path):
+    path = office_dir / "small.xlsx"
+    assert (await office._excel_write({"path": str(path), "rows": [["月份", "金额"], ["1月", 10]]}))["ok"] is True
+    result = await office._excel_aggregate({"path": str(path), "group_by": ["不存在的列"]})
+    assert result["ok"] is False
+    assert result["errorCode"] == "COLUMN_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_excel_report_builds_detail_and_summary(office_dir: Path):
+    source = office_dir / "report-source.xlsx"
+    rows = [
+        ["月份", "班级", "状态", "金额"],
+        ["2026-03", "幼儿园", "present", 100],
+        ["2026-03", "幼儿园", "absent", 0],
+        ["2026-03", "托管班", "present", 200],
+        ["2026-04", "幼儿园", "present", 300],
+    ]
+    assert (await office._excel_write({"path": str(source), "rows": rows}))["ok"] is True
+    out = office_dir / "report.xlsx"
+    result = await office._excel_report(
+        {
+            "source_path": str(source),
+            "output_path": str(out),
+            "detail": {"sheet_name": "明细"},
+            "overview_sum_columns": ["金额"],
+            "summaries": [
+                {
+                    "sheet_name": "按月",
+                    "group_by": ["月份"],
+                    "aggregations": [
+                        {"column": "金额", "op": "sum", "as": "金额合计"},
+                        {"column": "状态", "op": "count_where", "equals": "present", "as": "出勤次数"},
+                        {"op": "count", "as": "记录数"},
+                        {"column": "状态", "op": "ratio", "equals": "present", "as": "出勤率"},
+                    ],
+                    "money_columns": ["金额合计"],
+                    "percent_columns": ["出勤率"],
+                },
+                {
+                    "sheet_name": "按班级",
+                    "group_by": ["班级"],
+                    "aggregations": [{"column": "金额", "op": "sum", "as": "金额合计"}],
+                },
+            ],
+            "extra_details": [{"sheet_name": "缺勤", "filters": {"状态": "absent"}}],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["detail_rows"] == 4
+    from openpyxl import load_workbook
+
+    wb = load_workbook(str(out), data_only=False)
+    assert {"总览", "明细", "按月", "按班级", "缺勤"} <= set(wb.sheetnames)
+    assert wb["明细"].max_row == 5
+    month_sheet = wb["按月"]
+    assert month_sheet.max_row == 4
+    assert month_sheet["A4"].value == "合计"
+    assert str(month_sheet["B4"].value).startswith("=SUM(")
+    assert wb["缺勤"].max_row == 2
+    wb.close()
+
+
+@pytest.mark.asyncio
+async def test_excel_filter_write_exports_matching_rows(office_dir: Path):
+    source = office_dir / "filter-source.xlsx"
+    rows = [["月份", "状态", "金额"], ["2026-03", "present", 100], ["2026-03", "absent", 0], ["2026-04", "absent", 0]]
+    assert (await office._excel_write({"path": str(source), "rows": rows}))["ok"] is True
+    out = office_dir / "absent.xlsx"
+    result = await office._excel_filter_write(
+        {
+            "source_path": str(source),
+            "output_path": str(out),
+            "filters": {"状态": "absent"},
+            "columns": ["月份", "状态", "金额"],
+            "money_columns": ["金额"],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["row_count"] == 2
+    from openpyxl import load_workbook
+
+    wb = load_workbook(str(out), data_only=True)
+    ws = wb.active
+    assert ws.max_row == 3
+    assert ws["A2"].value == "2026-03"
+    wb.close()
+
+
+@pytest.mark.asyncio
+async def test_relative_path_resolves_under_workspace(monkeypatch, office_dir: Path):
+    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", str(office_dir))
+    result = await office._excel_write(
+        {"path": "relative.xlsx", "rows": [["月份", "金额"], ["1月", 10]], "money_columns": [1]}
+    )
+    assert result["ok"] is True, result
+    assert Path(result["file"]) == office_dir / "relative.xlsx"
+    read = await office._excel_read({"path": "relative.xlsx", "header": True})
+    assert read["ok"] is True, read
+    assert read["sheets"][0]["headers"] == ["月份", "金额"]
+
+
+@pytest.mark.asyncio
+async def test_word_create_blocks_and_read_back(office_dir: Path):
+    path = office_dir / "contract.docx"
+    result = await office._word_create(
+        {
+            "path": str(path),
+            "title": "培训服务合同",
+            "blocks": [
+                {"type": "paragraph", "text": "培训服务合同"},
+                {"type": "heading", "level": 1, "text": "服务内容"},
+                {"type": "paragraph", "text": "由甲方提供课程交付与答疑。"},
+                {"type": "table", "headers": ["项目", "金额"], "rows": [["课程费", "￥10,000.00"]]},
+                {"type": "page_break"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    from docx import Document
+
+    doc = Document(str(path))
+    assert doc.paragraphs[0].text == "培训服务合同"
+    assert sum(1 for p in doc.paragraphs if p.text == "培训服务合同") == 1
+    assert len(doc.tables) == 1
+    assert doc.tables[0].cell(0, 0).text == "项目"
+    assert doc.tables[0].cell(1, 0).text == "课程费"
+
+    read = await office._word_read({"path": str(path)})
+    assert read["ok"] is True, read
+    assert read["paragraph_count"] >= 2
+    assert read["table_count"] == 1
+    assert "服务内容" in read["text"]
+    assert read["tables"][0][1][0] == "课程费"
+
+
+@pytest.mark.asyncio
+async def test_chart_and_ppt_real_output(office_dir: Path):
+    png = office_dir / "chart.png"
+    chart = await office._chart_create(
+        {
+            "path": str(png),
+            "chart_type": "bar",
+            "title": "报名趋势",
+            "categories": ["1月", "2月", "3月"],
+            "series": [{"name": "报名数", "values": [12, 15, 18]}],
+        }
+    )
+    assert chart["ok"] is True, chart
+    from PIL import Image
+
+    with Image.open(png) as img:
+        assert img.width > 100 and img.height > 100
+
+    # 小切片不能把标签挤到饼图外；9 个类目全部进图例，只给 >=4% 的切片直标。
+    pie_png = office_dir / "pie.png"
+    pie = await office._chart_create(
+        {
+            "path": str(pie_png),
+            "chart_type": "pie",
+            "title": "班型缴费结构",
+            "categories": ["幼儿园", "高中补课", "新学期晚托", "四年大语文", "托管班", "暑期托管", "托幼", "其他A", "其他B"],
+            "series": [{"name": "缴费金额", "values": [41.3, 23.7, 16.5, 8.4, 4.8, 2.9, 1.4, 0.8, 0.3]}],
+        }
+    )
+    assert pie["ok"] is True, pie
+    with Image.open(pie_png) as img:
+        assert img.width > 500 and img.height > 300
+
+    pptx = office_dir / "deck.pptx"
+    result = await office._ppt_create(
+        {
+            "path": str(pptx),
+            "title": "季度经营复盘",
+            "subtitle": "IHUI-AI",
+            "slides": [
+                {"title": "报名趋势", "bullets": ["1月 12 人", "2月 15 人"], "image_path": str(png), "notes": "数据来自报名表"},
+                {"title": "下季动作", "bullets": ["扩渠道", "提转化"], "table": {"headers": ["指标", "目标"], "rows": [["报名", 60]]}},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["slides"] == 3
+    from pptx import Presentation
+
+    prs = Presentation(str(pptx))
+    assert len(prs.slides) == 3
+    assert prs.slides[1].notes_slide.notes_text_frame.text == "数据来自报名表"
+    pictures = [s for s in prs.slides[1].shapes if s.shape_type == 13]
+    assert pictures, "图表页未插入图片"
+
+    # 同样接住模型把 slides 发成 JSON 字符串的退化形态。
+    string_slides = await office._ppt_create(
+        {
+            "path": str(office_dir / "string-slides.pptx"),
+            "slides": json.dumps([{"title": "一页", "bullets": ["结论"]}], ensure_ascii=False),
+        }
+    )
+    assert string_slides["ok"] is True, string_slides
+    assert string_slides["slides"] == 1
+
+
+@pytest.mark.asyncio
+async def test_pdf_read_extracts_text(office_dir: Path):
+    pdf = office_dir / "sample.pdf"
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(4, 2))
+    ax.axis("off")
+    ax.text(0.5, 0.5, "Invoice 12345678 Amount 100.00", ha="center", va="center", fontsize=14)
+    fig.savefig(str(pdf), bbox_inches="tight")
+    plt.close(fig)
+
+    result = await office._pdf_read({"path": str(pdf), "include_tables": False})
+    assert result["ok"] is True, result
+    assert result["page_count"] == 1
+    assert "Invoice 12345678" in result["text"]
+
+
+@pytest.mark.asyncio
+async def test_ppt_report_builds_charts_and_enforces_page_count(office_dir: Path):
+    pptx = office_dir / "review.pptx"
+    result = await office._ppt_report(
+        {
+            "path": str(pptx),
+            "title": "季度经营复盘",
+            "expected_slides": 4,
+            "pages": [
+                {"title": "关键指标", "bullets": ["缴费 10.79 万", "出勤 2458 人次"]},
+                {
+                    "title": "月度趋势",
+                    "bullets": ["1月最高", "3月回落", "下季修复"],
+                    "chart": {
+                        "chart_type": "bar",
+                        "title": "月度缴费",
+                        "categories": ["1月", "2月", "3月"],
+                        "series": [{"name": "缴费金额", "values": [12000, 15000, 9800]}],
+                    },
+                },
+                {"title": "下季动作", "bullets": ["扩渠道", "提转化"]},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["slides"] == 4
+    assert result["charts"] and Path(result["charts"][0]).is_file()
+
+    from pptx import Presentation
+
+    prs = Presentation(str(pptx))
+    assert len(prs.slides) == 4
+    chart_page = prs.slides[2]
+    assert [s for s in chart_page.shapes if s.shape_type == 13], "复盘页未插入图表"
+    # 工具层把每页结论收口到最多两行，防止模型塞长段落。
+    body = next(
+        s
+        for s in chart_page.shapes
+        if getattr(s, "has_text_frame", False) and "1月最高" in s.text_frame.text
+    )
+    assert len([p for p in body.text_frame.paragraphs if p.text.strip()]) == 2
+
+    mismatch = await office._ppt_report(
+        {
+            "path": str(office_dir / "bad.pptx"),
+            "title": "少页",
+            "expected_slides": 12,
+            "pages": [{"title": "只有一页", "bullets": ["结论"]}],
+        }
+    )
+    assert mismatch["ok"] is False
+    assert mismatch["errorCode"] == "SLIDE_COUNT_MISMATCH"
+
+    # 模型偶尔把 pages 序列化成 JSON 字符串；工具层要接住，不能当成空数组。
+    string_form = await office._ppt_report(
+        {
+            "path": str(office_dir / "string-pages.pptx"),
+            "title": "字符串参数",
+            "expected_slides": 2,
+            "pages": json.dumps([{"title": "一页正文", "bullets": ["结论一", "结论二"]}], ensure_ascii=False) + "}",
+        }
+    )
+    assert string_form["ok"] is True, string_form
+    assert string_form["slides"] == 2
+
+
+def _make_invoice_pdf(path: Path, number: str, amount: str, tax: str, buyer: str) -> None:
+    import matplotlib
+    from matplotlib import pyplot as plt
+    from matplotlib.font_manager import FontProperties
+
+    matplotlib.use("Agg")
+    font_path = Path("C:/Windows/Fonts/msyh.ttc")
+    fp = FontProperties(fname=str(font_path)) if font_path.exists() else None
+    fig = plt.figure(figsize=(8.27, 11.69))
+    lines = [
+        ("吉林增值税电子普通发票", 0.92, 18),
+        (f"发票号码：{number}", 0.84, 13),
+        ("开票日期：2026年11月05日", 0.78, 13),
+        (f"购买方名称：{buyer}", 0.72, 13),
+        ("项目：培训服务费", 0.66, 13),
+        (f"金额：￥{amount}", 0.60, 13),
+        (f"税额：￥{tax}", 0.54, 13),
+        (f"价税合计(小写)：￥{float(amount) + float(tax):.2f}", 0.48, 13),
+    ]
+    for text, y, size in lines:
+        fig.text(0.08, y, text, fontproperties=fp, fontsize=size)
+    fig.savefig(str(path))
+    plt.close(fig)
+
+
+@pytest.mark.asyncio
+async def test_pdf_batch_read_extracts_invoice_hints(office_dir: Path):
+    _make_invoice_pdf(office_dir / "invoice-01.pdf", "202612010001", "1000.00", "60.00", "长春甲客户")
+    _make_invoice_pdf(office_dir / "invoice-02.pdf", "202612010002", "2000.00", "120.00", "长春乙客户")
+
+    result = await office._pdf_batch_read(
+        {"directory": str(office_dir), "pattern": "invoice-*.pdf", "max_chars_per_file": 2000}
+    )
+    assert result["ok"] is True, result
+    assert result["count"] == 2
+    first = result["files"][0]
+    assert first["invoice_hints"]["发票号码"] == "202612010001"
+    assert first["invoice_hints"]["金额"] == "1000.00"
+    assert first["invoice_hints"]["税额"] == "60.00"
+    assert first["invoice_hints"]["购买方"] == "长春甲客户"
+    summary = result["invoice_summary"]
+    assert summary["invoice_count"] == 2
+    assert summary["amount_total"] == 3000.0
+    assert summary["tax_total"] == 180.0
+    assert summary["total_total"] == 3180.0
+
+
+@pytest.mark.asyncio
+async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
+    outside = Path("C:/Windows/win.ini")
+    denied = await office._excel_read({"path": str(outside)})
+    assert denied["ok"] is False
+    assert denied["errorCode"] == "PATH_NOT_ALLOWED"
+
+    bad = office_dir / "not-excel.txt"
+    bad.write_text("x", encoding="utf-8")
+    result = await office._excel_read({"path": str(bad)})
+    assert result["ok"] is False
+    assert result["errorCode"] == "BAD_FILE_TYPE"
+
+
+@pytest.mark.asyncio
+async def test_sensitive_file_is_denied(office_dir: Path):
+    secret = office_dir / ".env"
+    secret.write_text("TOKEN=secret", encoding="utf-8")
+    result = await office._excel_read({"path": str(secret)})
+    assert result["ok"] is False
+    assert result["errorCode"] == "SENSITIVE_FILE_DENIED"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

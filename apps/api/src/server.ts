@@ -466,8 +466,8 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   registerRoutes(server)
 
-  // 总管智能体注册表(2026-11-27 立,2026-12-03 自 lost-commit 恢复):
-  // 公共面走用户 JWT + scope/owner/team 三档裁决;内部面只认内部服务票据,供 ai-service 解析/回写。
+  // 总管智能体统一注册表（R1）。独立插件注册，避免把新端点塞进 routes/index.ts
+  // 那个巨型清单；前缀与 01 §4.1 固定契约一致。
   server.register(agentRegistryRoutes, { prefix: '/api/agent-registry' })
   server.register(agentRegistryInternalRoutes, { prefix: '/api/internal/agent-registry' })
 

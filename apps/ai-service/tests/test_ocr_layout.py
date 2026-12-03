@@ -9,7 +9,10 @@
 只证明多栏能重排、不证明单栏没被拆坏，等于没验证。
 """
 
-from app.services.sag2_lexical.ocr_layout import reading_order
+from app.services.sag2_lexical.ocr_layout import looks_like_form, reading_order
+
+import numpy as np
+from PIL import Image, ImageDraw
 
 PAGE_W = 1200.0
 PAGE_H = 1600.0
@@ -176,6 +179,44 @@ def test_sidebar_block_moves_ahead_when_order_broken() -> None:
     ]
 
 
+def _canvas(rules: list[tuple[int, int, int, int]]) -> np.ndarray:
+    """白底画黑线，模拟票面/界面里的横线。"""
+    image = Image.new("L", (800, 600), 255)
+    draw = ImageDraw.Draw(image)
+    for x0, y0, x1, y1 in rules:
+        draw.line((x0, y0, x1, y1), fill=0, width=2)
+    return np.asarray(image)
+
+
+def test_ticket_grid_lines_mean_form() -> None:
+    """票面：多条通栏横线纵向铺开 ⇒ 判成表单，按行读。"""
+    gray = _canvas([(40, y, 760, y) for y in (120, 220, 320, 420, 500)])
+    assert looks_like_form(gray) is True
+
+
+def test_two_rules_are_not_a_form() -> None:
+    """只有页眉页脚两条线，不是表格。"""
+    gray = _canvas([(40, 30, 760, 30), (40, 570, 760, 570)])
+    assert looks_like_form(gray) is False
+
+
+def test_form_like_forces_row_order() -> None:
+    """给 ``form_like=True`` 时，即使存在竖直空白沟也按行读，不按栏切。"""
+    lines = [
+        _line("金额", 60, 400, 200, 430),
+        _line("1,299.00", 700, 400, 860, 430),
+        _line("税额", 60, 480, 200, 510),
+        _line("77.94", 700, 480, 820, 510),
+    ]
+    scrambled = [lines[1], lines[3], lines[0], lines[2]]
+    assert _texts(reading_order(scrambled, width=PAGE_W, height=PAGE_H, form_like=True)) == [
+        "金额",
+        "1,299.00",
+        "税额",
+        "77.94",
+    ]
+
+
 def test_narrow_gap_is_not_a_column() -> None:
     """两三像素的缝是字间距，不是栏间距：不该被切成两栏。"""
     lines = [
@@ -190,4 +231,36 @@ def test_narrow_gap_is_not_a_column() -> None:
         "第三段",
         "第四段",
     ]
+
+
+def test_invoice_form_keeps_row_order() -> None:
+    """票面/表单：多单元格行占一定比例时按行读，不许按栏切。
+
+    真实病象（2026-12-03 合成发票 tilt 档）：票面左侧「购买方信息」是竖排窄条，
+    右边是取值，再往右是金额/税率；按栏切开后「金额、税率、税额」被甩到整段末尾，
+    字形全对、整段字符错误率 36.6%。判成表单后只做行序，降到 15.0%。
+    """
+    expect = [
+        ("名称", 60, 300, 140, 330),
+        ("吉林省爱智汇人工智能科技有限公司", 400, 300, 1000, 330),
+        ("信用代码", 60, 380, 200, 410),
+        ("91220100MA17Q4XL8K", 400, 380, 860, 410),
+        ("货物名称", 60, 600, 200, 630),
+        ("规格", 420, 600, 500, 630),
+        ("数量", 620, 600, 700, 630),
+        ("单价", 820, 600, 900, 630),
+        ("金额", 1020, 600, 1100, 630),
+        ("技术服务费", 60, 680, 260, 710),
+        ("项", 420, 680, 460, 710),
+        ("1", 620, 680, 640, 710),
+        ("1,299.00", 820, 680, 960, 710),
+        ("1,299.00", 1020, 680, 1160, 710),
+        ("合计", 60, 760, 140, 790),
+        ("1,299.00", 820, 760, 960, 790),
+        ("77.94", 1020, 760, 1120, 790),
+    ]
+    ordered = [_line(*item) for item in expect]
+    # 原始顺序按 x 粗分再拼：先吐右半边（x ≥ 800），再吐左半边，模拟按视觉块输出。
+    scrambled = [line for line in ordered if line[0][0] >= 800] + [line for line in ordered if line[0][0] < 800]
+    assert _texts(reading_order(scrambled, width=PAGE_W, height=PAGE_H)) == [item[0] for item in expect]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

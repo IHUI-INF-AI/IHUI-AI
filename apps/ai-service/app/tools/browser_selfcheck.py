@@ -98,6 +98,37 @@ def _route_ssrf_guard(route: Any) -> bool:
 # ---------------------------------------------------------------------------
 # 同步截图核心(在线程中执行,绕开 EventLoop 限制)
 # ---------------------------------------------------------------------------
+def _launch_chromium(p: Any) -> Any:
+    """优先用 Playwright 自带 Chromium；没装时退回本机 Chrome。
+
+    2026-11-30：当前 Windows 环境只装了 playwright 包、没下 browser，
+    直接 launch 会报 ``Executable doesn't exist``；本机 Chrome 稳定在线，
+    用 ``channel="chrome"`` 复用，避免为了截图再下 150MB 浏览器。
+    """
+    launch_args = [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--disable-extensions",
+        "--disable-plugins",
+        "--disable-default-apps",
+    ]
+    try:
+        return p.chromium.launch(headless=True, args=launch_args)
+    except Exception as first_error:  # noqa: BLE001 - 没下 browser 是预期分支
+        try:
+            return p.chromium.launch(
+                headless=True, channel="chrome", args=launch_args
+            )
+        except Exception as second_error:  # noqa: BLE001
+            raise RuntimeError(
+                "Playwright Chromium 与本机 Chrome 均无法启动："
+                f"{type(first_error).__name__}: {first_error}; "
+                f"{type(second_error).__name__}: {second_error}"
+            ) from second_error
+
+
 def _sync_capture(
     url: str,
     viewport: dict[str, Any] | None,
@@ -128,18 +159,7 @@ def _sync_capture(
         console_errors.append(f"pageerror: {exc}")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-                "--disable-extensions",
-                "--disable-plugins",
-                "--disable-default-apps",
-            ],
-        )
+        browser = _launch_chromium(p)
         try:
             context = browser.new_context(
                 viewport={"width": vw, "height": vh},

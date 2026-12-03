@@ -108,9 +108,9 @@ interface PaymentRecord {
 
 interface PaymentSummary {
   totalIncome: number
-  paidCount: number
-  unpaidCount: number
-  unpaidAmount: number
+  paidStudentCount: number
+  arrearsCount: number
+  arrearsTotal: number
 }
 
 /* 无归属缴费流水(GET /payment-record/unattributed):没挂到期次的钱,不计入任何期次已缴额 */
@@ -457,6 +457,7 @@ function TuitionDialog({
               <Input
                 type="number"
                 min={0}
+                step="0.01"
                 value={form.amount}
                 onChange={(e) => update('amount', Number(e.target.value))}
                 placeholder="0"
@@ -617,6 +618,7 @@ function PaymentDialog({
               <Input
                 type="number"
                 min={0}
+                step="0.01"
                 value={form.amount}
                 onChange={(e) => update('amount', Number(e.target.value))}
                 placeholder="0"
@@ -777,9 +779,9 @@ function SchedulePanel({ enrollments }: { enrollments: RosterItem[] }) {
       })
       // 摊派自证由后端算好回传:两者不等就说明后端展开器算错了,必须当场显示而不是静默
       const sumTip =
-        res.planTotal === res.amountTotal
-          ? `逐期相加 ${res.planTotal} 元与应缴一致`
-          : `⚠️ 摊派不符:逐期合计 ${res.planTotal} ≠ 应缴 ${res.amountTotal}`
+        Math.abs(res.planTotal - res.amountTotal) < 0.005
+          ? `逐期相加 ${res.planTotal.toFixed(2)} 元与应缴一致`
+          : `⚠️ 摊派不符:逐期合计 ${res.planTotal.toFixed(2)} ≠ 应缴 ${res.amountTotal.toFixed(2)}`
       toast.success(
         `已生成 ${res.createdCount} 期账期${res.replaced ? '(已替换旧账期)' : ''} · ${sumTip}`,
       )
@@ -1007,6 +1009,7 @@ function RefundDialog({
               <Input
                 type="number"
                 min={0}
+                step="0.01"
                 value={form.amount}
                 onChange={(e) => update('amount', Number(e.target.value))}
                 placeholder="0"
@@ -1733,7 +1736,7 @@ export default function FinancePage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-display font-bold">{summary?.paidCount ?? '-'}</p>
+                <p className="text-display font-bold">{summary?.paidStudentCount ?? '-'}</p>
               </CardContent>
             </Card>
             <Card>
@@ -1744,7 +1747,7 @@ export default function FinancePage() {
               </CardHeader>
               <CardContent>
                 <p className="text-display font-bold text-orange-500">
-                  {summary?.unpaidCount ?? '-'}
+                  {summary?.arrearsCount ?? '-'}
                 </p>
               </CardContent>
             </Card>
@@ -1756,7 +1759,7 @@ export default function FinancePage() {
               </CardHeader>
               <CardContent>
                 <p className="text-display font-bold text-red-500">
-                  {summary?.unpaidAmount?.toLocaleString() ?? '-'}
+                  {summary?.arrearsTotal?.toLocaleString() ?? '-'}
                 </p>
               </CardContent>
             </Card>

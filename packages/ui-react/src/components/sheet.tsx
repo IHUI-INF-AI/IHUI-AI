@@ -69,13 +69,20 @@ const sheetSideVariants = cva(
   },
 )
 
-interface SheetContentProps
-  extends
-    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
-    VariantProps<typeof sheetSideVariants> {}
+// 2026-12-03:必须是交叉类型字面量,不能用 `interface extends`。
+// Radix 的 Content 是 ForwardRefExoticComponent,放进 interface 的 extends 位置会被 TS
+// 提前求值成 never ⇒ forwardRef 的 ref 被推成 ForwardedRef<never>,
+// mergeEscStackRef<HTMLElement> 直接报 "ForwardedRef<never> 不可赋给 ForwardedRef<HTMLElement>"。
+// 同 dialog.tsx 的 DialogContentProps 用 `&` 交叉,那里的同款写法不报错。
+type SheetContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> &
+  VariantProps<typeof sheetSideVariants>
 
 const SheetContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
+  // 2026-12-03:显式写 HTMLDivElement,不用 `React.ElementRef<typeof DialogPrimitive.Content>`。
+  // Radix 的 Content 在 React 19 的类型下走 ComponentPropsWithRef → RefAttributes<infer> 推断失败,
+  // ElementRef 落成 never ⇒ ref 变 ForwardedRef<never>,mergeEscStackRef 直接报不可赋给 HTMLElement。
+  // Radix Content 本来渲染的就是 div,写实类型比反射更准,也不再受 Radix 类型形态变化牵连。
+  HTMLDivElement,
   SheetContentProps
 >(({ side = 'right', className, children, onEscapeKeyDown, ...props }, ref) => {
   // 2026-09-16:无 Root 时渲染 null(同 dialog.tsx Content 降级,防 prerender 抛错)。

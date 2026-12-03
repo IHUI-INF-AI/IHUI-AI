@@ -18,8 +18,9 @@ export * from './message-repair.js'
 // 落库工具结果元数据的版本化契约(G-719:schemaVersion + 内层 strict + 外层 passthrough + 唯一剥离卡点)
 export * from './tool-result-metadata.js'
 export * from './agent-runtime.js'
-// 总管智能体注册表跨端契约(2026-11-27 立,2026-12-03 恢复):api-client 的 agent-registry.ts
-// 从包入口引 AgentRole/RunStatus/DefinitionStatus/ApprovalStatus/Scope;不导出即 TS2305 构建红。
+// 总管智能体统一注册表契约(2026-12-03,R1):AgentRole / RunStatus / DefinitionStatus /
+// ApprovalStatus / Scope 由 packages/api-client 的 agent-registry 客户端引用 —— 新文件加了
+// 类型却没进包入口时,turbo typecheck 会在 @ihui/api-client#build 整段断掉(实测 4 条 TS2305/TS2724)。
 export * from './agent-registry.js'
 // 账户/银行卡跨端契约(2026-11-27):BankCardItem / BankCardInput 由共享账户屏引用,
 // 必须在包入口导出,子路径不对外暴露时否则 @ihui/app 会报"无此成员"。

@@ -98,8 +98,20 @@ describe('账期展开器只做机械摊派,不替机构编规则', () => {
       cycle: 'monthly',
     })
     expect(p).not.toBeNull()
-    expect(p!.reduce((s, x) => s + x.amountDue, 0)).toBe(1000)
-    expect(p!.map((x) => x.amountDue)).toEqual([333, 333, 334])
+    expect(Math.round(p!.reduce((s, x) => s + x.amountDue * 100, 0))).toBe(100000)
+    expect(p!.map((x) => x.amountDue)).toEqual([333.33, 333.33, 333.34])
+  })
+
+  it('角分金额按“分”摊派，逐期相加仍恰好等于应缴额', () => {
+    const p = buildSchedulePlan({
+      periodCount: 3,
+      amountTotal: 100.01,
+      firstDueDate: '2026-09-05',
+      cycle: 'monthly',
+    })
+    expect(p).not.toBeNull()
+    expect(p!.map((x) => x.amountDue)).toEqual([33.33, 33.33, 33.35])
+    expect(Math.round(p!.reduce((s, x) => s + x.amountDue * 100, 0))).toBe(10001)
   })
 
   it('月末 31 日按月推进要钳制,不得产出 2026-02-31 这种日期', () => {
@@ -122,7 +134,7 @@ describe('账期展开器只做机械摊派,不替机构编规则', () => {
     const base = { periodCount: 2, amountTotal: 600, firstDueDate: '2026-09-01', cycle: 'monthly' } as const
     expect(buildSchedulePlan({ ...base, periodCount: 0 })).toBeNull()
     expect(buildSchedulePlan({ ...base, periodCount: 2.5 })).toBeNull()
-    expect(buildSchedulePlan({ ...base, amountTotal: 50.5 })).toBeNull()
+    expect(buildSchedulePlan({ ...base, amountTotal: 50.505 })).toBeNull()
     expect(buildSchedulePlan({ ...base, firstDueDate: '2026/9/1' })).toBeNull()
     expect(buildSchedulePlan({ ...base, cycle: 'weekly' as 'monthly' })).toBeNull()
     // termly 少了步长就是无解 —— 默认值会替机构决定"一学期几个月",那是编造
@@ -203,6 +215,22 @@ describe('欠费口径 = 流水 − 已结退费(唯一算法)', () => {
       today: TODAY,
     })
     expect(r.paidAmount).toBe(1000)
+    expect(r.arrears).toBe(0)
+  })
+
+  it('①b 两位小数分笔缴清不得因浮点尾差被判成部分缴', () => {
+    const r = deriveEnrollmentLedger({
+      totalFee: 100.01,
+      schedules: [sched({ amountDue: 100.01 })],
+      payments: [
+        pay({ id: 'p1', amount: 33.33, scheduleId: 's1' }),
+        pay({ id: 'p2', amount: 33.33, scheduleId: 's1' }),
+        pay({ id: 'p3', amount: 33.35, scheduleId: 's1' }),
+      ],
+      refunds: [],
+      today: TODAY,
+    })
+    expect(r.schedules[0]?.status).toBe('paid')
     expect(r.arrears).toBe(0)
   })
 

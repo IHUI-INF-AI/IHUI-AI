@@ -1,0 +1,368 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""工具参数 schema 的闭包硬化（2026-12-03 立）。
+
+只做一件事：凡是**声明了 properties 的对象**，若没显式写 additionalProperties，
+就补 `false`。没有 properties 的对象（自由键值 map，如 run_command.env）保持原样，
+避免把合法的动态键关死。
+
+为什么只在模型装配面做，不改注册表：
+    - 注册表那份还承担执行期 jsonschema 校验与 MCP 对外协议；全局收紧会改变
+      既有客户端的兼容行为（多传一个键从“忽略”变成“拒绝”）。
+    - 模型面收紧只影响模型看到的契约，执行期仍按原 schema 判，失效方向是
+      “模型少传垃圾键”，不是“老调用突然失败”。
+
+幂等：已写 false 的原样保留；显式 true 也尊重（说明该工具确实允许自由键）。
+返回深拷贝，绝不回写入参。
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from typing import Any
+
+__all__ = ["close_object_schemas", "coerce_tool_arguments", "to_strict_schema", "STRICT_TOOL_NAMES"]
+
+# 高频 40 枚：读/写/跑/搜/浏览器/桌面/交付/文档。只在这些工具上开 strict，
+# 避免把长尾里带自由键 map 的工具一次性改成模型不会填的形状。
+STRICT_TOOL_NAMES: tuple[str, ...] = (
+    "read_file", "write_file", "file_edit", "run_command", "terminal",
+    "list_files", "read_tool_output", "read_image", "file_search",
+    "apply_patch_set", "resolve_conflict", "sandbox_session",
+    "web_search", "search_web", "fetch_url", "image_search",
+    "browser_navigate", "browser_screenshot", "browser_click_element",
+    "browser_type_text", "browser_scroll", "browser_extract_dom",
+    "browser_wait_for_element", "browser_get_attribute", "browser_switch_tab",
+    "computer_screenshot_screen", "computer_mouse_click", "computer_keyboard_type",
+    "computer_keyboard_press", "computer_keyboard_hotkey", "computer_active_window",
+    "present_files", "generate_report", "generate_chart", "image_generation",
+    "image_edit", "vision_analyze", "db_query", "git_operations", "schedule_task",
+)
+
+_NUM_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+
+# properties / $defs 这类“名字 → 子 schema”的映射。
+_MAP_KEYS = (
+    "properties",
+    "$defs",
+    "definitions",
+    "patternProperties",
+    "dependentSchemas",
+)
+# 子 schema 列表。
+_SEQ_KEYS = ("anyOf", "oneOf", "allOf", "prefixItems")
+# 单个子 schema。
+_NODE_KEYS = (
+    "items",
+    "additionalProperties",
+    "not",
+    "contains",
+    "propertyNames",
+    "if",
+    "then",
+    "else",
+)
+
+
+def close_object_schemas(schema: Any) -> Any:
+    """返回闭包硬化后的深拷贝；非 dict 入参原样返回。"""
+    if not isinstance(schema, dict):
+        return schema
+    out = copy.deepcopy(schema)
+    _walk(out)
+    return out
+
+
+def _walk(node: Any) -> None:
+    if isinstance(node, list):
+        for item in node:
+            _walk(item)
+        return
+    if not isinstance(node, dict):
+        return
+
+    props = node.get("properties")
+    if isinstance(props, dict) and props and "additionalProperties" not in node:
+        node["additionalProperties"] = False
+
+    for key, value in list(node.items()):
+        if key in _MAP_KEYS and isinstance(value, dict):
+            for sub in value.values():
+                _walk(sub)
+        elif key in _SEQ_KEYS and isinstance(value, list):
+            for sub in value:
+                _walk(sub)
+        elif key in _NODE_KEYS:
+            _walk(value)
+
+
+def coerce_tool_arguments(schema: Any, args: Any) -> Any:
+    """按工具 schema 对模型入参做**保守类型纠偏**(2026-12-03 立)。
+
+    只纠正“值本身可无歧义地变成声明类型”的情形，不补必填键、不删多余键、
+    不猜枚举值；任何一步失败都保留原值。目标是让弱模型常见的
+    `"5"` / `"true"` / JSON 字符串对象仍能跑通，而不是替模型编参数。
+    """
+    if not isinstance(args, dict) or not isinstance(schema, dict):
+        return args
+    props = schema.get("properties")
+    if not isinstance(props, dict):
+        return args
+    out = dict(args)
+    required = set(schema.get("required") or [])
+    for key, spec in props.items():
+        if key not in out:
+            continue
+        # strict 档把可选参数写成 nullable；模型回 null 等价于“没填”，执行前丢掉。
+        if out[key] is None and key not in required:
+            out.pop(key, None)
+            continue
+        out[key] = _coerce_value(spec, out[key])
+    return out
+
+
+def to_strict_schema(schema: Any) -> dict[str, Any] | None:
+    """把工具 schema 转成 OpenAI strict 可接受的形状；不安全则返回 None。
+
+    规则：对象的所有 property 都进 required；原来可选的 property 包成
+    `anyOf: [原 schema, {type: null}]`。带 `$ref` 或自由键 map 的工具直接跳过，
+    宁可不开 strict，也不把模型逼到“必须编一个键”的死角。
+    """
+    if not isinstance(schema, dict):
+        return None
+    out = close_object_schemas(schema)
+    return out if _strictify(out) else None
+
+
+def _is_nullable(spec: Any) -> bool:
+    if not isinstance(spec, dict):
+        return False
+    if spec.get("type") == "null":
+        return True
+    for key in ("anyOf", "oneOf"):
+        branches = spec.get(key)
+        if isinstance(branches, list) and any(
+            isinstance(b, dict) and b.get("type") == "null" for b in branches
+        ):
+            return True
+    return False
+
+
+def _strictify(node: Any) -> bool:
+    if not isinstance(node, dict):
+        return False
+    if "$ref" in node:
+        return False
+    if "allOf" in node:
+        return False
+
+    props = node.get("properties")
+    looks_object = node.get("type") == "object" or isinstance(props, dict)
+    if looks_object:
+        if not isinstance(props, dict) or not props:
+            return False
+        # 自由键 map（additionalProperties 是 schema 而不是 false）无法用 strict 表达。
+        if isinstance(node.get("additionalProperties"), dict):
+            return False
+        original_required = set(node.get("required") or [])
+        for key, spec in list(props.items()):
+            if not _strictify(spec):
+                return False
+            if key not in original_required and not _is_nullable(spec):
+                props[key] = {"anyOf": [spec, {"type": "null"}]}
+        node["required"] = list(props.keys())
+        node["additionalProperties"] = False
+        return True
+
+    node_type = node.get("type")
+    if node_type == "array":
+        items = node.get("items")
+        if isinstance(items, dict):
+            return _strictify(items)
+        return True
+    if node_type in ("string", "integer", "number", "boolean", "null"):
+        return True
+    for key in ("anyOf", "oneOf"):
+        branches = node.get(key)
+        if isinstance(branches, list):
+            return all(_strictify(branch) for branch in branches)
+    return False
+
+
+def _coerce_value(spec: Any, value: Any) -> Any:
+    if not isinstance(spec, dict):
+        return value
+    # anyOf / oneOf：取第一个能无歧义命中的分支；都不命中保留原值。
+    for union_key in ("anyOf", "oneOf"):
+        branches = spec.get(union_key)
+        if isinstance(branches, list):
+            for branch in branches:
+                coerced = _coerce_value(branch, value)
+                if coerced is not value and coerced != value:
+                    return coerced
+                if _matches_type(branch, value):
+                    return value
+            return value
+
+    declared = spec.get("type")
+    types = declared if isinstance(declared, list) else [declared]
+    types = [t for t in types if isinstance(t, str)]
+    if not types:
+        return value
+
+    for type_name in types:
+        if _matches_type({"type": type_name}, value):
+            # 已是声明类型：只对 object/array 继续往内层纠偏。
+            if type_name == "object" and isinstance(value, dict):
+                return coerce_tool_arguments(spec, value)
+            if type_name == "array" and isinstance(value, list):
+                item_spec = spec.get("items")
+                return [_coerce_value(item_spec, item) for item in value]
+            return value
+
+    for type_name in types:
+        coerced = _try_cast(type_name, value, spec)
+        if coerced is not _SENTINEL:
+            return coerced
+    return value
+
+
+_SENTINEL = object()
+
+
+def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
+    if type_name == "integer":
+        if isinstance(value, bool):
+            return _SENTINEL
+        if isinstance(value, int):
+            return value
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, str) and _NUM_RE.match(value.strip()):
+            number = float(value.strip())
+            if number.is_integer():
+                return int(number)
+        return _SENTINEL
+    if type_name == "number":
+        if isinstance(value, bool):
+            return _SENTINEL
+        if isinstance(value, (int, float)):
+            return float(value)
+        if isinstance(value, str) and _NUM_RE.match(value.strip()):
+            return float(value.strip())
+        return _SENTINEL
+    if type_name == "boolean":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int) and value in (0, 1):
+            return bool(value)
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in ("true", "1", "yes"):
+                return True
+            if lowered in ("false", "0", "no"):
+                return False
+        return _SENTINEL
+    if type_name == "string":
+        if isinstance(value, str):
+            return value
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        if isinstance(value, (int, float)):
+            return str(value)
+        return _SENTINEL
+    if type_name == "object":
+        if isinstance(value, dict):
+            return coerce_tool_arguments(spec, value)
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError):
+                return _SENTINEL
+            if isinstance(parsed, dict):
+                return coerce_tool_arguments(spec, parsed)
+        return _SENTINEL
+    if type_name == "array":
+        if isinstance(value, list):
+            item_spec = spec.get("items")
+            return [_coerce_value(item_spec, item) for item in value]
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError):
+                return _SENTINEL
+            if isinstance(parsed, list):
+                item_spec = spec.get("items")
+                return [_coerce_value(item_spec, item) for item in parsed]
+        return _SENTINEL
+    return _SENTINEL
+
+
+def _matches_type(spec: dict[str, Any], value: Any) -> bool:
+    type_name = spec.get("type")
+    if type_name == "string":
+        return isinstance(value, str)
+    if type_name == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if type_name == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if type_name == "boolean":
+        return isinstance(value, bool)
+    if type_name == "object":
+        return isinstance(value, dict)
+    if type_name == "array":
+        return isinstance(value, list)
+    if type_name == "null":
+        return value is None
+    return False
+
+
+# 输出契约：只声明“每个工具都必然带”的最小公共面，额外的业务字段保持开放，
+# 避免错误态缺字段时把正常失败误判成契约破坏。MCP tools/list 与执行后置校验同源。
+TOOL_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
+    name: {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+        },
+        "required": ["ok", "tool"],
+        "additionalProperties": True,
+    }
+    for name in (
+        "read_file",
+        "list_files",
+        "file_search",
+        "web_search",
+        "image_search",
+        "write_file",
+        "file_edit",
+        "run_command",
+        "read_tool_output",
+        "read_image",
+        "image_generation",
+        "vision_analyze",
+        "db_query",
+        "git_operations",
+        "schedule_task",
+    )
+}
+
+
+def validate_tool_output(name: str, result: Any) -> str | None:
+    """按输出契约做后置校验；没有登记契约的工具不判。返回错误串或 None。"""
+    schema = TOOL_OUTPUT_SCHEMAS.get(name)
+    if schema is None:
+        return None
+    try:
+        from jsonschema import validate
+
+        validate(instance=result, schema=schema)
+    except Exception as exc:  # noqa: BLE001 - 契约失败要回填结构化错误
+        return str(exc).splitlines()[0][:300]
+    return None
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

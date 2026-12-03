@@ -87,6 +87,17 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
         request_max_retries=1,
         env_headers={"X-Api-Secret": "WORKBUDDY_RELAY_API_SECRET"},
     ),
+    # 本机豆包客户端会话腿(经本地 apps/api 账号池转发)。豆包 web 对话面不提供
+    # OpenAI function calling，故 supports_tools=False；双因子凭据的 secret 只留在
+    # 环境变量 DOUBAO_WEB_API_SECRET（env_headers 存变量名，不落配置）。
+    "doubao_web": ProviderCap(
+        supports_tools=False,
+        supports_stream_usage=False,
+        default_timeout=90,
+        max_context=32768,
+        request_max_retries=1,
+        env_headers={"X-Api-Secret": "DOUBAO_WEB_API_SECRET"},
+    ),
     "openai": ProviderCap(
         supports_stream_usage=True,
         supports_tools=True,

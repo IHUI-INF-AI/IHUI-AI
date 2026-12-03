@@ -82,7 +82,10 @@ function toMasterToolCalls(
 }
 
 /** 后端历史 → 共用消息形状；旧会话没有 metadata 时只回放文字。 */
-function historyMessageToChat(row: MasterHistoryMessage, index: number): ChatMessage | null {
+function historyMessageToChat(
+  row: MasterHistoryMessage,
+  index: number,
+): ChatMessage | null {
   if (row.role !== 'user' && row.role !== 'assistant') return null
   const toolCalls = toMasterToolCalls(Array.isArray(row.tool_calls) ? row.tool_calls : undefined)
   const parsed = row.created_at ? Date.parse(row.created_at) : Number.NaN
@@ -232,7 +235,8 @@ export function MasterChatPanel({
             {
               id: nextMessageId('assistant'),
               role: 'assistant',
-              content: payload.data?.final_response || `（${masterName}没有返回文本）`,
+              content:
+                payload.data?.final_response || `（${masterName}没有返回文本）`,
               createdAt: Date.now(),
               model: payload.data?.model,
               ...(toolCalls.length > 0 ? { toolCalls } : {}),
@@ -276,8 +280,12 @@ export function MasterChatPanel({
 
   const welcomePrompts = (
     <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
-      <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
-      <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
+      <p>
+        你专心做你的，有进展或需要你拿主意的事，我会回来找你。
+      </p>
+      <p className="mt-1.5">
+        我现在叫{masterName}，你也可以给我换个名字，以后随时能改。
+      </p>
     </div>
   )
 

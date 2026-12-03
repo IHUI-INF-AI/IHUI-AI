@@ -49,8 +49,18 @@ registerTools(TOOL_SOURCES as never)
  *  拿重复数组跑检索会让重复项各占一个 top_k 名额，读数偏。 */
 const TOOLS = listTools()
 
-const ENV = 'C:/IHUI-AI/apps/ai-service/.env'
+// 只在有真凭据的开发机跑 live 读数；CI/干净机没有 apps/ai-service/.env 时按 skip 处理，
+// 不能因为文件不存在就让整个测试文件在收集期失败（那会把“未配置”误报成回归）。
+function aiServiceEnvFile(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), 'apps/ai-service/.env'),
+    path.resolve(process.cwd(), '../ai-service/.env'),
+  ]
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? null
+}
+const ENV = aiServiceEnvFile()
 function provider(name: string): { api_base: string; api_key: string } | null {
+  if (!ENV) return null
   const map: Record<string, string> = {}
   for (const line of fs.readFileSync(ENV, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z0-9_]+)=(.*)$/)

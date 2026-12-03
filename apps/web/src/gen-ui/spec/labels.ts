@@ -145,6 +145,11 @@ function humanizeIdentifier(value: string): string {
 /** 枚举值在前端展示时的统一中文映射；未知值原样返回。 */
 export function localizeOptionLabel(value: string, fallback?: string): string {
   const key = normalize(value)
+  // 布尔列的“公开/私有”等业务语义由 spec.valueLabels 明确给出，优先于通用的“是/否”。
+  if (key === 'true' || key === 'false') {
+    if (fallback && HAS_CHINESE.test(fallback)) return fallback
+    return OPTION_LABELS[key] ?? fallback ?? value
+  }
   return OPTION_LABELS[key] ?? fallback ?? value
 }
 
