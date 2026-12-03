@@ -77,6 +77,7 @@ from .mcp_server import (
     register_external_tool,
     unregister_external_tool_by_prefix,
 )
+from .tool_output_envelope import attach_tool_identity
 
 logger = logging.getLogger(__name__)
 
@@ -478,13 +479,13 @@ async def _ais_call(args: dict[str, Any]) -> dict[str, Any]:
         result = await mcp_server.call_tool(
             name, arguments, user_role=user_role, user_id=user_id or None, session_id=session_id or None
         )
-        return {"tool": name, **result}
+        return attach_tool_identity(name, result)
     merged: dict[str, Any] = dict(arguments)
     merged["__user_id"] = user_id
     merged["__user_role"] = user_role
     merged["__session_id"] = session_id
     result = await make_ais_handler(entry["method"], entry["path"])(merged)
-    return {"tool": name, **result}
+    return attach_tool_identity(name, result)
 
 
 def _entry_tools() -> list[tuple[MCPTool, Any]]:
@@ -574,7 +575,16 @@ async def setup_ai_service_bridge() -> int:
         count = 0
         for m, p, op in _iter_self_operations(spec, methods):
             tool = _operation_to_tool(m, p, op)
-            if register_external_tool(tool, make_ais_handler(m, p)):
+            raw_handler = make_ais_handler(m, p)
+
+            async def handler(
+                args: dict[str, Any],
+                _raw: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] = raw_handler,
+                _name: str = tool.name,
+            ) -> dict[str, Any]:
+                return attach_tool_identity(_name, await _raw(args))
+
+            if register_external_tool(tool, handler):
                 count += 1
         for tool, handler in _entry_tools():
             if register_external_tool(tool, handler):

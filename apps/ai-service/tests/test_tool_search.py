@@ -248,6 +248,126 @@ async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypat
     assert [item["id"] for item in result["results"]] == ["read-1", "read-2"]
     assert [name for name, _ in calls] == ["read_file", "read_file"]
 
+    # strict 档的可选参数被表达成 nullable，模型会写 null；计划器必须和单工具
+    # 入口一样先剥掉可选 null，不能因为一个 class_id=None 把整条计划判死。
+    optional_null = await plan.executor(
+        {
+            "steps": [
+                {
+                    "id": "summary-1",
+                    "tool": "edu_payment_summary",
+                    "arguments": {"class_id": None},
+                }
+            ]
+        }
+    )
+    assert optional_null["ok"] is True
+    assert calls[-1] == ("edu_payment_summary", {})
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_write_steps_require_approval_context(monkeypatch) -> None:
+    """写计划只在宿主批准后的上下文里执行;模型参数本身不能伪造批准位。"""
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+    from app.services.tool_plan_policy import (
+        plan_has_write_steps,
+        plan_requires_user_approval,
+        plan_write_approval,
+    )
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = [
+        *_tools(),
+        FakeTool(
+            name="finance_ledger_ops",
+            description="记账/改账/删账",
+            input_schema={"type": "object", "properties": {}},
+        ),
+    ]
+    built = await agents._build_tool_search_tools(tools, None, 0, "sess-write-plan")
+    plan = next(tool for tool in built if tool.name == "run_tool_plan")
+    steps = {"steps": [{"tool": "finance_ledger_ops", "arguments": {}}]}
+
+    assert plan_has_write_steps(steps, {"finance_ledger_ops"}) is True
+    assert plan_has_write_steps({"steps": [{"tool": "ls"}]}, {"list_files"}) is False
+    assert plan_requires_user_approval(
+        steps,
+        {"finance_ledger_ops"},
+        approval_enabled=True,
+        permission_mode="default",
+        policy=None,
+    )
+    assert not plan_requires_user_approval(
+        steps,
+        {"finance_ledger_ops"},
+        approval_enabled=False,
+        permission_mode="default",
+        policy=None,
+    )
+    assert not plan_requires_user_approval(
+        steps,
+        {"finance_ledger_ops"},
+        approval_enabled=True,
+        permission_mode="bypassPermissions",
+        policy=None,
+    )
+    assert not plan_requires_user_approval(
+        steps,
+        {"finance_ledger_ops"},
+        approval_enabled=True,
+        permission_mode="default",
+        policy="never",
+    )
+
+    blocked = await plan.executor(steps)
+    assert blocked["ok"] is False
+    assert blocked["errorCode"] == "TOOL_NOT_READ_ONLY"
+    assert calls == []
+
+    with plan_write_approval():
+        approved = await plan.executor(steps)
+    assert approved["ok"] is True
+    assert calls == [("finance_ledger_ops", {})]
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_allows_query_prefix_as_read_only(monkeypatch) -> None:
+    """`query_*` 是业务读接口，不能因为不在 list/read/get 前缀里被计划器误拒。"""
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = [
+        *_tools(),
+        FakeTool(
+            name="query_inventory",
+            description="查库存",
+            input_schema={"type": "object", "properties": {"sku": {"type": "string"}}},
+        ),
+    ]
+    built = await agents._build_tool_search_tools(tools, None, 0, "sess-query-plan")
+    plan = next(tool for tool in built if tool.name == "run_tool_plan")
+    assert "query_inventory" in plan.parameters["properties"]["steps"]["items"]["properties"]["tool"]["enum"]
+
+    result = await plan.executor(
+        {"steps": [{"tool": "query_inventory", "arguments": {"sku": "SKU-1"}}]}
+    )
+    assert result["ok"] is True
+    assert calls == [("query_inventory", {"sku": "SKU-1"})]
+
 
 @pytest.mark.asyncio
 async def test_run_tool_plan_normalizes_readonly_aliases(monkeypatch) -> None:

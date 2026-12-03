@@ -39,6 +39,17 @@ from app.services.agent_loop_v2 import (
     is_output_token_limit_finish_reason,
 )
 
+
+@pytest.fixture(autouse=True)
+def _isolate_force_tool_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """隔离部署侧 .env 的 AGENT_FORCE_FIRST_TOOL_CHOICE,避免污染默认行为用例。
+
+    该开关是线上"免费模型首轮必须调工具"的部署决心;单测默认应走 auto,
+    需要它的用例自己 monkeypatch.setenv。dotenv 会在导入期把 .env 灌进
+    os.environ,不显式删除就会让 27 个无关用例多走一轮首轮重试。
+    """
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
+
 # =============================================================================
 # 辅助:常用工具定义
 # =============================================================================
@@ -143,7 +154,7 @@ async def test_run_parallel_tools():
     async def slow_tool(args):
         starts.append(time.time())
         await asyncio.sleep(0.1)
-        return {"x": args["x"]}
+        return {"ok": True, "tool": "read_file", "x": args["x"]}
 
     tools = [
         ToolDefinition(
@@ -201,7 +212,7 @@ async def test_run_serial_tools():
     async def slow_tool(args):
         starts.append(time.time())
         await asyncio.sleep(0.1)
-        return {"x": args["x"]}
+        return {"ok": True, "tool": "read_file", "x": args["x"]}
 
     tools = [
         ToolDefinition(

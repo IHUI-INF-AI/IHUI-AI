@@ -53,6 +53,7 @@ from .mcp_server import (
     register_external_tool,
     unregister_external_tool_by_prefix,
 )
+from .tool_output_envelope import attach_tool_identity
 
 logger = logging.getLogger(__name__)
 
@@ -501,7 +502,7 @@ async def _call_endpoint_tool(args: dict[str, Any]) -> dict[str, Any]:
             user_id=user_id or None,
             session_id=session_id or None,
         )
-        return {"tool": name, **result}
+        return attach_tool_identity(name, result)
     # 未注册(API_TOOLS_MAX 截断掉的长尾端点)按侧表元数据即时建 handler 调用:
     # 注册上限只约束"进工具表的条数",不削弱可调用面,否则 4471 端点只覆盖 300 个。
     # 写操作 role 闸门在 handler 内部,两条路径同一条码。
@@ -513,7 +514,7 @@ async def _call_endpoint_tool(args: dict[str, Any]) -> dict[str, Any]:
     # 长尾派发用挂载后路径(侧表条目缺该键时回退原 path,兼容手工造的侧表项)
     mounted = str(entry.get("mounted") or entry["path"])
     result = await make_api_handler(entry["method"], mounted)(merged)
-    return {"tool": name, **result}
+    return attach_tool_identity(name, result)
 
 
 def _entry_tools() -> list[tuple[MCPTool, Any]]:
@@ -611,9 +612,16 @@ async def setup_api_tools_bridge() -> int:
         count = 0
         for m, p, op in _iter_operations(spec, methods):
             tool = _operation_to_tool(m, p, op)
-            if register_external_tool(
-                tool, make_api_handler(m, resolve_mounted_path(spec, p))
-            ):
+            raw_handler = make_api_handler(m, resolve_mounted_path(spec, p))
+
+            async def handler(
+                args: dict[str, Any],
+                _raw: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] = raw_handler,
+                _name: str = tool.name,
+            ) -> dict[str, Any]:
+                return attach_tool_identity(_name, await _raw(args))
+
+            if register_external_tool(tool, handler):
                 count += 1
         for tool, handler in _entry_tools():
             if register_external_tool(tool, handler):

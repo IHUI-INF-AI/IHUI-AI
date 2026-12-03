@@ -413,6 +413,28 @@ async def test_setup_all_mode_registers_writes(monkeypatch: pytest.MonkeyPatch) 
     assert {"api_createorder", "api_deleteorder"} <= names
 
 
+async def test_registered_api_tool_returns_tool_identity(
+    monkeypatch: pytest.MonkeyPatch, _env: None, captured: list[dict[str, Any]]
+) -> None:
+    """代理型工具必须带稳定 tool 身份,业务体不能覆盖它。"""
+    monkeypatch.setenv("API_TOOLS_MODE", "read")
+
+    async def fake_spec(force: bool = False) -> dict[str, Any]:
+        return _SPEC
+
+    monkeypatch.setattr(bridge, "fetch_openapi_spec", fake_spec)
+    await bridge.setup_api_tools_bridge()
+    out = await bridge.mcp_server.call_tool(
+        "api_listorders",
+        {"keyword": "k"},
+        user_role=1,
+        user_id=_USER,
+    )
+    assert out["ok"] is True
+    assert out["tool"] == "api_listorders"
+    assert captured
+
+
 async def test_default_mode_is_all(monkeypatch: pytest.MonkeyPatch) -> None:
     """没配 API_TOOLS_MODE 时必须默认 all —— 否则"AI 操控本站"在默认部署下写不了。
 
