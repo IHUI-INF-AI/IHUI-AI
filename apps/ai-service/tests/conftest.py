@@ -41,6 +41,17 @@ def _disable_loop_checkpoint_db_in_unit_tests(request, monkeypatch):
     yield
 
 
+def pytest_sessionfinish(session, exitstatus):
+    """xdist worker 收尾硬闸:单测里仍有同步 psycopg 池线程,解释器退出会被
+    非守护线程拖住(实测 99% 后无限等待)。结果已逐例回传,给 3 秒冲刷窗口后
+    直接终止 worker,避免 CI 卡到 60 分钟超时。
+    """
+    if os.environ.get("PYTEST_XDIST_WORKER"):
+        import threading
+
+        threading.Timer(3.0, lambda: os._exit(0)).start()
+
+
 
 @pytest.fixture(autouse=True)
 def _internal_secret_compat_mode(monkeypatch):
