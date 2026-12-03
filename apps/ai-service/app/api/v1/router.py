@@ -19,6 +19,8 @@ from . import (
     knowledge_fs,
     knowledge_graph,
     knowledge_write,
+    master_chat,
+    master_runs,
     rag,
     sag2_lexical,
 )
@@ -39,4 +41,7 @@ api_v1_router.include_router(knowledge_write.router, prefix="/ai/knowledge-write
 api_v1_router.include_router(sag2_lexical.router, prefix="/ai/sag2", tags=["v1-sag2-lexical"])
 # 持久任务队列(2026-12-01,7×24 交付第四刀的对外门:提交/查询/水位,执行由常驻 worker 领)
 api_v1_router.include_router(agent_tasks.router, prefix="/ai/agent-tasks", tags=["v1-agent-tasks"])
+# 总管对话与运行控制(2026-11-30 立,2026-12-03 自 lost-commit 恢复):固定人格 + 四件工具 + pause/resume/talk
+api_v1_router.include_router(master_chat.router, prefix="/ai/master", tags=["v1-master-chat"])
+api_v1_router.include_router(master_runs.router, prefix="/ai/master", tags=["v1-master-runs"])
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
