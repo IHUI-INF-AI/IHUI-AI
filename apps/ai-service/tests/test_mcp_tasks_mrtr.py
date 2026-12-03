@@ -25,6 +25,7 @@ from app.routers import mcp_official
 from app.services import capability_gate as cg
 from app.services import mcp_tasks
 
+
 TASK_EXT = "io.modelcontextprotocol/tasks"
 CLIENT_CAPS = "io.modelcontextprotocol/clientCapabilities"
 SUB_ID = "io.modelcontextprotocol/subscriptionId"
@@ -116,6 +117,89 @@ def test_tasks_methods_require_client_extension() -> None:
     assert status == 200
     assert body["error"]["code"] == -32021
     assert body["error"]["data"]["requiredCapabilities"]["extensions"] == {TASK_EXT: {}}
+
+
+@pytest.mark.asyncio
+async def test_task_ask_user_enters_input_required_and_update_completes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def must_not_run(name: str, arguments: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("ask_user_question 任务不应在 worker 里同步等待用户")
+
+    monkeypatch.setattr(mcp_official.mcp_server, "call_tool", must_not_run)
+    first = await mcp_official._handle_tools_call(
+        {
+            "name": "ask_user_question",
+            "arguments": {"question": "选哪个仓库?", "options": [{"label": "总仓"}]},
+            **_caps(tasks=True),
+        },
+        principal=_principal(),
+    )
+    assert first["resultType"] == "task"
+    task_id = first["taskId"]
+    for _ in range(50):
+        record = mcp_tasks.get_task_store().get(task_id, owner="user-1")
+        if record["status"] == "input_required":
+            break
+        await asyncio.sleep(0.01)
+    assert record["status"] == "input_required"
+    assert record["inputRequests"]["question"]["params"]["message"] == "选哪个仓库?"
+
+    ack = mcp_official._handle_tasks_update(
+        {
+            "taskId": task_id,
+            "inputResponses": {"question": {"action": "accept", "content": {"answer": "总仓"}}},
+            **_caps(tasks=True),
+        },
+        _principal(),
+    )
+    assert ack == {"resultType": "complete"}
+    done = mcp_tasks.get_task_store().get(task_id, owner="user-1")
+    assert done["status"] == "completed"
+    assert done["result"]["structuredContent"] == {
+        "tool": "ask_user_question",
+        "ok": True,
+        "answer": "总仓",
+    }
+
+
+@pytest.mark.asyncio
+async def test_task_update_decline_completes_with_user_declined() -> None:
+    first = await mcp_official._handle_tools_call(
+        {
+            "name": "ask_user_question",
+            "arguments": {"question": "继续吗?"},
+            **_caps(tasks=True),
+        },
+        principal=_principal(),
+    )
+    task_id = first["taskId"]
+    for _ in range(50):
+        record = mcp_tasks.get_task_store().get(task_id, owner="user-1")
+        if record["status"] == "input_required":
+            break
+        await asyncio.sleep(0.01)
+    mcp_official._handle_tasks_update(
+        {
+            "taskId": task_id,
+            "inputResponses": {"question": {"action": "decline"}},
+            **_caps(tasks=True),
+        },
+        _principal(),
+    )
+    done = mcp_tasks.get_task_store().get(task_id, owner="user-1")
+    assert done["status"] == "completed"
+    assert done["result"]["structuredContent"]["error"] == "USER_DECLINED"
+    assert done["result"]["isError"] is True
+
+
+def test_tasks_update_rejects_non_input_task() -> None:
+    store = mcp_tasks.get_task_store()
+    task = store.create(owner="user-1", tool="image_generation", arguments={})
+    with pytest.raises(ValueError, match="不在等待输入"):
+        mcp_official._handle_tasks_update(
+            {"taskId": task["taskId"], **_caps(tasks=True)}, _principal()
+        )
 
 
 @pytest.mark.asyncio
