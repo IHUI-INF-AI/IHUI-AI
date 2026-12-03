@@ -9,8 +9,11 @@
  * 估算公式:cjk 字符 ×0.6 + 其他字符 /4,向上取整(自实现 cjk 计数,不依赖外部库)。
  */
 export interface LiveUsageEstimate {
+  /** 输入侧估算(历史上下文 + 本轮用户输入);调用方未传时为 undefined */
   promptTokens?: number
   completionTokens: number
+  /** 输入 + 输出估算总量,驱动流式中的费用徽章 */
+  totalTokens: number
   /** 标记为前端估算值,区别于后端权威 usage */
   estimated: true
 }
@@ -29,18 +32,33 @@ function isCjkCodePoint(cp: number): boolean {
 }
 
 /**
- * 依据已生成文本估算 token 用量。
- * @param generatedText 本流截至当前的累计生成文本(用于 CJK 字符计数)
+ * 纯文本 → 估算 token 数(与流内估算同一把尺子,避免输入/输出两套口径)。
+ * 仅用于「即时估算」;流结束后一律以服务端权威 usage 覆盖。
  */
-export function estimateLiveUsage(generatedText: string): LiveUsageEstimate {
+export function estimateTokenCount(text: string): number {
   let cjk = 0
   let other = 0
   // 按码点遍历,正确处理代理对(1 个码点 = 1 字符)
-  for (const ch of generatedText) {
+  for (const ch of text) {
     const cp = ch.codePointAt(0) ?? 0
     if (isCjkCodePoint(cp)) cjk += 1
     else other += 1
   }
-  const completionTokens = Math.ceil(cjk * 0.6 + other / 4)
-  return { completionTokens, estimated: true }
+  return Math.ceil(cjk * 0.6 + other / 4)
+}
+
+/**
+ * 依据已生成文本估算 token 用量。
+ * @param generatedText 本流截至当前的累计生成文本(用于 CJK 字符计数)
+ * @param promptTokens 发送前算好的输入侧估算(历史 + 本轮输入),可选
+ */
+export function estimateLiveUsage(generatedText: string, promptTokens?: number): LiveUsageEstimate {
+  const completionTokens = estimateTokenCount(generatedText)
+  const safePromptTokens = typeof promptTokens === 'number' && promptTokens > 0 ? promptTokens : undefined
+  return {
+    promptTokens: safePromptTokens,
+    completionTokens,
+    totalTokens: completionTokens + (safePromptTokens ?? 0),
+    estimated: true,
+  }
 }

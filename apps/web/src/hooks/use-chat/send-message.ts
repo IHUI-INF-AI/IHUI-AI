@@ -130,7 +130,7 @@ import {
 import { createSmoothDeltaBatcher } from './smooth-delta-batcher'
 // 票60 步序三(2026-10-18):CustomEvent 触发面注册 + abort 域按 store 实例隔离
 import { getStreamRuntime } from './stream-runtime'
-import { estimateLiveUsage } from './live-usage'
+import { estimateLiveUsage, estimateTokenCount } from './live-usage'
 // 票64(2026-10-18 立):AI 消息编辑落新版本后,服务端回写行按与历史加载同一份白名单水合
 import { hydrateHistoryMessage } from './history-message'
 // V3 #69:budget 命名帧的唯一落点(输入框上方 ContextBudgetBar 读它;toast 照旧)
@@ -892,6 +892,11 @@ export function createSendMessage(
     // onProgress 节流估算实时 token 用量(#21)。
     let finalUsageReceived = false
     let lastLiveUsageAt = 0
+    // 输入侧 token 只在发送时算一次:历史正文 + 本轮用户输入。流内每 800ms 只重算输出,
+    // 避免长会话把整段历史反复过一遍 CJK 计数。
+    const livePromptTokens = estimateTokenCount(
+      [...history.map((m) => m.content), llmText].join('\n'),
+    )
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
@@ -905,7 +910,7 @@ export function createSendMessage(
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
           if (text.length === 0) return
-          chatStore.getState().updateMessageMeta(assistantId, { usage: estimateLiveUsage(text) })
+          chatStore.getState().updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
         },
       },
     )
