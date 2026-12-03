@@ -44,7 +44,9 @@
 
 Tasks 的“`tasks/list` 未实现”按 2026-07-28 扩展规范不是缺口：该版本已删除 `tasks/list` 和 `tasks/result`，只保留 `tasks/get/update/cancel`；`tasks/update` 的规范动作就是接收 `inputResponses` 后空 ack，未知或已满足键忽略（规范：https://modelcontextprotocol.io/extensions/tasks/overview）。
 
-任务输入回流已从“没有任务会进入 input_required”补成真实闭环：声明 Tasks 扩展但未声明 elicitation 的客户端调用 `ask_user_question` 时，先落一个 `resultType:"task"`，worker 不阻塞等宿主，而是把问题写成 `inputRequests` 并进入 `input_required`；客户端用 `tasks/update` 带回 `inputResponses`，任务层校验归属和工具后直接完成，`tasks/get` 能读到答案或 `USER_DECLINED`。声明 elicitation 的客户端仍走原来的 MRTR `requestState` 分支，旧客户端仍拿同步结果。新增 3 条回归，七文件 **156 passed / 21.54 秒**。
+任务输入回流已从“没有任务会进入 input_required”补成真实闭环：声明 Tasks 扩展但未声明 elicitation 的客户端调用 `ask_user_question` 时，先落一个 `resultType:"task"`，worker 不阻塞等宿主，而是把问题写成 `inputRequests` 并进入 `input_required`；客户端用 `tasks/update` 带回 `inputResponses`，任务层校验归属和工具后直接完成，`tasks/get` 能读到答案或 `USER_DECLINED`。声明 elicitation 的客户端仍走原来的 MRTR `requestState` 分支，旧客户端仍拿同步结果。
+
+同时修掉“能看见、不能调”的注册缺口：`ask_user_question` 此前不在 `capabilities.json` 的 `toolScopeMap`，官方 MCP 面对已认证主体 `tools/call` 恒回 `TOOL_NOT_REGISTERED`，MRTR 只在单测里成立。现在登记到 `agents:read`（只读交互，不写业务表），干净 HEAD 导出的运行时里 `check_tool_access` 返回允许，真实任务流实测 `working → input_required → completed`，答案 `A` 能从 `tasks/get` 读回。新增 4 条回归，七文件 **157 passed / 20.82 秒**。
 
 ### 网关工具链三个真 bug
 

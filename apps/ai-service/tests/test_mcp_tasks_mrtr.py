@@ -193,6 +193,15 @@ async def test_task_update_decline_completes_with_user_declined() -> None:
     assert done["result"]["isError"] is True
 
 
+def test_ask_user_question_is_registered_for_mcp_calls() -> None:
+    """tools/list 能看到不等于 tools/call 能调:必须在能力目录里有 scope。"""
+    from app.services.capability_gate import load_capability_manifest
+
+    manifest = load_capability_manifest()
+    assert manifest is not None
+    assert manifest.tool_scope.get("ask_user_question") == "agents:read"
+
+
 def test_tasks_update_rejects_non_input_task() -> None:
     store = mcp_tasks.get_task_store()
     task = store.create(owner="user-1", tool="image_generation", arguments={})
