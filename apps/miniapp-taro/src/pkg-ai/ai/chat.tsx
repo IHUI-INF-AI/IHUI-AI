@@ -1810,6 +1810,7 @@ export default function ChatPage() {
       upsertStreamActivity,
       dropStreamActivity,
       upsertCard,
+      models,
     ],
   )
 

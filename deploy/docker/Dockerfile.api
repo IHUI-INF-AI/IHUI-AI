@@ -23,8 +23,6 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
-COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
-COPY scripts/sync-app-version.mjs scripts/
 COPY apps/api/package.json ./apps/api/
 # 仅复制 @ihui/api 的 workspace 传递闭包(pnpm frozen-lockfile 容忍"缺失项目",
 # 只需在场项目的 specifier 与锁文件一致)。原清单引用了不存在的 packages/config,
@@ -42,6 +40,9 @@ RUN apk add --no-cache python3 make g++
 # 2026-11-03(CI 提速):pnpm store 挂 BuildKit cache mount。跨 run 的真正收益来自上面那排
 # "只 COPY 清单"的层 —— 清单不变时整层复用;store 命中只在同一个 builder 生命周期内生效
 # (cache mount 不被 type=gha 导出)。命令参数逐字未变。
+COPY scripts/sync-app-version.mjs scripts/
+COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
+COPY app-version.json ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 
 FROM base AS builder

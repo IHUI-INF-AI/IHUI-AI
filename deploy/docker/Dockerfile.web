@@ -23,8 +23,6 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
-COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
-COPY scripts/sync-app-version.mjs scripts/
 COPY apps/web/package.json ./apps/web/
 # 复制 @ihui/web 的 workspace 传递闭包(原清单引用了不存在的 packages/config、packages/ui、
 # packages/ui-primitives,且遗漏 app/i18n/ui-react/tsconfig → docker build 必挂,2026-09-10 修正)。
@@ -50,6 +48,9 @@ COPY apps/web/scripts ./apps/web/scripts/
 # 2026-11-03(CI 提速):pnpm store 挂 BuildKit cache mount —— 实测 install 要下载 1331 个包,
 # store 命中后这一层在同一个 builder 上变成纯链接。注意:cache mount **不会**被 type=gha
 # 导出(跨 run 零收益),跨 run 的收益来自下面按清单分层的 `COPY package.json...` 层复用。
+COPY scripts/sync-app-version.mjs scripts/
+COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
+COPY app-version.json ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 
 FROM base AS builder

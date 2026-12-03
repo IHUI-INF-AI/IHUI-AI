@@ -97,7 +97,7 @@ describe('POST /v1/images/generations 的 vendor → 内部路由链', () => {
     ['doubao', '/api/ai/doubao/image'],
     ['gemini', '/api/ai/gemini/image'],
     ['recraft', '/api/ai/recraft/generate'],
-    ['agnes', '/api/ai/agnes/image'],
+    ['agnes', '/api/ai-image/agnes/text-to-image'],
   ])('%s ⇒ %s', (vendor, path) => {
     expect(resolveImageVendorRoute(vendor, SEED).path).toBe(path)
   })
@@ -111,8 +111,8 @@ describe('POST /v1/images/generations 的 vendor → 内部路由链', () => {
   it('未登记 vendor 与缺省都落 tongyi 兜底;vendor 大小写与两侧空白不敏感', () => {
     expect(resolveImageVendorRoute('nobody', SEED).path).toBe('/api/ai-image/tongyi/text-to-image')
     expect(resolveImageVendorRoute(undefined, SEED).path).toBe('/api/ai-image/tongyi/text-to-image')
-    expect(resolveImageVendorRoute('AGNES', SEED).path).toBe('/api/ai/agnes/image')
-    expect(resolveImageVendorRoute(' agnes ', SEED).path).toBe('/api/ai/agnes/image')
+    expect(resolveImageVendorRoute('AGNES', SEED).path).toBe('/api/ai-image/agnes/text-to-image')
+    expect(resolveImageVendorRoute(' agnes ', SEED).path).toBe('/api/ai-image/agnes/text-to-image')
   })
 
   it('agnes 的 n>1 必须显式拒绝:上游对本账号 n>1 直接 429,静默截断=按 n 计费只出 1 张', () => {

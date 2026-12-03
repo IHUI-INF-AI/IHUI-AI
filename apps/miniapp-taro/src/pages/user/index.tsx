@@ -451,7 +451,7 @@ export default function UserIndex() {
       setGroupedData([])
       onToast(t('common.failed'), { kind: 'error' })
     }
-  }, [groupDataByDate])
+  }, [groupDataByDate, t])
 
   // 加载内容数据(对齐原项目 loadContentByTab)
   const loadContentByTab = useCallback(async (tabId: number) => {

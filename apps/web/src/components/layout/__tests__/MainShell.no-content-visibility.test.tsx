@@ -25,9 +25,17 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import React from 'react'
 import { render, cleanup } from '@testing-library/react'
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: (selector: (s: { isAuthenticated: boolean }) => boolean) =>
-    selector({ isAuthenticated: true }),
+  useAuthStore: Object.assign(
+    (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: true }),
+    { getState: () => ({ isAuthenticated: true }) },
+  ),
 }))
 vi.mock('@/components/common/GlobalErrorBanner', () => ({
   GlobalErrorBanner: () => null,

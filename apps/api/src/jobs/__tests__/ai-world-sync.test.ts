@@ -4,6 +4,32 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+// 本机若有出站代理,生产代码会走 undici.fetch(dispatcher),绕过 globalThis.fetch 桩;
+// dry-run 用例因此会真连 13 个数据源并逐个等 30s 超时。把 undici.fetch 也钉成离线桩,
+// 让测试在“有代理/无代理”两种机器上行为一致。
+const undiciMocks = vi.hoisted(() => {
+  const fetchMock = vi.fn(async (input: any) => {
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : String(input?.url ?? '')
+    if (url.includes('api.github.com')) {
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    return new Response('<html><body></body></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html' },
+    })
+  })
+  return { fetchMock }
+})
+
+vi.mock('undici', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('undici')>()
+  return { ...actual, fetch: undiciMocks.fetchMock }
+})
+
 // vi.mock 是 hoisted,所有 mock 工厂内的变量必须用 vi.hoisted 声明,否则 ReferenceError
 const mocks = vi.hoisted(() => {
   // select() 查询构造器结果需兼容两种调用形态:
@@ -139,8 +165,8 @@ import {
 } from '../ai-world-sync.js'
 
 describe('AI World Sync — 数据完整性', () => {
-  it('AI_WORLD_CATEGORIES 应有 12 个分类', () => {
-    expect(AI_WORLD_CATEGORIES).toHaveLength(12)
+  it('AI_WORLD_CATEGORIES 应有 13 个分类', () => {
+    expect(AI_WORLD_CATEGORIES).toHaveLength(13)
   })
 
   it('每个分类都有 slug/name/description/icon/sort 且 slug 唯一', () => {
@@ -156,7 +182,7 @@ describe('AI World Sync — 数据完整性', () => {
     }
   })
 
-  it('分类 sort 值应连续递增 1-12', () => {
+  it('分类 sort 值应连续递增 1-13', () => {
     const sorted = [...AI_WORLD_CATEGORIES].sort((a, b) => a.sort - b.sort)
     sorted.forEach((cat, i) => {
       expect(cat.sort).toBe(i + 1)
@@ -357,9 +383,10 @@ describe('AI World Sync — 模型排行榜(2026-07-22 新增)', () => {
         expect(r.kind).toBe('ranking')
         expect(['success', 'failed', 'partial']).toContain(r.status)
         expect(typeof r.itemCount).toBe('number')
-        // 空数据视为 success(不阻塞),itemCount=0
+        // 空 HTML 不再等于 0:排行榜会优先读本地榜单快照(LMArena 等),
+        // 这里只锁“不失败、不阻塞、计数是数字”,具体条数由榜单数据面自证。
         expect(r.status).toBe('success')
-        expect(r.itemCount).toBe(0)
+        expect(r.itemCount).toBeGreaterThanOrEqual(0)
       }
       // 验证 5 个榜单 source 都在结果中
       const sources = new Set(results.map((r) => r.source))
@@ -395,6 +422,23 @@ describe('AI World Sync — 模型排行榜(2026-07-22 新增)', () => {
   }, 60000)
 })
 
+/** dry-run 的 fetch 桩:GitHub API 走合法空 JSON,避免 12 个 topic 各重试 3 次把 120s 预算吃光;其余源回空 HTML。 */
+function makeDryRunFetchMock(): typeof fetch {
+  return vi.fn(async (input: string | URL | Request) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.includes('api.github.com')) {
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    return new Response('<html><body></body></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html' },
+    })
+  }) as unknown as typeof fetch
+}
+
 describe('AI World Sync — Dry-run 模式(2026-07-22 新增)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -407,13 +451,7 @@ describe('AI World Sync — Dry-run 模式(2026-07-22 新增)', () => {
   it('runDryRun 应返回预计条目数数组,不写库(db.insert/update 未被调用)', async () => {
     const originalFetch = globalThis.fetch
     // mock fetch 返回空 HTML/JSON,所有 fetcher 返回空或抛错(被 runDryRun try/catch 捕获)
-    globalThis.fetch = vi.fn(
-      async () =>
-        new Response('<html><body></body></html>', {
-          status: 200,
-          headers: { 'Content-Type': 'text/html' },
-        }),
-    ) as unknown as typeof fetch
+    globalThis.fetch = makeDryRunFetchMock()
 
     try {
       const results = await runDryRun()
@@ -435,13 +473,7 @@ describe('AI World Sync — Dry-run 模式(2026-07-22 新增)', () => {
 
   it('runDryRun 应覆盖所有数据源类型(rss/paper/project/app/tool/ranking/trending)', async () => {
     const originalFetch = globalThis.fetch
-    globalThis.fetch = vi.fn(
-      async () =>
-        new Response('<html></html>', {
-          status: 200,
-          headers: { 'Content-Type': 'text/html' },
-        }),
-    ) as unknown as typeof fetch
+    globalThis.fetch = makeDryRunFetchMock()
 
     try {
       const results = await runDryRun()

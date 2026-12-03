@@ -28,7 +28,7 @@ vi.mock('@ihui/api-client', () => {
   class VoiceSttHttpErrorMock extends Error {
     status = 0
   }
-  return { voiceSttFromBlob: vi.fn(), VoiceSttHttpError: VoiceSttHttpErrorMock }
+  return { voiceSttFromBlob: vi.fn(), VoiceSttHttpError: VoiceSttHttpErrorMock, setTokenProvider: vi.fn(), setBaseUrl: vi.fn(), setAiServiceBase: vi.fn(), setStreamBaseUrl: vi.fn(), setDeviceFingerprintProvider: vi.fn(), setUnauthorizedHandler: vi.fn() }
 })
 
 vi.mock('@/stores/auth-store', () => ({
