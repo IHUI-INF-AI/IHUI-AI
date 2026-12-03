@@ -11,6 +11,8 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
+  Bot,
+  Boxes,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -332,7 +334,8 @@ function ModelOptionRow({
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
-  const iconVendor = modelBrandOf(opt) ?? (platformIconFallback ? opt.vendor : undefined)
+  const iconVendor =
+    modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -357,6 +360,7 @@ function ModelOptionRow({
       <BrandIconDeferred
         vendor={iconVendor}
         iconUrl={opt.iconUrl}
+        fallbackIcon={Bot}
         size={14}
         className="shrink-0 text-muted-foreground"
       />
@@ -1317,6 +1321,7 @@ export function ModelSelector({
           <BrandIconDeferred
             vendor={resolvedMeta?.vendor ?? currentIconVendor}
             iconUrl={resolvedMeta?.iconUrl ?? current?.iconUrl}
+            fallbackIcon={Bot}
             size={16}
             className="shrink-0 text-muted-foreground"
           />
@@ -1506,6 +1511,7 @@ export function ModelSelector({
                   {isAdmin && vendor ? (
                     <BrandIconDeferred
                       vendor={vendor}
+                      fallbackIcon={Boxes}
                       size={12}
                       className="shrink-0 text-muted-foreground"
                     />
