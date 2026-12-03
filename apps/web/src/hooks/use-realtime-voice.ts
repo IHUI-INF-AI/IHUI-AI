@@ -45,6 +45,10 @@ export interface RealtimeVoiceApi {
   /** 最近一轮实测指标(含 firstAudioMs) */
   metrics: VoiceTurnMetrics | null
   errorText: string
+  /** 0~1 实时音量(10Hz),给呼吸球/波形用 */
+  volume: number
+  /** 当前正在播的那一句(segment_start 下发) */
+  speakingText: string
   /** 开始(建连 + 开麦 + start) */
   start: () => Promise<void>
   /** 结束(收尾会话;不销毁 hook,可再次 start) */
@@ -61,6 +65,17 @@ const TARGET_SAMPLE_RATE = 16000
 const FRAME_SAMPLES = 1600 // 100ms @16k
 const FRAME_BYTES = FRAME_SAMPLES * 2
 
+/**
+ * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
+ * 为什么前端也要判一遍:服务端判要等音频上行 + 断句窗口,实测端到端 600~800ms;
+ * 本地判在 100ms 帧上直接停播,手感从"它愣一下才停"变成"我一开口它就闭嘴"。
+ */
+const INTERRUPT_RMS = 0.02
+/** 连续几帧高能量才算"真开口"(3 帧 = 300ms),挡掉咳嗽、键盘、回声 */
+const INTERRUPT_FRAMES = 3
+/** 一次打断后的冷却,避免自己话音刚落又被自己的回声再打断一次 */
+const INTERRUPT_COOLDOWN_MS = 900
+
 export function floatToPcm16(input: ArrayLike<number>): Int16Array {
   const out = new Int16Array(input.length)
   for (let i = 0; i < input.length; i += 1) {
@@ -70,12 +85,52 @@ export function floatToPcm16(input: ArrayLike<number>): Int16Array {
   return out
 }
 
+/**
+ * 把任意采样率的单声道浮点样本降到 16kHz。
+ *
+ * 立因(观察):`new AudioContext({sampleRate:16000})` 在桌面 Chrome 上生效,但手机浏览器
+ * (小米/夸克/部分 Android WebView)会**静默忽略**这个参数,仍旧按硬件的 48kHz 出数据。
+ * 原来直接 `floatToPcm16` 就发走 ⇒ 服务端按 16k 解释 48k 数据 ⇒ 音调变快三倍、语速失真,
+ * 转写结果基本是废的。所以采集侧必须自己按实际采样率降到 16k,不能指望构造参数。
+ *
+ * 用分桶均值而非线性插值:语音只要 8kHz 带宽,均值本身就是低通,还顺带压掉高频混叠。
+ */
+export function downsampleTo16k(input: Float32Array, fromRate: number): Float32Array {
+  if (fromRate === TARGET_SAMPLE_RATE) return input
+  const ratio = fromRate / TARGET_SAMPLE_RATE
+  if (!Number.isFinite(ratio) || ratio < 1) return input
+  const outLen = Math.max(1, Math.floor(input.length / ratio))
+  const out = new Float32Array(outLen)
+  for (let i = 0; i < outLen; i += 1) {
+    const start = Math.floor(i * ratio)
+    const end = Math.min(Math.floor((i + 1) * ratio), input.length)
+    let sum = 0
+    for (let j = start; j < end; j += 1) sum += input[j] ?? 0
+    out[i] = sum / Math.max(1, end - start)
+  }
+  return out
+}
+
+/** 单帧 RMS(0~1),用于本地打断判定与呼吸波形 */
+function frameRms(input: Float32Array): number {
+  let sum = 0
+  for (let i = 0; i < input.length; i += 1) {
+    const s = input[i] ?? 0
+    sum += s * s
+  }
+  return Math.sqrt(sum / Math.max(1, input.length))
+}
+
 export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetrics) => void } = {}): RealtimeVoiceApi {
   const [state, setState] = React.useState<RealtimeVoiceState>('idle')
   const [transcript, setTranscript] = React.useState('')
   const [reply, setReply] = React.useState('')
   const [metrics, setMetrics] = React.useState<VoiceTurnMetrics | null>(null)
   const [errorText, setErrorText] = React.useState('')
+  /** 0~1 实时音量(10Hz 上报),UI 用它做呼吸/波形;不做逐帧 setState,否则手机掉帧 */
+  const [volume, setVolume] = React.useState(0)
+  /** 当前正在播的那一句(segment_start 下发),用于"它正在说什么" */
+  const [speakingText, setSpeakingText] = React.useState('')
 
   const clientRef = React.useRef<VoiceStreamClient | null>(null)
   const captureCtxRef = React.useRef<AudioContext | null>(null)
@@ -89,6 +144,14 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
   const playHeadRef = React.useRef(0)
   const sourcesRef = React.useRef<Set<AudioBufferSourceNode>>(new Set())
   const stoppedRef = React.useRef(false)
+  const volumeRef = React.useRef(0)
+  /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
+  const speakingRef = React.useRef(false)
+  const loudFramesRef = React.useRef(0)
+  const lastInterruptAtRef = React.useRef(0)
+  const volumeTimerRef = React.useRef<number | null>(null)
+  /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
+  const analyserRef = React.useRef<AnalyserNode | null>(null)
 
   const ensureCaptureCtx = React.useCallback((): AudioContext => {
     if (!captureCtxRef.current) {
@@ -101,7 +164,14 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
   const ensurePlayCtx = React.useCallback((): AudioContext => {
     if (!playCtxRef.current) {
       const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      playCtxRef.current = new Ctor()
+      const ctx = new Ctor()
+      // 电平表串在"音频源 → 目的地"之间,只观测不改声;一次建好复用
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      analyser.smoothingTimeConstant = 0.6
+      analyser.connect(ctx.destination)
+      analyserRef.current = analyser
+      playCtxRef.current = ctx
     }
     return playCtxRef.current
   }, [])
@@ -159,21 +229,32 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
     if (!ctx) return
     const next = playQueueRef.current.shift()
     if (!next) {
+      speakingRef.current = false
       setState((prev) => (prev === 'speaking' ? 'listening' : prev))
       return
     }
+    const startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
     const src = ctx.createBufferSource()
     src.buffer = next
-    src.connect(ctx.destination)
-    const startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
+    // 段头 12ms 淡入:piper 的 WAV 首样本不在零点,硬接到上一段尾巴会有"哒"的爆音,
+    // 一段一句时听感上是"每句都被掐了一下"。淡入只压在段头,不影响语速与首响。
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0, startAt)
+    gain.gain.linearRampToValueAtTime(1, startAt + 0.012)
+    src.connect(gain)
+    gain.connect(analyserRef.current ?? ctx.destination)
     src.start(startAt)
     playHeadRef.current = startAt + next.duration
     sourcesRef.current.add(src)
+    speakingRef.current = true
     setState('speaking')
     src.onended = () => {
       sourcesRef.current.delete(src)
       if (playQueueRef.current.length > 0) playNext()
-      else if (sourcesRef.current.size === 0) setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+      else if (sourcesRef.current.size === 0) {
+        speakingRef.current = false
+        setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+      }
     }
   }, [])
 
@@ -190,8 +271,13 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
         case 'final':
           setReply(ev.text)
           break
+        case 'segment_start':
+          // 服务端逐段下发时先给这一句的文本,UI 才能"它说到哪、屏幕上就到哪"
+          setSpeakingText(ev.text)
+          break
         case 'turn_end':
           setMetrics(ev.metrics)
+          setSpeakingText('')
           options.onTurnEnd?.(ev.metrics)
           setState((prev) => (prev === 'speaking' ? prev : 'listening'))
           break
@@ -200,6 +286,8 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
           // 2026-12-03:原先只把 state 改回 listening,已经收到的音频还在播 ——
           // 表现就是"我说了新的话,它还在念上一句",这是最刺耳的一种错。
           stopAllAudio()
+          speakingRef.current = false
+          setSpeakingText('')
           setState((prev) => (prev === 'listening' ? prev : 'listening'))
           break
         case 'error':
@@ -268,16 +356,62 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
       })
       streamRef.current = stream
       const ctx = ensureCaptureCtx()
+      // 不能假设构造参数生效:手机浏览器常把 16k 静默忽略,按实际采样率降频
+      const captureRate = ctx.sampleRate
       const source = ctx.createMediaStreamSource(stream)
       const proc = ctx.createScriptProcessor(1024, 1, 1)
       proc.onaudioprocess = (e: AudioProcessingEvent) => {
         if (stoppedRef.current) return
-        enqueueSamples(floatToPcm16(e.inputBuffer.getChannelData(0)))
+        const raw = e.inputBuffer.getChannelData(0)
+        const pcm16k = downsampleTo16k(raw, captureRate)
+        const rms = frameRms(pcm16k)
+        volumeRef.current = rms
+        // 本地打断:它正在说 + 用户真开口 ⇒ 立刻闭嘴,不等服务端那 600~800ms
+        if (speakingRef.current) {
+          if (rms >= INTERRUPT_RMS) loudFramesRef.current += 1
+          else loudFramesRef.current = 0
+          const now = Date.now()
+          if (
+            loudFramesRef.current >= INTERRUPT_FRAMES &&
+            now - lastInterruptAtRef.current > INTERRUPT_COOLDOWN_MS
+          ) {
+            lastInterruptAtRef.current = now
+            loudFramesRef.current = 0
+            // 先本地静音(立即生效),再通知服务端停推(下一跳才生效),顺序不能反
+            stopAllAudio()
+            speakingRef.current = false
+            clientRef.current?.interrupt()
+            setState('listening')
+          }
+        } else {
+          loudFramesRef.current = 0
+        }
+        enqueueSamples(floatToPcm16(pcm16k))
       }
       source.connect(proc)
       proc.connect(ctx.destination)
       procRef.current = proc
       setState('listening')
+      // 音量 10Hz 上报给 UI(逐帧 setState 会让手机在语音时掉帧)
+      if (volumeTimerRef.current === null) {
+        volumeTimerRef.current = window.setInterval(() => {
+          // 默认取麦克风电平(聆听态);它说话时改取播放侧电平,否则那几秒球是僵的
+          let rms = volumeRef.current
+          const analyser = analyserRef.current
+          if (speakingRef.current && analyser) {
+            const buf = new Uint8Array(analyser.fftSize)
+            analyser.getByteTimeDomainData(buf)
+            let sum = 0
+            for (let i = 0; i < buf.length; i += 1) {
+              const v = ((buf[i] ?? 128) - 128) / 128
+              sum += v * v
+            }
+            rms = Math.sqrt(sum / buf.length)
+          }
+          const next = Math.min(1, rms * 4)
+          setVolume((prev) => (Math.abs(next - prev) < 0.02 ? prev : next))
+        }, 100)
+      }
     } catch (e) {
       setErrorText(
         e instanceof Error && e.name === 'NotAllowedError'
@@ -297,9 +431,18 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
     procRef.current = null
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
+    if (volumeTimerRef.current !== null) {
+      window.clearInterval(volumeTimerRef.current)
+      volumeTimerRef.current = null
+    }
     stopAllAudio()
     pendingRef.current = []
     pendingSamplesRef.current = 0
+    volumeRef.current = 0
+    speakingRef.current = false
+    loudFramesRef.current = 0
+    setVolume(0)
+    setSpeakingText('')
     setState('idle')
   }, [stopAllAudio])
 
@@ -340,12 +483,29 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
       stoppedRef.current = true
       clientRef.current?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())
+      if (volumeTimerRef.current !== null) {
+        window.clearInterval(volumeTimerRef.current)
+        volumeTimerRef.current = null
+      }
       void captureCtxRef.current?.close().catch(() => undefined)
       void playCtxRef.current?.close().catch(() => undefined)
     }
   }, [])
 
-  return { state, transcript, reply, metrics, errorText, start, stop, interrupt, commit, feedAudioBlob }
+  return {
+    state,
+    transcript,
+    reply,
+    metrics,
+    errorText,
+    volume,
+    speakingText,
+    start,
+    stop,
+    interrupt,
+    commit,
+    feedAudioBlob,
+  }
 }
 
 export const REALTIME_VOICE_FRAME_BYTES = FRAME_BYTES
