@@ -11,6 +11,8 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
+  Bot,
+  Boxes,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -316,6 +318,7 @@ function ModelOptionRow({
   active,
   warning,
   showCategory,
+  platformIconFallback = false,
   onSelect,
 }: {
   opt: ModelOption
@@ -325,10 +328,14 @@ function ModelOptionRow({
    *  2026-11-21 起默认区也传 true —— 平台组内已按用途排序,
    *  非对话类模型(图像/视频/语音/OCR)要能一眼认出模态。 */
   showCategory?: boolean
+  /** 仅管理员平台视图:模型品牌认不出时,允许回落到平台图标;普通用户回落统一纯图标。 */
+  platformIconFallback?: boolean
   onSelect: () => void
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
+  const iconVendor =
+    modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -351,8 +358,9 @@ function ModelOptionRow({
     >
       <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
       <BrandIconDeferred
-        vendor={opt.vendor}
+        vendor={iconVendor}
         iconUrl={opt.iconUrl}
+        fallbackIcon={Bot}
         size={14}
         className="shrink-0 text-muted-foreground"
       />
@@ -571,6 +579,17 @@ interface VendorGroup {
   items: ModelOption[]
 }
 
+/**
+ * 模型行图标只认“模型品牌”,不认“接入平台”。
+ * 2026-12-03 立:WorkBuddy 组里的 GLM/Kimi/MiniMax 以前全挂 WorkBuddy 图标,
+ * 用户看到的是“每个模型 logo 都不对”。这里从裸模型名/真实句柄推断品牌;
+ * 平台前缀(豆包的 person-、Raccoon 的 sn-)先剥掉,再交给 inferVendor。
+ */
+function modelBrandOf(opt: Pick<ModelOption, 'value' | 'bareModel' | 'label'>): string | undefined {
+  const raw = (opt.bareModel ?? opt.value ?? opt.label).replace(/^(person|sn)[-_]/i, '')
+  return inferVendor(raw) ?? inferVendor(opt.label)
+}
+
 /** 按厂商分组模型
  *  2026-11-18 立:分组键改用 vendorGroupKey —— 同一品牌的不同接入 code
  *  (账号池的 workbuddy 与平台目录的 workbuddy_relay)必须合成一组,否则用户会看到
@@ -773,6 +792,10 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       const dedupeKey = `${channel}|${poolScope ?? ''}|${route.provider || m.provider || ''}|${route.id}`
       merged.set(dedupeKey, {
         value: route.id,
+        // 2026-12-03 修:媒体/限流档的隐藏判据读 opt.id;不落 id 会让
+        // isSelectableChatModel(category,tier,opt.id) 的媒体段整段跳过,
+        // 视频/图像/限流档就会漏进默认列表。
+        id: route.id,
         channel,
         poolScope,
         modelKey: m.model_key ?? `${m.channel ?? 'platform'}|${m.id.toLowerCase()}`,
@@ -853,6 +876,8 @@ export function ModelSelector({
   // refresh 完成后才写入——此时发请求必 401。短路后等 bootstrap setToken → token 变化 → effect 重跑 → 200。
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const token = useAuthStore((s) => s.token)
+  // 2026-12-03:平台名只给管理员看;普通用户只看统一模型名 + 用途分组。
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const authedWithToken = isAuthenticated && !!token
   const [options, setOptions] = React.useState<ModelOption[]>(seedOptions)
   const [loading, setLoading] = React.useState(true)
@@ -1081,6 +1106,10 @@ export function ModelSelector({
           ),
     [displayOptions, value, isAuto],
   )
+  // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
+  const currentIconVendor = current
+    ? (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
+    : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
   // auto 是路由模式没有固定名字,但对话里已经跑过一轮,真实模型由宿主(autoResolvedModel)传入,
   // 与最小化 FAB 图标同一信号源(消息 model → usage 真实计费模型 → 选择器)。
@@ -1089,13 +1118,19 @@ export function ModelSelector({
   const resolvedMeta = React.useMemo(() => {
     if (!autoResolved) return null
     const opt = options.find((o) => o.value === autoResolved)
-    if (opt) return { label: opt.label, vendor: opt.vendor, iconUrl: opt.iconUrl }
+    if (opt) {
+      return {
+        label: opt.label,
+        vendor: modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined),
+        iconUrl: opt.iconUrl,
+      }
+    }
     return {
       label: autoResolved,
       vendor: inferVendor(autoResolved),
       iconUrl: undefined,
     }
-  }, [autoResolved, options])
+  }, [autoResolved, options, isAdmin])
   // 2026-08-29 立:默认区(最新最强)/ 历史模型区(过时版本 + 专用模型)
   // 2026-12-03:先按归属档过滤路线,再分代次,最后按模型键聚成一行 —— 同一模型多端口
   // 只在行内展开通道,不再在列表里重名多条。
@@ -1205,6 +1240,33 @@ export function ModelSelector({
     return filtered
   }, [primary, cfgData, configuredTemplateCodes, value, useApiOnly])
 
+  /**
+   * 2026-12-03:管理员保留平台一级分组;普通用户抹掉平台边界,
+   * 只按用途(对话/视觉/图像/视频…)分组。平台名是运营信息,不是用户选模型所需。
+   */
+  const displayGroups = React.useMemo<VendorGroup[]>(() => {
+    if (isAdmin) {
+      // 2026-12-03:号池聚合行默认把 vendor 归成 pool_ops(运营池),
+      // 管理员要看真实平台名,必须用行内 provider(workbuddy/codearts/…)重分组;
+      // 普通用户走下面的用途分组,不会看到任何平台名。
+      return groupByVendor(
+        groupedByVendor.flatMap((group) =>
+          group.items.map((opt) => ({
+            ...opt,
+            vendor: opt.provider ?? opt.vendor ?? inferVendor(opt.value) ?? 'other',
+          })),
+        ),
+      )
+    }
+    return groupByCategory(groupedByVendor.flatMap((group) => group.items)).map(
+      ([category, items]) => ({
+        label: category,
+        vendor: '',
+        items,
+      }),
+    )
+  }, [groupedByVendor, isAdmin])
+
   // 2026-11-18 晚些(用户定档「所有模型必须实时验证」):撤销 2026-11-11 的
   // "未验证模型独立分组" —— 服务端已对每条下发真实核对结论,无证据的行整块不返回,
   // 所以此处不再需要抽离,各厂商组按原样渲染。
@@ -1257,8 +1319,9 @@ export function ModelSelector({
           )}
         >
           <BrandIconDeferred
-            vendor={resolvedMeta?.vendor ?? current?.vendor}
+            vendor={resolvedMeta?.vendor ?? currentIconVendor}
             iconUrl={resolvedMeta?.iconUrl ?? current?.iconUrl}
+            fallbackIcon={Bot}
             size={16}
             className="shrink-0 text-muted-foreground"
           />
@@ -1412,10 +1475,12 @@ export function ModelSelector({
               <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
             </DropdownMenu.Item>
           </DropdownMenu.Group>
-          {groupedByVendor.map(({ label, vendor, items }) => {
-            // 2026-11-18:组标题只走统一展示名解析(命中映射走 i18n,未知厂商回退到
-            // 美化后的名字),`workbuddy_relay` 这类内部 code 永不出现在用户眼前
-            const groupName = resolveVendorDisplayName(vendor, t)
+          {displayGroups.map(({ label, vendor, items }) => {
+            // 管理员:平台展示名(命中映射走 i18n,未知厂商回退美化名);
+            // 普通用户:vendor 为空,标题只用用途分类,平台名不出现在界面上。
+            const groupName = vendor
+              ? resolveVendorDisplayName(vendor, t)
+              : t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
             // 2026-11-21 立:每个反代平台可单独收起。收起时仍显示「当前选中的模型在这个组里」,
             // 免得用户以为当前模型消失了(trigger 上虽有名字,但这里给一眼可见的落点)。
             const collapsed = collapsedVendors.has(label)
@@ -1427,7 +1492,7 @@ export function ModelSelector({
                 : undefined
             return (
               <DropdownMenu.Group key={label}>
-                {/* 组标题改成可点击项:点一下展开/收起该平台的全部模型;
+                {/* 组标题改成可点击项:点一下展开/收起该组;管理员是平台组,普通用户是用途组。
                     aria-expanded 让读屏软件也知道当前是开还是合。 */}
                 <DropdownMenu.Item
                   data-vendor-group={label}
@@ -1443,11 +1508,14 @@ export function ModelSelector({
                     'text-muted-foreground focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
-                  <BrandIconDeferred
-                    vendor={vendor}
-                    size={12}
-                    className="shrink-0 text-muted-foreground"
-                  />
+                  {isAdmin && vendor ? (
+                    <BrandIconDeferred
+                      vendor={vendor}
+                      fallbackIcon={Boxes}
+                      size={12}
+                      className="shrink-0 text-muted-foreground"
+                    />
+                  ) : null}
                   <span className="min-w-0 shrink truncate">{groupName}</span>
                   {activeInGroup ? (
                     <span className="min-w-0 flex-1 truncate text-size-badge font-normal text-foreground/70">
@@ -1459,7 +1527,7 @@ export function ModelSelector({
                   <span className="shrink-0 text-size-badge font-normal tabular-nums text-muted-foreground/80">
                     {items.length}
                   </span>
-                  {healthByVendor[vendor] && (
+                  {isAdmin && vendor && healthByVendor[vendor] && (
                     <ProviderHealthDot health={healthByVendor[vendor]} count={items.length} />
                   )}
                   {collapsed ? (
@@ -1489,6 +1557,7 @@ export function ModelSelector({
                       // 2026-11-21 立:默认区组内按用途排序后,非对话类要挂用途徽章
                       // (图像/视频/语音/OCR…);对话类沿用原口径不挂,避免满屏"对话"。
                       showCategory
+                      platformIconFallback={isAdmin}
                       onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
                     />
                   ))}
@@ -1604,6 +1673,7 @@ export function ModelSelector({
                               !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
                             }
                             showCategory
+                            platformIconFallback={isAdmin}
                             onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
                           />
                         ))}
