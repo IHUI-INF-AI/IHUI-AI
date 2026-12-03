@@ -102,6 +102,7 @@ export function PersonalHubScreen({
   onBack,
 }: PersonalHubScreenProps) {
   const tk = getTokens(colorScheme)
+  const [composerFocused, setComposerFocused] = useState(false)
   const styles = useMemo(() => createStyles(tk), [tk])
   const canSubmit = draft.trim().length > 0 && !submitting
 

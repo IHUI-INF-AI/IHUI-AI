@@ -25,7 +25,6 @@ from app.routers import mcp_official
 from app.services import capability_gate as cg
 from app.services import mcp_tasks
 
-
 TASK_EXT = "io.modelcontextprotocol/tasks"
 CLIENT_CAPS = "io.modelcontextprotocol/clientCapabilities"
 SUB_ID = "io.modelcontextprotocol/subscriptionId"
