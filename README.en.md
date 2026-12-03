@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🔧 Chore/Other:重封 §12d worktree 硬闸后的根护栏清单 (aaf3070749)
+- 🐞 Fix:§12d 运行面硬闸，新增 worktree 禁入提交/推送 (5722220b92)
+- 🐞 Fix:补齐 ACP 通道与号池续接计费引用 (1151094fe9)
+- 🔧 Chore/Other:补齐基准与 O37 测试的溯源水印 (7cd983e736)
+- 🐞 Fix:对齐 numpy 与 onnxruntime 约束并清理乱码素材副本 (0fd0a24dcc)
+- 🔧 Chore/Other:修复 Forge 页面同源 API 与生产 CSP 冲突，补齐 /api/forge 反代 (2c228b966a)
 - 🚀 Feature/Improvement:落地页内 AI 诊断与失败页接力 O37 (3e6ff1b58a)
 - 🐞 Fix:启动模型也从统一目录解析通道 (b19ff899d0)
 - 🚀 Feature/Improvement:补 aiAssist 键族(34 键×5 语,全站空态/错误态 AI 接力 O37/O38) (7d1ae31096)
