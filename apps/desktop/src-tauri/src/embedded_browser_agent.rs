@@ -169,12 +169,26 @@ fn control_lock() -> std::sync::MutexGuard<'static, ControlState> {
     }
 }
 
+/// `operating` 档多久没有新动作就按 `idle` 上报。与工具条前端 `badgeTimer`
+/// 的 120s 兜底同档(2026-12-04):两处判定必须一致,否则前端显示 idle、
+/// `state` 却还报 operating,AI 会误以为上一个动作没结束。
+const OPERATING_STALE_MS: u128 = 120_000;
+
 /// 控制态快照(工具面 `control` 动作与工具条共用同一词表)。
 pub(crate) fn control_snapshot() -> Value {
     let s = control_lock();
+    // operating 超时按 idle 上报(2026-12-04):AI 断线/崩溃/被顶停后没人调 mark_*,
+    // 状态会永远停在 operating。判定权在 Rust(唯一真相源),前端兜底只是显示层。
+    // waiting_user / user_taken 是"等人",那是真实状态,不自动收。
+    let phase = if s.phase == "operating" && now_ms().saturating_sub(s.since_ms) > OPERATING_STALE_MS
+    {
+        "idle"
+    } else {
+        s.phase
+    };
     json!({
         "owner": s.owner.as_str(),
-        "phase": s.phase,
+        "phase": phase,
         "message": s.message,
         "lastAction": s.last_action,
         "since": s.since_ms as u64,
@@ -432,6 +446,27 @@ fn wrap_script(body: &str) -> String {
     )
 }
 
+/// 敏感字段取值脱敏(2026-12-04)。三个回执曾经把值原样带回:点密码框的 `text`、
+/// 往密码框写值的 `value`、`extract_dom` 的 `value` 属性 —— 而回执会进模型上下文、
+/// 进日志、随 `state` 上云。「AI 帮我填密码」于是等于「密码被抄进聊天记录」。
+///
+/// 回 `••••` 而不是空串:调用方需要知道"这里有值"才能继续流程(比如判断表单填没填),
+/// 但不需要知道值本身。`type=password` 之外还认 `autocomplete` 的支付/验证码档和
+/// `name` 里的强敏感词 —— 后者只匹配整词,避免把 `name="token-count"` 这类误伤。
+const REDACT_VALUE_FN: &str = r#"
+    function ihuiRedactValue(el, raw) {
+      try {
+        var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+        var ac = String((el.getAttribute && el.getAttribute('autocomplete')) || '').toLowerCase();
+        var nm = String((el.getAttribute && el.getAttribute('name')) || '').toLowerCase();
+        if (ty === 'password') return '\u2022\u2022\u2022\u2022';
+        if (/cc-number|cc-csc|cc-exp|one-time-code|current-password|new-password/.test(ac)) return '\u2022\u2022\u2022\u2022';
+        if (/(^|[-_])(password|passwd|pwd|cvv|cvc)([-_]|$)/.test(nm)) return '\u2022\u2022\u2022\u2022';
+      } catch (_) {}
+      return raw;
+    }
+"#;
+
 fn selector_literal(selector: &str) -> String {
     serde_json::to_string(selector).unwrap_or_else(|_| "\"\"".to_string())
 }
@@ -442,8 +477,10 @@ fn text_literal(text: &str) -> String {
 
 fn click_script(selector: &str) -> String {
     let sel = selector_literal(selector);
+    let guard = REDACT_VALUE_FN;
     wrap_script(&format!(
         r#"
+    {guard}
     var sel = {sel};
     var el = document.querySelector(sel);
     if (!el) return {{ok:false,error:'ELEMENT_NOT_FOUND',code:'ELEMENT_NOT_FOUND',selector:sel}};
@@ -474,7 +511,9 @@ fn click_script(selector: &str) -> String {
         || /提交|保存|发布|支付|付款|下单|购买|发送|上传|确认|授权|删除/.test(label)
         || /支付|付款|下单/.test(formText);
     }} catch (__) {{}}
-    return {{ok:true,selector:sel,tag:String(el.tagName||''),text:String(el.innerText||el.value||'').slice(0,200),rect:{{x:r.left,y:r.top,w:r.width,h:r.height}},url:location.href,sensitive:sensitive}};
+    // 回执里的 text 也要过脱敏:点一个密码框,原实现会把 value 当 text 回传。
+    var rawText = String(el.innerText || el.value || '').slice(0, 200);
+    return {{ok:true,selector:sel,tag:String(el.tagName||''),text:String(ihuiRedactValue(el, rawText)),rect:{{x:r.left,y:r.top,w:r.width,h:r.height}},url:location.href,sensitive:sensitive}};
 "#
     ))
 }
@@ -482,8 +521,10 @@ fn click_script(selector: &str) -> String {
 fn type_script(selector: &str, text: &str, clear: bool) -> String {
     let sel = selector_literal(selector);
     let txt = text_literal(text);
+    let guard = REDACT_VALUE_FN;
     wrap_script(&format!(
         r#"
+    {guard}
     var sel = {sel};
     var text = {txt};
     var clear = {clear};
@@ -500,6 +541,11 @@ fn type_script(selector: &str, text: &str, clear: bool) -> String {
       var proto = tag === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       var desc = Object.getOwnPropertyDescriptor(proto, 'value');
       if (!desc || !desc.set) return {{ok:false,error:'NOT_AN_INPUT',code:'NOT_AN_INPUT',selector:sel,tag:tag}};
+      // React 受控组件(2026-12-04):直接用原型 setter 写值,DOM 的 value 变了,
+      // 但 React 挂在元素上的 `_valueTracker` 还记着旧值 —— onChange 判定"没变"
+      // 就不触发,表现为「填了,提交时是空的」。先把 tracker 记录清成空串,
+      // 它只改内部记账、不动 DOM,是 React 社区的标准做法。
+      try {{ if (el._valueTracker && el._valueTracker.setValue) el._valueTracker.setValue(''); }} catch(_) {{}}
       desc.set.call(el, clear ? text : (el.value || '') + text);
       el.dispatchEvent(new Event('input', {{bubbles:true}}));
       el.dispatchEvent(new Event('change', {{bubbles:true}}));
@@ -511,7 +557,10 @@ fn type_script(selector: &str, text: &str, clear: bool) -> String {
       var sty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
       sensitive = (st === 'INPUT' && (sty === 'password' || sty === 'file'));
     }} catch (_) {{}}
-    return {{ok:true,selector:sel,value:String(el.value != null ? el.value : (el.textContent || '')).slice(0,500),sensitive:sensitive}};
+    // 回执里的 value 必须脱敏:原实现把刚写进去的密码明文原样带回来,等于每次
+    // 「AI 帮用户填密码」都把密码抄进模型上下文(2026-12-04)。
+    var rawValue = String(el.value != null ? el.value : (el.textContent || '')).slice(0, 500);
+    return {{ok:true,selector:sel,value:String(ihuiRedactValue(el, rawValue)),sensitive:sensitive}};
 "#
     ))
 }
@@ -519,8 +568,10 @@ fn type_script(selector: &str, text: &str, clear: bool) -> String {
 fn extract_dom_script(selector: Option<&str>, attributes: &[String], max_nodes: usize) -> String {
     let sel = selector_literal(selector.unwrap_or("body"));
     let attrs = serde_json::to_string(attributes).unwrap_or_else(|_| "[]".to_string());
+    let guard = REDACT_VALUE_FN;
     wrap_script(&format!(
         r#"
+    {guard}
     var sel = {sel};
     var attrs = {attrs};
     var max = {max_nodes};
@@ -536,7 +587,7 @@ fn extract_dom_script(selector: Option<&str>, attributes: &[String], max_nodes: 
       if (el.className && typeof el.className === 'string') item.cls = el.className.slice(0,120);
       attrs.forEach(function(a) {{
         if (a === 'text') {{ item.text = String(el.innerText || '').trim().slice(0,160); }}
-        else if (a === 'value') {{ if ('value' in el && el.value != null) item.value = String(el.value).slice(0,160); }}
+        else if (a === 'value') {{ if ('value' in el && el.value != null) item.value = String(ihuiRedactValue(el, String(el.value))).slice(0,160); }}
         else {{ var v = el.getAttribute && el.getAttribute(a); if (v) item[a] = String(v).slice(0,200); }}
       }});
       out.push(item);
@@ -1255,6 +1306,62 @@ mod tests {
         assert!(click.contains("支付"));
         let typed = type_script("input[type=password]", "x", true);
         assert!(typed.contains("sensitive:sensitive"));
+    }
+
+    #[test]
+    fn type_script_clears_react_value_tracker() {
+        // React 受控组件:原型 setter 写值后 DOM 变了但 tracker 仍记旧值,
+        // onChange 不触发 → 「填了,提交时是空的」。必须先把 tracker 记账清空。
+        let script = type_script("#q", "x", true);
+        assert!(script.contains("_valueTracker"), "缺 React tracker 处理");
+        assert!(script.contains("setValue('')"), "tracker 记账未清");
+    }
+
+    #[test]
+    fn sensitive_values_are_redacted_in_scripts() {
+        // 2026-12-04:三条回执曾把值原样带回(点密码框的 text、写密码框的 value、
+        // extract_dom 的 value),等于「AI 帮填密码」就把密码抄进模型上下文。
+        // 三处必须共用同一份脱敏函数,且函数本身要认密码/支付卡/一次性验证码。
+        for script in [
+            click_script("#pw"),
+            type_script("#pw", "secret", true),
+            extract_dom_script(Some("#pw"), &["text".to_string(), "value".to_string()], 10),
+        ] {
+            assert!(script.contains("function ihuiRedactValue"), "脚本缺脱敏函数");
+            assert!(script.contains("ihuiRedactValue(el"), "回执未过脱敏");
+        }
+        let guard = REDACT_VALUE_FN;
+        assert!(guard.contains("'password'"), "漏 password 档");
+        assert!(guard.contains("cc-number"), "漏支付卡档");
+        assert!(guard.contains("one-time-code"), "漏验证码档");
+    }
+
+    #[test]
+    fn operating_snapshot_goes_idle_after_stale_window() {
+        let _guard = control_test_lock();
+        mark_operating("click");
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("operating")
+        );
+        // AI 断线/崩溃/被顶停后没人再调 mark_*:状态不能永远 operating,
+        // 否则 `state` 与工具条前端(120s 兜底)各说各话。
+        control_lock().since_ms = now_ms().saturating_sub(OPERATING_STALE_MS + 5_000);
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("idle")
+        );
+
+        // waiting_user 是「等人」,超时不许自己收
+        mark_waiting(Some("等你登录".into()));
+        control_lock().since_ms = now_ms().saturating_sub(OPERATING_STALE_MS + 5_000);
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+
+        // 复位到干净态,不给并行用例留 operating/user_taken
+        apply_user_control(false, true);
     }
 
     #[test]
