@@ -272,16 +272,33 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                                 continue
                         if not switched:
                             logger.warning("[xiaohongshu] 上传图文 tab 未找到，继续用首个 file input")
-                        file_input = page.locator('input[type="file"][accept*="image"]').first
-                        if await file_input.count() == 0:
-                            file_input = page.locator('input[type="file"]').first
                         valid_images = [str(Path(p)) for p in images if p and Path(p).is_file()]
                         if not valid_images:
                             return PublishResult(
                                 success=False, platform=self.platform_id,
                                 error_message=f"no valid image files: {images}",
                             )
-                        await file_input.set_input_files(valid_images[:9])
+                        # 2026-12-03 修:页面上图片类 input 不止一个(封面/背景图那种是
+                        # 单文件 input),直接对第一个传列表会抛
+                        # 「Non-multiple file input can only accept single file」,
+                        # 整篇图文失败。必须先取 multiple 那个;真拿不到才退回单张。
+                        multi_input = page.locator(
+                            'input[type="file"][accept*="image"][multiple]'
+                        ).first
+                        if await multi_input.count() > 0:
+                            await multi_input.set_input_files(valid_images[:9])
+                        else:
+                            file_input = page.locator(
+                                'input[type="file"][accept*="image"]'
+                            ).first
+                            if await file_input.count() == 0:
+                                file_input = page.locator('input[type="file"]').first
+                            if len(valid_images) > 1:
+                                logger.warning(
+                                    "[xiaohongshu] 图片 input 非 multiple,只传首张(共 %d 张)",
+                                    len(valid_images),
+                                )
+                            await file_input.set_input_files(valid_images[0])
 
                     # 等待上传完成
                     await page.wait_for_timeout(3000)

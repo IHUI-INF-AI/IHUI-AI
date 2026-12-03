@@ -792,6 +792,30 @@ class JuejinAdapter(BasePlatformAdapter):
                             except Exception:
                                 pass
 
+                    # 2026-12-03 加:点「确定并发布」后掘金先打草稿接口(article_draft/create
+                    # 或 article_draft/update),草稿落库成功才发 article/publish。旧代码只
+                    # 观测 publish,草稿层失败时错误被写成「确认按钮未点击或点击后无提交
+                    # 请求」,看的人只会去怀疑选择器。这里把草稿层一起记下来。
+                    draft_state: dict[str, Any] = {"called": 0, "ok": 0, "status": None}
+
+                    async def _on_draft_route(route: Any) -> None:
+                        draft_state["called"] += 1
+                        try:
+                            resp = await route.fetch()
+                            draft_state["status"] = resp.status
+                            if 200 <= int(resp.status) < 300:
+                                draft_state["ok"] += 1
+                            await route.fulfill(response=resp)
+                        except Exception as e:
+                            logger.warning("[juejin] 草稿接口观测异常,放行: %s", e)
+                            try:
+                                await route.continue_()
+                            except Exception:
+                                pass
+
+                    await context.route(
+                        "**/content_api/v1/article_draft/**", _on_draft_route
+                    )
                     await context.route("**/content_api/v1/article/publish**", _on_submit_route)
 
                     # ⑤ 点弹层内「最终提交」按钮:按可见文案在候选集里挑(实测=确定并发布)。
@@ -876,6 +900,21 @@ class JuejinAdapter(BasePlatformAdapter):
                             published_landing=False,
                         )
                         detail = category_error_detail or f"点击了「{confirm_text}」"
+                        # 草稿层观测(2026-12-03):草稿成功而 publish 未发时,文章其实已经
+                        # 进了草稿箱,不再是「什么都没发生」。把这句写进结论,人一眼知道
+                        # 下一步是去掘金草稿箱手动点发布,而不是回来查选择器。
+                        if draft_state["ok"] and not submit_state["called"]:
+                            detail += (
+                                f";草稿接口={draft_state['called']} 次(成功 "
+                                f"{draft_state['ok']}) ⇒ 文章已进掘金草稿箱,"
+                                "只是提交请求没发出,去草稿箱手动点发布即可"
+                            )
+                        elif draft_state["called"] and not draft_state["ok"]:
+                            detail += (
+                                f";草稿接口={draft_state['called']} 次全部失败"
+                                f"(末次 status={draft_state['status']}) ⇒ 卡在草稿落库,"
+                                "不是选择器问题"
+                            )
                         # 没传 tags 时第⑤步整段被 `if modal_opened and tags` 跳过，症状是
                         # "点了提交却没有任何请求"—— 那既不是平台改版也不是选择器失效，
                         # 是调用方没给必填项。不写进结论，下一个人只会去怀疑选择器。
