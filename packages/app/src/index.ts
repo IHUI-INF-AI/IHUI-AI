@@ -63,6 +63,8 @@ export { NoticeDetailSheet } from './features/message-center/NoticeDetailSheet'
 /** 2026-11-06 门 6 还账:会话历史共享屏此前只走深路径,barrel 补出口供 RN 薄壳直取 */
 export { ConversationHistoryScreen } from './features/chat/ConversationHistoryScreen'
 export type { ConversationHistoryGroup } from './features/chat/ConversationHistoryScreen'
+export { PersonalHubScreen } from './features/personal-hub/PersonalHubScreen'
+export type { PersonalHubScreenProps } from './features/personal-hub/PersonalHubScreen'
 export { OrderScreen } from './features/order/OrderScreen'
 export { CreditsHeatmapCard } from './features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from './features/billing/CreditsHeatmapCard'

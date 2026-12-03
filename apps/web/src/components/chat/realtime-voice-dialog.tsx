@@ -244,7 +244,8 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           style={{
             transform: `scale(${scale})`,
             transition: 'transform 200ms ease-out',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), 0 18px 44px -12px rgba(0,0,0,0.35)',
+            /* 豁免类别:内发光边(顶部高光描边);外投影走统一 elevation 档位 */
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), var(--shadow-elevation-lg)',
           }}
         >
           <span
