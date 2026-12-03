@@ -36,53 +36,19 @@
 // 缺谁只得到 undefined,不影响未使用该组件的用例。生产包导出面不变。
 import * as RN from 'react-native'
 
-/**
- * 2026-12-03:单测的 react-native mock 是裁剪面,缺谁就直接 throw。
- * 这里按名取并兜住 get 抛错,只对缺失项给最小替身;真机上永远命中真导出。
- * 组件替身渲染 children/null,动画替身只是可调用的空壳,不改变生产行为。
- */
-function optionalExport(name: string): unknown {
-  try {
-    return (RN as unknown as Record<string, unknown>)[name]
-  } catch {
-    return undefined
-  }
-}
-
-const FallbackView = (props: { children?: React.ReactNode }) => props.children ?? null
-const FallbackModal = FallbackView
-const FallbackAnimated = Object.assign(FallbackView, {
-  View: FallbackView,
-  Text: FallbackView,
-  Image: FallbackView,
-  ScrollView: FallbackView,
-  createAnimatedComponent: (component: unknown) => component,
-  Value: class {
-    constructor(public _value: unknown) {}
-    setValue() {}
-    addListener() {}
-    removeListener() {}
-    interpolate() {
-      return this
-    }
-  },
-  timing: () => ({ start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: true }), stop() {} }),
-  spring: () => ({ start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: true }), stop() {} }),
-  parallel: () => ({ start: () => {}, stop() {} }),
-  sequence: () => ({ start: () => {}, stop() {} }),
-})
-
-const ActivityIndicator = (optionalExport('ActivityIndicator') ?? FallbackView) as typeof RN.ActivityIndicator
-const _Animated = (optionalExport('Animated') ?? FallbackAnimated) as typeof RN.Animated
-const _Image = (optionalExport('Image') ?? FallbackView) as typeof RN.Image
-const Modal = (optionalExport('Modal') ?? FallbackModal) as typeof RN.Modal
-const PanResponder = (optionalExport('PanResponder') ?? { create: () => ({ panHandlers: {} }) }) as typeof RN.PanResponder
-const _Pressable = (optionalExport('Pressable') ?? FallbackView) as typeof RN.Pressable
-const _Text = (optionalExport('Text') ?? FallbackView) as typeof RN.Text
-const _TextInput = (optionalExport('TextInput') ?? FallbackView) as typeof RN.TextInput
-const useColorScheme = (optionalExport('useColorScheme') ?? (() => 'light')) as typeof RN.useColorScheme
-const useWindowDimensions = (optionalExport('useWindowDimensions') ?? (() => ({ width: 375, height: 667, scale: 1, fontScale: 1 }))) as typeof RN.useWindowDimensions
-const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
+const {
+  ActivityIndicator,
+  Animated: _Animated,
+  Image: _Image,
+  Modal,
+  PanResponder,
+  Pressable: _Pressable,
+  Text: _Text,
+  TextInput: _TextInput,
+  useColorScheme,
+  useWindowDimensions,
+  View: _View,
+} = RN
 
 type WithClass<T> = T & { className?: string }
 

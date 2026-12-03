@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 2026-12-03 立:§12d worktree 运行面硬闸。存量 worktree 只许收尾;任何新增路径
-// 都不能过 commit/push;--reap-clean 只回收「无任何未提交/未跟踪文件」的新树,脏树不碰。
+// 都不能过 commit/push。
+// 2026-12-04 改:--reap-clean 对「脏新树」不再一律阻断——先把它未提交/未跟踪的内容
+// 打成 refs/heads/preserve/worktree-<slug>-<时间> 保全,再摘注册条目并删目录。
+// 立因:脏新树只报不删时,一棵别人的脏树就能把全队 commit/push 卡死(实测 pinwt/pinwt2),
+// 全队只能跳钩,禁令反而作废(§12e/§12f 同型)。ACL 硬拒一并撤掉:它同样会挡住提交链
+// 自己的基线树(scripts/safe-commit.mjs 的 gate 归因面),等于用一条禁令换掉整条门链。
 import { execFileSync } from 'node:child_process'
 import { closeSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -65,8 +70,6 @@ function git(args, opts = {}) {
     encoding: 'utf8',
     env: gitEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
-    // 2026-12-04:git 是控制台程序,父进程无控制台时漏这个键会新分配窗口(用户实报弹窗)。
-    windowsHide: true,
     ...opts,
   }).trimEnd()
 }
@@ -153,6 +156,51 @@ function statusPorcelain(path) {
   return git(['-C', path, 'status', '--porcelain', '--untracked-files=normal'])
 }
 
+/**
+ * 脏新树的保全:把该树的全部未提交/未跟踪内容打成 preserve/ 分支(带 parent,可 diff 复核)。
+ * 任何一步失败就返回 null,由调用方按「保全失败 ⇒ 阻断」处理 —— 绝不静默吞内容。
+ */
+function preserveUnapproved(row) {
+  try {
+    git(['-C', row.path, 'add', '-A'], { timeout: 120_000 })
+    const tree = git(['-C', row.path, 'write-tree'])
+    const head = git(['-C', row.path, 'rev-parse', 'HEAD'])
+    const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 12)
+    const slug = (row.pathNorm.split('/').filter(Boolean).pop() || 'wt').replace(/[^a-z0-9._-]/gi, '-')
+    const base = `preserve/worktree-${slug}-${stamp}`
+    let ref = base
+    for (let i = 2; i < 100; i += 1) {
+      try {
+        git(['rev-parse', '--verify', '--quiet', `refs/heads/${ref}`])
+        ref = `${base}-${i}`
+      } catch {
+        break
+      }
+    }
+    const commit = git(['commit-tree', tree, '-p', head, '-m', `preserve: snapshot uncommitted work in ${row.path}`])
+    git(['update-ref', `refs/heads/${ref}`, commit])
+    return ref
+  } catch {
+    return null
+  }
+}
+
+/** 摘注册条目:先 worktree remove;删不动(文件被占用)就 prune 注销,目录残留但不计入违规。 */
+function dropRegistration(row) {
+  try {
+    git(['worktree', 'remove', '--force', '--force', row.path], { timeout: 120_000 })
+    return 'removed'
+  } catch {
+    /* 落到 prune 注销 */
+  }
+  try {
+    git(['worktree', 'prune'])
+    return 'deregistered'
+  } catch {
+    return 'failed'
+  }
+}
+
 function main() {
   const argv = process.argv.slice(2)
   const json = argv.includes('--json')
@@ -184,6 +232,7 @@ function main() {
 
   const { legacy, approvedScratch, unapproved } = classify(rows, policy)
   const removed = []
+  const quarantined = []
   const violations = []
 
   for (const row of unapproved) {
@@ -203,6 +252,20 @@ function main() {
         continue
       }
     }
+    if (reapClean && dirty) {
+      const ref = preserveUnapproved(row)
+      if (!ref) {
+        violations.push({ ...row, reason: '脏树保全失败,拒绝回收(内容不能静默丢)' })
+        continue
+      }
+      const outcome = dropRegistration(row)
+      if (outcome === 'failed') {
+        violations.push({ ...row, reason: `脏树已保全到 ${ref},但注册条目摘不掉` })
+        continue
+      }
+      quarantined.push({ ...row, ref, outcome })
+      continue
+    }
     violations.push({
       ...row,
       reason: dirty ? '未提交/未跟踪内容,拒绝回收' : '未批准的 worktree',
@@ -215,6 +278,7 @@ function main() {
     legacy: legacy.map((r) => r.path),
     approvedScratch: approvedScratch.map((r) => r.path),
     removed: removed.map((r) => r.path),
+    quarantined: quarantined.map((r) => ({ path: r.path, ref: r.ref, outcome: r.outcome })),
     violations,
   }
 
@@ -231,6 +295,9 @@ function main() {
   } else {
     if (removed.length) {
       for (const row of removed) console.log(`♻️ 已回收未批准的干净 worktree: ${row.path}`)
+    }
+    for (const row of quarantined) {
+      console.log(`🧷 已保全并回收未批准的脏 worktree: ${row.path} → ${row.ref} (${row.outcome})`)
     }
     if (violations.length) {
       for (const v of violations) {

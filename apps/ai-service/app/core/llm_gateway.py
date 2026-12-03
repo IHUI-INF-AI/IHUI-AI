@@ -4174,6 +4174,45 @@ class LLMGateway:
             trimmed_messages, used_model, has_tools="tools" in kwargs
         )
 
+        # #21(2026-12-03 立):开流前下发**真实请求侧**输入估算。
+        # 这里已经拿到 ai-service 注入完的 system/workspace/交付物提示词与最终消息,
+        # 再叠加 tools 定义,才是模型实际吃到的 prompt;网关层看不到 ai-service 注入的
+        # 大段 system prompt,只能算出 40 余 token,会在首字时造成 42→2.1k 的断崖。
+        # 本帧只用于前端流内展示,不参与结算,权威 usage 仍由流尾覆盖。
+        _est_prompt = 0
+        _est_tools = kwargs.get("tools")
+        try:
+            import litellm as _litellm_est
+
+            _est_prompt = int(
+                _litellm_est.token_counter(model=used_model, messages=trimmed_messages)
+            )
+            if _est_tools:
+                _est_prompt += int(
+                    _litellm_est.token_counter(
+                        model=used_model,
+                        text=json.dumps(_est_tools, ensure_ascii=False),
+                    )
+                )
+        except Exception as _est_err:  # noqa: BLE001 - 估算失败不能挡住主聊天
+            # provider 前缀模型(agnes/、pollinations/ 等)未必有 litellm 分词器,
+            # 精确分词失败时退回项目内与 TS 完全同源的 cl100k BPE 估算。
+            try:
+                _est_prompt = int(estimate_messages_tokens(trimmed_messages))
+                if _est_tools:
+                    _est_prompt += max(
+                        1, len(json.dumps(_est_tools, ensure_ascii=False)) // 4
+                    )
+            except Exception:
+                _est_prompt = 0
+            logger.debug("usage_estimate 精确分词失败,已退回 BPE 估算: %s", _est_err)
+        if _est_prompt > 0:
+            yield {
+                "type": "usage_estimate",
+                "promptTokens": _est_prompt,
+                "estimated": True,
+            }
+
         # 厂商原生适配器(可选增强):tools 存在或 StepFun 模型时优先用厂商原生流式 API。
         # StepFun 的 LiteLLM 集成存在 buffering 问题,直接使用原生 httpx 流式可确保逐 chunk 输出。
         provider_code = _model_to_provider_code(used_model)

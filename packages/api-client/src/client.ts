@@ -3647,6 +3647,13 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
         opts.onUsageEstimate!({
           promptTokens,
           estimated: true,
+          ...(json.calibrated === true ? { calibrated: true } : {}),
+          ...(Number.isFinite(Number(json.messageTokens))
+            ? { messageTokens: Number(json.messageTokens) }
+            : {}),
+          ...(Number.isFinite(Number(json.overheadTokens))
+            ? { overheadTokens: Number(json.overheadTokens) }
+            : {}),
           ...(typeof json.messageId === 'string' ? { messageId: json.messageId } : {}),
         })
       } catch {

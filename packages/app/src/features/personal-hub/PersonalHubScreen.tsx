@@ -14,7 +14,7 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   ActivityIndicator,
   RefreshControl,
@@ -139,11 +139,9 @@ export function PersonalHubScreen({
 
       <View style={styles.composer}>
         <TextInput
-          style={[styles.input, composerFocused && styles.inputFocused]}
+          style={styles.input}
           value={draft}
           onChangeText={onDraftChange}
-          onFocus={() => setComposerFocused(true)}
-          onBlur={() => setComposerFocused(false)}
           placeholder={t('hub.placeholder')}
           placeholderTextColor={tk.text.secondary}
           multiline
@@ -303,7 +301,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
-    inputFocused: { borderColor: tk.brand.cta },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       minHeight: rnControlHeight.medium,

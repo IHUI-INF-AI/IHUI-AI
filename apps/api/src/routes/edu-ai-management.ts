@@ -5342,7 +5342,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
   // 学生名册:报名 × 学生 × 班级聚合,支持业务线/班级/学期/关键词/仅欠费筛选
   server.get('/student-roster', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = studentRosterQuerySchema.safeParse(request.query)
     if (!parsed.success)

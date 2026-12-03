@@ -12,7 +12,14 @@ import { LINKING_SCREENS } from './linking.screens.generated'
  * 只配置关键路由,其他路由走 navigation.navigate 不受影响。
  */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['ihui://', 'https://aizhs.top'],
+  prefixes: [
+    'ihui://',
+    'https://aizhs.top',
+    // 2026-12-04 QA: Expo web 本地开发时浏览器地址是 localhost，不在生产前缀里；
+    // 补两条 loopback 前缀，十旅程截图运行可直接按 URL 深链，不改变生产/原生匹配。
+    'http://localhost:8081',
+    'http://127.0.0.1:8081',
+  ],
   config: {
     screens: {
       // 首页容器(Main 是 Bottom Tabs,嵌套 5 个 *Main 子路由;登录跳转 navigate('Main',{screen:'HomeMain'})

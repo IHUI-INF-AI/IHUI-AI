@@ -370,7 +370,7 @@ export default function ChatPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => {
     const el = scrollRef.current

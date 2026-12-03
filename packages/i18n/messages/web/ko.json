@@ -11866,6 +11866,7 @@
     "queueUndoRestoredQueued": "대기 중인 메시지를 복원했습니다",
     "queueUndoRestored": "대기열의 메시지를 복원했습니다",
     "usageEstimated": "추정",
+    "usageCalibrated": "보정됨",
     "turnChanges": {
       "title": "이 턴의 변경 사항",
       "revert": "이 턴으로 되돌리기",

@@ -168,12 +168,20 @@ function useWebLoginApiClient(
       loginByAccount: async (account, password, captcha) => {
         const body: Record<string, string> = { account, password }
         if (captcha) body.captcha = captcha
-        return with2fa(
-          fetchApi<LoginResponseWith2fa>('/api/auth/login', {
-            method: 'POST',
-            body: buildLoginBody(body),
-          }),
-        ).then(resetOnFailure)
+        try {
+          return await with2fa(
+            fetchApi<LoginResponseWith2fa>('/api/auth/login', {
+              method: 'POST',
+              body: buildLoginBody(body),
+            }),
+          ).then(resetOnFailure)
+        } catch (err) {
+          // 2026-12-04:请求层在发请求之前抛错时(如前置注入失败/URL 非法),原实现
+          // 一路冒到表单 catch,用户只看到「登录失败,请重试」,真因不可见。这里把
+          // 异常转成可读错误上屏,并留一条 console 供现场定位。
+          console.error('[login] loginByAccount failed:', err)
+          return { success: false, error: err instanceof Error ? err.message : '登录请求失败' }
+        }
       },
       loginByEmailCode: async (email, code) =>
         with2fa(

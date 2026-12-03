@@ -57,6 +57,28 @@ declare module 'fastify' {
 const SKIP_PATHS = new Set(['/api/health', '/api/metrics', '/business-metrics'])
 
 /**
+ * OpenAI 兼容入口整体跳过(2026-12-04 立,生产故障)。
+ *
+ * 现场:CLI 的 `/v1/chat/completions` 请求被本插件 400「请求包含不合法字符」拦死,
+ * 但 `[transport-audit] raw=970 sent=0 extra=0` —— 零宽已剥净,毒不在消息体字符层。
+ * API 日志的 `matchedValue` 指向 **系统提示词本身**(编码助手 prompt 里的
+ * `; select …` 形态命中了强特征)。这些端点的 body 是交给 LLM 的自由文本,
+ * 不拼 SQL、不进数据库;对它做强特征检测只会把正常代码/文档判成注入。
+ *
+ * 与 `AI_CONTENT_PREFIXES` 的区别:前缀档仍做强特征,本档**整体跳过**。
+ * 只列明确的 LLM 代理入口,不扩大到整个 `/v1/`。
+ */
+const AI_FREEFORM_PATHS = new Set([
+  '/v1/chat/completions',
+  '/v1/completions',
+  '/v1/messages',
+  '/v1/embeddings',
+  // CLI 实际走的是这条(Fastify 日志 path=/api/ai/chat/stream,不是 /v1/…);
+  // 只加这一条,不放大到整个 /api/ai/ 前缀。
+  '/api/ai/chat/stream',
+])
+
+/**
  * P2 修复(2026-08-06):AI 内容端点白名单。
  *
  * 背景:全局关键字检测(SELECT/UNION/OR 等)对 AI 类端点是误杀源——
@@ -241,6 +263,9 @@ const sqliGuardPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     // 健康检查 / 监控路径跳过
     const path = (request.url.split('?')[0] ?? request.url).toLowerCase()
     if (SKIP_PATHS.has(path)) return
+
+    // LLM 代理入口:body 是自由文本,不拼 SQL;强特征在这里只产生误杀(见 AI_FREEFORM_PATHS 注释)。
+    if (AI_FREEFORM_PATHS.has(path)) return
 
     // 文件上传跳过(已由 upload-scanner 处理)
     if (typeof request.isMultipart === 'function' && request.isMultipart()) return

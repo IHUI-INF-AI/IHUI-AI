@@ -1244,3 +1244,8 @@ apps/mobile-rn/harmony/entry/src/main/resources/rawfile/agconnect-services.json
 # HarmonyOS / hvigor 本机构建缓存（派生件，不入库）
 apps/mobile-rn/harmony/.hvigor/
 apps/mobile-rn/harmony/.hvigorw/
+
+# 生产回滚产物与分实例构建目录（不入库）
+apps/web/.rollback.stage-*/
+apps/web/.next-green*/
+apps/web/.next-blue*/

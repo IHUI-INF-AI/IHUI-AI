@@ -1,10 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
+import { sql } from 'drizzle-orm'
+import { db } from '../db/index.js'
 import {
   createRole,
   findRoles,
@@ -494,8 +496,8 @@ export const rbacRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list }))
   })
 
-  // POST /users/:id/roles - 给用户赋角色（需 admin）
-  server.post('/users/:id/roles', { preHandler: requireAdmin }, async (request, reply) => {
+  // POST /users/:id/roles - 给用户赋角色（系统管理员；或机构最高管理员为本租户成员授予教育角色）
+  server.post('/users/:id/roles', { preHandler: requireAuth }, async (request, reply) => {
     const parsedParams = idParamSchema.safeParse(request.params)
     if (!parsedParams.success) {
       return reply.status(400).send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
@@ -507,6 +509,32 @@ export const rbacRoutes: FastifyPluginAsync = async (server) => {
     const role = await findRoleById(parsedBody.data.roleId)
     if (!role) {
       return reply.status(404).send(error(404, '角色不存在'))
+    }
+    // 2026-12-04 机主定案：教育权限分两档 —— 普通用户可被授予「教育用户」（只读查看）；
+    // 「教育管理员」（写/管理）属高级权限，只允许系统管理员或机构最高管理员单独设定。
+    // 非系统管理员一律走机构最高管理员通道：仅限 edu_user / edu_admin 两个教育角色，
+    // 且调用者必须是目标用户所在租户的 owner，防止任何普通用户借本端点给自己提权。
+    if ((request.jwtPayload?.roleId ?? 0) < 1) {
+      const allowedForOwner = new Set(['edu_user', 'edu_admin'])
+      if (!allowedForOwner.has(role.name)) {
+        return reply.status(403).send(error(403, '仅系统管理员可授予该角色'))
+      }
+      const callerId = request.userId
+      if (!callerId) {
+        return reply.status(401).send(error(401, '需要登录'))
+      }
+      const ownerRows = await db.execute(sql`
+        SELECT 1
+        FROM tenant_members owner_row
+        JOIN tenant_members target_row ON target_row.tenant_id = owner_row.tenant_id
+        WHERE owner_row.user_id = ${callerId}::uuid
+          AND owner_row.role = 'owner'
+          AND target_row.user_id = ${parsedParams.data.id}::uuid
+        LIMIT 1
+      `)
+      if (ownerRows.length === 0) {
+        return reply.status(403).send(error(403, '仅系统管理员或机构最高管理员可授权教育权限'))
+      }
     }
     const userRole = await addUserRole(
       parsedParams.data.id,

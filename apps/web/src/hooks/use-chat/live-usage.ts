@@ -14,6 +14,8 @@ export interface LiveUsageEstimate {
   completionTokens: number
   /** 输入 + 输出估算总量,驱动流式中的费用徽章 */
   totalTokens: number
+  /** 输入侧是否已用本会话上一轮真实 prompt_tokens 校准 */
+  promptCalibrated?: boolean
   /** 标记为前端估算值,区别于后端权威 usage */
   estimated: true
 }
@@ -51,14 +53,20 @@ export function estimateTokenCount(text: string): number {
  * 依据已生成文本估算 token 用量。
  * @param generatedText 本流截至当前的累计生成文本(用于 CJK 字符计数)
  * @param promptTokens 发送前算好的输入侧估算(历史 + 本轮输入),可选
+ * @param promptCalibrated 输入侧是否已按本会话上一轮真实用量校准
  */
-export function estimateLiveUsage(generatedText: string, promptTokens?: number): LiveUsageEstimate {
+export function estimateLiveUsage(
+  generatedText: string,
+  promptTokens?: number,
+  promptCalibrated = false,
+): LiveUsageEstimate {
   const completionTokens = estimateTokenCount(generatedText)
   const safePromptTokens = typeof promptTokens === 'number' && promptTokens > 0 ? promptTokens : undefined
   return {
     promptTokens: safePromptTokens,
     completionTokens,
     totalTokens: completionTokens + (safePromptTokens ?? 0),
+    promptCalibrated: promptCalibrated ? true : undefined,
     estimated: true,
   }
 }
