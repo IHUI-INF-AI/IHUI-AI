@@ -9,10 +9,10 @@
 只证明多栏能重排、不证明单栏没被拆坏，等于没验证。
 """
 
-from app.services.sag2_lexical.ocr_layout import looks_like_form, reading_order
-
 import numpy as np
 from PIL import Image, ImageDraw
+
+from app.services.sag2_lexical.ocr_layout import looks_like_form, reading_order
 
 PAGE_W = 1200.0
 PAGE_H = 1600.0

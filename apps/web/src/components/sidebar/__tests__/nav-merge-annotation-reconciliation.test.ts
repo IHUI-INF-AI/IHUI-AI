@@ -132,6 +132,7 @@ const HEAD_PERMISSION_HREFS = [
   '/edu/edu-management/enrollment',
   '/edu/edu-management/finance',
   '/edu/edu-management/grades',
+  '/edu/edu-management/history',
   '/edu/edu-management/homework',
   '/edu/edu-management/meal',
   '/edu/edu-management/procurement',
@@ -250,7 +251,7 @@ describe('三方合并档位对账:adminOnly 与 permission(不可继承层)', (
     for (const h of new Set(HEAD_ADMIN_ONLY_ROWS)) expect(adminVisible.has(h)).toBe(true)
   })
 
-  it('permission 层:10 枚 edu:manage 逐条保留自标,普通用户不可见/教师可见', () => {
+  it('permission 层:11 枚 edu:manage 逐条保留自标,普通用户不可见/教师可见', () => {
     const marked = RESULT_ROWS.filter((i) => i.permission === 'edu:manage').map((i) => i.href)
     expect([...new Set(marked)].sort()).toEqual(HEAD_PERMISSION_HREFS)
     const normal = new Set(

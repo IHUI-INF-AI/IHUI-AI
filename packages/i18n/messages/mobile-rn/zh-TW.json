@@ -2427,6 +2427,8 @@
     "bindBtn": "綁定"
   },
   "register": {
+    "show": "顯示密碼",
+    "hide": "隱藏密碼",
     "phone": "手機號碼",
     "phonePlaceholder": "請輸入手機號碼",
     "code": "驗證碼",
