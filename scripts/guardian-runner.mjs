@@ -569,10 +569,17 @@ const checks = [
   //   手工触发:node scripts/git-refs-heal.mjs [--refresh-remote]
   {
     id: '30a',
-    label: '🛡️  Commit 丢失防护(blocking,AGENTS.md §22,防 reset / drop stash 误丢 commit)',
+    label: '🛡️  Commit 丢失防护(warn,AGENTS.md §22,防 reset / drop stash 误丢 commit;存量红见下注)',
     script: 'check-commit-loss-guard.mjs',
     args: ['--blocking', '--filter-stash'],
-    mode: 'blocking',
+    // 2026-12-03 降档(§12e 恒红门禁令,机主定案"存量归零前不得 blocking"):
+    // 本门判的是**历史存量**——reflog 里的 reset 记录、480 枚悬空 commit、lost-commit tag 指向提交
+    // 里尚未清偿的路径。这些存量在本仓归零不了(门体头注自述"这道门早已是恒红门",且 tag 备份出口
+    // 已被 .husky/reference-transaction 关闭),挂 blocking 的唯一实际效果是把每一次提交都逼向
+    // HUSKY_SKIP_COMMIT_LOSS_CHECK=1 或 --no-verify —— 一次绕过等于当次提交上全部守门作废。
+    // 降为 warn:仍然真跑、逐条点名(输出与 --blocking 档一字不差),只是不再阻断**与本门无关**的提交;
+    // 问责/发版前跑 `node scripts/check-commit-loss-guard.mjs --blocking --filter-stash --strict`。
+    mode: 'warn',
     stagedTriggers: ['**/*'],
     // 2026-10-03 补齐:门体头注一直写着 `HUSKY_SKIP_COMMIT_LOSS_CHECK`,但 runner 从未声明该字段
     // ⇒ 那是**假逃生舱**(设了毫无效果,只会逼人改用 --no-verify 连带废掉全部门)。
@@ -6911,6 +6918,22 @@ const checks = [
       '     字族用 RN_FONT_FAMILIES.<sans|mono|monoIos>，字形用 FONT_STYLES.<normal|italic>。',
       '     图标/emoji/头像首字母等字形盒按 style key 或 @font-glyph 显式豁免，不算文字号阶。',
       '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 334:AI Super App 验收清单(AGENTS §0b 第 5 条)。射程 = docs/acceptance 的交付报告
+  // (目录即约定;存量 0 份 ⇒ 不恒红,§12e)。判据数据单源 scripts/data/ai-super-app-acceptance.json。
+  {
+    id: '334',
+    label: '🧭 AI Super App 验收清单(交付报告必须回答「它让 AI 多做了什么」)',
+    script: 'check-ai-super-app-acceptance.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['docs/acceptance/'],
+    skipEnv: 'HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE',
+    onFailHint: [
+      '  💡 红 = docs/acceptance 里的交付报告没回答 AGENTS §0b 的五问(缺标记/缺子节/字数不足)。',
+      '     改法:按 docs/templates/delivery-report.md 补齐,再跑 node scripts/check-ai-super-app-acceptance.mjs --file <报告>。',
+      '     应急放行:HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
 

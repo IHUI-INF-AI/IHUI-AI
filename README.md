@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🚀 新功能/改进:池自动选模型落地(来源 feat/pool-auto-20261201 的 2/3 文件) (672017903)
+- 🐞 修复:体检超时不再被写成账号失效(补 UNKNOWN 档) (68a46b3fd)
+- 📚 文档:把四条"看起来能提精度"的路的实测结果记进 README (c4ddf4344)
 - 🐞 修复:小红书图文不再因单文件 input 整篇失败 + 掘金把草稿层纳入提交观测 (a5a54cd7d)
 - 📚 文档:纠正口径措辞——36.9% 是"核心字符"不是"全字符" (db505eef5)
 - 🐞 修复:修掉 README 冲突标记；OCR 多栏阅读顺序按坐标重排 (62b741a7f)
@@ -2531,6 +2534,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🚀 新功能/改进:remove fixed text boxes for 200% font scaling (6bd44e921)
 
 **2026-12-02**
+- 🐞 修复:finish dock restore capabilities and browser dock wiring (643639cf1)
 - ⚡ 性能:默认模型池三 provider 分流，顶层并发升至 20 路 (c64c1956a)
 - 🚀 新功能/改进:水墨山河二三轮细化——五色回中国色/圆角收28%/题字500/展卷动效，撤整页夜山改背景三层光 (499f2d5b0)
 - 📚 文档:记录 P0-6 全量门禁 34/34 收口读数 (5b3c69900)
@@ -2597,6 +2601,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🚀 新功能/改进:补齐应用分析、应用级配额与租户管理员审核 (8d1f8f4b0)
 
 **2026-12-01**
+- 🔧 工程/其他:收存桌面内嵌浏览器停靠修复(worktree收尾) (809260504)
 - 🔧 工程/其他:端到端验收按运行唯一化并预热鉴权黑名单 (39ed32f78)
 - 🐞 修复:事务取消门预算按并发实测抬到 750s (99009feec)
 - 🐞 修复:补齐 esbuild 运行时依赖并修正测试请求头类型 (9f379de85)
@@ -4179,3 +4184,56 @@ scan-web-dead-i18n-keys
 - `check-sidebar-width-consistency.mjs`:侧栏宽度跨端一致性;自查 `node scripts/check-sidebar-width-consistency.mjs`。
 - `check-typography-tokens.mjs`:字号/字重/字族/字形唯一 token;自查 `node scripts/check-typography-tokens.mjs`。
 - `check-visual-signoff.mjs`:视觉签核留痕判定;自查 `node scripts/check-visual-signoff.mjs`。
+
+## 守门门名全量清单(2026-12-03 自 AGENTS.md 迁入,R4 判据面)
+
+> 门名一枚未减;判据、档位与应急变量以 `scripts/guardian-runner.mjs` 与各门体现值为准。
+
+<details>
+<summary>门名全量(共 294 枚,点击展开)</summary>
+
+- check-a11y-suite check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
+- check-ai-task-background-reference check-analytics-page-coverage check-api-client-utf8 check-api-credential-prefix check-api-endpoint-delta check-api-failure-throw check-api-key-leak check-api-key-permission-labels
+- check-api-migration-completeness check-api-route-uniqueness check-app-version-latest check-architecture-policy check-artifact-budget check-asset-path-health check-auth-cookie-domain-scope check-auth-handler-registration-parity
+- check-auth-refresh-singleton check-authorization-column-isolation check-background-task-type-parity check-baseline-freshness check-biz-day-single-source check-bpe-encoding-parity check-brand-email-channel check-brand-foreground
+- check-button-text-wrap check-bypass-landing-scope check-capability-catalog check-capability-field-not-client-supplied check-capability-matrix check-chat-element-coverage check-ci-failure-triage-wiring check-cli-i18n-parity
+- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-screen-coverage check-cross-end-spec-coverage
+- check-cross-store-parity check-csrf-exemption-shape check-dangling-local-imports check-db-blind-updatedat-set check-db-migration-gaps check-db-schema-drift check-ddos-guard-wiring check-declared-carriage
+- check-declared-outbound-routes check-declared-shortcuts check-dedupe check-design-tokens-sync check-desktop-cache-plaintext check-desktop-event-wiring check-desktop-release-discovery-budget check-diagnostic-redaction
+- check-digest-name-reality check-direct-backend-calls check-dist-encoding check-dockerfile-copy-paths check-docs-public-health check-doom-loop-parity check-downloads-live-health check-drizzle-journal-sync
+- check-e2e-coverage-gap check-edu-arrears-single-source check-egress-facts check-egress-ip-drift check-enum-default-widening check-enum-fallback-terminal check-error-attribution-single-source check-error-code-coverage
+- check-error-code-not-text-matching check-error-message-bounded check-exemption-expiry check-file-size check-file-write-safety check-format-support-parity check-gate-presence-exemption check-gate-rot
+- check-gate-triggers check-generator-resource-release check-git-read-timeout check-grafana-metric-exists check-guarded-write-affected check-guardian-review-wired check-head-recall-stock check-head-typecheck
+- check-home-junctions check-host-timezone check-hover-lift-single-source check-husky-hook-form check-i18n-cross-end-wording check-i18n-messages-exist check-i18n-namespace-passing check-i18n-parity
+- check-icu-locale-support check-identity-principal-source check-image-placeholders check-image-source-domains check-inbound-schema-strict check-index-unmerged-age check-inline-back-button check-input-border-var
+- check-input-focus-feedback check-installer-assets check-killer-parity-ends check-knip-ratchet check-line-split-parity check-lint-staged-stdio-pin check-list-cap-honesty check-list-predicate-has-positive-proof
+- check-live-doc-duplicates check-live-doc-merge-recall check-live-doc-pathspec check-live-doc-references check-llm-provider-schema check-load-state-loaded-marks check-load-state-projection-parity check-lock-manifest-consistency
+- check-lsp-language-table check-mass-deletion check-memory-owner-binding check-mention-engine-wired check-metric-existence check-migration-bookkeeping check-migration-from-zero check-migration-immutable
+- check-migration-ledger-drift check-miniapp-build-artifacts check-miniapp-chrome check-miniapp-mirror-fidelity check-miniapp-replace-antipattern check-miniapp-shell-form check-miniapp-taro-design-tokens check-mjs-export-resolution
+- check-mjs-syntax check-mobile-api-base-bake check-mobile-download-leg check-mobile-download-leg-cn check-mobile-rn-style-parity check-mobile-version-code check-modal-keyboard-avoid check-mode-permission-matrix
+- check-model-capacity-parity check-money-display-single-source check-mrn-vitest-mock-alias-surface check-mypy check-native-title-tooltip check-nativewind-status check-nav-dead-links check-nested-additional-properties
+- check-next-env-dist check-no-conflict-markers check-no-important check-no-nested-git-sites-durability check-no-visible-spawn check-no-warm-border check-origin-guard-liveness check-orphan-deletion-refs
+- check-overlay-zindex check-package-barrel-export check-parent-pollution check-percent-clamp-single-source check-permission-mode-vocabulary check-pkg-installable check-plan-archive-monotonic check-plan-dup-pointer-ratchet
+- check-plan-id-pool check-plan-line-loss check-plan-sha-form check-plan-sha-resolvable check-plan-truncated-rows check-plugin-manifest-integrity check-popover-trigger-data-state check-port-registry
+- check-portal-fixed check-principal-consumed check-process-exit-attribution check-prod-checkout-foreign-work check-prod-dep-advisories check-project-plan-size check-provider-health-vocabulary check-ps1-bom
+- check-public-admin-default check-push-sync check-python-import-landed check-qoder-session-sync-task check-readme-recent-containment check-readout-and-timer-hygiene check-registry-sync-health check-registry-worktree-superset
+- check-relay-capacity-zero check-relay-queue-db-isolation check-replacement-chars check-rich-anchor-renderer-single-source check-rn-app-migration check-rn-compat-coverage check-rn-double-header check-rn-global-css-sync
+- check-rn-interaction-hygiene check-rn-interop-fn-style check-rn-type-floor check-root-guard-consistency check-root-guard-manifest-sync check-rounded-overflow check-ruff-python check-safe-parse
+- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency check-skin-surface-coverage
+- check-site-footer check-skip-env-promise check-slash-command-wired check-solito-residue check-sqlite-write-paths check-sse-dispatch-parity check-sse-frame-watermark check-sse-no-blind-merge
+- check-sse-parser-parity check-staged-deletions check-staged-files check-staged-files-count check-staged-pollution check-staged-resurrection check-stale-baseline-sentinel check-stale-copy
+- check-stale-dist check-stale-revert check-stale-stashes check-style-key-consumption check-subagent-permission-inherited check-sweeper-liveness check-tagsview-visual check-tailwind-class-conflict
+- check-test-collection-runs check-theme-prop-wiring check-token-literal-debt check-token-sync-registry check-tool-activity-coverage check-tool-arg-routing-identity check-tool-arg-validation-wired check-tool-contract-declared
+- check-tool-display-resolvable check-tool-exec-budget check-tool-family-registered check-tool-name-display-coverage check-tool-registry-integrity check-tool-schema-projection check-truncation-accounting check-ts-ignore
+- check-turn-ordinal-lock check-txn-cancel-boundary check-ui-react-usage check-ui-spec-mirror check-uncommitted-age check-upload-budget check-v3-62-conversation-mount check-verbatim-resurrection
+- check-version-drift check-visual-signoff check-watermark-syntax check-web-mp-route-carriers check-web-portal-label-keys check-web-rn-gap-ratchet check-web-rn-parity check-web-rn-screen-parity check-web-rn-style-tiers
+- check-web-tokens-sync check-wire-strictness check-word-table-resolvable check-workflow-step-order check-workspace-dep-links check-write-owner-predicate check-z-index-guard check-zh-term-quality
+- scan-dead-i18n-keys scan-desktop-dead-i18n-keys scan-extension-dead-i18n-keys scan-miniapp-taro-dead-i18n-keys scan-mobile-rn-dead-i18n-keys scan-web-dead-i18n-keys
+
+**2026-11-18 并集补登(门名一枚未减)**:
+
+- check-agents-doc-size.mjs check-alertmanager-live-config.mjs check-autonomy-invariants.mjs check-autonomy-leg-health.mjs check-cross-end-parity-drift.mjs check-dead-script-refs.mjs check-dev-db-rotation-window.mjs check-dispatch-premise.mjs check-findings-freshness.mjs check-gate-face-discipline.mjs check-gate-wiring.mjs check-git-probe-headroom.mjs check-hairline-separator.mjs check-hand-migration-snapshot.mjs check-hook-chain-refs.mjs check-immutable-guard.mjs check-landed-reverts.mjs check-lesson-draft.mjs check-like-wildcard-escape.mjs check-mirror-purge-intact.mjs check-monitor-alert-vocabulary.mjs check-monitor-runtime-parity.mjs check-ops-patrol.mjs check-panel-datasource-wiring.mjs check-panel-datasource-wiring.test.mjs check-panel-metric-exists.mjs check-permission-lease-bounded.mjs check-plan-deferred-expiry.mjs check-plan-row-length.mjs check-pool-isolation.mjs check-pwsh-version.mjs check-readout-no-break.mjs check-redirect-target-origin-pinned.mjs check-retry-aliases.mjs check-rn-host-shell-coverage.mjs check-rn-readout-cell.mjs check-service-inventory.mjs check-sms-channel-health.mjs check-temp-landing.mjs check-tracked-ignored.mjs check-typecheck.mjs check-control-height-tokens.mjs check-typography-tokens.mjs check-typography-face-coverage.mjs check-button-border-color.mjs check-shadow-single-source.mjs check-acp-method-registration.mjs check-mcp-loopback-route-parity.mjs check-acp-three-end-contract.mjs check-apk-abi.mjs check-worktree-dev-banned.mjs check-staged-artifacts.mjs check-acp-error-mapping.mjs check-import-integrity.mjs check-border-system.mjs check-line-endings.mjs check-mirror-surface-parity.mjs check-runtime-tmp-landing.mjs check-admin-password-frozen.mjs check-plan-claims-vs-head.mjs check-ref-move-loss.mjs check-api-liveness.mjs check-guardian-dispatch-claims.mjs check-hook-audit-health.mjs check-ip-attribution-trust.mjs check-temp-worktree-lifetime.mjs check-index-reverse-staged.mjs check-desktop-installer-e2e.mjs
+
+
+</details>
+
