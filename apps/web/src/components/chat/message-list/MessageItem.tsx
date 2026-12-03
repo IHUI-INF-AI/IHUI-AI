@@ -146,6 +146,7 @@ import {
   formatMessageTimestamp,
   MessageUsageBadge,
   MessageUsageMetrics,
+  LiveUsageChip,
   UsageBreakdown,
   ACTION_BTN_CLASS,
 } from './message-item-parts'
@@ -1866,6 +1867,9 @@ const MessageItem = React.memo(function MessageItem({
             ) : (
               answerBody
             )}
+            {/* #21(2026-12-03 立):流式中的实时费用徽章 —— 只有本轮正在生成的回答挂载;
+                每 800ms 按「输入估算 + 已生成输出」刷新,流结束即卸载,由终态权威使用量接管。 */}
+            {streamingThis && showUsage && Boolean(m.meta?.usage) && <LiveUsageChip usage={m.meta?.usage} model={m.model} />}
             {/* 2026-11-26 产品口径(auto 无感):自动换腿不在气泡里留交代行。
                 历史消息上的 metadata.fallback 仍照旧水合进 store(排障面板/导出可用),
                 只是正文区域不再向用户宣告"刚才换过模型"。 */}
