@@ -319,10 +319,13 @@ def test_unknown_env_var_ignored(monkeypatch):
 # =============================================================================
 
 
+from app.core.config import ENV_FILE
+
+
 def test_model_config_has_env_file():
-    """model_config 应含 env_file='.env'。"""
+    """model_config 的 env_file 必须指向按文件位置定位的绝对路径。"""
     cfg = Settings.model_config
-    assert cfg.get("env_file") == ".env"
+    assert cfg.get("env_file") == str(ENV_FILE)
 
 
 def test_model_config_extra_ignore():
@@ -463,3 +466,13 @@ def test_sync_env_force_first_tool_and_workspace_roots(monkeypatch, tmp_path):
     assert os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE") == "required"
     assert os.environ.get("MCP_WORKSPACE_ROOTS") == r"C:\IHUI-AI"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_env_file_按文件位置定位而不是按当前目录() -> None:
+    """回归：写相对路径 ``.env`` 时，从仓库根启动的脚本读不到凭据，
+    只剩机器级同名变量（已实测存在过期副本），表现为模型全部 401。"""
+    from app.core.config import ENV_FILE
+
+    assert ENV_FILE.is_absolute()
+    assert ENV_FILE.name == ".env"
+    assert ENV_FILE.parent.name == "ai-service"

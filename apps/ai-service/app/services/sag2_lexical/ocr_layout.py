@@ -255,4 +255,28 @@ def reading_order(lines: Sequence[Line[Any]], *, width: float, height: float) ->
     if _already_reading_order(ordered):
         return ordered
     return _xy_cut(ordered, width, height, 0)
+
+
+def detect_layout(lines: Sequence[Line[Any]], *, width: float, height: float) -> str:
+    """判这张图是单栏、多栏还是表格——只用于**决定要不要升级到看图转写**。
+
+    返回 ``single`` / ``multicol`` / ``table`` / ``unknown``（行数为 0）。
+
+    判据与 ``reading_order`` 同源，不另立一套：能按竖直空白沟切开、且不像表格
+    ⇒ ``multicol``。这条口径的用处不是排版学，而是分流成本——实测视觉模型在
+    多栏上把核心错字率从 36.9% 降到 1%，在单栏上只有 7.3%（与本地 OCR 持平），
+    所以只该为多栏付这一次模型调用。
+    """
+    rows = list(lines)
+    if not rows:
+        return "unknown"
+    if len(rows) <= 1:
+        return "single"
+    columns = _split_by_vertical_gutter(rows, width)
+    if columns is None:
+        return "single"
+    left, right = columns
+    if _looks_like_table(left, right):
+        return "table"
+    return "multicol"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

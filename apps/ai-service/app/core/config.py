@@ -25,6 +25,13 @@ if TYPE_CHECKING:
     from app.core.provider_config import ProviderConfig
 
 
+#: 权威凭据文件，按本文件位置定位而不是按当前工作目录。
+#: 原实现写相对路径 `.env`：服务以 `apps/ai-service` 为工作目录时正常，
+#: 但脚本从仓库根启动就读不到，只剩机器级同名环境变量（已实测存在过期副本），
+#: 表现为“模型全部 401”却看不出是配置问题。
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+
 class Settings(BaseSettings):
     """AI 服务配置,从环境变量加载。"""
 
@@ -433,7 +440,7 @@ class Settings(BaseSettings):
     # 再按 task_id 正常领奖;不再需要桌面客户端深链。默认开启,全部任务类型自动完成。
     doubao_tasks_auto_generate: bool = True
     doubao_tasks_generation_timeout_s: float = 240.0  # 单次生成 prompt 超时(秒,SSE 全量回读)
-    model_config = {"env_file": ".env", "extra": "ignore"}
+    model_config = {"env_file": str(ENV_FILE), "extra": "ignore"}
 
     def validate_secrets(self) -> None:
         """启动时校验签名密钥(fail-fast,2026-11-01 安全强化)。
@@ -562,7 +569,7 @@ def _sync_env_file_to_os() -> None:
     except ImportError:
         return
     try:
-        values = dotenv_values(".env")
+        values = dotenv_values(str(ENV_FILE))
     except OSError:
         return
     for key, value in (values or {}).items():
@@ -801,6 +808,4 @@ def resolve_egress_facts(url: str, env: "Mapping[str, str] | None" = None) -> di
         "customCa": custom_ca,
         "policyDeclined": policy_declined,
     }
-
-
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

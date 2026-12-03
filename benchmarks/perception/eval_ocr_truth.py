@@ -139,6 +139,12 @@ def main() -> int:
             row["cerAll"] = cer(it["truth"], text, core=False)
             row["cerCore"] = cer(it["truth"], text, core=True)
             row["exactAll"] = norm(it["truth"]) == norm(text)
+            # 标注约定敏感度：同一读数在"内容区优先"与"几何左→右"两套真值下各是多少。
+            # 没有 truthGeo 的条目沿用 truth。实测三栏那张两套约定差 35 个百分点，
+            # 所以任何一个多栏数字都必须说明它对着哪套约定，否则无法比较。
+            geo = it.get("truthGeo") or it["truth"]
+            row["cerCoreGeo"] = cer(geo, text, core=True)
+            row["conventionGap"] = round(abs(row["cerCore"] - row["cerCoreGeo"]), 4)
             row["layout"] = it.get("layout", "single")
             if row["layout"] == "multicol":
                 # 多栏：CER 只作参考，主判据是行召回与字符重合度
@@ -175,6 +181,8 @@ def main() -> int:
         "exactRate": round(sum(1 for r in single if r["exactAll"]) / len(single), 4) if single else None,
         "multicolLineRecallAvg": round(statistics.mean([r["lineRecall"] for r in multi]), 4) if multi else None,
         "multicolJaccardAvg": round(statistics.mean([r["charJaccard"] for r in multi]), 4) if multi else None,
+        "cerCoreGeoAvg": round(statistics.mean([r["cerCoreGeo"] for r in full]), 4) if full else None,
+        "maxConventionGap": max((r["conventionGap"] for r in full), default=None),
         "fieldRecallAvg": round(statistics.mean([r["fieldRecall"] for r in fld]), 4) if fld else None,
         "rows": rows,
     }
@@ -192,7 +200,7 @@ def main() -> int:
                   f'真值{r["truthChars"]}字/OCR{r["ocrChars"]}字')
         elif r["mode"] == "full":
             print(f'{r["scene"]:<24} 多栏 行召回={r["lineRecall"]} 字符重合={r["charJaccard"]} '
-                  f'CER核心={r["cerCore"]}(仅参考)'
+                  f'CER核心={r["cerCore"]}(内容约定)/{r["cerCoreGeo"]}(几何约定)'
                   + (f' 漏行={"、".join(r["missedLines"])}' if r["missedLines"] else ""))
         else:
             print(f'{r["scene"]:<24} 字段召回={r["fieldRecall"]} ({r["fieldHit"]}/{r["fieldTotal"]})'
