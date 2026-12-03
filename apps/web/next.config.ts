@@ -866,6 +866,13 @@ const nextConfig: NextConfig = {
           source: '/v1beta/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/v1beta/:path*`,
         },
+        // 2026-12-03 Forge 研发流水线：Web 页面用同源 /api/forge/*，必须转发到 ai-service 8803。
+        // forge_api.router 注册在 ai-service 的 /api 前缀下；若落到下面的 /api/:path* 兜底会进 8802
+        // 而 Fastify 未注册该路由（404）。同源转发同时满足生产 CSP（禁止浏览器直连本机 8803）。
+        {
+          source: '/api/forge/:path*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/forge/:path*`,
+        },
         {
           source: '/api/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/api/:path*`,
