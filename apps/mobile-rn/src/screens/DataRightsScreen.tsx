@@ -1,10 +1,11 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,11 +14,12 @@ import {
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Download, Share2, Trash2 } from 'lucide-react-native'
+import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
 import {
   exportGdprData,
   getGdprPortabilityData,
   eraseGdprAccount,
+  fetchApi,
   type GdprExportData as ExportData,
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
@@ -27,7 +29,9 @@ import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
+import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { API_BASE_URL } from '../lib/config'
 import { logoutAuth } from '../stores/auth-store'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -46,6 +50,20 @@ interface Receipt {
   kind: ReceiptKind
   ok: boolean
   at: string
+}
+/** GET /settings/export 的上次任务；POST 成功后用返回的 url/expiresAt 补全 */
+interface ExportPackage {
+  taskId: string | null
+  status: string | null
+  url: string | null
+  exportedAt: string | null
+  expiresAt: string | null
+}
+interface ExportPackageResult {
+  url: string
+  filename: string
+  expiresAt: string
+  taskId: string
 }
 const ERASE_WORD = 'DELETE'
 function fmt(iso: string | null | undefined, locale: string): string {
@@ -66,7 +84,13 @@ function countOf(value: unknown[] | undefined): number {
 export default function DataRightsScreen() {
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
+  const { user } = useAuth()
   const navigation = useNavigation<NavigationProp>()
+  const [pkg, setPkg] = useState<ExportPackage | null>(null)
+  const [pkgLoading, setPkgLoading] = useState(false)
+  const [pkgCreating, setPkgCreating] = useState(false)
+  const [pkgError, setPkgError] = useState<string | null>(null)
+  const [pkgNotice, setPkgNotice] = useState<string | null>(null)
   const [exportData, setExportData] = useState<ExportData | null>(null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
@@ -81,6 +105,64 @@ export default function DataRightsScreen() {
   const [receipts, setReceipts] = useState<Receipt[]>([])
   const styles = makeStyles()
   const canErase = confirmText.trim() === ERASE_WORD && !erasing
+
+  // 数据导出包(对齐 web /settings/data-export):GET 取上次任务,POST 生成可下载 JSON
+  useEffect(() => {
+    if (!user) {
+      setPkg(null)
+      return
+    }
+    let cancelled = false
+    setPkgLoading(true)
+    setPkgError(null)
+    void fetchApi<ExportPackage>('/settings/export')
+      .then((res) => {
+        if (cancelled) return
+        if (res.success && res.data) setPkg({ ...res.data, expiresAt: res.data.expiresAt ?? null })
+        else setPkgError(res.error || t('dataRights.exportPackageFailed'))
+      })
+      .catch(() => {
+        if (!cancelled) setPkgError(t('dataRights.exportPackageFailed'))
+      })
+      .finally(() => {
+        if (!cancelled) setPkgLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [t, user])
+
+  const onCreatePackage = async () => {
+    if (pkgCreating) return
+    setPkgCreating(true)
+    setPkgError(null)
+    setPkgNotice(null)
+    try {
+      const res = await fetchApi<ExportPackageResult>('/settings/export', { method: 'POST' })
+      if (!res.success || !res.data) {
+        setPkgError(res.error || t('dataRights.exportPackageFailed'))
+        return
+      }
+      setPkg({
+        taskId: res.data.taskId,
+        status: 'completed',
+        url: res.data.url,
+        exportedAt: new Date().toISOString(),
+        expiresAt: res.data.expiresAt,
+      })
+      setPkgNotice(t('dataRights.exportPackageSuccess'))
+    } catch {
+      setPkgError(t('dataRights.exportPackageFailed'))
+    } finally {
+      setPkgCreating(false)
+    }
+  }
+
+  const onDownloadPackage = (url: string) => {
+    // POST 返回的是 /api/settings/export/... 相对地址;RN 外部浏览器必须用绝对地址。
+    const absolute = url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+    void Linking.openURL(absolute).catch(() => setPkgError(t('dataRights.exportPackageFailed')))
+  }
   const pushReceipt = (kind: ReceiptKind, ok: boolean) => {
     setReceipts((prev) => [{ kind, ok, at: new Date().toISOString() }, ...prev].slice(0, 5))
   }
@@ -169,6 +251,65 @@ export default function DataRightsScreen() {
           </View>
         ) : (
           <>
+            {/* 数据导出包:对齐 web /settings/data-export 的 GET 上次任务 + POST 生成 + 下载 */}
+            <View style={styles.card}>
+              <View style={styles.cardTitleRow}>
+                <FileJson size={16} color={tokens.text.secondary} />
+                <Text style={styles.cardTitle}>{t('dataRights.exportPackageTitle')}</Text>
+              </View>
+              <Text style={styles.muted}>{t('dataRights.exportPackageDesc')}</Text>
+              <TouchableOpacity
+                style={[styles.button, (pkgCreating || !user) && styles.disabled]}
+                onPress={() => void onCreatePackage()}
+                disabled={pkgCreating || !user}
+                activeOpacity={0.7}
+              >
+                {pkgCreating ? (
+                  <ActivityIndicator color={tokens.brand.ctaForeground} />
+                ) : (
+                  <Text style={styles.buttonText}>{t('dataRights.exportPackageCreate')}</Text>
+                )}
+              </TouchableOpacity>
+              {pkgLoading ? <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text> : null}
+              {pkgError ? <Text style={styles.error}>{pkgError}</Text> : null}
+              {pkgNotice ? (
+                <Text style={[styles.meta, { color: tokens.success.deep }]}>{pkgNotice}</Text>
+              ) : null}
+              {pkg?.url ? (
+                <View style={styles.resultBox}>
+                  <Text style={styles.subTitle}>{t('dataRights.exportPackageLast')}</Text>
+                  <Text style={styles.meta}>
+                    {fmt(pkg.exportedAt, locale)}
+                    {pkg.expiresAt
+                      ? ` · ${t('dataRights.exportPackageExpires')}: ${fmt(pkg.expiresAt, locale)}`
+                      : ''}
+                  </Text>
+                  <View style={styles.buttonRow}>
+                    <TouchableOpacity
+                      style={[styles.outlineButton, styles.flex1]}
+                      onPress={() => onDownloadPackage(pkg.url!)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.outlineText}>{t('dataRights.exportPackageDownload')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.button, styles.flex1]}
+                      onPress={() => void onCreatePackage()}
+                      disabled={pkgCreating}
+                      activeOpacity={0.7}
+                    >
+                      {pkgCreating ? (
+                        <ActivityIndicator color={tokens.brand.ctaForeground} />
+                      ) : (
+                        <Text style={styles.buttonText}>{t('dataRights.exportPackageRecreate')}</Text>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : !pkgLoading ? (
+                <Text style={styles.muted}>{t('dataRights.exportPackageEmpty')}</Text>
+              ) : null}
+            </View>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
                 <Download size={16} color={tokens.text.secondary} />
