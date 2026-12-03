@@ -85,6 +85,12 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🔧 工程/其他:重封 §12d worktree 硬闸后的根护栏清单 (aaf3070749)
+- 🐞 修复:§12d 运行面硬闸，新增 worktree 禁入提交/推送 (5722220b92)
+- 🐞 修复:补齐 ACP 通道与号池续接计费引用 (1151094fe9)
+- 🔧 工程/其他:补齐基准与 O37 测试的溯源水印 (7cd983e736)
+- 🐞 修复:对齐 numpy 与 onnxruntime 约束并清理乱码素材副本 (0fd0a24dcc)
+- 🔧 工程/其他:修复 Forge 页面同源 API 与生产 CSP 冲突，补齐 /api/forge 反代 (2c228b966a)
 - 🐞 修复:监控三次确认/24h重复,补齐全部发信来源与标题,守护腿不再冒充部署失败 (d62a75fd51)
 - 🐞 修复:缓存刷新默认覆盖 aizhs.top 与 www.aizhs.top 双主机 (546da97de9)
 - 🐞 修复:入口故障延后复核并静默成功轮,消除部署假警报 (c796592aa9)
@@ -2338,7 +2344,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:归档 AGENTS 体积清偿移出 5 行(2026-11-27) (aaf29f4d91)
 - 🚀 新功能/改进:登录失败页 AI 接力与回执文案(五语 7 键) (83f1824e4e)
 - 🐞 修复:未登录也渲染 AI 面板欢迎面(小方招手图) (0fecdaa305)
-**2026-11-30**
 - 🚀 新功能/改进:子代理轮内实时插话与上下文预算分层 (d7ddb8b7e6)
 - 🚀 新功能/改进:工具结果进上下文前做行级筛选 (147469c38a)
 - 🐞 修复:未判定不再冒充报警，读不出不再冒充缺失，全哨兵收口 (313d1179c2)
