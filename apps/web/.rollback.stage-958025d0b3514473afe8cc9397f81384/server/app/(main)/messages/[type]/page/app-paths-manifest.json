@@ -1,0 +1,3 @@
+{
+  "/(main)/messages/[type]/page": "app/(main)/messages/[type]/page.js"
+}

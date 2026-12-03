@@ -5628,6 +5628,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     # 直接用事件类型串作 SSE 名(与 generic 通道通用兜底同律,
                                     # 避免引入 llm.py 未导入的 SSE_TOOL_CALL_ARGS_DELTA 常量)。
                                     yield _sse(_evt_type, evt)
+                                elif _evt_type == "usage_estimate":
+                                    # #21(2026-12-03 立):把网关开流前算出的输入估算
+                                    # 透给前端。本循环此前只认 chunk/reasoning/tool_calls/
+                                    # done/error 五类,usage_estimate 会被静默吞掉,导致
+                                    # 流内徽章只能退回浏览器本地口径(41→1.7k 断崖)。
+                                    yield _sse(_evt_type, evt)
                                 elif _evt_type == "done":
                                     # 记录 model/usage/stub(与 1162-1164 行一致)
                                     accumulated["model"] = evt.get("model", req.model)

@@ -1,0 +1,1 @@
+module.exports=[451543,a=>{"use strict";var b=a.i(79182),c=a.i(270953),d=a.i(230864);a.s(["default",0,function(){let a=(0,c.useRouter)(),e=(0,d.f)(a=>a.open);return(0,b.useEffect)(()=>{e("forgot");let b=requestAnimationFrame(()=>{a.replace("/")});return()=>cancelAnimationFrame(b)},[e,a]),null}])}];

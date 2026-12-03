@@ -1,0 +1,1 @@
+module.exports=[428286,a=>{"use strict";let b=(0,a.i(604555).f)("arrow-down-right",[["path",{d:"m7 7 10 10",key:"1fmybs"}],["path",{d:"M17 7v10H7",key:"6fjiku"}]]);a.s(["f",0,b])}];

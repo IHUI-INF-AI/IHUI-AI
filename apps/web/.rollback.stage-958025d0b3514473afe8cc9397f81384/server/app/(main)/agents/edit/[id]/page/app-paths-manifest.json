@@ -1,0 +1,3 @@
+{
+  "/(main)/agents/edit/[id]/page": "app/(main)/agents/edit/[id]/page.js"
+}

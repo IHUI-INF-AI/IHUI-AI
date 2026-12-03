@@ -1,0 +1,1 @@
+module.exports=[569533,a=>{"use strict";var b=a.i(617804),c=a.i(816377);a.s(["default",0,function(){return(0,b.jsx)("div",{className:"h-full w-full",role:"status","aria-label":"页面加载中",children:(0,b.jsx)(c.f,{})})}])},406555,function(a){a.n(a.i(569533))}];

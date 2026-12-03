@@ -1,0 +1,3 @@
+{
+  "/(main)/ecosystem/connectors/[key]/page": "app/(main)/ecosystem/connectors/[key]/page.js"
+}

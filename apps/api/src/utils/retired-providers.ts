@@ -50,7 +50,7 @@ export const RETIRED_PROVIDER_PREFIXES = ['stepfun/'] as const
  * `MODEL_NOT_CONFIGURED`(422),主模型 429 时降级链会直接 502;换成实测可用的 2.5。
  * 同 Python 侧 `_LAST_RESORT_CHAIN` 同族同序。
  */
-export const LAST_RESORT_MODEL_CHAIN = ['agnes/agnes-3.0-flash', 'agnes/agnes-2.5-flash'] as const
+export const LAST_RESORT_MODEL_CHAIN = ['agnes/agnes-2.5-flash', 'agnes/agnes-3.0-flash'] as const
 
 /**
  * 模型 id 是否属于已永久退役的 provider。

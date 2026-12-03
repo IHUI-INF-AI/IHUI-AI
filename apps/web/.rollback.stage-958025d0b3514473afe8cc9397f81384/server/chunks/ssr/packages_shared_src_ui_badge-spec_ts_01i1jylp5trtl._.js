@@ -1,0 +1,1 @@
+module.exports=[50470,a=>{"use strict";a.s(["A",0,"default","u",0,10,"x",0,2,"j",0,"md","g",0,"xs"])}];

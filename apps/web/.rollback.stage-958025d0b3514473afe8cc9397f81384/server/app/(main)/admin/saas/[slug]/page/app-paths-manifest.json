@@ -1,0 +1,3 @@
+{
+  "/(main)/admin/saas/[slug]/page": "app/(main)/admin/saas/[slug]/page.js"
+}

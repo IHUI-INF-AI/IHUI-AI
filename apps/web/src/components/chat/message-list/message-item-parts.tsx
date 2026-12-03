@@ -305,7 +305,6 @@ function formatEstimatedCny(value: number): string {
 }
 
 export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string }) {
-  const tm = useTranslations('ai.message.metrics')
   const t = useTranslations('chat')
   const price = useModelPriceCny(model)
   if (typeof usage !== 'object' || usage === null) return null
@@ -315,6 +314,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   if (total <= 0) return null
   const prompt = typeof u.promptTokens === 'number' ? u.promptTokens : null
   const completion = typeof u.completionTokens === 'number' ? u.completionTokens : null
+  const calibrated = u.promptCalibrated === true
   const priced = computeMessageCostCny(price, {
     promptTokens: prompt,
     completionTokens: completion,
@@ -324,7 +324,9 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   const totalCost = priced ?? (total / 1000) * 0.02
   const detail = (
     <div className="space-y-0.5 leading-4">
-      <div className="mb-0.5 font-medium">{t('usageEstimated')}</div>
+      <div className="mb-0.5 font-medium">
+        {calibrated ? t('usageCalibrated') : t('usageEstimated')}
+      </div>
       {prompt !== null && (
         <div>
           {t('sessionUsage.promptTokens')}: <span className="tabular-nums">{prompt}</span>
@@ -344,18 +346,33 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   return (
     <Tooltip content={detail}>
       <span
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >
         <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary/80" aria-hidden />
-        <span className="shrink-0 text-muted-foreground/70">{t('usageEstimated')}</span>
-        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
-        <span className="tabular-nums">
-          ≈ {formatCompactTokens(total)} {tm('tokens')}
+        <span className="shrink-0 text-muted-foreground/70">
+          {calibrated ? t('usageCalibrated') : t('usageEstimated')}
         </span>
+        {prompt !== null && (
+          <>
+            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="tabular-nums">
+              {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
+            </span>
+          </>
+        )}
+        {completion !== null && (
+          <>
+            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="tabular-nums">
+              {t('sessionUsage.completionTokens')} {formatCompactTokens(completion)}
+            </span>
+          </>
+        )}
+        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
-          · {formatEstimatedCny(totalCost)}
+          ≈ {formatEstimatedCny(totalCost)}
         </span>
       </span>
     </Tooltip>
@@ -462,8 +479,18 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
         data-testid={`message-usage-metrics-${messageId}`}
         aria-label={tc('messageUsage.ariaLabel')}
       >
+        {usage.promptTokens > 0 && (
+          <span data-testid="usage-prompt" className="tabular-nums">
+            {tc('sessionUsage.promptTokens')} {formatCompactTokens(usage.promptTokens)}
+          </span>
+        )}
+        {usage.completionTokens > 0 && (
+          <span data-testid="usage-completion" className="tabular-nums">
+            {SEP} {tc('sessionUsage.completionTokens')} {formatCompactTokens(usage.completionTokens)}
+          </span>
+        )}
         <span data-testid="usage-total" className="tabular-nums">
-          {formatCompactTokens(usage.totalTokens)} {t('tokens')}
+          {SEP} {tc('messageUsage.total')} {formatCompactTokens(usage.totalTokens)} {t('tokens')}
         </span>
         {usage.durationMs > 0 && (
           <span data-testid="usage-duration" className="tabular-nums">

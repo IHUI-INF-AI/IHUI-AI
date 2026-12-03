@@ -892,28 +892,37 @@ export function createSendMessage(
     // onProgress 节流估算实时 token 用量(#21)。
     let finalUsageReceived = false
     let lastLiveUsageAt = 0
-    // 输入侧 token 只在发送时先按本地正文估一次;服务端开流帧 usage_estimate
-    // 到达后替换为含系统提示词与工具定义的服务端估算(#21),避免首字 16、收尾 1.6k 的断崖。
-    // 流内每 800ms 只重算输出,避免长会话反复扫描历史正文。
-    let livePromptTokens = estimateTokenCount(
+    // #21 续(2026-12-04):首字前不让浏览器本地「只算正文」的 16/18 token 先闪现。
+    // 服务端 usage_estimate 正常在首字前到;若 2s 还没到(旧服务端/链路异常),再用本地
+    // 正文口径兜底。服务端帧到了就替换,并带 calibrated 标记。
+    const livePromptStartedAt = Date.now()
+    const localPromptFallback = estimateTokenCount(
       [...history.map((m) => m.content), llmText].join('\n'),
     )
+    let livePromptTokens = 0
+    let livePromptCalibrated = false
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
-        // #21 流内实时 token 估算:节流 800ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
+        // #21 流内实时 token 估算:节流 500ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
         // 取 store 中真实已生成文本做 CJK 计数(比 charCount 更准确);权威 usage 到达后由 finalUsageReceived 停更。
         onProgress: (_charCount: number) => {
           if (finalUsageReceived) return
           const now = Date.now()
-          if (now - lastLiveUsageAt < 800) return
+          if (now - lastLiveUsageAt < 500) return
           lastLiveUsageAt = now
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
+          if (livePromptTokens <= 0) {
+            // 首字前服务端估算未到:2s 内宁可先不挂徽章,也不显示十几 token 再跳。
+            if (now - livePromptStartedAt < 2000) return
+            if (text.length === 0) return
+            livePromptTokens = localPromptFallback
+          }
           if (text.length === 0 && livePromptTokens <= 0) return
-          chatStore
-            .getState()
-            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
+          })
         },
       },
     )
@@ -1347,11 +1356,12 @@ export function createSendMessage(
         onUsageEstimate: (estimate) => {
           if (finalUsageReceived || !(estimate.promptTokens > 0)) return
           livePromptTokens = estimate.promptTokens
+          livePromptCalibrated = estimate.calibrated === true
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
-          chatStore
-            .getState()
-            .updateMessageMeta(assistantId, { usage: estimateLiveUsage(text, livePromptTokens) })
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
+          })
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。

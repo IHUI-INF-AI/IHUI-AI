@@ -1,0 +1,1 @@
+module.exports=[596497,a=>{"use strict";var b=a.i(195077);async function c(a,d=3,e){let f=await (0,b._)("/api/best-of-n/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:a}],n:d,...e?{model:e}:{}}),timeoutMs:18e4});if(!f.success)throw Error(f.error||"Best-of-N 执行失败");return f.data}a.s(["runBestOfN",0,c])}];

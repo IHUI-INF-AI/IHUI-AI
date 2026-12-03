@@ -1,0 +1,3 @@
+{
+  "/(main)/app-square/authors/[userId]/page": "app/(main)/app-square/authors/[userId]/page.js"
+}

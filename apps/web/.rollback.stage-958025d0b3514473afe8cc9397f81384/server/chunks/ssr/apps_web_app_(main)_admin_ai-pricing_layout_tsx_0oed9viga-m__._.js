@@ -1,0 +1,1 @@
+module.exports=[101257,a=>{"use strict";var b=a.i(617804);a.s(["default",0,function({children:a}){return(0,b.jsx)(b.Fragment,{children:a})},"metadata",0,{title:{absolute:"模型定价管理 | IHUI AI"},description:"IHUI AI 模型定价管理:按 token/按次(上下文分档)/按张/按视频四种计费模式的定价写入与维护。",alternates:{canonical:"/admin/ai-pricing"}}])},656413,function(a){a.n(a.i(101257))}];

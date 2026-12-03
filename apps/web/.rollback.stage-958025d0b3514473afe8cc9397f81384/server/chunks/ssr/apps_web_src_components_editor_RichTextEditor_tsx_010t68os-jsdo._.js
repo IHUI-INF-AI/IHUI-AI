@@ -1,0 +1,1 @@
+module.exports=[148816,a=>{"use strict";var b=a.i(765099),c=a.i(79182),d=a.i(202594);let e=c.memo(c.forwardRef(function({value:a,onChange:c,placeholder:e,className:f},g){return(0,b.jsx)(d.f,{ref:g,value:a,onChange:c,placeholder:e,editable:!0,className:f})}));a.s(["f",0,e])}];

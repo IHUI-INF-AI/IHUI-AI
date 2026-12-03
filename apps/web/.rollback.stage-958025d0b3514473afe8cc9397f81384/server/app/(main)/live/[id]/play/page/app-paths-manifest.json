@@ -1,0 +1,3 @@
+{
+  "/(main)/live/[id]/play/page": "app/(main)/live/[id]/play/page.js"
+}

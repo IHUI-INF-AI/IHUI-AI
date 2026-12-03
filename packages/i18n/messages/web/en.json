@@ -11912,6 +11912,7 @@
     "queueUndoRestoredQueued": "Restored the queued message",
     "queueUndoRestored": "Restored the message from the queue",
     "usageEstimated": "Est.",
+    "usageCalibrated": "Calibrated",
     "turnChanges": {
       "title": "Changes in this turn",
       "revert": "Revert this turn",

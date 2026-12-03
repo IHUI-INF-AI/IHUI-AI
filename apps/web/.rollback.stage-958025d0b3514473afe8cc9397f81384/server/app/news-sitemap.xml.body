@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+  <url>
+    <loc>https://aizhs.top/</loc>
+    <lastmod>2026-11-22T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-11-22T15:59:01.052Z</news:publication_date>
+      <news:title>智汇 AI 0.1.0 里程碑版本发布:Fastify + Next.js + FastAPI 三端落地</news:title>
+      <news:keywords>release, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/agents</loc>
+    <lastmod>2026-11-26T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-11-26T15:59:01.052Z</news:publication_date>
+      <news:title>Crew 多智能体系统 + 工具调用全量落地</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/knowledge-base</loc>
+    <lastmod>2026-11-28T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-11-28T15:59:01.052Z</news:publication_date>
+      <news:title>知识库 RAG 接入 DashScope / OpenAI / Anthropic 三家 Embedding Provider</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/enterprise</loc>
+    <lastmod>2026-11-29T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-11-29T15:59:01.052Z</news:publication_date>
+      <news:title>营销首页迁移到根路径 + enterprise 页补全</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/security-audit</loc>
+    <lastmod>2026-11-30T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-11-30T15:59:01.052Z</news:publication_date>
+      <news:title>微信支付 V3 安全加固 + 凭证轮换自动化</news:title>
+      <news:keywords>security, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/</loc>
+    <lastmod>2026-12-01T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-01T15:59:01.052Z</news:publication_date>
+      <news:title>oneDark / oneLight 主题切换 + 任务取消 UI 优化</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/articles</loc>
+    <lastmod>2026-12-02T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-02T15:59:01.052Z</news:publication_date>
+      <news:title>C 端 resource 字段配套 + 分类 join 修复</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://aizhs.top/rss.xml</loc>
+    <lastmod>2026-12-03T15:59:01.052Z</lastmod>
+    <news:news>
+      <news:publication>
+        <news:name>IHUI AI</news:name>
+        <news:language>zh-cn</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-03T15:59:01.052Z</news:publication_date>
+      <news:title>智汇 AI RSS / Atom / JSON Feed / WebSub / OPML / 图片站点地图 全量上线</news:title>
+      <news:keywords>product, AI, Agent, 智汇 AI, IHUI AI</news:keywords>
+    </news:news>
+  </url>
+</urlset>

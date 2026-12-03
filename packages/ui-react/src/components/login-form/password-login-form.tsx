@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -197,13 +197,12 @@ export function PasswordLoginForm({
   // 表单这一层没有任何可重放的口令;canAutoSubmitCredentials 因此不再被消费
   // (prop 仍保留在接口上,供调用方按旧签名传参,不构成行为回退)。
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  /** 2026-12-04: 协议门禁会打断提交 —— 点「登录」先弹协议窗,用户同意后必须再点一次,
+   *  现场体验等同于「点了没反应 / 登录失败」。记住被协议拦下的这次提交意向,agreed 变 true 时自动续跑。 */
+  const pendingSubmitAfterAgreeRef = React.useRef(false)
+
+  const runLogin = React.useCallback(async () => {
     setError(null)
-    if (!agreed) {
-      onRequireAgree?.()
-      return
-    }
     if (!account.trim()) {
       setError(t('auth.invalidAccount'))
       return
@@ -246,12 +245,46 @@ export function PasswordLoginForm({
         }
       }
       await onSuccess?.(result.data)
-    } catch {
-      setError(t('auth.loginFailed'))
+    } catch (err) {
+      // 2026-12-04:catch 一律吞成「登录失败,请重试」时,异常真因(请求层提前失败、
+      // 指纹采集抛错、URL 拼装错误等)在浏览器里完全不可见 —— 排查一次登录失败
+      // 要重建一轮才知道。这里保留用户可读文案,同时把真因打到 console 供定位。
+      console.error('[login-form] submit failed:', err)
+      setError(err instanceof Error && err.message ? err.message : t('auth.loginFailed'))
     } finally {
       setSubmitting(false)
     }
+  }, [
+    account,
+    password,
+    captchaEnabled,
+    captchaOk,
+    captcha,
+    enableCredentialPersistence,
+    rememberPassword,
+    savePassword,
+    apiClient,
+    onSuccess,
+    t,
+    refreshCaptcha,
+  ])
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!agreed) {
+      pendingSubmitAfterAgreeRef.current = true
+      onRequireAgree?.()
+      return
+    }
+    await runLogin()
   }
+
+  // 协议同意后自动续跑刚才被拦下的那次提交（不再要求用户二次点「登录」）
+  React.useEffect(() => {
+    if (!pendingSubmitAfterAgreeRef.current || !agreed) return
+    pendingSubmitAfterAgreeRef.current = false
+    void runLogin()
+  }, [agreed, runLogin])
 
   const handleForgotPassword = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -519,7 +552,7 @@ export function PasswordLoginForm({
               </button>
             )}
           </div>
-          <p className="text-caption leading-4 text-muted-foreground/80">
+          <p className="text-[11px] leading-4 text-muted-foreground/80">
             {t('auth.rememberPasswordAutoFillHint')}
           </p>
         </div>

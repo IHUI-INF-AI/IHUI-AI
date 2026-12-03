@@ -1,0 +1,1 @@
+module.exports=[300672,a=>{"use strict";a.s([])}];

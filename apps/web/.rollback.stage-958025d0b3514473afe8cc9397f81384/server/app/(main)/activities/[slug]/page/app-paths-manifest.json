@@ -1,0 +1,3 @@
+{
+  "/(main)/activities/[slug]/page": "app/(main)/activities/[slug]/page.js"
+}

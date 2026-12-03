@@ -1,0 +1,3 @@
+{
+  "/sso/[provider]/page": "app/sso/[provider]/page.js"
+}

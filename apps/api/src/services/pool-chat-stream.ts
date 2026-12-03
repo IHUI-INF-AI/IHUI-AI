@@ -22,6 +22,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { config } from '../config/index.js'
 import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
 
 export interface PoolChatInput {
@@ -95,6 +96,79 @@ interface AccumulatedToolCall {
 
 const TOOL_CACHE_TTL_MS = 10 * 60_000
 let toolCatalogCache: { at: number; tools: ToolCatalogEntry[] } | null = null
+
+/**
+ * #21 续(2026-12-04 立):输入估算按会话自校准。
+ *
+ * 首字前只能靠「消息正文 + 固定基线」猜输入;固定基线在不同工具清单/不同会话里会漂。
+ * 这里把**上一轮首回合上游真实 prompt_tokens** 与当时消息正文估算的差值记下来,
+ * 作为下一轮的隐藏开销(系统提示词、工具 schema、模板)。按 conversationId+model 隔离,
+ * 先走 Redis 保证 API 绿/蓝与重启后仍可用;Redis 不可用再退进程内存。
+ * 只影响展示,永不参与 billing。
+ */
+const PROMPT_OVERHEAD_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const PROMPT_OVERHEAD_REDIS_TTL_SEC = 7 * 24 * 60 * 60
+const PROMPT_OVERHEAD_MAX_LOCAL = 256
+const promptOverheadLocalCache = new Map<string, { overhead: number; at: number }>()
+
+function promptOverheadCacheKey(
+  input: Pick<PoolChatInput, 'conversationId' | 'model' | 'poolScope'>,
+): string | null {
+  if (!input.conversationId) return null
+  return `ihui:chat:prompt-overhead:v1:${input.conversationId}:${input.model}:${input.poolScope ?? 'any'}`
+}
+
+function prunePromptOverheadLocal(now: number): void {
+  for (const [key, value] of promptOverheadLocalCache) {
+    if (now - value.at > PROMPT_OVERHEAD_TTL_MS) promptOverheadLocalCache.delete(key)
+  }
+  while (promptOverheadLocalCache.size > PROMPT_OVERHEAD_MAX_LOCAL) {
+    const oldest = promptOverheadLocalCache.keys().next().value
+    if (typeof oldest !== 'string') break
+    promptOverheadLocalCache.delete(oldest)
+  }
+}
+
+async function readPromptOverhead(
+  request: FastifyRequest,
+  key: string | null,
+): Promise<number | null> {
+  if (!key) return null
+  const now = Date.now()
+  const local = promptOverheadLocalCache.get(key)
+  if (local && now - local.at <= PROMPT_OVERHEAD_TTL_MS) return local.overhead
+  try {
+    const raw = await Promise.race([
+      request.server.redis.get(key),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 120)),
+    ])
+    const overhead = Number(raw)
+    if (Number.isFinite(overhead) && overhead >= 200 && overhead <= 20_000) {
+      promptOverheadLocalCache.set(key, { overhead, at: now })
+      prunePromptOverheadLocal(now)
+      return overhead
+    }
+  } catch {
+    /* Redis 不可用:静默退本地内存,不阻断开流 */
+  }
+  return null
+}
+
+async function rememberPromptOverhead(
+  request: FastifyRequest,
+  key: string | null,
+  overhead: number,
+): Promise<void> {
+  if (!key || !Number.isFinite(overhead) || overhead < 200 || overhead > 20_000) return
+  const rounded = Math.round(overhead)
+  promptOverheadLocalCache.set(key, { overhead: rounded, at: Date.now() })
+  prunePromptOverheadLocal(Date.now())
+  try {
+    await request.server.redis.set(key, String(rounded), 'EX', PROMPT_OVERHEAD_REDIS_TTL_SEC)
+  } catch {
+    /* Redis 不可用:本地缓存已写,下一轮同进程仍可校准 */
+  }
+}
 
 function writeSse(reply: FastifyReply, event: Record<string, unknown> | string): void {
   try {
@@ -306,6 +380,30 @@ export async function streamPoolChat(
     }
   }
 
+  // #21 续(2026-12-04 立):首字前先下发一版输入估算。
+  // 单看 messages 只有几十 token —— AI 总管的系统提示词、工作区记忆与工具清单都在
+  // relay 侧注入,浏览器和网关的 messages 里看不到。首轮用实测基线 1.5k;同会话后续
+  // 轮次优先用上一轮上游真实 prompt_tokens 反推的隐藏开销,首字前就能贴近真实输入。
+  // 这是展示估算,不参与结算;收尾仍由权威 usage 覆盖。
+  const initialMessageTokens = Math.floor(
+    estimateMessagesTokens(messages as Parameters<typeof estimateMessagesTokens>[0]),
+  )
+  const overheadKey = promptOverheadCacheKey(input)
+  const learnedOverhead = await readPromptOverhead(request, overheadKey)
+  const fallbackOverhead = input.agentTools?.length ? 1500 : 0
+  const promptOverhead = learnedOverhead ?? fallbackOverhead
+  const promptEstimate = initialMessageTokens + promptOverhead
+  if (promptEstimate > 0) {
+    writeSse(reply, {
+      type: 'usage_estimate',
+      promptTokens: promptEstimate,
+      messageTokens: initialMessageTokens,
+      overheadTokens: Math.round(promptOverhead),
+      calibrated: learnedOverhead !== null,
+      estimated: true,
+    })
+  }
+
   const startedAt = Date.now()
   let firstTokenAt: number | null = null
   const maxRounds = 4
@@ -434,6 +532,17 @@ export async function streamPoolChat(
         billablePromptTokens += stats.promptTokens
         billableCompletionTokens += stats.completionTokens
       }
+
+      // #21 续(2026-12-04 立):首回合拿到上游真实 prompt_tokens 后,反推隐藏开销。
+      // 只记首回合:后续回合的 messages 已含工具结果,差值会变成「工具结果 token」,
+      // 再写回会把基线越推越高。真实 promptTokens 缺失(0)或明显异常时不学。
+      if (round === 0 && overheadKey && stats.promptTokens > 0) {
+        const learned = Math.floor(stats.promptTokens) - initialMessageTokens
+        if (learned >= 200 && learned <= 20_000) {
+          void rememberPromptOverhead(request, overheadKey, learned)
+        }
+      }
+
       lastRoundText = stats.responseText.trim()
 
       if (stats.streamError && stats.writtenFrames === 0) {

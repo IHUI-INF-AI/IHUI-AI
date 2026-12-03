@@ -1608,7 +1608,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
   // 出勤统计（需在 :id 路由前注册）
   server.get('/attendance/stats', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = attendanceStatsQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -1665,7 +1665,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/attendance', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = attendanceListQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -1932,7 +1932,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   //     但响应是 text/csv:导出要的是"拿去就能开",不是再包一层 { code, data }。
   // -------------------------------------------------------------------------
   server.get('/attendance/export', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = attendanceExportQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -2408,7 +2408,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/leave', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = leaveListQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -4106,7 +4106,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/lead', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = leadListQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -4283,7 +4283,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/enrollment', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = enrollmentListQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -4457,14 +4457,14 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // 静态路径必须挂在 GET /payment-record 列表之前声明无关紧要(方法+路径不同不冲突),
   // 但语义上它是"缴费读侧的第 0 张表",紧跟分节注释放最前。
   server.get('/payment-record/unattributed', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const list = await loadUnattributedPayments()
     return reply.send(success({ list, total: list.length }))
   })
 
   server.get('/payment-record', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = paymentRecordListQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -4599,7 +4599,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
   // 缴费汇总
   server.get('/payment-record/summary', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = paymentRecordSummaryQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -5342,7 +5342,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
   // 学生名册:报名 × 学生 × 班级聚合,支持业务线/班级/学期/关键词/仅欠费筛选
   server.get('/student-roster', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = studentRosterQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -5413,7 +5413,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/fee-schedule', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = z
       .object({
@@ -5822,7 +5822,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
    * 把这句话放进响应而不是只写在注释里,是因为数字一旦被搬进报表,注释不会跟着走。
    */
   server.get('/fee-reminder/stats', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = feeReminderStatsSchema.safeParse(request.query)
     if (!parsed.success)
@@ -5950,7 +5950,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/history/overview', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const [sourceRaw, studentRaw, payRaw, recordRaw, attRaw, mealRaw, issueRaw, classRaw, categoryRaw, batchRaw] =
       await Promise.all([
@@ -6043,7 +6043,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/students', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const { page, pageSize } = paginationSchema.parse(request.query)
     const parsed = z
@@ -6103,7 +6103,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/payments', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const { page, pageSize } = paginationSchema.parse(request.query)
     const parsed = z
@@ -6238,7 +6238,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/meals', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const raw = await db.execute(sql`
       SELECT m.week_index, m.day_of_week, m.meal_type, m.dish_name, m.position,
@@ -6277,7 +6277,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/issues', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = z
       .object({
@@ -6309,7 +6309,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/history/sources', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const raw = await db.execute(sql`
       SELECT id, category, workbook_title, sheet_name, is_hidden, actual_range,

@@ -11909,6 +11909,7 @@
     "queueUndoRestoredQueued": "已恢復排隊的訊息",
     "queueUndoRestored": "已恢復佇列中的訊息",
     "usageEstimated": "估算",
+    "usageCalibrated": "已校準",
     "turnChanges": {
       "title": "本輪變更",
       "revert": "恢復到本輪之前",

@@ -1,0 +1,1 @@
+module.exports=[304641,a=>{"use strict";var b=a.i(79182),c=a.i(270953);a.s(["default",0,function(){let a=(0,c.useRouter)();return b.useEffect(()=>{a.replace("/learn")},[a]),null}])}];

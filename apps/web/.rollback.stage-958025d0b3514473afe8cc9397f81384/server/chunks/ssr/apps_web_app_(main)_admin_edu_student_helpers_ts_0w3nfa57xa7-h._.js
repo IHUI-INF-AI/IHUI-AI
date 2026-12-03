@@ -1,0 +1,1 @@
+module.exports=[8539,a=>{"use strict";let b={1:"beginner",2:"intermediate",3:"advanced",4:"expert"},c=Object.fromEntries(Object.values(b).map(a=>[a,`level.${a}`])),d=Object.fromEntries(Object.keys(b).map(a=>[Number(a),`level.${a}`]));a.s(["x",0,{nickname:"",phone:"",email:"",password:"",level:"1",status:1},"L",0,c,"s",0,b,"y",0,d,"$",0,10])}];

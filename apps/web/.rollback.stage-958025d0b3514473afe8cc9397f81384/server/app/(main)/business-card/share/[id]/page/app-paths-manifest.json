@@ -1,0 +1,3 @@
+{
+  "/(main)/business-card/share/[id]/page": "app/(main)/business-card/share/[id]/page.js"
+}

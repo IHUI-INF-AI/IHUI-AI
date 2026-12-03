@@ -1,0 +1,1 @@
+module.exports=[121425,e=>e.a(async(a,t)=>{try{var c=await e.y("next/dist/compiled/@vercel/og/index.node.js");e.n(c),t()}catch(e){t(e)}},!0)];

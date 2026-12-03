@@ -1,0 +1,1 @@
+module.exports=[976629,a=>{"use strict";a.s(["f",0,{muted:"bg-muted text-muted-foreground",amber:"bg-amber-500/10 text-amber-600 dark:text-amber-400",emerald:"bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",red:"bg-red-500/10 text-red-600 dark:text-red-400",primary:"bg-primary/10 text-primary"}])}];

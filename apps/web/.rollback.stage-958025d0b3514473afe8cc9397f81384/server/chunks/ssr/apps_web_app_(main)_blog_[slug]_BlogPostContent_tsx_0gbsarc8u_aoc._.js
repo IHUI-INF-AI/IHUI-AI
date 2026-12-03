@@ -1,0 +1,1 @@
+module.exports=[518435,a=>{"use strict";var b=a.i(765099),c=a.i(403143),d=a.i(401669),e=a.i(574592);a.s(["BlogPostContent",0,function({content:a}){return(0,b.jsx)("article",{className:"prose prose-slate max-w-none dark:prose-invert",children:(0,b.jsx)(c.f,{remarkPlugins:[[d.f,{singleTilde:!1}]],components:e.P,children:a})})}])}];

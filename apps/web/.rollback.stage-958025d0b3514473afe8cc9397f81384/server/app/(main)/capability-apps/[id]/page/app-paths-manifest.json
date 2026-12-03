@@ -1,0 +1,3 @@
+{
+  "/(main)/capability-apps/[id]/page": "app/(main)/capability-apps/[id]/page.js"
+}

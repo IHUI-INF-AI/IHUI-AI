@@ -1,0 +1,1 @@
+module.exports=[454226,a=>{"use strict";a.i(765099),a.i(79182);var b=a.i(473440),c=a.i(650766);async function d(){return!1}a.s(["v",0,function(){return"unsupported"},"d",0,function(){return!0},"L",0,function(){(0,c.o)((0,b.X)())},"X",0,d,"E",0,function(a){},"M",0,function(a,b,c="/favicon.ico"){}])}];

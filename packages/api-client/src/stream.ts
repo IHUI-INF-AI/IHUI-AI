@@ -156,6 +156,11 @@ export interface UsageEvent {
 export interface UsageEstimateEvent {
   promptTokens: number
   messageId?: string | null
+  /** 输入估算是否已用本会话上一轮真实 prompt_tokens 校准 */
+  calibrated?: boolean
+  /** 校准帧附带的拆分:消息正文估算 / 隐藏开销估算(仅排障与悬浮明细用) */
+  messageTokens?: number
+  overheadTokens?: number
   estimated: true
 }
 
