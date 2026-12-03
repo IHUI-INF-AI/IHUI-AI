@@ -92,7 +92,8 @@ describe('gamification-queries — 真实 DB 集成测试', () => {
       expect(result.points.experience).toBe(50)
       expect(result.transaction.type).toBe('earn')
       expect(result.transaction.amount).toBe(50)
-      expect(result.transaction.balanceAfter).toBe(50)
+      // 当日赠送 100 计入可用余额:balanceAfter = 永久 50 + 当日 100。
+      expect(result.transaction.balanceAfter).toBe(150)
       expect(result.transaction.source).toBe('signin')
     })
 
@@ -108,18 +109,21 @@ describe('gamification-queries — 真实 DB 集成测试', () => {
         source: 'redeem',
       })
 
-      expect(result.points.points).toBe(70)
+      // 30 先花当日赠送(100→70),永久 points 仍 100;当日赠送不是“消费”,totalSpent 不累计。
+      expect(result.points.points).toBe(100)
+      expect(result.points.dailyPoints).toBe(70)
       expect(result.points.totalEarned).toBe(100)
-      expect(result.points.totalSpent).toBe(30)
+      expect(result.points.totalSpent).toBe(0)
       expect(result.transaction.type).toBe('spend')
       expect(result.transaction.amount).toBe(-30)
-      expect(result.transaction.balanceAfter).toBe(70)
+      // 可用余额 = 永久 100 + 当日剩余 70。
+      expect(result.transaction.balanceAfter).toBe(170)
     })
 
     it('spend — 余额不足抛错', async () => {
       const user = await createTestUser('13900000006')
       await expect(
-        adjustPoints({ userId: user.id, type: 'spend', amount: 100, source: 'test' }),
+        adjustPoints({ userId: user.id, type: 'spend', amount: 101, source: 'test' }),
       ).rejects.toThrow('积分余额不足')
     })
 
@@ -143,9 +147,9 @@ describe('gamification-queries — 真实 DB 集成测试', () => {
       // 流水应有 3 条
       const txs = await findPointTransactions({ userId: user.id, page: 1, pageSize: 10 })
       expect(txs.total).toBe(3)
-      // 按时间倒序,最新 balanceAfter=60
-      expect(Number(txs.list[0]!.balanceAfter)).toBe(60)
-      expect(Number(txs.list[2]!.balanceAfter)).toBe(10)
+      // 按时间倒序:最新 balanceAfter = 永久 60 + 当日 100;最早 = 永久 10 + 当日 100。
+      expect(Number(txs.list[0]!.balanceAfter)).toBe(160)
+      expect(Number(txs.list[2]!.balanceAfter)).toBe(110)
     })
   })
 

@@ -140,7 +140,7 @@ export default function ThemePage() {
         setSubmitting(false)
       }
     },
-    [current, submitting, tt],
+    [current, submitting, tt, skin],
   )
 
   // 行文案/副行说明/行首字形全由本页注入:共享分段只负责 section 形态(标题 + 卡片 + 行 + ✓)

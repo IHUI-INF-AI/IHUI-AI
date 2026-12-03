@@ -26,11 +26,11 @@ export interface AvatarProps {
  * 2026-10-22 机主定档:取 web/RN 已同值的五档,小程序整体升一档(sm 24→32…xl 56→64)。
  */
 const SIZES: Record<AvatarSize, string> = {
-  xs: 'h-2xl w-2xl text-label',
-  sm: 'h-3xl w-3xl text-label',
-  md: 'h-4xl w-4xl text-body',
-  lg: 'h-5xl w-5xl text-title',
-  xl: 'h-6xl w-6xl text-heading',
+  xs: 'h-6 w-6 text-xs',
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-12 w-12 text-base',
+  xl: 'h-16 w-16 text-xl',
 }
 
 /** 形状 → 本端圆角类:键集直接取 spec 的 `AvatarShape`(= `AVATAR_SHAPE_STEP` 的键),spec 加形状而本端没给类名 ⇒ tsc 直接红。 */

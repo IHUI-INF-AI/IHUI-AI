@@ -15,11 +15,14 @@ const { mockPathname } = vi.hoisted(() => ({ mockPathname: { value: '/admin/a' }
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname.value,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
 }))
 
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: true }),
+  useAuthStore: Object.assign(
+    (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: true }),
+    { getState: () => ({ isAuthenticated: true }) },
+  ),
 }))
 
 vi.mock('@/components/common/GlobalErrorBanner', () => ({

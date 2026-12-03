@@ -136,6 +136,12 @@ const DERIVED_USAGES: ReadonlyArray<{ tier: string; leg: LegName; expr: string; 
     expr: 'NAVBAR_ACTION_GLYPH_PX + 2',
     why: 'actionEmoji 的 lineHeight = 字形 + 2(纯 emoji 钮的行高补偿,不是另一份墨迹档)',
   },
+  {
+    tier: 'NAVBAR_SIDE_PADDING_PX',
+    leg: 'mobile-rn',
+    expr: 'NAVBAR_SIDE_PADDING_PX + 34',
+    why: '2× 字号长标题的起始缩进:在侧内边距之后让出左钮宽度,避免标题与右侧操作区在屏心相撞',
+  },
 ]
 
 /* ───────────────────────── 源码准备(剥注释 → 去 import → 涂字符串) ───────────────────────── */

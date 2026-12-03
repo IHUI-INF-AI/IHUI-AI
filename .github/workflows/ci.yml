@@ -4,6 +4,9 @@
 
 name: CI
 
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+
 on:
   push:
     branches: [main, develop]
@@ -299,6 +302,11 @@ jobs:
   gate-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # `.env.production` 按安全规则不入库,CI 构建必须显式给出同一组公开基址。
+      TARO_APP_API_BASE_URL: https://www.aizhs.top/api
+      TARO_APP_API_BASE: https://www.aizhs.top/api
+      TARO_APP_AI_SERVICE_BASE: https://aizhs.top
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: checkout
@@ -614,17 +622,20 @@ jobs:
 
       - name: Install dependencies
         id: install-deps
+        working-directory: apps/ai-service
         # BUG-44:去掉 `|| echo` 吞错,装不上依赖即该步失败 ⇒ job 判红。
         run: uv pip install --system -e ".[dev]"
 
       - name: Verify dev extra (blocking)
         id: probe-dev-extra
+        working-directory: apps/ai-service
         # BUG-44:原 observe 档两条分支都 exit 0,结构上不可能红。改为单命令断言,
         # pytest 不可 import 即该步失败(与 ci-monorepo.yml 的 test-python 同款前置)。
         run: python -c "import pytest"
 
       - name: Pytest (离线单测子集)
         id: pytest
+        working-directory: apps/ai-service
         # BUG-44:补真跑测试的步(此前全 job 无任何 pytest 步骤,CI 账面绿而 ai-service 从未被验证)。
         # 命令与 ci-monorepo.yml 的 test-python 对齐,排除真网/端到端集成测试。
         run: |
@@ -639,6 +650,7 @@ jobs:
 
       - name: Syntax check
         id: syntax-check
+        working-directory: apps/ai-service
         run: |
           python -c "import ast, os; files=[os.path.join(d,f) for d,_,fs in os.walk('app') for f in fs if f.endswith('.py')]; [ast.parse(open(fp,encoding='utf-8').read()) for fp in files]; print(f'{len(files)} files OK')"
 

@@ -23,11 +23,12 @@ COPY scripts/lib/patch-lint-staged-stdio.mjs scripts/lib/
 COPY scripts/sync-mobile-app-json-version.mjs scripts/
 COPY scripts/install-git-hooks.mjs scripts/
 COPY scripts/workspace-anchor.mjs scripts/
-COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
-COPY scripts/sync-app-version.mjs scripts/
 COPY tsconfig.base.json ./
 COPY packages/database/package.json ./packages/database/
 COPY packages/eslint-config/package.json ./packages/eslint-config/
+COPY scripts/sync-app-version.mjs scripts/
+COPY scripts/mobile/patch-rn-gradle-toolchain.mjs scripts/mobile/
+COPY app-version.json ./
 RUN pnpm install --frozen-lockfile
 
 # 复制 database 包源码 + 迁移文件

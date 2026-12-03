@@ -17,14 +17,15 @@ import {
 import type { ToolContext } from '../src/tools/index.js'
 
 describe('BUILTIN_TOOLS', () => {
-  it('注册 17 个核心工具(含 4 个后台任务工具 + 5 个终端工具 + todo_write/todo_read + ask_user_question)', () => {
-    expect(BUILTIN_TOOLS).toHaveLength(17)
+  it('注册 18 个核心工具(含 image_generate + 4 个后台任务工具 + 5 个终端工具 + todo_write/todo_read + ask_user_question)', () => {
+    expect(BUILTIN_TOOLS).toHaveLength(18)
     const names = BUILTIN_TOOLS.map((t) => t.name).sort()
     expect(names).toEqual([
       'ask_user_question',
       'get_command_output',
       'glob',
       'grep',
+      'image_generate',
       'kill_command',
       'list_background_tasks',
       'list_dir',

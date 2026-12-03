@@ -102,6 +102,13 @@ const STATIC_EXCLUDED_ROUTE_FILES = [
    * next build + next start,那边照常生效。沿用既有"构建期移出、finally 恢复"机制。
    */
   'app/seed-image/route.ts',
+  /**
+   * `app/dl/update/route.ts`:桌面端 v2 更新包本站分发腿(2026-11-30 引入),`force-dynamic` +
+   * 读 `request.url` 的 `?file=` 后从磁盘流式返回 zip。静态面没有请求期与 Node fs,
+   * 该路由结构上不成立;权威站 aizhs.top 走 next build + next start,照常生效。
+   * 沿用既有"构建期移出、finally 恢复"机制。
+   */
+  'app/dl/update/route.ts',
 ]
 /**
  * proxy.ts 的**反向依赖闭包**(直接/间接 import 它的源码,相对 apps/web/),静态导出期与 proxy 同批移出。
