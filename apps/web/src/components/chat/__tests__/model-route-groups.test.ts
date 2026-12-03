@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -148,6 +148,29 @@ describe('groupModelRoutes', () => {
     // 两个端口名字不同,不能拿任一裸名去喂另一个端口
     expect(rows[0]?.value).toBe(rows[0]?.routes?.[0]?.id)
     expect(rows[0]?.value).not.toBe('gpt-5.4')
+  })
+
+  it('同一上游名只有大小写差异 ⇒ 仍聚成一行并跨端口,发首选端口自己的拼法', () => {
+    const traeLower = route({
+      ...personalTrae,
+      value: 'trae/glm-5.3-flash',
+      label: 'GLM-5.3-Flash',
+      modelKey: '|glm-5.3-flash',
+      bareModel: 'glm-5.3-flash',
+    })
+    const loomyUpper = route({
+      ...personalWorkbuddy,
+      value: 'loomy/GLM-5.3-Flash',
+      label: 'GLM-5.3-Flash',
+      provider: 'loomy',
+      modelKey: '|glm-5.3-flash',
+      bareModel: 'GLM-5.3-Flash',
+    })
+    const rows = groupModelRoutes([traeLower, loomyUpper], 'personal')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.routeCount).toBe(2)
+    // 大小写不是「另一个模型」;发送首选端口自己的真实拼法,另一端口由服务端快照换名
+    expect(rows[0]?.value).toBe('glm-5.3-flash')
   })
 
   it('单端口号池仍发送真实句柄,不提前降级成裸名', () => {

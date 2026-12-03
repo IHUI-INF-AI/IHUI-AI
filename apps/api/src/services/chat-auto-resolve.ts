@@ -40,10 +40,17 @@ import { and, eq } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
-import { providerFromModelPrefix } from './relay-account-forwarder.js'
+import { probeAccountPoolCapacity, providerFromModelPrefix } from './relay-account-forwarder.js'
 import { accountSchedulableCondition } from './relay-account-pool-scheduler.js'
 import { buildInternalCallHeaders } from '../utils/internal-call-headers.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { listUserPoolModels, type UserPoolModelItem } from './relay-account-pool-service.js'
+import {
+  poolRoutesForUser,
+  rememberPoolChatModels,
+  type PoolChatRouteSnapshot,
+} from './pool-model-routing-server.js'
+import { poolModelIdentity, type PoolScope } from './pool-model-identity.js'
 import {
   classifyPoolModels,
   poolModelClassKey,
@@ -164,6 +171,187 @@ export async function resolveAutoChatRoute(input: AutoResolveInput): Promise<Aut
   } catch (err) {
     logger.warn(
       `[chat-auto-resolve] 决策失败,回平台腿(${err instanceof Error ? err.message : String(err)})`,
+    )
+    return platformResult
+  }
+}
+
+/**
+ * 自动模式的服务端候选链(2026-12-03 立)。
+ *
+ * 用户选「自动」时不再让前端二选一:号池候选按复杂度/归属档排成一条链,
+ * 逐个做容量预检,第一个有账号可用的才发;全不可用才回平台 auto
+ * (平台侧 ai-service 仍有自己的多模型 FallbackRouter)。
+ */
+export interface AutoLiveResolveInput {
+  userId: string
+  promptTail: string
+  promptChars: number
+  hasTools: boolean
+}
+
+interface AutoPoolCandidate {
+  /** 真正发给号池的模型标识:单端口用真实句柄,多端口用裸名让执行层跨端口 */
+  requestModel: string
+  /** 带平台前缀的真实句柄,仅用于代次分类 */
+  handle: string
+  poolScope: PoolScope
+  source: 'own' | 'ops'
+}
+
+/**
+ * 从目录快照/号池清单组装 auto 候选:
+ * - 同模型同归属档的多端口合成一条(执行层再跨端口选号);
+ * - 同模型 personal / ops 各留一条,personal 先试;
+ * - 单端口发真实句柄,多端口发裸名(裸名才能命中同模型的全部端口)。
+ */
+export function buildAutoPoolCandidates(
+  rows: ReadonlyArray<
+    Pick<UserPoolModelItem, 'id' | 'provider' | 'bareModel' | 'poolScope'>
+  >,
+): AutoPoolCandidate[] {
+  const buckets = new Map<
+    string,
+    {
+      poolScope: PoolScope
+      bareModel: string
+      providers: string[]
+      handles: string[]
+    }
+  >()
+  for (const row of rows) {
+    const id = row.id?.trim()
+    const provider = row.provider?.trim()
+    if (!id || !provider) continue
+    const poolScope: PoolScope = row.poolScope === 'personal' ? 'personal' : 'ops'
+    const bareModel = (row.bareModel || id).trim()
+    const identity = poolModelIdentity(provider, id)
+    const bucketKey = `${identity.key}|${poolScope}`
+    let bucket = buckets.get(bucketKey)
+    if (!bucket) {
+      bucket = { poolScope, bareModel, providers: [], handles: [] }
+      buckets.set(bucketKey, bucket)
+    }
+    if (!bucket.providers.includes(provider)) bucket.providers.push(provider)
+    if (!bucket.handles.includes(id)) bucket.handles.push(id)
+  }
+  const candidates: AutoPoolCandidate[] = []
+  for (const bucket of buckets.values()) {
+    const provider = bucket.providers[0]
+    if (!provider) continue
+    const rawHandle = bucket.handles[0] ?? bucket.bareModel
+    const handle = rawHandle.startsWith(`${provider}/`)
+      ? rawHandle
+      : `${provider}/${bucket.bareModel}`
+    // 多端口 → 裸名,执行层按目录快照跨端口;单端口 → 真实句柄,直接锁定。
+    const requestModel = bucket.providers.length > 1 ? bucket.bareModel : handle
+    candidates.push({
+      requestModel,
+      handle,
+      poolScope: bucket.poolScope,
+      source: bucket.poolScope === 'personal' ? 'own' : 'ops',
+    })
+  }
+  // 本人在先、运营池在后;同档保持号池清单原序。
+  return [
+    ...candidates.filter((c) => c.source === 'own'),
+    ...candidates.filter((c) => c.source === 'ops'),
+  ]
+}
+
+/** 预检上限:自动模式不能让用户为一条坏链等十几次选号。 */
+const MAX_AUTO_POOL_PROBES = 5
+
+/**
+ * 自动模式的服务端决策 + 串联:
+ * 1. 目录快照里的号池候选按复杂度排序(复杂任务只认 latest;普通任务本人池优先);
+ * 2. 逐个容量预检,第一个有候选账号的才发给 streamPoolChat;
+ * 3. 全都没有容量/判不了 → 平台 auto(ai-service 多模型 FallbackRouter)。
+ * 池内一次请求仍由 forwardToAccountPool 跨反代平台换号;这里补的是
+ * 「这个模型没有可用端口就换下一个模型」。
+ */
+export async function resolveAutoChatRouteLive(
+  input: AutoLiveResolveInput,
+): Promise<AutoResolveResult> {
+  const platformResult: AutoResolveResult = {
+    channel: 'platform',
+    model: null,
+    source: null,
+    complexity: null,
+  }
+  try {
+    if (!input.userId) return platformResult
+    let rows: ReadonlyArray<
+      Pick<UserPoolModelItem, 'id' | 'provider' | 'bareModel' | 'poolScope'>
+    > = poolRoutesForUser(input.userId)
+    if (rows.length === 0) {
+      const poolRows = await listUserPoolModels(input.userId, {
+        includeOpsPool: true,
+        splitScopes: true,
+      })
+      rememberPoolChatModels(
+        input.userId,
+        poolRows.map(
+          (row): PoolChatRouteSnapshot => ({
+            id: row.id,
+            provider: row.provider,
+            bareModel: row.bareModel ?? row.id,
+            poolScope: row.poolScope === 'personal' ? 'personal' : 'ops',
+          }),
+        ),
+      )
+      rows = poolRows
+    }
+    const candidates = buildAutoPoolCandidates(rows)
+    if (candidates.length === 0) return platformResult
+
+    const complexity = await assessComplexityViaInternal({
+      userId: input.userId,
+      promptTail: input.promptTail,
+      promptChars: input.promptChars,
+      hasTools: input.hasTools,
+      poolCandidates: [],
+    })
+    if (!complexity) return platformResult
+
+    let ordered = candidates
+    if (complexity === 'complex' || complexity === 'expert') {
+      const tiers = await classifyTiers(
+        candidates.map((c) => ({ id: c.handle, source: c.source })),
+      )
+      ordered = candidates.filter((c) => tiers.get(c.handle) === 'latest')
+      if (ordered.length === 0) return platformResult
+    }
+    // 本人池候选多时不能把 5 个预检名额全吃掉,否则运营池永远轮不到;
+    // 没有运营池候选进入预检窗口时,用最后一个名额换第一条运营池候选。
+    let probes = ordered.slice(0, MAX_AUTO_POOL_PROBES)
+    const firstOps = ordered.find((c) => c.source === 'ops')
+    if (firstOps && !probes.some((c) => c.source === 'ops')) {
+      probes = [...probes.slice(0, Math.max(0, MAX_AUTO_POOL_PROBES - 1)), firstOps]
+    }
+    for (const candidate of probes) {
+      const probe = await probeAccountPoolCapacity(
+        {
+          model: candidate.requestModel,
+          stream: true,
+          userId: input.userId,
+          poolScope: candidate.poolScope,
+        },
+        candidate.requestModel,
+      )
+      if (probe.hasCapacity) {
+        return {
+          channel: 'pool',
+          model: candidate.requestModel,
+          source: candidate.source,
+          complexity,
+        }
+      }
+    }
+    return platformResult
+  } catch (err) {
+    logger.warn(
+      `[chat-auto-resolve] auto 串联决策失败,回平台腿(${err instanceof Error ? err.message : String(err)})`,
     )
     return platformResult
   }

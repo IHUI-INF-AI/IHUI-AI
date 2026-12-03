@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -301,7 +301,10 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       if (!admin && isRestrictedModel(id)) continue
       const mapped = mapPlatformModel(obj, knownVendorCodes)
       if (!mapped) continue
-      const key = `${mapped.channel}|${mapped.id}`
+      // 2026-12-03:通道句柄必须带 provider —— 同一 model_id 可能由多个反代平台
+      // (codearts/zcode/loomy…)各自公开,只按 id 去重会把其余端口静默丢掉,
+      // 后台就只剩一条候选,无法在平台之间自动切换。
+      const key = `${mapped.channel}|${mapped.provider}|${mapped.id}`
       if (routeSeen.has(key)) continue
       routeSeen.add(key)
       rawRoutes.push(mapped)
@@ -321,7 +324,9 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       for (const item of enriched) {
         if (!item?.id) continue
         const mapped = mapPoolModel(item, knownVendorCodes)
-        const key = `${mapped.channel}|${mapped.pool_scope ?? ''}|${mapped.id}`
+        // 同上:同一裸模型名可同时挂在 trae/workbuddy/qoder… 多个端口,
+        // provider 是句柄的一部分,不能只按 id 去重。
+        const key = `${mapped.channel}|${mapped.pool_scope ?? ''}|${mapped.provider}|${mapped.id}`
         if (routeSeen.has(key)) continue
         routeSeen.add(key)
         rawRoutes.push(mapped)

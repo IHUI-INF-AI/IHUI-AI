@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -737,7 +737,8 @@ function replacementForScope(
 
 /** /llm/models 响应 → 选择器选项(2026-11-07 从 effect 抽出:刷新按钮复用同一套映射)
  *  2026-12-03:聚合行的 `routes` 展开成多条带 poolScope 的路线;选择器再按 modelKey 聚回一行。 */
-export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {  const merged = new Map<string, ModelOption>()
+export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
+  const merged = new Map<string, ModelOption>()
   for (const m of models) {
     // 1. 已知模型查表(规范化精确匹配):只取徽章,不取价格
     const known = lookupKnownMeta(m.id)
@@ -766,9 +767,10 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {  c
     for (const route of routes) {
       const channel = route.channel ?? m.channel ?? 'platform'
       const poolScope = route.pool_scope
-      const routeTier =
-        typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
-      const dedupeKey = `${channel}|${poolScope ?? ''}|${route.id}`
+      const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
+      // 2026-12-03:provider 进键 —— 同一裸模型名会同时挂在多个反代端口,
+      // 只按 id 去重会把其余端口吃掉,后台跨端口切换就无从选起。
+      const dedupeKey = `${channel}|${poolScope ?? ''}|${route.provider || m.provider || ''}|${route.id}`
       merged.set(dedupeKey, {
         value: route.id,
         channel,
@@ -809,8 +811,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {  c
         // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
         capsVerified: m.caps_verified,
         // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
-        ...(route.inputPricePerMillion !== undefined &&
-        route.outputPricePerMillion !== undefined
+        ...(route.inputPricePerMillion !== undefined && route.outputPricePerMillion !== undefined
           ? {
               inputPricePerMillion: route.inputPricePerMillion,
               outputPricePerMillion: route.outputPricePerMillion,
@@ -852,11 +853,7 @@ export function ModelSelector({
   // refresh 完成后才写入——此时发请求必 401。短路后等 bootstrap setToken → token 变化 → effect 重跑 → 200。
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const token = useAuthStore((s) => s.token)
-  // 2026-11-30:本地 UI 鉴权桥把 token 注入放在服务端，页面刷新后 store 里可能
-  // 没有 accessToken；浏览器同源请求仍能凭 httpOnly cookie 走 Next 代理，所以
-  // 浏览器端只要有登录态就允许拉模型清单，避免选择器退回硬编码兜底列表。
-  const authedWithToken =
-    isAuthenticated && (!!token || typeof window !== 'undefined')
+  const authedWithToken = isAuthenticated && !!token
   const [options, setOptions] = React.useState<ModelOption[]>(seedOptions)
   const [loading, setLoading] = React.useState(true)
   // 2026-11-07 立:手动"刷新模型状态"期间按钮转圈并轮询后端进度
@@ -1064,13 +1061,9 @@ export function ModelSelector({
       return
     }
     const nextGroups = groupModelRoutes(filterRoutesByScope(options, 'ops'), 'ops')
-    const activeModel = options.find(
-      (opt) => opt.value === value || opt.bareModel === value,
-    )
+    const activeModel = options.find((opt) => opt.value === value || opt.bareModel === value)
     const keep =
-      (activeModel
-        ? nextGroups.find((m) => m.modelKey === activeModel.modelKey)
-        : undefined) ??
+      (activeModel ? nextGroups.find((m) => m.modelKey === activeModel.modelKey) : undefined) ??
       nextGroups.find((m) => m.value === value) ??
       nextGroups[0]
     if (keep) onChangeRef.current(keep.value, keep.channel, 'ops')
@@ -1349,9 +1342,7 @@ export function ModelSelector({
                       const keep =
                         sameModel ??
                         nextGroups.find(
-                          (g) =>
-                            g.value === value ||
-                            g.routes?.some((route) => route.id === value),
+                          (g) => g.value === value || g.routes?.some((route) => route.id === value),
                         ) ??
                         nextGroups[0]
                       if (keep) onChange(keep.value, keep.channel, item.value)
@@ -1431,8 +1422,7 @@ export function ModelSelector({
             const activeInGroup =
               collapsed && value !== AUTO_OPTION.value
                 ? items.find(
-                    (opt) =>
-                      opt.value === value || opt.routes?.some((route) => route.id === value),
+                    (opt) => opt.value === value || opt.routes?.some((route) => route.id === value),
                   )
                 : undefined
             return (

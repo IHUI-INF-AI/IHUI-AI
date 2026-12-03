@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -28,7 +28,11 @@ vi.mock('../relay-account-pool-service.js', () => ({
   },
 }))
 
-import { isPoolChatModel, poolProvidersForBareModel } from '../pool-model-routing-server.js'
+import {
+  isPoolChatModel,
+  poolProvidersForBareModel,
+  poolUpstreamModelsForModel,
+} from '../pool-model-routing-server.js'
 
 beforeEach(() => {
   hoisted.models = []
@@ -72,8 +76,12 @@ describe('isPoolChatModel', () => {
         poolScope: 'personal',
       },
     ]
-    await expect(isPoolChatModel('u-scope-me', 'workbuddy/hy4flash-free', 'personal')).resolves.toBe(true)
-    await expect(isPoolChatModel('u-scope-me', 'workbuddy/hy4flash-free', 'ops')).resolves.toBe(false)
+    await expect(
+      isPoolChatModel('u-scope-me', 'workbuddy/hy4flash-free', 'personal'),
+    ).resolves.toBe(true)
+    await expect(isPoolChatModel('u-scope-me', 'workbuddy/hy4flash-free', 'ops')).resolves.toBe(
+      false,
+    )
   })
 
   it('精确句柄不能借同名模型的另一档通道放行(绝不串档)', async () => {
@@ -92,9 +100,15 @@ describe('isPoolChatModel', () => {
       },
     ]
     // 个人句柄在运营档不得因同名运营通道存在而放行;反之亦然。
-    await expect(isPoolChatModel('u-cross-scope', 'workbuddy/hy4flash-free', 'ops')).resolves.toBe(false)
-    await expect(isPoolChatModel('u-cross-scope', 'trae/hy4flash-free', 'personal')).resolves.toBe(false)
-    await expect(isPoolChatModel('u-cross-scope', 'workbuddy/hy4flash-free', 'personal')).resolves.toBe(true)
+    await expect(isPoolChatModel('u-cross-scope', 'workbuddy/hy4flash-free', 'ops')).resolves.toBe(
+      false,
+    )
+    await expect(isPoolChatModel('u-cross-scope', 'trae/hy4flash-free', 'personal')).resolves.toBe(
+      false,
+    )
+    await expect(
+      isPoolChatModel('u-cross-scope', 'workbuddy/hy4flash-free', 'personal'),
+    ).resolves.toBe(true)
     await expect(isPoolChatModel('u-cross-scope', 'trae/hy4flash-free', 'ops')).resolves.toBe(true)
   })
 
@@ -126,6 +140,29 @@ describe('isPoolChatModel', () => {
       'workbuddy',
     ])
     expect(poolProvidersForBareModel('u-bare', 'hy4flash-free', 'personal')).toEqual(['qoder'])
+  })
+
+  it('同一上游名大小写不同:按裸名仍能跨端口,并带回各端口自己的真实拼法', async () => {
+    hoisted.models = [
+      {
+        id: 'trae/glm-5.3-flash',
+        provider: 'trae',
+        bareModel: 'glm-5.3-flash',
+        poolScope: 'ops',
+      },
+      {
+        id: 'loomy/GLM-5.3-Flash',
+        provider: 'loomy',
+        bareModel: 'GLM-5.3-Flash',
+        poolScope: 'ops',
+      },
+    ]
+    await expect(isPoolChatModel('u-case', 'glm-5.3-flash', 'ops')).resolves.toBe(true)
+    const upstreams = poolUpstreamModelsForModel('u-case', 'glm-5.3-flash', 'ops')
+    expect([...upstreams.entries()]).toEqual([
+      ['trae', 'glm-5.3-flash'],
+      ['loomy', 'GLM-5.3-Flash'],
+    ])
   })
 
   it('上游名自带厂商命名空间时仍能按真实裸名跨端口命中', async () => {

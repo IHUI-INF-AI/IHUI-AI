@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -152,7 +152,9 @@ describe('GET /api/chat/models', () => {
     expect(deepseek.route_count).toBe(2)
     expect(deepseek.account_count).toBe(2)
     // 平台优先,号池通道挂在同一行的 routes 里
-    expect((deepseek.routes as Array<Record<string, unknown>>).map((r) => [r.id, r.channel])).toEqual([
+    expect(
+      (deepseek.routes as Array<Record<string, unknown>>).map((r) => [r.id, r.channel]),
+    ).toEqual([
       ['deepseek/deepseek-v4-flash', 'platform'],
       ['workbuddy/deepseek/deepseek-v4-flash', 'pool'],
     ])
@@ -167,6 +169,33 @@ describe('GET /api/chat/models', () => {
     expect(hy4.inputPricePerMillion).toBe(3.5)
     expect(hy4.outputPricePerMillion).toBe(7)
     expect(hy4.health_status).toBe('healthy')
+  })
+
+  it('同一裸模型挂在多个反代端口时,routes 不因 id 相同而丢端口', async () => {
+    hoisted.upstreamModels = []
+    hoisted.poolItems = ['trae', 'workbuddy', 'zcode'].map((provider) => ({
+      id: 'glm-5.3-flash',
+      name: 'GLM-5.3-Flash',
+      provider,
+      accountCount: 1,
+      source: 'preset',
+      verified: true,
+      pointsMultiplier: 1,
+    }))
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    expect(body.data.models).toHaveLength(1)
+    const row = body.data.models[0]!
+    expect(row.model_key).toBe('|glm-5.3-flash')
+    expect(row.route_count).toBe(3)
+    expect(
+      (row.routes as Array<Record<string, unknown>>).map((r) => [r.provider, r.id, r.channel]),
+    ).toEqual([
+      ['trae', 'glm-5.3-flash', 'pool'],
+      ['workbuddy', 'glm-5.3-flash', 'pool'],
+      ['zcode', 'glm-5.3-flash', 'pool'],
+    ])
   })
 
   it('管理员可见受限模型;号池失败只返回平台行', async () => {
@@ -211,9 +240,7 @@ describe('GET /api/chat/models', () => {
     hoisted.upstreamModels = [
       { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
     ]
-    hoisted.upstreamUnavailable = [
-      { id: 'deepseek/deepseek-v4-flash', reason: 'quota' },
-    ]
+    hoisted.upstreamUnavailable = [{ id: 'deepseek/deepseek-v4-flash', reason: 'quota' }]
     hoisted.poolItems = [
       {
         id: 'workbuddy/deepseek/deepseek-v4-flash',

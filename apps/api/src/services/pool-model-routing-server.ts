@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -27,6 +27,8 @@ export interface PoolChatRouteSnapshot {
 interface ScopedRoute {
   provider: string
   scope: PoolScope
+  /** 该端口自己的真实上游模型名:同一模型在不同平台可能大小写/命名空间不同 */
+  upstreamModel: string
 }
 
 interface PoolCatalogCacheEntry {
@@ -37,6 +39,8 @@ interface PoolCatalogCacheEntry {
   byId: Map<string, ScopedRoute[]>
   /** 归一模型键/小写裸名 → 可接入端口 */
   byModel: Map<string, ScopedRoute[]>
+  /** 原始通道行:auto 决策要在不重跑号池清单的前提下拿到候选面 */
+  routes: PoolChatRouteSnapshot[]
 }
 
 /** 目录接口刚下发的号池通道快照;发送时优先命中,避免每条消息都重跑一遍号池清单。 */
@@ -75,14 +79,23 @@ export function rememberPoolChatModels(
     const oldest = poolCatalogCache.keys().next().value
     if (oldest !== undefined) poolCatalogCache.delete(oldest)
   }
+  const rows = normalizeInputs(input)
   const ids = new Set<string>()
   const byId = new Map<string, ScopedRoute[]>()
   const byModel = new Map<string, ScopedRoute[]>()
-  for (const route of normalizeInputs(input)) {
+  for (const route of rows) {
     ids.add(route.id)
-    const own = { provider: route.provider, scope: route.poolScope }
+    const upstreamModel = route.bareModel || route.id
+    const own = { provider: route.provider, scope: route.poolScope, upstreamModel }
     const idRows = byId.get(route.id) ?? []
-    if (!idRows.some((row) => row.provider === own.provider && row.scope === own.scope)) {
+    if (
+      !idRows.some(
+        (row) =>
+          row.provider === own.provider &&
+          row.scope === own.scope &&
+          row.upstreamModel === own.upstreamModel,
+      )
+    ) {
       idRows.push(own)
     }
     byId.set(route.id, idRows)
@@ -90,13 +103,20 @@ export function rememberPoolChatModels(
     const keys = new Set<string>([
       identity.key,
       route.id.trim().toLowerCase(),
-      route.bareModel.trim().toLowerCase(),
+      upstreamModel.trim().toLowerCase(),
     ])
     for (const key of keys) {
       if (!key) continue
       const list = byModel.get(key) ?? []
-      if (!list.some((row) => row.provider === route.provider && row.scope === route.poolScope)) {
-        list.push({ provider: route.provider, scope: route.poolScope })
+      if (
+        !list.some(
+          (row) =>
+            row.provider === route.provider &&
+            row.scope === route.poolScope &&
+            row.upstreamModel === upstreamModel,
+        )
+      ) {
+        list.push({ provider: route.provider, scope: route.poolScope, upstreamModel })
       }
       byModel.set(key, list)
     }
@@ -106,6 +126,7 @@ export function rememberPoolChatModels(
     ids,
     byId,
     byModel,
+    routes: rows,
   })
 }
 
@@ -115,26 +136,44 @@ function readSnapshot(userId: string): PoolCatalogCacheEntry | null {
   return null
 }
 
+/** auto 决策用:目录刚下发的全部号池通道(个人/运营分档保留),不重跑上游清单。 */
+export function poolRoutesForUser(userId: string): PoolChatRouteSnapshot[] {
+  const snapshot = readSnapshot(userId)
+  return snapshot ? [...snapshot.routes] : []
+}
+
 /**
- * 这个裸模型名在指定归属档下能接到哪些端口。
- * 只读目录快照;没有快照返回空(转发器会再走 DB 登记行兜底,绝不凭前缀猜端口)。
+ * 这个模型标识(裸名 / 真实句柄 / 目录 model_key)在指定归属档下,
+ * 每个端口各自的真实上游模型名。
+ *
+ * 只读目录快照;没有快照返回空 Map(转发器会再走 DB 登记行兜底,绝不凭前缀猜端口)。
+ * 同一 provider 有多条同名路线时保留先到的那条(候选顺序与目录一致)。
  */
+export function poolUpstreamModelsForModel(
+  userId: string,
+  model: string,
+  scope?: PoolScope,
+): Map<string, string> {
+  const snapshot = readSnapshot(userId)
+  const out = new Map<string, string>()
+  if (!snapshot) return out
+  const key = model.trim().toLowerCase()
+  if (!key) return out
+  for (const row of snapshot.byModel.get(key) ?? []) {
+    if (!row.provider) continue
+    if (scope && row.scope !== scope) continue
+    if (!out.has(row.provider)) out.set(row.provider, row.upstreamModel)
+  }
+  return out
+}
+
+/** 兼容旧调用面:只关心「哪些端口能接这个模型」,不关心每个端口自己的上游名。 */
 export function poolProvidersForBareModel(
   userId: string,
   bareModel: string,
   scope?: PoolScope,
 ): string[] {
-  const snapshot = readSnapshot(userId)
-  if (!snapshot) return []
-  const key = bareModel.trim().toLowerCase()
-  const rows = snapshot.byModel.get(key) ?? []
-  const providers = new Set<string>()
-  for (const row of rows) {
-    if (!row.provider) continue
-    if (scope && row.scope !== scope) continue
-    providers.add(row.provider)
-  }
-  return [...providers]
+  return [...poolUpstreamModelsForModel(userId, bareModel, scope).keys()]
 }
 
 /**

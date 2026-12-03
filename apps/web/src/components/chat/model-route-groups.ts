@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -41,10 +41,7 @@ function routeOf(opt: ModelOption): ModelRouteOption {
 }
 
 /** 当前切换键下可见的路线:我的号池只看 personal;平台+运营池看 platform + ops。 */
-export function filterRoutesByScope(
-  options: ModelOption[],
-  scope: ModelPoolScope,
-): ModelOption[] {
+export function filterRoutesByScope(options: ModelOption[], scope: ModelPoolScope): ModelOption[] {
   return options.filter((opt) => {
     if (opt.channel !== 'pool') return scope === 'ops'
     return opt.poolScope === scope
@@ -83,10 +80,7 @@ function selectionRank(opt: ModelOption, scope: ModelPoolScope): number {
  * - 平台+运营池:优先平台句柄(官方链路优先,平台没有才走运营池);
  * - 我的号池:优先本人号池句柄;同档多端口时用裸名,服务端跨端口选号。
  */
-export function groupModelRoutes(
-  options: ModelOption[],
-  scope: ModelPoolScope,
-): ModelOption[] {
+export function groupModelRoutes(options: ModelOption[], scope: ModelPoolScope): ModelOption[] {
   const groups = new Map<string, ModelOption[]>()
   for (const opt of options) {
     const key = opt.modelKey ?? `${opt.channel ?? 'platform'}|${opt.value.toLowerCase()}`
@@ -102,12 +96,17 @@ export function groupModelRoutes(
       (a, b) => selectionRank(a, scope) - selectionRank(b, scope),
     )[0]!
     const poolRoutes = list.filter((opt) => opt.channel === 'pool')
-    // 跨端口发送的前提:各端口的上游真实名必须一致。预置裸名与上游带命名空间的
-    // 同族模型虽然聚成一行,却不能拿其中一个名字去喂另一个端口(会 404)。
-    const bareModels = new Set(
-      poolRoutes.map((opt) => opt.bareModel).filter((name): name is string => Boolean(name)),
-    )
-    const sharedBareModel = bareModels.size === 1 ? [...bareModels][0] : undefined
+    // 跨端口发送的前提:各端口的上游真实名必须指向同一个模型。大小写差异
+    // (`GLM-5.3-Flash` vs `glm-5.3-flash`)是同一模型的两种拼法,不能因此判成
+    // 「名字不一致」而放弃跨端口;每个端口各自的真实大小写由服务端快照回查。
+    const bareModels = new Map<string, string>()
+    for (const opt of poolRoutes) {
+      if (!opt.bareModel) continue
+      const key = opt.bareModel.trim().toLowerCase()
+      if (!key || bareModels.has(key)) continue
+      bareModels.set(key, opt.bareModel)
+    }
+    const sharedBareModel = bareModels.size === 1 ? [...bareModels.values()][0] : undefined
     const multiPoolPort =
       preferred.channel === 'pool' && poolRoutes.length > 1 && Boolean(sharedBareModel)
     const accountCount = poolRoutes.reduce((sum, opt) => sum + (opt.accountCount ?? 0), 0)
