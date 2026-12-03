@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -75,6 +75,8 @@ import { categoryLabel, historyLabel, splitModelCatalog } from '../../../src/lib
 // `apps/mobile-rn/src/lib/model-switch.ts`;`shouldTerminateForModelSwitch` 的表与四端逐条同值,
 // 端内不再写第二份。本端**不调** `resolveRoundModel` —— 见该文件尾注)
 import { shouldTerminateForModelSwitch, terminateActiveStream } from '../../../src/lib/model-switch'
+import { ModelBrandIcon, publicModelLabel } from '../../../src/lib/model-brand'
+import { useAuthStore } from '../../../src/stores/auth-store'
 import { toolsForChatRequest } from '../../../lib/ui-control-tools'
 import { applyToolCallStart, applyToolDelta } from '../../../lib/tool-call-frames'
 // D64⑤ 消费票(2026-10-14):历史消息带 metadata.elementPack 时解析出等价元素帧卡
@@ -178,7 +180,10 @@ export default function ChatPage() {
   const [model, setModel] = useState<string>(FALLBACK_MODELS[0]!.id)
   // 2026-12-03 来源档:扩展端与 Web/RN/小程序同一契约,顶部切换「我的号池 / 平台+运营池」,
   // 目录过滤与发送都只认当前档,个人号与运营号绝不串用。
-  const [poolScope, setPoolScope] = useState<ChatModelPoolScope>('ops')
+  const [storedPoolScope, setPoolScope] = useState<ChatModelPoolScope>('ops')
+  // 普通用户没有号池来源概念：强制运营档，并隐藏「我的号池 / 智汇AI」切换。
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const poolScope: ChatModelPoolScope = isAdmin ? storedPoolScope : 'ops'
   const models = useMemo(
     () => groupChatModelsByScope(modelsRaw, poolScope),
     [modelsRaw, poolScope],
@@ -339,7 +344,11 @@ export default function ChatPage() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
-        const scope = res.default ? poolScopeForModelId(list, res.default) : 'ops'
+        const scope: ChatModelPoolScope = isAdmin
+          ? res.default
+            ? poolScopeForModelId(list, res.default)
+            : 'ops'
+          : 'ops'
         const scoped = groupChatModelsByScope(list, scope)
         const def =
           res.default && scoped.some((m) => m.id === res.default)
@@ -1295,6 +1304,12 @@ export default function ChatPage() {
         {/* 票 68 / G-53:流式中**不再禁用**档位选择(旧写法把该选择器绑在在途旗上禁用,让用户只能等
             本轮自己跑完、或先去点停止再换)。换档由上面的 effect 终止当前这一轮;新档位对下一条消息生效,
             本轮不自动用新模型重发(机主定档)。 */}
+        <ModelBrandIcon
+          id={models.find((m) => m.id === model)?.id ?? model}
+          name={models.find((m) => m.id === model)?.name ?? model}
+          provider={models.find((m) => m.id === model)?.provider}
+          bareModel={models.find((m) => m.id === model)?.bare_model}
+        />
         <select
           className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-border rounded-md bg-card cursor-pointer transition-colors hover:border-muted-foreground focus:outline-none focus:border-muted-foreground"
           value={model}
@@ -1308,7 +1323,7 @@ export default function ChatPage() {
         >
           {split.primary.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name || m.id}
+              {publicModelLabel(m.name || m.id)}
             </option>
           ))}
           {split.archived.map((g) => (
@@ -1318,7 +1333,7 @@ export default function ChatPage() {
             >
               {g.items.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name || m.id}
+                  {publicModelLabel(m.name || m.id)}
                 </option>
               ))}
             </optgroup>
@@ -1327,7 +1342,9 @@ export default function ChatPage() {
         <div
           role="radiogroup"
           aria-label={t('chat.modelSource')}
-          className="inline-flex shrink-0 items-center rounded-md bg-muted p-0.5"
+          aria-hidden={!isAdmin}
+          style={{ display: isAdmin ? undefined : 'none' }}
+          className={`inline-flex shrink-0 items-center rounded-md bg-muted p-0.5 ${isAdmin ? '' : 'hidden'}`}
         >
           <button
             type="button"

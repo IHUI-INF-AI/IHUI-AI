@@ -158,7 +158,7 @@ function startFakeVendor() {
 const results = []
 function check(name, pass, detail) {
   results.push({ name, pass, detail: String(detail ?? '') })
-  console.info(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`)
+  console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`)
 }
 
 async function main() {
@@ -302,7 +302,7 @@ async function main() {
   }
 
   const failed = results.filter((r) => !r.pass)
-  console.info(`\n合计 ${results.length} 条，通过 ${results.length - failed.length}，失败 ${failed.length}`)
+  console.log(`\n合计 ${results.length} 条，通过 ${results.length - failed.length}，失败 ${failed.length}`)
   if (failed.length) process.exit(1)
 }
 

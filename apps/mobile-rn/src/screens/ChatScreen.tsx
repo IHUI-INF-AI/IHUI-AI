@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
@@ -160,6 +160,7 @@ import { apiFailureToText, logger, toFriendlyOr } from '@ihui/shared/utils'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身,父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 // D3(2026-11-12 修"RN 流式逐 token 全量 setState 卡顿"):打字机合帧泵三端同源(同一条子路径纪律)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
@@ -405,7 +406,7 @@ const toChatScreenMessage = (m: ChatMessageWithSteer): ChatScreenMessageWithReas
 
 const toChatScreenModel = (m: LlmModel): ChatScreenModel => ({
   id: m.id,
-  name: m.name,
+  name: publicModelLabel(m.name),
   provider: m.provider,
   context_length: m.context_length,
   input_price: m.input_price,
@@ -3546,12 +3547,20 @@ export function ChatScreen() {
     () =>
       models.map((m) => ({
         id: m.id,
-        name: m.name,
-        description: m.provider ?? '',
+        name: publicModelLabel(m.name),
+        // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
+        description: '',
         icon: Bot,
         isFree: !m.input_price,
         category: m.category,
         modelTier: m.model_tier,
+        vendor:
+          resolveModelVendorAsset({
+            id: m.id,
+            name: publicModelLabel(m.name),
+            provider: m.provider,
+            bareModel: m.bare_model,
+          }) ?? 'platform',
       })),
     [models],
   )

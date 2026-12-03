@@ -20,6 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Search, X } from 'lucide-react-native'
 import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { StudyIndexScreen as SharedStudyIndexScreen } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { tokens as tk } from '../theme/active-tokens'
@@ -151,8 +152,8 @@ export function StudyIndexScreen() {
   // index 预览态:模型 / 课程各取前 3 条(与共享屏口径一致)
   const previewModels = models.slice(0, 3).map((m) => ({
     id: m.id,
-    name: m.name,
-    description: m.provider,
+    name: publicModelLabel(m.name),
+    description: '',
     isFree: !m.input_price,
   }))
   const previewItems = items.slice(0, 3)

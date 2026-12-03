@@ -1,7 +1,7 @@
 {
   "name": "@ihui/shared",
   "version": "0.0.0",
-  "license": "Apache-2.0",
+  "license": "BUSL-1.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -392,6 +392,16 @@
       "types": "./src/plugins-data/*.ts",
       "import": "./src/plugins-data/*.ts",
       "default": "./src/plugins-data/*.ts"
+    },
+    "./model-vendor": {
+      "types": "./src/model-vendor.ts",
+      "import": "./src/model-vendor.ts",
+      "default": "./src/model-vendor.ts"
+    },
+    "./model-vendor/*": {
+      "types": "./src/model-vendor/*.ts",
+      "import": "./src/model-vendor/*.ts",
+      "default": "./src/model-vendor/*.ts"
     }
   },
   "scripts": {

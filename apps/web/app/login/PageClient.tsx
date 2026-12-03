@@ -134,7 +134,7 @@ export default function LoginPageClient() {
           <p className="text-2xl font-semibold text-foreground">{t('auth.loginTitle')}</p>
           <p className="mt-1 text-body text-muted-foreground">{t('auth.loginSubtitle')}</p>
         </div>
-        <div className="rounded-xl border border-border bg-shell-panel p-6 shadow-elevation-md">
+        <div className="rounded-xl border border-border bg-shell-panel p-6 shadow">
           <LoginFormContent
             onSuccess={() => {
               router.replace(

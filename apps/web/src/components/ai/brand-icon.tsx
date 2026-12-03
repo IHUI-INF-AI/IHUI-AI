@@ -21,6 +21,7 @@ export { inferVendor, resolveModelVendor } from './vendor-infer'
 // 不阻断深路径),编译期只解析实际用到的 102 个厂商目录。
 import OpenAI from '@lobehub/icons/es/OpenAI'
 import Anthropic from '@lobehub/icons/es/Anthropic'
+import AgentVoice from '@lobehub/icons/es/AgentVoice'
 import Google from '@lobehub/icons/es/Google'
 import DeepSeek from '@lobehub/icons/es/DeepSeek'
 import Qwen from '@lobehub/icons/es/Qwen'
@@ -176,6 +177,7 @@ const VENDOR_COMPONENTS = {
   // 国际原厂
   openai: OpenAI,
   anthropic: Anthropic,
+  agent: AgentVoice,
   google: Google,
   gemini: Google, // 2026-08-02 alias:Google AI Studio Gemini(provider_code=gemini)
   deepseek: DeepSeek,

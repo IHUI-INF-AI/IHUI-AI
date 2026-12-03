@@ -451,8 +451,7 @@ jobs:
 
   test-python:
     runs-on: ubuntu-latest
-    # 2026-12-03:与 ci.yml 的 python-ai-service 同因(psycopg 装齐后 DB 用例真跑),30min 不够。
-    timeout-minutes: 90
+    timeout-minutes: 30
     # 2026-11-19:ai-service 五处自有 sqlite 写路径已全部迁 PostgreSQL(守门 pg-only 零容忍)。
     # 会话库/记忆清扫/准入票/审批缓存/SSO 身份都按 DATABASE_URL fail-closed ⇒ 本 job 必须带真库。
     services:

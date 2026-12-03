@@ -169,33 +169,33 @@ async function main() {
         const r = await probeOne(page, recipe)
         reports.push(r)
         const ok = r.status >= 200 && r.status < 400 && !r.err
-        console.info(`\n===== ${recipe.provider}（${recipe.key}）=====`)
-        console.info(`入口       ${r.entryUrl}`)
-        console.info(`最终地址   ${r.finalUrl}${r.finalUrl !== r.entryUrl ? '  ← 发生过跳转' : ''}`)
-        console.info(`HTTP       ${r.status || '—'}${r.err ? `  错误：${r.err}` : ''}  (${r.durationMs}ms)`)
-        console.info(`标题       ${r.title || '—'}`)
-        console.info(`登录墙     ${r.atLoginWall ? '命中' : '未命中'}（URL ${r.wallByUrl ? '是' : '否'} / 选择器 ${r.wallSelectors.hit.length}/${r.wallSelectors.hit.length + r.wallSelectors.miss.length}）`)
-        if (r.wallSelectors.hit.length) console.info(`  命中选择器 ${r.wallSelectors.hit.join(' | ')}`)
-        if (r.wallSelectors.miss.length) console.info(`  未命中   ${r.wallSelectors.miss.join(' | ')}`)
+        console.log(`\n===== ${recipe.provider}（${recipe.key}）=====`)
+        console.log(`入口       ${r.entryUrl}`)
+        console.log(`最终地址   ${r.finalUrl}${r.finalUrl !== r.entryUrl ? '  ← 发生过跳转' : ''}`)
+        console.log(`HTTP       ${r.status || '—'}${r.err ? `  错误：${r.err}` : ''}  (${r.durationMs}ms)`)
+        console.log(`标题       ${r.title || '—'}`)
+        console.log(`登录墙     ${r.atLoginWall ? '命中' : '未命中'}（URL ${r.wallByUrl ? '是' : '否'} / 选择器 ${r.wallSelectors.hit.length}/${r.wallSelectors.hit.length + r.wallSelectors.miss.length}）`)
+        if (r.wallSelectors.hit.length) console.log(`  命中选择器 ${r.wallSelectors.hit.join(' | ')}`)
+        if (r.wallSelectors.miss.length) console.log(`  未命中   ${r.wallSelectors.miss.join(' | ')}`)
         if (r.atLoginWall) {
-          console.info('步骤选择器   登录页上无法核对（需登录后才有控制台），已跳过')
+          console.log('步骤选择器   登录页上无法核对（需登录后才有控制台），已跳过')
         } else {
           for (const sp of r.stepProbes) {
             if (sp.skipped) {
-              console.info(`步骤「${sp.label}」 跳过（navigate 步骤只看地址白名单）`)
+              console.log(`步骤「${sp.label}」 跳过（navigate 步骤只看地址白名单）`)
               continue
             }
             const total = sp.hit.length + sp.miss.length
-            console.info(`步骤「${sp.label}」 ${sp.hit.length}/${total}${sp.hit.length ? `  命中：${sp.hit.join(' | ')}` : '  ⚠ 一个都没命中'}`)
+            console.log(`步骤「${sp.label}」 ${sp.hit.length}/${total}${sp.hit.length ? `  命中：${sp.hit.join(' | ')}` : '  ⚠ 一个都没命中'}`)
           }
         }
         if (r.successSelectors.skipped) {
-          console.info('成功判据选择器  登录页上无法核对，已跳过')
+          console.log('成功判据选择器  登录页上无法核对，已跳过')
         } else {
           const st = r.successSelectors
-          console.info(`成功判据选择器 ${st.hit.length}/${st.hit.length + st.miss.length}${st.hit.length ? `  命中：${st.hit.join(' | ')}` : '  ⚠ 一个都没命中'}`)
+          console.log(`成功判据选择器 ${st.hit.length}/${st.hit.length + st.miss.length}${st.hit.length ? `  命中：${st.hit.join(' | ')}` : '  ⚠ 一个都没命中'}`)
         }
-        console.info(`页面摘要   ${r.excerpt || '—'}`)
+        console.log(`页面摘要   ${r.excerpt || '—'}`)
         // 三态结论：没加载出来 ≠ 配方写错。站点偶发限流/AB 时，页面会停在
         // 「正在加载…」这种骨架态，既没到登录墙也没进控制台——那叫不确定，
         // 不该被当成配方故障，否则每次跑都一条红，久了没人再看这份报告。
@@ -205,7 +205,7 @@ async function main() {
         else if (r.atLoginWall) verdict = '停在登录墙（符合预期）'
         else if (loaded) verdict = '直接进了控制台（需核对是否已是登录态）'
         else verdict = '不确定：页面没加载出有效内容，可能被限流/AB，建议重试一次'
-        console.info(`结论       ${verdict}`)
+        console.log(`结论       ${verdict}`)
       } finally {
         await page.close().catch(() => {})
       }
@@ -243,15 +243,15 @@ async function main() {
     writeFileSync(outPath, JSON.stringify(summary, null, 2), 'utf8')
   }
 
-  console.info(
+  console.log(
     `\n合计 ${reports.length} 家：入口可达 ${reports.length - bad.length}，确认停在登录墙 ${wallHit.length}，不确定 ${inconclusive.length}`,
   )
   if (bad.length) {
-    console.info(`不可达：${bad.map((r) => `${r.provider}(${r.status || r.err})`).join(' / ')}`)
+    console.log(`不可达：${bad.map((r) => `${r.provider}(${r.status || r.err})`).join(' / ')}`)
     process.exit(1)
   }
   if (inconclusive.length) {
-    console.info(`不确定（建议重试）：${inconclusive.map((r) => r.provider).join(' / ')}`)
+    console.log(`不确定（建议重试）：${inconclusive.map((r) => r.provider).join(' / ')}`)
   }
   process.exit(0)
 }

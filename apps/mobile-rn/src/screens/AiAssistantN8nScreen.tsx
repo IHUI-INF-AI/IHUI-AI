@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
@@ -159,6 +159,7 @@ import { rpx } from '../utils/rpx'
 import { budgetNoteText } from '../utils/budget-note'
 // G-425:done 帧 finishReason 判"输出被 max_tokens 截断"——共享层唯一判据,端内不留副本
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 // 会话级分叉的判据层(纯函数 + 五条出口文案选择),网络出口/词表/提示/切会话由本屏注入。
 import {
   branchConversationFromMessage,
@@ -1207,21 +1208,30 @@ export default function AiAssistantN8nScreen() {
     if (modelList && modelList.length > 0) {
       return modelList.map((m) => ({
         id: m.id,
-        name: m.name || m.id,
-        description: m.provider,
+        name: publicModelLabel(m.name || m.id),
+        // 不再把接入平台名当作副标题；用户只看到统一模型名与用途分组。
+        description: '',
         icon: Bot,
         // 免费模型标记:zero_cost provider 前缀(与后端 free_provider_registry 对齐)
         isFree: /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//.test(m.id),
         category: m.category,
         modelTier: m.model_tier,
+        vendor:
+          resolveModelVendorAsset({
+            id: m.id,
+            name: publicModelLabel(m.name || m.id),
+            provider: m.provider,
+            bareModel: m.bare_model,
+          }) ?? 'platform',
       }))
     }
     return FALLBACK_MODELS.map((m) => ({
       id: m.value,
       name: m.label,
-      description: m.vendor,
+      description: '',
       icon: Bot,
       isFree: (m.pointsMultiplier ?? 1) === 0,
+      vendor: resolveModelVendorAsset({ id: m.value, name: m.label, provider: m.vendor }) ?? 'platform',
     }))
   }, [modelList])
 

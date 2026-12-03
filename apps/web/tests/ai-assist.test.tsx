@@ -33,13 +33,6 @@ vi.mock('next-intl', () => ({
     return t
   },
 }))
-vi.mock('next/link', async () => {
-  const React = await import('react')
-  return {
-    default: ({ children, href }: { children?: unknown; href?: string }) =>
-      React.createElement('a', { href }, children as never),
-  }
-})
 
 vi.mock('@/stores/auth', () => {
   const useAuthStore = (selector?: (s: { isAuthenticated: boolean }) => unknown) =>

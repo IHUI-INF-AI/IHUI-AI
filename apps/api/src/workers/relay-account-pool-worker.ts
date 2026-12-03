@@ -477,8 +477,8 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
       )
       server.log.info('model-discovery-sync 启动首轮已投递(不等整点班)')
       // 同步补一条 console 输出:启动期 pino transport 未接稳时 server.log 可能不落盘,
-      // 而 console.info 经 dev-stack 管道必然落到 dev-stack-api.log —— 便于人工核对首轮投递。
-      console.info(
+      // 而 console.log 经 dev-stack 管道必然落到 dev-stack-api.log —— 便于人工核对首轮投递。
+      console.log(
         '[model-discovery] 启动首轮已投递(不等整点班, cron=' + MODEL_DISCOVERY_CRON_PATTERN + ')',
       )
       // WorkBuddy 定时腿已撤除:显式移除可能的遗留注册(BullMQ 的 scheduler 存于 Redis,
@@ -529,7 +529,7 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
           'model-discovery-sync done',
         )
         // 同步补 console 输出:保证「done」这条关键对账结果必然落盘可核对
-        console.info(
+        console.log(
           '[model-discovery] done providersScanned=' +
             result.providersScanned +
             ' providersOk=' +

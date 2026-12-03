@@ -54,7 +54,7 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor, resolveModelVendor } from '@/components/ai/vendor-infer'
+import { inferVendor, publicModelLabel, resolveModelVendor } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -366,7 +366,9 @@ function ModelOptionRow({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium">{opt.label}</span>
+          <span className="truncate font-medium">
+            {platformIconFallback ? opt.label : publicModelLabel(opt.label)}
+          </span>
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
               为什么点不了,而不是点完才吃 429。2026-11-18 晚些取消"未验证"这一档:
               无证据的行由服务端直接不返回,页面不再摆"没探测过"的模型。 */}
@@ -402,7 +404,7 @@ function ModelOptionRow({
           <ModelCapBadges capabilities={opt.capabilities} />
         </div>
         {/* 2026-11-11 立:名称下方实测能力摘要(流式 · 工具 · 长上下文),未知也显示问号保持行结构一致 */}
-        <ModelCapsSummary opt={opt} />
+        <ModelCapsSummary opt={opt} showScope={platformIconFallback} />
       </div>
       {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
       <ModelTierTags opt={opt} />
@@ -429,7 +431,14 @@ function pricePerMillionText(opt: ModelOption): string | null {
  * - capsVerified 整体缺失时仍显示三段问号,保证所有行结构一致
  * - 号池预设模型末尾追加真实单价(元/百万 token,2026-11-13)
  */
-export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
+export function ModelCapsSummary({
+  opt,
+  /** 仅 admin 平台视图显示号池/平台名与通道数；普通用户只看模型能力与价格 */
+  showScope = false,
+}: {
+  opt: ModelOption
+  showScope?: boolean
+}) {
   const t = useTranslations('chat')
   const segments = buildCapabilitySegments(opt, {
     stream: t('capStream'),
@@ -443,7 +452,7 @@ export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
   // 2026-12-03:一行一模型后,行内必须能看出这条走哪档/几个端口,否则用户不知道
   // 「我的号池」和「平台+运营池」切换后选中项到底接到哪。
   const scopeLabel =
-    opt.channel === 'pool'
+    showScope && opt.channel === 'pool'
       ? opt.poolScope === 'personal'
         ? t('modelPoolPersonal')
         : t('modelPoolOps')
@@ -459,7 +468,7 @@ export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
           </span>
         </>
       )}
-      {routeCount > 1 && (
+      {showScope && routeCount > 1 && (
         <>
           <span className="shrink-0 font-medium text-foreground/70">
             {t('modelRouteCount', { count: routeCount })}
@@ -1075,7 +1084,13 @@ export function ModelSelector({
 
   const isAuto = value === AUTO_OPTION.value
   // 2026-12-03:归属档由 store 持有(发送链路与选择器共用同一份),切换键直接改它。
-  const poolScope = useChatStore((s) => s.currentPoolScope) as ModelPoolScope
+  const storedPoolScope = useChatStore((s) => s.currentPoolScope) as ModelPoolScope
+  // 普通用户只有一套统一模型目录：强制运营档，并隐藏「我的号池 / 智汇AI」来源切换。
+  // 平台名/来源档只属于 admin，普通用户不再感知任何接入平台。
+  const poolScope: ModelPoolScope = isAdmin ? storedPoolScope : 'ops'
+  React.useEffect(() => {
+    if (!isAdmin && storedPoolScope !== 'ops') useChatStore.getState().setPoolScope('ops')
+  }, [isAdmin, storedPoolScope])
   const scopeRoutes = React.useMemo(
     () => filterRoutesByScope(options, poolScope),
     [options, poolScope],
@@ -1370,7 +1385,7 @@ export function ModelSelector({
         >
           {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
               「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
-          <div className="px-1 pb-1.5">
+          <div className={cn('px-1 pb-1.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
             <div
               role="radiogroup"
               aria-label={t('modelScopeLabel')}
@@ -1423,7 +1438,7 @@ export function ModelSelector({
                     className={cn(
                       'flex-1 rounded px-2 py-1 text-size-badge font-medium transition-colors',
                       active
-                        ? 'bg-card text-foreground shadow-elevation-sm'
+                        ? 'bg-card text-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground',
                       disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
                     )}

@@ -864,8 +864,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "Agent upstream config",
-        "coverageTitle": "Agent coverage",
+        "title": "智能体 upstream config",
+        "coverageTitle": "智能体 coverage",
         "coverageSubtitle": "Field-by-field audit of the real upstream config for 116 bots",
         "syncOne": "Sync this bot",
         "syncSuccess": "Synced ({status})",
@@ -877,7 +877,7 @@
         "lastSyncedAt": "Last synced",
         "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
         "credentialsConfigured": "Credential configured: {envName}",
-        "credentialsMissing": "No Agent credential; batch sync returns 503",
+        "credentialsMissing": "No 智能体 credential; batch sync returns 503",
         "prompt": "Prompt",
         "model": "Model parameters",
         "onboarding": "Prologue & suggested questions",
@@ -1569,15 +1569,15 @@
       "total": "Total {total}"
     },
     "developer": {
-      "col智能体Id": "Agent ID",
+      "col智能体Id": "智能体 ID",
       "智能体Create": "Add Account",
-      "智能体CreateTitle": "Add Agent Account",
-      "智能体DeleteConfirm": "Delete account \"{AgentId}\" ?",
-      "智能体EditTitle": "Edit Agent Account",
-      "智能体Export": "Export Agent Accounts",
-      "智能体SearchPlaceholder": "Search Agent ID / Account / Nickname...",
-      "智能体SectionTitle": "Agent Developer Accounts",
-      "field智能体Id": "Agent ID *",
+      "智能体CreateTitle": "Add 智能体 Account",
+      "智能体DeleteConfirm": "Delete account \"{智能体Id}\" ?",
+      "智能体EditTitle": "Edit 智能体 Account",
+      "智能体Export": "Export 智能体 Accounts",
+      "智能体SearchPlaceholder": "Search 智能体 ID / Account / Nickname...",
+      "智能体SectionTitle": "智能体 Developer Accounts",
+      "field智能体Id": "智能体 ID *",
       "cancel": "Cancel",
       "colActions": "Actions",
       "colAgentId": "Agent ID",
@@ -10950,12 +10950,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "Agent agents",
+      "title": "智能体 agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No synced Agent agents",
+      "empty": "No synced 智能体 agents",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",
@@ -10973,7 +10973,7 @@
       "failed": "Connection failed",
       "closed": "Disconnected",
       "notConnected": "Connection is not ready yet",
-      "connectFailed": "Failed to connect to Agent",
+      "connectFailed": "Failed to connect to 智能体",
       "upstreamFailed": "Upstream failed",
       "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
@@ -17156,7 +17156,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "Agent",
+      "agentPlatform": "智能体",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -21094,7 +21094,6 @@
     "eduFinanceMgr": "Finance",
     "eduGradeMgr": "Grade Management",
     "eduGroup": "AI Education",
-    "eduHistoryMgr": "Education History",
     "eduHomeworkMgr": "Homework",
     "eduMealMgr": "Meal Planning",
     "eduNotes": "Notes",

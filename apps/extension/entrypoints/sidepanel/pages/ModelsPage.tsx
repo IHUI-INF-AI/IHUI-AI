@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -13,9 +13,13 @@ import { getAiModels, type AiModel } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
+import { ModelBrandIcon, publicModelLabel } from '../../../src/lib/model-brand'
+import { useAuthStore } from '../../../src/stores/auth-store'
 
 export default function ModelsPage() {
   const { t } = useI18n()
+  // 平台名只给管理员看；普通用户只看统一模型名 + 厂商纯图标。
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const [items, setItems] = useState<AiModel[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -81,11 +85,18 @@ export default function ModelsPage() {
               onClick={() => openItemInWeb(`/models/${encodeURIComponent(m.id)}`)}
             >
               <CardHeader className="px-3 py-2">
-                <CardTitle className="text-sm leading-snug">{m.name}</CardTitle>
+                <CardTitle className="flex items-center gap-1.5 text-sm leading-snug">
+                  <ModelBrandIcon id={m.id} name={m.name} provider={m.provider} />
+                  <span className="min-w-0 truncate">{publicModelLabel(m.name)}</span>
+                </CardTitle>
               </CardHeader>
               <CardContent className="px-3 pb-2 -mt-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground truncate">{m.provider}</span>
+                  {isAdmin ? (
+                    <span className="text-xs text-muted-foreground truncate">{m.provider}</span>
+                  ) : (
+                    <span />
+                  )}
                   {m.type ? (
                     <span className="text-size-badge text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
                       {m.type}

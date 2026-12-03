@@ -72,8 +72,6 @@ function connect() {
   const agentApp = buildAcpAgentApp({
     apiUrl: 'http://127.0.0.1:1',
     apiKey: 'k',
-    // ACP 进程内用例不连模型目录:显式给启动通道,新模型切换按该通道落盘。
-    modelChannel: 'platform',
   } as never)
   const clientApp = acp.client({ name: 'verify-lifecycle' })
   const c = clientApp.connect(agentApp as never) as unknown as {

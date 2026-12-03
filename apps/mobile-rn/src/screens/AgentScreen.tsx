@@ -36,7 +36,8 @@ import {
   type AiModel,
   type ConversationDetail,
 } from '@ihui/api-client'
-import { apiFailureToText, providerDisplayName, toFriendlyOr } from '@ihui/shared/utils'
+import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
+import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { AgentScreen as SharedAgentScreen, type AgentScreenItem } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
@@ -137,27 +138,17 @@ function toModelListItem(m: AiModel): ModelListItem {
   const outputPrice = readNumber(m.outputPrice) ?? 0
   return {
     id: m.id,
-    name: m.name,
+    name: publicModelLabel(m.name),
     description: m.description ?? '',
     icon: modelIcon(readModelType(m.type)),
+    vendor: resolveModelVendorAsset({ id: m.id, name: m.name, provider: m.provider }),
     isFree: inputPrice === 0 && outputPrice === 0,
   }
 }
 
-function buildModelGroups(models: AiModel[], otherVendorLabel: string): ModelListGroup[] {
-  const map = new Map<string, ModelListItem[]>()
-  for (const m of models) {
-    // 分组标题走共享展示名出口:内部 `_relay` 后缀永不外露
-    const provider = providerDisplayName(m.provider) || otherVendorLabel
-    const list = map.get(provider) ?? []
-    list.push(toModelListItem(m))
-    map.set(provider, list)
-  }
-  const groups: ModelListGroup[] = []
-  for (const [vendor, list] of map) {
-    groups.push({ vendor, models: list })
-  }
-  return groups
+/** 普通用户只看一份统一模型目录：不再按接入平台（provider）分组，厂商只决定图标。 */
+function buildModelGroups(models: AiModel[], groupLabel: string): ModelListGroup[] {
+  return [{ vendor: groupLabel, models: models.map(toModelListItem) }]
 }
 
 // 目录一次取全(服务端 findAgentsList 的 limit(pageSize) 无上限钳制),首屏只渲染一页,
@@ -409,7 +400,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [token])
 
   const modelGroups = useMemo<ModelListGroup[]>(
-    () => buildModelGroups(aiModels, t('aiAssistant.vendorOther')),
+    () => buildModelGroups(aiModels, t('home.availableModels')),
 
     [aiModels, t],
   )
