@@ -29,8 +29,7 @@ RapidOCR 按视觉块输出。多栏画面上，它会把左栏、中间列表�
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any, TypeVar
+from typing import Any, Sequence, TypeVar
 
 T = TypeVar("T")
 
@@ -76,6 +75,25 @@ DENSE_ROW_CELLS = 4
 #: 同一条规则对三栏正文页不生效（一行只有 3 个单元），所以不伤多栏。
 DENSE_ROW_MIN = 3
 DENSE_ROW_SHARE = 0.10
+
+#: 表单/票面的"表格线"判据：内区至少几条横线、跨度多大。
+#:
+#: 2026-12-03 实测（Hough 直线，按图宽归一）。票面三档都数得到内区横线：
+#: clean 13 条 / 跨度 0.55，tilt 5 条 / 0.34，photo 21 条 / 0.54；
+#: 网页与小程序截图 0–2 条、跨度 ≤0.05。这是**画面里真实存在的线**，比统计阈值可靠。
+#:
+#: 为什么还要它：``DENSE_ROW_CELLS`` 靠行内单元数，翻拍噪声会把相邻格子并成一行，
+#: photo 档只数到 1 行（占比 0.05），阈值再调就会误伤正文页 —— 数不出来不等于不是表。
+FORM_RULE_MIN = 3
+FORM_RULE_SPREAD = 0.25
+#: 一条横线至少占图宽的这个比例才算表格线（更短的多是下划线、分割条）。
+FORM_RULE_LENGTH_RATIO = 0.35
+#: 检测在缩放后的灰度图上做，只判结构，不求像素级精度。
+FORM_RULE_WIDTH = 1000
+
+# 注：试过再压一道「一侧不足整页 25% 行数就不算栏」的碎片闸 —— 能把翻拍照的票面
+# 救回来，但会误伤真三栏页（三栏里最窄一栏常低于两成五，实测 coze 工作台核心错字率
+# 1.94% → 27.18%），已撤回。票面这条腿只认「表格线」这一把尺子。
 
 
 
@@ -213,7 +231,71 @@ def _dense_row_count(lines: Sequence[Line[Any]]) -> tuple[int, float]:
     return dense, dense / len(rows)
 
 
-def _split_by_vertical_gutter(lines: Sequence[Line[Any]], width: float) -> tuple[list[Line[Any]], list[Line[Any]]] | None:
+def table_rule_stats(gray: Any) -> tuple[int, float]:
+    """数画面里的"表格横线"：返回 ``(条数, 纵向跨度)``，都由页面高度归一。
+
+    只在灰度图（H×W 的二维数组）上做边缘 + Hough，判的是结构不是字。
+    OpenCV 只是 RapidOCR 的传递依赖，取不到就返回 ``(0, 0.0)`` —— 判不了就不改行为，
+    绝不因为少一个可选包把整条 OCR 链路带崩。
+    """
+    try:
+        import cv2  # noqa: PLC0415 - 可选依赖，随 RapidOCR 一起装
+        import numpy as np  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return 0, 0.0
+    try:
+        array = np.asarray(gray, dtype=np.uint8)
+        if array.ndim != 2 or array.size == 0:
+            return 0, 0.0
+        height, width = array.shape
+        if width <= 0 or height <= 0:
+            return 0, 0.0
+        scale = FORM_RULE_WIDTH / width
+        if abs(scale - 1.0) > 0.01:
+            array = cv2.resize(array, (FORM_RULE_WIDTH, max(1, int(height * scale))), interpolation=cv2.INTER_AREA)
+        height, width = array.shape
+        edges = cv2.Canny(array, 50, 150)
+        lines = cv2.HoughLinesP(
+            edges,
+            rho=1,
+            theta=np.pi / 180,
+            threshold=80,
+            minLineLength=int(width * FORM_RULE_LENGTH_RATIO),
+            maxLineGap=int(width * 0.02),
+        )
+    except Exception:  # noqa: BLE001
+        return 0, 0.0
+    if lines is None:
+        return 0, 0.0
+    ys: list[float] = []
+    for x1, y1, x2, y2 in lines[:, 0]:
+        dx, dy = int(x2) - int(x1), int(y2) - int(y1)
+        if abs(dy) <= abs(dx) * 0.05 and abs(dx) >= width * FORM_RULE_LENGTH_RATIO:
+            ys.append(((y1 + y2) / 2) / height)
+    ys.sort()
+    # 只留内区：页眉页脚那条通栏边线不是表格线（小程序首页实测就是这个假阳性）。
+    inner: list[float] = []
+    for y in ys:
+        if not 0.05 < y < 0.95:
+            continue
+        if inner and y - inner[-1] <= 0.01:
+            continue
+        inner.append(round(y, 3))
+    if len(inner) < 2:
+        return len(inner), 0.0
+    return len(inner), round(inner[-1] - inner[0], 3)
+
+
+def looks_like_form(gray: Any) -> bool:
+    """画面是不是票面/表单：内区表格线够多、且纵向铺开。"""
+    count, spread = table_rule_stats(gray)
+    return bool(count >= FORM_RULE_MIN and spread >= FORM_RULE_SPREAD)
+
+
+def _split_by_vertical_gutter(
+    lines: Sequence[Line[Any]],
+    width: float,
+) -> tuple[list[Line[Any]], list[Line[Any]]] | None:
     if len(lines) < 4 or width <= 0:
         return None
     min_gap = max(MIN_COLUMN_GAP_PX, width * MIN_COLUMN_GAP_RATIO)
@@ -296,10 +378,18 @@ def _xy_cut(lines: list[Line[Any]], width: float, height: float, depth: int) -> 
     return _order_rows(lines)
 
 
-def reading_order(lines: Sequence[Line[Any]], *, width: float, height: float) -> list[Line[Any]]:
+def reading_order(
+    lines: Sequence[Line[Any]],
+    *,
+    width: float,
+    height: float,
+    form_like: bool = False,
+) -> list[Line[Any]]:
     """把 OCR 行按阅读顺序重排。
 
     ``width`` / ``height`` 是原图像素尺寸，用于按比例判断栏宽与行距。
+    ``form_like`` 由调用方给（``looks_like_form`` 数画面里的表格线得出）：
+    票面/表单按行读，绝不做栏切 —— 栏切会把"金额/税率/税额"甩到整段末尾。
     返回新列表，不修改入参；原始顺序已自上而下时原样返回（保序保稳）。
     """
     ordered = list(lines)
@@ -308,6 +398,8 @@ def reading_order(lines: Sequence[Line[Any]], *, width: float, height: float) ->
     if _already_reading_order(ordered):
         return ordered
     # 表单/票面：行结构本身就是表格，任何"按栏切"都会把同一行的几个格子拆到两栏里去。
+    if form_like:
+        return _order_rows(ordered)
     dense, share = _dense_row_count(ordered)
     if dense >= DENSE_ROW_MIN and share >= DENSE_ROW_SHARE:
         return _order_rows(ordered)

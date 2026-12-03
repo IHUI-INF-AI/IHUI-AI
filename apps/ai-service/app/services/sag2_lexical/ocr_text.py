@@ -39,7 +39,7 @@ import os
 from typing import Any
 
 from . import vision_text
-from .ocr_layout import detect_layout, reading_order
+from .ocr_layout import detect_layout, looks_like_form, reading_order
 from .pdf_raster import MAX_DPI, rasterize_pdf
 
 logger = logging.getLogger(__name__)
@@ -208,8 +208,16 @@ def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, 
     if entries and all(box is not None for box in boxes):
         typed = [(box, text) for box, text in entries]  # type: ignore[misc]  # 上一行已断言非 None
         layout = detect_layout(typed, width=width, height=height)
-        ordered = reading_order(typed, width=width, height=height)
-        meta = {"layout": layout, "moved": _moved_ratio([id(x) for x in typed], [id(x) for x in ordered])}
+        # 票面/表单按"画面里有没有表格线"判：翻拍噪声会把格子并成一行，
+        # 行内单元数会骗人（photo 档只数到 1 行），线不会。
+        gray = array.mean(axis=2) if getattr(array, "ndim", 0) == 3 else array
+        form_like = looks_like_form(gray)
+        ordered = reading_order(typed, width=width, height=height, form_like=form_like)
+        meta = {
+            "layout": layout,
+            "moved": _moved_ratio([id(x) for x in typed], [id(x) for x in ordered]),
+            "form": form_like,
+        }
         lines = [text for _box, text in ordered]
     else:
         lines = [text for _box, text in entries]
@@ -480,8 +488,4 @@ def read_image_text(
     if fallback is not None:
         return fallback, vision_engine, f"ocr-failed:{reason}"
     return None, "none", f"ocr:{reason}|vision:{vision_reason}"
-
-
-
-
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
