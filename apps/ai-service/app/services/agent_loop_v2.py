@@ -203,6 +203,7 @@ from .durable_resume import (
     DURABLE_LAUNCHED_AT_METADATA_KEY,
 )
 from .engine_tool_bridge import capability_equivalent as _capability_equivalent
+from .multi_action_guard import build_completion_nudge, is_multi_action_goal
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -2971,6 +2972,11 @@ class AgentLoopV2:
         self.max_iterations = _resolve_turn_budget(max_iterations)
         # 收尾提示只注入一次:预算窗口内每轮重发会让短预算回合被提示占满上下文。
         self._budget_nudged: bool = False
+        # 多动作目标完整性守卫(2026-12-04):按“工具名 + 参数指纹”记成功动作,
+        # 同一工具同一参数重复调用不算两步;完成分支据此判断是否只做了一步。
+        self._executed_tool_signatures: list[tuple[str, str]] = []
+        self._multi_action_nudges: int = 0
+        self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
 
@@ -3379,6 +3385,9 @@ class AgentLoopV2:
         self._cancel_requested = False
         self._force_tool_choice_retry = False
         self._current_iteration = 0
+        self._executed_tool_signatures = []
+        self._multi_action_nudges = 0
+        self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
         self._tool_attempts = {}
@@ -3418,6 +3427,85 @@ class AgentLoopV2:
         if not self._trace_id_explicit:
             self._trace_id = uuid.uuid4().hex
         self._events.bind_trace(self._trace_id)
+
+    def _note_executed_tools(
+        self,
+        tool_calls: list[ToolCall],
+        tool_results: list[ToolResult],
+    ) -> None:
+        """记下本轮真正成功执行过的动作(多动作完整性判据的唯一账本)。
+
+        只认 `error is None` 的结果:TIMEOUT/参数错/高危拒绝都不算完成。
+        动作身份 = 工具名 + 参数指纹:同一工具查北京再查上海算两步,同一工具
+        同一参数重复调用只算一步。元工具不记自身,按内层结果记:
+        `run_tool_plan` 读 results 里 ok 的 tool,`invoke_tool` 读结果里的
+        invoked_tool/tool;取不到就宁可少记,不能拿元工具名冒充业务动作。
+        """
+        args_by_id = {tc.id: tc.args for tc in tool_calls}
+
+        def _fingerprint(args: Any) -> str:
+            try:
+                return json.dumps(
+                    args, sort_keys=True, ensure_ascii=False, default=str
+                )
+            except Exception:  # noqa: BLE001 - 指纹失败退化为 repr,不阻塞记账
+                return repr(args)
+
+        meta = {
+            "run_tool_plan",
+            "invoke_tool",
+            "tool_search",
+            "plan_tools",
+            "get_tool_schema",
+        }
+        for tr in tool_results:
+            if tr.error is not None:
+                continue
+            name = str(tr.name or "").strip()
+            if not name:
+                continue
+            if name not in meta:
+                self._executed_tool_signatures.append(
+                    (name, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
+                )
+                continue
+            result = tr.result
+            if not isinstance(result, dict):
+                continue
+            if name == "run_tool_plan":
+                for idx, item in enumerate(result.get("results") or []):
+                    if isinstance(item, dict) and item.get("ok"):
+                        inner = str(item.get("tool") or "").strip()
+                        if inner:
+                            # 计划器内层步骤没有独立 ToolResult,用步骤序号做身份,
+                            # 保证同一内层工具的不同步骤仍算多步。
+                            self._executed_tool_signatures.append(
+                                (inner, f"plan-step:{idx}")
+                            )
+                continue
+            inner = str(
+                result.get("invoked_tool") or result.get("tool") or ""
+            ).strip()
+            if inner:
+                self._executed_tool_signatures.append(
+                    (inner, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
+                )
+
+    def _maybe_multi_action_nudge(self, iteration: int) -> str | None:
+        """完成分支的补步判据:多动作目标 + 去重后成功动作不足两个 + 还有轮次。"""
+        if self._multi_action_nudges >= 2:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        goal = self._run_goal.strip()
+        if not goal or not is_multi_action_goal(goal):
+            return None
+        # 只有一套工具时,“多动作”可能只是同一工具查两个对象(北京/上海天气),
+        # 没有第二件工具可补,补步提示只会制造重复调用。
+        if len(self._tools) < 2:
+            return None
+        names = sorted({name for name, _sig in self._executed_tool_signatures})
+        return build_completion_nudge(goal, names)
 
     @property
     def trace_id(self) -> str | None:
@@ -4623,6 +4711,15 @@ class AgentLoopV2:
             )
         self._ensure_session_id()
         self._messages = messages
+        # 多动作完整性守卫的判据源:本轮最初的 user 目标,不能被后续补步提示覆盖。
+        self._run_goal = ""
+        for _m in reversed(messages):
+            if isinstance(_m, dict) and _m.get("role") == "user":
+                _raw_goal = _m.get("content")
+                self._run_goal = (
+                    _raw_goal if isinstance(_raw_goal, str) else str(_raw_goal or "")
+                )
+                break
         # 第 27 项(2026-11-20):会话入口 / 用户提交生命周期钩子。此前 HookKind 里
         # 这两个值只有契约没有挂载点 —— `.ihui/hooks.json` 配了也不会被执行
         # (AGENTS §0.9"契约在、执行链不在")。这里复用同一 runtime,只消费
@@ -6503,6 +6600,22 @@ class AgentLoopV2:
                     )
                     iterations.append(iteration)
 
+                    # 多动作完整性守卫(2026-12-04):目标明确要求“先…再…”,但模型
+                    # 只完成一步就收尾时,不立刻记 completed;把已经写进历史的这半段
+                    # 答复留在上下文里,补一条 user 提示要求继续,最多两次。补步轮
+                    # 仍受 max_iterations 约束,不会把正常短回答拖成无限循环。
+                    _multi_nudge = self._maybe_multi_action_nudge(i)
+                    if _multi_nudge is not None:
+                        messages.append({"role": "user", "content": _multi_nudge})
+                        self._multi_action_nudges += 1
+                        logger.info(
+                            "多动作目标只完成 %d 个工具,注入第 %d 次补步提示(iteration=%d)",
+                            len(set(self._executed_tool_signatures)),
+                            self._multi_action_nudges,
+                            i,
+                        )
+                        continue
+
                     # Hook 引擎: message.receive(1-5 起经事件流层发射)
                     await self._events.message_receive(
                         session_id=self._session_id or "",
@@ -6645,6 +6758,8 @@ class AgentLoopV2:
                     checkpoint_id=checkpoint_id,
                 )
                 iteration.tool_results = tool_results
+                # 多动作完整性账本:只记成功执行,元工具按内层结果展开。
+                self._note_executed_tools(tool_calls, tool_results)
 
                 # 6. 把工具结果加入 messages
                 #    先 settle 耐久回执,再把 tool 消息写进历史 —— 崩溃时只有两种
