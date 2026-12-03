@@ -87,7 +87,7 @@ export function applyCarriageReturn(line: string): string {
 export function createLineStream(options: LineStreamOptions = {}): LineStream {
   const cfg = { ...DEFAULTS, ...options }
   let pending = ''
-  let queue: string[] = []
+  const queue: string[] = []
   let totalLines = 0
   let emittedLines = 0
   let truncatedLines = 0
