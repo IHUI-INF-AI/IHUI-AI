@@ -4,7 +4,7 @@
 
 """官方 MCP 协议兼容层(streamable HTTP 风格,JSON-RPC 2.0 单入口)。
 
-在**不动内部自研 JSON-RPC 引擎**(mcp_server.py)的前提下,把现有 86 个工具以官方
+在**不动内部自研 JSON-RPC 引擎**(mcp_server.py)的前提下,把现有工具以官方
 MCP 协议暴露给任意 MCP 客户端(Claude Desktop / Cursor / 自研 8 端)。
 
 对齐规范: https://modelcontextprotocol.io/specification
@@ -14,11 +14,10 @@ O9「MCP server 协议完整化」(2026-09-21)把"能连上"推进到"协议语�
 1. **版本协商**:按客户端 ``protocolVersion`` 协商 —— 命中支持集合就回显同值,否则回
    服务端最新支持版本,并在 ``result._meta[NEGOTIATION_META_KEY]`` 注明请求值/协商值/原因
    (规范只要求回 protocolVersion,附加说明放 _meta 不污染标准字段)。
-2. **能力如实声明**:只声明本层真的实现了的东西。本层是**单请求-单响应的无状态直通**,
-   没有服务端主动推送通道,因此 ``tools.listChanged`` / ``resources.subscribe`` /
-   ``resources.listChanged`` 一律 **false**(不受理对应方法,直接 -32601);此前虚报的
-   ``logging`` 能力(未实现 logging/setLevel)已删除。真正的服务端→客户端广播在
-   ``/api/mcp/export/*``(SSE / streamable 长连接)由 ``mcp_export`` 承担。
+2. **能力如实声明**:只声明本层真的实现了的东西。核心 ``tools.listChanged`` /
+   ``resources.subscribe`` / ``resources.listChanged`` 一律 **false**(长连接广播由
+   ``/api/mcp/export/*`` 的 ``mcp_export`` 承担);Tasks 以 2026-07-28 扩展
+   ``io.modelcontextprotocol/tasks`` 声明在 ``capabilities.extensions``,不伪装成核心能力。
 3. **resources 完整化**:实现 ``resources/read``(按 ``RESOURCE_SCOPES`` 逐资源要 scope,
    走 ``enforce_scope``);``resources/list`` 视图与裁决同源(读不到的资源不列);
    未在 MCP 面登记的 URI(含引擎内部实现用的 ``sampling://handler``)一律 -32602 拒绝。
@@ -31,18 +30,28 @@ O9「MCP server 协议完整化」(2026-09-21)把"能连上"推进到"协议语�
    不带该 Accept 时按普通 JSON 单响应处理(进度帧无通道可推,不做假实现)。
 6. **工具元数据**:tools/list 对每个已登记工具输出 ``annotations``,四项 hint 全部由能力
    目录(dataClass/risk/domain/idempotencyRequired)推导,与 export 层逐字一致。
-   ``outputSchema`` 在**本层不声明**:tools/call 只回 text content、不回 structuredContent,
-   声明 schema 等于虚报(规范:声明了就必须按 schema 给 structuredContent)。
+   ``outputSchema`` 只对已登记输出契约的工具声明;tools/call 同步回 ``structuredContent``,
+   声明与执行校验同源(``tool_schema.TOOL_OUTPUT_SCHEMAS``)。
 7. **按 key 限流**:机器凭据通道(``principal.is_machine_channel``)对 tools/call 与
    resources/read 走 ``rateProfileOf(scope)`` 的 rpm/burst/concurrent 闸;超限 HTTP 429
    + JSON-RPC error(data 带 ``errorCode=RATE_LIMITED`` 与 ``retryAfterMs``),与既有
    401/403 的双表达口径一致。跨实例配额由 apps/api 网关层结算(见 capability_gate 注释)。
+8. **Tasks / MRTR / subscriptions(2026-07-28)**:长任务工具在客户端声明
+   ``capabilities.extensions["io.modelcontextprotocol/tasks"]`` 时返回
+   ``resultType:"task"``,任务先落 SQLite 再返回;``tasks/get`` / ``tasks/update`` /
+   ``tasks/cancel`` 按扩展语义实现,未声明能力的客户端调用回 -32021。
+   ``ask_user_question`` 对声明 elicitation 的客户端返回 ``resultType:"input_required"``
+   与签名 ``requestState``,重试带 ``inputResponses`` 后返回答案。
+   ``subscriptions/listen`` 以 SSE 长连接接收 ``taskIds`` 订阅,先回
+   ``notifications/subscriptions/acknowledged``,任务变化推 ``notifications/tasks``。
 
 方法与分发:
-- initialize / notifications/* / ping
+- initialize / server/discover / notifications/* / ping
 - tools/list / tools/call
 - resources/list / resources/read
 - prompts/list / prompts/get(get 同时回标准 messages 与历史 prompt 定义字段)
+- tasks/get / tasks/update / tasks/cancel(需客户端声明 Tasks 扩展)
+- subscriptions/listen(需 Accept: text/event-stream)
 - 其他 → JSON-RPC -32601 Method not found
 
 权限:O1 起强制凭据(IHUI JWT 或内网 X-IHUI-Principal),匿名一律 401;工具/资源级授权
@@ -54,6 +63,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import suppress
 from typing import Any, Final
@@ -82,7 +92,21 @@ from ..services.capability_gate import (
     tools_revision,
 )
 from ..services.mcp_server import _PROMPTS, _RESOURCES, _TOOLS, MCPResource, mcp_server
-from ..services.tool_schema import TOOL_OUTPUT_SCHEMAS
+from ..services.mcp_tasks import (
+    SUBSCRIPTION_ID_KEY,
+    TASK_EXTENSION,
+    get_task_store,
+    make_request_state,
+    supports_elicitation,
+    supports_extension,
+    task_augmentable_tools,
+    verify_request_state,
+)
+from ..services.tool_schema import (
+    TOOL_OUTPUT_SCHEMAS,
+    description_with_examples,
+    validate_tool_output,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +114,7 @@ router = APIRouter()
 
 # 本层真实实现的协议版本集合:2025-03-26 引入 streamable HTTP;2025-06-18
 # 是旧握手上限;2026-07-28 是无状态核心(server/discover + 无会话 + structuredContent)。
-# 只声明真做到的:Tasks/MRTR/subscriptions 不在本层能力里,故不出现在 capabilities。
+# Tasks 扩展(任务增强/get/update/cancel/订阅)按 2026-07-28 规范实现,见 server_capabilities。
 SUPPORTED_PROTOCOL_VERSIONS: Final[tuple[str, ...]] = (
     "2025-03-26",
     "2025-06-18",
@@ -119,6 +143,20 @@ ERR_INVALID_REQUEST = -32600
 ERR_METHOD_NOT_FOUND = -32601
 ERR_INVALID_PARAMS = -32602
 ERR_INTERNAL = -32603
+# 2026-07-28:客户端未声明任务扩展却调用 tasks/* 时必须是这个码,不能退化成 -32601/-32602
+ERR_MISSING_CLIENT_CAPABILITY = -32021
+
+# 正在后台跑的任务句柄(taskId -> asyncio.Task):tasks/cancel 时协作式取消;
+# 进程重启后句柄自然消失,持久状态仍由 SQLite 决定。
+_RUNNING_TASKS: dict[str, asyncio.Task[None]] = {}
+
+
+class MissingClientCapability(ValueError):
+    """客户端未声明协议扩展能力(JSON-RPC -32021)。"""
+
+    def __init__(self, message: str, *, extension: str) -> None:
+        super().__init__(message)
+        self.extension = extension
 
 # SSE 升级判定用的 Accept 值
 ACCEPT_EVENT_STREAM = "text/event-stream"
@@ -165,13 +203,17 @@ def negotiate_protocol_version(requested: object) -> tuple[str, str | None]:
 def server_capabilities() -> dict[str, Any]:
     """能力声明:**只报本层真做到的**。
 
-    本端点无服务端→客户端长连接,故 listChanged / subscribe 全 false(对应方法不受理);
-    未实现 logging/setLevel,故不出现 logging 键(此前声明了但没实现 = 虚报,已删)。
+    - ``tools/resources/prompts`` 三个核心族按实际实现声明;listChanged / subscribe 全 false。
+    - ``extensions`` 声明 Tasks 扩展 ``io.modelcontextprotocol/tasks``:本层已实现
+      ``tools/call`` 任务增强、``tasks/get``、``tasks/update``、``tasks/cancel`` 与
+      ``subscriptions/listen`` 的 ``taskIds`` 过滤;未实现 ``tools/listChanged`` 等推送,
+      所以不声明那些字段。
     """
     return {
         "tools": {"listChanged": False},
         "resources": {"subscribe": False, "listChanged": False},
         "prompts": {"listChanged": False},
+        "extensions": {TASK_EXTENSION: {}},
     }
 
 
@@ -201,7 +243,7 @@ def _handle_server_discover() -> dict[str, Any]:
     """MCP 2026-07-28 无状态核心:客户端无需 initialize/会话即可发现服务。
 
     与 initialize 共用同一份能力声明与 serverInfo，避免两条发现面各报一套。
-    未实现的 Tasks/MRTR/subscriptions 不在这里虚报。
+    Tasks 扩展与订阅过滤在 ``server_capabilities`` 一处声明,发现面自动继承。
     """
     return {
         "protocolVersion": MCP_PROTOCOL_VERSION,
@@ -225,7 +267,7 @@ def tool_view_for_principal(principal: Principal | None) -> list[dict[str, Any]]
             continue
         entry: dict[str, Any] = {
             "name": t.name,
-            "description": t.description,
+            "description": description_with_examples(t.name, t.description),
             "inputSchema": t.input_schema,
         }
         hints = annotation_hints_for_tool(t.name)
@@ -354,7 +396,14 @@ def _handle_prompts_get(params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _handle_tools_call(params: dict[str, Any], *, principal: Principal) -> dict[str, Any]:
-    """tools/call:门禁 → 限流 → 执行,结果包装为 MCP text content。"""
+    """tools/call:门禁 → 限流 → 执行,结果包装为 MCP text content。
+
+    2026-07-28 两条增强路径在这里分叉:
+    - 客户端声明了 Tasks 扩展且工具属于长任务集 → 先落库再回 ``resultType:"task"``;
+    - 客户端声明了 elicitation 且工具是 ``ask_user_question`` → 回
+      ``resultType:"input_required"`` + 签名 ``requestState``,重试时走 MRTR 分支。
+    未声明能力的旧客户端仍拿到原来的同步 CallToolResult,不会因升级而退化。
+    """
     name = str(params.get("name", "")).strip()
     if not name:
         raise ValueError("name 不能为空")
@@ -368,7 +417,27 @@ async def _handle_tools_call(params: dict[str, Any], *, principal: Principal) ->
         text = json.dumps({"ok": False, "error": f"未知工具: {name}"}, ensure_ascii=False)
         return {"content": [{"type": "text", "text": text}], "isError": True}
 
+    # MRTR 重试:客户端带 inputResponses + 原样 requestState 回来,不再执行真实工具。
+    if "inputResponses" in params or "requestState" in params:
+        return _handle_mrtr_retry(params, name=name, arguments=arguments, principal=principal)
+
     decision = enforce_tool_access(principal, name)
+
+    # ask_user_question 的首轮:客户端会渲染表单,服务端不应阻塞在工具里等一个
+    # 永远不会来的宿主。只对声明 elicitation 的客户端启用,旧客户端保持原行为。
+    if name == "ask_user_question" and supports_elicitation(params):
+        return _mrtr_ask_user(arguments, principal=principal)
+
+    # 长任务增强:先落库(SQLite)再启动后台协程;CreateTaskResult 返回时 tasks/get 已可查。
+    if supports_extension(params, TASK_EXTENSION) and name in task_augmentable_tools():
+        store = get_task_store()
+        store.recover_expired()
+        task = store.create(owner=principal.sub, tool=name, arguments=arguments)
+        _RUNNING_TASKS[task["taskId"]] = asyncio.create_task(
+            _run_tool_task(task["taskId"], name, arguments, principal)
+        )
+        return {"resultType": "task", **task}
+
     release = enforce_rate_limit(principal, decision.required_scope, resource_label=f"工具 {name}")
     try:
         result = await mcp_server.call_tool(
@@ -380,20 +449,302 @@ async def _handle_tools_call(params: dict[str, Any], *, principal: Principal) ->
         )
     finally:
         release()
-    is_error = bool(result.get("ok") is False or result.get("error"))
-    text = json.dumps(result, ensure_ascii=False, default=str)
-    payload: dict[str, Any] = {
-        "content": [{"type": "text", "text": text}],
-        "isError": is_error,
+    return _call_tool_result(_validated_tool_result(name, result))
+
+
+def _validated_tool_result(name: str, result: dict[str, Any]) -> dict[str, Any]:
+    """输出契约与 tools/list 的 outputSchema 同源:声明了就必须按声明给。"""
+    error = validate_tool_output(name, result)
+    if error is None:
+        return result
+    return {
+        "ok": False,
+        "tool": name,
+        "error": "TOOL_OUTPUT_INVALID",
+        "message": error,
     }
-    # 2026-07-28:结构化结果与 outputSchema 配套；非对象结果不硬塞。
+
+
+def _call_tool_result(result: dict[str, Any]) -> dict[str, Any]:
+    """把工具 dict 结果包装为 CallToolResult;structuredContent 只在对象结果时出现。"""
+    payload: dict[str, Any] = {
+        "content": [
+            {"type": "text", "text": json.dumps(result, ensure_ascii=False, default=str)}
+        ],
+        "isError": bool(result.get("ok") is False or result.get("error")),
+    }
     if isinstance(result, dict):
         payload["structuredContent"] = result
     return payload
 
 
+async def _run_tool_task(
+    task_id: str,
+    name: str,
+    arguments: dict[str, Any],
+    principal: Principal,
+) -> None:
+    """后台执行一个 MCP 任务;完成/失败都写持久任务,客户端用 tasks/get 取。"""
+    store = get_task_store()
+    try:
+        result = await mcp_server.call_tool(
+            name,
+            arguments,
+            user_role=principal.role,
+            user_id=principal.sub,
+            session_id=None,
+        )
+        store.complete(task_id, _call_tool_result(_validated_tool_result(name, result)))
+    except asyncio.CancelledError:
+        # tasks/cancel 已经把库里的状态改成 cancelled;这里不再覆盖。
+        raise
+    except Exception as exc:  # noqa: BLE001 - 任务失败必须落库,不能只留日志
+        logger.exception("[mcp_official] 任务 %s 执行失败: %s", task_id, exc)
+        store.fail(
+            task_id,
+            {"code": ERR_INTERNAL, "message": f"工具执行失败: {exc}"[:300]},
+            message=str(exc)[:300],
+        )
+    finally:
+        _RUNNING_TASKS.pop(task_id, None)
+
+
+def _mrtr_ask_user(arguments: dict[str, Any], *, principal: Principal) -> dict[str, Any]:
+    """ask_user_question → MRTR InputRequiredResult(elicitation/create)。"""
+    question = str(arguments.get("question") or "").strip()
+    if not question:
+        raise ValueError("ask_user_question 缺少 question")
+    options = arguments.get("options")
+    properties: dict[str, Any] = {
+        "answer": {
+            "type": "string",
+            "description": "用户对问题的答复",
+        }
+    }
+    labels: list[str] = []
+    if isinstance(options, list):
+        for item in options:
+            if isinstance(item, str):
+                labels.append(item)
+            elif isinstance(item, dict):
+                label = item.get("label") or item.get("value") or item.get("text")
+                if isinstance(label, str) and label.strip():
+                    labels.append(label.strip())
+    if labels:
+        properties["answer"]["enum"] = labels
+    requested_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": properties,
+        "required": ["answer"],
+        "additionalProperties": False,
+    }
+    return {
+        "resultType": "input_required",
+        "inputRequests": {
+            "question": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": question,
+                    "requestedSchema": requested_schema,
+                },
+            }
+        },
+        "requestState": make_request_state(
+            principal_sub=principal.sub,
+            tool="ask_user_question",
+            arguments=arguments,
+        ),
+    }
+
+
+def _handle_mrtr_retry(
+    params: dict[str, Any],
+    *,
+    name: str,
+    arguments: dict[str, Any],
+    principal: Principal,
+) -> dict[str, Any]:
+    """校验 requestState 并把 inputResponses 变成 ask_user_question 的最终结果。"""
+    if name != "ask_user_question":
+        raise ValueError("requestState 只服务于 ask_user_question 的 MRTR 重试")
+    enforce_tool_access(principal, name)
+    token = params.get("requestState")
+    if not isinstance(token, str) or not token:
+        raise ValueError("requestState 缺失")
+    if not verify_request_state(
+        token,
+        principal_sub=principal.sub,
+        tool=name,
+        arguments=arguments,
+    ):
+        raise ValueError("requestState 无效或已过期")
+    responses = params.get("inputResponses")
+    if not isinstance(responses, dict):
+        raise ValueError("inputResponses 必须是对象")
+    answer = responses.get("question")
+    if not isinstance(answer, dict):
+        raise ValueError("inputResponses.question 必须是 elicitation 响应对象")
+    action = str(answer.get("action") or "").strip()
+    if action and action != "accept":
+        result = {
+            "tool": "ask_user_question",
+            "ok": False,
+            "error": "USER_DECLINED",
+            "message": f"用户未提交答复(action={action})",
+        }
+        return _call_tool_result(result)
+    content = answer.get("content")
+    value: Any = None
+    if isinstance(content, dict):
+        value = content.get("answer") or content.get("value") or content.get("text")
+    elif isinstance(content, str):
+        value = content
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("elicitation 响应缺少 answer")
+    result = {"tool": "ask_user_question", "ok": True, "answer": value.strip()}
+    return _call_tool_result(result)
+
+
+
 # ---------------------------------------------------------------------------
-# 5. 通知
+# 5. Tasks 扩展 + MRTR 状态 + subscriptions/listen
+# ---------------------------------------------------------------------------
+
+
+def _require_tasks_extension(params: dict[str, Any]) -> None:
+    """tasks/* 属于扩展方法:客户端没声明就不受理(-32021),不能悄悄当核心方法跑。"""
+    if not supports_extension(params, TASK_EXTENSION):
+        raise MissingClientCapability(
+            "客户端未声明 io.modelcontextprotocol/tasks 扩展,不能调用任务方法",
+            extension=TASK_EXTENSION,
+        )
+
+
+def _task_or_raise(task_id: str, principal: Principal) -> dict[str, Any]:
+    if not task_id:
+        raise ValueError("taskId 不能为空")
+    record = get_task_store().get(task_id, owner=principal.sub)
+    if record is None:
+        # 不区分"不存在"与"不属于你",避免任务 id 成为跨主体探测面。
+        raise ValueError("Failed to retrieve task: Task not found")
+    return record
+
+
+def _handle_tasks_get(params: dict[str, Any], principal: Principal) -> dict[str, Any]:
+    _require_tasks_extension(params)
+    record = _task_or_raise(str(params.get("taskId") or "").strip(), principal)
+    return {"resultType": "complete", **record}
+
+
+def _handle_tasks_update(params: dict[str, Any], principal: Principal) -> dict[str, Any]:
+    """tasks/update:接收 inputResponses;当前任务集没有二次输入型任务,校验后空 ack。"""
+    _require_tasks_extension(params)
+    record = _task_or_raise(str(params.get("taskId") or "").strip(), principal)
+    responses = params.get("inputResponses")
+    if responses is not None and not isinstance(responses, dict):
+        raise ValueError("inputResponses 必须是对象")
+    if record.get("status") in {"failed", "cancelled"}:
+        raise ValueError("任务已终止,不能再 update")
+    return {"resultType": "complete"}
+
+
+def _handle_tasks_cancel(params: dict[str, Any], principal: Principal) -> dict[str, Any]:
+    _require_tasks_extension(params)
+    task_id = str(params.get("taskId") or "").strip()
+    record = get_task_store().cancel(task_id, owner=principal.sub)
+    if record is None:
+        raise ValueError("Failed to cancel task: Task not found")
+    handle = _RUNNING_TASKS.pop(task_id, None)
+    if handle is not None and not handle.done():
+        handle.cancel()
+    return {"resultType": "complete"}
+
+
+def _subscription_ack(
+    params: dict[str, Any], principal: Principal, *, subscription_id: Any
+) -> dict[str, Any]:
+    """按客户端显式请求生成 ack;只回我们支持且客户端要了的过滤器。"""
+    notifications = params.get("notifications")
+    if notifications is None:
+        notifications = {}
+    if not isinstance(notifications, dict):
+        raise ValueError("notifications 必须是对象")
+    task_ids_raw = notifications.get("taskIds")
+    if task_ids_raw is None:
+        return {}
+    if not supports_extension(params, TASK_EXTENSION):
+        raise MissingClientCapability(
+            "客户端未声明 io.modelcontextprotocol/tasks 扩展,不能订阅任务通知",
+            extension=TASK_EXTENSION,
+        )
+    if not isinstance(task_ids_raw, list) or not all(isinstance(x, str) for x in task_ids_raw):
+        raise ValueError("notifications.taskIds 必须是字符串数组")
+    store = get_task_store()
+    accepted: list[str] = []
+    for task_id in task_ids_raw:
+        if task_id in accepted:
+            continue
+        if store.get(task_id, owner=principal.sub) is None:
+            continue
+        accepted.append(task_id)
+    return {"taskIds": accepted}
+
+
+async def _subscriptions_stream(
+    params: dict[str, Any],
+    principal: Principal,
+    *,
+    subscription_id: Any,
+    ack: dict[str, Any],
+) -> AsyncIterator[str]:
+    """SSE 长连接:先 ack,再按 taskIds 推 notifications/tasks,超时或断连即收尾。
+
+    只实现 ``taskIds`` 过滤;``toolsListChanged`` 等字段既未请求也不支持,ack 里不出现。
+    任务快照按 tasks/get 的完整 DetailedTask 推,客户端不需要再轮询。
+    """
+    meta = {SUBSCRIPTION_ID_KEY: subscription_id}
+    yield _sse_frame(
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/subscriptions/acknowledged",
+            "params": {"_meta": meta, "notifications": ack},
+        }
+    )
+    task_ids = [str(x) for x in (ack.get("taskIds") or [])]
+    store = get_task_store()
+    seen: dict[str, str] = {}
+    max_seconds = max(0.0, float(os.environ.get("IHUI_MCP_SUBSCRIPTION_MAX_SECONDS", "300")))
+    deadline = asyncio.get_running_loop().time() + max_seconds
+    while task_ids and asyncio.get_running_loop().time() < deadline:
+        for task_id in task_ids:
+            record = store.get(task_id, owner=principal.sub)
+            if record is None:
+                continue
+            signature = json.dumps(record, ensure_ascii=False, sort_keys=True, default=str)
+            if seen.get(task_id) == signature:
+                continue
+            seen[task_id] = signature
+            yield _sse_frame(
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/tasks",
+                    "params": {"_meta": meta, **record},
+                }
+            )
+        await asyncio.sleep(1.0)
+    # 长连接优雅收尾:用同一个订阅 id 回一条 complete,客户端据此关闭流。
+    yield _sse_frame(
+        {
+            "jsonrpc": "2.0",
+            "id": subscription_id,
+            "result": {"resultType": "complete", "_meta": meta},
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# 6. 通知
 # ---------------------------------------------------------------------------
 
 
@@ -427,6 +778,10 @@ _HANDLED_METHODS: Final[frozenset[str]] = frozenset(
         "resources/read",
         "prompts/list",
         "prompts/get",
+        "tasks/get",
+        "tasks/update",
+        "tasks/cancel",
+        "subscriptions/listen",
     }
 )
 
@@ -481,8 +836,24 @@ async def _dispatch_message(payload: dict[str, Any], principal: Principal) -> tu
             result = _handle_prompts_get(params)
         elif method == "tools/call":
             result = await _handle_tools_call(params, principal=principal)
+        elif method == "tasks/get":
+            result = _handle_tasks_get(params, principal)
+        elif method == "tasks/update":
+            result = _handle_tasks_update(params, principal)
+        elif method == "tasks/cancel":
+            result = _handle_tasks_cancel(params, principal)
+        elif method == "subscriptions/listen":
+            # 非 SSE 的普通 POST 不走长连接:明确拒绝,避免客户端以为订阅已建立。
+            raise ValueError("subscriptions/listen 需要 Accept: text/event-stream")
         else:  # pragma: no cover - _dispatch_method 已过滤
             raise ValueError(f"unsupported method: {method}")
+    except MissingClientCapability as e:
+        return 200, _jsonrpc_error(
+            ERR_MISSING_CLIENT_CAPABILITY,
+            str(e),
+            {"requiredCapabilities": {"extensions": {e.extension: {}}}},
+            msg_id=msg_id,
+        )
     except ValueError as e:  # 参数非法 / 未登记资源
         return 400, _jsonrpc_error(ERR_INVALID_PARAMS, str(e), msg_id=msg_id)
     except ScopeDeniedError as e:
@@ -656,8 +1027,44 @@ async def mcp_official_endpoint(request: Request) -> JSONResponse | StreamingRes
 
     params_raw = payload.get("params")
     params: dict[str, Any] = params_raw if isinstance(params_raw, dict) else {}
+    method = str(payload.get("method", ""))
+    msg_id = payload.get("id")
+    if method == "subscriptions/listen":
+        if not isinstance(msg_id, (str, int)) or isinstance(msg_id, bool):
+            return JSONResponse(
+                _jsonrpc_error(ERR_INVALID_REQUEST, "subscriptions/listen 需要字符串或数字 id"),
+                status_code=400,
+            )
+        if not _wants_event_stream(request):
+            return JSONResponse(
+                _jsonrpc_error(ERR_INVALID_REQUEST, "subscriptions/listen 需要 Accept: text/event-stream"),
+                status_code=406,
+            )
+        try:
+            ack = _subscription_ack(params, principal, subscription_id=msg_id)
+        except MissingClientCapability as e:
+            return JSONResponse(
+                _jsonrpc_error(
+                    ERR_MISSING_CLIENT_CAPABILITY,
+                    str(e),
+                    {"requiredCapabilities": {"extensions": {e.extension: {}}}},
+                    msg_id=msg_id,
+                ),
+                status_code=200,
+            )
+        except ValueError as e:
+            return JSONResponse(
+                _jsonrpc_error(ERR_INVALID_PARAMS, str(e), msg_id=msg_id),
+                status_code=400,
+            )
+        return StreamingResponse(
+            _subscriptions_stream(params, principal, subscription_id=msg_id, ack=ack),
+            media_type=ACCEPT_EVENT_STREAM,
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
     token = _progress_token_of(params)
-    if str(payload.get("method", "")) == "tools/call" and token is not None and _wants_event_stream(request):
+    if method == "tools/call" and token is not None and _wants_event_stream(request):
         return StreamingResponse(
             _progress_stream(payload, principal, token),
             media_type=ACCEPT_EVENT_STREAM,

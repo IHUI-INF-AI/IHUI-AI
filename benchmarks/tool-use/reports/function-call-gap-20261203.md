@@ -22,7 +22,7 @@
 
 新增 `apps/ai-service/app/services/tool_schema.py` 的 `close_object_schemas`：递归给“声明了 properties 的对象”补 `additionalProperties:false`，自由键 map 保留，显式 `true` 尊重，深拷贝、幂等。
 
-读数：`additionalProperties:false` 从 91 枚升到 157 枚；全量 127 枚工具里 109 枚可安全转 strict（85.83%），其余 18 枚因自由键 map、`$ref` 或复杂 schema 保守跳过。`glm-5.4` 实测接受 function 级 `strict:true`：单轮返回 `read_file`，可选参数 `offset=0`、`limit=null`，耗时 2.6 秒。
+读数：`additionalProperties:false` 从 91 枚升到 157 枚；全量 127 枚工具里 113 枚可安全转 strict（88.98%），其余 14 枚均为嵌套自由键对象，strict 无法表达，保守跳过；根级零参工具（`browser_close_tab` / `todo_read` 等）本轮补进 strict。`glm-5.4` 实测接受 function 级 `strict:true`：单轮返回 `read_file`，可选参数 `offset=0`、`limit=null`，耗时 2.6 秒。
 
 ### 入参类型纠偏
 
@@ -32,11 +32,13 @@
 
 ### strict schema 与输出契约
 
-`tool_schema.py` 新增 `to_strict_schema`：先做对象闭包，再把所有 property 放进 required；原来可选的 property 包成 `anyOf: [原 schema, {"type":"null"}]`。带 `$ref`、自由键 map、空 properties 的工具直接跳过，宁可不开 strict，也不把模型逼到“必须编一个键”。`agent_loop_v2._build_tools_schema` 默认对全部可转换工具写 `function.strict=true`，环境变量 `TOOL_STRICT_SCHEMA_MODE=off|priority` 可回退。
+`tool_schema.py` 新增 `to_strict_schema`：先做对象闭包，再把所有 property 放进 required；原来可选的 property 包成 `anyOf: [原 schema, {"type":"null"}]`。带 `$ref`、嵌套自由键 map 的工具直接跳过；根级零参工具（空 properties 且未声明自由键）转成 `required:[] + additionalProperties:false`，不再被误判。`agent_loop_v2._build_tools_schema` 默认对全部可转换工具写 `function.strict=true`，环境变量 `TOOL_STRICT_SCHEMA_MODE=off|priority` 可回退。
 
-实测全量 127 枚工具中 109 枚可转（85.83%），词元开销从 27,968 增至 30,139（+7.8%，不含描述）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
+实测全量 127 枚可见工具中 113 枚可转（88.98%），参数词元从 26,192 增至 32,205（+6,013，+23.0%，`tiktoken cl100k_base`，只算 name+parameters）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
 
 输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。MCP `tools/list` 的 `outputSchema` 与执行校验同源，当前 15 枚。
+
+工具示例本轮从 0 补到 9 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 195 词元。
 
 ### 网关工具链三个真 bug
 
@@ -52,7 +54,7 @@
 
 ## 当前读数
 
-工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 109/127 可转（85.83%）；outputSchema 15 枚；工具示例 0；参数说明覆盖 90.48%。
+工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 113/127 可转（88.98%）；outputSchema 15 枚；工具示例 9 枚（+195 词元）；参数说明覆盖 90.48%。
 
 BFCL v4 multi_turn_base（状态化评分，固定模型 `glm-5.4`）：
 
@@ -81,7 +83,7 @@ BFCL 200 题结果文件：`fc-bench/bfcl-data/bfcl-mt-1796288787430.json`；运
 
 模型层：号池强模型第一轮能出 tool_calls，但多轮稳定性差，账号切换后会出现空响应、503、参数截断。`swiftapi` 余额为负，`opencode` 免费额度 429，`codearts` token 全过期，`qoder` 本机桥未装。现在不是“没有强模型”，是“强模型不可按请求稳定复现”。
 
-壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），但 Tasks/MRTR/subscriptions 仍未实现，能力声明里也不虚报；CLI 侧早已接完整无状态核心、Tasks、MRTR。Python 侧已有 `run_tool_plan` 作为 PTC 的安全版（2–8 步、只读、并行/串行、45 秒总预算），但还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发。工具示例仍为 0。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token；我们连 A/B 都还没跑。
+壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。仍有缺口：`run_tool_plan` 只是 PTC 安全版（2–8 步、只读、并行/串行、45 秒总预算），还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发，也没有开/关 A/B。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
 
 评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接，中文企业多轮状态集未建。
 
@@ -97,7 +99,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 ### P1：把高频工具做成“模型不容易调错”的契约
 
-从 159 枚里按“可安全转换”全量转 strict：当前 127 枚里 109 枚已开，剩下 18 枚是自由键 map/`$ref`/复杂 schema，保守跳过。所有 property 进 required，可选参数用 nullable 表达，`additionalProperties:false` 全覆盖。
+从 159 枚里按“可安全转换”全量转 strict：当前 127 枚里 113 枚已开，剩下 14 枚是嵌套自由键对象，strict 无法表达，保守跳过；根级零参工具也已补进 strict。所有 property 进 required，可选参数用 nullable 表达，`additionalProperties:false` 全覆盖。
 
 给前 20 枚工具补 outputSchema 和两个正例、一个反例；当前已给 15 枚核心读写/执行/图像/数据/日程工具补最小输出契约并在执行后校验，下一步扩到浏览器与剩余生成类工具，失败回填结构化错误，不让脏结果进上下文。
 
@@ -105,7 +107,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 ### P2：把壳层从“工具箱”升级成“编译器 + 验证器”
 
-Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用与 `structuredContent`；剩余 Tasks/MRTR/subscriptions 未实现，下一步与 CLI 共用一套协议版本判据，并把 optional capability 一格格补齐。
+Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用、`structuredContent`、Tasks/MRTR/subscriptions；下一步与 CLI 共用一套协议版本判据，给任务存储补跨进程恢复与多实例一致性，并把 optional capability 一格格补齐。
 
 PTC/code mode 已有 `run_tool_plan` 安全版，下一步做默认自动触发：工具数 ≥3 或子意图 ≥2 时优先走程序化编排，不再让模型逐条发 tool_calls。用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
 
@@ -125,7 +127,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 `swiftapi` 强模型路线因余额为负不可用，按零付费红线不充值；`opencode`、`qoder`、`codearts` 的修复价值需要单独评估。
 
-这轮改动：`apps/ai-service` 的 `tool_search.py`、`tool_schema.py`、`agent_loop_v2.py`、`agents.py`、`capability_matrix.py`、`mcp_server.py`、`mcp_export.py`、`mcp_official.py`、两个工具面测试与 MCP 协议测试；`apps/api` 的 `v1-public.ts`、`relay-account-forwarder.ts`；`fc-bench` 的多轮评测脚本与 `lib/gorilla-fs.mjs`。工作区另有其他席位的改动，提交时按文件核对，不能整仓 `git add`。
+这轮改动：`apps/ai-service` 的 `tool_search.py`、`tool_schema.py`、`agent_loop_v2.py`、`agents.py`、`capability_matrix.py`、`mcp_server.py`、`mcp_export.py`、`mcp_official.py`、新增 `mcp_tasks.py`、工具面测试、MCP 协议测试与新增 `test_mcp_tasks_mrtr.py`；`apps/api` 的 `v1-public.ts`、`relay-account-forwarder.ts`；`fc-bench` 的多轮评测脚本与 `lib/gorilla-fs.mjs`。工作区另有其他席位的改动，提交时按文件核对，不能整仓 `git add`。
 
 ## 复现命令
 

@@ -224,6 +224,14 @@ def test_tool_face_strict_conversion_rate(monkeypatch) -> None:
     assert len(convertible) >= 100, f"strict convertible={len(convertible)}/{len(tools)}"
 
 
+def test_tool_examples_are_small_and_attached() -> None:
+    from app.services.tool_schema import TOOL_EXAMPLES, description_with_examples
+
+    assert len(TOOL_EXAMPLES) >= 9
+    assert "示例参数" in description_with_examples("read_file", "读文件")
+    assert description_with_examples("not_exist", "原描述") == "原描述"
+
+
 def test_output_schema_contract_catches_dirty_result() -> None:
     from app.services.tool_schema import validate_tool_output
 

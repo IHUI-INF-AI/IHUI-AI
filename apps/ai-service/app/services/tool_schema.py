@@ -25,7 +25,14 @@ import json
 import re
 from typing import Any
 
-__all__ = ["close_object_schemas", "coerce_tool_arguments", "to_strict_schema", "STRICT_TOOL_NAMES"]
+__all__ = [
+    "close_object_schemas",
+    "coerce_tool_arguments",
+    "to_strict_schema",
+    "STRICT_TOOL_NAMES",
+    "TOOL_EXAMPLES",
+    "description_with_examples",
+]
 
 # 高频 40 枚：读/写/跑/搜/浏览器/桌面/交付/文档。只在这些工具上开 strict，
 # 避免把长尾里带自由键 map 的工具一次性改成模型不会填的形状。
@@ -42,6 +49,30 @@ STRICT_TOOL_NAMES: tuple[str, ...] = (
     "present_files", "generate_report", "generate_chart", "image_generation",
     "image_edit", "vision_analyze", "db_query", "git_operations", "schedule_task",
 )
+
+# 少量“参数怎么填”示例:只覆盖字段形状已核过、且模型最容易填错的高频工具。
+# 示例不是执行数据,不会进入执行期校验;它只把 description 从“抽象说明”变成
+# “照着填就能跑”,对免费池模型的小参数错(路径斜杠、artifact_id 当 token)最有效。
+TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
+    "read_file": {"path": "C:/IHUI-AI/AGENTS.md", "offset": 0, "limit": 200},
+    "list_files": {"path": "C:/IHUI-AI"},
+    "file_search": {"query": "tool_schema", "path": "C:/IHUI-AI/apps/ai-service"},
+    "web_search": {"query": "MCP 2026-07-28 Tasks 扩展"},
+    "image_search": {"query": "长春 南湖公园 秋景"},
+    "image_generation": {"prompt": "一只橘猫坐在窗台上,水彩画风"},
+    "read_tool_output": {"artifact_id": "art_abc123", "offset": 0, "limit": 400},
+    "read_image": {"file_path": "C:/tmp/screenshot.png"},
+    "browser_navigate": {"url": "https://example.com"},
+}
+
+
+def description_with_examples(name: str, description: str) -> str:
+    """把示例拼进工具描述;没有登记示例的工具原样返回。"""
+    example = TOOL_EXAMPLES.get(name)
+    if not example:
+        return description
+    rendered = json.dumps(example, ensure_ascii=False, separators=(",", ":"))
+    return f"{description}\n示例参数:{rendered}"
 
 _NUM_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 
@@ -135,6 +166,18 @@ def to_strict_schema(schema: Any) -> dict[str, Any] | None:
     if not isinstance(schema, dict):
         return None
     out = close_object_schemas(schema)
+    # 根级零参工具(browser_close_tab / todo_read 等):空 properties 本身没有
+    # “必须编键”的风险,可以安全地开 strict;嵌套的自由键对象仍交给 _strictify 拒绝。
+    if (
+        out.get("type") == "object"
+        and isinstance(out.get("properties"), dict)
+        and not out["properties"]
+        and out.get("additionalProperties") in (None, False)
+    ):
+        out["properties"] = {}
+        out["required"] = []
+        out["additionalProperties"] = False
+        return out
     return out if _strictify(out) else None
 
 

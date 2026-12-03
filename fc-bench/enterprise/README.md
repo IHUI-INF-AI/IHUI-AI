@@ -6,14 +6,16 @@
 
 # 中文企业工具调用评测集
 
-24 枚企业工具、200 条合成单轮用例，覆盖日程、文档、表格、审批、报销、合同、客服、数据查询八个域。
+24 枚企业工具、200 条合成单轮用例 + 12 个多轮状态场景（32 回合），覆盖日程、文档、表格、审批、报销、合同、客服、数据查询八个域。
 
 ## 产物
 
 - `tools.json`：24 枚工具的 OpenAI function schema。
-- `cases.json`：200 条用例，每条含 `id/domain/prompt/expected`。
+- `cases.json`：200 条单轮用例，每条含 `id/domain/prompt/expected`。
+- `multiturn-cases.json`：12 个多轮场景，每回合带 `prompt/expectTool/assertions`，断言直接读内存状态路径。
 - `generate_suite.py`：确定性生成器，重跑后两个 JSON 逐字节一致。
-- `enterprise-bench.mjs`：评测器，输出通过率、分域通过率、基础设施失败与逐条失败原因。
+- `enterprise-bench.mjs`：单轮评测器，输出通过率、分域通过率、基础设施失败与逐条失败原因。
+- `enterprise-multiturn-bench.mjs`：多轮状态评测器，按模型真实 tool_calls 更新日程/文档/表格/审批/报销/合同/工单状态，再按路径断言判“先查后改、审批回退、跨工具传参”。
 
 ## 判定口径
 
@@ -36,7 +38,24 @@ $env:OUT='C:\IHUI-AI\fc-bench\enterprise\enterprise-200.json'
 node fc-bench\enterprise\enterprise-bench.mjs
 ```
 
+## 多轮状态判定
+
+- 每回合把模型返回的 `tool_calls` 真正应用到内存状态；工具返回的 `event_id/document_id/spreadsheet_id/request_id/expense_id/contract_id/ticket_id` 会写回上下文，下一回合模型必须沿用，不得自己编。
+- 断言不是比对字符串，而是读状态路径：`schedule.0.start_time`、`documents.DOC-1.version`、`spreadsheets.SHEET-1.cells.B2`、`approvals.APR-1.status`、`tickets.TKT-1.replies.length` 等。
+- 任一回合工具选错、ID 丢失、状态没推进，整题失败；HTTP 非 200/429/超时单列基础设施失败。
+
+```powershell
+cd C:\IHUI-AI
+$k = Get-Content .DevEnv\Temp\relay_eval_key.json | ConvertFrom-Json
+$env:OPENROUTER_API_BASE='http://127.0.0.1:8802/v1'
+$env:OPENROUTER_API_KEY="$($k.key).$($k.secret)"
+$env:MODEL='glm-5.4'
+$env:LIMIT='12'
+$env:CONC='2'
+node fc-bench\enterprise\enterprise-multiturn-bench.mjs
+```
+
 ## 已知边界
 
-这是单轮工具选择与参数契约集，不是多轮状态机。它不能证明“先查后改、审批回退、跨工具传参”的能力，也不能替代 BFCL 多轮状态化评测。
+单轮集仍是“工具选择 + 参数契约”，多轮集只覆盖 12 个确定性场景、8 个域，不等于真实企业日志；τ²-bench 未接，跨系统异步回写、权限回退、并发冲突还没覆盖。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
