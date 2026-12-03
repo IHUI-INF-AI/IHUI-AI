@@ -48,6 +48,7 @@ import {
   type RewindResponse,
   type RewindPoint,
 } from '../commands/session.js';
+import { lookupChatChannel, type ChatChannel } from '../commands/model-channel.js';
 import { planAcpReplay, type AcpReplayOutcome } from './session-replay.js';
 import {
   projectMcpServerStatus,
@@ -505,6 +506,8 @@ export interface AcpServerOptions {
   apiUrl: string;
   apiKey?: string;
   modelId: string;
+  /** 启动模型所属通道;缺省由统一目录按 modelId 解析 */
+  modelChannel?: ChatChannel;
   maxIterations: number;
   enableMcp?: boolean;
   /** 允许危险工具自动执行(默认拒绝,ACP 无交互确认通道) */
@@ -671,6 +674,8 @@ interface McpReconnectResponse {
 export class IhuiAcpAgent {
   private readonly opts: AcpServerOptions;
   private readonly sessions = new Map<string, AcpSessionState>();
+  /** modelId → 已确认通道;只缓存统一目录的真命中,不缓存兜底值 */
+  private readonly modelChannelCache = new Map<string, ChatChannel>();
   /**
    * 上一个会话的工作区 —— cwdChanged 的唯一事件源。
    *
@@ -682,6 +687,27 @@ export class IhuiAcpAgent {
 
   constructor(opts: AcpServerOptions) {
     this.opts = opts;
+    if (opts.modelChannel) this.modelChannelCache.set(opts.modelId, opts.modelChannel);
+  }
+
+  /**
+   * 解析模型的发送通道。
+   *
+   * 同一模型已确认过通道就复用;目录拉不到/未命中时回退 `fallback`,
+   * 不把「无法判定」写成「平台」后长期缓存。
+   */
+  private async resolveModelChannel(
+    modelId: string,
+    fallback: ChatChannel = 'platform',
+  ): Promise<ChatChannel> {
+    const cached = this.modelChannelCache.get(modelId);
+    if (cached) return cached;
+    const resolved = await lookupChatChannel(modelId);
+    if (resolved) {
+      this.modelChannelCache.set(modelId, resolved);
+      return resolved;
+    }
+    return fallback;
   }
 
   async initialize(_params: acp.InitializeRequest): Promise<acp.InitializeResponse> {
@@ -719,7 +745,9 @@ export class IhuiAcpAgent {
       }
     }
     this.lastWorkspacePath = params.cwd;
-    const session = createSession(params.cwd, this.opts.modelId);
+    // 新建会话不在这里发目录请求:CLI 入口已先解析并传入 modelChannel;
+    // 直接库调用/测试未传时按旧行为 platform,避免握手路径被网络阻塞。
+    const session = createSession(params.cwd, this.opts.modelId, this.opts.modelChannel ?? 'platform');
     const checkpoints = new CheckpointManager({
       sessionId: session.id,
       workspacePath: params.cwd,
@@ -745,6 +773,11 @@ export class IhuiAcpAgent {
     const existing = loadSession(params.sessionId);
     if (!existing) {
       throw new Error(`Session ${params.sessionId} not found`);
+    }
+    if (!existing.modelChannel) {
+      // 老会话文件没有 channel 字段:按旧行为 platform,不在 load 时补网络请求。
+      // 新会话由 CLI 入口解析后写入,续接时 modelChannel 随会话持久化。
+      existing.modelChannel = this.opts.modelChannel ?? 'platform';
     }
     const checkpoints = new CheckpointManager({
       sessionId: existing.id,
@@ -814,6 +847,17 @@ export class IhuiAcpAgent {
       throw new Error(`Session ${params.sessionId} not found`);
     }
 
+    const modelId = state.session.modelId || this.opts.modelId;
+    // 会话已有通道就直接用;只有老会话/外部收养且确实缺字段时才查一次目录。
+    const modelChannel =
+      state.session.modelChannel ??
+      this.modelChannelCache.get(modelId) ??
+      this.opts.modelChannel ??
+      (await this.resolveModelChannel(modelId));
+    if (state.session.modelChannel !== modelChannel) {
+      state.session.modelChannel = modelChannel;
+    }
+
     if (!state.agentReady) {
       // G-662:cancel() 走既有 pendingAbort 通道,init 期也必须可达(此前 init 是裸
       // await,关停信号会被卡住的 init Promise 拖住)。
@@ -826,7 +870,7 @@ export class IhuiAcpAgent {
         silent: true,
         planFirst: this.opts.planFirst,
         subagentParent: {
-          modelId: this.opts.modelId,
+          modelId,
           apiUrl: this.opts.apiUrl,
           apiKey: this.opts.apiKey,
           allowDangerous: this.opts.allowDangerous,
@@ -930,7 +974,8 @@ export class IhuiAcpAgent {
 
     try {
       const result = await runToolLoop({
-        modelId: this.opts.modelId,
+        modelId,
+        modelChannel,
         messages,
         ctx: state.ctx!,
         sessionId: params.sessionId,
@@ -1448,7 +1493,13 @@ export class IhuiAcpAgent {
     if (value.length === 0) {
       throw new Error('session/set_config_option 的 value 必须是非空字符串');
     }
+    const fallbackChannel =
+      value === state.session.modelId
+        ? state.session.modelChannel
+        : this.opts.modelChannel;
+    const modelChannel = await this.resolveModelChannel(value, fallbackChannel ?? 'platform');
     state.session.modelId = value;
+    state.session.modelChannel = modelChannel;
     saveSession(state.session);
     return {
       configOptions: [
@@ -1596,7 +1647,7 @@ export class IhuiAcpAgent {
       throw new Error(`Session ${params.sessionId} not found`);
     }
     const cwd = typeof params.cwd === 'string' && params.cwd.length > 0 ? params.cwd : source.workspacePath;
-    const forked = createSession(cwd, source.modelId);
+    const forked = createSession(cwd, source.modelId, source.modelChannel ?? 'platform');
     forked.history = source.history.map((m) => ({ ...m }));
     saveSession(forked);
     return { sessionId: forked.id };

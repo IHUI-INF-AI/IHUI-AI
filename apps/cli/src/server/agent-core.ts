@@ -30,6 +30,7 @@ import {
   listSessions,
   type Session,
 } from '../commands/session.js';
+import { lookupChatChannel, type ChatChannel } from '../commands/model-channel.js';
 import type { PermissionMode } from '../tools/permissions.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
 import {
@@ -40,6 +41,8 @@ import {
 export interface AgentCoreOptions {
   workspacePath: string;
   model: string;
+  /** 启动模型所属通道;缺省由统一目录按 modelId 解析 */
+  modelChannel?: ChatChannel;
   apiUrl: string;
   apiKey?: string;
   maxIterations?: number;
@@ -132,16 +135,37 @@ interface CoreSessionState {
 export class AgentCore {
   private readonly opts: AgentCoreOptions;
   private readonly sessions = new Map<string, CoreSessionState>();
+  /** modelId → 已确认通道;只缓存统一目录的真命中,不缓存兜底值 */
+  private readonly modelChannelCache = new Map<string, ChatChannel>();
   private agentReady = false;
   private sharedSystemPrompt = '';
   private sharedCtx: ToolContext | null = null;
 
   constructor(opts: AgentCoreOptions) {
     this.opts = opts;
+    if (opts.modelChannel) this.modelChannelCache.set(opts.model, opts.modelChannel);
     setBaseUrl(opts.apiUrl);
     // 凭据续期单点:`ihui serve` 是长驻进程,不带 refreshAccessToken 就等于
     // 每 15 分钟把整个服务打成 401(且结构上无法自愈)
     registerCliTokenProvider({ baseUrl: opts.apiUrl, startupToken: opts.apiKey });
+  }
+
+  /**
+   * 解析模型发送通道。统一目录命中才缓存;目录不可用时回退 fallback,
+   * 不把「无法判定」固化成长期平台通道。
+   */
+  private async resolveSessionChannel(
+    modelId: string,
+    fallback: ChatChannel = 'platform',
+  ): Promise<ChatChannel> {
+    const cached = this.modelChannelCache.get(modelId);
+    if (cached) return cached;
+    const resolved = await lookupChatChannel(modelId);
+    if (resolved) {
+      this.modelChannelCache.set(modelId, resolved);
+      return resolved;
+    }
+    return fallback;
   }
 
   private async ensureAgent(): Promise<{ systemPrompt: string; ctx: ToolContext }> {
@@ -197,6 +221,12 @@ export class AgentCore {
     if (!state && opts?.sessionId) {
       const loaded = loadSession(opts.sessionId);
       if (loaded) {
+        if (!loaded.modelChannel) {
+          loaded.modelChannel = await this.resolveSessionChannel(
+            loaded.modelId || this.opts.model,
+            this.opts.modelChannel ?? 'platform',
+          );
+        }
         const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
           { role: 'system', content: systemPrompt },
           ...loaded.history.map((m) => ({
@@ -215,7 +245,11 @@ export class AgentCore {
       }
     }
     if (!state) {
-      const session = createSession(this.opts.workspacePath, this.opts.model);
+      const modelChannel = await this.resolveSessionChannel(
+        this.opts.model,
+        this.opts.modelChannel ?? 'platform',
+      );
+      const session = createSession(this.opts.workspacePath, this.opts.model, modelChannel);
       state = {
         session,
         messages: [
@@ -267,8 +301,15 @@ export class AgentCore {
       // D113 三面接线之 agent-core:配对/清场走 commands/agent.ts 的同一份桥
       // (headless 面用它,REPL 用同构的 openPreviews) —— 两处算同一件事必漂移。
       const d113Bridge = createToolDeltaBridge();
+      const modelId = state.session.modelId || this.opts.model;
+      const modelChannel =
+        state.session.modelChannel ??
+        this.modelChannelCache.get(modelId) ??
+        this.opts.modelChannel ??
+        'platform';
       const result = await runToolLoop({
-        modelId: this.opts.model,
+        modelId,
+        modelChannel,
         messages: state.messages,
         ctx,
         maxIterations: this.opts.maxIterations ?? 50,

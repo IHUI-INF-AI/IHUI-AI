@@ -1299,7 +1299,17 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       if (args[0]) {
         const models = await loadAvailableModels();
         const selected = models.find((m) => m.id === args[0]);
-        const selectedChannel = selected ? channelOfModel(selected) : 'platform';
+        if (!selected) {
+          // 2026-12-03:目录没返回这个 id 时不能默认 platform —— 号池模型会被送错腿。
+          // 宁可拒绝切换并要求先刷新目录,也不静默走平台。
+          console.info(
+            chalk.yellow(
+              `模型目录未返回 ${args[0]},无法判定平台/号池通道;未切换。请用 /models 查看当前可用模型。`,
+            ),
+          )
+          break;
+        }
+        const selectedChannel = channelOfModel(selected);
         state.opts.modelId = args[0];
         state.opts.modelChannel = selectedChannel;
         if (state.session) {

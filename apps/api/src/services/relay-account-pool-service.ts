@@ -2356,6 +2356,72 @@ export function validateExportRoundTrip(
 
 // 2026-11-10 回补:后台重构误删了本区(listUserPoolModels 与模型选择器缓存),account-pool.ts 仍依赖 ⇒ 按 HEAD 原样回挂。
 /**
+ * 号池目录价格换算:`ai_model_config_models` 存「分/千 token」,目录对外是
+ * 「元/百万 token」。1 元 = 100 分,1 百万 = 1000 千 ⇒ 乘以 10。
+ * 非法/负值返回 undefined,由调用方省略字段,不用 0 冒充免费。
+ */
+function poolPricePerMillion(per1k: number | null): number | undefined {
+  // 0/负值不是「免费」而是「未登记」:平台计费对缺价 fail-closed,目录也不能用 0 误导。
+  if (typeof per1k !== 'number' || !Number.isFinite(per1k) || per1k <= 0) return undefined
+  return per1k * 10
+}
+
+/** 平台登记行可透传给目录的元数据(只含非空值)。 */
+export interface PoolPresetMeta {
+  contextLength?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+}
+
+interface PoolPresetMetaRow {
+  providerCode: string
+  modelId: string
+  contextLength: number | null
+  inputPricePer1k: number | null
+  outputPricePer1k: number | null
+}
+
+/** 单行登记元数据;非正上下文/非法价格一律省略,不拿 0 冒充免费。 */
+function poolPresetMeta(row: PoolPresetMetaRow): PoolPresetMeta {
+  const contextLength =
+    typeof row.contextLength === 'number' && row.contextLength > 0 ? row.contextLength : undefined
+  const inputPricePerMillion = poolPricePerMillion(row.inputPricePer1k)
+  const outputPricePerMillion = poolPricePerMillion(row.outputPricePer1k)
+  return {
+    ...(contextLength !== undefined ? { contextLength } : {}),
+    ...(inputPricePerMillion !== undefined ? { inputPricePerMillion } : {}),
+    ...(outputPricePerMillion !== undefined ? { outputPricePerMillion } : {}),
+  }
+}
+
+/**
+ * 上游补缺行按「裸模型名」回查登记元数据。
+ *
+ * 同一裸名在不同平台可能对应不同价格/窗口;出现不一致时置 null(不猜),
+ * 只有全平台一致才把价格/窗口透给上游行,避免把 A 平台的价格贴到 B 平台。
+ */
+export function buildPoolPresetBareMeta(
+  rows: readonly PoolPresetMetaRow[],
+): Map<string, PoolPresetMeta | null> {
+  const result = new Map<string, PoolPresetMeta | null>()
+  for (const row of rows) {
+    if (!row.modelId) continue
+    const meta = poolPresetMeta(row)
+    if (Object.keys(meta).length === 0) continue
+    const bare = normalizePoolUpstreamModelId(row.providerCode, row.modelId)
+    if (!result.has(bare)) {
+      result.set(bare, meta)
+      continue
+    }
+    const previous = result.get(bare)
+    if (previous === null || JSON.stringify(previous) !== JSON.stringify(meta)) {
+      result.set(bare, null)
+    }
+  }
+  return result
+}
+
+/**
  * 模型选择器「我的号池」分组的一条模型。
  *
  * id 的定义是硬约束:它会被原样当作 /v1/chat/completions 的 model 发回,
@@ -2685,27 +2751,20 @@ export async function listUserPoolModels(
       outputPricePerMillion?: number
     }>
   >()
+  /**
+   * 上游补缺行按「裸模型名」回查平台登记元数据；歧义/缺省判定统一在
+   * `buildPoolPresetBareMeta` 里,本处只消费。
+   */
+  const presetBareMeta = buildPoolPresetBareMeta(presetRows)
   for (const row of presetRows) {
     if (!row.modelId) continue
     const list = presetByProvider.get(row.providerCode) ?? []
-    const pricePerMillion = (per1k: number | null): number | undefined => {
-      // DB 是「分/千 token」,前端口径是「元/百万 token」:1 元 = 100 分,1 百万 = 1000 千。
-      if (typeof per1k !== 'number' || !Number.isFinite(per1k) || per1k < 0) return undefined
-      return per1k * 10
-    }
+    const meta = poolPresetMeta(row)
     list.push({
       id: row.modelId,
       name: row.displayName || row.modelId,
       pointsMultiplier: row.pointsMultiplier,
-      ...(typeof row.contextLength === 'number' && row.contextLength > 0
-        ? { contextLength: row.contextLength }
-        : {}),
-      ...(pricePerMillion(row.inputPricePer1k) !== undefined
-        ? { inputPricePerMillion: pricePerMillion(row.inputPricePer1k) }
-        : {}),
-      ...(pricePerMillion(row.outputPricePer1k) !== undefined
-        ? { outputPricePerMillion: pricePerMillion(row.outputPricePer1k) }
-        : {}),
+      ...meta,
     })
     presetByProvider.set(row.providerCode, list)
   }
@@ -2800,6 +2859,7 @@ export async function listUserPoolModels(
         hiddenByDown += 1
         continue
       }
+      const bareMeta = presetBareMeta.get(normalizePoolUpstreamModelId(code, upstreamId))
       items.push({
         id,
         name: upstreamId,
@@ -2812,6 +2872,13 @@ export async function listUserPoolModels(
           id,
           lookupPointsMultiplierOverride(pointsOverrides, id),
         ),
+        ...(bareMeta?.contextLength !== undefined ? { contextLength: bareMeta.contextLength } : {}),
+        ...(bareMeta?.inputPricePerMillion !== undefined
+          ? { inputPricePerMillion: bareMeta.inputPricePerMillion }
+          : {}),
+        ...(bareMeta?.outputPricePerMillion !== undefined
+          ? { outputPricePerMillion: bareMeta.outputPricePerMillion }
+          : {}),
       })
     }
     // 回写缓存:只存上游那一半(预置每次现读,登记变更立即生效);ok 随清单一起缓存,

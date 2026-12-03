@@ -18,6 +18,7 @@ import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
+import { poolResumeBillingReference } from './pool-billing-reference.js'
 import {
   ensureLlmPointsBalance,
   readMaxCompletionTokens,
@@ -198,6 +199,17 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
 
       // 2026-12-03:号池的准入与容量必须在 hijack 之前判。此前 409/无容量都只能在
       // SSE 里补错误码,HTTP 状态恒 200;现在先说标准状态码,再开流。
+      //
+      // 续接是独立计费轮次:同一 messageId 的首次 stream 已经结算过,若续接继续
+      // 复用 `conversationId:messageId`,ensureLlmPointsBalance 会命中 alreadySettled
+      // 并返回 409。这里用「已生成前缀的长度 + 内容哈希」标识本次续接段:
+      //   - 同一前缀重试 → 同一 reference,保持幂等,不重复扣费;
+      //   - 续接后再次中断、前缀变长 → 新 reference,只结算新增一段。
+      const { repaired: finalMessages } = repairMessages(messages, { keepTrailingUser: false })
+      const prefix = finalMessages[finalMessages.length - 1]
+      const offset = prefix?.role === 'assistant' ? (prefix.content ?? '').length : 0
+      const prefixContent = prefix?.role === 'assistant' ? (prefix.content ?? '') : ''
+
       let resumePoolBillingReferenceId: string | undefined
       let resumePoolBillingPrechecked = false
       let resumePoolBillingSettled = false
@@ -217,7 +229,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         const probe = await probeAccountPoolCapacity(
           {
             model,
-            messages: messages as Array<{ role: string; content?: unknown }>,
+            messages: finalMessages as Array<{ role: string; content?: unknown }>,
             stream: true,
             userId: poolUserId,
           },
@@ -234,13 +246,17 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
               ),
             )
         }
-        resumePoolBillingReferenceId = `${conversationId}:${messageId}`
+        resumePoolBillingReferenceId = poolResumeBillingReference({
+          conversationId,
+          messageId,
+          prefixContent,
+        })
         if (probe.billable) {
           const ok = await ensureLlmPointsBalance(
             request,
             reply,
             model,
-            Math.floor(estimateMessagesTokens(messages)),
+            Math.floor(estimateMessagesTokens(finalMessages)),
             readMaxCompletionTokens({ max_tokens: maxTokens }),
             { source: 'pool_chat', referenceId: resumePoolBillingReferenceId },
           )
@@ -252,10 +268,6 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
       reply.hijack()
       writeSseHeaders(request, reply)
       const raw = reply.raw
-
-      const { repaired: finalMessages } = repairMessages(messages, { keepTrailingUser: false })
-      const prefix = finalMessages[finalMessages.length - 1]
-      const offset = prefix?.role === 'assistant' ? (prefix.content ?? '').length : 0
 
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 5 * 60_000)
@@ -281,11 +293,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         // 号池没有服务端队列,续接语义 = 把已生成前缀作为末条 assistant 重新生成后续。
         if (channel === 'pool') {
           const userId = request.userId
-          if (
-            !userId ||
-            !model ||
-            !(await isPoolChatModel(userId, model))
-          ) {
+          if (!userId || !model || !(await isPoolChatModel(userId, model))) {
             raw.write(
               `data: ${JSON.stringify({
                 error: '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',

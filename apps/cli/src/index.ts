@@ -108,6 +108,7 @@ import { registerWikiCommand } from './commands/wiki.js';
 import { registerMcpMarketCommand } from './commands/mcp-market.js';
 import { registerMcpDiscoverCommand } from './commands/mcp-discover.js';
 import { registerModelsCommand } from './commands/models.js';
+import { resolveChatChannel } from './commands/model-channel.js';
 import { registerSecurityCommand } from './commands/security.js';
 import { registerCheckpointCommand } from './commands/checkpoint.js';
 import { registerAiAttributionCommand } from './commands/ai-attribution.js';
@@ -1723,10 +1724,12 @@ program
       cliPermissionMode: typeof opts.permissionMode === 'string' ? opts.permissionMode : undefined,
     });
     let acpAgent: IhuiAcpAgent | null = null;
+    const modelChannel = await resolveChatChannel(cfg.model);
     const connection = startAcpServer({
       apiUrl: cfg.apiUrl,
       apiKey: cfg.apiKey,
       modelId: cfg.model,
+      modelChannel,
       maxIterations: cfg.maxIterations,
       enableMcp: cfg.enableMcp,
       allowDangerous: cfg.allowDangerous,

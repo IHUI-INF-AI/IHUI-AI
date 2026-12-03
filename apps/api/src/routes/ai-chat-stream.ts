@@ -75,6 +75,7 @@ import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
+import { poolAnswerBillingReference, poolChatBillingReference } from './pool-billing-reference.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
 // 写入函数自带 try/catch 且一律 fire-and-forget —— 账本写失败只进日志,绝不中断转发。
 import {
@@ -672,8 +673,7 @@ async function buildPoolSystemContext(params: {
     let knowledgeBlock: string | null = null
     if (params.knowledgeContext !== false) {
       const lastUser = [...params.messages].reverse().find((m) => m.role === 'user')
-      const queryText =
-        typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
+      const queryText = typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
       const knowledge = await loadKnowledgeContext(params.userId ?? null, queryText)
       if (knowledge) {
         citations = knowledge.citations
@@ -2208,10 +2208,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       //   不能只凭字符串反推归属,通道声明必须由统一目录随行下发。
       const explicitPlatform = parsed.data.channel === 'platform'
       const poolReady =
-        !explicitPlatform &&
-        parsed.data.channel === 'pool' &&
-        resolvedModel &&
-        request.userId
+        !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
           ? await isPoolChatModel(request.userId, resolvedModel)
           : false
       if (parsed.data.channel === 'pool' && !poolReady) {
@@ -2261,9 +2258,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         // 运营池/他人共享号按平台价扣积分。预检只看首选候选，真实 usage 由
         // streamPoolChat 按「非本人账号轮次」分账后在 onComplete 结算。
         const poolBillingReferenceId =
-          metadata?.conversationId && metadata?.messageId
-            ? `${metadata.conversationId}:${metadata.messageId}`
-            : `pool-chat:${request.id}:${randomUUID()}`
+          poolChatBillingReference(metadata?.conversationId, metadata?.messageId) ??
+          `pool-chat:${request.id}:${randomUUID()}`
         let poolBillingPrechecked = false
         let poolBillingSettled = false
         if (poolProbe.billable && request.userId) {
@@ -2798,7 +2794,11 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         }
         const answerPoolBillingReferenceId =
           conversationId && metadata?.messageId
-            ? `${conversationId}:${metadata.messageId}`
+            ? poolAnswerBillingReference({
+                conversationId,
+                messageId: metadata.messageId,
+                questionId,
+              })
             : `pool-answer:${request.id}:${randomUUID()}`
         let answerPoolBillingPrechecked = false
         let answerPoolBillingSettled = false
