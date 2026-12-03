@@ -508,5 +508,10 @@
 {"version":"7","idx":506,"when":1796133600000,"tag": "20261201120000_free_token_reports_links","breakpoints":true},
 {"version":"7","idx":507,"when":1796148000000,"tag": "20261201160000_free_token_claim_runs","breakpoints":true},
 {"version":"7","idx":508,"when":1796162400000,"tag": "20261201180000_free_token_claim_resume","breakpoints":true},
-{"version":"7","idx":509,"when":1796184000000,"tag":"20261202120000_business_card_contact_fields","breakpoints":true}
+{"version":"7","idx":509,"when":1796184000000,"tag":"20261202120000_business_card_contact_fields","breakpoints":true},
+{"version":"7","idx":510,"when":1796287058359,"tag":"20261127120000_agent_registry","breakpoints":true},
+{"version":"7","idx":511,"when":1796287058360,"tag":"20261130144506_edu_history_normalized","breakpoints":true},
+{"version":"7","idx":512,"when":1796287058361,"tag":"20261130153000_company_history_archive","breakpoints":true},
+{"version":"7","idx":513,"when":1796287058362,"tag":"20261201090000_edu_payment_record_amount_numeric","breakpoints":true},
+{"version":"7","idx":514,"when":1796287058363,"tag":"20261201113000_edu_finance_amount_precision","breakpoints":true}
 ]}

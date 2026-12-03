@@ -13,6 +13,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -95,7 +96,7 @@ describe('worker 池的 worktree 收割', () => {
             proc.stdout.write(`${JSON.stringify({ type: 'result', text: '改完了' })}\n`);
             proc.emit('exit', 0, null);
           }, 60);
-          return proc as unknown as ReturnType<typeof import('node:child_process').fork>;
+          return proc as unknown as ChildProcess;
         }) as never,
       },
     );
