@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 수정:未知厂商模型统一兜底 IHUI 平台纯图标 (45f60f7b2b)
 - 🐞 수정:模型广场与选择器共用同一品牌解析，补齐 MiMo/Hy4/Pangu/Seed/Cursor 等图标 (7bd1f42482)
 - 📚 문서:按 2026-07-28 规范澄清 tasks/list 与 update 语义 (9bb0ad4d41)
 - 🐞 수정:照片类敏感词收窄到外传语境,普通搜索不再误拦 (983896b5e9)
