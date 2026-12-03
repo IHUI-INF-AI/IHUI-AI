@@ -63,6 +63,15 @@ TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
     "read_tool_output": {"artifact_id": "art_abc123", "offset": 0, "limit": 400},
     "read_image": {"file_path": "C:/tmp/screenshot.png"},
     "browser_navigate": {"url": "https://example.com"},
+    "run_tool_plan": {
+        "steps": [
+            {"tool": "list_files", "arguments": {"path": "C:/IHUI-AI"}},
+            {
+                "tool": "read_file",
+                "arguments": {"path": "C:/IHUI-AI/README.md", "offset": 0, "limit": 80},
+            },
+        ]
+    },
 }
 
 

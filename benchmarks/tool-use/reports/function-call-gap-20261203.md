@@ -38,7 +38,7 @@
 
 输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。本轮再扩 6 枚浏览器/交互/生成类（`browser_navigate/browser_screenshot/ask_user_question/present_files/generate_chart/generate_report`），共 21 枚；MCP `tools/list` 的 `outputSchema` 与执行校验同源。提交后从干净 HEAD 导出启动 8804，`/health` 返回 200，`tools/list` 现有 161 枚工具、其中 21 枚带 `outputSchema`，能力声明含 `extensions:{"io.modelcontextprotocol/tasks":{}}`，证明提交内容本身可启动、契约确实进了运行时。
 
-工具示例本轮从 0 补到 9 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 195 词元。
+工具示例从 0 补到 10 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate/run_tool_plan` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 245 词元。
 
 ### 网关工具链三个真 bug
 
@@ -54,7 +54,7 @@
 
 ## 当前读数
 
-工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 113/127 可转（88.98%）；outputSchema 21 枚；工具示例 9 枚（+195 词元）；参数说明覆盖 90.48%。
+工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 113/127 可转（88.98%）；outputSchema 21 枚；工具示例 10 枚（+245 词元）；参数说明覆盖 90.48%。
 
 BFCL v4 multi_turn_base（状态化评分，固定模型 `glm-5.4`）：
 

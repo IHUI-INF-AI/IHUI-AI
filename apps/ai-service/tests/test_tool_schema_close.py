@@ -227,8 +227,10 @@ def test_tool_face_strict_conversion_rate(monkeypatch) -> None:
 def test_tool_examples_are_small_and_attached() -> None:
     from app.services.tool_schema import TOOL_EXAMPLES, description_with_examples
 
-    assert len(TOOL_EXAMPLES) >= 9
+    assert len(TOOL_EXAMPLES) >= 10
     assert "示例参数" in description_with_examples("read_file", "读文件")
+    plan_desc = description_with_examples("run_tool_plan", "多工具计划")
+    assert "list_files" in plan_desc and "read_file" in plan_desc
     assert description_with_examples("not_exist", "原描述") == "原描述"
 
 
