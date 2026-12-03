@@ -156,12 +156,6 @@ export * from './knowledge-base-categories.js'
 export * from './agent-tasks.js'
 export * from './clawdbot.js'
 export * from './agent-runtime.js'
-// 总管智能体注册表(2026-11-27 立,R1/P1-01~P1-06):定义/版本/运行账本/运行事件/管理审批五表。
-// 2026-12-03 从 lost-commit/auto-e0a74d6 恢复;此前主分支只有 @ihui/shared 的契约,没有表与代码。
-export * from './agent-definitions.js'
-export * from './agent-definition-versions.js'
-export * from './agent-runs.js'
-export * from './agent-approvals.js'
 export * from './repo-wiki.js'
 // 知识卡片(2026-09-10 新增,2-1 项目知识引擎:任务经验沉淀 + 检索复用)
 export * from './knowledge-card.js'
