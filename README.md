@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-03**
+- 🐞 修复:小红书图文不再因单文件 input 整篇失败 + 掘金把草稿层纳入提交观测 (a5a54cd7d)
 - 📚 文档:纠正口径措辞——36.9% 是"核心字符"不是"全字符" (db505eef5)
 - 🐞 修复:修掉 README 冲突标记；OCR 多栏阅读顺序按坐标重排 (62b741a7f)
 - 🐞 修复:挂载 mcode 媒体路由，恢复 /api/minimax-mcode/* 端点 (4d8a50e45)

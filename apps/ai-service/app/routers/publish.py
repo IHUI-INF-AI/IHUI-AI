@@ -786,15 +786,27 @@ async def verify_account(account_id: int, request: Request) -> dict[str, Any]:
 
         # 真实验证
         ok, msg = await adapter.verify_credentials(credentials)
-        # 写回验证结果
+        # 写回验证结果(2026-12-03 修:旧实现只写 last_verified_at + last_verify_msg,
+        # last_verify_result 停在旧值,于是出现「result=OK 但 msg=FAIL: cookie expired」
+        # 这种自相矛盾的行 —— 列表页与外部脚本看到的健康度是假的)
         await conn.execute(
             """
             UPDATE publish_accounts
-            SET last_verified_at=NOW(), last_verify_msg=$2, updated_at=NOW()
+            SET last_verified_at=NOW(), last_verify_result=$3,
+                last_verify_msg=$2, updated_at=NOW()
             WHERE id=$1
             """,
             account_id,
             f"{'OK' if ok else 'FAIL'}: {msg}"[:500],
+            # 超时/网络不可达属"没判到",不是"判死"(§0.3):单列 UNKNOWN。
+            # 否则一次 90 秒体检超时就把当天 healthy 的账号挡在发布预检外面
+            # —— 2026-12-03 实测 csdn/juejin/xiaohongshu/jianshu 四行就是这样
+            # 被写成 FAIL: 体检超时(90s) 的。
+            (
+                "UNKNOWN"
+                if ("超时" in str(msg) or "timeout" in str(msg).lower())
+                else ("OK" if ok else "FAIL")
+            ),
         )
         return _wrap_ok({"ok": ok, "message": msg, "platform": row["platform"], "accountId": account_id})
     finally:
