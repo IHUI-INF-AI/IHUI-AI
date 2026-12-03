@@ -14,6 +14,7 @@ import { formatShortDateTime } from '@/lib/date-utils'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
 type LessonType = 'failure_pattern' | 'improvement_tip' | 'best_practice'
@@ -89,11 +90,20 @@ const RUN_I18N: Record<RunStatus, string> = {
   skipped: 'skipped',
 }
 
-function EmptyState({ icon, label }: { icon: React.ReactNode; label: string }) {
+function EmptyState({
+  icon,
+  label,
+  action,
+}: {
+  icon: React.ReactNode
+  label: string
+  action?: React.ReactNode
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
       {icon}
       <p className="text-body text-muted-foreground">{label}</p>
+      {action ? <div className="pt-1">{action}</div> : null}
     </div>
   )
 }
@@ -480,6 +490,9 @@ export default function MetaLearnerPage() {
           <EmptyState
             icon={<Brain className="h-8 w-8 text-muted-foreground" />}
             label={t('noLessons')}
+            action={
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'metaLearner.lessons_empty' }} />
+            }
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border">
@@ -546,6 +559,9 @@ export default function MetaLearnerPage() {
           <EmptyState
             icon={<Clock className="h-8 w-8 text-muted-foreground" />}
             label={t('noHistory')}
+            action={
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'metaLearner.history_empty' }} />
+            }
           />
         ) : (
           <div className="space-y-2">
