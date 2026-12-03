@@ -231,4 +231,28 @@ def test_output_schema_contract_catches_dirty_result() -> None:
     assert validate_tool_output("read_file", {"content": "x"}) is not None
     # 未登记契约的工具保持放行，避免把第三方输出误判成内部契约破坏。
     assert validate_tool_output("mcp_external_tool", {"anything": 1}) is None
+
+
+def test_build_tools_payload_marks_strict(monkeypatch) -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    async def _executor(_args):
+        return {"ok": True}
+
+    tool = ToolDefinition(
+        name="read_file",
+        description="读文件",
+        parameters={
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+        },
+        executor=_executor,
+    )
+    monkeypatch.setenv("TOOL_STRICT_SCHEMA_MODE", "auto")
+    loop = AgentLoopV2(llm_complete_fn=lambda *a, **k: None, tools=[tool], enable_checkpoint=False, enable_memory=False)
+    payload = loop._build_tools_schema()
+
+    assert payload[0]["function"]["strict"] is True
+    assert payload[0]["function"]["parameters"]["additionalProperties"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
