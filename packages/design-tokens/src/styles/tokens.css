@@ -135,6 +135,26 @@
   --color-master-red-soft: #fbefed;
   --color-master-green: #3f7144;
   --color-master-green-soft: #eef5ec;
+  /* 2026-12-04 补档:总管目录原有 610 处硬编码 hex,只覆盖 13 档会逼着保留中间值。
+   * 以下 6 档承接实际使用最密的中间值(纸底三阶、描边两阶、最弱文字一阶),
+   * 命名按"从浅到深/从强到弱"排序,不做像素档命名。
+   * 迁移后剩 5 处刻意保留的局部值:头像品牌色(#252b39 底 + #9fe3bd 眼)与金/橙描边深档
+   * (#e4d6bd / #e8c9b4);它们不承担主题语义,暗色下也不刺眼,故不进色板。 */
+  --color-master-soft-2: #f7f4ef;
+  --color-master-soft-3: #f1ede6;
+  --color-master-soft-4: #eee9e1;
+  --color-master-line-2: #e3ddd2;
+  --color-master-line-3: #e7e2d8;
+  --color-master-ink-faint: #a29a8e;
+  /* 产物类型与状态用的异色档(2026-12-04):紫/蓝/橙/信息蓝四组,各有 soft 底。
+   * 这几组不属于暖纸中性色,但同样必须随主题翻转 —— 否则暗色下紫底白字会刺眼。 */
+  --color-master-violet: #755186;
+  --color-master-violet-soft: #f0e8f4;
+  --color-master-blue: #4c6a91;
+  --color-master-blue-soft: #e8eef7;
+  --color-master-orange: #9a5b2c;
+  --color-master-orange-soft: #f8eee2;
+  --color-master-info: #4f8fd2;
 
   /* ===== AI 输入卡聚焦紫辉光(2026-11-23 用户定档) =====
    * 唯一效果源:近/远两层同色紫光,web / RN / 小程序只引用本组 token。
@@ -825,6 +845,19 @@ select:-webkit-autofill:focus {
   --color-master-red-soft: #3a221f;
   --color-master-green: #86b389;
   --color-master-green-soft: #1f2e20;
+  --color-master-soft-2: #2e2a26;
+  --color-master-soft-3: #322e29;
+  --color-master-soft-4: #36312b;
+  --color-master-line-2: #443e36;
+  --color-master-line-3: #4c453c;
+  --color-master-ink-faint: #9d9488;
+  --color-master-violet: #c3a3d6;
+  --color-master-violet-soft: #2e2636;
+  --color-master-blue: #9db9db;
+  --color-master-blue-soft: #202a37;
+  --color-master-orange: #e0a878;
+  --color-master-orange-soft: #33291d;
+  --color-master-info: #7fb3ea;
   /* 容器描边角色层暗色覆盖:与亮色同一顺序 subtle < default < field < strong,
      白 alpha 比黑 alpha 更柔和,避免"粉笔描边" */
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);

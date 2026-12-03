@@ -600,6 +600,21 @@ progress {
   --color-master-red-soft: #fbefed;
   --color-master-green: #3f7144;
   --color-master-green-soft: #eef5ec;
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-soft-2: #f7f4ef;
+  --color-master-soft-3: #f1ede6;
+  --color-master-soft-4: #eee9e1;
+  --color-master-line-2: #e3ddd2;
+  --color-master-line-3: #e7e2d8;
+  --color-master-ink-faint: #a29a8e;
+  --color-master-violet: #755186;
+  --color-master-violet-soft: #f0e8f4;
+  --color-master-blue: #4c6a91;
+  --color-master-blue-soft: #e8eef7;
+  --color-master-orange: #9a5b2c;
+  --color-master-orange-soft: #f8eee2;
+  --color-master-info: #4f8fd2;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -914,6 +929,21 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-red-soft: #fbefed;
   --color-master-green: #3f7144;
   --color-master-green-soft: #eef5ec;
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-soft-2: #f7f4ef;
+  --color-master-soft-3: #f1ede6;
+  --color-master-soft-4: #eee9e1;
+  --color-master-line-2: #e3ddd2;
+  --color-master-line-3: #e7e2d8;
+  --color-master-ink-faint: #a29a8e;
+  --color-master-violet: #755186;
+  --color-master-violet-soft: #f0e8f4;
+  --color-master-blue: #4c6a91;
+  --color-master-blue-soft: #e8eef7;
+  --color-master-orange: #9a5b2c;
+  --color-master-orange-soft: #f8eee2;
+  --color-master-info: #4f8fd2;
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1147,6 +1177,21 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-red-soft: #3a221f;
   --color-master-green: #86b389;
   --color-master-green-soft: #1f2e20;
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-soft-2: #2e2a26;
+  --color-master-soft-3: #322e29;
+  --color-master-soft-4: #36312b;
+  --color-master-line-2: #443e36;
+  --color-master-line-3: #4c453c;
+  --color-master-ink-faint: #9d9488;
+  --color-master-violet: #c3a3d6;
+  --color-master-violet-soft: #2e2636;
+  --color-master-blue: #9db9db;
+  --color-master-blue-soft: #202a37;
+  --color-master-orange: #e0a878;
+  --color-master-orange-soft: #33291d;
+  --color-master-info: #7fb3ea;
 }
 
 /* ===== 通用工具类 ===== */
