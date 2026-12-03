@@ -6,9 +6,12 @@
 # 要求 apps/web/.next 已由 scripts/build-next-prod.ps1 完成生产构建。
 $ErrorActionPreference = 'Stop'
 
-# 发布脚本构建期会设置 IHUI_BUILD_DIST=.next-main；该变量会随 Start-Process 继承。
-# next start 也读同一个 distDir，启动时必须清掉，否则健康检查会去找已改名后的 .next-main。
-Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+# 生产实例独占一个产物目录 .next-prod（2026-12-03 定案）。
+# 为什么不再用默认 .next：并行会话直接 `next build`（默认输出就是 apps/web/.next）
+# 会在线上服务脚下抽地板，实测两次把 BUILD_ID/routes-manifest 抽空、8801 当场起不来。
+# 物理分目录后，任何人的构建写 .next 都与线上无关；本实例只认 .next-prod，
+# 由 deploy/local-prod/build-web-safely.ps1 校验完整后原子切换进来。
+$env:IHUI_BUILD_DIST = '.next-prod'
 
 # 自隐藏兜底：不管调用方用什么方式拉起（Start-Process 只要带 -RedirectStandard* 就会强制新建
 # 可见控制台、-WindowStyle Hidden 被忽略），第一个动作就把自己的控制台窗口藏起来，
@@ -24,7 +27,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 $Node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
 if (-not (Test-Path -LiteralPath $Node)) {
   $Node = 'C:\Program Files\nodejs\node.exe'
@@ -34,8 +37,8 @@ if (-not (Test-Path -LiteralPath $Node)) {
 }
 
 $web = Join-Path $Root 'apps\web'
-if (-not (Test-Path -LiteralPath (Join-Path $web '.next\BUILD_ID'))) {
-  throw "run-web-prod.ps1: .next/BUILD_ID 不存在，请先运行 scripts/build-next-prod.ps1"
+if (-not (Test-Path -LiteralPath (Join-Path $web '.next-prod\BUILD_ID'))) {
+  throw "run-web-prod.ps1: .next-prod/BUILD_ID 不存在，请先运行 deploy/local-prod/build-web-safely.ps1"
 }
 
 $port = if ($env:IHUI_WEB_PORT) { [int]$env:IHUI_WEB_PORT } else { 8801 }
