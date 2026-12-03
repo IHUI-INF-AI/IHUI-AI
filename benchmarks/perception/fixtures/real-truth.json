@@ -1,0 +1,84 @@
+{
+  "_comment": "真实截图标注真值（首发子集 7 张）。标注口径：按图面可见文字逐条抄录，去空白后与 OCR 结果比对；状态栏（时间/电量/网速）也计入。第 7 张文字过密（1000+ 字、三栏），只做字段级命中，不做全文 CER。",
+  "annotator": "模型读图转写 + 人工口径复核（非独立人工标注，报告须标明）",
+  "annotatedAt": "2026-12-03",
+  "items": [
+    {
+      "file": "docs/engineering/visual-signoff/shots/miniapp/agents-20261201.png",
+      "scene": "miniapp-error",
+      "mode": "full",
+      "truth": "2:40 智汇AI 我的智能体 操作失败,请稍后重试 重试"
+    },
+    {
+      "file": "docs/engineering/android-dev-package/dev-publish-20261130.png",
+      "scene": "android-dark-publish",
+      "mode": "full",
+      "truth": "10:53 2.11KB/s 86 内容发布 总计 0 发布成功 0 发布失败 0 网关异常,请稍后重试 重试 开启全自动更新 允许「IHUI自动安装」无障碍服务后,新版本会自动下载并安装,不用再手动点确认。 我已开启 去开启"
+    },
+    {
+      "file": "docs/engineering/assets/community-rn-h5-home-2026-11-27.png",
+      "scene": "h5-home-grid",
+      "mode": "full",
+      "truth": "智汇AI社区 分享邀来 早上好,官方审核体验账号 欢迎使用智汇 AI 发现 搜索 浏览历史 我的收藏 筛选课程 直播列表 回放列表 课程附件 课程资源 课程问答 AI生成 智汇 AI 助手 智能问答,问题秒答 请输入您的问题 自动 AI应用商店 广场 智汇AI 动态 我的"
+    },
+    {
+      "file": "docs/engineering/assets/community-miniapp-combined-empty-2026-11-27.png",
+      "scene": "miniapp-empty",
+      "mode": "full",
+      "truth": "20:12 分类 AI 编程助手 AI 写作助手 AI 绘画助手 AI 教育助手 AI 营销助手 最近使用 更多 还没有使用记录,去挑一个智能体吧 智能体推荐 更多 暂无智能体 AI应用商店 广场 智汇AI 动态 我的"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/wechat_2025-08-12_110903_183.png",
+      "scene": "coze-workbench",
+      "mode": "full",
+      "layout": "multicol",
+      "truthLines": [
+        "最近编辑",
+        "小红书原创度+水印",
+        "小红书原创度+图片水印",
+        "多维表格项目决策",
+        "家庭教育",
+        "青少年成长诊断精灵",
+        "教育孩子",
+        "抖音直播智囊星",
+        "股票分析",
+        "收藏",
+        "截图搜短视频",
+        "主页",
+        "工作空间",
+        "商店",
+        "模板",
+        "扣子 API",
+        "通用管理",
+        "扣子联合乐",
+        "立即参与",
+        "新手教程",
+        "什么是扣子"
+      ],
+      "truth": "最近编辑 小红书原创度+水印 小红书原创度+图片水印 多维表格项目决策 家庭教育 青少年成长诊断精灵 教育孩子 抖音直播智囊星 股票分析 收藏 截图搜短视频 主页 工作空间 商店 模板 扣子 API 通用管理 扣子联合乐 立即参与 新手教程 什么是扣子"
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.png",
+      "scene": "desktop-browser",
+      "mode": "full",
+      "truth": "智汇AI浏览器 内置浏览器自检 http://127.0.0.1:62516/ IHUI Desktop Browser Selfest 智汇AI自检-20261130 搜索 结果:智汇AI自检-20261130"
+    },
+    {
+      "file": "docs/developer/incentive-program/images/TmgXb5Zxko1T25xFGIPc5ItqnVb.png",
+      "scene": "coze-agent-editor-dense",
+      "mode": "fields",
+      "fields": [
+        "收纳大师",
+        "单 Agent",
+        "草稿自动保存于",
+        "人设与回复逻辑",
+        "开场白",
+        "背景图片",
+        "什么是马斯洛需求层次理论",
+        "1990 Tokens",
+        "已调用 search_ai",
+        "内容由AI生成"
+      ]
+    }
+  ]
+}

@@ -64,6 +64,9 @@ _DEFAULT_STT_MODEL = f"whisper-{_WHISPER_SIZE}-local"
 # 首次请求时下载/加载模型(默认 small 483MB,CPU int8 推理)
 _whisper_model: Any = None
 _whisper_model_lock = Lock()
+# 推理锁(不是加载锁):同一个 WhisperModel 不能被两条线程同时 transcribe。
+# 见 _transcribe_sync 的注释 —— 2026-12-03 实测并发会把 3 秒音频拖到 11 秒。
+_whisper_infer_lock = Lock()
 
 # add_dll_directory 返回的句柄必须一直持有,否则目录会被系统撤销
 _DLL_DIR_HANDLES: list[Any] = []
@@ -269,16 +272,24 @@ def _transcribe_sync(
     ``vad`` 默认 True 保住既有调用方与端点的行为;实时语音流会传 False ——
     那边音频已经由能量 VAD 切成整段发言,模型里再跑一次 silero 是重复劳动
     (实测 4 秒中文:带 VAD 154ms、不带 137ms)。
+
+    推理必须串行(2026-12-03 现场):`asyncio.to_thread` 起的线程**取消不掉** ——
+    实时语音流里"静音 300ms 先起一次预转写、提交时没命中再转一次"这种写法,
+    前一个线程还在 CTranslate2 里跑,后一个又进来,两个并发把一次 3 秒音频的
+    转写拖到 11 秒(日志里 Processing audio 打印时间比 LLM 返回晚了 15 秒)。
+    CTranslate2 的 WhisperModel 本来也不是线程安全的,锁在这里既保正确也保速度:
+    排队是显式的,不会再出现两条线程互相踩。
     """
     # segments 是生成器,segments_iter + info
     # language=None 让模型自动检测;传 language 则强制语言
-    segments, _info = model.transcribe(
-        _audio_source(tmp_path),
-        language=language,
-        vad_filter=vad,
-    )
-    # 拼接所有段文本
-    return "".join(segment.text for segment in segments).strip()
+    with _whisper_infer_lock:
+        segments, _info = model.transcribe(
+            _audio_source(tmp_path),
+            language=language,
+            vad_filter=vad,
+        )
+        # 拼接所有段文本(必须在锁内消费完:生成器是惰性的,出了锁才迭代等于没锁)
+        return "".join(segment.text for segment in segments).strip()
 
 
 def iter_transcribe_segments(

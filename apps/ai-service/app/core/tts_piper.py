@@ -31,25 +31,30 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL_PATH = r"D:\IHUI-AI-models\piper\zh\zh_CN\huayan\medium\zh_CN-huayan-medium.onnx"
 
 _voice: Any = None
-_syn_config: Any = None
+# 单段合成上限。正常一段 5~30 字只要 40~200ms；给到 6 秒已经是很宽的余量，
+# 再久说明撞上了 piper 的病态路径，及早放弃让上层回落比干等更划算。
+_SYNTH_TIMEOUT_SECONDS = float(os.environ.get("PIPER_SYNTH_TIMEOUT") or "6")
 
 
 def _cfg() -> Any:
-    """合成参数(语速/音量)。只在首次调用时构造。
+    """合成参数(语速/音量)。**每次新建**,不做全局单例。
 
     语速默认 0.95:默认 1.0 是"播报腔",念长句明显拖;0.95 在实测里听感更利落,
     又不至于快到吃字。可用 PIPER_LENGTH_SCALE 覆盖(>1 变慢,<1 变快)。
-    """
-    global _syn_config
-    if _syn_config is None:
-        from piper import SynthesisConfig
 
-        try:
-            scale = float(os.environ.get("PIPER_LENGTH_SCALE") or "0.95")
-        except ValueError:
-            scale = 0.95
-        _syn_config = SynthesisConfig(length_scale=scale, volume=1.0)
-    return _syn_config
+    为什么不再缓存(2026-12-03 现场):合成都跑在 asyncio.to_thread 的线程池里,
+    多个请求会同时进 piper;原先共享同一个 SynthesisConfig,一旦 piper 内部对它
+    做了写操作,另一条线程就会拿着被改过的参数去跑 —— 现场表现是解码器上采样层
+    申请 10GB 内存(BFCArena 分配失败)并卡住三十多秒。构造一个 config 只是几个
+    float,不值得为这点开销留一个共享可变状态。
+    """
+    from piper import SynthesisConfig
+
+    try:
+        scale = float(os.environ.get("PIPER_LENGTH_SCALE") or "0.95")
+    except ValueError:
+        scale = 0.95
+    return SynthesisConfig(length_scale=scale, volume=1.0)
 
 
 def model_path() -> Path:
@@ -94,7 +99,13 @@ def _chunks(text: str, size: int) -> list[str]:
             buf = ""
     piece = "".join(c for c in buf if c.isalnum())
     if piece:
-        out.append(piece)
+        # 末尾不足 3 字的碎片并入前一块(2026-12-03 现场):"散步"这种两字块
+        # 单独送进 piper 会命中 duration 预测的越界索引(GatherElements out of
+        # range),而并入前一块读起来还是一句话,听不出接缝。
+        if out and len(piece) < 3:
+            out[-1] += piece
+        else:
+            out.append(piece)
     return out
 
 
@@ -128,19 +139,68 @@ def _write_frames(voice: Any, text: str, wav: Any) -> bool:
         return True
     except Exception as e:  # noqa: BLE001 - 单段失败不上升为链路故障
         logger.warning("[tts-piper] 整段合成失败(%d 字)，改逐块补: %s", len(text), e)
+    # 补救阶段**不能**再把主 wav 交给 piper(2026-12-03 现场):前一块写进帧之后,
+    # piper 每块都要 setparams,而 wave 在写过帧之后拒绝改参数,于是从第二块起
+    # 一律报「cannot change parameters after starting to write」—— 真正的原因
+    # 被这句盖住,看起来像 piper 坏了。改成每块合成到独立缓冲区,只把裸 PCM
+    # 帧追加进主 wav,主 wav 的参数在调用方已经设好,不再动。
     wrote = False
-    for piece in _chunks(text, 4):
+    sample_rate = int(getattr(voice.config, "sample_rate", 22050))
+    for piece in _chunks(text, 10):
         try:
-            voice.synthesize_wav(piece, wav, syn_config=cfg)
-            wrote = True
+            # piper 的 synthesize_wav 要的是**已打开的 Wave_write**(它内部会
+            # setframerate/setnchannels),给裸 BytesIO 会报
+            # `'_io.BytesIO' object has no attribute 'setframerate'`(2026-12-03 现场)。
+            # 所以这里自己包一层 wave,块内写完再取裸帧。
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as tmp:
+                tmp.setnchannels(1)
+                tmp.setsampwidth(2)
+                tmp.setframerate(sample_rate)
+                voice.synthesize_wav(piece, tmp, syn_config=cfg)
+            frames = _raw_pcm(buf.getvalue())
+            if frames:
+                wav.writeframes(frames)
+                wrote = True
         except Exception as e2:  # noqa: BLE001 - 小块也失败就跳过这几字
             logger.warning("[tts-piper] 小块合成失败: %r %s", piece, e2)
     return wrote
 
 
+def _raw_pcm(data: bytes) -> bytes:
+    """从一段完整 WAV 字节里取裸 PCM 帧(去掉头)。
+
+    不用固定跳过 44 字节:piper 有时会补 LIST 块,头长度不固定。读不出来就当空,
+    让调用方按"这块没声音"处理,不要抛出把整场会话拖垮。
+    """
+    if len(data) <= 44:
+        return b""
+    try:
+        with wave.open(io.BytesIO(data), "rb") as w:
+            return w.readframes(w.getnframes())
+    except Exception:  # noqa: BLE001 - 头异常就放弃这一块
+        return b""
+
+
 async def synthesize_wav(text: str) -> bytes:
-    """文本 → WAV 字节。放到线程里跑,不占事件循环。"""
-    return await asyncio.to_thread(_synthesize_wav_sync, text)
+    """文本 → WAV 字节。放到线程里跑，不占事件循环。
+
+    超时保护(2026-12-03 现场)：piper 的 ONNX 解码器在极少数文本上会申请 10GB
+    内存(BFCArena 分配失败)并卡三十多秒 —— 那三十秒里用户听到的是死寂，比读错
+    几个字难接受得多。卡住的线程本身没法从外面取消，但调用方不必陪着等：超时
+    就返回空字节，上层已经有 edge-tts 回落，能正常出声。
+    """
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(_synthesize_wav_sync, text), timeout=_SYNTH_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        logger.warning(
+            "[tts-piper] 合成超时(%.0fs)，放弃这一段并回落: %r",
+            _SYNTH_TIMEOUT_SECONDS,
+            text[:24],
+        )
+        return b""
 
 
 async def warmup() -> bool:

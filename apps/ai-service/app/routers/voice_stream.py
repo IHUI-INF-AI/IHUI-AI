@@ -283,6 +283,10 @@ _filler_audio: dict[str, bytes] = {}
 _PRE_STT_SILENCE_MS = 300
 _PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH  # 至少 1 秒才值得预转
 _PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 400 // 1000  # 快照后最多再补 400ms
+# 单次转写的等待上限(2026-12-03 现场):预转写的线程取消不掉,提交时若它还在
+# 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
+# 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
+_STT_TIMEOUT_SECONDS = float(os.environ.get("VOICE_STT_TIMEOUT") or "5")
 
 
 def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
@@ -642,7 +646,28 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 await conn.text({"type": "error", "stage": "encode", "message": str(e)})
                 return
             try:
-                transcript = (await _stt(wav, stt_language)).strip()
+                # 超时兜底(2026-12-03 现场):转写排队时实测能拖到 11 秒,那段时间
+                # 用户对着沉默的话筒,比少认几个字难受得多。超时就退回预转写的
+                # 结果(它至少覆盖了这条发言的前半段),连预转写都没有才报错。
+                transcript = (
+                    await asyncio.wait_for(_stt(wav, stt_language), timeout=_STT_TIMEOUT_SECONDS)
+                ).strip()
+            except asyncio.TimeoutError:
+                logger.warning("[voice-stream] 转写超时(%.0fs),退回预转写结果", _STT_TIMEOUT_SECONDS)
+                if pre is not None:
+                    try:
+                        transcript = (await pre[1]).strip()
+                    except Exception:  # noqa: BLE001 - 预转写也没戏就只能报错
+                        transcript = ""
+                if not transcript:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "stt",
+                            "message": "转写超时,请再说一次",
+                        }
+                    )
+                    return
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
