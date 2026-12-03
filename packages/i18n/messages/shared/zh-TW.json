@@ -3261,6 +3261,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "計畫受阻",
+      "planWriteRequiresApproval": "計畫含寫操作，需先審批",
       "securityBlocked": "被安全策略攔截",
       "roleDenied": "角色權限拒絕",
       "turnDenied": "本輪已禁用",

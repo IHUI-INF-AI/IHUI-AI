@@ -3147,6 +3147,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "プランは中断されました",
+      "planWriteRequiresApproval": "プランに書き込み操作が含まれるため承認が必要",
       "securityBlocked": "セキュリティポリシーでブロック",
       "roleDenied": "ロール権限で拒否",
       "turnDenied": "このターンは無効",
