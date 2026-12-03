@@ -75,7 +75,11 @@ node fc-bench\enterprise\enterprise-multiturn-bench.mjs
 - `PTC_MODE=off`：同一批样本走模型自动选择工具，作为基线。
 - `toolOk` 同时要求期望工具出现、且叶子结果没有 `ok:false`，避免“工具选对但业务失败”被算过。
 
-**实测边界（2026-12-03）**：`GLM-5.3-Flash` 通道限流严重。4 条同批样本里，forced 档有效 3 条、整题通过 2 条；off 档有效 3 条、整题通过 3 条，但两档各有 1 条 429/503 基础设施失败，且失败落在不同题目上，样本量不足，**不能据此证明强制计划提升或降低准确率**。因此产品侧 `PTC_HARD_SWITCH` 默认 `off`，只有显式设 `on` 才启用硬切换；`PTC_AUTO_NUDGE` 仍为 `auto` 提示档。
+**实测读数（2026-12-03，`GLM-5.3-Flash`）**：
+
+- 4 条小样本：forced 有效 3 条、整题通过 2 条；off 有效 3 条、整题通过 3 条，两档各有 1 条 429/503 且落在不同题目上，不能比较。
+- 7 条全量单轮：forced 7 条有效、7 条整题通过（100%），off 7 条有效、5 条整题通过（71.4%），两档基础设施失败均为 0。off 的两条失败分别是 `query_inventory` 空工具调用、`query_customers` 后把 `query_orders` 写成 `query_order`。
+- 第二遍 forced 只拿到 2 条有效（其余 429），不足以复核。结论是**一轮干净读数偏向 forced，但样本仅 7 条、复核被限流打断**，还不能作为生产默认切换依据。产品侧 `PTC_HARD_SWITCH` 保持默认 `off`，只有显式设 `on` 才启用硬切换；`PTC_AUTO_NUDGE` 仍为 `auto` 提示档。
 
 ## 已知边界
 
