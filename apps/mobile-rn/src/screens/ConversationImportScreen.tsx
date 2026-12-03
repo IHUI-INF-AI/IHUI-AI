@@ -1,10 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 平台特有:依赖 expo-document-picker + RN FormData 文件对象({uri,type,name}),不适合共享
-import { useCallback, useRef } from 'react'
-import { View } from 'react-native'
+import { useCallback, useRef, useState } from 'react'
+import { Text, TouchableOpacity, View } from 'react-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -36,6 +36,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
+import { CliImportPanel } from './CliImportPanel'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'ConversationImport'>
 
@@ -143,6 +144,7 @@ function toDateLabel(value?: string | null): string {
  */
 export function ConversationImportScreen() {
   const { t } = useI18n()
+  const [tab, setTab] = useState<'cli' | 'conversation'>('cli')
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const { onToast } = useHostPorts()
@@ -382,8 +384,32 @@ export function ConversationImportScreen() {
   return (
     <View style={{ flex: 1 }}>
       <NavChrome>
-        <NavBar title={t('conversationImport.pageTitle')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t(tab === 'cli' ? 'cliImport.pageTitle' : 'conversationImport.pageTitle')}
+          onBack={() => navigation.goBack()}
+        />
       </NavChrome>
+      <View className="flex-row border-b border-neutral-200 px-4 dark:border-neutral-800">
+        <TouchableOpacity
+          onPress={() => setTab('cli')}
+          className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
+        >
+          <Text className={`text-xs ${tab === 'cli' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}>
+            {t('cliImport.title')}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setTab('conversation')}
+          className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
+        >
+          <Text className={`text-xs ${tab === 'conversation' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}>
+            {t('conversationImport.tab')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+      {tab === 'cli' ? (
+        <CliImportPanel />
+      ) : (
       <SharedConversationImportScreen
         t={t}
         colorScheme={resolvedTheme}
@@ -395,6 +421,7 @@ export function ConversationImportScreen() {
         onOpenConversation={onOpenConversation}
         onAnalyze={onAnalyze}
       />
+      )}
     </View>
   )
 }

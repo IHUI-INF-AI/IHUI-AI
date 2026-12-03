@@ -1566,7 +1566,12 @@
     "range7d": "7 days",
     "range1m": "1 month",
     "range1y": "1 year",
-    "rangeAll": "All"
+    "rangeAll": "All",
+    "rangeToday": "Today",
+    "range30d": "30 days",
+    "rangeCustom": "Custom",
+    "fromDate": "Start date",
+    "toDate": "End date"
   },
   "messageInput": {
     "document": "Document",
@@ -2645,7 +2650,18 @@
     "recentTitle": "Recent operation receipts",
     "statusSuccess": "Success",
     "statusFailed": "Failed",
-    "noRecent": "No operations yet"
+    "noRecent": "No operations yet",
+    "exportPackageTitle": "Data export package",
+    "exportPackageDesc": "Generate a JSON package of your account and usage data. The download link expires.",
+    "exportPackageCreate": "Create package",
+    "exportPackageLoading": "Loading last export…",
+    "exportPackageLast": "Last export",
+    "exportPackageExpires": "Expires",
+    "exportPackageDownload": "Download",
+    "exportPackageRecreate": "Regenerate",
+    "exportPackageEmpty": "No export yet",
+    "exportPackageFailed": "Failed to create export package",
+    "exportPackageSuccess": "Export package created"
   },
   "connectedAccounts": {
     "title": "Connected Accounts",
@@ -2683,7 +2699,17 @@
     "modelTitle": "Usage by model",
     "noData": "No data",
     "loadFailed": "Failed to load",
-    "retry": "Retry"
+    "retry": "Retry",
+    "creditsHeatmapTitle": "Credits usage heatmap",
+    "creditsHeatmapTabHeatmap": "Heatmap",
+    "creditsHeatmapTabSessions": "Sessions",
+    "creditsHeatmapLegendLabel": "Legend",
+    "creditsHeatmapLegendZero": "None",
+    "creditsHeatmapLegendLow": "Low",
+    "creditsHeatmapLegendMid": "Medium",
+    "creditsHeatmapLegendHigh": "High",
+    "creditsHeatmapDay": "{date}: {count} uses",
+    "creditsHeatmapSessionsEmpty": "No session details"
   },
   "chatTemplates": {
     "title": "Chat Templates",
@@ -4508,7 +4534,8 @@
     "new": {
       "submitNow": "Publish Now",
       "submitSchedule": "Schedule Publish"
-    }
+    },
+    "statsRate": "Success rate"
   },
   "spec": {
     "title": "Spec Templates",
@@ -5631,7 +5658,8 @@
     "introTitle": "Intro",
     "detailFailed": "Failed to load details",
     "fileSize": "File size",
-    "publishedAt": "Published {date}"
+    "publishedAt": "Published {date}",
+    "relatedResources": "Related resources"
   },
   "workspace": {
     "title": "Workspace",
@@ -6884,7 +6912,10 @@
     "kindAdded": "Added",
     "kindRemoved": "Removed",
     "kindModified": "Modified",
-    "kindUnchanged": "Unchanged"
+    "kindUnchanged": "Unchanged",
+    "compareFrom": "From version",
+    "compareTo": "To version",
+    "compareSameVersion": "Same version selected; choose two different versions"
   },
   "studentPage": {
     "title": "Learning Center",
@@ -7808,5 +7839,42 @@
     "channelCron": "Scheduled",
     "channelGithub": "GitHub",
     "channelApi": "API"
+  },
+  "cliImport": {
+    "title": "CLI configuration import",
+    "pageTitle": "Data import",
+    "loadFailed": "Load failed",
+    "sourceTitle": "Choose configuration source",
+    "sourceHint": "Pick the CLI tool, then upload its configuration file",
+    "fileTitle": "Configuration file",
+    "chooseFile": "Choose a file",
+    "parse": "Parse configuration",
+    "parsing": "Parsing…",
+    "parseSuccess": "Parsed {count} providers",
+    "parseFailed": "Parse failed",
+    "fileTooLarge": "File exceeds 5MB",
+    "filePickFailed": "File selection failed",
+    "previewTitle": "Parse result ({count} providers)",
+    "selectAll": "Select all",
+    "unselectAll": "Unselect all",
+    "strategyTitle": "Duplicate handling",
+    "strategy": {
+      "skip": "Skip",
+      "overwrite": "Overwrite",
+      "clone": "Clone"
+    },
+    "commit": "Import {count} selected",
+    "committing": "Importing…",
+    "commitSuccess": "Import complete: {imported} imported, {skipped} skipped, {failed} failed",
+    "commitFailed": "Import failed",
+    "historyTitle": "Import history",
+    "historyEmpty": "No import history",
+    "historyMeta": "{imported} imported · {skipped} skipped · {failed} failed · {date}",
+    "status": {
+      "success": "Success",
+      "partial": "Partial",
+      "failed": "Failed"
+    },
+    "securityHint": "API keys are encrypted server-side only and never kept on the device"
   }
 }

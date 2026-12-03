@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { rnSpacing } from '@ihui/design-tokens'
@@ -126,6 +126,9 @@ export function PlanDetailScreen({
   const [editing, setEditing] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
+  /** 对比起点/终点:undefined = 未手动选过(默认当前选中轮或最近轮);null = 实时最新 */
+  const [diffFromVersion, setDiffFromVersion] = useState<number | null | undefined>(undefined)
+  const [diffToVersion, setDiffToVersion] = useState<number | null>(null)
 
   const headerTitle = plan ? plan.title : t('planPage.title')
 
@@ -240,8 +243,23 @@ export function PlanDetailScreen({
   const viewingHistory = selectedSnap !== null
   const displaySteps: PlanStep[] = selectedSnap === null ? plan.steps : selectedSnap.steps
   const liveSnapshot = snapshotPlan(plan, (versions.at(-1)?.version ?? 0) + 1)
-  const diffFrom = selectedSnap ?? (versions.length > 0 ? (versions.at(-1) ?? null) : null)
-  const diff = diffFrom !== null ? diffPlanVersions(diffFrom, liveSnapshot) : null
+  const defaultFromVersion = selectedSnap?.version ?? versions.at(-1)?.version ?? null
+  const effectiveFromVersion = diffFromVersion === undefined ? defaultFromVersion : diffFromVersion
+  const effectiveToVersion = diffToVersion
+  const diffFromSnap =
+    effectiveFromVersion === null
+      ? liveSnapshot
+      : (versions.find((v) => v.version === effectiveFromVersion) ?? null)
+  const diffToSnap =
+    effectiveToVersion === null
+      ? liveSnapshot
+      : (versions.find((v) => v.version === effectiveToVersion) ?? null)
+  const diff =
+    diffFromSnap !== null && diffToSnap !== null
+      ? diffPlanVersions(diffFromSnap, diffToSnap)
+      : null
+  const diffSameVersion =
+    effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
 
   return (
     <View style={styles.container}>
@@ -344,7 +362,13 @@ export function PlanDetailScreen({
               accessibilityRole="button"
               accessibilityLabel={t('planPage.compare')}
               disabled={versions.length === 0}
-              onPress={() => setDiffOpen((o) => !o)}
+              onPress={() => {
+                if (!diffOpen) {
+                  setDiffFromVersion(selectedSnap?.version ?? versions.at(-1)?.version ?? null)
+                  setDiffToVersion(null)
+                }
+                setDiffOpen(!diffOpen)
+              }}
             >
               <Text style={styles.secondaryBtnText}>{t('planPage.compare')}</Text>
             </TouchableOpacity>
@@ -409,6 +433,88 @@ export function PlanDetailScreen({
           {diffOpen && diff !== null ? (
             <View style={{ gap: rnSpacing.sm }}>
               <Text style={styles.cardTitle}>{t('planPage.compareHeading')}</Text>
+              <View style={{ gap: rnSpacing['2xs'] }}>
+                <Text style={styles.fieldLabel}>{t('planPage.compareFrom')}</Text>
+                <View style={styles.chipRow}>
+                  <TouchableOpacity
+                    style={[styles.chip, effectiveFromVersion === null && styles.chipActive]}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    onPress={() => setDiffFromVersion(null)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        effectiveFromVersion === null && styles.chipTextActive,
+                      ]}
+                    >
+                      {t('planPage.latest')}
+                    </Text>
+                  </TouchableOpacity>
+                  {versions.map((v) => (
+                    <TouchableOpacity
+                      key={`from-${v.version}`}
+                      style={[styles.chip, effectiveFromVersion === v.version && styles.chipActive]}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      onPress={() => setDiffFromVersion(v.version)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          effectiveFromVersion === v.version && styles.chipTextActive,
+                        ]}
+                      >
+                        {t('planPage.roundLabel', { version: v.version })}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <View style={{ gap: rnSpacing['2xs'] }}>
+                <Text style={styles.fieldLabel}>{t('planPage.compareTo')}</Text>
+                <View style={styles.chipRow}>
+                  <TouchableOpacity
+                    style={[styles.chip, effectiveToVersion === null && styles.chipActive]}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    onPress={() => setDiffToVersion(null)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        effectiveToVersion === null && styles.chipTextActive,
+                      ]}
+                    >
+                      {t('planPage.latest')}
+                    </Text>
+                  </TouchableOpacity>
+                  {versions.map((v) => (
+                    <TouchableOpacity
+                      key={`to-${v.version}`}
+                      style={[styles.chip, effectiveToVersion === v.version && styles.chipActive]}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      onPress={() => setDiffToVersion(v.version)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          effectiveToVersion === v.version && styles.chipTextActive,
+                        ]}
+                      >
+                        {t('planPage.roundLabel', { version: v.version })}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              {diffSameVersion ? (
+                <Text style={styles.emptyDesc}>{t('planPage.compareSameVersion')}</Text>
+              ) : null}
+
               <View style={styles.diffSummaryRow}>
                 {(
                   [

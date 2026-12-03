@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -81,6 +81,7 @@ export function ResourcesScreen() {
   const [error, setError] = useState('')
 
   const [detail, setDetail] = useState<Resource | null>(null)
+  const [detailRelated, setDetailRelated] = useState<Resource[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [downloading, setDownloading] = useState(false)
@@ -174,6 +175,7 @@ export function ResourcesScreen() {
           return
         }
         setDetail(res.data?.resource ?? item)
+        setDetailRelated(res.data?.related ?? [])
       } catch (e) {
         setDetailError(toFriendlyOr(e, t('resources.detailFailed')))
       } finally {
@@ -185,6 +187,7 @@ export function ResourcesScreen() {
 
   const closeDetail = useCallback(() => {
     setDetail(null)
+    setDetailRelated([])
     setDetailError('')
   }, [])
 
@@ -357,6 +360,31 @@ export function ResourcesScreen() {
             {introduction ? introduction : t('resources.noIntro')}
           </Text>
         </View>
+
+        {detailRelated.length > 0 ? (
+          <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              {t('resources.relatedResources')}
+            </Text>
+            {detailRelated.map((related) => (
+              <TouchableOpacity
+                key={related.id}
+                onPress={() => void openDetail(related)}
+                className="mt-2 flex-row items-center justify-between rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+              >
+                <Text
+                  className="mr-3 flex-1 text-xs text-neutral-800 dark:text-neutral-200"
+                  numberOfLines={1}
+                >
+                  {related.title}
+                </Text>
+                <Text className="text-xs text-neutral-500">
+                  {t('resources.downloadCount')}: {related.downloadCount ?? 0}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
 
         {canDownload ? (
           <TouchableOpacity

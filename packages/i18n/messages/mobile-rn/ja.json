@@ -1566,7 +1566,12 @@
     "range7d": "7日間",
     "range1m": "1ヶ月",
     "range1y": "1年間",
-    "rangeAll": "すべて"
+    "rangeAll": "すべて",
+    "rangeToday": "今日",
+    "range30d": "30日間",
+    "rangeCustom": "カスタム",
+    "fromDate": "開始日",
+    "toDate": "終了日"
   },
   "messageInput": {
     "document": "ドキュメント",
@@ -2645,7 +2650,18 @@
     "recentTitle": "最近の操作記録",
     "statusSuccess": "成功",
     "statusFailed": "失敗",
-    "noRecent": "操作記録はありません"
+    "noRecent": "操作記録はありません",
+    "exportPackageTitle": "データエクスポートパッケージ",
+    "exportPackageDesc": "アカウントと利用データを含む JSON パッケージを生成します。ダウンロードリンクには有効期限があります。",
+    "exportPackageCreate": "パッケージを生成",
+    "exportPackageLoading": "前回のエクスポートを読み込み中…",
+    "exportPackageLast": "前回のエクスポート",
+    "exportPackageExpires": "有効期限",
+    "exportPackageDownload": "ダウンロード",
+    "exportPackageRecreate": "再生成",
+    "exportPackageEmpty": "エクスポート履歴なし",
+    "exportPackageFailed": "エクスポートパッケージの生成に失敗しました",
+    "exportPackageSuccess": "エクスポートパッケージを生成しました"
   },
   "connectedAccounts": {
     "title": "連携アカウント",
@@ -2683,7 +2699,17 @@
     "modelTitle": "モデル別使用量",
     "noData": "データがありません",
     "loadFailed": "読み込みに失敗しました",
-    "retry": "再試行"
+    "retry": "再試行",
+    "creditsHeatmapTitle": "クレジット消費ヒートマップ",
+    "creditsHeatmapTabHeatmap": "ヒートマップ",
+    "creditsHeatmapTabSessions": "セッション",
+    "creditsHeatmapLegendLabel": "凡例",
+    "creditsHeatmapLegendZero": "なし",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 回",
+    "creditsHeatmapSessionsEmpty": "セッション明細なし"
   },
   "chatTemplates": {
     "title": "会話テンプレート",
@@ -4508,7 +4534,8 @@
     "new": {
       "submitNow": "即時公開",
       "submitSchedule": "予約公開"
-    }
+    },
+    "statsRate": "成功率"
   },
   "spec": {
     "title": "規範テンプレート",
@@ -5631,7 +5658,8 @@
     "introTitle": "紹介",
     "detailFailed": "詳細の読み込み失敗",
     "fileSize": "ファイルサイズ",
-    "publishedAt": "公開日 {date}"
+    "publishedAt": "公開日 {date}",
+    "relatedResources": "関連リソース"
   },
   "workspace": {
     "title": "ワークスペース",
@@ -6884,7 +6912,10 @@
     "kindAdded": "追加",
     "kindRemoved": "削除",
     "kindModified": "変更",
-    "kindUnchanged": "変更なし"
+    "kindUnchanged": "変更なし",
+    "compareFrom": "比較元",
+    "compareTo": "比較先",
+    "compareSameVersion": "同じ版が選択されています。異なる版を選択してください"
   },
   "studentPage": {
     "title": "学習センター",
@@ -7808,5 +7839,42 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "API"
+  },
+  "cliImport": {
+    "title": "CLI 設定インポート",
+    "pageTitle": "データインポート",
+    "loadFailed": "読み込みに失敗しました",
+    "sourceTitle": "設定ソースを選択",
+    "sourceHint": "対応する CLI ツールを選び、設定ファイルをアップロードします",
+    "fileTitle": "設定ファイル",
+    "chooseFile": "設定ファイルを選択",
+    "parse": "設定を解析",
+    "parsing": "解析中…",
+    "parseSuccess": "解析成功：{count} 件のプロバイダー",
+    "parseFailed": "解析に失敗しました",
+    "fileTooLarge": "ファイルが 5MB を超えています",
+    "filePickFailed": "ファイルの選択に失敗しました",
+    "previewTitle": "解析結果（{count} 件のプロバイダー）",
+    "selectAll": "すべて選択",
+    "unselectAll": "すべて解除",
+    "strategyTitle": "重複設定の処理",
+    "strategy": {
+      "skip": "スキップ",
+      "overwrite": "上書き",
+      "clone": "複製"
+    },
+    "commit": "選択した {count} 件をインポート",
+    "committing": "インポート中…",
+    "commitSuccess": "インポート完了：成功 {imported}、スキップ {skipped}、失敗 {failed}",
+    "commitFailed": "インポートに失敗しました",
+    "historyTitle": "インポート履歴",
+    "historyEmpty": "インポート履歴なし",
+    "historyMeta": "成功 {imported} · スキップ {skipped} · 失敗 {failed} · {date}",
+    "status": {
+      "success": "成功",
+      "partial": "一部成功",
+      "failed": "失敗"
+    },
+    "securityHint": "API キーはサーバー側で暗号化保存され、端末には残りません"
   }
 }
