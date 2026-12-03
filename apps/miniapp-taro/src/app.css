@@ -585,6 +585,21 @@ progress {
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(0, 0, 0, 0.24);
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-canvas: #fbfaf7;
+  --color-master-surface: #ffffff;
+  --color-master-soft: #f2eee7;
+  --color-master-line: #ded8ce;
+  --color-master-ink: #2c2823;
+  --color-master-ink-muted: #6d665b;
+  --color-master-ink-subtle: #8d8579;
+  --color-master-gold: #8a6114;
+  --color-master-gold-soft: #fbf1d9;
+  --color-master-red: #a2483b;
+  --color-master-red-soft: #fbefed;
+  --color-master-green: #3f7144;
+  --color-master-green-soft: #eef5ec;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -884,6 +899,21 @@ iframe#webpack-dev-server-client-overlay {
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(0, 0, 0, 0.24);
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-canvas: #fbfaf7;
+  --color-master-surface: #ffffff;
+  --color-master-soft: #f2eee7;
+  --color-master-line: #ded8ce;
+  --color-master-ink: #2c2823;
+  --color-master-ink-muted: #6d665b;
+  --color-master-ink-subtle: #8d8579;
+  --color-master-gold: #8a6114;
+  --color-master-gold-soft: #fbf1d9;
+  --color-master-red: #a2483b;
+  --color-master-red-soft: #fbefed;
+  --color-master-green: #3f7144;
+  --color-master-green-soft: #eef5ec;
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1102,6 +1132,21 @@ iframe#webpack-dev-server-client-overlay {
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(255, 255, 255, 0.28);
+
+  /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-canvas: #1a1815;
+  --color-master-surface: #22201c;
+  --color-master-soft: #2a2723;
+  --color-master-line: #3a352e;
+  --color-master-ink: #f0eae0;
+  --color-master-ink-muted: #b3aa9c;
+  --color-master-ink-subtle: #857d70;
+  --color-master-gold: #d9a441;
+  --color-master-gold-soft: #3a2f1a;
+  --color-master-red: #e08b7d;
+  --color-master-red-soft: #3a221f;
+  --color-master-green: #86b389;
+  --color-master-green-soft: #1f2e20;
 }
 
 /* ===== 通用工具类 ===== */
