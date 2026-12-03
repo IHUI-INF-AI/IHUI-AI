@@ -877,7 +877,7 @@
         "lastSyncedAt": "Last synced",
         "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
         "credentialsConfigured": "Credential configured: {envName}",
-        "credentialsMissing": "No Agent credential; batch sync returns 503",
+        "credentialsMissing": "No agent credential; batch sync returns 503",
         "prompt": "Prompt",
         "model": "Model parameters",
         "onboarding": "Prologue & suggested questions",
@@ -1571,12 +1571,12 @@
     "developer": {
       "col智能体Id": "Agent ID",
       "智能体Create": "Add Account",
-      "智能体CreateTitle": "Add Agent Account",
-      "智能体DeleteConfirm": "Delete account \"{AgentId}\" ?",
-      "智能体EditTitle": "Edit Agent Account",
-      "智能体Export": "Export Agent Accounts",
-      "智能体SearchPlaceholder": "Search Agent ID / Account / Nickname...",
-      "智能体SectionTitle": "Agent Developer Accounts",
+      "智能体CreateTitle": "Add agent account",
+      "智能体DeleteConfirm": "Delete agent \"{agentId}\"?",
+      "智能体EditTitle": "Edit agent account",
+      "智能体Export": "Export agent accounts",
+      "智能体SearchPlaceholder": "Search agent ID / account / nickname…",
+      "智能体SectionTitle": "Agent developer accounts",
       "field智能体Id": "Agent ID *",
       "cancel": "Cancel",
       "colActions": "Actions",
@@ -10950,12 +10950,12 @@
   },
   "aiToolsPanel": {
     "agentPlatform": {
-      "title": "Agent agents",
+      "title": "Agent platform",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No synced Agent agents",
+      "empty": "No synced agents",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",
@@ -10973,7 +10973,7 @@
       "failed": "Connection failed",
       "closed": "Disconnected",
       "notConnected": "Connection is not ready yet",
-      "connectFailed": "Failed to connect to Agent",
+      "connectFailed": "Failed to connect to the agent platform",
       "upstreamFailed": "Upstream failed",
       "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
@@ -11481,7 +11481,7 @@
     "loginInBrowser": "Log in via browser",
     "loginSubtitle": "Sign in to your account",
     "loginSuccess": "Login successful",
-    "loginTitle": "Sign in to IHUI AI",
+    "loginTitle": "Welcome Back",
     "newPassword": "New Password",
     "noAccount": "Don't have an account?",
     "noHistory": "No history",
@@ -11565,12 +11565,7 @@
     "agreementNoticeTitle": "Please Agree to Continue",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
-    "sessionLoggedOutHint": "Session ended, please log in again to continue",
-    "backToHome": "Back to home",
-    "qrFallbackHint": "QR code not showing?",
-    "qrFallbackOr": "You can also sign in with phone or email above",
-    "qrFallbackReload": "Reload",
-    "qrSwitchToAccount": "Use phone or email instead"
+    "sessionLoggedOutHint": "Session ended, please log in again to continue"
   },
   "behavior": {
     "createdAt": "Recorded At",
@@ -11754,6 +11749,8 @@
     "expiryDate": "Expiry date"
   },
   "chat": {
+    "feedbackLike": "Like",
+    "feedbackDislike": "Dislike",
     "charCount": "{count} characters",
     "truncation": {
       "maxLengthNotice": "This reply was cut off at the maximum output length and is incomplete; send \"continue\" to keep generating."
@@ -12819,9 +12816,7 @@
       "wenxin": "Wenxin Yiyan",
       "xai": "xAI",
       "yi": "01.AI",
-      "zhipu": "Zhipu AI",
-      "poolPersonal": "My pool",
-      "poolOps": "Ops pool"
+      "zhipu": "Zhipu AI"
     },
     "voiceInputEmpty": "No speech detected. Please speak closer to the microphone and try again",
     "voiceInputError": "Speech recognition unavailable. Check your network or use Chrome/Edge",
@@ -13009,17 +13004,7 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "Enter a commit SHA",
     "reasoningEffortDefault": "Default",
-    "officePreviewLabel": "Preview",
-    "modelScopeLabel": "Model source",
-    "modelScopePersonal": "My pool",
-    "modelScopePlatformOps": "ZhiHui AI",
-    "modelScopePersonalHint": "Use only accounts you own — 0 platform points",
-    "modelScopeOpsHint": "ZhiHui AI: official platform channels + shared ops pool; your personal accounts stay untouched",
-    "modelScopePersonalEmpty": "No personal pool accounts available",
-    "modelScopeAutoDisabled": "Auto routing spans sources and is unavailable in My pool",
-    "modelPoolPersonal": "My pool",
-    "modelPoolOps": "ZhiHui AI",
-    "modelRouteCount": "{count} channels"
+    "officePreviewLabel": "Preview"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -16042,9 +16027,11 @@
       "submitCall": "Call",
       "subtitle": "WebRTC peer-to-peer voice communication",
       "title": "Voice Call"
-    },
+    }
+  ,
     "forge": {
-      "title": "Development Pipeline",
+      "title": "Development Pipeline"
+    ,
       "subtitle": "From goal to merge: a reviewable, measurable delivery chain",
       "deliveryRate": "Delivery rate",
       "completedCount": "Completed",
@@ -16115,9 +16102,7 @@
       "verdictApprove": "Approve",
       "verdictRevise": "Revise",
       "verdictPass": "Pass",
-      "verdictFail": "Fail"
-    }
-  },
+      "verdictFail": "Fail"}},
   "eduCourseLearnPage": {
     "backToDetail": "Back to course details",
     "loadFailed": "Failed to load",
@@ -17156,7 +17141,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "Agent",
+      "agentPlatform": "Agents",
       "agent": "Agent",
       "n8n": "n8n"
     },
@@ -20853,6 +20838,7 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "eduHistoryMgr": "History Records",
     "fontSize": "Text size",
     "upgradePlan": "Upgrade plan",
     "benefitsCenter": "Member benefits",
@@ -21094,7 +21080,6 @@
     "eduFinanceMgr": "Finance",
     "eduGradeMgr": "Grade Management",
     "eduGroup": "AI Education",
-    "eduHistoryMgr": "Education History",
     "eduHomeworkMgr": "Homework",
     "eduMealMgr": "Meal Planning",
     "eduNotes": "Notes",
@@ -21393,10 +21378,9 @@
     "assets": "Assets",
     "messagesShort": "Messages",
     "allFeatures": "All features",
-    "unknown": "Unknown",
-    "forge": "Pipeline",
-    "master": "AI Master"
-  },
+    "unknown": "Unknown"
+  ,
+    "forge": "Pipeline"},
   "news": {
     "allCategories": "All Categories",
     "backToList": "Back to news",
@@ -24684,6 +24668,7 @@
     "usageCount": "{count} uses"
   },
   "tagsview": {
+    "browser": "Browser",
     "empty": "No open pages"
   },
   "taskReceiver": {
@@ -30450,10 +30435,7 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items",
-    "emptyNoPermission": "This section is for administrators only",
-    "emptyNoPermissionHint": "Your account has no access. Sign in with an administrator account to view it.",
-    "goLogin": "Sign in"
+    "subItems": "{count} sub-items"
   },
   "pwaInstall": {
     "title": "Install to Home Screen",
@@ -32666,8 +32648,8 @@
     "approvalAllowed": "Allowed",
     "approvalDenied": "Denied"
   },
-  "sourceApp": "手机",
-  "sourceMiniApp": "小程序",
+  "sourceApp": "Mobile",
+  "sourceMiniApp": "Mini Program",
   "hub": {
     "title": "Personal Hub",
     "subtitle": "Say one line. I turn it into something you can see.",
@@ -32675,109 +32657,77 @@
     "submit": "Hand to hub",
     "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
     "sync": "Sync",
+    "syncing": "Syncing…",
+    "submitting": "Submitting…",
     "loading": "Loading…",
-    "emptyTitle": "No work items yet.",
-    "emptyBody": "Say something above and one will appear here.",
-    "staleWarning": "Refresh failed; showing the previous reading: {message}",
-    "readFailed": "Could not read: {message}",
-    "actionFailed": "Not sent: {message}",
     "noted": "Noted and archived",
     "deferred": "Parked; still in your list",
     "created": "Ticket created; workers dispatched: {count}",
     "duplicate": "Already submitted in this turn; no duplicate ticket",
     "notAccepted": "Not accepted ({disposition})",
+    "cloudUnavailable": "Cloud machines are not connected yet; saved as a pending item",
+    "actionFailed": "Not sent: {message}",
+    "staleWarning": "Refresh failed; showing the previous reading: {message}",
+    "authFailed": "Your session has expired. Please sign in again.",
+    "readFailed": "Could not read: {message}",
+    "emptyTitle": "No work items yet.",
+    "emptyBody": "Say something above and one will appear here.",
+    "unread": "Unread",
     "markRead": "Mark read",
-    "cloudUnavailable": "Cloud machine is not connected yet",
-    "groupNeedsPerson": "Needs a person",
-    "groupWorking": "Working",
-    "groupIdle": "Idle",
-    "groupEnded": "Ended",
-    "syncing": "Syncing…",
-    "submitting": "Submitting…",
-    "authFailed": "Session expired. Please sign in again.",
-    "unread": "Unread"
-  },
-  "aiAssist": {
-    "cause": {
-      "loginOauthDenied": "Sign-in permission was denied",
-      "loginCallbackFailed": "Sign-in callback failed",
-      "paymentFailed": "Payment failed",
-      "paymentCancelled": "Payment was cancelled",
-      "searchServiceError": "Search service is temporarily unavailable",
-      "searchEmpty": "No matching results found",
-      "uploadFailed": "File upload failed",
-      "listServiceError": "Unable to load the list",
-      "genericUnknown": "Cause not identified yet"
-    },
-    "step": {
-      "relogin": "Sign in to your account again",
-      "checkCookie": "Check that browser cookies are enabled",
-      "checkNetwork": "Check your network connection and try again",
-      "contactSupport": "Contact support for help",
-      "retry": "Try again later",
-      "checkPayment": "Check the payment status or switch payment method",
-      "viewOrders": "Check your order in the order center",
-      "repurchase": "Place the order again",
-      "shortenQuery": "Shorten the keywords and search again",
-      "browse": "Browse the recommendations first",
-      "checkFileSize": "Check whether the file exceeds the size limit"
-    },
-    "handoffPrompt": "I ran into a problem while using {channel}. Error code: {errorCode}. Time: {time}. Original message: {errorText}. Please help me find the cause and the next step.",
-    "assistSent": "Sent to the AI assistant",
-    "assistDrafted": "Saved as a draft — it sends automatically after sign-in",
-    "assistAction": "Ask the AI assistant",
-    "diagnosisTitle": "Issue diagnosis",
-    "diagnosisAnonymousHint": "Sign in to view the full diagnosis and continue the conversation",
-    "diagnosisLoginAction": "Sign in",
-    "diagnosisLoading": "Diagnosing the issue…",
-    "diagnosisFailed": "The diagnosis did not complete",
-    "diagnosisRetry": "Run the diagnosis again",
-    "diagnosisSourceAi": "Analyzed by AI",
-    "diagnosisRulesNote": "Inferred from known rules",
-    "diagnosisCauseLabel": "Likely cause",
-    "diagnosisStepsLabel": "Suggested steps"
-  },
-  "plazaMarket": {
-    "title": "AI Demand Plaza",
-    "subtitle": "Publish a demand, connect with developers, and turn ideas into reality",
-    "publish": "Publish a demand",
-    "circles": "Circles",
-    "asks": "Q&A",
-    "searchPlaceholder": "Search demand title or description",
-    "search": "Search",
-    "statusWaiting": "Waiting",
-    "statusDeveloping": "In development",
-    "statusCompleted": "Completed",
-    "statusMine": "My tasks",
-    "empty": "No demands yet",
-    "emptyMine": "You haven't published any demand",
-    "loadFailed": "Failed to load. Please try again later.",
-    "retry": "Retry",
-    "loadMore": "Load more",
-    "noMore": "No more",
-    "budget": "Budget",
-    "cycle": "Cycle",
-    "track": "Track",
-    "author": "Publisher",
-    "contact": "Contact",
-    "statusLabel": "Status",
-    "closingTime": "Deadline",
-    "viewDetail": "View details",
-    "anonymous": "Anonymous",
-    "loginRequired": "Sign in to view your tasks",
-    "login": "Sign in",
-    "unitDay": "day(s)",
-    "unitWeek": "week(s)",
-    "unitMonth": "month(s)",
-    "unitYear": "year(s)",
-    "detailTitle": "Demand details",
-    "detailNotFound": "This demand does not exist or has been taken down",
-    "backToList": "Back to demand plaza",
-    "chat": "Chat",
-    "trackAll": "All",
-    "trackTech": "Tech",
-    "trackDesign": "Design",
-    "trackMarket": "Marketing",
-    "trackOperation": "Operations"
+    "groupNeedsPerson": "Needs you",
+    "groupWorking": "In progress",
+    "groupIdle": "Parked",
+    "groupEnded": "Archived",
+    "channelWeb": "Web",
+    "channelMobile": "Mobile",
+    "channelDesktop": "Desktop",
+    "channelIm": "IM",
+    "channelCron": "Scheduled",
+    "channelGithub": "GitHub",
+    "channelApi": "API"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "Let AI check"
+  ,
+    "assistSent": "Handed to AI",
+    "assistDrafted": "Drafted into chat",
+    "diagnosisTitle": "AI diagnosis",
+    "diagnosisLoading": "Analyzing the cause…",
+    "diagnosisRetry": "Retry",
+    "actionConfirmTitle": "Confirm action",
+    "actionConfirmDesc": "The AI suggests running this step directly. It takes effect as soon as you confirm; use \"Hand to AI\" first if you'd rather just understand it.",
+    "actionConfirmOk": "Run now",
+    "actionCancel": "Cancel",
+    "diagnosisFailed": "Diagnosis is temporarily unavailable, please try again later",
+    "diagnosisAnonymousHint": "Sign in to automatically analyze the cause and continue; or hand it to AI now",
+    "diagnosisLoginAction": "Sign in",
+    "diagnosisSourceAi": "AI analysis",
+    "diagnosisRulesNote": "Rule-based",
+    "diagnosisCauseLabel": "Likely cause",
+    "diagnosisStepsLabel": "Next steps",
+    "handoffPrompt": "I ran into an issue in IHUI AI, please help me troubleshoot: channel {channel}, error code {errorCode}, occurred at {time}, error message {errorText}",
+    "cause": {
+      "loginOauthDenied": "Third-party sign-in was cancelled or denied"
+    ,
+      "loginCallbackFailed": "The sign-in callback didn't complete, usually a network or cookie issue",
+      "paymentFailed": "The payment didn't complete, possibly a payment channel or network issue",
+      "paymentCancelled": "You cancelled the payment at the payment channel",
+      "searchServiceError": "Search service is temporarily unavailable",
+      "searchEmpty": "No matching results; try different keywords",
+      "uploadFailed": "The upload failed, possibly a size limit or network interruption",
+      "listServiceError": "The list failed to load, possibly a temporary service hiccup",
+      "genericUnknown": "An unexpected problem occurred"},
+    "step": {
+      "relogin": "Sign in again"
+    ,
+      "checkCookie": "Make sure cookies are allowed",
+      "checkNetwork": "Check your network connection and retry",
+      "contactSupport": "If it persists, contact support",
+      "retry": "Retry in a moment",
+      "checkPayment": "Check the payment status at the channel",
+      "viewOrders": "View my orders",
+      "repurchase": "Start the payment again",
+      "shortenQuery": "Shorten or simplify your keywords",
+      "browse": "Browse recommended content",
+      "checkFileSize": "Check whether the file exceeds the size limit"}}}
