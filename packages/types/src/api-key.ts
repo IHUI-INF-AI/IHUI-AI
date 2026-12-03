@@ -100,7 +100,7 @@ export const API_KEY_PERMISSIONS = [
   // ===== Workflows 类 =====
   /** 工作流定义查询:GET /v1/workflows/:id */
   'workflows:read',
-  /** 工作流实例执行:POST /v1/workflows/instances, POST /v1/workflows/agent/run */
+  /** 工作流实例执行:POST /v1/workflows/instances, POST /v1/workflows/coze/run */
   'workflows:write',
   // ===== Stats 类 =====
   /** 使用量统计:GET /v1/usage, GET /v1/usage/:vendor */
@@ -172,7 +172,7 @@ export const API_KEY_PERMISSIONS = [
   'im:send',
   /** 内容发布到第三方社媒(平台运营面) */
   'publish:operate',
-  /** 以 Key 归属人的自有账号提交发布任务(不暴露账号凭据) */
+  /** 提交第三方发布任务(占用账号池与平台配额,第三方可用) */
   'publish:submit',
   /** 自身账单/额度/用量读取:GET /v1/usage, GET /v1/billing/* */
   'billing:read',
@@ -401,8 +401,19 @@ export interface V1ChatCompletionResponse {
   model: string
   choices: Array<{
     index: number
-    message: { role: 'assistant'; content: string }
-    finish_reason: 'stop' | 'length'
+    message: {
+      role: 'assistant'
+      content: string
+      /** Trae 通道经网关侧工具协议透出的推理内容 */
+      reasoning_content?: string
+      /** OpenAI function-calling 回环:上游真实返回的工具调用 */
+      tool_calls?: Array<{
+        id: string
+        type: 'function'
+        function: { name: string; arguments: string }
+      }>
+    }
+    finish_reason: 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'function_call'
   }>
   usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
 }

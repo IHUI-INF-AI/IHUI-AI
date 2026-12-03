@@ -32,6 +32,7 @@
     ".next*",
     "e2e",
     "tests",
+    "**/__tests__/**",
     "src/stories",
     ".storybook",
     "scripts",

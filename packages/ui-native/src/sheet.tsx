@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Modal, PanResponder, Pressable, useWindowDimensions, View } from 'react-native'
+import { Animated, Modal, PanResponder, Pressable, useWindowDimensions, View } from './rn'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import {
   SHEET_ANIM_DURATION_MS,

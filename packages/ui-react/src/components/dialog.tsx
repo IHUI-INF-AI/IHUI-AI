@@ -42,7 +42,7 @@ const DialogTrigger = ({
 const DialogClose = DialogPrimitive.Close
 
 const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
+  HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** 隐藏右上角内置 Close 按钮(2026-08-01 立)
      *  用于 LoginDialog 等场景:外部用 AuthShell 自管关闭按钮,

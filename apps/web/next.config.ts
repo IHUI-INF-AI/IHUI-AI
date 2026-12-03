@@ -293,6 +293,17 @@ const nextConfig: NextConfig = {
     // 2026-08-04 22:45 修正:限制 webpack 编译并行度,降低峰值内存。
     // SWC 大分配(15GB) + V8 堆组合在满并行时触发提交量上限,限 4 核压缩峰值。
     // 2026-08-28 内存排障:进一步降低并行度,尝试完成构建
+    // 2026-12-03 实测过 cpus:4(Turbopack 腿):编译 59s、类型检查 22.7s、静态生成
+    // 17.0s(4 worker,比 1 worker 的 25.1s 快 8s)、整轮 185s —— 一次成功。
+    // 但紧接着复跑就在 `Failed to collect page data for /apple/callback` 崩掉:
+    // 4 个 worker 同时 import 整张应用模块图,而本机页面文件此刻仍停在 D 盘的 8GB
+    // (32GB 的注册表配置要重启才生效),提交量实测已到 54.1GB / 上限 71.8GB。
+    // 这是内存压力下的偶发失败,不是确定性错误 —— 偶发失败对 CI/部署的伤害远大于
+    // 省下的 8 秒,故回退到 1。
+    // 结论(待重启后重评):若 `C:\pagefile.sys 32768MB` 生效、提交上限抬到 ≈96GB,
+    // 可再试 cpus:2(不要直接跳 4);试完必须连跑两次构建都绿才算数,只绿一次是假绿。
+    // 另:staticGenerationMaxConcurrency 无法单独提速,getNumberOfWorkers 用 cpus 当总闸。
+    // 若将来回退 `--webpack`,必须同步保持 1,否则重演 0xC0000409 提交量崩溃。
     cpus: 1,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,

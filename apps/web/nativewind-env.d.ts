@@ -2,20 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * web 侧也要认得 `className`(2026-10-31)。
- *
- * 成因:`app/(pilot)/shared-pilot/page.tsx` 经 `@ihui/rn-app/pilot` 把共享 RN 屏渲染到 web
- * (react-native-web 试点),于是 `packages/ui-native` 的源码进入 **web 的 tsc 程序**;
- * 而那些组件用 nativewind 的 `className` 书写 —— 该 prop 由 `nativewind/types` 的模块增强提供,
- * web 程序此前没加载它 ⇒ `next build` 在 `vip-badge.tsx` 等文件上报 TS2769
- * (`Property 'className' does not exist on type 'TextProps'`),整轮构建失败。
- *
- * 这与 RN 端 `apps/mobile-rn/nativewind-env.d.ts` 是同一件事、同一份来源:两端各自把自己的
- * 类型程序接上 nativewind 的增强,不复制任何映射表。只影响类型,运行期仍走 react-native-web。
- */
-// 2026-11-01 部署实测:普通 `import 'nativewind/types'` 类型层能生效,但它让本文件成为
-// **模块**,且 side-effect 导入会让打包器尝试解析该子路径(只有 types.d.ts)⇒ module-not-found。
-// `.d.ts` 里改用三斜杠 **注释指令**:类型图照样加载增强,打包器完全看不见它。
-/// <reference types="nativewind/types" />
+// 2026-12-03 结论(踩坑记录,勿再重复试):
+// ui-native 的 className 在 web 的 tsc 程序里报 TS2769,根因是 RN 0.86 把类型拆成
+// Libraries 各模块,ViewProps 原定义在 Libraries/Components/View/ViewPropTypes.d.ts,
+// 而 NativeWind 4.2.7 的 react-native-css-interop/types.d.ts 仍按旧结构写
+// `declare module "react-native"` —— module augmentation 只能增强**被解析到的那个模块文件**,
+// 打不到 re-export 出来的符号,所以 className 一直缺失。
+//
+// 已实测无效的四种写法(禁止再试):
+//   ① /// <reference types="nativewind/types" />      —— TS 的 types 指令只认包名,不认子路径
+//   ② /// <reference types="react-native-css-interop/types" /> —— pnpm 的 .pnpm 层兄弟依赖不可见
+//   ③ declare module 'react-native' + 手写 className   —— 打不到 re-export 符号
+//   ④ declare module 'react-native/Libraries/Components/View/ViewPropTypes'
+//      + tsconfig files 显式加载                   —— pnpm symlink 下 TS 解析不到该 deep 模块名
+//
+// 可行方向(未实施,属独立议题):给 ui-native 每个组件自定义 Props 显式声明 className?,
+// 或让 web 端 tsc 不检查 ui-native 源文件。二者都超出"减 CPU 占用"任务范围,先记在这里。
+export {}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

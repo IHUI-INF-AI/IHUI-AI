@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { forwardRef, useState } from 'react'
-import { Pressable } from 'react-native'
+import { Pressable, type View } from './rn'
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
 
 /**
@@ -38,28 +38,29 @@ type TappableProps = Omit<PressableProps, 'style'> & {
  * 所以 pressed 态只能由组件内部持有,把 style 以**数组**形态交给原生 Pressable(数组是本仓
  * RN 侧的主流写法,interop 对它逐元素合并,值保留)。
  */
-export const Tappable = forwardRef<React.ComponentRef<typeof Pressable>, TappableProps>(
-  function Tappable({ style, pressedStyle, onPressIn, onPressOut, ...rest }, ref) {
-    const [pressed, setPressed] = useState(false)
-    return (
-      <Pressable
-        {...rest}
-        ref={ref}
-        onPressIn={(e) => {
-          setPressed(true)
-          onPressIn?.(e)
-        }}
-        onPressOut={(e) => {
-          setPressed(false)
-          onPressOut?.(e)
-        }}
-        style={
-          pressedStyle
-            ? [style, pressed && pressedStyle]
-            : [style, pressed && { opacity: PRESSED_OPACITY }]
-        }
-      />
-    )
-  },
-)
+export const Tappable = forwardRef<View, TappableProps>(function Tappable(
+  { style, pressedStyle, onPressIn, onPressOut, ...rest },
+  ref,
+) {
+  const [pressed, setPressed] = useState(false)
+  return (
+    <Pressable
+      {...rest}
+      ref={ref}
+      onPressIn={(e) => {
+        setPressed(true)
+        onPressIn?.(e)
+      }}
+      onPressOut={(e) => {
+        setPressed(false)
+        onPressOut?.(e)
+      }}
+      style={
+        pressedStyle
+          ? [style, pressed && pressedStyle]
+          : [style, pressed && { opacity: PRESSED_OPACITY }]
+      }
+    />
+  )
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
