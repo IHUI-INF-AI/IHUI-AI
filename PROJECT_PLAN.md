@@ -5,7 +5,6 @@
 -->
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 ## 任务
-- [x] O3 （完成@2026-12-03/李总-主会话）Forge 研发流水线三件套：新增每 Bot 独立工作区、常驻团队会话、六阶段研发流水线（计划→设计→实现→测试→审查→合并），闸门 fail-closed、打回上限与交付率指标；API `/api/forge`、`/api/agent-teams`、`/api/agent-workspaces` 与 Web `/forge` 页面；平台独占：本轮仅 Web 增页面与导航，桌面/移动端复用同一 API 契约，不增平行端实现。依据：对标 Qoder QBot+Forge，零成本复用单机沙箱多工作区（不建 VM、不引 Docker）。验证：8 条能力测试 + 120 条回归全绿，ruff/mypy 通过；Web 页面定向 tsc 通过，真实 HTTP 与真实浏览器全流程验收通过。
 - [ ] O37 （进行中@2026-12-03/Qoder-主会话）（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-0）失败页页内 AI 诊断:新增匿名诊断端点(错误码+渠道+时间→原因与下一步),已登录自动发起、未登录登录后续接;验收:五语文案 + 失败页单测 + 真实回调复现
 - [ ] O38 （进行中@2026-12-03/Qoder-主会话）（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-1）全站空态/错误态 AI 接力:登录、上传、支付、搜索、列表空态逐页接入「交给 AI」,统一 aiAssist 组件与上下文契约(错误原文/渠道/时间);验收:逐页截图 + 组件单测
 - [ ] O39 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-2）后端能力 tool 化盘点:按「智能体怎么调用」清单化,暴露为 tool/API 并可被 agent 编排;验收:能力清单 + 至少 3 个 tool 契约与调用样例
@@ -18,7 +17,6 @@
 - [x] RP-28 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-19~RP-28(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [ ] （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-5） R8 真实 Browser Hub 会话回归：真实登录态下收起/展开、收起态关闭重开，并在新生产安装包与线上 web 上复验；复验入口：`scripts/guardian-runner.mjs`，回归目标：`apps/ai-service/app/services/browser_hub.py`
-- [x] ✅(2026-12-04/自治) O91 文档: 生成 2026-12-04 自治环全链路读数日报 docs/engineering/autonomy/2026-12-04.md:第一步立即 write_file 写入四节骨架(守护者/主线/派发/未通过项,读数先写待读);随后最多读三处绝对路径 D:\IHUI-AI\.ihui-agent\state\guardian-pacemaker.heartbeat.json、D:\IHUI-AI\.ihui-agent\state\mainline-sync.heartbeat.json、D:\IHUI-AI\.ihui-agent\state\auto-evolve-ledger.jsonl 末5条;再用 edit_file 把读数填进四节;禁止读 C:\Users\... 或 ~/.ihui-agent,禁止读 immutable-guard,禁止 list_dir;验收:文件存在、四节带 ts/mtime、不碰业务代码。
 - [ ] O22 ITCP 导出面纳入 Python 工具：`scripts/itcp-export.mjs` 扫描面现只覆盖 `apps/cli/src/tools/*`，`protocol/itcp-registry.json` 127 枚全来自 TS 面，`apps/ai-service/app/tools/` 的 46 个工具 0 契约；等 46 条 permission 档逐条读实现定完再落，凭名字猜档会造"声明与实现不符"的假绿。
 - [ ] O23 按 effectScope 分级审批：现 `requiresApproval=true` 仅 3 枚、`alwaysAsk` 仅 2 枚，`effectScope=workspace` 的 33 枚写档没有分级；等 O 族上一条的契约数据落地后按数据改判，不按目录猜。
 - [ ] O24 `GET /api/tools` 与 ITCP 导出物对齐：两面字段不同源（前者读路由表、后者读 `protocol/itcp-registry.json`）；等前两条定档后一次对齐，避免对两遍。
