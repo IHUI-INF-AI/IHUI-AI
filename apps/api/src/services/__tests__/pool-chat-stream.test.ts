@@ -232,6 +232,48 @@ describe('streamPoolChat', () => {
     expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
   })
 
+  it('计费分账:本人号池轮次 0,运营池轮次按真实 usage', async () => {
+    hoisted.forwardResults = [
+      {
+        ok: true,
+        response: new Response(''),
+        channel: { providerCode: 'workbuddy' },
+        accountOwnerUserId: 'u-1',
+      },
+    ]
+    hoisted.pipeLines = [['data: {"choices":[{"delta":{"content":"自己的号"}}]}\n\n']]
+    const own = vi.fn()
+    await streamPoolChat(request, makeReply().reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      onComplete: own,
+    })
+    expect(own.mock.calls[0]?.[0]).toMatchObject({
+      billablePromptTokens: 0,
+      billableCompletionTokens: 0,
+    })
+
+    hoisted.forwardResults = [
+      {
+        ok: true,
+        response: new Response(''),
+        channel: { providerCode: 'workbuddy' },
+        accountOwnerUserId: null,
+      },
+    ]
+    hoisted.pipeLines = [['data: {"choices":[{"delta":{"content":"运营的号"}}]}\n\n']]
+    const ops = vi.fn()
+    await streamPoolChat(request, makeReply().reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      onComplete: ops,
+    })
+    expect(ops.mock.calls[0]?.[0]).toMatchObject({
+      billablePromptTokens: 1,
+      billableCompletionTokens: 1,
+    })
+  })
+
   it('工具轮达上限:已流出正文仍落库,但不补 [DONE]', async () => {
     hoisted.forwardResults = Array.from({ length: 4 }, () => ({
       ok: true,

@@ -5,6 +5,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { repairMessages } from '@ihui/types'
+import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { checkAuth } from '../plugins/auth.js'
 import { error, success } from '../utils/response.js'
 import { config } from '../config/index.js'
@@ -16,6 +17,12 @@ import { loadRepoWikiContext } from '../services/repo-wiki-context.js'
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
+import {
+  ensureLlmPointsBalance,
+  readMaxCompletionTokens,
+  settleLlmPointsUsage,
+} from '../services/ai-points-billing.js'
 
 /**
  * P1-6 断点续传(2026-09-13 立,PROJECT_PLAN.md 2549 行)
@@ -168,13 +175,13 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, '对话不存在或无权限'))
       }
 
-      reply.hijack()
-      writeSseHeaders(request, reply)
-      const raw = reply.raw
-
-      // 已落库 → 推理已完成,直接回 resumed(completed) 事件,不再调用 LLM
+      // 已落库 → 推理已完成,直接回 resumed(completed) 事件,不再调用 LLM。
+      // 这一步必须在号池预检/积分冻结之前:否则一次"续接已完成消息"会白冻一笔积分。
       const existing = await findMessageById(messageId)
       if (existing && existing.conversationId === conversationId) {
+        reply.hijack()
+        writeSseHeaders(request, reply)
+        const raw = reply.raw
         raw.write(
           `data: ${JSON.stringify({
             resume: {
@@ -188,6 +195,63 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         raw.end()
         return
       }
+
+      // 2026-12-03:号池的准入与容量必须在 hijack 之前判。此前 409/无容量都只能在
+      // SSE 里补错误码,HTTP 状态恒 200;现在先说标准状态码,再开流。
+      let resumePoolBillingReferenceId: string | undefined
+      let resumePoolBillingPrechecked = false
+      let resumePoolBillingSettled = false
+      if (channel === 'pool') {
+        const poolUserId = request.userId
+        if (!poolUserId || !model || !(await isPoolChatModel(poolUserId, model))) {
+          return reply
+            .status(409)
+            .send(
+              error(
+                409,
+                '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
+                'POOL_MODEL_UNAVAILABLE',
+              ),
+            )
+        }
+        const probe = await probeAccountPoolCapacity(
+          {
+            model,
+            messages: messages as Array<{ role: string; content?: unknown }>,
+            stream: true,
+            userId: poolUserId,
+          },
+          model,
+        )
+        if (!probe.hasCapacity) {
+          return reply
+            .status(503)
+            .send(
+              error(
+                503,
+                '号池当前没有可调度的账号(可能全部冷却或已达并发上限),请稍后重试或切换平台模型',
+                'POOL_NO_CAPACITY',
+              ),
+            )
+        }
+        resumePoolBillingReferenceId = `${conversationId}:${messageId}`
+        if (probe.billable) {
+          const ok = await ensureLlmPointsBalance(
+            request,
+            reply,
+            model,
+            Math.floor(estimateMessagesTokens(messages)),
+            readMaxCompletionTokens({ max_tokens: maxTokens }),
+            { source: 'pool_chat', referenceId: resumePoolBillingReferenceId },
+          )
+          if (!ok) return
+          resumePoolBillingPrechecked = true
+        }
+      }
+
+      reply.hijack()
+      writeSseHeaders(request, reply)
+      const raw = reply.raw
 
       const { repaired: finalMessages } = repairMessages(messages, { keepTrailingUser: false })
       const prefix = finalMessages[finalMessages.length - 1]
@@ -217,7 +281,11 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         // 号池没有服务端队列,续接语义 = 把已生成前缀作为末条 assistant 重新生成后续。
         if (channel === 'pool') {
           const userId = request.userId
-          if (!userId || !model || !(await isPoolChatModel(userId, model))) {
+          if (
+            !userId ||
+            !model ||
+            !(await isPoolChatModel(userId, model))
+          ) {
             raw.write(
               `data: ${JSON.stringify({
                 error: '这个模型不在你当前可用的号池清单里,请刷新模型列表或切换平台模型',
@@ -257,6 +325,28 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
               })
+              if (
+                resumePoolBillingReferenceId &&
+                !resumePoolBillingSettled &&
+                (resumePoolBillingPrechecked ||
+                  result.billablePromptTokens + result.billableCompletionTokens > 0)
+              ) {
+                resumePoolBillingSettled = true
+                try {
+                  await settleLlmPointsUsage({
+                    userId,
+                    modelId: model,
+                    promptTokens: result.billablePromptTokens,
+                    completionTokens: result.billableCompletionTokens,
+                    source: 'pool_chat',
+                    description: `pool resume ${model}`,
+                    referenceId: resumePoolBillingReferenceId,
+                    costRecordedByCaller: true,
+                  })
+                } catch (e) {
+                  request.log.error(e, '[pool-chat] 续接积分结算失败(不阻塞已生成的回答)')
+                }
+              }
             },
           })
           return

@@ -2391,6 +2391,11 @@ export interface UserPoolModelItem {
    * 前端直接展示该值(1x / 3x / 30x),不再做展示小数映射。
    */
   pointsMultiplier?: number
+  /** 上下文窗口(tokens);预置行取 ai_model_config_models.context_length,上游补缺行无登记值则缺省 */
+  contextLength?: number
+  /** 真实单价(元/百万 token);预置行由分/千 token 换算,上游补缺行无登记价则缺省 */
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
   /**
    * 用途分类与代次档位(2026-11-20 立,ai-service /internal/model-catalog/classify 下发):
    * 选择器据此把旧代号池模型收进「历史模型」折叠区,与平台目录(/llm/models)同口径。
@@ -2654,6 +2659,9 @@ export async function listUserPoolModels(
       modelId: aiModelConfigModels.modelId,
       displayName: aiModelConfigModels.displayName,
       pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      contextLength: aiModelConfigModels.contextLength,
+      inputPricePer1k: aiModelConfigModels.inputPricePer1k,
+      outputPricePer1k: aiModelConfigModels.outputPricePer1k,
     })
     .from(aiModelConfigModels)
     .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -2668,15 +2676,36 @@ export async function listUserPoolModels(
 
   const presetByProvider = new Map<
     string,
-    Array<{ id: string; name: string; pointsMultiplier: string }>
+    Array<{
+      id: string
+      name: string
+      pointsMultiplier: string
+      contextLength?: number
+      inputPricePerMillion?: number
+      outputPricePerMillion?: number
+    }>
   >()
   for (const row of presetRows) {
     if (!row.modelId) continue
     const list = presetByProvider.get(row.providerCode) ?? []
+    const pricePerMillion = (per1k: number | null): number | undefined => {
+      // DB 是「分/千 token」,前端口径是「元/百万 token」:1 元 = 100 分,1 百万 = 1000 千。
+      if (typeof per1k !== 'number' || !Number.isFinite(per1k) || per1k < 0) return undefined
+      return per1k * 10
+    }
     list.push({
       id: row.modelId,
       name: row.displayName || row.modelId,
       pointsMultiplier: row.pointsMultiplier,
+      ...(typeof row.contextLength === 'number' && row.contextLength > 0
+        ? { contextLength: row.contextLength }
+        : {}),
+      ...(pricePerMillion(row.inputPricePer1k) !== undefined
+        ? { inputPricePerMillion: pricePerMillion(row.inputPricePer1k) }
+        : {}),
+      ...(pricePerMillion(row.outputPricePer1k) !== undefined
+        ? { outputPricePerMillion: pricePerMillion(row.outputPricePer1k) }
+        : {}),
     })
     presetByProvider.set(row.providerCode, list)
   }
@@ -2745,6 +2774,13 @@ export async function listUserPoolModels(
           preset.id,
           parsePointsMultiplierOverride(preset.pointsMultiplier),
         ),
+        ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
+        ...(preset.inputPricePerMillion !== undefined
+          ? { inputPricePerMillion: preset.inputPricePerMillion }
+          : {}),
+        ...(preset.outputPricePerMillion !== undefined
+          ? { outputPricePerMillion: preset.outputPricePerMillion }
+          : {}),
       })
     }
     for (const upstreamId of info.ids) {

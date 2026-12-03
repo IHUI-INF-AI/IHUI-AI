@@ -14,7 +14,9 @@
  * 的 RBAC 执行,不在 API 层另开白名单)→ 把结果作为一条 user 反馈喂回上游继续生成。
  * 这样客户端只剩一条 `streamChat`,不需要知道当前是哪个通道,也不需要自己执行工具。
  *
- * 计费口径与旧号池 WS 腿保持一致(本轮不新增平台积分扣减);平台腿的预算/积分逻辑完全不变。
+ * 计费口径(2026-12-03 接平台同一套积分):本人号池 = 自有账号,0 平台积分;
+ * 运营池/他人共享号按平台价结算。路由在 hijack 前按真实选号归属做容量与余额预检,
+ * 本文件按「非本人账号轮次」的 usage 分账,onComplete 交路由结算。
  */
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { config } from '../config/index.js'
@@ -72,6 +74,9 @@ export interface PoolChatResult {
   completionTokens: number
   totalTokens: number
   providerCode?: string
+  /** 计费分账(2026-12-03):非本人账号轮次的 prompt/completion,0 = 本人号池免费 */
+  billablePromptTokens: number
+  billableCompletionTokens: number
 }
 
 interface ToolCatalogEntry {
@@ -308,6 +313,9 @@ export async function streamPoolChat(
   let promptTokens = 0
   let completionTokens = 0
   let totalTokens = 0
+  /** 计费分账:仅累计运营池/他人共享号轮次,本人号池轮次不计 */
+  let billablePromptTokens = 0
+  let billableCompletionTokens = 0
   let providerCode: string | undefined
   let lastRoundText = ''
   const allToolCalls: PoolChatToolCall[] = []
@@ -322,6 +330,8 @@ export async function streamPoolChat(
         completionTokens,
         totalTokens,
         providerCode,
+        billablePromptTokens,
+        billableCompletionTokens,
       })
     } catch (e) {
       request.log.error(e, '[pool-chat] 助手消息落库失败(不阻塞已生成的流)')
@@ -416,6 +426,11 @@ export async function streamPoolChat(
       promptTokens += stats.promptTokens
       completionTokens += stats.completionTokens
       totalTokens += stats.totalTokens
+      // 本人号池 = 自有账号,0 平台积分;运营池/他人共享号按平台价结算。
+      if (result.accountOwnerUserId !== request.userId) {
+        billablePromptTokens += stats.promptTokens
+        billableCompletionTokens += stats.completionTokens
+      }
       lastRoundText = stats.responseText.trim()
 
       if (stats.streamError && stats.writtenFrames === 0) {

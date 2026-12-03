@@ -91,9 +91,16 @@ function mapPoolModel(
     name: item.name,
     provider: item.provider,
     channel: 'pool',
-    // 号池模型不按 token 计价展示,但选择器行结构要求这两个基础字段存在。
-    context_length: 0,
+    // 2026-12-03:号池登记行已有 context_length 和真实价;上游补缺行没有登记值时
+    // 才回落 0/缺省,前端据 undefined 不显示价格,不再把全表当"免费/无窗口"。
+    context_length: item.contextLength ?? 0,
     input_price: 0,
+    ...(item.inputPricePerMillion !== undefined
+      ? { inputPricePerMillion: item.inputPricePerMillion }
+      : {}),
+    ...(item.outputPricePerMillion !== undefined
+      ? { outputPricePerMillion: item.outputPricePerMillion }
+      : {}),
     ...(item.pointsMultiplier !== undefined ? { points_multiplier: item.pointsMultiplier } : {}),
     ...(item.category ? { category: item.category } : {}),
     ...(item.modelTier ? { model_tier: item.modelTier } : {}),

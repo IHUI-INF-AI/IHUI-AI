@@ -113,6 +113,9 @@ describe('GET /api/chat/models', () => {
         verified: true,
         verifiedAt: 200,
         pointsMultiplier: 1,
+        contextLength: 128000,
+        inputPricePerMillion: 3.5,
+        outputPricePerMillion: 7,
         category: 'chat',
         modelTier: 'latest',
       },
@@ -141,6 +144,9 @@ describe('GET /api/chat/models', () => {
     expect(hoisted.poolOpts).toEqual({ includeOpsPool: true })
     expect(body.data.models[1]?.channel).toBe('pool')
     expect(body.data.models[1]?.account_count).toBe(1)
+    expect(body.data.models[1]?.context_length).toBe(128000)
+    expect(body.data.models[1]?.inputPricePerMillion).toBe(3.5)
+    expect(body.data.models[1]?.outputPricePerMillion).toBe(7)
     expect(body.data.models[1]?.health_status).toBe('healthy')
   })
 

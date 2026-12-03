@@ -166,7 +166,7 @@ import {
   cliResolveFollowUpMode,
 } from './queue-ops.js';
 import type { FollowUpMode } from '@ihui/shared/chat/queue-interactions';
-import { fetchModels, getModelContextCapacity, type LlmModel } from '@ihui/api-client';
+import { fetchChatModels, getModelContextCapacity, type LlmModel } from '@ihui/api-client';
 // D44 服务端会话分叉:参数解析 / 分叉点判定 / 编排 / 失败文案全在 src/commands/branch-ops.ts,
 // 本处只做宿主(与 queue-ops 同一形态 —— 端内不写第二套判据,不自行拼 fetch)。
 import {
@@ -213,6 +213,7 @@ const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
   input_price: 0,
   category: 'chat' as ModelUsageCategory,
   model_tier: 'latest',
+  channel: 'platform' as const,
 }));
 
 /** "历史模型"二级菜单入口的哨兵值(不会与真实模型 id 冲突) */
@@ -257,15 +258,24 @@ function splitModelTiers(models: LlmModel[]): { primary: LlmModel[]; archived: L
   return { primary, archived: [] };
 }
 
-/** 拉取可用模型列表(失败时回退 FALLBACK_MODELS)— 与 desktop/extension/mobile-rn 三端一致;offline 模式直接回退不发网络请求 */
+/**
+ * 拉取可用模型列表(失败时回退 FALLBACK_MODELS)— 2026-12-03 起读统一目录
+ * `/api/chat/models`(平台 + 个人/运营号池合并),每行带 `channel`;
+ * 旧接口 `/llm/models` 不再作为选择器来源。offline 模式直接回退不发网络请求。
+ */
 async function loadAvailableModels(): Promise<LlmModel[]> {
   if (loadSettings().offline === true) return FALLBACK_MODELS;
   try {
-    const res = await fetchModels();
+    const res = await fetchChatModels();
     return res?.models?.length ? res.models : FALLBACK_MODELS;
   } catch {
     return FALLBACK_MODELS;
   }
+}
+
+/** 从统一目录行解析通道;id 不在目录/旧后端无 channel ⇒ platform(旧行为)。 */
+function channelOfModel(model: LlmModel): 'platform' | 'pool' {
+  return model.channel === 'pool' ? 'pool' : 'platform';
 }
 
 /** 多段式 REPL prompt 构造器:[workspace] model ❯ 颜色分层,workspace dim/模型 cyan/箭头 green */
@@ -278,6 +288,8 @@ function buildReplPrompt(modelId: string, workspacePath: string): string {
 
 export interface ReplOptions {
   modelId: string;
+  /** 当前模型的发送通道;来自统一目录的 channel,缺省 platform(旧行为) */
+  modelChannel?: 'platform' | 'pool';
   workspacePath: string;
   apiUrl: string;
   apiKey?: string;
@@ -808,7 +820,7 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     opts,
     statusLine: createTaskStatusLine(),
     history: opts.history ?? [],
-    session: opts.sessionId ? null : createSession(opts.workspacePath, opts.modelId),
+    session: opts.sessionId ? null : createSession(opts.workspacePath, opts.modelId, opts.modelChannel),
     checkpoints: null,
     agentReady: false,
     systemPrompt: null,
@@ -1278,13 +1290,21 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
 
     case 'model':
       if (args[0]) {
+        const models = await loadAvailableModels();
+        const selected = models.find((m) => m.id === args[0]);
+        const selectedChannel = selected ? channelOfModel(selected) : 'platform';
         state.opts.modelId = args[0];
+        state.opts.modelChannel = selectedChannel;
         if (state.session) {
           state.session.modelId = args[0]!;
+          state.session.modelChannel = selectedChannel;
           saveSession(state.session);
         }
         rl.setPrompt(buildReplPrompt(state.opts.modelId, state.opts.workspacePath));
-        console.info(chalk.green(`模型已切换为: ${args[0]}`));
+        console.info(
+          chalk.green(`模型已切换为: ${args[0]}`) +
+            (selectedChannel === 'pool' ? chalk.dim('(号池通道)') : ''),
+        );
       } else {
         await interactiveModelSelect(state);
         rl.setPrompt(buildReplPrompt(state.opts.modelId, state.opts.workspacePath));
@@ -1706,6 +1726,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       const compactResult = await decideCompaction(state.history, compactSettings, {
         contextLimit: forcedLimit,
         modelId: state.opts.modelId,
+        modelChannel: state.opts.modelChannel,
         sessionId: state.session?.id ?? state.opts.sessionId,
         // 关键:阈值覆盖 0.87 < 0.88,否则 ceil(t/0.87)*0.88 恒 > t 永不触发(API 端点同此数学)
         triggerRatioOverride: 0.87,
@@ -1812,7 +1833,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         console.info(chalk.yellow(`fork 失败: ${result.error}`));
         break;
       }
-      const newSession = createSession(state.opts.workspacePath, state.opts.modelId);
+      const newSession = createSession(state.opts.workspacePath, state.opts.modelId, state.opts.modelChannel);
       newSession.history = result.forkedHistory;
       saveSession(newSession);
       // G-632:分支装配出口(fork 出新分支)⇒ 代数 +1,使在飞旧轮结果到期作废
@@ -2189,7 +2210,7 @@ async function interactiveModelSelect(state: ReplState): Promise<void> {
     const { primary, archived } = splitModelTiers(models);
 
     const toChoice = (m: LlmModel) => ({
-      name: `${m.name || m.id}  ${chalk.dim(`[${m.provider}]`)}`,
+      name: `${m.name || m.id}  ${chalk.dim(`[${m.provider}${channelOfModel(m) === 'pool' ? ' · 号池' : ''}]`)}`,
       value: m.id,
       short: m.id,
     });
@@ -2237,12 +2258,19 @@ async function interactiveModelSelect(state: ReplState): Promise<void> {
       answers.model = picked.model;
     }
 
+    const selected = models.find((m) => m.id === answers.model);
+    const selectedChannel = selected ? channelOfModel(selected) : 'platform';
     state.opts.modelId = answers.model;
+    state.opts.modelChannel = selectedChannel;
     if (state.session) {
       state.session.modelId = answers.model;
+      state.session.modelChannel = selectedChannel;
       saveSession(state.session);
     }
-    console.info(chalk.green(`模型已切换为: ${answers.model}`));
+    console.info(
+      chalk.green(`模型已切换为: ${answers.model}`) +
+        (selectedChannel === 'pool' ? chalk.dim('(号池通道)') : ''),
+    );
   } catch {
     console.info(chalk.dim('请使用 /model <id> 指定模型'));
   }
@@ -2274,8 +2302,11 @@ async function handleModelsList(state: ReplState, showAll = false): Promise<void
         const current = m.id === state.opts.modelId ? chalk.green(' ✓') : '';
         const ctx = chalk.dim(` (${(m.context_length / 1000).toFixed(0)}k)`);
         const tierTag =
-          m.model_tier === 'latest' ? '' : chalk.dim(` [${categoryLabel(normalizeCategory(m.category))}]`);
-        console.info(`    ${chalk.bold(m.name || m.id)}${ctx}${tierTag}${current}`);
+          m.model_tier === 'latest'
+            ? ''
+            : chalk.dim(` [${categoryLabel(normalizeCategory(m.category))}]`);
+        const channelTag = m.channel === 'pool' ? chalk.dim(' [号池]') : '';
+        console.info(`    ${chalk.bold(m.name || m.id)}${ctx}${tierTag}${channelTag}${current}`);
         if (m.name && m.id !== m.name) console.info(chalk.dim(`      id: ${m.id}`));
       }
     }
@@ -3018,7 +3049,11 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
 
   // 启动行:在 LLM 首 token 到达前给用户视觉反馈,避免静默等待
   const promptPreview = prompt.length > 60 ? `${prompt.slice(0, 60)}…` : prompt;
-  console.info(chalk.cyan(`\n▶ ${state.opts.modelId}  ·  ${chalk.dim(promptPreview)}`));
+  console.info(
+    chalk.cyan(
+      `\n▶ ${state.opts.modelId}${state.opts.modelChannel === 'pool' ? '(号池)' : ''}  ·  ${chalk.dim(promptPreview)}`,
+    ),
+  );
 
   // 首 token 等待 spinner — onDelta 首次回调时停止
   // D79:固定串"正在思考..."升级为等待态文案池(agent 象限,按首轮/追问分阶段,
@@ -3071,6 +3106,7 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
     state.statusLine.beginTurn();
     const result = await runToolLoop({
       modelId: state.opts.modelId,
+      modelChannel: state.opts.modelChannel,
       messages,
       ctx: state.ctx!,
       maxIterations: state.opts.maxIterations,

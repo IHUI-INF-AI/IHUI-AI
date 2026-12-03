@@ -1066,6 +1066,8 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
 
 export interface RunToolLoopOptions {
   modelId: string;
+  /** 模型通道;缺省 platform。号池模型走统一入口的 pool 腿,平台模型走原链路。 */
+  modelChannel?: 'platform' | 'pool';
   messages: ChatMessage[];
   ctx: ToolContext;
   maxIterations: number;
@@ -1860,6 +1862,8 @@ const SAMPLER_RETRYABLE_SEVERITIES: ReadonlySet<string> = new Set(['ratelimit', 
 
 interface SampleWithRetryOptions {
   modelId: string;
+  /** 通道声明;缺省不写 = 平台腿(旧调用点零行为变化) */
+  modelChannel?: 'platform' | 'pool';
   // role 含 'tool':与 @ihui/context-compaction 的 ChatMessage 及 OpenAI 兼容协议对齐
   messages: Array<{
     role: 'user' | 'assistant' | 'system' | 'tool';
@@ -2067,6 +2071,8 @@ async function sampleWithRetry(
     try {
       await streamChat({
         model: opts.modelId,
+        // 2026-12-03:统一目录的通道随请求上行;undefined 不写字段 = 平台腿旧行为。
+        ...(opts.modelChannel ? { channel: opts.modelChannel } : {}),
         // 出口清洗:tool 档正文里夹着本仓水印的零宽载荷时,上游会以 400「请求包含不合法字符」
         // 整趟拒绝(实测:一份派发转录 970/2426 枚零宽,全部落在 read_file 的 tool_result 上;
         // 会话只要读了水印第枚源文件,下一趟必自毒 ⇒ 这是 artifact-committed 长期为 0 的成因之一)。
@@ -2211,7 +2217,10 @@ export const COMPACTION_SUMMARY_PROMPT = [
  * 复用 packages/api-client 的 streamChat(流式 + onDelta 回调),不重新实现 LLM 调用。
  * 超时由 AbortController 触发,V2 的 classifyError 会分类为瞬态 → sampleWithRetry 重试。
  */
-export function createCompactionSampler(model: string): CompactionSampler {
+export function createCompactionSampler(
+  model: string,
+  modelChannel?: 'platform' | 'pool',
+): CompactionSampler {
   return {
     async sampleCompaction(messages, opts) {
       let response = '';
@@ -2220,6 +2229,7 @@ export function createCompactionSampler(model: string): CompactionSampler {
       try {
         await streamChat({
           model,
+          ...(modelChannel ? { channel: modelChannel } : {}),
           messages: sanitizeMessagesForTransport([
             { role: 'system' as const, content: COMPACTION_SUMMARY_PROMPT },
             ...messages.map((m) => ({ role: m.role, content: m.content })),
@@ -2250,6 +2260,8 @@ export async function decideCompaction(
   opts: {
     contextLimit: number;
     modelId: string;
+    /** 当前会话模型通道;压缩采样默认跟随,另配压缩模型时回落 platform */
+    modelChannel?: 'platform' | 'pool';
     sessionId?: string;
     triggerRatioOverride?: number;
     /**
@@ -2277,7 +2289,10 @@ export async function decideCompaction(
       // F-090:压缩缓存键必须携带模型标识 —— 会话中途切换模型后,旧模型生成的摘要
       // 不得注入新模型上下文(此前 key 只有 sessionId+内容哈希,会跨模型串用)。
       const compactionModel = v2Config.model || opts.modelId || 'default-model';
-      const sampler = createCompactionSampler(compactionModel);
+      // 压缩模型若另配，通道按平台腿；未另配则跟随当前会话模型（号池模型压缩也走号池）。
+      const compactionChannel =
+        v2Config.model && v2Config.model !== opts.modelId ? 'platform' : opts.modelChannel;
+      const sampler = createCompactionSampler(compactionModel, compactionChannel);
       const observer: CompactionObserver = {
         onSuccess: ({ tokensBefore, tokensAfter, turnsCompacted, elapsedMs }) => {
           console.info(chalk.dim(`  🗜️ compaction-v2: ${tokensBefore}→${tokensAfter} tokens, ${turnsCompacted} turns, ${elapsedMs}ms`));
@@ -2901,6 +2916,7 @@ async function runToolLoopInner(
               decideCompaction(msgs as ChatMessage[], settings, {
                 contextLimit: guardContextLimit,
                 modelId: opts.modelId,
+                modelChannel: opts.modelChannel,
                 sessionId: opts.sessionId,
                 lastActivityAtMs: gctx.lastActivityAtMs,
               }),
@@ -2969,6 +2985,7 @@ async function runToolLoopInner(
         sampleWithRetry(
           {
             modelId: opts.modelId,
+            modelChannel: opts.modelChannel,
             messages: requestMessages as ChatMessage[],
             signal: opts.signal,
             // WP-2 守卫一的取数口:provider 回来的 usage 是真值复测唯一的权威基准,

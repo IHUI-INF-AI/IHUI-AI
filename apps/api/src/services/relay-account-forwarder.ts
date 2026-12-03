@@ -1870,6 +1870,55 @@ async function consumeUpstreamResponse(
 // =============================================================================
 
 /**
+ * 号池容量预判(2026-12-03 立):给 HTTP 入口在 hijack 前一个说真话的机会。
+ *
+ * 立因:`streamPoolChat` 先写 200 + `: ping`,等 `forwardToChannel` 返回 null 时
+ * 头已经发出去,只能在 SSE 里补 `POOL_NO_CAPACITY` —— 客户端拿到的 HTTP 状态是 200,
+ * 无法按标准语义重试/切模型。这里复用与真实转发**完全相同**的 provider 反查与选号
+ * 判据,只回答"现在有没有候选"。
+ *
+ * 语义:
+ * - false = 该模型能反查到 provider,但当前调度面 0 候选(全冷却/停用/并发满)⇒ 入口回 503;
+ * - true = 有候选,或根本反查不到 provider/查询异常 ⇒ 放行,由执行层按既有错误卡兜底。
+ *   不能把"判不了"当成"没容量",否则 DB 抖动会把正常请求挡死。
+ */
+export interface AccountPoolProbe {
+  /** 当前调度面是否有候选 */
+  hasCapacity: boolean
+  /** 首选候选是否属于运营池/他人共享号(需要按平台价扣积分) */
+  billable: boolean
+}
+
+export async function probeAccountPoolCapacity(
+  req: UpstreamForwardRequest,
+  rawModel: string,
+): Promise<AccountPoolProbe> {
+  try {
+    if (req.endpoint && req.endpoint !== 'chat') return { hasCapacity: true, billable: false }
+    if (req.n !== undefined && req.n > 1) return { hasCapacity: true, billable: false }
+    if (req.logprobs === true) return { hasCapacity: true, billable: false }
+    const providers = await resolvePoolProviders(rawModel)
+    if (providers.length === 0) return { hasCapacity: true, billable: false }
+    const selection = await selectAccountCandidates(
+      req,
+      rawModel,
+      providers.map((p) => p.providerCode),
+      { policy: readRelayPoolPolicy() },
+    )
+    if (selection.rows.length === 0) return { hasCapacity: false, billable: false }
+    // 预检只按首选候选判：首选是本人号时不冻结，避免「自己有号却被余额挡住」。
+    // 真实请求若中途切到运营池，onComplete 仍会按实际 usage 直接结算（可能记欠费）。
+    const first = selection.rows[0]!
+    return {
+      hasCapacity: true,
+      billable: first.ownerUserId !== req.userId,
+    }
+  } catch {
+    return { hasCapacity: true, billable: false }
+  }
+}
+
+/**
  * 账号池转发主入口。forwardToChannel 在无渠道候选时调用。
  * 永不抛错(客户端主动断开 AbortError 除外 → 折叠为失败终止)。
  */
@@ -2043,6 +2092,7 @@ export async function forwardToAccountPool(
           channel,
           latencyMs: attempt.latencyMs ?? 0,
           latencyTrusted: attempt.latencyTrusted ?? false,
+          accountOwnerUserId: row.ownerUserId,
           ...(firstFailedName
             ? {
                 accountSwitch: {

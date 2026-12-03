@@ -33,6 +33,11 @@ export interface Session {
   updatedAt: string;
   workspacePath: string;
   modelId: string;
+  /**
+   * 模型通道(2026-12-03 统一目录):platform=平台直连,pool=个人/运营号池。
+   * 旧会话文件没有该字段 ⇒ 按 platform 读;保存时随会话落盘，重开后仍知道该发哪条腿。
+   */
+  modelChannel?: 'platform' | 'pool';
   history: ChatMessage[];
   /** 落盘格式版本;旧文件缺省按 v0 读入,保存时盖成当前版 */
   formatVersion?: number;
@@ -67,7 +72,11 @@ function ensureSessionsDir(): void {
   }
 }
 
-export function createSession(workspacePath: string, modelId: string): Session {
+export function createSession(
+  workspacePath: string,
+  modelId: string,
+  modelChannel: 'platform' | 'pool' = 'platform',
+): Session {
   ensureSessionsDir();
   const id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const now = new Date().toISOString();
@@ -77,6 +86,7 @@ export function createSession(workspacePath: string, modelId: string): Session {
     updatedAt: now,
     workspacePath,
     modelId,
+    modelChannel,
     history: [],
     formatVersion: SESSION_FORMAT_CURRENT_VERSION,
   };

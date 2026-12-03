@@ -74,6 +74,7 @@ import { guardModelAdmission } from '../services/org-policy-service.js'
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
 // 写入函数自带 try/catch 且一律 fire-and-forget —— 账本写失败只进日志,绝不中断转发。
 import {
@@ -671,7 +672,8 @@ async function buildPoolSystemContext(params: {
     let knowledgeBlock: string | null = null
     if (params.knowledgeContext !== false) {
       const lastUser = [...params.messages].reverse().find((m) => m.role === 'user')
-      const queryText = typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
+      const queryText =
+        typeof lastUser?.content === 'string' ? lastUser.content.slice(0, 500) : ''
       const knowledge = await loadKnowledgeContext(params.userId ?? null, queryText)
       if (knowledge) {
         citations = knowledge.citations
@@ -2206,7 +2208,10 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       //   不能只凭字符串反推归属,通道声明必须由统一目录随行下发。
       const explicitPlatform = parsed.data.channel === 'platform'
       const poolReady =
-        !explicitPlatform && parsed.data.channel === 'pool' && resolvedModel && request.userId
+        !explicitPlatform &&
+        parsed.data.channel === 'pool' &&
+        resolvedModel &&
+        request.userId
           ? await isPoolChatModel(request.userId, resolvedModel)
           : false
       if (parsed.data.channel === 'pool' && !poolReady) {
@@ -2228,6 +2233,50 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           !(await isConversationOwnedBy(metadata.conversationId, request.userId))
         ) {
           return reply.status(404).send(error(404, '对话不存在'))
+        }
+        // 2026-12-03:在 hijack/落用户消息之前做一次容量预判。此前无容量只能
+        // 200 + SSE error,客户端拿不到可重试的 503;现在 0 候选直接标准语义拒绝,
+        // 且不留下只有用户消息、没有助手回答的半截时间线。
+        const poolProbe = await probeAccountPoolCapacity(
+          {
+            model: resolvedModel,
+            messages: finalMessages as Array<{ role: string; content?: unknown }>,
+            stream: true,
+            userId: request.userId,
+          },
+          resolvedModel,
+        )
+        if (!poolProbe.hasCapacity) {
+          return reply
+            .status(503)
+            .send(
+              error(
+                503,
+                '号池当前没有可调度的账号(可能全部冷却或已达并发上限),请稍后重试或切换平台模型',
+                'POOL_NO_CAPACITY',
+              ),
+            )
+        }
+        // 2026-12-03:号池计费接平台同一套积分。本人号池是自有账号 ⇒ 0 平台积分;
+        // 运营池/他人共享号按平台价扣积分。预检只看首选候选，真实 usage 由
+        // streamPoolChat 按「非本人账号轮次」分账后在 onComplete 结算。
+        const poolBillingReferenceId =
+          metadata?.conversationId && metadata?.messageId
+            ? `${metadata.conversationId}:${metadata.messageId}`
+            : `pool-chat:${request.id}:${randomUUID()}`
+        let poolBillingPrechecked = false
+        let poolBillingSettled = false
+        if (poolProbe.billable && request.userId) {
+          const ok = await ensureLlmPointsBalance(
+            request,
+            reply,
+            resolvedModel,
+            Math.floor(estimateMessagesTokens(finalMessages)),
+            readMaxCompletionTokens({ max_tokens: maxTokens }),
+            { source: 'pool_chat', referenceId: poolBillingReferenceId },
+          )
+          if (!ok) return
+          poolBillingPrechecked = true
         }
         const poolBarrier = await ensureUserMessageBarrier({
           request,
@@ -2278,31 +2327,57 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             // 与平台腿同一落库门槛:只有客户端带了本轮助手消息 id 才写库。
             // 小程序/RN 的普通发送不带 messageId(它们维持端内消息),若这里无条件写,
             // 会留下只有助手、没有用户的孤儿消息,刷新后时间线断成两截。
-            if (!conversationId || !request.userId || !metadata?.messageId) return
-            const saved = await persistPoolAssistantMessage({
-              conversationId,
-              userId: request.userId,
-              messageId: metadata?.messageId,
-              userMessageId: metadata?.userMessageId,
-              parentMessageId: metadata?.parentMessageId,
-              siblingIndex: metadata?.siblingIndex,
-              content: result.content,
-              reasoning: result.reasoning || undefined,
-              tokens: result.totalTokens || undefined,
-              modelId: resolvedModel,
-              providerCode: result.providerCode,
-              toolCalls: result.toolCalls,
-              citations: poolContext.citations,
-            })
-            try {
-              server.pushNotification(request.userId, {
-                type: 'ai_response',
+            if (conversationId && request.userId && metadata?.messageId) {
+              const saved = await persistPoolAssistantMessage({
                 conversationId,
-                clientMessageId: metadata?.messageId,
-                message: saved,
+                userId: request.userId,
+                messageId: metadata.messageId,
+                userMessageId: metadata.userMessageId,
+                parentMessageId: metadata.parentMessageId,
+                siblingIndex: metadata.siblingIndex,
+                content: result.content,
+                reasoning: result.reasoning || undefined,
+                tokens: result.totalTokens || undefined,
+                modelId: resolvedModel,
+                providerCode: result.providerCode,
+                toolCalls: result.toolCalls,
+                citations: poolContext.citations,
               })
-            } catch {
-              /* 推送失败不阻塞已生成的回答 */
+              try {
+                server.pushNotification(request.userId, {
+                  type: 'ai_response',
+                  conversationId,
+                  clientMessageId: metadata.messageId,
+                  message: saved,
+                })
+              } catch {
+                /* 推送失败不阻塞已生成的回答 */
+              }
+            }
+            // 计费在落库之后独立结算:运营池/共享号的真实 usage 已在 result 里按
+            // 「非本人账号的轮次」分账;结算失败不能反向抹掉已回答内容。
+            if (
+              !poolBillingSettled &&
+              (poolBillingPrechecked ||
+                result.billablePromptTokens + result.billableCompletionTokens > 0)
+            ) {
+              poolBillingSettled = true
+              try {
+                await settleLlmPointsUsage({
+                  userId: request.userId!,
+                  modelId: resolvedModel,
+                  promptTokens: result.billablePromptTokens,
+                  completionTokens: result.billableCompletionTokens,
+                  source: 'pool_chat',
+                  description: `pool chat ${resolvedModel}`,
+                  referenceId: poolBillingReferenceId,
+                  // 号池上游是用户自己的账号,平台没有 ai_cost_records 成本账;
+                  // 只结算用户积分,不伪造平台成本。
+                  costRecordedByCaller: true,
+                })
+              } catch (e) {
+                request.log.error(e, '[pool-chat] 积分结算失败(不阻塞已生成的回答)')
+              }
             }
           },
         })
@@ -2701,6 +2776,44 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
               ),
             )
         }
+        const answerPoolCapacity = await probeAccountPoolCapacity(
+          {
+            model: resolvedModel,
+            messages: finalMessages as Array<{ role: string; content?: unknown }>,
+            stream: true,
+            userId,
+          },
+          resolvedModel,
+        )
+        if (!answerPoolCapacity.hasCapacity) {
+          return reply
+            .status(503)
+            .send(
+              error(
+                503,
+                '号池当前没有可调度的账号(可能全部冷却或已达并发上限),请稍后重试或切换平台模型',
+                'POOL_NO_CAPACITY',
+              ),
+            )
+        }
+        const answerPoolBillingReferenceId =
+          conversationId && metadata?.messageId
+            ? `${conversationId}:${metadata.messageId}`
+            : `pool-answer:${request.id}:${randomUUID()}`
+        let answerPoolBillingPrechecked = false
+        let answerPoolBillingSettled = false
+        if (answerPoolCapacity.billable && userId) {
+          const ok = await ensureLlmPointsBalance(
+            request,
+            reply,
+            resolvedModel,
+            Math.floor(estimateMessagesTokens(finalMessages)),
+            readMaxCompletionTokens({ max_tokens: maxTokens }),
+            { source: 'pool_chat', referenceId: answerPoolBillingReferenceId },
+          )
+          if (!ok) return
+          answerPoolBillingPrechecked = true
+        }
         const poolContext = await buildPoolSystemContext({
           request,
           userId,
@@ -2733,31 +2846,54 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           reasoningEffort,
           conversationId,
           onComplete: async (result) => {
-            if (!conversationId || !userId || !metadata?.messageId) return
-            const saved = await persistPoolAssistantMessage({
-              conversationId,
-              userId,
-              messageId: metadata?.messageId,
-              userMessageId: metadata?.userMessageId,
-              parentMessageId: metadata?.parentMessageId,
-              siblingIndex: metadata?.siblingIndex,
-              content: result.content,
-              reasoning: result.reasoning || undefined,
-              tokens: result.totalTokens || undefined,
-              modelId: resolvedModel,
-              providerCode: result.providerCode,
-              toolCalls: result.toolCalls,
-              citations: poolContext.citations,
-            })
-            try {
-              server.pushNotification(userId, {
-                type: 'ai_response',
+            if (conversationId && userId && metadata?.messageId) {
+              const saved = await persistPoolAssistantMessage({
                 conversationId,
-                clientMessageId: metadata?.messageId,
-                message: saved,
+                userId,
+                messageId: metadata.messageId,
+                userMessageId: metadata.userMessageId,
+                parentMessageId: metadata.parentMessageId,
+                siblingIndex: metadata.siblingIndex,
+                content: result.content,
+                reasoning: result.reasoning || undefined,
+                tokens: result.totalTokens || undefined,
+                modelId: resolvedModel,
+                providerCode: result.providerCode,
+                toolCalls: result.toolCalls,
+                citations: poolContext.citations,
               })
-            } catch {
-              /* 推送失败不阻塞已生成的回答 */
+              try {
+                server.pushNotification(userId, {
+                  type: 'ai_response',
+                  conversationId,
+                  clientMessageId: metadata.messageId,
+                  message: saved,
+                })
+              } catch {
+                /* 推送失败不阻塞已生成的回答 */
+              }
+            }
+            if (
+              userId &&
+              !answerPoolBillingSettled &&
+              (answerPoolBillingPrechecked ||
+                result.billablePromptTokens + result.billableCompletionTokens > 0)
+            ) {
+              answerPoolBillingSettled = true
+              try {
+                await settleLlmPointsUsage({
+                  userId,
+                  modelId: resolvedModel,
+                  promptTokens: result.billablePromptTokens,
+                  completionTokens: result.billableCompletionTokens,
+                  source: 'pool_chat',
+                  description: `pool answer ${resolvedModel}`,
+                  referenceId: answerPoolBillingReferenceId,
+                  costRecordedByCaller: true,
+                })
+              } catch (e) {
+                request.log.error(e, '[pool-chat] 续答积分结算失败(不阻塞已生成的回答)')
+              }
             }
           },
         })
