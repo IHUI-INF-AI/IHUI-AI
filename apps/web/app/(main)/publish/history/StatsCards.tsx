@@ -69,8 +69,8 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
       {kindTotal > 0 ? (
         <div className="rounded-md border p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-medium">失败原因分布</span>
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-body font-medium">失败原因分布</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground tabular-nums">
               共 {kindTotal} 次失败 · 其中 {retryableTotal} 次属于环境类、可自动重试
             </span>
           </div>
@@ -78,7 +78,10 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
             {kinds.map((row) => {
               const pct = kindTotal > 0 ? (row.count / kindTotal) * 100 : 0
               return (
-                <li key={row.kind} className="flex items-center gap-2 text-xs">
+                <li
+                  key={row.kind}
+                  className="font-[weight:inherit] flex items-center gap-2 text-label"
+                >
                   <span className="w-28 shrink-0 truncate">{failureKindLabel(row.kind)}</span>
                   <span className="relative h-1.5 min-w-10 flex-1 overflow-hidden rounded-md bg-muted">
                     <span

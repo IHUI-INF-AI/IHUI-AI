@@ -40,10 +40,10 @@ function TextAreaControl({ field, value, disabled, onChange }: ControlProps) {
     <textarea
       id={`gen-ui-${field.key}`}
       className={cn(
-        'min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm',
+        'font-[weight:inherit] min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        field.mono && 'font-mono text-xs',
+        field.mono && 'font-[weight:inherit] font-mono text-label',
       )}
       value={String(value ?? '')}
       placeholder={field.placeholder}
@@ -65,7 +65,9 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
             disabled={disabled}
             onCheckedChange={(checked) => onChange(checked)}
           />
-          <span className="text-sm text-muted-foreground">{field.placeholder ?? field.label}</span>
+          <span className="font-[weight:inherit] text-body text-muted-foreground">
+            {field.placeholder ?? field.label}
+          </span>
         </div>
       )
 
@@ -101,7 +103,7 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
                 disabled={disabled}
                 onClick={() => onChange(option.value)}
                 className={cn(
-                  'rounded-md border px-2.5 py-1 text-sm transition-colors',
+                  'font-[weight:inherit] rounded-md border px-2.5 py-1 text-body transition-colors',
                   active
                     ? 'border-stroke-selected bg-primary/10 text-primary'
                     : 'border-input text-muted-foreground hover:text-foreground',
@@ -172,7 +174,7 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
           placeholder={field.placeholder}
           maxLength={field.maxLength}
           disabled={disabled}
-          className={cn(field.mono && 'font-mono text-xs')}
+          className={cn(field.mono && 'font-[weight:inherit] font-mono text-label')}
           onChange={(event) => onChange(event.target.value)}
         />
       )

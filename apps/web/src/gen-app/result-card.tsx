@@ -97,12 +97,12 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-slate-900">{title}</h3>
+            <h3 className="truncate text-body font-semibold text-slate-900">{title}</h3>
             <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-badge font-medium text-emerald-700">
               {app?.status === 'published' ? '已发布' : '方案'}
             </span>
           </div>
-          <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">
+          <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label leading-5 text-slate-500">
             {plan?.summary || data.message || 'AI 已按需求规划页面与数据结构。'}
           </p>
         </div>
@@ -172,7 +172,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
           {workspacePath && (
             <Link
               href={workspacePath}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-medium text-white shadow-elevation-sm transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-label font-medium text-white shadow-elevation-sm transition hover:bg-emerald-700"
             >
               打开工作区
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -182,7 +182,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             <>
               <Link
                 href={publicPath}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-emerald-200 hover:text-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:border-emerald-200 hover:text-emerald-700"
               >
                 打开公开页
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -190,7 +190,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
               <button
                 type="button"
                 onClick={() => void copyPublic()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-emerald-200 hover:text-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:border-emerald-200 hover:text-emerald-700"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />

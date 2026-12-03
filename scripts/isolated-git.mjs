@@ -61,12 +61,12 @@ import {
   writeFileSync,
   writeSync,
 } from 'node:fs'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // git-lock 只经 §22c 的 __test__ 出口暴露 acquire/release(唯一实现,不在本文件抄第二份判据)。
 import { __test__ as gitLock } from './git-lock.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
-import { assertGitDirInsideRepoTree, assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
+import { assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
 import derivedArtifacts from './lib/derived-artifacts.js'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
@@ -670,6 +670,11 @@ export function commitWithIndex({
       // 声明给 .husky/pre-commit 与 sanitizeGitEnv:本次提交的私有索引必须一字不差地传下去,
       // 丢了就 fail-closed,绝不静默落回共享索引。
       IHUI_EXPECTED_PRIVATE_INDEX: indexFile,
+      // 2026-12-03:与 safe-commit Step③ 同口径把**本票声明集**交给守门。门 298 的工作树臂
+      // 只在拿到声明集时按本票判;缺这一条,私有索引提交会把共享工作树里别席的未提交残留
+      // 当成"本次把旧档搬回磁盘"而顶红本枚 —— 私有索引通道等于永远提不出去(实测 17 条
+      // ai-service/i18n 残留把本批拦死两次)。索引臂本身仍按私有索引逐条判,不放宽。
+      IHUI_DECLARED_FILES: [...declared].join('\n'),
     }
     // 私有 GIT_DIR 叠层 + 私有消息文件:git 的 COMMIT_EDITMSG 只写本席目录,
     // 并发会话的提交消息再也覆盖不到这里。失败/成功都立即回收本席目录。

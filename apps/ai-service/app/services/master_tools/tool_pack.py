@@ -251,17 +251,19 @@ _TOOL_TO_PACK = {tool: pack for pack, tools in PACKS.items() for tool in tools}
 
 # 模型常见的简写/漏前缀叫法：只在显式 call 时归一，避免“screenshot”这种
 # 裸名字直接撞 TOOL_PACK_TOOL_NOT_ALLOWED，把已经成功的浏览器动作带成失败。
-_TOOL_ALIASES: dict[str, str] = {
-    "screenshot": "browser_screenshot",
-    "navigate": "browser_navigate",
-    "click": "browser_click_element",
-    "click_element": "browser_click_element",
-    "type": "browser_type_text",
-    "type_text": "browser_type_text",
-    "hover": "browser_hover",
-    "wait_for_element": "browser_wait_for_element",
-    "get_attribute": "browser_get_attribute",
-}
+def _normalize_tool_alias(tool: str) -> str:
+    """别名归一 —— 唯一一份 `_TOOL_ALIASES` 在 mcp_server(守门 J11:模块级定义恰好 1 处)。
+
+    本包只调用不抄表:两份表会让 A 内核(llm tool loop)与 call_tool 两个入口对同一个
+    别名给出不同结论,「未知工具」随机出现。延迟导入:mcp_server 在模块末尾才
+    `_install_master_tools()` 反向导入本包,模块级 import 会成环;函数内 import
+    走 sys.modules 缓存,无额外开销。独立运行本包(不经 mcp_server)时原样返回。
+    """
+    try:
+        from ..mcp_server import _TOOL_ALIASES
+    except Exception:
+        return tool
+    return _TOOL_ALIASES.get(tool, tool)
 
 
 INPUT_SCHEMA: dict[str, Any] = {
@@ -306,7 +308,7 @@ class MasterToolPackTool:
         action = str(arguments.get("action") or "").strip()
         pack = str(arguments.get("pack") or "").strip()
         tool = str(arguments.get("tool") or "").strip()
-        tool = _TOOL_ALIASES.get(tool, tool)
+        tool = _normalize_tool_alias(tool)
 
         if action == "list":
             packs = {

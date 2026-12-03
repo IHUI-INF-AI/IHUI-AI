@@ -522,7 +522,7 @@
 {"web":"use-cases","status":"excluded","reason":"SEO 场景落地页自身;与 use-cases/** 同段,App 不承载营销落地页","at":"2026-11-30","reviewBy":"2027-04-30"}
 {"web":"compare","status":"excluded","reason":"SEO 对比落地页自身;与 compare/** 同段(ihui-vs-* 系列)","at":"2026-11-30","reviewBy":"2027-04-30"}
 {"web":"spec","status":"excluded","reason":"规范生成器入口页自身;spec/[id] 与 spec/generate 两枚已逐条 aligned,不属本段射程","at":"2026-11-30","reviewBy":"2027-04-30"}
-{"web":"publish/ai-draft","status":"excluded","reason":"发布工作台的 web AI 草稿编辑器;App 端发布走 publish/new(PublishNewScreen),草稿在 accounts/calendar 链路消费,不搬这套桌面编辑器","at":"2026-11-30","reviewBy":"2027-04-30"}
+{"web":"publish/ai-draft","status":"portal","reason":"门户承载(web-portal.ts 已登记 /publish/ai-draft):原在册 excluded 与门户表互斥,2026-12-03 按承载事实改判(门户表是承载唯一源);App 原生发布仍走 publish/new,本条只声明 WebView 可达。","at":"2026-12-03"}
 {"web":"app-square","status":"excluded","note":"判过@2026-12-01(W3 未映射清偿):应用广场(搜索/分类/推荐/排行/最新/收藏/作者主页,apps/web/app/(main)/app-square/page.tsx 头注逐字)。RN/小程序零原生屏;门户腿 /apps 已承载应用台(见本表 apps 行),广场是同一能力在 web 上的浏览形态,不另设第二门户入口。按门规如实判 gap,非伪差。","at":"2026-12-01","reason":"应用广场是 web 侧浏览/排行形态,移动端由 /apps 门户承载应用台;再开一个移动门户入口会与 apps 行重复指向同一功能面。"}
 {"web":"app-square/authors/[userId]","status":"excluded","note":"判过@2026-12-01:作者主页为动态段 [userId],页面仅委托 AppSquareAuthorPage(apps/web/app/(main)/app-square/authors/[userId]/page.tsx)。移动端零原生屏,且门户表只收可直达具体路径,登记 [userId] 等于给用户 404 入口。","at":"2026-12-01","reason":"动态段作者页:无固定可直达路径,门户不可登记;移动端零原生屏,后续接入须补 aligned 行并给 RN 屏证据。"}
 {"web":"apps/[appId]/[[...pagePath]]","status":"excluded","note":"判过@2026-12-01:生成式应用编辑态路由占位,实际由 MainShell 持久挂载的 GenAppWorkspaceHost 接管(apps/web/app/(main)/apps/[appId]/[[...pagePath]]/page.tsx 头注逐字)。全仓 GenAppWorkspaceHost 仅 5 处命中且全部在 apps/web(workspace-host.tsx / MainShell.tsx / 两个占位页 / 一份交付报告),apps/mobile-rn 与 apps/miniapp-taro 零命中 ⇒ 移动端未接生成式应用工作区。这是能力缺口,不是读数伪差。","at":"2026-12-01","reason":"移动端未接生成式应用工作区(GenAppWorkspaceHost 全仓仅 web 侧 5 处)。接通前不得登记 aligned,也不得靠门户表假装承载。"}
@@ -536,3 +536,9 @@
 {"web":"admin/hr-lifecycle","status":"excluded","reason":"员工全生命周期管理台，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
 {"web":"admin/gen-apps/reports","status":"excluded","reason":"生成应用报表页，管理后台不原生承载。","at":"2026-12-03","reviewBy":"2027-04-30"}
 {"web":"forge","status":"excluded","reason":"研发流水线工作台（多阶段团队编排与运行监控，i18n namespace eduAi.forge），面向开发/运营的 Web 工作台；RN 与小程序零原生屏，不是终端用户功能面。","at":"2026-12-02","reviewBy":"2027-04-30"}
+{"web":"master","status":"excluded","reason":"桌面 AI 总管工作台（MasterRegistryConsole 产物注册台，三栏宽屏布局）；移动端唯一入口是专为手机设计的 /m/master 单页（对话+任务+交付物），不逐页镜像桌面三栏。","at":"2026-12-03","reviewBy":"2027-06-30"}
+{"web":"master/agents","status":"excluded","reason":"桌面 AI 总管-智能体管理页（宽屏表格与批量操作）；移动端在 /m/master 内以对话派活方式完成，不镜像管理表格。","at":"2026-12-03","reviewBy":"2027-06-30"}
+{"web":"master/approvals","status":"excluded","reason":"桌面 AI 总管-审批中心（宽屏审批流）；移动端由 /m/master 的任务/审批入口以 WebView 单页承载，不镜像桌面表格。","at":"2026-12-03","reviewBy":"2027-06-30"}
+{"web":"master/tasks","status":"excluded","reason":"桌面 AI 总管-任务看板（宽屏多列看板）；移动端由 /m/master 的「我的任务」入口承载。","at":"2026-12-03","reviewBy":"2027-06-30"}
+{"web":"m/master","status":"portal","reason":"门户承载(web-portal.ts master 分组已登记 /m/master):移动 web 专用 AI 总管单页,RN/小程序统一以 WebView 打开,与桌面 /master 同一后端同一会话;2026-12-03 由 excluded 改判。","at":"2026-12-03"}
+{"web":"edu/edu-management/history","status":"excluded","reason":"B 端教务「飞书历史数据归一化结果页」（学生/缴费/出勤/食谱/来源/待复核六视图，数据迁移校验工具）；仅 Web 管理端使用，App/小程序不承载。","at":"2026-12-03","reviewBy":"2027-06-30"}

@@ -97,7 +97,7 @@ export function AppRenderer({
   if (!parsed.spec) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-rose-200 bg-rose-50 p-5 text-body text-rose-700">
           <div className="flex items-center gap-2 font-semibold">
             <CircleAlert className="h-4 w-4" />
             AppSpec 校验失败
@@ -119,8 +119,8 @@ export function AppRenderer({
           <Compass className="h-7 w-7" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">页面不存在</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-heading font-semibold text-slate-900">页面不存在</h1>
+          <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
             地址 `/ {pagePath}` 没有匹配到这个应用的页面。
           </p>
         </div>
@@ -129,7 +129,7 @@ export function AppRenderer({
             <a
               key={item.id}
               href={item.path ? `${base}/${normalizePath(item.path)}` : base}
-              className="rounded-full border border-[var(--gen-border)] bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-[var(--gen-primary-soft)]"
+              className="font-[weight:inherit] rounded-full border border-[var(--gen-border)] bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
             >
               {item.title}
             </a>
@@ -153,15 +153,15 @@ export function AppRenderer({
         <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
           {!hasHero && (
             <header className="px-1 py-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-[var(--gen-primary)]">
+              <div className="flex items-center gap-2 text-label font-medium text-[var(--gen-primary)]">
                 <LayoutGrid className="h-3.5 w-3.5" />
                 {spec.name}
               </div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-2 text-display font-bold tracking-tight text-slate-900 sm:text-3xl">
                 {page.title}
               </h1>
               {spec.description && (
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
+                <p className="font-[weight:inherit] mt-2 max-w-3xl text-body leading-6 text-slate-500">
                   {spec.description}
                 </p>
               )}
@@ -176,7 +176,7 @@ export function AppRenderer({
               </React.Fragment>
             ))
           )}
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--gen-border)] py-5 text-xs text-slate-400">
+          <footer className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 border-t border-[var(--gen-border)] py-5 text-label text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <LayoutGrid className="h-3.5 w-3.5" />
               {spec.name} · 由 IHUI AI 生成
@@ -198,12 +198,12 @@ export function AppNotFound({ message = '应用不存在或还没有发布' }: {
         <CircleAlert className="h-7 w-7" />
       </div>
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">打不开这个应用</h1>
-        <p className="mt-1 max-w-md text-sm text-slate-500">{message}</p>
+        <h1 className="text-heading font-semibold text-slate-900">打不开这个应用</h1>
+        <p className="font-[weight:inherit] mt-1 max-w-md text-body text-slate-500">{message}</p>
       </div>
       <a
         href="/app-square"
-        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white"
+        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-body font-medium text-white"
       >
         <ArrowLeft className="h-4 w-4" />
         去应用广场

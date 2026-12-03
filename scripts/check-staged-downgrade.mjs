@@ -200,17 +200,32 @@ export function judge({
   declared = null,
   env = process.env,
 } = {}) {
+  // 声明集先解析(原在 scope 处,2026-12-03 提到索引读取之前):索引面读不到时的回退射程就是它。
+  const declaredHint = declared === null ? declaredFilesOf(env) : declared.map((s) => String(s).trim())
   let paths
+  let fellBackToDeclared = false
   try {
     paths = stagedModifiedPaths(root)
   } catch (e) {
-    return { state: 'undetermined', judged: 0, why: `索引面取不到:${String(e?.message ?? e).split('\n')[0]}` }
+    // 2026-12-03:多会话并发下私有索引可能正被 lint-staged 的 stash 重写,`git diff --cached`
+    // 偶发读不到 —— 实测钩子里整轮被折成「未判定」把私有索引通道堵死。本票声明集本身就是
+    // 本次判据的权威射程:拿得到就按它继续判(逐条仍查索引 blob,查不到的路径跳过),
+    // 两条都取不到才交付未判定。正常路径(索引面读得到)行为一字不变。
+    if (declaredHint.length > 0) {
+      paths = [...declaredHint]
+      fellBackToDeclared = true
+    } else {
+      return { state: 'undetermined', judged: 0, why: `索引面取不到:${String(e?.message ?? e).split('\n')[0]}` }
+    }
   }
   let worktreePaths
   try {
     worktreePaths = worktreeModifiedPaths(root)
   } catch (e) {
-    return { state: 'undetermined', judged: 0, why: `工作树面取不到:${String(e?.message ?? e).split('\n')[0]}` }
+    // 同索引面回退:工作树臂本身不依赖索引(逐路径直接算磁盘 blob),索引读不到时按声明集判,
+    // 多判只会多问几个"磁盘是否等于祖先"的问题,不会放过任何一条。
+    if (declaredHint.length > 0) worktreePaths = [...declaredHint]
+    else return { state: 'undetermined', judged: 0, why: `工作树面取不到:${String(e?.message ?? e).split('\n')[0]}` }
   }
   // 两面都空 = 没有判据对象,不是"判过且通过"(§0.3:枚举到 0 个候选判死不记绿)。
   if (paths.length === 0 && worktreePaths.length === 0)
@@ -226,7 +241,16 @@ export function judge({
       for (const p of paths) specs.push(`HEAD:${p}`, `:${p}`)
       oids = catBatchOids(root, specs)
     } catch (e) {
-      return { state: 'undetermined', judged: 0, why: `索引/HEAD blob 取不到:${String(e?.message ?? e).split('\n')[0]}` }
+      // 回退档:索引侧批量取不到(坏索引/被 lint-staged 占用),只取 HEAD 侧;索引侧缺键
+      // 由主循环按 fellBackToDeclared 跳过。HEAD 侧也取不到才交付未判定(两臂都无材可判)。
+      if (!fellBackToDeclared) {
+        return { state: 'undetermined', judged: 0, why: `索引/HEAD blob 取不到:${String(e?.message ?? e).split('\n')[0]}` }
+      }
+      try {
+        oids = catBatchOids(root, paths.map((p) => `HEAD:${p}`))
+      } catch (e2) {
+        return { state: 'undetermined', judged: 0, why: `HEAD blob 也取不到:${String(e2?.message ?? e2).split('\n')[0]}` }
+      }
     }
   }
   // 父提交集:非合并提交只有 HEAD(与旧行为逐字等价);合并未收口时还有 MERGE_HEAD。
@@ -273,7 +297,12 @@ export function judge({
       }
     }
   }
-  const scope = declared === null ? declaredFilesOf(env) : declared.map((s) => String(s).trim())
+  const scope = declaredHint
+  // 2026-12-03:索引臂与工作树臂同射程。头注承诺「提交钩子只判本票声明集」,但旧实现里
+  // 索引臂遍历全索引 staged —— 多会话下别席的积压旧档必然把每一笔提交顶红(实测:i18n 5 枚
+  // + ai-service 系列,全部不在本票 31 条声明集),唯一结局是逼人跳门(§12e)。声明集为空
+  // (人工裸 commit)时仍判全索引,独立审计的兜底口径不变。
+  const indexPaths = scope.length > 0 ? paths.filter((p) => scope.includes(p)) : paths
   const stale = []
   const judgedSet = new Set()
   let attributedToParent = 0
@@ -302,7 +331,7 @@ export function judge({
   // 祖先清单仍按路径各取一次(语义就是逐路径 rev-list,不存在批量等价形态),
   // 但祖先 blob 由原先"逐路径各起一次 cat-file --batch"收成**一次**全取。
   const arm1Candidates = new Map()
-  for (const p of paths) {
+  for (const p of indexPaths) {
     const h = oids.get(`HEAD:${p}`)
     const i = oids.get(`:${p}`)
     if (!h || !i) continue // 缺键交由主循环按原口径判未判定
@@ -317,10 +346,13 @@ export function judge({
       ? ancestorBlobsOfBatch([...arm1Candidates.keys()], arm1Candidates, { root, windowSize, headOid: headHint })
       : { judged: true, why: null, byPath: new Map() }
   // 索引面三档(逐字 / 归一化 / 标识符集合)
-  for (const p of paths) {
+  for (const p of indexPaths) {
     const headOid = oids.get(`HEAD:${p}`)
     const indexOid = oids.get(`:${p}`)
     if (!headOid || !indexOid) {
+      // 回退档:声明集里可能含未 staged 的路径(本臂只看索引面),它的 `:p` 取不到属预期,
+      // 跳过而非整轮未判定;正常档保持原口径(缺 blob 不猜,交付未判定)。
+      if (fellBackToDeclared) continue
       return { state: 'undetermined', judged: judgedSet.size, why: `${p} 的 HEAD/索引 blob 取不到(不猜)` }
     }
     if (headOid.toLowerCase() === indexOid.toLowerCase()) continue

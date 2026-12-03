@@ -97,13 +97,13 @@ export function VerifyClient() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-10 md:px-8">
       <header className="space-y-3">
-        <p className="text-xs font-medium tracking-wide text-primary">
+        <p className="text-label font-medium tracking-wide text-primary">
           GEN-UI AUDIT / PUBLIC VERIFY
         </p>
-        <h1 className="text-2xl font-semibold text-foreground md:text-3xl">
+        <h1 className="text-display font-semibold text-foreground md:text-3xl">
           生成式 UI 审计导出包 · 公开验签
         </h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+        <p className="font-[weight:inherit] max-w-3xl text-body leading-6 text-muted-foreground">
           不需要登录，也不需要服务端 HMAC 密钥。上传由管理台导出的
           JSON，页面会把文件发送到本站公开验签接口， 用 Ed25519
           公钥复算稳定序列化哈希并校验签名；请求不携带 Cookie 与 CSRF token。
@@ -112,8 +112,8 @@ export function VerifyClient() {
 
       <section className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-          <h2 className="text-sm font-semibold text-foreground">1. 选择导出包</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          <h2 className="text-body font-semibold text-foreground">1. 选择导出包</h2>
+          <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
             从管理台「导出全部」下载的 <code className="rounded bg-muted px-1">.json</code>{' '}
             原样上传，不要手改。
           </p>
@@ -131,15 +131,15 @@ export function VerifyClient() {
             disabled={busy}
             className="mt-5 flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <span className="text-sm font-medium text-foreground">
+            <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
             </span>
-            <span className="mt-1 text-xs text-muted-foreground">
+            <span className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               {fileName ? `已选择：${fileName}` : '文件只发送到当前站点的公开验签 API'}
             </span>
           </button>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
+          <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
               className="rounded-md border border-stroke-field px-3 py-1.5 text-foreground hover:border-primary/60"
               href="/api/gen-ui/spec-events/public-key"
@@ -161,17 +161,17 @@ export function VerifyClient() {
         </div>
 
         <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-          <h2 className="text-sm font-semibold text-foreground">2. 校验结果</h2>
+          <h2 className="text-body font-semibold text-foreground">2. 校验结果</h2>
 
           {!result && !error && !busy && (
-            <p className="mt-6 text-sm leading-6 text-muted-foreground">
+            <p className="font-[weight:inherit] mt-6 text-body leading-6 text-muted-foreground">
               还没有选择文件。校验结果会显示：是否通过、失败原因、复算 sha256、签名类型与公钥
               keyId。
             </p>
           )}
 
           {busy && (
-            <div className="mt-6 rounded-lg border border-stroke-field bg-muted/40 px-4 py-6 text-sm text-muted-foreground">
+            <div className="font-[weight:inherit] mt-6 rounded-lg border border-stroke-field bg-muted/40 px-4 py-6 text-body text-muted-foreground">
               正在读取文件并调用公开验签接口…
             </div>
           )}
@@ -179,7 +179,7 @@ export function VerifyClient() {
           {error && (
             <div
               data-testid="gen-ui-public-verify-error"
-              className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700"
+              className="font-[weight:inherit] mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-body text-red-700"
             >
               验签请求失败：{error}
             </div>
@@ -206,15 +206,15 @@ export function VerifyClient() {
                 <p
                   className={
                     result.valid
-                      ? 'mt-1 text-xs text-emerald-700/80'
-                      : 'mt-1 text-xs text-red-700/80'
+                      ? 'font-[weight:inherit] mt-1 text-label text-emerald-700/80'
+                      : 'font-[weight:inherit] mt-1 text-label text-red-700/80'
                   }
                 >
                   {reasonText(result.reason)}
                 </p>
               </div>
 
-              <dl className="space-y-3 text-xs">
+              <dl className="font-[weight:inherit] space-y-3 text-label">
                 <div>
                   <dt className="text-muted-foreground">复算 sha256</dt>
                   <dd className="mt-1 break-all font-mono text-foreground">
@@ -241,11 +241,11 @@ export function VerifyClient() {
       </section>
 
       <section className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-        <h2 className="text-sm font-semibold text-foreground">离线复核</h2>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        <h2 className="text-body font-semibold text-foreground">离线复核</h2>
+        <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
           不信任本站时，用同一份公钥在本地跑 CLI；不需要 API、数据库或 HMAC secret。
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/60 p-4 text-xs leading-6 text-foreground">
+        <pre className="font-[weight:inherit] mt-3 overflow-x-auto rounded-lg bg-muted/60 p-4 text-label leading-6 text-foreground">
           {`pnpm --filter @ihui/api verify:gen-ui-audit-export \\
   --package <导出包.json> \\
   --public-key <ed25519-public.pem>`}

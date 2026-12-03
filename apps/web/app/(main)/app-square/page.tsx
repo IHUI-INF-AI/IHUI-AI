@@ -94,7 +94,7 @@ function AppCard({
           </button>
         </div>
         {item.shortDescription && (
-          <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
+          <p className="font-[weight:inherit] mt-2 line-clamp-2 text-body leading-6 text-slate-500">
             {item.shortDescription}
           </p>
         )}
@@ -200,14 +200,14 @@ export default function AppSquarePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
-        <div className="flex items-center gap-2 text-xs font-medium text-emerald-200">
+        <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
           IHUI 应用广场
         </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           用一句话，发现别人做出来的应用
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+        <p className="font-[weight:inherit] mt-2 max-w-2xl text-body leading-6 text-white/70">
           所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
         </p>
         <div className="mt-6 flex max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 shadow-elevation-lg">
@@ -216,12 +216,12 @@ export default function AppSquarePage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索应用名、简介、标签"
-            className="min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm text-slate-800 outline-none"
+            className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 py-1.5 text-body text-slate-800 outline-none"
           />
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white"
           >
             搜索
           </button>
@@ -238,7 +238,7 @@ export default function AppSquarePage() {
                 type="button"
                 onClick={() => setSort(item.key)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:bg-slate-50',
@@ -254,7 +254,7 @@ export default function AppSquarePage() {
           type="button"
           onClick={() => setCategory('')}
           className={cn(
-            'rounded-full border px-3 py-1.5 text-xs',
+            'font-[weight:inherit] rounded-full border px-3 py-1.5 text-label',
             !category
               ? 'border-slate-900 bg-slate-900 text-white'
               : 'border-slate-200 bg-white text-slate-500',
@@ -268,7 +268,7 @@ export default function AppSquarePage() {
             type="button"
             onClick={() => setCategory(item)}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-xs',
+              'font-[weight:inherit] rounded-full border px-3 py-1.5 text-label',
               category === item
                 ? 'border-slate-900 bg-slate-900 text-white'
                 : 'border-slate-200 bg-white text-slate-500',
@@ -277,20 +277,22 @@ export default function AppSquarePage() {
             {item}
           </button>
         ))}
-        <span className="ml-auto text-xs text-slate-400">{data?.total ?? 0} 个应用</span>
+        <span className="font-[weight:inherit] ml-auto text-label text-slate-400">
+          {data?.total ?? 0} 个应用
+        </span>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" />
           正在加载广场…
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-rose-200 bg-rose-50 p-6 text-body text-rose-700">
           {error}
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center text-sm text-slate-500">
+        <div className="font-[weight:inherit] rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center text-body text-slate-500">
           还没有应用。回对话里说一句“给我做一个应用”就能开始。
         </div>
       ) : (

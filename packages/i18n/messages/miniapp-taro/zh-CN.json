@@ -611,9 +611,7 @@
     "chatDrawers": {
       "promptLabel": "提示词",
       "selectModel": "选择模型",
-      "skillDetail": "技能详情",
-      "poolScopePersonal": "我的号池",
-      "poolScopePlatformOps": "智汇AI"
+      "skillDetail": "技能详情"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -3413,7 +3411,9 @@
     "settingsBilling": "账单管理",
     "title": "Web 功能门户",
     "hint": "以下为网页版功能入口，将在内置浏览器中打开",
+    "masterChat": "AI 总管",
     "sections": {
+      "master": "AI 总管",
       "eduAi": "教育 AI",
       "edu": "教务管理 / 家长端",
       "developer": "开发者平台",

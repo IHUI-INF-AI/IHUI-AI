@@ -49,7 +49,7 @@ function PrimaryButton({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-elevation-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium text-white shadow-elevation-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       style={{ background: 'var(--gen-primary)' }}
@@ -69,7 +69,7 @@ function GhostButton({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -96,9 +96,13 @@ function SectionShell({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             {title && (
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h2>
+              <h2 className="text-heading font-semibold tracking-tight text-slate-900">{title}</h2>
             )}
-            {description && <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>}
+            {description && (
+              <p className="font-[weight:inherit] mt-1 text-body leading-6 text-slate-500">
+                {description}
+              </p>
+            )}
           </div>
           {action}
         </div>
@@ -143,14 +147,16 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
       }}
     >
       <div className="relative z-10 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-label font-medium backdrop-blur">
           <ShieldCheck className="h-3.5 w-3.5" />
           生成式应用
         </span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
         {subtitle && <p className="mt-3 text-lg font-medium text-white/90">{subtitle}</p>}
         {description && (
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/80">{description}</p>
+          <p className="font-[weight:inherit] mt-3 max-w-2xl text-body leading-7 text-white/80">
+            {description}
+          </p>
         )}
         {actions.length > 0 && (
           <div className="mt-7 flex flex-wrap gap-3">
@@ -160,7 +166,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
                   key={`${action.label}-${index}`}
                   href={hrefFor(action)}
                   className={cn(
-                    'inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium transition',
+                    'inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium transition',
                     action.style === 'ghost'
                       ? 'border border-white/40 text-white hover:bg-white/10'
                       : 'bg-white text-slate-900 hover:bg-white/90',
@@ -172,7 +178,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
               ) : (
                 <span
                   key={`${action.label}-${index}`}
-                  className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] bg-white px-4 py-2.5 text-sm font-medium text-slate-900"
+                  className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] bg-white px-4 py-2.5 text-body font-medium text-slate-900"
                 >
                   {action.label || '开始'}
                 </span>
@@ -190,8 +196,13 @@ export function TextBlock({ block }: { block: GenAppBlock }) {
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
     <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
-      {title && <h2 className="text-xl font-semibold text-slate-900">{title}</h2>}
-      <div className={cn('whitespace-pre-wrap text-sm leading-7 text-slate-600', title && 'mt-3')}>
+      {title && <h2 className="text-heading font-semibold text-slate-900">{title}</h2>}
+      <div
+        className={cn(
+          'font-[weight:inherit] whitespace-pre-wrap text-body leading-7 text-slate-600',
+          title && 'mt-3',
+        )}
+      >
         {content || '暂无内容'}
       </div>
     </section>
@@ -203,8 +214,8 @@ export function RichTextBlock({ block }: { block: GenAppBlock }) {
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
     <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
-      {title && <h2 className="mb-4 text-xl font-semibold text-slate-900">{title}</h2>}
-      <div className="prose prose-slate max-w-none text-sm leading-7">
+      {title && <h2 className="mb-4 text-heading font-semibold text-slate-900">{title}</h2>}
+      <div className="font-[weight:inherit] prose prose-slate max-w-none text-body leading-7">
         {content.split(/\n{2,}/).map((paragraph, index) => (
           <p key={index} className="mb-4 whitespace-pre-wrap text-slate-600">
             {paragraph}
@@ -221,7 +232,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
   const caption = asString(blockProp(block, 'caption'))
   if (!src) {
     return (
-      <div className="flex items-center gap-3 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 p-8 text-sm text-slate-500">
+      <div className="font-[weight:inherit] flex items-center gap-3 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 p-8 text-body text-slate-500">
         <ImageIcon className="h-5 w-5" />
         图片区块还没有配置图片地址
       </div>
@@ -232,7 +243,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="max-h-[560px] w-full object-cover" loading="lazy" />
       {caption && (
-        <figcaption className="border-t border-[var(--gen-border)] px-5 py-3 text-xs text-slate-500">
+        <figcaption className="font-[weight:inherit] border-t border-[var(--gen-border)] px-5 py-3 text-label text-slate-500">
           {caption}
         </figcaption>
       )}
@@ -268,7 +279,7 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
   return (
     <SectionShell title={title} description={description}>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">暂无卡片内容</p>
+        <p className="font-[weight:inherit] text-body text-slate-500">暂无卡片内容</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item, index) => {
@@ -302,7 +313,9 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
                     )}
                   </div>
                   {item.description && (
-                    <p className="mt-2 text-sm leading-6 text-slate-500">{item.description}</p>
+                    <p className="font-[weight:inherit] mt-2 text-body leading-6 text-slate-500">
+                      {item.description}
+                    </p>
                   )}
                 </div>
               </>
@@ -348,7 +361,7 @@ export function NavBlock({ block }: { block: GenAppBlock }) {
                 : `/s/${app.shortCode}/${link.page}`
               : '#')
           }
-          className="rounded-[var(--gen-radius)] px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-[var(--gen-primary-soft)] hover:text-[var(--gen-primary-text)]"
+          className="rounded-[var(--gen-radius)] px-3 py-2 text-body font-medium text-slate-600 transition hover:bg-[var(--gen-primary-soft)] hover:text-[var(--gen-primary-text)]"
         >
           {link.label || `页面 ${index + 1}`}
         </a>
@@ -406,10 +419,11 @@ function AssetRef({ field, value }: { field: GenAppField; value: string }) {
     }
   }, [assetId, ctx])
 
-  if (failed) return <span className="text-xs text-slate-400">文件已失效</span>
+  if (failed)
+    return <span className="font-[weight:inherit] text-label text-slate-400">文件已失效</span>
   if (!url) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+      <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
         <Loader2 className="h-3 w-3 animate-spin" />
         加载中
       </span>
@@ -539,17 +553,17 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
       }
     >
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 text-body text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载记录中…
         </div>
       ) : error ? (
-        <div className="flex items-center gap-2 rounded-[var(--gen-radius)] bg-rose-50 p-4 text-sm text-rose-700">
+        <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] bg-rose-50 p-4 text-body text-rose-700">
           <CircleAlert className="h-4 w-4" />
           {error}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 px-6 py-12 text-center text-sm text-slate-500">
+        <div className="font-[weight:inherit] rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 px-6 py-12 text-center text-body text-slate-500">
           {asString(blockProp(block, 'emptyText'), '还没有记录，提交第一条吧')}
         </div>
       ) : layout === 'table' ? (
@@ -568,7 +582,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
               className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-4 shadow-elevation-sm"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <div className="font-[weight:inherit] flex flex-wrap gap-x-4 gap-y-2 text-body">
                   {displayFields.map((field) => (
                     <div key={field.key} className="min-w-[120px]">
                       <div className="text-caption font-medium uppercase tracking-wide text-slate-400">
@@ -592,21 +606,21 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 )}
               </div>
               {record.reviewReason && (
-                <p className="mt-3 rounded bg-rose-50 px-2 py-1 text-xs text-rose-600">
+                <p className="font-[weight:inherit] mt-3 rounded bg-rose-50 px-2 py-1 text-label text-rose-600">
                   驳回原因：{record.reviewReason}
                 </p>
               )}
               {canManage && record.status === 'pending' && (
                 <div className="mt-3 flex gap-2">
                   <PrimaryButton
-                    className="px-3 py-1.5 text-xs"
+                    className="font-[weight:inherit] px-3 py-1.5 text-label"
                     onClick={() => void review(record, 'approved')}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     通过
                   </PrimaryButton>
                   <GhostButton
-                    className="px-3 py-1.5 text-xs text-rose-600"
+                    className="font-[weight:inherit] px-3 py-1.5 text-label text-rose-600"
                     onClick={() => void review(record, 'rejected')}
                   >
                     驳回
@@ -636,8 +650,8 @@ function RecordTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-[var(--gen-radius)] border border-[var(--gen-border)]">
-      <table className="w-full border-collapse text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <table className="font-[weight:inherit] w-full border-collapse text-body">
+        <thead className="font-[weight:inherit] bg-slate-50 text-left text-label uppercase tracking-wide text-slate-500">
           <tr>
             {fields.map((field) => (
               <th key={field.key} className="whitespace-nowrap px-3 py-2 font-medium">
@@ -674,21 +688,21 @@ function RecordTable({
                     <div className="flex gap-1">
                       <button
                         type="button"
-                        className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700"
+                        className="font-[weight:inherit] rounded bg-emerald-50 px-2 py-1 text-label text-emerald-700"
                         onClick={() => onReview(record, 'approved')}
                       >
                         通过
                       </button>
                       <button
                         type="button"
-                        className="rounded bg-rose-50 px-2 py-1 text-xs text-rose-700"
+                        className="font-[weight:inherit] rounded bg-rose-50 px-2 py-1 text-label text-rose-700"
                         onClick={() => onReview(record, 'rejected')}
                       >
                         驳回
                       </button>
                     </div>
                   ) : (
-                    <span className="text-xs text-slate-400">已处理</span>
+                    <span className="font-[weight:inherit] text-label text-slate-400">已处理</span>
                   )}
                 </td>
               )}
@@ -778,7 +792,7 @@ function FileField({
   return (
     <div className="space-y-2 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-elevation-sm ring-1 ring-[var(--gen-border)] hover:bg-slate-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-[var(--gen-border)] hover:bg-slate-100">
           {uploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
@@ -801,19 +815,19 @@ function FileField({
         </span>
       </div>
       {text.startsWith('asset://') ? (
-        <div className="text-xs text-slate-600">
+        <div className="font-[weight:inherit] text-label text-slate-600">
           已上传：
           <AssetRef field={field} value={text} />
         </div>
       ) : null}
       <input
-        className="w-full rounded-lg border border-[var(--gen-border)] bg-white px-3 py-2 text-xs text-slate-600 outline-none focus:border-[var(--gen-primary)]"
+        className="font-[weight:inherit] w-full rounded-lg border border-[var(--gen-border)] bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-[var(--gen-primary)]"
         value={text.startsWith('asset://') ? '' : text}
         placeholder="也可以直接粘贴文件 / 图片 URL"
         disabled={!uploadAllowed}
         onChange={(event) => onChange(event.target.value)}
       />
-      {message ? <p className="text-xs text-rose-600">{message}</p> : null}
+      {message ? <p className="font-[weight:inherit] text-label text-rose-600">{message}</p> : null}
     </div>
   )
 }
@@ -876,7 +890,7 @@ function FieldInput({
                 )
               }
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition',
+                'rounded-full border px-3 py-1.5 text-label font-medium transition',
                 active
                   ? 'border-[var(--gen-primary)] bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
                   : 'border-[var(--gen-border)] bg-white text-slate-600',
@@ -891,7 +905,7 @@ function FieldInput({
   }
   if (field.type === 'boolean' || field.type === 'checkbox') {
     return (
-      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+      <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-body text-slate-700">
         <input
           type="checkbox"
           checked={Boolean(value)}
@@ -964,7 +978,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
 
   if (!collection) {
     return (
-      <div className="flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-5 text-sm text-amber-700">
+      <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-5 text-body text-amber-700">
         <CircleAlert className="h-4 w-4" />
         表单区块缺少有效的集合配置（{collectionKey || '未填写'}）
       </div>
@@ -1014,7 +1028,9 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <p className="text-lg font-semibold text-slate-900">{success.message}</p>
-          <p className="text-sm text-slate-500">审核状态：{statusLabel(success.status)}</p>
+          <p className="font-[weight:inherit] text-body text-slate-500">
+            审核状态：{statusLabel(success.status)}
+          </p>
           <GhostButton onClick={() => setSuccess(null)}>再填一条</GhostButton>
         </div>
       </SectionShell>
@@ -1034,12 +1050,14 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
                   : '',
               )}
             >
-              <label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">
+              <label className="mb-1.5 flex items-center gap-1 text-body font-medium text-slate-700">
                 {fieldLabel(field)}
                 {field.required && <span className="text-rose-500">*</span>}
               </label>
               {field.description && (
-                <p className="mb-1.5 text-xs text-slate-400">{field.description}</p>
+                <p className="font-[weight:inherit] mb-1.5 text-label text-slate-400">
+                  {field.description}
+                </p>
               )}
               <FieldInput
                 field={field}
@@ -1047,13 +1065,15 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
                 onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
               />
               {errors[field.key] && (
-                <p className="mt-1 text-xs text-rose-600">{errors[field.key]}</p>
+                <p className="font-[weight:inherit] mt-1 text-label text-rose-600">
+                  {errors[field.key]}
+                </p>
               )}
             </div>
           ))}
         </div>
         {formError && (
-          <div className="flex items-center gap-2 rounded-[var(--gen-radius)] bg-rose-50 p-3 text-sm text-rose-700">
+          <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] bg-rose-50 p-3 text-body text-rose-700">
             <CircleAlert className="h-4 w-4" />
             {formError}
           </div>
@@ -1063,7 +1083,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
           {submitting ? '提交中…' : submitText}
         </PrimaryButton>
         {collection.permissions?.requireReview && (
-          <p className="flex items-center gap-1.5 text-xs text-slate-400">
+          <p className="font-[weight:inherit] flex items-center gap-1.5 text-label text-slate-400">
             <Clock3 className="h-3.5 w-3.5" />
             提交后需管理方审核，通过后记录锁定
           </p>
@@ -1119,24 +1139,24 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
       description={asString(blockProp(block, 'description'))}
     >
       {loading ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-slate-500">
+        <div className="font-[weight:inherit] flex items-center gap-2 py-10 text-body text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载中…
         </div>
       ) : error || !record ? (
-        <p className="text-sm text-slate-500">{error || '暂无记录'}</p>
+        <p className="font-[weight:inherit] text-body text-slate-500">{error || '暂无记录'}</p>
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span
               className={cn(
-                'rounded-full border px-2.5 py-1 text-xs font-medium',
+                'rounded-full border px-2.5 py-1 text-label font-medium',
                 statusTone(record.status),
               )}
             >
               {statusLabel(record.status)}
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="font-[weight:inherit] text-label text-slate-400">
               {new Date(record.createdAt).toLocaleString('zh-CN')}
             </span>
           </div>
@@ -1146,15 +1166,15 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
                 key={field.key}
                 className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-slate-50/70 p-4"
               >
-                <dt className="text-xs font-medium text-slate-400">{fieldLabel(field)}</dt>
-                <dd className="mt-1 text-sm text-slate-700">
+                <dt className="text-label font-medium text-slate-400">{fieldLabel(field)}</dt>
+                <dd className="font-[weight:inherit] mt-1 text-body text-slate-700">
                   <RecordValue field={field} value={record.data?.[field.key]} />
                 </dd>
               </div>
             ))}
           </dl>
           {record.reviewReason && (
-            <p className="rounded bg-rose-50 p-3 text-sm text-rose-700">
+            <p className="font-[weight:inherit] rounded bg-rose-50 p-3 text-body text-rose-700">
               驳回原因：{record.reviewReason}
             </p>
           )}
@@ -1190,19 +1210,19 @@ export function ChartBlock({ block }: { block: GenAppBlock }) {
   return (
     <SectionShell title={title} description={asString(blockProp(block, 'description'))}>
       {loading ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-slate-500">
+        <div className="font-[weight:inherit] flex items-center gap-2 py-10 text-body text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" />
           统计中…
         </div>
       ) : error ? (
-        <p className="text-sm text-rose-600">{error}</p>
+        <p className="font-[weight:inherit] text-body text-rose-600">{error}</p>
       ) : groups.length === 0 ? (
-        <p className="text-sm text-slate-500">暂无数据</p>
+        <p className="font-[weight:inherit] text-body text-slate-500">暂无数据</p>
       ) : (
         <div className="space-y-3">
           {groups.map(([label, count]) => (
             <div key={label}>
-              <div className="mb-1 flex items-center justify-between text-xs text-slate-600">
+              <div className="font-[weight:inherit] mb-1 flex items-center justify-between text-label text-slate-600">
                 <span>{label}</span>
                 <span className="font-medium text-slate-900">{count}</span>
               </div>
@@ -1233,10 +1253,12 @@ export function StatBlock({ block }: { block: GenAppBlock }) {
   const value = loading ? '…' : String(items.length)
   return (
     <div className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-elevation-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{title}</p>
+      <p className="text-label font-medium uppercase tracking-wide text-slate-400">{title}</p>
       <p className="mt-2 text-3xl font-bold text-[var(--gen-primary-text)]">{value}</p>
       {asString(blockProp(block, 'description')) && (
-        <p className="mt-1 text-xs text-slate-500">{asString(blockProp(block, 'description'))}</p>
+        <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
+          {asString(blockProp(block, 'description'))}
+        </p>
       )}
     </div>
   )
@@ -1255,7 +1277,7 @@ export function ButtonBlock({ block }: { block: GenAppBlock }) {
       {target ? (
         <a
           href={target}
-          className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-sm font-medium text-white shadow-elevation-sm transition hover:brightness-110"
+          className="inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium text-white shadow-elevation-sm transition hover:brightness-110"
           style={{ background: 'var(--gen-primary)' }}
         >
           {label}
@@ -1299,7 +1321,7 @@ export function PageNav({
               key={page.id}
               href={path ? `${base}/${path}` : base}
               className={cn(
-                'rounded-full px-3 py-1.5 text-sm font-medium transition',
+                'rounded-full px-3 py-1.5 text-body font-medium transition',
                 active
                   ? 'bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
                   : 'text-slate-600 hover:bg-slate-100',
@@ -1339,14 +1361,14 @@ export function EmptyAppState({ message = '这个页面还没有内容' }: { mes
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--gen-primary-soft)] text-[var(--gen-primary)]">
         <FileText className="h-5 w-5" />
       </div>
-      <p className="text-sm text-slate-500">{message}</p>
+      <p className="font-[weight:inherit] text-body text-slate-500">{message}</p>
     </div>
   )
 }
 
 export function BlockFallback({ type }: { type: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+    <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-4 text-body text-amber-700">
       <CircleAlert className="h-4 w-4" />
       暂不支持的区块类型：{type}
     </div>

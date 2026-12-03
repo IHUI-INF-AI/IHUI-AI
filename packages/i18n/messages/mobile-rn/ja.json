@@ -969,9 +969,7 @@
     "questionWithdraw": "取り消し",
     "questionAnswer": "回答",
     "questionNoSession": "セッションを特定できないため、この質問には回答できません",
-    "questionFailed": "送信に失敗しました。再試行してください",
-    "modelScopePersonal": "自分のアカウント",
-    "modelScopePlatformOps": "智汇AI"
+    "questionFailed": "送信に失敗しました。再試行してください"
   },
   "settings": {
     "title": "設定",
@@ -4719,7 +4717,9 @@
     "settingsBilling": "請求管理",
     "title": "Web 機能ポータル",
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
+    "masterChat": "AI チーフ",
     "sections": {
+      "master": "AI チーフ",
       "eduAi": "教育 AI",
       "edu": "教務管理 / 保護者",
       "developer": "開発者プラットフォーム",

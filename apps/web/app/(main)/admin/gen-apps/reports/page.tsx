@@ -106,8 +106,8 @@ export default function GenAppReportsPage() {
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">应用广场举报</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-heading font-semibold text-slate-900">应用广场举报</h1>
+          <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
             核实用户举报内容，驳回无效举报或强制下架违规应用。下架只影响广场曝光，不删除应用与已分享链接。
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function GenAppReportsPage() {
             key={tab.value}
             type="button"
             onClick={() => setStatus(tab.value)}
-            className={`rounded-full px-3.5 py-1.5 text-sm transition ${
+            className={`font-[weight:inherit] rounded-full px-3.5 py-1.5 text-body transition ${
               status === tab.value
                 ? 'bg-slate-900 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -135,26 +135,26 @@ export default function GenAppReportsPage() {
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="font-[weight:inherit] rounded-xl border border-red-200 bg-red-50 p-4 text-body text-red-700">
           举报列表加载失败：{(error as Error).message}
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">
+        <div className="font-[weight:inherit] rounded-xl border border-slate-200 bg-white p-8 text-body text-slate-500">
           加载中…
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="font-[weight:inherit] mt-3 text-body text-slate-500">
             当前没有{status === 'pending' ? '待处置' : ''}举报。
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+          <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
+            <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">应用</th>
                 <th className="px-4 py-3 font-medium">举报原因</th>
@@ -168,8 +168,10 @@ export default function GenAppReportsPage() {
                 <tr key={item.id} className="align-top">
                   <td className="px-4 py-4">
                     <div className="font-medium text-slate-900">{item.appName}</div>
-                    <div className="mt-1 text-xs text-slate-500">短码 {item.shortCode}</div>
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
+                      短码 {item.shortCode}
+                    </div>
+                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
                       {item.listed ? '广场展示中' : '已不在广场'}
                     </div>
                   </td>
@@ -178,20 +180,24 @@ export default function GenAppReportsPage() {
                   </td>
                   <td className="px-4 py-4 text-slate-600">
                     <div>{item.reporterName ?? '匿名 / 已注销'}</div>
-                    <div className="mt-1 text-xs text-slate-500">{fmt(item.createdAt)}</div>
+                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
+                      {fmt(item.createdAt)}
+                    </div>
                   </td>
                   <td className="px-4 py-4">
                     {item.status === 'pending' ? (
-                      <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-700">
+                      <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-label text-amber-700">
                         待处置
                       </span>
                     ) : (
-                      <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">
+                      <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-label text-emerald-700">
                         {item.result?.action === 'takedown' ? '已下架' : '已驳回'}
                       </span>
                     )}
                     {item.result?.note ? (
-                      <div className="mt-2 text-xs text-slate-500">说明：{item.result.note}</div>
+                      <div className="font-[weight:inherit] mt-2 text-label text-slate-500">
+                        说明：{item.result.note}
+                      </div>
                     ) : null}
                   </td>
                   <td className="px-4 py-4">
@@ -217,7 +223,7 @@ export default function GenAppReportsPage() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="text-right text-xs text-slate-500">
+                      <div className="font-[weight:inherit] text-right text-label text-slate-500">
                         {fmt(item.finishedAt)}
                       </div>
                     )}

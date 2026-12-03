@@ -969,9 +969,7 @@
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答",
-    "modelScopePersonal": "我的号池",
-    "modelScopePlatformOps": "智汇AI"
+    "questionAnswer": "回答"
   },
   "settings": {
     "title": "设置",
@@ -4719,7 +4717,9 @@
     "settingsBilling": "账单管理",
     "title": "Web 功能门户",
     "hint": "以下为网页版功能入口，将在内置浏览器中打开",
+    "masterChat": "AI 总管",
     "sections": {
+      "master": "AI 总管",
       "eduAi": "教育 AI",
       "edu": "教务管理 / 家长端",
       "developer": "开发者平台",

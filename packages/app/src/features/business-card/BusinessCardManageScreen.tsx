@@ -217,7 +217,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.light,
     },
-    cardInfo: { flex: 1, gap: 2 },
+    cardInfo: { flex: 1, gap: rnSpacing['2xs'] },
     cardName: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

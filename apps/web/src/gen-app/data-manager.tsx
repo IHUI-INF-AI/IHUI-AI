@@ -106,7 +106,7 @@ export function AppDataManager({
 
   if (!collection) {
     return (
-      <div className="p-8 text-sm text-slate-500">
+      <div className="font-[weight:inherit] p-8 text-body text-slate-500">
         数据集合不存在。
         <button
           type="button"
@@ -178,24 +178,24 @@ export function AppDataManager({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+            className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回应用
           </button>
-          <div className="mt-2 flex items-center gap-2 text-xs font-medium text-[var(--gen-primary,#0f766e)]">
+          <div className="mt-2 flex items-center gap-2 text-label font-medium text-[var(--gen-primary,#0f766e)]">
             <Database className="h-4 w-4" />
             数据管理
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-display font-bold tracking-tight text-slate-900">
             {collection.name}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
             {records.length} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
             {importing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -217,7 +217,7 @@ export function AppDataManager({
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             刷新
@@ -228,7 +228,7 @@ export function AppDataManager({
       {(notice || error) && (
         <div
           className={cn(
-            'flex items-center gap-2 rounded-xl border px-4 py-3 text-sm',
+            'font-[weight:inherit] flex items-center gap-2 rounded-xl border px-4 py-3 text-body',
             error
               ? 'border-rose-200 bg-rose-50 text-rose-700'
               : 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -246,13 +246,13 @@ export function AppDataManager({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索记录内容"
-            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[var(--gen-primary,#0f766e)]"
+            className="font-[weight:inherit] w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
           />
         </div>
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          className="font-[weight:inherit] rounded-xl border border-slate-200 px-3 py-2 text-body"
         >
           <option value="">全部状态</option>
           <option value="pending">待审核</option>
@@ -260,7 +260,7 @@ export function AppDataManager({
           <option value="rejected">已驳回</option>
           <option value="cancelled">已取消</option>
         </select>
-        <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+        <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
           普通用户不可导出
         </span>
@@ -268,15 +268,17 @@ export function AppDataManager({
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+          <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载中…
           </div>
         ) : records.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-500">暂无记录</div>
+          <div className="font-[weight:inherit] py-16 text-center text-body text-slate-500">
+            暂无记录
+          </div>
         ) : (
-          <table className="w-full min-w-[1000px] border-collapse text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <table className="font-[weight:inherit] w-full min-w-[1000px] border-collapse text-body">
+            <thead className="font-[weight:inherit] bg-slate-50 text-left text-label uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">状态</th>
                 {visibleFields.map((field) => (
@@ -313,7 +315,7 @@ export function AppDataManager({
                         : String(record.data?.[field.key] ?? '—')}
                     </td>
                   ))}
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                  <td className="font-[weight:inherit] whitespace-nowrap px-4 py-3 text-label text-slate-400">
                     {new Date(record.createdAt).toLocaleString('zh-CN')}
                   </td>
                   <td className="px-4 py-3">
@@ -323,7 +325,7 @@ export function AppDataManager({
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'approved')}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700 disabled:opacity-50"
+                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           通过
@@ -332,14 +334,16 @@ export function AppDataManager({
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'rejected')}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 disabled:opacity-50"
+                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           驳回
                         </button>
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-400">已处理</span>
+                      <span className="font-[weight:inherit] text-label text-slate-400">
+                        已处理
+                      </span>
                     )}
                   </td>
                 </tr>

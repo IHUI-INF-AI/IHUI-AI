@@ -200,7 +200,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   PayResult: '/pkg-shop/pay/result/index',
   Payment: '/pkg-mirror3/payment/index',
   PdfToolsHub: '/pkg-user/pdf-tools-hub/index',
-  PersonalHub: '/pkg-user/personal-hub/index',
   Plan: '/pages/distribution/plan-list/index',
   PlanDetail: '/pages/distribution/plan-detail/index',
   PlanNew: '/pages/distribution/plan-form/index',

@@ -115,7 +115,7 @@ export function EarnCommissionScreen({
               </View>
               <View style={styles.inviteRow}>
                 <Text style={styles.inviteUrl} numberOfLines={1}>
-                  {inviteUrl || (t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...')}
+                  {inviteUrl || t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...'}
                 </Text>
                 {onCopyInvite ? (
                   <Pressable
@@ -198,7 +198,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     scroll: { flex: 1 },
     scrollContent: {
       padding: rnSpacing['md-loose'],
@@ -231,7 +235,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     statsItem: { alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    statsValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
+    statsValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
     statsLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     inviteCard: {
       backgroundColor: tk.surface.light,
@@ -256,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 2,
+      paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
     inviteRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -303,7 +311,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    ruleNumText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    ruleNumText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     ruleText: { flex: 1, fontSize: rnType.body.size, lineHeight: 19, color: tk.text.primary },
     rateRow: {
       flexDirection: 'row',
@@ -314,7 +326,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },
-    rateLevel: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    rateLevel: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     rateValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

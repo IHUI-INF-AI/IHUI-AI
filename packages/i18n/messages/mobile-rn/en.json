@@ -969,9 +969,7 @@
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
     "questionNoSession": "Cannot locate the session, so this question cannot be answered",
-    "questionFailed": "Submission failed, please retry",
-    "modelScopePersonal": "My account pool",
-    "modelScopePlatformOps": "ZhiHui AI"
+    "questionFailed": "Submission failed, please retry"
   },
   "settings": {
     "title": "Settings",
@@ -4719,7 +4717,9 @@
     "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
+    "masterChat": "AI Chief",
     "sections": {
+      "master": "AI Chief",
       "eduAi": "AI Education",
       "edu": "School Admin / Parent",
       "developer": "Developer Platform",

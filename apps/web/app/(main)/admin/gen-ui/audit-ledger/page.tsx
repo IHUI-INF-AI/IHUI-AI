@@ -143,7 +143,7 @@ export default function GenUiAuditLedgerPage() {
         <div>
           <a
             href="/admin/gen-ui"
-            className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
@@ -157,7 +157,7 @@ export default function GenUiAuditLedgerPage() {
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
-          className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {query.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -178,7 +178,7 @@ export default function GenUiAuditLedgerPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <h2 className="flex items-center gap-2 text-body font-semibold">
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
@@ -190,7 +190,7 @@ export default function GenUiAuditLedgerPage() {
                     : '未启用'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               服务端定时重跑跨页账本校验，结果写入 configs；本页只读展示，不清理账本。
             </p>
           </div>
@@ -199,7 +199,7 @@ export default function GenUiAuditLedgerPage() {
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -213,7 +213,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol ? (
           <div
             data-testid="gen-ui-ledger-patrol-last"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-xs text-muted-foreground"
+            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-label text-muted-foreground"
           >
             <span>上次巡检 {formatTime(lastPatrol.checkedAt)}</span>
             <span>{lastPatrol.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -224,13 +224,13 @@ export default function GenUiAuditLedgerPage() {
             </span>
           </div>
         ) : (
-          <p className="mt-3 border-t border-stroke-field pt-3 text-xs text-muted-foreground">
+          <p className="font-[weight:inherit] mt-3 border-t border-stroke-field pt-3 text-label text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
 
         {lastPatrol?.error && (
-          <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
             巡检执行失败：{lastPatrol.error}
           </p>
         )}
@@ -238,7 +238,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol && !lastPatrol.error && lastPatrol.issueCount > 0 && (
           <div
             data-testid="gen-ui-ledger-patrol-alert"
-            className="mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -257,21 +257,21 @@ export default function GenUiAuditLedgerPage() {
         )}
 
         {runPatrol.isError && (
-          <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
             手动巡检失败：{runPatrol.error instanceof Error ? runPatrol.error.message : '未知错误'}
           </p>
         )}
       </section>
 
       {query.isLoading && (
-        <div className="flex items-center gap-2 rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-sm text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           正在读取本地账本…
         </div>
       )}
 
       {query.isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-sm text-red-700">
+        <div className="font-[weight:inherit] rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-body text-red-700">
           读取失败：{query.error instanceof Error ? query.error.message : '未知错误'}
         </div>
       )}
@@ -280,25 +280,27 @@ export default function GenUiAuditLedgerPage() {
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Database className="h-3.5 w-3.5" />
                 数据库页面
               </div>
-              <p className="mt-2 text-2xl font-semibold">{query.data.databasePages}</p>
+              <p className="mt-2 text-display font-semibold">{query.data.databasePages}</p>
             </div>
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <BookOpen className="h-3.5 w-3.5" />
                 账本文件
               </div>
-              <p className="mt-2 text-2xl font-semibold">{query.data.ledgerFiles}</p>
+              <p className="mt-2 text-display font-semibold">{query.data.ledgerFiles}</p>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-              <div className="flex items-center gap-2 text-xs text-emerald-700">
+              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 一致
               </div>
-              <p className="mt-2 text-2xl font-semibold text-emerald-700">{query.data.okCount}</p>
+              <p className="mt-2 text-display font-semibold text-emerald-700">
+                {query.data.okCount}
+              </p>
             </div>
             <div
               className={cn(
@@ -310,7 +312,7 @@ export default function GenUiAuditLedgerPage() {
             >
               <div
                 className={cn(
-                  'flex items-center gap-2 text-xs',
+                  'font-[weight:inherit] flex items-center gap-2 text-label',
                   query.data.issueCount > 0 ? 'text-red-700' : 'text-muted-foreground',
                 )}
               >
@@ -319,7 +321,7 @@ export default function GenUiAuditLedgerPage() {
               </div>
               <p
                 className={cn(
-                  'mt-2 text-2xl font-semibold',
+                  'mt-2 text-display font-semibold',
                   query.data.issueCount > 0 ? 'text-red-700' : 'text-foreground',
                 )}
               >
@@ -331,12 +333,12 @@ export default function GenUiAuditLedgerPage() {
           <section className="rounded-lg border border-stroke-field bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-field px-4 py-3">
               <div>
-                <h2 className="text-sm font-semibold">页面账本明细</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <h2 className="text-body font-semibold">页面账本明细</h2>
+                <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
                   生成于 {formatTime(query.data.generatedAt)} · 共 {query.data.total} 个页面
                 </p>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-label text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={issuesOnly}
@@ -348,12 +350,12 @@ export default function GenUiAuditLedgerPage() {
             </div>
 
             {items.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              <p className="font-[weight:inherit] px-4 py-10 text-center text-body text-muted-foreground">
                 {query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] text-left text-xs">
+                <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-label">
                   <thead className="border-b border-stroke-field text-muted-foreground">
                     <tr>
                       <th className="px-4 py-2 font-medium">specId</th>

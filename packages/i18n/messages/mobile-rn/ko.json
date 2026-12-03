@@ -969,9 +969,7 @@
     "questionWithdraw": "철회",
     "questionAnswer": "답변",
     "questionNoSession": "세션을 찾을 수 없어 이 질문에 답할 수 없습니다",
-    "questionFailed": "제출에 실패했습니다. 다시 시도하세요",
-    "modelScopePersonal": "내 계정 풀",
-    "modelScopePlatformOps": "ZhiHui AI"
+    "questionFailed": "제출에 실패했습니다. 다시 시도하세요"
   },
   "settings": {
     "title": "설정",
@@ -4719,7 +4717,9 @@
     "settingsBilling": "청구 관리",
     "title": "웹 기능 포털",
     "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
+    "masterChat": "AI 총괄",
     "sections": {
+      "master": "AI 총괄",
       "eduAi": "교육 AI",
       "edu": "교무 관리 / 학부모",
       "developer": "개발자 플랫폼",

@@ -969,9 +969,7 @@
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答",
-    "modelScopePersonal": "我的號池",
-    "modelScopePlatformOps": "智匯AI"
+    "questionAnswer": "回答"
   },
   "settings": {
     "title": "設定",
@@ -4719,7 +4717,9 @@
     "settingsBilling": "賬單管理",
     "title": "Web 功能入口",
     "hint": "以下為網頁版功能入口，將於內建瀏覽器開啟",
+    "masterChat": "AI 總管",
     "sections": {
+      "master": "AI 總管",
       "eduAi": "教育 AI",
       "edu": "教務管理 / 家長端",
       "developer": "開發者平臺",

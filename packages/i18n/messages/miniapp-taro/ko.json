@@ -611,9 +611,7 @@
     "chatDrawers": {
       "promptLabel": "프롬프트",
       "selectModel": "모델 선택",
-      "skillDetail": "스킬 상세",
-      "poolScopePersonal": "내 계정 풀",
-      "poolScopePlatformOps": "ZhiHui AI"
+      "skillDetail": "스킬 상세"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -3413,7 +3411,9 @@
     "settingsBilling": "청구 관리",
     "title": "웹 기능 포털",
     "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
+    "masterChat": "AI 총괄",
     "sections": {
+      "master": "AI 총괄",
       "eduAi": "교육 AI",
       "edu": "교무 관리 / 학부모",
       "developer": "개발자 플랫폼",

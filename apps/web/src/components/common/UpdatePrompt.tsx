@@ -387,7 +387,9 @@ export function UpdatePrompt() {
               </p>
             ) : null}
             {status.mandatory && (
-              <p className="mt-1 text-xs leading-4 text-warning-text">{t('mandatoryHint')}</p>
+              <p className="font-[weight:inherit] mt-1 text-label leading-4 text-warning-text">
+                {t('mandatoryHint')}
+              </p>
             )}
           </div>
         </div>

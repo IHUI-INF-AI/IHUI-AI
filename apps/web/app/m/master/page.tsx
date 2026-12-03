@@ -46,12 +46,12 @@ export default function MobileMasterPage() {
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#2b2721]">AI 总管</p>
+          <p className="truncate text-body font-semibold text-[#2b2721]">AI 总管</p>
           <p className="truncate text-[11px] text-[#8a8175]">派活、查任务、收交付物</p>
         </div>
         <Link
           href="/master/tasks"
-          className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs text-[#4a443c] hover:bg-black/5"
+          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
         >
           <ListChecks className="h-4 w-4" />
           我的任务
@@ -59,10 +59,7 @@ export default function MobileMasterPage() {
       </header>
       <main className="min-h-0 flex-1">
         {ready ? (
-          <MasterChatPanel
-            initialSessionId={sessionId}
-            onSessionIdChange={handleSessionIdChange}
-          />
+          <MasterChatPanel initialSessionId={sessionId} onSessionIdChange={handleSessionIdChange} />
         ) : null}
       </main>
     </div>

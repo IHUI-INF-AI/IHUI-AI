@@ -115,7 +115,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     },
     infoCell: {
       width: '47%',
-      gap: 2,
+      gap: rnSpacing['2xs'],
     },
     infoLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     infoValue: {

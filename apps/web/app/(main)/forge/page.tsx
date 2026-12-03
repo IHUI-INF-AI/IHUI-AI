@@ -333,15 +333,17 @@ export default function ForgePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4">
       <div className="flex items-center gap-3">
         <BackButton />
         <div className="flex-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <h1 className="flex items-center gap-2 text-display font-semibold">
             <Workflow className="h-6 w-6 text-sky-500" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+            {t('subtitle')}
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? (
@@ -390,24 +392,24 @@ export default function ForgePage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="forge-objective">
+                <label className="text-body font-medium" htmlFor="forge-objective">
                   {t('objective')}
                 </label>
                 <textarea
                   id="forge-objective"
-                  className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="font-[weight:inherit] min-h-24 w-full rounded-md border bg-background px-3 py-2 text-body"
                   placeholder={t('objectivePlaceholder')}
                   value={objective}
                   onChange={(event) => setObjective(event.target.value)}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="forge-title">
+                <label className="text-body font-medium" htmlFor="forge-title">
                   {t('runTitle')}
                 </label>
                 <input
                   id="forge-title"
-                  className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-3 text-body"
                   placeholder={t('runTitlePlaceholder')}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
@@ -415,12 +417,12 @@ export default function ForgePage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-sm font-medium" htmlFor="forge-template">
+                  <label className="text-body font-medium" htmlFor="forge-template">
                     {t('template')}
                   </label>
                   <select
                     id="forge-template"
-                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={template}
                     onChange={(event) => setTemplate(event.target.value)}
                   >
@@ -429,12 +431,12 @@ export default function ForgePage() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-medium" htmlFor="forge-rounds">
+                  <label className="text-body font-medium" htmlFor="forge-rounds">
                     {t('maxRounds')}
                   </label>
                   <select
                     id="forge-rounds"
-                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={maxRounds}
                     onChange={(event) => setMaxRounds(Number(event.target.value))}
                   >
@@ -467,7 +469,7 @@ export default function ForgePage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {runs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="font-[weight:inherit] text-body text-muted-foreground">
                   {loading ? t('loading') : t('noRuns')}
                 </p>
               ) : (
@@ -482,17 +484,17 @@ export default function ForgePage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium">{run.title}</span>
+                      <span className="truncate text-body font-medium">{run.title}</span>
                       <span
                         className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-xs',
+                          'font-[weight:inherit] shrink-0 rounded-full px-2 py-0.5 text-label',
                           STATUS_TONE[run.status] ?? STATUS_TONE.pending,
                         )}
                       >
                         {t((RUN_STATUS_KEY[run.status] ?? 'statusPending') as never)}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+                    <div className="font-[weight:inherit] mt-2 flex items-center gap-3 text-label text-muted-foreground">
                       <span>
                         {run.progress.done}/{run.progress.total} · {run.progress.percent}%
                       </span>
@@ -517,7 +519,7 @@ export default function ForgePage() {
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
-                        'rounded-full px-2 py-0.5 text-xs',
+                        'font-[weight:inherit] rounded-full px-2 py-0.5 text-label',
                         STATUS_TONE[detail.status] ?? STATUS_TONE.pending,
                       )}
                     >
@@ -535,10 +537,12 @@ export default function ForgePage() {
                     ) : null}
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">{detail.objective}</p>
+                <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+                  {detail.objective}
+                </p>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
+                <div className="font-[weight:inherit] grid gap-3 text-label text-muted-foreground sm:grid-cols-3">
                   <span>
                     {t('currentStage')}:
                     {detail.current_stage ? stageLabel(detail.current_stage) : '-'}
@@ -569,11 +573,11 @@ export default function ForgePage() {
                           ) : (
                             <Clock className="h-4 w-4 text-muted-foreground" />
                           )}
-                          <span className="text-sm font-medium">
+                          <span className="text-body font-medium">
                             {stage.name || stageLabel(stage.key)} · {agentLabel(stage.agent)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                           <span
                             className={cn(
                               'rounded-full px-2 py-0.5',
@@ -590,13 +594,15 @@ export default function ForgePage() {
                           <span>{formatDuration(stage.duration_ms)}</span>
                         </div>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{stage.instruction}</p>
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+                        {stage.instruction}
+                      </p>
                       {stage.output ? (
                         <details className="mt-2">
-                          <summary className="cursor-pointer text-xs text-sky-600">
+                          <summary className="font-[weight:inherit] cursor-pointer text-label text-sky-600">
                             {t('output')}
                           </summary>
-                          <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 text-xs">
+                          <pre className="font-[weight:inherit] mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 text-label">
                             {stage.output}
                           </pre>
                         </details>
@@ -607,8 +613,8 @@ export default function ForgePage() {
 
                 {detail.events.length > 0 ? (
                   <div>
-                    <h3 className="mb-2 text-sm font-medium">{t('events')}</h3>
-                    <div className="space-y-1 text-xs text-muted-foreground">
+                    <h3 className="mb-2 text-body font-medium">{t('events')}</h3>
+                    <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
                       {detail.events.slice(-10).map((event, index) => (
                         <div key={`${event.at}-${index}`} className="flex flex-wrap gap-2">
                           <span className="font-medium text-foreground">
@@ -630,7 +636,7 @@ export default function ForgePage() {
             </Card>
           ) : (
             <Card>
-              <CardContent className="flex min-h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <CardContent className="font-[weight:inherit] flex min-h-48 flex-col items-center justify-center gap-2 text-body text-muted-foreground">
                 <Workflow className="h-8 w-8" />
                 {t('selectRun')}
               </CardContent>
@@ -658,13 +664,16 @@ function MetricCard({
       <CardContent className="flex items-center gap-3 py-4">
         {icon}
         <div className="min-w-0">
-          <div className="text-xs text-muted-foreground">{label}</div>
-          <div className="truncate text-xl font-semibold">{value}</div>
-          {hint ? <div className="truncate text-xs text-muted-foreground">{hint}</div> : null}
+          <div className="font-[weight:inherit] text-label text-muted-foreground">{label}</div>
+          <div className="truncate text-heading font-semibold">{value}</div>
+          {hint ? (
+            <div className="font-[weight:inherit] truncate text-label text-muted-foreground">
+              {hint}
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

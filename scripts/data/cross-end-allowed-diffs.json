@@ -1939,41 +1939,41 @@
     {
       "component": "ConversationHistoryScreen.pinDot",
       "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn-only",
+      "platform": "rn",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 1,
-      "reason": "packages/app/src/features/chat/ConversationHistoryScreen.tsx 的置顶小圆点使用 RN 3px 圆角,属 RN 单侧装饰形;小程序同元素由 class 圆角承载,无同值数值载体,登记为允许差异。",
+      "reason": "packages/app/src/features/chat/ConversationHistoryScreen.tsx 的置顶小圆点使用 RN 3px 圆角，属 RN 单侧装饰形；小程序同元素由 class 圆角承载，无同值数值载体，登记为允许差异（platform 值 rn-only 非法，2026-12-03 改为合法值 rn）。",
       "evidence": "node scripts/measure-cross-end-fork-elements.mjs(2026-12-03,worktree): 元素级 rn-only-shape 命中 1 处"
     },
     {
       "component": "ConversationHistoryScreen.pinDotButton",
       "key": "styleTier:radius:borderRadius:5",
-      "platform": "rn-only",
+      "platform": "rn",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 1,
-      "reason": "置顶按钮外圈为 RN 5px 圆角,与内层 pinDot 同心嵌套;小程序侧走 class 圆角,无同值数值载体,登记为允许差异。",
+      "reason": "置顶按钮外圈为 RN 5px 圆角，与内层 pinDot 同心嵌套；小程序侧走 class 圆角，无同值数值载体，登记为允许差异（platform 值 rn-only 非法，2026-12-03 改为合法值 rn）。",
       "evidence": "node scripts/measure-cross-end-fork-elements.mjs(2026-12-03,worktree): 元素级 rn-only-shape 命中 1 处"
     },
     {
       "component": "DistributionScreen.overviewAvatar",
       "key": "styleTier:radius:borderRadius:24",
-      "platform": "rn-only",
+      "platform": "rn",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 1,
-      "reason": "分销总览头像为 RN 24px 圆形裁切,小程序侧头像走 class 圆形类名、无数值圆角载体,登记为允许差异。",
+      "reason": "分销总览头像为 RN 24px 圆形裁切，小程序侧头像走 class 圆形类名、无数值圆角载体，登记为允许差异（platform 值 rn-only 非法，2026-12-03 改为合法值 rn）。",
       "evidence": "node scripts/measure-cross-end-fork-elements.mjs(2026-12-03,worktree): 元素级 rn-only-shape 命中 1 处"
     },
     {
       "component": "finance-ai-styles.stepDot",
       "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn-only",
+      "platform": "rn",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 1,
-      "reason": "财务 AI 步骤圆点为 RN 3px 小圆角,属步骤指示的 RN 单侧形状;小程序侧无同值数值载体,登记为允许差异。",
+      "reason": "财务 AI 步骤圆点为 RN 3px 小圆角，属步骤指示的 RN 单侧形状；小程序侧无同值数值载体，登记为允许差异（platform 值 rn-only 非法，2026-12-03 改为合法值 rn）。",
       "evidence": "node scripts/measure-cross-end-fork-elements.mjs(2026-12-03,worktree): 元素级 rn-only-shape 命中 1 处"
     }
   ]

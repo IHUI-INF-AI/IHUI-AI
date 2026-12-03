@@ -611,9 +611,7 @@
     "chatDrawers": {
       "promptLabel": "Prompt",
       "selectModel": "Select Model",
-      "skillDetail": "Skill Details",
-      "poolScopePersonal": "My account pool",
-      "poolScopePlatformOps": "ZhiHui AI"
+      "skillDetail": "Skill Details"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -3413,7 +3411,9 @@
     "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
+    "masterChat": "AI Chief",
     "sections": {
+      "master": "AI Chief",
       "eduAi": "AI Education",
       "edu": "School Admin / Parent",
       "developer": "Developer Platform",

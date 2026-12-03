@@ -611,9 +611,7 @@
     "chatDrawers": {
       "promptLabel": "プロンプト",
       "selectModel": "モデルを選択",
-      "skillDetail": "スキル詳細",
-      "poolScopePersonal": "自分のアカウント",
-      "poolScopePlatformOps": "智汇AI"
+      "skillDetail": "スキル詳細"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -3413,7 +3411,9 @@
     "settingsBilling": "請求管理",
     "title": "Web 機能ポータル",
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
+    "masterChat": "AI チーフ",
     "sections": {
+      "master": "AI チーフ",
       "eduAi": "教育 AI",
       "edu": "教務管理 / 保護者",
       "developer": "開発者プラットフォーム",

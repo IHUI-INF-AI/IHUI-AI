@@ -48,6 +48,22 @@ export interface WebPortalSection {
  * 门户分组配置:覆盖移动端未原生实现的全部复杂功能域
  */
 export const WEB_PORTAL_SECTIONS = [
+  // 2026-12-03:AI 总管是超级 App 的统一管理入口(产物/任务/审批/智能体)。移动端不原生镜像
+  // 桌面三栏工作台,统一走移动专用单页 /m/master(对话 + 我的任务 + 交付物),与桌面
+  // MasterRegistryConsole 同一后端、同一会话;放在门户首位,保证四端入口可达。
+  {
+    titleKey: 'webViewPortal.sections.master',
+    fallbackLabel: 'AI 总管',
+    entries: [
+      {
+        key: 'master-console',
+        titleKey: 'webViewPortal.masterChat',
+        path: '/m/master',
+        domain: 'master',
+        fallbackLabel: 'AI 总管',
+      },
+    ],
+  },
   {
     titleKey: 'webViewPortal.sections.eduAi',
     fallbackLabel: 'AI 教育',

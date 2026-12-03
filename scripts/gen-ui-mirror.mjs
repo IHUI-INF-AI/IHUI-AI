@@ -354,11 +354,16 @@ export function mapSignatureOf(declText) {
   }
   if (cur.trim()) parts.push(cur)
   const pairs = []
+  // 2026-12-03 补数字键:`12: 'h-md w-md'` 是档→类的常态写法(尺寸/字号映射全是数字档),
+  // 旧正则只认字符串/标识符键 ⇒ 这类声明恒返回 null,退回「逐字比较」,单行 vs 多行
+  // 的纯格式差异被误判成漂移(switch.THUMB_SIZE_CLASS 实测)。数字键与标识符键同一语义。
   for (const part of parts) {
     const m =
-      /^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*(?:'([^']*)'|"([^"]*)")\s*$/.exec(part)
+      /^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*)|(\d+(?:\.\d+)?))\s*:\s*(?:'([^']*)'|"([^"]*)")\s*$/.exec(
+        part,
+      )
     if (!m) return null
-    pairs.push(`${m[1] ?? m[2] ?? m[3]}=${m[4] ?? m[5]}`)
+    pairs.push(`${m[1] ?? m[2] ?? m[3] ?? m[4]}=${m[5] ?? m[6]}`)
   }
   return pairs.length ? pairs.sort().join('|') : null
 }

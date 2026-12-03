@@ -61,9 +61,11 @@ function AuthorAppCard({
           </button>
         </div>
         {item.shortDescription && (
-          <p className="mt-2 line-clamp-2 text-sm text-slate-500">{item.shortDescription}</p>
+          <p className="font-[weight:inherit] mt-2 line-clamp-2 text-body text-slate-500">
+            {item.shortDescription}
+          </p>
         )}
-        <div className="mt-3 text-xs text-slate-400">
+        <div className="font-[weight:inherit] mt-3 text-label text-slate-400">
           {item.favoritesCount} 收藏 · {item.submissionsCount} 提交
         </div>
       </div>
@@ -121,29 +123,33 @@ export function AppSquareAuthorPage() {
     <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
       <Link
         href="/app-square"
-        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+        className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         应用广场
       </Link>
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" />
           加载中…
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-rose-200 bg-rose-50 p-6 text-body text-rose-700">
           {error}
         </div>
       ) : data ? (
         <>
           <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 text-xl font-bold text-white">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 text-heading font-bold text-white">
               {(data.user.name || 'A').slice(0, 1)}
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">{data.user.name || '应用作者'}</h1>
-              <p className="mt-1 text-sm text-slate-500">{data.total} 个公开应用</p>
+              <h1 className="text-heading font-bold text-slate-900">
+                {data.user.name || '应用作者'}
+              </h1>
+              <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
+                {data.total} 个公开应用
+              </p>
             </div>
           </header>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

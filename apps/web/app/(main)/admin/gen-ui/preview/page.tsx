@@ -33,7 +33,7 @@ export default function GenUiPreviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <a className="underline" href="/admin/gen-ui">
           ← 返回管理台
         </a>
@@ -48,11 +48,11 @@ export default function GenUiPreviewPage() {
       </div>
 
       {!specId ? (
-        <div className="rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-sm text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
           缺少 <code className="font-mono">?spec=</code> 参数
         </div>
       ) : state.loading ? (
-        <div className="rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-sm text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
           正在读取 spec…
         </div>
       ) : (

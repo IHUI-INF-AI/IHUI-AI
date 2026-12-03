@@ -43,3 +43,4 @@
 {"key":"appUpdate.readyBody","kind":"pending-product","reason":"小程序 CTA 写「立即更新」、RN 写「更新」,同一更新弹窗的按钮措辞详略差,待产品统一更新入口文案后合并","expires":"2027-01-31"}
 {"key":"messageCenter.type.social","kind":"pending-product","reason":"小程序消息中心分类叫「社交」、RN 叫「互动」,分类口径尚未统一,待消息中心信息架构定稿后统一命名","expires":"2027-01-31"}
 {"key":"uiText.nicknameLengthHint","kind":"semantic-split-needed","reason":"两端昵称长度规则本身不同(小程序 2-16 字符,RN 最多 3 汉字或 6 字母数字),同名键承载不同校验语义,需拆成端内独立键","expires":"2027-01-31"}
+{"key":"securitySettings.readOnlyHint","kind":"platform-adaptation","reason":"小程序路由表无 SecurityCenter 页,RN 壳按 hostRouteNames 自动把两步验证行降级为只读,故端内文案不点名安全中心;RN 有该页故点名,待小程序补页后回归统一","expires":"2027-06-30"}

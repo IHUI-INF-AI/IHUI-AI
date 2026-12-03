@@ -236,7 +236,7 @@ export function GenAppWorkspaceHost() {
   }
   if (!ready) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center gap-2 text-sm text-slate-500">
+      <div className="font-[weight:inherit] flex min-h-[60vh] items-center justify-center gap-2 text-body text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" />
         加载登录态…
       </div>
@@ -247,7 +247,7 @@ export function GenAppWorkspaceHost() {
   }
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
+      <div className="font-[weight:inherit] flex min-h-[60vh] flex-col items-center justify-center gap-3 text-body text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin" />
         正在打开应用工作区…
       </div>
@@ -261,14 +261,14 @@ export function GenAppWorkspaceHost() {
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+            className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body text-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
             重试
           </button>
           <Link
             href="/app-square"
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm text-white"
+            className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body text-white"
           >
             应用广场
           </Link>
@@ -331,7 +331,7 @@ export function GenAppWorkspaceHost() {
               <div
                 key={tab.key}
                 className={cn(
-                  'group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-2.5 py-1.5 text-xs transition',
+                  'font-[weight:inherit] group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-2.5 py-1.5 text-label transition',
                   active
                     ? 'border-slate-200 bg-slate-50 text-slate-900'
                     : 'border-transparent text-slate-500 hover:bg-slate-50',
@@ -379,7 +379,7 @@ export function GenAppWorkspaceHost() {
         <button
           type="button"
           onClick={() => router.push('/app-square')}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+          className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
         >
           <Plus className="h-3.5 w-3.5" />
           广场
@@ -389,16 +389,16 @@ export function GenAppWorkspaceHost() {
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
         <Link
           href="/app-square"
-          className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-400 hover:text-slate-700"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-label text-slate-400 hover:text-slate-700"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           工作区
         </Link>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-label font-bold text-white">
             A
           </span>
-          <span className="max-w-[240px] truncate text-sm font-semibold text-slate-900">
+          <span className="max-w-[240px] truncate text-body font-semibold text-slate-900">
             {app.name}
           </span>
           <span
@@ -426,7 +426,7 @@ export function GenAppWorkspaceHost() {
                   ),
                 )
               }
-              className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs text-slate-700 outline-none"
+              className="font-[weight:inherit] appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-label text-slate-700 outline-none"
             >
               {tabPages.map((page) => (
                 <option key={page.id} value={page.path}>
@@ -444,7 +444,7 @@ export function GenAppWorkspaceHost() {
               <button
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 设置
@@ -454,7 +454,7 @@ export function GenAppWorkspaceHost() {
                 onClick={() =>
                   router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
                 }
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               >
                 <Database className="h-3.5 w-3.5" />
                 数据
@@ -462,7 +462,7 @@ export function GenAppWorkspaceHost() {
               <button
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800"
               >
                 <Rocket className="h-3.5 w-3.5" />
                 发布
@@ -472,7 +472,7 @@ export function GenAppWorkspaceHost() {
           <button
             type="button"
             onClick={() => void copyShareLink()}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -522,7 +522,7 @@ export function GenAppWorkspaceHost() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">最多同时打开 5 个应用</h2>
-                <p className="mt-1 text-sm text-slate-500">先关掉一个旧标签，再打开当前应用。</p>
+                <p className="font-[weight:inherit] mt-1 text-body text-slate-500">先关掉一个旧标签，再打开当前应用。</p>
               </div>
               <button
                 type="button"
@@ -536,13 +536,13 @@ export function GenAppWorkspaceHost() {
               {tabs.map((tab) => (
                 <div
                   key={tab.key}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-body"
                 >
                   <span className="truncate text-slate-700">{tab.title}</span>
                   <button
                     type="button"
                     onClick={() => closeForLimit(tab.key)}
-                    className="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-xs text-rose-700"
+                    className="font-[weight:inherit] shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-label text-rose-700"
                   >
                     关闭
                   </button>
@@ -558,7 +558,7 @@ export function GenAppWorkspaceHost() {
 
 export function GenAppTabBadge({ tab }: { tab: GenAppTab }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+    <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500">
       {tab.mode === 'edit' ? (
         <LayoutGrid className="h-3 w-3" />
       ) : (
