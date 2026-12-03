@@ -443,6 +443,8 @@ export interface ChatState {
    * 不进 setModel 之外的任何写路径;发送时按此字段决定走哪条上行通道。
    */
   currentModelChannel: 'platform' | 'pool'
+  /** 号池归属档:我的号池 personal / 运营池 ops;默认 ops(平台+运营池可见) */
+  currentPoolScope: 'personal' | 'ops'
   isStreaming: boolean
   error: string | null
   /** 当前绑定的会话 ID；为 null 表示新会话尚未持久化 */
@@ -604,7 +606,7 @@ export interface ChatState {
    * - 传 `'pool'`:模型与通道一起切到号池。
    * - 从号池切回平台模型:调用方不传第二参 ⇒ 通道复位 platform,不残留 pool。
    */
-  setModel: (model: string, channel?: 'platform' | 'pool') => void
+  setModel: (model: string, channel?: 'platform' | 'pool', poolScope?: 'personal' | 'ops') => void
   /** 添加单个工具到已选;已存在则忽略 */
   addSelectedTool: (pluginId: string) => void
   /** 从已选移除单个工具 */
@@ -1029,6 +1031,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   currentModel: 'auto',
   /** 模型通道默认 platform(2026-11-12 立):号池能力上线后存量路径零行为变化 */
   currentModelChannel: 'platform',
+  currentPoolScope: 'ops',
   isStreaming: false,
   error: null,
   conversationId: null,
@@ -1105,13 +1108,14 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-11-12 扩展:补第二参 `channel`。不传 ⇒ 复位 'platform'(存量调用点行为不变);
   // 传 'pool' ⇒ 模型与通道一起切到号池。从号池切回平台模型时,调用方不传第二参
   // ⇒ 通道自然复位,不残留 'pool'。
-  setModel: (model, channel) =>
+  setModel: (model, channel, poolScope) =>
     set((state) => ({
       currentModel: model,
       // 2026-12-03:不传 channel 时,同模型保留原通道(跨端广播同步只带模型名,
       // 不得把正在用的号池模型悄悄改判成平台腿);换模型才回到默认平台。
       currentModelChannel:
         channel ?? (model === state.currentModel ? state.currentModelChannel : 'platform'),
+      currentPoolScope: poolScope ?? state.currentPoolScope,
     })),
   addSelectedTool: (pluginId) =>
     set((s) =>
@@ -2625,6 +2629,7 @@ export function createChatStore(persistName: string = 'ihui-chat') {
       partialize: (s: ChatState) => ({
         currentModel: s.currentModel,
         currentModelChannel: s.currentModelChannel,
+        currentPoolScope: s.currentPoolScope,
         conversationId: s.conversationId,
         draftInput: s.draftInput,
         // W27(2026-09-14):输入历史持久化 —— Esc+Esc 历史导航跨会话/刷新可用

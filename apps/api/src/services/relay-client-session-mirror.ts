@@ -177,7 +177,6 @@ export function shouldAdoptClientRt(input: {
  *  "prod.cn\u0000pn7olb" vs 客户端文件 "prod.cn pn7olb"),精确比对必失配。
  *  归一 = 去空白与控制字符 + 统一小写 + 斜杠统一;键尾段足够唯一,双向包含即命中。 */
 function normalizeKey(v: string): string {
-  // eslint-disable-next-line no-control-regex
   return v.replace(/[\s\u0000-\u001f]+/g, '').replace(/[\\/]+/g, '\\').toLowerCase()
 }
 
