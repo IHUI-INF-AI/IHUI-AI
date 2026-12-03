@@ -136,6 +136,16 @@ interface AiPanelState {
    * work-area 右上角。会话级 UI 态不持久化(与 floatMode 同理,刷新回到 docked 默认态)。
    */
   workAreaFullscreen: boolean
+  /**
+   * 总管模式(2026-11-28 用户定档,2026-12-03 自 lost-commit 恢复):
+   * 不再是独立页面,而是 AI 面板的一种内容形态;会话级,刷新回落普通对话。
+   */
+  masterMode: boolean
+  /** 总管会话 ID:跨 /workspace ↔ /master 路由切换保留;新建任务时清空。 */
+  masterSessionId: string | null
+  openMaster: () => void
+  exitMaster: () => void
+  setMasterSessionId: (sessionId: string | null) => void
   openPanel: () => void
   closePanel: () => void
   togglePanel: () => void
@@ -189,6 +199,8 @@ export const useAiPanelStore = create<AiPanelState>()(
       floatFabPosition: null,
       workAreaCollapsed: false,
       workAreaFullscreen: false,
+      masterMode: false,
+      masterSessionId: null,
 
       /**
        * 打开面板(所有外部入口的唯一出口)。
@@ -205,6 +217,23 @@ export const useAiPanelStore = create<AiPanelState>()(
         }
         set({ open: true, floatMode: true, floatMinimized: false, floatCollapsed: false })
       },
+      /** 进入总管形态:必须展开面板,且从浮窗最小化/折叠态里拉出来,否则「点了没反应」。 */
+      openMaster: () => {
+        const bucket = getPanelBucket(readViewportWidth())
+        if (bucket === 'docked') {
+          set({ open: true, masterMode: true, floatMinimized: false })
+          return
+        }
+        set({
+          open: true,
+          masterMode: true,
+          floatMode: true,
+          floatMinimized: false,
+          floatCollapsed: false,
+        })
+      },
+      exitMaster: () => set({ masterMode: false }),
+      setMasterSessionId: (sessionId) => set({ masterSessionId: sessionId }),
       // 关闭 = 收起表面;sheet/float 档由组件渲染 FAB(非 closed 必有可见表面的不变量)
       closePanel: () => set({ open: false }),
       togglePanel: () => {
@@ -263,6 +292,8 @@ export const useAiPanelStore = create<AiPanelState>()(
         floatSize: s.floatSize,
         // 会话级工作区映射持久化(2026-09-04):刷新后各对话绑定关系保留
         conversationWorkspaces: s.conversationWorkspaces,
+        // 总管会话 ID 持久化(2026-11-28):刷新不在时把用户扔回空白总管;新建任务会清空
+        masterSessionId: s.masterSessionId,
       })),
       // rehydrate 覆盖(2026-11-11 整理,逐条写清「为什么」):
       // - open=true:"AI 对话框默认弹出"规则(2026-07-20 用户确认),旧 localStorage 残留 open=false 也覆盖。
@@ -292,6 +323,8 @@ export const useAiPanelStore = create<AiPanelState>()(
           floatMode: false,
           // D182 工作面全屏同为会话级:rehydrate 后强制回默认,防旧残留把工作面锁在全屏
           workAreaFullscreen: false,
+          // 总管形态是会话级入口态:刷新回普通对话;会话 ID 保留,下次点「AI总管」能接上
+          masterMode: false,
           // 79 号票:双轴是请求级偏好,未进 partialize;此处再强制一次,
           // 防旧版本/手改的 localStorage 把高危双轴残留到刷新之后
           permissionAxes: null,

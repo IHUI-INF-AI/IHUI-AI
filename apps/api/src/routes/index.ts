@@ -456,6 +456,7 @@ import githubAppRoutes from './github-app.js'
 // 该 router 自带 HMAC 校验,不依赖 cookie 会话 ⇒ 无需 CSRF token(豁免见 plugins/csrf.ts 的同一条精确路径)。
 import githubWebhookRoutes from './github-webhook.js'
 import { createAgentRunRoutes } from './agent-runs.js'
+import { masterProfileRoutes } from './master-profile.js'
 import { createCommandAckRoutes } from './command-acks.js'
 import { createKvFromRedis } from '../services/run-idempotency.js'
 
@@ -1406,6 +1407,8 @@ export function registerRoutes(server: FastifyInstance) {
   // Subagent 派单 UI(AGENTS.md §11 派单格式 + mesh 拓扑可视化)
   server.register(subagentDispatchRoutes, { prefix: '/api' })
   server.register(superAgentRoutes, { prefix: '/api' })
+  // 总管显示名(2026-11-28 立,2026-12-03 自 lost-commit 恢复):GET/PUT/DELETE /api/master/profile
+  server.register(masterProfileRoutes, { prefix: '/api/master' })
   // RP-40 webhook 回调落账重放:与泵循环同一 IHUI_SUPER_AGENT_PUMP 门控。
   // 未开启 = 本插件不注册(回调端点 404、来源管理 404、零落账、零端口),零行为变化。
   if (process.env.IHUI_SUPER_AGENT_PUMP === 'true') {
