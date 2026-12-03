@@ -16037,11 +16037,9 @@
       "submitCall": "呼叫",
       "subtitle": "基于 WebRTC 的点对点语音通话",
       "title": "实时语音通话"
-    }
-  ,
+    },
     "forge": {
-      "title": "研发流水线"
-    ,
+      "title": "研发流水线",
       "subtitle": "从目标到合并，一条可打回、可计量的交付链",
       "deliveryRate": "交付率",
       "completedCount": "完成",
@@ -16112,7 +16110,9 @@
       "verdictApprove": "通过",
       "verdictRevise": "打回",
       "verdictPass": "合格",
-      "verdictFail": "不合格"}},
+      "verdictFail": "不合格"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "返回课程详情",
     "loadFailed": "加载失败",
@@ -21539,9 +21539,9 @@
     "assets": "资产",
     "messagesShort": "消息",
     "allFeatures": "全部功能",
-    "unknown": "未知"
-  ,
-    "forge": "研发流水线"},
+    "unknown": "未知",
+    "forge": "研发流水线"
+  },
   "news": {
     "allCategories": "全部分类",
     "backToList": "返回资讯",
@@ -32685,11 +32685,9 @@
     "channelCron": "定时",
     "channelGithub": "GitHub",
     "channelApi": "接口"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "交给 AI 排查"
-  ,
+    "assistAction": "交给 AI 排查",
     "assistSent": "已交给 AI",
     "assistDrafted": "已预填到对话框",
     "diagnosisTitle": "AI 诊断",
@@ -32708,8 +32706,7 @@
     "diagnosisStepsLabel": "下一步",
     "handoffPrompt": "我在使用 IHUI AI 时遇到问题,帮我排查一下:渠道 {channel},错误码 {errorCode},发生时间 {time},错误原文 {errorText}",
     "cause": {
-      "loginOauthDenied": "第三方登录授权被取消或拒绝"
-    ,
+      "loginOauthDenied": "第三方登录授权被取消或拒绝",
       "loginCallbackFailed": "登录回调没有完成,通常与网络或浏览器 Cookie 有关",
       "paymentFailed": "支付没有完成,可能是支付渠道或网络波动",
       "paymentCancelled": "你在支付渠道取消了这笔支付",
@@ -32717,10 +32714,10 @@
       "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
       "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
       "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
-      "genericUnknown": "遇到了未预期的问题"},
+      "genericUnknown": "遇到了未预期的问题"
+    },
     "step": {
-      "relogin": "重新登录"
-    ,
+      "relogin": "重新登录",
       "checkCookie": "检查浏览器是否允许 Cookie",
       "checkNetwork": "检查网络连接后重试",
       "contactSupport": "如果仍然失败,联系客服",
@@ -32730,4 +32727,32 @@
       "repurchase": "重新发起支付",
       "shortenQuery": "缩短或简化关键词",
       "browse": "浏览推荐内容",
-      "checkFileSize": "检查文件大小是否超出限制"}}}
+      "checkFileSize": "检查文件大小是否超出限制"
+    }
+  },
+  "plazaMarket": {
+    "detailTitle": "需求详情",
+    "detailNotFound": "需求不存在或已下线",
+    "backToList": "返回需求广场",
+    "statusCompleted": "已完成",
+    "statusDeveloping": "进行中",
+    "statusWaiting": "待认领",
+    "anonymous": "匿名",
+    "publish": "发布需求",
+    "track": "赛道",
+    "statusLabel": "状态",
+    "budget": "预算",
+    "cycle": "周期",
+    "author": "发布者",
+    "closingTime": "截止时间",
+    "contact": "联系方式",
+    "unitDay": "天",
+    "unitWeek": "周",
+    "unitMonth": "个月",
+    "unitYear": "年",
+    "trackTech": "技术",
+    "trackDesign": "设计",
+    "trackMarket": "市场",
+    "trackOperation": "运营"
+  }
+}

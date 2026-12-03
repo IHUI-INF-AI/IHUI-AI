@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -194,7 +194,7 @@ export const rnTokens = {
     lighter: '#d1fae5',
     light: '#ecfdf5',
     DEFAULT: '#22c55e',
-    deep: '#166534',
+    deep: '#15803D',
     deepText: '#065F46',
     onGreen: '#052E16',
   } satisfies RnSuccessTokens,
@@ -400,7 +400,7 @@ export const rnLightTokens: RnThemeTokens = {
     lighter: '#d1fae5',
     light: '#ecfdf5',
     DEFAULT: '#22c55e',
-    deep: '#166534',
+    deep: '#15803D',
     deepText: '#065F46',
     onGreen: '#052E16',
   },
@@ -654,7 +654,7 @@ export const rnCssLight = {
   brandAccentGradTo: '#8fb8cc',
   notificationBg: '#fff8e1',
   notificationText: '#7c5e1e',
-  toastSuccessBg: '#166534',
+  toastSuccessBg: '#15803d',
   toastErrorBg: '#b91c1c',
   toastWarningBg: '#b45309',
   toastInfoBg: '#1f2937',
@@ -693,7 +693,7 @@ export const rnCssLight = {
   warningLight: '#fffbeb',
   dangerLight: '#fee2e2',
   dangerBright: '#f87171',
-  successDeep: '#166534',
+  successDeep: '#15803d',
   successLighter: '#d1fae5',
   infoText: '#09709f',
   successText: '#157a3a',
@@ -858,7 +858,7 @@ export const rnCssDark = {
   brandAccentGradTo: '#a3c4d6',
   notificationBg: 'rgba(245, 158, 11, 0.15)',
   notificationText: '#f4c471',
-  toastSuccessBg: '#166534',
+  toastSuccessBg: '#15803d',
   toastErrorBg: '#b91c1c',
   toastWarningBg: '#b45309',
   toastInfoBg: '#1f2937',

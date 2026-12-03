@@ -16057,11 +16057,9 @@
       "submitCall": "発信",
       "subtitle": "WebRTC ピアツーピア音声通話",
       "title": "音声通話"
-    }
-  ,
+    },
     "forge": {
-      "title": "開発パイプライン"
-    ,
+      "title": "開発パイプライン",
       "subtitle": "目標からマージまで、差し戻しと計測ができる納品チェーン",
       "deliveryRate": "納品率",
       "completedCount": "完了",
@@ -16132,7 +16130,9 @@
       "verdictApprove": "承認",
       "verdictRevise": "差し戻し",
       "verdictPass": "合格",
-      "verdictFail": "不合格"}},
+      "verdictFail": "不合格"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "コース詳細に戻る",
     "loadFailed": "読み込みに失敗しました",
@@ -21198,9 +21198,9 @@
     "assets": "アセット",
     "messagesShort": "メッセージ",
     "allFeatures": "すべての機能",
-    "unknown": "不明"
-  ,
-    "forge": "パイプライン"},
+    "unknown": "不明",
+    "forge": "パイプライン"
+  },
   "news": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -32685,11 +32685,9 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "API"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "AI に確認"
-  ,
+    "assistAction": "AI に確認",
     "assistSent": "AI に引き継ぎました",
     "assistDrafted": "チャットに下書き済み",
     "diagnosisTitle": "AI 診断",
@@ -32708,8 +32706,7 @@
     "diagnosisStepsLabel": "次のステップ",
     "handoffPrompt": "IHUI AI の利用中に問題が発生しました。原因を調べてください:チャネル {channel}、エラーコード {errorCode}、発生日時 {time}、エラーメッセージ {errorText}",
     "cause": {
-      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました"
-    ,
+      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました",
       "loginCallbackFailed": "ログインのコールバックが完了しませんでした。多くはネットワークか Cookie の問題です",
       "paymentFailed": "支払いが完了しませんでした。決済チャネルかネットワークの問題の可能性があります",
       "paymentCancelled": "決済チャネルで支払いをキャンセルしました",
@@ -32717,10 +32714,10 @@
       "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
       "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
       "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
-      "genericUnknown": "予期しない問題が発生しました"},
+      "genericUnknown": "予期しない問題が発生しました"
+    },
     "step": {
-      "relogin": "もう一度ログイン"
-    ,
+      "relogin": "もう一度ログイン",
       "checkCookie": "ブラウザで Cookie が許可されているか確認",
       "checkNetwork": "ネットワーク接続を確認して再試行",
       "contactSupport": "それでも失敗する場合はサポートに連絡",
@@ -32730,4 +32727,32 @@
       "repurchase": "もう一度支払う",
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
-      "checkFileSize": "ファイルサイズが上限を超えていないか確認"}}}
+      "checkFileSize": "ファイルサイズが上限を超えていないか確認"
+    }
+  },
+  "plazaMarket": {
+    "detailTitle": "募集詳細",
+    "detailNotFound": "この募集は存在しないか、終了しました",
+    "backToList": "募集広場に戻る",
+    "statusCompleted": "完了",
+    "statusDeveloping": "進行中",
+    "statusWaiting": "募集中",
+    "anonymous": "匿名",
+    "publish": "募集を投稿",
+    "track": "分野",
+    "statusLabel": "ステータス",
+    "budget": "予算",
+    "cycle": "期間",
+    "author": "投稿者",
+    "closingTime": "締切",
+    "contact": "連絡先",
+    "unitDay": "日",
+    "unitWeek": "週間",
+    "unitMonth": "か月",
+    "unitYear": "年",
+    "trackTech": "技術",
+    "trackDesign": "デザイン",
+    "trackMarket": "マーケティング",
+    "trackOperation": "運営"
+  }
+}

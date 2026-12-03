@@ -16027,11 +16027,9 @@
       "submitCall": "Call",
       "subtitle": "WebRTC peer-to-peer voice communication",
       "title": "Voice Call"
-    }
-  ,
+    },
     "forge": {
-      "title": "Development Pipeline"
-    ,
+      "title": "Development Pipeline",
       "subtitle": "From goal to merge: a reviewable, measurable delivery chain",
       "deliveryRate": "Delivery rate",
       "completedCount": "Completed",
@@ -16102,7 +16100,9 @@
       "verdictApprove": "Approve",
       "verdictRevise": "Revise",
       "verdictPass": "Pass",
-      "verdictFail": "Fail"}},
+      "verdictFail": "Fail"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "Back to course details",
     "loadFailed": "Failed to load",
@@ -21378,9 +21378,9 @@
     "assets": "Assets",
     "messagesShort": "Messages",
     "allFeatures": "All features",
-    "unknown": "Unknown"
-  ,
-    "forge": "Pipeline"},
+    "unknown": "Unknown",
+    "forge": "Pipeline"
+  },
   "news": {
     "allCategories": "All Categories",
     "backToList": "Back to news",
@@ -32685,11 +32685,9 @@
     "channelCron": "Scheduled",
     "channelGithub": "GitHub",
     "channelApi": "API"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "Let AI check"
-  ,
+    "assistAction": "Let AI check",
     "assistSent": "Handed to AI",
     "assistDrafted": "Drafted into chat",
     "diagnosisTitle": "AI diagnosis",
@@ -32708,8 +32706,7 @@
     "diagnosisStepsLabel": "Next steps",
     "handoffPrompt": "I ran into an issue in IHUI AI, please help me troubleshoot: channel {channel}, error code {errorCode}, occurred at {time}, error message {errorText}",
     "cause": {
-      "loginOauthDenied": "Third-party sign-in was cancelled or denied"
-    ,
+      "loginOauthDenied": "Third-party sign-in was cancelled or denied",
       "loginCallbackFailed": "The sign-in callback didn't complete, usually a network or cookie issue",
       "paymentFailed": "The payment didn't complete, possibly a payment channel or network issue",
       "paymentCancelled": "You cancelled the payment at the payment channel",
@@ -32717,10 +32714,10 @@
       "searchEmpty": "No matching results; try different keywords",
       "uploadFailed": "The upload failed, possibly a size limit or network interruption",
       "listServiceError": "The list failed to load, possibly a temporary service hiccup",
-      "genericUnknown": "An unexpected problem occurred"},
+      "genericUnknown": "An unexpected problem occurred"
+    },
     "step": {
-      "relogin": "Sign in again"
-    ,
+      "relogin": "Sign in again",
       "checkCookie": "Make sure cookies are allowed",
       "checkNetwork": "Check your network connection and retry",
       "contactSupport": "If it persists, contact support",
@@ -32730,4 +32727,32 @@
       "repurchase": "Start the payment again",
       "shortenQuery": "Shorten or simplify your keywords",
       "browse": "Browse recommended content",
-      "checkFileSize": "Check whether the file exceeds the size limit"}}}
+      "checkFileSize": "Check whether the file exceeds the size limit"
+    }
+  },
+  "plazaMarket": {
+    "detailTitle": "Requirement details",
+    "detailNotFound": "This requirement does not exist or has been closed",
+    "backToList": "Back to Plaza",
+    "statusCompleted": "Completed",
+    "statusDeveloping": "In progress",
+    "statusWaiting": "Open for claim",
+    "anonymous": "Anonymous",
+    "publish": "Post a requirement",
+    "track": "Track",
+    "statusLabel": "Status",
+    "budget": "Budget",
+    "cycle": "Cycle",
+    "author": "Author",
+    "closingTime": "Deadline",
+    "contact": "Contact",
+    "unitDay": "d",
+    "unitWeek": "wk",
+    "unitMonth": "mo",
+    "unitYear": "yr",
+    "trackTech": "Tech",
+    "trackDesign": "Design",
+    "trackMarket": "Marketing",
+    "trackOperation": "Operations"
+  }
+}

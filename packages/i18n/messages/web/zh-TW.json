@@ -16027,11 +16027,9 @@
       "submitCall": "呼叫",
       "subtitle": "基於 WebRTC 的點對點語音通話",
       "title": "實時語音通話"
-    }
-  ,
+    },
     "forge": {
-      "title": "研發流水線"
-    ,
+      "title": "研發流水線",
       "subtitle": "從目標到合併，一條可打回、可計量的交付鏈",
       "deliveryRate": "交付率",
       "completedCount": "完成",
@@ -16102,7 +16100,9 @@
       "verdictApprove": "通過",
       "verdictRevise": "打回",
       "verdictPass": "合格",
-      "verdictFail": "不合格"}},
+      "verdictFail": "不合格"
+    }
+  },
   "eduCourseLearnPage": {
     "backToDetail": "返回課程詳情",
     "loadFailed": "加載失敗",
@@ -21529,9 +21529,9 @@
     "assets": "資產",
     "messagesShort": "訊息",
     "allFeatures": "全部功能",
-    "unknown": "未知"
-  ,
-    "forge": "研發流水線"},
+    "unknown": "未知",
+    "forge": "研發流水線"
+  },
   "news": {
     "allCategories": "全部分類",
     "backToList": "返回資訊",
@@ -32685,11 +32685,9 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "介面"
-  }
-,
+  },
   "aiAssist": {
-    "assistAction": "交給 AI 排查"
-  ,
+    "assistAction": "交給 AI 排查",
     "assistSent": "已交給 AI",
     "assistDrafted": "已預填到對話框",
     "diagnosisTitle": "AI 診斷",
@@ -32708,8 +32706,7 @@
     "diagnosisStepsLabel": "下一步",
     "handoffPrompt": "我在使用 IHUI AI 時遇到問題,幫我排查一下:渠道 {channel},錯誤碼 {errorCode},發生時間 {time},錯誤原文 {errorText}",
     "cause": {
-      "loginOauthDenied": "第三方登入授權被取消或拒絕"
-    ,
+      "loginOauthDenied": "第三方登入授權被取消或拒絕",
       "loginCallbackFailed": "登入回呼沒有完成,通常與網路或瀏覽器 Cookie 有關",
       "paymentFailed": "付款沒有完成,可能是付款渠道或網路波動",
       "paymentCancelled": "你在付款渠道取消了這筆付款",
@@ -32717,10 +32714,10 @@
       "searchEmpty": "沒有找到符合結果,換個關鍵字可能更好",
       "uploadFailed": "檔案上傳沒有成功,可能是大小超出限制或網路中斷",
       "listServiceError": "清單資料載入失敗,可能是服務暫時抖動",
-      "genericUnknown": "遇到了未預期的問題"},
+      "genericUnknown": "遇到了未預期的問題"
+    },
     "step": {
-      "relogin": "重新登入"
-    ,
+      "relogin": "重新登入",
       "checkCookie": "檢查瀏覽器是否允許 Cookie",
       "checkNetwork": "檢查網路連線後重試",
       "contactSupport": "如果仍然失敗,聯絡客服",
@@ -32730,4 +32727,32 @@
       "repurchase": "重新發起付款",
       "shortenQuery": "縮短或簡化關鍵字",
       "browse": "瀏覽推薦內容",
-      "checkFileSize": "檢查檔案大小是否超出限制"}}}
+      "checkFileSize": "檢查檔案大小是否超出限制"
+    }
+  },
+  "plazaMarket": {
+    "detailTitle": "需求詳情",
+    "detailNotFound": "需求不存在或已下線",
+    "backToList": "返回需求廣場",
+    "statusCompleted": "已完成",
+    "statusDeveloping": "進行中",
+    "statusWaiting": "待認領",
+    "anonymous": "匿名",
+    "publish": "發布需求",
+    "track": "賽道",
+    "statusLabel": "狀態",
+    "budget": "預算",
+    "cycle": "週期",
+    "author": "發布者",
+    "closingTime": "截止時間",
+    "contact": "聯繫方式",
+    "unitDay": "天",
+    "unitWeek": "週",
+    "unitMonth": "個月",
+    "unitYear": "年",
+    "trackTech": "技術",
+    "trackDesign": "設計",
+    "trackMarket": "市場",
+    "trackOperation": "運營"
+  }
+}
