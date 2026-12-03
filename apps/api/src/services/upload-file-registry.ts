@@ -22,6 +22,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
+import { uploadsRoot, publicUploadsDir, privateUploadsDir } from '../utils/upload-paths.js'
 
 /** fileId 形态闸:它直接参与文件名拼接,只接受 UUID 一族字符。 */
 const FILE_ID_RE = /^[0-9a-fA-F-]{16,64}$/
@@ -40,7 +41,7 @@ export interface UploadedFileRecord {
 }
 
 function registryDir(): string {
-  return join(process.cwd(), 'uploads', 'private', '.file-meta')
+  return join(privateUploadsDir(), '.file-meta')
 }
 
 function recordPath(fileId: string): string {
@@ -49,11 +50,7 @@ function recordPath(fileId: string): string {
 
 /** 已知上传根:登记里的 storedPath 必须落在其中之一(否则视为被篡改)。 */
 function allowedUploadRoots(): string[] {
-  const roots = [
-    process.env.UPLOAD_DIR ?? '',
-    join(process.cwd(), 'uploads', 'public'),
-    join(process.cwd(), 'uploads', 'private'),
-  ].filter(Boolean)
+  const roots = [uploadsRoot(), publicUploadsDir(), privateUploadsDir()]
   return roots.map((r) => resolve(r))
 }
 

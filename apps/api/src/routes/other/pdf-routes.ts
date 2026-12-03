@@ -25,6 +25,7 @@ import { readFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
+import { publicUploadsDir } from '../../utils/upload-paths.js'
 import { parseIdParam } from './_shared.js'
 import { PDFDocument, degrees, rgb } from 'pdf-lib'
 
@@ -33,7 +34,8 @@ const pdfFileIdQuerySchema = z.object({
 })
 
 // P2 修复(2026-08-06):PDF 工具读取/输出的文件位于公开目录 uploads/public(静态白名单只暴露 public/)
-const PDF_UPLOAD_DIR = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'public')
+// 2026-12-03:走 upload-paths 单一真相源(UPLOAD_DIR 语义 = uploads 根)
+const PDF_UPLOAD_DIR = publicUploadsDir()
 const PDF_UPLOAD_BASE = resolve(PDF_UPLOAD_DIR)
 
 /**

@@ -18,6 +18,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, rmSync, createReadStream, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { uploadsRoot } from '../utils/upload-paths.js'
 import { inArray } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
@@ -27,7 +28,7 @@ import {
   UPLOAD_SESSION_RECLAIMABLE_TERMINAL_STATUSES,
 } from '@ihui/database'
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads')
+const UPLOAD_DIR = uploadsRoot()
 /** 分片临时目录根:reaper 只允许删 `<CHUNKS_ROOT>/<uploadId>`,绝不允许整片删 uploads/。 */
 export const CHUNKS_ROOT = join(UPLOAD_DIR, 'chunks')
 

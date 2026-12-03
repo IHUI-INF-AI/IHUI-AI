@@ -22,6 +22,7 @@ import {
 import { findTagsByTarget, attachTag, detachTag } from '../db/social-queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
+import { publicUploadsDir, privateUploadsDir } from '../utils/upload-paths.js'
 import {
   convertToMarkdownDetailed,
   extractDocumentAssets,
@@ -55,18 +56,15 @@ function resolvePublicUrl(fileId: string): string {
 // 2026-09-08 修复:convert-markdown 端点此前把 file.path 直接当磁盘路径。
 // 但 P2(2026-08-06)之后 path 已是公开 URL(/uploads/<id> 或 CDN 绝对 URL),
 // 新上传文件必然 existsSync 失败 → 恒 422"文件不存在"。
-// 还原规则:旧记录(真实磁盘路径)原样使用;新记录按 basename 在
-// UPLOAD_DIR / uploads/public / uploads/private 下定位落盘文件。
+// 还原规则:旧记录(真实磁盘路径)原样使用;新记录按 basename 在 uploads/public
+// 或 uploads/private 下定位落盘文件。2026-12-03 收口到 upload-paths:
+// 此前这里把 UPLOAD_DIR 当 public 目录本身,与 server.ts 的"根"语义相反。
 function resolveDiskPath(filePath: string): string {
   if (existsSync(filePath)) return filePath
   const base = filePath.split(/[\\/]/).pop() ?? filePath
-  const candidates = [
-    process.env.UPLOAD_DIR ? join(process.env.UPLOAD_DIR, base) : '',
-    join(process.cwd(), 'uploads', 'public', base),
-    join(process.cwd(), 'uploads', 'private', base),
-  ]
+  const candidates = [join(publicUploadsDir(), base), join(privateUploadsDir(), base)]
   for (const c of candidates) {
-    if (c && existsSync(c)) return c
+    if (existsSync(c)) return c
   }
   return filePath // 未命中:交由服务层返回"文件不存在"
 }
@@ -185,12 +183,13 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
   // P2 修复(2026-08-06):公开文件(图片/附件,前端以 /uploads/<id> 引用)写入
   // uploads/public —— 静态白名单只暴露该子目录,URL 保持不变;
   // 私有文件(工作区文件)由 workspace.ts 写入 uploads/private/,不再对外提供。
-  const UPLOAD_DIR = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'public')
+  // 2026-12-03:改走 upload-paths 单一真相源,UPLOAD_DIR 语义统一为 uploads 根。
+  const UPLOAD_DIR = publicUploadsDir()
 
   // F-412:私有文档内嵌资产按属主隔离写入 uploads/private/assets/<owner>/,
   // 绝不落入匿名可访问的 uploads/public;读取只走下方带鉴权的 GET 端点。
-  const PRIVATE_ASSETS_DIR = join(process.cwd(), 'uploads', 'private', 'assets')
-  const PRIVATE_UPLOAD_ROOT = join(process.cwd(), 'uploads', 'private')
+  const PRIVATE_UPLOAD_ROOT = privateUploadsDir()
+  const PRIVATE_ASSETS_DIR = join(PRIVATE_UPLOAD_ROOT, 'assets')
 
   /**
    * 登记刚写入的上传文件归属(F-536)。

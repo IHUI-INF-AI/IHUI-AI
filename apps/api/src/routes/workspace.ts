@@ -13,6 +13,7 @@ import {
   unlinkSync,
 } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
+import { privateUploadsDir } from '../utils/upload-paths.js'
 import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import { randomUUID } from 'node:crypto'
@@ -81,7 +82,9 @@ import { buildResponseSchema } from '../utils/api-schemas.js'
 
 // P2 修复(2026-08-06):工作区文件属私有资源,写入 uploads/private(静态白名单只暴露
 // uploads/public,该目录不对外提供);读取走 GET /api/files/:id 鉴权下载(基于 DB path 定位)。
-const UPLOAD_DIR = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'private')
+// 2026-12-03:走 upload-paths 单一真相源 —— 此前把 UPLOAD_DIR 直接当 private 目录用,
+// 部署设成 uploads 根时会把工作区文件写进根目录(既越界又不被清理器扫到)。
+const UPLOAD_DIR = privateUploadsDir()
 
 function ensureUploadDir(): void {
   if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true })

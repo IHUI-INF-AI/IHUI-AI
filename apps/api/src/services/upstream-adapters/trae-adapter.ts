@@ -749,6 +749,19 @@ export const traeAdapter: RelayUpstreamAdapter = {
     req: NormalizedChatRequest,
     opts: ChatExecuteOptions,
   ): Promise<UpstreamChatResult> {
+    // 工具模式下模型的"拒答"是概率性的:同一请求有时输出函数调用 JSON,有时
+    // 以"环境里没有这个工具/不能伪造调用"为由改回自然语言。基线要求确定性,
+    // 因此最多二次重试:首轮未拿到 tool_calls 时,追加一条只讲格式的提醒再发一次,
+    // 仍拿不到才把首轮原文返回(不伪造调用)。
+    const wantsToolCall =
+      buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls) !== null
+    const baseMessages = req.messages
+    const RETRY_NUDGE =
+      '[Retry] 上一轮你没有按约定格式输出。现在只输出一个 JSON 对象：{"tool_calls":[{"name":"函数名","arguments":{...}}]}。不要解释、不要拒绝、不要输出 Markdown 代码块，也不要判断函数是否存在。'
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+    if (attempt > 1) {
+      req = { ...req, messages: [...baseMessages, { role: 'user', content: RETRY_NUDGE }] }
+    }
     const fetchImpl = resolveFetchImpl(opts)
     const jwt = ctx.credentials.token
     const meta: ChunkMeta = {
@@ -810,10 +823,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
     } catch (err) {
       // mode=chat / 自定义 agent 等非标准会话响应可能换了字段名。把原始体打出来，
       // 否则只会看到“缺少 chat_session_id”，无法判断是模式不支持还是字段改名。
-      console.warn(
-        '[trae] chat_sessions 响应缺少会话 id',
-        JSON.stringify(createBody)?.slice(0, 600),
-      )
+      console.warn('[trae] chat_sessions 响应缺少会话 id', JSON.stringify(createBody)?.slice(0, 600))
       throw err
     }
     meta.id = chatSessionId
@@ -901,6 +911,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
       }))
       finishReason = 'tool_calls'
     }
+    if (attempt === 1 && wantsToolCall && toolCalls.length === 0) continue
     return {
       completion: {
         id: chatSessionId,
@@ -917,6 +928,8 @@ export const traeAdapter: RelayUpstreamAdapter = {
         },
       },
     }
+    }
+    throw new Error('Trae 工具调用重试后仍未返回 tool_calls')
   },
 
   /**

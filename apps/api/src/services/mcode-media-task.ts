@@ -26,6 +26,7 @@ import { logger } from '../utils/logger.js'
 import { persistRemoteMedia } from '../utils/media-persist.js'
 import {
   mcodeBatchTextToVideo,
+  mcodeGetCredits,
   type McodeCallAuth,
 } from './upstream-adapters/minimax-mcode-media.js'
 
@@ -46,6 +47,24 @@ export interface McodeTaskResult {
   seconds: number
   /** 转存失败时如实记下:上游地址仍可能短期可用,但不是永久链接 */
   persisted: boolean
+  /**
+   * 任务前后 agent 积分快照与差值(2026-12-03 加)。
+   * 为什么要记:视频走 H2.3 实测三次都不见扣减,光靠肉眼对账永远说不清到底扣不扣。
+   * 取不到就落 null —— 不拿 0 冒充「没扣」。
+   */
+  credits?: { before: number | null; after: number | null; spent: number | null }
+}
+
+/** 读一次 agent 积分(失败返回 null,绝不阻断出片) */
+async function readCreditsNumber(auth: McodeCallAuth): Promise<number | null> {
+  try {
+    const r = await mcodeGetCredits(auth)
+    if (!r.ok) return null
+    const n = Number(r.data.totalRemaining)
+    return Number.isFinite(n) ? n : null
+  } catch {
+    return null
+  }
 }
 
 /** 本地任务号:前缀 + 20 位 hex,总长 26,落在表列宽 36 内 */
@@ -126,11 +145,13 @@ export async function runMcodeVideoTask(
   const startedAt = Date.now()
   try {
     await markStatus(taskId, 'running')
+    const creditsBefore = await readCreditsNumber(auth)
     const r = await mcodeBatchTextToVideo(auth, req, { timeoutMs: 280_000 })
     if (!r.ok) {
       await markStatus(taskId, 'failed', { message: `上游未出片:${r.message}`.slice(0, 500) })
       return
     }
+    const creditsAfter = await readCreditsNumber(auth)
     const upstreamUrls = r.data
       .map(v => v.sourceUrl || v.outputUrl || '')
       .filter((u): u is string => u !== '')
@@ -151,6 +172,14 @@ export async function runMcodeVideoTask(
       model: req.model ?? 'MiniMax-Hailuo-2.3',
       seconds: Math.round((Date.now() - startedAt) / 1000),
       persisted: videos.length > 0,
+      credits: {
+        before: creditsBefore,
+        after: creditsAfter,
+        spent:
+          creditsBefore !== null && creditsAfter !== null
+            ? Math.round((creditsBefore - creditsAfter) * 1000) / 1000
+            : null,
+      },
     }
     if (videos.length === 0) {
       // 出片了但转存失败:如实标 failed 并把上游地址留在 message 里,不假装拿到永久链接

@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { sql, eq, desc, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -15,6 +15,7 @@ import { authenticate } from '../plugins/auth.js'
 import { directEgressFetch, boundedOptionsFromRequestInit } from '../utils/proxy-dispatcher.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
+import { publicUploadsDir } from '../utils/upload-paths.js'
 
 const DASHSCOPE_BASE = process.env.DASHSCOPE_BASE ?? 'https://dashscope.aliyuncs.com/api/v1'
 
@@ -222,9 +223,7 @@ export function persistAgnesBase64(b64: string): { url: string; bytes: number } 
     else if (buf.length >= 12 && buf.subarray(8, 12).toString('ascii') === 'WEBP') ext = 'webp'
     if (!ext) return null
     const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
-    const root = process.env.UPLOAD_DIR
-      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
-      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    const root = join(publicUploadsDir(), 'ai-images')
     mkdirSync(root, { recursive: true })
     const name = `${hash}.${ext}`
     const file = join(root, name)
@@ -272,9 +271,7 @@ export async function persistHordeImage(
           ? 'jpg'
           : 'bin'
     const hash = createHash('sha256').update(buf).digest('hex').slice(0, 20)
-    const root = process.env.UPLOAD_DIR
-      ? join(resolve(process.env.UPLOAD_DIR), 'public', 'ai-images')
-      : join(process.cwd(), 'uploads', 'public', 'ai-images')
+    const root = join(publicUploadsDir(), 'ai-images')
     mkdirSync(root, { recursive: true })
     const name = `${hash}.${ext}`
     const file = join(root, name)

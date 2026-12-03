@@ -21,7 +21,7 @@
  */
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { and, asc, eq, like } from 'drizzle-orm'
+import { and, asc, eq, like, sql } from 'drizzle-orm'
 import { aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
@@ -91,21 +91,9 @@ async function pickAccount(accountId?: string): Promise<PickedAccount | null> {
   for (const row of rows) {
     const cred = decryptAccountCredentials(row)
     if (!cred.token) continue
-    // secrets 在库里可能被双层编码(JSON 字符串里再套 JSON),两种形态都认
-    let secrets: Record<string, unknown> = {}
-    const rawSecrets: unknown = cred.secrets
-    if (typeof rawSecrets === 'string') {
-      try {
-        const again = JSON.parse(rawSecrets) as unknown
-        if (again && typeof again === 'object' && !Array.isArray(again)) {
-          secrets = again as Record<string, unknown>
-        }
-      } catch {
-        secrets = {}
-      }
-    } else if (rawSecrets && typeof rawSecrets === 'object' && !Array.isArray(rawSecrets)) {
-      secrets = rawSecrets as Record<string, unknown>
-    }
+    // decryptAccountCredentials 已保证是对象(2026-12-03 实测:9 键,无嵌套)。
+    // 上一轮"双层编码"的判断是错的,那段兼容分支已删 —— 少一层猜,少一处腐坏面。
+    const secrets: Record<string, unknown> = cred.secrets
     const groupId = typeof secrets['groupId'] === 'string' ? (secrets['groupId'] as string) : undefined
     const mediaGroupId =
       typeof secrets['mcodeGroupId'] === 'string' ? (secrets['mcodeGroupId'] as string) : groupId
@@ -128,6 +116,34 @@ function hintForCode(code: number | string): string {
   if (code === 400) return '参数形状不对:生图要 requests 数组、视频要 model 必填'
   if (code === 503) return '视频已生成但交付层不可用:走异步任务(taskId 轮询)可绕开同步交付'
   return '按上游 message 处置'
+}
+
+/** 读一次积分(取不到落 null,绝不拿 0 冒充「没扣」) */
+async function readCredits(auth: McodeCallAuth): Promise<number | null> {
+  try {
+    const r = await mcodeGetCredits(auth)
+    if (!r.ok) return null
+    const n = Number(r.data.totalRemaining)
+    return Number.isFinite(n) ? n : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 记一次真实调用(2026-12-03 立)。
+ * 此前 `total_calls` 恒为 0:号池看不出谁在出力,后续按负载/健康调度也没有依据。
+ * 计数失败只 warn —— 记账不该把已经成功的生成判死。
+ */
+async function touchAccount(id: string): Promise<void> {
+  try {
+    await db
+      .update(aiRelayAccountPool)
+      .set({ totalCalls: sql`${aiRelayAccountPool.totalCalls} + 1`, lastUsedAt: new Date() })
+      .where(eq(aiRelayAccountPool.id, id))
+  } catch (err) {
+    logger.warn('[mcode-media] 调用计数更新失败(不影响生成)', { error: err })
+  }
 }
 
 const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
@@ -186,6 +202,7 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
     }
     const acc = await pickAccount(parsed.data.accountId)
     if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
+    const creditsBefore = await readCredits(acc.auth)
     const r = await mcodeSynthesizeImage(acc.auth, {
       prompt: parsed.data.prompt,
       model: parsed.data.model || MCODE_IMAGE_MODEL,
@@ -193,6 +210,8 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       resolution: parsed.data.resolution,
     })
     if (!r.ok) return reply.code(502).send(error(502, `${r.message} | ${hintForCode(r.code)}`, String(r.code)))
+    const creditsAfter = await readCredits(acc.auth)
+    void touchAccount(acc.id)
 
     const images: Array<{ url: string; permanent: boolean; bytes: number | null; upstreamUrl: string }> = []
     for (const it of r.data) {
@@ -204,7 +223,18 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
         upstreamUrl: it.outputUrl,
       })
     }
-    return success({ account: { id: acc.id, uid: acc.uid }, images })
+    return success({
+      account: { id: acc.id, uid: acc.uid },
+      images,
+      credits: {
+        before: creditsBefore,
+        after: creditsAfter,
+        spent:
+          creditsBefore !== null && creditsAfter !== null
+            ? Math.round((creditsBefore - creditsAfter) * 1000) / 1000
+            : null,
+      },
+    })
   })
 
   /** 提交视频:缺省异步返回 taskId;wait=true 才阻塞到出片 */
@@ -230,6 +260,7 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       if (!r.ok) {
         return reply.code(502).send(error(502, `${r.message} | ${hintForCode(r.code)}`, String(r.code)))
       }
+      void touchAccount(acc.id)
       return success({ account: { id: acc.id, uid: acc.uid }, task: r.data })
     }
 
@@ -238,6 +269,7 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       auth: acc.auth,
       req,
     })
+    void touchAccount(acc.id)
     return success({
       account: { id: acc.id, uid: acc.uid },
       taskId,

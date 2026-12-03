@@ -21,7 +21,8 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import { publicUploadsDir } from './upload-paths.js'
 
 export type MediaKind = 'image' | 'video'
 
@@ -60,12 +61,10 @@ function sniffMedia(buf: Buffer, kind: MediaKind): { ext: string; contentType: s
   return null
 }
 
-/** 站内目录:与 ai-image-edit 同源配置(UPLOAD_DIR 优先,否则 cwd/uploads) */
+/** 站内目录:统一走 upload-paths 单一真相源(UPLOAD_DIR 语义 = uploads 根) */
 function mediaDir(kind: MediaKind): string {
   const sub = kind === 'image' ? 'ai-images' : 'ai-videos'
-  const root = process.env['UPLOAD_DIR']
-    ? join(resolve(process.env['UPLOAD_DIR']), 'public', sub)
-    : join(process.cwd(), 'uploads', 'public', sub)
+  const root = join(publicUploadsDir(), sub)
   mkdirSync(root, { recursive: true })
   return root
 }
