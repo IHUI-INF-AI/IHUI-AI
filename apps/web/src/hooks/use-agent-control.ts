@@ -113,6 +113,10 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'forward',
   'reload',
   'home',
+  // 交收权(2026-12-03):三处契约(Rust/web/ai-service)必须同步
+  'control',
+  'handoff',
+  'resume',
 ]
 
 /** requestId 去重集,防止 WS 重连后重复推送导致同一操作执行两次(与 extension bridge 一致)。 */
@@ -220,12 +224,18 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
     if (req.category === 'desktop_browser') {
       const data = await embeddedBrowserAgent(String(req.action), p)
       const ok = data.ok !== false
+      // 交收权(2026-12-03):把端侧的控制权错误码原样回传,模型才知道
+      // "用户已接管/正在等人"该停手,而不是当普通失败反复重试。
+      // 先落成字符串再收窄:data.code 是 unknown,直接比较收窄不了类型。
+      const rawCode = String(data.code ?? '')
+      const controlCode: 'USER_TAKEOVER' | 'AWAITING_USER' | undefined =
+        rawCode === 'USER_TAKEOVER' || rawCode === 'AWAITING_USER' ? rawCode : undefined
       return {
         requestId: req.requestId,
         success: ok,
         data,
         error: ok ? undefined : String(data.error ?? '内置浏览器动作失败'),
-        errorCode: ok ? undefined : 'EXECUTION_FAILED',
+        errorCode: ok ? undefined : (controlCode ?? 'EXECUTION_FAILED'),
         durationMs: done(),
         executedBy: 'desktop',
       }

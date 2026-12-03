@@ -255,7 +255,9 @@ const BAR_JS: &str = r#"(function () {
   window.__ihuiNav = function (action, params) {
     var query = params || '';
     // F-100:登录动作必须带本 webview 的随机令牌,宿主据此拒绝伪造哨兵导航。
-    if (action === 'wb-checkin-login') {
+    // 2026-12-03:agent-control 同带 —— 否则任意页面一条 location.href 就能
+    // 伪造"用户已接管"把 AI 顶停(DoS),令牌让它至少进不了这道门。
+    if (action === 'wb-checkin-login' || action === 'agent-control') {
       query = query ? (query + '&t=' + SENTINEL_TOKEN) : ('t=' + SENTINEL_TOKEN);
     }
     location.href = SENTINEL + action + (query ? ('?' + query) : '');
@@ -322,8 +324,57 @@ const BAR_JS: &str = r#"(function () {
     'box-sizing': 'border-box'
   }, '只读');
   var closeBtn = btn('\u2715', '关闭窗口', 'close-window');
+
+  // AI 控制态胶囊(2026-12-03):AI 操作中 / 等你操作 / 你已接管,点一下即接管或交还。
+  // 与 Rust 状态机双向同步:宿主推 __ihuiAgentBadge,点击走 agent-control 哨兵。
+  try {
+    var pulseStyle = document.createElement('style');
+    pulseStyle.textContent = '@keyframes __ihuiAgentPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.18)}}';
+    (document.head || document.documentElement).appendChild(pulseStyle);
+  } catch (e) {}
+  var agentBadge = el('div', {
+    display: 'none', 'align-items': 'center', gap: '5px', flex: '0 0 auto',
+    height: '20px', padding: '0 8px', 'border-radius': '999px', 'font-size': '11px',
+    'line-height': '20px', 'box-sizing': 'border-box', cursor: 'pointer',
+    border: '1px solid transparent', 'user-select': 'none', 'white-space': 'nowrap',
+    transition: 'background 160ms ease, border-color 160ms ease, color 160ms ease'
+  });
+  agentBadge.id = '__ihui_agent_badge';
+  var agentDot = el('span', {
+    width: '6px', height: '6px', 'border-radius': '999px', flex: '0 0 auto', background: '#818cf8'
+  });
+  var agentText = el('span', {}, '');
+  agentBadge.appendChild(agentDot);
+  agentBadge.appendChild(agentText);
+
+  // 交收权提示条:AI 主动交权时出现,非阻断浮层(只压顶部一条,不改页面布局)。
+  var agentHint = el('div', {
+    position: 'fixed', left: '0', right: '0', top: TOTAL + 'px', height: '32px',
+    display: 'none', 'align-items': 'center', gap: '8px', padding: '0 10px',
+    background: '#3a2f14', color: '#fcd34d', 'font-size': '12px',
+    'z-index': '2147483646', 'box-sizing': 'border-box',
+    'border-bottom': '1px solid #57451c'
+  });
+  agentHint.id = '__ihui_agent_hint';
+  var hintText = el('span', {
+    flex: '1 1 auto', overflow: 'hidden', 'white-space': 'nowrap', 'text-overflow': 'ellipsis'
+  }, '');
+  var hintDone = el('button', {
+    height: '22px', padding: '0 10px', 'border-radius': '6px', background: '#f59e0b',
+    color: '#1c1c1c', border: '0', cursor: 'pointer', 'font-size': '11px',
+    'font-weight': '600', flex: '0 0 auto', 'box-sizing': 'border-box'
+  }, '我已完成');
+  hintDone.type = 'button';
+  hintDone.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.__ihuiNav('agent-control', 'to=agent&done=1');
+  });
+  agentHint.appendChild(hintText);
+  agentHint.appendChild(hintDone);
+
   toolbar.appendChild(pipBtn);
   toolbar.appendChild(roBadge);
+  toolbar.appendChild(agentBadge);
   toolbar.appendChild(closeBtn);
   toolbar.appendChild(urlInput);
   toolbar.appendChild(btn('\u2699', '开发者工具', 'devtools'));
@@ -335,11 +386,14 @@ const BAR_JS: &str = r#"(function () {
   bar.appendChild(toolbar);
 
   function mount() {
-    if (document.body && !document.getElementById('__ihui_browser_bar')) {
+    if (!document.body) return;
+    if (!document.getElementById('__ihui_browser_bar')) {
       document.body.appendChild(bar);
       document.documentElement.style.setProperty('padding-top', TOTAL + 'px');
       document.documentElement.style.setProperty('box-sizing', 'border-box');
     }
+    // 提示条独立挂载:不随工具条存在性判断,否则 bar 已在而提示条永远不上屏
+    if (!document.getElementById('__ihui_agent_hint')) document.body.appendChild(agentHint);
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
@@ -397,6 +451,43 @@ const BAR_JS: &str = r#"(function () {
       shield.style.setProperty('top', (multi ? TOTAL : TOOL_H) + 'px');
     }
   }
+
+  var agentPhase = 'idle';
+  function applyAgentBadge(p) {
+    p = p || {};
+    agentPhase = p.phase || 'idle';
+    var msg = p.message || '';
+    var cfg = {
+      idle:         { show: false, bg: 'transparent', bd: 'transparent', fg: '#9ca3af', dot: '#6b7280', text: '' },
+      operating:    { show: true, bg: 'rgba(99,102,241,0.16)', bd: 'rgba(129,140,248,0.45)', fg: '#c7d2fe', dot: '#818cf8', text: 'AI 操作中' },
+      waiting_user: { show: true, bg: 'rgba(245,158,11,0.16)', bd: 'rgba(245,158,11,0.45)', fg: '#fcd34d', dot: '#f59e0b', text: '等你操作' },
+      user_taken:   { show: true, bg: 'rgba(156,163,175,0.14)', bd: 'rgba(156,163,175,0.38)', fg: '#d1d5db', dot: '#9ca3af', text: '你已接管' }
+    };
+    var c = cfg[agentPhase] || cfg.idle;
+    agentBadge.style.setProperty('display', c.show ? 'inline-flex' : 'none');
+    agentBadge.style.setProperty('background', c.bg);
+    agentBadge.style.setProperty('border-color', c.bd);
+    agentBadge.style.setProperty('color', c.fg);
+    agentDot.style.setProperty('background', c.dot);
+    agentDot.style.setProperty('animation', agentPhase === 'operating' ? '__ihuiAgentPulse 1.6s ease-in-out infinite' : 'none');
+    agentText.textContent = c.text;
+    agentBadge.title = agentPhase === 'operating' ? 'AI 正在操作当前页面,点一下接管'
+      : agentPhase === 'user_taken' ? '你已接管,点一下交还 AI'
+      : agentPhase === 'waiting_user' ? 'AI 在等你完成当前步骤' : '';
+    // 交权提示条只在等待态且有话要说时出现;其余状态一律收起
+    var showHint = agentPhase === 'waiting_user' && !!msg;
+    hintText.textContent = msg;
+    agentHint.style.setProperty('display', showHint ? 'flex' : 'none');
+  }
+  window.__ihuiAgentBadge = function (p) {
+    try { applyAgentBadge(p); } catch (e) {}
+  };
+  agentBadge.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (agentPhase === 'operating') window.__ihuiNav('agent-control', 'to=user');
+    else if (agentPhase === 'user_taken') window.__ihuiNav('agent-control', 'to=agent');
+    else if (agentPhase === 'waiting_user') window.__ihuiNav('agent-control', 'to=agent&done=1');
+  });
 
   var lastState = { tabs: [], picking: false };
   window.__ihuiBarRender = function (s) {
@@ -541,6 +632,9 @@ pub enum SentinelAction {
     /// 签到页(内嵌 tab 里的 aizhs.top/checkin)请求「浏览器登录 WorkBuddy」:
     /// 内容页无 IPC,只能借哨兵导航把意图带出来(2026-10-17 立)。
     WbCheckinLogin,
+    /// AI 交收权(2026-12-03):工具条胶囊/提示条点击。`to_user=true` = 用户接管,
+    /// `false` = 用户交还(含「我已完成」)。带令牌校验,防第三方页伪造"已接管"把 AI 顶停。
+    AgentControl { to_user: bool, done: bool },
 }
 
 /// 生成一个 per-webview 的随机哨兵令牌(F-100)。
@@ -582,9 +676,9 @@ fn pick_js_with_token(token: &str) -> String {
 /// 其余哨兵是工具条自用动作,伪造至多触发一次导航,拿不到任何凭据。
 fn sentinel_dispatch_allowed(url: &Url, action: &SentinelAction, token: &str) -> bool {
     match action {
-        SentinelAction::WbCheckinLogin | SentinelAction::Picked(_) => {
-            sentinel_token_matches(url, token)
-        }
+        SentinelAction::WbCheckinLogin
+        | SentinelAction::Picked(_)
+        | SentinelAction::AgentControl { .. } => sentinel_token_matches(url, token),
         _ => true,
     }
 }
@@ -669,6 +763,10 @@ pub fn parse_sentinel(url: &Url) -> Option<SentinelAction> {
         "close-window" => SentinelAction::CloseWindow,
         "pip" => SentinelAction::Pip(q("on").map(|v| v == "1" || v == "true")),
         "wb-checkin-login" => SentinelAction::WbCheckinLogin,
+        "agent-control" => SentinelAction::AgentControl {
+            to_user: q("to").as_deref() == Some("user"),
+            done: q("done").as_deref() == Some("1"),
+        },
         _ => return None,
     })
 }
@@ -1561,6 +1659,14 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
             // 点选结果:转发给宿主应用(main 窗口,有 IPC)
             let decoded = percent_decode(&payload);
             let _ = app.emit_to("main", "embedded-browser://element-picked", decoded);
+        }
+        SentinelAction::AgentControl { to_user, done } => {
+            // 交收权(2026-12-03):胶囊/提示条点击 → 改归属,并把新状态推回工具条。
+            // `done` 与 `to=agent` 同义(用户点「我已完成」),保留字段是为将来
+            // 区分"完成"与"直接交还"的审计语义。
+            let _ = done;
+            crate::embedded_browser_agent::apply_user_control(to_user);
+            crate::embedded_browser_agent::push_badge(&app);
         }
         SentinelAction::WbCheckinLogin => {
             // 签到页(内容页无 IPC)请求「浏览器登录 WorkBuddy」(2026-10-17 立):

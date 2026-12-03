@@ -1079,4 +1079,67 @@ class TestDesktopBrowserTool:
         assert out["ok"] is False
         assert out["errorCode"] == "INVALID_ARGUMENT"
 
+    async def test_handoff_actions_are_whitelisted(self):
+        """交收权三动作必须与 Rust/web 三处一致,少一项模型就调不动。"""
+        from app.services.mcp_server import _DESKTOP_BROWSER_ACTIONS
+
+        assert {"control", "handoff", "resume"}.issubset(_DESKTOP_BROWSER_ACTIONS)
+
+    async def test_handoff_required_blocks_before_side_effect(self):
+        """bypass_barrier 档必须交权:不得产生端侧往返。"""
+        called = False
+
+        async def _boom(*args, **kwargs):
+            nonlocal called
+            called = True
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _boom):
+            out = await _tool_desktop_browser(
+                {"action": "click", "selector": "#wall", "risk": "bypass_barrier"}
+            )
+
+        assert out["ok"] is False
+        assert out["errorCode"] == "HANDOFF_REQUIRED"
+        assert called is False
+
+    async def test_confirm_required_blocks_until_user_approves(self):
+        """financial 档:未同意不执行;带 preApproved 才放行一次。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked = await _tool_desktop_browser(
+                {"action": "click", "selector": "#pay", "risk": "financial"}
+            )
+            assert blocked["ok"] is False
+            assert blocked["errorCode"] == "CONFIRM_REQUIRED"
+            assert calls == []
+
+            allowed = await _tool_desktop_browser(
+                {
+                    "action": "click",
+                    "selector": "#pay",
+                    "risk": "financial",
+                    "preApproved": True,
+                }
+            )
+            assert allowed["ok"] is True
+            assert len(calls) == 1
+
+    async def test_sensitive_marker_surfaces_to_model(self):
+        """端侧是最权威的敏感判据:命中密码/上传/提交,回执要带 needsUserConfirm。"""
+
+        async def _fake(category, action, arguments):
+            return {"ok": True, "result": {"success": True, "data": {"sensitive": True}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser({"action": "click", "selector": "#submit"})
+
+        assert out["needsUserConfirm"] is True
+        assert "确认" in out["hint"]
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

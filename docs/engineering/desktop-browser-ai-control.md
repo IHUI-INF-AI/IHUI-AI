@@ -32,9 +32,9 @@
 
 ## 协议契约(四处逐项一致)
 
-动作 15 个:
+动作 18 个(2026-12-03 增 `control/handoff/resume` 三枚交收权动作):
 `state / navigate / click / type / extract_dom / scroll / wait_for_element / screenshot /
-new_tab / switch_tab / close_tab / back / forward / reload / home`
+new_tab / switch_tab / close_tab / back / forward / reload / home / control / handoff / resume`
 
 同步点:
 
@@ -85,6 +85,52 @@ AI 工具 desktop_browser
 | new_tab | `url?` | `window` | 窗口没开时会先建窗 + 首标签;不再静默空转 |
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
+
+## 交收权(2026-12-03 补)
+
+上一版的缺口:AI 能操作,但**不能把控制权交出去**。用户想接手只能关窗口;
+AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + 三动作 + 两处可见 UI。
+
+### 四相
+
+| phase | 含义 | 工具条 |
+|---|---|---|
+| `idle` | 没有动作在跑 | 不显示 |
+| `operating` | AI 正在操作 | 蓝紫胶囊「AI 操作中」,点一下接管 |
+| `waiting_user` | AI 已交权,等用户完成一步 | 琥珀胶囊「等你操作」+ 下方提示条 |
+| `user_taken` | 用户已接管 | 灰胶囊「你已接管」,点一下交还 |
+
+### 动作
+
+| action | 参数 | 行为 |
+|---|---|---|
+| `control` | — | 只读返回控制态(任何相都允许) |
+| `handoff` | `message` | 进 `waiting_user`,message 显示在工具条下方;AI 后续页面动作返回 `AWAITING_USER` |
+| `resume` | — | 收回控制权,回 `operating` |
+
+用户点胶囊/「我已完成」走哨兵 `agent-control`(带 per-webview 令牌,防第三方页伪造接管),
+与 AI 的 `handoff/resume` 改的是**同一份** Rust 状态;`push_badge` 把快照推回工具条。
+
+### 拦截语义
+
+`user_taken` / `waiting_user` 下,除 `state/control` 外一律返回结构化错误码:
+`USER_TAKEOVER` / `AWAITING_USER`(web 桥原样回传,不折成 `EXECUTION_FAILED`)。
+模型据此停手,而不是反复重试把用户的点击顶掉。
+
+### 登录墙与敏感动作
+
+- `state` 的 `page.loginWall` 为 true(登录域/登录路径/页面有密码框),模型应先 `handoff`。
+- `click`/`type` 回执带 `sensitive`(密码框/文件框/提交支付类按钮文本),
+  ai-service 转成 `needsUserConfirm=true` 提示模型先确认。
+- 模型可传 `risk`(17 类风险之一)走 `browser_confirmation_policy` 四档:
+  `handoff_required` → `HANDOFF_REQUIRED`;`always_confirm`/`pre_approval_ok` 未获同意
+  → `CONFIRM_REQUIRED`;用户明确同意后带 `preApproved=true` 放行。
+
+### 与 Browser Hub handoff 的区别
+
+`browser_auth_handoff` / `browser_confirmation_policy` 原本只服务 Browser Hub(服务端
+Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接进 `desktop_browser`
+的执行前判定 —— `handoff_required` 档不再"只写在文档里"。
 
 ## 安全边界
 

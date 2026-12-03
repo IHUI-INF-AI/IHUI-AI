@@ -80,9 +80,20 @@ describe('桌面端内置浏览器桥', () => {
     const cap = buildCapability()
     expect(cap.endpoint).toBe('desktop')
     expect(cap.desktopBrowserActions).toEqual(
-      expect.arrayContaining(['state', 'navigate', 'click', 'type', 'extract_dom', 'screenshot']),
+      expect.arrayContaining([
+        'state',
+        'navigate',
+        'click',
+        'type',
+        'extract_dom',
+        'screenshot',
+        // 交收权(2026-12-03):三处契约同步,少一项模型就调不动
+        'control',
+        'handoff',
+        'resume',
+      ]),
     )
-    expect(cap.desktopBrowserActions?.length).toBe(15)
+    expect(cap.desktopBrowserActions?.length).toBe(18)
   })
 
   it('category=desktop_browser → 调 embeddedBrowserAgent 并回执成功', async () => {

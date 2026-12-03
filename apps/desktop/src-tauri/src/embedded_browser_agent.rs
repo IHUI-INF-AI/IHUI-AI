@@ -67,6 +67,11 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "forward",
     "reload",
     "home",
+    // 交收权(2026-12-03):control=只读控制态;handoff=AI 主动交权;resume=AI 收回。
+    // 三者与页面动作同走一条工具面,模型不必为"看一眼谁在控"多学一个工具。
+    "control",
+    "handoff",
+    "resume",
 ];
 
 fn action_enabled() -> bool {
@@ -90,6 +95,150 @@ fn require_enabled() -> Result<(), String> {
                 .into(),
         )
     }
+}
+
+// ==================== 控制权状态机(2026-12-03 立) ====================
+//
+// 为什么需要它:AI 在用户**已登录**的内置浏览器里点/填,用户必须能随时接手,
+// 且接手后 AI 不能再偷偷点;反过来,AI 卡在登录/验证码/风控时,也要能把控制权
+// 交出去、等用户做完再拿回来。这条"交收权"是上一版缺的另一半。
+//
+// 四相(对外词表,工具条胶囊与 `control` 动作共用):
+//   idle          没有动作在跑
+//   operating     AI 正在操作
+//   waiting_user  AI 已交权,等用户完成一步(登录/验证码/风控)
+//   user_taken    用户已接管,AI 动作一律被拦(USER_TAKEOVER)
+//
+// 同步方向:Rust 是唯一真相源 → [`push_badge`] 把快照推给工具条 JS
+// (`window.__ihuiAgentBadge`);用户点胶囊/提示条走哨兵 `agent-control`
+// 回到 [`apply_user_control`]。两个方向都只改这一份状态。
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ControlOwner {
+    Agent,
+    User,
+}
+
+impl ControlOwner {
+    fn as_str(self) -> &'static str {
+        match self {
+            ControlOwner::Agent => "agent",
+            ControlOwner::User => "user",
+        }
+    }
+}
+
+pub(crate) struct ControlState {
+    owner: ControlOwner,
+    phase: &'static str,
+    /// 交权时给用户看的一句话(登录墙/验证码等);只在 waiting_user 有意义
+    message: Option<String>,
+    last_action: Option<String>,
+    since_ms: u128,
+    seq: u64,
+}
+
+impl Default for ControlState {
+    fn default() -> Self {
+        Self {
+            owner: ControlOwner::Agent,
+            phase: "idle",
+            message: None,
+            last_action: None,
+            since_ms: now_ms(),
+            seq: 0,
+        }
+    }
+}
+
+fn now_ms() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0)
+}
+
+static CONTROL: std::sync::OnceLock<std::sync::Mutex<ControlState>> = std::sync::OnceLock::new();
+
+fn control_lock() -> std::sync::MutexGuard<'static, ControlState> {
+    let m = CONTROL.get_or_init(|| std::sync::Mutex::new(ControlState::default()));
+    // 锁中毒:状态只是几个标量,取回内层继续用,不让一次 panic 把整条通路钉死
+    match m.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+/// 控制态快照(工具面 `control` 动作与工具条共用同一词表)。
+pub(crate) fn control_snapshot() -> Value {
+    let s = control_lock();
+    json!({
+        "owner": s.owner.as_str(),
+        "phase": s.phase,
+        "message": s.message,
+        "lastAction": s.last_action,
+        "since": s.since_ms as u64,
+        "seq": s.seq,
+    })
+}
+
+fn is_user_owned() -> bool {
+    control_lock().owner == ControlOwner::User
+}
+
+fn awaiting_user() -> bool {
+    control_lock().phase == "waiting_user"
+}
+
+/// AI 发起一次动作:记 operating 并把"AI 正在操作"推到工具条。
+fn mark_operating(action: &str) {
+    let mut s = control_lock();
+    s.owner = ControlOwner::Agent;
+    s.phase = "operating";
+    s.message = None;
+    s.last_action = Some(action.to_string());
+    s.since_ms = now_ms();
+    s.seq += 1;
+}
+
+/// AI 主动交权:进 waiting_user,message 是给用户看的那句话。
+fn mark_waiting(message: Option<String>) {
+    let mut s = control_lock();
+    s.owner = ControlOwner::Agent;
+    s.phase = "waiting_user";
+    s.message = message;
+    s.since_ms = now_ms();
+    s.seq += 1;
+}
+
+/// 用户侧改控制权(工具条胶囊/提示条点击经哨兵进来)。
+/// `to_user=true` = 用户接管;`false` = 用户交还(或点了「我已完成」)。
+pub(crate) fn apply_user_control(to_user: bool) {
+    {
+        let mut s = control_lock();
+        s.owner = if to_user { ControlOwner::User } else { ControlOwner::Agent };
+        s.phase = if to_user { "user_taken" } else { "operating" };
+        s.message = None;
+        // 先取字面量再 to_string:直接写 `if .. {} else {}.to_string()` 会被
+        // 解析成「只在 else 分支调用方法」,两侧类型不一致(编译期就红)。
+        let label = if to_user { "user-takeover" } else { "user-release" };
+        s.last_action = Some(label.to_string());
+        s.since_ms = now_ms();
+        s.seq += 1;
+    }
+}
+
+/// 把控制态快照推给工具条胶囊。失败一律忽略 —— UI 更新不许影响动作本身。
+pub(crate) fn push_badge(app: &AppHandle) {
+    let snapshot = control_snapshot();
+    let script = format!(
+        "(function(){{try{{if(window.__ihuiAgentBadge)window.__ihuiAgentBadge({});}}catch(e){{}}}})();",
+        snapshot
+    );
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = eval_json(&app, &script, Duration::from_millis(2000)).await;
+    });
 }
 
 /// 唤醒当前活动标签:失焦时 webview 会被 TrySuspend,`handle_sentinel` 的
@@ -261,7 +410,19 @@ fn click_script(selector: &str) -> String {
     }});
     try {{ if (typeof el.focus === 'function') el.focus(); }} catch(__) {{}}
     try {{ if (typeof el.click === 'function') el.click(); }} catch(__) {{}}
-    return {{ok:true,selector:sel,tag:String(el.tagName||''),text:String(el.innerText||el.value||'').slice(0,200),rect:{{x:r.left,y:r.top,w:r.width,h:r.height}},url:location.href}};
+    // 敏感动作标记(2026-12-03):密码框/文件选择/提交支付类按钮 —— 只上报给工具面
+    // 提醒模型"这一步值得先跟用户确认",不在端侧硬拦(硬拦会打断正常的已授权流程)。
+    var sensitive = false;
+    try {{
+      var tg = String(el.tagName || '').toUpperCase();
+      var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+      var label = String(el.innerText || el.value || el.getAttribute('aria-label') || '').slice(0, 120);
+      var formText = el.form ? String(el.form.innerText || '').slice(0, 400) : '';
+      sensitive = (tg === 'INPUT' && (ty === 'password' || ty === 'file'))
+        || /提交|保存|发布|支付|付款|下单|购买|发送|上传|确认|授权|删除/.test(label)
+        || /支付|付款|下单/.test(formText);
+    }} catch (__) {{}}
+    return {{ok:true,selector:sel,tag:String(el.tagName||''),text:String(el.innerText||el.value||'').slice(0,200),rect:{{x:r.left,y:r.top,w:r.width,h:r.height}},url:location.href,sensitive:sensitive}};
 "#
     ))
 }
@@ -291,7 +452,14 @@ fn type_script(selector: &str, text: &str, clear: bool) -> String {
       el.dispatchEvent(new Event('input', {{bubbles:true}}));
       el.dispatchEvent(new Event('change', {{bubbles:true}}));
     }}
-    return {{ok:true,selector:sel,value:String(el.value != null ? el.value : (el.textContent || '')).slice(0,500)}};
+    // 敏感目标标记:往密码框/文件框写值属"传输",工具面据此提醒模型先确认。
+    var sensitive = false;
+    try {{
+      var st = String(el.tagName || '').toUpperCase();
+      var sty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+      sensitive = (st === 'INPUT' && (sty === 'password' || sty === 'file'));
+    }} catch (_) {{}}
+    return {{ok:true,selector:sel,value:String(el.value != null ? el.value : (el.textContent || '')).slice(0,500),sensitive:sensitive}};
 "#
     ))
 }
@@ -372,7 +540,16 @@ fn scroll_script(direction: &str, amount: i64, selector: Option<&str>) -> String
 fn page_info_script() -> String {
     wrap_script(
         r#"
-    return {ok:true,url:location.href,title:document.title,readyState:document.readyState,scrollY:window.scrollY,viewport:{w:window.innerWidth,h:window.innerHeight}};
+    var loginWall = false;
+    try {
+      // 登录墙三判:主机名是登录域 / 路径带登录词 / 页面有密码框。
+      // 只作"建议交权"的信号(loginWall=true),不在端侧硬拦 ——
+      // 有些站点登录后仍保留隐藏密码框,误判的代价必须是多问一句,不是阻断。
+      if (/(^|\.)(login|signin|passport|sso|auth)\./.test(location.hostname)
+          || /(login|signin|sign_in|passport|\/auth\/|sso)/i.test(location.pathname)) loginWall = true;
+      if (!loginWall && document.querySelector('input[type=password]')) loginWall = true;
+    } catch (e) {}
+    return {ok:true,url:location.href,title:document.title,readyState:document.readyState,scrollY:window.scrollY,viewport:{w:window.innerWidth,h:window.innerHeight},loginWall:loginWall};
 "#,
     )
 }
@@ -510,6 +687,51 @@ pub async fn embedded_browser_agent(
         return Err(format!("不支持的内置浏览器动作: {action}"));
     }
 
+    // 交收权(2026-12-03):先判"谁在控",再碰页面。
+    // control 是只读探测,任何状态下都允许;handoff/resume 是显式的控制权变更;
+    // 其余页面动作在用户接管/等待用户时必须停手 —— 否则用户一点鼠标,
+    // AI 下一个动作就把它顶掉,等于"接管"是假的。
+    if action == "control" {
+        return Ok(json!({"ok": true, "action": "control", "control": control_snapshot()}));
+    }
+    if action == "handoff" {
+        let message = p_str(&params, "message")
+            .or_else(|| p_str(&params, "reason"))
+            .unwrap_or_else(|| "AI 需要你完成当前页面上的这一步,完成后点「我已完成」。".to_string());
+        mark_waiting(Some(message));
+        push_badge(&app);
+        return Ok(json!({
+            "ok": true,
+            "action": "handoff",
+            "control": control_snapshot(),
+            "awaitingUser": true,
+            "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
+        }));
+    }
+    if action == "resume" {
+        mark_operating("resume");
+        push_badge(&app);
+        return Ok(json!({"ok": true, "action": "resume", "control": control_snapshot()}));
+    }
+    if is_user_owned() {
+        return Ok(json!({
+            "ok": false,
+            "code": "USER_TAKEOVER",
+            "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」,或调用 action='resume' 请求恢复。",
+            "control": control_snapshot(),
+        }));
+    }
+    if awaiting_user() {
+        return Ok(json!({
+            "ok": false,
+            "code": "AWAITING_USER",
+            "error": "AI 已交权,正在等用户完成当前步骤。用户点「我已完成」或调用 action='resume' 后再继续。",
+            "control": control_snapshot(),
+        }));
+    }
+    mark_operating(&action);
+    push_badge(&app);
+
     // 停靠层优先:有 dock 标签时,所有页面级动作都落 main 窗右侧工作区的子 webview。
     let dock_tabs = dock::has_tabs(&app);
     let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
@@ -536,7 +758,7 @@ pub async fn embedded_browser_agent(
             } else {
                 Value::Null
             };
-            Ok(json!({"ok": true, "window": state, "page": page}))
+            Ok(json!({"ok": true, "window": state, "page": page, "control": control_snapshot()}))
         }
         "navigate" => {
             let url = p_str(&params, "url").ok_or_else(|| "navigate 缺少 url".to_string())?;
@@ -742,6 +964,61 @@ mod tests {
     #[test]
     fn script_result_rejects_garbage() {
         assert!(parse_script_result("not json").is_err());
+    }
+
+    #[test]
+    fn handoff_actions_are_whitelisted() {
+        for a in ["control", "handoff", "resume"] {
+            assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
+        }
+    }
+
+    #[test]
+    fn control_state_machine_covers_handoff_and_takeover() {
+        // 状态是进程级单例:全部断言收在一个用例,避免并行用例互相污染。
+        mark_waiting(Some("请完成登录".into()));
+        let s = control_snapshot();
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("waiting_user"));
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(s.get("message").and_then(Value::as_str), Some("请完成登录"));
+
+        // 用户点「我已完成」= 交还 AI
+        apply_user_control(false);
+        let s = control_snapshot();
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("operating"));
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+
+        // 用户点「接管」= AI 必须停手
+        apply_user_control(true);
+        let s = control_snapshot();
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("user"));
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("user_taken"));
+
+        // 用户点「交还 AI」= 恢复操作
+        apply_user_control(false);
+        let s = control_snapshot();
+        assert_eq!(s.get("owner").and_then(Value::as_str), Some("agent"));
+        assert_eq!(s.get("phase").and_then(Value::as_str), Some("operating"));
+        assert_eq!(
+            s.get("lastAction").and_then(Value::as_str),
+            Some("user-release")
+        );
+    }
+
+    #[test]
+    fn page_info_script_reports_login_wall() {
+        let s = page_info_script();
+        assert!(s.contains("loginWall"));
+        assert!(s.contains("input[type=password]"));
+    }
+
+    #[test]
+    fn click_and_type_scripts_report_sensitive_targets() {
+        let click = click_script("#pay");
+        assert!(click.contains("sensitive:sensitive"));
+        assert!(click.contains("支付"));
+        let typed = type_script("input[type=password]", "x", true);
+        assert!(typed.contains("sensitive:sensitive"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

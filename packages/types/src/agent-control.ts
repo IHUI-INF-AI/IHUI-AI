@@ -40,6 +40,10 @@ export type DesktopBrowserActionType =
   | 'forward'
   | 'reload'
   | 'home'
+  // 交收权(2026-12-03):control=只读控制态,handoff=AI 交权给用户,resume=AI 收回
+  | 'control'
+  | 'handoff'
+  | 'resume'
 
 // ================== Browser Control(由 extension 执行)==================
 
@@ -525,6 +529,14 @@ export type AgentActionErrorCode =
   | 'COORD_OUT_OF_BOUNDS'
   | 'NO_ELEMENT_AT_POINT'
   | 'PARAM_INVALID'
+  /**
+   * 2026-12-03 桌面内置浏览器交收权。
+   * USER_TAKEOVER:用户已点「接管」,AI 动作被拦 —— 模型应停手等人交还,不要重试;
+   * AWAITING_USER:AI 已 handoff,正在等用户完成当前步骤 —— 同上,或由用户点「我已完成」。
+   * 两码与 EXECUTION_FAILED 分开,模型才能区分"失败了重试"与"该等人"。
+   */
+  | 'USER_TAKEOVER'
+  | 'AWAITING_USER'
 
 // ================== 投递定址信封(2026-09-26 立)==================
 

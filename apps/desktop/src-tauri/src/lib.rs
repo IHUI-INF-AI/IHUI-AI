@@ -3748,37 +3748,38 @@ fn monitor_of(window: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
         .current_monitor()
         .ok()
         .flatten()
-        .or_else(|| window.primary_monitor().ok().flatten());
-    if let Some(m) = monitor {
-        let msize = m.size();
-        #[cfg(target_os = "windows")]
-        let screen_size = physical_screen_size();
-        #[cfg(not(target_os = "windows"))]
-        let screen_size: Option<(u32, u32)> = None;
-        log::info!(
-            "[desktop] clamp inputs: want={}x{} monitor={}x{} scale={:.2} screen={:?}",
-            w,
-            h,
-            msize.width,
-            msize.height,
-            window.scale_factor().unwrap_or(1.0),
-            screen_size
-        );
-        let mut max_w = ((msize.width as f64) * 0.92) as u32;
-        let mut max_h = ((msize.height as f64) * 0.92) as u32;
-        // Tauri 的 monitor.size() 在 175% 缩放下曾报告 2435x1369，而实际屏幕是
-        // 1920x1080；用它算 92% 会把窗口放到 2240x1260，右缘和窗控直接跑出屏幕。
-        // 再用 Win32 的物理屏幕尺寸兜底取更小值，保证窗口永远落在可见区内。
-        #[cfg(target_os = "windows")]
-        if let Some((screen_w, screen_h)) = physical_screen_size() {
-            max_w = max_w.min((screen_w as f64 * 0.92) as u32);
-            max_h = max_h.min((screen_h as f64 * 0.92) as u32);
-        }
-        let cw = w.clamp(min.width, max_w.max(min.width));
-        let ch = h.clamp(min.height, max_h.max(min.height));
-        return (cw, ch);
-    }
-    (w.max(min.width), h.max(min.height))
+        .or_else(|| window.primary_monitor().ok().flatten())
+}
+
+/// 按屏幕把窗口最小尺寸收紧到 min(1280, 可用宽) × min(720, 可用高)。
+fn sync_min_size(window: &tauri::WebviewWindow, work_w: f64, work_h: f64) {
+    let (min_w, min_h) = adaptive_min_logical(work_w, work_h);
+    let _ = window.set_min_size(Some(tauri::Size::Logical(tauri::LogicalSize::new(
+        min_w, min_h,
+    ))));
+}
+
+/// 用**按屏幕推导的下限**做 clamp(与 sync_min_size 同一口径)。
+/// 与 clamp_window_size 的区别:后者读 conf 里静态的 minWidth/minHeight,
+/// 那个 1280 在 1280×720 的屏上等于满屏宽 —— 会让窗口被顶到屏外。
+fn clamp_dynamic(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let Some(m) = monitor_of(window) else {
+        return (w, h);
+    };
+    let mw = m.size().width as f64;
+    let mh = m.size().height as f64;
+    let screen_w = mw / scale as f64;
+    let screen_h = mh / scale as f64;
+    let (min_w_l, min_h_l) = adaptive_min_logical(screen_w, screen_h);
+    let min_w = ((min_w_l * scale) as u32).max(1);
+    let min_h = ((min_h_l * scale) as u32).max(1);
+    let cap_w = (mw * 0.96) as u32;
+    let cap_h = (mh * 0.96) as u32;
+    (
+        w.clamp(min_w, cap_w.max(min_w)),
+        h.clamp(min_h, cap_h.max(min_h)),
+    )
 }
 
 /// 物理屏幕尺寸(Win32,不经过 Tauri monitor 的逻辑/物理换算)。
@@ -3792,20 +3793,6 @@ fn physical_screen_size() -> Option<(u32, u32)> {
     } else {
         None
     }
-}
-
-/// 启动时把窗口尺寸适配到屏幕(2026-09-01 立)。
-/// 无持久化窗口状态(首次安装/重置后)时,tauri.conf.json 的默认尺寸
-/// (2700x900)在低分辨率屏幕上会超出可见区,这里按屏幕可用区 clamp。
-/// 有持久化状态时由 restore_window_state 恢复(其内部同样 clamp)。
-fn adapt_window_to_screen(window: &tauri::WebviewWindow) -> Result<(), String> {
-    let current = window.outer_size().map_err(|e| e.to_string())?;
-    let (cw, ch) = clamp_window_size(window, current.width, current.height);
-    if cw != current.width || ch != current.height {
-        window.set_size(tauri::PhysicalSize::new(cw, ch)).map_err(|e| e.to_string())?;
-        log::info!("[desktop] window adapted to screen: {}x{} -> {}x{}", current.width, current.height, cw, ch);
-    }
-    Ok(())
 }
 
 /// WebView2 数据目录里**删了就丢用户数据**的名字(2026-09-25 立)。

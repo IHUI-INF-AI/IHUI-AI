@@ -7467,6 +7467,12 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "forward",
         "reload",
         "home",
+        # 交收权(2026-12-03):control=只读控制态;handoff=AI 主动交权给用户;
+        # resume=AI 收回。三处契约(Rust/web/本文件)必须同步,少一处
+        # 就会出现"模型调 handoff 被端侧判 UNSUPPORTED_ACTION"。
+        "control",
+        "handoff",
+        "resume",
     }
 )
 
@@ -7512,7 +7518,64 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             except (TypeError, ValueError):
                 service_timeout = 30000
             payload["timeout"] = max(service_timeout, wait_ms + 5000)
-    return await _tool_agent_control("desktop_browser", action, payload)
+    # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
+    # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
+    # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。
+    # 目的:AI 在用户已登录的账号里静默提交/支付/删数据,不能无声发生。
+    risk = str(arguments.get("risk") or "").strip().lower()
+    pre_approved = bool(arguments.get("preApproved"))
+    if risk and action not in ("control", "handoff", "resume", "state"):
+        from .browser_confirmation_policy import FRICTION_HANDOFF, classify_browser_action
+
+        decision = classify_browser_action(
+            action=risk,
+            target=str(arguments.get("selector") or ""),
+            payload_text=str(arguments.get("text") or ""),
+            pre_approved=pre_approved,
+        )
+        if decision.friction == FRICTION_HANDOFF:
+            return {
+                "tool": "desktop_browser",
+                "ok": False,
+                "errorCode": "HANDOFF_REQUIRED",
+                "error": (
+                    f"这一步必须由用户亲自完成(风险类:{decision.category})。"
+                    "先调用 action='handoff' 交权,等用户点「我已完成」或 resume 后再继续。"
+                ),
+                "friction": decision.friction,
+                "riskCategory": decision.category,
+            }
+        # always_confirm / pre_approval_ok 未获同意时一律拦。
+        # 内置浏览器没有独立的确认 UI,`preApproved=true` 就代表模型刚在对话里
+        # 拿到用户明确同意 —— 这是唯一的确认通道,不是"模型自批"。
+        if decision.requires_confirmation and not pre_approved:
+            return {
+                "tool": "desktop_browser",
+                "ok": False,
+                "errorCode": "CONFIRM_REQUIRED",
+                "error": (
+                    "这一步会传输/提交数据,须先向用户说清具体操作与目的地,"
+                    "得到明确同意后再调用(确认后带 preApproved=true 重试);"
+                    "或者更稳:action='handoff' 让用户亲自完成。"
+                    + (f" {decision.confirmation_detail}" if decision.confirmation_detail else "")
+                ),
+                "friction": decision.friction,
+                "riskCategory": decision.category,
+            }
+
+    result = await _tool_agent_control("desktop_browser", action, payload)
+    # 端侧敏感标记 → 给模型一句提示(不阻断,因为用户可能已明确授权)。
+    # 判据来自 Rust click/type 脚本对真实 DOM 的检查,不是模型自报。
+    if isinstance(result, dict) and result.get("ok") is not False:
+        data = result.get("result")
+        inner = data.get("data") if isinstance(data, dict) else None
+        if isinstance(inner, dict) and inner.get("sensitive") is True:
+            result["needsUserConfirm"] = True
+            result["hint"] = (
+                "该动作命中敏感目标(密码框/文件上传/提交支付类按钮)。"
+                "若用户没有明确授权这一步,先向用户确认再继续。"
+            )
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -15449,6 +15512,11 @@ _TOOLS: list[MCPTool] = [
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
+            "交收权:state 返回的 page.loginWall=true 表示疑似登录墙;遇到登录/验证码/风控,"
+            "先 action='handoff' 把控制权交给用户(用 message 写清要用户做什么),"
+            "用户点「我已完成」后 action='resume' 再继续;用户主动点「接管」时,"
+            "后续页面动作会返回 USER_TAKEOVER,不要硬试。"
+            "提交/支付/上传/删除这类传输动作,先向用户确认,确认后带 preApproved=true。"
             "默认开启;需要关闭时在桌面端进程环境设 IHUI_DESKTOP_BROWSER_CONTROL=0,"
             "关闭后工具会返回明确错误。"
         ),
@@ -15473,8 +15541,11 @@ _TOOLS: list[MCPTool] = [
                         "forward",
                         "reload",
                         "home",
+                        "control",
+                        "handoff",
+                        "resume",
                     ],
-                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,其余为标签/前进后退",
+                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,control=只读控制态,handoff=交权给用户,resume=收回,其余为标签/前进后退",
                 },
                 "selector": {
                     "type": "string",
@@ -15500,6 +15571,19 @@ _TOOLS: list[MCPTool] = [
                 "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用)"},
                 "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element 最长等待毫秒(500-25000)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
+                "message": {
+                    "type": "string",
+                    "description": "handoff 时给用户看的一句话(显示在浏览器工具条下方,如:请完成扫码登录)",
+                },
+                "risk": {
+                    "type": "string",
+                    "description": "可选:声明这一步的风险类(如 financial/delete_data/upload/captcha/identity_verify)。服务端按确认分级裁决,须交权或须确认的会拒绝执行并提示下一步",
+                },
+                "preApproved": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "用户已明确同意这一步(仅对须确认类放行)",
+                },
             },
             "required": ["action"],
         },
