@@ -181,6 +181,14 @@ async function capture(page, journey, viewport) {
     const res = await page.goto(`${BASE}${journey.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
     status = res?.status() ?? null
     await page.waitForTimeout(3000)
+    // /chat 本身复用工作区首页，AI 面板由全局 docked 组件承载；首屏 CTA 点击后才展开真实对话输入区。
+    if (journey.key === 'chat' && (await page.locator('textarea').count()) === 0) {
+      const cta = page.getByText('立即体验', { exact: true })
+      if (await cta.count()) {
+        await cta.first().click()
+        await page.waitForTimeout(1500)
+      }
+    }
     finalUrl = page.url()
   } catch (e) {
     navError = String(e).slice(0, 240)
