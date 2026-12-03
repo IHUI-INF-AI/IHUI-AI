@@ -1937,6 +1937,8 @@
     "defaultTitle": "Join us"
   },
   "register": {
+    "show": "Show password",
+    "hide": "Hide password",
     "resendIn": "Resend in {{countdown}}s",
     "enterPhone": "Please enter your phone number",
     "codeSent": "Code sent",

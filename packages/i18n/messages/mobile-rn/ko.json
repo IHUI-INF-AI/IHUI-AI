@@ -2429,6 +2429,8 @@
     "bindBtn": "등록"
   },
   "register": {
+    "show": "비밀번호 표시",
+    "hide": "비밀번호 숨기기",
     "phone": "휴대폰 번호",
     "phonePlaceholder": "휴대폰 번호를 입력하세요",
     "code": "인증 코드",

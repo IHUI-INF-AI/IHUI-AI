@@ -49,9 +49,9 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     expect(all.filter((i) => i.href.startsWith('/domains/'))).toHaveLength(0)
   })
 
-  it('教师权限项仍在教育域清单里(权限过滤才有东西可滤)', () => {
+  it('教师权限项仍在教育域清单里(权限过滤才有东西可滤,新增历史归档入口)', () => {
     const managed = EDU_HUB_ITEMS.filter((i) => i.permission === 'edu:manage')
-    expect(managed.length).toBe(10)
+    expect(managed.length).toBe(11)
   })
 })
 

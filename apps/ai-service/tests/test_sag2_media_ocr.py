@@ -33,7 +33,8 @@ class _FakeModel:
         self._segments = segments
         self.calls: list[tuple[str, object]] = []
 
-    def transcribe(self, path: str, language: object = None, vad_filter: bool = True):
+    def transcribe(self, path: str, language: object = None, vad_filter: bool = True, initial_prompt: str | None = None):
+        # 与真 faster-whisper 签名对齐：产品会传简体引导词，假模型不接就以 TypeError 假失败。
         self.calls.append((path, language))
         return iter(self._segments), {"language": "zh"}
 

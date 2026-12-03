@@ -22,7 +22,7 @@
 
 新增 `apps/ai-service/app/services/tool_schema.py` 的 `close_object_schemas`：递归给“声明了 properties 的对象”补 `additionalProperties:false`，自由键 map 保留，显式 `true` 尊重，深拷贝、幂等。
 
-读数：`additionalProperties:false` 从 91 枚升到 157 枚；全量 127 枚工具里 109 枚可安全转 strict（85.83%），其余 18 枚因自由键 map、`$ref` 或复杂 schema 保守跳过。`glm-5.4` 实测接受 function 级 `strict:true`：单轮返回 `read_file`，可选参数 `offset=0`、`limit=null`，耗时 2.6 秒。
+读数：`additionalProperties:false` 从 91 枚升到 157 枚；全量 127 枚工具里 113 枚可安全转 strict（88.98%），其余 14 枚均为嵌套自由键对象，strict 无法表达，保守跳过；根级零参工具（`browser_close_tab` / `todo_read` 等）本轮补进 strict。`glm-5.4` 实测接受 function 级 `strict:true`：单轮返回 `read_file`，可选参数 `offset=0`、`limit=null`，耗时 2.6 秒。
 
 ### 入参类型纠偏
 
@@ -32,11 +32,13 @@
 
 ### strict schema 与输出契约
 
-`tool_schema.py` 新增 `to_strict_schema`：先做对象闭包，再把所有 property 放进 required；原来可选的 property 包成 `anyOf: [原 schema, {"type":"null"}]`。带 `$ref`、自由键 map、空 properties 的工具直接跳过，宁可不开 strict，也不把模型逼到“必须编一个键”。`agent_loop_v2._build_tools_schema` 默认对全部可转换工具写 `function.strict=true`，环境变量 `TOOL_STRICT_SCHEMA_MODE=off|priority` 可回退。
+`tool_schema.py` 新增 `to_strict_schema`：先做对象闭包，再把所有 property 放进 required；原来可选的 property 包成 `anyOf: [原 schema, {"type":"null"}]`。带 `$ref`、嵌套自由键 map 的工具直接跳过；根级零参工具（空 properties 且未声明自由键）转成 `required:[] + additionalProperties:false`，不再被误判。`agent_loop_v2._build_tools_schema` 默认对全部可转换工具写 `function.strict=true`，环境变量 `TOOL_STRICT_SCHEMA_MODE=off|priority` 可回退。
 
-实测全量 127 枚工具中 109 枚可转（85.83%），词元开销从 27,968 增至 30,139（+7.8%，不含描述）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
+实测全量 127 枚可见工具中 113 枚可转（88.98%），参数词元从 26,192 增至 32,205（+6,013，+23.0%，`tiktoken cl100k_base`，只算 name+parameters）。`glm-5.4` 上游接受 strict，返回的可选参数为 `null`；`coerce_tool_arguments` 会丢弃“非 required 且值为 null”的键，避免执行期把 null 当真实值。
 
 输出面新增 `TOOL_OUTPUT_SCHEMAS` 与 `validate_tool_output`：先给 15 枚核心读写/执行/图像/数据/日程工具登记最小公共契约（结果恒带 `ok:bool` 与 `tool:string`），执行后按契约校验；不符合的结果回填 `TOOL_OUTPUT_INVALID` 结构化错误，不让脏结果进上下文。MCP `tools/list` 的 `outputSchema` 与执行校验同源，当前 15 枚。
+
+工具示例本轮从 0 补到 9 枚：`read_file/list_files/file_search/web_search/image_search/image_generation/read_tool_output/read_image/browser_navigate` 把可直接照抄的 JSON 参数拼进描述，官方 MCP `tools/list` 与模型装配面共用同一份；按 `tiktoken cl100k_base` 现测只增 195 词元。
 
 ### 网关工具链三个真 bug
 
@@ -52,7 +54,7 @@
 
 ## 当前读数
 
-工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 109/127 可转（85.83%）；outputSchema 15 枚；工具示例 0；参数说明覆盖 90.48%。
+工具面：159 枚工具、51,586 词元；按需装载后 22 枚、4,957 词元；`additionalProperties:false` 157/159；strict 113/127 可转（88.98%）；outputSchema 15 枚；工具示例 9 枚（+195 词元）；参数说明覆盖 90.48%。
 
 BFCL v4 multi_turn_base（状态化评分，固定模型 `glm-5.4`）：
 
@@ -75,21 +77,34 @@ BFCL 200 题结果文件：`fc-bench/bfcl-data/bfcl-mt-1796288787430.json`；运
 
 `fc-bench/enterprise/` 新增 24 枚中文企业工具（日程、文档、表格、审批、报销、合同、客服、数据查询）和 200 条合成单轮用例，覆盖工具选择与关键参数匹配。用例是确定性生成的合成场景，不是真实企业日志；目标不是刷分，而是把“中文表达 → 正确工具 + 正确事实”变成可重跑的回归集。
 
-固定模型 `glm-5.4`、并发 4 的全量结果：200 条里 186 条有效、183 条通过（98.39%）；14 条基础设施失败（7%，`Trae` 上游错误帧/空响应），按口径不计入模型准确率。3 条真实失败：两条是“下周一/这次”这类依赖上下文的时间与指代，一句是客服回复改写后语义仍对但 bigram 覆盖不足。这个分数说明单轮中文工具选择已经可用，不能说明多轮状态推进能力；多轮企业状态集还没建。
+固定模型 `glm-5.4`、并发 4 的全量结果：200 条里 186 条有效、183 条通过（98.39%）；14 条基础设施失败（7%，`Trae` 上游错误帧/空响应），按口径不计入模型准确率。3 条真实失败：两条是“下周一/这次”这类依赖上下文的时间与指代，一句是客服回复改写后语义仍对但 bigram 覆盖不足。这个分数说明单轮中文工具选择已经可用，不能说明多轮状态推进能力。
+
+多轮企业状态集已落 `fc-bench/enterprise/multiturn-cases.json`：12 个场景、32 回合，覆盖日程、文档、表格、审批、报销、合同、客服、跨工具八个域。评测器把模型每回合真实 `tool_calls` 应用到内存状态，再按 `schedule.0.start_time`、`documents.DOC-1.version`、`spreadsheets.SHEET-1.cells.B2`、`approvals.APR-1.status`、`tickets.length` 这类路径断言判状态推进；工具返回的 `event_id/document_id/spreadsheet_id/request_id/expense_id/contract_id/ticket_id` 会写回上下文，下一回合必须沿用。
+
+目标模型 `glm-5.4` 当前仍返回 `Trae` 上游 `503 code=1005` / 30 秒超时，本轮用通道可用的 `GLM-5.3-Flash` 降级跑三遍，结果如下：
+
+| 轮次 | 整题全过 | 回合通过 | 基础设施失败 |
+| --- | --- | --- | --- |
+| 第一遍 | 7/12（58.33%） | 27/32（84.38%） | 0 |
+| 第二遍 | 5/12（41.67%） | 25/32（78.13%） | 0 |
+| 第三遍 | 6/12（50.00%） | 26/32（81.25%） | 0 |
+| 中位数 | 6/12（50.00%） | 26/32（81.25%） | 0 |
+
+`GLM-5.3-Flash` 是 flash 档，这个 50% 不能和 Claude Opus 4.5 的 68.38 直接对标；它证明的是评测器能真实跑完、状态断言能区分“查了再改”和“没查就改”，不是最终产品能力。三遍之间仍有 1–2 题波动，剩余失败集中在第三回合：模型已经拿到上一轮结果后，倾向直接用文本回答，不再调用 `read_document` / `read_spreadsheet` / `list_pending_approvals` 等读取工具。评测器侧本轮修了三处会制造假失败的缺陷：`tickets` 是 id 键对象，`tickets.length` 改按对象键数解释；中文地点比较去空白（`3 楼会议室` 与 `3楼会议室` 等价）；`max_tokens` 从 512 提到 2048，避免推理模型的思考段吃光预算后不返回 `tool_calls`。
 
 ## 差在哪
 
 模型层：号池强模型第一轮能出 tool_calls，但多轮稳定性差，账号切换后会出现空响应、503、参数截断。`swiftapi` 余额为负，`opencode` 免费额度 429，`codearts` token 全过期，`qoder` 本机桥未装。现在不是“没有强模型”，是“强模型不可按请求稳定复现”。
 
-壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），但 Tasks/MRTR/subscriptions 仍未实现，能力声明里也不虚报；CLI 侧早已接完整无状态核心、Tasks、MRTR。Python 侧已有 `run_tool_plan` 作为 PTC 的安全版（2–8 步、只读、并行/串行、45 秒总预算），但还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发。工具示例仍为 0。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token；我们连 A/B 都还没跑。
+壳层：Python 带内 MCP 已补 2026-07-28 无状态核心（`server/discover`、无会话发现、`structuredContent`、15 枚 `outputSchema`），并且本轮把 Tasks 扩展、MRTR、`subscriptions/listen` 真正落地：任务先用 SQLite 落库再返回 `resultType:"task"`，`tasks/get/update/cancel` 全接；`ask_user_question` 对声明 elicitation 的客户端返回 `input_required` + 签名 `requestState`，带 `inputResponses` 重试可返回答案；SSE 订阅先 ack 再推 `notifications/tasks`。未声明能力的客户端调用任务方法回 `-32021`，不会虚报。仍有缺口：`run_tool_plan` 只是 PTC 安全版（2–8 步、只读、并行/串行、45 秒总预算），还没有“工具数 ≥3 或子意图 ≥2 自动改走计划器”的默认触发，也没有开/关 A/B。Anthropic 的 PTC 公开数据是平均 +11% 准确率、-24% 输入 token。
 
-评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接，中文企业多轮状态集未建。
+评测层：BFCL 之前只比调用集合字符串，且用免费预览档跑 20 题，轮级 0.1、0 题全过，测的是模型下限。现在升级成状态机评分，并跑完官方 200 题全量；但状态机只实现 GorillaFileSystem 的常用动作，Twitter 等状态还是 no-op；τ²-bench 未接。中文企业多轮状态集已建 12 个场景/32 回合，目标模型不可用时用 `GLM-5.3-Flash` 降级跑出三遍中位数 6/12 整题、26/32 回合、0 基础设施失败，证明评测器可跑，但 flash 档不能当最终对标成绩。BFCL 侧本轮用 `GLM-5.3-Flash` 跑 10 题只有 5/37 回合（13.51%）、4/10 限流（40%），已超过 5% 门槛，不作为成绩，只证明降级模型不适合这项评测。
 
 ## 接下来怎么超越
 
 ### P0：先把评测变成可信仪表盘
 
-固定一个可用强模型和一个固定账号，跑 BFCL v4 multi_turn_base 全量 200 题，状态化评分，记录 pass@1、95% 置信区间、失败类型分布。全量第一遍已跑：`glm-5.4` 396/734 轮（53.95%）、48/200 整题（24%）、740.2 秒、24 条账号限流；还差第二、第三遍取中位数，不能拿这一遍当最终结论。
+固定一个可用强模型和一个固定账号，跑 BFCL v4 multi_turn_base 全量 200 题，状态化评分，记录 pass@1、95% 置信区间、失败类型分布。全量第一遍已跑：`glm-5.4` 396/734 轮（53.95%）、48/200 整题（24%）、740.2 秒、24 条账号限流；还差第二、第三遍取中位数，不能拿这一遍当最终结论。目标模型当前不可用时，`GLM-5.3-Flash` 跑 10 题只有 5/37 回合（13.51%）、4/10 限流（40%），说明降级模型不适合这项评测，结果只用于确认评测器能跑通，不并入成绩。
 
 把“号池 503/空响应”单列为基础设施失败，不计入模型准确率；基础设施失败率超过 5% 时，评测结论标记为不可用。这次 200 题有 24 条账号限流（12%），按自家口径已超过 5%，所以 53.95% 只能当“方向读数”，不能当对外宣称的最终分数。
 
@@ -97,7 +112,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 ### P1：把高频工具做成“模型不容易调错”的契约
 
-从 159 枚里按“可安全转换”全量转 strict：当前 127 枚里 109 枚已开，剩下 18 枚是自由键 map/`$ref`/复杂 schema，保守跳过。所有 property 进 required，可选参数用 nullable 表达，`additionalProperties:false` 全覆盖。
+从 159 枚里按“可安全转换”全量转 strict：当前 127 枚里 113 枚已开，剩下 14 枚是嵌套自由键对象，strict 无法表达，保守跳过；根级零参工具也已补进 strict。所有 property 进 required，可选参数用 nullable 表达，`additionalProperties:false` 全覆盖。
 
 给前 20 枚工具补 outputSchema 和两个正例、一个反例；当前已给 15 枚核心读写/执行/图像/数据/日程工具补最小输出契约并在执行后校验，下一步扩到浏览器与剩余生成类工具，失败回填结构化错误，不让脏结果进上下文。
 
@@ -105,7 +120,7 @@ CI 加一个小型回归集：20 条中文工具调用提示，覆盖单轮、�
 
 ### P2：把壳层从“工具箱”升级成“编译器 + 验证器”
 
-Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用与 `structuredContent`；剩余 Tasks/MRTR/subscriptions 未实现，下一步与 CLI 共用一套协议版本判据，并把 optional capability 一格格补齐。
+Python 侧已补 MCP 2026-07-28 的发现面（`server/discover`）、无会话调用、`structuredContent`、Tasks/MRTR/subscriptions；下一步与 CLI 共用一套协议版本判据，给任务存储补跨进程恢复与多实例一致性，并把 optional capability 一格格补齐。
 
 PTC/code mode 已有 `run_tool_plan` 安全版，下一步做默认自动触发：工具数 ≥3 或子意图 ≥2 时优先走程序化编排，不再让模型逐条发 tool_calls。用同一模型做开/关 A/B，指标看准确率、输入 token、端到端延迟三条曲线。
 
@@ -113,7 +128,7 @@ PTC/code mode 已有 `run_tool_plan` 安全版，下一步做默认自动触发�
 
 ### P3：建自己的中文企业工具集
 
-200 条中文企业单轮集已落 `fc-bench/enterprise/`（24 枚工具、8 个域），下一步扩成多轮状态集：每条带初始状态、期望状态、允许的等价路径，覆盖“先查再改、审批回退、跨工具传参”。
+200 条中文企业单轮集已落 `fc-bench/enterprise/`（24 枚工具、8 个域）；12 个场景/32 回合的多轮状态集与评测器也已落，覆盖“先查再改、审批回退、跨工具传参”。下一步扩到 50 个以上场景，并补权限回退、并发冲突、跨系统异步回写。
 
 用同一模型跑“裸模型 / 加壳 / 加壳+PTC”三组，分离模型分和壳分。只有壳分正向显著，才能证明超越路线成立。
 
@@ -125,16 +140,20 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 `swiftapi` 强模型路线因余额为负不可用，按零付费红线不充值；`opencode`、`qoder`、`codearts` 的修复价值需要单独评估。
 
-这轮改动：`apps/ai-service` 的 `tool_search.py`、`tool_schema.py`、`agent_loop_v2.py`、`agents.py`、`capability_matrix.py`、`mcp_server.py`、`mcp_export.py`、`mcp_official.py`、两个工具面测试与 MCP 协议测试；`apps/api` 的 `v1-public.ts`、`relay-account-forwarder.ts`；`fc-bench` 的多轮评测脚本与 `lib/gorilla-fs.mjs`。工作区另有其他席位的改动，提交时按文件核对，不能整仓 `git add`。
+这轮改动：`apps/ai-service` 的 `tool_search.py`、`tool_schema.py`、`agent_loop_v2.py`、`agents.py`、`capability_matrix.py`、`mcp_server.py`、`mcp_export.py`、`mcp_official.py`、新增 `mcp_tasks.py`、工具面测试、MCP 协议测试与新增 `test_mcp_tasks_mrtr.py`；`apps/api` 的 `v1-public.ts`、`relay-account-forwarder.ts`；`fc-bench` 的 BFCL 多轮脚本、`lib/gorilla-fs.mjs`、`enterprise/enterprise-multiturn-bench.mjs`、`enterprise/multiturn-cases.json`。工作区另有其他席位的改动，提交时按文件核对，不能整仓 `git add`。
 
 ## 复现命令
 
-评测用的临时 key `bench-fc-eval-20261203` 已在收尾时撤销（`status=revoked`）；复跑前用后台重新建一条 `models:read,chat:write` 的 key，或换成固定渠道 key。
+评测用的临时 key `bench-fc-eval-20261203` 当前仍是 `active`（`permissions=models:read,chat:write`），复跑可直接用 `.DevEnv/Temp/relay_eval_key.json`；如走固定渠道 key，替换 `OPENROUTER_API_KEY` 即可。收尾前没有撤销这条 key，下一位接手人用完请按需撤销，避免长期留权。
 
 ```powershell
 # 工具面测试
 cd C:\IHUI-AI\apps\ai-service
 .\.venv\Scripts\python.exe -m pytest tests/test_tool_search.py tests/test_tool_schema_close.py tests/test_tool_argument_coercion.py tests/test_mcp_tool_deferral.py tests/test_agents_role_parity.py tests/test_tool_contract.py tests/test_tool_struct_contract.py tests/test_agent_loop_tools_wire.py tests/test_mcp_protocol_completeness.py -q -n 0
+
+# 从 HEAD 干净导出后复跑 MCP 三件套（本轮实测 103 passed）
+# 先 git archive HEAD apps/ai-service packages/types/generated，再在导出目录跑:
+#   python -m pytest tests/test_mcp_tasks_mrtr.py tests/test_mcp_protocol_completeness.py tests/test_tool_schema_close.py -q -n 0
 
 # BFCL 状态化评测
 cd C:\IHUI-AI
@@ -146,5 +165,12 @@ $env:BFCL_LIMIT='50'
 $env:BFCL_CONC='3'
 $env:BFCL_STREAM='1'
 node fc-bench\bfcl-multi-turn-bench.mjs
+
+# 中文企业多轮状态评测
+$env:MODEL='GLM-5.3-Flash'
+$env:LIMIT='12'
+$env:CONC='2'
+$env:MAX_TOKENS='2048'
+node fc-bench\enterprise\enterprise-multiturn-bench.mjs
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

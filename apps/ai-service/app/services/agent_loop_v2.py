@@ -9797,7 +9797,11 @@ class AgentLoopV2:
         """
         if not self._tools:
             return []
-        from .tool_schema import STRICT_TOOL_NAMES, to_strict_schema
+        from .tool_schema import (
+            STRICT_TOOL_NAMES,
+            description_with_examples,
+            to_strict_schema,
+        )
 
         strict_mode = os.getenv("TOOL_STRICT_SCHEMA_MODE", "auto").strip().lower()
         strict_names = set(STRICT_TOOL_NAMES)
@@ -9812,7 +9816,7 @@ class AgentLoopV2:
                     strict = True
             fn: dict[str, Any] = {
                 "name": t.name,
-                "description": t.description,
+                "description": description_with_examples(t.name, t.description),
                 "parameters": parameters,
             }
             if strict:

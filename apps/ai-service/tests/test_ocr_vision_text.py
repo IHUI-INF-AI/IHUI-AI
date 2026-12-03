@@ -83,6 +83,41 @@ def test_围栏被剥掉(image_file, _keys) -> None:
     assert text == "这里是被围栏包住的识别正文"
 
 
+def test_看图问答把问题带进提示词(image_file, _keys) -> None:
+    seen: dict[str, object] = {}
+
+    def _capture(url, payload, key, timeout):
+        seen["prompt"] = payload["messages"][0]["content"][0]["text"]
+        return {"choices": [{"message": {"content": "210"}}]}
+
+    answer, engine, reason = vision_text.answer_image(
+        image_file, "最高那个月的工单量是多少件？", chain=(("agnes", "m", 30),), post=_capture
+    )
+    assert answer == "210"
+    assert engine == "vision:m"
+    assert reason == ""
+    assert "最高那个月的工单量是多少件？" in str(seen["prompt"])
+
+
+def test_看图问答允许短答案(image_file, _keys) -> None:
+    # 转写档要求 ≥12 字（防噪声当正文），问答档不能沿用：一个数字就是合法答案。
+    answer, _engine, _reason = vision_text.answer_image(
+        image_file, "几月最高？", chain=(("agnes", "m", 30),), post=_ok("四月")
+    )
+    assert answer == "四月"
+
+
+def test_看图问答全档失败给具名原因(image_file, _keys) -> None:
+    answer, engine, reason = vision_text.answer_image(
+        image_file,
+        "几月最高？",
+        chain=(("agnes", "m1", 30), ("openrouter", "m2", 30)),
+        post=_http_error(402),
+    )
+    assert (answer, engine) == (None, "none")
+    assert "m1:http-402" in reason and "m2:http-402" in reason
+
+
 def test_配额耗尽自动试下一档(_keys) -> None:
     calls: list[str] = []
 

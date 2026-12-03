@@ -358,6 +358,9 @@ class TestCapabilityHonesty:
         assert caps["tools"] == {"listChanged": False}
         assert caps["resources"] == {"subscribe": False, "listChanged": False}
         assert caps["prompts"]["listChanged"] is False
+        # Tasks 是 2026-07-28 扩展,必须声明在 capabilities.extensions,
+        # 不能伪装成核心 capabilities.tasks。
+        assert caps["extensions"] == {"io.modelcontextprotocol/tasks": {}}
 
     def test_unadvertised_methods_are_not_accepted(self) -> None:
         """没声明的能力就不受理:-32601,而不是"受理了但什么都不推"。"""
@@ -365,12 +368,15 @@ class TestCapabilityHonesty:
             "resources/subscribe",
             "resources/unsubscribe",
             "logging/setLevel",
-            "subscriptions/listen",
             "resources/templates/list",
         ):
             r = _send(method, {"uri": MEMORY_URI}, msg_id=7, headers=_headers([cg.ALL_SCOPES]))
             assert r.status_code == 404, method
             assert r.json()["error"]["code"] == mcp_official.ERR_METHOD_NOT_FOUND
+        # subscriptions/listen 已实现,但只接受 SSE;普通 JSON POST 必须明确 406,
+        # 不能静默建立订阅或退化成 404。
+        r = _send("subscriptions/listen", {"notifications": {}}, msg_id=8, headers=_headers([cg.ALL_SCOPES]))
+        assert r.status_code == 406
 
     def test_initialized_notification_is_accepted(self) -> None:
         assert _send("notifications/initialized", msg_id=None).status_code == 200

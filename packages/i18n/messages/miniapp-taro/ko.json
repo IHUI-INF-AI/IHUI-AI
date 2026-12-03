@@ -1937,6 +1937,8 @@
     "defaultTitle": "참여하기"
   },
   "register": {
+    "show": "비밀번호 표시",
+    "hide": "비밀번호 숨기기",
     "resendIn": "{{countdown}}초 후 재전송",
     "enterPhone": "전화번호 입력",
     "codeSent": "코드 발송됨",

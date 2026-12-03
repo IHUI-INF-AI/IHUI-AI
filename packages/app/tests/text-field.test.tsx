@@ -48,6 +48,7 @@ vi.mock('react-native', () => {
       onBlur: props.onBlur as (() => void) | undefined,
     })
   }
+  const Image = (p: Record<string, unknown>) => createElement('img', p)
   const View = (p: Record<string, unknown>) => createElement('div', p)
   const Text = (p: Record<string, unknown>) => createElement('span', p)
   // 迁屏回归用桩:按下/列表/加载指示,只保结构不保视觉
@@ -72,6 +73,7 @@ vi.mock('react-native', () => {
   const StyleSheet = { flatten, create: (s: unknown) => s }
   return {
     TextInput,
+    Image,
     View,
     Text,
     Pressable,

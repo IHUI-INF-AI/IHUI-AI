@@ -57,6 +57,16 @@ _WHISPER_MODEL_DIR = os.environ.get("WHISPER_MODEL_DIR", "").strip()
 _WHISPER_DEVICE = os.environ.get("WHISPER_DEVICE", "auto").strip().lower() or "auto"
 _WHISPER_COMPUTE_TYPE = os.environ.get("WHISPER_COMPUTE_TYPE", "").strip().lower()
 
+# 转写引导词(2026-12-03 定):一句简体中文的"这是办公会议记录"能把两件事一次压住 ——
+# ① 繁体输出:同一段中文音频,不给引导词时 Whisper 会把「票据/双远端/别」写成繁体,
+#   与简体索引混在一张表里,检索直接失配;② 上下文错字:纪要被写成"既要"、兜底写成"都底"。
+# 实测(六条合成语音):无引导词 10.52% → 有引导词 3.48%;另六条留出集 15.62% → 2.07%。
+# 英文音频实测不受影响(同一份 wav 加不加引导词输出逐字相同),所以不做语言分支。
+# 留空(`WHISPER_INITIAL_PROMPT=""`)即回到无引导词的老行为。
+_WHISPER_INITIAL_PROMPT = os.environ.get(
+    "WHISPER_INITIAL_PROMPT", "以下内容是简体中文的办公会议记录，请用简体中文输出。"
+).strip()
+
 # STT 默认模型名(用于响应字段,标识用的引擎)
 _DEFAULT_STT_MODEL = f"whisper-{_WHISPER_SIZE}-local"
 
@@ -255,13 +265,51 @@ def _decode_wav_to_array(path: str, target_sr: int = 16000) -> Any:
     return np.ascontiguousarray(arr, dtype=np.float32)
 
 
-def _audio_source(tmp_path: str) -> Any:
-    """优先给模型喂内存数组;解不了就原样返回路径,交给模型自带解码。"""
+def _decode_with_av(path: str, target_sr: int = 16000) -> Any:
+    """用 PyAV 解任意音轨(mp3/m4a/mp4…)成 float32 单声道 16k 数组。
+
+    为什么必须自己解:模型自带的 `decode_audio()` 在本机 PyAV 19 上必抛
+    `TypeError`(它传了 `metadata_errors="ignore"`,而 19 的包装层没有这个形参)。
+    结果是**只有 WAV 能转、mp3 会议录音 100% 失败** —— 2026-12-03 实测六条
+    mp3 全部 `asr-failed:TypeError`,而同一模型读 wav 正常。这里绕开模型解码层,
+    PyAV 自己解 + 重采样,把这条腿接回来。
+
+    解不了(不是音轨/文件坏)就抛异常,由调用方回落路径。
+    """
+    import av  # noqa: PLC0415 - 可选依赖,随 faster-whisper 装
+    import numpy as np  # noqa: PLC0415
+
+    container = av.open(path)
     try:
-        arr = _decode_wav_to_array(tmp_path)
-    except Exception:  # noqa: BLE001 - 解不了不是错误,回落即可
-        return tmp_path
-    return arr if getattr(arr, "size", 0) > 0 else tmp_path
+        streams = list(container.streams.audio)
+        if not streams:
+            raise ValueError("no-audio-stream")
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=target_sr)
+        chunks: list[Any] = []
+        for frame in container.decode(streams[0]):
+            for out in resampler.resample(frame) or []:
+                chunks.append(out.to_ndarray().reshape(-1))
+        if not chunks:
+            return np.zeros(0, dtype=np.float32)
+        return np.ascontiguousarray(np.concatenate(chunks), dtype=np.float32)
+    finally:
+        container.close()
+
+
+def _audio_source(tmp_path: str) -> Any:
+    """优先给模型喂内存数组:先按 PCM-WAV 解,再按通用音轨解,都不行才回路径。
+
+    通用音轨这一层是修"mp3 全失败"的关键:模型自带的 `decode_audio()` 在本机
+    必抛 TypeError,回落到它等于没修。
+    """
+    for decoder in (_decode_wav_to_array, _decode_with_av):
+        try:
+            arr = decoder(tmp_path)
+        except Exception:  # noqa: BLE001 - 解不了不是错误,换下一条腿
+            continue
+        if getattr(arr, "size", 0) > 0:
+            return arr
+    return tmp_path
 
 
 def _transcribe_sync(
@@ -287,6 +335,7 @@ def _transcribe_sync(
             _audio_source(tmp_path),
             language=language,
             vad_filter=vad,
+            initial_prompt=_WHISPER_INITIAL_PROMPT or None,
         )
         # 拼接所有段文本(必须在锁内消费完:生成器是惰性的,出了锁才迭代等于没锁)
         return "".join(segment.text for segment in segments).strip()
@@ -318,9 +367,7 @@ def iter_transcribe_segments(
         _audio_source(tmp_path),
         language=language,
         vad_filter=True,
-        beam_size=1,
-        best_of=1,
-        condition_on_previous_text=False,
+        initial_prompt=_WHISPER_INITIAL_PROMPT or None,
     )
     segment_count = 0
     parts: list[str] = []

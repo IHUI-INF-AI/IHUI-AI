@@ -1,47 +1,6 @@
 {
-  "version": 1,
-  "reason": "§12d 2026-11-12 停用 worktree；2026-12-03 冻结存量，只许收尾，不许再新建",
-  "approvedScratchRoots": ["D:/IHUI-AI/.DevEnv/Temp/ihui-scratch", "D:/DevEnv/Temp/ihui-scratch"],
-  "legacyWorktrees": [
-    {
-      "path": "D:/IHUI-AI-personal-hub-20261130",
-      "gitdir": "C:/IHUI-AI/.git/worktrees/IHUI-AI-personal-hub-20261130",
-      "birthtimeMs": 1796042898279
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-chat-0aa",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-0aa",
-      "birthtimeMs": 1796260615468
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-chat-a3cc",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-a3cc",
-      "birthtimeMs": 1796240039635
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-chat-e7ab",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-chat-e7ab",
-      "birthtimeMs": 1796243158395
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-master-restore",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-master-restore",
-      "birthtimeMs": 1796262544890
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-verify",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-verify",
-      "birthtimeMs": 1796257407030
-    },
-    {
-      "path": "D:/DevEnv/Temp/ihui-main-merge",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-main-merge",
-      "birthtimeMs": 1796269198359
-    },
-    {
-      "path": "D:/DevEnv/ihui-scan-7cd",
-      "gitdir": "D:/DevEnv/ihui-recover.git/worktrees/ihui-scan-7cd",
-      "birthtimeMs": 1796268924383
-    }
-  ]
+  "version": 2,
+  "reason": "§12d 零 worktree 绝对禁令（2026-12-03 收紧）。存量已于 2026-12-03 全部回收完毕：8 棵 legacy 树与 2 个 scratch root 均已不存在，白名单据此清空。清空的理由不只是「账要准」——留着具体路径等于给「在同一个路径再建一棵树」留了合法名额（判据按路径前缀放过）。现在任何 worktree 一律违规，无豁免。",
+  "approvedScratchRoots": [],
+  "legacyWorktrees": []
 }

@@ -1,0 +1,508 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 中文企业多轮状态评测：每一轮都执行模型真实 tool_calls 到内存状态，再用期望断言判状态推进。
+// 用法：MODEL=glm-5.4 LIMIT=12 CONC=2 node fc-bench/enterprise/enterprise-multiturn-bench.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname);
+const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
+const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'multiturn-cases.json'), 'utf8'));
+const MODEL = process.env.MODEL || 'glm-5.4';
+const BASE = (process.env.OPENROUTER_API_BASE || 'http://127.0.0.1:8802/v1').replace(/\/$/, '');
+const LIMIT = Number(process.env.LIMIT || cases.length);
+const CONC = Math.max(1, Number(process.env.CONC || 2));
+const MIN_INTERVAL_MS = Math.max(0, Number(process.env.MIN_INTERVAL_MS || 0));
+const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 120000);
+const MAX_TOKENS = Number(process.env.MAX_TOKENS || 2048);
+const OUT = process.env.OUT || path.join(ROOT, `enterprise-multiturn-${Date.now()}.json`);
+const toolPayload = tools.map((t) => ({ type: 'function', function: t }));
+
+function loadKey() {
+  if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
+  const file = process.env.RELAY_KEY_FILE || 'C:/IHUI-AI/.DevEnv/Temp/relay_eval_key.json';
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return `${raw.key}.${raw.secret}`;
+}
+const API_KEY = loadKey();
+
+function initialState() {
+  return {
+    schedule: [],
+    documents: {},
+    spreadsheets: {},
+    approvals: {},
+    expenses: {},
+    contracts: {},
+    tickets: {},
+    seq: { EVT: 0, DOC: 0, SHEET: 0, APR: 0, EXP: 0, CON: 0, TKT: 0 },
+  };
+}
+
+function nextId(state, prefix) {
+  state.seq[prefix] += 1;
+  return `${prefix}-${state.seq[prefix]}`;
+}
+
+function colIndex(letters) {
+  let n = 0;
+  for (const ch of letters.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+function parseRange(range) {
+  const match = String(range || '').toUpperCase().match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+  if (!match) throw new Error(`不支持的 range: ${range}`);
+  const [, c1, r1, c2, r2] = match;
+  return {
+    c1: colIndex(c1),
+    r1: Number(r1) - 1,
+    c2: colIndex(c2),
+    r2: Number(r2) - 1,
+  };
+}
+
+function cellName(c, r) {
+  let letters = '';
+  let n = c + 1;
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return `${letters}${r + 1}`;
+}
+
+const STATIC = {
+  customers: [{ customer_id: 'C-100', name: '长春智汇', region: '东北' }],
+  orders: [{ order_id: 'O-1', customer_id: 'C-100', status: 'paid', date: '2026-11-20' }],
+  inventory: [{ sku: 'SKU-1', warehouse: '长春仓', qty: 3 }],
+};
+
+function applyCall(state, name, args) {
+  const a = args && typeof args === 'object' ? args : {};
+  if (name === 'schedule_event') {
+    const event_id = nextId(state, 'EVT');
+    state.schedule.push({
+      event_id,
+      event_title: a.event_title,
+      start_time: a.start_time,
+      duration_minutes: a.duration_minutes,
+      location: a.location,
+      attendees: Array.isArray(a.attendees) ? a.attendees : [],
+      status: 'confirmed',
+    });
+    return { ok: true, tool: name, event_id };
+  }
+  if (name === 'list_schedule') {
+    const date = String(a.date || '');
+    return { ok: true, tool: name, events: state.schedule.filter((e) => String(e.start_time).startsWith(date)) };
+  }
+  if (name === 'update_schedule') {
+    const event = state.schedule.find((e) => e.event_id === a.event_id);
+    if (!event) return { ok: false, tool: name, error: 'EVENT_NOT_FOUND' };
+    if (a.start_time) event.start_time = a.start_time;
+    if (a.location) event.location = a.location;
+    return { ok: true, tool: name, event_id: event.event_id };
+  }
+  if (name === 'create_document') {
+    const document_id = nextId(state, 'DOC');
+    state.documents[document_id] = {
+      document_id,
+      title: a.title,
+      content: a.content,
+      folder: a.folder,
+      version: 1,
+    };
+    return { ok: true, tool: name, document_id };
+  }
+  if (name === 'read_document') {
+    const doc = state.documents[a.document_id];
+    return doc ? { ok: true, tool: name, ...doc } : { ok: false, tool: name, error: 'DOCUMENT_NOT_FOUND' };
+  }
+  if (name === 'update_document') {
+    const doc = state.documents[a.document_id];
+    if (!doc) return { ok: false, tool: name, error: 'DOCUMENT_NOT_FOUND' };
+    doc.content = a.content;
+    doc.version += 1;
+    return { ok: true, tool: name, document_id: doc.document_id, version: doc.version };
+  }
+  if (name === 'create_spreadsheet') {
+    const spreadsheet_id = nextId(state, 'SHEET');
+    state.spreadsheets[spreadsheet_id] = {
+      spreadsheet_id,
+      title: a.title,
+      sheets: Array.isArray(a.sheet_names) ? a.sheet_names : [],
+      cells: {},
+    };
+    return { ok: true, tool: name, spreadsheet_id };
+  }
+  if (name === 'write_spreadsheet') {
+    const sheet = state.spreadsheets[a.spreadsheet_id];
+    if (!sheet) return { ok: false, tool: name, error: 'SPREADSHEET_NOT_FOUND' };
+    const range = parseRange(a.range);
+    const values = Array.isArray(a.values) ? a.values : [];
+    values.forEach((row, ri) => {
+      if (!Array.isArray(row)) return;
+      row.forEach((value, ci) => {
+        const c = range.c1 + ci;
+        const r = range.r1 + ri;
+        if (c > range.c2 || r > range.r2) return;
+        sheet.cells[cellName(c, r)] = value;
+      });
+    });
+    return { ok: true, tool: name, spreadsheet_id: a.spreadsheet_id, range: a.range };
+  }
+  if (name === 'read_spreadsheet') {
+    const sheet = state.spreadsheets[a.spreadsheet_id];
+    if (!sheet) return { ok: false, tool: name, error: 'SPREADSHEET_NOT_FOUND' };
+    const range = parseRange(a.range);
+    const values = [];
+    for (let r = range.r1; r <= range.r2; r += 1) {
+      const row = [];
+      for (let c = range.c1; c <= range.c2; c += 1) row.push(sheet.cells[cellName(c, r)] ?? null);
+      values.push(row);
+    }
+    return { ok: true, tool: name, spreadsheet_id: a.spreadsheet_id, range: a.range, values };
+  }
+  if (name === 'submit_approval') {
+    const request_id = nextId(state, 'APR');
+    state.approvals[request_id] = {
+      request_id,
+      approval_type: a.approval_type,
+      title: a.title,
+      amount: a.amount,
+      reason: a.reason,
+      status: 'pending',
+    };
+    return { ok: true, tool: name, request_id };
+  }
+  if (name === 'approve_request') {
+    const request = state.approvals[a.request_id];
+    if (!request) return { ok: false, tool: name, error: 'APPROVAL_NOT_FOUND' };
+    request.status = a.decision === 'approve' ? 'approved' : 'rejected';
+    request.comment = a.comment;
+    return { ok: true, tool: name, request_id: a.request_id, status: request.status };
+  }
+  if (name === 'list_pending_approvals') {
+    return { ok: true, tool: name, approvals: Object.values(state.approvals).filter((x) => x.status === 'pending') };
+  }
+  if (name === 'create_expense') {
+    const expense_id = nextId(state, 'EXP');
+    state.expenses[expense_id] = {
+      expense_id,
+      employee_id: a.employee_id,
+      amount: a.amount,
+      category: a.category,
+      expense_date: a.expense_date,
+      description: a.description,
+      status: 'draft',
+    };
+    return { ok: true, tool: name, expense_id };
+  }
+  if (name === 'submit_expense') {
+    const expense = state.expenses[a.expense_id];
+    if (!expense) return { ok: false, tool: name, error: 'EXPENSE_NOT_FOUND' };
+    expense.status = 'submitted';
+    return { ok: true, tool: name, expense_id: a.expense_id, status: 'submitted' };
+  }
+  if (name === 'query_reimbursement') {
+    const month = String(a.month || '');
+    return {
+      ok: true,
+      tool: name,
+      expenses: Object.values(state.expenses).filter(
+        (x) => x.employee_id === a.employee_id && String(x.expense_date).startsWith(month),
+      ),
+    };
+  }
+  if (name === 'create_contract') {
+    const contract_id = nextId(state, 'CON');
+    state.contracts[contract_id] = {
+      contract_id,
+      contract_title: a.contract_title,
+      counterparty: a.counterparty,
+      amount: a.amount,
+      start_date: a.start_date,
+      end_date: a.end_date,
+      status: 'active',
+    };
+    return { ok: true, tool: name, contract_id };
+  }
+  if (name === 'query_contract') {
+    const contract = state.contracts[a.contract_id];
+    return contract ? { ok: true, tool: name, ...contract } : { ok: false, tool: name, error: 'CONTRACT_NOT_FOUND' };
+  }
+  if (name === 'update_contract') {
+    const contract = state.contracts[a.contract_id];
+    if (!contract) return { ok: false, tool: name, error: 'CONTRACT_NOT_FOUND' };
+    if (typeof a.field !== 'string' || !a.field) return { ok: false, tool: name, error: 'FIELD_REQUIRED' };
+    contract[a.field] = a.new_value;
+    return { ok: true, tool: name, contract_id: a.contract_id, field: a.field };
+  }
+  if (name === 'create_ticket') {
+    const ticket_id = nextId(state, 'TKT');
+    state.tickets[ticket_id] = {
+      ticket_id,
+      customer_name: a.customer_name,
+      issue: a.issue,
+      priority: a.priority,
+      status: 'open',
+      replies: [],
+    };
+    return { ok: true, tool: name, ticket_id };
+  }
+  if (name === 'query_ticket') {
+    const ticket = state.tickets[a.ticket_id];
+    return ticket ? { ok: true, tool: name, ...ticket } : { ok: false, tool: name, error: 'TICKET_NOT_FOUND' };
+  }
+  if (name === 'reply_ticket') {
+    const ticket = state.tickets[a.ticket_id];
+    if (!ticket) return { ok: false, tool: name, error: 'TICKET_NOT_FOUND' };
+    ticket.replies.push(a.message);
+    ticket.status = 'pending_customer';
+    return { ok: true, tool: name, ticket_id: a.ticket_id, status: ticket.status };
+  }
+  if (name === 'query_customers') {
+    return {
+      ok: true,
+      tool: name,
+      customers: STATIC.customers.filter(
+        (c) => (!a.region || c.region === a.region) && (!a.keyword || c.name.includes(a.keyword)),
+      ),
+    };
+  }
+  if (name === 'query_orders') {
+    return {
+      ok: true,
+      tool: name,
+      orders: STATIC.orders.filter(
+        (o) =>
+          (!a.customer_id || o.customer_id === a.customer_id) &&
+          (!a.status || o.status === a.status) &&
+          (!a.start_date || o.date >= a.start_date),
+      ),
+    };
+  }
+  if (name === 'query_inventory') {
+    return {
+      ok: true,
+      tool: name,
+      inventory: STATIC.inventory.filter(
+        (i) => (!a.sku || i.sku === a.sku) && (!a.warehouse || i.warehouse === a.warehouse),
+      ),
+    };
+  }
+  return { ok: false, tool: name, error: `UNKNOWN_TOOL:${name}` };
+}
+
+function readPath(root, dotted) {
+  return String(dotted)
+    .split('.')
+    .reduce((value, key) => {
+      if (value == null) return undefined;
+      // tickets 是 id 键对象，用例写 tickets.length；数组与对象都按“元素个数”解释。
+      if (key === 'length') {
+        if (Array.isArray(value)) return value.length;
+        if (typeof value === 'object') return Object.keys(value).length;
+      }
+      return value[key];
+    }, root);
+}
+
+function checkAssertion(state, assertion) {
+  const actual = readPath(state, assertion.path);
+  if (Object.prototype.hasOwnProperty.call(assertion, 'equals')) {
+    if (JSON.stringify(actual) !== JSON.stringify(assertion.equals)) {
+      return `${assertion.path}: 期望 ${JSON.stringify(assertion.equals)} 实际 ${JSON.stringify(actual)}`;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(assertion, 'contains')) {
+    // 中文地点/标题常被模型补空格（“3 楼会议室” vs “3楼会议室”），比较前去掉空白。
+    const norm = (value) => String(value).replace(/\s+/g, '');
+    if (typeof actual !== 'string' || !norm(actual).includes(norm(assertion.contains))) {
+      return `${assertion.path}: 期望包含 ${JSON.stringify(assertion.contains)} 实际 ${JSON.stringify(actual)}`;
+    }
+  }
+  return null;
+}
+
+let lastCall = 0;
+async function throttle() {
+  if (!MIN_INTERVAL_MS) return;
+  const wait = lastCall + MIN_INTERVAL_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastCall = Date.now();
+}
+
+async function callModel(messages) {
+  await throttle();
+  const started = Date.now();
+  const res = await fetch(`${BASE}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${API_KEY}` },
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      tools: toolPayload,
+      tool_choice: 'auto',
+      temperature: 0,
+      max_tokens: MAX_TOKENS,
+      stream: false,
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const text = await res.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  return { status: res.status, body, text, duration: Date.now() - started };
+}
+
+async function runCase(testCase) {
+  const state = initialState();
+  const messages = [
+    {
+      role: 'system',
+      content:
+        '你是企业办公助手。必须调用最合适的工具完成用户请求；参数按 schema 填全，不要编造工具。' +
+        '多轮对话里要沿用上一轮工具返回的 id，不要自己编 id。',
+    },
+  ];
+  const turnResults = [];
+  let infra = false;
+  for (let index = 0; index < testCase.turns.length; index += 1) {
+    const turn = testCase.turns[index];
+    messages.push({ role: 'user', content: turn.prompt });
+    const started = Date.now();
+    const response = await callModel(messages);
+    if (response.status !== 200 || !response.body?.choices?.[0]?.message) {
+      infra = true;
+      turnResults.push({
+        index,
+        prompt: turn.prompt,
+        pass: false,
+        infra: true,
+        error: `HTTP ${response.status}: ${(response.body?.message || response.text).slice(0, 200)}`,
+        duration: response.duration,
+      });
+      break;
+    }
+    const message = response.body.choices[0].message;
+    const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+    if (!calls.length) {
+      turnResults.push({
+        index,
+        prompt: turn.prompt,
+        pass: false,
+        infra: false,
+        actualTools: [],
+        expectTool: turn.expectTool,
+        error: '没有返回 tool_calls',
+        duration: Date.now() - started,
+      });
+      messages.push({ role: 'assistant', content: message.content || '' });
+      continue;
+    }
+    const actualTools = [];
+    const toolResults = [];
+    for (const call of calls) {
+      const name = call.function?.name || '';
+      actualTools.push(name);
+      let args = null;
+      try {
+        args = call.function?.arguments ? JSON.parse(call.function.arguments) : {};
+      } catch {
+        args = {};
+      }
+      const result = applyCall(state, name, args);
+      toolResults.push({ name, args, result });
+      messages.push({ role: 'tool', tool_call_id: call.id, name, content: JSON.stringify(result) });
+    }
+    messages.splice(messages.length - calls.length, 0, {
+      role: 'assistant',
+      content: message.content || '',
+      tool_calls: calls,
+    });
+    const assertionErrors = [];
+    for (const assertion of turn.assertions || []) {
+      const error = checkAssertion(state, assertion);
+      if (error) assertionErrors.push(error);
+    }
+    const toolOk = actualTools.includes(turn.expectTool);
+    turnResults.push({
+      index,
+      prompt: turn.prompt,
+      pass: toolOk && assertionErrors.length === 0,
+      infra: false,
+      expectTool: turn.expectTool,
+      actualTools,
+      toolOk,
+      assertionErrors,
+      toolResults,
+      duration: Date.now() - started,
+    });
+    if (!toolOk) break;
+  }
+  return {
+    id: testCase.id,
+    domain: testCase.domain,
+    pass: !infra && turnResults.length === testCase.turns.length && turnResults.every((t) => t.pass),
+    infra,
+    turns: testCase.turns.length,
+    passedTurns: turnResults.filter((t) => t.pass).length,
+    turnResults,
+  };
+}
+
+const selected = cases.slice(0, LIMIT);
+const results = [];
+let cursor = 0;
+async function worker() {
+  while (cursor < selected.length) {
+    const index = cursor++;
+    results[index] = await runCase(selected[index]);
+  }
+}
+await Promise.all(Array.from({ length: Math.min(CONC, selected.length) }, worker));
+
+const infra = results.filter((r) => r.infra);
+const valid = results.filter((r) => !r.infra);
+const pass = valid.filter((r) => r.pass);
+const totalTurns = results.reduce((sum, r) => sum + r.turns, 0);
+const passedTurns = results.reduce((sum, r) => sum + r.passedTurns, 0);
+const byDomain = {};
+for (const r of valid) {
+  const bucket = (byDomain[r.domain] ||= { cases: 0, pass: 0, turns: 0, passedTurns: 0 });
+  bucket.cases += 1;
+  bucket.turns += r.turns;
+  bucket.passedTurns += r.passedTurns;
+  if (r.pass) bucket.pass += 1;
+}
+const summary = {
+  model: MODEL,
+  base: BASE,
+  totalCases: results.length,
+  validCases: valid.length,
+  fullPass: pass.length,
+  fullPassRate: valid.length ? pass.length / valid.length : null,
+  totalTurns,
+  passedTurns,
+  turnPassRate: totalTurns ? passedTurns / totalTurns : null,
+  infraFailures: infra.length,
+  generatedAt: new Date().toISOString(),
+  byDomain: Object.fromEntries(
+    Object.entries(byDomain).map(([k, v]) => [
+      k,
+      { ...v, fullPassRate: v.cases ? v.pass / v.cases : null, turnPassRate: v.turns ? v.passedTurns / v.turns : null },
+    ]),
+  ),
+  results,
+};
+fs.writeFileSync(OUT, JSON.stringify(summary, null, 2), 'utf8');
+console.log(JSON.stringify({ ...summary, results: undefined }, null, 2));
+console.log(`\n结果已写入 ${OUT}`);
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

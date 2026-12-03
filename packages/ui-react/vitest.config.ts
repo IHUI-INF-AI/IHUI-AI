@@ -18,7 +18,12 @@ export default defineConfig({
     environment: 'happy-dom',
     // 2026-10-31:补挂全局补丁(vitest 4 缺省浏览器全局,根因与 web tests/setup.ts L4 同枚)
     setupFiles: ['./tests/setup.ts'],
-    exclude: ['**/node_modules/**', '**/.ihui-agent/**', '**/dist/**'],
+    // 2026-12-03:改用 include 白名单定范围,不再靠 exclude 黑名单追副本目录。
+    // 事故:exclude 只写了 `**/.ihui-agent/**`,而整仓副本这次落在 `.tmp/wt-update/`(7 个顶层
+    // 仓库目录、无 .git),默认 include 把它的 367 个用例全捞进来 ⇒ jsdom 未起、335 条假失败,
+    // 真包的 8 个用例被淹。副本目录会搬家,黑名单永远追不上,白名单才是一次性结论。
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/.ihui-agent/**', '**/.tmp/**', '**/dist/**'],
     fileParallelism: false,
   },
 })

@@ -2429,6 +2429,8 @@
     "bindBtn": "Bind"
   },
   "register": {
+    "show": "Show password",
+    "hide": "Hide password",
     "phone": "Phone Number",
     "phonePlaceholder": "Enter your phone number",
     "code": "Verification code",

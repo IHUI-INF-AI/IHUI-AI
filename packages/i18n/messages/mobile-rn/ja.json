@@ -2429,6 +2429,8 @@
     "bindBtn": "登録"
   },
   "register": {
+    "show": "パスワードを表示",
+    "hide": "パスワードを非表示",
     "phone": "電話番号",
     "phonePlaceholder": "電話番号を入力してください",
     "code": "認証コード",

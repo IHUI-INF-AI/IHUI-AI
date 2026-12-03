@@ -590,6 +590,15 @@ def _sync_env_file_to_os() -> None:
             # .env 里配了根目录但不在白名单会静默回落 cwd,路径类工具随即被
             # 白名单拦掉。与 AGENT_FORCE_FIRST_TOOL_CHOICE 同型,一并同步。
             "MCP_WORKSPACE_ROOTS",
+            # 语音转写五键(2026-12-03):`routers/voice_stt.py` 在**模块导入时**用
+            # os.environ.get 读它们。不在这份白名单里时，.env 写好的本地模型目录
+            # 永远不会生效 —— 服务只会去联网下载或直接 `asr-unavailable`，而日志
+            # 里看不出是"配置没进来"，是本文件反复记录的同一型静默失效。
+            "WHISPER_MODEL_DIR",
+            "WHISPER_MODEL_SIZE",
+            "WHISPER_DEVICE",
+            "WHISPER_COMPUTE_TYPE",
+            "WHISPER_INITIAL_PROMPT",
             # 2026-09-12 2-3 自愈产品化:自愈三键由 routers/self_healing.py、
             # services/agent_loop_v2.py、services/self_healing_llm.py 以
             # os.environ.get 直读,不在白名单则 .env 配置静默失效(门控恒 off)。
