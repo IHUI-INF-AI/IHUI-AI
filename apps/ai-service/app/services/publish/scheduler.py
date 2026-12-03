@@ -63,11 +63,126 @@ logger = get_logger(__name__)
 _AUTH_FAILURE_MARKERS = (
     "login", "signin", "sign in", "unauthorized", "401", "403",
     "cookie expired", "cookie 已过期", "请先登录", "登录失效", "登录态失效",
-    "登录态已失效", "重新登录",
+    "登录态已失效", "重新登录", "web_session",
     "redirected to login", "not logged in", "未登录",
 )
-_CAPTCHA_MARKERS = ("验证码", "captcha", "slider", "滑块", "人机", "turnstile")
+_CAPTCHA_MARKERS = ("验证码", "captcha", "slider", "滑块", "人机", "turnstile", "cloudflare")
 _QUOTA_MARKERS = ("配额", "quota", "还能发 0", "次数已用完", "limit reached")
+_BLOCKED_MARKERS = ("实名", "认证", "审核未", "冻结", "封禁", "禁用", "disabled", "no permission")
+# 自己的反风控前置拦下(不是平台拒绝):设备图谱/风险评分/冷却。可重试,但要先清掉误报来源。
+_RISK_GUARD_MARKERS = (
+    "设备关联", "风险评分", "冷却中", "跨会话", "device linkage", "cooldown",
+    "fingerprint", "已自动冷却",
+)
+# 浏览器/驱动缺失:环境问题,补装即可,与内容无关。
+_BROWSER_MISSING_MARKERS = (
+    "ms-playwright", "executable doesn't exist", "browserType.launch", "playwright not installed",
+)
+# 选择器/页面结构变动:平台前端改版,补选择器即可。命中它说明已经真进了发布页。
+_SELECTOR_MARKERS = (
+    "timeouterror", "locator.", "waiting for locator", "input not found", "找不到",
+    "未进入文章页", "set_input_files", "title input", "submit-not-called",
+    "not found in content manager", "article-title",
+)
+# 发布动作已发生但拿不到成功信号:最可能是真发成功、判据太弱。必须复核,不能直接记死。
+_VERIFY_TIMEOUT_MARKERS = (
+    "no success indication", "no redirect", "publish timeout", "stuck=",
+    "timeout (no ", "toast not found", "success signal",
+)
+# 平台入口/资质未就绪:不是脚本问题,账号侧要补东西。
+_PLATFORM_NOT_READY_MARKERS = (
+    "web_probe", "返回 404", "还没有任何站点", "没有权限", "code=7050",
+    "入口已变更", "quota/validation",
+)
+_CONTENT_REJECTED_MARKERS = (
+    "违规", "敏感词", "内容不合规", "审核不通过", "content rejected", "blocked by review",
+)
+
+
+def classify_failure_reason(message: str | None) -> tuple[str, bool]:
+    """把失败原文归到稳定类别,并判定是否值得自动重试。
+
+    返回 (kind, retryable)。kind 是给统计和 UI 用的机器标签,retryable 只表示
+    "同账号再跑一次有机会成功",不表示立刻重试(风控类要先清缓存/冷却)。
+
+    分类顺序有讲究:先判"自己的前置拦截"和"环境缺失",再判平台侧语义,
+    最后才落到 timeout/unknown —— 否则一条 `TimeoutError ... /signin` 会被
+    误归成选择器问题,而它其实是登录态失效。
+    """
+    msg = (message or "").lower()
+    if not msg:
+        return "empty_error", False
+    if any(m.lower() in msg for m in _BROWSER_MISSING_MARKERS):
+        return "browser_missing", True
+    if any(m.lower() in msg for m in _RISK_GUARD_MARKERS):
+        return "risk_guard_blocked", True
+    if any(m.lower() in msg for m in _AUTH_FAILURE_MARKERS):
+        # 名字沿用既有对外契约 `auth_required`:routers/publish.py 与本文件多处按它
+        # 判"需重新登录 + 可 resume",改名会静默废掉前端重登入口。
+        return "auth_required", False
+    if any(m.lower() in msg for m in _CAPTCHA_MARKERS):
+        return "captcha_required", False
+    if any(m.lower() in msg for m in _QUOTA_MARKERS):
+        return "quota_exhausted", False
+    if any(m.lower() in msg for m in _CONTENT_REJECTED_MARKERS):
+        return "content_rejected", False
+    if any(m.lower() in msg for m in _BLOCKED_MARKERS):
+        return "account_blocked", False
+    if any(m.lower() in msg for m in _PLATFORM_NOT_READY_MARKERS):
+        return "platform_not_ready", False
+    if any(m.lower() in msg for m in _VERIFY_TIMEOUT_MARKERS):
+        return "verify_timeout", True
+    if any(m.lower() in msg for m in _SELECTOR_MARKERS):
+        return "selector_missing", True
+    return "unknown", True
+
+
+_CHALLENGE_BY_KIND: dict[str, dict[str, Any]] = {
+    "auth_required": {
+        "type": "reauth",
+        "action": "打开账号池,完成该平台重新登录/扫码,然后调 /publish/tasks/{id}/resume",
+    },
+    "captcha_required": {
+        "type": "captcha",
+        "action": "人工完成验证码/滑块后,调 /publish/tasks/{id}/resume",
+    },
+    "quota_exhausted": {
+        "type": "confirm",
+        "action": "平台今日配额不足,等配额恢复或换账号",
+    },
+    "account_blocked": {
+        "type": "confirm",
+        "action": "账号实名/审核/冻结未解除,处理后再发",
+    },
+    "platform_not_ready": {
+        "type": "confirm",
+        "action": "该平台账号缺发布入口/站点/权限,补资质后再发",
+    },
+    "browser_missing": {
+        "type": "env",
+        "action": "服务端缺 Playwright 浏览器,检查 PLAYWRIGHT_BROWSERS_PATH 后重试",
+    },
+    "risk_guard_blocked": {
+        "type": "retry",
+        "action": "被本地反风控前置拦下,清理设备图谱幽灵键/冷却后重试",
+    },
+    "selector_missing": {
+        "type": "retry",
+        "action": "平台页面结构变动,更新选择器后重试",
+    },
+    "verify_timeout": {
+        "type": "verify",
+        "action": "发布动作已执行但未取到成功信号,系统会自动复核",
+    },
+    "content_rejected": {
+        "type": "confirm",
+        "action": "内容被平台审核拒绝,修改内容后重发",
+    },
+}
+
+# 有"按标题/内容 id 反查是否真发出去"能力的平台。没在这里的平台,verify_timeout
+# 只入库待人工复核,不自动翻成功 —— 宁可少报成功,不可虚报。
+_VERIFIABLE_PLATFORMS: frozenset[str] = frozenset({"zhihu", "csdn", "xiaohongshu"})
 
 
 def _decode_json_field(value: Any, expected_type: type, default: Any) -> Any:
@@ -88,49 +203,34 @@ def _classify_failure(
     platform: str,
     account_id: int | None,
 ) -> None:
-    """给失败结果补 error_kind/challenge;成功结果不写。"""
+    """给失败结果补 error_kind/challenge;成功结果不写。
+
+    2026-12-03 起覆盖**所有**失败路径:前置拦截(凭据缺失/预检/冷却/风险/cookie/设备图谱)
+    与适配器失败统一走这里,不再只有 adapter 抛错那一支才写 error_kind。
+    旧实现在 29/33 条失败上留空,导致"失败原因分布"只能靠人读文本猜。
+    """
     if result.success:
         return
-    msg = (result.error_message or "").lower()
-    if result.error_kind:
+    if result.error_kind and result.error_kind != "unknown":
         return
-    if any(m.lower() in msg for m in _AUTH_FAILURE_MARKERS):
-        result.error_kind = "auth_required"
+    kind, retryable = classify_failure_reason(result.error_message)
+    result.error_kind = kind
+    challenge = _CHALLENGE_BY_KIND.get(kind)
+    if challenge:
         result.challenge = {
-            "type": "reauth",
+            **challenge,
             "platform": platform,
             "accountId": account_id,
-            "action": "打开账号池,完成该平台重新登录/扫码,然后调 /publish/tasks/{id}/resume",
+            "retryable": retryable,
         }
-        return
-    if any(m.lower() in msg for m in _CAPTCHA_MARKERS):
-        result.error_kind = "captcha_required"
+    elif result.challenge is None:
         result.challenge = {
-            "type": "captcha",
+            "type": "retry" if retryable else "confirm",
             "platform": platform,
             "accountId": account_id,
-            "action": "人工完成验证码/滑块后,调 /publish/tasks/{id}/resume",
+            "retryable": retryable,
+            "action": "未知失败,已记录原文;可人工复核后重试" if retryable else "需人工处理",
         }
-        return
-    if any(m.lower() in msg for m in _QUOTA_MARKERS):
-        result.error_kind = "quota"
-        result.challenge = {
-            "type": "confirm",
-            "platform": platform,
-            "accountId": account_id,
-            "action": "平台今日配额不足,等配额恢复或换账号",
-        }
-        return
-    if "实名" in msg or "认证" in msg or "审核" in msg:
-        result.error_kind = "account_blocked"
-        result.challenge = {
-            "type": "confirm",
-            "platform": platform,
-            "accountId": account_id,
-            "action": "账号实名/审核未通过,处理后再发",
-        }
-        return
-    result.error_kind = "unknown"
 
 
 def _command_tag_count(tag: str | None) -> int:
@@ -408,8 +508,27 @@ class PublishScheduler:
             "CREATE INDEX IF NOT EXISTS idx_publish_tasks_scheduled_at ON publish_tasks(scheduled_at) "
             "WHERE status = 'scheduled'"
         )
+        # 2026-12-03:失败原因必须可统计。旧表只有自由文本 error_message,
+        # 33 条失败里 29 条 error_kind 为空,统计只能靠人读文本猜。
+        # 增量迁移照 _ensure_tables 既有形态(ADD COLUMN IF NOT EXISTS),不重建表。
+        await conn.execute(
+            "ALTER TABLE publish_history ADD COLUMN IF NOT EXISTS error_kind VARCHAR(48)"
+        )
+        await conn.execute(
+            "ALTER TABLE publish_history ADD COLUMN IF NOT EXISTS error_retryable BOOLEAN"
+        )
+        await conn.execute(
+            "ALTER TABLE publish_history ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ"
+        )
+        await conn.execute(
+            "ALTER TABLE publish_history ADD COLUMN IF NOT EXISTS verification JSONB"
+        )
         await conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_publish_history_task_id ON publish_history(task_id)"
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_publish_history_kind ON publish_history(error_kind) "
+            "WHERE error_kind IS NOT NULL"
         )
 
     async def ensure_tables(self) -> None:
@@ -1357,6 +1476,25 @@ class PublishScheduler:
         result.duration_ms = elapsed
         _classify_failure(result, platform, account_id)
 
+        # ===== 2026-12-03:可复核失败先复核再判死 =====
+        # 旧口径把"发布动作已执行但没等到成功信号"直接记失败,而这类里相当一部分
+        # 是真发成功、判据太弱(实测 11/37 条,平均 79 秒,占失败总耗时 53%)。
+        # 现在对 verify_timeout 且平台可核验的,去平台侧按标题反查一次:
+        # 查到了就翻成功并留证据,查不到才保留失败(verification 一并入库)。
+        if (
+            not result.success
+            and result.error_kind == "verify_timeout"
+            and account_id is not None
+            and platform in _VERIFIABLE_PLATFORMS
+        ):
+            result = await self._recover_by_verification(
+                platform=platform,
+                credentials=credentials,
+                content=platform_content,
+                db_account_id=account_id,
+                result=result,
+            )
+
         # 发布器刚撞到登录失效 → 立即回写账号池,不等下一轮 45–60 分钟体检。
         if not result.success and account_id is not None:
             try:
@@ -1630,21 +1768,98 @@ class PublishScheduler:
         finally:
             await conn.close()
 
+    async def _recover_by_verification(
+        self,
+        *,
+        platform: str,
+        credentials: dict[str, Any],
+        content: PublishContent,
+        db_account_id: int | str | None,
+        result: PublishResult,
+    ) -> PublishResult:
+        """对"拿不到成功信号"的失败做一次平台侧反查。
+
+        成功条件:平台后台按标题/内容 id 真找到了这条内容。
+        只做一次,总超时 150s —— 复核本身不能把任务拖成僵尸。
+        """
+        from .post_publish_verifier import verify_published
+
+        title = (content.title or "").strip()
+        content_id = str(result.platform_content_id or "").strip()
+        verification: dict[str, Any] = {}
+        try:
+            verification = await asyncio.wait_for(
+                verify_published(
+                    platform,
+                    credentials,
+                    content_id,
+                    title,
+                    db_account_id,
+                ),
+                timeout=150,
+            )
+        except TimeoutError:
+            verification = {
+                "checked_at": datetime.now(UTC).isoformat(),
+                "passed": False,
+                "issues": ["verification timeout(150s)"],
+            }
+        except Exception as e:
+            verification = {
+                "checked_at": datetime.now(UTC).isoformat(),
+                "passed": False,
+                "issues": [f"verification exception: {type(e).__name__}: {e}"],
+            }
+
+        payload = dict(result.payload or {})
+        payload["verification"] = verification
+        result.payload = payload
+
+        if verification.get("passed"):
+            found_url = str(verification.get("found_url") or "").strip()
+            found_id = str(verification.get("found_note_id") or "").strip()
+            logger.info(
+                "[publish.scheduler] %s 失败复核翻成功: title=%r found_id=%s",
+                platform, title[:40], found_id or "-",
+            )
+            result.success = True
+            result.error_message = None
+            result.error_kind = None
+            result.challenge = None
+            if found_url:
+                result.published_url = found_url
+            if found_id:
+                result.platform_content_id = found_id
+            payload["recovered_by"] = "post_publish_verification"
+        else:
+            logger.info(
+                "[publish.scheduler] %s 复核未通过,保留失败: %s",
+                platform, "; ".join(verification.get("issues") or [])[:200],
+            )
+        return result
+
     async def _write_history(
         self, task_id: str, user_id: str | None, result: PublishResult
     ) -> None:
-        """写入 publish_history 表。"""
+        """写入 publish_history 表。
+
+        2026-12-03:写库前强制过一遍 `_classify_failure` —— 任何失败路径
+        (凭据缺失/预检/冷却/风险评分/cookie/设备图谱/适配器报错)都必须带 error_kind,
+        否则"失败原因分布"又回到只能读文本猜的状态。
+        """
+        _classify_failure(result, result.platform, None)
         conn = await self._get_conn()
         if conn is None:
             return
         try:
             await self._ensure_tables(conn)
+            _, retryable = classify_failure_reason(result.error_message) if not result.success else ("", None)
             await conn.execute(
                 """
                 INSERT INTO publish_history
                 (task_id, user_id, platform, success, published_url, platform_content_id,
-                 error_message, duration_ms, payload)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+                 error_message, duration_ms, payload, error_kind, error_retryable, verification)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12::jsonb)
                 """,
                 task_id,
                 user_id,
@@ -1655,6 +1870,11 @@ class PublishScheduler:
                 result.error_message,
                 result.duration_ms,
                 json.dumps(result.payload or {}, ensure_ascii=False),
+                result.error_kind,
+                retryable,
+                json.dumps(result.payload.get("verification"), ensure_ascii=False)
+                if isinstance(result.payload, dict) and result.payload.get("verification")
+                else None,
             )
         except Exception as e:
             # 撞主键 = 序列落后,表现是"任务判 failed 而库里一行审计都没有"—— 这类失败必须响

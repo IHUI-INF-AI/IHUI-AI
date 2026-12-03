@@ -54,6 +54,42 @@ def _extract_note_id(value: Any) -> str:
                 return found
     return ""
 
+def _api_reports_success(payload: dict[str, Any]) -> bool:
+    """发布 POST 的响应是否明确表示成功。
+
+    只有 HTTP 200 不够 —— 小红书也会用 200 返回 `{"code":-1,"msg":"..."}`。
+    以 body 里的业务码为准;body 取不到时退回 HTTP 状态。
+    """
+    status = payload.get("status")
+    body = payload.get("json")
+    if isinstance(body, dict):
+        code = body.get("code")
+        if isinstance(code, int):
+            return code == 0
+        if isinstance(body.get("success"), bool):
+            return bool(body["success"])
+        if body.get("data") and not body.get("msg"):
+            return True
+    return isinstance(status, int) and 200 <= status < 300 and body is None and bool(payload.get("url"))
+
+
+async def _has_publish_signal(page: Any) -> bool:
+    """页面是否已给出"发布成功"的任一信号(跳转 or toast)。
+
+    两个信号都不出现不代表失败 —— 只是快路径没命中,由 API/后台证据接管判定。
+    """
+    try:
+        await page.wait_for_url("**/publish/success**", timeout=30000)
+        return True
+    except Exception:
+        pass
+    try:
+        toast = page.locator('.toast:has-text("成功"), .message:has-text("成功")').first
+        return await toast.count() > 0
+    except Exception:
+        return False
+
+
 try:
     from playwright.async_api import async_playwright
     _HAS_PLAYWRIGHT = True
@@ -331,19 +367,19 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                         viewport = page.viewport_size or {"width": 1536, "height": 864}
                         await page.mouse.click(viewport["width"] / 2, viewport["height"] * 0.944)
 
-                    # 等待跳转或成功提示
-                    try:
-                        await page.wait_for_url("**/publish/success**", timeout=30000)
-                    except Exception:
-                        # 也可能弹出 toast
-                        success_toast = page.locator('.toast:has-text("成功"), .message:has-text("成功")').first
-                        if await success_toast.count() > 0:
-                            pass
-                        else:
-                            return PublishResult(
-                                success=False, platform=self.platform_id,
-                                error_message="publish timeout (no success indication)",
-                            )
+                    # 等待跳转或成功提示 —— 30 秒只是快路径,**不是判定终点**。
+                    # 2026-12-03 修复:旧实现在这里"等不到跳转且没有成功 toast"就直接
+                    # return 失败,把后面"从 POST /web_api/sns/v2/note 响应回填 note_id"
+                    # 的整段证据逻辑跳过了。库里 5 条小红书失败全是 74–97 秒
+                    # `publish timeout (no success indication)`,而发布 POST 往往已 200 —
+                    # 判的是页面跳转,不是发布本身。现在改为:跳转/toast 任意一个出现即为
+                    # 快信号;都没有就继续走 API 证据 + 创作者后台按标题反查,两条都拿不到
+                    # 才判失败(交给 scheduler 归为 verify_timeout,进入可复核队列)。
+                    if not await _has_publish_signal(page):
+                        logger.info(
+                            "[xiaohongshu] 无跳转/无 toast,转 API 证据判定(api_status=%s)",
+                            publish_response.get("status"),
+                        )
 
                     # 小红书发布成功页不回传 note_id，从 web_api/sns/v2/note 响应回填；
                     # 响应字段随版本变化，递归找 note_id/noteId。
@@ -410,6 +446,30 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                         published_url = f"https://www.xiaohongshu.com/explore/{note_id}"
                         if xsec_token:
                             published_url += f"?xsec_token={xsec_token}&xsec_source=pc_creatormng"
+                    api_ok = _api_reports_success(publish_response)
+                    # 判定顺序:有 note_id = 最强证据;没 note_id 但发布 API 明确成功 = 次强;
+                    # 两者都没有 = 真拿不到成功证据,记 verify_timeout 进复核队列,而不是
+                    # 让一条可能已经发出去的笔记凭空消失。
+                    if not note_id and not api_ok:
+                        return PublishResult(
+                            success=False, platform=self.platform_id,
+                            error_message=(
+                                "publish timeout (no success indication): "
+                                f"api_status={publish_response.get('status')}, "
+                                f"api_url={publish_response.get('url') or ''}"
+                            ),
+                            payload={
+                                "title": title,
+                                "images_count": len(images),
+                                "is_video": bool(video_path),
+                                "publish_api": {
+                                    "status": publish_response.get("status"),
+                                    "url": publish_response.get("url"),
+                                    "json": publish_response.get("json"),
+                                },
+                                "evidence": "no_note_id_and_no_api_success",
+                            },
+                        )
                     return PublishResult(
                         success=True, platform=self.platform_id,
                         published_url=published_url,
@@ -424,6 +484,12 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                                 "status": publish_response.get("status"),
                                 "url": publish_response.get("url"),
                             },
+                            # note_id 缺失但 API 报成功时,给创作者后台兜底链接,
+                            # 避免"成功却没有可点地址"。
+                            "evidence": "note_id" if note_id else "publish_api_success",
+                            "fallback_url": ""
+                            if note_id
+                            else "https://creator.xiaohongshu.com/new/note-manager",
                         },
                     )
                 finally:

@@ -52,6 +52,12 @@ interface Task {
   platforms?: PlatformResult[]
   error?: string | null
 }
+interface FailureKindRow {
+  kind: string
+  count: number
+  retryable: number
+  avgMs: number
+}
 interface Stats {
   tasks?: {
     total?: number
@@ -61,6 +67,7 @@ interface Stats {
     overdue?: number
     nextScheduledAt?: string | null
   }
+  failureKinds?: FailureKindRow[]
   scheduler?: SchedulerSnapshot
 }
 
@@ -183,7 +190,7 @@ export default function HistoryPage() {
         overdue={stats.tasks?.overdue}
         nextScheduledAt={stats.tasks?.nextScheduledAt}
       />
-      <StatsCards stats={stats} />
+      <StatsCards stats={stats} failureKinds={stats.failureKinds} />
       <FilterBar
         filterPlatform={filterPlatform}
         onFilterPlatformChange={setFilterPlatform}
