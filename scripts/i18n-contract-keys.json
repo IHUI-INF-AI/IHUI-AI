@@ -223,6 +223,16 @@
       }
     },
     "mobile-rn": {
+      "appUpdate.action": {
+        "reason": "appUpdate 族跨端共用键：RN 当前静态渲染位取 apkAction，但 app-update-copy-parity.test.ts 的 SHARED_KEYS 逐字钉住 action，并要求五语言均与 web 同值，单摘本端词包即让该测试翻红；属被测试钉住的形状键，不是孤儿。",
+        "evidence": [
+          {
+            "file": "packages/i18n/tests/app-update-copy-parity.test.ts",
+            "line": 43,
+            "contains": "'action'"
+          }
+        ]
+      },
       "appUpdate.installingHint": {
         "reason": "本键与 appUpdate 族同一裁定(2026-10-28 机主:RN 不复用 web 的刷新页面文案，就绪态/兜底各自成键);依据见 packages/i18n/tests/app-update-copy-parity.test.ts 的 RN_ONLY_KEYS(:75 起,:84 逐字 'installingHint')钉成形状键,该测试对 mobile-rn 五语言逐键断言取到非空字符串(:133/:137)。本端无静态 t() 引用属实(渲染位取的是 appUpdate.installing),而该键是 2026-10-28 机主「重启迟迟不回来时的兜底说明同理只在 RN 出现」那一批补的 RN 独占文案,单摘本端词包即让该测试翻红。故本端保留该键、登记为形状键契约,不作孤儿处理。",
         "evidence": [
