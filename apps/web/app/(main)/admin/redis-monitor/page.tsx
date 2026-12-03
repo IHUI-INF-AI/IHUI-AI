@@ -14,7 +14,8 @@ import { StatCard } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { RedisMonitorResponse } from './types'
 import { BackButton } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Alert } from '@/components/feedback'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const FB: RedisMonitorResponse = {
   overview: {
@@ -51,7 +52,7 @@ const Empty = ({ action }: { action?: React.ReactNode }) => (
 export default function RedisMonitorPage() {
   const locale = useLocale()
   const qc = useQueryClient()
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'monitor', 'redis'],
     queryFn: async () => {
       const r = await fetchApi<RedisMonitorResponse>('/api/admin/monitor/redis')
@@ -81,6 +82,26 @@ export default function RedisMonitorPage() {
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
+      {isError && (
+        <div className="space-y-2">
+          <Alert variant="danger" description={(error as Error).message} />
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'list',
+              errorCode: 'redis.monitor_failed',
+              errorText: (error as Error).message,
+            }}
+            actions={[
+              {
+                id: 'reload',
+                label: '刷新',
+                confirm: false,
+                run: () => void refetch(),
+              },
+            ]}
+          />
+        </div>
+      )}
       <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
         <Cpu className="h-6 w-6 text-primary" />
         Redis 监控
