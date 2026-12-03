@@ -65,6 +65,7 @@ export function useInlineEdit() {
     store.setGeneratedPatch('')
 
     const model = useChatStore.getState().currentModel
+    const modelChannel = useChatStore.getState().currentModelChannel
     const userId = useAuthStore.getState().user?.id ?? ''
     const workspacePath = useAiPanelStore.getState().activeWorkspace?.path
 
@@ -95,6 +96,8 @@ export function useInlineEdit() {
     try {
       await streamChat({
         model,
+        // 2026-12-03:行内编辑同样跟随当前模型通道;未选模型/auto 恒走平台腿。
+        channel: model && model !== 'auto' ? modelChannel : 'platform',
         messages,
         signal: controller.signal,
         metadata: {

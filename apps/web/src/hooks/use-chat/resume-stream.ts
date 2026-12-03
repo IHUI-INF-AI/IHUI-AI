@@ -304,8 +304,8 @@ async function runResumePendingMessage(
           messageId: p.messageId,
           messages: buildResumeMessages(p, chatStore),
           model: store.currentModel,
-          // 2026-12-03:续接也要声明通道;号池模型不能按模型名反推回平台腿。
-          channel: store.currentModelChannel,
+          // 2026-12-03:续接也要声明通道;auto 恒走平台,其余跟随模型行。
+          channel: store.currentModel === 'auto' ? 'platform' : store.currentModelChannel,
           // 2026-11-16 用户定档:模式固定 build(全工具开放),不再由用户选择。
           mode: 'build',
           // P1-7(2026-09-13):续接保持会话级高级参数,与 send-message/send-answer 一致

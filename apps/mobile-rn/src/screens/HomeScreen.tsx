@@ -1011,8 +1011,9 @@ export function HomeScreen() {
 
   // ── InputArea 提交(对齐 Uniapp handleSendMessageabc → 跳 ai_index2) ──
   // 携带选中模型信息(对齐 Uniapp modelType/modelName/modelId 跳参),未选模型时仅传 title
-  // 2026-10-16:改走 autoSendPrompt —— ChatScreen 只消费该字段(原 title 预留给后续接入,
-  // 首页输入的文字此前落不到会话里);登录/VIP/流式校验在 send() 内,不新造调用链。
+  // 2026-10-16:改走 autoSendPrompt —— ChatScreen 消费该字段(原 title 预留给后续接入,
+  // 首页输入的文字此前落不到会话里);2026-12-03 起 modelId 也由 ChatScreen 消费为初始模型,
+  // 首页选中的号池模型不会再回落到平台默认。登录/VIP/流式校验在 send() 内,不新造调用链。
   const handleInputSubmit = (text: string): void => {
     setInputValue('')
     rootNav?.navigate('Chat', {

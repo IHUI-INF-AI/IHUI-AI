@@ -309,9 +309,10 @@ export async function streamPoolChat(
   let completionTokens = 0
   let totalTokens = 0
   let providerCode: string | undefined
+  let lastRoundText = ''
   const allToolCalls: PoolChatToolCall[] = []
 
-  const finish = async (): Promise<void> => {
+  const emitComplete = async (): Promise<void> => {
     try {
       await input.onComplete?.({
         content: finalContent,
@@ -325,7 +326,18 @@ export async function streamPoolChat(
     } catch (e) {
       request.log.error(e, '[pool-chat] 助手消息落库失败(不阻塞已生成的流)')
     }
+  }
+
+  const finish = async (): Promise<void> => {
+    await emitComplete()
     writeSse(reply, '[DONE]')
+  }
+
+  // 2026-12-03:中途失败/工具轮达上限时已流出的正文也要落库,否则刷新/换端只剩
+  // 用户消息,客户端本地占位与 DB 分叉;只补 onComplete,不补正常收尾的 [DONE]。
+  const persistPartial = async (): Promise<void> => {
+    if (!finalContent.trim() && !reasoningText.trim()) return
+    await emitComplete()
   }
 
   try {
@@ -346,19 +358,23 @@ export async function streamPoolChat(
       })
 
       if (!result) {
+        finalContent = roundContentParts.filter(Boolean).join('\n\n')
         writeSse(reply, {
           type: 'error',
           message: '当前号池没有可用账号承接这个模型,请切换到平台模型或稍后重试',
           code: 'POOL_NO_CAPACITY',
         })
+        await persistPartial()
         return
       }
       if (!result.ok) {
+        finalContent = roundContentParts.filter(Boolean).join('\n\n')
         writeSse(reply, {
           type: 'error',
           message: `号池上游失败:${result.reason}`,
           code: 'POOL_UPSTREAM_FAILED',
         })
+        await persistPartial()
         return
       }
       providerCode = result.channel.providerCode
@@ -400,13 +416,16 @@ export async function streamPoolChat(
       promptTokens += stats.promptTokens
       completionTokens += stats.completionTokens
       totalTokens += stats.totalTokens
+      lastRoundText = stats.responseText.trim()
 
       if (stats.streamError && stats.writtenFrames === 0) {
+        finalContent = [...roundContentParts, lastRoundText].filter(Boolean).join('\n\n')
         writeSse(reply, {
           type: 'error',
           message: `号池上游流异常:${stats.streamError}`,
           code: 'POOL_STREAM_FAILED',
         })
+        await persistPartial()
         return
       }
 
@@ -481,13 +500,18 @@ export async function streamPoolChat(
       }
     }
 
+    // 工具轮已经流出说明文字;达到上限也要把这部分落库,不让客户端刷新后只剩半轮。
+    // 每轮 assistantText 在发起工具前已进 roundContentParts,这里不能再叠 lastRoundText。
+    finalContent = roundContentParts.filter(Boolean).join('\n\n')
     writeSse(reply, {
       type: 'error',
       message: '工具调用轮次已达上限(4 轮),请拆分任务后重试',
       code: 'POOL_TOOL_ROUND_LIMIT',
     })
+    await persistPartial()
   } catch (e) {
     request.log.error(e, '[pool-chat] 号池流式执行失败')
+    finalContent = roundContentParts.filter(Boolean).join('\n\n')
     if (!controller.signal.aborted) {
       writeSse(reply, {
         type: 'error',
@@ -495,6 +519,7 @@ export async function streamPoolChat(
         code: 'POOL_CHAT_FAILED',
       })
     }
+    await persistPartial()
   } finally {
     reply.raw.off('close', onClose)
     try {

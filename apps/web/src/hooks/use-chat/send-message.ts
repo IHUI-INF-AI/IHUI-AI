@@ -950,7 +950,9 @@ export function createSendMessage(
     // 2026-12-02:通道跟随当前选中的模型;历史消息重发/指定模型时若与当前选中不一致,
     // 按 platform 发(服务端仍会按模型目录复核),绝不把旧号池通道串到别的模型上。
     const requestChannel =
-      chatStore.getState().currentModel === effectiveModel
+      chatStore.getState().currentModel === effectiveModel &&
+      Boolean(effectiveModel) &&
+      effectiveModel !== 'auto'
         ? chatStore.getState().currentModelChannel
         : 'platform'
 

@@ -701,7 +701,9 @@ export function ChatScreen() {
   const [turnNote, setTurnNote] = useState<string | undefined>(undefined)
   const realtimeSessionRef = useRef<string | null>(null)
   const [models, setModels] = useState<LlmModel[]>(FALLBACK_MODELS)
-  const [model, setModel] = useState<string>(FALLBACK_MODELS[0]!.id)
+  // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
+  // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
+  const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
   // ── G-403/G-225:本轮 usage 帧的 prompt 缓存两维(上下文归因面板的数据源)──
   // 三态口径与 web ring、小程序归因条同一条:数字(含 **0**)= 上游真回报;null = 没采到(未知)。
   // 渲染位不得把 null 折成 0 —— 0 是"一次都没命中"这个结论本身,不是"没量到"。
@@ -1203,8 +1205,13 @@ export function ChatScreen() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModels(list)
+        const routeModel =
+          route.params?.modelId && list.some((m) => m.id === route.params.modelId)
+            ? route.params.modelId
+            : undefined
         const def =
-          res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id
+          routeModel ??
+          (res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id)
         setModel(def)
       })
       .catch(() => {

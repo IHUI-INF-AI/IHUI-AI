@@ -29,10 +29,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { LlmModel } from '@ihui/api-client'
 
-const { streamChat, fetchModels, createConversation, persistMessage, realIsAbortError } =
+const { streamChat, fetchChatModels, createConversation, persistMessage, realIsAbortError } =
   vi.hoisted(() => ({
     streamChat: vi.fn(),
-    fetchModels: vi.fn(),
+    fetchChatModels: vi.fn(),
     createConversation: vi.fn(),
     persistMessage: vi.fn(),
     /** 真 isAbortError 由 importActual 注入;测试自己不再判一次 name */
@@ -49,7 +49,7 @@ vi.mock('@ihui/api-client', async () => {
   return {
     ...actual,
     streamChat,
-    fetchModels,
+    fetchChatModels,
     createConversation,
     sendMessage: persistMessage,
   }
@@ -136,7 +136,7 @@ function installHangingStreamChat(): void {
       opts.signal.addEventListener('abort', () => reject(abortError()))
     })
   })
-  fetchModels.mockResolvedValue({ models: [model(MODEL_A), model(MODEL_B)], default: MODEL_A })
+  fetchChatModels.mockResolvedValue({ models: [model(MODEL_A), model(MODEL_B)], default: MODEL_A })
   createConversation.mockResolvedValue({
     success: true,
     data: { conversation: { id: 'c-test' } },
@@ -157,7 +157,7 @@ async function mount(): Promise<void> {
   await act(async () => {
     root.render(<ChatPage />)
   })
-  await flush() // fetchModels 回填
+  await flush() // fetchChatModels 回填
 }
 
 /** React 在实例上覆盖了 value 描述器;顺着原型链取原生 setter,才能让 onChange 真的收到变更 */
@@ -231,7 +231,7 @@ afterEach(() => {
 })
 
 describe('shouldTerminateForModelSwitch — 判据表与四端逐条同值', () => {
-  it('模型没变 ⇒ 不终止(挂载首帧与 fetchModels 回填都走这一支)', () => {
+  it('模型没变 ⇒ 不终止(挂载首帧与 fetchChatModels 回填都走这一支)', () => {
     expect(
       shouldTerminateForModelSwitch({
         previousModel: MODEL_A,
@@ -383,9 +383,9 @@ describe('② 反例:未换模型不得误终止', () => {
     expect(streamChat).toHaveBeenCalledTimes(1)
   })
 
-  it('挂载首帧与 fetchModels 回填(档位确实变过)⇒ 没有流就不终止、也不出声', async () => {
+  it('挂载首帧与 fetchChatModels 回填(档位确实变过)⇒ 没有流就不终止、也不出声', async () => {
     // 回填档位刻意与兜底档不同,让"模型变了"这一条真的成立,只剩"有没有在途流"在判
-    fetchModels.mockResolvedValue({ models: [model(MODEL_B)], default: MODEL_B })
+    fetchChatModels.mockResolvedValue({ models: [model(MODEL_B)], default: MODEL_B })
     await mount()
     expect(selectEl().value).toBe(MODEL_B)
     expect(streamChat).not.toHaveBeenCalled()
@@ -549,6 +549,17 @@ describe('⑤ 反证:真请求失败仍必须出「重试上一条」(防把静�
     expect(container.querySelector('[data-testid="retry-last-turn"]')).not.toBeNull()
     // 真失败出的是错误条,不是换档终止那句理由 —— 两条通道不许互相冒充
     expect(container.textContent).not.toContain(NOTICE_TEXT)
+  })
+
+  it('统一模型目录:扩展只取 /chat/models,发送显式带 channel', () => {
+    const src = readFileSync(
+      resolve(__dirname, '../entrypoints/sidepanel/pages/ChatPage.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('fetchChatModels()')
+    expect(src).not.toContain('fetchModels()')
+    expect(src).toContain('channel: modelChannel')
+    expect(src).toContain("?.channel === 'pool' ? 'pool' : 'platform'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -73,7 +73,7 @@ import type {
 import type { TerminalDeltaEvent } from '@ihui/api-client'
 // D113:tool-delta(工具流中 diff 预览)同一纪律 —— 载荷口径以 api-client 为唯一真值。
 import type { ToolDeltaEvent } from '@ihui/api-client'
-// 模型列表统一接口:共享端点 fetchModels 与后端 /api/llm/models 同口径,端内不再直拼裸路径。
+// 模型列表统一接口:后端 GET /api/chat/models(平台目录 + 号池合并,行带 channel);端内不再直拼裸路径。
 import { fetchModels as fetchModelsShared } from '@ihui/api-client'
 // 2026-11-10 立:个人号池模型(「我的号池」)与平台模型合并下发,对话页与 pkg-ai 页零改动
 // 2026-12-03:合并已下沉到服务端统一目录 /chat/models,端内不再单独拉号池接口。

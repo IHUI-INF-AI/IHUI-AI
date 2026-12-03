@@ -204,7 +204,6 @@ import { CouponScreen } from '../screens/CouponScreen'
 import { PointsMallScreen } from '../screens/PointsMallScreen'
 import { PointsRecordScreen } from '../screens/PointsRecordScreen'
 import { TaskCenterScreen } from '../screens/TaskCenterScreen'
-import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { CheckInScreen } from '../screens/CheckInScreen'
 import { ScanLoginScreen } from '../screens/ScanLoginScreen'
 import CheckinAssistantScreen from '../screens/CheckinAssistantScreen'
@@ -425,7 +424,7 @@ export type RootStackParamList = {
   // P3 侧边栏收敛:教育/交易/社区域入口二级屏,params.domain 指定域单源(navigation/domain-hub)
   DomainHub: { domain: DomainKey }
   // 对齐 Uniapp 跳 chat 传参(conversationId/title/modelName/modelId/remark),其余 12 参数中关键项已覆盖;
-  // modelName/modelId/remark 可选,ChatScreen 仅消费 conversationId,其余字段预留给后续接入。
+  // 2026-12-03:modelId 已被 ChatScreen 消费为初始模型,首页选中的号池模型不再回落到平台默认。
   Chat: {
     conversationId?: string
     title?: string
@@ -493,7 +492,6 @@ export type RootStackParamList = {
   PointsMall: undefined
   PointsRecord: undefined
   TaskCenter: undefined
-  PersonalHub: undefined
   CheckIn: undefined
   CheckinAssistant: undefined
   AccountPool: undefined
@@ -1115,7 +1113,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PointsMall" component={PointsMallScreen} />
             <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
             <RootStack.Screen name="TaskCenter" component={TaskCenterScreen} />
-            <RootStack.Screen name="PersonalHub" component={PersonalHubScreen} />
             <RootStack.Screen name="CheckIn" component={CheckInScreen} />
             <RootStack.Screen name="ScanLogin" component={ScanLoginScreen} />
             <RootStack.Screen name="CheckinAssistant" component={CheckinAssistantScreen} />

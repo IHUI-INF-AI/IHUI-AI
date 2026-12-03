@@ -9,6 +9,7 @@
  * 同时为后续 backend 路由补全预留 fetch 接口,带 graceful fallback。
  *
  * 后端路由(2026-07 当前可用):
+ *   - GET /api/chat/models                已存在(统一目录:平台 + 个人/运营/共享号池,唯一选择器数据源)
  *   - GET /api/llm/models                 已存在(需 auth,代理 ai-service,旧 fetchModels 走它)
  *   - GET /api/llm/list                   已存在(DB 驱动,20 字段格式)
  *   - GET /api/news/articles/pinned       已存在(公开,置顶资讯)
@@ -36,10 +37,10 @@ import type { Model } from '../../app/(main)/models/types'
 // Provider 健康状态类型(Phase C+D,从共享层 re-export,供模型选择器消费)
 export type { ProviderHealth } from '@ihui/api-client'
 
-/** 已判死模型(id + 原因),来自 /llm/models 的 `unavailable` 字段(2026-11-18 立)。
- *  平台目录里 down 的会被后端直接过滤,但个人号池(/api/account-pool/models)
- *  不经过 ai-service、也不在目录里 —— 用这份清单按 id 精确命中,让号池里
- *  同样必失败的模型(如 CF 免费额度用尽)也能标死而不是"未验证可点"。 */
+/** 已判死模型(id + 原因),统一目录回传的平台 `unavailable`(2026-11-18 立)。
+ *  2026-12-03:号池行已并入 /api/chat/models,后端只把「平台没有、号池独有」的
+ *  同 id 从判死清单摘掉,避免平台 key 的 quota/auth 结论跨通道误杀号池行。
+ *  这里仍按 id 精确命中,供接口失败退回 FALLBACK_MODELS 时标死已知坏模型。 */
 export interface SelectorUnavailable {
   id: string
   reason: 'quota' | 'auth' | 'model_missing' | 'rate_limit' | 'down'

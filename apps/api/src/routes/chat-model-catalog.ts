@@ -17,7 +17,7 @@
  */
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { checkAuth } from '../plugins/auth.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isSystemAdminUser } from '../db/queries.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import {
@@ -141,7 +141,13 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
 
     const rawModels =
       platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
-    const admin = isSystemAdmin(request, { includeInternalChannel: false })
+    // 管理员判定失败按非管理员处理(fail-closed):目录可以降级,受限模型不能放出去。
+    let admin = false
+    try {
+      admin = await isSystemAdminUser(userId)
+    } catch {
+      admin = false
+    }
     const withPoints = await attachPointsMultiplier(rawModels)
     const platformRows = Array.isArray(withPoints) ? withPoints : []
 
@@ -185,11 +191,28 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(502).send(error(502, '模型目录暂时不可用'))
     }
 
+    // 平台判死清单只约束平台行:号池与平台可能同 id 但走的是用户自己的 key,
+    // 平台的 quota/auth 结论不能跨通道把号池行也标死。平台行优先去重后,同 id
+    // 仍在 poolIds 里的就是「平台没有、号池独有」的行,必须从 unavailable 摘掉。
+    const poolIds = new Set(models.filter((m) => m.channel === 'pool').map((m) => m.id))
+    const rawUnavailable = Array.isArray(payload.unavailable) ? payload.unavailable : []
+    const unavailable = rawUnavailable.filter((row) => {
+      const obj = asRecord(row)
+      const id = obj ? asString(obj.id) : undefined
+      return !(id && poolIds.has(id))
+    })
+
+    // 平台目录失败时 default 不能继续指向 'auto'(auto 仍要平台路由),否则降级态
+    // 选中的默认项一点发送就失败;有号池行就落到第一条号池模型,没有才退回 auto。
+    const platformDefault = asString(payload.default)
+    const poolDefault = models.find((m) => m.channel === 'pool')?.id
+    const defaultModel = platformOk ? (platformDefault ?? 'auto') : (poolDefault ?? 'auto')
+
     return reply.send(
       success({
         models,
-        unavailable: Array.isArray(payload.unavailable) ? payload.unavailable : [],
-        default: asString(payload.default) ?? 'auto',
+        unavailable,
+        default: defaultModel,
         stub_mode: payload.stub_mode === true,
       }),
     )

@@ -26,6 +26,7 @@ const hoisted = vi.hoisted(() => ({
   poolOpts: null as unknown,
   upstreamError: false,
   upstreamModels: [] as Array<Record<string, unknown>>,
+  upstreamUnavailable: [{ id: 'stepfun/dead', reason: 'quota' }] as Array<Record<string, unknown>>,
 }))
 
 vi.mock('../../plugins/auth.js', () => ({
@@ -36,13 +37,16 @@ vi.mock('../../plugins/auth.js', () => ({
 vi.mock('../../plugins/require-permission.js', () => ({
   isSystemAdmin: () => hoisted.admin,
 }))
+vi.mock('../../db/queries.js', () => ({
+  isSystemAdminUser: async () => hoisted.admin,
+}))
 vi.mock('../../utils/ai-service-fetch.js', () => ({
   aiServiceFetch: async () => {
     if (hoisted.upstreamError) throw new Error('ai-service down')
     return new Response(
       JSON.stringify({
         models: hoisted.upstreamModels,
-        unavailable: [{ id: 'stepfun/dead', reason: 'quota' }],
+        unavailable: hoisted.upstreamUnavailable,
         default: 'auto',
         stub_mode: false,
       }),
@@ -75,6 +79,7 @@ beforeEach(async () => {
   hoisted.upstreamError = false
   hoisted.poolItems = []
   hoisted.upstreamModels = []
+  hoisted.upstreamUnavailable = [{ id: 'stepfun/dead', reason: 'quota' }]
   app = Fastify()
   await app.register(chatModelCatalogRoutes, { prefix: '/api/chat' })
   await app.ready()
@@ -152,6 +157,31 @@ describe('GET /api/chat/models', () => {
     expect(body.data.models[0]?.channel).toBe('platform')
   })
 
+  it('平台判死清单不跨通道标死号池独有行', async () => {
+    hoisted.upstreamModels = []
+    hoisted.upstreamUnavailable = [{ id: 'workbuddy/hy4flash-free', reason: 'quota' }]
+    hoisted.poolItems = [
+      {
+        id: 'workbuddy/hy4flash-free',
+        name: 'HY4 Flash',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'upstream',
+        verified: true,
+        pointsMultiplier: 1,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as {
+      data: { models: Array<Record<string, unknown>>; unavailable: Array<Record<string, unknown>> }
+    }
+    expect(body.data.models).toHaveLength(1)
+    expect(body.data.models[0]?.channel).toBe('pool')
+    // 上游 unavailable 里写的是平台同名 id,但这份目录里该 id 只属于号池 —— 不能连带标死
+    expect(body.data.unavailable).toHaveLength(0)
+  })
+
   it('平台目录整体失败时仍返回号池行,不把两边一起判死', async () => {
     hoisted.upstreamError = true
     hoisted.poolItems = [
@@ -167,9 +197,13 @@ describe('GET /api/chat/models', () => {
     ]
     const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
     expect(res.statusCode).toBe(200)
-    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    const body = res.json() as {
+      data: { models: Array<Record<string, unknown>>; default: string }
+    }
     expect(body.data.models).toHaveLength(1)
     expect(body.data.models[0]?.channel).toBe('pool')
+    // 平台目录整体失败时不能再把 default 指回 'auto'(auto 仍要走平台腿)
+    expect(body.data.default).toBe('workbuddy/hy4flash-free')
   })
 })
 // [IHUI-AI-PROVENANCE]: 版权所有者 李春川 (Li Chunchuan) · https://aizhs.top

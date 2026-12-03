@@ -232,6 +232,32 @@ describe('streamPoolChat', () => {
     expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
   })
 
+  it('工具轮达上限:已流出正文仍落库,但不补 [DONE]', async () => {
+    hoisted.forwardResults = Array.from({ length: 4 }, () => ({
+      ok: true,
+      response: new Response(''),
+      channel: { providerCode: 'workbuddy' },
+    }))
+    hoisted.pipeLines = Array.from({ length: 4 }, (_, i) => [
+      `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-${i}","function":{"name":"hr_employee_lookup","arguments":"{}"}}]}}]}\n\n`,
+    ])
+    hoisted.responseTexts = ['第一轮说明', '第二轮说明', '第三轮说明', '第四轮说明']
+    const { reply, chunks } = makeReply()
+    const onComplete = vi.fn(async (_result: { content?: string }) => {})
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [],
+      agentTools: ['hr_employee_lookup'],
+      onComplete,
+    })
+    expect(frame(chunks, 'error')).toHaveLength(1)
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(0)
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(onComplete.mock.calls[0]?.[0]?.content).toBe(
+      '第一轮说明\n\n第二轮说明\n\n第三轮说明\n\n第四轮说明',
+    )
+  })
+
   it('无可用账号:发 type:error,不假装正常收尾', async () => {
     hoisted.forwardResults = [null]
     const { reply, chunks } = makeReply()

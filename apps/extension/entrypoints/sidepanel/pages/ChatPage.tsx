@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   streamChat,
-  fetchModels,
+  fetchChatModels,
   formatSSEError,
   isAbortError,
   getModelContextCapacity,
@@ -172,6 +172,8 @@ export default function ChatPage() {
   const [error, setError] = useState('')
   const [models, setModels] = useState<LlmModel[]>(FALLBACK_MODELS)
   const [model, setModel] = useState<string>(FALLBACK_MODELS[0]!.id)
+  // 2026-12-03 统一目录:扩展端也必须跟随模型行的 channel,不再只当平台模型发。
+  const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
   const [notice, setNotice] = useState('')
   /**
    * 当前 notice 是否由"排队回执"写入(2026-11-13 立)。
@@ -300,7 +302,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     let cancelled = false
-    fetchModels()
+    fetchChatModels()
       .then((res) => {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
@@ -308,6 +310,7 @@ export default function ChatPage() {
         const def =
           res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id
         setModel(def)
+        setModelChannel(list.find((m) => m.id === def)?.channel === 'pool' ? 'pool' : 'platform')
       })
       .catch(() => {
         if (!cancelled) setModels(FALLBACK_MODELS)
@@ -574,6 +577,8 @@ export default function ChatPage() {
 
     const opts: StreamChatOptions = {
       model,
+      // 2026-12-03 统一目录:号池行显式带 pool,平台行带 platform;服务端按归属复核。
+      channel: modelChannel,
       // 差距①第 ① 腿:见上,复用本轮那一个值
       inputId: roundInputId,
       // 差距①第 ⓪ 腿:回执要能判 queued/rejected 就必须带会话 id。
@@ -1235,7 +1240,13 @@ export default function ChatPage() {
         <select
           className="text-xs text-foreground px-2 py-1 border border-border rounded-md bg-card cursor-pointer transition-colors hover:border-muted-foreground focus:outline-none focus:border-muted-foreground"
           value={model}
-          onChange={(e) => setModel(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value
+            setModel(next)
+            setModelChannel(
+              models.find((m) => m.id === next)?.channel === 'pool' ? 'pool' : 'platform',
+            )
+          }}
           aria-label={t('chat.selectModel')}
         >
           {split.primary.map((m) => (
