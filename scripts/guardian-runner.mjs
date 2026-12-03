@@ -1526,7 +1526,7 @@ const checks = [
       '  💡 有源码改动停留在未提交状态超过阈值(默认 45 分钟)。工作树不是暂存区:',
       '     任何一次并行的 git checkout / reset / clean 都会把它整体抹掉且不留痕迹。',
       '     处置:node scripts/safe-commit.mjs -m "<本次改动说明>" -- <file>(改完即提交)',
-      '           或按 AGENTS.md §12d 用 git worktree 隔离并行开发。',
+      '           或按 AGENTS.md §12d/§12i 用 node scripts/isolated-git.mjs commit -m "<说明>" -- <file> 做 pathspec 隔离(禁止新建 worktree)。',
       '     自检:node scripts/check-uncommitted-age.mjs --self-test',
       '     全量:node scripts/check-uncommitted-age.mjs --json',
       '     调阈值:IHUI_UNCOMMITTED_AGE_MIN=<分钟> 或 --threshold-min <分钟>',

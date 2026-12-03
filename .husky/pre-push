@@ -44,6 +44,13 @@ elif command -v node >/dev/null 2>&1 && [ -f "$IHUI_LOCK_SCRIPT" ]; then
   fi
 fi
 
+# ─── §12d 运行面硬闸(2026-12-03):新增 worktree 一律不能进 push ───
+# 存量 worktree 在 scripts/data/worktree-allowlist.json 冻结;新树 clean 即回收,
+# 有未提交内容则阻断并点名。禁止用 worktree 做跨会话隔离。
+if [ -f scripts/check-worktree-runtime.mjs ]; then
+  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+fi
+
 # 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
 if [ "$IS_MAIN_PUSH" -eq 1 ]; then
   case "${2:-}" in
