@@ -32682,4 +32682,44 @@
     "channelGithub": "GitHub",
     "channelApi": "API"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "AI에게 확인"
+  ,
+    "assistSent": "AI에게 넘겼습니다",
+    "assistDrafted": "채팅에 초안 작성됨",
+    "diagnosisTitle": "AI 진단",
+    "diagnosisLoading": "원인을 분석하는 중…",
+    "diagnosisRetry": "다시 시도",
+    "diagnosisFailed": "진단을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요",
+    "diagnosisAnonymousHint": "로그인하면 원인을 자동으로 분석해 이어서 처리합니다. 지금 바로 AI에게 넘길 수도 있습니다",
+    "diagnosisLoginAction": "로그인",
+    "diagnosisSourceAi": "AI 분석",
+    "diagnosisRulesNote": "규칙 진단",
+    "diagnosisCauseLabel": "가능한 원인",
+    "diagnosisStepsLabel": "다음 단계",
+    "handoffPrompt": "IHUI AI 사용 중 문제가 발생했습니다. 원인을 확인해 주세요: 채널 {channel}, 오류 코드 {errorCode}, 발생 시각 {time}, 오류 원문 {errorText}",
+    "cause": {
+      "loginOauthDenied": "외부 로그인 인증이 취소되었거나 거부되었습니다"
+    ,
+      "loginCallbackFailed": "로그인 콜백이 완료되지 않았습니다. 대부분 네트워크 또는 쿠키 문제입니다",
+      "paymentFailed": "결제가 완료되지 않았습니다. 결제 채널 또는 네트워크 문제일 수 있습니다",
+      "paymentCancelled": "결제 채널에서 결제를 취소했습니다",
+      "searchServiceError": "검색 서비스를 일시적으로 사용할 수 없습니다",
+      "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
+      "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
+      "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
+      "genericUnknown": "예기치 않은 문제가 발생했습니다"},
+    "step": {
+      "relogin": "다시 로그인"
+    ,
+      "checkCookie": "브라우저에서 쿠키가 허용되는지 확인",
+      "checkNetwork": "네트워크 연결을 확인한 후 다시 시도",
+      "contactSupport": "계속 실패하면 고객 지원에 문의",
+      "retry": "잠시 후 다시 시도",
+      "checkPayment": "결제 채널의 결제 상태 확인",
+      "viewOrders": "내 주문 보기",
+      "repurchase": "다시 결제하기",
+      "shortenQuery": "검색어를 짧고 간단하게",
+      "browse": "추천 콘텐츠 둘러보기",
+      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"}}}

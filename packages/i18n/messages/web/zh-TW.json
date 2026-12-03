@@ -32682,4 +32682,44 @@
     "channelGithub": "GitHub",
     "channelApi": "介面"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "交給 AI 排查"
+  ,
+    "assistSent": "已交給 AI",
+    "assistDrafted": "已預填到對話框",
+    "diagnosisTitle": "AI 診斷",
+    "diagnosisLoading": "正在分析原因…",
+    "diagnosisRetry": "重試",
+    "diagnosisFailed": "診斷暫時無法使用,請稍後重試",
+    "diagnosisAnonymousHint": "登入後可自動分析原因並接續處理;也可以先交給 AI",
+    "diagnosisLoginAction": "登入",
+    "diagnosisSourceAi": "AI 分析",
+    "diagnosisRulesNote": "規則診斷",
+    "diagnosisCauseLabel": "可能原因",
+    "diagnosisStepsLabel": "下一步",
+    "handoffPrompt": "我在使用 IHUI AI 時遇到問題,幫我排查一下:渠道 {channel},錯誤碼 {errorCode},發生時間 {time},錯誤原文 {errorText}",
+    "cause": {
+      "loginOauthDenied": "第三方登入授權被取消或拒絕"
+    ,
+      "loginCallbackFailed": "登入回呼沒有完成,通常與網路或瀏覽器 Cookie 有關",
+      "paymentFailed": "付款沒有完成,可能是付款渠道或網路波動",
+      "paymentCancelled": "你在付款渠道取消了這筆付款",
+      "searchServiceError": "搜尋服務暫時無法使用",
+      "searchEmpty": "沒有找到符合結果,換個關鍵字可能更好",
+      "uploadFailed": "檔案上傳沒有成功,可能是大小超出限制或網路中斷",
+      "listServiceError": "清單資料載入失敗,可能是服務暫時抖動",
+      "genericUnknown": "遇到了未預期的問題"},
+    "step": {
+      "relogin": "重新登入"
+    ,
+      "checkCookie": "檢查瀏覽器是否允許 Cookie",
+      "checkNetwork": "檢查網路連線後重試",
+      "contactSupport": "如果仍然失敗,聯絡客服",
+      "retry": "稍後重試",
+      "checkPayment": "查看付款渠道的扣款狀態",
+      "viewOrders": "查看我的訂單",
+      "repurchase": "重新發起付款",
+      "shortenQuery": "縮短或簡化關鍵字",
+      "browse": "瀏覽推薦內容",
+      "checkFileSize": "檢查檔案大小是否超出限制"}}}

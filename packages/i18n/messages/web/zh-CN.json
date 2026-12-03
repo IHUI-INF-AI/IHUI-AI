@@ -32682,4 +32682,44 @@
     "channelGithub": "GitHub",
     "channelApi": "接口"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "交给 AI 排查"
+  ,
+    "assistSent": "已交给 AI",
+    "assistDrafted": "已预填到对话框",
+    "diagnosisTitle": "AI 诊断",
+    "diagnosisLoading": "正在分析原因…",
+    "diagnosisRetry": "重试",
+    "diagnosisFailed": "诊断暂时不可用,请稍后重试",
+    "diagnosisAnonymousHint": "登录后可自动分析原因并接续处理;也可以先交给 AI",
+    "diagnosisLoginAction": "登录",
+    "diagnosisSourceAi": "AI 分析",
+    "diagnosisRulesNote": "规则诊断",
+    "diagnosisCauseLabel": "可能原因",
+    "diagnosisStepsLabel": "下一步",
+    "handoffPrompt": "我在使用 IHUI AI 时遇到问题,帮我排查一下:渠道 {channel},错误码 {errorCode},发生时间 {time},错误原文 {errorText}",
+    "cause": {
+      "loginOauthDenied": "第三方登录授权被取消或拒绝"
+    ,
+      "loginCallbackFailed": "登录回调没有完成,通常与网络或浏览器 Cookie 有关",
+      "paymentFailed": "支付没有完成,可能是支付渠道或网络波动",
+      "paymentCancelled": "你在支付渠道取消了这笔支付",
+      "searchServiceError": "搜索服务暂时不可用",
+      "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
+      "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
+      "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
+      "genericUnknown": "遇到了未预期的问题"},
+    "step": {
+      "relogin": "重新登录"
+    ,
+      "checkCookie": "检查浏览器是否允许 Cookie",
+      "checkNetwork": "检查网络连接后重试",
+      "contactSupport": "如果仍然失败,联系客服",
+      "retry": "稍后重试",
+      "checkPayment": "查看支付渠道的扣款状态",
+      "viewOrders": "查看我的订单",
+      "repurchase": "重新发起支付",
+      "shortenQuery": "缩短或简化关键词",
+      "browse": "浏览推荐内容",
+      "checkFileSize": "检查文件大小是否超出限制"}}}

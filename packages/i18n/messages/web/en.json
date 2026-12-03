@@ -32682,4 +32682,44 @@
     "channelGithub": "GitHub",
     "channelApi": "API"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "Let AI check"
+  ,
+    "assistSent": "Handed to AI",
+    "assistDrafted": "Drafted into chat",
+    "diagnosisTitle": "AI diagnosis",
+    "diagnosisLoading": "Analyzing the cause…",
+    "diagnosisRetry": "Retry",
+    "diagnosisFailed": "Diagnosis is temporarily unavailable, please try again later",
+    "diagnosisAnonymousHint": "Sign in to automatically analyze the cause and continue; or hand it to AI now",
+    "diagnosisLoginAction": "Sign in",
+    "diagnosisSourceAi": "AI analysis",
+    "diagnosisRulesNote": "Rule-based",
+    "diagnosisCauseLabel": "Likely cause",
+    "diagnosisStepsLabel": "Next steps",
+    "handoffPrompt": "I ran into an issue in IHUI AI, please help me troubleshoot: channel {channel}, error code {errorCode}, occurred at {time}, error message {errorText}",
+    "cause": {
+      "loginOauthDenied": "Third-party sign-in was cancelled or denied"
+    ,
+      "loginCallbackFailed": "The sign-in callback didn't complete, usually a network or cookie issue",
+      "paymentFailed": "The payment didn't complete, possibly a payment channel or network issue",
+      "paymentCancelled": "You cancelled the payment at the payment channel",
+      "searchServiceError": "Search service is temporarily unavailable",
+      "searchEmpty": "No matching results; try different keywords",
+      "uploadFailed": "The upload failed, possibly a size limit or network interruption",
+      "listServiceError": "The list failed to load, possibly a temporary service hiccup",
+      "genericUnknown": "An unexpected problem occurred"},
+    "step": {
+      "relogin": "Sign in again"
+    ,
+      "checkCookie": "Make sure cookies are allowed",
+      "checkNetwork": "Check your network connection and retry",
+      "contactSupport": "If it persists, contact support",
+      "retry": "Retry in a moment",
+      "checkPayment": "Check the payment status at the channel",
+      "viewOrders": "View my orders",
+      "repurchase": "Start the payment again",
+      "shortenQuery": "Shorten or simplify your keywords",
+      "browse": "Browse recommended content",
+      "checkFileSize": "Check whether the file exceeds the size limit"}}}

@@ -32682,4 +32682,44 @@
     "channelGithub": "GitHub",
     "channelApi": "API"
   }
-}
+,
+  "aiAssist": {
+    "assistAction": "AI に確認"
+  ,
+    "assistSent": "AI に引き継ぎました",
+    "assistDrafted": "チャットに下書き済み",
+    "diagnosisTitle": "AI 診断",
+    "diagnosisLoading": "原因を分析しています…",
+    "diagnosisRetry": "再試行",
+    "diagnosisFailed": "診断は一時的に利用できません。しばらくしてから再試行してください",
+    "diagnosisAnonymousHint": "ログインすると原因を自動で分析して引き継げます。先に AI へ渡すこともできます",
+    "diagnosisLoginAction": "ログイン",
+    "diagnosisSourceAi": "AI 分析",
+    "diagnosisRulesNote": "ルール診断",
+    "diagnosisCauseLabel": "考えられる原因",
+    "diagnosisStepsLabel": "次のステップ",
+    "handoffPrompt": "IHUI AI の利用中に問題が発生しました。原因を調べてください:チャネル {channel}、エラーコード {errorCode}、発生日時 {time}、エラーメッセージ {errorText}",
+    "cause": {
+      "loginOauthDenied": "外部ログインの認可がキャンセルまたは拒否されました"
+    ,
+      "loginCallbackFailed": "ログインのコールバックが完了しませんでした。多くはネットワークか Cookie の問題です",
+      "paymentFailed": "支払いが完了しませんでした。決済チャネルかネットワークの問題の可能性があります",
+      "paymentCancelled": "決済チャネルで支払いをキャンセルしました",
+      "searchServiceError": "検索サービスが一時的に利用できません",
+      "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
+      "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
+      "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
+      "genericUnknown": "予期しない問題が発生しました"},
+    "step": {
+      "relogin": "もう一度ログイン"
+    ,
+      "checkCookie": "ブラウザで Cookie が許可されているか確認",
+      "checkNetwork": "ネットワーク接続を確認して再試行",
+      "contactSupport": "それでも失敗する場合はサポートに連絡",
+      "retry": "しばらくしてから再試行",
+      "checkPayment": "決済チャネルの請求状況を確認",
+      "viewOrders": "注文履歴を見る",
+      "repurchase": "もう一度支払う",
+      "shortenQuery": "キーワードを短く簡潔にする",
+      "browse": "おすすめコンテンツを見る",
+      "checkFileSize": "ファイルサイズが上限を超えていないか確認"}}}
