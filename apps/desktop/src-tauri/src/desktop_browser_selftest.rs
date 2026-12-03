@@ -76,6 +76,33 @@ async fn call(app: &AppHandle, action: &str, params: Value) -> Result<Value, Str
     .await
 }
 
+/// 等主窗文档就绪:轮询 `document.readyState`,超时才判失败。
+/// 期间 eval 抛错(正在导航 / webview 尚未挂载)不算失败 —— 那正是要等的东西。
+async fn wait_main_ready(app: &AppHandle, timeout: Duration) -> Result<(), String> {
+    let main = app
+        .get_webview("main")
+        .ok_or_else(|| "主窗口不存在".to_string())?;
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Ok(v) = crate::embedded_browser_agent::eval_json_on(
+            &main,
+            "document.readyState",
+            Duration::from_millis(2000),
+        )
+        .await
+        {
+            let state = v.as_str().unwrap_or_default();
+            if state == "complete" || state == "interactive" {
+                return Ok(());
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err(format!("等主窗就绪超时({}s)", timeout.as_secs()));
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
 /// IPC/ACL 探针:从**主窗**(线上 https://aizhs.top,不是内置浏览器窗)走
 /// `__TAURI_INTERNALS__.invoke` 调 `embedded_browser_agent`。
 ///
@@ -297,6 +324,11 @@ fn step(steps: &mut Vec<Value>, name: &str, started: Instant, result: &Value) {
 pub async fn run(app: AppHandle) -> Result<Value, String> {
     // 自检进程显式启用执行面(生产默认开启;IHUI_DESKTOP_BROWSER_CONTROL=0 可关)。
     std::env::set_var("IHUI_DESKTOP_BROWSER_CONTROL", "1");
+
+    // 先等主窗就绪(2026-12-03):dev 模式下主窗加载 Next dev,首次编译可达数十秒,
+    // 页面还在导航时 eval 会排队到超时 → 自检报"脚本执行超时",看着像执行面坏了,
+    // 实际只是页面没就绪。真机第一次跑就撞的是这个假故障。
+    wait_main_ready(&app, Duration::from_secs(120)).await?;
 
     let (port, _server) = start_test_server()?;
     let url = format!("http://127.0.0.1:{port}/");
