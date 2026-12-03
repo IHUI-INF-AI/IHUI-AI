@@ -1301,6 +1301,63 @@ async def test_no_continuation_without_sink_support():
     assert result.output_continuations_used == 0
 
 
+async def test_ptc_hard_switch_pins_plan_tool_on_multi_step_read(monkeypatch):
+    """强多步只读请求：第一轮 tool_choice 锁到 run_tool_plan，第二轮放开。"""
+    monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
+    seen: list[object] = []
+    calls = 0
+
+    async def mock_llm(messages, tools, **kwargs):
+        nonlocal calls
+        calls += 1
+        seen.append(kwargs.get("tool_choice"))
+        kwargs["_finish_reason_sink"]["finish_reason"] = "tool_calls"
+        if calls == 1:
+            return {
+                "content": "一次编排",
+                "tool_calls": [
+                    {
+                        "id": "p1",
+                        "name": "run_tool_plan",
+                        "args": {"steps": [{"tool": "list_files", "arguments": {}}]},
+                    }
+                ],
+            }
+        kwargs["_finish_reason_sink"]["finish_reason"] = "stop"
+        return {"content": "汇总完成", "tool_calls": None}
+
+    async def plan_executor(args):
+        return {"ok": True, "count": 1, "results": []}
+
+    tools = [
+        ToolDefinition(
+            name="list_files",
+            description="列目录",
+            parameters={"type": "object", "properties": {}},
+            executor=_weather_executor,
+        ),
+        ToolDefinition(
+            name="run_tool_plan",
+            description="多工具计划",
+            parameters={
+                "type": "object",
+                "properties": {"steps": {"type": "array", "items": {"type": "object"}}},
+            },
+            executor=plan_executor,
+        ),
+    ]
+    messages = [
+        {"role": "system", "content": "你是助手"},
+        {"role": "user", "content": "先列目录再读文件，然后汇总"},
+    ]
+    loop = AgentLoopV2(mock_llm, tools, max_iterations=5)
+    result = await loop.run(messages)
+
+    assert result.success is True
+    assert seen[0] == {"type": "function", "function": {"name": "run_tool_plan"}}
+    assert seen[1] is None
+
+
 async def test_force_first_tool_choice_only_first_iteration(monkeypatch):
     """AGENT_FORCE_FIRST_TOOL_CHOICE=required:只给第一轮传 required,第二轮回 auto。"""
     monkeypatch.setenv("AGENT_FORCE_FIRST_TOOL_CHOICE", "required")

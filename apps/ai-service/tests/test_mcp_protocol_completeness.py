@@ -789,6 +789,12 @@ class TestToolAnnotations:
             "db_query",
             "git_operations",
             "schedule_task",
+            "browser_navigate",
+            "browser_screenshot",
+            "ask_user_question",
+            "present_files",
+            "generate_chart",
+            "generate_report",
         }
         for tool in tools:
             if tool["name"] in with_schema:
@@ -836,6 +842,9 @@ class TestToolAnnotations:
             "db_query",
             "git_operations",
             "schedule_task",
+            "browser_navigate",
+            "browser_screenshot",
+            "generate_chart",
         }
         # 注册了契约的工具必须是“结果恒带 ok/tool”的已知形状，异构代理工具不硬套。
         for tool in listed.tools:

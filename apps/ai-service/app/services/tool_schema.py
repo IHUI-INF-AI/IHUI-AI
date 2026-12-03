@@ -392,6 +392,12 @@ TOOL_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
         "db_query",
         "git_operations",
         "schedule_task",
+        "browser_navigate",
+        "browser_screenshot",
+        "ask_user_question",
+        "present_files",
+        "generate_chart",
+        "generate_report",
     )
 }
 

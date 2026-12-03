@@ -18,7 +18,7 @@
     "resident_tokens": 4957,
     "resident_strict": 4,
     "strict_scope_total": 127,
-    "output_schema_tools": 15,
+    "output_schema_tools": 21,
     "tool_examples": 9,
     "example_tokens_delta": 195
   },
@@ -33,7 +33,7 @@
     "显式 additionalProperties:true 尊重原意；返回深拷贝，幂等，不回写入参。"
   ],
   "evidence": [
-    "apps/ai-service/tests/test_tool_schema_close.py（14 用例）",
+    "apps/ai-service/tests/test_tool_schema_close.py（15 用例）",
     "apps/ai-service/tests/test_tool_argument_coercion.py（8 用例）",
     "工具面与 MCP 相关 11 文件 654 passed（串行 -n 0）",
     "glm-5.4 strict 探针：200 + read_file + offset=0/limit=null，2.6s"

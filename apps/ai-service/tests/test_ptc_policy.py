@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.ptc_policy import should_inject_plan_nudge
+from app.services.ptc_policy import should_force_plan, should_inject_plan_nudge
 
 
 def test_multi_step_read_request_triggers(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -49,4 +49,43 @@ def test_inject_method_adds_nudge_once(monkeypatch: pytest.MonkeyPatch) -> None:
     loop._inject_ptc_auto_nudge(messages)
     assert "PTC_AUTO_NUDGE" in messages[0]["content"]
     assert messages[0]["content"].count("PTC_AUTO_NUDGE") == 1
+
+
+def test_force_plan_requires_three_read_actions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
+    names = {"run_tool_plan", "read_file", "list_files", "file_search"}
+    assert should_force_plan("先列目录再读文件，然后汇总", names)
+    assert should_force_plan("查 A、查 B、查 C，最后对比", names)
+    # 两个动作只走提示档；带写操作的混合请求不许锁进只读计划器。
+    assert not should_force_plan("先列目录再读文件", names)
+    assert not should_force_plan("先查 A 再查 B 然后改 C", names)
+    monkeypatch.setenv("PTC_HARD_SWITCH", "off")
+    assert not should_force_plan("先列目录再读文件，然后汇总", names)
+
+
+def test_force_plan_tool_choice_is_function_pinned(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2
+
+    monkeypatch.delenv("PTC_HARD_SWITCH", raising=False)
+    loop = object.__new__(AgentLoopV2)
+    loop._current_iteration = 1
+    messages = [
+        {"role": "system", "content": "基础规则"},
+        {"role": "user", "content": "先列目录再读文件，然后汇总"},
+    ]
+    choice = loop._ptc_force_plan_tool_choice(
+        messages, [{"name": "run_tool_plan"}, {"name": "read_file"}]
+    )
+    assert choice == {"type": "function", "function": {"name": "run_tool_plan"}}
+    # 第二轮、无计划器、纯问答都不锁。
+    loop._current_iteration = 2
+    assert loop._ptc_force_plan_tool_choice(messages, [{"name": "run_tool_plan"}]) is None
+    loop._current_iteration = 1
+    assert loop._ptc_force_plan_tool_choice(messages, [{"name": "read_file"}]) is None
+    assert (
+        loop._ptc_force_plan_tool_choice(
+            [{"role": "user", "content": "帮我查一下北京天气"}], [{"name": "run_tool_plan"}]
+        )
+        is None
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

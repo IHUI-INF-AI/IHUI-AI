@@ -5089,7 +5089,10 @@ class AgentLoopV2:
                     content = msg.get("content")
                     user_text = content if isinstance(content, str) else str(content)
                     break
-            tool_names = {tool.name for tool in self._tools}
+            if isinstance(self._tools, dict):
+                tool_names = set(self._tools)
+            else:
+                tool_names = {tool.name for tool in self._tools}
             if not should_inject_plan_nudge(user_text, tool_names):
                 return
             marker = "PTC_AUTO_NUDGE"
@@ -5115,6 +5118,57 @@ class AgentLoopV2:
                 messages.insert(0, {"role": "system", "content": nudge})
         except Exception as e:  # noqa: BLE001
             logger.warning("ptc_auto_nudge 注入失败(降级跳过): %s", e)
+
+    @staticmethod
+    def _last_user_text(messages: list[dict[str, Any]]) -> str:
+        """取最后一条 user 文本；多模态 content 只拼 text 段。"""
+        for msg in reversed(messages):
+            if not isinstance(msg, dict) or msg.get("role") != "user":
+                continue
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                parts: list[str] = []
+                for item in content:
+                    if isinstance(item, dict) and item.get("type") == "text":
+                        parts.append(str(item.get("text") or ""))
+                return "\n".join(parts)
+            return str(content or "")
+        return ""
+
+    def _ptc_force_plan_tool_choice(
+        self,
+        messages: list[dict[str, Any]],
+        tools_schema: list[dict[str, Any]] | None,
+    ) -> dict[str, Any] | None:
+        """强多步只读请求：第一轮用 tool_choice 锁到 run_tool_plan。
+
+        只在第一轮、工具面含 run_tool_plan、且 ptc_policy 的强判据命中时返回；
+        任何异常降级为 None，退回原有 auto/required 行为，不阻断请求。
+        """
+        if self._current_iteration != 1 or not tools_schema:
+            return None
+        try:
+            from .ptc_policy import should_force_plan
+
+            tool_names: set[str] = set()
+            for tool in tools_schema:
+                if not isinstance(tool, dict):
+                    continue
+                fn = tool.get("function")
+                if isinstance(fn, dict):
+                    tool_names.add(str(fn.get("name") or ""))
+                else:
+                    tool_names.add(str(tool.get("name") or ""))
+            tool_names.discard("")
+            if not should_force_plan(self._last_user_text(messages), tool_names):
+                return None
+            logger.info("PTC 硬切换：第一轮 tool_choice 锁定 run_tool_plan")
+            return {"type": "function", "function": {"name": "run_tool_plan"}}
+        except Exception as e:  # noqa: BLE001 - 策略判断失败不阻断主循环
+            logger.warning("ptc_force_plan 判定失败(降级跳过): %s", e)
+            return None
 
     def _inject_sandbox_policy_context(self, messages: list[dict[str, Any]]) -> None:
         """入口:模型可见文件策略块(对齐 DSH `dsh-sandbox-policy`)。
@@ -5526,6 +5580,11 @@ class AgentLoopV2:
             ):
                 _call_params.setdefault("tool_choice", "required")
                 self._force_tool_choice_retry = False
+            # PTC 硬切换：强多步只读请求直接锁到 run_tool_plan；覆盖上面的
+            # required/auto，但仍只在第一轮生效，后续轮次回到模型自选。
+            _ptc_choice = self._ptc_force_plan_tool_choice(messages, tools_schema)
+            if _ptc_choice is not None:
+                _call_params["tool_choice"] = _ptc_choice
             if self._llm_accepts_var_kwargs:
                 _call_params["_finish_reason_sink"] = {}
             try:

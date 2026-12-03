@@ -28,7 +28,35 @@ _ACTION_WORDS = (
     "检索",
 )
 _CONNECTORS = ("先", "再", "然后", "接着", "同时", "并且", "顺便", "之后")
+_WRITE_WORDS = (
+    "写",
+    "改",
+    "创建",
+    "新建",
+    "删除",
+    "移除",
+    "发送",
+    "保存",
+    "生成",
+    "导出",
+    "提交",
+    "更新",
+    "下单",
+    "支付",
+    "审批",
+    "发布",
+    "上传",
+    "下载",
+)
 _OFF_VALUES = {"off", "0", "false", "disabled", "no"}
+
+
+def _enabled(env_name: str, default: str = "auto") -> bool:
+    return os.getenv(env_name, default).strip().lower() not in _OFF_VALUES
+
+
+def _action_hits(text: str) -> int:
+    return sum(text.count(word) for word in _ACTION_WORDS)
 
 
 def should_inject_plan_nudge(user_text: str, tool_names: set[str] | frozenset[str]) -> bool:
@@ -37,16 +65,37 @@ def should_inject_plan_nudge(user_text: str, tool_names: set[str] | frozenset[st
     保守条件：必须同时满足“有 run_tool_plan”“至少两个动作词出现”
     “至少一个顺承连接词”。单动作、纯问答、写操作都不会命中。
     """
-    mode = os.getenv("PTC_AUTO_NUDGE", "auto").strip().lower()
-    if mode in _OFF_VALUES:
+    if not _enabled("PTC_AUTO_NUDGE"):
         return False
     if "run_tool_plan" not in tool_names:
         return False
     text = str(user_text or "").strip()
     if len(text) < 6:
         return False
-    action_hits = sum(text.count(word) for word in _ACTION_WORDS)
-    if action_hits < 2:
+    if _action_hits(text) < 2:
         return False
     return any(connector in text for connector in _CONNECTORS)
+
+
+def should_force_plan(user_text: str, tool_names: set[str] | frozenset[str]) -> bool:
+    """强多步只读请求 → 第一轮用 tool_choice 强制走 run_tool_plan。
+
+    比提示档更保守：至少三个动作词，且要么有顺承连接词，要么有显式枚举；
+    只要句子里出现写操作词就退回提示档，避免把“查完再改”锁死在只读计划器里。
+    """
+    if not _enabled("PTC_HARD_SWITCH"):
+        return False
+    if "run_tool_plan" not in tool_names:
+        return False
+    text = str(user_text or "").strip()
+    if len(text) < 8:
+        return False
+    if any(word in text for word in _WRITE_WORDS):
+        return False
+    if _action_hits(text) < 3:
+        return False
+    if any(connector in text for connector in _CONNECTORS):
+        return True
+    enum_hits = sum(text.count(mark) for mark in ("1.", "2.", "3.", "①", "②", "③", "、"))
+    return enum_hits >= 2
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
