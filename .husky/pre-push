@@ -5,6 +5,15 @@ command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository i
 # 缓冲 git 传入的推送 ref 列表(stdin),再回喂给 git-lfs —— lfs 会消费 stdin,
 # 必须先缓冲,否则后续无法据此计算「本次推送的改动文件范围」(2026-09-03 push-scope 修复)
 PUSH_REFS="$(cat)"
+# 本次是否“推 GitHub main”:正常 push 看 ref 清单;dry-run 可能不喂 ref 清单,
+# 此时若当前分支就是 main 且远端是 GitHub,也按 main 推送走快进前置
+# (否则 dry-run 会跳过检查,直接落进 5 分钟门 —— 2026-12-03 实测)。
+IS_MAIN_PUSH=0
+if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main"){found=1} END{exit found?0:1}'; then
+  IS_MAIN_PUSH=1
+elif [ -z "$PUSH_REFS" ] && [ "$(git symbolic-ref --short HEAD 2>/dev/null || true)" = "main" ]; then
+  case "${2:-}" in *github.com*) IS_MAIN_PUSH=1 ;; esac
+fi
 # ─── 2026-12-03 推送串行化 + 快进前置(根治“5 分钟门跑完才被 non-FF 拒绝”)───
 # 背景:多 agent 并发 push 时,每个 push 都要跑完整 push 门(约 5 分钟),远端在这段时间
 # 持续前移;等门跑完再推,必然 non-FF,现场被误读成“TLS/网络问题”。
@@ -16,7 +25,7 @@ PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
 if [ -n "${IHUI_GIT_LOCK_UNIT:-}" ]; then
   : # 父进程已持写锁(safe-commit/post-commit 派生),同 unit 不重复抢
 elif command -v node >/dev/null 2>&1 && [ -f scripts/git-lock.mjs ]; then
-  if node scripts/git-lock.mjs acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 >/dev/null 2>&1; then
+  if node scripts/git-lock.mjs acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 --stale 120000 >/dev/null 2>&1; then
     PUSH_LOCK_HELD=1
     trap 'if [ "$PUSH_LOCK_HELD" = "1" ]; then node scripts/git-lock.mjs release --unit "$PUSH_LOCK_UNIT" >/dev/null 2>&1 || true; fi' EXIT
   else
@@ -26,7 +35,7 @@ elif command -v node >/dev/null 2>&1 && [ -f scripts/git-lock.mjs ]; then
 fi
 
 # 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
-if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main"){found=1} END{exit found?0:1}'; then
+if [ "$IS_MAIN_PUSH" -eq 1 ]; then
   case "${2:-}" in
     *github.com*)
       if ! FETCH_OUT=$(git fetch --no-tags origin main 2>&1); then
@@ -655,7 +664,7 @@ tail -3 .ihui-agent/state/hook-logs/pre-push-i18n.log >&2 || true
 # 上面的入口检查只能拦住“开始推时已经落后”;5 分钟门跑完这段时间远端仍可能前移。
 # 这里在真正放行前再 fetch 一次并做 ancestor 判定:仍落后/分叉就立刻拒绝,
 # 把 non-FF 挡在 git push 之前,而不是让服务端拒绝后再误诊成 TLS/网络。
-if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main"){found=1} END{exit found?0:1}'; then
+if [ "$IS_MAIN_PUSH" -eq 1 ]; then
   case "${2:-}" in
     *github.com*)
       if ! FINAL_FETCH_OUT=$(git fetch --no-tags origin main 2>&1); then
