@@ -1156,5 +1156,58 @@ describe('agent-control ui category — /api/agent-control/*', () => {
       'desktop-page-uuid',
     )
   })
+
+  it('㉘ 旧版桌面壳(只报 15 个动作)不能被投递 handoff/resume,但仍能接基础动作', async () => {
+    // 2026-12-03:交收权三动作是这一族后来才加的。旧壳只申报 15 个动作,
+    // 若只判"这一族非空",handoff 会被投过去,端侧回 UNSUPPORTED_ACTION ——
+    // AI 交权交不出去还以为是自己写错了。逐动作匹配后应直接跳过它。
+    const legacyActions = [
+      'state',
+      'navigate',
+      'click',
+      'type',
+      'extract_dom',
+      'scroll',
+      'wait_for_element',
+      'screenshot',
+      'new_tab',
+      'switch_tab',
+      'close_tab',
+      'back',
+      'forward',
+      'reload',
+      'home',
+    ]
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'legacy-shell', desktopBrowserActions: legacyActions },
+      USER_A,
+    )
+
+    // 基础动作照常投递 —— 升级前的端不该被整族停用。
+    expect(
+      __test__.findEndpointByCategory('desktop_browser', USER_A, undefined, 'click')
+        ?.capability.instanceId,
+    ).toBe('legacy-shell')
+    // 交收权三动作找不到落点(调用方据此回 UNSUPPORTED_ACTION + "请升级桌面端")。
+    for (const action of ['handoff', 'resume', 'control']) {
+      expect(
+        __test__.findEndpointByCategory('desktop_browser', USER_A, undefined, action),
+      ).toBeNull()
+    }
+
+    // 新壳上线(18 动作)后 handoff 立刻有落点。
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'new-shell-18',
+        desktopBrowserActions: [...legacyActions, 'control', 'handoff', 'resume'],
+      },
+      USER_A,
+    )
+    expect(
+      __test__.findEndpointByCategory('desktop_browser', USER_A, undefined, 'handoff')
+        ?.capability.instanceId,
+    ).toBe('new-shell-18')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
