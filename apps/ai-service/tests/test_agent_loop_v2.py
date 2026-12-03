@@ -477,11 +477,19 @@ def test_build_tools_schema():
                 "type": "object",
                 "properties": {"city": {"type": "string"}},
                 "required": ["city"],
+                "additionalProperties": False,
             },
+            "strict": True,
         },
     }
-    assert schema[1]["function"]["name"] == "search"
-    assert schema[1]["function"]["parameters"]["properties"]["q"]["type"] == "string"
+    search_params = schema[1]["function"]["parameters"]
+    assert search_params["properties"]["q"]["anyOf"] == [
+        {"type": "string"},
+        {"type": "null"},
+    ]
+    assert search_params["required"] == ["q"]
+    assert search_params["additionalProperties"] is False
+    assert schema[1]["function"]["strict"] is True
     assert schema[2] == {
         "type": "function",
         "function": {
