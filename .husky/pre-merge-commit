@@ -1,0 +1,13 @@
+#!/bin/sh
+# ─── 合并提交闸(2026-12-04 立)────────────────────────────────────────────
+# 自动合并成功、创建 merge 提交之前跑:把索引树 + 两个 parent 造一枚临时提交,
+# 交给 check-stale-baseline-sentinel 判"是否把成批文件整份退回旧版",红了当场拒。
+# 冲突未解决时 git 不会走到这里(那一步归 pre-commit 那 486 道门管)。
+#
+# GIT_INDEX_FILE 处理与 pre-commit 同源:父 git 持 index.lock 期间不要把钩子
+# 落到共享真实索引上;指针空/陈旧则清掉,语义与 scripts/lib/hook-git-env.js 一致。
+if [ -z "$GIT_INDEX_FILE" ] || [ ! -f "$GIT_INDEX_FILE" ]; then
+  unset GIT_INDEX_FILE
+fi
+
+node scripts/lib/pre-merge-commit-hook.mjs || exit 1

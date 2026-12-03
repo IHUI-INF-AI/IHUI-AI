@@ -39,6 +39,10 @@ const REQUIRED_HOOKS = [
   'pre-commit',
   'commit-msg',
   'pre-push',
+  // 2026-12-04 补:手工 merge 绕开 git-sync-converge 的 assertNoSilentRevert,
+  // 58 个 web 文件整份退回旧版的 007692cae 就是这一步漏的。pre-merge-commit 是 git
+  // 唯一在"自动合并成功、创建 merge 提交之前"给钩子的位置。
+  'pre-merge-commit',
   'post-commit',
   'post-merge',
   'post-checkout',

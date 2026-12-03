@@ -19,6 +19,14 @@ if [ -z "$GIT_INDEX_FILE" ] || [ ! -f "$GIT_INDEX_FILE" ]; then
   unset GIT_INDEX_FILE
 fi
 
+# ─── 合并面闸(2026-12-04):冲突解决后的 merge 提交也走同一把尺 ───────────
+# pre-merge-commit 只覆盖"自动合并成功"那一型;冲突解决后 git 走的是普通 commit,
+# 这里补上,两条路都判"合并结果是否把成批文件整份退回旧版"。
+# 判据与 007692cae 事故同源(58 个 web 文件整份退回 be66914352)。
+if [ -f .git/MERGE_HEAD ]; then
+  node scripts/lib/pre-merge-commit-hook.mjs || exit 1
+fi
+
 # --- sh-layer machine-readable evidence (2026-11-04) -------------------------
 # Any exit 1 in this layer happens BEFORE node starts => there is no vbs round
 # marker and no pre-commit-rounds.jsonl row; the only trace would be git's
