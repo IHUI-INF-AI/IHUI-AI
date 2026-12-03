@@ -12,6 +12,7 @@ import Link from 'next/link'
 
 import { fetchApi } from '@/lib/api'
 import { Button, CloseButton, Input, Label } from '@ihui/ui-react'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -191,37 +192,54 @@ export default function WorkspacePage() {
           {t('loading')}
         </div>
       ) : error && !errorDismissed ? (
-        <div
-          role="alert"
-          className="my-auto flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-body font-medium text-destructive">{t('loadErrorTitle')}</p>
-            <p className="text-label text-destructive/80">{t('loadErrorDesc')}</p>
+        <div className="my-auto space-y-2">
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-body font-medium text-destructive">{t('loadErrorTitle')}</p>
+              <p className="text-label text-destructive/80">{t('loadErrorDesc')}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  // 后端原始 message 仅写入 console 供调试,不出现在 UI
+                  if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+                    console.error('[workspace] load projects failed:', error)
+                  }
+                  void refetch()
+                }}
+                className="gap-1 px-2 text-label text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t('retry')}
+              </Button>
+              <CloseButton
+                aria-label={t('dismiss')}
+                onClick={() => setErrorDismissed(true)}
+                className="text-destructive/70 hover:bg-destructive/10 hover:text-destructive"
+              />
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                // 后端原始 message 仅写入 console 供调试,不出现在 UI
-                if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
-                  console.error('[workspace] load projects failed:', error)
-                }
-                void refetch()
-              }}
-              className="gap-1 px-2 text-label text-destructive hover:bg-destructive/10 hover:text-destructive"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {t('retry')}
-            </Button>
-            <CloseButton
-              aria-label={t('dismiss')}
-              onClick={() => setErrorDismissed(true)}
-              className="text-destructive/70 hover:bg-destructive/10 hover:text-destructive"
-            />
-          </div>
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'list',
+              errorCode: 'workspace.load_failed',
+              errorText: (error as Error).message,
+            }}
+            actions={[
+              {
+                id: 'reload',
+                label: t('retry'),
+                confirm: false,
+                run: () => void refetch(),
+              },
+            ]}
+          />
         </div>
       ) : data && data.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
