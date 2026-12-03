@@ -5,25 +5,47 @@ command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository i
 # 缓冲 git 传入的推送 ref 列表(stdin),再回喂给 git-lfs —— lfs 会消费 stdin,
 # 必须先缓冲,否则后续无法据此计算「本次推送的改动文件范围」(2026-09-03 push-scope 修复)
 PUSH_REFS="$(cat)"
+# ─── 2026-12-03 推送串行化 + 快进前置(根治“5 分钟门跑完才被 non-FF 拒绝”)───
+# 背景:多 agent 并发 push 时,每个 push 都要跑完整 push 门(约 5 分钟),远端在这段时间
+# 持续前移;等门跑完再推,必然 non-FF,现场被误读成“TLS/网络问题”。
+# 这里先拿仓库写锁(与 commit/gc 同一把),串行化本机推送;再对 GitHub main 做一次
+# fetch + ancestor 判定:本地落后/分叉就立刻给出 converge 指令,不浪费 5 分钟门。
+# 只有普通 git push 会走到这里;--no-verify 是应急通道,绕开本 hook(不应作为常规路径)。
+PUSH_LOCK_HELD=0
+PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
+if [ -n "${IHUI_GIT_LOCK_UNIT:-}" ]; then
+  : # 父进程已持写锁(safe-commit/post-commit 派生),同 unit 不重复抢
+elif command -v node >/dev/null 2>&1 && [ -f scripts/git-lock.mjs ]; then
+  if node scripts/git-lock.mjs acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 >/dev/null 2>&1; then
+    PUSH_LOCK_HELD=1
+    trap 'if [ "$PUSH_LOCK_HELD" = "1" ]; then node scripts/git-lock.mjs release --unit "$PUSH_LOCK_UNIT" >/dev/null 2>&1 || true; fi' EXIT
+  else
+    printf '%s\n' "❌ 推送串行锁获取失败:另一个写操作持锁超过 10 分钟。先查 node scripts/git-lock.mjs status,不要并发再推。" >&2
+    exit 1
+  fi
+fi
+
+# 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
+if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main"){found=1} END{exit found?0:1}'; then
+  case "${2:-}" in
+    *github.com*)
+      if ! FETCH_OUT=$(git fetch --no-tags origin main 2>&1); then
+        printf '%s\n' "❌ 推送前置失败:GitHub 出网不可达(代理 127.0.0.1:7897 未通/连接被重置)。本轮不跑 5 分钟推送门,先修出网。" >&2
+        printf '%s\n' "$FETCH_OUT" | tail -n 3 >&2
+        exit 1
+      fi
+      if ! git merge-base --is-ancestor origin/main HEAD; then
+        printf '%s\n' "❌ 本地 main 落后或已分叉:先跑 node scripts/git-sync-converge.mjs 收敛,再推送;禁止在 stale HEAD 上跑 5 分钟门。" >&2
+        exit 1
+      fi
+      ;;
+  esac
+fi
+
 if [ -z "$PUSH_REFS" ]; then
   git lfs pre-push "$@" </dev/null
 else
   printf '%s\n' "$PUSH_REFS" | git lfs pre-push "$@"
-fi
-
-# ─── 单例推送锁(2026-12-03):多个 Agent 同时 push 时排队,不再并发抢远端/占满进程 ───
-# 复用 scripts/git-lock.mjs 的全局 git 写锁;锁单元按 hook 进程唯一,EXIT/INT/TERM 自动释放。
-# 临时测试仓没有该脚本时直接跳过,不改变既有测试夹具行为。
-_PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
-_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-if [ -f "$_ROOT/scripts/git-lock.mjs" ] && command -v node >/dev/null 2>&1; then
-  if node "$_ROOT/scripts/git-lock.mjs" acquire --unit "$_PUSH_LOCK_UNIT" --timeout 300000 >/dev/null; then
-    trap 'node "$_ROOT/scripts/git-lock.mjs" release --unit "$_PUSH_LOCK_UNIT" >/dev/null 2>&1 || true' EXIT INT TERM
-  else
-    printf '%s\n' "❌ 推送锁等待超时(300s):另一个会话正在提交/推送,本次 push 未开始。" >&2
-    printf '%s\n' "   查看持锁:node scripts/git-lock.mjs status" >&2
-    exit 1
-  fi
 fi
 
 # ─── 2026-11-22 根治:拒绝推送任何"历史备份"引用命名空间 ─────────────────
@@ -628,3 +650,24 @@ fi
 # 收③:i18n 死 key 审计(非阻塞 —— 原语义 || true,这里 wait 掉但忽略状态)
 wait "$_i18n_job" 2>/dev/null || true
 tail -3 .ihui-agent/state/hook-logs/pre-push-i18n.log >&2 || true
+
+# ─── 2026-12-03 收尾复量:门跑完后再问一次远端 ─────────────────────────────
+# 上面的入口检查只能拦住“开始推时已经落后”;5 分钟门跑完这段时间远端仍可能前移。
+# 这里在真正放行前再 fetch 一次并做 ancestor 判定:仍落后/分叉就立刻拒绝,
+# 把 non-FF 挡在 git push 之前,而不是让服务端拒绝后再误诊成 TLS/网络。
+if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main"){found=1} END{exit found?0:1}'; then
+  case "${2:-}" in
+    *github.com*)
+      if ! FINAL_FETCH_OUT=$(git fetch --no-tags origin main 2>&1); then
+        printf '%s\n' "❌ 推送放行前复核失败:GitHub 出网不可达(代理 127.0.0.1:7897 未通/连接被重置),不推。" >&2
+        printf '%s\n' "$FINAL_FETCH_OUT" | tail -n 3 >&2
+        exit 1
+      fi
+      if ! git merge-base --is-ancestor origin/main HEAD; then
+        printf '%s\n' "❌ 推送放行前复核:门跑完的这段时间远端已前移,本地 main 落后/分叉。转 node scripts/git-sync-converge.mjs 收敛后再推。" >&2
+        exit 1
+      fi
+      ;;
+  esac
+fi
+
