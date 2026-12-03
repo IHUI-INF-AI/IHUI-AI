@@ -1,1 +1,0 @@
-module.exports=[660959,a=>{"use strict";a.s(["default",0,function({children:a}){return a},"metadata",0,{title:"AI 总管 · 移动端",description:"在手机上直接给总管派活、看任务和交付物"},"viewport",0,{width:"device-width",initialScale:1,maximumScale:1,viewportFit:"cover"}])},502100,function(a){a.n(a.i(660959))}];

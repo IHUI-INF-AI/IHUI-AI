@@ -1,1 +1,0 @@
-module.exports=[558961,a=>{"use strict";var b=a.i(617804);a.s(["default",0,function({children:a}){return(0,b.jsx)(b.Fragment,{children:a})},"metadata",0,{title:{absolute:"生产监控大屏 — IHUI AI"}}])},118063,function(a){a.n(a.i(558961))}];

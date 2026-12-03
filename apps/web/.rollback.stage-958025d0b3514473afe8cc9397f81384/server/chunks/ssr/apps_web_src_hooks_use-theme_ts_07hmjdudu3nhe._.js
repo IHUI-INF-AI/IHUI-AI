@@ -1,1 +1,0 @@
-module.exports=[22025,a=>{"use strict";var b=a.i(79182),c=a.i(803675);a.s(["f",0,function(){let{theme:a,setTheme:d,resolvedTheme:e}=(0,c.i)(),f=b.useCallback(()=>{d("dark"===e?"light":"dark")},[e,d]);return{theme:a,setTheme:d,toggleTheme:f,resolvedTheme:e}}])}];

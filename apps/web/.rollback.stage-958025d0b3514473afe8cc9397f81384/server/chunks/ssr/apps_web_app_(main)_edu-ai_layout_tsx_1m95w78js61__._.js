@@ -1,1 +1,0 @@
-module.exports=[924697,a=>{"use strict";var b=a.i(617804);a.s(["default",0,function({children:a}){return(0,b.jsx)("div",{className:"mx-auto w-full max-w-6xl space-y-4 px-4 py-4",children:a})}])},556771,function(a){a.n(a.i(924697))}];

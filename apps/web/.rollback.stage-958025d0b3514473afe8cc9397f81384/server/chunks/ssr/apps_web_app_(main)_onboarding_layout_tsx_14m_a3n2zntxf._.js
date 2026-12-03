@@ -1,1 +1,0 @@
-module.exports=[607062,a=>{"use strict";var b=a.i(617804);a.s(["default",0,function({children:a}){return(0,b.jsx)(b.Fragment,{children:a})},"metadata",0,{title:{absolute:"新用户接入引导 | IHUI AI"},description:"IHUI AI 新用户五步接入引导:配置模型 → 首次对话 → Agent 执行 → 时间线回放 → 成本与价表,零配置跑通全平台 AI 能力。",alternates:{canonical:"/onboarding"}}])},335933,function(a){a.n(a.i(607062))}];

@@ -1,1 +1,0 @@
-module.exports=[887686,a=>{"use strict";a.i(505031),a.S([675348,"getAllWindows,P,getCurrentWindow,L"])}];

@@ -1,1 +1,0 @@
-module.exports=[852605,a=>{"use strict";var b=a.i(765099),c=a.i(270953),d=a.i(292742),e=a.i(963208);a.s(["default",0,function(){let a,f=(0,c.useParams)(),g=Array.isArray(f.id)?f.id[0]:f.id,h="string"==typeof g&&g.length>0?g:void 0;return h&&(a=(0,d.f)(h)),(0,b.jsx)(e.default,{deepLinkName:a})}])}];

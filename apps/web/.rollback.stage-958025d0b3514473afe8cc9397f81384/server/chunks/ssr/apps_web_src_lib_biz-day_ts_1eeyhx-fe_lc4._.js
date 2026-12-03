@@ -1,1 +1,0 @@
-module.exports=[849272,a=>{"use strict";function b(a){return new Date(a.getTime()+288e5).toISOString().slice(0,10)}a.s(["c",0,b,"B",0,function(a){return b(new Date(Date.now()-864e5*a))},"V",0,function(a){let[,b,c]=a.split("-");return`${Number(b)}/${Number(c)}`},"J",0,()=>b(new Date)])}];

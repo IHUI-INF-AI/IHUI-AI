@@ -1,1 +1,0 @@
-module.exports=[941324,a=>{"use strict";a.S([964027,"BrandIcon,f",0,251157,"inferVendor,o,resolveModelVendor,U"])}];

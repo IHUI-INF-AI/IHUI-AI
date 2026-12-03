@@ -1,1 +1,0 @@
-module.exports=[236425,a=>{"use strict";var b=a.i(765099),c=a.i(707832);a.s(["f",0,function({code:a,fallback:d=null,children:e}){var f;return(f=(0,c.f)(a=>a.user?.permissions),void 0===f||0!==f.length&&(f.includes("*:*:*")||f.includes("*")||(Array.isArray(a)?a:[a]).some(a=>f.includes(a))))?(0,b.jsx)(b.Fragment,{children:e}):(0,b.jsx)(b.Fragment,{children:d})}])}];

@@ -1,1 +1,0 @@
-module.exports=[198251,a=>{"use strict";let b=(0,a.i(604555).f)("table",[["path",{d:"M12 3v18",key:"108xh3"}],["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",key:"afitv7"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M3 15h18",key:"5xshup"}]]);a.s(["f",0,b])},985353,a=>{"use strict";var b=a.i(198251);a.s(["f",()=>b.f])}];

@@ -1,1 +1,0 @@
-module.exports=[667917,a=>{"use strict";var b=a.i(617804);a.s(["default",0,function({children:a}){return(0,b.jsx)(b.Fragment,{children:a})},"metadata",0,{title:{absolute:"模型定价看板 | IHUI AI"},description:"IHUI AI 模型定价看板:单一价目源全量快照,覆盖主流厂商模型级牌价/厂商级兜底/运行时覆盖注入与覆盖率统计,USD per 1M tokens。",alternates:{canonical:"/admin/model-pricing"}}])},877703,function(a){a.n(a.i(667917))}];

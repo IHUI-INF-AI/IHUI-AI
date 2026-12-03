@@ -1,1 +1,0 @@
-module.exports=[769296,a=>{"use strict";let b=(0,a.i(604555).f)("chart-no-axes-column-increasing",[["path",{d:"M5 21v-6",key:"1hz6c0"}],["path",{d:"M12 21V9",key:"uvy0l4"}],["path",{d:"M19 21V3",key:"11j9sm"}]]);a.s(["f",0,b])},267568,a=>{"use strict";var b=a.i(769296);a.s(["f",()=>b.f])}];

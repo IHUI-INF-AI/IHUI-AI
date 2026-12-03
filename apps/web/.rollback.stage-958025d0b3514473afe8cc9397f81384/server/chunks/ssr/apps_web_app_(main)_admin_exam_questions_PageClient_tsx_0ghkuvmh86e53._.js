@@ -1,1 +1,0 @@
-module.exports=[404469,a=>{"use strict";var b=a.i(79182),c=a.i(270953);a.s(["default",0,function(){let a=(0,c.useRouter)(),d=(0,c.useSearchParams)();return(0,b.useEffect)(()=>{let b=new URLSearchParams;d.forEach((a,c)=>{b.append(c,a)});let c=b.toString();a.replace(`/admin/edu/exam/questions${c?`?${c}`:""}`)},[a,d]),null}])}];

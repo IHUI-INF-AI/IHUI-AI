@@ -1,1 +1,0 @@
-module.exports=[389424,a=>{a.v(a=>Promise.resolve().then(()=>a(706823)))}];

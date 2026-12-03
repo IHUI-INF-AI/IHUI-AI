@@ -1,1 +1,0 @@
-module.exports=[58423,a=>{"use strict";var b=a.i(315197),c=a.i(917206),d=a.i(944103),e=a.i(668110),f=a.i(881380),g=(0,b.f)({chartName:"BarChart",GraphicalChild:c.f,defaultTooltipEventType:"axis",validateTooltipEventTypes:["axis","item"],axisComponents:[{axisType:"xAxis",AxisComp:d.f},{axisType:"yAxis",AxisComp:e.f}],formatAxisMap:f.t});a.s(["f",0,g])}];

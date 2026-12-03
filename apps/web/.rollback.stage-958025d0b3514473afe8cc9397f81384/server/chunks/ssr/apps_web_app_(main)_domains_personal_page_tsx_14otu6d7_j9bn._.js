@@ -1,1 +1,0 @@
-module.exports=[146696,a=>{"use strict";var b=a.i(765099),c=a.i(636058),d=a.i(610795),e=a.i(533969);a.s(["default",0,function(){let a=(0,e.f)("personalHub");return(0,b.jsx)(c.f,{title:a("title"),description:a("subtitle"),sections:[{items:d.l}]})}])}];

@@ -1,1 +1,0 @@
-module.exports=[890762,a=>{"use strict";a.s(["default",0,function({children:a}){return a},"metadata",0,{title:"AI 页面",robots:{index:!1,follow:!1}}])},766169,function(a){a.n(a.i(890762))}];
