@@ -2520,6 +2520,12 @@ Site operators can now manage announcements and carousels from the chat itself i
 - **Advertising is intent-gated**: the keyword table lives in one place (`@ihui/shared/chat/ops-content-intent.ts`); web merges `opsContentToolsFor(text)` into `agentTools` on both send paths. Plain chat stays tool-free (typewriter streaming preserved); RN/desktop do not advertise these names, so the model never sees them there. Display names are registered in `tool-display.ts` + five languages (`taskStatus.toolAnnounce*` / `toolCarousel*`).
 - **Pinned by tests**: `apps/ai-service/tests/test_ops_content_tools.py` (registration idempotency, schema shape, danger tiers, delegate-set ↔ module-set equality, admin matrix coverage, fail-closed local handler) and `packages/shared/src/chat/__tests__/ops-content-intent.test.ts` (intent/tool-name agreement, read-vs-write gating, no delete verbs — deletion stays in the admin console).
 ### 研发流水线（Forge，added 2026-12-03 — 对标 Qoder QBot + Forge）
+### 全站空态/错误态 AI 接力（added 2026-12-03 — O37/O38）
+
+- **匿名诊断端点** `POST /api/ai-assist/diagnose`（公开、限流 6 次/分）：输入错误码、渠道与错误原文，返回原因与下一步；LLM 不可达时回落规则表，`source` 标明来源。
+- **统一组件** `apps/web/src/components/ai/ai-assist.tsx`：`AiAssistButton`（交给 AI / 已交草稿两态）、`AiDiagnosisCard`（匿名/加载/失败/就绪四态）、`AiAssistResumer`（登录成功后自动续接待办上下文）。
+- **接入面**：登录回调失败页、支付失败页、搜索空态/错误态、订单空态/错误态、工作区上传失败。
+- **i18n**：`aiAssist.*` 键族 34 键 × 五语言（zh-CN/en/zh-TW/ja/ko）。
 - 能力：每个 Bot 独立工作区（快照/克隆/回滚）、常驻团队会话（邀请成员、点名/广播、收件箱、按轮次协作），以及六阶段研发流水线（计划→设计→实现→测试→审查→合并）。测试/审查未显式给出通过结论即按未通过处理并打回重做，超过轮次上限转阻塞；同时给出交付率、平均轮次、打回次数与阶段失败分布。
 - 使用：管理员登录 Web 后进入「研发流水线」页新建目标；也可直接调用 `POST /api/forge/runs` 创建、`POST /api/forge/runs/{id}/execute` 执行、`GET /api/forge/runs/{id}` 查询进度与阶段产出。团队与工作区分别走 `/api/agent-teams/*`、`/api/agent-workspaces/*`。
 - 所属端：Web（`apps/web/app/(main)/forge`）+ ai-service（`apps/ai-service/app/services/forge_pipeline.py`、`team_session.py`、`agent_workspace.py`）；桌面端与移动端复用同一 API 契约。
