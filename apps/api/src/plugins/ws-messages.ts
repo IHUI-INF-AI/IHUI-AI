@@ -9,6 +9,7 @@ import IORedis, { type Redis } from 'ioredis'
 import { wsAuth, WS_CLOSE, WsUserConnectionLimiter } from './ws-helpers.js'
 import { config } from '../config/index.js'
 import { getWsAutoRecoveryManager } from './ws-auto-recovery.js'
+import { withDeadline } from '../lib/async-deadline.js'
 
 /**
  * WebSocket IM 消息推送插件(多实例版本,使用 Redis Pub/Sub)。
@@ -49,7 +50,7 @@ const wsMessagesPlugin: FastifyPluginAsync = async (server) => {
         }
       }
     })
-    await subscriber.psubscribe('im:user:*')
+    await withDeadline(subscriber.psubscribe('im:user:*'), 8_000, 'ws-messages psubscribe')
     server.log.info('ws-messages pubsub subscriber ready (multi-instance mode)')
   } catch (e) {
     server.log.warn(
