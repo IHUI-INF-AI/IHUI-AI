@@ -7,8 +7,17 @@ export { AboutScreen } from './features/about/AboutScreen'
 export { MasterScreen } from './features/master/MasterScreen'
 export type {
   MasterChatMessage,
+  MasterSessionSummary,
   SharedMasterScreenProps,
 } from './features/master/MasterScreen'
+// 会话状态层与屏体同源导出:RN 走包根,小程序走 deep path(免把整棵 app 图拉进主包)。
+export { useMasterChat } from './features/master/use-master-chat'
+export type {
+  MasterChatStorage,
+  MasterRequest,
+  UseMasterChatOptions,
+  UseMasterChatResult,
+} from './features/master/use-master-chat'
 export { StatusScreen } from './features/status/StatusScreen'
 export type {
   StatusScreenProps,
