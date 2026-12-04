@@ -208,8 +208,7 @@ export function useMasterChat({
       cancelled = true
       aliveRef.current = false
     }
-    // storage/storageKey 在两端都是模块级常量,进依赖只会多跑一次
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // storage/storageKey 在两端都是模块级常量,无需进依赖
   }, [])
 
   const send = useCallback(

@@ -22,11 +22,8 @@ import { specPagePath } from '@/gen-ui/spec/links'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { cn } from '@/lib/utils'
 
-// output:'export' 要求动态路由提供 generateStaticParams;
-// 占位参数只为让导出成立,真实 specId 在运行时从 URL 读取。
-export function generateStaticParams() {
-  return [{ specId: '1' }]
-}
+// output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
+// 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
 
 const SOURCE_LABEL: Record<string, string> = {
   config: '已发布版本',

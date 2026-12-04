@@ -405,6 +405,11 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
     "ihui_relay/": "ihui_relay",
+    # 2026-12-04 立:号池对外模型名是 `ihui/<model>`(见 points_multiplier_rules
+    # 的 ihui/glm-5.3、ihui/minimax-m3 等真实计价档),不是 `ihui_relay/`。
+    # 缺这条则 _model_to_provider_code 全落到默认 'openai',号池欠费/封禁被记到
+    # openai 头上,额度熔断误伤官方通道,且埋点 provider 全错。
+    "ihui/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -2664,6 +2669,12 @@ class LLMGateway:
         if m.startswith("workbuddy/"):
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{model}"
+        if m.startswith("ihui/"):
+            # 号池对外模型名(2026-12-04 立):`ihui/<model>` 是网关 model_id 本身,
+            # 与 ihui_relay/ 的内网别名不同 —— 这里**保留**前缀原样交给 OpenAI 兼容
+            # 通道,key/api_base 同 ihui_relay 一份配置。
+            cfg = settings.get_provider_config("ihui_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给

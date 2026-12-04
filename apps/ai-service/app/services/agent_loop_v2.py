@@ -2982,6 +2982,9 @@ class AgentLoopV2:
         # 多动作目标完整性守卫(2026-12-04):按“工具名 + 参数指纹”记成功动作,
         # 同一工具同一参数重复调用不算两步;完成分支据此判断是否只做了一步。
         self._executed_tool_signatures: list[tuple[str, str]] = []
+        # 已尝试动作账本(2026-12-04 补):失败也算“这一步试过了”,补步判据用它
+        # 去重 —— 否则工具失败后每轮都再逼一次,把短问答拖成重试循环。
+        self._attempted_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
@@ -3403,6 +3406,7 @@ class AgentLoopV2:
         self._force_tool_choice_retry = False
         self._current_iteration = 0
         self._executed_tool_signatures = []
+        self._attempted_tool_signatures = []
         self._multi_action_nudges = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
@@ -3498,15 +3502,21 @@ class AgentLoopV2:
             "get_tool_schema",
         }
         for tr in tool_results:
-            if not self._tool_result_succeeded(tr):
-                continue
             name = str(tr.name or "").strip()
             if not name:
                 continue
+            succeeded = self._tool_result_succeeded(tr)
             if name not in meta:
-                self._executed_tool_signatures.append(
+                # 尝试账本无论成败都记(补步去重用);完成账本只记成功。
+                self._attempted_tool_signatures.append(
                     (name, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
                 )
+                if succeeded:
+                    self._executed_tool_signatures.append(
+                        (name, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
+                    )
+                continue
+            if not succeeded:
                 continue
             result = tr.result
             if not isinstance(result, dict):
@@ -3542,7 +3552,11 @@ class AgentLoopV2:
         # 动作身份用“工具名 + 参数指纹”:同一工具查北京再查上海算两步;
         # 同一工具同一参数重复调用仍只算一步。不能先按工具名去重,否则单工具
         # 多对象场景会被误判成漏步,逼模型把同一个调用再跑一遍。
-        actions = sorted(set(self._executed_tool_signatures))
+        # 失败过的动作同样算“试过了”:再逼一次只会把失败重放一遍(用户实测
+        # 失败工具被反复催重试,轮次白烧)。
+        actions = sorted(
+            set(self._executed_tool_signatures) | set(self._attempted_tool_signatures)
+        )
         return build_completion_nudge(goal, actions)
 
     def _maybe_evidence_gap_nudge(

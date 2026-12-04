@@ -105,6 +105,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
+    // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
+    // 与各端输入框统一的品牌色描边口径一致。
+    inputFocused: {
+      borderColor: tk.brand.cta,
+    },
     sendButton: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

@@ -1005,7 +1005,8 @@ class TestIndexRepository:
         idx._api_base_url = "http://localhost:8801"
         captured_chunks = []
 
-        async def fake_write(repo_id, chunks, token=None, internal_user_id=None):
+        async def fake_write(repo_id, chunks, token=None, internal_user_id=None, **kwargs):
+            # 2026-12: _write_to_api 增加 root= 关键字(相对路径口径),假实现要吃掉
             captured_chunks.extend(chunks)
             return {}
 

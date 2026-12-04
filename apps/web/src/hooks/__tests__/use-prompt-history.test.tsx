@@ -180,6 +180,14 @@ describe('域隔离:本hook 用的必须是本族域(绑调用点,不只测通�
     })
     await settle()
 
+    // 并行分片下 WebCrypto + IPC 的完成时机会晚于固定 settle 拍数(CI 实红过一次:
+    // 盘上仍是 null)。这里等"信封真的落盘"再断言,判据本身不放宽。
+    await vi.waitFor(
+      () => {
+        expect(window.localStorage.getItem(KEY_A)).not.toBeNull()
+      },
+      { timeout: 5000 },
+    )
     const raw = window.localStorage.getItem(KEY_A) as string
     expect(parseVaultEnvelope(raw)).not.toBeNull() // 确实是密文
     const opened = await vault.openVaultText('chat-draft', raw)

@@ -132,6 +132,7 @@ export function MasterScreen({
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const [draft, setDraft] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
 
   const submit = () => {
@@ -272,9 +273,11 @@ export function MasterScreen({
 
       <View style={styles.composer}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, inputFocused ? styles.inputFocused : null]}
           value={draft}
           onChangeText={setDraft}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
           placeholder={placeholder}
           placeholderTextColor={tk.text.tertiary}
           multiline

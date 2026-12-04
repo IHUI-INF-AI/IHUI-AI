@@ -23,16 +23,37 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.services.debugger import get_debug_manager
+from app.core.jwt_auth import require_request_user_id
+from app.services.debugger import DebugSessionForbidden, get_debug_manager
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/debug", tags=["debug"])
+# ==================== 面级开关(2026-10-29 P0 加固)====================
+# 调试面能起进程、读内存变量、跑任意表达式 —— 默认必须是关的,且关的时候
+# 连"这里有个调试面"都不确认(整面 404,不是 401/403)。只认显式真值,
+# 大小写与首尾空白不影响;其余取值一律视为关闭(失效方向恒为少开一次)。
+_DEBUG_TRUTHY: frozenset[str] = frozenset({"1", "true", "yes", "on"})
+
+
+def _debug_enabled() -> bool:
+    raw = os.environ.get("IHUI_DEBUG_ENABLED", "")
+    return raw.strip().lower() in _DEBUG_TRUTHY
+
+
+def _require_debug_face() -> None:
+    if not _debug_enabled():
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+router = APIRouter(
+    prefix="/debug", tags=["debug"], dependencies=[Depends(_require_debug_face)]
+)
 
 
 # ==================== 请求模型(camelCase 对齐前端)====================
@@ -109,11 +130,34 @@ def _handle_debug_error(session_id: str, e: Exception) -> None:
     raise _internal_error(e)
 
 
+def _verify_owner(manager: Any, session_id: str, user_id: str) -> None:
+    """会话归属闸:异主体 403、会话不存在 404,且**先于**任何 DAP 动作。
+
+    拿到 session_id 不等于拿到会话 —— session_id 会出现在日志/前端状态里,
+    不比对 owner 就等于"知道 id 即可接管别人正在跑的调试进程(可读变量、可求值)"。
+    """
+    try:
+        manager.verify_owner(session_id, user_id)
+    except DebugSessionForbidden:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": 403,
+                "message": f"无权访问该调试会话: {session_id}",
+                "data": None,
+            },
+        )
+    except RuntimeError as e:
+        _handle_debug_error(session_id, e)
+
+
 # ==================== 端点 ====================
 
 
 @router.post("/launch")
-async def launch(req: DebugLaunchRequest) -> dict[str, Any]:
+async def launch(
+    req: DebugLaunchRequest, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """POST /api/v1/debug/launch — 启动调试会话。"""
     manager = get_debug_manager()
     try:
@@ -124,6 +168,7 @@ async def launch(req: DebugLaunchRequest) -> dict[str, Any]:
             args=req.args,
             cwd=req.cwd,
             env=req.env,
+            owner_user_id=user_id,
         )
     except Exception as e:
         raise _internal_error(e)
@@ -131,7 +176,9 @@ async def launch(req: DebugLaunchRequest) -> dict[str, Any]:
 
 
 @router.post("/attach")
-async def attach(req: DebugAttachRequest) -> dict[str, Any]:
+async def attach(
+    req: DebugAttachRequest, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """POST /api/v1/debug/attach — 附加到已运行进程。"""
     manager = get_debug_manager()
     try:
@@ -139,6 +186,7 @@ async def attach(req: DebugAttachRequest) -> dict[str, Any]:
             language=req.language,
             port=req.port,
             host=req.host,
+            owner_user_id=user_id,
         )
     except Exception as e:
         raise _internal_error(e)
@@ -147,10 +195,11 @@ async def attach(req: DebugAttachRequest) -> dict[str, Any]:
 
 @router.post("/sessions/{session_id}/breakpoints")
 async def set_breakpoints(
-    session_id: str, req: DebugBreakpointsRequest
+    session_id: str, req: DebugBreakpointsRequest, user_id: str = Depends(require_request_user_id)
 ) -> dict[str, Any]:
     """POST /api/v1/debug/sessions/{id}/breakpoints — 设置断点。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         breakpoints = await manager.set_breakpoints(
             session_id=session_id,
@@ -164,9 +213,12 @@ async def set_breakpoints(
 
 
 @router.post("/sessions/{session_id}/continue")
-async def continue_execution(session_id: str) -> dict[str, Any]:
+async def continue_execution(
+    session_id: str, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """POST /api/v1/debug/sessions/{id}/continue — 继续执行。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         stopped = await manager.continue_execution(session_id)
     except Exception as e:
@@ -176,12 +228,15 @@ async def continue_execution(session_id: str) -> dict[str, Any]:
 
 
 @router.post("/sessions/{session_id}/step")
-async def step(session_id: str, req: DebugStepRequest) -> dict[str, Any]:
+async def step(
+    session_id: str, req: DebugStepRequest, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """POST /api/v1/debug/sessions/{id}/step — 单步执行。
 
     stepType=continue 时内部转发到 continue_execution(语义等价)。
     """
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         if req.stepType == "continue":
             stopped = await manager.continue_execution(session_id)
@@ -194,9 +249,12 @@ async def step(session_id: str, req: DebugStepRequest) -> dict[str, Any]:
 
 
 @router.get("/sessions/{session_id}/stack")
-async def get_stack_trace(session_id: str) -> dict[str, Any]:
+async def get_stack_trace(
+    session_id: str, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """GET /api/v1/debug/sessions/{id}/stack — 获取调用栈。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         stack_frames = await manager.get_stack_trace(session_id)
     except Exception as e:
@@ -209,9 +267,11 @@ async def get_stack_trace(session_id: str) -> dict[str, Any]:
 async def get_scopes(
     session_id: str,
     frameId: int = Query(..., description="栈帧 ID(必填,从 stackTrace 获取)"),
+    user_id: str = Depends(require_request_user_id),
 ) -> dict[str, Any]:
     """GET /api/v1/debug/sessions/{id}/scopes — 获取 frame 的 scope 分组(DAP scopes)。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         scopes = await manager.get_scopes(session_id=session_id, frame_id=frameId)
     except Exception as e:
@@ -221,9 +281,12 @@ async def get_scopes(
 
 
 @router.get("/sessions/{session_id}/threads")
-async def get_threads(session_id: str) -> dict[str, Any]:
+async def get_threads(
+    session_id: str, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """GET /api/v1/debug/sessions/{id}/threads — 获取线程列表(DAP threads)。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         threads = await manager.get_threads(session_id)
     except Exception as e:
@@ -240,12 +303,14 @@ async def get_variables(
     ),
     frameId: int | None = Query(None, description="栈帧 ID(兼容旧接口)"),
     scope: str = Query("local", description="变量作用域: local/globals/closure"),
+    user_id: str = Depends(require_request_user_id),
 ) -> dict[str, Any]:
     """GET /api/v1/debug/sessions/{id}/variables — 获取变量。
 
     DAP 语义:variablesReference 优先(直接透传 DAP variables 请求,支持子树懒加载);
     未传时回退到 frameId + scope(旧接口,scopes+variables 组合)。
     """
+    _verify_owner(get_debug_manager(), session_id, user_id)
     if variablesReference is None and frameId is None:
         raise HTTPException(
             status_code=422,
@@ -277,9 +342,12 @@ async def get_variables(
 
 
 @router.post("/sessions/{session_id}/eval")
-async def evaluate(session_id: str, req: DebugEvalRequest) -> dict[str, Any]:
+async def evaluate(
+    session_id: str, req: DebugEvalRequest, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """POST /api/v1/debug/sessions/{id}/eval — 表达式求值。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         result = await manager.evaluate(
             session_id=session_id,
@@ -297,9 +365,12 @@ async def evaluate(session_id: str, req: DebugEvalRequest) -> dict[str, Any]:
 
 
 @router.delete("/sessions/{session_id}")
-async def disconnect(session_id: str) -> dict[str, Any]:
+async def disconnect(
+    session_id: str, user_id: str = Depends(require_request_user_id)
+) -> dict[str, Any]:
     """DELETE /api/v1/debug/sessions/{id} — 断开会话。"""
     manager = get_debug_manager()
+    _verify_owner(manager, session_id, user_id)
     try:
         disconnected = await manager.disconnect(session_id)
     except Exception as e:
@@ -310,9 +381,13 @@ async def disconnect(session_id: str) -> dict[str, Any]:
 
 
 @router.get("/sessions")
-async def list_sessions() -> dict[str, Any]:
-    """GET /api/v1/debug/sessions — 列出所有会话。"""
+async def list_sessions(user_id: str = Depends(require_request_user_id)) -> dict[str, Any]:
+    """GET /api/v1/debug/sessions — 列出**调用者自己**的会话。
+
+    归属校验要成立,列表就必须先按主体收口:否则别人的 sessionId 直接从这里
+    枚举出来,前面那层 403 只是"多一步"。
+    """
     manager = get_debug_manager()
-    sessions = await manager.list_sessions()
+    sessions = await manager.list_sessions(user_id)
     return _ok({"sessions": sessions})
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
