@@ -3279,6 +3279,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "Plan blocked",
+      "planWriteRequiresApproval": "Plan write requires approval",
       "securityBlocked": "Blocked by security policy",
       "roleDenied": "Denied by role policy",
       "turnDenied": "Disabled for this turn",
@@ -4817,20 +4818,8 @@
       "title": "Image Generation",
       "tryThese": "Try these",
       "vertical": "Portrait 1024×1792",
-      "examples": [
-        "A cute cat",
-        "Sunset mountain landscape",
-        "Futuristic city",
-        "Abstract art"
-      ],
-      "styles": [
-        "Realistic",
-        "Anime",
-        "Oil Painting",
-        "Watercolor",
-        "3D",
-        "Pixel"
-      ]
+      "examples": ["A cute cat", "Sunset mountain landscape", "Futuristic city", "Abstract art"],
+      "styles": ["Realistic", "Anime", "Oil Painting", "Watercolor", "3D", "Pixel"]
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",

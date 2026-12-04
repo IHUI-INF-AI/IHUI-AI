@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { Plus, SendHorizontal } from 'lucide-react-native'
+import { Plus, Send } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -166,7 +166,7 @@ export function MasterScreen({
           value={draft}
           onChangeText={setDraft}
           placeholder={placeholder}
-          placeholderTextColor={tk.text.tertiary}
+          placeholderTextColor={tk.text.secondary}
           multiline
           editable={!sending}
           accessibilityLabel={placeholder}
@@ -180,7 +180,7 @@ export function MasterScreen({
           accessibilityRole="button"
           accessibilityLabel={sendLabel}
         >
-          <SendHorizontal size={16} color={tk.brand.ctaForeground} />
+          <Send size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
