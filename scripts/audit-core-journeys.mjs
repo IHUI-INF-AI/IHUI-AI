@@ -44,7 +44,7 @@ const JOURNEYS = [
   { key: 'plaza', path: '/plaza', name: '广场', auth: true },
   { key: 'agent-detail', path: `/agents/${AGENT_ID}`, name: '智能体详情', auth: true },
   { key: 'chat', path: '/chat', name: '聊天', auth: true },
-  { key: 'payment', path: '/learn', name: '支付入口', auth: true },
+  { key: 'payment', path: '/learn', name: '学习中心', auth: true },
   { key: 'orders', path: '/orders', name: '订单', auth: true },
   { key: 'profile', path: '/user/profile', name: '我的', auth: true },
   { key: 'settings', path: '/settings/appearance', name: '设置', auth: true },
@@ -319,7 +319,16 @@ async function main() {
     unexpectedMissing: [...new Set(records.flatMap((r) => r.unexpectedMissing))],
   }
   meta.summary = summary
-  writeFileSync(join(OUT, 'index.json'), JSON.stringify({ meta, records }, null, 2))
+  // 三端 index.json 统一结构:generatedAt / base / meta(不含 summary) / summary / records
+  const { summary: _summaryForIndex, ...indexMeta } = meta
+  writeFileSync(
+    join(OUT, 'index.json'),
+    JSON.stringify(
+      { generatedAt: meta.generatedAt, base: meta.base, meta: indexMeta, summary, records },
+      null,
+      2,
+    ),
+  )
   writeFileSync(join(OUT, 'index.html'), renderHtml(meta, records))
   console.info(JSON.stringify(summary, null, 2))
   if (!meta.login.loggedIn) {
