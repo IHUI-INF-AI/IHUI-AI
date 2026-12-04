@@ -54,8 +54,8 @@ describe('D35 metadata 九类摘要投影', () => {
     // 数组类:条数可判、正文不在
     expect(summary?.toolCalls).toEqual({ summary: true, count: 2, bytes: expect.any(Number) })
     expect(summary?.citations).toEqual({ summary: true, count: 1, bytes: expect.any(Number) })
-    // 对象类:没有条数就不编造 1
-    expect(summary?.usageDetail).toEqual({ summary: true, bytes: expect.any(Number) })
+    // 对象类:没有条数就不编造 1;小体积 usageDetail 例外内联(2026-12-04:计量徽章要在列表页直接可见)
+    expect(summary?.usageDetail).toEqual({ totalTokens: 12, promptTokens: 8 })
     expect(isChatMetadataKindSummary(summary?.fallback)).toBe(true)
     expect((summary?.fallback as { count?: number }).count).toBeUndefined()
   })

@@ -92,6 +92,7 @@ export const START_PLATFORM_ALIASES: readonly PlatformAlias[] = [
   { id: 'cnblogs', words: ['博客园'] },
   { id: 'segmentfault', words: ['SegmentFault'] },
   { id: 'oschina', words: ['开源中国'] },
+  { id: 'medium', words: ['medium'] },
   { id: 'xigua', words: ['西瓜视频'] },
   { id: 'haokan', words: ['好看视频'] },
 ]
