@@ -56,7 +56,7 @@ export const GLASS_BAR_SURFACE: ViewStyle = {
 }
 
 /**
- * 玻璃面的圆角裁剪层:只裁内部 BlurView / rimLight / 图标，阴影由外层 `GLASS_BAR_SURFACE` 投。
+ * 玻璃面的圆角裁剪层:只裁内部 BlurView / GlassBarLighting / 图标，阴影由外层 `GLASS_BAR_SURFACE` 投。
  * 两者必须成对使用:直接给面层加 `overflow: hidden` 会把投影关回盒子里(本缺陷的起点)。
  */
 export const GLASS_BAR_CLIP: ViewStyle = {
