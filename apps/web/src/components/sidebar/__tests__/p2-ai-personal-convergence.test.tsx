@@ -331,7 +331,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       developerGroup: 1,
     })
     expect(NAV_GROUPS).toHaveLength(11)
-    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(16)
+    // 〔2026-12-04〕/master 接入后顶层条目 +1,实跑 17
+    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(17)
     // 条目没被删,只是不再平铺:域清单顶层条目数 == 收敛前两分组顶层条目数
     // 〔2026-10-30〕AI 域 +1(收敛后新入口 `/account-pool`,见上方快照注记)
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照

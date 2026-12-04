@@ -833,7 +833,7 @@
         "react-native-wechat-lib$": ["src/rn-compat/native-wechat.ts"],
         "expo-secure-store$": ["src/rn-compat/native-secure.ts"],
       },
-      // END:knip-taro-entries
+// END:knip-taro-entries
       // 2026-11-01:`@ihui/ui-native` 在本端 src 里确实零条静态 import,但它不是未用依赖 ——
       // config/index.ts:580 的 `compile.include` 把 `packages/app/src` 整片编进小程序产物,
       // 而那些源码 import '@ihui/ui-native',模块解析要由**本端**的 package.json 承载
@@ -972,6 +972,10 @@
     },
     "packages/context-compaction": {
       "project": ["src/**/*.ts"],
+    },
+    "packages/ptc-runtime": {
+      // @ihui/tsconfig 由根 tsconfig.base.json 承担,包内 tsconfig 直接 extends 根,未再引用
+      "ignoreDependencies": ["@ihui/tsconfig"],
     },
     "packages/types": {
       "project": ["src/**/*.ts"],
