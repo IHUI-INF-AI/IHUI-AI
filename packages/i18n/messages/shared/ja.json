@@ -3156,6 +3156,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "プランは中断されました",
+      "planWriteRequiresApproval": "プラン書き込みには承認が必要です",
       "securityBlocked": "セキュリティポリシーでブロック",
       "roleDenied": "ロール権限で拒否",
       "turnDenied": "このターンは無効",
@@ -4694,20 +4695,8 @@
       "title": "画像生成",
       "tryThese": "これらを試す",
       "vertical": "縦 1024×1792",
-      "examples": [
-        "可愛い猫",
-        "夕日の山風景",
-        "未来都市",
-        "抽象芸術"
-      ],
-      "styles": [
-        "リアル",
-        "アニメ",
-        "油絵",
-        "水彩",
-        "3D",
-        "ピクセル"
-      ]
+      "examples": ["可愛い猫", "夕日の山風景", "未来都市", "抽象芸術"],
+      "styles": ["リアル", "アニメ", "油絵", "水彩", "3D", "ピクセル"]
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
