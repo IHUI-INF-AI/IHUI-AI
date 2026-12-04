@@ -2,9 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { StyleSheet } from 'react-native'
-import type { AppThemeTokens } from '../../theme/tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from "@ihui/design-tokens";
+import { StyleSheet } from "react-native";
+import type { AppThemeTokens } from "../../theme/tokens";
 
 /**
  * 「AI 总管」共享屏样式表(RN 端与小程序端同一份)。
@@ -17,10 +17,10 @@ export function createMasterStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacing["sm-loose"],
       paddingVertical: rnSpacing.md,
     },
     headerTitle: {
@@ -30,20 +30,23 @@ export function createMasterStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     headerAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: 4,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 6,
       borderRadius: rnRadius.md,
     },
-    headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    headerActionText: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
-    bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
-    bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
+    bubbleRowUser: { flexDirection: "row", justifyContent: "flex-end" },
+    bubbleRowAssistant: { flexDirection: "row", justifyContent: "flex-start" },
     bubble: {
-      maxWidth: '86%',
+      maxWidth: "86%",
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.lg,
@@ -54,13 +57,17 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    bubbleUserText: { fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    bubbleUserText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     bubbleAssistantText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    bubbleErrorText: { color: tk.text.secondary, fontStyle: 'italic' },
+    bubbleErrorText: { color: tk.text.secondary, fontStyle: "italic" },
     welcome: {
       margin: rnSpacing.md,
       padding: rnSpacing.md,
@@ -82,8 +89,8 @@ export function createMasterStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     composer: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
+      flexDirection: "row",
+      alignItems: "flex-end",
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
@@ -104,6 +111,9 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
+    },
+    inputFocused: {
+      borderColor: tk.brand.cta,
     },
     sendButton: {
       paddingHorizontal: rnSpacing.md,
@@ -128,6 +138,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-  })
+  });
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
