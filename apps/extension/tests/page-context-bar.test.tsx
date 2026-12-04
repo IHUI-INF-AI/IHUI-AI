@@ -10,6 +10,7 @@
  * ③ chrome:// 等非 http 页面不显示,不制造"AI 在看你不知道的页"。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
@@ -26,7 +27,7 @@ import { PageContextBar } from '../entrypoints/sidepanel/components/PageContextB
 
 let container: HTMLDivElement
 let root: Root
-let onPick: ReturnType<typeof vi.fn>
+let onPick: Mock<(prompt: string) => void>
 
 function stubActiveTab(tab: { title?: string; url?: string } | null) {
   ;(globalThis.chrome.tabs as unknown as { query: unknown }).query = vi.fn(async () =>
@@ -44,7 +45,7 @@ async function mount() {
 }
 
 beforeEach(() => {
-  onPick = vi.fn()
+  onPick = vi.fn<(prompt: string) => void>()
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -76,7 +77,7 @@ describe('PageContextBar', () => {
       btn?.click()
     })
     expect(onPick).toHaveBeenCalledTimes(1)
-    const prompt = onPick.mock.calls[0][0] as string
+    const prompt = onPick.mock.calls[0]?.[0] as string
     expect(prompt).toContain('https://aizhs.top/orders/12345')
     expect(prompt).not.toContain('SECRET')
   })
