@@ -424,11 +424,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "llm_responses_headers",
         "env": "LLM_RESPONSES_HEADERS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
-        "doc_ref": "app/core/llm_gateway.py:420",
-        "reason_if_off": "Responses 头装配默认关,显式开启后生效",
+        "doc_ref": "app/core/llm_gateway.py:544",
+        "reason_if_off": "已放量(2026-12-05 第六批):默认开,挂原图档能力闸;beta 头只在 LLM_CODEX_BETA_FEATURES 非空时产出,空环境零差异;设 false 即回滚",
     },
     {
         "key": "llm_responses_assembly",
