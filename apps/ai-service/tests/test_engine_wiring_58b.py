@@ -28,14 +28,14 @@ DEFAULT_ON_SWITCHES = [
     ("ENGINE_GIT_METADATA_ENABLED", ae._engine_git_metadata_enabled_from_env),
     ("ENGINE_THREAD_ORIGINATOR_ENABLED", ae._engine_thread_originator_enabled_from_env),
     ("ENGINE_INSTALLATION_ID_ENABLED", ae._engine_installation_id_enabled_from_env),
+    ("ENGINE_TURN_METADATA_ENABLED", ae._engine_turn_metadata_enabled_from_env),
+    ("ENGINE_MESSAGE_HISTORY_ENABLED", ae._engine_message_history_enabled_from_env),
+    ("ENGINE_FILE_WATCHER_ENABLED", ae._engine_file_watcher_enabled_from_env),
+    ("ENGINE_FEATURE_FLAGS_ENABLED", ae._engine_feature_flags_enabled_from_env),
 ]
 DEFAULT_OFF_SWITCHES = [
-    ("ENGINE_TURN_METADATA_ENABLED", ae._engine_turn_metadata_enabled_from_env),
-    ("ENGINE_FEATURE_FLAGS_ENABLED", ae._engine_feature_flags_enabled_from_env),
-    ("ENGINE_MESSAGE_HISTORY_ENABLED", ae._engine_message_history_enabled_from_env),
     ("ENGINE_ROLLOUT_ARCHIVE_ENABLED", ae._engine_rollout_archive_enabled_from_env),
     ("ENGINE_ROLLOUT_TRUNCATION_ENABLED", ae._engine_rollout_truncation_enabled_from_env),
-    ("ENGINE_FILE_WATCHER_ENABLED", ae._engine_file_watcher_enabled_from_env),
 ]
 SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 
@@ -84,7 +84,8 @@ def test_engine_switch_invalid_values_are_off(monkeypatch, env_name, fn):
 
 
 def test_message_history_off_is_off(monkeypatch, tmp_path):
-    """off:开关 False(引擎不落任何历史文件)。"""
+    """显式 false 回滚档:开关 False(引擎不落任何历史文件)。"""
+    monkeypatch.setenv("ENGINE_MESSAGE_HISTORY_ENABLED", "false")
     assert ae._engine_message_history_enabled_from_env() is False
 
 
@@ -218,8 +219,9 @@ def _engine():
     return ae.AgentEngine(loop_factory=_factory)
 
 
-def test_file_watcher_off_zero_diff():
-    """off:不订阅、不分发(调用方拿到 None / 0)。"""
+def test_file_watcher_off_zero_diff(monkeypatch):
+    """显式 false 回滚档:不订阅、不分发(调用方拿到 None / 0)。"""
+    monkeypatch.setenv("ENGINE_FILE_WATCHER_ENABLED", "false")
     assert ae._engine_file_watcher_enabled_from_env() is False
     engine = _engine()
     assert engine.subscribe_file_changes(["/tmp/x"]) is None

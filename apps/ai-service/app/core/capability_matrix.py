@@ -325,22 +325,24 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "已放量(2026-12-05 第三批):默认开,只读既有 installation_id 附加 telemetry(不写文件);设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第五组：纯观测（client_metadata 投影附加事件）。
         "key": "engine_turn_metadata",
         "env": "ENGINE_TURN_METADATA_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:497",
-        "reason_if_off": "回合元数据注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:642",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,turn telemetry 附 client_metadata 投影事件;设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第五组：需配 IHUI_MESSAGE_HISTORY_PATH 才落盘，路径空零副作用。
         "key": "engine_message_history",
         "env": "ENGINE_MESSAGE_HISTORY_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:508",
-        "reason_if_off": "消息历史注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:653",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,但未配 IHUI_MESSAGE_HISTORY_PATH 时不落任何文件;设 false 即回滚",
     },
     {
         "key": "engine_rollout_archive",
@@ -361,13 +363,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "rollout 截断默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第五组：纯附加键（capabilities.featureFlags）。
         "key": "engine_feature_flags",
         "env": "ENGINE_FEATURE_FLAGS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:553",
-        "reason_if_off": "feature flags 注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:698",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,经注册表解析生效集并以 capabilities.featureFlags 暴露;设 false 即回滚",
     },
     {
         "key": "agents_md_state",
@@ -761,13 +764,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     },
     # ============ 门控类(默认关的行为护栏,可临时开)============
     {
+        # 2026-12-05 放量第三批第五组：纯路由层（需显式 subscribe 才分发，不启动轮询）。
         "key": "engine_file_watcher",
         "env": "ENGINE_FILE_WATCHER_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "门控类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:542",
-        "reason_if_off": "file_watcher 事件门控默认关(对齐统一规范),显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:686",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只持有 FileWatcherRouter 纯路由层;设 false 即回滚",
     },
     {
         "key": "engine_editor_state",

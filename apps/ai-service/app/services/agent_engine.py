@@ -642,10 +642,10 @@ def _engine_installation_id_enabled_from_env() -> bool:
 def _engine_turn_metadata_enabled_from_env() -> bool:
     """Codex 会话元数据键与请求元数据构建开关(模块4,对齐 responses_metadata.rs)。
 
-    默认 off:不构建 Codex 元数据(逐字节等价);设为 on/1/true/yes 时于 turn
-    telemetry 处经 CodexResponsesMetadata 构建 client_metadata 投影附加事件。
+    2026-12-05 放量第三批第五组：默认 **on**（turn telemetry 处构建
+    client_metadata 投影附加事件，纯观测）；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_TURN_METADATA_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_TURN_METADATA_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -653,10 +653,11 @@ def _engine_turn_metadata_enabled_from_env() -> bool:
 def _engine_message_history_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):宿主历史账本追加。
 
-    默认 off:不落任何历史文件(逐字节等价);设为 on/1/true/yes 且配置了
-    IHUI_MESSAGE_HISTORY_PATH 时,于 turn.start 落盘处追加(多进程安全)用户指令。
+    2026-12-05 放量第三批第五组：默认 **on**，但只有同时配置了
+    `IHUI_MESSAGE_HISTORY_PATH` 才会落盘（路径为空 = 零副作用）；
+    turn.start 处追加多进程安全；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_MESSAGE_HISTORY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_MESSAGE_HISTORY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -686,11 +687,10 @@ def _engine_rollout_truncation_enabled_from_env() -> bool:
 def _engine_file_watcher_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):文件变更事件路由。
 
-    默认 off:不持有路由器、不分发任何事件(逐字节等价);设为 on/1/true/yes 时
-    引擎持有 FileWatcherRouter,补丁落盘后把变更路径分发给命中订阅方。
-    仅启用纯路由层(订阅/分发),不启动轮询任务,不引入后台生命周期。
+    2026-12-05 放量第三批第五组：默认 **on**（只持有纯路由层，需调用方显式
+    subscribe 才分发；不启动轮询、不引入后台生命周期）；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_FILE_WATCHER_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_FILE_WATCHER_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -698,10 +698,10 @@ def _engine_file_watcher_enabled_from_env() -> bool:
 def _engine_feature_flags_enabled_from_env() -> bool:
     """集中式特性开关注册表开关(模块5,遵循统一工程规范)。
 
-    默认 off:引擎不咨询注册表,各特性判定走现有直读 env 路径(逐字节等价);
-    设为 on/1/true/yes 时于 initialize 处经注册表解析生效集并暴露给客户端。
+    2026-12-05 放量第三批第五组：默认 **on**（initialize 处经注册表解析生效集，
+    以 capabilities.featureFlags 附加键暴露；纯附加字段）；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_FEATURE_FLAGS_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_FEATURE_FLAGS_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
