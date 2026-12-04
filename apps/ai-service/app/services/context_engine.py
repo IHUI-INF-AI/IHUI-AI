@@ -103,8 +103,9 @@ _BEHAVIOR_BOOST_BANDS: list[tuple[int, int, float, float]] = [
 # `_search_codebase` 因此只能按语义相似度排序,正在编辑的文件邻域拿不到优先权。
 # 本块补的就是这一格:**只加入参 + 单一消费点**(_search_codebase 的邻近度加权),
 # 不新造采集器、不改 codebase_indexer 的签名与 Merkle 脏标算法(单源禁碰)。
-# 默认关(ENGINE_EDITOR_STATE_ENABLED 未设置):不重排、不改分、不写 metadata,
-# 检索结果与现状逐字节等价(与 ENGINE_FILE_WATCHER_ENABLED 同一灰度风格)。
+# 2026-12-05 放量第八批起默认开:第二道门是入参(调用方传带 active_file 的
+# editor_state),全仓客户端 0 处传 ⇒ 现读零行为;显式 false 时退回「不重排、
+# 不改分、不写 metadata」逐字节等价(与 ENGINE_FILE_WATCHER_ENABLED 同一纪律)。
 
 
 def _editor_state_enabled_from_env() -> bool:
