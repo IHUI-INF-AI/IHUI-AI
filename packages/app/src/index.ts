@@ -15,9 +15,14 @@ export { useMasterChat } from './features/master/use-master-chat'
 export type {
   MasterChatStorage,
   MasterRequest,
+  MasterStreamRequest,
+  MasterStreamStarter,
   UseMasterChatOptions,
   UseMasterChatResult,
 } from './features/master/use-master-chat'
+// SSE 帧解析是纯函数:两端 adapter 只负责搬字节,切帧逻辑三端共用这一份。
+export { createSseParser } from './features/master/sse-parse'
+export type { SseChunkConsumer, SseEvent } from './features/master/sse-parse'
 export { StatusScreen } from './features/status/StatusScreen'
 export type {
   StatusScreenProps,

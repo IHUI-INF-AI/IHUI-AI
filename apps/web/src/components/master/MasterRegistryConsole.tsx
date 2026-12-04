@@ -49,7 +49,6 @@ interface DefinitionView {
   updatedAt: string
   deletedAt?: string | null
   purgeAfter?: string | null
-  stats?: { runs7d?: number; successRate?: number; costPoints7d?: string | number }
 }
 
 interface ApprovalView {

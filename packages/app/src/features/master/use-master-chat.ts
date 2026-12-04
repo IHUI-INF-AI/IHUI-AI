@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+import { createSseParser } from './sse-parse'
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
@@ -41,6 +42,25 @@ export type MasterRequest = <T>(
   },
 ) => Promise<{ success: boolean; data?: T; message?: string }>
 
+/**
+ * 流式通道的注入口(2026-12-04)。
+ *
+ * 为什么要注入而不是在共享层直接 fetch:RN 的 fetch 没有 response.body(读不了增量),
+ * 小程序要走 Taro.request 的 enableChunked —— 两端的"怎么读"天然不同。
+ * 但"读到之后怎么切帧"是同一件事,已抽到 sse-parse.ts,所以这里只要一个
+ * "给我 URL 和 body,我给你丢文本块"的最小契约。
+ *
+ * 实现方只管把每个文本块交给 onChunk;解析、落气泡、收尾都在本 hook 内完成。
+ * 抛异常 = 这条端不支持流式,hook 会自动回落到非流式,不是功能不可用。
+ */
+export interface MasterStreamRequest {
+  url: string
+  body: string
+  onChunk: (text: string) => void
+}
+
+export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
+
 interface ChatPayload {
   session_id?: string
   final_response?: string
@@ -63,6 +83,8 @@ interface HistoryPayload {
 
 export interface UseMasterChatOptions {
   request: MasterRequest
+  /** 可选流式通道。缺省或不支持时 send 自动走非流式,调用方不必分两套。 */
+  stream?: MasterStreamStarter
   storage?: MasterChatStorage
   /** 上次会话 ID 的落盘键;两端共用同一个键名,便于将来做跨端互通 */
   storageKey?: string
@@ -91,6 +113,7 @@ const NET_TEXT = '网络不通,检查一下连接。'
 
 export function useMasterChat({
   request,
+  stream,
   storage,
   storageKey = 'ihui.master.session-id',
   apiBase = '/v1/ai/master',
@@ -196,14 +219,87 @@ export function useMasterChat({
       setSending(true)
       setErrorText('')
       setMessages((prev) => [...prev, { id: nextId('u'), role: 'user', content: body }])
+
+      const requestBody = JSON.stringify({
+        message: body,
+        ...(sessionRef.current ? { session_id: sessionRef.current } : {}),
+      })
+
+      // ── 路线一:流式(hook 消费者给了 stream 才走)──
+      if (stream) {
+        const assistantId = nextId('a')
+        let assembled = ''
+        let finalSid: string | undefined
+        let streamError = ''
+
+        const flush = (content: string) => {
+          if (!aliveRef.current) return
+          setMessages((prev) => {
+            const idx = prev.findIndex((m) => m.id === assistantId)
+            if (idx === -1) return [...prev, { id: assistantId, role: 'assistant', content }]
+            const current = prev[idx]
+            // 索引越界守卫:滚动更新期间 prev 可能已被别处替换,宁可不改也不要写坏某条
+            if (!current) return prev
+            const next = prev.slice()
+            next[idx] = { ...current, content }
+            return next
+          })
+        }
+
+        try {
+          flush('')
+          const parser = createSseParser((evt) => {
+            try {
+              if (evt.name === 'token') {
+                const piece = String(JSON.parse(evt.data)?.text ?? '')
+                if (piece) {
+                  assembled += piece
+                  flush(assembled)
+                }
+              } else if (evt.name === 'final') {
+                const data = JSON.parse(evt.data) as ChatPayload
+                if (data?.session_id) finalSid = data.session_id
+                const answer = String(data?.final_response ?? '').trim()
+                // final 是权威形态:它比 token 拼起来的更完整,直接覆盖
+                if (answer) {
+                  assembled = answer
+                  flush(answer)
+                }
+              } else if (evt.name === 'error') {
+                const payload = JSON.parse(evt.data) as { message?: string }
+                streamError = String(payload?.message ?? '').trim() || FAIL_TEXT
+              }
+            } catch {
+              // 单帧坏掉不该打断整段:跳过它,后面的 token 继续落气泡
+            }
+          })
+
+          await stream({ url: `${apiBase}/chat/stream`, body: requestBody, onChunk: parser })
+          if (!aliveRef.current) return
+
+          if (finalSid && finalSid !== sessionRef.current) {
+            sessionRef.current = finalSid
+            setSessionId(finalSid)
+            await persist(finalSid)
+          }
+          if (streamError) setErrorText(streamError)
+          if (!assembled && !streamError) flush('这次没有拿到回复内容。')
+          return
+        } catch {
+          // 流式通道不可用(该端不支持/网络中断)⇒ 撤掉占位气泡,原地回落非流式。
+          // "通道不支持"绝不能被用户读成"这个功能坏了"。
+          if (aliveRef.current) {
+            setMessages((prev) => prev.filter((m) => m.id !== assistantId))
+          }
+        }
+      }
+
+      // ── 路线二:非流式(原路径,也是流式不可用时的兜底)──
       try {
         const res = await request<ChatPayload>(`${apiBase}/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: body,
-            ...(sessionRef.current ? { session_id: sessionRef.current } : {}),
-          }),
+          body: requestBody,
         })
         if (!aliveRef.current) return
         if (!res.success) {
@@ -242,7 +338,7 @@ export function useMasterChat({
         if (aliveRef.current) setSending(false)
       }
     },
-    [apiBase, persist, request],
+    [apiBase, persist, request, stream],
   )
 
   const newSession = useCallback(() => {

@@ -23,6 +23,7 @@ import {
 
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { masterStream } from '../api/master-stream'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -39,7 +40,7 @@ const request: MasterRequest = (url, init) => fetchApi(url, init)
 export function MasterScreen() {
   const navigation = useNavigation<Nav>()
   const { resolvedTheme } = useTheme()
-  const chat = useMasterChat({ request, storage })
+  const chat = useMasterChat({ request, stream: masterStream, storage })
 
   return (
     <SharedMasterScreen

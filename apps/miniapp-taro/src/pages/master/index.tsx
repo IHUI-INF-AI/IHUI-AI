@@ -21,6 +21,7 @@ import type {
 
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
+import { masterStream } from '@/api/master-stream'
 
 /**
  * Taro storage 是同步 API,hook 要 Promise 口径 —— 用 Promise.resolve 包一层。
@@ -40,7 +41,7 @@ const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export default function MasterPage() {
   const { resolvedTheme } = useTheme()
-  const chat = useMasterChat({ request, storage })
+  const chat = useMasterChat({ request, stream: masterStream, storage })
 
   return (
     <ThemeRoot>
