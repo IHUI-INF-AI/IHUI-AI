@@ -77,10 +77,11 @@ RUN_IN_BACKGROUND_TASK_TYPES: Final[tuple[str, ...]] = IMPLEMENTED_TASK_TYPES
 def _bg_model_tools_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):完成通知附 host 侧 async 投递载荷。
 
-    默认 off:Message.metadata 仅含既有两键(逐字节等价);设为 on/1/true/yes 时
-    额外附加 build_async_user_notification 产出的 async_notification 投影。
+    2026-12-05 放量第三批第二组：默认 **on**（Message.metadata 追加
+    async_notification 投影，属附加键，旧消费方不识别无副作用）；
+    显式设 false 即回滚为只带既有两键。
     """
-    return os.environ.get("MCP_MODEL_TOOLS_ENABLED", "false").strip().lower() in (
+    return os.environ.get("MCP_MODEL_TOOLS_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

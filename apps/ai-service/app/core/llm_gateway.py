@@ -566,10 +566,11 @@ def _llm_responses_assembly_enabled_from_env() -> bool:
 def _llm_provider_config_enabled_from_env() -> bool:
     """provider 强类型配置归一开关(批58 接线)。
 
-    默认 off:api_base 原样透传(逐字节一致);设为 on/1/true/yes 时经
-    ProviderConfig 校验并去掉 api_base 末尾斜杠(避免拼接出 //v1 双斜杠)。
+    2026-12-05 放量第三批第三组：默认 **on**（经 ProviderConfig 校验并去掉
+    api_base 末尾斜杠，避免拼接出 //v1 双斜杠；校验失败降级返回原值）；
+    显式设 false 即回滚为原样透传。
     """
-    return os.environ.get("LLM_PROVIDER_CONFIG_ENABLED", "false").strip().lower() in (
+    return os.environ.get("LLM_PROVIDER_CONFIG_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

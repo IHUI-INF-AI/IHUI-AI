@@ -21,14 +21,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.services import mcp_server as ms  # noqa: E402
 
-SWITCHES = [
-    ("MCP_ELICITATION_PAUSE_ENABLED", ms._mcp_elicitation_pause_enabled_from_env),
-    ("MCP_OPENAI_FILE_REWRITE_ENABLED", ms._mcp_openai_file_rewrite_enabled_from_env),
+# 2026-12-05 放量后:默认开组(未设 env 时必须 True,显式 false 回滚)
+DEFAULT_ON_SWITCHES = [
     ("MCP_WORLD_STATE_TOOLS_ENABLED", ms._mcp_world_state_tools_enabled_from_env),
-    ("MCP_PERMISSION_PROFILES_ENABLED", ms._mcp_permission_profiles_enabled_from_env),
-    ("MCP_PERMISSIONS_INSTRUCTIONS_ENABLED", ms._mcp_permissions_instructions_enabled_from_env),
     ("MCP_MODEL_TOOLS_ENABLED", ms._mcp_model_tools_enabled_from_env),
 ]
+# 仍未放量的默认关组
+DEFAULT_OFF_SWITCHES = [
+    ("MCP_ELICITATION_PAUSE_ENABLED", ms._mcp_elicitation_pause_enabled_from_env),
+    ("MCP_OPENAI_FILE_REWRITE_ENABLED", ms._mcp_openai_file_rewrite_enabled_from_env),
+    ("MCP_PERMISSION_PROFILES_ENABLED", ms._mcp_permission_profiles_enabled_from_env),
+    ("MCP_PERMISSIONS_INSTRUCTIONS_ENABLED", ms._mcp_permissions_instructions_enabled_from_env),
+]
+SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 
 
 @pytest.fixture(autouse=True)
@@ -37,9 +42,23 @@ def _clean_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
+def test_default_on_switches_are_on():
+    """放量后:默认开组未设 env 时必须为 True。"""
+    for name, fn in DEFAULT_ON_SWITCHES:
+        assert fn() is True, f"{name} 已放量,默认必须 on"
+
+
+def test_default_on_switches_false_rolls_back(monkeypatch):
+    """放量后回滚通道:显式 false/0/no/off 一律关。"""
+    for name, fn in DEFAULT_ON_SWITCHES:
+        for v in ("false", "0", "no", "off"):
+            monkeypatch.setenv(name, v)
+            assert fn() is False, f"{name}={v!r} 必须回滚为 off"
+
+
 def test_all_switches_default_off():
-    """铁律:所有开关默认 off(未设 env 时一律 False)。"""
-    for name, fn in SWITCHES:
+    """铁律:未放量的开关默认 off(未设 env 时一律 False)。"""
+    for name, fn in DEFAULT_OFF_SWITCHES:
         assert fn() is False, f"{name} 默认必须 off"
 
 
@@ -65,7 +84,8 @@ def test_switch_invalid_values_are_off(monkeypatch, env_name, fn):
 
 
 def test_model_tools_sleep_off_no_validation(monkeypatch):
-    """off:不校验时长,短时长照常休眠并返回(与接线前一致)。"""
+    """显式 false 回滚档:不校验时长,短时长照常休眠(与接线前一致)。"""
+    monkeypatch.setenv("MCP_MODEL_TOOLS_ENABLED", "false")
     assert ms._mcp_model_tools_enabled_from_env() is False
     out = asyncio.run(ms._bg_impl_sleep({"seconds": 0.01}))
     assert out == {"slept_seconds": 0.01}
@@ -102,9 +122,10 @@ def test_model_tools_sleep_exception_isolated(monkeypatch):
 
 
 def test_bg_notification_projection_off(monkeypatch):
-    """off:metadata 仅含既有两键。"""
+    """显式 false 回滚档:metadata 仅含既有两键。"""
     from app.services.background_tasks import _bg_model_tools_enabled_from_env
 
+    monkeypatch.setenv("MCP_MODEL_TOOLS_ENABLED", "false")
     assert _bg_model_tools_enabled_from_env() is False
 
 
