@@ -78,7 +78,7 @@ export default function NotificationsPage() {
   const unread = unreadData?.count ?? 0
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
+    <div className="w-full min-w-0 px-4 py-4 mx-auto max-w-3xl space-y-4">
       <BackButton />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
@@ -122,7 +122,7 @@ export default function NotificationsPage() {
                 key={p}
                 onClick={() => setPartition(p)}
                 className={cn(
-                  'inline-flex min-w-max shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  'inline-flex min-w-max shrink-0 items-center justify-center whitespace-nowrap rounded-md px-2 min-[640px]:px-3 py-1.5 text-body font-medium transition-colors',
                   partition === p
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -133,13 +133,13 @@ export default function NotificationsPage() {
               </button>
             ))}
           </div>
-          <div className="flex flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
+          <div className="flex min-w-0 flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
             {TABS.map((tabItem) => (
               <button
                 key={tabItem.value}
                 onClick={() => setTab(tabItem.value)}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  'shrink-0 whitespace-nowrap rounded-md px-2 min-[640px]:px-3 py-1.5 text-body font-medium transition-colors',
                   tab === tabItem.value
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -153,7 +153,7 @@ export default function NotificationsPage() {
             <button
               onClick={() => setView('list')}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'rounded-md px-2 min-[640px]:px-3 py-1.5 text-body font-medium transition-colors',
                 view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -164,7 +164,7 @@ export default function NotificationsPage() {
             <button
               onClick={() => setView('timeline')}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'rounded-md px-2 min-[640px]:px-3 py-1.5 text-body font-medium transition-colors',
                 view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
