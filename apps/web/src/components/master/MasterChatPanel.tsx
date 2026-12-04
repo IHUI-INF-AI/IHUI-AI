@@ -607,7 +607,7 @@ export function MasterChatPanel({
    * 面板顶部的一行会话工具(2026-12-04 立,对应"总管对话找不回来"这条)。
    *
    * 摆放口径:不用分割线,靠留白与圆角浮层区分层级 —— 本仓禁止把单边边框当分隔线。
-   * 颜色一律取 token(bg-card / text-muted-foreground / border-stroke-default),
+   * 颜色一律取 token(bg-master-surface / text-master-ink-muted / border-stroke-default),
    * 不写死 hex,暗色主题下与其余界面同源。
    */
   const sessionBar = (
@@ -624,21 +624,21 @@ export function MasterChatPanel({
           type="button"
           onClick={() => setHistoryOpen((open) => !open)}
           aria-expanded={historyOpen}
-          className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
         >
           <History className="h-3.5 w-3.5" aria-hidden />
           <span>历史对话</span>
         </button>
         {historyOpen ? (
-          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-card p-1 shadow-lg">
+          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-lg">
             {sessionsQuery.isPending ? (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">正在读取…</p>
+              <p className="px-3 py-6 text-center text-xs text-master-ink-muted">正在读取…</p>
             ) : sessionsQuery.isError ? (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+              <p className="px-3 py-6 text-center text-xs text-master-ink-muted">
                 会话列表读取失败，稍后再试。
               </p>
             ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
-              <p className="px-3 py-6 text-center text-xs leading-5 text-muted-foreground">
+              <p className="px-3 py-6 text-center text-xs leading-5 text-master-ink-muted">
                 还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
               </p>
             ) : (
@@ -648,14 +648,14 @@ export function MasterChatPanel({
                     <button
                       type="button"
                       onClick={() => void switchToSession(item.session_id)}
-                      className={`w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted ${
-                        item.session_id === sessionId ? 'bg-muted' : ''
+                      className={`w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft ${
+                        item.session_id === sessionId ? 'bg-master-soft' : ''
                       }`}
                     >
-                      <span className="block truncate text-xs font-medium text-foreground">
+                      <span className="block truncate text-xs font-medium text-master-ink">
                         {item.title}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-master-ink-muted">
                         <span className="truncate">{item.last_message}</span>
                         <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
                       </span>
@@ -670,7 +670,7 @@ export function MasterChatPanel({
       <button
         type="button"
         onClick={startNewSession}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         <span>新对话</span>
@@ -678,9 +678,18 @@ export function MasterChatPanel({
     </div>
   )
 
-  const welcomePrompts = (    <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
+  const welcomePrompts = (    <div className="rounded-xl border border-master-line/70 bg-master-surface/40 px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
+      {/* 2026-12-04:空态只写"直接跟我说"等于把冷启动成本全丢给用户,给三句能被照抄的开口 */}
+      <div className="mt-3">
+        <p className="text-[12px] font-medium text-master-ink">可以这样开口</p>
+        <ul className="mt-1 space-y-0.5 text-[12px]">
+          <li>· 看看我现在有哪些智能体</li>
+          <li>· 建一个专写小红书文案的智能体</li>
+          <li>· 查一下今天跑了哪些任务</li>
+        </ul>
+      </div>
     </div>
   )
 
