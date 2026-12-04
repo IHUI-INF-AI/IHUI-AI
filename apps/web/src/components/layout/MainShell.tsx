@@ -42,11 +42,11 @@ import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
  * 会把每个页面的首屏编译/运行体量放大;这里只留五个入口所需的 5 个图标。
  */
 const MOBILE_MAIN_TABS = [
-  { href: '/agents', labelKey: 'market', icon: ShoppingBag },
-  { href: '/plaza', labelKey: 'plaza', icon: Users },
-  { href: '/community', labelKey: 'aiHome', icon: Home },
-  { href: '/news', labelKey: 'feed', icon: Newspaper },
-  { href: '/user/profile', labelKey: 'mine', icon: User },
+  { href: '/agents', labelKey: 'market', shortKey: 'marketShort', icon: ShoppingBag },
+  { href: '/plaza', labelKey: 'plaza', shortKey: 'plaza', icon: Users },
+  { href: '/community', labelKey: 'aiHome', shortKey: 'aiHome', icon: Home },
+  { href: '/news', labelKey: 'feed', shortKey: 'feed', icon: Newspaper },
+  { href: '/user/profile', labelKey: 'mine', shortKey: 'mine', icon: User },
 ] as const
 
 function isTabActive(pathname: string, href: string) {
@@ -105,7 +105,7 @@ function MobileMainTabBar() {
         <React.Fragment key={item.href}>
           <MobileTabLink
             item={item}
-            label={t(item.labelKey)}
+            label={t(item.shortKey)}
             active={isTabActive(pathname, item.href)}
           />
           {/* P2-10(2026-12-04): AI 助手收进底栏中间,不再用压住卡片/底栏的固定悬浮球。
