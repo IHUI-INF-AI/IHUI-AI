@@ -14,7 +14,6 @@
  * 或最简 stub,next-intl 走真实词包(不写中文字面量断言)。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 
 const { makeT } = await vi.hoisted(async () => {
   const fs = await import('node:fs')

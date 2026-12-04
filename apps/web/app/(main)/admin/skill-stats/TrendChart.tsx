@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 import type { TrendDataPoint, TrendRange } from './types'

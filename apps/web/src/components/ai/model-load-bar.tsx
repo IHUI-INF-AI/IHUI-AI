@@ -23,7 +23,6 @@
 // 不渲染任何付费出口;inducementRisk 经 data-model-load-inducement-risk 暴露,
 // 供测试与未来的付费出口拦截使用。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

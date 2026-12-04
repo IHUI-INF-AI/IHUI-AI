@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Filter, TrendingDown } from 'lucide-react'
 

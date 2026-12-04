@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { GitBranch, Loader2, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'

@@ -14,7 +14,6 @@
  * 与 WebSearchCard 同层同形,不自建第二套开关机制。
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 

@@ -13,7 +13,6 @@
 //  ⑥ disabled ⇒ 按钮不可点且点击零请求(流式消息禁评分)。
 // 本件钉的是"直连现成端点"的接线面;survey 卡与 MessageItem 挂载由内核自有测试族守。
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import * as React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const postSpy = vi.hoisted(() => vi.fn())

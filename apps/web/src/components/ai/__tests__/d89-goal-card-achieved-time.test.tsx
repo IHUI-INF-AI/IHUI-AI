@@ -6,7 +6,6 @@
 // 数据面:useGoalStore 的 createdAt(setGoal 落定)/ updatedAt(setStatus('done') 刷新),
 // 无需新契约字段;断言 done 态渲染「已在 {totalTime} 内达成目标」、非 done 不渲染。
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

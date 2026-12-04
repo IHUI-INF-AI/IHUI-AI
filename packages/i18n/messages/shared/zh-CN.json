@@ -4109,6 +4109,94 @@
           "title": "未找到目标资源",
           "action": "检查后重试"
         },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "无法派发这个子任务",
+          "action": "看提示调整后再试"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "这次运行已取消",
+          "action": "需要时重新发起"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "热榜检索条件不合法",
+          "action": "换个关键词或榜单再试"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "热榜服务连不上",
+          "action": "稍后重试"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "云端执行器未开启",
+          "action": "到设置里开启后再用"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "云端执行器未授权",
+          "action": "重新登录或联系管理员授权"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "这一步需要你确认",
+          "action": "去确认"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "表格内容没复制成",
+          "action": "重试或改用导出"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "剪贴板里没有内容",
+          "action": "先复制一段文字再试"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "页面内容没读出来",
+          "action": "刷新页面后重试"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "这一步需要你接手",
+          "action": "按提示在页面上操作"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "浏览器动作没执行成功",
+          "action": "重试或换个说法再说一次"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "浏览器会话没建立起来",
+          "action": "重试或重新打开页面"
+        },
+        "LAST_TAB": {
+          "title": "这是最后一个标签页",
+          "action": "先新开一个标签页再关闭"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "没有可提醒的内容",
+          "action": "补充要推送的内容再试"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "页面上没有可读取的表格",
+          "action": "先打开带表格的页面"
+        },
+        "SCROLL_FAILED": {
+          "title": "页面滚动没生效",
+          "action": "重试或直接跳转目标位置"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "下拉项没选上",
+          "action": "重试或手动选择"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "页面上没找到目标元素",
+          "action": "确认页面已加载后重试"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "标签页序号超出范围",
+          "action": "按实际标签数重新指定"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "这个工具在只读模式下不可用",
+          "action": "切到可写模式再用"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "等待页面变化超时",
+          "action": "稍后重试或放宽等待条件"
+        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "需要确认后才会执行",
           "action": "去确认"

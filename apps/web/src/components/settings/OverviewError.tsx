@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 
 interface OverviewErrorProps {

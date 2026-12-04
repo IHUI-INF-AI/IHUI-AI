@@ -23,7 +23,6 @@
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import {
   MessageContextMenu,

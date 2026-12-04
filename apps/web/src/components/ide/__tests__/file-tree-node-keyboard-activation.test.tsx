@@ -15,7 +15,6 @@
 //   ③ 正向对照:没有 input 聚焦时对折叠行按 Enter / Space ⇒ 仍然切换。少了这一条,
 //      判据可以被写成「行永不响应键盘」的哑实现而照样通过。
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, fireEvent, cleanup } from '@testing-library/react'
 import type { FileNode } from '@ihui/types'
 

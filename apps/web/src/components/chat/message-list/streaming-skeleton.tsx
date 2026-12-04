@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { ChatMessage } from '@/stores/chat'
 
 /** 判断流式中是否应显示骨架屏占位:该轮尚未出现任何 AI 首帧。

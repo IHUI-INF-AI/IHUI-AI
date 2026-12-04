@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 
 /**

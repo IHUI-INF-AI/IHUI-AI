@@ -12,7 +12,6 @@
  * 未绑定且无待确认邀请时,只显示"请联系 HR 关联账号"的提示,不暴露任何档案信息。
  */
 
-import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'

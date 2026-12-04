@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 

@@ -12,7 +12,6 @@
  *   ④ 有需处理账号:必须能点到"重试",且重试调用带上正确的 ref。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import { KeepaliveCenterPanel } from '@/components/publish/KeepaliveCenterPanel'
 import type { KeepaliveOverview } from '@ihui/api-client'

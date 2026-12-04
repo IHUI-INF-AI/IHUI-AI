@@ -12,7 +12,6 @@
 // 用被注入的大步长 delta 模拟批处理泵"落后越多追越快"的首帧大步,使判别成立。
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
-import React from 'react'
 import MarkdownStream from '../markdown-stream'
 
 beforeAll(() => {

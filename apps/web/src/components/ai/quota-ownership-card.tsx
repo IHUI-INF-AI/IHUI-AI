@@ -18,7 +18,6 @@
 //     剔除,本卡改渲染降级建议(degradeHint)—— 与 D39 QuotaActionFamily
 //     的 freeTierAvailable 付费诱导屏蔽同口径。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

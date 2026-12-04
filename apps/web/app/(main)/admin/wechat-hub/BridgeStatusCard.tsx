@@ -11,7 +11,6 @@
  * 因为这些情况的修法完全不同——端口没开、密钥不对、账号没配桥地址。
  */
 
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'

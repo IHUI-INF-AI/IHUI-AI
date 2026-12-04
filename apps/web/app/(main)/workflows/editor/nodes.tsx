@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react'
 import { cn } from '@/lib/utils'
 import type { StepNodeData, StepType } from './types'

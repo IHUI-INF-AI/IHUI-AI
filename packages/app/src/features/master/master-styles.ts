@@ -190,7 +190,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sessionPreview: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    sessionTime: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    sessionTime: { fontSize: rnType.caption.size, color: tk.text.secondary },
     sessionDelete: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,

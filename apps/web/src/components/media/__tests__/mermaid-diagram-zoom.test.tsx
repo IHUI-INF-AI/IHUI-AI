@@ -7,7 +7,6 @@
 // mermaid 渲染仍走 mock(不依赖真实渲染),缩放断言倍率数值与 transform 挂载,
 // 复制图片断言 svgElementToPngBlob → ClipboardItem → clipboard.write 链路。
 
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react'
 

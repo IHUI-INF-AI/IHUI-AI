@@ -10,7 +10,6 @@
  * 4 概览卡片 + BYOK 抽成趋势 + 引流统计 + 转化漏斗 + 配置 BYOK CTA
  * emerald 色系(挣钱主题),数据来自 useEarnings hook(/api/earnings/* 真实聚合)
  */
-import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Coins, KeyRound, Loader2, ArrowRight, Sparkles } from 'lucide-react'

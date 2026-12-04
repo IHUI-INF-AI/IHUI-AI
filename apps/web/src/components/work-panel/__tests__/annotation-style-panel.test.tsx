@@ -16,7 +16,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 // ---- 取词面:visualAnnotation 用 zh-CN 原文逐字锁 ----

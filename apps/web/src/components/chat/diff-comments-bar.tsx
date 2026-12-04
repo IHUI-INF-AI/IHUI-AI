@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'

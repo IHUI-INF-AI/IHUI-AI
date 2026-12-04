@@ -9,7 +9,6 @@
  * 表达式物化/单位格式化/六种面板的原生 EChart 渲染。
  * 消费方:/admin/monitor/panels 主页 与 /admin/saas 的原生化面板包装组件。
  */
-import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
 

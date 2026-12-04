@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, MessageSquare, Edit, Trash2 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'

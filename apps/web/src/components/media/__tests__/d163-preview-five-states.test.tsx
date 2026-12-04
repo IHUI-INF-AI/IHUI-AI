@@ -4,7 +4,6 @@
 
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 
 import { previewCopyText } from '../preview-degradation-copy'

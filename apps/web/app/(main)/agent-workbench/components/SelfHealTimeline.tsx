@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { ShieldCheck, Loader2, CheckCircle2, XCircle, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@ihui/ui-react'

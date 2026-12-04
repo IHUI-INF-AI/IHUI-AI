@@ -10,7 +10,6 @@
  * 都必须按接口字段渲染 —— 任一字段名再漂一次,这里先红,而不是等用户看到白屏。
  */
 // @vitest-environment jsdom
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

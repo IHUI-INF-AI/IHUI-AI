@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { AiRevisionPanel } from '@/components/media/ai-revision-panel'
 import type { ChatDocRevisionRequest } from '@/stores/chat-doc-revision'

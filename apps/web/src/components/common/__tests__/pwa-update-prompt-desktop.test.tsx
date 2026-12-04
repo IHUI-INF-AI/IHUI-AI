@@ -10,7 +10,6 @@
 // 「应用更新 / 立即更新」。用户看到的正是"每次都要我点立即更新"。桌面里换 bundle
 // 由 auto_refresh 指纹自动做,客户端本体走 update_v2,这张卡在壳里没有意义。
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import React from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

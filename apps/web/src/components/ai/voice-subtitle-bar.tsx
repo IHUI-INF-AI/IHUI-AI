@@ -30,7 +30,6 @@
  * 用原生录音 API 与原生字幕位,本族判据/文案不参与其 parity,见判定层文件头)。
  */
 
-import * as React from 'react'
 import { ListChecks, MicOff, NotebookText, Volume2, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

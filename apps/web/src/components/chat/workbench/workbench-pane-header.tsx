@@ -12,7 +12,6 @@
  * 不是根侧栏的);用量判据/压缩交互全部在那一件内核里,本件不另算第二份(§0.6)。
  * 模型与流式态取自 useChat()(同 Provider 寻址),本件只负责把它们递给环。
  */
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Maximize2, Minimize2 } from 'lucide-react'
 

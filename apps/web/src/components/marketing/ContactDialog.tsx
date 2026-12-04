@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react'

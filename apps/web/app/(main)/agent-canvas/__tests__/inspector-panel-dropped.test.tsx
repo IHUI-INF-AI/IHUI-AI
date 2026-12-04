@@ -9,7 +9,6 @@
  * dropped>0 时渲染 "…(dropped N)" 计数行;③ dropped=0 时不渲染计数行。
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))

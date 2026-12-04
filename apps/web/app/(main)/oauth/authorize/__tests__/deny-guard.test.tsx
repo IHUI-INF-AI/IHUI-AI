@@ -11,7 +11,6 @@
  * 无按钮),不在此测试射程内。
  */
 // @vitest-environment jsdom
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react'
 

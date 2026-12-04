@@ -16,7 +16,6 @@
  * 自定义 matcher(toHaveAttribute / toBeInTheDocument 等)在这里会静默失效。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { PlanStep } from '@ihui/types/ai'
 

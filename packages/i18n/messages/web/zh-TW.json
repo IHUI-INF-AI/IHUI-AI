@@ -9259,6 +9259,94 @@
           "title": "找不到目標資源",
           "action": "檢查後重試"
         },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "無法派發這個子任務",
+          "action": "看提示調整後再試"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "這次執行已取消",
+          "action": "需要時重新發起"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "熱榜檢索條件不合法",
+          "action": "換個關鍵字或榜單再試"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "熱榜服務連不上",
+          "action": "稍後重試"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "雲端執行器未開啟",
+          "action": "到設定裡開啟後再用"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "雲端執行器未授權",
+          "action": "重新登入或聯絡管理員授權"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "這一步需要你確認",
+          "action": "前往確認"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "表格內容沒複製成",
+          "action": "重試或改用匯出"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "剪貼簿裡沒有內容",
+          "action": "先複製一段文字再試"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "頁面內容沒讀出來",
+          "action": "重新整理頁面後重試"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "這一步需要你接手",
+          "action": "按提示在頁面上操作"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "瀏覽器動作沒執行成功",
+          "action": "重試或換個說法再說一次"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "瀏覽器作業階段沒建立起來",
+          "action": "重試或重新開啟頁面"
+        },
+        "LAST_TAB": {
+          "title": "這是最後一個分頁",
+          "action": "先新開一個分頁再關閉"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "沒有可提醒的內容",
+          "action": "補充要推送的內容再試"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "頁面上沒有可讀取的表格",
+          "action": "先開啟帶表格的頁面"
+        },
+        "SCROLL_FAILED": {
+          "title": "頁面捲動沒生效",
+          "action": "重試或直接跳轉目標位置"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "下拉選項沒選上",
+          "action": "重試或手動選擇"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "頁面上沒找到目標元素",
+          "action": "確認頁面已載入後重試"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "分頁序號超出範圍",
+          "action": "依實際分頁數重新指定"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "這個工具在唯讀模式下不可用",
+          "action": "切到可寫模式再用"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "等待頁面變化逾時",
+          "action": "稍後重試或放寬等待條件"
+        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "需要確認後才會執行",
           "action": "前往確認"
@@ -11764,14 +11852,14 @@
   },
   "chat": {
     "modelPoolPersonal": "個人模型池",
-    "modelPoolOps": "平台維運池",
+    "modelPoolOps": "平臺維運池",
     "modelRouteCount": "{count} 條線路",
     "modelScopeLabel": "模型來源範圍",
     "modelScopePersonal": "個人",
-    "modelScopePlatformOps": "平台維運",
+    "modelScopePlatformOps": "平臺維運",
     "modelScopePersonalEmpty": "尚未設定個人模型，暫不可選",
     "modelScopePersonalHint": "僅消耗你名下的模型額度",
-    "modelScopeOpsHint": "使用平台統一維運模型",
+    "modelScopeOpsHint": "使用平臺統一維運模型",
     "modelScopeAutoDisabled": "個人模型範圍下不支援自動路由",
     "feedbackLike": "按讚",
     "feedbackDislike": "倒讚",

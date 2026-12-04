@@ -11,7 +11,6 @@
  * 点了也会被 429 挡回来。列表只取最近 5 条，够看趋势又不占版面。
  */
 
-import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'

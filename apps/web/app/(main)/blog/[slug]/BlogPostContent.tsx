@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { markdownComponents } from '@/lib/content'

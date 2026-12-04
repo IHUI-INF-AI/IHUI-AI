@@ -5,7 +5,6 @@
 /**
  * P1-2.2: 租户状态徽章
  */
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 

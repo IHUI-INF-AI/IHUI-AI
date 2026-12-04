@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Network, Loader2, Eye } from 'lucide-react'

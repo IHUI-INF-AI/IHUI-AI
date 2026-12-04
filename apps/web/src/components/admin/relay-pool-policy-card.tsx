@@ -12,7 +12,6 @@
  * 卡片**只提供读面**:env 由 api 进程启动时读入,改完必须重启进程,面板给一个写入按钮
  * 就是"改了不生效"的假旋钮,所以刻意不做。
  */
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'

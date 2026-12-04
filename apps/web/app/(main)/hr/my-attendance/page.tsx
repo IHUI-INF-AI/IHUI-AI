@@ -10,7 +10,6 @@
  * 与 admin/hr-attendance 的全员管理面(HR_VIEW/HR_MANAGE)彻底分离。
  */
 
-import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'

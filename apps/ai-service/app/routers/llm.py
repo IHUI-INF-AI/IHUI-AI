@@ -5307,6 +5307,8 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 try:
                     from ..services.api_tools_bridge import (
                         api_base_url as _api_base_url,
+                    )
+                    from ..services.api_tools_bridge import (
                         internal_headers as _internal_hdrs,
                     )
 

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'

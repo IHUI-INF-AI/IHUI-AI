@@ -21,7 +21,6 @@
 // (紧凑档,§4:无分割线、lucide 图标、复用 ui-react)。ref 形状(分支名/SHA)不在这里判,
 // 归 `review-context.ts`(单一判定点),本组件只负责取值。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ClipboardPaste,

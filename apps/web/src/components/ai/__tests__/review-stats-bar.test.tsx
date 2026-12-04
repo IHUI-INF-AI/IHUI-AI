@@ -23,7 +23,6 @@
  * 用例里不写任何中文字面量 —— 界面直出键名或硬编码都会当场判红。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { stepDecisionState } from '@ihui/shared/chat'
 import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
 

@@ -12,7 +12,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import React from 'react'
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))

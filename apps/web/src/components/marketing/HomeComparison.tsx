@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
 import { RevealOnView } from '@/components/common'

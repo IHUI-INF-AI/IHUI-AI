@@ -1,10 +1,18 @@
 {
   "$comment": "SSE 帧端内 dispatch 覆盖台账(守门 scripts/check-sse-dispatch-parity.mjs 读取,D107)。帧清单**不写在这里** —— 由守门每次从 packages/api-client/src/client.ts 的 onXxx 成员自动提取并减去 toolCallbacks,故本文件不可能与代码脱节。baseline 不再手填 —— 由守门每次按「帧集合 - missing[端] 条数」现算,台账出现 baseline 字段即判红;missing[端] = 该端**未命中**的帧,键集合必须**精确等于**实测未命中集合,值直接写理由或指向 groups 里的复用分组(历史 notes/分组里的「上调 baseline」字样均已被本机制取代)。口径:帧回调名在该端源码出现即算已处理(不按写法区分,精度靠'精确等于'兜)。",
-  "toolCallbacks": ["onAbort", "onAttemptStart", "onLine", "onOpenAiContent", "onOpenAiToolCall"],
+  "toolCallbacks": [
+    "onAbort",
+    "onAttemptStart",
+    "onLine",
+    "onOpenAiContent",
+    "onOpenAiToolCall"
+  ],
   "dispatchAliases": {
     "onChunk": {
       "canonical": "onDelta",
-      "eps": ["miniapp-taro"],
+      "eps": [
+        "miniapp-taro"
+      ],
       "why": "端内自研命名承载同一帧:client.ts:2076 的 onDelta:(delta: string) => void 与 api/index.ts:561 的 onChunk:(delta: string) => void 载荷逐字同构,绑定同一个 chunk 帧的 content(dispatch 的 case 'chunk' 里 emitDelta(evt.content) → 600 行 onChunk(delta)),消费点 pkg-ai/ai/chat.tsx:1139 的 contentBatcher.batch(delta)。小程序端不用命名成员而用位置参数(chatStream(..., onChunk, onReasoning, ...)),旧判据按 client.ts 回调名做字面量 grep ⇒ 该帧恒判未命中。",
       "anchor": "apps/miniapp-taro/src/api/index.ts::onChunk: (delta: string) => void"
     }
@@ -12,11 +20,22 @@
   "$commentFieldLevel": "字段级台账(b76-05 票1,守门 scripts/check-agent-event-parity.mjs [5/5] 读取)。fieldBaseline[事件名][键] = 该键'生产点写出、前端解析面不读'的豁免理由;键清单本身不写在这里 —— 由守门每次从生产侧(sse_contract.py 声明 / agents.py 与 apps/api/src/services 写出点)与解析侧(agent-events.ts parse*Event 读取点)现读,故本文件不可能与代码脱节。未登记的缺口 = 错误阻断。",
   "fieldBaseline": {},
   "endpoints": {
-    "web": ["apps/web/src", "apps/web/app"],
-    "extension": ["apps/extension"],
-    "miniapp-taro": ["apps/miniapp-taro/src"],
-    "mobile-rn": ["apps/mobile-rn"],
-    "cli": ["apps/cli"]
+    "web": [
+      "apps/web/src",
+      "apps/web/app"
+    ],
+    "extension": [
+      "apps/extension"
+    ],
+    "miniapp-taro": [
+      "apps/miniapp-taro/src"
+    ],
+    "mobile-rn": [
+      "apps/mobile-rn"
+    ],
+    "cli": [
+      "apps/cli"
+    ]
   },
   "groups": {
     "no-subagent-ui": "该端未实现子代理活动流水(SubAgentActivityFeed 族),故 spawn/progress/end 三帧无渲染位;补齐见 PROJECT_PLAN D40 / D103。",
@@ -62,7 +81,8 @@
       "onFrameWatermarkFacts": "no-frame-watermark-diagnostics",
       "onHookFailure": "no-hook-failure-ui",
       "onReviewFinding": "no-review-finding-ui",
-      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer"
+      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer",
+      "onUsageEstimate": "用量估算帧(usage_estimate)只为 Web/桌面端的 token 计量条服务:本端没有该计量面,接进来也无处渲染,故显式声明丢弃而不是静默漏接(2026-12-04)。"
     },
     "miniapp-taro": {
       "onConfigWarning": "no-stream-alert-ui",
@@ -72,14 +92,16 @@
       "onAgentDelta": "no-agent-delta-ui",
       "onFrameWatermarkFacts": "no-frame-watermark-diagnostics",
       "onReviewFinding": "no-review-finding-ui",
-      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer"
+      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer",
+      "onUsageEstimate": "用量估算帧(usage_estimate)只为 Web/桌面端的 token 计量条服务:本端没有该计量面,接进来也无处渲染,故显式声明丢弃而不是静默漏接(2026-12-04)。"
     },
     "mobile-rn": {
       "onReasoningEffortNotice": "D130 批准的口径是「web 输入区加第三轴」(用户 2026-09-29 预填确认),本端输入区没有推理强度控件 ⇒ 没有可展示的回落通知位。刻意不退化成\"收到就 console 一下\":那会把一个用户看不见的档位变化写成一条只有开发者能发现的痕迹,而票第 8 栏点名的正是\"选了档而什么都没发生\"这一型静默失效。解阻判据:该端补出档位控件(需自带控件 ×5 语言词表)后,删除本项并接 onReasoningEffortNotice 回调。",
       "onGoalUpdate": "D152(2026-09-29)立:本端没有目标卡位(GoalCard 只在 web `components/ai/ai-side-panel-tools.tsx:525` 挂载,现读),且 `/goal` 斜杠命令的拦截点在 web 的 slash-commands.ts —— 本端今天连**发起**目标都没有,接一条只读状态帧会造出「看得见不能改」的假 affordance(与本端 onTerminalInteraction 拒绝代答的同一口径)。解阻判据:端内先有 goal 发起入口(另计一票),再同笔接 onGoalUpdate + `chat.goal.status.*` 五语言;接入后删本行并把该端 baseline 由 21 上调。",
       "onFrameWatermarkFacts": "no-frame-watermark-diagnostics",
       "onReviewFinding": "no-review-finding-ui",
-      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer"
+      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer",
+      "onUsageEstimate": "用量估算帧(usage_estimate)只为 Web/桌面端的 token 计量条服务:本端没有该计量面,接进来也无处渲染,故显式声明丢弃而不是静默漏接(2026-12-04)。"
     },
     "cli": {
       "onConfigWarning": "no-stream-alert-producer",
@@ -96,7 +118,8 @@
       "onFrameWatermarkFacts": "no-frame-watermark-diagnostics",
       "onHookFailure": "no-hook-failure-ui",
       "onReviewFinding": "本端 `review` 是 **TUI 自有 work mode**(`apps/cli/src/tui/mode-manager.ts:48/:86`,状态域是 plan/build/review 的本地提示词切换),与会话 `ChatMode=review`(服务端 `_resolve_chat_mode`,`apps/ai-service/app/routers/llm.py:2434`)是两域;本端 chat stream 不向服务端下发 `mode=review` ⇒ `review-finding` 帧结构上不会到达本端。接它须先裁决两域映射(与 cli onGoalUpdate 的两域口径同型),不得为消红顺手接线。**解阻判据**:裁决映射后,若 review 帧确应上屏,接 `onReviewFinding` + finding 分组渲染位(严重度 ×5 语言),删本项并上调 baseline。",
-      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer"
+      "onRecoveryGateLedger": "no-recovery-gate-ledger-consumer",
+      "onUsageEstimate": "用量估算帧(usage_estimate)只为 Web/桌面端的 token 计量条服务:本端没有该计量面,接进来也无处渲染,故显式声明丢弃而不是静默漏接(2026-12-04)。"
     }
   },
   "notes": {

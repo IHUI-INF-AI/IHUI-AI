@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, Plus, SendHorizontal, Trash2, X } from 'lucide-react-native'
+import { History, Plus, Send, Trash2, X } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -291,7 +291,7 @@ export function MasterScreen({
           accessibilityRole="button"
           accessibilityLabel={sendLabel}
         >
-          <SendHorizontal size={16} color={tk.brand.ctaForeground} />
+          <Send size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
 

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
