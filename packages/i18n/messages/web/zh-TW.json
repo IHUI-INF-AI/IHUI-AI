@@ -10000,6 +10000,10 @@
     "title": "AI 生涯指導"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI 正在看:{page}",
+      "analyze": "分析本頁"
+    },
     "bindIssue": "綁定 Issue",
     "actions": {
       "archive": "歸檔",

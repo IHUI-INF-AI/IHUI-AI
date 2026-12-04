@@ -13,50 +13,10 @@ const base = (process.env.IHUI_RN_BASE || 'http://127.0.0.1:8892').replace(/\/$/
 const account = process.env.IHUI_AUDIT_ACCOUNT || 'reviewer'
 const password = process.env.IHUI_AUDIT_PASSWORD || 'Ihui@2026'
 
-<<<<<<< HEAD:scripts/cross-end/run-rn-baseline.mjs
 const res = await fetch(`${apiBase}/api/auth/login`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ account, password }),
-=======
-import { buildPageAssistPrompt } from './page-assist'
-
-describe('buildPageAssistPrompt', () => {
-  it('带页面名、路由、标题与可见提示', () => {
-    const prompt = buildPageAssistPrompt({
-      pageName: '订单',
-      pathname: '/orders',
-      heading: '我的订单',
-      alert: '支付失败,请重试',
-      query: { page: '2' },
-    })
-    expect(prompt).toContain('「订单」')
-    expect(prompt).toContain('(/orders)')
-    expect(prompt).toContain('页面标题:我的订单')
-    expect(prompt).toContain('page=2')
-    expect(prompt).toContain('支付失败,请重试')
-    expect(prompt).toContain('最多 3 步')
-    expect(prompt).toContain('不要凭页面名字猜')
-  })
-
-  it('带记录 ID 时要求直接用它查,不反问', () => {
-    const prompt = buildPageAssistPrompt({
-      pageName: '订单',
-      pathname: '/orders/12345',
-      entityId: '12345',
-    })
-    expect(prompt).toContain('当前页面记录 ID:12345')
-    expect(prompt).toContain('不要另问我 ID')
-  })
-
-  it('没有路由/筛选时不留空壳', () => {
-    const prompt = buildPageAssistPrompt({ pageName: '钱包' })
-    expect(prompt).toContain('「钱包」页面')
-    expect(prompt).not.toContain('(/')
-    expect(prompt).not.toContain('当前筛选/查询:')
-    expect(prompt).not.toContain('页面标题:')
-  })
->>>>>>> origin/main:packages/shared/src/chat/page-assist.test.ts
 })
 const body = await res.json()
 if (!res.ok || !body?.data?.accessToken) throw new Error(`login failed: ${res.status}`)
