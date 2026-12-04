@@ -843,7 +843,7 @@ LiteLLM 게이트웨이로 통합 연동, 스마트 라우팅 + 60% 캐시 적�
 
 | 타입            | 플랫폼                                                          |
 | --------------- | --------------------------------------------------------------- |
-| 글 9 플랫폼     | WordPress / Medium / 공식계정 / Toutiao / Zhihu / CSDN / Juejin |
+| 글 9 플랫폼     | 공식계정 / Toutiao / Zhihu / CSDN / Juejin / Baijiahao / Sohu / Netease / Jianshu |
 | 이미지 2 플랫폼 | Xiaohongshu / Weibo                                             |
 | 비디오 5 플랫폼 | YouTube / Bilibili / Douyin / Kuaishou / 비디오 번호            |
 
