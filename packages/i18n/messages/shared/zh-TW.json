@@ -1,4 +1,10 @@
 {
+  "studyIndex": {
+    "catDouyin": "抖音實戰",
+    "catPrivate": "私域運營",
+    "catContent": "內容創作",
+    "catData": "數據分析"
+  },
   "personalHub": {
     "title": "個人中心",
     "subtitle": "帳戶、收藏、學習與訂閱",
@@ -1702,6 +1708,9 @@
       "formatHint": "支援 JPG / PNG,建議 200x200",
       "sizeHint": "建議 200x200,不超過 2MB",
       "uploading": "上傳中..."
+    },
+    "orders": {
+      "searchPlaceholder": "搜尋我的訂單"
     }
   },
   "exam": {
@@ -3261,7 +3270,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "計畫受阻",
-      "planWriteRequiresApproval": "計畫含寫操作，需先審批",
       "securityBlocked": "被安全策略攔截",
       "roleDenied": "角色權限拒絕",
       "turnDenied": "本輪已禁用",
@@ -5555,5 +5563,17 @@
   },
   "sourceWeb": "Web",
   "sourceApp": "手機",
-  "sourceMiniApp": "小程式"
+  "sourceMiniApp": "小程式",
+  "usage": {
+    "creditsHeatmapTitle": "積分消耗熱力圖",
+    "creditsHeatmapTabHeatmap": "熱力",
+    "creditsHeatmapTabSessions": "會話",
+    "creditsHeatmapLegendLabel": "圖例",
+    "creditsHeatmapLegendZero": "無消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暫無會話明細"
+  }
 }

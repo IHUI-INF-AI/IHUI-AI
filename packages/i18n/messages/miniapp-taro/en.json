@@ -1,7 +1,4 @@
 {
-  "nav": {
-    "master": "AI Master"
-  },
   "appUpdate": {
     "title": "App Update",
     "action": "Update Now",
@@ -2279,7 +2276,8 @@
       "pay": "Pay",
       "tabsAll": "All",
       "tabsPending": "Pending",
-      "empty": "No orders"
+      "empty": "No orders",
+      "searchPlaceholder": "Search my orders"
     },
     "password": {
       "enterOld": "Please enter the old password",
@@ -4535,7 +4533,17 @@
     "dailyTitle": "Daily usage",
     "modelTitle": "Usage by model",
     "noData": "No data",
-    "retry": "Retry"
+    "retry": "Retry",
+    "creditsHeatmapTitle": "Credits usage heatmap",
+    "creditsHeatmapTabHeatmap": "Heatmap",
+    "creditsHeatmapTabSessions": "Sessions",
+    "creditsHeatmapLegendLabel": "Legend",
+    "creditsHeatmapLegendZero": "None",
+    "creditsHeatmapLegendLow": "Low",
+    "creditsHeatmapLegendMid": "Medium",
+    "creditsHeatmapLegendHigh": "High",
+    "creditsHeatmapDay": "{date}: {count} uses",
+    "creditsHeatmapSessionsEmpty": "No session details"
   },
   "vipLevel": {
     "benefits": "Benefits",
@@ -6089,5 +6097,11 @@
     "channelCron": "Scheduled",
     "channelGithub": "GitHub",
     "channelApi": "API"
+  },
+  "studyIndex": {
+    "catDouyin": "Douyin Growth",
+    "catPrivate": "Private Traffic",
+    "catContent": "Content Creation",
+    "catData": "Data Analytics"
   }
 }

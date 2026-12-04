@@ -14,11 +14,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Taro, { usePullDownRefresh, useReachBottom } from '@tarojs/taro'
 import { getOrderList, type Order } from '@/api'
+import { getDailyCreditsUsage } from '@ihui/api-client'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { useI18n } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
 import ThemeRoot from '@/components/ThemeRoot'
 import { OrderScreen, type OrderItem, type OrderTab } from '@ihui/rn-app/features/order/OrderScreen'
+import { CreditsHeatmapCard } from '@ihui/rn-app/features/billing/CreditsHeatmapCard'
 
 const PAGE_SIZE = 10
 
@@ -31,7 +33,7 @@ const ORDER_TEXT: Record<string, string> = {
   'order.tab.shipped': 'memberDashboard.status.shipped',
   'order.tab.completed': 'memberDashboard.status.completed',
   'order.tab.refunded': 'order.tab.refunded',
-  'order.searchPlaceholder': 'search.placeholder',
+  'order.searchPlaceholder': 'user.orders.searchPlaceholder',
   'order.empty': 'user.orders.empty',
   'order.amount': 'order.refund.amountLabel',
   'order.noMore': 'common.noMore',
@@ -79,6 +81,8 @@ export default function Orders() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
   const [error, setError] = useState('')
+  const [heatmapDayCounts, setHeatmapDayCounts] = useState<Record<string, number> | null>(null)
+  const [heatmapSessionCounts, setHeatmapSessionCounts] = useState<Record<string, number>>({})
 
   const pageRef = useRef(1)
   const tabRef = useRef<OrderTab>('all')
@@ -135,6 +139,28 @@ export default function Orders() {
   const onLoadMore = useCallback(() => {
     void load('more')
   }, [load])
+
+  // 积分消耗热力图(与 RN 订单页同源、同 90 天口径);附加卡失败静默收起,不阻断订单。
+  useEffect(() => {
+    let cancelled = false
+    void getDailyCreditsUsage({ days: 90 })
+      .then((res) => {
+        if (cancelled || !res.success || !res.data) return
+        const buckets = res.data.buckets ?? []
+        setHeatmapDayCounts(Object.fromEntries(buckets.map((b) => [b.date, b.count])))
+        setHeatmapSessionCounts(
+          Object.fromEntries(
+            buckets.filter((b) => b.sessions > 0).map((b) => [b.date, b.sessions]),
+          ),
+        )
+      })
+      .catch(() => {
+        // 热力图是附加卡,失败静默收起
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const onSelectTab = useCallback(
     (tab: OrderTab) => {
@@ -205,6 +231,16 @@ export default function Orders() {
         onPay={onPay}
         onBack={() => Taro.navigateBack()}
         colorScheme={resolvedTheme}
+        listHeader={
+          heatmapDayCounts ? (
+            <CreditsHeatmapCard
+              t={t}
+              colorScheme={resolvedTheme}
+              dayCounts={heatmapDayCounts}
+              sessionCounts={heatmapSessionCounts}
+            />
+          ) : null
+        }
       />
     </ThemeRoot>
   )

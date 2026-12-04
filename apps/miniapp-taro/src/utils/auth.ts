@@ -387,6 +387,9 @@ export async function refreshAccessToken(): Promise<string | null> {
   // 会话已被用户结束 ⇒ 不再静默续期(与 RN lib/token.ts、web lib/api.ts 同一判据同一条闸)。
   // 没有这一道:pages/setting 那条登出只调后端接口、不清本地凭据,一次 401 就能把用户登回去。
   if (!canSilentlyReLogin({ sessionLoggedOut: isSessionLoggedOut })) return null
+  // 游客态既无 access 也无 refresh：直接返回，避免无凭据 POST /auth/refresh 触发 400。
+  // 保留“access 缺失但仍有 refresh”“只有 access、无盘上 refresh（httpOnly cookie 形态）”两条续期路径。
+  if (!getToken() && !getRefreshToken()) return null
   const storedRefresh = getRefreshToken()
   const res = await fetchApi<{ accessToken: string; refreshToken?: string | null }>(
     '/auth/refresh',

@@ -1,4 +1,10 @@
 {
+  "studyIndex": {
+    "catDouyin": "抖音実践",
+    "catPrivate": "プライベートドメイン",
+    "catContent": "コンテンツ制作",
+    "catData": "データ分析"
+  },
   "llmSettings": {
     "v2": {
       "health": {
@@ -1588,6 +1594,9 @@
       "formatHint": "JPG / PNG 対応、200x200 推奨",
       "sizeHint": "200x200 推奨、2MB 未満",
       "uploading": "アップロード中..."
+    },
+    "orders": {
+      "searchPlaceholder": "注文を検索"
     }
   },
   "exam": {
@@ -3147,7 +3156,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "プランは中断されました",
-      "planWriteRequiresApproval": "プランに書き込み操作が含まれるため承認が必要",
       "securityBlocked": "セキュリティポリシーでブロック",
       "roleDenied": "ロール権限で拒否",
       "turnDenied": "このターンは無効",
@@ -5555,5 +5563,17 @@
         "label": "学生中心"
       }
     }
+  },
+  "usage": {
+    "creditsHeatmapTitle": "クレジット消費ヒートマップ",
+    "creditsHeatmapTabHeatmap": "ヒートマップ",
+    "creditsHeatmapTabSessions": "セッション",
+    "creditsHeatmapLegendLabel": "凡例",
+    "creditsHeatmapLegendZero": "なし",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 回",
+    "creditsHeatmapSessionsEmpty": "セッション明細なし"
   }
 }
