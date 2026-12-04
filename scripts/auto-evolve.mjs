@@ -2808,6 +2808,69 @@ export function judgeLandingProof({
 }
 
 /**
+ * 反查落地证明(2026-12-04 立,P0-3):isolated-git 进程被杀 / 锁等待超时 / HEAD 一次推进 >1 枚时,
+ * `judgeLandingProof` 五问会判 false —— 但提交**可能已经落地**。失效方向若停在"记 failed 下一轮重来",
+ * 同一票会被重复代提交(产物副本),台账与 git 事实长期背离。
+ * 2026-12-04 的实锤:238961ms 锁等待后进程被杀,`a79430188d` 已在 HEAD,而 `artifact-committed` 全台账 = 0。
+ *
+ * 判据只认**提交面的事实**:`票键:<key>` 的提交存在、且它比本轮起点新(起点是它的祖先)、
+ * 且声明集逐枚都在该提交的改动集里。三条缺一律 ok:false(不猜)。
+ * 注入面与 `selectDirtyPaths(statusFn)` / `landedCommitOfTicket(gitLogFn)` 同款:判据只住这一处。
+ */
+export function judgeLandingByTicket({
+  ticketKey,
+  beforeSha,
+  declaredPaths = [],
+  lookupTicket,
+  committedPathsOf: committedOf,
+  ancestorCheck,
+} = {}) {
+  const short = (s) => String(s ?? '').slice(0, 12)
+  if (!ticketKey) return { ok: false, why: '无票键,反查不可用' }
+  if (
+    typeof lookupTicket !== 'function' ||
+    typeof committedOf !== 'function' ||
+    typeof ancestorCheck !== 'function'
+  )
+    return { ok: false, why: '反查依赖未注入 ⇒ 未判定,不记已落地' }
+  let found
+  try {
+    found = lookupTicket(ticketKey)
+  } catch (e) {
+    return { ok: false, why: `反查抛错:${e?.message ?? e}` }
+  }
+  if (!found) return { ok: false, why: `git 提交面没有票键 ${ticketKey} 的提交` }
+  const sha = String(found).trim()
+  if (!/^[0-9a-f]{7,40}$/i.test(sha)) return { ok: false, why: `反查命中的不是 sha(${sha.slice(0, 20)})` }
+  if (!beforeSha) return { ok: false, why: '提交前 HEAD 取不到 ⇒ 无法证明这枚是新的' }
+  if (sha === beforeSha) return { ok: false, why: `反查命中起点本身(${short(sha)})⇒ 不是本轮落的` }
+  let newer
+  try {
+    newer = ancestorCheck(beforeSha, sha)
+  } catch {
+    newer = null
+  }
+  if (newer !== true)
+    return {
+      ok: false,
+      why: `起点 ${short(beforeSha)} 不是 ${short(sha)} 的祖先 ⇒ 无法证明先后(未判定)`,
+    }
+  const committed = committedOf(sha)
+  if (!committed) return { ok: false, why: `提交 ${short(sha)} 的改动集取不到 ⇒ 未判定` }
+  const absent = declaredPaths.filter((p) => !committed.has(p))
+  if (absent.length)
+    return {
+      ok: false,
+      why: `提交 ${short(sha)} 里缺声明集 ${absent.length} 枚:${absent.slice(0, 4).join(', ')}`,
+    }
+  return {
+    ok: true,
+    landedSha: sha,
+    why: `反查命中票键提交 ${short(sha)},起点是其祖先,声明集全在`,
+  }
+}
+
+/**
  * 真出口:私有索引提交 + **落地自证** + 提交后两腿(§12i / §10)。
  * 每一格"没确认"都返回 ok:false 并点名原因 ⇒ 上层记 artifact-commit-failed 下一轮重来;
  * 宁可少落一枚,也不许把"顶上那枚可能是别人的"记成 artifact-committed(§0.3 + §10 交付一致)。
@@ -2825,16 +2888,11 @@ export function runLandCommit({ files, message, env = {} }) {
     env: { ...process.env, ...env },
   })
   const tail = excerptBothEnds(String(r.stderr ?? ''), String(r.stdout ?? ''))
-  if (r.status !== 0)
-    return {
-      ok: false,
-      status: r.status ?? null,
-      stderr: `isolated-git 退出码 ${r.status}｜${tail}`,
-    }
+  const status = r.status ?? null
   const afterSha = headShaOf()
   const declared = files.map((f) => normalizeRepoPath(f))
   const committed = afterSha ? committedPathsOf(afterSha) : null
-  const proof = judgeLandingProof({
+  const five = judgeLandingProof({
     beforeSha,
     afterSha,
     advanced:
@@ -2842,7 +2900,27 @@ export function runLandCommit({ files, message, env = {} }) {
     declaredPaths: declared,
     committedPaths: committed,
   })
-  if (!proof.ok) return { ok: false, status: r.status, stderr: `${proof.why}｜${tail}` }
+  // 五问是"进程如实返回"那条路的证明;进程被杀/超时/并发推进 >1 枚时,提交仍可能已落地 ⇒ 反查兜底。
+  const reverse = five.ok
+    ? null
+    : judgeLandingByTicket({
+        ticketKey: String(env.IHUI_TICKET_KEY ?? ''),
+        beforeSha,
+        declaredPaths: declared,
+        lookupTicket: (k) => landedCommitOfTicket(k),
+        committedPathsOf: (sha) => committedPathsOf(sha),
+        ancestorCheck: (a, b) => {
+          const n = commitsBetween(a, b)
+          return n === null ? null : n > 0
+        },
+      })
+  const proof = five.ok ? five : reverse && reverse.ok ? reverse : null
+  if (!proof) {
+    const parts = [`五问:${five.why}`]
+    if (reverse) parts.push(`反查:${reverse.why}`)
+    if (status !== 0) parts.push(`isolated-git 退出码 ${status}`)
+    return { ok: false, status, stderr: `${parts.join('｜')}｜${tail}` }
+  }
   const landedSha = proof.landedSha
   try {
     const w = recordGatesThenCommit({
@@ -2885,7 +2963,13 @@ export function runLandCommit({ files, message, env = {} }) {
       '⚠ AI 归属 notes 未落笔:env.IHUI_AGENT_SESSION_ID 缺失 ⇒ 本枚无归属记录,读侧尺子会记 unjudged,不得读成"人类写的"',
     )
   }
-  return { ok: true, status: 0, stderr: proof.why, landedSha }
+  return {
+    ok: true,
+    status,
+    stderr: `${five.ok ? '' : '反查兜底:'}${proof.why}`,
+    landedSha,
+    proof: five.ok ? 'five-questions' : 'ticket-lookup',
+  }
 }
 
 async function runOnce({ dryRun = false, noDecide = false } = {}) {
@@ -4762,6 +4846,68 @@ function selfTest() {
       return dispatchWired && probeWired && ledgerWired
     })(),
   )
+  // S13 反查落地证明(P0-3,2026-12-04):进程被杀但提交已落地时,以票键提交为事实,不把成功读成失败
+  const revDeps = (found, committedList, ancestorTrue = true) => ({
+    lookupTicket: () => found,
+    committedPathsOf: () => new Set(committedList),
+    ancestorCheck: () => ancestorTrue,
+  })
+  ok(
+    'S13a 反查:票键提交存在且声明集全在 ⇒ 记已落地',
+    (() => {
+      const r = judgeLandingByTicket({
+        ticketKey: 'k1',
+        beforeSha: 'a'.repeat(40),
+        declaredPaths: ['scripts/x.mjs'],
+        ...revDeps('b'.repeat(40), ['scripts/x.mjs']),
+      })
+      return r.ok === true && r.landedSha === 'b'.repeat(40)
+    })(),
+  )
+  ok(
+    'S13b 反查:起点不是其祖先 ⇒ 未判定(不记)',
+    (() => {
+      const r = judgeLandingByTicket({
+        ticketKey: 'k1',
+        beforeSha: 'a'.repeat(40),
+        declaredPaths: ['scripts/x.mjs'],
+        ...revDeps('b'.repeat(40), ['scripts/x.mjs'], false),
+      })
+      return r.ok === false && /祖先/.test(r.why)
+    })(),
+  )
+  ok(
+    'S13c 反查:声明集缺一枚 ⇒ 不记',
+    (() => {
+      const r = judgeLandingByTicket({
+        ticketKey: 'k1',
+        beforeSha: 'a'.repeat(40),
+        declaredPaths: ['scripts/x.mjs', 'scripts/y.mjs'],
+        ...revDeps('b'.repeat(40), ['scripts/x.mjs']),
+      })
+      return r.ok === false && /缺声明集/.test(r.why)
+    })(),
+  )
+  ok(
+    'S13d 反查:无票键 / 查不到 ⇒ 不记(不猜)',
+    (() => {
+      const a = judgeLandingByTicket({
+        ticketKey: '',
+        beforeSha: 'a'.repeat(40),
+        lookupTicket: () => 'b'.repeat(40),
+        committedPathsOf: () => new Set(),
+        ancestorCheck: () => true,
+      })
+      const b = judgeLandingByTicket({
+        ticketKey: 'k1',
+        beforeSha: 'a'.repeat(40),
+        lookupTicket: () => null,
+        committedPathsOf: () => new Set(),
+        ancestorCheck: () => true,
+      })
+      return a.ok === false && b.ok === false
+    })(),
+  )
   if (failed > 0) {
     console.error(`self-test: ${failed} 例红`)
     process.exitCode = 1
@@ -4951,6 +5097,8 @@ export const __test__ = {
   landTicketArtifacts,
   partitionProtectedFaces,
   buildArtifactCommitMessage,
+  judgeLandingProof,
+  judgeLandingByTicket,
   commitPrefixOf,
   ARTIFACT_MANIFEST_DIR,
   acquireLock,
