@@ -86,6 +86,10 @@ mod window_chrome;
 // 2026-10-26 立:屏幕即手(Hands)operator——截屏 → 界面状态 → 纯决策 → 键鼠执行的最小可用回路。
 // 判据纯函数(decide_actions)可独立单测,执行层才碰 enigo/screenshots;Tauri 胶水只注册两条命令。
 mod operator;
+// 2026-12-04 立:远程控制被控端——WGC 采集 + NVENC 硬编码的会话编排。
+// 与 operator 的分工:operator 管"单帧截图 + 单次动作",这里管"连续画面流";
+// 两者共用同一套键鼠注入与审批纪律,后续由 session/host 仲裁人类与 AI 的输入权。
+pub mod remote;
 // plugin-store 路径越权修复:远程面只保留 store_read_entry/store_write_entry,
 // 路径经 resolve_store_path 拒绝对路径/`..` 并 canonicalize 断言落在 app_data_dir(见模块文档)。
 mod store_path;
@@ -7299,6 +7303,15 @@ pub fn run() {
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,
+            // 2026-12-04:远程控制被控端(采集/编码会话),判据在 remote 模块,这里只注册。
+            remote::remote_probe,
+            remote::remote_session_start,
+            remote::remote_session_stop,
+            remote::remote_session_stats,
+            remote::remote_input_inject,
+            remote::remote_transport_connect,
+            remote::remote_transport_disconnect,
+            remote::remote_transport_status,
             mouse_move,
             mouse_click,
             keyboard_type,

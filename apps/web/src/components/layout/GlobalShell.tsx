@@ -45,6 +45,7 @@ import { useAuthStore } from '@/stores/auth'
 import { NavLoadingOverlay } from '@/components/common/NavLoadingOverlay'
 import { useNativeShortcuts } from '@/hooks/use-native-shortcuts'
 import { dispatchMenuAction } from '@/lib/menu-actions'
+import { AutoHostStandby } from '@/components/remote/auto-host-standby'
 import { startAutoRefresh } from '@/lib/tokenUtils'
 
 /**
@@ -413,6 +414,9 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider>
       <>
+        {/* 2026-12-04 桌面端登录后自动被控端待命：挂在全站布局上，
+            任意页面（含营销首页）登录即上线，手机端打开远程控制就能看到本机。 */}
+        <AutoHostStandby />
         {/* 布局结构(2026-07-30 彻底根治:AI 面板从 fixed 改为 flex 流内布局):
           左列 = <Sidebar />                          全高侧边栏
           右列 = <flex-row>                           横向排列

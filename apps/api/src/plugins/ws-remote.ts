@@ -1,0 +1,253 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 远程控制转发：同账号的"被控端"与"控制端"配对，服务端只做双向搬运，不解析视频内容。
+ *
+ * 路由：GET /ws/remote?token=<ws ticket 或 access token>&role=host|viewer
+ *
+ * 角色：
+ *   host   = 被控端（桌面应用），推视频帧、收输入事件；可带 deviceId/name/platform/width/height
+ *   viewer = 控制端（浏览器/手机），收视频帧、发输入事件；可带 deviceId 指定连哪台
+ *
+ * 配对键是 userId + deviceId：同一账号下可以同时有多台被控端在线，互不顶替。
+ * 控制端不指定 deviceId 时落到第一台在线设备；指定了但设备还没上线就先挂起，
+ * 等那台设备上线再自动配过去 —— 这样"手机先开着等电脑登录"也能连上。
+ */
+import type { FastifyPluginAsync } from 'fastify'
+import type { WebSocket } from '@fastify/websocket'
+import {
+  WS_CLOSE,
+  WsUserConnectionLimiter,
+  wsAuth,
+  wsUpgradeRequiresCredential,
+} from './ws-helpers.js'
+
+/** 一台在线被控端的对外画像，给控制端列表用。 */
+export interface OnlineDevice {
+  deviceId: string
+  name: string
+  platform: string
+  width: number | null
+  height: number | null
+  connectedAt: number
+  viewers: number
+}
+
+interface DeviceRoom {
+  socket: WebSocket
+  deviceId: string
+  name: string
+  platform: string
+  width: number | null
+  height: number | null
+  connectedAt: number
+  viewers: Set<WebSocket>
+}
+
+interface ViewerBinding {
+  userId: string
+  /** null = 不挑设备，谁先在线连谁 */
+  wantedDeviceId: string | null
+  room: DeviceRoom | null
+}
+
+/** userId -> deviceId -> 在线设备 */
+const devicesByUser = new Map<string, Map<string, DeviceRoom>>()
+/** 还没配上设备的控制端 */
+const pendingViewers = new Map<WebSocket, ViewerBinding>()
+
+function userDeviceMap(userId: string): Map<string, DeviceRoom> {
+  let map = devicesByUser.get(userId)
+  if (!map) {
+    map = new Map()
+    devicesByUser.set(userId, map)
+  }
+  return map
+}
+
+function text(value: unknown, fallback: string): string {
+  const s = typeof value === 'string' ? value.trim() : ''
+  return s ? s.slice(0, 64) : fallback
+}
+
+function num(value: unknown): number | null {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null
+}
+
+function sendJson(socket: WebSocket, payload: unknown): void {
+  if (socket.readyState === 1) {
+    try {
+      socket.send(JSON.stringify(payload))
+    } catch {
+      // 对端正在断开，close 事件会负责清理
+    }
+  }
+}
+
+/** 控制端列表接口用；只读快照，不改任何连接状态。 */
+export function listOnlineDevices(userId: string): OnlineDevice[] {
+  const map = devicesByUser.get(userId)
+  if (!map) return []
+  return [...map.values()].map((d) => ({
+    deviceId: d.deviceId,
+    name: d.name,
+    platform: d.platform,
+    width: d.width,
+    height: d.height,
+    connectedAt: d.connectedAt,
+    viewers: d.viewers.size,
+  }))
+}
+
+/** 把控制端挂到某台设备；返回是否挂上。 */
+function attachViewer(binding: ViewerBinding, socket: WebSocket, room: DeviceRoom): void {
+  room.viewers.add(socket)
+  binding.room = room
+  pendingViewers.delete(socket)
+  sendJson(socket, { type: 'paired', hostOnline: true, deviceId: room.deviceId })
+  sendJson(socket, { type: 'host_online', deviceId: room.deviceId })
+  sendJson(room.socket, { type: 'viewer_joined' })
+}
+
+/** 设备上线时，把一直挂着的控制端一次性配过去。 */
+function drainPendingViewers(userId: string, room: DeviceRoom): void {
+  for (const [socket, binding] of pendingViewers) {
+    if (binding.userId !== userId) continue
+    if (binding.wantedDeviceId && binding.wantedDeviceId !== room.deviceId) continue
+    if (socket.readyState !== 1) {
+      pendingViewers.delete(socket)
+      continue
+    }
+    attachViewer(binding, socket, room)
+  }
+}
+
+/** 只有被控端自己断开时才允许从表里摘掉；控制端走光不代表设备下线。 */
+function forgetDevice(userId: string, room: DeviceRoom): void {
+  const map = devicesByUser.get(userId)
+  if (!map) return
+  if (map.get(room.deviceId) === room) map.delete(room.deviceId)
+  if (map.size === 0) devicesByUser.delete(userId)
+}
+
+export const wsRemote: FastifyPluginAsync = async (server) => {
+  // 同一账号允许若干条连接；6 = 一台被控端 + 手机/电脑/平板多个控制端。
+  const limiter = new WsUserConnectionLimiter(6)
+
+  server.get(
+    '/ws/remote',
+    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token']) },
+    async (socket, request) => {
+      const query = request.query as Record<string, string | undefined>
+      const userId = await wsAuth(socket, query.token)
+      if (!userId) return
+      if (!limiter.acquire(userId)) {
+        socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '连接数超限')
+        return
+      }
+
+      const role = query.role === 'host' ? 'host' : 'viewer'
+
+      if (role === 'host') {
+        const deviceId = text(query.deviceId, 'default')
+        const name = text(query.name, '桌面端')
+        const platform = text(query.platform, 'windows')
+        const map = userDeviceMap(userId)
+        const prev = map.get(deviceId)
+        if (prev && prev.socket !== socket) {
+          try {
+            prev.socket.close(4000, '同一设备的新连接接管')
+          } catch {
+            // 旧连接已死
+          }
+        }
+        const room: DeviceRoom = {
+          socket,
+          deviceId,
+          name,
+          platform,
+          width: num(query.width),
+          height: num(query.height),
+          connectedAt: Date.now(),
+          viewers: prev ? new Set(prev.viewers) : new Set(),
+        }
+        map.set(deviceId, room)
+        sendJson(socket, { type: 'host_ready', viewers: room.viewers.size, deviceId })
+        // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
+        drainPendingViewers(userId, room)
+        for (const viewer of room.viewers) {
+          if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
+        }
+        if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
+
+        socket.on('message', (data: Buffer, isBinary: boolean) => {
+          for (const viewer of room.viewers) {
+            if (viewer.readyState === 1) viewer.send(data, { binary: isBinary })
+          }
+        })
+
+        socket.on('close', () => {
+          limiter.release(userId)
+          forgetDevice(userId, room)
+          for (const viewer of room.viewers) {
+            sendJson(viewer, { type: 'host_offline', deviceId })
+          }
+          for (const [pendingSocket, binding] of pendingViewers) {
+            if (binding.userId === userId && binding.wantedDeviceId === deviceId) {
+              sendJson(pendingSocket, { type: 'host_offline', deviceId })
+            }
+          }
+        })
+
+        socket.on('error', () => {
+          // close 紧随其后，清理只在 close 里做一次
+        })
+        return
+      }
+
+      // 控制端
+      const binding: ViewerBinding = {
+        userId,
+        wantedDeviceId: query.deviceId ? text(query.deviceId, '') || null : null,
+        room: null,
+      }
+      const map = userDeviceMap(userId)
+      const target = binding.wantedDeviceId ? map.get(binding.wantedDeviceId) : [...map.values()][0]
+      if (target) {
+        attachViewer(binding, socket, target)
+      } else {
+        pendingViewers.set(socket, binding)
+        sendJson(socket, {
+          type: 'paired',
+          hostOnline: false,
+          deviceId: binding.wantedDeviceId,
+        })
+      }
+
+      socket.on('message', (data: Buffer, isBinary: boolean) => {
+        const room = binding.room
+        if (room && room.socket.readyState === 1) {
+          room.socket.send(data, { binary: isBinary })
+        }
+      })
+
+      socket.on('close', () => {
+        limiter.release(userId)
+        pendingViewers.delete(socket)
+        const room = binding.room
+        if (room) {
+          room.viewers.delete(socket)
+          if (room.socket.readyState === 1) sendJson(room.socket, { type: 'viewer_left' })
+        }
+      })
+
+      socket.on('error', () => {
+        // close 紧随其后，清理只在 close 里做一次
+      })
+    },
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
