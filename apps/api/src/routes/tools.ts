@@ -114,7 +114,7 @@ function loadItcpRegistry(): { registry: ItcpRegistry; file: string } | null {
   }
 }
 
-export interface ItcpContractRow {
+interface ItcpContractRow {
   name: string
   dangerLevel: string | null
   riskLevel: string | null

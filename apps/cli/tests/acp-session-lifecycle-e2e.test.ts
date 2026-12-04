@@ -68,10 +68,11 @@ function seed(history: { role: string; content: string }[]) {
 }
 
 /** 起一条进程内真实 ACP 连接(客户端侧 → agent 侧),返回客户端调用面。 */
-function connect() {
+function connect(overrides: Record<string, unknown> = {}) {
   const agentApp = buildAcpAgentApp({
     apiUrl: 'http://127.0.0.1:1',
     apiKey: 'k',
+    ...overrides,
   } as never)
   const clientApp = acp.client({ name: 'verify-lifecycle' })
   const c = clientApp.connect(agentApp as never) as unknown as {
@@ -156,7 +157,7 @@ describe('ACP 标准会话方法真的注册在 method registry 上', () => {
 
   it('session/set_config_option 可达;model 落盘,未知 configId 被点名拒绝', async () => {
     const id = seed([{ role: 'user', content: 'q' }])
-    const c = connect()
+    const c = connect({ modelId: 'claude-sonnet-4', modelChannel: 'platform' })
     const r = (await c.agent.request('session/set_config_option', {
       sessionId: id,
       configId: 'model',
