@@ -1020,7 +1020,12 @@ async fn embedded_browser_agent_inner(
                 serde_json::to_value(embedded_browser_state(app.clone())).unwrap_or(Value::Null)
             };
             let open = state.get("open").and_then(Value::as_bool).unwrap_or(false);
-            let page = if open {
+            // 2026-12-04 真机自检抓到的真缺陷:旧判据只看 `open`(独立浏览器窗口是否打开),
+            // 而**停靠形态**下 `dock_tabs=true`、`open=false` —— 于是默认形态里 `state`
+            // 永远返回 `page:null`,AI 看不到标题/URL/正文,后续 click 只能盲猜。
+            // 判据改成"有没有可执行的活动页":停靠标签与独立窗口都算。
+            let has_page = dock_tabs || open;
+            let page = if has_page {
                 match eval_json(&app, &page_info_script(), Duration::from_millis(5000)).await {
                     Ok(v) => v,
                     Err(e) => json!({"ok": false, "error": e}),
