@@ -101,6 +101,8 @@ import wsPayment from './plugins/ws-payment.js'
 import { wsBroadcast } from './plugins/ws-broadcast.js'
 import { wsRelayOps } from './plugins/ws-relay-ops.js'
 import { wsRelayChat } from './plugins/ws-relay-chat.js'
+// 远程控制通道:/ws/remote(role=host 推流 / role=viewer 收流 + 键鼠回传)
+import { wsRemote } from './plugins/ws-remote.js'
 // 实时语音整轮编排入口:/ws/voice/stream(音频帧上行 / 分句 TTS 逐段下发 / 逐帧审计)
 import { wsVoiceStream } from './plugins/ws-voice-stream.js'
 import { wsMessages } from './plugins/ws-messages.js'
@@ -993,6 +995,9 @@ async function registerPlugins(server: FastifyInstance) {
   await server.register(wsMessages)
   // WebSocket 任务进度推送:/ws/tasks/:taskId (Redis Pub/Sub 多实例,频道 task:{taskId})
   await server.register(wsTasks)
+  // WebSocket 远程控制:/ws/remote(host 上报帧与设备信息,viewer 收流并回传输入;
+  // 房间表在进程内存,GET /api/remote/devices 读同一张表表达"此刻能连谁")
+  await server.register(wsRemote)
 
   // 审计日志插件：onResponse 异步记录所有 POST/PATCH/PUT/DELETE 写请求
   await server.register(auditPlugin)
