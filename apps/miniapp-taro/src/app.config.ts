@@ -396,6 +396,7 @@ export default defineAppConfig({
         'ai-assistant-n8n/index',
         'ai-group/index',
         'ranking/index',
+        'master/index',
       ],
     },
     {
