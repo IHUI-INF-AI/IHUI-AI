@@ -12,6 +12,7 @@ import {
   TAB_BAR_ICON_SIZE_PX,
 } from '@ihui/shared/ui/tab-bar-spec'
 import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { glassBlurStyle } from '@ihui/shared/ui/glass-spec'
 
 /**
  * TabBar 底部导航(跨端共享层,端内同构兜底实现)。
@@ -85,8 +86,7 @@ const viewStyles = {
     overflowY: 'hidden',
     // 液态玻璃底(2026-10-16 用户定稿):半透明 + backdrop blur,与 mobile-rn TabBar 同档
     backgroundColor: tk.glass.bg,
-    backdropFilter: 'blur(24px)',
-    WebkitBackdropFilter: 'blur(24px)',
+    ...glassBlurStyle('bar'),
   }),
   item: (): CSSProperties => ({
     flex: '1 0 auto',

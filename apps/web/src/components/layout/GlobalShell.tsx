@@ -536,8 +536,10 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                   时序(delay-150 淡入 / duration-75 淡出)与"始终在 DOM 中"的设计
                   见 NavLoadingOverlay.tsx 内说明。
                 */}
-                <NavLoadingOverlay />
-                {children}
+                <div className="shell-page-fallback relative flex min-h-0 flex-1 flex-col">
+                  <NavLoadingOverlay />
+                  {children}
+                </div>
                 <WebWorkPanel />
               </div>
             </div>

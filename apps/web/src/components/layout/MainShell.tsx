@@ -17,11 +17,11 @@ import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
  * 历史沿革(2026-07-30 修订):
  * - 原 MainShell 内含顶栏(拖拽 + 窗口控制 + TagsView + Globe 入口)
  * - 现顶栏逻辑已迁移至 GlobalTopBar(GlobalShell 全局挂载,所有路由组共享)
- * - MainShell 仅保留"工作区卡片"容器:bg-shell-panel 圆角卡片 + main 内容槽
+ * - MainShell 仅保留"工作区卡片"容器:bg-shell-panel 实底卡片 + main 内容槽
  *
  * 布局:
  *   <div pb-2 pr-2 min-h-0 flex-1>           ← 外层 wrapper(底部 8px + 右侧 8px,与 GlobalTopBar 的 pt-2/px-2 互补)
- *     <div bg-shell-panel rounded-xl flex-1>   ← 工作区卡片
+ *     <div bg-shell-panel rounded-xl flex-1>  ← 工作区卡片(内容面实底,不做玻璃)
  *       <main p-3>{children}</main>
  *     </div>
  *   </div>
@@ -72,12 +72,13 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // 注意:项目 sm 断点实际是 375px(不是默认 640),所以这里必须写 min-[640px],否则 390 屏仍命中。
     <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-2 min-[640px]:pl-[var(--topbar-content-left)] cursor-default">
       {/* 工作区卡片:仅包含 main 内容
-          - bg-shell-panel rounded-xl 保持卡片视觉
+          - bg-shell-panel rounded-xl 保持工作区内容面实底
           - flex-1 + min-h-0 填充剩余高度
           - overflow-hidden 裁剪子元素溢出 + 保持圆角不被覆盖
           - cursor-default:覆盖外层(工作区内是默认光标) */}
       <div
         className="bg-shell-panel relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default"
+        data-surface-shell="workspace"
         data-workspace-card
       >
         <main

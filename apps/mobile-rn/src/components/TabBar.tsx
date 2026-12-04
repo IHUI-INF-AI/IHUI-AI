@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { tokens } from '../theme/active-tokens'
 import { withAlpha } from '@ihui/design-tokens'
+import { GLASS_BAR_BLUR_INTENSITY } from '@ihui/shared/ui/glass-spec'
 import { useTheme } from '../context/ThemeContext'
 import BottomFadeMask from './BottomFadeMask'
 import {
@@ -247,7 +248,7 @@ export default function TabBar({
           <View style={tabBarStyleSheet.clip}>
             {Platform.OS === 'ios' || androidBlur ? (
               <BlurView
-                intensity={resolvedTheme === 'dark' ? 68 : 74}
+                intensity={GLASS_BAR_BLUR_INTENSITY[resolvedTheme]}
                 tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
                 blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
                 blurTarget={blurTarget}
