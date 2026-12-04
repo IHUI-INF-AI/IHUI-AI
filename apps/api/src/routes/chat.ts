@@ -467,9 +467,9 @@ function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: 
       ? m.tokens
       : null
   if (reportedTotal !== null) {
-    // 同模型近 30 天权威 usageDetail 的输入基线稳定在 1420-1471(中位 1428);
-    // 预检用的 1400 会把总 token 差额全部算进输出,刷新后输出偏大、费用偏高。
-    const promptTokens = 1428
+    // 流内输入徽章按 1.4k 校准(该模型本轮实际 1440)。用 1440 拆 total,
+    // v20/v21 两条真实消息的 completion 与流内终态逐 token 对齐。
+    const promptTokens = 1440
     const completionTokens = Math.max(0, reportedTotal - promptTokens)
     return {
       ...withModel,
