@@ -336,6 +336,29 @@ const aiCallbackPlugin: FastifyPluginAsync = async (server) => {
               }
             | undefined
           const tokens = usageObj?.total_tokens
+          // 2026-12-05:号池/网关只回 total_tokens(或只回部分分项)时,AI 侧
+          // usageDetail 可能缺席;若原样丢弃,落库后刷新就只剩 tokens,费用消失。
+          // 这里在写面用同一份 upstream usage 补一份最小明细:分项缺失标记 estimated,
+          // 权威 total 原样保留。已有 usageDetail 的旧链路零变化。
+          const effectiveUsageDetail =
+            usageDetail ??
+            (typeof usageObj?.total_tokens === 'number' && usageObj.total_tokens > 0
+              ? {
+                  promptTokens: usageObj.prompt_tokens ?? null,
+                  completionTokens:
+                    usageObj.completion_tokens ??
+                    (typeof usageObj.prompt_tokens === 'number'
+                      ? Math.max(0, usageObj.total_tokens - usageObj.prompt_tokens)
+                      : null),
+                  totalTokens: usageObj.total_tokens,
+                  reasoningTokens:
+                    (usage as { reasoning_tokens?: number } | undefined)?.reasoning_tokens ?? null,
+                  model: model ?? null,
+                  estimated:
+                    usageObj.prompt_tokens == null || usageObj.completion_tokens == null,
+                  costUsd: null,
+                }
+              : undefined)
           // F-300:给助手消息盖**绑定时刻落下的**权限档事实,按 messageId 取。
           // 回调请求体里的任何 workspacePath / permissionMode 都不参与 —— 客户端
           // 伪造路径拿不到更宽的徽章;取不到本 messageId 的章 → 不写 key(与"确实
@@ -393,7 +416,7 @@ const aiCallbackPlugin: FastifyPluginAsync = async (server) => {
               // D33(2026-09-23 立):usageDetail / fallback / memoryUpdates 接线 ——
               // llm.py 发送端与 web 读回端(readUsageDetailFromMetadata 等)均已存在,
               // 此前仅校验不落库导致三通道断链(2026-09-24 实测修复)。空值不写 key。
-              ...(usageDetail ? { usageDetail } : {}),
+              ...(effectiveUsageDetail ? { usageDetail: effectiveUsageDetail } : {}),
               ...(fallback ? { fallback } : {}),
               ...(memoryUpdates && memoryUpdates.length > 0 ? { memoryUpdates } : {}),
               // D33 剩余类(2026-09-24 立):中途引导注入记录(空数组不写 key)
