@@ -4,6 +4,7 @@
 
 import {
   eq,
+  ne,
   and,
   or,
   desc,
@@ -388,6 +389,45 @@ export async function deleteConversationsBatch(userId: string, ids: string[]): P
     .where(and(eq(chatConversations.userId, userId), inArray(chatConversations.id, ids)))
     .returning({ id: chatConversations.id })
   return rows.length
+}
+
+// =============================================================================
+// 清空全部对话(2026-12-04 立,供 AI 工具 conversation_manage action=delete_all)
+// 与批量删除的差别:没有 id 清单可传,按 userId 一次删;可保留一条正在进行的会话。
+// =============================================================================
+
+/**
+ * 列出某用户名下全部对话 id(可排除一条)。
+ * 为什么删前必须列:小程序回写引用 source_ref 在统一表那行删掉后查不到(同
+ * `collectMiniappRefs` 的既有纪律),不能删完再补。
+ */
+export async function listConversationIdsForUser(
+  userId: string,
+  excludeConversationId?: string,
+): Promise<string[]> {
+  const where = excludeConversationId
+    ? and(eq(chatConversations.userId, userId), ne(chatConversations.id, excludeConversationId))
+    : eq(chatConversations.userId, userId)
+  const rows = await db.select({ id: chatConversations.id }).from(chatConversations).where(where)
+  return rows.map((r) => r.id)
+}
+
+/**
+ * 清空某用户名下全部对话(可保留一条),回报**库侧确认删掉的那批 id**。
+ * 返回值取库侧 RETURNING,不取请求侧条数 —— 与单条删除同一条诚实性纪律。
+ */
+export async function deleteAllConversations(
+  userId: string,
+  keepConversationId?: string,
+): Promise<string[]> {
+  const where = keepConversationId
+    ? and(eq(chatConversations.userId, userId), ne(chatConversations.id, keepConversationId))
+    : eq(chatConversations.userId, userId)
+  const rows = await db
+    .delete(chatConversations)
+    .where(where)
+    .returning({ id: chatConversations.id })
+  return rows.map((r) => r.id)
 }
 
 /** 批量收藏对话(只收藏属于自己的对话,onConflictDoNothing 防重复) */
