@@ -95,7 +95,21 @@ const AIHOT_API = 'https://aihot.news/api/v1'
 const AIHOT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
-const AIHOT_CATEGORIES = new Set(['model', 'product', 'industry', 'paper', 'tip', 'opinion'])
+const AIHOT_CATEGORIES = new Set([
+  'model',
+  'product',
+  'industry',
+  'paper',
+  'tip',
+  'opinion',
+  // v2 Markdown 给的是中文类目;不认就会把 `· 论文` 丢成 null。
+  '模型',
+  '产品',
+  '行业',
+  '论文',
+  '教程',
+  '观点',
+])
 
 interface AihotItem {
   id: string
@@ -152,14 +166,13 @@ export function parseAihotMarkdown(markdown: string): AihotItem[] {
       (line.includes('·') && (line.includes('发布于') || line.includes('最新进展')))
     ) {
       const meta = line.replace(/^(信源|来源)：/, '')
-      const parts = meta.split('·').map((part) => part.trim()).filter(Boolean)
+      const parts = meta
+        .split('·')
+        .map((part) => part.trim())
+        .filter(Boolean)
       current.source = parts[0] ?? ''
-      const datePart = parts.find(
-        (part) => part.includes('发布于') || part.includes('最新进展'),
-      )
-      current.publishedAt = datePart
-        ? datePart.split(/发布于|最新进展/)[1]?.trim() ?? null
-        : null
+      const datePart = parts.find((part) => part.includes('发布于') || part.includes('最新进展'))
+      current.publishedAt = datePart ? (datePart.split(/发布于|最新进展/)[1]?.trim() ?? null) : null
       current.category = parts.find((part) => AIHOT_CATEGORIES.has(part)) ?? null
     }
   }
@@ -192,10 +205,20 @@ export async function fetchAiFeedHot(limit = 10): Promise<
         cache: 'no-store',
       })
       if (res.ok) {
-        const json = (await res.json()) as { items?: AihotItem[] }
-        const items = (json.items ?? []).filter(
-          (it) => it.title && (it.links?.original || it.links?.aihot),
-        )
+        // v1 返回 JSON,v2 只回 Markdown;同一响应只能读一次,故先取 text 再分流。
+        const body = await res.text()
+        let items: AihotItem[] = []
+        try {
+          const json = JSON.parse(body) as { items?: AihotItem[] }
+          items = (json.items ?? []).filter(
+            (it) => it.title && (it.links?.original || it.links?.aihot),
+          )
+        } catch {
+          items = parseAihotMarkdown(body).map((it) => ({
+            ...it,
+            links: { original: it.url ?? null, aihot: it.url ?? null },
+          }))
+        }
         if (items.length > 0) {
           return items.slice(0, limit).map((it) => ({
             id: `aihot-${it.id}`,

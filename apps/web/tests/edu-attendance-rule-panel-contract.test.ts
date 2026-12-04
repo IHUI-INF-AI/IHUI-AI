@@ -33,6 +33,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // 夹具把假 fetch 层挂到五个出口函数上,handler 仍按"URL + method"分流。
 const api = vi.hoisted(() => ({
   eduAttendanceRule: vi.fn(),
+  setBaseUrl: vi.fn(),
+  setTokenProvider: vi.fn(),
   eduAttendanceRuleSave: vi.fn(),
   eduAttendanceQrcode: vi.fn(),
   eduAttendanceRuleRotateQrSecret: vi.fn(),
