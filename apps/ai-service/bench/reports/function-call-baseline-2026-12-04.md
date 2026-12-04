@@ -168,6 +168,49 @@ bench 只给 6 件套（`read_file` / `list_files` / `write_file` / `file_edit` 
 
 真正短板在模型层：当前可用的免费通道里没有一条同时满足“单题 30 秒内 + 能改对”。这与能力分析一致：编排层第一梯队，模型层受第三方通道约束。
 
+## 第六轮:让已有通道被听懂
+
+第五轮结束时端到端六题仍是「未判定」:agnes 429、StepFun 402、OpenRouter 402、llm7 单题 397 秒零调用、pollinations 45 秒一题。这一轮不找新通道,改成让已有通道被听懂。
+
+### 病灶:有一路模型在调用工具,宿主却听不见
+
+号池网关(127.0.0.1:8813,只路由 qoder/*)的 qfmodel 能出中文、能读工具清单,但它**不回 OpenAI 的 tool_calls**:调用被写成一段 XML 文本(function=NAME 加 parameter=K 的尖括号标签),工具名还是 Claude Code 那套(Bash/Glob/Read/Edit)。宿主侧 `_parse_text_tool_payload_text` 只认 JSON/YAML,于是六题全被记成「零工具调用」——不是模型不动手,是宿主没接话。
+
+### 修法
+
+`llm_gateway.py` 给文本工具协议前缀表加 `qoder/` 与 `ihui_relay/qoder/`,新增 XML 方言解析分支;别名表 12 条(Glob 与 Grep 归到 search_codebase、Read 归到 read_file 等),参数名方言表 2 条(file_path 与 path 互认);Glob 只给 pattern 时把 basename 补成 search_codebase 认的 query。
+
+`mcp_server.py` 把参数名宽容下沉到实现层:`file_edit`/`resolve_conflict` 收 path,`read_file`/`write_file` 收 file_path。理由是同一份漂移在原生 tool_calls 通道也会出现,不能只堵 XML 这一条路。
+
+`sandbox.py` 把重定向黑名单收紧到「只拦写真实文件」:给 `>` 与 `>>` 两条规则加负面前瞻,放行丢弃输出的两种写法。旧规则把 `find . -name x 2>/dev/null` 判成命令注入(bench trace 里 scan_blocked 实测),模型那一轮白费、转去猜路径。
+
+### 读数
+
+| 口径 | 修前 | 修后 |
+|---|---|---|
+| 六题通过 | 3/6 | 3/6 |
+| self-heal 类 | 0/2 | **2/2** |
+| 工具错误合计 | 4 | 3 |
+| `stop_reason=error` | 1 题 | **0** |
+| 零工具调用任务 | 0/6 | 0/6 |
+
+逐题对账:heal-stale-edit 从「3 次调用 3 次错误、3 轮 error 收场」变成「7 次调用 0 错误、PASS」;heal-missing-path 由 FAIL 变 PASS;orch-config-chain 与 search-deep-bug 由 PASS 变 FAIL,两题都是 `max_iterations` 或模型给错补丁,属同题重跑的波动,不是工具面回退。
+
+### 未判定
+
+六题单次读数只能作参考。同一条通道上 heal-stale-edit 单独复跑三次:3 轮 error(修前)、10 轮 1 错误 completed、5 轮 0 错误 PASS(修后)。要出稳定读数必须多次采样取均值,这一轮不做。
+
+qoder-bridge 的长期稳定性也没判。`.ihui-agent/state/pool-gw.log` 362 行里「桥进程退出 code=1」出现 33 次,靠网关 1.8/3/7 秒退避重启顶住,冷启动第一个请求常 502。把它当周检尺之前,得先解决这条腿的存活率。
+
+### 复现
+
+```powershell
+cd apps/ai-service
+$env:IHUI_BENCH_DEBUG='1'
+.venv\Scripts\python.exe -m bench.run_bench --executor loop_v2 --tasks-file $env:TEMP\tasks_one.json --model ihui_relay/qoder/qfmodel --report bench/reports/tmp-qoder1.md
+.venv\Scripts\python.exe -m pytest tests/test_text_tool_xml.py tests/test_param_alias_and_redirect.py -q -n0
+```
+
 ## 复现命令
 
 ```powershell

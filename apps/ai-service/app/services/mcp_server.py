@@ -3308,7 +3308,8 @@ def _cursorignore_denial(resolved_path: str) -> dict[str, Any] | None:
 
 async def _tool_read_file(arguments: dict[str, Any]) -> dict[str, Any]:
     """read_file: 读取文件内容(路径必须在工作区白名单内,防 symlink 穿越)。"""
-    path = arguments.get("path", "")
+    # 2026-12-05:收 file_path 别名(Claude Code 系的 Read 用它),别让读文件因名字夭折。
+    path = arguments.get("path") or arguments.get("file_path") or ""
     ok, info = _validate_path_in_workspace(path)
     if not ok:
         return {"tool": "read_file", "path": path, "content": "", "ok": False, "error": info}
@@ -3598,7 +3599,8 @@ async def _tool_write_file(arguments: dict[str, Any]) -> dict[str, Any]:
     别人的改动)。逃生门:force=true 显式表态「知情覆盖」。五态判定语义见
     file_write_gate.classify_write_conflict。
     """
-    path = arguments.get("path", "")
+    # 2026-12-05:收 file_path 别名(Claude Code 系的 Write 用它),与 read_file 同口径。
+    path = arguments.get("path") or arguments.get("file_path") or ""
     content = arguments.get("content", "")
     force = bool(arguments.get("force", False))
     ok, info = _validate_write_path_in_workspace(path)
@@ -3775,7 +3777,10 @@ async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "file_edit", "file_path": resolved_path, "ok": False,
                 "error": msg, "errorCode": code, **extra}
 
-    path = arguments.get("file_path", "")
+    # 2026-12-05:入参名宽容 —— schema 写的是 file_path,但 Trae/Qoder 这类上游
+    # 习惯发 path(bench trace 实测连续两轮发 path,旧实现只读 file_path,于是
+    # 直接判「路径为空」把正确的编辑补丁丢掉)。两个名字都收,对外契约不变。
+    path = arguments.get("file_path") or arguments.get("path") or ""
     old_string = arguments.get("old_string", "")
     new_string = arguments.get("new_string", "")
     replace_all = bool(arguments.get("replace_all", False))
@@ -3951,7 +3956,10 @@ async def _tool_resolve_conflict(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "resolve_conflict", "file_path": resolved_path, "ok": False,
                 "error": msg, "errorCode": code, **extra}
 
-    path = arguments.get("file_path", "")
+    # 2026-12-05:入参名宽容 —— schema 写的是 file_path,但 Trae/Qoder 这类上游
+    # 习惯发 path(bench trace 实测连续两轮发 path,旧实现只读 file_path,于是
+    # 直接判「路径为空」把正确的编辑补丁丢掉)。两个名字都收,对外契约不变。
+    path = arguments.get("file_path") or arguments.get("path") or ""
     old_string = arguments.get("old_string", "")
     new_string = arguments.get("new_string", "")
     choices_raw = arguments.get("choices", [])
