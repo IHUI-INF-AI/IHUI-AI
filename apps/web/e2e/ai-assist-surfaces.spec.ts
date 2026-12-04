@@ -175,7 +175,9 @@ test.describe('O37 · 已登录面(诊断端点真打隔离栈后端)', () => {
     )
 
     await adminPage.goto('/workspace/e2e-proj')
-    const input = adminPage.locator('input[type="file"]')
+    // 页面同时挂着 AI 侧栏的附件 input：裸 `input[type="file"]` 会选错件（实测 setInputFiles
+    // 之后零上传请求），上传区自带 testid，验收一律用它。
+    const input = adminPage.getByTestId('workspace-upload-input')
     await expect(input).toBeAttached({ timeout: 20_000 })
     await input.setInputFiles({
       name: 'e2e-o37.txt',
