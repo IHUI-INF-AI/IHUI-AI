@@ -197,15 +197,16 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_team_relay",
         "env": "AGENT_TEAM_RELAY_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:_team_relay_enabled_from_env",
         "reason_if_off": (
-            "默认关 = 与现状逐零差异;放量射程已核:开关开时仍需显式 team_context 或黑板 "
-            "team.relay.summary 才注入,无团队上下文的普通 run 不受影响。放量必须改 "
-            "agent_loop_v2._team_relay_enabled_from_env 的字面默认(单改台账即与代码脱节),"
-            "本轮未改该文件,故 default 如实登记 false"
+            "已放量(2026-12-05 第十一批):默认开。射程现读:开启后仍需显式 team_context "
+            "或黑板 team.relay.summary 才注入,两者都没有时 _resolve_team_relay_context "
+            "返回空、零 IO、零注入;注入体上限 4000 字符;任何异常降级不阻塞主循环。"
+            "无团队上下文的普通 run 唯一可见差异是 result.team_relay 从 None 变成 "
+            "{enabled:true,injected:false}。设 false 即回滚到完全不碰接力的旧路径"
         ),
     },
     {
@@ -224,7 +225,9 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:1703",
-        "reason_if_off": "执行策略修正案默认关,显式开启后生效",
+        "reason_if_off": "执行策略修正案默认关。**当前无消费点**:2026-12-05 全量扫过,定义"
+        "函数 `_..._from_env` 之外零调用(probe-candidate-wiring2.py),开启等于零行为;"
+        "接进审批链之前不得算作「已接线待放量」",
     },
     {
         "key": "ab_test",
@@ -719,7 +722,9 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:124",
-        "reason_if_off": "OpenAI 文件改写工具默认关,显式开启后生效",
+        "reason_if_off": "OpenAI 文件参数改写默认关。**当前无消费点**:2026-12-05 全量扫过,"
+        "定义函数之外零调用(probe-candidate-wiring2.py),开启等于零行为;"
+        "接进工具参数装配之前不得算作「已接线待放量」",
     },
     {
         # 2026-12-05 放量第三批：纯上下文渲染，默认已开；显式 false 即回滚。
@@ -796,7 +801,9 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "门控类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:113",
-        "reason_if_off": "elicitation 计数暂停门控默认关(对齐统一规范)",
+        "reason_if_off": "elicitation 计数暂停门控默认关(对齐统一规范)。**当前无消费点**:"
+        "2026-12-05 全量扫过,定义函数之外零调用(probe-candidate-wiring2.py),"
+        "开启等于零行为;接进 elicitation 计数链之前不得算作「已接线待放量」",
     },
     # ============ 门控类(默认开,可临时关的行为护栏)============
     {

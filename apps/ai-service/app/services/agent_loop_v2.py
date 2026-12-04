@@ -725,10 +725,13 @@ TEAM_RELAY_SUMMARY_MAX = 4000
 def _team_relay_enabled_from_env() -> bool:
     """团队接力总开关(env AGENT_TEAM_RELAY_ENABLED)。
 
-    默认 off:默认路径与现状逐零差异(隔离 P3-3 演进,避免线上突变);
-    设为 on/1/true/yes 时,主导 agent 每轮进入前若存在上一轮团队聚合摘要则注入。
+    2026-12-05 第十一批起默认 **on**:主导 agent 每轮进入前若存在上一轮团队
+    聚合摘要则注入。开启后只有在真给了 `team_context` 或黑板里有
+    `team.relay.summary` 时才注入(两者都没有时 `_resolve_team_relay_context`
+    直接返回空、零 IO、零注入);注入体上限 4000 字符;任何异常降级不阻塞。
+    显式 set false 即回滚到「完全不碰接力」的旧路径。
     """
-    return os.environ.get("AGENT_TEAM_RELAY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("AGENT_TEAM_RELAY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
