@@ -10000,10 +10000,6 @@
     "title": "AI 生涯指導"
   },
   "aiChat": {
-    "pageAssist": {
-      "looking": "AI 正在看:{page}",
-      "analyze": "分析本頁"
-    },
     "bindIssue": "綁定 Issue",
     "actions": {
       "archive": "歸檔",
@@ -12725,6 +12721,7 @@
     "sessionUsage": {
       "promptTokens": "輸入",
       "completionTokens": "輸出",
+      "completionWithReasoning": "輸出(含推理)",
       "requests": "請求數",
       "inputCost": "輸入費用",
       "outputCost": "輸出費用",
@@ -17417,6 +17414,10 @@
     "allArticles": "全部文章"
   },
   "home": {
+    "greetingMorning": "早晨好",
+    "greetingNoon": "中午好",
+    "greetingAfternoon": "下午好",
+    "greetingEvening": "晚上好",
     "announcement": {
       "close": "關閉公告",
       "welcomeMessage": "歡迎來到智匯 AI教育平臺，開啟你的智能學習之旅！"
@@ -23177,6 +23178,7 @@
       "juejin": "掘金",
       "kuaishou": "快手",
       "lofter": "LOFTER",
+      "medium": "Medium",
       "netease": "網易號",
       "oschina": "開源中國",
       "people": "人民網",
@@ -23189,6 +23191,7 @@
       "toutiao": "今日頭條",
       "wechat": "微信公眾號",
       "weibo": "微博",
+      "wordpress": "WordPress",
       "xiaohongshu": "小紅書",
       "xigua": "西瓜視頻",
       "youtube": "YouTube",
