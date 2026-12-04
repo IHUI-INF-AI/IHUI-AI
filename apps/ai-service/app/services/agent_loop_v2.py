@@ -51,6 +51,7 @@ import inspect
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -2985,6 +2986,10 @@ class AgentLoopV2:
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
         self._write_intent_nudges: int = 0
+        # 证据空档守卫(2026-12-04):任务型目标在零成功工具动作下收尾时补步一次。
+        # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
+        # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
+        self._evidence_gap_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3321,6 +3326,9 @@ class AgentLoopV2:
         self._pause_requested: bool = False
         self._cancel_requested: bool = False
         # AI-2026-11-30:首轮低信号空回是否已触发过临时 required 重试。
+        # 2026-12-04 语义扩展:三条收尾守卫(多动作/写意图/证据空档)注入补步时
+        # 也置位本标记 —— 弱模型在"读了但不动手"的场景会连续空转,文字提示无效,
+        # 必须让下一轮 tool_choice=required 产出真实工具调用。
         self._force_tool_choice_retry: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
@@ -3397,6 +3405,7 @@ class AgentLoopV2:
         self._executed_tool_signatures = []
         self._multi_action_nudges = 0
         self._write_intent_nudges = 0
+        self._evidence_gap_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -3535,6 +3544,69 @@ class AgentLoopV2:
         # 多对象场景会被误判成漏步,逼模型把同一个调用再跑一遍。
         actions = sorted(set(self._executed_tool_signatures))
         return build_completion_nudge(goal, actions)
+
+    def _maybe_evidence_gap_nudge(
+        self, iteration: int, tools_schema: list[dict[str, Any]] | None
+    ) -> str | None:
+        """任务型目标零成功工具动作就收尾时补步一次(2026-12-04 立)。
+
+        病例:agnes 对"运行 tests/test_all.py 看哪个模块导入失败"这类任务,两轮
+        下来一次工具都不调,直接回"我没有可访问的代码目录或文件工具"就 completed
+        (search-deep-import 实测)。写意图守卫的前置是"已成功执行过至少一个动作",
+        这一档正好落在它之外,所以单列一层:只补一次、只认任务型目标、只报工作区
+        根与可用工具,不替模型做判断。
+        """
+        if self._evidence_gap_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_EVIDENCE_GAP_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        names = tool_names_of(tools_schema)
+        if not names:
+            return None
+        task_like = (
+            is_write_intent_goal(goal)
+            or is_multi_action_goal(goal)
+            or bool(
+                re.search(
+                    r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
+                    r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
+                    goal,
+                )
+            )
+        )
+        if not task_like:
+            return None
+        if self._executed_tool_signatures:
+            return None
+        root_hint = ""
+        try:
+            from .mcp_server import _get_workspace_roots
+
+            roots = _get_workspace_roots()
+            root_hint = roots[0] if roots else ""
+        except Exception:  # noqa: BLE001 - 取不到根不影响提示主体
+            root_hint = (
+                os.environ.get("MCP_WORKSPACE_ROOTS", "").split(os.pathsep)[0]
+            )
+        where = f"当前工作区根是 {root_hint}。" if root_hint else ""
+        tools_hint = "、".join(sorted(names)[:8])
+        return (
+            "这个目标需要真实取证,但你一次工具都没有成功调用就收尾了。"
+            f"{where}可用工具包括 {tools_hint}。"
+            "请先 list_files(path 可留空)看清目录结构,或用 read_file 直接读目标文件,"
+            "拿到真实内容后再动手;不要把“无法访问文件/没有文件工具”当成结论。"
+        )
 
     def _maybe_write_intent_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
@@ -6673,10 +6745,30 @@ class AgentLoopV2:
                     if _multi_nudge is not None:
                         messages.append({"role": "user", "content": _multi_nudge})
                         self._multi_action_nudges += 1
+                        # 补步同时锁下一轮 tool_choice=required,但只在首次:弱模型
+                        # 在"读了但不收尾"时会连续空转(实测 agnes 连续 3 轮零工具),
+                        # 只给文字提示救不回来;而每次都 required 又会逼出过度调用
+                        # (实测 27 个工具/题且改坏),所以强度只给第一次。
+                        if self._multi_action_nudges == 1:
+                            self._force_tool_choice_retry = True
                         logger.info(
                             "多动作目标只完成 %d 个工具,注入第 %d 次补步提示(iteration=%d)",
                             len(set(self._executed_tool_signatures)),
                             self._multi_action_nudges,
+                            i,
+                        )
+                        continue
+
+                    # 证据空档守卫(2026-12-04):任务型目标零工具动作就收尾时补一轮,
+                    # 先于写意图守卫 —— 后者要求已有一个成功动作,零动作档只有这里管。
+                    _evidence_nudge = self._maybe_evidence_gap_nudge(i, tools_schema)
+                    if _evidence_nudge is not None:
+                        messages.append({"role": "user", "content": _evidence_nudge})
+                        self._evidence_gap_nudges += 1
+                        if self._evidence_gap_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        logger.info(
+                            "任务型目标零工具动作收尾,注入证据补步提示(iteration=%d)",
                             i,
                         )
                         continue
@@ -6686,6 +6778,8 @@ class AgentLoopV2:
                     if _write_nudge is not None:
                         messages.append({"role": "user", "content": _write_nudge})
                         self._write_intent_nudges += 1
+                        if self._write_intent_nudges == 1:
+                            self._force_tool_choice_retry = True
                         logger.info(
                             "写任务零写操作收尾(已成功动作=%d),注入第 %d 次补步提示(iteration=%d)",
                             len(set(self._executed_tool_signatures)),

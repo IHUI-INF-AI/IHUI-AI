@@ -89,7 +89,7 @@ def _action_identity(item: str | tuple[str, str]) -> tuple[str, str] | None:
 # 判据刻意保守:只在目标本身是命令式写任务、可用工具里确有写类工具、且模型
 # 已经动手探查过(至少一个成功动作)时才补步;纯问答与纯咨询不触发。
 _WRITE_INTENT_STRONG = re.compile(
-    r"修复|修好|修掉|改成|换成|改为|调成|实现|新增|添加|加上|补上|补全|写入|写进|"
+    r"修复|修好|修掉|修正|纠正|校正|修整|改成|换成|改为|调成|实现|新增|添加|加上|补上|补全|写入|写进|"
     r"删除|删掉|移除|替换|重写|重构|改写|改造|接入|迁移|落地|新建文件|生成文件|"
     r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b",
     re.IGNORECASE,
