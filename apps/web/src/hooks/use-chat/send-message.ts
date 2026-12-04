@@ -902,38 +902,33 @@ export function createSendMessage(
     )
     let livePromptTokens = 0
     let livePromptCalibrated = false
-    // #21 续(2026-12-04):内容与思考两条增量共用同一刷新器。推理模型的 thinking token
-    // 同样计费;只思考未出正文时也让徽章从输入估算开始增长,不再等正文首字才出现。
-    const refreshLiveUsage = (force = false): void => {
-      if (finalUsageReceived) return
-      const now = Date.now()
-      if (!force && now - lastLiveUsageAt < 500) return
-      lastLiveUsageAt = now
-      const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
-      const text = msg?.content ?? ''
-      const reasoning = msg?.reasoning ?? ''
-      if (livePromptTokens <= 0) {
-        // 旧服务端/链路异常 2s 内没给 usage_estimate:宁可先不挂徽章,也不显示十几 token 再跳。
-        if (now - livePromptStartedAt < 2000) return
-        if (text.length === 0 && reasoning.length === 0) return
-        livePromptTokens = localPromptFallback
-      }
-      if (text.length === 0 && reasoning.length === 0 && livePromptTokens <= 0) return
-      chatStore.getState().updateMessageMeta(assistantId, {
-        usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, reasoning),
-      })
-    }
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
         // #21 流内实时 token 估算:节流 500ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
         // 取 store 中真实已生成文本做 CJK 计数(比 charCount 更准确);权威 usage 到达后由 finalUsageReceived 停更。
-        onProgress: () => refreshLiveUsage(),
+        onProgress: (_charCount: number) => {
+          if (finalUsageReceived) return
+          const now = Date.now()
+          if (now - lastLiveUsageAt < 500) return
+          lastLiveUsageAt = now
+          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+          const text = msg?.content ?? ''
+          if (livePromptTokens <= 0) {
+            // 首字前服务端估算未到:2s 内宁可先不挂徽章,也不显示十几 token 再跳。
+            if (now - livePromptStartedAt < 2000) return
+            if (text.length === 0) return
+            livePromptTokens = localPromptFallback
+          }
+          if (text.length === 0 && livePromptTokens <= 0) return
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, msg?.reasoning ?? ''),
+          })
+        },
       },
     )
-    const reasoningBatcher = createSmoothDeltaBatcher(
-      (d) => chatStore.getState().appendReasoningToMessage(assistantId, d),
-      { onProgress: () => refreshLiveUsage() },
+    const reasoningBatcher = createSmoothDeltaBatcher((d) =>
+      chatStore.getState().appendReasoningToMessage(assistantId, d),
     )
     const agentBatcher = createAgentDeltaBatcher(chatStore)
 
@@ -1364,8 +1359,11 @@ export function createSendMessage(
           if (finalUsageReceived || !(estimate.promptTokens > 0)) return
           livePromptTokens = estimate.promptTokens
           livePromptCalibrated = estimate.calibrated === true
-          // 强制刷新一次:即使此刻正文/思考都还没到,也先把「输入规模」挂出来。
-          refreshLiveUsage(true)
+          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+          const text = msg?.content ?? ''
+          chatStore.getState().updateMessageMeta(assistantId, {
+            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, msg?.reasoning ?? ''),
+          })
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。
