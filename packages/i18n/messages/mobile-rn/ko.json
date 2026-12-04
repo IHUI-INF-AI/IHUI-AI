@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "명령 \"{prefix}…\"은(는) 고위험 작업에 해당합니다. 허용하면 90일 동안 유사한 명령은 다시 묻지 않으며, 사용에 따른 위험은 본인이 부담합니다."
   },
   "nav": {
+    "master": "AI 총괄",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"

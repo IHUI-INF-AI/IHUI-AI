@@ -299,7 +299,13 @@ def _convert_tool_calls(tc_list: Any) -> Any:
 
 def _build_stub_llm() -> Any:
     """确定性 stub LLM:首次调用探查目录,之后直接结束(不实际修改代码)。"""
-    async def _llm(messages: list[dict[str, Any]], tools: Any) -> dict[str, Any]:
+
+    async def _llm(
+        messages: list[dict[str, Any]],
+        tools: Any = None,
+        tool_choice: Any = None,
+    ) -> dict[str, Any]:
+        del tool_choice  # stub 不消费强制档,只为接住 loop_v2 的首轮 tool_choice 关键字
         tool_names = [t.get("function", {}).get("name") for t in (tools or [])]
         has_tool_msg = any(m.get("role") == "tool" for m in messages)
         if not has_tool_msg and _PROBE_TOOL in tool_names:
@@ -321,14 +327,25 @@ def _build_loop_v2_llm() -> Any:
     """真实 LLM 网关路径(无 key 时网关降级 stub 响应)。"""
     from app.core.llm_gateway import llm_gateway
 
-    async def _llm(messages: list[dict[str, Any]], tools: Any) -> dict[str, Any]:
+    async def _llm(
+        messages: list[dict[str, Any]],
+        tools: Any = None,
+        tool_choice: Any = None,
+    ) -> dict[str, Any]:
         # 必须把 AgentLoopV2 的 OpenAI 格式 tools(function calling schema)透传给
         # llm_gateway.complete(kwargs → litellm)。此前丢弃 tools 导致模型看不到
         # 任何工具 → 永不发 tool_calls → agent 首轮纯文本即 completed(1 iter,0 改动),
         # 所有任务恒判 FAIL。tools 为 list[dict] 时直接透传,litellm 原生接受该格式。
+        #
+        # tool_choice(2026-12-04):loop_v2 新增首轮强制调用(tool_choice=required 或
+        # 锁到 run_tool_plan),本层包装曾是窄签名,收到该关键字直接 TypeError,
+        # 真实模型档每轮崩在入口、任务恒 0 通过 —— 评测尺子自身坏了。显式收下并
+        # 原样透传,同时保持"不接受 on_chunk/_finish_reason_sink"的签名探测语义不变。
         kwargs: dict[str, Any] = {}
         if tools:
             kwargs["tools"] = tools
+        if tool_choice is not None:
+            kwargs["tool_choice"] = tool_choice
         result = await llm_gateway.complete(messages, **kwargs)
         return {
             "content": result.get("content", ""),

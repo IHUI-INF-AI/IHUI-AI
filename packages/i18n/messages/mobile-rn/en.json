@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "The command \"{prefix}…\" matches a high-risk operation. Once allowed, similar commands will skip approval for 90 days — you assume the risk of use."
   },
   "nav": {
+    "master": "AI Master",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"

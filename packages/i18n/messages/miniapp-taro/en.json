@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "master": "AI Master"
+  },
   "appUpdate": {
     "title": "App Update",
     "action": "Update Now",
