@@ -2929,6 +2929,33 @@ export function isLandLockTimeout(status, text) {
 }
 
 /**
+ * pre-commit 72 门批量"因门体不同代而整批判未判定"的识别(纯判据)。
+ * 只认批量收口话术三件套同时成立:①点名不同代 ②"N 道门未判定、批量 exit 2" ③明说"不是红"。
+ * 任何一道门真判红(逐门 ❌ 行)都不在此列 —— 红是缺陷,必须修,不许换门体重跑掩盖。
+ */
+export function shouldRetryPrecommitGateBody(text) {
+  const s = String(text ?? '')
+  if (!s) return false
+  const provenance = /门体与被判修订不同代|门体与被判树不同代/.test(s)
+  const batchUndetermined = /本批有\s*\d+\s*道门[\s\S]{0,40}未判定/.test(s) && /批量以 exit 2/.test(s)
+  const notRed = /不是红/.test(s)
+  const individualRed = /^\s*❌\s*\[\d+\]/m.test(s)
+  return provenance && batchUndetermined && notRed && !individualRed
+}
+
+/** 只取本次提交新增的钩子日志(锁内单写者,日志尾段就是本枚的判词)。 */
+function hookLogDelta(path, beforeSize) {
+  try {
+    const st = statSync(path)
+    if (st.size <= beforeSize) return ''
+    return readFileSync(path, 'utf8').slice(-65536)
+  } catch {
+    return ''
+  }
+}
+
+
+/**
  * 真出口:私有索引提交 + **落地自证** + 提交后两腿(§12i / §10)。
  * 每一格"没确认"都返回 ok:false 并点名原因 ⇒ 上层记 artifact-commit-failed 下一轮重来;
  * 宁可少落一枚,也不许把"顶上那枚可能是别人的"记成 artifact-committed(§0.3 + §10 交付一致)。
@@ -2936,48 +2963,74 @@ export function isLandLockTimeout(status, text) {
  */
 export function runLandCommit({ files, message, env = {} }) {
   const beforeSha = headShaOf()
-  const r = spawnSync(process.execPath, [LAND_COMMIT, 'commit', '-m', message, '--', ...files], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    cwd: ROOT,
-    windowsHide: true,
-    timeout: 15 * 60_000,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    // 自治落账的等锁预算默认 3 分钟:并发提交是常态,排不到队就顺延到下一轮,不占着整轮干等。
-    env: { IHUI_COMMIT_LOCK_WAIT_MS: '180000', ...process.env, ...env },
-  })
-  const tail = excerptBothEnds(String(r.stderr ?? ''), String(r.stdout ?? ''))
-  const status = r.status ?? null
-  const afterSha = headShaOf()
   const declared = files.map((f) => normalizeRepoPath(f))
-  const committed = afterSha ? committedPathsOf(afterSha) : null
-  const five = judgeLandingProof({
-    beforeSha,
-    afterSha,
-    advanced:
-      beforeSha && afterSha && afterSha !== beforeSha ? commitsBetween(beforeSha, afterSha) : null,
-    declaredPaths: declared,
-    committedPaths: committed,
-  })
-  // 五问是"进程如实返回"那条路的证明;进程被杀/超时/并发推进 >1 枚时,提交仍可能已落地 ⇒ 反查兜底。
-  const reverse = five.ok
-    ? null
-    : judgeLandingByTicket({
-        ticketKey: String(env.IHUI_TICKET_KEY ?? ''),
-        beforeSha,
-        declaredPaths: declared,
-        lookupTicket: (k) => landedCommitOfTicket(k),
-        committedPathsOf: (sha) => committedPathsOf(sha),
-        ancestorCheck: (a, b) => {
-          const n = commitsBetween(a, b)
-          return n === null ? null : n > 0
-        },
-      })
-  const proof = five.ok ? five : reverse && reverse.ok ? reverse : null
+  const hookLogPath = join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log')
+  const hookSize = () => {
+    try {
+      return statSync(hookLogPath).size
+    } catch {
+      return 0
+    }
+  }
+  const attempt = (extraEnv = {}) => {
+    const logBefore = hookSize()
+    const r = spawnSync(process.execPath, [LAND_COMMIT, 'commit', '-m', message, '--', ...files], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      timeout: 15 * 60_000,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      // 自治落账的等锁预算默认 3 分钟:并发提交是常态,排不到队就顺延到下一轮,不占着整轮干等。
+      env: { IHUI_COMMIT_LOCK_WAIT_MS: '180000', ...process.env, ...env, ...extraEnv },
+    })
+    const stderr = String(r.stderr ?? '')
+    const stdout = String(r.stdout ?? '')
+    const tail = excerptBothEnds(stderr, stdout)
+    const status = r.status ?? null
+    const afterSha = headShaOf()
+    const committed = afterSha ? committedPathsOf(afterSha) : null
+    const five = judgeLandingProof({
+      beforeSha,
+      afterSha,
+      advanced:
+        beforeSha && afterSha && afterSha !== beforeSha ? commitsBetween(beforeSha, afterSha) : null,
+      declaredPaths: declared,
+      committedPaths: committed,
+    })
+    // 五问是"进程如实返回"那条路的证明;进程被杀/超时/并发推进 >1 枚时,提交仍可能已落地 ⇒ 反查兜底。
+    const reverse = five.ok
+      ? null
+      : judgeLandingByTicket({
+          ticketKey: String(env.IHUI_TICKET_KEY ?? ''),
+          beforeSha,
+          declaredPaths: declared,
+          lookupTicket: (k) => landedCommitOfTicket(k),
+          committedPathsOf: (sha) => committedPathsOf(sha),
+          ancestorCheck: (a, b) => {
+            const n = commitsBetween(a, b)
+            return n === null ? null : n > 0
+          },
+        })
+    const proof = five.ok ? five : reverse && reverse.ok ? reverse : null
+    const evidence = `${stderr}\n${stdout}\n${hookLogDelta(hookLogPath, logBefore)}`
+    return { tail, status, five, reverse, proof, evidence }
+  }
+  let a = attempt()
+  // 门体不同代 ⇒ 整批判未判定(exit 2)是环境格,不是缺陷;显式声明按工作树门体重跑一次并留痕。
+  let gateBodyRetried = false
+  if (!a.proof && !env.IHUI_GATE_BODY_SOURCE && shouldRetryPrecommitGateBody(a.evidence)) {
+    gateBodyRetried = true
+    console.error('↻ 门体与被判修订不同代(未判定)⇒ 带 IHUI_GATE_BODY_SOURCE=worktree 重试一次(显式声明,如实落痕)')
+    a = attempt({ IHUI_GATE_BODY_SOURCE: 'worktree' })
+  }
+  const { tail, status, five, reverse } = a
+  const proof = a.proof
   if (!proof) {
     const parts = [`五问:${five.why}`]
     if (reverse) parts.push(`反查:${reverse.why}`)
     if (status !== 0) parts.push(`isolated-git 退出码 ${status}`)
+    if (gateBodyRetried) parts.push('已按工作树门体重试一次')
     const deferred = isLandLockTimeout(status, tail)
     if (deferred) parts.push('等锁超预算 ⇒ 顺延下一轮(清单保留)')
     return { ok: false, deferred, code: deferred ? 'lock-timeout' : 'not-landed', status, stderr: `${parts.join('｜')}｜${tail}` }
@@ -4988,6 +5041,17 @@ function selfTest() {
     isLandLockTimeout(1, '❌ 抢 git 写锁失败,拒绝在无人看守的共享树上提交') === true &&
       isLandLockTimeout(1, '受保护面申报预检不过') === false &&
       isLandLockTimeout(0, '') === false,
+  )
+  // S16 pre-commit 批量"门体不同代 ⇒ 未判定"可重试;真判红不重试
+  ok(
+    'S16 pre-commit 门体不同代:整批未判定可重试,逐门判红不重试',
+    shouldRetryPrecommitGateBody(
+      '门体与被判修订不同代\n本批有 15 道门**未判定**(取不到输入,判不了)⇒ 批量以 exit 2「未判定」收口:\n不是红(这批里一道都没判出违规)',
+    ) === true &&
+      shouldRetryPrecommitGateBody(
+        '门体与被判修订不同代\n本批有 15 道门未判定 ⇒ 批量以 exit 2\n不是红\n❌ [298] 旧 blob 回写守门 判红',
+      ) === false &&
+      shouldRetryPrecommitGateBody('普通 lint 失败') === false,
   )
   if (failed > 0) {
     console.error(`self-test: ${failed} 例红`)
