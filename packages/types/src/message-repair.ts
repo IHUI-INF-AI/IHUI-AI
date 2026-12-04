@@ -51,12 +51,9 @@ export interface RepairOptions {
    * 默认 false,保持会话历史持久化修复(如 CLI /repair)的既有语义。
    */
   keepTrailingUser?: boolean
-  /** 保留 tool 角色(Agent 本地工具循环专用)。默认 false。 */
-  allowTool?: boolean
 }
 
 const VALID_ROLES = new Set(['system', 'user', 'assistant'])
-const VALID_ROLES_WITH_TOOL = new Set(['system', 'user', 'assistant', 'tool'])
 
 /**
  * 修复 messages 数组结构异常。返回修复后的数组 + 移除条数 + 修复原因清单。
@@ -70,13 +67,12 @@ export function repairMessages<T extends RepairableMessage>(
   let removed = 0
 
   // Rule 1+2:过滤非法 role + 空 content
-  const validRoles = options.allowTool ? VALID_ROLES_WITH_TOOL : VALID_ROLES
   let cleaned = messages.filter((m) => {
     if (!m || typeof m !== 'object') {
       removed++
       return false
     }
-    if (!validRoles.has(m.role)) {
+    if (!VALID_ROLES.has(m.role)) {
       reasons.push(`移除非法 role: ${m.role}`)
       removed++
       return false

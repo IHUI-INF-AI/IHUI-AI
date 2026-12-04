@@ -3,16 +3,7 @@
     "catDouyin": "더우인 실전",
     "catPrivate": "프라이빗 도메인",
     "catContent": "콘텐츠 제작",
-    "catData": "데이터 분석",
-    "statsTotal": "전체 강좌 수",
-    "statsCompleted": "완료",
-    "statsHours": "학습 시간(시간)",
-    "pathsTitle": "학습 경로",
-    "categoriesTitle": "강좌 분류",
-    "recommendTitle": "추천 강좌",
-    "allCoursesTitle": "전체 강좌",
-    "emptyPaths": "학습 경로가 없습니다",
-    "emptyRecommend": "추천이 없습니다"
+    "catData": "데이터 분석"
   },
   "llmSettings": {
     "v2": {
@@ -3165,7 +3156,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "계획이 차단되었습니다",
-      "planWriteRequiresApproval": "계획 쓰기에는 승인이 필요합니다",
       "securityBlocked": "보안 정책에 따라 차단됨",
       "roleDenied": "역할 권한으로 거부됨",
       "turnDenied": "이 턴에서는 사용 불가",
@@ -4704,8 +4694,20 @@
       "title": "이미지 생성",
       "tryThese": "이것들 시도",
       "vertical": "세로 1024×1792",
-      "examples": ["귀여운 고양이", "일몰 산 풍경", "미래 도시", "추상 예술"],
-      "styles": ["실사", "애니메이션", "유화", "수채화", "3D", "픽셀"]
+      "examples": [
+        "귀여운 고양이",
+        "일몰 산 풍경",
+        "미래 도시",
+        "추상 예술"
+      ],
+      "styles": [
+        "실사",
+        "애니메이션",
+        "유화",
+        "수채화",
+        "3D",
+        "픽셀"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",

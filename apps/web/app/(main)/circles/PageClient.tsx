@@ -50,7 +50,7 @@ export default function CirclesPageClient() {
       title={t('title')}
       description={t('subtitle')}
       icon={Circle}
-     
+      domain="edu"
       actions={
         <Link href="/circles/post">
           <Button>

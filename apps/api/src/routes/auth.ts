@@ -35,7 +35,6 @@ import { recordSecurityEvent } from '../db/security-logs-queries.js'
 import { getUserPermissions } from '../db/rbac-queries.js'
 import { findInvitationByCode, markInvitationUsed } from '../db/promotion-queries.js'
 import { earnPoints } from '../services/points-service.js'
-import { resolveLoginRegion } from '../services/login-region.js'
 import {
   recordLoginFailure,
   clearLoginFailures,
@@ -581,29 +580,6 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
         return
       }
       if (process.env.TURNSTILE_SECRET_KEY && isBrowserContext) {
-        // 2026-12-04(机主定案):Cloudflare Turnstile 在国内网络常加载不出/要人工点选,
-        // 用户点「登录」只看到「请先完成人机验证」,现场等同登不上。两条零成本豁免:
-        // ① 系统内置管理员账号(仅密码登录端点)—— 单账号,仍受 5 次/15 分钟锁定与 IP 限流;
-        // ② 国内来源(loginRegion=domestic)—— 海外访客保持强制人机验证。
-        // 携带 turnstileToken 的请求在上面已走 siteverify,本豁免不放宽 token 校验。
-        const accountHint =
-          routeUrl.endsWith('/login') && typeof body?.account === 'string'
-            ? body.account.trim()
-            : ''
-        if (accountHint) {
-          try {
-            const accountUser = await findUserByAccount(accountHint)
-            if (accountUser && (await isSystemAdminUser(accountUser.id))) return
-          } catch {
-            // 查库失败 ⇒ 不放行,继续走地区判据
-          }
-        }
-        try {
-          const region = await resolveLoginRegion(request)
-          if (region.region === 'domestic') return
-        } catch {
-          // 地区未判定 ⇒ 不放行
-        }
         return reply.code(403).send(error(403, '人机验证失败,请重试'))
       }
       // 严格模式(默认关闭):非浏览器 UA 但**没有有效签名** ⇒ 同样要求人机验证。

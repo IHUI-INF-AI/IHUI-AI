@@ -26,11 +26,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type {
-  AdapterAccountContext,
-  StreamState,
-  TranslatedChunk,
-} from '../src/services/relay-upstream-adapters.js'
+import type { AdapterAccountContext, StreamState, TranslatedChunk } from '../src/services/relay-upstream-adapters.js'
 import {
   __clearDoubaoConversationCache,
   buildCookieHeader,
@@ -734,14 +730,6 @@ describe('doubao classifyUpstreamFailure / refreshToken', () => {
     expect(classify(402, 'payment required').kind).toBe('credit')
   })
 
-  it('人机验证/风控墙 → risk(优先于 403 auth,账号走冷却而不是重登)', () => {
-    expect(classify(200, '{"error_msg":"请先完成人机验证"}').kind).toBe('risk')
-    expect(classify(403, '请完成安全验证后重试').kind).toBe('risk')
-    expect(classify(400, 'captcha verification required').kind).toBe('risk')
-    expect(classify(429, 'verify you are human').kind).toBe('risk')
-    expect(classify(403, 'unusual traffic from your network').kind).toBe('risk')
-  })
-
   it('refreshToken 恒 null(无实证刷新端点 ⇒ 无法刷新,轮转靠重登)', async () => {
     expect(await doubaoAdapter.refreshToken!(makeCtx())).toBeNull()
   })
@@ -788,7 +776,9 @@ describe('doubao 上游会话续写缓存(2026-11-11 立)', () => {
     })
     expect((JSON.parse(first.rawBody!) as any).option.need_create_conversation).toBe(true)
     // SSE_ACK 到达 → 写缓存(返回 null 属既有分支,不抛即通过)
-    expect(doubaoAdapter.translateStreamChunk(ctx, `data: ${ackFrame(ACK_CONV)}`, {})).toBeNull()
+    expect(
+      doubaoAdapter.translateStreamChunk(ctx, `data: ${ackFrame(ACK_CONV)}`, {}),
+    ).toBeNull()
 
     // 次轮:**新的 ctx 对象**但同 row.id + 同会话键 → 必须命中(跨请求持久键)
     const second = bodyOf('sess-1')
@@ -862,8 +852,7 @@ describe('doubao 上游会话续写缓存(2026-11-11 立)', () => {
 describe('doubao extractDoubaoModelItems(纯解析)', () => {
   const importHeader = 'import { defineConfig } from "x"'
   it('提取 menu_item_list 的 model_item_key + name,去重,key 优先', () => {
-    const html =
-      `<html>${importHeader}"modeSelectConfig":{"menu_item_list":[` +
+    const html = `<html>${importHeader}"modeSelectConfig":{"menu_item_list":[` +
       `{"model_item_key":"9","name":"豆包 2.1 Auto","menu_type":9},` +
       `{"model_item_key":"person-deepseek-v4-1-flash-261017","name":"DeepSeek V4.1 Flash"},` +
       `{"model_item_key":"9","name":"重复项"},` +
@@ -892,48 +881,24 @@ describe('doubao listModelsDetailed', () => {
   beforeEach(() => mockFetch.mockReset())
 
   it('HTTP 200 + 内嵌清单 → ok,scope=upstream-account', async () => {
-    const html =
-      '<html>"menu_item_list":[{"model_item_key":"0","name":"快速"},{"model_item_key":"5","name":"豆包 2.1 Pro"}]</html>'
+    const html = '<html>"menu_item_list":[{"model_item_key":"0","name":"快速"},{"model_item_key":"5","name":"豆包 2.1 Pro"}]</html>'
     mockFetch.mockResolvedValue({ ok: true, status: 200, text: async () => html })
-    const r = await doubaoAdapter.listModelsDetailed!(makeCtx(), {
-      fetchImpl: mockFetch as unknown as typeof fetch,
-    })
+    const r = await doubaoAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
     expect(r.ok).toBe(true)
     expect(r.scope).toBe('upstream-account')
-    expect(r.models).toEqual([
-      { id: '0', name: '快速' },
-      { id: '5', name: '豆包 2.1 Pro' },
-    ])
+    expect(r.models).toEqual([{ id: '0', name: '快速' }, { id: '5', name: '豆包 2.1 Pro' }])
     const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://www.doubao.com/chat/models')
-    expect((init.headers as Record<string, string>)['cookie']).toContain('sessionid')
+    expect((init.headers as Record<string,string>)['cookie']).toContain('sessionid')
   })
 
   it('非 2xx / 无清单 / 抛错 → ok:false,永不抛', async () => {
-    mockFetch.mockImplementationOnce(() =>
-      Promise.resolve({ ok: false, status: 401, text: async () => '' }),
-    )
-    expect(
-      (
-        await doubaoAdapter.listModelsDetailed!(makeCtx(), {
-          fetchImpl: mockFetch as unknown as typeof fetch,
-        })
-      ).ok,
-    ).toBe(false)
-    mockFetch.mockImplementationOnce(() =>
-      Promise.resolve({ ok: true, status: 200, text: async () => '<html>login wall</html>' }),
-    )
-    expect(
-      (
-        await doubaoAdapter.listModelsDetailed!(makeCtx(), {
-          fetchImpl: mockFetch as unknown as typeof fetch,
-        })
-      ).ok,
-    ).toBe(false)
+    mockFetch.mockImplementationOnce(() => Promise.resolve({ ok: false, status: 401, text: async () => '' }))
+    expect((await doubaoAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })).ok).toBe(false)
+    mockFetch.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, text: async () => '<html>login wall</html>' }))
+    expect((await doubaoAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })).ok).toBe(false)
     mockFetch.mockImplementationOnce(() => Promise.reject(new Error('network down')))
-    const r = await doubaoAdapter.listModelsDetailed!(makeCtx(), {
-      fetchImpl: mockFetch as unknown as typeof fetch,
-    })
+    const r = await doubaoAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
     expect(r.ok).toBe(false)
     expect(r.error).toContain('network down')
   })

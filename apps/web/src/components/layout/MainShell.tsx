@@ -5,12 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useTranslations } from 'next-intl'
-import { Home, Newspaper, ShoppingBag, Sparkles, User, Users } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
-import { useAiPanelStore } from '@/stores/ai-panel'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
@@ -36,98 +32,6 @@ import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
  *
  * 平台独占:仅 web 端,desktop Tauri 桌面端特殊行为由 GlobalTopBar 接管。
  */
-/**
- * 手机底栏五项,与 nav-data.ts 的 NAV_GROUPS.mainNav 保持同一组路由/词条。
- * 不直接 import NAV_GROUPS:那份清单含全部域与 admin 组,拉进 GlobalShell 关键路径
- * 会把每个页面的首屏编译/运行体量放大;这里只留五个入口所需的 5 个图标。
- */
-const MOBILE_MAIN_TABS = [
-  { href: '/agents', labelKey: 'market', shortKey: 'marketShort', icon: ShoppingBag },
-  { href: '/plaza', labelKey: 'plaza', shortKey: 'plaza', icon: Users },
-  { href: '/community', labelKey: 'aiHome', shortKey: 'aiHome', icon: Home },
-  { href: '/news', labelKey: 'feed', shortKey: 'feed', icon: Newspaper },
-  { href: '/user/profile', labelKey: 'mine', shortKey: 'mine', icon: User },
-] as const
-
-function isTabActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-type MobileTab = (typeof MOBILE_MAIN_TABS)[number]
-
-function MobileTabLink({
-  item,
-  label,
-  active,
-}: {
-  item: MobileTab
-  label: string
-  active: boolean
-}) {
-  const Icon = item.icon
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? 'page' : undefined}
-      className={
-        'flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-label transition-colors ' +
-        (active
-          ? 'bg-secondary text-foreground font-medium'
-          : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground')
-      }
-    >
-      <Icon className="h-5 w-5 shrink-0" />
-      <span className="max-w-full truncate">{label}</span>
-    </Link>
-  )
-}
-
-/**
- * MobileMainTabBar — 手机端五个主标签(2026-12-04 修报告 P1-15)。
- *
- * 小程序与 RN 都有底部 5 tab,Web 手机端此前只能从抽屉进,三端导航范式不一致。
- * 这里复用同一组路由/词条,但不把整份 nav-data 拉进关键路径。
- * 用普通布局流而不是 fixed:底栏占 56px,工作区卡片随之收缩,不会压住页面内容,
- * 也不需要处理安全区/滚动穿透;≥640 交给桌面侧栏,底栏隐藏。
- */
-function MobileMainTabBar() {
-  const t = useTranslations('nav')
-  const pathname = usePathname()
-  const items = MOBILE_MAIN_TABS
-
-  return (
-    <nav
-      aria-label={t('mainNav')}
-      data-testid="mobile-tab-bar"
-      className="border-border bg-shell-panel mt-2 grid shrink-0 grid-cols-6 gap-0.5 rounded-xl border p-0.5 min-[640px]:hidden"
-    >
-      {items.map((item, index) => (
-        <React.Fragment key={item.href}>
-          <MobileTabLink
-            item={item}
-            label={t(item.shortKey)}
-            active={isTabActive(pathname, item.href)}
-          />
-          {/* P2-10(2026-12-04): AI 助手收进底栏中间,不再用压住卡片/底栏的固定悬浮球。
-              桌面端仍保留可拖拽 FAB;手机端 FAB 已隐藏,唯一入口即此按钮。 */}
-          {index === 2 && (
-            <button
-              type="button"
-              onClick={() => useAiPanelStore.getState().openPanel()}
-              aria-label="AI"
-              data-testid="mobile-ai-button"
-              className="text-primary hover:bg-secondary/60 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-label transition-colors"
-            >
-              <Sparkles className="h-5 w-5 shrink-0" />
-              <span className="max-w-full truncate">AI</span>
-            </button>
-          )}
-        </React.Fragment>
-      ))}
-    </nav>
-  )
-}
-
 export function MainShell({ children }: { children: React.ReactNode }) {
   // 显式订阅以触发 (main) 路由组的认证态变化(2026-07-30:从原顶栏副作用保留)
   useAuthStore((s) => s.isAuthenticated)
@@ -212,7 +116,6 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <MobileMainTabBar />
     </div>
   )
 }

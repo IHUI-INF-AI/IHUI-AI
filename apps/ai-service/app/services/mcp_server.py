@@ -11080,14 +11080,6 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     update_publish_draft as _update_publish_draft,
 )
-
-# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
-from ..tools.conversation_tools import (  # noqa: E402
-    CONVERSATION_MANAGE_DESCRIPTION,
-)
-from ..tools.conversation_tools import (
-    conversation_manage as _conversation_manage,
-)
 from ..tools.finance_ops_tools import (  # noqa: E402
     FINANCE_LEDGER_DESCRIPTION,
     FINANCE_TAX_DESCRIPTION,
@@ -19191,38 +19183,6 @@ _TOOLS: list[MCPTool] = [
             "additionalProperties": False,
         },
     ),
-    MCPTool(
-        # 会话管理(2026-12-03 立;2026-12-04 扩 delete_all):把"关闭/结束/删除/清空全部对话"
-        # 接成一次真实删除
-        name="conversation_manage",
-        description=CONVERSATION_MANAGE_DESCRIPTION,
-        input_schema={
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["delete", "delete_all"],
-                    "description": (
-                        "动作名:delete=删除当前对话;delete_all=清空本人全部历史对话"
-                        "(保留当前会话)。均不可撤销"
-                    ),
-                },
-                "payload": {
-                    "type": "object",
-                    "description": "参数对象;conversationId 可省略,默认取当前会话",
-                    "properties": {
-                        "conversationId": {
-                            "type": "string",
-                            "description": "action=delete 时要删除的对话 id;省略则用当前会话 id",
-                        },
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            "required": ["action"],
-            "additionalProperties": False,
-        },
-    ),
 ]
 
 
@@ -20044,8 +20004,6 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "finance_tax_ops": _finance_tax_ops,
     "hr_lifecycle_ops": _hr_lifecycle_ops,
     "hr_payout_ops": _hr_payout_ops,
-    # 会话管理(2026-12-03 立):定义 ↔ 处理函数双射,缺一条会当场红
-    "conversation_manage": _conversation_manage,
     # 人事补口(2026-11-24 立):排班/社保增减员/年终奖/经济补偿/算薪复核
     "hr_gap_ops": _hr_gap_ops,
     # 财务部五腿扩展(2026-11-13 立):一键报销 / 社保医保精算 / 个税专项附加
