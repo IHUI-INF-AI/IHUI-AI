@@ -40,6 +40,8 @@ COOKIE_HOME_URLS: dict[str, str] = {
     # 2026-12-04:百家号网页专用发布器已取代旧选择器实现,体检必须有对应入口,
     # 否则 publish/account_groups 的 fallback 校验会返回"暂无网页登录态校验入口"。
     "baijiahao": "https://baijiahao.baidu.com/builder/rc/home",
+    # 2026-12-05:视频号助手后台(channels.weixin.qq.com/platform),微信扫码登录
+    "shipinhao": "https://channels.weixin.qq.com/platform",
 }
 
 COOKIE_DEFAULT_DOMAINS: dict[str, str] = {
@@ -134,6 +136,7 @@ LOGIN_URL_MARKERS: dict[str, tuple[str, ...]] = {
     "netease": ("login.html", "/login", "passport.163.com"),
     "qq": ("userAuth", "/login", "passport.qq.com"),
     "baijiahao": ("passport.baidu.com", "/login", "signin"),
+    "shipinhao": ("login.html", "/login", "passport.weixin"),
 }
 
 # 2026-11-26:抖音创作者后台未登录也会停在 /creator-micro/home,URL 不跳登录页,
@@ -146,6 +149,7 @@ LOGIN_BODY_MARKERS: dict[str, tuple[str, ...]] = {
     "netease": ("扫码登录", "手机号登录", "邮箱登录"),
     "qq": ("QQ登录", "微信登录", "请登录"),
     "baijiahao": ("登录/注册百家号", "扫码登录", "立即登录"),
+    "shipinhao": ("登录视频号助手", "微信扫码登录", "请使用微信扫码"),
 }
 
 

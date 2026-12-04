@@ -34,8 +34,12 @@ USER_DATA = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Doubao", "User Dat
 LOCAL_STATE = os.path.join(USER_DATA, "Local State")
 DB_SAVE = {
     6: ("wechat", ("weixin.qq.com",)),
+    10: ("kuaishou", ("kuaishou.com",)),
     11: ("weibo", ("weibo", "sina.com.cn")),
+    14: ("shipinhao", ("channels.weixin.qq.com", "weixin.qq.com")),
     17: ("baijiahao", ("baidu.com",)),
+    18: ("qq", ("om.qq.com", "qq.com")),
+    28: ("oschina", ("oschina.net", "gitee.com")),
 }
 
 
@@ -140,7 +144,7 @@ def extract(src_db: str, shadow_id: str | None) -> list:
     return cookies
 
 
-def save_db(cookies: list) -> None:
+def save_db(cookies: list, targets: dict | None = None) -> None:
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     import asyncio
 
@@ -149,7 +153,7 @@ def save_db(cookies: list) -> None:
 
     async def go():
         conn = await get_db_conn()
-        for acc_id, (plat, kws) in DB_SAVE.items():
+        for acc_id, (plat, kws) in (targets or DB_SAVE).items():
             jar = [c for c in cookies if any(k in c["domain"] for k in kws)]
             row = await conn.fetchrow(
                 "SELECT credentials_enc FROM publish_accounts WHERE id=$1", acc_id
@@ -174,7 +178,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="bib_session.json")
     ap.add_argument("--save-db", action="store_true")
+    # 只写指定账号，避免一次导出把未在浏览器里登录的平台 jar 覆盖成空
+    ap.add_argument("--only", default="", help="账号 id，逗号分隔，如 10,11")
     args = ap.parse_args()
+    only = {int(x) for x in args.only.split(",") if x.strip()}
+    targets = {k: v for k, v in DB_SAVE.items() if k in only} if only else None
 
     src = find_cookie_db()
     print("PROFILE", src)
@@ -189,7 +197,7 @@ def main() -> None:
             json.dump({"cookies": cookies, "origins": []}, f, ensure_ascii=False, indent=1)
         print("EXPORTED", len(cookies), "->", args.out)
         if args.save_db:
-            save_db(cookies)
+            save_db(cookies, targets)
     finally:
         if shadow_id:
             delete_snapshot(shadow_id)
