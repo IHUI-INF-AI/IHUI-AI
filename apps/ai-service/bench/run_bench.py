@@ -304,8 +304,10 @@ def _build_stub_llm() -> Any:
         messages: list[dict[str, Any]],
         tools: Any = None,
         tool_choice: Any = None,
+        **extra: Any,
     ) -> dict[str, Any]:
         del tool_choice  # stub 不消费强制档,只为接住 loop_v2 的首轮 tool_choice 关键字
+        del extra  # 循环侧私有透传键(executed_tool_calls_metadata 等)一律不消费
         tool_names = [t.get("function", {}).get("name") for t in (tools or [])]
         has_tool_msg = any(m.get("role") == "tool" for m in messages)
         if not has_tool_msg and _PROBE_TOOL in tool_names:
@@ -339,7 +341,13 @@ def _build_loop_v2_llm(model: str | None = None, seen_models: set[str] | None = 
         messages: list[dict[str, Any]],
         tools: Any = None,
         tool_choice: Any = None,
+        **extra: Any,
     ) -> dict[str, Any]:
+        # 2026-12-05:循环侧新增的可选透传键不得把评测入口打崩。
+        # `executed_tool_calls_metadata` 是账本回灌、`_finish_reason_sink` 是
+        # 私有协议槽，评测都不消费；其余未知键一并忽略 —— 宁可少透一个键，
+        # 也不能让尺子以 TypeError 全灭（tool_choice 就是这样炸过一次）。
+        del extra
         # 必须把 AgentLoopV2 的 OpenAI 格式 tools(function calling schema)透传给
         # llm_gateway.complete(kwargs → litellm)。此前丢弃 tools 导致模型看不到
         # 任何工具 → 永不发 tool_calls → agent 首轮纯文本即 completed(1 iter,0 改动),
@@ -640,6 +648,7 @@ async def _run_all(
     compaction_enabled: bool | None = None,
     compaction_context_limit: int | None = None,
     model: str | None = None,
+    samples: int = 1,
 ) -> list[dict[str, Any]]:
     """执行所有(已过滤)任务,逐条打印进度并收集结果。
 
@@ -649,43 +658,66 @@ async def _run_all(
     if executor == "golden":
         return _run_all_golden_parallel(tasks, base_workdir)
 
+    from app.services.sample_best_of import pick_best, summarize_samples
+
+    samples = max(1, int(samples or 1))
     results: list[dict[str, Any]] = []
     for task in tasks:
-        try:
-            rec = await _run_task(
-                task,
-                executor,
-                base_workdir,
-                compaction_enabled=compaction_enabled,
-                compaction_context_limit=compaction_context_limit,
-                model=model,
-            )
-        except Exception as e:  # noqa: BLE001 - 单任务异常不应中断整轮 bench
-            rec = {
-                "id": task.get("id"),
-                "title": task.get("title", ""),
-                "category": task.get("category", ""),
-                "fixture": task.get("fixture", ""),
-                "iterations": 0,
-                "duration_ms": 0.0,
-                "tokens_used": 0,
-                "tool_calls": 0,
-                "tool_errors": 0,
-                "stop_reason": "error",
-                "self_heal_runs": 0,
-                "checks": [],
-                "checks_passed": 0,
-                "checks_total": 0,
-                "pass": False,
-                "workdir": "",
-                "error": str(e),
-            }
+        attempts: list[dict[str, Any]] = []
+        for _ in range(samples):
+            try:
+                rec = await _run_task(
+                    task,
+                    executor,
+                    base_workdir,
+                    compaction_enabled=compaction_enabled,
+                    compaction_context_limit=compaction_context_limit,
+                    model=model,
+                )
+            except Exception as e:  # noqa: BLE001 - 单任务异常不应中断整轮 bench
+                rec = {
+                    "id": task.get("id"),
+                    "title": task.get("title", ""),
+                    "category": task.get("category", ""),
+                    "fixture": task.get("fixture", ""),
+                    "iterations": 0,
+                    "duration_ms": 0.0,
+                    "tokens_used": 0,
+                    "tool_calls": 0,
+                    "tool_errors": 0,
+                    "stop_reason": "error",
+                    "self_heal_runs": 0,
+                    "checks": [],
+                    "checks_passed": 0,
+                    "checks_total": 0,
+                    "pass": False,
+                    "workdir": "",
+                    "error": str(e),
+                }
+            attempts.append(rec)
+            # 有通过即停:再采一次只是在花预算买一个已知结论。
+            if rec["pass"]:
+                break
+        rec = pick_best(attempts) or attempts[-1]
+        summary = summarize_samples(attempts)
+        rec["samples_attempted"] = summary["attempted"]
+        rec["sample_passes"] = summary["passes"]
+        # 耗时口径:表格里的 duration_ms 是"择优那一跑",采样总成本必须另记,
+        # 否则两次采样会被读成一次就过(成本被藏起来比数字不准更危险)。
+        rec["sample_total_ms"] = round(
+            sum(float(a.get("duration_ms") or 0.0) for a in attempts), 1
+        )
         results.append(rec)
         status = "PASS" if rec["pass"] else "FAIL"
+        sample_note = (
+            f", 采样 {summary['passes']}/{summary['attempted']}"
+            if summary["attempted"] > 1
+            else ""
+        )
         print(
             f"[{rec['id']}] {rec['title']} -> {status} "
             f"({rec['checks_passed']}/{rec['checks_total']} checks, "
-            f"{rec['iterations']} iters, {rec['duration_ms']}ms)",
+            f"{rec['iterations']} iters, {rec['duration_ms']}ms{sample_note})",
             flush=True,
         )
     return results
@@ -766,6 +798,14 @@ def _write_reports(
     lines.append(f"- 任务总数: {total}")
     lines.append(f"- 通过: {passed}")
     lines.append(f"- 通过率: {pass_rate:.1%}")
+    total_attempts = sum(int(r.get("samples_attempted", 1) or 1) for r in results)
+    if total_attempts > total:
+        # 采样口径:同样六题,实际跑了多少次;不看这一行会把"两次采样"读成"一次就过"。
+        total_ms = sum(float(r.get("sample_total_ms") or r.get("duration_ms") or 0.0) for r in results)
+        lines.append(
+            f"- 采样: 共 {total_attempts} 次(平均 {total_attempts / max(total, 1):.2f} 次/题)"
+            f",累计 {total_ms / 1000:.0f} 秒"
+        )
     lines.append("")
     if comparison is not None:
         lines.append("## 压缩质量对比(1-3,H7)")
@@ -787,14 +827,21 @@ def _write_reports(
             lines.append("- ⚠ off/on 任务数不一致,对比无效")
         lines.append("")
     lines.extend(render_metrics_markdown(metrics))
-    lines.append("| 任务ID | 类别 | 夹具 | 迭代 | 耗时(ms) | 检查 | 结果 |")
-    lines.append("|---|---|---|---|---|---|---|")
+    lines.append("| 任务ID | 类别 | 夹具 | 迭代 | 耗时(ms) | 检查 | 采样 | 结果 |")
+    lines.append("|---|---|---|---|---|---|---|---|")
     for r in results:
         checks = f"{r['checks_passed']}/{r['checks_total']}"
         mark = "PASS" if r.get("pass") else "FAIL"
+        attempted = int(r.get("samples_attempted", 1) or 1)
+        sample_cell = (
+            f"{r.get('sample_passes', 1 if r.get('pass') else 0)}/{attempted}"
+            if attempted > 1
+            else "-"
+        )
         lines.append(
             f"| {r['id']} | {r['category']} | {r['fixture']} | "
-            f"{r['iterations']} | {r['duration_ms']} | {checks} | {mark} |"
+            f"{r['iterations']} | {r['duration_ms']} | {checks} | "
+            f"{sample_cell} | {mark} |"
         )
     lines.append("")
     lines.append("## 逐任务检查明细")
@@ -848,6 +895,13 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=None,
         help="CI 门禁:通过率低于该值(0.0~1.0)时向 stderr 报错并以退出码 1 结束",
+    )
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=1,
+        help="每题采样次数(默认 1):同一题最多跑 N 次、取最优,有通过即停。"
+        "弱模型单次波动大,采两次能把通过率抬上去(判据见 app/services/sample_best_of.py)",
     )
     parser.add_argument(
         "--compare-compaction",
@@ -919,7 +973,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     results = asyncio.run(
-        _run_all(tasks, args.executor, base_workdir, model=args.model)
+        _run_all(
+            tasks, args.executor, base_workdir, model=args.model, samples=args.samples
+        )
     )
     summary = _write_reports(results, Path(args.report))
     print(

@@ -164,11 +164,19 @@ def _loop_with_failing_write() -> tuple[object, list[object]]:
     return loop, [calls, results]
 
 
-def test_loop_verifier_switch_off_by_default(monkeypatch) -> None:
+def test_loop_verifier_default_on_and_rollback_off(monkeypatch) -> None:
+    # 2026-12-05 放量第一批：默认开，只追加 _verify 结论，不改原始结果。
     monkeypatch.delenv("AGENT_TOOL_VERIFIER_ENABLED", raising=False)
     loop, (calls, results) = _loop_with_failing_write()
     returned = loop._verify_tool_results(calls, results)
-    assert returned[0].result == {"ok": True, "changed": False}
+    assert returned[0].result["_verify"]["verdict"] == "suspect"
+    assert returned[0].result["ok"] is True
+
+    # 显式 false = 回滚旧行为（零改动返回）。
+    monkeypatch.setenv("AGENT_TOOL_VERIFIER_ENABLED", "false")
+    loop2, (calls2, results2) = _loop_with_failing_write()
+    returned2 = loop2._verify_tool_results(calls2, results2)
+    assert returned2[0].result == {"ok": True, "changed": False}
 
 
 def test_loop_verifier_switch_on_applies_verdict(monkeypatch) -> None:

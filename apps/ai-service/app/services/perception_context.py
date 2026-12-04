@@ -250,4 +250,151 @@ def assemble_perception_context(
         "kept": len(kept),
         "total": len(present),
     }
+
+
+# ---------------------------------------------------------------------------
+# 工具回包桥（2026-12-05 第二批）：主循环吃感知的入口
+# ---------------------------------------------------------------------------
+# 语音转写、图像理解、OCR 都已经是工具/端点，但它们的回包此前只是**各自**塞进
+# 一条 role:tool 正文，模型看到的是三份互不相关的 JSON。本层把它们收成同一种
+# 感知项，供主循环在多源场景下按时间排序、按预算裁剪后统一注入。
+#
+# 纪律：
+# - 失败回包（ok=false / 带 error）不造感知项，避免把错误文本当"看到的内容"；
+# - 显式 perception 字段优先级最高（新工具契约），老工具按工具名推断；
+# - 只有明确"接收世界"的工具在表里，图片生成、语音合成这类产出型工具不算。
+
+#: 工具名 → 感知类型。只有产出"看到/听到的内容"的工具才登记。
+_TOOL_KIND_HINTS = {
+    "vision_analyze": "image",
+    "screenshot_url": "screen",
+    "read_image": "image",
+    "ocr": "ocr",
+    "ocr_image": "ocr",
+    "voice_stt": "transcript",
+}
+
+
+def perception_item_from_dict(raw: Any) -> PerceptionItem | None:
+    """``to_dict()`` 的逆映射。形状不对返回 None，不抛异常。"""
+    if not isinstance(raw, dict):
+        return None
+    kind = str(raw.get("kind") or "").strip()
+    content = raw.get("content")
+    if not kind or not isinstance(content, str) or not content.strip():
+        return None
+    meta = raw.get("meta")
+    return PerceptionItem(
+        kind=kind,
+        source=str(raw.get("source") or "unknown"),
+        content=content.strip(),
+        confidence=_confidence_of(raw.get("confidence")),
+        captured_at=(str(raw["captured_at"]) if raw.get("captured_at") else None),
+        asset_id=(str(raw["asset_id"]) if raw.get("asset_id") else None),
+        meta=dict(meta) if isinstance(meta, dict) else {},
+    )
+
+
+def from_tool_payload(
+    payload: Any, tool_name: str | None = None, *, source: str | None = None
+) -> PerceptionItem | None:
+    """工具回包 → 感知项。
+
+    优先级：显式 ``perception`` 字段（新工具契约）> 工具族推断（老工具回包）。
+    推断只在工具名命中 ``_TOOL_KIND_HINTS`` 且回包有可读文本时成立；
+    失败回包不造感知项。
+    """
+    if not isinstance(payload, dict):
+        return None
+    explicit = perception_item_from_dict(payload.get("perception"))
+    if explicit is not None:
+        return explicit
+    if payload.get("ok") is False or payload.get("error"):
+        return None
+    kind = _TOOL_KIND_HINTS.get(str(tool_name or ""))
+    if kind is None:
+        return None
+    src = source or str(payload.get("source") or tool_name or kind)
+    if kind == "transcript":
+        item = from_stt_result(payload, source=src)
+    elif kind == "ocr":
+        item = from_ocr_result(payload, source=src)
+    else:
+        item = from_vision_result(payload, source=src)
+    if item is None:
+        return None
+    asset = (
+        payload.get("asset_id")
+        or payload.get("content_id")
+        or payload.get("file_path")
+    )
+    if not asset:
+        return item
+    return PerceptionItem(
+        kind=item.kind,
+        source=item.source,
+        content=item.content,
+        confidence=item.confidence,
+        captured_at=item.captured_at,
+        asset_id=str(asset),
+        meta=item.meta,
+    )
+
+
+def render_tool_perception_block(
+    payload: Any,
+    tool_name: str | None = None,
+    *,
+    max_chars: int = 800,
+) -> str | None:
+    """单条工具回包 → 给模型看的感知块。没有感知内容返回 None。"""
+    item = from_tool_payload(payload, tool_name)
+    if item is None:
+        return None
+    block = assemble_perception_context([item], max_chars=max(0, max_chars))
+    return block["text"] or None
+
+
+def collect_tool_perceptions(results: list[Any]) -> list[PerceptionItem]:
+    """多工具回包 → 感知项列表。
+
+    ``results`` 元素可以是 ``ToolResult``（按 name/result/error 取）或 dict
+    （按 name/result 取）。错误结果直接跳过，不把错误文本当感知内容。
+    """
+    items: list[PerceptionItem] = []
+    for raw in results:
+        if isinstance(raw, dict):
+            payload, name = raw.get("result"), raw.get("name")
+            if not payload:
+                continue
+        else:
+            if getattr(raw, "error", None):
+                continue
+            payload = getattr(raw, "result", None)
+            name = getattr(raw, "name", None)
+        if payload is None:
+            continue
+        item = from_tool_payload(payload, str(name) if name else None)
+        if item is not None:
+            items.append(item)
+    return items
+
+
+def inject_perception_context(
+    results: list[Any], messages: list[dict[str, Any]], *, max_chars: int = 2000
+) -> bool:
+    """把一批工具结果里的多源感知装配成一条消息追加进 ``messages``。
+
+    返回是否真的追加。少于两项感知不追加：单条感知原样留在自己的 role:tool
+    正文里已经足够，总线的价值在多源排序与预算裁剪，对单条重排是纯噪声。
+    """
+    items = collect_tool_perceptions(results)
+    if len(items) < 2:
+        return False
+    block = assemble_perception_context(items, max_chars=max_chars)
+    text = block["text"] or ""
+    if not text:
+        return False
+    messages.append({"role": "user", "content": text})
+    return True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1563,6 +1563,10 @@ def _make_loop_v2_llm(model: str | None) -> Any:
         # 被当成 litellm 参数(未知键报错/上游 400)。取不到槽 = 调用方不支持续写判据,
         # 行为与旧闭包逐零差异。
         _finish_sink = model_kwargs.pop("_finish_reason_sink", None)
+        # 2026-12-05:executed_tool_calls 回灌键是循环↔包装器的私有协议，必须在
+        # 转发前 pop —— 透给 litellm 会被当成未知参数（上游 400/参数校验失败）。
+        # 本包装不消费该账本，取到即丢；缺省路径与旧闭包逐零差异。
+        model_kwargs.pop("executed_tool_calls_metadata", None)
 
         # 【根因修复 2026-11-09】此前 `tools` 形参在本闭包**收了不用**:两条转发分支
         # 都只带 messages/model,工具 schema 从未进入模型请求。后果是模型侧根本没有

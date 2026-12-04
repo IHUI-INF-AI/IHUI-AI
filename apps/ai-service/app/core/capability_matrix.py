@@ -511,22 +511,24 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "reasoning effort 按模型钉扎默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第一批：观测类，默认已开；显式 false 即回滚。
         "key": "agent_auto_compact_window",
         "env": "AGENT_AUTO_COMPACT_WINDOW_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1245",
-        "reason_if_off": "自动压缩窗口默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2269",
+        "reason_if_off": "已放量(2026-12-05 第一批):默认开,只登记 usage/prefill 观测,不改压缩判定;设 false 即回滚旧行为",
     },
     {
+        # 2026-12-05 放量第一批：纯记录，默认已开；显式 false 即回滚。
         "key": "agent_tool_call_trace",
         "env": "AGENT_TOOL_CALL_TRACE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1269",
-        "reason_if_off": "工具调用链路追踪默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2296",
+        "reason_if_off": "已放量(2026-12-05 第一批):默认开,只发 trace 里程碑,不改工具执行与结果;设 false 即回滚",
     },
     {
         "key": "agent_world_state_sections",
@@ -604,13 +606,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "流式事件增强默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第一批：只补上下文，默认已开；显式 false 即回滚。
         "key": "agent_executed_tool_calls",
         "env": "AGENT_EXECUTED_TOOL_CALLS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1687",
-        "reason_if_off": "已执行工具调用记录注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:3190",
+        "reason_if_off": "已放量(2026-12-05 第一批):默认开,已执行工具调用经 request metadata 回灌;不改执行与结果,设 false 即回滚",
     },
     {
         "key": "agent_guardian_review_reminder",
@@ -670,16 +673,28 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "远端压缩 v2 默认关,显式开启后生效",
     },
     {
-        # G-2026-12-05:工具结果事后校验(门控类,默认关)。开启后对 write/edit/
-        # run/search 结果做确定性断言,把「工具说成功但事情没发生」写回结果;
-        # 关闭即 legacy 行为(只信工具回包),只追加 _verify,不改成功语义。
+        # G-2026-12-05:工具结果事后校验(门控类)。2026-12-05 放量第一批：
+        # 默认已开，只追加 _verify，不改成功语义；设 false 即回滚。
         "key": "agent_tool_verifier",
         "env": "AGENT_TOOL_VERIFIER_ENABLED",
+        "default": "true",
+        "category": "门控类",
+        "owner_module": "app.services.agent_loop_v2",
+        "doc_ref": "app/services/agent_loop_v2.py:8376",
+        "reason_if_off": "已放量(2026-12-05 第一批):默认开,只追加校验结论,不改工具原始结果;误判可显式设 false 回滚",
+    },
+    {
+        # G-2026-12-05:感知上下文装配(门控类,默认关)。开启后把本轮多个工具
+        # 回包里的语音/截图/OCR 感知项按时间排序、按预算裁剪,装配成一条
+        # role=user 的感知块;关闭即零行为差异。只在 ≥2 项感知时注入,
+        # 单条感知原样留在自己的 tool 正文里。
+        "key": "agent_perception_context",
+        "env": "AGENT_PERCEPTION_CONTEXT_ENABLED",
         "default": "false",
         "category": "门控类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:8368",
-        "reason_if_off": "默认关:先灰度观察误判率;开启后只追加校验结论,不改工具原始结果",
+        "doc_ref": "app/services/agent_loop_v2.py:8396",
+        "reason_if_off": "默认关:先观察多源装配对上下文的增益;开启后只追加一条感知块,不改工具原始结果",
     },
     {
         "key": "mcp_openai_file_rewrite",
