@@ -1,7 +1,4 @@
 {
-  "nav": {
-    "master": "AI 总管"
-  },
   "appUpdate": {
     "title": "应用更新",
     "action": "立即更新",
@@ -2279,7 +2276,8 @@
       "pay": "支付",
       "tabsAll": "全部",
       "tabsPending": "待支付",
-      "empty": "暂无订单"
+      "empty": "暂无订单",
+      "searchPlaceholder": "搜索我的订单"
     },
     "password": {
       "enterOld": "请输入原密码",
@@ -4538,7 +4536,17 @@
     "dailyTitle": "按日用量",
     "modelTitle": "按模型用量",
     "noData": "暂无数据",
-    "retry": "重试"
+    "retry": "重试",
+    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTabHeatmap": "热力",
+    "creditsHeatmapTabSessions": "会话",
+    "creditsHeatmapLegendLabel": "图例",
+    "creditsHeatmapLegendZero": "无消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暂无会话明细"
   },
   "vipLevel": {
     "benefits": "权益",
@@ -6089,5 +6097,11 @@
     "channelCron": "定时",
     "channelGithub": "GitHub",
     "channelApi": "接口"
+  },
+  "studyIndex": {
+    "catDouyin": "抖音实战",
+    "catPrivate": "私域运营",
+    "catContent": "内容创作",
+    "catData": "数据分析"
   }
 }

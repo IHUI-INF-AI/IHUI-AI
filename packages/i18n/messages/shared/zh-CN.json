@@ -1,4 +1,10 @@
 {
+  "studyIndex": {
+    "catDouyin": "抖音实战",
+    "catPrivate": "私域运营",
+    "catContent": "内容创作",
+    "catData": "数据分析"
+  },
   "personalHub": {
     "title": "个人中心",
     "subtitle": "账户、收藏、学习与订阅",
@@ -1702,6 +1708,9 @@
       "formatHint": "支持 JPG / PNG，建议 200x200",
       "sizeHint": "建议 200x200，不超过 2MB",
       "uploading": "上传中..."
+    },
+    "orders": {
+      "searchPlaceholder": "搜索我的订单"
     }
   },
   "exam": {
@@ -3261,7 +3270,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "计划受阻",
-      "planWriteRequiresApproval": "计划含写操作，需先审批",
       "securityBlocked": "被安全策略拦截",
       "roleDenied": "角色权限拒绝",
       "turnDenied": "本轮已禁用",
@@ -5555,5 +5563,17 @@
   },
   "sourceWeb": "Web",
   "sourceApp": "手机",
-  "sourceMiniApp": "小程序"
+  "sourceMiniApp": "小程序",
+  "usage": {
+    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTabHeatmap": "热力",
+    "creditsHeatmapTabSessions": "会话",
+    "creditsHeatmapLegendLabel": "图例",
+    "creditsHeatmapLegendZero": "无消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暂无会话明细"
+  }
 }

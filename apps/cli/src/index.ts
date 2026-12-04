@@ -494,6 +494,7 @@ program
   .description(t('cliEntry.tagline'))
   .version(pkg.version)
   .option('-m, --model <model_id>', t('cliEntry.modelIdDesc'), 'default')
+  .option('--model-channel <channel>', '模型通道: pool|platform(缺省按统一目录解析)')
   .option('-w, --workspace <path>', t('cliEntry.workspacePathDesc'), process.cwd())
   .option('--add-dir <path>', '追加一个已授权工作根目录（可重复；写入仍逐次鉴权）', collectAddDir, [])
   .option('--task-workspace', '本次无头运行在宿主任务副本中执行；成功后 publish 回工作区，失败默认丢弃')
@@ -781,6 +782,16 @@ async function runAgentAndExit(
     cliMaxTokens: typeof opts.maxTokens === 'string' ? opts.maxTokens : undefined,
     cliPermissionMode: typeof opts.permissionMode === 'string' ? opts.permissionMode : undefined,
   });
+  // 无头单发与 ACP 共用同一份目录通道判据:号池模型必须显式带 channel=pool,
+  // 否则服务端按缺省 platform 发送,导致目录与实际上游错配。目录拉不到时回退 platform。
+  const explicitModelChannel =
+    opts.modelChannel === 'pool' || opts.modelChannel === 'platform' ? opts.modelChannel : undefined;
+  const modelChannel =
+    explicitModelChannel ??
+    (await resolveChatChannel(cfg.model, 'platform', {
+      apiUrl: cfg.apiUrl,
+      apiKey: cfg.apiKey,
+    }));
   // F-068:无头单发**没有审批面** —— runAgent 装配的确认通道是 buildAgentDangerGate,
   // 它只认会话级放宽、结构上没有询问面(没有人可能被问到)。所以"审批面缺席 ⇒ deny,
   // 只认显式例外"这条兜底只在 headless-permission 一处判定,本入口不再自己判:
@@ -925,6 +936,7 @@ async function runAgentAndExit(
         taskWorkspaceId: taskRun?.id,
         apiUrl: cfg.apiUrl,
         apiKey: cfg.apiKey,
+        modelChannel,
         maxIterations: cfg.maxIterations,
         maxParallelToolCalls: resolveMaxParallelToolCallsFlag(opts),
         maxPtcToolCalls: resolveMaxPtcToolCallsFlag(opts),
@@ -1724,7 +1736,14 @@ program
       cliPermissionMode: typeof opts.permissionMode === 'string' ? opts.permissionMode : undefined,
     });
     let acpAgent: IhuiAcpAgent | null = null;
-    const modelChannel = await resolveChatChannel(cfg.model);
+    const explicitModelChannel =
+      opts.modelChannel === 'pool' || opts.modelChannel === 'platform' ? opts.modelChannel : undefined;
+    const modelChannel =
+      explicitModelChannel ??
+      (await resolveChatChannel(cfg.model, 'platform', {
+        apiUrl: cfg.apiUrl,
+        apiKey: cfg.apiKey,
+      }));
     const connection = startAcpServer({
       apiUrl: cfg.apiUrl,
       apiKey: cfg.apiKey,

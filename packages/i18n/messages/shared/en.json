@@ -1,7 +1,13 @@
 {
+  "studyIndex": {
+    "catDouyin": "Douyin Growth",
+    "catPrivate": "Private Domain",
+    "catContent": "Content Creation",
+    "catData": "Data Analytics"
+  },
   "personalHub": {
-    "title":"Account",
-    "subtitle":"Account, favorites, learning and subscriptions",
+    "title": "Account",
+    "subtitle": "Account, favorites, learning and subscriptions",
     "sections": {
       "assets": "My Assets",
       "points": "Benefits & Points",
@@ -1702,6 +1708,9 @@
       "formatHint": "JPG / PNG supported, 200x200 recommended",
       "sizeHint": "200x200 recommended, under 2MB",
       "uploading": "Uploading..."
+    },
+    "orders": {
+      "searchPlaceholder": "Search my orders"
     }
   },
   "exam": {
@@ -3261,7 +3270,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "Plan blocked",
-      "planWriteRequiresApproval": "Plan includes writes; approval required",
       "securityBlocked": "Blocked by security policy",
       "roleDenied": "Denied by role policy",
       "turnDenied": "Disabled for this turn",
@@ -5555,5 +5563,17 @@
   },
   "sourceWeb": "Web",
   "sourceApp": "Mobile",
-  "sourceMiniApp": "Mini"
+  "sourceMiniApp": "Mini",
+  "usage": {
+    "creditsHeatmapTitle": "Credits usage heatmap",
+    "creditsHeatmapTabHeatmap": "Heatmap",
+    "creditsHeatmapTabSessions": "Sessions",
+    "creditsHeatmapLegendLabel": "Legend",
+    "creditsHeatmapLegendZero": "None",
+    "creditsHeatmapLegendLow": "Low",
+    "creditsHeatmapLegendMid": "Medium",
+    "creditsHeatmapLegendHigh": "High",
+    "creditsHeatmapDay": "{date}: {count} uses",
+    "creditsHeatmapSessionsEmpty": "No session details"
+  }
 }

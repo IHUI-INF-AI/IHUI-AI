@@ -1,4 +1,10 @@
 {
+  "studyIndex": {
+    "catDouyin": "더우인 실전",
+    "catPrivate": "프라이빗 도메인",
+    "catContent": "콘텐츠 제작",
+    "catData": "데이터 분석"
+  },
   "llmSettings": {
     "v2": {
       "health": {
@@ -1588,6 +1594,9 @@
       "formatHint": "JPG / PNG 지원, 200x200 권장",
       "sizeHint": "200x200 권장, 2MB 미만",
       "uploading": "업로드 중..."
+    },
+    "orders": {
+      "searchPlaceholder": "내 주문 검색"
     }
   },
   "exam": {
@@ -3147,7 +3156,6 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "계획이 차단되었습니다",
-      "planWriteRequiresApproval": "계획에 쓰기 작업이 포함되어 승인이 필요합니다",
       "securityBlocked": "보안 정책에 따라 차단됨",
       "roleDenied": "역할 권한으로 거부됨",
       "turnDenied": "이 턴에서는 사용 불가",
@@ -5555,5 +5563,17 @@
         "label": "학생 센터"
       }
     }
+  },
+  "usage": {
+    "creditsHeatmapTitle": "크레딧 사용 히트맵",
+    "creditsHeatmapTabHeatmap": "히트맵",
+    "creditsHeatmapTabSessions": "세션",
+    "creditsHeatmapLegendLabel": "범례",
+    "creditsHeatmapLegendZero": "없음",
+    "creditsHeatmapLegendLow": "낮음",
+    "creditsHeatmapLegendMid": "중간",
+    "creditsHeatmapLegendHigh": "높음",
+    "creditsHeatmapDay": "{date}: {count}회",
+    "creditsHeatmapSessionsEmpty": "세션 상세 없음"
   }
 }

@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -15,14 +15,38 @@ import { fetchChatModels } from '@ihui/api-client';
 
 export type ChatChannel = 'platform' | 'pool';
 
+/** 显式目录查询参数:无头单发/ACP 用当次 API 地址与凭据,不依赖 api-client 的全局 baseUrl。 */
+export interface ChatChannelLookupOptions {
+  apiUrl?: string;
+  apiKey?: string;
+  timeoutMs?: number;
+}
+
 /**
  * 只查统一目录;目录不可用或 id 未命中时返回 undefined,让调用方自己决定
  * 是沿用旧通道还是告警。缓存必须建立在"真命中"之上,不能缓存兜底值。
  */
-export async function lookupChatChannel(modelId: string): Promise<ChatChannel | undefined> {
+export async function lookupChatChannel(
+  modelId: string,
+  options: ChatChannelLookupOptions = {},
+): Promise<ChatChannel | undefined> {
   try {
-    const catalog = await fetchChatModels();
-    const hit = catalog?.models?.find((model) => model.id === modelId);
+    let models: Array<{ id?: string; channel?: string }> | undefined;
+    if (options.apiUrl) {
+      const base = options.apiUrl.replace(/\/+$/, '');
+      const res = await fetch(`${base}/api/chat/models`, {
+        method: 'GET',
+        headers: options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {},
+        signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
+      });
+      if (!res.ok) return undefined;
+      const body = (await res.json()) as { models?: Array<{ id?: string; channel?: string }> };
+      models = body.models;
+    } else {
+      const catalog = await fetchChatModels();
+      models = catalog?.models;
+    }
+    const hit = models?.find((model) => model.id === modelId);
     if (hit?.channel === 'pool' || hit?.channel === 'platform') {
       return hit.channel;
     }
@@ -37,11 +61,13 @@ export async function lookupChatChannel(modelId: string): Promise<ChatChannel | 
  *
  * @param modelId 目录中的模型 id
  * @param fallback 目录不可用/未命中时的兜底通道;缺省 platform(旧行为)
+ * @param options 显式 API 地址/凭据;缺省走 api-client 全局配置
  */
 export async function resolveChatChannel(
   modelId: string,
   fallback: ChatChannel = 'platform',
+  options?: ChatChannelLookupOptions,
 ): Promise<ChatChannel> {
-  return (await lookupChatChannel(modelId)) ?? fallback;
+  return (await lookupChatChannel(modelId, options)) ?? fallback;
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
