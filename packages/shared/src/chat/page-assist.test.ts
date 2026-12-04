@@ -24,6 +24,16 @@ describe('buildPageAssistPrompt', () => {
     expect(prompt).toContain('不要凭页面名字猜')
   })
 
+  it('带记录 ID 时要求直接用它查,不反问', () => {
+    const prompt = buildPageAssistPrompt({
+      pageName: '订单',
+      pathname: '/orders/12345',
+      entityId: '12345',
+    })
+    expect(prompt).toContain('当前页面记录 ID:12345')
+    expect(prompt).toContain('不要另问我 ID')
+  })
+
   it('没有路由/筛选时不留空壳', () => {
     const prompt = buildPageAssistPrompt({ pageName: '钱包' })
     expect(prompt).toContain('「钱包」页面')

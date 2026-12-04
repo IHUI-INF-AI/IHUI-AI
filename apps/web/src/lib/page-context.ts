@@ -27,6 +27,8 @@ export interface PageContext {
   heading: string | null
   /** 页面当前可见的错误/提示原文(role=alert 或 data-ai-error,截断) */
   alert: string | null
+  /** 当前页面正在查看的记录 ID(如 /orders/12345 的 12345);没有则为 null */
+  entityId: string | null
   /** 非敏感查询参数(已过滤 token/code 等;值截断) */
   query: Record<string, string>
   /** 采集时刻 ISO */
@@ -293,6 +295,32 @@ export function pageNameFromPath(pathname: string): string {
   return seg.replace(/[-_]/g, ' ')
 }
 
+/** 记录 ID 的形态:纯数字 / UUID / 16 位以上十六进制 / 20 位以上字母数字 slug。 */
+const ENTITY_ID_SHAPE =
+  /^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,}|[A-Za-z0-9_-]{20,})$/i
+
+/**
+ * 从路径里取当前查看的记录 ID。
+ *
+ * 边界:最后一段必须像 ID,且父路径必须命中页名字典(精确/单段/最长前缀)。
+ * 这样 `/settings/devices` 不会把 "devices" 当 ID,`/some-new-page` 也不会;
+ * 而 `/orders/12345`、`/chat/<uuid>` 能取到真实记录号,AI 可直接用它查这条。
+ */
+export function entityIdFromPath(pathname: string): string | null {
+  const clean = (pathname.split('?')[0] ?? '').split('#')[0]?.replace(/\/+$/, '') ?? ''
+  const segs = clean.split('/').filter(Boolean)
+  if (segs.length < 2) return null
+  const last = segs[segs.length - 1]
+  if (!last || !ENTITY_ID_SHAPE.test(last)) return null
+  const parentKey = `/${segs.slice(0, -1).join('/')}`
+  const parentSeg = segs[segs.length - 2]
+  const parentNamed =
+    Boolean(PAGE_NAMES[parentKey]) ||
+    (parentSeg ? Boolean(PAGE_NAMES[`/${parentSeg}`]) : false) ||
+    Object.keys(PAGE_NAMES).some((key) => key !== '/' && parentKey.startsWith(`${key}/`))
+  return parentNamed ? last : null
+}
+
 function readQuery(search: string): Record<string, string> {
   const out: Record<string, string> = {}
   if (!search) return out
@@ -330,6 +358,7 @@ export function collectPageContext(pathname: string, doc?: Document, search?: st
     pageName: pageNameFromPath(pathname),
     heading,
     alert,
+    entityId: entityIdFromPath(pathname),
     query: readQuery(effectiveSearch),
     capturedAt: new Date().toISOString(),
   }
@@ -346,6 +375,7 @@ export function buildPageAssistPrompt(ctx: PageContext): string {
     pageName: ctx.pageName,
     pathname: ctx.pathname,
     heading: ctx.heading,
+    entityId: ctx.entityId,
     alert: ctx.alert,
     query: ctx.query,
   })

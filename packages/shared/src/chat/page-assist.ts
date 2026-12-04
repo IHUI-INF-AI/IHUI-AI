@@ -21,6 +21,8 @@ export interface PageAssistContextInput {
   pathname?: string
   /** 页面主标题 */
   heading?: string | null
+  /** 当前页面正在查看的记录 ID(如订单号/uuid);有它 AI 才能直接查这条记录 */
+  entityId?: string | null
   /** 页面当前可见的错误/提示 */
   alert?: string | null
   /** 非敏感筛选/查询参数(调用方负责剔除 token/code 等) */
@@ -34,6 +36,9 @@ export function buildPageAssistPrompt(ctx: PageAssistContextInput): string {
       : `你现在和我一起在「${ctx.pageName}」页面。`,
   ]
   if (ctx.heading) lines.push(`页面标题:${ctx.heading}`)
+  if (ctx.entityId) {
+    lines.push(`当前页面记录 ID:${ctx.entityId}(要查这条记录就直接用它,不要另问我 ID)`)
+  }
   const queryKeys = Object.keys(ctx.query ?? {})
   if (queryKeys.length > 0) {
     const q = queryKeys.map((k) => `${k}=${ctx.query?.[k] ?? ''}`).join('、')

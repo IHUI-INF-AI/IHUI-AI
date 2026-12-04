@@ -5,7 +5,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import { buildPageAssistPrompt, collectPageContext, pageNameFromPath } from '@/lib/page-context'
+import {
+  buildPageAssistPrompt,
+  collectPageContext,
+  entityIdFromPath,
+  pageNameFromPath,
+} from '@/lib/page-context'
 
 function docFrom(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html')
@@ -31,6 +36,25 @@ describe('pageNameFromPath', () => {
 
   it('未知路由退化为可读末段', () => {
     expect(pageNameFromPath('/some-new-page')).toBe('some new page')
+  })
+})
+
+describe('entityIdFromPath', () => {
+  it('详情页取记录 ID,列表页与普通路径不取', () => {
+    expect(entityIdFromPath('/orders/12345')).toBe('12345')
+    expect(entityIdFromPath('/chat/8f14e45f-ceea-467f-a1b2-abcdef123456')).toBe(
+      '8f14e45f-ceea-467f-a1b2-abcdef123456',
+    )
+    expect(entityIdFromPath('/admin/users/123')).toBe('123')
+    expect(entityIdFromPath('/orders')).toBeNull()
+    expect(entityIdFromPath('/settings/devices')).toBeNull()
+    expect(entityIdFromPath('/some-new-page')).toBeNull()
+  })
+
+  it('详情页上下文带记录 ID,提示词要求直接用它查', () => {
+    const ctx = collectPageContext('/orders/12345', docFrom('<main><h1>订单详情</h1></main>'), '')
+    expect(ctx.entityId).toBe('12345')
+    expect(buildPageAssistPrompt(ctx)).toContain('当前页面记录 ID:12345')
   })
 })
 
