@@ -75,7 +75,7 @@ export function RecentConversations({ onSelect, limit = 3, className }: RecentCo
               </span>
               <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-size-badge tabular-nums text-muted-foreground/70">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                {formatRelativeTime(item.lastMessageAt || item.createdAt, locale)}
+                {formatRelativeTime(item.lastMessageAt, locale)}
               </span>
             </button>
           </li>
