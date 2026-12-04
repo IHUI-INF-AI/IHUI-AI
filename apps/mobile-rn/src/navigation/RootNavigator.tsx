@@ -510,6 +510,7 @@ export type RootStackParamList = {
   MemberSettings: undefined
   MemberDashboard: undefined
   MyAgents: undefined
+  PersonalHub: undefined
   EduDashboard: undefined
   SecurityCenter: undefined
   ApiKeys: undefined
