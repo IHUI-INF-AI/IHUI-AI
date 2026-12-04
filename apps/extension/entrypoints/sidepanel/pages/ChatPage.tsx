@@ -91,6 +91,7 @@ import { getActiveWorkspace } from '../../../lib/workspace-store'
 import { WorkspacePicker } from '../components/WorkspacePicker'
 import { ToolApprovalBanner } from '../components/ToolApprovalBanner'
 import { VoiceInput } from '../components/VoiceInput'
+import { PageContextBar } from '../components/PageContextBar'
 import { MessageContent } from '../components/MessageContent'
 import type { TerminalInteractionView } from '../components/MessageContent'
 import QueueBar from '../components/QueueBar'
@@ -184,10 +185,7 @@ export default function ChatPage() {
   // 普通用户没有号池来源概念：强制运营档，并隐藏「我的号池 / 智汇AI」切换。
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const poolScope: ChatModelPoolScope = isAdmin ? storedPoolScope : 'ops'
-  const models = useMemo(
-    () => groupChatModelsByScope(modelsRaw, poolScope),
-    [modelsRaw, poolScope],
-  )
+  const models = useMemo(() => groupChatModelsByScope(modelsRaw, poolScope), [modelsRaw, poolScope])
   const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
   // 2026-12-03 统一目录:扩展端也必须跟随模型行的 channel,不再只当平台模型发。
   const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
@@ -325,9 +323,7 @@ export default function ChatPage() {
       (m) =>
         m.id === model ||
         m.bare_model === model ||
-        m.routes?.some(
-          (route) => route.id === model || route.bare_model === model,
-        ),
+        m.routes?.some((route) => route.id === model || route.bare_model === model),
     )
     const keep = active ? scoped.find((m) => m.model_key === active.model_key) : undefined
     const nextModel = keep ?? scoped[0]
@@ -1493,6 +1489,8 @@ export default function ChatPage() {
       ) : null}
       {/* V3 #58 同族:高危工具执行前的审批横幅;pendingApproval 为空时组件自身返回 null */}
       <ToolApprovalBanner event={pendingApproval} onResolve={resolveApproval} />
+      {/* 页面感知(2026-12-05):插件知道你在看哪个网页,点击把标题+来源写进输入框 */}
+      <PageContextBar onPick={(prompt) => setInput(prompt)} />
       <form
         className="flex gap-1.5 px-2.5 py-2 bg-card"
         onSubmit={(e) => {

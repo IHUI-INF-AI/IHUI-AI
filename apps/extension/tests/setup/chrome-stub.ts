@@ -27,7 +27,13 @@ const chromeStub = {
     onConnect: listeners,
   },
   storage: { local: storageArea, sync: storageArea, session: storageArea, onChanged: listeners },
-  tabs: { query: async () => [], sendMessage: async () => ({ ok: true }) },
+  tabs: {
+    query: async () => [],
+    sendMessage: async () => ({ ok: true }),
+    // 2026-12-05:PageContextBar 监听标签页切换/更新(页面感知),补最小事件介质。
+    onActivated: listeners,
+    onUpdated: listeners,
+  },
   alarms: { create() {}, clear: async () => true, onAlarm: listeners },
   action: { onClicked: listeners },
   commands: { onCommand: listeners },
