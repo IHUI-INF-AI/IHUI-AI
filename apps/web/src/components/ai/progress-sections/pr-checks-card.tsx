@@ -17,7 +17,6 @@
 // 动作族四键沿用 Codex 一手形状:`checksFix` / `checksRemove` / `commentsAddress` / `commentsRemove`。
 // 其中「修复」只在**确有失败**时提供(`shouldOfferFix`)—— 无失败还给「修复」入口是对用户撒谎。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

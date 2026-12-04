@@ -15,7 +15,6 @@
  * progress-jump store 走真实根单例(Provider 外自动回退,无需 mock)。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 
 const { makeT } = await vi.hoisted(async () => {
   const fs = await import('node:fs')

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Download, Trash2, FileText, FileCode, Loader2, Eye } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'

@@ -12,7 +12,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useParams } from 'next/navigation'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'

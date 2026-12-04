@@ -23,6 +23,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type * as React from 'react'
+import type * as LucideReact from 'lucide-react'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 // t 函数必须跨渲染稳定:页面把 t 放进 useCallback/useEffect 依赖,
@@ -122,7 +123,7 @@ vi.mock('@ihui/ui-react', () => ({
 }))
 
 vi.mock('lucide-react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('lucide-react')>()),
+  ...(await importOriginal<typeof LucideReact>()),
   Download: () => <svg />,
   Eye: () => <svg />,
   Loader2: () => <svg />,

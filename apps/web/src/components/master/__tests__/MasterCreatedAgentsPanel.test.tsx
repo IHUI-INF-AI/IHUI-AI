@@ -47,15 +47,65 @@ const disabledDefinition = {
 
 let calls: FetchCall[] = []
 let definitionItems = [activeDefinition, disabledDefinition]
+let unifiedPayload = {
+  items: [
+    {
+      id: 'd-active',
+      source: 'registry',
+      sourceLabel: '注册表',
+      name: 'content-planner',
+      displayName: '内容策划助手',
+      description: '按热点拆选题',
+      status: 'active',
+      role: 'custom',
+      updatedAt: '2026-12-04T02:00:00.000Z',
+      tools: ['web_search'],
+      actions: ['chat', 'edit', 'toggle', 'delete', 'restore'],
+    },
+    {
+      id: 'ws-1',
+      source: 'workspace',
+      sourceLabel: '工作台',
+      name: '上架机器人',
+      displayName: '上架机器人',
+      description: '在智能体市场里',
+      status: 'published',
+      role: '',
+      updatedAt: '2026-12-03T02:00:00.000Z',
+      tools: [],
+      actions: ['open'],
+    },
+    {
+      id: 'role-1',
+      source: 'subagent-role',
+      sourceLabel: '子智能体角色',
+      name: 'reviewer',
+      displayName: '审稿人',
+      description: '看合同、挑错',
+      status: 'active',
+      role: 'reviewer',
+      updatedAt: '2026-12-02T02:00:00.000Z',
+      tools: [],
+      actions: ['open', 'delete'],
+    },
+  ],
+  counts: { registry: 1, workspace: 1, subagentRole: 1, total: 3 },
+  degraded: [] as string[],
+  note: '统一入口，不是第二份数据；写动作仍回各自端点执行。',
+}
 
 beforeEach(() => {
   calls = []
   definitionItems = [activeDefinition, disabledDefinition]
+  unifiedPayload = { ...unifiedPayload, degraded: [] }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       calls.push({ url, init })
+      if (url.endsWith('/api/agent-registry/unified')) {
+        return ok(unifiedPayload)
+      }
       if (url.includes('/definitions?mine=1')) {
         return ok({ items: definitionItems, total: definitionItems.length })
       }
@@ -152,5 +202,72 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText('e2e-delete-ui-1795958520')).toBeNull()
     expect(screen.getByText('我创建的智能体').parentElement?.textContent).not.toContain('e2e')
   })
+<<<<<<< HEAD
+=======
+
+  it('回收站按 status=deleted 取数，恢复按钮调 restore 接口', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '回收站' }))
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes('status=deleted'))).toBe(true)
+    })
+    const restoreButtons = await screen.findAllByRole('button', { name: /恢复/ })
+    expect(restoreButtons.length).toBeGreaterThan(0)
+
+    fireEvent.click(restoreButtons[0]!)
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes('/restore'))).toBe(true)
+    })
+  })
+
+  it('点编辑会先拉定义详情，再把编辑抽屉打开', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('button', { name: /编辑/ })[0]!)
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/definitions/d-active') && (call.init?.method ?? 'GET') === 'GET',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('全部（三套）视图一次列全注册表、工作台和子智能体角色', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.endsWith('/api/agent-registry/unified'))).toBe(true)
+    })
+    expect(await screen.findByText('共 3 个')).toBeTruthy()
+    expect(screen.getAllByText('注册表').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('工作台').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('子智能体角色').length).toBeGreaterThan(0)
+    expect(screen.getByText('上架机器人')).toBeTruthy()
+    expect(screen.getByText('审稿人')).toBeTruthy()
+    // 写动作不在这里做，只如实告诉用户能去哪做
+    expect(screen.getByText(/可做：对话 \/ 编辑 \/ 停用\/启用/)).toBeTruthy()
+  })
+
+  it('某一套读不到时明确说哪一套缺了，而不是假装全都在', async () => {
+    unifiedPayload = { ...unifiedPayload, degraded: ['workspace'] }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
+  })
+>>>>>>> origin/main
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

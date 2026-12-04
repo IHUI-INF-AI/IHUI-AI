@@ -19,7 +19,6 @@
  * toBeTruthy()/toBeNull()(见 tool-call-card.test.tsx 头注)。
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react'
 
 const listCalls: number[] = []

@@ -145,10 +145,12 @@ function run(argv) {
     return 1
   }
   // W3:门户条目指向的 web 路由必须在同一被审面上真存在(否则用户点开是 404)
-  const phantom = phantomPortalPaths(
-    portal,
-    (p) => cov.faceRead(face, `apps/web/app/(main)${p}/page.tsx`) !== null,
-  )
+  // 2026-12-04:路由不一定在 (main) 编组下 —— 移动专用单页 /m/master 就落在 app/m/ 下,
+  // 只查 app/(main) 会把真存在的页判成 404。
+  const pageExists = (p) =>
+    cov.faceRead(face, `apps/web/app/(main)${p}/page.tsx`) !== null ||
+    cov.faceRead(face, `apps/web/app${p}/page.tsx`) !== null
+  const phantom = phantomPortalPaths(portal, pageExists)
   if (phantom.length) {
     console.log(`❌ W3 ${phantom.length} 条门户条目指向不存在的 web 路由(被审面=${face}):`)
     for (const p of phantom.slice(0, 20)) console.log(`  · ${p}`)

@@ -14,7 +14,6 @@
  * localStorage 'ihui_web_search_enabled' 持久化链路不变,请求侧零改动。
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Globe } from 'lucide-react'
 

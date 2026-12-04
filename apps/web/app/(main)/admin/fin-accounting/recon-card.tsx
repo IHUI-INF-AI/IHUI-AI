@@ -10,7 +10,6 @@
  * 拆出来是因为 docs-tab 主文件顶到了单文件行数闸;这张卡只依赖 ledgerId + period,
  * 单独一文件后可复用(报表页/看板也能直接挂)。
  */
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 

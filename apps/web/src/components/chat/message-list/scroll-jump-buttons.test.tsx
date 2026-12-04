@@ -12,7 +12,6 @@
  * 无消息时不显、隐藏态退出 Tab 序与无障碍树、旧居中按钮不得复活。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 
 const mockT = vi.hoisted(() => {

@@ -16,7 +16,6 @@
 //   · `backgroundRunning`(后台执行中)—— 现状**无处可见**,是用户切走的直接成因;
 //     徽章显式标注已转入后台,前台不再假装还在等它。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

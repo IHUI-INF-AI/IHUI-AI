@@ -6,7 +6,6 @@
 // D64 ⑤(G-82):反馈问卷卡 —— 三选 + 可跳过 + 免打扰判定 + 落库载荷。
 // 判据全在 `@ihui/shared/chat/element-pack`,本用例验渲染位真的用上了它们。
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

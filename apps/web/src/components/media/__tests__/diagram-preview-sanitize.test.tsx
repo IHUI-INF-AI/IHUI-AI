@@ -13,7 +13,6 @@
  *   ② 合法 SVG 结构与 <text> 内容保留(消毒不误伤正常图)。
  */
 // @vitest-environment jsdom
-import * as React from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 

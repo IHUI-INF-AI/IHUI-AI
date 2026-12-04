@@ -14,7 +14,6 @@
  * AGENTS.md §4:h-3 rounded-md 进度条(禁 rounded-full)/ 无分割线 / 禁渐变遮罩
  */
 
-import * as React from 'react'
 import { Loader2, CheckCircle2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

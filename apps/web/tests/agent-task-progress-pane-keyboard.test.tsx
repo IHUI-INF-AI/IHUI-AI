@@ -20,7 +20,6 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, fireEvent, cleanup } from '@testing-library/react'
 import { useAgentProgressPaneStore } from '../src/stores/agent-progress-pane'
 import { FoldableSection } from '../src/components/ai/progress-sections/foldable-section'

@@ -21,7 +21,6 @@
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup } from '@testing-library/react'
 import { ResourceBudget } from '../src/components/ai/progress-sections/resource-budget'
 

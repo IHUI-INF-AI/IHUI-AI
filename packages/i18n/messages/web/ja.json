@@ -9289,6 +9289,94 @@
           "title": "対象のリソースが見つかりません",
           "action": "確認して再試行"
         },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "このサブタスクを配信できませんでした",
+          "action": "内容を調整して再試行"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "この実行はキャンセルされました",
+          "action": "必要なら再開してください"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "トレンド検索の条件が不正です",
+          "action": "キーワードやランキングを変更"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "トレンドサービスに接続できません",
+          "action": "しばらくして再試行"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "クラウド実行基盤が無効です",
+          "action": "設定で有効にしてから使用"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "クラウド実行基盤が未認可です",
+          "action": "再ログインか管理者に依頼"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "この操作には確認が必要です",
+          "action": "確認する"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "表の内容をコピーできませんでした",
+          "action": "再試行か書き出しを使用"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "クリップボードが空です",
+          "action": "先に文字をコピーしてください"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "ページ内容を読み取れませんでした",
+          "action": "再読み込みして再試行"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "この操作は引き継ぎが必要です",
+          "action": "画面の案内に従って操作"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "ブラウザ操作が成功しませんでした",
+          "action": "再試行か言い方を変えて依頼"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "ブラウザセッションを開始できません",
+          "action": "再試行かページを開き直し"
+        },
+        "LAST_TAB": {
+          "title": "最後のタブです",
+          "action": "新しいタブを開いてから閉じる"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "通知する内容がありません",
+          "action": "送信する内容を追加してください"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "読み取れる表がありません",
+          "action": "表のあるページを開いてください"
+        },
+        "SCROLL_FAILED": {
+          "title": "スクロールが反映されませんでした",
+          "action": "再試行か直接移動してください"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "選択肢を選べませんでした",
+          "action": "再試行か手動で選択"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "対象の要素が見つかりません",
+          "action": "読み込み完了を確認して再試行"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "タブ番号が範囲外です",
+          "action": "実際のタブ数で指定し直す"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "読み取り専用では使えないツールです",
+          "action": "書き込み可能なモードに切替"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "ページ変化の待機がタイムアウトしました",
+          "action": "再試行するか待機条件を緩める"
+        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "実行するには確認が必要です",
           "action": "確認する"

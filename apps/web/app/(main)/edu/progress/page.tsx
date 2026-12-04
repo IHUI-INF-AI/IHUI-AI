@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { BarChart3, Loader2, Clock, BookOpen, Award, TrendingUp } from 'lucide-react'

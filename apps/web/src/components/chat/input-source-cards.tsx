@@ -10,7 +10,6 @@
 // 注入(props),判定一律走 `@ihui/shared/chat/input-sources`,端内不得另建第二套
 // 判定;动作通过回调上抛,卡片自己不 fetch、不写任何队列/快照状态。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Camera, ListPlus, Bookmark } from 'lucide-react'
 

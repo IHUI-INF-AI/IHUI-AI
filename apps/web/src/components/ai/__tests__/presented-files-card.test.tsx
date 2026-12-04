@@ -6,7 +6,6 @@
 // 2026-11-14(遵循统一工程规范):present_files 成功结果不再裸 dump JSON,
 // 而是交付清单卡:文件名 + 说明 + 点击在当前 IDE 打开;失败/未收尾/超过 8 个按契约收口。
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next-intl', () => {

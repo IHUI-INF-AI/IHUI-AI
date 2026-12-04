@@ -15,7 +15,6 @@
 // `cleaned` 都给出恢复入口,`cleaned` 额外给磁盘回收入口;**`restoreFailed` 必须
 // 显式渲染**(静默留空 = 把"无法恢复"伪装成"一切正常")。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

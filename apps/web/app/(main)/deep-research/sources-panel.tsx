@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, ShieldCheck, ShieldAlert } from 'lucide-react'
 

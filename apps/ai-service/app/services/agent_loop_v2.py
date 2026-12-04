@@ -2269,11 +2269,14 @@ def _compaction_retention_max_agent_tokens_from_env() -> int:
 def _auto_compact_window_enabled_from_env() -> bool:
     """自动压缩窗口账本开关(env AGENT_AUTO_COMPACT_WINDOW_ENABLED)。
 
-    对标 codex state/auto_compact_window.rs。默认 off:不持有 AutoCompactWindow
-    实例,usage 记账/prefill 观测/压缩推进与现状逐零差异。on/1/true/yes 时启用。
+    对标 codex state/auto_compact_window.rs。
+
+    2026-12-05 放量第一批：默认 **on**（持有 AutoCompactWindow 实例，登记
+    usage 记账 / prefill 观测 / 压缩推进）；它只记账不改压缩判定，属观测类。
+    回滚：显式设 ``AGENT_AUTO_COMPACT_WINDOW_ENABLED=false`` 即回到旧行为。
     """
     return os.environ.get(
-        "AGENT_AUTO_COMPACT_WINDOW_ENABLED", "false"
+        "AGENT_AUTO_COMPACT_WINDOW_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2293,11 +2296,13 @@ def _build_auto_compact_window_from_env() -> Any | None:
 def _tool_call_trace_enabled_from_env() -> bool:
     """工具调用追踪开关(env AGENT_TOOL_CALL_TRACE_ENABLED)。
 
-    对标 codex tools/call_trace.rs。默认 off:不发任何 trace 里程碑
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    对标 codex tools/call_trace.rs。
+
+    2026-12-05 放量第一批：默认 **on**（发 trace 里程碑事件）；纯记录、不改
+    工具执行与结果。回滚：显式设 ``AGENT_TOOL_CALL_TRACE_ENABLED=false``。
     """
     return os.environ.get(
-        "AGENT_TOOL_CALL_TRACE_ENABLED", "false"
+        "AGENT_TOOL_CALL_TRACE_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3180,10 +3185,10 @@ class AgentLoopV2:
         # 默认 off:不发任何 trace 里程碑事件,与现状逐零差异。
         self._tool_call_trace_enabled: bool = _tool_call_trace_enabled_from_env()
         # 批58(接线):本轮已执行工具调用记录器(对标 codex executed_tool_calls.rs)。
-        # 默认 off:不记录、不回灌,与现状逐零差异。on 时 per-turn 生命周期
-        # (run 入口 reset,单轮内 accumulate,回灌条目经 request metadata 透传)。
+        # 2026-12-05 放量第一批：默认 on（记录 + 经 request metadata 回灌）；
+        # 只补上下文，不改执行与结果。回滚：AGENT_EXECUTED_TOOL_CALLS_ENABLED=false。
         self._executed_tool_calls_enabled: bool = os.environ.get(
-            "AGENT_EXECUTED_TOOL_CALLS_ENABLED", "false"
+            "AGENT_EXECUTED_TOOL_CALLS_ENABLED", "true"
         ).strip().lower() in ("on", "1", "true", "yes")
         self._executed_tool_calls: Any | None = None
         if self._executed_tool_calls_enabled:
@@ -6980,6 +6985,9 @@ class AgentLoopV2:
                             messages.append(_img_msg)
                 except Exception as _img_err:  # noqa: BLE001 - 图片注入失败不阻塞主链路
                     logger.warning("图片 vision 消息注入失败(跳过): %s", _img_err)
+                # 2026-12-05 感知总线消费侧:本批工具结果里的语音/截图/OCR 感知项
+                # 统一装配成一条上下文消息(默认关,≥2 项才注入,失败不阻塞)。
+                self._inject_perception_context(tool_results, messages)
                 # V3#54(2026-09-28):结果侧观测上提主链路 ——
                 #   failure-streak 达阈值 ⇒ 换策略(注入反思提示,当前只有这一种动作,
                 #   不中断;阈值见 core/doom_loop.py FAILURE_STREAK_STRATEGY_THRESHOLD);
@@ -8364,6 +8372,58 @@ class AgentLoopV2:
         except Exception as e:  # noqa: BLE001 - 自检钩子失败不阻断主链路
             logger.warning("上下文自检钩子失败(降级不阻断): %s", e)
 
+<<<<<<< HEAD
+=======
+    def _verify_tool_results(
+        self, tool_calls: list[ToolCall], tool_results: list[ToolResult]
+    ) -> list[ToolResult]:
+        """工具结果事后校验（2026-12-05 放量第一批：默认开）。
+
+        开关 ``AGENT_TOOL_VERIFIER_ENABLED`` 显式设 false 即回滚。开启后只把
+        ``_verify`` 结论追加到结果里，不改工具原始 result/error，也不改
+        「工具是否成功」的既有语义。
+        """
+        if os.environ.get("AGENT_TOOL_VERIFIER_ENABLED", "true").strip().lower() not in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return tool_results
+        from .tool_result_verifier import verify_tool_results  # noqa: PLC0415 - 惰性导入避免循环
+
+        return verify_tool_results(tool_calls, tool_results)
+
+    def _inject_perception_context(
+        self, tool_results: list[ToolResult], messages: list[dict[str, Any]]
+    ) -> None:
+        """本轮工具结果里的多源感知 → 一条统一的上下文消息（门控类，默认关）。
+
+        开关 ``AGENT_PERCEPTION_CONTEXT_ENABLED``：关闭即零行为差异。开启后把
+        语音转写、截图/图像理解、OCR 的回包收成同一种感知项，按时间排序、按
+        预算裁剪后追加一条 ``role=user`` 的感知块。
+
+        只在**至少两项**感知时注入：单条感知原样留在自己的 role:tool 正文里
+        已经足够，总线的价值在多源排序与预算裁剪；对单条做重排是纯噪声。
+
+        注入失败只告警、不打断主链路（观测增强不得反过来制造故障）。
+        """
+        if os.environ.get("AGENT_PERCEPTION_CONTEXT_ENABLED", "").strip().lower() not in {
+            "1",
+            "true",
+            "yes",
+        }:
+            return
+        try:
+            from .perception_context import (  # noqa: PLC0415 - 惰性导入避免循环
+                inject_perception_context,
+            )
+
+            inject_perception_context(tool_results, messages, max_chars=2000)
+        except Exception as e:  # noqa: BLE001 - 感知增强失败不阻塞主链路
+            logger.warning("感知上下文注入失败(跳过): %s", e)
+
+>>>>>>> origin/main
     async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolResult]:
         """执行工具调用(并行或串行)。"""
         # 批58(接线):记录本轮模型尝试过的工具调用(对标 codex

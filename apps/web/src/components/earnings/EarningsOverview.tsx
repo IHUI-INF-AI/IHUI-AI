@@ -8,7 +8,6 @@
  * 挣钱中心概览 — 4 个核心指标卡片
  * 今日收入 / BYOK 抽成 / 引流数 / 转化率
  */
-import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Wallet, TrendingUp, Users, Percent } from 'lucide-react'
 

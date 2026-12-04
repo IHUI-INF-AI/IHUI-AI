@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Loader2, Workflow, Zap } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 

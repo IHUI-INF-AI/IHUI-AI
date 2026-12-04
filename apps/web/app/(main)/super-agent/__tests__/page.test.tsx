@@ -4,7 +4,6 @@
 
 // RP-43：web 工单面板的判据闸。
 // 覆盖：列表渲染、空态、读失败态、权限不足态、停单动作、确认记账动作、详情内容。
-import * as React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

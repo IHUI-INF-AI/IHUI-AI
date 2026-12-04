@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ProviderHealthStatus } from '@/lib/models-api'

@@ -11,7 +11,6 @@
  * AGENTS.md §4:rounded-md / 无分割线 / 无渐变遮罩 / SVG 用 currentColor
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { Card, CardContent, Button, Badge } from '@ihui/ui-react'

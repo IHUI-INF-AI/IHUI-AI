@@ -12,7 +12,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+<<<<<<< HEAD
 import { Plus, Send } from 'lucide-react-native'
+=======
+import { History, Plus, Send, Trash2, X } from 'lucide-react-native'
+>>>>>>> origin/main
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'

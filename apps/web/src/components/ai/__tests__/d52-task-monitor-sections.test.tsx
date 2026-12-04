@@ -6,7 +6,6 @@
 // 覆盖:① 四区各有渲染断言(每区至少一个代表性 Tab 可达);② 展示方式切换 + persist 持久化;
 // ③ 平铺模式旧 Tab 不回归(单一 tablist 收纳全部 tab + 点击切换内容区)。
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 
 /** 与 ai-side-panel-tools.tsx TAB_KEYS 顺序一致(inspector 由 D116/03c3bdc4b 追加,agentPlatform 由智能体面板接入追加) */

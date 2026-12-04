@@ -11,7 +11,6 @@
 // 另有一例防回退:流式追加仍须走节流,不能退化成"整坨蹦"。
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
-import React from 'react'
 import MarkdownStream from '../markdown-stream'
 
 beforeEach(() => {

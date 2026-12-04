@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'

@@ -23,7 +23,6 @@
 //      该连接器的动作;
 //   3. **插值文案全部走词表**:`chat.connectorAuth.*`,`{connectorName}` 由调用方传入。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

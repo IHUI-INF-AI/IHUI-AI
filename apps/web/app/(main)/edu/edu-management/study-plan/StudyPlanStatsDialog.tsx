@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { type UseQueryResult } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'

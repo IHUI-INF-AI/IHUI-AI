@@ -27,7 +27,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { render, fireEvent, cleanup } from '@testing-library/react'
-import * as React from 'react'
 import { useNativeShortcuts } from '../src/hooks/use-native-shortcuts'
 
 /**

@@ -33,7 +33,6 @@
  * scripts/build-brand-404.mts 在纯 Node 里 renderToStaticMarkup 渲染,
  * 原生 img 不依赖 Next Image 运行时配置。调用方只管尺寸与位置。
  */
-import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 

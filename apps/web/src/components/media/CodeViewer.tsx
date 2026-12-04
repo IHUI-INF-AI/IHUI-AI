@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import SyntaxHighlighter from '@/components/media/SyntaxHighlighter'
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { Copy, Check } from 'lucide-react'

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { FilePreview } from './FilePreview'
 import { SUPPORTED_EXTS } from './office-preview'

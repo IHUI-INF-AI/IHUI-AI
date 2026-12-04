@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { EChartsOption } from 'echarts'
 import { EChart } from './EChart'
 

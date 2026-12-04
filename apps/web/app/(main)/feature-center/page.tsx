@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Package, Bot, FileText, Cpu, Code2, ArrowRight } from 'lucide-react'

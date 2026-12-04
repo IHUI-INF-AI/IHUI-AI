@@ -6,7 +6,6 @@
 // D64 ①(2026-09-24):Credits 热力图卡的**视图模式切换 + 无数据不占位 + 桶级/下钻键**用例。
 // 分桶与下钻判据在 `@ihui/shared/chat/element-pack`;本卡**不取数**,数据全部注入。
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

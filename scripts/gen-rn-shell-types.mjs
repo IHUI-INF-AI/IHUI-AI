@@ -45,7 +45,15 @@ const RN_APP_DEEP_RE = /from\s*['"](@ihui\/rn-app\/[^'"]+)['"]/g
 /** 说明符 → 真相源文件(相对仓库根)。认不出的形制返回 null。 */
 export function targetOfSpecifier(spec) {
   if (spec.startsWith('@rn-shells/')) return shellTargetRel(spec.slice('@rn-shells/'.length))
-  if (spec.startsWith('@ihui/rn-app/')) return `packages/app/src/${spec.slice('@ihui/rn-app/'.length)}.tsx`
+  if (spec.startsWith('@ihui/rn-app/')) {
+    // 2026-12-04:深路径不一定带 .tsx —— 共享 hook/工具是 .ts(如 features/master/use-master-chat.ts)。
+    // 硬编码 .tsx 会把真存在的模块判成"面上没有这个文件"⇒ 契约无从生成,判据失明。
+    const base = `packages/app/src/${spec.slice('@ihui/rn-app/'.length)}`
+    for (const ext of ['.tsx', '.ts']) {
+      if (existsSync(join(ROOT, base + ext))) return base + ext
+    }
+    return `${base}.tsx`
+  }
   return null
 }
 

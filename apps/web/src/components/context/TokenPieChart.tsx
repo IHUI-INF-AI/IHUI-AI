@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { TokenDistribution } from '@ihui/shared/context/index'
 import { CHART_INDIGO } from '@ihui/design-tokens'
 

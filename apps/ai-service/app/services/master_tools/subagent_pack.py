@@ -61,10 +61,7 @@ DENIED_TOOLS: Final = frozenset(
 ALLOWED_PACKS: Final = tuple(name for name in PACKS if name not in DENIED_PACKS)
 
 ALLOWED_TOOLS: Final = frozenset(
-    tool
-    for pack in ALLOWED_PACKS
-    for tool in PACKS[pack]
-    if tool not in DENIED_TOOLS
+    tool for pack in ALLOWED_PACKS for tool in PACKS[pack] if tool not in DENIED_TOOLS
 )
 
 # 给模型看的拒绝话术：说清"不归你"，而不是"没有这个工具"（后者会让它反复试）。
@@ -129,12 +126,17 @@ class SubagentToolPack:
                     return {
                         "ok": False,
                         "tool": TOOL_NAME,
-                        "error": {"code": "SUBAGENT_TOOL_NOT_FOUND", "message": f"没有找到工具 {tool}"},
+                        "error": {
+                            "code": "SUBAGENT_TOOL_NOT_FOUND",
+                            "message": f"没有找到工具 {tool}",
+                        },
                     }
                 return {"ok": True, "tool": imported}
             if pack:
                 if pack in DENIED_PACKS or pack not in PACKS:
-                    return _deny(f"工具包「{pack}」不在你的能力范围里。", code="SUBAGENT_PACK_DENIED")
+                    return _deny(
+                        f"工具包「{pack}」不在你的能力范围里。", code="SUBAGENT_PACK_DENIED"
+                    )
                 return {
                     "ok": True,
                     "pack": pack,
@@ -187,7 +189,10 @@ class SubagentToolPack:
             return {
                 "ok": False,
                 "tool": TOOL_NAME,
-                "error": {"code": "SUBAGENT_ARGUMENTS_REQUIRED", "message": "call 需要 arguments 对象"},
+                "error": {
+                    "code": "SUBAGENT_ARGUMENTS_REQUIRED",
+                    "message": "call 需要 arguments 对象",
+                },
             }
 
         # 延迟导入：mcp_server 在模块末尾反向导入本模块，模块级 import 会成环。

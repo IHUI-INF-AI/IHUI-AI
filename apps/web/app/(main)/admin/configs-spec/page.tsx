@@ -15,7 +15,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { configsSpec } from '@/gen-ui/demo/configs.page'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'

@@ -4,7 +4,6 @@
 
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { PlanStep } from '../src/hooks/use-agent-progress'
 import { NextStepsCard } from '../src/components/ai/progress-sections/next-steps-card'

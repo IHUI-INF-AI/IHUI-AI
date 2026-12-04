@@ -11,7 +11,6 @@
 // ④ 点行尾操作**不得**顺带触发整行的"标为已读"(副作用没发生才算隔离干净);
 // ⑤ 两种分区的空态文案不得同形(归档区要告诉用户可以恢复)。
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 

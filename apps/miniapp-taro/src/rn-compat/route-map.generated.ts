@@ -162,6 +162,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   LivePlaybackList: '/pkg-learn/live/history',
   LivePreview: '/pkg-mirror/live-preview/index',
   LlmSettings: '/pkg-user/llm-settings/index',
+  Master: '/pkg-mirror/master/index',
   MemberDashboard: '/pkg-user/member-dashboard/index',
   MemberSettings: '/pkg-user/member-settings/index',
   Memory: '/pkg-mirror2/memory/index',

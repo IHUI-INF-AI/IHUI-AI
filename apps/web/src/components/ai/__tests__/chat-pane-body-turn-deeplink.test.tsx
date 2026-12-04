@@ -10,7 +10,6 @@
  * 目标不属本窗格 ⇒ 常规路径逐字节不变(零回归红线)。
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import * as React from 'react'
 import { render, waitFor, act, cleanup } from '@testing-library/react'
 
 const { getConversationMock, getMessagesMock, getConversationHistoryMock } = vi.hoisted(() => ({

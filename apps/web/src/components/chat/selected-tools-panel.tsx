@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { X, Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

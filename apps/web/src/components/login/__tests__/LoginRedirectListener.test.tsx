@@ -4,7 +4,6 @@
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import React from 'react'
 
 /**
  * LoginRedirectListener 懒触发策略契约测试(2026-07-24 深度根治版)。

@@ -1,0 +1,110 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 能力放量计划
+
+## 口径
+
+- 台账共 109 条；待放量 66 条；灰度中（默认关但当前已开）3 条。
+- 影响面与风险档是**按 env/key/owner_module 关键词给的建议**，不是判据，需 owner 复核。
+- 顺序：低风险 → 中风险 → 高风险；同档按影响面成组，一次只放一组，便于归因。
+
+## 待放量
+
+| 顺序 | 风险 | 影响面 | key | env | 默认关的原因 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 低 | 工具执行与沙箱 | `mcp_model_tools` | `MCP_MODEL_TOOLS_ENABLED` | 模型工具桥默认关,显式开启后生效 |
+| 2 | 低 | 工具执行与沙箱 | `mcp_office_tools` | `MCP_OFFICE_TOOLS_ENABLED` | Office 文档转换/渲染/重算工具默认关(依赖宿主机 LibreOffice,写盘与子进程受资源配额约束),显式开启后生效 |
+| 3 | 低 | 工具执行与沙箱 | `mcp_world_state_tools` | `MCP_WORLD_STATE_TOOLS_ENABLED` | 世界状态工具默认关,显式开启后生效 |
+| 4 | 低 | 推理大脑 | `llm_provider_config` | `LLM_PROVIDER_CONFIG_ENABLED` | provider 动态配置默认关,显式开启后生效 |
+| 5 | 低 | 推理大脑 | `sse_contract_validate` | `SSE_CONTRACT_VALIDATE_ENABLED` | SSE 契约校验默认关(生产性能考量),显式开启后生效 |
+| 6 | 低 | 通用 | `ab_test` | `AB_TEST_ENABLED` | A/B 测试 shadow call 消耗 LLM tokens,默认关 |
+| 7 | 低 | 通用 | `agent_exec_policy_amendments` | `AGENT_EXEC_POLICY_AMENDMENTS_ENABLED` | 执行策略修正案默认关,显式开启后生效 |
+| 8 | 低 | 通用 | `agent_guardian_review_reminder` | `AGENT_GUARDIAN_REVIEW_REMINDER` | guardian 复审提醒默认关,显式开启后生效 |
+| 9 | 低 | 通用 | `agent_instructional_fragments` | `AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED` | 指导性片段注入默认关,显式开启后生效 |
+| 10 | 低 | 通用 | `agent_reasoning_effort_pin` | `AGENT_REASONING_EFFORT_PIN_ENABLED` | reasoning effort 按模型钉扎默认关,显式开启后生效 |
+| 11 | 低 | 通用 | `agent_rerank_llm` | `AGENT_RERANK_LLM_ENABLED` | LLM 二段重排默认关:开了才对 top-K 候选二次打分,关时返回体标 DEPTH_RRF |
+| 12 | 低 | 通用 | `agent_self_healing` | `AGENT_SELF_HEALING_ENABLED` | 工具失败自愈重试默认关(消耗 LLM tokens),显式开启后生效 |
+| 13 | 低 | 通用 | `agent_session_prefix` | `AGENT_SESSION_PREFIX_ENABLED` | 会话前缀复用默认关,显式开启后生效 |
+| 14 | 低 | 通用 | `agent_startup_prewarm` | `AGENT_STARTUP_PREWARM_ENABLED` | 启动预热默认关,显式开启后生效 |
+| 15 | 低 | 通用 | `agent_stream_events` | `AGENT_STREAM_EVENTS_ENABLED` | 流式事件增强默认关,显式开启后生效 |
+| 16 | 低 | 通用 | `agent_team_relay` | `AGENT_TEAM_RELAY_ENABLED` | 默认关 = 与现状逐零差异;放量射程已核:开关开时仍需显式 team_context 或黑板 team.relay.summary 才注入,无团队上下文的普通 run 不受影响。放量必须改 agent_loop_v2._team_relay_enabled_from_env 的字面默认(单改台账即与代码脱节),本轮未改该文件,故 default 如实登记 false |
+| 17 | 低 | 通用 | `agent_world_state_sections` | `AGENT_WORLD_STATE_SECTIONS_ENABLED` | 世界状态分节注入默认关,显式开启后生效 |
+| 18 | 低 | 通用 | `agents_md_state` | `IHUI_AGENTS_MD_STATE_ENABLED` | AGENTS.md 状态回写默认关,显式开启后生效 |
+| 19 | 低 | 通用 | `checkin_minimax_server_refresh` | `CHECKIN_MINIMAX_SERVER_REFRESH` | 签到侧不自轮换 MiniMax refreshToken(缺省关):轮换型 rt 统一由号池 refreshOne 续票,签到侧再轮换会与池并发致旧 rt 重放 invalid_grant |
+| 20 | 低 | 通用 | `dream` | `DREAM_ENABLED` | 梦境固化消耗 LLM tokens,默认关 |
+| 21 | 低 | 通用 | `edge_first_local` | `EDGE_FIRST_LOCAL` | 边缘优先路由默认关:云部署开启只会把请求打到未部署的本地端点;自托管/边缘实例须显式开启 |
+| 22 | 低 | 通用 | `engine_feature_flags` | `ENGINE_FEATURE_FLAGS_ENABLED` | feature flags 注入默认关,显式开启后生效 |
+| 23 | 低 | 通用 | `engine_file_watcher` | `ENGINE_FILE_WATCHER_ENABLED` | file_watcher 事件门控默认关(对齐统一规范),显式开启后生效 |
+| 24 | 低 | 通用 | `engine_git_metadata` | `ENGINE_GIT_METADATA_ENABLED` | git 工作区元数据注入默认关,显式开启后生效 |
+| 25 | 低 | 通用 | `engine_installation_id` | `ENGINE_INSTALLATION_ID_ENABLED` | 安装标识注入默认关,显式开启后生效 |
+| 26 | 低 | 通用 | `engine_message_history` | `ENGINE_MESSAGE_HISTORY_ENABLED` | 消息历史注入默认关,显式开启后生效 |
+| 27 | 低 | 通用 | `engine_rollout_archive` | `ENGINE_ROLLOUT_ARCHIVE_ENABLED` | rollout 归档默认关,显式开启后生效 |
+| 28 | 低 | 通用 | `engine_rollout_truncation` | `ENGINE_ROLLOUT_TRUNCATION_ENABLED` | rollout 截断默认关,显式开启后生效 |
+| 29 | 低 | 通用 | `engine_thread_originator` | `ENGINE_THREAD_ORIGINATOR_ENABLED` | 线程来源标注默认关,显式开启后生效 |
+| 30 | 低 | 通用 | `engine_turn_metadata` | `ENGINE_TURN_METADATA_ENABLED` | 回合元数据注入默认关,显式开启后生效 |
+| 31 | 低 | 通用 | `llm_concurrent_reasoning_summaries` | `LLM_CONCURRENT_REASONING_SUMMARIES` | 并发 reasoning 摘要默认关,显式开启后生效 |
+| 32 | 低 | 通用 | `llm_responses_assembly` | `LLM_RESPONSES_ASSEMBLY_ENABLED` | Responses 请求装配默认关,显式开启后生效 |
+| 33 | 低 | 通用 | `llm_responses_headers` | `LLM_RESPONSES_HEADERS_ENABLED` | Responses 头装配默认关,显式开启后生效 |
+| 34 | 低 | 通用 | `mcp_allow_private_endpoints` | `MCP_ALLOW_PRIVATE_ENDPOINTS` | 外部 MCP 私网落点默认 fail-closed:关闭时私网/RFC1918/回环/云元数据地址一律拒绝(仅 admin 可注册外部 MCP);开启即放行私网端点,须显式评估 SSRF 面 |
+| 35 | 低 | 通用 | `mcp_elicitation_pause` | `MCP_ELICITATION_PAUSE_ENABLED` | elicitation 计数暂停门控默认关(对齐统一规范) |
+| 36 | 低 | 通用 | `mcp_openai_file_rewrite` | `MCP_OPENAI_FILE_REWRITE_ENABLED` | OpenAI 文件改写工具默认关,显式开启后生效 |
+| 37 | 低 | 通用 | `meta_learner` | `META_LEARNER_ENABLED` | 元学习调度消耗 LLM tokens,默认关 |
+| 38 | 低 | 通用 | `mtls_enabled` | `MTLS_ENABLED` | mTLS 双向证书默认关(降级模式,httpx 无证书直连);开启须三张证书路径齐备且文件存在,否则 validate_mtls_config 启动即 fail-fast |
+| 39 | 低 | 通用 | `news_cron` | `NEWS_CRON_ENABLED` | 资讯每日自动刷新消耗 LLM tokens,默认关 |
+| 40 | 低 | 通用 | `patch_diff` | `PATCH_DIFF_ENABLED` | 补丁 diff 引擎默认关,显式开启后生效 |
+| 41 | 低 | 通用 | `rag_parent_child_enabled` | `RAG_PARENT_CHILD_ENABLED` | 仅 "1"/"true"(忽略大小写、容忍空白)开启;关时 add_document 与检索逐字节等于旧实现,存量条目无 rag_* 键行为不变;放量前须用金标集(bench/fixtures_golden)在真实向量库跑 on/off 对照 |
+| 42 | 低 | 通用 | `self_eval` | `SELF_EVAL_ENABLED` | Skill 自评估消耗 LLM tokens,默认关 |
+| 43 | 低 | 通用 | `self_media_cron` | `SELF_MEDIA_CRON_ENABLED` | 自媒体定时发布默认关,显式开启后生效 |
+| 44 | 低 | 通用 | `skill_evolution` | `SKILL_EVOLUTION_ENABLED` | Skill 自进化迭代消耗 LLM tokens,默认关 |
+| 45 | 低 | 通用 | `workbuddy_tasks_behavior_driver_enabled` | `WORKBUDDY_TASKS_BEHAVIOR_DRIVER_ENABLED` | 行为规划驱动器默认关:关闭即 reporter=None,行为任务只登记不动作;开启后 growth 族走默认行为计分回调——只有代发事件后重读列表确认 progress/status 确已前进才算自动完成(2026-11-05 真机:合成事件 200 code:0 但 progress 零变化),否则如实登记为待用户在客户端实操 |
+| 46 | 低 | 通用 | `workbuddy_tasks_enabled` | `WORKBUDDY_TASKS_ENABLED` | 任务巡检节拍总开关默认关:开启即按 sweep_minutes 对第三方平台发真实读请求(dry-run),且是 live_run 真写的前置闸;真机证据链见 config.py 字段注与 docs/WORKBUDDY_TASKS.md |
+| 47 | 低 | 通用 | `workbuddy_tasks_live_run` | `WORKBUDDY_TASKS_LIVE_RUN` | 写侧是否真跑:false=_workbuddy_task_sweep 以 dry_run=True 只算不发;true 才真实 POST 领任务/领奖/上报/兑换/抽奖(外部写,有副作用),须与 enabled 双双显式开启 |
+| 48 | 中 | 上下文与长任务 | `agent_additional_context` | `AGENT_ADDITIONAL_CONTEXT_ENABLED` | 附加上下文注入默认关,显式开启后生效 |
+| 49 | 中 | 上下文与长任务 | `agent_compaction` | `AGENT_COMPACTION_ENABLED` | 灰度放量体系设计语义:legacy 路径,AGENT_COMPACTION_MODE 未放量时保持关闭 |
+| 50 | 中 | 上下文与长任务 | `agent_compaction_llm` | `AGENT_COMPACTION_LLM_ENABLED` | 灰度放量体系设计语义:LLM 压缩仅在 MODE=full 时生效 |
+| 51 | 中 | 上下文与长任务 | `agent_compaction_retention_budget` | `AGENT_COMPACTION_RETENTION_BUDGET_ENABLED` | 保留区逐组预算精修,随压缩灰度体系一并放量 |
+| 52 | 中 | 上下文与长任务 | `agent_compaction_retention_image_budget` | `AGENT_COMPACTION_RETENTION_IMAGE_BUDGET` | 保留区图像预算精修,随压缩灰度体系一并放量 |
+| 53 | 中 | 上下文与长任务 | `agent_context_anchor_check` | `AGENT_CONTEXT_ANCHOR_CHECK_ENABLED` | P0-7 上下文锚点自检默认关,先灰度观察零调用零开销,验证后再放量 |
+| 54 | 中 | 上下文与长任务 | `agent_context_fragments` | `AGENT_CONTEXT_FRAGMENTS_ENABLED` | 上下文片段注入默认关,显式开启后生效 |
+| 55 | 中 | 上下文与长任务 | `agent_perception_context` | `AGENT_PERCEPTION_CONTEXT_ENABLED` | 默认关:先观察多源装配对上下文的增益;开启后只追加一条感知块,不改工具原始结果 |
+| 56 | 中 | 上下文与长任务 | `engine_editor_state` | `ENGINE_EDITOR_STATE_ENABLED` | 编辑器状态(活动文件/光标行/选区)参与 codebase 检索优先级默认关(对齐统一规范);关闭时 _search_codebase 完全忽略该入参,检索结果与新增前逐字节等价 |
+| 57 | 中 | 上下文与长任务 | `engine_voice_realtime_context` | `ENGINE_VOICE_REALTIME_CONTEXT` | 语音回合实时上下文注入默认关,显式开启后生效 |
+| 58 | 中 | 上下文与长任务 | `remote_compact_v2` | `REMOTE_COMPACT_V2_ENABLED` | 远端压缩 v2 默认关,显式开启后生效 |
+| 59 | 中 | 上下文与长任务 | `retained_context` | `IHUI_RETAINED_CONTEXT_ENABLED` | 保留上下文默认关,显式开启后生效 |
+| 60 | 中 | 上下文与长任务 | `turn_token_usage` | `IHUI_TURN_TOKEN_USAGE_ENABLED` | 回合 token 用量事件默认关,显式开启后生效 |
+| 61 | 高 | 工具执行与沙箱 | `agent_network_rule_amendments` | `AGENT_NETWORK_RULE_AMENDMENTS_ENABLED` | 网络规则修正案默认关,显式开启后生效 |
+| 62 | 高 | 工具执行与沙箱 | `exec_capture_policy` | `EXEC_CAPTURE_POLICY_ENABLED` | 捕获策略默认关,显式开启后生效 |
+| 63 | 高 | 工具执行与沙箱 | `exec_shell_detect` | `EXEC_SHELL_DETECT_ENABLED` | shell 探测默认关,显式开启后生效 |
+| 64 | 高 | 通用 | `ai_dev_no_auth` | `AI_DEV_NO_AUTH` | 安全护栏默认关:免鉴权只在本地开发显式开启,且须 JWT_SECRET 为空才生效;生产关闭是正确的安全姿态 |
+| 65 | 高 | 通用 | `mcp_permission_profiles` | `MCP_PERMISSION_PROFILES_ENABLED` | 权限档案注入默认关,显式开启后生效 |
+| 66 | 高 | 通用 | `mcp_permissions_instructions` | `MCP_PERMISSIONS_INSTRUCTIONS_ENABLED` | 权限说明注入默认关,显式开启后生效 |
+
+## 灰度中
+
+- `cookie_refresh`（COOKIE_REFRESH_ENABLED）：当前 true，owner app.services.publish.cookie_refresh_daemon
+- `checkin_cron_enabled`（CHECKIN_CRON_ENABLED）：当前 true，owner app.services.checkin_scheduler
+- `token_compaction`（TOKEN_COMPACTION_ENABLED）：当前 true，owner app.core.llm_gateway
+
+## 第一批放量（已执行 2026-12-05）
+
+按"先观测、后行为"的顺序，第一批只放量**只记录/只追加、不改成功语义**的四项，代码默认值已改为开：
+
+- `agent_auto_compact_window`：只登记 usage/prefill 观测，不改压缩判定。
+- `agent_executed_tool_calls`：已执行工具调用经 request metadata 回灌。
+- `agent_tool_call_trace`：工具调用里程碑事件，纯记录。
+- `agent_tool_verifier`：工具结果事后校验，只追加 `_verify` 结论。
+
+回滚方式：对应环境变量显式设 `false`（`AGENT_AUTO_COMPACT_WINDOW_ENABLED` / `AGENT_EXECUTED_TOOL_CALLS_ENABLED` / `AGENT_TOOL_CALL_TRACE_ENABLED` / `AGENT_TOOL_VERIFIER_ENABLED`），无需改代码。
+
+观察指标（下一批前至少观察一个完整工作周期）：
+
+- `_verify` 命中率：工具结果里 `_verify.ok=false` 的占比与工具族分布。
+- 工具链路事件量：trace 里程碑条数是否与工具调用数配平。
+- 上下文体积：executed_tool_calls 回灌后的请求体增量。
+- 压缩事件：auto_compact_window 记账是否出现异常跳变。
+
+第二批候选（仍未开）：`agent_perception_context`（感知总线消费，已有测试与开关）、`mcp_model_tools`、`mcp_office_tools`、`mcp_world_state_tools`、`llm_provider_config`、`sse_contract_validate`。

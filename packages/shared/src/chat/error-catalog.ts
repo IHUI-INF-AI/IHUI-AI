@@ -767,6 +767,138 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'RESOURCE_NOT_REGISTERED.action',
     category: 'resourceNotFound',
   },
+  // AGENT_DISPATCH_FAILED:智能体任务派发失败:子任务没有成功下发到执行端,属运行期异常,不是参数问题
+  AGENT_DISPATCH_FAILED: {
+    titleKey: 'AGENT_DISPATCH_FAILED.title',
+    actionKey: 'AGENT_DISPATCH_FAILED.action',
+    category: 'runtimeException',
+  },
+  // AGENT_RUN_CANCELED:智能体运行被取消(用户或系统主动停止),不是失败也不是超时,单独一档
+  AGENT_RUN_CANCELED: {
+    titleKey: 'AGENT_RUN_CANCELED.title',
+    actionKey: 'AGENT_RUN_CANCELED.action',
+    category: 'runtimeException',
+  },
+  // AIHOT_ARG_INVALID:AI 热榜检索的入参校验失败(榜单/关键词/数量不合规),属提交信息有误
+  AIHOT_ARG_INVALID: {
+    titleKey: 'AIHOT_ARG_INVALID.title',
+    actionKey: 'AIHOT_ARG_INVALID.action',
+    category: 'invalidResponse',
+  },
+  // AIHOT_NETWORK_ERROR:AI 热榜上游网络异常,客户端重试即可解决,不涉及本地数据
+  AIHOT_NETWORK_ERROR: {
+    titleKey: 'AIHOT_NETWORK_ERROR.title',
+    actionKey: 'AIHOT_NETWORK_ERROR.action',
+    category: 'backendTimeout',
+  },
+  // CLOUD_EXECUTOR_DISABLED:云端执行器能力在本部署被关闭(配置级关闭),属未提供该能力,不是没权限
+  CLOUD_EXECUTOR_DISABLED: {
+    titleKey: 'CLOUD_EXECUTOR_DISABLED.title',
+    actionKey: 'CLOUD_EXECUTOR_DISABLED.action',
+    category: 'capabilityNotOffered',
+  },
+  // CLOUD_EXECUTOR_UNAUTHORIZED:云端执行器鉴权失败(token 缺失/失效/租户不匹配),属权限档
+  CLOUD_EXECUTOR_UNAUTHORIZED: {
+    titleKey: 'CLOUD_EXECUTOR_UNAUTHORIZED.title',
+    actionKey: 'CLOUD_EXECUTOR_UNAUTHORIZED.action',
+    category: 'authForbidden',
+  },
+  // CONFIRM_REQUIRED:工具调用命中确认闸(写操作/高风险动作),需要用户显式同意后才执行
+  CONFIRM_REQUIRED: {
+    titleKey: 'CONFIRM_REQUIRED.title',
+    actionKey: 'CONFIRM_REQUIRED.action',
+    category: 'runtimeException',
+  },
+  // COPY_TABLE_FAILED:浏览器侧复制表格到剪贴板的动作失败,属运行期异常
+  COPY_TABLE_FAILED: {
+    titleKey: 'COPY_TABLE_FAILED.title',
+    actionKey: 'COPY_TABLE_FAILED.action',
+    category: 'runtimeException',
+  },
+  // EMPTY_CLIPBOARD:剪贴板读取成功但内容为空,属读到的内容不合预期
+  EMPTY_CLIPBOARD: {
+    titleKey: 'EMPTY_CLIPBOARD.title',
+    actionKey: 'EMPTY_CLIPBOARD.action',
+    category: 'invalidResponse',
+  },
+  // EXTRACT_DOM_FAILED:从当前页面提取 DOM 内容失败(选择器过期/页面未就绪),属运行期异常
+  EXTRACT_DOM_FAILED: {
+    titleKey: 'EXTRACT_DOM_FAILED.title',
+    actionKey: 'EXTRACT_DOM_FAILED.action',
+    category: 'runtimeException',
+  },
+  // HANDOFF_REQUIRED:浏览器动作需要人工接管(登录取码/风控验证),系统不代做,属运行期异常
+  HANDOFF_REQUIRED: {
+    titleKey: 'HANDOFF_REQUIRED.title',
+    actionKey: 'HANDOFF_REQUIRED.action',
+    category: 'runtimeException',
+  },
+  // HUB_ACTION_FAILED:浏览器中枢的单个动作执行失败(点击/输入/滚动等),属运行期异常
+  HUB_ACTION_FAILED: {
+    titleKey: 'HUB_ACTION_FAILED.title',
+    actionKey: 'HUB_ACTION_FAILED.action',
+    category: 'runtimeException',
+  },
+  // HUB_SESSION_FAILED:浏览器中枢会话创建/恢复失败,属运行期异常
+  HUB_SESSION_FAILED: {
+    titleKey: 'HUB_SESSION_FAILED.title',
+    actionKey: 'HUB_SESSION_FAILED.action',
+    category: 'runtimeException',
+  },
+  // LAST_TAB:关闭标签页时只剩最后一个,不允许关到零,属请求内容不合规
+  LAST_TAB: {
+    titleKey: 'LAST_TAB.title',
+    actionKey: 'LAST_TAB.action',
+    category: 'invalidResponse',
+  },
+  // MASTER_NOTIFY_EMPTY:主控提醒的正文为空,属提交的信息不完整
+  MASTER_NOTIFY_EMPTY: {
+    titleKey: 'MASTER_NOTIFY_EMPTY.title',
+    actionKey: 'MASTER_NOTIFY_EMPTY.action',
+    category: 'invalidResponse',
+  },
+  // NO_TABLE_CANVAS:目标页面里找不到 canvas 表格,属读到的内容不合预期
+  NO_TABLE_CANVAS: {
+    titleKey: 'NO_TABLE_CANVAS.title',
+    actionKey: 'NO_TABLE_CANVAS.action',
+    category: 'invalidResponse',
+  },
+  // SCROLL_FAILED:浏览器滚动动作执行失败(容器不可滚/被遮挡),属运行期异常
+  SCROLL_FAILED: {
+    titleKey: 'SCROLL_FAILED.title',
+    actionKey: 'SCROLL_FAILED.action',
+    category: 'runtimeException',
+  },
+  // SELECT_OPTION_FAILED:下拉框选项选择动作失败(选项不存在/未展开),属运行期异常
+  SELECT_OPTION_FAILED: {
+    titleKey: 'SELECT_OPTION_FAILED.title',
+    actionKey: 'SELECT_OPTION_FAILED.action',
+    category: 'runtimeException',
+  },
+  // SELECTOR_NOT_FOUND:选择器在页面上没有命中任何元素,属读到的结构不合预期
+  SELECTOR_NOT_FOUND: {
+    titleKey: 'SELECTOR_NOT_FOUND.title',
+    actionKey: 'SELECTOR_NOT_FOUND.action',
+    category: 'invalidResponse',
+  },
+  // TAB_INDEX_OUT_OF_RANGE:标签页序号越界(请求第 N 个但没有这么多),属提交信息有误
+  TAB_INDEX_OUT_OF_RANGE: {
+    titleKey: 'TAB_INDEX_OUT_OF_RANGE.title',
+    actionKey: 'TAB_INDEX_OUT_OF_RANGE.action',
+    category: 'invalidResponse',
+  },
+  // TOOL_NOT_READ_ONLY:只读/计划模式下调用了写工具,被策略拦下,属权限档(与 EXEC_POLICY_DENIED 同族)
+  TOOL_NOT_READ_ONLY: {
+    titleKey: 'TOOL_NOT_READ_ONLY.title',
+    actionKey: 'TOOL_NOT_READ_ONLY.action',
+    category: 'authForbidden',
+  },
+  // WAIT_TIMEOUT:浏览器里等待页面元素/状态变化超过了允许时长,属后端超时档(与总超时 TIMEOUT 区分)
+  WAIT_TIMEOUT: {
+    titleKey: 'WAIT_TIMEOUT.title',
+    actionKey: 'WAIT_TIMEOUT.action',
+    category: 'backendTimeout',
+  },
   RISK_CONFIRM_REQUIRED: {
     titleKey: 'RISK_CONFIRM_REQUIRED.title',
     actionKey: 'RISK_CONFIRM_REQUIRED.action',

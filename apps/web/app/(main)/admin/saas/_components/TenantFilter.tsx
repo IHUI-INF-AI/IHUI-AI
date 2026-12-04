@@ -5,7 +5,6 @@
 /**
  * P1-2.2: 租户筛选器(搜索 + 状态)
  */
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
 import { SearchInput } from '@ihui/ui-react'

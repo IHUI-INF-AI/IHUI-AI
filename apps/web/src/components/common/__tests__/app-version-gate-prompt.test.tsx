@@ -13,7 +13,6 @@
 //   ② 普通更新 ⇒ 渲染成可关闭的卡片(与 PWA 提示同款),关闭后消失;
 //   ③ 无更新 / fail-open ⇒ 什么都不渲染(不许无中生有地拦住用户)。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import React from 'react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

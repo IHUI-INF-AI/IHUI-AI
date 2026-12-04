@@ -12,7 +12,6 @@
  * 只 mock 网络与图表画布:ECharts 走 canvas,jsdom 里没有绘图上下文。
  */
 // @vitest-environment jsdom
-import * as React from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect, vi, beforeEach } from 'vitest'

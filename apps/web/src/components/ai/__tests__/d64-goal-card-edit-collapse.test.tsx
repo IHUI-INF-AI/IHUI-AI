@@ -7,7 +7,6 @@
 // (expanded 入 goal store persist,遵循统一工程规范)两小件。
 // 文案走键,不依赖措辞;编辑/保存/取消措辞对齐 E1 证据 composer.threadGoal.editDialog.*。
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({

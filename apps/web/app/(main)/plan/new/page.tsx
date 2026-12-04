@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'

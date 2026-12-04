@@ -23,7 +23,6 @@
  */
 
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import {
   SubAgentTaskTree,

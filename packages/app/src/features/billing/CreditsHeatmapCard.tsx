@@ -206,7 +206,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileActive: { borderWidth: 2, borderColor: tk.brand.DEFAULT },
+    tileActive: { borderWidth: 2, borderColor: tk.brandAccent.DEFAULT },
     tileText: {
       fontSize: rnType.caption.size,
       fontVariant: ['tabular-nums'],

@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { SwarmTopology, AgentRole, DispatchStatus } from '@ihui/shared/subagents/index'
 import {
   SWARM_ROLE_FILL,

@@ -19,7 +19,6 @@
  *     commit.after 的 `failed:` 前缀),渲染面不得有第二套判据
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 
 /** 词包 + 取词器 + 可变 store 夹具:hoisted 供 vi.mock 工厂共用 */
 const { makeT, tPane, storeRef, escapeRe } = await vi.hoisted(async () => {

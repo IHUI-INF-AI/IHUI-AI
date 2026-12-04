@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import {
   DEFAULT_HOME_SCHEMA,
   getEnabledSectionCount,
