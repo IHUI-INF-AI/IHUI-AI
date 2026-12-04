@@ -869,3 +869,7 @@
 {"path":"apps/web/app/gen-ui-audit-verify/verify-client.tsx","reason":"2026-12-03 收敛补录:origin/main 提交 86c7ed9b90 重生成四端路由钉并删除该临时验收页,本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/design-tokens/src/tailwind-alpha-plugin.js","reason":"2026-12-03 收敛补录:origin/main 提交 2e038546bf/e8add1c8cf 已把 alpha 插件同源回归 .ts,.js 为 D6 影子副本,本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/design-tokens/src/tailwind-preset.js","reason":"2026-12-03 收敛补录:origin/main 提交 2e038546bf/e8add1c8cf 已把共享 preset 同源回归 .ts,.js 为 D6 影子副本,本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/api/.e2e-pool-probe.ts","reason":"2026-12-04 收敛补录:origin/main 提交 7d1cc33115bfd33acd100e22b8e436c4edd58654(fix(ci): 清 api lint 告警 + 补 web 类型)有意删除该 e2e 探针临时文件,本侧从未改动,删除随合并传播","until":null}
+{"path":"apps/api/coerce-probe.tmp.mjs","reason":"2026-12-04 收敛补录:origin/main 提交 7d1cc33115bfd33acd100e22b8e436c4edd58654(fix(ci): 清 api lint 告警 + 补 web 类型)有意删除该类型强转探针临时脚本,本侧从未改动,删除随合并传播","until":null}
+{"path":"apps/api/qc-probe.tmp.mjs","reason":"2026-12-04 收敛补录:origin/main 提交 7d1cc33115bfd33acd100e22b8e436c4edd58654(fix(ci): 清 api lint 告警 + 补 web 类型)有意删除该 qc 探针临时脚本,本侧从未改动,删除随合并传播","until":null}
+{"path":"packages/database/drizzle/20261203120000_agent_registry.sql","reason":"2026-12-04 收敛补录:origin/main 提交 f0bc7ec3b9964cc2d8abccd13e66787f4928cd30(fix(ci): 收口迁移/RN/登录/AI接力/API lint/Knip/OpenAPI/Python 全量红项)有意删除该迁移 SQL,本侧从未改动,删除随合并传播","until":null}
