@@ -16,6 +16,7 @@
 - precheck_content: 发布前合规自检(content_compliance_tools,标题/字数/话题词/承诺词/硬引导);
 - prepare_publish_draft: 一句话出稿→合规→落草稿(pipeline_tools,先查账号再生成,合规阻断不落库);
 - list_publish_accounts / publish_preflight / create_publish_draft / get_publish_stats: 发布账号清单、只读预检、落草稿与发布统计(publish_tools,不解密凭据/不执行发布);
+- read_douyin_account: 抖音本人号官方只读数据(douyin_cli_tools,作品/官方文本/收藏,不发布不进账号池);
 - search_knowledge: 知识库检索/入库/文档清单(knowledge_tools,归属由内部凭据注入);
 - ai_tutor: AI 助教讲解/提示/出题 + 课程检索/进度(learning_tools,复用 api/ai-tutor 与 api/learn);
 - update_publish_draft: 编辑草稿(publish_tools,重新预检且仍保持 draft,不替人确认);
@@ -80,6 +81,7 @@ from .knowledge_tools import search_knowledge
 from .learning_tools import ai_tutor
 from .payroll_handoff_tools import ai_payroll_handoff
 from .pipeline_tools import prepare_publish_draft
+from .douyin_cli_tools import read_douyin_account
 from .publish_tools import (
     create_publish_draft,
     get_publish_acceptance,
@@ -103,6 +105,7 @@ __all__ = [
     "generate_content",
     "precheck_content",
     "prepare_publish_draft",
+    "read_douyin_account",
     "list_publish_accounts",
     "publish_preflight",
     "create_publish_draft",

@@ -10593,6 +10593,11 @@ from ..tools import (
 from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
+# 2026-12-05(抖音作品库):官方 CLI 只读本人作品/官方文本/收藏。
+# 只走当前 IHUI 用户已绑定的账号,不发布、不评论、不进账号池。
+from ..tools import (  # noqa: E402
+    read_douyin_account as _read_douyin_account,
+)
 from ..tools import (  # noqa: E402
     search_knowledge as _search_knowledge,
 )
@@ -16724,6 +16729,40 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 2026-12-05(抖音作品库):官方 CLI 只读面。与发布适配器不同,这枚工具
+        # 只读当前 IHUI 用户已绑定的本人账号,不写、不评论、不点赞,也不接管账号池。
+        name="read_douyin_account",
+        description=(
+            "读取当前 IHUI 用户已绑定抖音账号的官方数据,只读。action=status 看登录态与到期时间;"
+            "videos 列本人作品(含互动数);transcript 取单条作品官方高精度文本;"
+            "favorites 列本人收藏。文本为空表示该作品无可提取文本,不要反复换 ID 重试。"
+            "未登录时返回 AUTH_REQUIRED,引导用户去「发布平台 → 作品库」扫码登录,不要让用户执行 CLI。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["status", "videos", "transcript", "favorites"],
+                    "description": "status 登录态 / videos 作品 / transcript 官方文本 / favorites 收藏",
+                },
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "videos/favorites 返回条数,默认 10",
+                },
+                "maxTime": {
+                    "type": "integer",
+                    "description": "翻页游标:videos 用上次返回的 nextMaxTime(毫秒),favorites 用微秒",
+                },
+                "itemId": {"type": "string", "description": "transcript 必填,作品 ID"},
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         # 2026-12-01(超级 App 入口执行链):知识库检索/入库。只读写当前用户资料,
         # 归属由内部服务凭据注入,不接受参数指定 owner。
         name="search_knowledge",
@@ -19498,6 +19537,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "generate_content": _generate_content,
     "precheck_content": _precheck_content,
     "list_publish_accounts": _list_publish_accounts,
+    # 2026-12-05(抖音作品库):官方 CLI 只读本人账号数据。
+    "read_douyin_account": _read_douyin_account,
     "search_knowledge": _search_knowledge,
     "ai_tutor": _ai_tutor,
     "list_publish_tasks": _list_publish_tasks,
