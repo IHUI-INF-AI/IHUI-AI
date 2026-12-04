@@ -504,7 +504,9 @@ async def _build_tool_search_tools(
         DEFAULT_CORE_TOOLS,
         build_index,
         is_tool_search_two_stage_enabled,
+        resolve_tool_name,
         split_subqueries,
+        suggest_tool_names,
     )
 
     allowed = {getattr(tool, "name", "") for tool in all_tools}
@@ -518,6 +520,9 @@ async def _build_tool_search_tools(
     high_risk = [name for name in scope if _matches_high_risk_name(name)]
     selected = list(dict.fromkeys([*core, *high_risk]))
     index = build_index(all_tools)
+    # 同一查询重复检索时，已经给过完整 schema 的工具不再重贴（按 query 分开记账，
+    # 不同查询仍各自给完整契约；比“按工具全局短路”保守，避免模型换个问法就丢参数）。
+    schema_returned: dict[str, set[str]] = {}
 
     async def _search(args: dict[str, Any]) -> Any:
         query = str(args.get("query") or "").strip()
@@ -547,19 +552,39 @@ async def _build_tool_search_tools(
                     key=lambda hit: 0 if hit.name == selected else 1,
                 )
         two_stage = is_tool_search_two_stage_enabled()
+        loaded_before = schema_returned.setdefault(query, set())
+        top_repeated = bool(visible) and visible[0].name in loaded_before
+        if top_repeated:
+            hint = (
+                "Top-1 的参数 schema 本会话已返回过，未重复贴出；可直接 invoke_tool。"
+                "若上下文已丢失，用 get_tool_schema 重新展开。高危工具必须直接调用。"
+            )
+        elif two_stage:
+            hint = (
+                "Top-1 候选已带完整 input_schema，可直接 invoke_tool；其余候选是轻量卡，"
+                "选中后先 get_tool_schema 取完整参数再调用。高危工具必须直接调用，"
+                "不能经 invoke_tool。"
+            )
+        else:
+            hint = "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。"
         payload: dict[str, Any] = {
             "ok": True,
             "query": query,
             "count": len(visible),
-            "tools": _search_tool_cards(visible, two_stage),
-            "hint": (
-                "Top-1 候选已带完整 input_schema，可直接 invoke_tool；其余候选是轻量卡，"
-                "选中后先 get_tool_schema 取完整参数再调用。高危工具必须直接调用，"
-                "不能经 invoke_tool。"
-                if two_stage
-                else "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。"
-            ),
+            "tools": _search_tool_cards(visible, two_stage, loaded_before),
+            "hint": hint,
         }
+        if not visible:
+            suggestions = suggest_tool_names(
+                query, sorted(scope - _META_TOOL_NAMES), 3
+            )
+            if suggestions:
+                payload["suggestions"] = suggestions
+                payload["hint"] = (
+                    "没有直接命中。最接近的名字："
+                    + "、".join(suggestions)
+                    + "；可直接按名调用，或换一种说法重试。"
+                )
         if two_stage:
             payload["stage"] = "search"
         if selection is not None:
@@ -624,8 +649,27 @@ async def _build_tool_search_tools(
             raw_args = normalize_tool_call_args(raw_args) or {}
         if not isinstance(raw_args, dict):
             return {"ok": False, "error": "arguments 必须是对象"}
-        if name not in scope:
-            return {"ok": False, "error": f"工具不在当前会话可见面: {name}"}
+        resolved, ambiguous = resolve_tool_name(name, scope)
+        if ambiguous:
+            return {
+                "ok": False,
+                "error": f"工具名歧义: {name}；请改用注册名",
+                "suggestions": suggest_tool_names(
+                    name, sorted(scope - _META_TOOL_NAMES), 3
+                ),
+            }
+        if resolved is None:
+            return {
+                "ok": False,
+                "error": f"工具不在当前会话可见面: {name}",
+                "suggestions": suggest_tool_names(
+                    name, sorted(scope - _META_TOOL_NAMES), 3
+                ),
+            }
+        # 只消传输包装/书写差异（functions.read_file / mcp__x__read_file），
+        # 不做跨词语义映射；改写后权限、审批、审计看到的都是真被执行的名字。
+        if resolved != name:
+            name = resolved
         if name in {"tool_search", "plan_tools", "invoke_tool"}:
             return {"ok": False, "error": "不能经 invoke_tool 递归调用元工具"}
         if _matches_high_risk_name(name):
@@ -1213,20 +1257,34 @@ def _compact_search_hit(hit: Any) -> dict[str, Any]:
     }
 
 
-def _search_tool_cards(hits: list[Any], two_stage: bool) -> list[dict[str, Any]]:
+def _search_tool_cards(
+    hits: list[Any],
+    two_stage: bool,
+    already_loaded: set[str] | None = None,
+) -> list[dict[str, Any]]:
     """渐进装载：两阶段下只给 Top-1 预装 schema，其余候选留轻量卡。
 
     纯两阶段（全部候选都不带 schema）会让模型多走一轮 get_tool_schema，
     实测把 `list_files` 从 4 轮拉到 5 轮。Top-1 预装是更好的折中：检索第一名
     通常就是目标，模型可以直接 invoke_tool；只有 Top-1 不对时才需要为后续候选
     拉 schema。相对旧版“5 条候选全带 schema”，仍砍掉 4 份完整契约。
+
+    `already_loaded` 非 None 时按“本会话已返回过完整 schema”短路：同一查询重复
+    检索不再重贴同一份参数，只回一行说明（对齐 CLI 的响应经济学）。刚给出去又
+    收回会逼模型多走一轮，所以短路只作用于**上一次已给过**的那一枚。
     """
     if not two_stage:
         return [hit.as_dict() for hit in hits]
     cards = [_compact_search_hit(hit) for hit in hits]
     if cards:
-        cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
-        cards[0]["schema_loaded"] = True
+        top_name = str(getattr(hits[0], "name", "") or "")
+        if already_loaded is not None and top_name in already_loaded:
+            cards[0]["schema_already_returned"] = True
+        else:
+            cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
+            cards[0]["schema_loaded"] = True
+            if already_loaded is not None:
+                already_loaded.add(top_name)
     return cards
 
 

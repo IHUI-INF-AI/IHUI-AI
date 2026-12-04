@@ -13,12 +13,14 @@
 from __future__ import annotations
 
 import base64
+import difflib
 import json
 import math
 import os
 import re
 import threading
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -440,4 +442,98 @@ def build_index(tools: list[Any] | None = None) -> ToolSearchIndex:
             )
             _INDEX_SIGNATURE = signature
     return _INDEX
+
+
+# ───────────────────────── 工具名解析与错拼建议 ─────────────────────────
+#
+# 与 CLI 侧 `tool-name-resolve.ts` / `suggest-typo` 同一语义（服务端此前只有精确
+# 匹配，模型发来 `functions.read_file` 或 `read_filez` 一律回“不在可见面”，同一
+# 轮没有可改对的落点）。这里只消传输包装与书写差异，不做跨词语义映射：
+# `Bash`→`run_command`、`Read`→`read_file` 仍然只给建议、绝不自动执行。
+
+_NAME_NOISE_RE = re.compile(r"[^a-z0-9]+")
+_WRAPPER_PREFIXES = ("functions.", "tools.", "cli.")
+_TOOL_SUFFIX = "_tool"
+
+
+def normalize_tool_name(name: str) -> str:
+    """格式归一：小写 + 去掉所有非字母数字（大小写/连字符/空格/下划线同键）。"""
+    return _NAME_NOISE_RE.sub("", (name or "").strip().lower())
+
+
+def strip_tool_name_wrapper(name: str, *, keep_suffix: bool = False) -> str:
+    """剥传输包装：`functions.x` / `tools.x` / `cli.x` / `mcp__server__x` / `x_tool`。
+
+    调用方按“先窄后宽”使用：先只剥命名空间（保留后缀）试一次，再连后缀一起剥，
+    避免 `functions.foo_tool` 一步剥成 `foo` 而误抢 `foo`。
+    """
+    text = (name or "").strip()
+    lowered = text.lower()
+    for prefix in _WRAPPER_PREFIXES:
+        if lowered.startswith(prefix):
+            text = text[len(prefix):]
+            lowered = text.lower()
+            break
+    if lowered.startswith("mcp__") and "__" in text[5:]:
+        text = text.rsplit("__", 1)[-1]
+    if not keep_suffix and text.lower().endswith(_TOOL_SUFFIX):
+        text = text[: -len(_TOOL_SUFFIX)]
+    return text
+
+
+def resolve_tool_name(name: str, names: Iterable[str]) -> tuple[str | None, bool]:
+    """把模型发来的名字解析到注册名；返回 (注册名, 是否歧义)。
+
+    精确名永远优先；随后按三档由窄到宽试键：整串归一 → 只剥命名空间 →
+    连 `_tool` 后缀一起剥。同档多枚命中判歧义（返回 None），绝不猜一个执行。
+    """
+    candidates = [item for item in names if item]
+    exact = next((item for item in candidates if item == name), None)
+    if exact is not None:
+        return exact, False
+    for keep_suffix in (True, False):
+        key = normalize_tool_name(strip_tool_name_wrapper(name, keep_suffix=keep_suffix))
+        if not key:
+            continue
+        hits = [item for item in candidates if normalize_tool_name(item) == key]
+        if len(hits) == 1:
+            return hits[0], False
+        if len(hits) > 1:
+            return None, True
+    return None, False
+
+
+def suggest_tool_names(query: str, names: Iterable[str], limit: int = 3) -> list[str]:
+    """错拼/空结果时给“可见面内”最接近的名字；只做名字相似，不做语义映射。
+
+    排序：归一化完全相等（格式差异）> 剥包装后相等 > 一方是另一方子串 >
+    编辑相似度。只从传入的 `names` 取，调用方传当前可见面，建议就不会泄露
+    看不见的工具。
+    """
+    text = (query or "").strip()
+    if not text:
+        return []
+    key = normalize_tool_name(text)
+    stripped = normalize_tool_name(strip_tool_name_wrapper(text))
+    scored: list[tuple[float, str]] = []
+    for name in names:
+        if not name:
+            continue
+        name_key = normalize_tool_name(name)
+        if not name_key:
+            continue
+        if key and key == name_key:
+            score = 1.0
+        elif stripped and stripped == name_key:
+            score = 0.99
+        elif stripped and (stripped in name_key or name_key in stripped):
+            score = 0.8
+        else:
+            ratio = difflib.SequenceMatcher(None, stripped or key, name_key).ratio()
+            if ratio < 0.55:
+                continue
+            score = ratio * 0.7
+        scored.append((score, name))
+    scored.sort(key=lambda item: (-item[0], len(item[1]), item[1]))
+    return [name for _, name in scored[: max(1, limit)]]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
