@@ -12493,6 +12493,7 @@
     "sessionUsage": {
       "promptTokens": "입력",
       "completionTokens": "출력",
+      "completionWithReasoning": "출력(추론 포함)",
       "requests": "요청 수",
       "inputCost": "입력 비용",
       "outputCost": "출력 비용",

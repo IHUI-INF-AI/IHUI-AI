@@ -314,9 +314,28 @@ function formatEstimatedCny(value: number): string {
   return formatCny(value, { digits: 4 })
 }
 
+/**
+ * 选计价模型:优先消息的展示模型(与流内徽章同源),再看 usage 帧。
+ * usage 帧的 model 在号池腿可能是上游账号标识(如 19269350269),不是价目行;
+ * 'auto' 只是入口别名也不是价目行 —— 拿它们查价必然落空并退回固定均价。
+ */
+function pickPriceModel(
+  displayModel?: string,
+  usageModel?: string,
+  sessionModel?: string,
+): string | undefined {
+  const usable = (v?: string) => {
+    const s = (v ?? '').trim()
+    if (!s || s === 'auto' || /^\d{6,}$/.test(s)) return undefined
+    return s
+  }
+  return usable(displayModel) ?? usable(usageModel) ?? usable(sessionModel)
+}
+
 export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string }) {
   const t = useTranslations('chat')
-  const price = useModelPriceCny(model)
+  const tm = useTranslations('ai.message.metrics')
+  const price = useModelPriceCny(pickPriceModel(model))
   if (typeof usage !== 'object' || usage === null) return null
   const u = usage as Record<string, unknown>
   if (u.estimated !== true) return null
@@ -324,14 +343,17 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   if (total <= 0) return null
   const prompt = typeof u.promptTokens === 'number' ? u.promptTokens : null
   const completion = typeof u.completionTokens === 'number' ? u.completionTokens : null
+  const reasoning = typeof u.reasoningTokens === 'number' ? u.reasoningTokens : null
+  // completionTokens 已含思考量;徽章把「推理」与「正文」拆开展示,两者相加仍等于 completion。
+  const content = completion !== null && reasoning !== null ? Math.max(0, completion - reasoning) : completion
+  const hasReasoning = reasoning !== null && reasoning > 0
   const calibrated = u.promptCalibrated === true
   const priced = computeMessageCostCny(price, {
     promptTokens: prompt,
     completionTokens: completion,
   }).totalCost
-  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
-  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
-  const totalCost = priced ?? (total / 1000) * 0.02
+  // 查不到真实价目时不拿固定均价顶替(¥0.02/千 与真实价可差 20 倍),只展示 token。
+  const totalCost = priced
   const detail = (
     <div className="space-y-0.5 leading-4">
       <div className="mb-0.5 font-medium">
@@ -344,7 +366,15 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
       )}
       {completion !== null && (
         <div>
-          {t('sessionUsage.completionTokens')}: <span className="tabular-nums">{completion}</span>
+          {hasReasoning
+            ? t('sessionUsage.completionWithReasoning')
+            : t('sessionUsage.completionTokens')}
+          : <span className="tabular-nums">{completion}</span>
+        </div>
+      )}
+      {hasReasoning && (
+        <div>
+          {tm('reasoningTokens')}: <span className="tabular-nums">{reasoning}</span>
         </div>
       )}
       <div>
@@ -372,17 +402,26 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
             </span>
           </>
         )}
-        {completion !== null && (
+        {hasReasoning && (
           <>
             <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
             <span className="tabular-nums">
-              {t('sessionUsage.completionTokens')} {formatCompactTokens(completion)}
+              {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
+            </span>
+          </>
+        )}
+        {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
+          <>
+            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="tabular-nums">
+              {t('sessionUsage.completionTokens')}{' '}
+              {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
         <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
-          ≈ {formatEstimatedCny(totalCost)}
+          ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>
       </span>
     </Tooltip>
@@ -408,22 +447,22 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
   const chatStore = usePaneChatStore()
   // zustand selector 返回既有对象引用(undefined 或 usage 对象),不构造新数组/对象,符合项目规则。
   const usage = chatStore((s) => s.usageByMessageId[messageId])
+  // 消息模型可能在流结束/重灌瞬间短暂为空,用会话当前模型兜底,
+  // 保证价目查询键始终是一个真实模型名,费用位不因空键而消失。
+  const sessionModel = chatStore((s) => s.currentModel)
   // 消息的展示模型名可能被跨端同步覆盖成空;usage 帧里的 model 是计费真值,优先补位。
-  const price = useModelPriceCny(model || usage?.model)
+  const price = useModelPriceCny(pickPriceModel(model, usage?.model, sessionModel))
   if (!usage || usage.totalTokens <= 0) return null
 
   // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费
   const costText = usage.costUsd !== null ? formatUsd(usage.costUsd, { digits: 2 }) : null
-  // 与流内实时徽章同口径:优先按模型真实价目折算;价目表确实查不到时,
-  // 才用混合均价给估算,避免费用位在收尾后整段消失(也不能把估算冒充精确值)。
+  // 与流内实时徽章同口径:按模型真实价目折算;查不到价目就不显示费用,
+  // 绝不拿 ¥0.02/千 的固定均价冒充真实价格(与真实价可差 20 倍)。
   const priced = computeMessageCostCny(price, {
     promptTokens: usage.promptTokens,
     completionTokens: usage.completionTokens,
   }).totalCost
-  const fallbackCostCny = (usage.totalTokens / 1000) * 0.02
   const pricedCostCny = costText === null ? priced : null
-  const costEstimated = costText === null && pricedCostCny === null
-  const displayCostCny = pricedCostCny ?? fallbackCostCny
 
   // 明细(悬浮展示):复用 chat.messageUsage/sessionUsage 既有键 + ai.message.metrics.reasoningTokens
   const detail = (
@@ -470,13 +509,6 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
           </span>
         </div>
       )}
-      {costEstimated && (
-        <div>
-          {t('costDetail')}:{' '}
-          <span className="tabular-nums">≈ {formatEstimatedCny(displayCostCny)}</span>
-          <div className="text-muted-foreground/70">{tc('sessionUsage.pricingHint')}</div>
-        </div>
-      )}
     </div>
   )
 
@@ -519,15 +551,6 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
         {pricedCostCny !== null && (
           <span data-testid="usage-cost" className="tabular-nums" suppressHydrationWarning>
             {SEP} {formatEstimatedCny(pricedCostCny)}
-          </span>
-        )}
-        {costEstimated && (
-          <span
-            data-testid="usage-cost-estimated"
-            className="tabular-nums"
-            suppressHydrationWarning
-          >
-            {SEP} ≈ {formatEstimatedCny(displayCostCny)}
           </span>
         )}
       </span>

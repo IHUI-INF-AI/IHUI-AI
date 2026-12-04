@@ -12719,6 +12719,7 @@
     "sessionUsage": {
       "promptTokens": "Input",
       "completionTokens": "Output",
+      "completionWithReasoning": "Output (incl. reasoning)",
       "requests": "Requests",
       "inputCost": "Input cost",
       "outputCost": "Output cost",

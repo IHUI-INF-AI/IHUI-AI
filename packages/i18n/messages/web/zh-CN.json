@@ -12571,6 +12571,7 @@
     "sessionUsage": {
       "promptTokens": "输入",
       "completionTokens": "输出",
+      "completionWithReasoning": "输出(含推理)",
       "requests": "请求数",
       "inputCost": "输入费用",
       "outputCost": "输出费用",
