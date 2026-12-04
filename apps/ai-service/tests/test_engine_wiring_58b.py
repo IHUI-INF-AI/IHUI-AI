@@ -23,10 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.services import agent_engine as ae  # noqa: E402
 
-SWITCHES = [
+# 2026-12-05 放量后:默认开组(未设 env 时必须 True,显式 false 回滚)
+DEFAULT_ON_SWITCHES = [
     ("ENGINE_GIT_METADATA_ENABLED", ae._engine_git_metadata_enabled_from_env),
     ("ENGINE_THREAD_ORIGINATOR_ENABLED", ae._engine_thread_originator_enabled_from_env),
     ("ENGINE_INSTALLATION_ID_ENABLED", ae._engine_installation_id_enabled_from_env),
+]
+DEFAULT_OFF_SWITCHES = [
     ("ENGINE_TURN_METADATA_ENABLED", ae._engine_turn_metadata_enabled_from_env),
     ("ENGINE_FEATURE_FLAGS_ENABLED", ae._engine_feature_flags_enabled_from_env),
     ("ENGINE_MESSAGE_HISTORY_ENABLED", ae._engine_message_history_enabled_from_env),
@@ -34,6 +37,7 @@ SWITCHES = [
     ("ENGINE_ROLLOUT_TRUNCATION_ENABLED", ae._engine_rollout_truncation_enabled_from_env),
     ("ENGINE_FILE_WATCHER_ENABLED", ae._engine_file_watcher_enabled_from_env),
 ]
+SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 
 
 @pytest.fixture(autouse=True)
@@ -43,8 +47,20 @@ def _clean_env(monkeypatch):
     monkeypatch.delenv("IHUI_MESSAGE_HISTORY_PATH", raising=False)
 
 
+def test_default_on_engine_switches_are_on():
+    for name, fn in DEFAULT_ON_SWITCHES:
+        assert fn() is True, f"{name} 已放量,默认必须 on"
+
+
+def test_default_on_engine_switches_false_rolls_back(monkeypatch):
+    for name, fn in DEFAULT_ON_SWITCHES:
+        for v in ("false", "0", "no", "off"):
+            monkeypatch.setenv(name, v)
+            assert fn() is False, f"{name}={v!r} 必须回滚为 off"
+
+
 def test_all_engine_switches_default_off():
-    for name, fn in SWITCHES:
+    for name, fn in DEFAULT_OFF_SWITCHES:
         assert fn() is False, f"{name} 默认必须 off"
 
 

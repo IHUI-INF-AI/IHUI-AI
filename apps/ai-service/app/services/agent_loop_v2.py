@@ -2470,11 +2470,11 @@ def _startup_prewarm_enabled_from_env() -> bool:
 def _stream_events_enabled_from_env() -> bool:
     """流事件工具/回合项映射开关(env AGENT_STREAM_EVENTS_ENABLED)。
 
-    对标 codex event_mapping.rs parse_turn_item。默认 off:不调用任何流事件归一化
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 放量第三批第四组：默认 **on**（把 ResponseItem 归一化为回合项，
+    仅存内部观测 _last_stream_turn_item，不改变对外流事件）；显式设 false 即回滚。
     """
     return os.environ.get(
-        "AGENT_STREAM_EVENTS_ENABLED", "false"
+        "AGENT_STREAM_EVENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 

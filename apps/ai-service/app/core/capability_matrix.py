@@ -295,31 +295,34 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "Cookie 自动保活(Playwright headless)默认关",
     },
     {
+        # 2026-12-05 放量第三批第四组：附加事件（remote_urls 脱敏），不改主流程。
         "key": "engine_git_metadata",
         "env": "ENGINE_GIT_METADATA_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:463",
-        "reason_if_off": "git 工作区元数据注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:608",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,telemetry 附 git 元数据(repo_root/脱敏 remote/head/has_changes);设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第四组：纯元数据（线程 originator 归一）。
         "key": "engine_thread_originator",
         "env": "ENGINE_THREAD_ORIGINATOR_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:474",
-        "reason_if_off": "线程来源标注默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:619",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,线程创建/恢复处解析 originator 并归一挂到 thread;设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第四组：只读 telemetry（绝不创建 installation_id 文件）。
         "key": "engine_installation_id",
         "env": "ENGINE_INSTALLATION_ID_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:486",
-        "reason_if_off": "安装标识注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:628",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只读既有 installation_id 附加 telemetry(不写文件);设 false 即回滚",
     },
     {
         "key": "engine_turn_metadata",
@@ -376,13 +379,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "AGENTS.md 状态回写默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第四组：纯观测（只发指标事件，不改主流程）。
         "key": "turn_token_usage",
         "env": "IHUI_TURN_TOKEN_USAGE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:452",
-        "reason_if_off": "回合 token 用量事件默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:597",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,按模型分组发 turn_token_usage 指标事件;设 false 即回滚",
     },
     {
         "key": "retained_context",
@@ -602,13 +606,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "启动预热默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第四组：内部观测（_last_stream_turn_item），不改对外流事件。
         "key": "agent_stream_events",
         "env": "AGENT_STREAM_EVENTS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1346",
-        "reason_if_off": "流式事件增强默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2470",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,ResponseItem 归一化为回合项仅存内部观测;设 false 即回滚",
     },
     {
         # 2026-12-05 放量第一批：只补上下文，默认已开；显式 false 即回滚。

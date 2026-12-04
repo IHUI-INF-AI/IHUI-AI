@@ -597,10 +597,10 @@ def _agents_md_state_enabled_from_env() -> bool:
 def _turn_token_usage_enabled_from_env() -> bool:
     """turn token 直方图开关(遵循统一工程规范)。
 
-    默认 off:不产生任何新事件(逐字节等价);设为 on/1/true/yes 时按模型分组
-    聚合本轮用量并发出 turn_token_usage 指标事件。
+    2026-12-05 放量第三批第四组：默认 **on**（按模型分组聚合本轮用量并发
+    turn_token_usage 指标事件，纯观测、不改主流程）；显式设 false 即回滚。
     """
-    return os.environ.get("IHUI_TURN_TOKEN_USAGE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("IHUI_TURN_TOKEN_USAGE_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -608,10 +608,11 @@ def _turn_token_usage_enabled_from_env() -> bool:
 def _engine_git_metadata_enabled_from_env() -> bool:
     """git workspaces 元数据采集开关(模块1,遵循统一工程规范)。
 
-    默认 off:不采集 git 信息(逐字节等价);设为 on/1/true/yes 时于 turn telemetry
-    组装处采集 repo_root → {remote_urls 脱敏 / head hash / has_changes} 附加事件。
+    2026-12-05 放量第三批第四组：默认 **on**（于 turn telemetry 组装处采集
+    repo_root → {remote_urls 脱敏 / head hash / has_changes} 附加事件，纯观测）；
+    显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_GIT_METADATA_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_GIT_METADATA_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -619,10 +620,10 @@ def _engine_git_metadata_enabled_from_env() -> bool:
 def _engine_thread_originator_enabled_from_env() -> bool:
     """线程来源 originator 解析开关(模块2,遵循统一工程规范)。
 
-    默认 off:线程不持有 originator(逐字节等价);设为 on/1/true/yes 时于线程
-    创建/恢复处经 effective_originator_value 解析并归一挂到 thread。
+    2026-12-05 放量第三批第四组：默认 **on**（线程创建/恢复处经
+    effective_originator_value 解析并归一挂到 thread，纯元数据）；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_THREAD_ORIGINATOR_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_THREAD_ORIGINATOR_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -630,11 +631,10 @@ def _engine_thread_originator_enabled_from_env() -> bool:
 def _engine_installation_id_enabled_from_env() -> bool:
     """安装实例 ID 纳入 telemetry 开关(模块3,read-only 不写文件)。
 
-    默认 off:不读取/不附加安装实例 ID(逐字节等价);设为 on/1/true/yes 时于
-    turn telemetry 处读取既有 installation_id 文件(若存在且合法)附加事件。
-    约束:绝不调用写文件的 resolve_installation_id,只读不创建。
+    2026-12-05 放量第三批第四组：默认 **on**（只读取既有 installation_id 文件，
+    存在且合法才附加事件；绝不调用写文件的 resolve_installation_id）；显式设 false 即回滚。
     """
-    return os.environ.get("ENGINE_INSTALLATION_ID_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_INSTALLATION_ID_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

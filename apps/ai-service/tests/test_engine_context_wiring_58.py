@@ -305,8 +305,8 @@ def _result_with_usage(models: list[str]) -> _FakeResult:
 
 
 def test_token_usage_off_no_events(monkeypatch):
-    """开关 off:不产生 turn_token_usage 事件。"""
-    monkeypatch.delenv("IHUI_TURN_TOKEN_USAGE_ENABLED", raising=False)
+    """显式 false 回滚档:不产生 turn_token_usage 事件(2026-12-05 放量后默认已开)。"""
+    monkeypatch.setenv("IHUI_TURN_TOKEN_USAGE_ENABLED", "false")
     engine, loops, emit_cap = _make_engine()
     loops.append(_FakeLoop(_result_with_usage(["gpt-x"])))
     thread_id = _start(engine)
