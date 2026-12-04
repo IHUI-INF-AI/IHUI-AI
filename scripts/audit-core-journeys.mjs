@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * Batch 3 核心旅程三档截图基线
@@ -28,6 +27,8 @@ const BASE = arg('base', 'http://localhost:8877').replace(/\/$/, '')
 const OUT = resolve(arg('out', join(ROOT, '.ihui-agent/tmp/core-journeys')))
 const ACCOUNT = process.env.IHUI_AUDIT_ACCOUNT || 'reviewer'
 const PASSWORD = process.env.IHUI_AUDIT_PASSWORD || 'Ihui@2026'
+const ACCESS_TOKEN = process.env.IHUI_AUDIT_ACCESS_TOKEN || ''
+const REFRESH_TOKEN = process.env.IHUI_AUDIT_REFRESH_TOKEN || ''
 const AGENT_ID = arg('agent-id', '8ce682b4-9d3b-4e3e-b3b5-24420cb58dff')
 
 const VIEWPORTS = [
@@ -189,6 +190,15 @@ async function capture(page, journey, viewport) {
     const res = await page.goto(`${BASE}${journey.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
     status = res?.status() ?? null
     await page.waitForTimeout(3000)
+    // 非聊天旅程拍页面本体：先收起可能从上一旅程带过来的全屏/浮层 AI 面板，
+    // 否则 390/768 会把“订单/学习/我的/设置”拍成聊天页，基线会失真。
+    if (journey.key !== 'chat') {
+      const closeButton = page.getByTestId('ai-panel-close-button')
+      if ((await closeButton.count()) > 0 && (await closeButton.first().isVisible().catch(() => false))) {
+        await closeButton.first().click({ timeout: 5000 }).catch(() => undefined)
+        await page.waitForTimeout(800)
+      }
+    }
     // /chat 本身复用工作区首页，AI 面板由全局 docked 组件承载；首屏 CTA 点击后才展开真实对话输入区。
     if (journey.key === 'chat' && (await page.locator('textarea').count()) === 0) {
       const cta = page.getByText('立即体验', { exact: true })
@@ -269,9 +279,31 @@ async function main() {
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
-  meta.login = await login(page)
+  if (ACCESS_TOKEN) {
+    await context.addCookies([
+      { name: 'auth_token', value: ACCESS_TOKEN, domain: 'localhost', path: '/', httpOnly: false, sameSite: 'Lax' },
+      { name: 'refresh_token', value: REFRESH_TOKEN, domain: 'localhost', path: '/', httpOnly: false, sameSite: 'Lax' },
+    ])
+    meta.login = { loggedIn: true, cookies: ['auth_token', 'refresh_token'], url: `${BASE}/` }
+  } else {
+    meta.login = await login(page)
+  }
+  // storageState 同时带 cookie 与 localStorage:只拷 cookie 时前端登录态未水合,
+  // 每个受保护旅程都会先打一轮注定 401 的会话探测,既污染控制台口径也拍不到个性化区块。
+  const authState = await context.storageState()
+  await context.close()
   for (const journey of JOURNEYS.filter((j) => j.auth)) {
-    for (const vp of VIEWPORTS) records.push(await capture(page, journey, vp))
+    for (const vp of VIEWPORTS) {
+      // 每个旅程独立上下文：除了避免上一旅程遗留的全屏 AI 面板盖住页面，
+      // 也隔离 localStorage 里的聊天展开状态，保证 390/768 拍到的就是该路径本身。
+      const journeyContext = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        storageState: authState,
+      })
+      const journeyPage = await journeyContext.newPage()
+      records.push(await capture(journeyPage, journey, vp))
+      await journeyContext.close()
+    }
   }
   await context.close()
   await browser.close()
@@ -300,4 +332,3 @@ main().catch((e) => {
   console.error(e)
   process.exitCode = 1
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

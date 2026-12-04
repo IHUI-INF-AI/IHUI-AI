@@ -20,6 +20,7 @@
 
 export type UpstreamErrorCategory =
   | 'audit'
+  | 'human_verify'
   | 'auth'
   | 'rate'
   | 'quota'
@@ -47,18 +48,28 @@ const AUDIT_PATTERN =
 /** 额度/计费不足关键词。 */
 const QUOTA_PATTERN = /quota|credit|insufficient|balance|余额|额度|积分|欠费|套餐/i
 
+/**
+ * 上游人机验证墙关键词(2026-12-04 立)。
+ * 豆包等网页会话上游在风控评分到阈值时返回"请先完成人机验证";
+ * 它与内容审核、凭证失效都不同:账号没坏,只是需要一次真人验证。
+ */
+const HUMAN_VERIFY_PATTERN =
+  /人机验证|安全验证|验证码|滑块验证|账号存在风险|环境异常|captcha|verify\s+(you\s+are|that\s+you)|human\s+verification|verification\s+required|unusual\s+(traffic|activity)/i
+
 /** 限流关键词。 */
 const RATE_PATTERN = /rate[\s_-]*limit|too\s*many\s*requests|throttl|频率|限流|请求过快/i
 
 /**
  * 判定并给中文解释。`status` 传 0 表示"没有 HTTP 状态"(连接失败/抛错)。
  *
- * 判序固定:审核 → 鉴权 → 额度 → 限流 → 参数/超长 → 404 → 5xx → 未知。
+ * 判序固定:审核 → 人机验证 → 鉴权 → 额度 → 限流 → 参数/超长 → 404 → 5xx → 未知。
  * 审核排在鉴权之前是有意的:上游把审核拒绝常包成 403,先判 auth 会把用户引到"重新登录"这条错路。
+ * 人机验证同理,且它排在鉴权之前:验证墙不是凭证失效,罚号方向是冷却而不是重登。
  */
 export function explainUpstreamError(status: number, bodyText: string): UpstreamErrorExplain {
   const text = typeof bodyText === 'string' ? bodyText : ''
   const hasAudit = AUDIT_PATTERN.test(text)
+  const hasHumanVerify = HUMAN_VERIFY_PATTERN.test(text)
   const hasQuota = QUOTA_PATTERN.test(text)
   const hasRate = RATE_PATTERN.test(text)
 
@@ -68,6 +79,17 @@ export function explainUpstreamError(status: number, bodyText: string): Upstream
       message_zh: '内容触发上游安全审核,请修改后重试;本次不计入账号失败,也不会冷却或摘除账号。',
       penalizes_account: false,
       retryable: false,
+    }
+  }
+
+  // 必须排在 auth 之前:豆包把验证墙常包成 403,先判 auth 会把它误记成"凭证失效"。
+  if (hasHumanVerify) {
+    return {
+      category: 'human_verify',
+      message_zh:
+        '上游要求该账号人工完成一次人机验证,已暂停该通道并尝试其它可用账号;在客户端完成验证后会自动恢复。',
+      penalizes_account: true,
+      retryable: true,
     }
   }
 

@@ -1531,7 +1531,7 @@ export function SidebarChatHistory({
         ) : (
           <div className="flex flex-col">
             <div
-              className="thin-scroll max-h-[220px] overflow-y-auto pr-0.5 pb-2"
+              className="thin-scroll max-h-44 overflow-y-auto pr-0.5 pb-2"
               onScroll={(e) => {
                 const el = e.currentTarget
                 if (

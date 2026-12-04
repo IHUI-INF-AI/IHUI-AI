@@ -27,3 +27,4 @@
 - [ ] O93 测试: 为 scripts/guardian-pacemaker.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/guardian-pacemaker.mjs.mjs --self-test 全绿且不联网。
 - [ ] R8 真实 Browser Hub 会话回归：已验单测 `tests/test_browser_hub*.py` 137 passed（含 fallback 11 例、tabs、owner scoping、SSRF、degraded）与链路 8801 同源 `/api/browser/sessions` → 8803 返 401 鉴权正常；待验真实登录态收起/展开与收起态关闭重开、新生产安装包。回归目标：`apps/ai-service/app/services/browser_hub.py`。
 - [ ] O26 ai-assist 六面端到端复跑：pps/web/e2e/ai-assist-surfaces.spec.ts 已落地并过门 311 制度；2026-12-04 复跑仍差三处硬供给（ode scripts/e2e-local-supply.mjs --check 现读）——E2E_ADMIN_PASSWORD / E2E_USER_PASSWORD 无供给、无隔离库（E2E_DATABASE_URL 指向的本机 PG 未起）、本机 Playwright 浏览器目录为空壳；待供给恢复后六面逐条复跑并留截图。
+- [ ] O95 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。

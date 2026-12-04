@@ -3,7 +3,16 @@
     "catDouyin": "抖音実践",
     "catPrivate": "プライベートドメイン",
     "catContent": "コンテンツ制作",
-    "catData": "データ分析"
+    "catData": "データ分析",
+    "statsTotal": "総コース数",
+    "statsCompleted": "完了済み",
+    "statsHours": "学習時間(時間)",
+    "pathsTitle": "学習パス",
+    "categoriesTitle": "コース分類",
+    "recommendTitle": "おすすめコース",
+    "allCoursesTitle": "すべてのコース",
+    "emptyPaths": "学習パスはまだありません",
+    "emptyRecommend": "おすすめはまだありません"
   },
   "llmSettings": {
     "v2": {

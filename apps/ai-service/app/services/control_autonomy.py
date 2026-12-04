@@ -59,8 +59,9 @@ _PAGE_FAMILY_PREFIX = "browser_page_"
 
 _API_ENTRY_TOOLS: tuple[str, ...] = ("api_endpoints_search", "api_endpoint_call")
 
-# 会话删除意图(2026-12-03 立):把"关闭/结束/删除对话"接成 conversation_manage 的真实删除。
-# 先判否词:"不要删除对话""先别结束这个对话"表达的是**保留**,不能被当成删除指令。
+# 会话删除意图(2026-12-03 立,2026-12-04 扩"清空全部"):把"关闭/结束/删除对话"接成
+# conversation_manage 的真实删除。先判否词:"不要删除对话""先别结束这个对话"表达的是
+# **保留**,不能被当成删除指令。
 _CONVERSATION_KEEP_RE = re.compile(
     r"(不要|不用|不必|别|勿|先别|暂不|暂缓|不想)\s*(删除|删掉|关闭|结束|退出|清空)"
 )
@@ -69,20 +70,35 @@ _CONVERSATION_DELETE_RE = re.compile(
     r"|(这个|当前|本|这条|把)?\s*(对话|会话|聊天)\s*(给我)?\s*(删除|删掉|关闭|结束|退出|清空)"
     r"|删除当前对话|结束当前对话|关闭当前对话"
 )
+# "清空全部"三件套(2026-12-04 立):量词 + 会话名词 + 删除动词,三者同时出现才算。
+# 为什么不用一条长正则:"把本账号下的所有对话记录删掉清空"这类语序把量词放得很远,
+# 单条正则要么漏(原文实测漏判)要么宽到误伤;三个正向条件 + 否词/问句前置闸更可读。
+_CONVERSATION_NOUN_RE = re.compile(r"(对话|会话|聊天)")
+_CONVERSATION_ALL_RE = re.compile(r"(所有|全部|全量|整个账号|本账号|名下|账号下)")
+_CONVERSATION_DELETE_VERB_RE = re.compile(r"(删除|删掉|清空|清理|清除|删了|清了)")
 # 询问不是指令:"怎么删除对话""能不能删"判为否,宁可漏判也不误删一整段对话。
 _CONVERSATION_QUESTION_RE = re.compile(r"(怎么|如何|怎样|能否|能不能|可不可以|是否可以|吗|？|\?)")
 _CONVERSATION_DELETE_TOOL = "conversation_manage"
 
 
+def _is_delete_all_request(text: str) -> bool:
+    """用户是否在要求"清空全部对话"(量词 + 会话名词 + 删除动词同时成立)。"""
+    return bool(
+        _CONVERSATION_NOUN_RE.search(text)
+        and _CONVERSATION_ALL_RE.search(text)
+        and _CONVERSATION_DELETE_VERB_RE.search(text)
+    )
+
+
 def _wants_conversation_delete(text: str) -> bool:
-    """用户是否在明确要求删除/结束当前对话(否词优先、只认陈述不认询问)。"""
+    """用户是否在明确要求删除/结束当前对话或清空全部(否词优先、只认陈述不认询问)。"""
     if not text or not text.strip():
         return False
     if _CONVERSATION_KEEP_RE.search(text):
         return False
     if _CONVERSATION_QUESTION_RE.search(text):
         return False
-    return bool(_CONVERSATION_DELETE_RE.search(text))
+    return bool(_CONVERSATION_DELETE_RE.search(text)) or _is_delete_all_request(text)
 
 
 def wants_conversation_delete(text: str) -> bool:

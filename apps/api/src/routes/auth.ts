@@ -35,6 +35,7 @@ import { recordSecurityEvent } from '../db/security-logs-queries.js'
 import { getUserPermissions } from '../db/rbac-queries.js'
 import { findInvitationByCode, markInvitationUsed } from '../db/promotion-queries.js'
 import { earnPoints } from '../services/points-service.js'
+import { resolveLoginRegion } from '../services/login-region.js'
 import {
   recordLoginFailure,
   clearLoginFailures,
