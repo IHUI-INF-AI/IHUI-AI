@@ -133,7 +133,9 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 | app_05 | 空 | app_05.py |
 | MISSING | 空 | app_05.py（reference，未被误判成文件） |
 
-**端到端读数本轮未判定**：agnes 免费额度 429（`You've reached the API rate limit for free users`）、stepfun 回落降级到无工具通道、openrouter 402 余额不足、llm7 单题 397 秒 0 工具调用。按「没判不写成判过」，6 题通过率本轮不给数字，待通道恢复后复跑。可判定的部分是：golden 47/47 全绿（判据未坏）、工具面单测 28 passed、探针直读行为已变。
+**端到端读数本轮未判定**：agnes 免费额度 429（`You've reached the API rate limit for free users`）、stepfun 上游 402 `quota_exceeded`、openrouter 402 余额不足、llm7 单题 397 秒 0 工具调用。按「没判不写成判过」，6 题通过率本轮不给数字，待通道恢复后复跑。可判定的部分是：golden 47/47 全绿（判据未坏）、工具面单测 28 passed、探针直读行为已变。
+
+**工具面健康度的旁证（本地 7b，零成本）**：`--model ollama/qwen2.5:7b-local` 跑同一题，11 轮、10 次工具调用、**工具错误 0**、耗时 102 秒，最后被 doom loop 拦下。工具面从头到尾没有报错，失败完全来自模型推理——与"编排层第一梯队、模型层受第三方通道约束"的判断一致：换通道前工具面不需要再修。
 
 ## 结论
 
