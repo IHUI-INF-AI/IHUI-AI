@@ -284,6 +284,15 @@ python -m bench.capability_rollout --json     # 供自动化
 - 模型矩阵必须带通道归因;报告里 `attributable=false` 的行不得参与排名。
 - 放量期间额外看 `bench.capability_rollout --json` 的默认值漂移(台账与代码必须一致)。
 
+实测基线(2026-12-05,本机现读,放量第三批全部落地后):
+
+| 任务集 | 规模 | golden 结果 |
+| --- | --- | --- |
+| `tasks_v1.json`(默认集) | 47 | 47/47 通过,100.0% |
+| `tasks_convo_golden.json`(对话五族各 6 条) | 30 | 30/30 通过,100.0% |
+
+命令:`python -m bench.run_bench --executor golden --tasks-file tasks_v1.json --report <path>`(对话集同理换 `tasks_convo_golden.json`)。全量跑一遍在本机约 10 秒级,适合当作每次改动的第一道自查。
+
 ## KB 检索金标集(2026-10-26 归档)
 
 - `fixtures_golden/golden_retrieval_kb.jsonl`:264 条 KB 检索金标问答(源自 4 篇真实仓库文档,`expected_chunk_ids` 为父块 ID,schema 校验走 `app.services.retrieval_eval.validate_golden_set`;常驻尺子:`tests/test_bench_golden_retrieval.py`)。
