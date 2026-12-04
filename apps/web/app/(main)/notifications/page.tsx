@@ -115,65 +115,65 @@ export default function NotificationsPage() {
 
       {allow && (
         <div className="flex flex-wrap items-center gap-2">
-        {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
-        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
-          {(['active', 'archived'] as const).map((p) => (
+          {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
+          <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+            {(['active', 'archived'] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPartition(p)}
+                className={cn(
+                  'inline-flex min-w-max shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  partition === p
+                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
+                <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
+            {TABS.map((tabItem) => (
+              <button
+                key={tabItem.value}
+                onClick={() => setTab(tabItem.value)}
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  tab === tabItem.value
+                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
+              </button>
+            ))}
+          </div>
+          <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
             <button
-              key={p}
-              onClick={() => setPartition(p)}
+              onClick={() => setView('list')}
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-                partition === p
+                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
-              <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
+              {t('viewList')}
             </button>
-          ))}
-        </div>
-        <div className="flex flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
-          {TABS.map((tabItem) => (
             <button
-              key={tabItem.value}
-              onClick={() => setTab(tabItem.value)}
+              onClick={() => setView('timeline')}
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-                tab === tabItem.value
+                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
+              {t('viewTimeline')}
             </button>
-          ))}
+          </div>
         </div>
-        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
-          <button
-            onClick={() => setView('list')}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              view === 'list'
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t('viewList')}
-          </button>
-          <button
-            onClick={() => setView('timeline')}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              view === 'timeline'
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t('viewTimeline')}
-          </button>
-        </div>
-      </div>
       )}
 
       {!allow ? (

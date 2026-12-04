@@ -2513,6 +2513,10 @@ export function AISidePanel() {
             // transition 只列会变的属性:位置逐帧跟随指针,transition-all 会拖尾;
             // translate / scale 是 Tailwind v4 的独立属性,必须显式列出才有过渡。
             'fixed z-sticky grid place-items-center rounded-md border border-border bg-card text-foreground',
+            // P2-10(2026-12-04): 手机端收起固定悬浮球。它 56px 固定在左下角,既压住首屏
+            // 卡片描述区,又和新增的底部五 tab 叠在一起;手机改用底栏中间的「AI」按钮,
+            // 桌面/平板继续保留可拖拽 FAB。
+            'max-[639px]:hidden',
             // 挂载入场(最小化 / 关闭后出现):淡入 + 由 0.9 放大,避免硬闪(见 animations.css)
             'ai-fab-in',
             // hover/focus 辉光:暗色下黑色投影不可见,靠这层「光」表达被点亮(见 globals.css
