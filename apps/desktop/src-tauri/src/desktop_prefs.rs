@@ -72,7 +72,11 @@ pub struct TrayMenuItem {
     pub group: u8,
 }
 
-pub const TRAY_MENU_ITEMS: [TrayMenuItem; 10] = [
+pub const TRAY_MENU_ITEMS: [TrayMenuItem; 11] = [
+    // 2026-12-04:「AI 总管」—— 托盘是不依赖远程前端的入口,总管排在最前(下标 10,
+    // 与 lib.rs tray_menu_labels() 的第 11 项对齐)。它和桌面全局热键 Ctrl+Shift+U
+    // 投递同一个动作,前端只有一个消费者。
+    TrayMenuItem { id: "master", label_index: 10, group: 0 },
     TrayMenuItem { id: "new_chat", label_index: 0, group: 0 },
     TrayMenuItem { id: "show", label_index: 1, group: 1 },
     TrayMenuItem { id: "hide", label_index: 2, group: 1 },
@@ -501,8 +505,8 @@ mod tests {
         assert_eq!(d.tray_menu_items, default_tray_menu_items());
         assert_eq!(
             d.tray_menu_items.len(),
-            9,
-            "默认菜单 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26)"
+            10,
+            "默认菜单 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04)"
         );
         // 置顶是"盖住别人"的开关:默认必须是关,不能有第二个默认值(2026-11-18 立)
         assert!(!d.always_on_top, "always_on_top 默认必须是 false");
@@ -772,8 +776,8 @@ mod tests {
         );
         assert_eq!(
             defaults.len(),
-            9,
-            "默认托盘项 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26);改这里必须同笔说明来由"
+            10,
+            "默认托盘项 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04);改这里必须同笔说明来由"
         );
         assert!(
             tray_menu_item(TRAY_MENU_RELAY_SWITCH_ID).is_some(),

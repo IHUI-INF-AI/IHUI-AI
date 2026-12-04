@@ -21,6 +21,44 @@ from app.core.config import settings
 
 
 @pytest.fixture(autouse=True)
+def _disable_loop_checkpoint_db_in_unit_tests(request, monkeypatch):
+    """单测隔离:AgentLoopV2 默认 checkpoint 走全局 psycopg 连接池,而 pytest 每个
+    用例用 asyncio.run 开新事件循环;池一旦绑定首个 loop,后续用例 await 会永久挂起。
+
+    产品单事件循环不受影响;测试面统一把 checkpoint 的 PG 懒初始化打成显式异常
+    (AgentLoop 的保存路径按既有契约 fail-open,只记 warning 不阻塞),需要验真
+    checkpoint 的 test_agent_checkpoint*.py 保持真实路径。
+    """
+    if "checkpoint" in request.node.nodeid.lower():
+        yield
+        return
+    from app.services.agent_checkpoint import AgentCheckpointManager
+
+    async def _no_db_pool(self):
+        raise RuntimeError("unit test checkpoint PG disabled")
+
+    monkeypatch.setattr(AgentCheckpointManager, "_get_pool", _no_db_pool)
+    yield
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """xdist worker 收尾硬闸:单测里仍有同步 psycopg 池线程,解释器退出会被
+    非守护线程拖住(实测 99% 后无限等待)。结果已逐例回传,给 3 秒冲刷窗口后
+    直接终止 worker,避免 CI 卡到 60 分钟超时。
+    """
+    import threading
+
+    if os.environ.get("PYTEST_XDIST_WORKER"):
+        # worker:结果已逐例回传,3 秒冲刷后直接终止。
+        threading.Timer(3.0, lambda: os._exit(0)).start()
+    else:
+        # master:xdist 收齐后仍可能被同步 psycopg 池的非守护线程拖住(实测 pytest
+        # 步进 30 分钟不退出)。报告已落盘,给 5 秒冲刷后按真实 exitstatus 退出。
+        threading.Timer(5.0, lambda: os._exit(int(exitstatus))).start()
+
+
+
+@pytest.fixture(autouse=True)
 def _internal_secret_compat_mode(monkeypatch):
     """X-Internal-Secret 族(2026-11-06):存量用例以"只带旧密钥"为夹具,测试面统一跑
     显式 dual 兼容档;默认 ticket 档的拒绝行为由 test_internal_secret_auth.py 覆盖。"""
@@ -878,3 +916,4 @@ def clock(monkeypatch):
     """固定测试时钟注入器,详见上方 seam 注释。"""
     return _ClockSeam(monkeypatch)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

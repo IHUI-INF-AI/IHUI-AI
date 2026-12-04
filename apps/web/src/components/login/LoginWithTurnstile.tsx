@@ -166,6 +166,8 @@ function TurnstileEnabledShell({
   const [token, setToken] = React.useState<string | null>(null)
   // SDK 加载失败标记（网络问题/api.js 不可达时，降级放行不阻塞登录）
   const [sdkFailed, setSdkFailed] = React.useState(false)
+  // 2026-12-04 立：挑战超时降级标记。见下方 useEffect 与 handleSubmitCapture。
+  const [challengeStalled, setChallengeStalled] = React.useState(false)
 
   // ref 保持最新回调，避免 widget 因回调引用变化重渲染
   const verifiedCbRef = React.useRef(onTurnstileVerified)
@@ -177,6 +179,7 @@ function TurnstileEnabledShell({
 
   const handleVerify = React.useCallback((tk: string): void => {
     setToken(tk)
+    setChallengeStalled(false)
     verifiedCbRef.current?.(tk)
   }, [])
 
@@ -198,16 +201,29 @@ function TurnstileEnabledShell({
   const [resetSignal, setResetSignal] = React.useState(0)
   const reset = React.useCallback((): void => {
     setToken(null)
+    setChallengeStalled(false)
     setResetSignal((n) => n + 1)
   }, [])
 
+  // 2026-12-04 立：挑战超时兜底 —— widget 已渲染但挑战永远完不成（Cloudflare 不可达或被
+  // 网络策略拦截，iframe 内显示"无法连接到网站"）时，error-callback 并不会触发，
+  // handleSubmitCapture 会把用户永久拦在"请先完成人机验证"上，全站登不进来。
+  // 12 秒仍未拿到 token 即视同不可用：放行提交，body 不带 turnstileToken
+  // （后端 verifyTurnstile 在客户端无 token 时本就放行，兼容旧客户端）。
+  React.useEffect(() => {
+    if (token || sdkFailed) return
+    const timer = setTimeout(() => setChallengeStalled(true), 12_000)
+    return () => clearTimeout(timer)
+  }, [token, sdkFailed])
+
   // 拦截子表单提交（capture 阶段优先于 form 自身 onSubmit）:
   // 未验证 → preventDefault + stopPropagation + 提示
-  // 降级:SDK 加载失败（网络问题/api.js 不可达）或 window.turnstile 不存在时放行
+  // 降级:SDK 加载失败（网络问题/api.js 不可达）、挑战超时、或 window.turnstile 不存在时放行
   const handleSubmitCapture = React.useCallback(
     (e: React.FormEvent): void => {
       if (!enforceSubmitGate) return
       if (sdkFailed) return
+      if (challengeStalled) return
       if (
         typeof window !== 'undefined' &&
         !(window as unknown as { turnstile?: unknown }).turnstile
@@ -219,7 +235,7 @@ function TurnstileEnabledShell({
         toast.error('请先完成人机验证')
       }
     },
-    [enforceSubmitGate, sdkFailed, token],
+    [enforceSubmitGate, sdkFailed, challengeStalled, token],
   )
 
   const contextValue = React.useMemo<TurnstileContextValue>(

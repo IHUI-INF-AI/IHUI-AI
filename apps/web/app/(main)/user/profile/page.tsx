@@ -9,11 +9,12 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { BackButton } from '@/components/common'
+import { AuthGatePrompt, BackButton } from '@/components/common'
 import { TokenUsagePanel } from '@/components/ai/token-usage-panel'
 import { RoutinesPanel } from '@/components/ai/routines-panel'
 import { VoiceRecord } from '@/components/chat/voice-record'
@@ -35,7 +36,7 @@ export default function ProfilePage() {
   const setUser = useAuthStore((s) => s.setUser)
   // 2026-10-15 登录态门:/api/users/:id(本人) 与 /api/ai/history = 当前用户私有态,
   // 未就绪/未登录不发注定 401 的查询
-  const { allow } = useAuthGate()
+  const { allow, ready } = useAuthGate()
   const [saved, setSaved] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState('')
   const [avatarUploading, setAvatarUploading] = React.useState(false)
@@ -127,6 +128,28 @@ export default function ProfilePage() {
     }
   }
 
+  // 2026-12-04 修(报告 P0-3):未登录不再渲染「头像 U + 全 0 + 用户 ID —」的假资料页,
+  // 也不让编辑表单在匿名态可提交。就绪前给一个小转圈,避免已登录用户首帧闪一下登录门。
+  if (!ready) {
+    return (
+      <div className="space-y-4 px-4 py-4">
+        <BackButton />
+        <div className="flex justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <div className="space-y-4 px-4 py-4">
+        <BackButton />
+        <AuthGatePrompt message="请先登录后查看个人资料" className="py-16" />
+      </div>
+    )
+  }
+
   return (
     <div className="px-4 space-y-4 py-4">
       <BackButton />
@@ -173,3 +196,4 @@ export default function ProfilePage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

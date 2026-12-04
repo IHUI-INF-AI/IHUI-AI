@@ -88,6 +88,8 @@ export default function TokenValueScreen() {
   const [loadingMore, setLoadingMore] = useState(false)
   // 时间范围(对齐 web 默认 7d) + 自定义 from/to
   const [range, setRange] = useState<RangeKey>('7d')
+  const [fromFocused, setFromFocused] = useState(false)
+  const [toFocused, setToFocused] = useState(false)
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
   // 输入框草稿与已生效区间分离:RN TextInput 每次按键都触发 onChangeText,
@@ -245,8 +247,15 @@ export default function TokenValueScreen() {
         {range === 'custom' ? (
           <View style={styles.customRangeRow}>
             <TextInput
+              style={[
+                styles.dateInput,
+                fromFocused && styles.dateInputFocused,
+                { color: tokens.text.primary },
+              ]}
               value={customFrom}
               onChangeText={setCustomFrom}
+              onFocus={() => setFromFocused(true)}
+              onBlur={() => setFromFocused(false)}
               onEndEditing={() => setAppliedFrom(customFrom.trim())}
               accessibilityLabel={t('tokenValue.fromDate')}
               placeholder="YYYY-MM-DD"
@@ -254,12 +263,18 @@ export default function TokenValueScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="numbers-and-punctuation"
-              style={[styles.dateInput, { color: tokens.text.primary }]}
             />
             <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
             <TextInput
+              style={[
+                styles.dateInput,
+                toFocused && styles.dateInputFocused,
+                { color: tokens.text.primary },
+              ]}
               value={customTo}
               onChangeText={setCustomTo}
+              onFocus={() => setToFocused(true)}
+              onBlur={() => setToFocused(false)}
               onEndEditing={() => setAppliedTo(customTo.trim())}
               onSubmitEditing={() => setAppliedTo(customTo.trim())}
               accessibilityLabel={t('tokenValue.toDate')}
@@ -268,7 +283,6 @@ export default function TokenValueScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="numbers-and-punctuation"
-              style={[styles.dateInput, { color: tokens.text.primary }]}
             />
           </View>
         ) : null}
@@ -315,6 +329,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(12),
     fontSize: rpx(13),
   },
+  dateInputFocused: { borderColor: tokens.brand.cta },
   rangeTilde: { fontSize: rpx(13), paddingHorizontal: rpx(2) },
   sharedWrap: { flex: 1 },
 })

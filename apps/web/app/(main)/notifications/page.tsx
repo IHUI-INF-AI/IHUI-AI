@@ -86,30 +86,35 @@ export default function NotificationsPage() {
             <Bell className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
           </h1>
-          <p className="mt-1 whitespace-nowrap text-body tabular-nums text-muted-foreground">
-            {unread > 0 ? t('unreadCount', { count: unread }) : t('allRead')}
-          </p>
+          {allow && (
+            <p className="mt-1 whitespace-nowrap text-body tabular-nums text-muted-foreground">
+              {unread > 0 ? t('unreadCount', { count: unread }) : t('allRead')}
+            </p>
+          )}
           {readAllFailed && (
             <p className="mt-1 text-label text-destructive">{t('markAllReadFailed')}</p>
           )}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => readAllMut.mutate()}
-          disabled={unread === 0 || readAllMut.isPending}
-          className="shrink-0 whitespace-nowrap"
-        >
-          {readAllMut.isPending ? (
-            <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
-          ) : (
-            <CheckCheck className="mr-1.5 h-4 w-4 shrink-0" />
-          )}
-          {t('markAllRead')}
-        </Button>
+        {allow && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => readAllMut.mutate()}
+            disabled={unread === 0 || readAllMut.isPending}
+            className="shrink-0 whitespace-nowrap"
+          >
+            {readAllMut.isPending ? (
+              <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <CheckCheck className="mr-1.5 h-4 w-4 shrink-0" />
+            )}
+            {t('markAllRead')}
+          </Button>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {allow && (
+        <div className="flex flex-wrap items-center gap-2">
         {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
         <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
           {(['active', 'archived'] as const).map((p) => (
@@ -169,6 +174,7 @@ export default function NotificationsPage() {
           </button>
         </div>
       </div>
+      )}
 
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看消息通知" />

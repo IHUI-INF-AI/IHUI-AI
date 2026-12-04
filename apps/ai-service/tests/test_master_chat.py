@@ -245,4 +245,190 @@ def test_failure_hint_reaches_storage_branch() -> None:
     hint = _tool_failure_hint(code, msg)
     assert "数据服务" in hint
     assert "未归类" not in hint
+
+
+# ---------------------------------------------------------------------------
+# 附件正文通道(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+def test_compose_user_input_keeps_message_alone_without_context() -> None:
+    """没有附件正文时,user_input 与 message 逐字一致(首尾空白除外)。
+
+    这是"既有调用方零变化"的保证:普通对话不传 attachment_context,
+    拼接口不得偷偷加分隔线或包装。
+    """
+    assert module._compose_user_input(MasterChatRequest(message="  看下日志  ")) == "看下日志"
+
+
+def test_compose_user_input_puts_words_before_material() -> None:
+    """顺序固定为"用户话在前、附件正文在后",与人类递文件的顺序一致。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(message="这份报错怎么解", attachment_context="【附件:a.log】\\nboom")
+    )
+    assert composed.index("这份报错怎么解") < composed.index("boom")
+    assert composed.startswith("这份报错怎么解")
+
+
+def test_compose_user_input_ignores_blank_context() -> None:
+    """只传空白串等于没传 —— 不能留下一条只有分隔线的空尾巴。"""
+    assert module._compose_user_input(
+        MasterChatRequest(message="在吗", attachment_context="   \n  ")
+    ) == "在吗"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_routes_attachment_context_into_user_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """接线断言:附件正文必须真的走到 conversation_service,不能只停在请求模型上。"""
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已读", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "default_chat_model", lambda: "agnes/master-default")
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    await master_chat(
+        MasterChatRequest(
+            message="帮我看看这份报表",
+            attachment_context="【附件:q2.xlsx】\\n营收 1200 万",
+        ),
+        request,
+    )
+
+    user_input = str(captured["user_input"])
+    assert "帮我看看这份报表" in user_input
+    assert "营收 1200 万" in user_input
+    assert user_input.index("帮我看看这份报表") < user_input.index("营收 1200 万")
+
+
+# ---------------------------------------------------------------------------
+# 会话列表(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+def test_master_session_id_prefixes_new_sessions_only() -> None:
+    """新会话带 master- 前缀;已传入的 ID(含历史 conv-)一律原样沿用。
+
+    改已有会话的 ID = 断开用户上下文,比"列表里少一条"严重得多。
+    """
+    fresh = module.master_session_id(None)
+    assert fresh.startswith(module.MASTER_SESSION_PREFIX)
+    assert module.master_session_id("conv-legacy-1") == "conv-legacy-1"
+    assert module.master_session_id("  master-abc  ") == "master-abc"
+    assert module.master_session_id("") != ""
+
+
+@pytest.mark.asyncio
+async def test_sessions_list_filters_prefix_and_sorts_by_recency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """列表只收 master- 开头、按最后活动倒序、标题取首条用户消息。
+
+    同时钉住跨用户隔离:别人的 `other:master-9` 开头不是 master-,不会被收进来。
+    """
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        assert user_id == "user-1"
+        return ["master-2", "conv-old", "master-1", "other-user:master-9"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-1": [
+            {"role": "user", "content": "第一件事", "timestamp": "2026-12-01T10:00:00"},
+            {"role": "assistant", "content": "办好了", "timestamp": "2026-12-01T10:00:05"},
+        ],
+        "master-2": [
+            {"role": "user", "content": "第二件事", "timestamp": "2026-12-02T10:00:00"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    body = await master_chat_sessions(request, limit=10)
+
+    assert [item["session_id"] for item in body["data"]["sessions"]] == ["master-2", "master-1"]
+    assert body["data"]["sessions"][0]["title"] == "第二件事"
+    assert body["data"]["sessions"][1]["last_message"] == "办好了"
+    assert body["data"]["total"] == 2
+
+
+# ---------------------------------------------------------------------------
+# 会话删除(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_rejects_non_master_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """非 master- 前缀一律 400。
+
+    memory_store 的会话空间与通用对话共用,不设这道闸,
+    一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/conv-123"}
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_session_delete(request, "conv-123")
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_clears_only_named_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """删除走 memory_store.clear,且 user_id 参与隔离(别人的同号会话删不到)。"""
+    cleared: list[tuple[str, str | None]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_clear(session_id: str, *, user_id: str | None = None) -> None:
+        cleared.append((session_id, user_id))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/master-abc"}
+    )
+    body = await module.master_chat_session_delete(request, "master-abc")
+
+    assert cleared == [("master-abc", "user-1")]
+    assert body["data"]["session_id"] == "master-abc"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

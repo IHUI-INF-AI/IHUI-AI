@@ -6351,9 +6351,9 @@ def _rg_files_with_matches(
     返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
     返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
     """
-    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
-
     import subprocess
+
+    from .rg_fallback_parity import resolve_rg_binary, rg_is_disabled_by_env
 
     if rg_is_disabled_by_env():
         return None
@@ -7327,6 +7327,311 @@ def _screenshot_b64_from_agent_result(data: Any) -> str:
     return ""
 
 
+_BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
+    "navigate",
+    "screenshot",
+    "click_element",
+    "type_text",
+    "hover",
+    "scroll",
+    "select_option",
+    "wait_for_element",
+    "get_attribute",
+    "extract_dom",
+    "console_messages",
+    "network_requests",
+    "new_tab",
+    "switch_tab",
+    "close_tab",
+})
+
+
+async def _browser_hub_fallback(
+    action: str,
+    params: dict[str, Any],
+    caller_uid: str,
+    chat_session_id: str | None = None,
+) -> dict[str, Any] | None:
+    """浏览器扩展未连接时的本地 BrowserHub 回退。
+
+    只接导航、截图、选择器点击/输入等动作面；会话按登录主体归属，创建即登记。
+    其它动作返回 None，让调用方保留扩展侧的真实错误，避免把“未实现”伪装成成功。
+    """
+    if action not in _BROWSER_HUB_FALLBACK_ACTIONS:
+        return None
+
+    import base64 as _base64
+
+    from .browser_hub import hub
+
+    session_id = f"mcp-browser-{caller_uid}"
+    session = hub.get_session(session_id, caller_uid)
+    if session is None:
+        try:
+            session = await hub.create_session(
+                session_id=session_id,
+                owner_user_id=caller_uid,
+                chat_session_id=chat_session_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "tool": f"browser_{action}", "ok": False, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "error": f"本地 BrowserHub 会话创建失败: {str(exc)[:250]}",
+                "errorCode": "HUB_SESSION_FAILED",
+            }
+    assert session is not None
+
+    tool_name = f"browser_{action}"
+    try:
+        if action == "navigate":
+            url = str(params.get("url") or "").strip()
+            if not url:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 url 参数", "errorCode": "MISSING_PARAMS",
+                }
+            wait_raw = str(params.get("waitUntil") or "load").strip()
+            wait_until = "networkidle" if wait_raw.startswith("networkidle") else wait_raw
+            if wait_until not in ("commit", "domcontentloaded", "load", "networkidle"):
+                wait_until = "load"
+            timeout = int(params.get("timeout") or 30000)
+            res = await session.navigate(
+                url,
+                wait_until=cast(
+                    Literal["commit", "domcontentloaded", "load", "networkidle"],
+                    wait_until,
+                ),
+                timeout=timeout,
+            )
+            if res.get("error"):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "sessionId": session_id, "result": {"success": False, "fallback": "browser_hub", "sessionId": session_id, **res},
+                    "error": res["error"], "errorCode": res.get("errorCode") or "NAVIGATE_FAILED",
+                }
+            return {
+                "tool": tool_name, "ok": True, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "sessionId": session_id,
+                "result": {"success": True, "fallback": "browser_hub", "sessionId": session_id, **res},
+            }
+
+        if action == "screenshot":
+            area = str(params.get("area") or "viewport").strip()
+            selector = str(params.get("selector") or "").strip()
+            if area == "element":
+                if not selector:
+                    return {
+                        "tool": tool_name, "ok": False, "category": "browser",
+                        "action": action, "fallback": "browser_hub",
+                        "error": "area=element 时必须传 selector",
+                        "errorCode": "MISSING_PARAMS",
+                    }
+                raw = await session.screenshot_selector(selector)
+            else:
+                raw = await session.screenshot(full_page=area == "fullpage")
+            payload: dict[str, Any] = {
+                "tool": tool_name, "ok": True, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "sessionId": session_id,
+                "result": {
+                    "success": True, "area": area, "selector": selector or None,
+                    "fallback": "browser_hub", "sessionId": session_id,
+                },
+            }
+            if area != "element":
+                payload["width"] = session.viewport.get("width", 0)
+                payload["height"] = session.viewport.get("height", 0)
+            _deliver_inline_image(
+                payload,
+                raw_b64=_base64.b64encode(raw).decode("ascii"),
+                label="browser:screenshot",
+                name="screenshot.png",
+            )
+            return payload
+
+        if action == "click_element":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.click_selector(
+                selector,
+                timeout=int(params.get("timeout") or 30000),
+                button=str(params.get("button") or "left"),
+                click_count=int(params.get("count") or 1),
+            )
+        elif action == "type_text":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.fill_selector(
+                selector,
+                str(params.get("text") or ""),
+                timeout=int(params.get("timeout") or 30000),
+                clear=bool(params.get("clear", True)),
+            )
+        elif action == "hover":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.hover_selector(
+                selector, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "scroll":
+            raw_direction = str(params.get("direction") or "").strip().lower()
+            amount = int(params.get("amount") or 300)
+            if not raw_direction:
+                try:
+                    delta_x = int(params.get("deltaX") or params.get("delta_x") or 0)
+                    delta_y = int(params.get("deltaY") or params.get("delta_y") or 0)
+                except (TypeError, ValueError):
+                    delta_x = delta_y = 0
+                if delta_y:
+                    raw_direction = "down" if delta_y > 0 else "up"
+                    amount = abs(delta_y)
+                elif delta_x:
+                    raw_direction = "right" if delta_x > 0 else "left"
+                    amount = abs(delta_x)
+            direction = {
+                "向下": "down", "向上": "up", "向左": "left", "向右": "right",
+                "下": "down", "上": "up", "左": "left", "右": "right",
+            }.get(raw_direction, raw_direction)
+            if direction not in ("up", "down", "left", "right"):
+                for candidate in ("down", "up", "left", "right"):
+                    if candidate in raw_direction:
+                        direction = candidate
+                        break
+            if direction not in ("up", "down", "left", "right"):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "direction 必须是 up/down/left/right",
+                    "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.scroll_page(
+                direction,
+                amount=amount,
+                selector=str(params.get("selector") or "").strip() or None,
+            )
+        elif action == "select_option":
+            selector = str(params.get("selector") or "").strip()
+            value = str(params.get("value") or "").strip()
+            if not selector or not value:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 或 value 参数",
+                    "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.select_option_selector(
+                selector, value, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "wait_for_element":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.wait_for_selector(
+                selector,
+                state=str(params.get("state") or "visible"),
+                timeout=int(params.get("timeout") or 30000),
+            )
+        elif action == "get_attribute":
+            selector = str(params.get("selector") or "").strip()
+            attribute = str(params.get("attribute") or "").strip()
+            if not selector or not attribute:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 或 attribute 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.get_attribute_selector(
+                selector, attribute, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "extract_dom":
+            selector = str(params.get("selector") or "").strip()
+            attributes = params.get("attributes")
+            if not isinstance(attributes, list):
+                attributes = ["text", "href", "src", "value"]
+            res = await session.extract_dom(
+                selector,
+                attributes=[str(item) for item in attributes],
+                max_nodes=int(params.get("maxNodes") or 100),
+            )
+        elif action == "new_tab":
+            res = await session.new_tab(
+                str(params.get("url") or "").strip() or None
+            )
+        elif action == "switch_tab":
+            raw_index = params.get("index", params.get("tabIndex", 0))
+            try:
+                tab_index = int(raw_index)
+            except (TypeError, ValueError):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "index 必须是整数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.switch_tab(tab_index)
+        elif action == "close_tab":
+            res = await session.close_active_tab()
+        elif action == "console_messages":
+            res = await session.console_messages(
+                level=str(params.get("level") or "all"),
+                limit=int(params.get("limit") or 50),
+                text_contains=str(params.get("textContains") or ""),
+            )
+            res = {"ok": True, **res}
+        elif action == "network_requests":
+            res = await session.network_requests(
+                limit=int(params.get("limit") or 50),
+                url_contains=str(params.get("urlContains") or ""),
+                method=str(params.get("method") or ""),
+                status_min=int(params["statusMin"]) if params.get("statusMin") not in (None, "") else None,
+                failed_only=bool(params.get("failedOnly")),
+            )
+            res = {"ok": True, **res}
+        else:
+            return None
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "tool": tool_name, "ok": False, "category": "browser",
+            "action": action, "fallback": "browser_hub",
+            "sessionId": session_id,
+            "error": f"本地 BrowserHub 执行失败: {str(exc)[:250]}",
+            "errorCode": "HUB_ACTION_FAILED",
+        }
+
+    ok = bool(res.get("ok"))
+    res = {**res, "fallback": "browser_hub", "sessionId": session_id}
+    payload = {
+        "tool": tool_name, "ok": ok, "category": "browser", "action": action,
+        "fallback": "browser_hub", "sessionId": session_id, "result": res,
+    }
+    if not ok:
+        payload["error"] = res.get("error") or "浏览器动作失败"
+        payload["errorCode"] = res.get("errorCode") or "BROWSER_ACTION_FAILED"
+    return payload
+
+
 async def _tool_agent_control(
     category: str, action: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
@@ -7402,6 +7707,39 @@ async def _tool_agent_control(
                 "category": category,
                 "result": data,
             }
+            # 端侧结构化错误码抬到顶层(2026-12-04):USER_TAKEOVER / AWAITING_USER /
+            # ELEMENT_NOT_FOUND / ELEMENT_DISABLED / NOT_AN_INPUT / SCRIPT_ERROR 是
+            # 「下一步该怎么走」的指令,不是普通失败。埋在 result.data.errorCode 里,
+            # 模型会当 EXECUTION_FAILED 反复重试 —— SPA 上元素还没渲染就点,最典型。
+            if not result["ok"]:
+                code = data.get("errorCode")
+                if isinstance(code, str) and code:
+                    result["errorCode"] = code
+                if not result.get("error"):
+                    msg = data.get("error")
+                    if isinstance(msg, str) and msg:
+                        result["error"] = msg
+                inner = data.get("data") if isinstance(data, dict) else None
+                if isinstance(inner, dict):
+                    ctrl = inner.get("control")
+                    if isinstance(ctrl, dict):
+                        result["control"] = ctrl
+                # 扩展未连接 / 端侧执行失败 ⇒ 本地 BrowserHub 回退。
+                # 2026-12-04 恢复:整段实现在 b4b549c8a(恢复总管子系统)里被抹掉,
+                # 而 master_chat 的 _enforce_browser_fallback_notice 仍在按 fallback=browser_hub 出提示,
+                # 提示与行为脱节 —— 扩展离线时所有浏览器动作直接失败。
+                # 回归网:tests/test_browser_hub_fallback.py(11 例,含 tab/scroll/select/extract_dom)。
+                if category == "browser" and code in ("TARGET_NOT_CONNECTED", "EXECUTION_FAILED"):
+                    fallback_result = await _browser_hub_fallback(
+                        action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+                    )
+                    if fallback_result is not None:
+                        if not fallback_result.get("ok"):
+                            fallback_result["extensionError"] = {
+                                "error": data.get("error"),
+                                "errorCode": data.get("errorCode"),
+                            }
+                        return fallback_result
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。
                 # 取出 → 有界暂存 → 元数据交付(agent loop 追加 user 多模态消息)。
@@ -7421,6 +7759,17 @@ async def _tool_agent_control(
                     )
             return result
     except httpx.TimeoutException:
+        # 扩展/端侧超时同样走本地回退(拿不到 ≠ 不健康)。
+        if category == "browser":
+            fallback_result = await _browser_hub_fallback(
+                action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+            )
+            if fallback_result is not None:
+                fallback_result.setdefault("extensionError", {
+                    "error": f"控制调用超时({timeout_ms}ms)",
+                    "errorCode": "TIMEOUT",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,
@@ -7429,6 +7778,18 @@ async def _tool_agent_control(
         }
     except Exception as e:
         err_type = type(e).__name__
+        # 端侧异常(网络/协议/无端点)也走本地回退:保留扩展侧真实错误供上层提示。
+        if category == "browser":
+            fallback_result = await _browser_hub_fallback(
+                action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+            )
+            if fallback_result is not None:
+                fallback_result.setdefault("extensionError", {
+                    "error": str(e)[:200],
+                    "errorCode": "EXECUTION_FAILED",
+                    "message": f"控制调用失败: {err_type}",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,
@@ -7666,56 +8027,6 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 # ===== D11 浏览器自检截图(2026-09)=====
-async def _tool_browser_extract_text(arguments: dict[str, Any]) -> dict[str, Any]:
-    """把 visible DOM 压成去重纯文本，避免整页 800+ 节点撑爆上下文。
-
-    这是 browser_extract_dom 的高层封装：只取可见节点文本，按行去重，
-    默认 6000 字符；页面需要更细结构时仍可直接用 browser_extract_dom。
-    """
-    selector = str(arguments.get("selector") or "main").strip() or "main"
-    max_nodes = int(arguments.get("max_nodes") or arguments.get("maxNodes") or 200)
-    max_chars = int(arguments.get("max_chars") or arguments.get("maxChars") or 6000)
-    dom = await _tool_agent_control(
-        "browser",
-        "extract_dom",
-        {"selector": selector, "attributes": ["text"], "maxNodes": max(1, min(max_nodes, 600))},
-    )
-    if not dom.get("ok"):
-        return {
-            "tool": "browser_extract_text",
-            "ok": False,
-            "error": dom.get("error") or "DOM 提取失败",
-            "errorCode": dom.get("errorCode") or "EXTRACT_FAILED",
-            "result": dom.get("result"),
-        }
-    payload = dom.get("result") if isinstance(dom.get("result"), dict) else {}
-    nodes = payload.get("nodes") if isinstance(payload.get("nodes"), list) else []
-    seen: set[str] = set()
-    lines: list[str] = []
-    for node in nodes:
-        if not isinstance(node, dict):
-            continue
-        raw = node.get("text")
-        if raw is None:
-            continue
-        text = re.sub(r"\s+", " ", str(raw)).strip()
-        if len(text) < 2 or text in seen:
-            continue
-        seen.add(text)
-        lines.append(text)
-    merged = "\n".join(lines)
-    return {
-        "tool": "browser_extract_text",
-        "ok": True,
-        "url": payload.get("url") or "",
-        "title": payload.get("title") or "",
-        "text": merged[:max_chars],
-        "chars": len(merged),
-        "truncated": len(merged) > max_chars or bool(payload.get("truncated")),
-        "sessionId": payload.get("sessionId") or "",
-    }
-
-
 async def _tool_browser_selfcheck_screenshot(arguments: dict[str, Any]) -> dict[str, Any]:
     """对 URL 截图自检,返回 base64 PNG + 视口尺寸 + console 错误(playwright headless)。
 
@@ -10628,6 +10939,9 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     ai_tax_filing as _ai_tax_filing,
 )
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
+)
 
 # G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具(artifact_tools,
 # payload 落 tmp/artifacts 白名单目录 + 元数据经 artifacts_store 挂会话附件)
@@ -10728,12 +11042,6 @@ from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
-    search_knowledge as _search_knowledge,
-)
-from ..tools import (  # noqa: E402
-    ai_tutor as _ai_tutor,
-)
-from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
 from ..tools import (
@@ -10750,6 +11058,9 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     publish_preflight as _publish_preflight,
+)
+from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
 )
 
 # G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
@@ -10783,12 +11094,6 @@ from ..tools.hr_ops_tools import (  # noqa: E402
     HR_GAP_DESCRIPTION,
     HR_LIFECYCLE_DESCRIPTION,
     HR_PAYOUT_DESCRIPTION,
-)
-
-# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
-from ..tools.conversation_tools import (  # noqa: E402
-    CONVERSATION_MANAGE_DESCRIPTION,
-    conversation_manage as _conversation_manage,
 )
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
@@ -15440,18 +15745,6 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
-        name="browser_extract_text",
-        description="把浏览器可见页面压成去重纯文本(默认取 main，6000 字符上限)，适合定价页/招聘页/表格页快速阅读；需要原始节点结构时再用 browser_extract_dom",
-        input_schema={
-            "type": "object",
-            "properties": {
-                "selector": {"type": "string", "default": "main", "description": "默认 main；没有 main 时传 body"},
-                "max_nodes": {"type": "integer", "default": 200, "description": "最多取多少个可见节点，1-600"},
-                "max_chars": {"type": "integer", "default": 6000, "description": "返回文本字符上限"},
-            },
-        },
-    ),
-    MCPTool(
         name="browser_navigate",
         description="浏览器导航到指定 URL",
         input_schema={
@@ -18890,34 +19183,6 @@ _TOOLS: list[MCPTool] = [
             "additionalProperties": False,
         },
     ),
-    MCPTool(
-        # 会话管理(2026-12-03 立):把"关闭/结束/删除对话"接成一次真实删除
-        name="conversation_manage",
-        description=CONVERSATION_MANAGE_DESCRIPTION,
-        input_schema={
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["delete"],
-                    "description": "动作名:delete=删除当前对话(不可撤销)",
-                },
-                "payload": {
-                    "type": "object",
-                    "description": "参数对象;conversationId 可省略,默认取当前会话",
-                    "properties": {
-                        "conversationId": {
-                            "type": "string",
-                            "description": "要删除的对话 id;省略则用当前会话 id",
-                        },
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            "required": ["action"],
-            "additionalProperties": False,
-        },
-    ),
 ]
 
 
@@ -18984,6 +19249,12 @@ _TOOL_ALIASES: dict[str, str] = {
     "browse": "fetch_url",
     "http_request": "fetch_url",
     "open_url": "fetch_url",
+    # 浏览器(2026-12-03):模型最常把 browser_screenshot 写成裸 screenshot。
+    # 只读类、语义完全等价,符合本节三条扩充原则;此前缺这条,
+    # tests/test_master_tool_pack.py::test_call_normalizes_common_browser_alias 一直红。
+    "screenshot": "browser_screenshot",
+    "capture_screenshot": "browser_screenshot",
+    "take_screenshot": "browser_screenshot",
     # 多智能体编排:2026-11-16 模型面更名为 orchestrate_agents,旧名归一到新名。
     "dispatch_subagent": "orchestrate_agents",
 }
@@ -19640,7 +19911,6 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_type_text": _make_agent_control_handler("browser", "type_text"),
     "browser_scroll": _make_agent_control_handler("browser", "scroll"),
     "browser_extract_dom": _make_agent_control_handler("browser", "extract_dom"),
-    "browser_extract_text": _tool_browser_extract_text,
     "browser_navigate": _make_agent_control_handler("browser", "navigate"),
     "browser_wait_for_element": _make_agent_control_handler("browser", "wait_for_element"),
     "browser_get_attribute": _make_agent_control_handler("browser", "get_attribute"),
@@ -19734,8 +20004,6 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "finance_tax_ops": _finance_tax_ops,
     "hr_lifecycle_ops": _hr_lifecycle_ops,
     "hr_payout_ops": _hr_payout_ops,
-    # 会话管理(2026-12-03 立):定义 ↔ 处理函数双射,缺一条会当场红
-    "conversation_manage": _conversation_manage,
     # 人事补口(2026-11-24 立):排班/社保增减员/年终奖/经济补偿/算薪复核
     "hr_gap_ops": _hr_gap_ops,
     # 财务部五腿扩展(2026-11-13 立):一键报销 / 社保医保精算 / 个税专项附加
@@ -20449,4 +20717,127 @@ class SamplingHandler:
 
 
 sampling_handler = SamplingHandler()
+
+
+# ===== 总管四工具接线(P0 打磨,2026-12-03)=====
+# 事实:agent_registry / agent_ops / master_memory / tool_pack 四个工具类早已实现
+# (app/services/master_tools/),但只被 master_remote.py / master_runs.py 以 HTTP 旁路
+# 直接 import 调用,**从未进入本注册表**。后果是总管对话里 _filter_tools 只能匹配到
+# create_artifact 一件工具,LLM 根本看不见注册表/记忆/调度能力 —— 对外宣称的
+# "统一管理其他智能体"在对话面实际只剩"能建交付物"。
+# 接法沿用外部工具注入的增量模式(_TOOLS.append + _TOOL_HANDLERS + deferred schema),
+# 放在模块末尾,避免与 master_tools 内部对 mcp_server 的延迟反向导入成环。
+def _install_master_tools() -> None:
+    """把总管四件套幂等接进工具注册表(重复调用安全,已存在则跳过)。"""
+    from .master_tools.memory import (
+        DESCRIPTION as _memory_desc,
+    )
+    from .master_tools.memory import (
+        INPUT_SCHEMA as _memory_schema,
+    )
+    from .master_tools.memory import (
+        master_memory_tool,
+    )
+    from .master_tools.ops import (
+        DESCRIPTION as _ops_desc,
+    )
+    from .master_tools.ops import (
+        INPUT_SCHEMA as _ops_schema,
+    )
+    from .master_tools.ops import (
+        agent_ops_tool,
+    )
+    from .master_tools.registry import (
+        DESCRIPTION as _registry_desc,
+    )
+    from .master_tools.registry import (
+        INPUT_SCHEMA as _registry_schema,
+    )
+    from .master_tools.registry import (
+        agent_registry_tool,
+    )
+    from .master_tools.tool_pack import (
+        DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
+        INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
+        master_tool_pack,
+    )
+
+    def _identity(arguments: dict[str, Any]) -> str:
+        """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
+        return str(arguments.get("__user_id") or "").strip()
+
+    async def _tool_agent_registry(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "agent_registry",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await agent_registry_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 工具必须回结构化错误,不向 agent loop 抛裸异常
+            return {"ok": False, "tool": "agent_registry",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _tool_agent_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "agent_ops",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await agent_ops_tool.handle(
+                arguments,
+                user_id=user_id,
+                user_role=int(arguments.get("__user_role") or 0),
+                master_session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "agent_ops",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _tool_master_memory(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "master_memory",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await master_memory_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "master_memory",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _tool_master_tool_pack(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "tool_pack",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await master_tool_pack.handle(
+                arguments,
+                user_id=user_id,
+                user_role=int(arguments.get("__user_role") or 0),
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "tool_pack",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    entries = (
+        ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
+        ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
+        ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
+        ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
+    )
+    for name, desc, schema, handler in entries:
+        if name in _TOOL_HANDLERS:
+            continue
+        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        _TOOLS.append(tool)
+        _TOOL_HANDLERS[name] = handler
+        _register_deferred_schema(tool)
+
+
+_install_master_tools()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

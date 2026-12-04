@@ -25,6 +25,9 @@ export default defineAppConfig({
     'pages/plaza/index/index',
     'pages/agent-market/index',
     'pages/news/index',
+    // 2026-12-04:AI 总管入口页。放主包 —— 它是"整个应用的总入口",与 agent-market 同级,
+    // 不是某个业务域的二级页;屏体是共享的 @ihui/rn-app/features/master,字节很小。
+    'pages/master/index',
   ],
   subPackages: [
     {

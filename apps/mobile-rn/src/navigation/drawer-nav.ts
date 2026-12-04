@@ -110,6 +110,8 @@ import type { DrawerTab } from '../components/Drawer'
  * (必参路由如 `Developer: { id: string }` 不进本清单,否则点击即崩)。
  */
 type DrawerNavRouteName =
+  // 2026-12-04:AI 总管 —— 共享屏已注册 Master 路由,无参可进
+  | 'Master'
   // 热门组(发布 / AI 世界 / 模型广场)为 RN 独立高频入口,同列一处
   | 'Community'
   | 'Publish'
@@ -314,6 +316,14 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
     variant: 'hot',
     defaultOpen: true,
     items: [
+      // 2026-12-04:AI 总管放热门组首位 —— 它不是某个业务域的二级页,
+      // 而是"整个应用的总入口"(调度/新增/删除其余智能体),位置比发布更靠前。
+      {
+        labelKey: 'nav.master',
+        Icon: Brain,
+        route: 'Master',
+        target: { type: 'route', name: 'Master' },
+      },
       {
         // 社区是 Web / 小程序的第三主入口;RN 第三 tab 仍是 AI 对话工作区,
         // 这里补侧栏入口,让共享社区屏在不牺牲对话主入口的前提下可达。

@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "명령 \"{prefix}…\"은(는) 고위험 작업에 해당합니다. 허용하면 90일 동안 유사한 명령은 다시 묻지 않으며, 사용에 따른 위험은 본인이 부담합니다."
   },
   "nav": {
+    "master": "AI 총괄",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"
@@ -711,6 +712,8 @@
     "annotImgAdded": "주석 이미지가 입력란에 추가되었습니다",
     "annotAdded": "주석이 입력란에 추가되었습니다",
     "menuSwitchModel": "모델 전환",
+    "modelScopePersonal": "내 풀",
+    "modelScopePlatformOps": "ZhiHui AI",
     "menuClear": "대화 비우기",
     "menuExport": "대화 내보내기",
     "menuShare": "대화 공유",
@@ -1980,7 +1983,22 @@
     "countSummary": "읽어들이기 {loaded}/{total}",
     "previewFailed": "미리보기 실패",
     "loading": "불러오는 중",
-    "loadFailed": "불러오기 실패"
+    "loadFailed": "불러오기 실패",
+    "loadMore": "더 보기",
+    "navEntry": "산출물",
+    "loginRequired": "로그인 필요",
+    "colName": "이름",
+    "colKind": "유형",
+    "colVersion": "버전",
+    "colCreated": "생성일",
+    "colSession": "세션",
+    "colActions": "동작",
+    "kindHtmlReport": "HTML 보고서",
+    "kindSlides": "슬라이드",
+    "kindSheet": "스프레드시트",
+    "kindDoc": "문서",
+    "kindVideoRef": "동영상 참조",
+    "kindUnknown": "알 수 없는 유형"
   },
   "distribution": {
     "plan": {
@@ -4953,7 +4971,10 @@
     "apiKeyCount": "{count}개 생성됨",
     "apiKeyNone": "생성되지 않음",
     "urlLabel": "웹사이트",
-    "expiryLabel": "만료일"
+    "expiryLabel": "만료일",
+    "title": "개발자 정보",
+    "nameLabel": "이름",
+    "apiKeyLabel": "API 키"
   },
   "devSpace": {
     "title": "개발자 상세",

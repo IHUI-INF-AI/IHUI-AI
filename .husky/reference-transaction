@@ -54,6 +54,53 @@ fi
 
 ZERO=0000000000000000000000000000000000000000
 while read -r _old _new ref; do
+  # ── ref-rewind-guard(2026-12-04 立,补"整份取一边"最后一条通路)────────────
+  # 为什么必须挂这里:reset --hard / branch -f / update-ref 后退 三种"整份取一边"
+  # 都**只改 ref**,pre-commit(486 道门)与 pre-merge-commit(合并闸)一条都看不见;
+  # 而引用事务钩子是 git 里唯一能看见 branch ref 变更的地方,且 --no-verify 跳不过。
+  #
+  # 判据:new 是 old 的**严格祖先** ⇒ 纯后退。这一刀把"整份取一边"与合法改写分开:
+  #   rebase / commit --amend      → new 不是 old 的祖先(那是**改写**),不命中
+  #   merge 快进 / 对齐远端新版     → new 是 old 的**后代**,不命中
+  #   reset --hard <旧提交>        → new 是 old 的祖先,**命中**
+  #   branch -f / update-ref 后退   → 同上,命中
+  #
+  # 代价:reset --soft / --mixed 也会被拦(钩子分不清软硬,只看得到 ref)。
+  # 按 AGENTS §0.10,失效方向取"多要一次定向说明",不取"多放一次整份取一边"。
+  # 逃生阀:IHUI_ALLOW_REF_REWIND=1 <命令>(须在会话报告声明原因)。
+  case "$ref" in
+    refs/heads/*)
+      [ "$_new" = "$ZERO" ] && continue      # 删除分支
+      # 符号引用(HEAD -> ref:refs/heads/x)不是提交,不在此判
+      case "$_new" in ref:*) continue ;; esac
+      [ ${#_new} -ge 40 ] || continue        # 非完整 oid,不判
+      # 关键:git update-ref / branch -f 在**不校验旧值**时传给钩子的 old 是 0000,
+      # 与"真正新建分支"无法从入参区分(2026-12-04 临时仓实测)。prepared 阶段该 ref
+      # 尚未写入,于是自己查一次现值:查得到 = 老分支被移动,查不到 = 真新建。
+      RW_OLD="$_old"
+      [ "$RW_OLD" = "$ZERO" ] && RW_OLD=$(git rev-parse --verify "$ref" 2>/dev/null)
+      [ -n "$RW_OLD" ] || continue           # 原本不存在 ⇒ 真新建
+      [ "$RW_OLD" = "$_new" ] && continue    # 无变化
+      [ "${IHUI_ALLOW_REF_REWIND:-0}" = "1" ] && continue
+      if git merge-base --is-ancestor "$_new" "$RW_OLD" 2>/dev/null; then
+        RW_BACK=$(git rev-list --count "$_new..$RW_OLD" 2>/dev/null)
+        [ -n "$RW_BACK" ] || RW_BACK="未知"
+        {
+          printf '\n'
+          printf '✋ ref-rewind-guard:已拦截分支后退(%s 退掉 %s 枚提交)\n' "$ref" "$RW_BACK"
+          printf '   %s -> %s\n' "$RW_OLD" "$_new"
+          printf '   这一条拦的就是"整份取一边":reset --hard / branch -f / update-ref 后退,\n'
+          printf '   会把别人已入库的改动从分支上抹掉,而 pre-commit 与 pre-merge-commit 都看不见。\n'
+          printf '   正路:撤内容用 git revert;改最近一枚用 git commit --amend;\n'
+          printf '         对齐远端先 fetch —— 远端更新时你的 HEAD 是它的祖先,不会被拦。\n'
+          printf '   确属必要:IHUI_ALLOW_REF_REWIND=1 <命令>(须在会话报告声明原因)\n'
+        } >&2
+        exit 1
+      fi
+      continue
+      ;;
+  esac
+
   # ── 2026-11-22 根治:禁止创建历史备份 tag ─────────────────────────────
   # 本仓从今天起不保留历史(用户 2026-11-22 定案)。lost-commit/*、backup/*、
   # unreachable-commits-backup/* 是"把已移出的旧提交钉回对象库"的通道,

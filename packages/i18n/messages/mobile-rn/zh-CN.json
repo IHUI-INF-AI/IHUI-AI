@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "命令「{prefix}…」命中高危操作。放行后 90 天内同类命令将不再询问,使用风险需自行承担。"
   },
   "nav": {
+    "master": "AI 总管",
     "profile": "我的",
     "agents": "智能体",
     "courses": "课程"
@@ -711,6 +712,8 @@
     "annotImgAdded": "标注图已加入输入框",
     "annotAdded": "标注已加入输入框",
     "menuSwitchModel": "切换模型",
+    "modelScopePersonal": "我的号池",
+    "modelScopePlatformOps": "智汇AI",
     "menuClear": "清空对话",
     "menuExport": "导出对话",
     "menuShare": "分享对话",
@@ -1980,7 +1983,22 @@
     "countSummary": "已加载 {loaded}/{total}",
     "previewFailed": "预览失败",
     "loading": "加载中",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "loadMore": "加载更多",
+    "navEntry": "产物",
+    "loginRequired": "需要登录",
+    "colName": "名称",
+    "colKind": "类型",
+    "colVersion": "版本",
+    "colCreated": "创建时间",
+    "colSession": "会话",
+    "colActions": "操作",
+    "kindHtmlReport": "网页报告",
+    "kindSlides": "幻灯片",
+    "kindSheet": "电子表格",
+    "kindDoc": "文档",
+    "kindVideoRef": "视频引用",
+    "kindUnknown": "未知类型"
   },
   "distribution": {
     "plan": {
@@ -4953,7 +4971,10 @@
     "apiKeyCount": "已创建 {count} 个",
     "apiKeyNone": "未创建",
     "urlLabel": "网址",
-    "expiryLabel": "到期时间"
+    "expiryLabel": "到期时间",
+    "title": "开发者信息",
+    "nameLabel": "名称",
+    "apiKeyLabel": "API 密钥"
   },
   "devSpace": {
     "title": "开发者详情",

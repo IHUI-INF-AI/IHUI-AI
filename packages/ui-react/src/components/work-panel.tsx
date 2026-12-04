@@ -72,6 +72,8 @@ export interface WorkPanelProps {
   onResizeEnd?: () => void
   /** 关闭面板 */
   onClose: () => void
+  /** 顶部自定义槽(如停靠档 tab 条);传了就渲染在工具栏上方 */
+  topSlot?: React.ReactNode
   /** 地址栏值 */
   addressValue: string
   onAddressChange: (v: string) => void
@@ -191,6 +193,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       onResizeStart,
       onResizeEnd,
       onClose,
+      topSlot,
       addressValue,
       onAddressChange,
       onAddressSubmit,
@@ -306,6 +309,8 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             onResizeEnd={onResizeEnd}
           />
         )}
+
+        {topSlot}
 
         {/* 顶部工具栏:导航按钮 + 地址栏 + 动作 */}
         <div className="flex items-center gap-1 px-2 py-1.5">

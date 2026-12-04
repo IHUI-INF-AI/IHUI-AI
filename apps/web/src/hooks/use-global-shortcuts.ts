@@ -85,6 +85,14 @@ const DEFAULT_SHORTCUTS: DefaultShortcut[] = [
   { key: 'Ctrl+K', description: '命令面板 / 行内编辑', event: '__cmd_k__', action: 'cmd-k' },
   { key: 'Ctrl+P', description: '搜索', event: 'global-shortcut:search', action: 'search' },
   { key: 'Ctrl+Shift+N', description: '新建对话', event: 'global-shortcut:new-chat', action: 'new-chat' },
+
+  // 2026-12-04 立:Ctrl+U 唤起 AI 总管(同类产品常驻助手同款位)。
+  // 语义 = "随叫随到"而不是"跳转":处理器在 ai-side-panel 里就地展开面板并切总管形态,
+  // **不进** providers/global-hooks-provider.tsx 的 SHORTCUT_ROUTES —— 那张表是路由跳转表,
+  // 进去会把用户从正在看的页面带走,与"叫个人过来问一句"的心智相反。
+  // 冲突复核:全仓无 Ctrl+U 处理器;Ctrl+Shift+U 是 @ 提及文件的键位,matchShortcut 严格区分 shift。
+  // 浏览器默认的 Ctrl+U 查看源码由本 hook 统一 preventDefault 拦掉。
+  { key: 'Ctrl+U', description: 'AI 总管', event: 'global-shortcut:master', action: 'master' },
   { key: 'Ctrl+/', description: '快捷键帮助', event: '__toggle_help__', action: 'help' },
   // 2026-09-22 让位 IDE 家族:原 Ctrl+Shift+D 与 use-ide-shortcuts 的
   // `Ctrl+Shift+{E,F,G,D,A}` 视图切换族撞键(同一次按下既切 debug 视图又跳 /drama)。

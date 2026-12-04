@@ -35,6 +35,85 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const TOOLS_DIR = path.join(ROOT, 'apps', 'cli', 'src', 'tools')
 const OUT_FILE = path.join(ROOT, 'protocol', 'itcp-registry.json')
 
+// ── Python 面（O22）────────────────────────────────────────────────
+// 为什么单独一段而不是改 TS 那套：两边"工具"的判定形态完全不同 —— TS 靠守门
+// extractToolLiterals 枚举注册字面量，Python 靠统一签名 `def <name>(arguments...)`
+// 认函数。硬塞进一套判据会让两边都失真。本段只解决"同一份注册表里两个面的工具
+// 都能被读到"，枚举仍各用各的真相源。
+const PY_TOOLS_DIR = path.join(ROOT, 'apps', 'ai-service', 'app', 'tools')
+const PY_CONTRACTS_FILE = path.join(PY_TOOLS_DIR, 'contracts.py')
+
+/** 扫 Python 工具面：顶层函数、单参 arguments、返回 dict[str, Any] */
+function scanPythonTools() {
+  if (!fs.existsSync(PY_TOOLS_DIR)) return { files: [], tools: [] }
+  const files = []
+  const tools = []
+  for (const e of fs.readdirSync(PY_TOOLS_DIR, { withFileTypes: true })) {
+    if (e.isDirectory()) continue
+    if (!e.name.endsWith('.py')) continue
+    if (e.name === '__init__.py' || e.name === 'contracts.py') continue
+    const full = path.join(PY_TOOLS_DIR, e.name)
+    const raw = fs.readFileSync(full, 'utf8')
+    files.push(full)
+    const re = /^(?:async\s+)?def\s+([A-Za-z]\w*)\s*\(\s*arguments\b[^)]*\)\s*->\s*dict\s*\[/gm
+    let m
+    while ((m = re.exec(raw)) !== null) {
+      const name = m[1]
+      if (name.startsWith('_')) continue
+      const line = raw.slice(0, m.index).split('\n').length
+      tools.push({ name, file: full, rel: path.relative(ROOT, full).replace(/\\/g, '/'), line })
+    }
+  }
+  return { files, tools }
+}
+
+function readPyString(block, name) {
+  const m = new RegExp(`["']${name}["']\\s*:\\s*(["'])((?:\\\\.|(?!\\1)[^\\\\\\n])*)\\1`).exec(block)
+  return m ? m[2] : null
+}
+
+function readPyBool(block, name) {
+  const m = new RegExp(`["']${name}["']\\s*:\\s*(True|False|None)\\b`).exec(block)
+  if (!m) return null
+  if (m[1] === 'None') return null
+  return m[1] === 'True'
+}
+
+/** 解析 contracts.py 的 TOOL_CONTRACTS 字典（按大括号配平切块） */
+function parsePythonContracts() {
+  const out = new Map()
+  if (!fs.existsSync(PY_CONTRACTS_FILE)) return out
+  const raw = fs.readFileSync(PY_CONTRACTS_FILE, 'utf8')
+  const re = /["']([A-Za-z]\w*)["']\s*:\s*\{/g
+  let m
+  while ((m = re.exec(raw)) !== null) {
+    const open = raw.indexOf('{', m.index)
+    let depth = 0
+    let i = open
+    while (i < raw.length) {
+      const ch = raw[i]
+      if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+      i += 1
+    }
+    const block = raw.slice(open, i + 1)
+    out.set(m[1], {
+      permission: {
+        permissionKey: readPyString(block, 'permissionKey'),
+        riskLevel: readPyString(block, 'riskLevel'),
+        effectScope: readPyString(block, 'effectScope'),
+        requiresApproval: readPyBool(block, 'requiresApproval'),
+        alwaysAsk: readPyBool(block, 'alwaysAsk'),
+      },
+      evidence: readPyString(block, 'evidence'),
+    })
+  }
+  return out
+}
+
 /** 递归收集工具源文件（排除测试与声明文件） */
 function collectToolFiles(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -298,6 +377,38 @@ for (const file of files) {
   }
 }
 
+// ── 合并 Python 面（O22）──────────────────────────────────────────
+// 契约来自 contracts.py 集中声明；declared 只认"声明里有这一条"，读不出就是 false，
+// 与 TS 面"读不出就是 null"同一条纪律 —— 不拿 docstring 猜档。
+const pyScan = scanPythonTools()
+const pyContracts = parsePythonContracts()
+const pyToolNames = new Set()
+for (const t of pyScan.tools) {
+  pyToolNames.add(t.name)
+  const decl = pyContracts.get(t.name)
+  tools.push({
+    name: t.name,
+    file: t.rel,
+    line: t.line,
+    declared: Boolean(decl),
+    contractForm: decl ? 'python-declared' : null,
+    dangerLevel: decl ? decl.permission.riskLevel : null,
+    permission: decl ? decl.permission : null,
+    shape: decl ? { visibleToProvider: true } : null,
+    resultBudget: decl
+      ? {
+          policy: 'truncate',
+          inlineLimitBytes: 65536,
+          providerVisibleLimitBytes: 32768,
+          previewBytes: 4096,
+        }
+      : null,
+  })
+}
+// 声明里有、工具面没有 ⇒ 孤儿声明：改了函数名或删了函数却没改契约，必须当场报出来。
+// 只在 stdout 报，不阻断写盘（阻断会让"删工具"这一步永远做不完），但 CI 用 --check 能看到。
+const orphanPyContracts = [...pyContracts.keys()].filter((n) => !pyToolNames.has(n))
+
 tools.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file.localeCompare(b.file)))
 
 const registry = {
@@ -308,6 +419,11 @@ const registry = {
     registeredTools: tools.length,
     declaredTools: tools.filter((t) => t.declared).length,
     skippedNonLiteral,
+    // Python 面（O22）：两个面各自的文件数与工具数分开记，避免"127"这个数有两种读法
+    pythonToolFiles: pyScan.files.length,
+    pythonTools: pyScan.tools.length,
+    pythonDeclaredTools: pyScan.tools.filter((t) => pyContracts.has(t.name)).length,
+    pythonOrphanContracts: orphanPyContracts,
   },
   tools,
 }

@@ -204,7 +204,7 @@ import {
 import { ShareRewardDialog } from '../components/ShareRewardDialog'
 import { NavChrome } from '../components/NavChrome'
 // 会话失效出口唯一实现:401 流与 SSE auth 错误都必须走它(不落登出标记),见 stores/auth-store.ts
-import { expireAuth } from '../stores/auth-store'
+import { expireAuth, useAuthStore } from '../stores/auth-store'
 import { navigateTo } from '../navigation/navigation-ref'
 // G-166:交代区(RN 端共享组件)—— 引用来源 + 本轮上下文注入,与 N8n 屏同一实现
 // D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口,与 N8n 屏同一组件
@@ -707,9 +707,13 @@ export function ChatScreen() {
   const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
   // 2026-12-03:来源切换键。默认「平台+运营池」;个人档只显示本人号池。
   const [poolScope, setPoolScope] = useState<'personal' | 'ops'>('ops')
+  // 2026-12-04 与 Web/小程序/扩展同一可见性契约:普通用户没有号池来源概念，
+  // 强制运营档；来源切换键只对管理员渲染，避免普通用户看到「我的号池」。
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const effectivePoolScope: 'personal' | 'ops' = isAdmin ? poolScope : 'ops'
   const models = useMemo(
-    () => groupChatModelsByScope(modelsRaw, poolScope),
-    [modelsRaw, poolScope],
+    () => groupChatModelsByScope(modelsRaw, effectivePoolScope),
+    [modelsRaw, effectivePoolScope],
   )
   const hasPersonalModels = useMemo(
     () => hasPersonalPoolModels(modelsRaw),
@@ -735,7 +739,7 @@ export function ChatScreen() {
   const modelChannelRef = useRef(modelChannel)
   modelChannelRef.current = modelChannel
   const modelPoolScopeRef = useRef(modelPoolScope)
-  modelPoolScopeRef.current = modelPoolScope
+  modelPoolScopeRef.current = isAdmin ? modelPoolScope : 'ops'
   const [agents, setAgents] = useState<Agent[]>([])
 
   const [fangdaVisible, setFangdaVisible] = useState(false)
@@ -1226,7 +1230,7 @@ export function ChatScreen() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
-        const scope = route.params?.modelId
+        const scope = isAdmin && route.params?.modelId
           ? poolScopeForModelId(list, route.params.modelId)
           : 'ops'
         setPoolScope(scope)
@@ -1258,7 +1262,7 @@ export function ChatScreen() {
     return () => {
       cancelled = true
     }
-  }, [route.params?.modelId])
+  }, [route.params?.modelId, isAdmin])
 
   // ── Agent 列表加载(对齐 Uniapp getAgentApiList → AgentList) ──
   useEffect(() => {
@@ -3568,6 +3572,7 @@ export function ChatScreen() {
   /** 来源档切换:尽量按 model_key 留住当前模型;没有则选新档第一项。 */
   const handleModelScopeChange = useCallback(
     (nextScope: 'personal' | 'ops') => {
+      if (!isAdmin) return
       if (nextScope === 'personal' && !hasPersonalModels) return
       const active = models.find(
         (m) =>
@@ -3591,7 +3596,7 @@ export function ChatScreen() {
         setModelPoolScope(fallback.pool_scope ?? nextScope)
       }
     },
-    [models, model, modelsRaw, hasPersonalModels],
+    [models, model, modelsRaw, hasPersonalModels, isAdmin],
   )
 
   // ── AgentList items(由 agents 派生,对齐 Uniapp getAgentApiList → AgentList) ──
@@ -4211,40 +4216,42 @@ export function ChatScreen() {
                 <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
               </Tappable>
             </View>
-            <View style={styles.modelScopeSwitch}>
-              {(
-                [
-                  ['personal', t('chat.modelScopePersonal')],
-                  ['ops', t('chat.modelScopePlatformOps')],
-                ] as const
-              ).map(([value, label]) => {
-                const active = poolScope === value
-                const disabled = value === 'personal' && !hasPersonalModels
-                return (
-                  <Pressable
-                    key={value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: active, disabled }}
-                    disabled={disabled}
-                    onPress={() => handleModelScopeChange(value)}
-                    style={[
-                      styles.modelScopeOption,
-                      active && styles.modelScopeOptionActive,
-                      disabled && styles.modelScopeOptionDisabled,
-                    ]}
-                  >
-                    <Text
+            {isAdmin ? (
+              <View style={styles.modelScopeSwitch}>
+                {(
+                  [
+                    ['personal', t('chat.modelScopePersonal')],
+                    ['ops', t('chat.modelScopePlatformOps')],
+                  ] as const
+                ).map(([value, label]) => {
+                  const active = effectivePoolScope === value
+                  const disabled = value === 'personal' && !hasPersonalModels
+                  return (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active, disabled }}
+                      disabled={disabled}
+                      onPress={() => handleModelScopeChange(value)}
                       style={[
-                        styles.modelScopeOptionText,
-                        active && styles.modelScopeOptionTextActive,
+                        styles.modelScopeOption,
+                        active && styles.modelScopeOptionActive,
+                        disabled && styles.modelScopeOptionDisabled,
                       ]}
                     >
-                      {label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.modelScopeOptionText,
+                          active && styles.modelScopeOptionTextActive,
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            ) : null}
             <ModelPickerList
               items={modelPickerItems}
               selectedIds={[model]}
@@ -4254,7 +4261,7 @@ export function ChatScreen() {
                   const picked = models.find((m) => m.id === next)
                   setModel(next)
                   setModelChannel(picked?.channel ?? 'platform')
-                  setModelPoolScope(picked?.pool_scope ?? poolScope)
+                  setModelPoolScope(picked?.pool_scope ?? effectivePoolScope)
                   setModelListVisible(false)
                 }
               }}

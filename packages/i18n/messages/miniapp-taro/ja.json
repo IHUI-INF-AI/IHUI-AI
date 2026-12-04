@@ -2276,7 +2276,8 @@
       "pay": "支払う",
       "tabsAll": "すべて",
       "tabsPending": "支払い待ち",
-      "empty": "注文なし"
+      "empty": "注文なし",
+      "searchPlaceholder": "注文を検索"
     },
     "password": {
       "enterOld": "旧パスワード入力",
@@ -4532,7 +4533,17 @@
     "dailyTitle": "日別使用量",
     "modelTitle": "モデル別使用量",
     "noData": "データがありません",
-    "retry": "再試行"
+    "retry": "再試行",
+    "creditsHeatmapTitle": "クレジット消費ヒートマップ",
+    "creditsHeatmapTabHeatmap": "ヒートマップ",
+    "creditsHeatmapTabSessions": "セッション",
+    "creditsHeatmapLegendLabel": "凡例",
+    "creditsHeatmapLegendZero": "なし",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 回",
+    "creditsHeatmapSessionsEmpty": "セッション明細なし"
   },
   "vipLevel": {
     "benefits": "特典",
@@ -6086,5 +6097,11 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "API"
+  },
+  "studyIndex": {
+    "catDouyin": "抖音実践",
+    "catPrivate": "プライベート運営",
+    "catContent": "コンテンツ制作",
+    "catData": "データ分析"
   }
 }

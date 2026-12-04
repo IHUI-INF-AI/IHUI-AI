@@ -45,7 +45,9 @@ def _read_chunk_sync(path: Path, offset: int, size: int) -> bytes:
 class BilibiliAdapter(BasePlatformAdapter):
     platform_id = "bilibili"
     platform_name = "B站"
-    supported_formats = ["video"]
+    # 2026-12-04:新增专栏(md/html)能力。此前只支持视频,图文内容无法分发到 B站;
+    # 实测专栏编辑器可走 Playwright DOM 全自动发布(见 _publish_article)。
+    supported_formats = ["video", "md", "html"]
     requires_credentials = ["sessdata", "bili_jct", "dedeuserid"]
 
     def _cookies(self, credentials: dict[str, Any]) -> dict[str, str]:
@@ -96,16 +98,190 @@ class BilibiliAdapter(BasePlatformAdapter):
         vip = uinfo.get("vipStatus", 0)
         return True, f"connected as {uname} (uid={uid}, vip={vip})"
 
+    async def _find_article_id(self, credentials: dict[str, Any], title: str) -> str:
+        """从创作者专栏列表按标题反查 cv id。"""
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.get(
+                    f"{_API_BASE}/x/article/creative/article/list",
+                    params={"pn": 1, "ps": 10},
+                    cookies=self._cookies(credentials),
+                    headers=self._headers(credentials),
+                )
+            data = resp.json()
+            articles = ((data.get("artlist") or {}).get("articles") or [])
+            for a in articles:
+                if str(a.get("title") or "").strip() == title.strip():
+                    return str(a.get("id") or "")
+        except Exception as e:
+            logger.warning("bilibili._find_article_id 失败: %s", e, exc_info=True)
+        return ""
+
+    async def _publish_article(
+        self,
+        content: PublishContent,
+        credentials: dict[str, Any],
+        platform_config: dict[str, Any],
+    ) -> PublishResult:
+        """B站专栏:Playwright 操作 read-editor iframe 发布图文长文。
+
+        2026-12-04 实测流程:new-edit 页面 -> iframe(read-editor) ->
+        textarea.title-input__inner 填标题 -> div.tiptap.ProseMirror 填正文 ->
+        button.vui_button--blue "发布" -> 出现「你的专栏已提交成功」;
+        再调 /x/article/creative/article/list 按标题反查 cv id 作为落地证据。
+        """
+        title = (content.title or "").strip()
+        if not title:
+            return PublishResult(
+                success=False, platform=self.platform_id,
+                error_message="article title required",
+            )
+        text = (content.text or "").strip()
+        if not text and content.html:
+            import re as _re
+            text = _re.sub(r"<br\s*/?>|</p>", "\n", content.html)
+            text = _re.sub(r"<[^>]+>", "", text)
+        text = text.replace("**", "")
+        lines = text.split("\n")
+        if lines and lines[0].lstrip().startswith("#"):
+            lines = lines[1:]
+        text = "\n".join(lines).strip()
+        if len(text) < 50:
+            return PublishResult(
+                success=False, platform=self.platform_id,
+                error_message=f"article body too short ({len(text)} chars)",
+            )
+
+        jar = credentials.get("__cookie_jar__")
+        if jar:
+            jar = [
+                {k: v for k, v in c.items() if k in ("name", "value", "domain", "path")}
+                for c in jar if isinstance(c, dict)
+            ]
+        else:
+            jar = [
+                {"name": "SESSDATA", "value": credentials.get("sessdata", ""),
+                 "domain": ".bilibili.com", "path": "/"},
+                {"name": "bili_jct", "value": credentials.get("bili_jct", ""),
+                 "domain": ".bilibili.com", "path": "/"},
+                {"name": "DedeUserID", "value": credentials.get("dedeuserid", ""),
+                 "domain": ".bilibili.com", "path": "/"},
+            ]
+
+        try:
+            from playwright.async_api import async_playwright
+        except ImportError:
+            return PublishResult(
+                success=False, platform=self.platform_id,
+                error_message="Playwright not installed",
+            )
+        from ..anti_risk.browser_factory import (
+            close_stealth_context,
+            create_stealth_browser_context,
+        )
+
+        try:
+            async with async_playwright() as p:
+                browser, context = await create_stealth_browser_context(
+                    account_id=f"bilibili_article_{credentials.get('dedeuserid', 'x')}",
+                    platform=self.platform_id,
+                    playwright_instance=p,
+                    headless=True,
+                )
+                try:
+                    await context.add_cookies(jar)
+                    page = await context.new_page()
+                    await page.goto(
+                        "https://member.bilibili.com/platform/upload/text/new-edit",
+                        wait_until="networkidle",
+                        timeout=60000,
+                    )
+                    if "login" in page.url.lower():
+                        return PublishResult(
+                            success=False, platform=self.platform_id,
+                            error_message="cookie expired, please refresh bilibili cookies",
+                        )
+                    await page.wait_for_timeout(5000)
+                    frame = next(
+                        (f for f in page.frames if "read-editor" in f.url), None
+                    )
+                    if not frame:
+                        return PublishResult(
+                            success=False, platform=self.platform_id,
+                            error_message="read-editor iframe not found",
+                        )
+                    await frame.locator("textarea.title-input__inner").click()
+                    await page.wait_for_timeout(300)
+                    await page.keyboard.type(title, delay=15)
+                    await page.wait_for_timeout(600)
+                    await frame.locator(
+                        'div.tiptap.ProseMirror[contenteditable="true"]'
+                    ).first.click()
+                    await page.wait_for_timeout(300)
+                    for i, para in enumerate(text.split("\n")):
+                        if i > 0:
+                            await page.keyboard.press("Enter")
+                            await page.wait_for_timeout(80)
+                        if para.strip():
+                            await page.keyboard.type(para.strip(), delay=2)
+                    await page.wait_for_timeout(1200)
+                    chars = await frame.evaluate(
+                        "document.querySelector('.ProseMirror').innerText.length"
+                    )
+                    await frame.locator(
+                        'button.vui_button--blue:has-text("发布")'
+                    ).first.click()
+                    await page.wait_for_timeout(5000)
+                    body_txt = await frame.evaluate("document.body.innerText")
+                    submitted = "提交成功" in body_txt
+                    article_id = await self._find_article_id(credentials, title)
+                    if not submitted and not article_id:
+                        return PublishResult(
+                            success=False, platform=self.platform_id,
+                            error_message=(
+                                "publish not confirmed: no success dialog and no "
+                                f"article found by title (body_chars={chars})"
+                            ),
+                            payload={"body_chars": chars},
+                        )
+                    published_url = (
+                        f"https://www.bilibili.com/read/cv{article_id}"
+                        if article_id else ""
+                    )
+                    return PublishResult(
+                        success=True,
+                        platform=self.platform_id,
+                        published_url=published_url,
+                        platform_content_id=article_id or None,
+                        payload={
+                            "flow": "dom-article",
+                            "title": title,
+                            "body_chars": chars,
+                            "submitted_dialog": submitted,
+                            "note": "专栏提交后进入审核,审核通过后公开可见",
+                        },
+                    )
+                finally:
+                    await close_stealth_context(browser, context)
+        except Exception as e:
+            return PublishResult(
+                success=False, platform=self.platform_id,
+                error_message=f"article publish failed: {type(e).__name__}: {e}",
+            )
+
     async def publish(
         self,
         content: PublishContent,
         credentials: dict[str, Any],
         platform_config: dict[str, Any],
     ) -> PublishResult:
+        # 2026-12-04:md/html 走专栏;video 走原视频上传流程
+        if content.format in ("md", "html"):
+            return await self._publish_article(content, credentials, platform_config)
         if content.format != "video":
             return PublishResult(
                 success=False, platform=self.platform_id,
-                error_message=f"B站 only supports video format, got {content.format}",
+                error_message=f"B站 supports video/md/html, got {content.format}",
             )
         if not content.file_path:
             return PublishResult(

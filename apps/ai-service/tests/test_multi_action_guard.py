@@ -1,0 +1,377 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""多动作完整性守卫:纯判据 + AgentLoopV2 补步接线。"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+from app.services.multi_action_guard import (
+    build_completion_nudge,
+    is_multi_action_goal,
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_force_tool_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
+
+
+def _weather_tool(executor=None) -> ToolDefinition:
+    async def default_executor(args):
+        return {"city": args["city"], "weather": "晴", "temp": 25}
+
+    return ToolDefinition(
+        name="get_weather",
+        description="查询城市天气",
+        parameters={
+            "type": "object",
+            "properties": {"city": {"type": "string"}},
+            "required": ["city"],
+        },
+        executor=executor or default_executor,
+    )
+
+
+def _air_quality_tool() -> ToolDefinition:
+    async def executor(args):
+        return {"city": args["city"], "aqi": 42, "level": "优"}
+
+    return ToolDefinition(
+        name="get_air_quality",
+        description="查询城市空气质量",
+        parameters={
+            "type": "object",
+            "properties": {"city": {"type": "string"}},
+            "required": ["city"],
+        },
+        executor=executor,
+    )
+
+
+# =============================================================================
+# 纯判据
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        "先查北京天气，再查上海天气",
+        "查我的账单，再查缴费汇总，算一下总额",
+        "列一下目录，然后读 README",
+        "先校验公式 =SUM(A1:A3) 是否合法，再算出 1+2*3 的结果",
+        "查我这个月的出勤记录，再查我还剩几天年假。",
+        "First check Beijing weather, then check Shanghai weather",
+    ],
+)
+def test_multi_action_goal_detected(goal: str) -> None:
+    assert is_multi_action_goal(goal) is True
+
+
+@pytest.mark.parametrize(
+    "goal",
+    [
+        "北京天气",
+        "查一下北京天气",
+        "先说明一下，再解释原因",
+        "分析并总结这份材料",
+        "帮我看看这个方案",
+    ],
+)
+def test_single_or_non_action_goal_not_detected(goal: str) -> None:
+    assert is_multi_action_goal(goal) is False
+
+
+def test_nudge_only_when_tools_insufficient() -> None:
+    goal = "先查北京天气，再查上海天气"
+    assert build_completion_nudge(goal, []) is not None
+    assert build_completion_nudge(goal, ["get_weather"]) is not None
+    # 同一工具重复调用不算第二件事
+    assert build_completion_nudge(goal, ["get_weather", "get_weather"]) is not None
+    assert build_completion_nudge(goal, ["get_weather", "get_air_quality"]) is None
+    assert build_completion_nudge("北京天气", ["get_weather"]) is None
+
+
+def test_nudge_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海是两个动作;同一参数重试仍只算一个。"""
+    goal = "先查北京天气，再查上海天气"
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "上海")],
+        )
+        is None
+    )
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "北京")],
+        )
+        is not None
+    )
+
+
+# =============================================================================
+# 接线:只做第一步就收尾,补步后完成第二步
+# =============================================================================
+
+
+async def test_loop_nudges_and_completes_second_action() -> None:
+    call_count = 0
+    seen_goals: list[str] = []
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        seen_goals.append(str(messages[1].get("content", "")))
+        if call_count == 1:
+            return {
+                "content": "先查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if call_count == 2:
+            # 只做了一步就收尾:守卫应拒绝 completed,补一条 user 提示。
+            return {"content": "北京晴，25 度", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c2",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京晴 25 度，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 4
+    assert result.final_response == "北京晴 25 度，空气质量优"
+    executed = [
+        tool_result.name
+        for iteration in result.iterations
+        for tool_result in iteration.tool_results
+        if tool_result.error is None
+    ]
+    assert executed == ["get_weather", "get_air_quality"]
+    # 补步提示追加在最后一条 user 消息里,原始目标没有被覆盖。
+    assert seen_goals[-1] == "先查北京天气，再查北京空气质量"
+
+
+async def test_loop_does_not_nudge_single_action_goal() -> None:
+    call_count = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        return {"content": "北京晴，25 度", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "查一下北京天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 2
+
+
+async def test_loop_does_not_count_duplicate_same_tool_as_two_actions() -> None:
+    """同一工具重复调用不算第二件事,守卫要继续补第二步。"""
+    call_count = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}},
+                    {"id": "c2", "name": "get_weather", "args": {"city": "北京"}},
+                ],
+            }
+        if call_count == 2:
+            return {"content": "北京晴，25 度", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c3",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京晴 25 度，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [_weather_tool(), _air_quality_tool()], max_iterations=6
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert call_count == 4
+    executed = [
+        tool_result.name
+        for iteration in result.iterations
+        for tool_result in iteration.tool_results
+        if tool_result.error is None
+    ]
+    assert executed == ["get_weather", "get_weather", "get_air_quality"]
+
+
+async def test_loop_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海算两个动作,模型已做完时不得再补步。"""
+    call_count = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查两个城市",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}},
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}},
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 2
+
+
+async def test_loop_nudges_same_tool_second_entity_with_single_tool_available() -> None:
+    """只有一套工具时,同一工具查第二个对象仍应补步,不能直接放行。"""
+    calls = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if calls == 2:
+            return {"content": "北京晴", "tool_calls": None}
+        if calls == 3:
+            return {
+                "content": "查上海",
+                "tool_calls": [
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}}
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=6)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert calls == 4
+
+
+async def test_loop_counts_failed_attempt_and_does_not_nudge_again() -> None:
+    """失败的工具调用也算“这一步试过了”,不能因为失败就反复逼模型重试。"""
+    call_count = 0
+
+    async def flaky_executor(args):
+        if args["city"] == "北京":
+            return {"ok": False, "error": "missing path"}
+        return {"city": args["city"], "weather": "晴", "temp": 25}
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if call_count == 2:
+            return {"content": "北京没查到", "tool_calls": None}
+        if call_count == 3:
+            return {
+                "content": "再查空气质量",
+                "tool_calls": [
+                    {
+                        "id": "c3",
+                        "name": "get_air_quality",
+                        "args": {"city": "北京"},
+                    }
+                ],
+            }
+        return {"content": "北京没查到，空气质量优", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm,
+        [_weather_tool(flaky_executor), _air_quality_tool()],
+        max_iterations=6,
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查北京空气质量"},
+        ]
+    )
+
+    assert result.success is True
+    assert call_count == 4
+    assert result.final_response == "北京没查到，空气质量优"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

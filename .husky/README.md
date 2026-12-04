@@ -14,14 +14,35 @@
 
 ## 钩子文件清单
 
-| 钩子            | 触发时机                | 作用                                                       |
-| --------------- | ----------------------- | ---------------------------------------------------------- |
-| `pre-commit`    | `git commit` 之前       | 22 项硬性门禁(API key / i18n / 路由 / dist / safeParse 等) |
-| `commit-msg`    | `git commit` 消息写入时 | commit message 格式校验(Verified-DOM 等 trailer)           |
-| `post-commit`   | `git commit` 之后       | git-push-guard 自动 push(local ahead → 自动 push)          |
-| `pre-push`      | `git push` 之前         | typecheck:full 闸门(10 包)                                 |
-| `post-merge`    | `git merge` 之后        | 清理 lock / 重新生成 dep                                   |
-| `post-checkout` | `git checkout` 切换分支 | 提醒 dev server 状态                                       |
+| 钩子                    | 触发时机                    | 作用                                                                             |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `pre-commit`            | `git commit` 之前           | 全部门禁链(条数以 `node scripts/guardian-runner.mjs --list` 现读为准,此处不写死)  |
+| `commit-msg`            | `git commit` 消息写入时     | commit message 格式校验(Verified-DOM 等 trailer)                                  |
+| `pre-merge-commit`      | 自动合并成功、建合并提交前   | 合并闸:六条入口识别 + 门 298 单文件回退 + 哨兵批量签名(2026-12-04 立)             |
+| `post-commit`           | `git commit` 之后           | git-push-guard 自动 push(local ahead → 自动 push)                                |
+| `pre-push`              | `git push` 之前             | typecheck:full 闸门 + 区间哨兵(成批整份退回旧版硬拦) + **远端分支后退闸(2026-12-04 立)** |
+| `post-merge`            | `git merge` 之后            | 清理 lock / 重新生成 dep                                                          |
+| `post-checkout`         | `git checkout` 切换分支     | 提醒 dev server 状态                                                              |
+| `pre-rebase`            | `git rebase` 之前            | rebase 前置校验                                                                    |
+| `reference-transaction` | 任意 ref 变更(含 --no-verify 跳不过) | stash 禁令 / 历史备份 tag 禁令 / **ref 后退禁令(2026-12-04 立)** / 提交见证 |
+
+> `git merge` 自动合并成功时 git 只跑 `pre-merge-commit` 与 `commit-msg`，`pre-commit` 与 `post-commit` 一条都不跑 —— 这是合并闸必须单独存在的原因（2026-12-04 临时仓实测）。
+
+## 「整份取一边」的五道闸（2026-12-04 全链闭合）
+
+历史上同一个病灶以二十多种面貌出现过：某一边的改动被整份覆盖回旧版。它不是一个 bug，是五条各自独立的通路，必须逐条焊死。
+
+| 形态                                       | 闸位                                             | 判据                                                       |
+| ------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------- |
+| 手工 `git merge` 把一边整份覆盖            | `pre-merge-commit`                               | 六入口识别 + 门 298 单文件回退 + 哨兵批量签名              |
+| 收敛器内部静默回退                         | `git-sync-converge` 的 `assertNoSilentRevert`    | 逐文件比对父提交，命中即拒绝落地                           |
+| 本地 ref 被退回旧提交                      | `reference-transaction` 的 ref-rewind-guard      | new 是 old 的严格祖先 ⇒ 纯后退 ⇒ 拦                        |
+| 远端分支被强推退回                         | `pre-push` 的 remote-branch-rewind-gate          | remote sha 不是 local sha 的祖先 ⇒ 这次推送会退掉远端提交 ⇒ 拦 |
+| land 僵死留下半截状态                      | `land-hard-deadline`（`worker_threads` 总墙钟）  | 默认 45 分钟到点 `taskkill /F /T` 整树收掉，主进程 exit 3   |
+
+豁免只有两条出口，且都必须带原因：本地 `IHUI_ALLOW_REF_REWIND=1`；远端 `IHUI_ALLOW_REMOTE_REWIND=1` 加 `IHUI_ALLOW_REMOTE_REWIND_REASON='<原因>'`。少一个原因就不放行 —— 留痕能追到谁在什么时候因为什么把历史退回去了。
+
+第五道之外还有一条支撑：`install-git-hooks.mjs` 的必装清单必须覆盖全部钩子（含 `reference-transaction`）。清单漏一枚，对应的闸就会在换机或新克隆后静默失效 —— 文件不在，`core.hooksPath` 也调不到它，而没有任何一处报错。
 
 ## pre-commit 检查项(22 项)
 

@@ -20,8 +20,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-# 项目根目录(tests/ → ai-service/ → IHUI-AI/)
-_REPO = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+# 项目根目录(tests/ → ai-service/ → apps/ → IHUI-AI/)
+# 2026-12-04 修:原实现只 dirname 三次,算出的是 apps/ —— git_operations 的 repo 与
+# MCP_WORKSPACE_ROOTS 都指向它,git status 在非仓库目录必失败(3 条用例恒红)。
+_REPO = _os.path.dirname(
+    _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+)
 
 from app.services.mcp_server import (
     _PROMPTS,

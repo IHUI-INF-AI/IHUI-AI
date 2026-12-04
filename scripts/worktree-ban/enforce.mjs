@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 本项目硬规:零持久 worktree(机主 2026-12-02 定案)。
@@ -14,6 +14,10 @@
 //
 // 判据:
 //   ① 唯一合法树 = 仓库主树(<repo>)。
+//     本仓 `.git` 是指向 D:/DevEnv/ihui-recover.git 的链接文件,`git worktree list` 的
+//     主树路径打印的是这个 gitdir 而不是工作区 —— 2026-12-04 实测:只按 <repo> 比会把
+//     主树自己判成「持久 worktree」违规 1 棵,`--purge --apply --force` 会冲着主仓去。
+//     故两条都认:工作区根 或 `.git` 链接指向的 gitdir。
 //   ② 唯一例外 = 提交链内部的一次性基线检出,落点必须在本仓 <repo>/.DevEnv/Temp 之下
 //      (safe-commit / sync-cross-end-cascade 的 gate 归因面,秒级自动 dispose)。
 //   ③ 其余一律违规:盘根散落 IHUI-AI-*、C:\IHUI-AI-deploy2、仓内 .worktrees/ 都算。
@@ -97,9 +101,29 @@ function allowedRoots() {
   return roots
 }
 
+/**
+ * `.git` 若是链接文件(gitdir: X),`git worktree list` 会把 X 当成主树路径打印。
+ * 这里只读文件不吃 git,免得 classify 变成异步;读不到就返回空串,退回单一判据。
+ */
+function primaryGitdirLink() {
+  try {
+    const dot = join(REPO, '.git')
+    if (statSync(dot).isDirectory()) return ''
+    const m = /^gitdir:\s*(.+)$/im.exec(readFileSync(dot, 'utf8'))
+    return m ? norm(resolve(REPO, m[1].trim())) : ''
+  } catch {
+    return ''
+  }
+}
+
+const GITDIR_LINK = primaryGitdirLink()
+
 export function classify(w) {
   const p = norm(w.pathWin)
   if (p === norm(REPO)) return { kind: 'main', reason: '仓库主树' }
+  if (GITDIR_LINK && p === GITDIR_LINK) {
+    return { kind: 'main', reason: '主树 gitdir(.git 为链接文件时 worktree list 打印的路径)' }
+  }
   for (const root of allowedRoots()) {
     if (p === root || p.startsWith(root + sep)) {
       return { kind: 'temp-baseline', reason: '.DevEnv/Temp 下的一次性基线检出(提交链唯一例外)' }

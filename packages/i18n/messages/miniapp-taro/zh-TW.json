@@ -2276,7 +2276,8 @@
       "pay": "支付",
       "tabsAll": "全部",
       "tabsPending": "待付款",
-      "empty": "暫無訂單"
+      "empty": "暫無訂單",
+      "searchPlaceholder": "搜尋我的訂單"
     },
     "password": {
       "enterOld": "請輸入原密碼",
@@ -4532,7 +4533,17 @@
     "dailyTitle": "按日用量",
     "modelTitle": "按模型用量",
     "noData": "尚無資料",
-    "retry": "重試"
+    "retry": "重試",
+    "creditsHeatmapTitle": "積分消耗熱力圖",
+    "creditsHeatmapTabHeatmap": "熱力",
+    "creditsHeatmapTabSessions": "會話",
+    "creditsHeatmapLegendLabel": "圖例",
+    "creditsHeatmapLegendZero": "無消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高",
+    "creditsHeatmapDay": "{date}：{count} 次",
+    "creditsHeatmapSessionsEmpty": "暫無會話明細"
   },
   "vipLevel": {
     "benefits": "權益",
@@ -6086,5 +6097,11 @@
     "channelCron": "定時",
     "channelGithub": "GitHub",
     "channelApi": "介面"
+  },
+  "studyIndex": {
+    "catDouyin": "抖音實戰",
+    "catPrivate": "私域運營",
+    "catContent": "內容創作",
+    "catData": "數據分析"
   }
 }

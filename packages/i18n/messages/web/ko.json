@@ -260,6 +260,7 @@
       "ctrlK": "명령 팔레트 / 인라인 편집",
       "ctrlP": "검색",
       "ctrlShiftN": "새 대화",
+      "ctrlU": "AI 총괄",
       "ctrlSlash": "단축키 도움말",
       "ctrlShiftD": "숏드라마 에디터",
       "ctrlShiftP": "명령 팔레트(보기 전환)",
@@ -11479,6 +11480,9 @@
     "appQrFailed": "QR코드 생성 실패",
     "appQrRetry": "클릭하여 재시도",
     "appQrWaiting": "App으로 스캔하여 로그인",
+    "qrFallbackHint": "QR 코드를 사용할 수 없나요? 계정/비밀번호로 로그인",
+    "qrFallbackReload": "QR 코드 새로고침",
+    "qrFallbackOr": "또는",
     "appleComingSoon": "Apple 로그인 곧 출시 예정",
     "appleLogin": "애플",
     "autoLogin": "자동 로그인",
@@ -32744,6 +32748,17 @@
       "browse": "추천 콘텐츠 둘러보기",
       "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
     }
+ ,
+    "planRun": "복구 계획 실행",
+    "planConfirmTitle": "복구 계획 실행 확인",
+    "planConfirmDesc": "{count}개 단계를 순서대로 실행합니다. 쓰기 단계는 먼저 함께 확인하며, 실패하면 즉시 중단하고 실행된 단계를 롤백합니다.",
+    "planStepRead": "읽기 전용",
+    "planStepWrite": "쓰기",
+    "planRunning": "실행 중…",
+    "planDone": "완료",
+    "planRolledBack": "롤백됨",
+    "planRollbackFailed": "롤백 실패",
+    "planClose": "닫기"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",

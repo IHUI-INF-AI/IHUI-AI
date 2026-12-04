@@ -296,9 +296,12 @@ describe('Qoder 一键重置页', () => {
     ;(useTauriIpcReady as ReturnType<typeof vi.fn>).mockReturnValue(true)
     let push:
       ((ev: { layer: number; done: number; total: number; item: string }) => void) | undefined
+    let finish: (() => void) | undefined
     vi.mocked(qoderResetMaintenance).mockImplementationOnce(async (_k, onP) => {
       push = onP as typeof push
-      await new Promise((r) => setTimeout(r, 30))
+      await new Promise<void>((r) => {
+        finish = r
+      })
       return { layers: [{ layer: 1, name: 'maintenance_clean', ok: true, detail: 'x' }] }
     })
     render(<QoderResetPage />)
@@ -312,7 +315,8 @@ describe('Qoder 一键重置页', () => {
       expect(screen.getByText('logs/20261010/main.log')).toBeTruthy()
       expect(screen.getByText('1/2')).toBeTruthy()
     })
-    // 完成后进度卡撤下
+    // 完成后进度卡撤下(手动放行,避免函数在断言前就 resolve 把进度卡摘掉)
+    act(() => finish!())
     await waitFor(() => expect(screen.queryByText('progressLabel')).toBeNull())
   })
 

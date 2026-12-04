@@ -79,6 +79,9 @@ const SHORTCUT_DESC_KEYS: Record<string, string> = {
   'Ctrl+Shift+/': 'desc.ctrlShiftSlash',
   'Ctrl+Shift+U': 'desc.ctrlShiftU',
   'Ctrl+Shift+M': 'desc.ctrlShiftM',
+  // 2026-12-04:Ctrl+U 唤起 AI 总管。只补描述、不进上面的 SHORTCUT_ROUTES ——
+  // 唤起是"就地开面板"不是"跳路由"(处理器在 ai-side-panel),本表管的是帮助面板回显。
+  'Ctrl+U': 'desc.ctrlU',
   // 2026-11-19:Ctrl+1~5 的 desc 行随 2026-11-16 用户定档一并摘除 —— ChatMode 手动切换已下线
   // (use-global-shortcuts.ts 注册表里那五条 chord 同时删掉),本表若仍留着这五行就是
   // "声明了却没有任何处理器"的悬空描述(守门 69 判「声明未绑 — 缺陷」)。

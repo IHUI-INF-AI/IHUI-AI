@@ -22,6 +22,8 @@ export interface DrawerRouteTarget {
 }
 
 export const DRAWER_MENU_ROUTES: Readonly<Record<string, DrawerRouteTarget>> = {
+  // 2026-12-04:AI 总管 —— 主包原生页,屏体是共享的 @ihui/rn-app/features/master
+  master: { url: '/pages/master/index' },
   // 「应用商店」= tabBar 第一项 AI 应用商店;旧写法打 /pages/index/index(不是 tab 页,
   // switchTab 必失败、navigateTo 又把人送去 AI 对话首页,与标签所指不符)
   appStore: { url: '/pages/agent-market/index', tab: true },

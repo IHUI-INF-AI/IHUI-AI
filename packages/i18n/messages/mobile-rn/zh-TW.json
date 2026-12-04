@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "命令「{prefix}…」命中高風險操作。放行後 90 天內同類命令將不再詢問,使用風險需自行承擔。"
   },
   "nav": {
+    "master": "AI 總管",
     "profile": "我的",
     "agents": "智慧體",
     "courses": "課程"
@@ -711,6 +712,8 @@
     "annotImgAdded": "標註圖已加入輸入框",
     "annotAdded": "標註已加入輸入框",
     "menuSwitchModel": "切換模型",
+    "modelScopePersonal": "我的號池",
+    "modelScopePlatformOps": "智匯AI",
     "menuClear": "清空對話",
     "menuExport": "匯出對話",
     "menuShare": "分享對話",
@@ -1980,7 +1983,22 @@
     "countSummary": "已載入 {loaded}/{total}",
     "previewFailed": "預覽失敗",
     "loading": "載入中",
-    "loadFailed": "載入失敗"
+    "loadFailed": "載入失敗",
+    "loadMore": "載入更多",
+    "navEntry": "產物",
+    "loginRequired": "需要登入",
+    "colName": "名稱",
+    "colKind": "類型",
+    "colVersion": "版本",
+    "colCreated": "建立時間",
+    "colSession": "工作階段",
+    "colActions": "操作",
+    "kindHtmlReport": "網頁報告",
+    "kindSlides": "簡報",
+    "kindSheet": "試算表",
+    "kindDoc": "文件",
+    "kindVideoRef": "影片引用",
+    "kindUnknown": "未知類型"
   },
   "distribution": {
     "plan": {
@@ -4953,7 +4971,10 @@
     "apiKeyCount": "已建立 {count} 個",
     "apiKeyNone": "未建立",
     "urlLabel": "網址",
-    "expiryLabel": "到期時間"
+    "expiryLabel": "到期時間",
+    "title": "開發者資訊",
+    "nameLabel": "名稱",
+    "apiKeyLabel": "API 金鑰"
   },
   "devSpace": {
     "title": "開發者詳情",

@@ -141,7 +141,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:结清 O25(ErrorBoundary 默认出口接入 AI 诊断卡)与 O60(vitest 取材面按包内复跑验证:ui-react 94 例 + types 493 例全绿) (1cd20916c6)
 - 🔧 工程/其他:真实会议 34.0% + 第二标注器 8.5%：合成会议不能当 SLA，三栏差异是栏序 (8f10cfbde0)
 - 🐞 修复:导出包下载改用绝对地址 (e1da3da6f8)
-
 **2026-12-03**
 - 🐞 修复:阴影唯一源 + 英文语言包中文残留清零 (65d5f8b904)
 - 🐞 修复:收口迁移/RN/登录/AI接力/API lint/Knip/OpenAPI/Python 全量红项 (f0bc7ec3b9)

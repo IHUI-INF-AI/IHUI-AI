@@ -236,7 +236,7 @@ export default function ModelList({
               key={i}
               className="flex items-center"
               style={{
-                height: rpx(80),
+                height: '44px', // 与 RN 图标块 44 同档:骨架行高不再用 80rpx(=40px)另立一档
                 margin: '5rpx 0',
                 padding: '0 15rpx',
                 background: 'var(--color-muted)',

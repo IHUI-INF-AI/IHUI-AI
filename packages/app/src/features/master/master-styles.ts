@@ -1,0 +1,140 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+
+/**
+ * 「AI 总管」共享屏样式表(RN 端与小程序端同一份)。
+ *
+ * 口径与 about-styles 同源:圆角一律走 rnRadius 档(守门 77),
+ * 卡片与输入框描边取中性档 border.light(守门 83 R8,不取墨档),
+ * 发送按钮取 brand.cta + brand.ctaForeground 成对(§4 品牌 CTA 同源)。
+ */
+export function createMasterStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.md,
+    },
+    headerTitle: {
+      flex: 1,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    headerAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: 6,
+      borderRadius: rnRadius.md,
+    },
+    headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    list: { flex: 1, paddingHorizontal: rnSpacing.md },
+    listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
+    bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
+    bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
+    bubble: {
+      maxWidth: '86%',
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.lg,
+    },
+    bubbleUser: { backgroundColor: tk.brand.cta },
+    bubbleAssistant: {
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    bubbleUserText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
+    bubbleAssistantText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    bubbleErrorText: { color: tk.text.secondary, fontStyle: 'italic' },
+    welcome: {
+      margin: rnSpacing.md,
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      gap: rnSpacing.sm,
+    },
+    welcomeLine: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    welcomeHint: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+      marginTop: rnSpacing.sm,
+    },
+    composer: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      paddingTop: rnSpacing.sm,
+      paddingBottom: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
+      backgroundColor: tk.surface.bg,
+    },
+    input: {
+      flex: 1,
+      maxHeight: 120,
+      minHeight: 40,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+    },
+    inputFocused: {
+      borderColor: tk.brand.cta,
+    },
+    sendButton: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.brand.cta,
+      opacity: 1,
+    },
+    sendButtonDisabled: { opacity: 0.4 },
+    sendButtonText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.ctaForeground,
+    },
+    errorBar: {
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.sm,
+      padding: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

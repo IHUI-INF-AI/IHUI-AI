@@ -12,6 +12,7 @@
 import { Image, View } from 'react-native'
 
 import { currentRnTheme } from '../theme/active-tokens'
+import PlatformLogo from '../../assets/model-vendors/platform.png'
 
 import AgnesIconLight from '../../assets/model-vendors/agnes.svg'
 import AgnesIconDark from '../../assets/model-vendors/agnes-dark.svg'
@@ -116,7 +117,7 @@ export function BrandIcon({ vendor, size = 16, color: _color }: BrandIconProps):
   }
   return (
     <Image
-      source={require('../../assets/model-vendors/platform.png')}
+      source={PlatformLogo}
       style={{ width: size, height: size }}
       accessibilityIgnoresInvertColors
     />

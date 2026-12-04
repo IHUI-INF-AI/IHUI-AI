@@ -138,6 +138,9 @@ function openCrossEndChat(conversationId: string, title: string): void {
 // 词表内无同名素材时取近义矢量 —— 应用商店→shopping-cart、需求广场→users、动态→share-2、课程→graduation-cap):
 // shopping-cart(应用商店) / users(需求广场) / lightbulb(灵感) / share-2(动态) / graduation-cap(课程)
 const DEFAULT_MENU_ITEMS = (tt: TtFn): DrawerMenuItem[] => [
+  // 2026-12-04:AI 总管放首位 —— 它不是某个业务域,而是整个应用的总入口,
+  // 位置该比"应用商店"更靠前(与 RN 侧 drawer 同序)。
+  { key: 'master', label: tt('nav.master', 'AI 总管'), icon: 'lightbulb' },
   { key: 'appStore', label: tt('DrawerComponent.d1', '应用商店'), icon: 'shopping-cart' },
   { key: 'demand', label: tt('DrawerComponent.d2', '需求广场'), icon: 'users' },
   { key: 'inspiration', label: tt('aigcList.title', '灵感'), icon: 'lightbulb' },

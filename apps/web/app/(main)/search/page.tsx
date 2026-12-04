@@ -5,13 +5,17 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { SearchBar } from '@/components/business'
-import { BackButton } from '@/components/common'
+import { AuthGatePrompt, BackButton } from '@/components/common'
+import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
+import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { SearchControls } from './SearchControls'
 import { SearchResultGroups } from './SearchResultGroups'
@@ -25,7 +29,32 @@ function SearchContent() {
   const searchParams = useSearchParams()
   const q = searchParams.get('q') ?? ''
   const { track } = useAnalytics()
+  const { allow } = useAuthGate()
+  const tNav = useTranslations('nav')
+  const filterNav = useNavVisibilityFilter()
   const [history, setHistory] = React.useState<string[]>([])
+
+  // 2026-12-04 修(报告 P0-2):顶栏搜索「钱包」原先只查用户/项目/文件且匿名 401,
+  // 功能入口一个都不出。这里把侧栏同一份 nav 清单(NAV_GROUPS + DOMAIN_HUB_GROUPS)
+  // 按同一可见性过滤后做本地匹配,结果独立于登录态,永远先于内容搜索结果出现。
+  const functionMatches = React.useMemo(() => {
+    const query = q.trim().toLowerCase()
+    if (!query) return []
+    const seen = new Set<string>()
+    const all = [
+      ...NAV_GROUPS.flatMap((g) => flattenNavItems(g.items)),
+      ...DOMAIN_HUB_GROUPS.flatMap((g) => flattenNavItems(g.items)),
+    ]
+    return filterNav(all)
+      .filter((item) => {
+        if (seen.has(item.href)) return false
+        seen.add(item.href)
+        const haystack =
+          `${tNav(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
+        return haystack.includes(query)
+      })
+      .slice(0, 24)
+  }, [q, filterNav, tNav])
   const validTabs: TabKey[] = ['all', 'user', 'project', 'file']
   const validSorts: SortKey[] = ['relevance', 'time', 'name', 'size']
   const initTab = searchParams.get('tab') as TabKey
@@ -79,7 +108,8 @@ function SearchContent() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['search', q, tab],
     queryFn: () => fetchSearch(q, tab),
-    enabled: q.trim().length > 0,
+    // 未登录不再发注定 401 的整页请求(原先会把整页替换成英文鉴权错误 + 问题诊断卡)
+    enabled: q.trim().length > 0 && allow,
   })
 
   const { users, projects, files } = React.useMemo(() => sortResults(data, sort), [data, sort])
@@ -96,28 +126,66 @@ function SearchContent() {
         onClearHistory={handleClearHistory}
       />
 
-      {data && total > 0 && (
-        <p className="text-label text-muted-foreground">
-          {t('resultsCount', {
-            total,
-            users: users.length,
-            projects: projects.length,
-            files: files.length,
-          })}
-        </p>
+      {functionMatches.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-body font-semibold">功能入口</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {functionMatches.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="border-border hover:bg-muted/40 flex items-start gap-2.5 rounded-lg border p-3 transition-colors"
+                >
+                  <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-body font-medium">
+                      {item.dynamicLabel ?? tNav(item.labelKey)}
+                    </span>
+                    <span className="font-[weight:inherit] text-muted-foreground block truncate text-label">
+                      {item.href}
+                    </span>
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
       )}
 
-      <SearchControls tab={tab} setTab={setTab} sort={sort} setSort={setSort} />
+      {allow ? (
+        <>
+          {data && total > 0 && (
+            <p className="text-label text-muted-foreground">
+              {t('resultsCount', {
+                total,
+                users: users.length,
+                projects: projects.length,
+                files: files.length,
+              })}
+            </p>
+          )}
 
-      <SearchResultGroups
-        q={q}
-        tab={tab}
-        isLoading={isLoading}
-        error={error}
-        users={users}
-        projects={projects}
-        files={files}
-      />
+          <SearchControls tab={tab} setTab={setTab} sort={sort} setSort={setSort} />
+
+          <SearchResultGroups
+            q={q}
+            tab={tab}
+            isLoading={isLoading}
+            error={error}
+            users={users}
+            projects={projects}
+            files={files}
+          />
+        </>
+      ) : (
+        <AuthGatePrompt
+          message="登录后可搜索用户、项目和文件"
+          actionLabel={tc('login')}
+          className="py-10"
+        />
+      )}
     </div>
   )
 }
@@ -136,3 +204,4 @@ export default function SearchPage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

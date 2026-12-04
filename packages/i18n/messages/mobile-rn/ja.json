@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "コマンド「{prefix}…」は高リスク操作に該当します。許可すると 90 日間は類似コマンドで再度確認されません。使用に伴うリスクはご自身の責任となります。"
   },
   "nav": {
+    "master": "AI 総管",
     "profile": "マイページ",
     "agents": "エージェント",
     "courses": "コース"
@@ -711,6 +712,8 @@
     "annotImgAdded": "注釈画像を入力欄に追加しました",
     "annotAdded": "注釈を入力欄に追加しました",
     "menuSwitchModel": "モデル切替",
+    "modelScopePersonal": "自分のプール",
+    "modelScopePlatformOps": "智汇AI",
     "menuClear": "会話を消去",
     "menuExport": "会話をエクスポート",
     "menuShare": "会話を共有",
@@ -1980,7 +1983,22 @@
     "countSummary": "読み込み {loaded}/{total}",
     "previewFailed": "プレビューに失敗しました",
     "loading": "読み込み中",
-    "loadFailed": "読み込みに失敗しました"
+    "loadFailed": "読み込みに失敗しました",
+    "loadMore": "もっと表示",
+    "navEntry": "成果物",
+    "loginRequired": "ログインが必要です",
+    "colName": "名前",
+    "colKind": "種別",
+    "colVersion": "バージョン",
+    "colCreated": "作成日時",
+    "colSession": "セッション",
+    "colActions": "操作",
+    "kindHtmlReport": "HTMLレポート",
+    "kindSlides": "スライド",
+    "kindSheet": "スプレッドシート",
+    "kindDoc": "ドキュメント",
+    "kindVideoRef": "動画参照",
+    "kindUnknown": "不明な種類"
   },
   "distribution": {
     "plan": {
@@ -4953,7 +4971,10 @@
     "apiKeyCount": "{count} 件作成済み",
     "apiKeyNone": "まだ作成していません",
     "urlLabel": "URL",
-    "expiryLabel": "有効期限"
+    "expiryLabel": "有効期限",
+    "title": "開発者情報",
+    "nameLabel": "名前",
+    "apiKeyLabel": "APIキー"
   },
   "devSpace": {
     "title": "開発者詳細",

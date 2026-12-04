@@ -222,9 +222,21 @@ class TestMcpServerCoverageAgentControl:
         assert "result" not in out
 
     async def test_generic_exception_returns_execution_failed(self, monkeypatch):
-        """httpx 抛通用异常 → ok=False + errorCode=EXECUTION_FAILED + 错误类型名。"""
+        """httpx 抛通用异常 → ok=False + errorCode=EXECUTION_FAILED + 错误类型名。
+
+        本条只测 httpx 异常分支本身:必须把本地回退钉成 None。否则真实 BrowserHub
+        会被拉起(venv 正常时是真启动 Edge),断言变成"回退成功",与本条意图无关;
+        回退链有专属回归 tests/test_browser_hub_fallback.py(11 例)。
+        """
         from app.core.config import settings
         monkeypatch.setattr(settings, "agent_control_internal_secret", "s")
+
+        import app.services.mcp_server as _mcp
+
+        async def _no_fallback(*_a, **_kw):
+            return None
+
+        monkeypatch.setattr(_mcp, "_browser_hub_fallback", _no_fallback)
 
         monkeypatch.setattr(
             "httpx.AsyncClient",

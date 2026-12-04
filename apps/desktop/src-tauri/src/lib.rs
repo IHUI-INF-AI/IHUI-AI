@@ -948,27 +948,29 @@ async fn open_admin_window(app: tauri::AppHandle) -> Result<(), String> {
 /// 状态由窗口行为即时体现(点一下立刻置顶/取消),不在文案里嵌"当前:开/关"。
 /// 2026-11-26 新增第 10 项「本机执行器」(下标 9):勾选态 = 本机常驻执行器在跑,
 /// 点击 = 起/停。托盘是不开窗也能看到"手机派单有没有人接"的唯一入口。
-fn tray_menu_labels() -> [&'static str; 10] {
+/// 2026-12-04 新增第 11 项「AI 总管」(下标 10):托盘既然是不依赖远程前端的入口,
+/// 总管这个"应用总入口"就该在最前 —— 与桌面全局热键 Ctrl+Shift+U 投同一个动作。
+fn tray_menu_labels() -> [&'static str; 11] {
     match get_system_locale() {
         AppLocale::ZhCn => [
             "新建对话", "显示主窗口", "隐藏主窗口", "切换主题", "打开设置", "检查更新",
-            "窗口置顶(切换)", "退出", "AI 客户端一键切号", "本机执行器",
+            "窗口置顶(切换)", "退出", "AI 客户端一键切号", "本机执行器", "AI 总管",
         ],
         AppLocale::ZhTw => [
             "新建對話", "顯示主視窗", "隱藏主視窗", "切換主題", "開啟設定", "檢查更新",
-            "視窗置頂(切換)", "結束", "AI 客戶端一鍵切號", "本機執行器",
+            "視窗置頂(切換)", "結束", "AI 客戶端一鍵切號", "本機執行器", "AI 總管",
         ],
         AppLocale::Ko => [
             "새 대화", "메인 창 표시", "메인 창 숨기기", "테마 전환", "설정 열기", "업데이트 확인",
-            "항상 위에 표시(전환)", "종료", "AI 클라이언트 원클릭 계정 전환", "로컬 실행기",
+            "항상 위에 표시(전환)", "종료", "AI 클라이언트 원클릭 계정 전환", "로컬 실행기", "AI 총괄",
         ],
         AppLocale::Ja => [
             "新規会話", "メインウィンドウを表示", "メインウィンドウを隠す", "テーマ切替", "設定を開く", "更新確認",
-            "常に最前面(切替)", "終了", "AIクライアント ワンクリック切替", "ローカル実行機",
+            "常に最前面(切替)", "終了", "AIクライアント ワンクリック切替", "ローカル実行機", "AI 総管",
         ],
         AppLocale::En => [
             "New Chat", "Show Main Window", "Hide Main Window", "Toggle Theme", "Open Settings", "Check for Updates",
-            "Always on Top (toggle)", "Quit", "AI Client: One-Click Account Switch", "Device Executor",
+            "Always on Top (toggle)", "Quit", "AI Client: One-Click Account Switch", "Device Executor", "AI Master",
         ],
     }
 }
@@ -1034,6 +1036,15 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         // ToggleWindow 关掉左键弹菜单,改由下面的 Click 处理器切窗口显隐。
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
+            "tray.master" => {
+                // 2026-12-04:与全局热键 Ctrl+Shift+U 走同一个动作名,前端只有一个消费者
+                deliver_tray_action(app, "master");
+                if let Some(window) = app.get_webview_window("main") {
+                    log::info!("[window-show] site=tray_menu_master trigger=用户点托盘菜单「AI 总管」");
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
             "tray.new_chat" => {
                 // 动作统一走闸门投递(渲染端未就绪则入队,就绪后补投);窗口显隐与投递解耦
                 deliver_tray_action(app, "new_chat");
@@ -7093,6 +7104,23 @@ pub fn run() {
                             log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
                         }
                         log::info!("[window-show] site=shortcut_ctrl_shift_s trigger=用户按全局快捷键 Ctrl+Shift+S(快速截图)");
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
+                }
+            });
+            // Ctrl+Shift+U:唤起 AI 总管(2026-12-04 立)。
+            // 为什么不是 Ctrl+U:系统级热键在整个操作系统范围内生效,Ctrl+U 在编辑器里是
+            // "下划线"、在浏览器里是"查看源码",抢走这两个语义的代价远大于收益;
+            // Ctrl+Shift+U 在主流应用里基本无主,且与 web 端**应用内** Ctrl+U 形成互补:
+            // 窗口内轻量随手按,任何应用前台时用系统级这枚。
+            let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+U", |app, _shortcut, event| {
+                if event.state == ShortcutState::Pressed {
+                    if let Some(window) = app.get_webview_window("main") {
+                        if let Err(e) = window.emit("desktop-shortcut", "master") {
+                            log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
+                        }
+                        log::info!("[window-show] site=shortcut_ctrl_shift_u trigger=用户按全局快捷键 Ctrl+Shift+U(AI 总管)");
                         let _ = window.show();
                         let _ = window.set_focus();
                     }

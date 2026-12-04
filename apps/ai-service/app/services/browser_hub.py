@@ -1993,9 +1993,17 @@ class BrowserSession:
             height_i = int(height or 0)
         except (TypeError, ValueError):
             width_i, height_i = 1280, 720
+        # 缺尺寸(deviceWidth/Height 为 None 或 0)一律回落到 1280×720。
+        # 旧写法 max(1, 0) = 1 会让前端画面塌成一个点 —— 0 不是"合法的 0 像素宽",
+        # 而是"这一帧没带尺寸";两种语义不得合并。
+        # 钉住用例:tests/test_browser_hub.py::test_screencast_payload_uses_event_dimensions
+        if width_i <= 0:
+            width_i = 1280
+        if height_i <= 0:
+            height_i = 720
         return data, {
-            "deviceWidth": max(1, width_i),
-            "deviceHeight": max(1, height_i),
+            "deviceWidth": width_i,
+            "deviceHeight": height_i,
         }
 
     async def _pump_screencast_events(self) -> None:

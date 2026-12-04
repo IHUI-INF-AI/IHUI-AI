@@ -25,9 +25,37 @@ import {
   type ModelUsageCategory,
 } from '@ihui/shared'
 
+export interface ModelRouteOption {
+  id: string
+  channel: 'platform' | 'pool'
+  poolScope?: 'personal' | 'ops'
+  provider: string
+  bareModel?: string
+  accountCount?: number
+  pointsMultiplier?: number
+  points_multiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  health_status?: string
+  health_reason?: string
+  health_error?: string
+}
+
 export interface ModelOption {
   value: string
   label: string
+  /** 模型行聚合键(裸名+区);选择器跨端口聚合时写入 */
+  modelKey?: string
+  /** 通道归属档:我的号池 personal / 运营池 ops */
+  poolScope?: 'personal' | 'ops'
+  /** 上游真实厂商/协议名(与展示 vendor 区分) */
+  provider?: string
+  /** 上游裸模型名(无 <平台>/ 前缀),跨端口选号用 */
+  bareModel?: string
+  /** 本行真实接入路线(聚合行由 groupModelRoutes 写入) */
+  routes?: ModelRouteOption[]
+  routeCount?: number
+  accountCount?: number
   /** 通道归属(2026-12-02 统一目录):platform=平台 API,pool=个人/运营号池反代。
    *  选择器选中时随模型一起写进 store;旧种子/兜底行缺省按 platform。 */
   channel?: 'platform' | 'pool'

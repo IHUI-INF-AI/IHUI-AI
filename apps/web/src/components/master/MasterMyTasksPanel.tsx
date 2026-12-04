@@ -31,6 +31,10 @@ import {
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import { isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
+const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
 
 interface AgentRunView {
   id: string
@@ -108,14 +112,14 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  queued: 'bg-[#f2eee7] text-[#7c7468]',
-  running: 'bg-[#fbf1d9] text-[#8a6114]',
-  paused: 'bg-[#f2eee7] text-[#7c7468]',
-  blocked: 'bg-[#fbefed] text-[#a2483b]',
-  succeeded: 'bg-[#eef5ec] text-[#3f7144]',
-  failed: 'bg-[#fbefed] text-[#a2483b]',
-  canceled: 'bg-[#f2eee7] text-[#7c7468]',
-  timeout: 'bg-[#f2eee7] text-[#7c7468]',
+  queued: 'bg-master-soft text-master-ink-muted',
+  running: 'bg-master-gold-soft text-master-gold',
+  paused: 'bg-master-soft text-master-ink-muted',
+  blocked: 'bg-master-red-soft text-master-red',
+  succeeded: 'bg-master-green-soft text-master-green',
+  failed: 'bg-master-red-soft text-master-red',
+  canceled: 'bg-master-soft text-master-ink-muted',
+  timeout: 'bg-master-soft text-master-ink-muted',
 }
 
 /** 对外只露中文角色名；账本里的英文 agent 名不直接展示给最终用户。 */
@@ -344,18 +348,18 @@ function runTime(run: AgentRunView): string {
 
 function statusIcon(status: string) {
   if (status === 'succeeded') {
-    return <CheckCircle2 className="h-4 w-4 text-[#5f9b6a]" />
+    return <CheckCircle2 className="h-4 w-4 text-master-green" />
   }
   if (status === 'failed') {
-    return <XCircle className="h-4 w-4 text-[#a2483b]" />
+    return <XCircle className="h-4 w-4 text-master-red" />
   }
   if (status === 'canceled') {
-    return <Ban className="h-4 w-4 text-[#a29a8e]" />
+    return <Ban className="h-4 w-4 text-master-ink-faint" />
   }
   if (status === 'timeout') {
-    return <Clock3 className="h-4 w-4 text-[#a29a8e]" />
+    return <Clock3 className="h-4 w-4 text-master-ink-faint" />
   }
-  return <CheckCircle2 className="h-4 w-4 text-[#a29a8e]" />
+  return <CheckCircle2 className="h-4 w-4 text-master-ink-faint" />
 }
 
 const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
@@ -614,50 +618,50 @@ export function MasterMyTasksPanel({
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="shrink-0 border-b border-[#f0ebe3] px-5 py-2.5">
+      <header className="shrink-0 border-b border-master-soft-3 px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[18px] font-semibold leading-7 text-[#23211c]">我的任务</h2>
+            <h2 className="text-[18px] font-semibold leading-7 text-master-ink">我的任务</h2>
             {hasRuns && (
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#8d8579]">
-                <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
-                  进行中 <strong className="font-medium text-[#5d564b]">{runningCount}</strong>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-master-ink-subtle">
+                <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
+                  进行中 <strong className="font-medium text-master-ink-muted">{runningCount}</strong>
                 </span>
-                <span className="rounded-md bg-[#fbefed] px-2 py-0.5">
-                  等你确认 <strong className="font-medium text-[#a2483b]">{blockedCount}</strong>
+                <span className="rounded-md bg-master-red-soft px-2 py-0.5">
+                  等你确认 <strong className="font-medium text-master-red">{blockedCount}</strong>
                 </span>
-                <span className="rounded-md bg-[#eef5ec] px-2 py-0.5">
-                  已成功 <strong className="font-medium text-[#3f7144]">{succeededCount}</strong>
+                <span className="rounded-md bg-master-green-soft px-2 py-0.5">
+                  已成功 <strong className="font-medium text-master-green">{succeededCount}</strong>
                 </span>
-                <span className="rounded-md bg-[#fbefed] px-2 py-0.5">
-                  失败 <strong className="font-medium text-[#a2483b]">{failedCount}</strong>
+                <span className="rounded-md bg-master-red-soft px-2 py-0.5">
+                  失败 <strong className="font-medium text-master-red">{failedCount}</strong>
                 </span>
                 {(endedOtherCount > 0 || endedOther.length > 0) && (
-                  <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
+                  <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
                     已取消/超时{' '}
-                    <strong className="font-medium text-[#5d564b]">{endedOtherCount}</strong>
+                    <strong className="font-medium text-master-ink-muted">{endedOtherCount}</strong>
                   </span>
                 )}
-                <span className="text-[#aaa298]">共 {runs.length} 条</span>
+                <span className="text-master-ink-faint">共 {runs.length} 条</span>
               </div>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative">
-              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#a29a8e]" />
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-master-ink-faint" />
               <input
                 value={taskQuery}
                 onChange={(event) => setTaskQuery(event.target.value)}
                 placeholder="搜索任务"
                 aria-label="搜索任务"
-                className="h-8 w-[170px] rounded-md border border-[#ded8ce] bg-white pl-7 pr-2 text-[11px] text-[#4f493f] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
+                className="h-8 w-[170px] rounded-md border border-master-line bg-master-surface pl-7 pr-2 text-[11px] text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
             </label>
             <button
               type="button"
               onClick={() => void load(false)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-[11px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新
@@ -668,7 +672,7 @@ export function MasterMyTasksPanel({
 
       {error && (
         <div className="shrink-0 px-5 pt-3">
-          <div className="rounded-md border border-[#f0d9d4] bg-[#fbf4f2] px-4 py-2 text-[12px] text-[#a2483b]">
+          <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2 text-[12px] text-master-red">
             {error}
             <button
               type="button"
@@ -683,12 +687,12 @@ export function MasterMyTasksPanel({
 
       {notice && (
         <div className="shrink-0 px-5 pt-3">
-          <div className="flex items-center justify-between gap-3 rounded-md border border-[#d9e7d4] bg-[#f3f8f1] px-4 py-2 text-[12px] text-[#4d7447]">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2 text-[12px] text-master-green">
             <span>{notice}</span>
             <button
               type="button"
               onClick={() => setNotice('')}
-              className="text-[11px] text-[#7f9679] underline underline-offset-2"
+              className="text-[11px] text-master-green underline underline-offset-2"
             >
               知道了
             </button>
@@ -698,7 +702,7 @@ export function MasterMyTasksPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         {loading && !hasRuns ? (
-          <p className="py-16 text-center text-[12px] text-[#a29a8e]">正在读取你的任务…</p>
+          <p className="py-16 text-center text-[12px] text-master-ink-faint">正在读取你的任务…</p>
         ) : !hasRuns && !error ? (
           <EmptyState
             title="还没有任务"
@@ -772,16 +776,16 @@ export function MasterMyTasksPanel({
 
             <details
               ref={controlRef}
-              className="group mt-5 rounded-xl border border-[#eee9e1] bg-[#fbfaf7]"
+              className="group mt-5 rounded-xl border border-master-soft-4 bg-master-canvas"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[11px] text-[#6d665b] [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[11px] text-master-ink-muted [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2">
-                  <Activity className="h-3.5 w-3.5 text-[#8a6a2f]" />
+                  <Activity className="h-3.5 w-3.5 text-master-gold" />
                   卡住的任务？按编号精确控制
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#a29a8e] transition group-open:rotate-180" />
+                <ChevronDown className="h-3.5 w-3.5 text-master-ink-faint transition group-open:rotate-180" />
               </summary>
-              <div className="border-t border-[#f0ebe3] px-4 pb-4 pt-3">
+              <div className="border-t border-master-soft-3 px-4 pb-4 pt-3">
                 <MasterRunControlPanel
                   key={controlRunId || 'manual-control'}
                   compact
@@ -793,7 +797,7 @@ export function MasterMyTasksPanel({
           </>
         )}
         {updatedAt && hasRuns && (
-          <p className="mt-5 text-center text-[11px] text-[#b3aa9d]">
+          <p className="mt-5 text-center text-[11px] text-master-ink-faint">
             每 5 秒自动刷新 · 最近 {updatedAt.toLocaleTimeString('zh-CN')}
           </p>
         )}
@@ -852,8 +856,10 @@ function ClearTaskGroupDialog({
     const focusables = () =>
       Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
     const focusTimer = window.setTimeout(() => focusables()[0]?.focus(), 0)
+    pushOverlay(TASK_DIALOG_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(TASK_DIALOG_OVERLAY_ID)) return
         if (busyRef.current) return
         event.preventDefault()
         dismissRef.current()
@@ -881,6 +887,7 @@ function ClearTaskGroupDialog({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
+      popOverlay(TASK_DIALOG_OVERLAY_ID)
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
@@ -889,45 +896,45 @@ function ClearTaskGroupDialog({
   }, [])
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-[#211b14]/45 px-4 py-8">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-master-ink/45 px-4 py-8">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="clear-task-group-title"
-        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-[#e6dccb] bg-[#fffdf8] p-5 shadow-elevation-xl"
+        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-master-line-2 bg-master-surface p-5 shadow-elevation-xl"
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef5ec]">
-            <CheckCircle2 className="h-5 w-5 text-[#4d7447]" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-master-green-soft">
+            <CheckCircle2 className="h-5 w-5 text-master-green" />
           </span>
           <div className="min-w-0">
-            <h2 id="clear-task-group-title" className="text-[18px] font-semibold text-[#2c2823]">
+            <h2 id="clear-task-group-title" className="text-[18px] font-semibold text-master-ink">
               这组任务已经全部收尾
             </h2>
-            <p className="mt-1 text-[12px] leading-5 text-[#8d8271]">
+            <p className="mt-1 text-[12px] leading-5 text-master-ink-subtle">
               「{taskName(parent.goal)}」下的 {children.length} 个任务、{totalSubAgents}{' '}
               个子智能体都已结束。
             </p>
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-[#e9dfce] bg-white px-4 py-3 text-[12px] leading-6 text-[#5d564b]">
+        <div className="mt-4 rounded-xl border border-master-line-2 bg-master-surface px-4 py-3 text-[12px] leading-6 text-master-ink-muted">
           <p>
-            成功 <strong className="font-medium text-[#3f7144]">{succeeded}</strong> 个
+            成功 <strong className="font-medium text-master-green">{succeeded}</strong> 个
             {failed > 0 ? (
               <>
-                ，失败 <strong className="font-medium text-[#a2483b]">{failed}</strong> 个
+                ，失败 <strong className="font-medium text-master-red">{failed}</strong> 个
               </>
             ) : null}
             {endedOther > 0 ? (
               <>
-                ，取消/超时 <strong className="font-medium text-[#5d564b]">{endedOther}</strong> 个
+                ，取消/超时 <strong className="font-medium text-master-ink-muted">{endedOther}</strong> 个
               </>
             ) : null}
             。继续留在列表里只会越积越多，后面再找任务就容易乱。
           </p>
-          <p className="mt-1 text-[#8d8271]">
+          <p className="mt-1 text-master-ink-subtle">
             清除后，这组任务会从「我的任务」收起，不再反复出现
             {canClearMemory ? '，这次对话的上下文记忆也会一起清空' : ''}
             ；已经生成的文件和审计记录不会被删除。
@@ -939,7 +946,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-lg border border-[#ded8ce] bg-white px-4 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-master-line bg-master-surface px-4 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             先保留
           </button>
@@ -947,7 +954,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#4f6f4a] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#3f5c3b] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-[12px] font-medium text-white transition hover:bg-master-green disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {busy ? '正在清除…' : '清除这组记录'}
@@ -976,23 +983,23 @@ function HierarchySection({
   )
 
   return (
-    <section className="mt-3 overflow-hidden rounded-xl border border-[#e5d8c1] bg-[#fffdf8]">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#efe5d5] bg-[#f8f1e4] px-3 py-1.5">
-        <span className="flex h-5 w-5 items-center justify-center rounded bg-[#eadfca]">
-          <GitBranch className="h-3 w-3 text-[#7d6233]" />
+    <section className="mt-3 overflow-hidden rounded-xl border border-master-line-2 bg-master-surface">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-master-gold-soft bg-master-gold-soft px-3 py-1.5">
+        <span className="flex h-5 w-5 items-center justify-center rounded bg-master-gold-soft">
+          <GitBranch className="h-3 w-3 text-master-gold" />
         </span>
-        <h3 className="text-[12px] font-semibold text-[#332c21]">总管派发 · 任务分解</h3>
-        <span className="rounded bg-[#e8f1e6] px-1.5 py-0.5 text-[9px] text-[#4d7447]">
+        <h3 className="text-[12px] font-semibold text-master-ink">总管派发 · 任务分解</h3>
+        <span className="rounded bg-master-green-soft px-1.5 py-0.5 text-[9px] text-master-green">
           真实落库
         </span>
-        <span className="text-[9px] text-[#8d8271]">
+        <span className="text-[9px] text-master-ink-subtle">
           总管拆成 {requestedTasks} 个任务 · 共 {totalSubAgents} 个子智能体
         </span>
         {clearable && onClear && (
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto rounded border border-[#d8cdb9] bg-white px-2 py-0.5 text-[9px] text-[#8a6b3f] transition hover:bg-[#fdf8ec]"
+            className="ml-auto rounded border border-master-line-3 bg-master-surface px-2 py-0.5 text-[9px] text-master-gold transition hover:bg-master-gold-soft"
           >
             清除记录
           </button>
@@ -1000,31 +1007,31 @@ function HierarchySection({
       </div>
 
       <div className="p-3">
-        <div className="rounded-lg border border-[#e9dfce] bg-white px-2.5 py-2">
+        <div className="rounded-lg border border-master-line-2 bg-master-surface px-2.5 py-2">
           <div className="flex items-start gap-2">
             <SubAgentAvatar seed={parent.id} name="总管" className="mt-0.5 h-7 w-7" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-[#332c21] px-1.5 py-0.5 text-[9px] font-medium text-white">
+                <span className="rounded bg-master-ink px-1.5 py-0.5 text-[9px] font-medium text-white">
                   总管任务
                 </span>
-                <h4 className="text-[12px] font-semibold text-[#2c2823]">总管</h4>
+                <h4 className="text-[12px] font-semibold text-master-ink">总管</h4>
                 <span
                   className={`rounded px-1.5 py-0.5 text-[9px] ${
-                    STATUS_STYLES[parent.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
+                    STATUS_STYLES[parent.status] ?? 'bg-master-soft text-master-ink-muted'
                   }`}
                 >
                   {statusLabel(parent.status)}
                 </span>
-                <span className="rounded bg-[#f1ede6] px-1.5 py-0.5 text-[9px] text-[#8d8271]">
+                <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-[9px] text-master-ink-subtle">
                   两级编排
                 </span>
-                <span className="ml-auto text-[9px] text-[#aaa298]">{runTime(parent)} 派出</span>
+                <span className="ml-auto text-[9px] text-master-ink-faint">{runTime(parent)} 派出</span>
               </div>
-              <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#756d61]">
+              <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-master-ink-muted">
                 {humanGoal(parent.goal)}
               </p>
-              <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-[#9c9386]">
+              <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-master-ink-faint">
                 <span>{requestedTasks} 个任务</span>
                 <span>·</span>
                 <span>每个任务 {requestedSubTasks} 个子智能体并行</span>
@@ -1035,9 +1042,9 @@ function HierarchySection({
           </div>
         </div>
 
-        <div className="relative ml-2.5 mt-2 space-y-1.5 border-l-2 border-[#e8dcc9] pl-2.5">
+        <div className="relative ml-2.5 mt-2 space-y-1.5 border-l-2 border-master-line-2 pl-2.5">
           {children.length === 0 ? (
-            <p className="rounded-md border border-dashed border-[#e7e1d7] bg-[#fbfaf7] px-3 py-3 text-center text-[10px] text-[#a29a8e]">
+            <p className="rounded-md border border-dashed border-master-line-3 bg-master-canvas px-3 py-3 text-center text-[10px] text-master-ink-faint">
               总管任务已建立，等待拆出任务…
             </p>
           ) : (
@@ -1072,46 +1079,46 @@ function ChildTaskCard({
   const showFullGoal = run.goal.trim() !== title
 
   return (
-    <article className="relative rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-2 py-1.5">
-      <span className="absolute -left-[15px] top-3.5 h-1.5 w-1.5 rounded-full border-2 border-[#fffdf8] bg-[#b99a63]" />
+    <article className="relative rounded-lg border border-master-soft-4 bg-master-canvas px-2 py-1.5">
+      <span className="absolute -left-[15px] top-3.5 h-1.5 w-1.5 rounded-full border-2 border-master-surface bg-master-gold" />
       <div className="flex items-start gap-1.5">
         <SubAgentAvatar seed={`${run.id}-${lead}`} name={lead} className="mt-0.5 h-6 w-6" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded bg-[#fbf1d9] px-1.5 py-0.5 text-[8px] font-medium text-[#8a6114]">
+            <span className="rounded bg-master-gold-soft px-1.5 py-0.5 text-[8px] font-medium text-master-gold">
               {taskIndexLabel(index)}
             </span>
-            <h4 className="min-w-0 truncate text-[11px] font-semibold text-[#2c2823]">{title}</h4>
+            <h4 className="min-w-0 truncate text-[11px] font-semibold text-master-ink">{title}</h4>
             <span
               className={`rounded px-1.5 py-0.5 text-[8px] ${
-                STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
+                STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
             >
               {statusLabel(run.status)}
             </span>
-            <span className="ml-auto text-[8px] text-[#aaa298]">{runTime(run)} 派出</span>
+            <span className="ml-auto text-[8px] text-master-ink-faint">{runTime(run)} 派出</span>
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[9px] text-[#9c9386]">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[9px] text-master-ink-faint">
             <span>执行：{agentLabel(lead)}</span>
             <span>·</span>
             <span>{expected} 个子智能体并行</span>
-            {steps.length > 0 && <span className="text-[#4d7447]">· 已回报 {steps.length} 步</span>}
+            {steps.length > 0 && <span className="text-master-green">· 已回报 {steps.length} 步</span>}
           </div>
           {showFullGoal && (
-            <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-[#756d61]">
+            <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-master-ink-muted">
               {humanGoal(run.goal)}
             </p>
           )}
 
-          <div className="mt-1 rounded border border-[#efe9de] bg-white px-1.5 py-1">
+          <div className="mt-1 rounded border border-master-soft-4 bg-master-surface px-1.5 py-1">
             <div className="flex flex-wrap gap-1">
               {steps.length === 0 ? (
-                <span className="text-[9px] text-[#a29a8e]">{stepsError ?? '暂无执行明细'}</span>
+                <span className="text-[9px] text-master-ink-faint">{stepsError ?? '暂无执行明细'}</span>
               ) : (
                 steps.map((step, stepIndex) => (
                   <span
                     key={`${run.id}-${stepIndex}-${step.agent ?? ''}`}
-                    className="inline-flex items-center gap-1 rounded border border-[#e7e1d7] bg-[#fbfaf7] px-1 py-0.5 text-[9px] text-[#5f584c]"
+                    className="inline-flex items-center gap-1 rounded border border-master-line-3 bg-master-canvas px-1 py-0.5 text-[9px] text-master-ink-muted"
                   >
                     <SubAgentAvatar
                       seed={`${run.id}-${stepIndex}-${step.agent ?? ''}`}
@@ -1119,9 +1126,9 @@ function ChildTaskCard({
                       className="h-4 w-4"
                     />
                     <span className="font-medium">{agentLabel(step.agent)}</span>
-                    <span className="text-[#b0a696]">子任务 {stepIndex + 1}</span>
+                    <span className="text-master-ink-faint">子任务 {stepIndex + 1}</span>
                     <span
-                      className={step.status === 'succeeded' ? 'text-[#4d7447]' : 'text-[#8a6114]'}
+                      className={step.status === 'succeeded' ? 'text-master-green' : 'text-master-gold'}
                     >
                       {step.status === 'succeeded'
                         ? '已完成'
@@ -1130,7 +1137,7 @@ function ChildTaskCard({
                           : '执行中'}
                     </span>
                     {step.durationMs ? (
-                      <span className="text-[#b0a696]">{durationText(step.durationMs)}</span>
+                      <span className="text-master-ink-faint">{durationText(step.durationMs)}</span>
                     ) : null}
                   </span>
                 ))
@@ -1160,14 +1167,14 @@ function RunGroup({
   return (
     <section className="pt-5 first:pt-4">
       <div className="mb-2 flex flex-wrap items-baseline gap-1.5">
-        <h3 className="text-[13px] font-semibold text-[#2c2823]">{title}</h3>
-        <span className="rounded bg-[#f1ede6] px-1.5 py-0.5 text-[9px] text-[#8d8579]">
+        <h3 className="text-[13px] font-semibold text-master-ink">{title}</h3>
+        <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-[9px] text-master-ink-subtle">
           {runs.length}
         </span>
-        <span className="text-[9px] text-[#aea69a]">{hint}</span>
+        <span className="text-[9px] text-master-ink-faint">{hint}</span>
       </div>
       {runs.length === 0 ? (
-        <p className="rounded-md border border-dashed border-[#e7e1d7] bg-[#fbfaf7] px-3 py-4 text-center text-[10px] text-[#a29a8e]">
+        <p className="rounded-md border border-dashed border-master-line-3 bg-master-canvas px-3 py-4 text-center text-[10px] text-master-ink-faint">
           {emptyText}
         </p>
       ) : (
@@ -1224,11 +1231,17 @@ function RunDetailDialog({
   }, [run.id])
 
   useEffect(() => {
+    pushOverlay(RUN_DETAIL_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      if (!isTopOverlay(RUN_DETAIL_OVERLAY_ID)) return
+      onClose()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(RUN_DETAIL_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [onClose])
 
   return (
@@ -1238,19 +1251,19 @@ function RunDetailDialog({
       aria-modal="true"
       aria-labelledby="run-detail-title"
     >
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e5ded2] bg-[#fffdf9] p-5 shadow-elevation-xl">
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-master-soft-4 bg-master-surface p-5 shadow-elevation-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-[#a29a8e]">任务详情</p>
+            <p className="text-[11px] text-master-ink-faint">任务详情</p>
             <h2
               id="run-detail-title"
-              className="mt-1 break-words text-[18px] font-semibold leading-7 text-[#2c2823]"
+              className="mt-1 break-words text-[18px] font-semibold leading-7 text-master-ink"
             >
               {taskName(run.goal)}
             </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#8d8579]">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-master-ink-subtle">
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'}`}
+                className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'}`}
               >
                 {statusLabel(run.status)}
               </span>
@@ -1261,60 +1274,60 @@ function RunDetailDialog({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+            className="shrink-0 rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-[11px] text-master-ink-muted hover:bg-master-soft-2"
           >
             关闭
           </button>
         </div>
 
-        <div className="mt-4 rounded-md border border-[#eee9e1] bg-[#faf8f4] px-3 py-2.5">
-          <p className="text-[11px] text-[#a29a8e]">完整目标</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-5 text-[#4f493f]">
+        <div className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2.5">
+          <p className="text-[11px] text-master-ink-faint">完整目标</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-5 text-master-ink-muted">
             {humanGoal(run.goal)}
           </p>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-[#eee9e1] px-3 py-2.5 text-[11px]">
-          <span className="text-[#a29a8e]">创建时间</span>
-          <span className="text-right text-[#6d665b]">{fullTime(run.createdAt)}</span>
-          <span className="text-[#a29a8e]">结束时间</span>
-          <span className="text-right text-[#6d665b]">{fullTime(run.endedAt)}</span>
-          <span className="text-[#a29a8e]">产物</span>
-          <span className="text-right text-[#6d665b]">{run.artifactCount} 个</span>
-          <span className="text-[#a29a8e]">任务编号</span>
-          <span className="truncate text-right font-mono text-[10px] text-[#8d8579]" title={run.id}>
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-master-soft-4 px-3 py-2.5 text-[11px]">
+          <span className="text-master-ink-faint">创建时间</span>
+          <span className="text-right text-master-ink-muted">{fullTime(run.createdAt)}</span>
+          <span className="text-master-ink-faint">结束时间</span>
+          <span className="text-right text-master-ink-muted">{fullTime(run.endedAt)}</span>
+          <span className="text-master-ink-faint">产物</span>
+          <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
+          <span className="text-master-ink-faint">任务编号</span>
+          <span className="truncate text-right font-mono text-[10px] text-master-ink-subtle" title={run.id}>
             {run.id}
           </span>
         </div>
 
         {run.errorMessage && (
-          <div className="mt-3 rounded-md border border-[#f0d8d3] bg-[#fbf4f2] px-3 py-2 text-[12px] leading-5 text-[#a2483b]">
+          <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-[12px] leading-5 text-master-red">
             {stripInternalIds(run.errorMessage)}
           </div>
         )}
 
         <div className="mt-4">
-          <p className="text-[12px] font-medium text-[#4f493f]">执行明细</p>
+          <p className="text-[12px] font-medium text-master-ink-muted">执行明细</p>
           {loading ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#a29a8e]">
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-master-ink-faint">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               正在读取…
             </p>
           ) : error ? (
-            <p className="mt-2 text-[11px] text-[#a2483b]">{error}</p>
+            <p className="mt-2 text-[11px] text-master-red">{error}</p>
           ) : steps.length === 0 ? (
-            <p className="mt-2 text-[11px] text-[#a29a8e]">这条任务没有留下分步明细。</p>
+            <p className="mt-2 text-[11px] text-master-ink-faint">这条任务没有留下分步明细。</p>
           ) : (
             <ul className="mt-2 space-y-1">
               {steps.map((step, index) => (
                 <li
                   key={`${step.agent ?? 'step'}-${index}`}
-                  className="flex items-center gap-2 rounded border border-[#eee9e1] bg-white px-2 py-1 text-[11px]"
+                  className="flex items-center gap-2 rounded border border-master-soft-4 bg-master-surface px-2 py-1 text-[11px]"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[#5f574b]">
+                  <span className="min-w-0 flex-1 truncate text-master-ink-muted">
                     {step.agent ? agentLabel(step.agent) : `步骤 ${index + 1}`}
                   </span>
-                  <span className="text-[#8d8579]">
+                  <span className="text-master-ink-subtle">
                     {step.status === 'succeeded'
                       ? '已完成'
                       : step.status === 'failed'
@@ -1322,7 +1335,7 @@ function RunDetailDialog({
                         : '执行中'}
                   </span>
                   {step.durationMs ? (
-                    <span className="text-[#b0a696]">{durationText(step.durationMs)}</span>
+                    <span className="text-master-ink-faint">{durationText(step.durationMs)}</span>
                   ) : null}
                 </li>
               ))}
@@ -1334,7 +1347,7 @@ function RunDetailDialog({
           <button
             type="button"
             onClick={onClose}
-            className="h-7 rounded-md border border-[#ded8ce] bg-white px-3 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+            className="h-7 rounded-md border border-master-line bg-master-surface px-3 text-[11px] text-master-ink-muted hover:bg-master-soft-2"
           >
             先不处理
           </button>
@@ -1344,7 +1357,7 @@ function RunDetailDialog({
               onControl(run.id)
               onClose()
             }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#8a6a2f] px-3 text-[11px] font-medium text-white hover:bg-[#755927]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-[11px] font-medium text-white hover:bg-master-gold"
           >
             <Settings2 className="h-3.5 w-3.5" />
             控制这条任务
@@ -1368,59 +1381,59 @@ function AgentRunRow({
   const title = taskName(run.goal)
   const showFullGoal = run.goal.trim() !== title
   return (
-    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-2.5 py-2 transition hover:border-[#ddd5c8] hover:bg-white">
+    <li className="rounded-lg border border-master-soft-4 bg-master-canvas px-2.5 py-2 transition hover:border-master-line-2 hover:bg-master-surface">
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#f1ede6]">
+        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-master-soft-3">
           {isActive ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8a6a2f]" aria-label="进行中" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-master-gold" aria-label="进行中" />
           ) : (
             statusIcon(run.status)
           )}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h4 className="min-w-0 truncate text-[12px] font-semibold text-[#2c2823]">{title}</h4>
+            <h4 className="min-w-0 truncate text-[12px] font-semibold text-master-ink">{title}</h4>
             <span
               className={`rounded px-1.5 py-0.5 text-[9px] ${
-                STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
+                STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
             >
               {statusLabel(run.status)}
             </span>
           </div>
           {showFullGoal && (
-            <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-[#756d61]">
+            <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-master-ink-muted">
               {humanGoal(run.goal)}
             </p>
           )}
-          <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-[#aaa298]">
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-master-ink-faint">
             <span>{agentLabel(run.definitionName)}</span>
             <span>·</span>
             <span>{timeText(run.createdAt)} 派出</span>
             {run.parentRunId ? (
-              <span className="rounded bg-[#fbf1d9] px-1 py-0.5 text-[#8a6114]">子任务</span>
+              <span className="rounded bg-master-gold-soft px-1 py-0.5 text-master-gold">子任务</span>
             ) : (
               run.mode && <span>· {modeLabel(run.mode)}</span>
             )}
             {run.artifactCount > 0 && <span>· {run.artifactCount} 个产物</span>}
             {run.errorMessage && (
-              <span className="text-[#a2483b]">· {stripInternalIds(run.errorMessage)}</span>
+              <span className="text-master-red">· {stripInternalIds(run.errorMessage)}</span>
             )}
-            <span className="truncate text-[#b3aa9d]" title={run.id}>
+            <span className="truncate text-master-ink-faint" title={run.id}>
               · 编号 {run.id.slice(0, 8)}
             </span>
             <span className="ml-auto inline-flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                className="inline-flex items-center rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-[9px] text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 详情
               </button>
               <button
                 type="button"
                 onClick={() => onControl(run.id)}
-                className="inline-flex items-center gap-0.5 rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                className="inline-flex items-center gap-0.5 rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-[9px] text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 <Settings2 className="h-3 w-3" />
                 控制
@@ -1435,11 +1448,11 @@ function AgentRunRow({
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#f4f0e8]">
-        <Activity className="h-5 w-5 text-[#b09a72]" />
+      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
+        <Activity className="h-5 w-5 text-master-gold" />
       </span>
-      <h3 className="mt-4 text-[15px] font-semibold text-[#2c2823]">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-[12px] leading-5 text-[#8d8579]">{body}</p>
+      <h3 className="mt-4 text-[15px] font-semibold text-master-ink">{title}</h3>
+      <p className="mt-1.5 max-w-[420px] text-[12px] leading-5 text-master-ink-subtle">{body}</p>
     </div>
   )
 }

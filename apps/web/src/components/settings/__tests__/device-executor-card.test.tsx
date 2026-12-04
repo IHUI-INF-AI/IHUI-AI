@@ -33,6 +33,7 @@ vi.mock('@/lib/device-executor', () => exec)
 
 const api = vi.hoisted(() => ({
   issueSelfDeviceToken: vi.fn(),
+  setBaseUrl: vi.fn(),
   setTokenProvider: vi.fn(),
   getBaseUrl: vi.fn(() => 'http://api.test'),
 }))

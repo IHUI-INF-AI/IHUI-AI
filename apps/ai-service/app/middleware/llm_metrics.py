@@ -336,6 +336,11 @@ _QUOTA_MARKERS: tuple[str, ...] = (
     "insufficientbalance",   # 通用"余额不足"错误码(下划线形态一并覆盖)
     "insufficient_quota",    # OpenAI: 账单额度耗尽
     "quota exceeded",        # Google: 月度配额耗尽
+    # 2026-12-04 立:agnes 免费额度用完的真实文案(litellm.RateLimitError 原文
+    # "You've reached the API rate limit for free users. Upgrade to an Agent Plan…")。
+    # 只收这两段指向"免费额度用完要付费"的原句,不收泛化 rate limit(那是换 key 即可的真限流)。
+    "reached the api rate limit",
+    "upgrade to an agent plan",
     "insufficient balance",  # 通用文案
     "余额不足",
     "欠费",

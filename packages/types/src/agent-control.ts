@@ -537,6 +537,17 @@ export type AgentActionErrorCode =
    */
   | 'USER_TAKEOVER'
   | 'AWAITING_USER'
+  /**
+   * 2026-12-04 桌面内置浏览器脚本回执码。
+   *
+   * 原先把端侧 `code` 一律折成 EXECUTION_FAILED,模型分不清「元素还没渲染出来(该等
+   * 或换选择器)」与「通路坏了(该换方案)」—— SPA 上点击必现,一次折码就把整条
+   * 通路的可诊断性丢了。四条与 Rust `click_script`/`type_script` 的 `code` 逐字一致。
+   */
+  | 'ELEMENT_NOT_FOUND'
+  | 'ELEMENT_DISABLED'
+  | 'NOT_AN_INPUT'
+  | 'SCRIPT_ERROR'
 
 // ================== 投递定址信封(2026-09-26 立)==================
 

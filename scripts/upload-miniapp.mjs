@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -22,6 +22,7 @@
  * 退出码: 0 成功 / 1 参数或产物问题 / 2 缺密钥或依赖(未执行上传)
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -29,6 +30,33 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = join(ROOT, 'apps', 'miniapp-taro')
 const PROJECT_CONFIG = join(APP_DIR, 'project.config.json')
 const DIST_DIR = join(APP_DIR, 'dist')
+
+// summer-compiler 默认 10 分钟自毁；本项目 10MB/2500+ 文件在高负载构建机上
+// 会超过该阈值，显式放宽到 30 分钟，避免编译完成前子进程被自杀。
+globalThis.TEST_COMPILER_PROCESS_TIMEOUT = 30 * 60 * 1000
+
+// miniprogram-ci 在 Node 下默认 fork summer-compiler 子进程；10MB/2500+ 文件
+// 时子进程初始化在部分机器上会超过 ready 阈值。用官方 debug 开关让它在本进程
+// 内跑同一个 compiler handler，绕开 fork/IPC 的启动不确定性。
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem(key) {
+      return key === 'compilerInMainProcess' ? '1' : null
+    },
+    async getItemAsync(key) {
+      return key === 'compilerInMainProcess' ? '1' : null
+    },
+  },
+})
+
+// summer-compiler 是独立 fork 的子进程，主进程里的 Module._load 垫片不会继承；
+// 通过 NODE_OPTIONS 预加载同一垫片，保证 request 的 uuid/v4 调用在子进程也可解析。
+const LEGACY_UUID_SHIM = join(ROOT, 'scripts', 'legacy-uuid-v4.cjs')
+if (existsSync(LEGACY_UUID_SHIM)) {
+  const flag = `--require=${LEGACY_UUID_SHIM}`
+  process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, flag].filter(Boolean).join(' ')
+}
 
 function parseArgs(argv) {
   const out = {}
@@ -54,10 +82,23 @@ function fail(msg, code = 1) {
 
 const args = parseArgs(process.argv.slice(2))
 
-if (!existsSync(PROJECT_CONFIG)) fail(`找不到 ${PROJECT_CONFIG}`)
-const projectConfig = JSON.parse(readFileSync(PROJECT_CONFIG, 'utf8'))
+// 默认直接在 apps/miniapp-taro 上传；`--project` 可指向只含
+// project.config.json + dist 的发布暂存目录，避免 miniprogram-ci 扫描
+// 整个工作区 node_modules（实测会长时间占满单核且无进度）。
+const projectDir = args.project ? resolve(args.project) : APP_DIR
+const projectConfigPath = join(projectDir, 'project.config.json')
+
+if (!existsSync(projectConfigPath)) fail(`找不到 ${projectConfigPath}`)
+const projectConfig = JSON.parse(readFileSync(projectConfigPath, 'utf8'))
 const appid = args.appid || projectConfig.appid
 if (!appid) fail('project.config.json 缺 appid')
+
+// miniprogram-ci 的打包器在个别 chunk 上会拿到空 code（10854.js），
+// 上传前把真实产物目录交给 packer 兜底，避免整个上传被单文件中断。
+process.env.IHUI_MINI_DIST = resolve(
+  projectDir,
+  String(projectConfig.miniprogramRoot || './').replace(/^\.\//, ''),
+)
 
 if (!existsSync(DIST_DIR) || !statSync(DIST_DIR).isDirectory()) {
   fail('缺少构建产物 apps/miniapp-taro/dist/,请先执行 pnpm --filter @ihui/miniapp-taro build:weapp')
@@ -80,12 +121,26 @@ if (!existsSync(keyPath)) {
 
 let ci
 try {
-  ci = (await import('miniprogram-ci')).default
-} catch {
+  // miniprogram-ci 是 CJS 包，内部依赖 request@2.88 的 uuid/v4 子路径没有
+  // 声明在 exports；Node 的 ESM import 会先做 exports 校验并直接抛
+  // ERR_PACKAGE_PATH_NOT_EXPORTED，看起来像"依赖没装"。用 createRequire
+  // 走 CJS 解析面，并把 request 仍按 uuid@3 语义调用的 `uuid/v4` 映射到
+  // 当前 uuid 的 v4 导出；否则改锁文件会牵动整棵依赖树。
+  const Module = createRequire(import.meta.url)('node:module')
+  const originalLoad = Module._load
+  Module._load = function loadWithLegacyUuid(request, parent, isMain) {
+    if (request === 'uuid/v4') {
+      return createRequire(import.meta.url)('uuid').v4
+    }
+    return originalLoad.call(this, request, parent, isMain)
+  }
+  ci = createRequire(import.meta.url)('miniprogram-ci')
+} catch (err) {
   fail(
     [
-      '缺少依赖 miniprogram-ci(未安装)。安装后重试:',
+      '无法加载 miniprogram-ci(依赖缺失或安装损坏)。安装后重试:',
       '  pnpm --filter @ihui/miniapp-taro add -D miniprogram-ci',
+      `实际错误: ${err instanceof Error ? err.message : String(err)}`,
     ].join('\n'),
     2,
   )
@@ -116,6 +171,7 @@ const desc = args.desc || `IHUI-AI 小程序 ${version}`
 const robot = Number(args.robot || 1)
 
 console.log(`→ appid    : ${appid}`)
+console.log(`→ 工程目录 : ${projectDir}`)
 console.log(`→ 产物目录 : ${DIST_DIR}`)
 console.log(`→ 版本     : ${version}`)
 console.log(`→ 描述     : ${desc}`)
@@ -124,7 +180,7 @@ console.log(`→ robot    : ${robot}`)
 const project = new ci.Project({
   appid,
   type: 'miniProgram',
-  projectPath: APP_DIR,
+  projectPath: projectDir,
   privateKeyPath: keyPath,
   ignores: ['node_modules/**/*', 'src/**/*', 'scripts/**/*'],
 })

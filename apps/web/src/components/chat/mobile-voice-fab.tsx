@@ -1,21 +1,34 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
+/**
+ * MobileVoiceFab —— 移动端实时语音对话的常驻入口(2026-12-03)。
+ *
+ * 为什么单独做一个 FAB,而不是复用桌面工具栏里的 RealtimeVoiceButton:
+ *   1. 桌面版输入框整片挂在 `.ai-panel-root`,该类带 `hidden min-[640px]:block`
+ *      —— 手机宽度(<640px)下整个面板 display:none,里面的按钮再正确也看不见;
+ *   2. 手机 `/chat` 可见的是工作区那套输入框,与桌面面板是两棵树,
+ *      把入口挂在任何一侧的工具栏里都会在另一侧漏掉;
+ *   3. 语音对话是时间敏感动作,常驻悬浮位比塞进工具栏更容易一键直达。
+ *
+ * 与桌面入口共享同一个 <RealtimeVoiceDialog>,不复制协议与状态机。
+ *
+ * 2026-12-04:入口本身也做成"有厚度"的一枚——底下一层同色柔光,按钮本体带
+ * 一圈内描边,按下去有回弹;不引新图标、不引 emoji。
+ */
+
 import * as React from 'react'
 import { AudioLines } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { RealtimeVoiceDialog } from './realtime-voice-dialog'
+import { cn } from '@/lib/utils'
 
-/**
- * 手机宽度下的实时语音常驻入口。
- *
- * 桌面输入框整片挂在 ai-panel-root 的 hidden min-[640px]:block 里,手机宽度
- * 连工具栏一起被 display:none;本组件挂在面板树之外,只在小屏出现,保证随时能点。
- */
-export function MobileVoiceFab() {
+export function MobileVoiceFab({ className }: { className?: string }) {
+  const t = useTranslations('chat')
   const [open, setOpen] = React.useState(false)
 
   return (
@@ -23,14 +36,30 @@ export function MobileVoiceFab() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="实时语音对话"
-        title="实时语音对话"
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-accent text-white shadow-elevation-lg transition-transform active:scale-95 sm:hidden"
+        aria-label={t('voiceRealtime')}
+        data-testid="realtime-voice-entry-mobile"
+        className={cn(
+          // 2026-12-03 真机实测:bottom-24(96px)在已登录工作区正好压在 AI 面板的
+          // 底部输入框里 —— 桌面浏览器视口下测不出来(那种页面底部没有输入框),
+          // 手机真机上一眼就是「输入框右下角多了个黑圆」而不是语音入口。
+          // 抬到 11rem(176px,高于输入框 160px 的顶边)+ z-50,保证浮在输入框之上。
+          'group fixed bottom-[11rem] right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full',
+          'min-[640px]:hidden',
+          className,
+        )}
       >
-        <AudioLines className="h-5 w-5" aria-hidden />
+        {/* 底下那层柔光:不抢眼,但让黑圆"浮"起来,不是贴纸 */}
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-full bg-cta/25 blur-md transition-opacity duration-200 group-active:opacity-60"
+        />
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-stroke-subtle transition-transform duration-200 group-active:scale-95">
+          <AudioLines className="h-5 w-5" aria-hidden="true" />
+        </span>
       </button>
-      <RealtimeVoiceDialog open={open} onClose={() => setOpen(false)} />
+      {open && <RealtimeVoiceDialog open onClose={() => setOpen(false)} />}
     </>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

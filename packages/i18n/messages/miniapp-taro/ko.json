@@ -2276,7 +2276,8 @@
       "pay": "결제",
       "tabsAll": "전체",
       "tabsPending": "결제 대기",
-      "empty": "주문 없음"
+      "empty": "주문 없음",
+      "searchPlaceholder": "내 주문 검색"
     },
     "password": {
       "enterOld": "기존 비밀번호 입력",
@@ -4532,7 +4533,17 @@
     "dailyTitle": "일별 사용량",
     "modelTitle": "모델별 사용량",
     "noData": "데이터가 없습니다",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "creditsHeatmapTitle": "크레딧 사용 히트맵",
+    "creditsHeatmapTabHeatmap": "히트맵",
+    "creditsHeatmapTabSessions": "세션",
+    "creditsHeatmapLegendLabel": "범례",
+    "creditsHeatmapLegendZero": "없음",
+    "creditsHeatmapLegendLow": "낮음",
+    "creditsHeatmapLegendMid": "중간",
+    "creditsHeatmapLegendHigh": "높음",
+    "creditsHeatmapDay": "{date}: {count}회",
+    "creditsHeatmapSessionsEmpty": "세션 상세 없음"
   },
   "vipLevel": {
     "benefits": "혜택",
@@ -6086,5 +6097,11 @@
     "channelCron": "예약",
     "channelGithub": "GitHub",
     "channelApi": "API"
+  },
+  "studyIndex": {
+    "catDouyin": "더우인 실전",
+    "catPrivate": "프라이빗 운영",
+    "catContent": "콘텐츠 제작",
+    "catData": "데이터 분석"
   }
 }

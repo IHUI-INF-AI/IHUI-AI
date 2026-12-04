@@ -74,14 +74,14 @@ export function MasterWorkbenchPanel() {
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent">
-      <header className="shrink-0 border-b border-[#f0ebe3] px-7 py-6">
-        <p className="text-[10px] font-medium tracking-[0.16em] text-[#a29a8e]">
+      <header className="shrink-0 border-b border-master-soft-3 px-7 py-6">
+        <p className="text-[10px] font-medium tracking-[0.16em] text-master-ink-faint">
           AI总管 · 今日
         </p>
-        <h2 className="mt-1 text-[22px] font-semibold leading-8 text-[#23211c]">
+        <h2 className="mt-1 text-[22px] font-semibold leading-8 text-master-ink">
           今天要做什么
         </h2>
-        <p className="mt-1 text-[12px] text-[#8d8579]">
+        <p className="mt-1 text-[12px] text-master-ink-subtle">
           从下面挑一件开始；也可以直接在左边跟总管说，让它安排。
         </p>
       </header>
@@ -90,10 +90,10 @@ export function MasterWorkbenchPanel() {
         {queue && (
           <section className="pt-5" aria-labelledby="master-workbench-queue-title">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="master-workbench-queue-title" className="text-[14px] font-semibold text-[#2c2823]">
+              <h3 id="master-workbench-queue-title" className="text-[14px] font-semibold text-master-ink">
                 今日队列
               </h3>
-              <span className="text-[11px] text-[#aaa298]">最近 30 天</span>
+              <span className="text-[11px] text-master-ink-faint">最近 30 天</span>
             </div>
             <div
               className="grid gap-3"
@@ -108,10 +108,10 @@ export function MasterWorkbenchPanel() {
                 <Link
                   key={item.key}
                   href="/publish/history"
-                  className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3 transition hover:border-[#ddd5c8] hover:bg-white"
+                  className="rounded-lg border border-master-soft-4 bg-master-canvas px-4 py-3 transition hover:border-master-line-2 hover:bg-master-surface"
                 >
-                  <span className="text-[11px] text-[#8d8579]">{item.label}</span>
-                  <span className="mt-1 block text-[20px] font-semibold tabular-nums text-[#2c2823]">
+                  <span className="text-[11px] text-master-ink-subtle">{item.label}</span>
+                  <span className="mt-1 block text-[20px] font-semibold tabular-nums text-master-ink">
                     {item.value}
                   </span>
                 </Link>
@@ -124,11 +124,11 @@ export function MasterWorkbenchPanel() {
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h3
               id="master-workbench-services-title"
-              className="text-[14px] font-semibold text-[#2c2823]"
+              className="text-[14px] font-semibold text-master-ink"
             >
               或者，从一件事开始
             </h3>
-            <span className="text-[11px] text-[#aaa298]">八张卡，点进去就是对应模块</span>
+            <span className="text-[11px] text-master-ink-faint">八张卡，点进去就是对应模块</span>
           </div>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
             {START_SERVICES.map((service) => {
@@ -138,18 +138,18 @@ export function MasterWorkbenchPanel() {
                   key={service.id}
                   href={service.href}
                   aria-label={`${service.title}：${service.desc}`}
-                  className="group flex min-h-[136px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-elevation-md"
+                  className="group flex min-h-[136px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface hover:shadow-elevation-md"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-master-soft-3 text-master-ink-muted">
                     <Icon className="h-4 w-4" aria-hidden />
                   </span>
-                  <h3 className="mt-3 text-[14px] font-semibold leading-5 text-[#2c2823]">
+                  <h3 className="mt-3 text-[14px] font-semibold leading-5 text-master-ink">
                     {service.title}
                   </h3>
-                  <p className="mt-1 line-clamp-2 flex-1 text-[11px] leading-4 text-[#8d8579]">
+                  <p className="mt-1 line-clamp-2 flex-1 text-[11px] leading-4 text-master-ink-subtle">
                     {service.desc}
                   </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] text-[#8a6a2f]">
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] text-master-gold">
                     进入
                     <ArrowRight
                       className="h-3 w-3 transition-transform group-hover:translate-x-0.5"

@@ -35,7 +35,7 @@ vi.mock('@/components/chat/message-input', async () => {
       sendLabel,
       stopLabel,
     }: {
-      onSend: (content: string) => Promise<boolean> | boolean
+      onSend: (content: string, attachments?: Array<Record<string, unknown>>) => Promise<boolean> | boolean
       onStop: () => void
       isStreaming: boolean
       placeholder: string
@@ -51,6 +51,28 @@ vi.mock('@/components/chat/message-input', async () => {
           value,
           onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) =>
             setValue(event.target.value),
+        }),
+        // 2026-12-04:附件回归入口 —— 真实 MessageInput 的附件由工具栏选择,
+        // 单测只替身 DOM 外壳,用两枚按钮分别模拟"带文档"与"带图片"的发送。
+        React.createElement('button', {
+          type: 'button',
+          'data-testid': 'send-with-document',
+          onClick: async () => {
+            const ok = await onSend(value, [
+              { fileId: 'f-doc-1', name: '季度报告.pdf', mimeType: 'application/pdf' },
+            ])
+            if (ok) setValue('')
+          },
+        }),
+        React.createElement('button', {
+          type: 'button',
+          'data-testid': 'send-with-image',
+          onClick: async () => {
+            const ok = await onSend(value, [
+              { fileId: 'f-img-1', name: '截图.png', mimeType: 'image/png' },
+            ])
+            if (ok) setValue('')
+          },
         }),
         isStreaming
           ? React.createElement(
@@ -200,6 +222,155 @@ describe('MasterChatPanel', () => {
     expect(calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1'))).toBe(
       true,
     )
+  })
+
+  it('文档附件先转 markdown,正文走 attachment_context,不挤占 message 的 8000 字额度', async () => {
+    const calls: Array<{ url: string; body?: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({
+          url: u,
+          body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined,
+        })
+        if (u.includes('/convert-markdown')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: { markdown: '第二季度营收 1200 万，环比 +12%', fileName: '季度报告.pdf' },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '看完了，营收环比增长 12%', session_id: 'conv-attach-1' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '帮我看下这份报告' },
+    })
+    fireEvent.click(screen.getByTestId('send-with-document'))
+
+    await screen.findByText('看完了，营收环比增长 12%')
+
+    // 1. 真的走了服务端文档解析,不在前端硬解 PDF
+    expect(calls.some((call) => call.url.includes('/api/files/f-doc-1/convert-markdown'))).toBe(true)
+    // 2. 正文进独立字段,message 保持用户原话(否则 8000 字上限会把正文截掉)
+    const chatCall = calls.find(
+      (call) => call.url === '/api/master/chat' && call.body?.message === '帮我看下这份报告',
+    )
+    expect(chatCall, '找不到非流式回落的那次 /api/master/chat 调用').toBeTruthy()
+    expect(String(chatCall?.body?.attachment_context)).toContain('第二季度营收 1200 万')
+    expect(String(chatCall?.body?.message)).not.toContain('第二季度营收')
+    // 3. 用户气泡带上文件名,这一轮发了什么一眼可见
+    expect(screen.getByText(/季度报告\.pdf/)).toBeTruthy()
+  })
+
+  it('图片附件不全静默:明确说读不到,并给出可走的路', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(String(url))
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '收到', session_id: 'conv-img-1' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '看这张图' },
+    })
+    fireEvent.click(screen.getByTestId('send-with-image'))
+
+    await screen.findByText('收到')
+    // 图片不调文档解析(调了也只会 422),而是直接给可行动的说明
+    expect(calls.some((url) => url.includes('/convert-markdown'))).toBe(false)
+    expect(screen.getByText(/图片暂时读不到内容/)).toBeTruthy()
+    expect(screen.getByText(/工作区后告诉我路径/)).toBeTruthy()
+  })
+
+  it('历史抽屉:列出会话,点一条能切过去并回填那一段的消息', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const u = String(url)
+        if (u.includes('/chat/sessions')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  total: 2,
+                  sessions: [
+                    {
+                      session_id: 'master-1',
+                      title: '整理周报',
+                      last_message: '已整理完',
+                      updated_at: '2026-12-02T10:00:00Z',
+                    },
+                    {
+                      session_id: 'master-2',
+                      title: '核对运行账本',
+                      last_message: '三个任务在跑',
+                      updated_at: '2026-12-01T10:00:00Z',
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        if (u.includes('/chat/history')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  session_id: 'master-1',
+                  messages: [
+                    { role: 'user', content: '上周的进度怎么样', created_at: '2026-12-02T10:00:00Z' },
+                    { role: 'assistant', content: '周报已经整理好了', created_at: '2026-12-02T10:00:05Z' },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ code: 0, data: {} }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.click(screen.getByText('历史对话'))
+
+    await screen.findByText('整理周报')
+    expect(screen.getByText('核对运行账本')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('整理周报'))
+
+    // 切过去之后必须真的加载了那一段,而不是停在一个空面板
+    await screen.findByText('上周的进度怎么样')
+    expect(screen.getByText('周报已经整理好了')).toBeTruthy()
   })
 
   it('失败时显示错误码，不伪造成功', async () => {

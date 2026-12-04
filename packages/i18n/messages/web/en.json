@@ -260,6 +260,7 @@
       "ctrlK": "Command palette / inline edit",
       "ctrlP": "Search",
       "ctrlShiftN": "New chat",
+      "ctrlU": "AI Master",
       "ctrlSlash": "Shortcut help",
       "ctrlShiftD": "Drama editor",
       "ctrlShiftP": "Command palette (view switching)",
@@ -11443,6 +11444,9 @@
     "appQrFailed": "Failed to generate QR code",
     "appQrRetry": "Click to retry",
     "appQrWaiting": "Scan with App to log in",
+    "qrFallbackHint": "QR code unavailable? Sign in with account/password",
+    "qrFallbackReload": "Refresh QR code",
+    "qrFallbackOr": "or",
     "appleComingSoon": "Apple login coming soon",
     "appleLogin": "Apple Login",
     "autoLogin": "Auto-login",
@@ -32744,6 +32748,17 @@
       "browse": "Browse recommended content",
       "checkFileSize": "Check whether the file exceeds the size limit"
     }
+ ,
+    "planRun": "Run repair plan",
+    "planConfirmTitle": "Confirm repair plan",
+    "planConfirmDesc": "This runs {count} steps in order; write steps are confirmed together first, and the run stops and rolls back already-run steps on the first failure.",
+    "planStepRead": "Read-only",
+    "planStepWrite": "Write",
+    "planRunning": "Running…",
+    "planDone": "Done",
+    "planRolledBack": "Rolled back",
+    "planRollbackFailed": "Rollback failed",
+    "planClose": "Close"
   },
   "plazaMarket": {
     "detailTitle": "Requirement details",

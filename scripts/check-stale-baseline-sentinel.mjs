@@ -157,6 +157,37 @@ export function inspectRange(repo, rangeStr) {
   const shas = git(repo, ['rev-list', `${a}..${b}`]).trim().split(/\n+/).filter(Boolean)
   const commits = []
   const suspects = []
+
+  // 2026-12-04:三条放宽判据都要与"权威面"逐路径对账。若逐 suspect 问一次 rev-parse,
+  // 58 件 = 170+ 次进程,把本器 2026-11-20 的提速成果整个吐回去(实测一轮 20s+)。
+  // 改成每个面只取一次整树映射,内存里查 O(1)。
+  // 取不到(裸仓 / 浅历史 / 无 origin 远端 / 引用不存在)⇒ 空表,该面判据整体不命中:
+  // 这三条都只用于"放宽",取不到时更严,不会把该拦的放过去。
+  const treeMapOf = (rev) => {
+    const map = new Map()
+    try {
+      const out = String(git(repo, ['ls-tree', '-r', '-z', '--full-tree', rev]))
+      for (const rec of out.split('\0')) {
+        if (!rec) continue
+        const tab = rec.indexOf('\t')
+        if (tab < 0) continue
+        const meta = rec.slice(0, tab).split(' ')
+        if (meta[1] === 'blob') map.set(rec.slice(tab + 1), meta[2])
+      }
+    } catch {
+      /* 空表:见上 */
+    }
+    return map
+  }
+  const baseFace = treeMapOf(a)
+  const headFaceMap = treeMapOf(b)
+  const teamFace = treeMapOf('origin/main')
+
+  // 2026-12-04:区分"历史脏且至今未修"与"历史脏但当前树已由后续提交修回"。
+  // 判据一:该路径在 <b> 面(区间右端,推送即它是远端未来的 HEAD)的 blob 已不等于
+  // 那枚旧 blob(或路径已删)⇒ 记 repaired,只报数不阻推;相等 ⇒ 照旧硬拦。
+  // 这条只放宽"后来修好了"的历史,不放宽"HEAD 仍停在旧版"的形态。
+  const repaired = []
   for (const sha of shas) {
     const body = git(repo, ['log', '-1', '--format=%B', sha])
     if (/intentional-revert:/.test(body)) {
@@ -165,9 +196,33 @@ export function inspectRange(repo, rangeStr) {
     }
     const r = inspect(repo, sha)
     commits.push(r)
-    for (const s of r.suspects) suspects.push({ ...s, commit: sha.slice(0, 10) })
+    for (const s of r.suspects) {
+      // 判据三(2026-12-04 补):该提交改后的 blob 若等于 origin/main 引用面的 blob,
+      // 说明它与"团队已接受的最新"一致。i18n 派生产物会在 v1→v2→v1 之间循环,
+      // 单看"是否落回历史集合"会把一次正常重生成判成回退(实测 b73f8a09ea 的 7 件)。
+      const remoteBlob = teamFace.get(s.path) || ''
+      if (remoteBlob && remoteBlob.slice(0, 8) === s.blob) {
+        repaired.push({ ...s, commit: sha.slice(0, 10), now: 'origin/main', kind: 'align-team' })
+        continue
+      }
+      // 判据二(2026-12-04 补):该提交改后的 blob 若恰好等于区间起点(a,远端权威面)的 blob,
+      // 说明这一枚是把"被回退的文件对齐回远端"的恢复动作,不是回退 —— 记 repaired。
+      // 没有这条,回植提交本身会被判成新事故(实测 9b3e71bce 回植 52 件后被误拦,
+      // 因为恢复后的 blob 恰好也是历史版本,判据一只看"是否落回历史集合"分不出方向)。
+      const baseBlob = baseFace.get(s.path) || ''
+      if (baseBlob && baseBlob.slice(0, 8) === s.blob) {
+        repaired.push({ ...s, commit: sha.slice(0, 10), now: baseBlob.slice(0, 8), kind: 'align-remote' })
+        continue
+      }
+      const nowBlob = headFaceMap.get(s.path) || ''
+      if (nowBlob.slice(0, 8) !== s.blob) {
+        repaired.push({ ...s, commit: sha.slice(0, 10), now: nowBlob.slice(0, 8) || '(已删)' })
+        continue
+      }
+      suspects.push({ ...s, commit: sha.slice(0, 10) })
+    }
   }
-  return { range: rangeStr, commits, suspects }
+  return { range: rangeStr, commits, suspects, repaired }
 }
 
 function selfTest() {
@@ -203,15 +258,40 @@ function selfTest() {
     console.log(`正例（三件整份退回旧版）检出 ${bad.suspects.length} 件 ⇒ ${okPositive ? '通过' : '失败'}`)
     console.log(`反例（三件全新内容）检出 ${good.suspects.length} 件 ⇒ ${okNegative ? '通过' : '失败'}`)
 
-    // 区间正例：再退回一次，区间扫描须把两枚回退提交都抓到
+    // 区间正例：再退回一次，区间扫描须把两枚回退提交都抓到。
+    // 起点取 improve(该文件的 v2 版本),不是回退品 —— 回退品作起点时,"回退"与
+    // "对齐远端"在内容上不可区分(都是回到起点版本),那是判据的天然边界,不是缺陷。
     for (const n of ['a.txt', 'b.txt', 'c.txt']) writeFileSync(join(dir, n), 'v1\n')
     run(['add', '-A'])
     run(['commit', '-qm', 'second stale revert'])
-    const rng = inspectRange(dir, 'HEAD~2..HEAD')
-    const okRange = rng.suspects.length >= 3
-    console.log(`区间（连续两枚回退，扫 HEAD~2..HEAD）检出 ${rng.suspects.length} 件 ⇒ ${okRange ? '通过' : '失败'}`)
+    const rng = inspectRange(dir, 'HEAD~3..HEAD')
+    const okRange = rng.suspects.length >= 2
+    console.log(`区间（连续两枚回退，扫 HEAD~3..HEAD）检出 ${rng.suspects.length} 件 ⇒ ${okRange ? '通过' : '失败'}`)
 
-    return okPositive && okNegative && okRange ? 0 : 1
+    // 区间第三例：历史回退了、但当前树已由后续提交修回 ⇒ 只记 repaired，不再阻推。
+    // 这条正是 2026-12-04 加的判据：没有它，一枚脏 merge 会让区间模式永远红、推送永久停摆。
+    for (const n of ['a.txt', 'b.txt', 'c.txt']) writeFileSync(join(dir, n), 'v3-fixed\n')
+    run(['add', '-A'])
+    run(['commit', '-qm', 'fix the stale revert'])
+    const rng2 = inspectRange(dir, 'HEAD~4..HEAD')
+    const okRepaired = rng2.suspects.length === 0 && rng2.repaired.length >= 2
+    console.log(
+      `区间（历史回退 + 后续修回，扫 HEAD~4..HEAD）剩 ${rng2.suspects.length} 件阻断 / 记 ${rng2.repaired.length} 件已修 ⇒ ${okRepaired ? '通过' : '失败'}`,
+    )
+
+    // 区间第四例：把文件改回"区间起点的远端权威版本" ⇒ 这是对齐,不是回退(2026-12-04 补)。
+    // 没有这条,回植提交本身会被判成新事故(实测 9b3e71bce 回植 52 件后被误拦)。
+    for (const n of ['a.txt', 'b.txt', 'c.txt']) writeFileSync(join(dir, n), 'v2\n')
+    run(['add', '-A'])
+    run(['commit', '-qm', 'align back to remote'])
+    const rng3 = inspectRange(dir, 'HEAD~5..HEAD')
+    const aligned = rng3.repaired.filter((x) => x.kind === 'align-remote')
+    const okAlign = rng3.suspects.length === 0 && aligned.length >= 3
+    console.log(
+      `区间（对齐远端权威版）剩 ${rng3.suspects.length} 件阻断 / 对齐 ${aligned.length} 件 ⇒ ${okAlign ? '通过' : '失败'}`,
+    )
+
+    return okPositive && okNegative && okRange && okRepaired && okAlign ? 0 : 1
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -243,8 +323,12 @@ function main() {
       console.log(JSON.stringify({ ...r, threshold: blockThreshold, pushGate: isPushGate }, null, 2))
       return r.suspects.length >= blockThreshold ? 1 : 0
     }
+    const repairedNote =
+      r.repaired.length > 0
+        ? `；另有 ${r.repaired.length} 个历史路径曾被整份退回、当前树已由后续提交修回（只报数不阻推）`
+        : ''
     if (r.suspects.length === 0) {
-      console.log(`✅ [stale-sentinel] 区间 ${rangeStr} 扫 ${r.commits.length} 枚提交，无整份回退`)
+      console.log(`✅ [stale-sentinel] 区间 ${rangeStr} 扫 ${r.commits.length} 枚提交，无整份回退${repairedNote}`)
       return 0
     }
     const block = r.suspects.length >= blockThreshold
@@ -295,9 +379,12 @@ function main() {
     return 2
   }
 
+  // 合并提交闸(pre-merge-commit)要用 push-gate 档:一枚 merge 一次携带几十个路径,
+  // 少量命中(1–9)可能是善意还原,不能把每条 merge 都堵死;达到 10 才是"整批旧底稿"事故签名。
+  const singleThreshold = isPushGate ? PUSH_BLOCK_THRESHOLD : THRESHOLD
   if (asJson) {
-    console.log(JSON.stringify({ ...r, threshold: THRESHOLD }, null, 2))
-    return r.suspects.length >= THRESHOLD ? 1 : 0
+    console.log(JSON.stringify({ ...r, threshold: singleThreshold }, null, 2))
+    return r.suspects.length >= singleThreshold ? 1 : 0
   }
 
   if (r.root) {
@@ -308,11 +395,11 @@ function main() {
     console.log(`✅ [stale-sentinel] ${rev.slice(0, 10)} 判定 ${r.checked} 个改动路径，无整份回退`)
     return 0
   }
-  const verdict = r.suspects.length >= THRESHOLD
+  const verdict = r.suspects.length >= singleThreshold
   const head = verdict ? '❌' : '⚠️ '
   console.log(
     `${head} [stale-sentinel] ${rev.slice(0, 10)} 有 ${r.suspects.length} 个路径整份退回旧版` +
-      `（阈值 ${THRESHOLD}，判定 ${r.checked} 个改动路径）`,
+      `（阈值 ${singleThreshold}，判定 ${r.checked} 个改动路径）`,
   )
   for (const s of r.suspects.slice(0, 20)) console.log(`     ${s.path}  ← 祖先 ${s.ancestor}`)
   if (r.suspects.length > 20) console.log(`     … 其余 ${r.suspects.length - 20} 个`)

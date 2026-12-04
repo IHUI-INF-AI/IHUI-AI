@@ -17,6 +17,7 @@
 import { Image, View, type ViewStyle } from 'react-native'
 
 import { tokens } from '../theme/active-tokens'
+import PlatformLogo from '../../assets/model-vendors/platform.png'
 import type { VendorCode } from '../lib/vendor-infer'
 import type { BrandIconProps } from './brand-icon'
 
@@ -331,7 +332,7 @@ export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.R
   // 未知厂商统一回退 IHUI 平台纯图标，不再用首字母冒充品牌 logo。
   return (
     <Image
-      source={require('../../assets/model-vendors/platform.png')}
+      source={PlatformLogo}
       style={{ width: size, height: size }}
       accessibilityIgnoresInvertColors
     />

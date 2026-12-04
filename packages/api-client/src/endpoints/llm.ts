@@ -43,6 +43,10 @@ export interface LlmModelRoute {
   health_status?: string
   health_reason?: string
   health_error?: string
+  /** 聚合路由行由目录派生时补的价格/倍率(消费面统一驼峰) */
+  points_multiplier?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
 }
 
 export interface LlmModel {
@@ -161,41 +165,29 @@ export function groupChatModelsByScope(
   const out: LlmModel[] = []
   for (const list of groups.values()) {
     const platform = list.find((m) => (m.channel ?? 'platform') === 'platform')
-    const personal = list.find(
-      (m) => m.channel === 'pool' && m.pool_scope === 'personal',
-    )
+    const personal = list.find((m) => m.channel === 'pool' && m.pool_scope === 'personal')
     const ops = list.find((m) => m.channel === 'pool' && m.pool_scope === 'ops')
     let preferred: LlmModel
     if (scope === 'personal') {
       preferred = personal ?? list[0]!
     } else {
       preferred =
-        (platform && routeUsable(platform) ? platform : undefined) ??
-        ops ??
-        platform ??
-        list[0]!
+        (platform && routeUsable(platform) ? platform : undefined) ?? ops ?? platform ?? list[0]!
     }
 
     const poolRoutes = list.filter((m) => m.channel === 'pool')
     const bareModels = new Set(
       poolRoutes.map((m) => m.bare_model).filter((name): name is string => Boolean(name)),
     )
-    const sharedBare =
-      bareModels.size === 1 ? [...bareModels][0] : undefined
+    const sharedBare = bareModels.size === 1 ? [...bareModels][0] : undefined
     const multiPoolPort =
       preferred.channel === 'pool' && poolRoutes.length > 1 && Boolean(sharedBare)
-    const accountCount = poolRoutes.reduce(
-      (sum, m) => sum + (m.account_count ?? 0),
-      0,
-    )
+    const accountCount = poolRoutes.reduce((sum, m) => sum + (m.account_count ?? 0), 0)
     out.push({
       ...preferred,
       id: multiPoolPort ? sharedBare! : preferred.id,
       channel: preferred.channel ?? 'platform',
-      pool_scope:
-        preferred.channel === 'pool'
-          ? (preferred.pool_scope ?? scope)
-          : undefined,
+      pool_scope: preferred.channel === 'pool' ? (preferred.pool_scope ?? scope) : undefined,
       routes: list.map((m) => ({
         id: m.id,
         channel: (m.channel ?? 'platform') as 'platform' | 'pool',
@@ -216,10 +208,7 @@ export function groupChatModelsByScope(
 
 const BLOCKING_MODEL_HEALTH_REASONS = new Set(['quota', 'auth', 'model_missing'])
 
-function routeVisibleInScope(
-  route: LlmModelRoute,
-  scope: ChatModelPoolScope,
-): boolean {
+function routeVisibleInScope(route: LlmModelRoute, scope: ChatModelPoolScope): boolean {
   if (route.channel === 'platform') return scope === 'ops'
   return route.pool_scope === scope
 }
@@ -234,9 +223,7 @@ export function hasPersonalPoolModels(models: ReadonlyArray<LlmModel>): boolean 
   return models.some(
     (model) =>
       (model.channel === 'pool' && model.pool_scope === 'personal') ||
-      model.routes?.some(
-        (route) => route.channel === 'pool' && route.pool_scope === 'personal',
-      ),
+      model.routes?.some((route) => route.channel === 'pool' && route.pool_scope === 'personal'),
   )
 }
 

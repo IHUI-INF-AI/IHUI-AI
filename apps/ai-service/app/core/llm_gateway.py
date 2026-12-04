@@ -3639,7 +3639,11 @@ class LLMGateway:
             if (
                 err_code in _STREAM_FALLBACK_TRIGGER_CODES
                 and not _skip_fallback
-                and (fallback_router._configs or is_quota_exhaustion_error(e))
+                and (
+                    fallback_router._configs
+                    or fallback_router._default_fallbacks
+                    or is_quota_exhaustion_error(e)
+                )
             ):
                 fb_result = await fallback_router.complete_with_fallback(
                     trimmed_messages, used_model, primary_error=e,
@@ -3861,7 +3865,11 @@ class LLMGateway:
         兜底不可用 / 全部失败时透传 error 事件(errorCode=LLM_ERROR)。
         """
         error_evt = {"type": "error", "message": error_message, "errorCode": "LLM_ERROR"}
-        if not fallback_router._configs and not is_quota_exhaustion_error(error_message):
+        if (
+            not fallback_router._configs
+            and not fallback_router._default_fallbacks
+            and not is_quota_exhaustion_error(error_message)
+        ):
             yield error_evt
             return
         fb_reason = classify_fallback_reason(Exception(error_message))
@@ -5122,7 +5130,11 @@ class LLMGateway:
                 err_code in _STREAM_FALLBACK_TRIGGER_CODES
                 and not accumulated_content
                 and not accumulated_reasoning
-                and (fallback_router._configs or is_quota_exhaustion_error(e))
+                and (
+                    fallback_router._configs
+                    or fallback_router._default_fallbacks
+                    or is_quota_exhaustion_error(e)
+                )
             ):
                 fb_reason = classify_fallback_reason(e)
                 try:
@@ -5410,6 +5422,20 @@ class FallbackRouter:
 
     def __init__(self) -> None:
         self._configs: dict[str, dict[str, Any]] = {}
+        # 2026-12-04 立:出厂默认兜底链。此前 _configs 为空时 complete/astream 的
+        # fallback 触发条件直接放行(不进候选),号池里除少数 configure 过专有链的模型外
+        # 一旦 429/超时/退役就整体失败。口径:在线 API 模型为主,ollama 只在测试与
+        # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
+        # 均可覆盖本默认;置空表即关闭。
+        self._default_fallbacks: list[str] = [
+            "pollinations/openai-fast",
+            "agnes/agnes-3.0-flash",
+            "agnes/agnes-2.5-flash",
+        ]
+
+    def set_default_fallbacks(self, models: list[str]) -> None:
+        """设置出厂默认兜底链(传空表关闭)。"""
+        self._default_fallbacks = [m for m in models if isinstance(m, str)]
 
     def configure(self, provider: str, config: dict[str, Any]) -> None:
         """配置故障转移。"""
@@ -5459,6 +5485,12 @@ class FallbackRouter:
         candidates: list[str] = [
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
+        # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
+        if not candidates and self._default_fallbacks:
+            candidates = [m for m in self._default_fallbacks if m != primary]
+            logger.info(
+                "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, candidates
+            )
 
         # P2 修复:单次请求级 token budget 检查
         # 粗略估算 messages 总字符数,超过 128K 字符(≈32K token)直接拒绝 fallback
@@ -5591,6 +5623,39 @@ class FallbackRouter:
             attempts.append(f"{provider}[{provider_code or '-'}]={reason}")
 
         if has_tools and verified_attempted == 0:
+            # 带 tools 却没有任何实证通过的候选。
+            # 2026-12-04 立:直接失败会把"号池里没有工具实证模型"变成用户可见的
+            # "模型服务暂时不可用"。这里先做一次有界纯文本降级重试(不传 tools),
+            # 成功则返回并标 tool_degraded=True,让前端能把"工具降级"如实告知;
+            # 全部失败才回到原来的显式失败(绝不拿未实证端点的文本冒充工具调用成功)。
+            for candidate in candidates:
+                if candidate == primary:
+                    continue
+                try:
+                    degraded = await llm_gateway.complete(
+                        messages,
+                        model=candidate,
+                        _skip_fallback=True,
+                        num_retries=0,
+                        billing_user_id=billing_user_id,
+                        conversation_id=conversation_id,
+                        _call_route="fallback_notools",
+                        _call_route_primary=primary,
+                        _combo_name=combo_name,
+                    )
+                    if not degraded.get("error"):
+                        degraded["tool_degraded"] = True
+                        degraded["fallback_used"] = True
+                        degraded["fallback_primary"] = primary
+                        logger.warning(
+                            "[tool-degrade] 无实证工具候选,纯文本降级成功: %s (primary=%s)",
+                            candidate, primary,
+                        )
+                        return degraded
+                except Exception as degrade_err:
+                    logger.info(
+                        "[tool-degrade] 纯文本降级失败: %s -> %s", candidate, degrade_err
+                    )
             # 带 tools 却没有任何实证通过的候选:显式失败,绝不"换到某个未实证端点"
             # 然后拿一段文本当成功返回(那正是 2026-11-08 假成功的发生方式)。
             return {

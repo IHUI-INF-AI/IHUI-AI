@@ -39,10 +39,20 @@ const REQUIRED_HOOKS = [
   'pre-commit',
   'commit-msg',
   'pre-push',
+  // 2026-12-04 补:手工 merge 绕开 git-sync-converge 的 assertNoSilentRevert,
+  // 58 个 web 文件整份退回旧版的 007692cae 就是这一步漏的。pre-merge-commit 是 git
+  // 唯一在"自动合并成功、创建 merge 提交之前"给钩子的位置。
+  'pre-merge-commit',
   'post-commit',
   'post-merge',
   'post-checkout',
   'pre-rebase',
+  // 2026-12-04 补:reference-transaction 是 git 里唯一能看见 branch ref 被改写的位置,
+  // 也是 `--no-verify` 跳不过的那一个。ref 后退闸(reset --hard 旧提交 / branch -f /
+  // update-ref 后退)整段住在这里;它若缺位,pre-commit 与 pre-merge-commit 都看不见,
+  // "整份取一边"会从这条缝里整条漏过去。此前本清单只列 8 枚,漏了它 —— 换机/新克隆
+  // 时该文件缺失不会报错,闸静默失效。
+  'reference-transaction',
 ]
 
 function git(args, opts = {}) {

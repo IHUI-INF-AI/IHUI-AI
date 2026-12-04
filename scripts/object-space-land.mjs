@@ -210,6 +210,7 @@ import { judgeToolGenerated, loadToolGeneratedEntries } from './lib/tool-generat
 import { judgeDistScript, loadDistScriptEntries } from './lib/watermark-dist-scripts.mjs'
 import { maskComments, scanLiterals } from './lib/code-mask.mjs'
 import { rerunAffectedGates } from './lib/land-gate-rerun.mjs'
+import { armHardDeadline } from './lib/land-hard-deadline.mjs'
 // L33560 最后一格(2026-11-01):落地前的冲突标记判据**只有一份实现**,住在 lib 里
 // (union-converge 的落地闸用的是同一个出口)。本器只提供"将要落地的内容"这一取材面。
 import {
@@ -3412,6 +3413,13 @@ async function main() {
     process.exit(2)
   }
   const { root, paths, removePaths, msg, baseRef, blobOf, jsonStructure } = parsed
+  // ── 总墙钟(2026-12-04 立):sync 判据调用在 Windows 上杀不掉孙子进程,孙子占着管道写端
+  //    ⇒ 父进程永久阻塞、CPU 不增长、锁不释放(同日实测两次:pid 19196 / pid 20896)。
+  //    装在拿锁之前:连"等锁"本身超时也能被收掉。worker 起不来只报一句,照常落地。──
+  const hardDeadline = armHardDeadline({ label: 'object-space-land' })
+  if (!hardDeadline.armed) {
+    console.error(`⚠️ 总墙钟未装上(${hardDeadline.why}) ⇒ 本次落地缺防僵死兜底,继续`)
+  }
   // ── 单实例闸(2026-11-19):全仓共用一把锁,且必须排在一切取材之前 ──
   const landLock = acquireLandLock({ dir: landLockDirOf(root) })
   if (!landLock.acquired) {

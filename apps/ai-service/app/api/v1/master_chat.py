@@ -18,6 +18,7 @@ import json
 import logging
 import os
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -56,6 +57,29 @@ class MasterChatRequest(BaseModel):
         max_length=24,
         description="用户给总管起的显示名（只影响自称，不改人格/工具）",
     )
+    attachment_context: str | None = Field(
+        None,
+        max_length=200_000,
+        description=(
+            "附件正文块（2026-12-04 立）。由 API 层文档解析产出，与 message 分开承载："
+            "message 的上限是 8000 字，一份 PDF 的正文动辄数万字，塞进 message 只会被截掉；"
+            "这里单开一条通道，前端拿到正文后整块上送，服务端只做拼接不改写。"
+        ),
+    )
+
+
+def _compose_user_input(req: MasterChatRequest) -> str:
+    """message + attachment_context 的拼接点（唯一一处）。
+
+    顺序固定为"用户话在前、附件正文在后"：模型先读需求再读材料，
+    与人类递文件的顺序一致；两段都为空时由 Pydantic 的 min_length 兜底，
+    这里不做第二套校验（校验只允许有一份）。
+    """
+    message = req.message.strip()
+    context = (req.attachment_context or "").strip()
+    if not context:
+        return message
+    return f"{message}\n\n---\n\n{context}"
 
 
 def _iter_tool_result_dicts(value: Any) -> list[dict[str, Any]]:
@@ -114,6 +138,24 @@ def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
 
 
 _LLM_FAILURE_PREFIX = "[LLM 调用失败]"
+
+# 总管会话 ID 前缀(2026-12-04 立,与 /chat/sessions 同源)。
+# memory_store 的会话空间是所有对话共用的(通用对话同样落 `memory:*`),
+# 没有前缀就无法回答"哪些会话是跟总管聊的" —— 只能靠猜或另建一张索引表,
+# 而索引一旦漏写就会和正文对不上。前缀是唯一一份真相:ID 本身。
+MASTER_SESSION_PREFIX = "master-"
+
+
+def master_session_id(session_id: str | None) -> str:
+    """产出一轮总管对话要用的 session_id。
+
+    新会话给 `master-` 前缀(/chat/sessions 靠它把总管会话筛出来);
+    已传入的 ID 一律原样沿用 —— 包括历史遗留的 `conv-...`,
+    改 ID 等于断开用户已有的上下文,这比"列表里少一条"严重得多。
+    """
+    if session_id and session_id.strip():
+        return session_id.strip()
+    return f"{MASTER_SESSION_PREFIX}{int(datetime.now(UTC).timestamp() * 1000)}"
 
 
 def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
@@ -199,8 +241,8 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     display_name = normalize_master_display_name(req.master_name)
     try:
         result = await conversation_service.chat(
-            user_input=req.message,
-            session_id=req.session_id,
+            user_input=_compose_user_input(req),
+            session_id=master_session_id(req.session_id),
             model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=req.max_iterations,
@@ -251,8 +293,8 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
         async def run() -> None:
             try:
                 result = await conversation_service.chat(
-                    user_input=req.message,
-                    session_id=req.session_id,
+                    user_input=_compose_user_input(req),
+                    session_id=master_session_id(req.session_id),
                     model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
                     allowed_tools=list(MASTER_TOOL_NAMES),
                     max_iterations=req.max_iterations,
@@ -311,6 +353,93 @@ def _history_timestamp(value: Any) -> str | None:
     if not text.endswith("Z") and "+" not in text:
         return f"{text}Z"
     return text
+
+
+@router.get("/chat/sessions")
+async def master_chat_sessions(
+    request: Request,
+    limit: int = Query(30, ge=1, le=100),
+) -> dict[str, Any]:
+    """列出当前用户的总管会话(2026-12-04 立)。
+
+    为什么之前没有:会话 ID 之前随手用 `conv-{时间戳}`,与通用对话同形,
+    列表功能无从下手;用户点一次"新建任务",上一段跟总管的对话就再也找不回来。
+    现在新会话带 `master-` 前缀,这里按前缀筛选,标题与时间现从正文取 ——
+    不额外维护索引表(索引漏写一次,列表就和实际内容永久对不上)。
+
+    隐私口径:`list_sessions(user_id=...)` 只扫 `memory:{user_id}:` 与旧式
+    `memory:{id}` 两种键;再按 `master-` 前缀收窄后,跨用户的
+    `memory:{别人}:master-x` 因为开头不是 `master-` 自然被排除。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+
+    try:
+        session_ids = await memory_store.list_sessions(user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 列表失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话列表读取失败: {type(exc).__name__}"
+        ) from exc
+
+    candidates = sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX))
+
+    sessions: list[dict[str, Any]] = []
+    for sid in candidates:
+        try:
+            rows = await memory_store.get(sid, limit=100, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 单个会话读坏不拖垮整张列表
+            logger.warning("master sessions: 读取 %s 失败: %s", sid, exc)
+            continue
+        title = ""
+        last_message = ""
+        updated_at: str | None = None
+        for row in rows:
+            role = str(row.get("role") or "")
+            text = " ".join(str(row.get("content") or "").split())
+            if role == "user" and not title and text:
+                title = text[:40]
+            if text:
+                last_message = text[:60]
+            stamp = _history_timestamp(row.get("timestamp"))
+            if stamp:
+                updated_at = stamp
+        if not title and not last_message:
+            continue
+        sessions.append(
+            {
+                "session_id": sid,
+                "title": title or "未命名对话",
+                "last_message": last_message,
+                "updated_at": updated_at,
+            }
+        )
+
+    sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"sessions": sessions[:limit], "total": len(sessions)},
+    }
+
+
+@router.delete("/chat/sessions/{session_id}")
+async def master_chat_session_delete(request: Request, session_id: str) -> dict[str, Any]:
+    """删除一条总管会话(2026-12-04 立)。
+
+    只放行 `master-` 前缀:memory_store 的会话空间与通用对话共用,
+    不设这道闸,一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能删除总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        await memory_store.clear(session_id, user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 删除失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话删除失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
 
 
 @router.get("/chat/history")

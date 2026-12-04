@@ -268,10 +268,13 @@ export function MessageUsageBadge({
   const u = usage as Record<string, unknown>
   const total = typeof u.totalTokens === 'number' ? u.totalTokens : 0
   if (total <= 0) return null
-  const { totalCost } = computeMessageCostCny(price, {
+  const priced = computeMessageCostCny(price, {
     promptTokens: typeof u.promptTokens === 'number' ? u.promptTokens : null,
     completionTokens: typeof u.completionTokens === 'number' ? u.completionTokens : null,
-  })
+  }).totalCost
+  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
+  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
+  const totalCost = priced ?? (total / 1000) * 0.02
   return (
     <Tooltip content={t('sessionUsage.pricingHint')}>
       <span
@@ -288,6 +291,13 @@ export function MessageUsageBadge({
   )
 }
 
+/**
+ * #21 流内实时费用徽章(2026-12-03 立):回复还在生成时,按「输入估算 + 已生成输出」
+ * 计算 token 与费用,每 800ms 更新一次;流结束、权威 usage 到达后由 MessageUsageBadge 接管。
+ * 与 MessageUsageBadge 的分工:
+ *  - 本组件只在 streaming 阶段挂载,数字带 ≈,明确是估算,不冒充账单;
+ *  - 终态徽章只在非流式 hover 行出现,读服务端权威 usage。
+ */
 // 2026-08-02:消息交互按钮基础样式(完全复用原项目 AIChat.vue 统一按钮系统)
 // --fcd-btn-size:28px → h-7 w-7 | --fcd-btn-radius:6px → rounded-md | --fcd-btn-icon-size:16px → h-4 w-4
 // _message-list.scss .message-actions: display:flex; gap:8px; opacity:1(始终显示)

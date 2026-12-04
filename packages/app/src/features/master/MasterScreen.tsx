@@ -1,0 +1,189 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, useState } from 'react'
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { Plus, SendHorizontal } from 'lucide-react-native'
+import { BackChevron } from '../../components/BackChevron'
+import { getTokens } from '../../theme/tokens'
+import { createMasterStyles } from './master-styles'
+
+/** 总管对话里的一条气泡。网络与持久化在宿主,屏内只管画。 */
+export interface MasterChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  /** 失败回执不是正文:渲染成弱化斜体,不冒充总管说的话 */
+  error?: boolean
+}
+
+/**
+ * 「AI 总管」跨端共享屏(2026-12-04 立)。
+ *
+ * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
+ * `master_chat.py`),RN 与小程序此前完全没有入口 —— 三端一致是项目硬约束,
+ * 而各写一份必然漂移。本屏只做渲染,数据/鉴权/会话 ID 由各宿主注入:
+ * 两条端只是同一个屏的两个接线口。
+ *
+ * 刻意不做流式:RN/小程序的 SSE 能力参差,先用一次性回复把"能问、能答、
+ * 能翻历史"这条主链跑通;流式是增强不是前提。
+ */
+export interface SharedMasterScreenProps {
+  colorScheme?: 'light' | 'dark'
+  /** 总管显示名;缺省「总管」(web 端默认同一个词,用户改过名则由宿主取回) */
+  masterName?: string
+  messages: MasterChatMessage[]
+  sending: boolean
+  errorText?: string
+  onSend: (text: string) => void
+  onNewSession: () => void
+  onBack?: () => void
+  /** 空态引导:宿主可按本端取词覆盖,缺省为与 web 同源的三句中文 */
+  welcomeLines?: string[]
+  placeholder?: string
+  sendLabel?: string
+  newSessionLabel?: string
+  /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
+  listBottomInset?: number
+}
+
+const DEFAULT_WELCOME = [
+  '你专心做你的，有进展或需要你拿主意的事，我会回来找你。',
+  '可以这样开口：看看我现在有哪些智能体。',
+  '也可以说：建一个专写小红书文案的智能体。',
+]
+
+export function MasterScreen({
+  colorScheme,
+  masterName = '总管',
+  messages,
+  sending,
+  errorText,
+  onSend,
+  onNewSession,
+  onBack,
+  welcomeLines = DEFAULT_WELCOME,
+  placeholder = '跟总管说点什么…',
+  sendLabel = '发送',
+  newSessionLabel = '新对话',
+  listBottomInset = 0,
+}: SharedMasterScreenProps) {
+  const mode = colorScheme ?? 'light'
+  const tk = useMemo(() => getTokens(mode), [mode])
+  const styles = useMemo(() => createMasterStyles(tk), [tk])
+  const [draft, setDraft] = useState('')
+  const [inputFocused, setInputFocused] = useState(false)
+  const canSend = draft.trim().length > 0 && !sending
+
+  const submit = () => {
+    const text = draft.trim()
+    if (!text || sending) return
+    setDraft('')
+    onSend(text)
+  }
+
+  const renderItem = ({ item }: { item: MasterChatMessage }) => {
+    const isUser = item.role === 'user'
+    return (
+      <View style={isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant}>
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
+          <Text
+            style={
+              isUser
+                ? styles.bubbleUserText
+                : [styles.bubbleAssistantText, item.error ? styles.bubbleErrorText : null]
+            }
+          >
+            {item.content}
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
+  const empty = (
+    <View style={styles.welcome}>
+      {welcomeLines.map((line) => (
+        <Text key={line} style={styles.welcomeLine}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  )
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={styles.header}>
+        {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {masterName}
+        </Text>
+        <TouchableOpacity
+          style={styles.headerAction}
+          onPress={onNewSession}
+          accessibilityRole="button"
+          accessibilityLabel={newSessionLabel}
+        >
+          <Plus size={14} color={tk.text.secondary} />
+          <Text style={styles.headerActionText}>{newSessionLabel}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {messages.length === 0 ? (
+        empty
+      ) : (
+        <FlatList
+          style={styles.list}
+          contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + 12 }]}
+          data={messages}
+          keyExtractor={(m) => m.id}
+          renderItem={renderItem}
+          keyboardShouldPersistTaps="handled"
+        />
+      )}
+
+      {errorText ? (
+        <View style={styles.errorBar}>
+          <Text style={styles.errorBarText}>{errorText}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.composer}>
+        <TextInput
+          style={[styles.input, inputFocused ? styles.inputFocused : null]}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder={placeholder}
+          placeholderTextColor={tk.text.tertiary}
+          multiline
+          editable={!sending}
+          accessibilityLabel={placeholder}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
+        />
+        <TouchableOpacity
+          style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
+          onPress={submit}
+          disabled={!canSend}
+          accessibilityRole="button"
+          accessibilityLabel={sendLabel}
+        >
+          <SendHorizontal size={16} color={tk.brand.ctaForeground} />
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

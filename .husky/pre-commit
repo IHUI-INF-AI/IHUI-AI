@@ -19,11 +19,12 @@ if [ -z "$GIT_INDEX_FILE" ] || [ ! -f "$GIT_INDEX_FILE" ]; then
   unset GIT_INDEX_FILE
 fi
 
-# ─── §12d 运行面硬闸(2026-12-03):新增 worktree 一律不能进 commit ───
-# 存量 worktree 在 scripts/data/worktree-allowlist.json 冻结;新树 clean 即回收,
-# 有未提交内容则阻断并点名。禁止用 worktree 做跨会话隔离。
-if [ -f scripts/check-worktree-runtime.mjs ]; then
-  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+# ─── 合并面闸(2026-12-04):冲突解决后的 merge 提交也走同一把尺 ───────────
+# pre-merge-commit 只覆盖"自动合并成功"那一型;冲突解决后 git 走的是普通 commit,
+# 这里补上,两条路都判"合并结果是否把成批文件整份退回旧版"。
+# 判据与 007692cae 事故同源(58 个 web 文件整份退回 be66914352)。
+if [ -f .git/MERGE_HEAD ]; then
+  node scripts/lib/pre-merge-commit-hook.mjs || exit 1
 fi
 
 # --- sh-layer machine-readable evidence (2026-11-04) -------------------------
@@ -105,3 +106,12 @@ if [ "$_hook_rc" -ne 0 ]; then
   exit "$_hook_rc"
 fi
 tail -5 .ihui-agent/state/hook-logs/pre-commit.log >&2 || true
+
+# ─── §12d 运行面硬闸(2026-12-04 移位:链首 ⇒ 链尾)───────────────
+# 原位在 node 门链之前:一道「全局态」红(存量脏树)会在所有门之前 exit 1,
+# 全队只能 --no-verify,连带整条门链对每次提交作废(§12e/§12f 同型)。
+# 移位后先让 node 门链逐门表态,再由本闸对 worktree 面单独裁决:同样是阻断,
+# 但失败信息不再被这一道掩盖。--reap-clean 语义不变(clean 即回收,脏树点名阻断)。
+if [ -f scripts/check-worktree-runtime.mjs ]; then
+  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+fi

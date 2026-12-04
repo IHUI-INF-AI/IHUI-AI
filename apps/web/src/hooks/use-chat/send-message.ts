@@ -902,33 +902,38 @@ export function createSendMessage(
     )
     let livePromptTokens = 0
     let livePromptCalibrated = false
+    // #21 续(2026-12-04):内容与思考两条增量共用同一刷新器。推理模型的 thinking token
+    // 同样计费;只思考未出正文时也让徽章从输入估算开始增长,不再等正文首字才出现。
+    const refreshLiveUsage = (force = false): void => {
+      if (finalUsageReceived) return
+      const now = Date.now()
+      if (!force && now - lastLiveUsageAt < 500) return
+      lastLiveUsageAt = now
+      const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
+      const text = msg?.content ?? ''
+      const reasoning = msg?.reasoning ?? ''
+      if (livePromptTokens <= 0) {
+        // 旧服务端/链路异常 2s 内没给 usage_estimate:宁可先不挂徽章,也不显示十几 token 再跳。
+        if (now - livePromptStartedAt < 2000) return
+        if (text.length === 0 && reasoning.length === 0) return
+        livePromptTokens = localPromptFallback
+      }
+      if (text.length === 0 && reasoning.length === 0 && livePromptTokens <= 0) return
+      chatStore.getState().updateMessageMeta(assistantId, {
+        usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, reasoning),
+      })
+    }
     const contentBatcher = createSmoothDeltaBatcher(
       (d) => chatStore.getState().appendToMessage(assistantId, d),
       {
         // #21 流内实时 token 估算:节流 500ms 调 estimateLiveUsage 并写入 meta.usage(estimated)。
         // 取 store 中真实已生成文本做 CJK 计数(比 charCount 更准确);权威 usage 到达后由 finalUsageReceived 停更。
-        onProgress: (_charCount: number) => {
-          if (finalUsageReceived) return
-          const now = Date.now()
-          if (now - lastLiveUsageAt < 500) return
-          lastLiveUsageAt = now
-          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
-          const text = msg?.content ?? ''
-          if (livePromptTokens <= 0) {
-            // 首字前服务端估算未到:2s 内宁可先不挂徽章,也不显示十几 token 再跳。
-            if (now - livePromptStartedAt < 2000) return
-            if (text.length === 0) return
-            livePromptTokens = localPromptFallback
-          }
-          if (text.length === 0 && livePromptTokens <= 0) return
-          chatStore.getState().updateMessageMeta(assistantId, {
-            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
-          })
-        },
+        onProgress: () => refreshLiveUsage(),
       },
     )
-    const reasoningBatcher = createSmoothDeltaBatcher((d) =>
-      chatStore.getState().appendReasoningToMessage(assistantId, d),
+    const reasoningBatcher = createSmoothDeltaBatcher(
+      (d) => chatStore.getState().appendReasoningToMessage(assistantId, d),
+      { onProgress: () => refreshLiveUsage() },
     )
     const agentBatcher = createAgentDeltaBatcher(chatStore)
 
@@ -973,6 +978,11 @@ export function createSendMessage(
       effectiveModel !== 'auto'
         ? chatStore.getState().currentModelChannel
         : 'platform'
+
+    // 号池归属档只跟随「当前模型行」:历史重发/指定模型按平台发时不带 scope,
+    // 免得把用户此刻的「我的号池/运营池」偏好串到另一条通道的请求上。
+    const requestPoolScope =
+      requestChannel === 'pool' ? chatStore.getState().currentPoolScope : undefined
 
     // 2026-08-07 修复:web 端无活跃工作区 / 无 workspace handle 时,fs 类工具静默失败,
     // 给用户一个一次性 toast 提示(整个 sendMessage 周期内只弹一次,避免刷屏)。
@@ -1099,6 +1109,7 @@ export function createSendMessage(
         // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
         // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
         channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
+        ...(requestPoolScope ? { poolScope: requestPoolScope } : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
         signal: controller.signal,
@@ -1353,11 +1364,8 @@ export function createSendMessage(
           if (finalUsageReceived || !(estimate.promptTokens > 0)) return
           livePromptTokens = estimate.promptTokens
           livePromptCalibrated = estimate.calibrated === true
-          const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
-          const text = msg?.content ?? ''
-          chatStore.getState().updateMessageMeta(assistantId, {
-            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated),
-          })
+          // 强制刷新一次:即使此刻正文/思考都还没到,也先把「输入规模」挂出来。
+          refreshLiveUsage(true)
         },
         onUsage: (usage) => {
           // 流尾帧(done 帧族的载荷):能力声明挂在这一帧上时同上落库;读不到不写。

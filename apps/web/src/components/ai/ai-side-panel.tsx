@@ -30,7 +30,6 @@ import {
   MonitorPlay,
   LayoutGrid,
   ChevronUp,
-  ChevronDown,
   SquareTerminal,
   Columns2,
   Loader2,
@@ -58,6 +57,7 @@ import { AI_PIP_AUTO_KEY } from '@/hooks/use-auto-ai-pip'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import {
   MENU_ITEM_CHECK_CLASS,
   MENU_ITEM_CLASS,
@@ -76,8 +76,8 @@ import {
   isAIQuestionAnswered,
   isChatMessage,
 } from '@/hooks/use-websocket'
-import { MessageInput } from '@/components/chat/message-input'
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
+import { MessageInput } from '@/components/chat/message-input'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
 // 槽位(横幅 + 入口按钮)与 ChatPaneBody 共用 ImportProvenanceSlot,不各写一份;
@@ -490,6 +490,9 @@ function findPanelScrollContainer(root: HTMLElement | null): HTMLElement | null 
   return best
 }
 
+/** 层栈 id(见 @/lib/overlay-stack):Esc 关闭 AI 面板时只在栈顶消费,避免抢走内层弹窗的 Esc */
+const AI_PANEL_CLOSE_OVERLAY_ID = 'ai-side-panel-close'
+
 export function AISidePanel() {
   const t = useTranslations('chat')
   const tc = useTranslations('aiChat')
@@ -750,6 +753,7 @@ export function AISidePanel() {
     [pipLabels, resolvePipSessionTarget, tc],
   )
   const tcommon = useTranslations('common')
+  const closeLabel = tcommon('close')
   // 登录态门(与 settings 页同型):未就绪/未登录不发注定 401 的会话历史请求。
   // 2026-11-27 口径修正:欢迎面(含小方招手图)对匿名用户同样渲染 —— 登录门只挡
   // 「发请求 / 发消息」,不再连欢迎面整块一起挡(见 sendMessageWithAttachments 与主体分支)。
@@ -840,28 +844,6 @@ export function AISidePanel() {
     return () => clearTimeout(t)
   }, [bucket])
 
-  // 手机全屏抽屉「页面优先」(2026-12-03 P0):进入 sheet 档即把面板收成 FAB。
-  // 病灶:sheet(<640)的面板是 fixed inset-0 整屏覆盖,而 store 默认 open=true ——
-  // 手机打开 web 的第一屏就是 AI 面板,首页/商店/所有页面内容连同按钮全部压在下面,
-  // 点侧边栏导航虽然路由变了、页面也确实切了,但视觉上仍停在面板里(用户实报
-  // "手机尺寸下啥按钮根本没法用")。本档改为:进入即落成右下角 FAB,点 FAB 再展开;
-  // 主动展开不翻转 isSheet ⇒ 本 effect 不会再把人踢回去。
-  const sheetFirstRef = React.useRef<boolean | null>(null)
-  React.useEffect(() => {
-    const prev = sheetFirstRef.current
-    sheetFirstRef.current = isSheet
-    if (!isSheet || prev === true) return
-    if (useAiPanelStore.getState().open) useAiPanelStore.getState().closePanel()
-  }, [isSheet])
-
-  // 手机档路由切换自动让位:不做这一步,用户在展开的面板里点侧边栏导航后
-  // 目标页仍在面板底下,等于「导航点了没用」。桌面/平板档不接管。
-  const handleRouteChange = React.useCallback(() => {
-    if (!isSheet) return
-    const st = useAiPanelStore.getState()
-    if (st.open) st.closePanel()
-  }, [isSheet])
-
   const setFloatMode = useAiPanelStore((s) => s.setFloatMode)
   const setFloatMinimized = useAiPanelStore((s) => s.setFloatMinimized)
   const setFloatCollapsed = useAiPanelStore((s) => s.setFloatCollapsed)
@@ -872,6 +854,7 @@ export function AISidePanel() {
   // masterMode 由侧边栏「AI总管」按钮写入;新建任务 / 关闭面板会退回普通对话。
   const masterMode = useAiPanelStore((s) => s.masterMode)
   const exitMaster = useAiPanelStore((s) => s.exitMaster)
+  const openMaster = useAiPanelStore((s) => s.openMaster)
   const setMasterSessionId = useAiPanelStore((s) => s.setMasterSessionId)
   const {
     messages,
@@ -905,7 +888,9 @@ export function AISidePanel() {
       if (!isAuthenticated) {
         if (ready) {
           openLoginDialogOnce(
-            typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
+            typeof window === 'undefined'
+              ? '/'
+              : window.location.pathname + window.location.search,
           )
         }
         return false
@@ -1719,6 +1704,29 @@ export function AISidePanel() {
     return () => window.removeEventListener('global-shortcut:new-chat', onNewChat)
   }, [exitMaster, handleNewChat, openPanel, setMasterSessionId])
 
+  // 2026-12-04 立:Ctrl+U 唤起 AI 总管。
+  // 幂等:已开着总管时再按只把焦点送回输入框 —— 不收起、不重置会话、不退出总管形态。
+  //   "随叫随到"的语义是不打断;误触一下也不会把用户正在说的话弄没。
+  // 为什么不跳路由:唤起是"叫个人过来问一句",不是"离开当前页面去另一个页面"。
+  // 所以 `global-shortcut:master` 刻意不进 providers/global-hooks-provider 的
+  // SHORTCUT_ROUTES(那张表是路由跳转表),只在这里就地开面板。
+  // 为什么用 DOM 取输入框而不是 ref:面板存在"关闭 → 展开 → master 主体挂载"三段时序,
+  // ref 在父层拿不到子层实例;两次 rAF 跨过 React 提交 + 一帧布局,
+  // 拿不到输入框就静默降级为"只开面板",不报错。
+  React.useEffect(() => {
+    const onMaster = () => {
+      openMaster()
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const root = document.querySelector('[data-testid="master-chat-panel"]')
+          root?.querySelector<HTMLTextAreaElement>('textarea')?.focus()
+        })
+      })
+    }
+    window.addEventListener('global-shortcut:master', onMaster)
+    return () => window.removeEventListener('global-shortcut:master', onMaster)
+  }, [openMaster])
+
   // 2026-11-16 用户定档:ChatMode 手动入口全部移除 —— Alt+P 与 Ctrl+1~5 不再切换模式,
   // 发送链固定全工具开放,由 AI 自主决定是否使用工具。
 
@@ -2274,6 +2282,24 @@ export function AISidePanel() {
     closePanel()
   }, [closePanel, exitMaster, floatMode])
 
+  // 2026-12-04 立:Esc 关闭面板(报告 P0-4「关闭藏在 ⋯ 里」)。
+  // 只在层栈顶消费:面板里再开会议/文件选择等 Dialog 时,一次 Esc 先关内层,面板不动。
+  React.useEffect(() => {
+    if (!open) return
+    pushOverlay(AI_PANEL_CLOSE_OVERLAY_ID)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (!isTopOverlay(AI_PANEL_CLOSE_OVERLAY_ID)) return
+      e.preventDefault()
+      handleClosePanel()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      popOverlay(AI_PANEL_CLOSE_OVERLAY_ID)
+    }
+  }, [open, handleClosePanel])
+
   /** 目标分支渲染出来后再搬焦点;尚未渲染(同一提交内被后续状态更新推迟)则留到下一轮 effect。 */
   React.useEffect(() => {
     const target = pendingFocusRef.current
@@ -2398,11 +2424,7 @@ export function AISidePanel() {
   // 已登录用户与非文档路由的条件项各自为假 ⇒ 行为逐字节不变。
   const guestQuietDocs = ready && !allow && isMobileSmall && publicDocsRoute
   const workspaceNameSync = (
-    <WorkspaceNameSync
-      onNameChange={setWorkspaceName}
-      onPublicDocsRoute={handlePublicDocsRoute}
-      onRouteChange={handleRouteChange}
-    />
+    <WorkspaceNameSync onNameChange={setWorkspaceName} onPublicDocsRoute={handlePublicDocsRoute} />
   )
 
   // ─── D73 多任务窗格宿主侧:Hook 取值(2026-09-27 提到无条件位置)───
@@ -2503,14 +2525,11 @@ export function AISidePanel() {
             'hover:translate-y-[var(--lift-offset)] hover:scale-[var(--lift-scale)] hover:shadow-elevation-xl',
             // 按住拖拽:压回去且略缩,投影收紧到 md —— 明确「被手指抓住」的反馈
             'active:translate-y-0 active:scale-[0.96] active:shadow-elevation-md',
-            // 手机:FAB 更大(56px 适合触屏),固定**右下角**(2026-12-03 改):
-            // 原先钉左下角 16px,56px 圆钮正好压住 60px 图标侧边栏最底部的
-            // 「设置 / 我的」两枚图标 —— 用户点导航却点到 AI 球,同属"按钮没法用"。
-            // 右侧内容区右下角无同权重控件,且与移动端 FAB 习惯一致。
+            // 手机:FAB 更大(56px 适合触屏),固定左下角(与桌面端浮窗默认位置一致)
             // 安全区:CSS 变量是 fixed 定位,不受 GlobalShell 的 pb-[env(safe-area-inset-bottom)]
             // 影响 —— 必须自己叠加,否则全面屏手势条会压住按钮(数字键盘弹出时尤其明显)
             isMobileSmall
-              ? 'h-14 w-14 bottom-[calc(env(safe-area-inset-bottom)_+_1rem)] right-[calc(env(safe-area-inset-right)_+_1rem)]'
+              ? 'h-14 w-14 bottom-[calc(env(safe-area-inset-bottom)_+_1rem)] left-[calc(env(safe-area-inset-left)_+_1rem)]'
               : // 桌面/平板端:48px FAB,可拖拽(手机档固定位,不接管指针)
                 'h-12 w-12 cursor-grab active:cursor-grabbing',
           )}
@@ -2733,124 +2752,112 @@ export function AISidePanel() {
    * 的标记(= 同一会话的双视图);要不要把拆分语义改成真分叉(岔开出一个新会话)属产品定档,不是缺接口。
    */
   const d73ConversationBody = (_paneConversationId: string | null, inPane: boolean) => (
-    <div
-      className={cn('flex min-h-0 w-full flex-col overflow-hidden', inPane ? 'h-full' : 'flex-1')}
-    >
-      {/* 2026-11-29 收口:主体会话区只挂唯一共享壳 ChatStreamPanel(内部固定
-          MessageList + MessageInput),宿主不再拼第二套消息流/输入框。 */}
-      <ChatStreamPanel
-        className="min-h-0 flex-1"
-        contentClassName="relative min-h-0 flex-1"
-        messages={messages}
-        isStreaming={isStreaming}
-        onSend={sendMessageWithAttachments}
-        onStop={stop}
-        placeholder={t('placeholder')}
-        sendLabel={t('send')}
-        stopLabel={t('stop')}
-        model={currentModel}
-        onModelChange={setModel}
-        modelLabel={t('model')}
-        inputProps={{
-          autoResolvedModel: conversationModel,
-          forceToolbarText: true,
-        }}
-        messageListBefore={
-          importProvenance ? (
-            <ImportProvenanceSlot
-              provenance={importProvenance}
-              onOpenAnalysis={() => setAnalysisOpen(true)}
+    <ChatStreamPanel
+      className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
+      contentClassName="relative"
+      messages={messages}
+      isStreaming={isStreaming}
+      onSend={sendMessageWithAttachments}
+      onStop={stop}
+      placeholder={t('placeholder')}
+      model={currentModel}
+      onModelChange={setModel}
+      inputProps={{ autoResolvedModel: conversationModel, forceToolbarText: true }}
+      messageListBefore={
+        importProvenance ? (
+          <ImportProvenanceSlot
+            provenance={importProvenance}
+            onOpenAnalysis={() => setAnalysisOpen(true)}
+          />
+        ) : null
+      }
+      messageListAfter={
+        <>
+          {!isLoginOpen && <AgentTaskProgressPane />}
+          <EnvironmentInfoPopover />
+        </>
+      }
+      beforeInput={
+        <>
+          <AiSidePanelTools />
+          <CompactionStatusBar />
+          <CostEstimateBar />
+        </>
+      }
+      afterInput={
+        <>
+          {importProvenance && (
+            <ImportAnalysisDialog
+              open={analysisOpen}
+              onOpenChange={setAnalysisOpen}
+              source={importProvenance.source}
             />
-          ) : null
-        }
-        messageListProps={{
-          isLoading: loadingHistory,
-          emptyTitle:
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty'),
-          emptyHint:
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR
-              ? t('turnAnchorUnresolvedHint')
-              : t('emptyHint'),
-          emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
-          assistantLabel: t('assistant'),
-          loadingLabel: t('loading'),
-          hasMoreHistory,
-          loadingMoreHistory,
-          onLoadMoreHistory: handleLoadMoreHistory,
-          onApplyDiff: applyDiff,
-          onRejectDiff: rejectDiff,
-          onApplyAllDiffs: applyAllDiffs,
-          onRejectAllDiffs: rejectAllDiffs,
-          onApplyPartialDiff: applyDiffSelection,
-          onTemplateSelect: (content) => {
-            useChatStore.setState({ draftInput: content })
-          },
-          subAgentActivities,
-          stepBudget:
-            subAgentActivities.length > 0
-              ? {
-                  used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
-                  total: 60,
-                }
-              : undefined,
-          trailing: (
-            <InlineQuestionCard
-              question={pendingQuestion}
-              onSubmit={submitQuestionResponse}
-              className="mb-2 px-1"
-            />
-          ),
-        }}
-        messageListAfter={
-          <>
-            {!isLoginOpen && <AgentTaskProgressPane />}
-            <EnvironmentInfoPopover />
-          </>
-        }
-        beforeInput={
-          <>
-            <AiSidePanelTools />
-            <CompactionStatusBar />
-            <CostEstimateBar />
-          </>
-        }
-        afterInput={
-          <>
-            {importProvenance && (
-              <ImportAnalysisDialog
-                open={analysisOpen}
-                onOpenChange={setAnalysisOpen}
-                source={importProvenance.source}
-              />
-            )}
-            {pendingPermissionSetup && (
-              <WorkspacePermissionDialog
-                open={!!pendingPermissionSetup}
-                onOpenChange={(open) => {
-                  if (!open) {
-                    const ws = useAiPanelStore.getState().activeWorkspace
-                    if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
-                      useAiPanelStore.getState().setActiveWorkspace(null)
-                    }
-                    setPendingPermissionSetup(null)
-                  }
-                }}
-                workspacePath={pendingPermissionSetup.path}
-                workspaceName={pendingPermissionSetup.name}
-                techStack={pendingPermissionSetup.techStack}
-                onSaved={(perm) => {
-                  if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
-                    setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
+          )}
+          {pendingPermissionSetup && (
+            <WorkspacePermissionDialog
+              open={!!pendingPermissionSetup}
+              onOpenChange={(open) => {
+                if (!open) {
+                  const ws = useAiPanelStore.getState().activeWorkspace
+                  if (ws && ws.path === pendingPermissionSetup.path && !ws.mode) {
+                    useAiPanelStore.getState().setActiveWorkspace(null)
                   }
                   setPendingPermissionSetup(null)
-                }}
-              />
-            )}
-            <AiTerminalDock />
-          </>
-        }
-      />
-    </div>
+                }
+              }}
+              workspacePath={pendingPermissionSetup.path}
+              workspaceName={pendingPermissionSetup.name}
+              techStack={pendingPermissionSetup.techStack}
+              onSaved={(perm) => {
+                if (activeWorkspace && activeWorkspace.path === perm.workspacePath) {
+                  setActiveWorkspace({ ...activeWorkspace, mode: perm.mode })
+                }
+                setPendingPermissionSetup(null)
+              }}
+            />
+          )}
+          <AiTerminalDock />
+        </>
+      }
+      messageListProps={{
+        isLoading: loadingHistory,
+        emptyTitle:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty'),
+        emptyHint:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR
+            ? t('turnAnchorUnresolvedHint')
+            : t('emptyHint'),
+        emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
+        assistantLabel: t('assistant'),
+        loadingLabel: t('loading'),
+        hasMoreHistory,
+        loadingMoreHistory,
+        onLoadMoreHistory: handleLoadMoreHistory,
+        onApplyDiff: applyDiff,
+        onRejectDiff: rejectDiff,
+        onApplyAllDiffs: applyAllDiffs,
+        onRejectAllDiffs: rejectAllDiffs,
+        onApplyPartialDiff: applyDiffSelection,
+        onTemplateSelect: (content) => {
+          useChatStore.setState({ draftInput: content })
+        },
+        subAgentActivities,
+        stepBudget:
+          subAgentActivities.length > 0
+            ? {
+                used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
+                total: 60,
+              }
+            : undefined,
+        trailing: (
+          <InlineQuestionCard
+            question={pendingQuestion}
+            onSubmit={submitQuestionResponse}
+            className="mb-2 px-1"
+          />
+        ),
+      }}
+    />
   )
 
   /** 侧栏会话拖入空窗格 = 该窗格承载此会话(标记)。null=成功;reason=失败(容器渲染 forkFailureView) */
@@ -3107,20 +3114,6 @@ export function AISidePanel() {
                 className="flex shrink-0 items-center"
                 data-testid="ai-panel-header-actions-group"
               >
-                {/* 手机全屏抽屉的显式收起键(2026-12-03):此前只有「⋯ → 关闭」和标题栏
-                    下滑手势两条隐蔽出路,用户被困在整屏面板里找不到返回页面的入口。
-                    收起 = 落成 FAB(非 closed 必有可见表面),不改变桌面/平板任何行为。 */}
-                {isMobileSmall && floatMode && (
-                  <Tooltip content={tcommon('close')}>
-                    <IconButton
-                      aria-label={tcommon('close')}
-                      data-testid="ai-panel-sheet-close"
-                      onClick={handleClosePanel}
-                    >
-                      <ChevronDown />
-                    </IconButton>
-                  </Tooltip>
-                )}
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
@@ -3354,6 +3347,17 @@ export function AISidePanel() {
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
+                {/* 2026-12-04 立:常驻关闭键(报告 P0-4:此前只能从 ⋯ 菜单关闭)。
+                    放在 ⋯ 右侧,与标题同排,不占内容区。 */}
+                <Tooltip content={closeLabel}>
+                  <IconButton
+                    aria-label={closeLabel}
+                    data-testid="ai-panel-close-button"
+                    onClick={() => handleClosePanel()}
+                  >
+                    <X />
+                  </IconButton>
+                </Tooltip>
                 {/* D176 回顾 Dialog 的宿主位:必须在 DropdownMenu 之外,菜单关闭(选中项)
                     后仍保持挂载;z-modal(2000)低于任何浮层但不会被 2200 的菜单盖住。 */}
                 <TaskRecapDialog open={recapOpen} onOpenChange={setRecapOpen} />
@@ -3499,23 +3503,11 @@ export function AISidePanel() {
 function WorkspaceNameSync({
   onNameChange,
   onPublicDocsRoute,
-  onRouteChange,
 }: {
   onNameChange: (name: string | null) => void
   onPublicDocsRoute: (isPublicDocs: boolean) => void
-  onRouteChange: () => void
 }) {
   const pathname = usePathname()
-
-  // 路由切换回调(不含首次挂载):手机档据此把整屏 AI 面板让位给目标页面。
-  // 订阅仍留在本子组件,面板根不直接 usePathname(性能约定,见上方注释)。
-  const prevPathnameRef = React.useRef<string | null>(null)
-  React.useEffect(() => {
-    if (prevPathnameRef.current !== null && prevPathnameRef.current !== pathname) {
-      onRouteChange()
-    }
-    prevPathnameRef.current = pathname
-  }, [pathname, onRouteChange])
 
   React.useEffect(() => {
     // 路由身份回传(2026-11-03 S5 票):公开文档路由判定留在本子组件,面板根只接一个布尔

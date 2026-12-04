@@ -893,6 +893,13 @@ const nextConfig: NextConfig = {
           source: '/api/forge/:path*',
           destination: `${IHUI_AI_PROXY_TARGET}/api/forge/:path*`,
         },
+        // 2026-12-04 聊天成本预估：cost_estimate.router 只注册在 ai-service 的 /api 前缀下；
+        // Web 发送前调用 /api/chat/cost-estimate，落到 /api/:path* 兜底会进 8802 并 404。
+        // 仅放行这一条只读估算路径，其余 /api/* 仍走 8802。
+        {
+          source: '/api/chat/cost-estimate',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/chat/cost-estimate`,
+        },
         {
           source: '/api/:path*',
           destination: `${IHUI_API_PROXY_TARGET}/api/:path*`,

@@ -403,6 +403,11 @@ const TRAY_TAKE_COMMAND = 'take_pending_tray_actions'
  */
 function applyTrayAction(action: string): void {
   switch (action) {
+    // 2026-12-04:托盘「AI 总管」与桌面全局热键 Ctrl+Shift+U 投递同一个 CustomEvent,
+    // 消费者只有 ai-side-panel 那一处 —— 两条入口一份展开逻辑。
+    case 'master':
+      window.dispatchEvent(new CustomEvent('global-shortcut:master'))
+      break
     case 'new_chat':
       // 复用浏览器内 Ctrl+Shift+N 相同的 CustomEvent
       window.dispatchEvent(new CustomEvent('global-shortcut:new-chat'))
@@ -482,6 +487,12 @@ export function useDesktopEvents(): void {
             // 的既定降级策略。注意该消费者随 message-input 生命周期存在,
             // AI 面板未挂载时该快捷键仍为 no-op(属既有设计,非本次回归)。
             window.dispatchEvent(new CustomEvent('global-shortcut:screenshot'))
+            break
+          case 'master':
+            // AI 总管的系统级入口(2026-12-04 立):与窗口内 Ctrl+U 共用一个消费者
+            // (ai-side-panel 的 global-shortcut:master),系统级只是多一条触发面 ——
+            // 两条入口一条真相,不走第二套展开逻辑。
+            window.dispatchEvent(new CustomEvent('global-shortcut:master'))
             break
         }
       })
