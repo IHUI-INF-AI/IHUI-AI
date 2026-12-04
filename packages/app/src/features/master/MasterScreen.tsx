@@ -81,6 +81,7 @@ export function MasterScreen({
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const [draft, setDraft] = useState('')
+  const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
 
   const submit = () => {
@@ -161,7 +162,7 @@ export function MasterScreen({
 
       <View style={styles.composer}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, inputFocused ? styles.inputFocused : null]}
           value={draft}
           onChangeText={setDraft}
           placeholder={placeholder}
@@ -169,6 +170,8 @@ export function MasterScreen({
           multiline
           editable={!sending}
           accessibilityLabel={placeholder}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
         />
         <TouchableOpacity
           style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}

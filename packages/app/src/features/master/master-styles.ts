@@ -105,6 +105,9 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
+    inputFocused: {
+      borderColor: tk.brand.cta,
+    },
     sendButton: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
