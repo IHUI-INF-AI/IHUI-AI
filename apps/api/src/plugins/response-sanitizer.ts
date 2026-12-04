@@ -104,6 +104,8 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'reasoningtokens',
   'cachereadtokens',
   'cachewritetokens',
+  // 2026-12-05:首字耗时是性能计量,不是凭据;不白名单会在回放里变成 0。
+  'firsttokenms',
 ])
 
 const MASK = '***'
