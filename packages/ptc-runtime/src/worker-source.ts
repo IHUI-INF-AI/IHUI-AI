@@ -13,7 +13,29 @@ export const PTC_WORKER_SOURCE = `
 'use strict'
 const util = require('node:util')
 const nodeModule = require('node:module')
+const childProcess = require('node:child_process')
 const stripTypeScriptTypes = nodeModule.stripTypeScriptTypes
+
+// 2026-12-04:程序可自行 spawn(detached:true) 建新会话;worker 自杀或被宿主
+// SIGKILL 时,负 PID 只能覆盖 worker 自己的组,盖不到这些孙进程。这里在 worker
+// 内跟踪所有 spawn 出来的直接子进程,worker 正常退出时同步补杀其进程组;宿主
+// 杀 worker 前也会按 /proc 后代树补杀仍在树上的分支。
+const trackedChildren = new Set()
+const originalSpawn = childProcess.spawn
+childProcess.spawn = function (...args) {
+  const child = originalSpawn.apply(childProcess, args)
+  trackedChildren.add(child)
+  child.once('exit', function () { trackedChildren.delete(child) })
+  return child
+}
+nodeModule.syncBuiltinESMExports()
+process.on('exit', function () {
+  for (const child of trackedChildren) {
+    if (!child.pid) continue
+    try { process.kill(-child.pid, 'SIGKILL') } catch (_) {}
+    try { child.kill('SIGKILL') } catch (_) {}
+  }
+})
 
 const stdioTransport = process.env.IHUI_PTC_TRANSPORT === 'stdio'
 const rawStderrWrite = process.stderr.write.bind(process.stderr)
