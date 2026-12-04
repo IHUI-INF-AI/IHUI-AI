@@ -32748,6 +32748,17 @@
       "browse": "추천 콘텐츠 둘러보기",
       "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
     }
+ ,
+    "planRun": "복구 계획 실행",
+    "planConfirmTitle": "복구 계획 실행 확인",
+    "planConfirmDesc": "{count}개 단계를 순서대로 실행합니다. 쓰기 단계는 먼저 함께 확인하며, 실패하면 즉시 중단하고 실행된 단계를 롤백합니다.",
+    "planStepRead": "읽기 전용",
+    "planStepWrite": "쓰기",
+    "planRunning": "실행 중…",
+    "planDone": "완료",
+    "planRolledBack": "롤백됨",
+    "planRollbackFailed": "롤백 실패",
+    "planClose": "닫기"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",

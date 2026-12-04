@@ -102,6 +102,78 @@ fi
 # 无论有没有 HUSKY_SKIP_TYPECHECK,tag 判据都执行;纯 tag 推送在此 exit(0 放行 / 1 拦下),
 # 根本走不到 typecheck 分支;非纯 tag 推送(分支、混合、PUSH_REFS 为空)不进入本块,
 # 继续按原顺序落到下面 typecheck 门 ⇒ 分支/混合推送行为一字未变。
+# >>> remote-branch-rewind-gate (begin; 2026-12-04 立)
+# 病灶:「整份取一边」不只有本地形态。本地那三态(reset --hard / branch -f / update-ref)
+#   已由 .husky/reference-transaction 的 ref-rewind-guard 焊死,但**远端**这条缝一直开着:
+#   `git push --force origin main` 能把远端 main 从新提交整条退到旧提交,所有席位的产出
+#   从远端同时消失。pre-push 现有全部判据都是**内容门**(typecheck/水印/生成物/tag 祖先),
+#   没有一条读"这次推送是不是 non-fast-forward" —— 而 force push 正是 git 唯一会跳过
+#   自身快进保护的动作。reference-transaction 只看得见本地 ref,远端它管不到。
+# 判据(逐条 ref,任一条拦下即整体 exit 1):
+#   ① 只判 refs/heads/*:tag 有 tag-ancestor-gate 管,其余命名空间(notes 等)不涉及历史;
+#   ② 删除分支(local sha 全 0):main/master 一律拦 —— 删保护分支等于让远端整条历史消失,
+#      其余分支(特性分支、临时备份)删除放行,那是日常动作;
+#   ③ 新建分支(remote sha 全 0):没有"退掉"可言,放行;
+#   ④ 核心:`git merge-base --is-ancestor <remote_sha> <local_sha>`。退出 0 = 远端是本地祖先
+#      = 快进 = 只增不减,放行;非 0 = 远端有本地没有的提交 = 这次推送会退掉它们 ⇒ 拦。
+#      远端 sha 本地不可见(未 fetch)时该判据同样非 0 ⇒ 一并拦,提示先 fetch 合并;
+#      这与 git 自己的 non-fast-forward 拒绝同向,不是新增限制,只是把出口显式化。
+#   ⑤ 唯一放行出口:IHUI_ALLOW_REMOTE_REWIND=1 **且** IHUI_ALLOW_REMOTE_REWIND_REASON 非空。
+#      必须带原因是本闸的设计点:留痕能追到"谁在什么时候因为什么把远端退回去了"。
+# 刻意不做:不判 `+` 前缀(git 传给 pre-push 的清单里 `+` 已被剥掉,判不到),只靠祖先关系;
+#   不判分支保护规则(那是远端侧能力,本地钩子无权配置,也不该伪造)。
+_rb_bad=0
+_rb_checked=0
+if [ -n "$PUSH_REFS" ]; then
+  while IFS=' ' read -r _rb_lref _rb_lsha _rb_rref _rb_rsha; do
+    [ -z "$_rb_rref" ] && continue
+    case "$_rb_rref" in refs/heads/*) : ;; *) continue ;; esac
+    case "$_rb_lsha" in
+      *[!0]*) : ;;
+      *)
+        case "$_rb_rref" in
+          refs/heads/main|refs/heads/master)
+            printf '%s\n' "❌ 拒绝删除保护分支 ${_rb_rref}:远端分支被删 = 该分支整条历史从远端消失。" >&2
+            printf '%s\n' "   若确要下线该分支,请在远端仓库设置里操作(留审计),不走本地推送。" >&2
+            _rb_bad=1
+            ;;
+        esac
+        continue
+        ;;
+    esac
+    case "$_rb_rsha" in
+      *[!0]*) : ;;
+      *) continue ;;
+    esac
+    _rb_checked=$((_rb_checked + 1))
+    if git merge-base --is-ancestor "$_rb_rsha" "$_rb_lsha" 2>/dev/null; then
+      continue
+    fi
+    if [ "${IHUI_ALLOW_REMOTE_REWIND:-0}" = "1" ] && [ -n "${IHUI_ALLOW_REMOTE_REWIND_REASON:-}" ]; then
+      printf '%s\n' "⚠️  ${_rb_rref} 非快进推送已放行(声明原因:${IHUI_ALLOW_REMOTE_REWIND_REASON})" >&2
+      continue
+    fi
+    _rb_lost="$(git rev-list --count "$_rb_lsha..$_rb_rsha" 2>/dev/null || printf '?')"
+    _rb_absent=""
+    git cat-file -e "${_rb_rsha}^{commit}" 2>/dev/null || _rb_absent="(远端该提交本地不可见,可能尚未 fetch)"
+    printf '%s\n' "" >&2
+    printf '%s\n' "❌ 拒绝非快进推送:${_rb_rref}" >&2
+    printf '%s\n' "   本地 $(printf '%.12s' "$_rb_lsha") 不包含远端 $(printf '%.12s' "$_rb_rsha")${_rb_absent}" >&2
+    printf '%s\n' "   ⇒ 这次推送会把远端 ${_rb_lost} 枚提交整条退掉。「整份取一边」在远端就是这个形态。" >&2
+    printf '%s\n' "   正确做法:git fetch && 合并到最新,再推(远端只许增,不许减)。" >&2
+    printf '%s\n' "   确需强推(误推密钥需立刻回滚等):IHUI_ALLOW_REMOTE_REWIND=1 IHUI_ALLOW_REMOTE_REWIND_REASON='<原因>' git push ..." >&2
+    _rb_bad=1
+  done <<EOF
+$PUSH_REFS
+EOF
+fi
+if [ "$_rb_bad" -ne 0 ]; then
+  printf '%s\n' "" >&2
+  printf '%s\n' "🛑 远端分支后退闸拦下本次推送(已判 ${_rb_checked} 条分支 ref)。远端历史只许前进。" >&2
+  exit 1
+fi
+# <<< remote-branch-rewind-gate (end)
+
 # >>> tag-ancestor-gate (begin; scripts/tests/pre-push-tag-ancestor-gate.test.mjs 逐字抽取)
 _ref_n="$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=3' | wc -l | tr -d '[:space:]')"
 # 判据必须同时认两种形制:①新建/推进 tag ⇒ local_ref 也在 refs/tags/ 下;②**删除 tag** ⇒ git 传的是
