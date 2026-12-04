@@ -16,6 +16,7 @@
 - [ ] O94 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。
 - [ ] O91 文档: 生成 2026-12-04 自治环全链路读数日报 docs/engineering/autonomy/2026-12-04.md:读 .ihui-agent/state 的守护者/主线心跳、auto-evolve-ledger.jsonl 与 git log -5,写四步现读与未通过项;验收:文件存在、读数可回查、不碰业务代码。
 ## 号段租约登记区(取号器专用,千段租约制)
+- [x] D92 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=D83~D92(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O46 〔千段租约〕 本机=曹禹-669442d6 段=O37~O46(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕
 - [x] RP-28 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-19~RP-28(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
@@ -31,3 +32,5 @@
 - [ ] O90 [deploy-feedback] [deploy_outcome/alert_firing] pass-unproven /deploy/pass-unproven 部署异常 ⇒ 排查链路并修复（登记@2026-12-04/deploy-feedback;来源:deploy_outcome;证据:dims=api action=pass-unproven 窗口=1440min count=1 first=2026-12-03T07:19:05.666Z last=2026-12-03T07:19:05.666Z route=/deploy/pass-unproven cause="已切流但无任何一轮三项全绿"）
 - [ ] R8 真实 Browser Hub 会话回归：已验单测 `tests/test_browser_hub*.py` 137 passed（含 fallback 11 例、tabs、owner scoping、SSRF、degraded）与链路 8801 同源 `/api/browser/sessions` → 8803 返 401 鉴权正常；待验真实登录态收起/展开与收起态关闭重开、新生产安装包。回归目标：`apps/ai-service/app/services/browser_hub.py`。
 - [ ] O26 ai-assist 六面 e2e：2026-12-04 复跑 **9 例 8 通 1 红**（隔离栈 api=8809 / web=8814 + 库 ihui_e2e + e2e_admin 与 test@aizhs.top 双账号 + chromium 1.62）。**②③ 已转绿**：搜索页未登录不再是死胡同，匿名分支直接渲染 `AiDiagnosisCard`（自带登录续接与「交给 AI」，与已登录错误态同一副脸），commit `7045eb597`；① 同步转绿。**仅剩 ⑥**：`/workspace/e2e-proj` 上传失败后既无错误文案也无诊断卡（`uploadMutation.isError` 未成立，疑 UploadZone 未触发 onFiles 或 route mock 与上传链路不匹配）。复验命令 `.ihui-agent/tmp/run-e2e.ps1`，证据 `apps/web/test-results/` 与 `.ihui-agent/tmp/e2e-o26.log`；供给面 `apps/web/e2e/.env.e2e.local`（gitignored）。
+
+- [ ] D84 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-05/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=1 first=2026-12-04T08:47:20.489Z last=2026-12-04T08:47:20.489Z route=/deploy/build-fail code=TS7006 cause="末次报错: src/components/chat/model-selector.tsx(1510,71): error TS7006:…）
