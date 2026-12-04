@@ -144,7 +144,7 @@ function toDateLabel(value?: string | null): string {
  */
 export function ConversationImportScreen() {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'cli' | 'conversation'>('cli')
+  const [tab, setTab] = useState<'cli' | 'conversation'>('conversation')
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const { onToast } = useHostPorts()
