@@ -509,10 +509,10 @@ function serializeMessage(
     content: m.content,
     reasoning: m.reasoning,
     tokens: m.tokens,
-    metadata:
-      metadataFace === 'summary'
-        ? projectChatMetadataSummary(m.metadata)
-        : withFallbackUsageDetail(m.metadata, m),
+    metadata: withFallbackUsageDetail(
+      metadataFace === 'summary' ? projectChatMetadataSummary(m.metadata) : m.metadata,
+      m,
+    ),
     createdAt: m.createdAt,
     // 票64:标记与版本族坐标必须从读面出来,否则客户端只能靠本地猜测渲染钉选/书签态。
     pinnedAt: m.pinnedAt ?? null,
