@@ -12561,6 +12561,7 @@
     "sessionUsage": {
       "promptTokens": "輸入",
       "completionTokens": "輸出",
+      "completionWithReasoning": "輸出(含推理)",
       "requests": "請求數",
       "inputCost": "輸入費用",
       "outputCost": "輸出費用",
