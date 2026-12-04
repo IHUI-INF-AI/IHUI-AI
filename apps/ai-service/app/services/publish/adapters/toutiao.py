@@ -66,6 +66,23 @@ class ToutiaoAdapter(BasePlatformAdapter):
         return True, token
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
+        # 2026-12-04:扫码登录的账号只有网页 cookie,没有开放平台 app_id。旧实现
+        # 无条件走 _get_access_token,把当天刚发过文的账号写成
+        # "FAIL: missing app_id / app_secret"(健康度与事实相反,还会挡住发布预检)。
+        # 有网页 cookie 时改走网页登录态校验,与 web_fallback 的发布通道保持一致。
+        from ..cookie_session import cookie_platform, verify_cookie_session
+        from ..web_fallback import _has_cookie_material
+
+        if cookie_platform("toutiao") and _has_cookie_material("toutiao", credentials):
+            account_id = self.db_account_id
+            if account_id is None:
+                return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+            return await verify_cookie_session(
+                account_id=int(account_id),
+                platform="toutiao",
+                credentials=credentials,
+            )
+
         ok, msg_or_token = await self._get_access_token(credentials)
         if not ok:
             return False, msg_or_token
