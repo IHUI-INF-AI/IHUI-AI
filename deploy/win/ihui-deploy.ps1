@@ -68,6 +68,11 @@ try {
     Write-Warning 'WARN console-output-encoding NOT set to UTF-8; deploy-loop.log will keep mojibake for CJK lines'
 }
 
+# 生产部署只构建 web/api,不构建移动端。llama.rn 的 postinstall 会联网下载
+# 数十 MB 原生 artifact,生产网络一旦 ECONNRESET 就把整轮部署打断(2026-12-05
+# 实测连续阻塞);该包自带的官方开关跳过这段下载,对 web/api 无影响。
+$env:RNLLAMA_SKIP_POSTINSTALL = '1'
+
 # ── 仓库根:一律由脚本自身位置推导,禁止写死盘符(2026-10-12 立)────────────────
 # 旧值把 $Root 直接写死为生产机盘符根(字面量,可查 git 历史),只在那台机器成立:
 # 同一份仓在开发机落在 G:\IHUI-AI,两端就解析出两个根 —— 一边改一边不改,看起来
