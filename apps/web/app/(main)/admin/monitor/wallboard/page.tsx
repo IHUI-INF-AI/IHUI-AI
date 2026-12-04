@@ -691,7 +691,7 @@ function platformPrefixOf(url: string): { prefix: string | null; rest: string; t
 function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card/80 px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="rounded-md border border-border bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>

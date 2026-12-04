@@ -9849,6 +9849,10 @@
     "title": "AI 生涯指导"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI 正在看:{page}",
+      "analyze": "分析本页"
+    },
     "bindIssue": "绑定 Issue",
     "actions": {
       "archive": "归档",

@@ -681,7 +681,7 @@ export function AiRevisionPanel({
           <div className="min-h-0 flex-1 overflow-auto">
             {viewMode === 'split' ? (
               <div className="min-w-[42rem]">
-                <div className="sticky top-0 z-10 grid grid-cols-2 gap-px border-b bg-background/95 text-size-caption font-medium text-muted-foreground">
+                <div className="sticky top-0 z-10 grid grid-cols-2 gap-px border-b bg-background text-size-caption font-medium text-muted-foreground">
                   <div className="px-3 py-1.5">{t('reviseOriginal')}</div>
                   <div className="px-3 py-1.5">{t('reviseRevised')}</div>
                 </div>

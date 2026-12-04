@@ -6933,6 +6933,7 @@ class AgentLoopV2:
                     # 关闭 / 无锚点 / 自检失败均零行为,不阻断真实工具下发。
                     await self._run_context_anchor_check(i, messages, tool_calls)
                     tool_results = await self._execute_tools(tool_calls)
+                    tool_results = self._verify_tool_results(tool_calls, tool_results)
                 # Hook 引擎: tool.after(1-5 起经事件流层发射:逐工具明细含
                 # input/diff/test/rollback 可解释性证据,evidence 推导失败跳过整次事件)
                 await self._events.tool_after(
@@ -8363,6 +8364,24 @@ class AgentLoopV2:
             )
         except Exception as e:  # noqa: BLE001 - 自检钩子失败不阻断主链路
             logger.warning("上下文自检钩子失败(降级不阻断): %s", e)
+
+    def _verify_tool_results(
+        self, tool_calls: list[ToolCall], tool_results: list[ToolResult]
+    ) -> list[ToolResult]:
+        """工具结果事后校验（默认关：AGENT_TOOL_VERIFIER_ENABLED）。
+
+        开关关闭 ⇒ 原样返回，与现状逐零差异。开启后只把 ``_verify`` 结论追加到
+        结果里，不改工具原始 result/error，也不改「工具是否成功」的既有语义。
+        """
+        if os.environ.get("AGENT_TOOL_VERIFIER_ENABLED", "").strip().lower() not in {
+            "1",
+            "true",
+            "yes",
+        }:
+            return tool_results
+        from .tool_result_verifier import verify_tool_results  # noqa: PLC0415 - 惰性导入避免循环
+
+        return verify_tool_results(tool_calls, tool_results)
 
     async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolResult]:
         """执行工具调用(并行或串行)。"""

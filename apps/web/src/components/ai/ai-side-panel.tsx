@@ -78,6 +78,7 @@ import {
 } from '@/hooks/use-websocket'
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { MessageInput } from '@/components/chat/message-input'
+import { PageAssistChip } from '@/components/ai/page-assist-chip'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
 // 槽位(横幅 + 入口按钮)与 ChatPaneBody 共用 ImportProvenanceSlot,不各写一份;
@@ -888,9 +889,7 @@ export function AISidePanel() {
       if (!isAuthenticated) {
         if (ready) {
           openLoginDialogOnce(
-            typeof window === 'undefined'
-              ? '/'
-              : window.location.pathname + window.location.search,
+            typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
           )
         }
         return false
@@ -2615,6 +2614,16 @@ export function AISidePanel() {
                   className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
               </div>
+              {/* 页面感知条(2026-12-05):面板从此知道「用户正在哪一页」,
+                  一键把页面名/标题/可见错误/非敏感筛选写进输入框,由用户确认后发送。 */}
+              <div className="px-3 pb-1.5">
+                <PageAssistChip
+                  onAnalyze={(prompt) => {
+                    useChatStore.setState({ draftInput: prompt })
+                    setFloatCollapsed(false)
+                  }}
+                />
+              </div>
               {/* 输入区(直接渲染 MessageInput,无 MessageList)
                   floatHeader = 浮窗按钮(展开/停靠/最小化),并入输入卡片顶部工具栏右侧 */}
               <MessageInput
@@ -2902,7 +2911,7 @@ export function AISidePanel() {
                   <IconButton
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
-                    className="border border-stroke-strong bg-popover/90 shadow-elevation-sm"
+                    className="border border-stroke-strong bg-popover shadow-elevation-sm"
                   >
                     <Minimize2 />
                   </IconButton>

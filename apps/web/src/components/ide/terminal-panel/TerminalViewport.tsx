@@ -632,7 +632,7 @@ export function TerminalViewport({
     <div
       className={cn(
         'relative flex h-full w-full flex-col overflow-hidden',
-        isActive ? 'bg-card' : 'bg-card/60',
+        isActive ? 'bg-card' : 'bg-card',
       )}
       onContextMenu={handleContextMenu}
       onMouseDown={onFocusPane}

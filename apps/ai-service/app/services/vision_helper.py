@@ -25,6 +25,7 @@ from urllib.parse import urlparse
 import httpx
 
 from ..core.llm_gateway import llm_gateway
+from .perception_context import from_vision_result
 
 logger = logging.getLogger(__name__)
 
@@ -211,11 +212,17 @@ async def analyze_image(
             "message": result.get("error_message") or result.get("errorCode") or "llm error",
             "source": source,
         }
-    return {
+    payload = {
         "ok": True,
         "analysis": result.get("content", ""),
         "model": result.get("model", model or ""),
         "stub": result.get("stub", False),
         "source": source,
     }
+    # 感知总线契约(2026-12-05):成功回包附一份标准化感知项,调用方可直接喂
+    # assemble_perception_context;不改变既有字段与调用方行为,纯加法。
+    perception = from_vision_result(payload, source=source)
+    if perception is not None:
+        payload["perception"] = perception.to_dict()
+    return payload
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

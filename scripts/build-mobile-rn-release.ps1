@@ -84,8 +84,10 @@
 .PARAMETER VersionName
   发布版本名(写进 JS bundle 的 EXPO_PUBLIC_IHUI_MOBILE_VERSION,并作为站点腿/DB 登记的版本)。
   缺省 = apps/mobile-rn/package.json 的 version(手工构建的旧行为)。
-  自动发版传 `<base>.<UTC yyyyMMddHH>` 形态(4 段,compareVersions 认),每次构建都严格大于上一版,
+  自动发版传 **X.Y.Z 三段**形态(两个点、末位个位数,9 进位到 minor;2026-12-05 机主定档),
+  由 mobile-auto-release.ps1 取 max(包基线, 线上 latest 前三位) 的末位+1 派生,
   否则 App 端 `latestVersion > currentVersion` 不成立 ⇒ 包发了但没人收到更新提示。
+  服务端 POST/PUT /api/app-version 对同一形态硬校验,四段日期后缀(1.28.6.2026120101)会被拒。
 .PARAMETER NoPublish
   只出包、不发布到公网固定地址(2026-10-29 立的第 5 步默认开启)。
   默认动作:构建+回读+验签全过后,调 `node scripts/publish-mobile-apk.mjs` 发到站点 CDN 腿

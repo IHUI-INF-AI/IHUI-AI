@@ -261,44 +261,88 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
         .build()
         .map_err(|e| format!("构建 HTTP client 失败: {e}"))?;
 
-    let status_resp = client
-        .get(format!("{origin}/api/agent-control/status"))
-        .bearer_auth(&token)
-        .header("Accept", "application/json")
-        .send()
-        .await
-        .map_err(|e| format!("GET /status 失败: {e}"))?;
-    if !status_resp.status().is_success() {
-        return Err(format!("GET /status HTTP {}", status_resp.status()));
+    // 能力上报是异步的,而且会碰到代理/网关的瞬时拒绝(2026-12-04 实测:
+    // 刚登录的令牌偶发被 CSRF 钩子判「签名不符」⇒ 403,下一枪就好)。
+    // 单次 GET 会把"还没落定"误报成"端不在线",所以这里限时轮询 20×2s。
+    let mut last_err = String::from("能力上报尚未落定");
+    let mut actions = 0u64;
+    let mut registered = false;
+    for _ in 0..20 {
+        let resp = match client
+            .get(format!("{origin}/api/agent-control/status"))
+            .bearer_auth(&token)
+            .header("Accept", "application/json")
+            .send()
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = format!("GET /status 失败: {e}");
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                continue;
+            }
+        };
+        if !resp.status().is_success() {
+            last_err = format!("GET /status HTTP {}", resp.status());
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            continue;
+        }
+        let status = match read_json(resp, "/status").await {
+            Ok(v) => v,
+            Err(e) => {
+                last_err = e;
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                continue;
+            }
+        };
+        let endpoints = match status
+            .get("data")
+            .and_then(|d| d.get("endpoints"))
+            .and_then(Value::as_array)
+        {
+            Some(a) => a,
+            None => {
+                last_err = format!("/status 响应缺 endpoints: {status}");
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                continue;
+            }
+        };
+        // 同一用户可能同时挂着多个 desktop 实例(旧壳/旧前端还没退出)。
+        // 取 desktopBrowserActions 最大的那个,而不是数组里第一个 —— 否则旧实例
+        // 的 0 会让探针误报"能力没上报",复验永远绿不了。
+        let desktop = endpoints
+            .iter()
+            .filter(|e| e.get("endpoint").and_then(Value::as_str) == Some("desktop"))
+            .max_by_key(|e| {
+                e.get("desktopBrowserActions")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+            });
+        match desktop {
+            Some(d) => {
+                let a = d
+                    .get("desktopBrowserActions")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                // 18 = 15 个基础动作 + 交收权三动作(control/handoff/resume)。门槛按现行动作面判:
+                // 只报 15 的旧壳不认这三个动作,模型调 handoff 会被端侧打成 UNSUPPORTED_ACTION。
+                if a >= 18 {
+                    actions = a;
+                    registered = true;
+                    break;
+                }
+                last_err = format!(
+                    "desktop 端上报的 desktopBrowserActions={a}(期望 ≥18:15 基础 + control/handoff/resume 交收权三动作;不到说明桌面端没升级)"
+                );
+            }
+            None => {
+                last_err = format!("没有在线的 desktop 端(能力还没上报?): {status}");
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
     }
-    let status = read_json(status_resp, "/status").await?;
-    let endpoints = status
-        .get("data")
-        .and_then(|d| d.get("endpoints"))
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("/status 响应缺 endpoints: {status}"))?;
-    // 同一用户可能同时挂着多个 desktop 实例(旧壳/旧前端还没退出)。
-    // 取 desktopBrowserActions 最大的那个,而不是数组里第一个 —— 否则旧实例
-    // 的 0 会让探针误报"能力没上报",复验永远绿不了。
-    let desktop = endpoints
-        .iter()
-        .filter(|e| e.get("endpoint").and_then(Value::as_str) == Some("desktop"))
-        .max_by_key(|e| {
-            e.get("desktopBrowserActions")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-        })
-        .ok_or_else(|| format!("没有在线的 desktop 端(能力还没上报?): {status}"))?;
-    let actions = desktop
-        .get("desktopBrowserActions")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    // 18 = 15 个基础动作 + 交收权三动作(control/handoff/resume)。门槛按现行动作面判:
-    // 只报 15 的旧壳不认这三个动作,模型调 handoff 会被端侧打成 UNSUPPORTED_ACTION。
-    if actions < 18 {
-        return Err(format!(
-            "desktop 端上报的 desktopBrowserActions={actions}(期望 ≥18:15 基础 + control/handoff/resume 交收权三动作;不到说明桌面端没升级)"
-        ));
+    if !registered {
+        return Err(format!("等待 40s 仍未就绪: {last_err}"));
     }
 
     // 刚启动的壳能力上报会先于 WebSocket 握手到达；等连接落定再 execute，

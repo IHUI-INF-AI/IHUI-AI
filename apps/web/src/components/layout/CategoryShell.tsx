@@ -136,7 +136,7 @@ export const SHELL_TOKENS = {
   /** 桌面侧栏(≥640px 固定显示,自身内滚) */
   sidebar: 'hidden min-h-0 shrink-0 flex-col overflow-y-auto min-[640px]:flex',
   /** 侧栏容器卡:与域页面板同描边档 */
-  sidebarPanel: 'rounded-xl border border-border bg-card/60 p-2 shadow-elevation-sm',
+  sidebarPanel: 'rounded-xl border border-border bg-card p-2 shadow-elevation-sm',
   nav: 'space-y-2',
   group: 'space-y-0.5',
   /** 分组头:主色圆点 + 标题(与 hub 的 sectionHead 同式) */

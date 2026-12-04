@@ -9879,7 +9879,10 @@
     "title": "AI キャリア指導"
   },
   "aiChat": {
-    "actions": {
+    "pageAssist": {
+      "looking": "AI が見ているページ:{page}",
+      "analyze": "このページを分析"
+    },    "actions": {
       "archive": "アーカイブ",
       "compressTo1m": "100万文字に圧縮",
       "compressTo200k": "20万文字に圧縮",
