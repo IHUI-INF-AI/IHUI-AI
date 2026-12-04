@@ -43,7 +43,6 @@ import {
   ACCOUNT_LOCKOUT_CONFIG,
 } from '../services/account-lockout.js'
 import { loginRateLimit } from '../services/account-lockout.js'
-import { resolveLoginRegion } from '../services/login-region.js'
 import { success, error } from '../utils/response.js'
 import { setAuthCookies, clearAuthCookies } from '../utils/auth-cookies.js'
 import { wechatAppCode2session, isWechatAppConfigured } from '../services/oauth-providers.js'
