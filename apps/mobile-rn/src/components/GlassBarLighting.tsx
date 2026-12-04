@@ -5,9 +5,7 @@
 import { useId } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
-import { withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
-import { tokens as tk } from '../theme/active-tokens'
 
 /**
  * 顶栏 / 底栏共用的玻璃受光层(2026-12-05,借鉴 Glisse 的 rim-light / sheen 分层)。
@@ -17,7 +15,8 @@ import { tokens as tk } from '../theme/active-tokens'
  * 不加第三方依赖的前提下把 0.44 半透明底的塑料感压下去。
  *
  * 参数取自 Glisse 的玻璃语义,按本项目已定玻璃底 0.44 重新调低:
- * - rim:亮色白 0.30 / 暗色白 0.13(其 --lg-rim-shine 同量级);
+ * - rim:顶边中心亮、两端收暗的受光带,近似其 rimMap 的 facing 光照,
+ *   亮色白 0.30 → 0.05,暗色白 0.13 → 0.02;不是四边均匀白描边;
  * - sheen:亮色白 0.14 → 0.04 → 0,暗色白 0.08 → 0.02 → 0;
  * - 顶部薄影:亮色黑 0.04,暗色黑 0.10,只压 18px,不碰内容基线。
  *
@@ -30,6 +29,7 @@ export function GlassBarLighting() {
   const uid = useId().replace(/:/g, '')
   const sheenId = `glass-sheen-${uid}`
   const shadeId = `glass-shade-${uid}`
+  const rimId = `glass-rim-${uid}`
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -44,24 +44,19 @@ export function GlassBarLighting() {
             <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.1 : 0.04} />
             <Stop offset="1" stopColor="#000000" stopOpacity={0} />
           </LinearGradient>
+          <LinearGradient id={rimId} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.02 : 0.05} />
+            <Stop offset="0.18" stopColor="#FFFFFF" stopOpacity={dark ? 0.08 : 0.18} />
+            <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={dark ? 0.13 : 0.3} />
+            <Stop offset="0.82" stopColor="#FFFFFF" stopOpacity={dark ? 0.08 : 0.18} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={dark ? 0.02 : 0.05} />
+          </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
         <Rect width="100%" height="18" fill={`url(#${shadeId})`} />
+        <Rect width="100%" height="1" fill={`url(#${rimId})`} />
       </Svg>
-      <View
-        style={[styles.rim, { backgroundColor: withAlpha(tk.surface.light, dark ? 0.13 : 0.3) }]}
-      />
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  rim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
-  },
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
