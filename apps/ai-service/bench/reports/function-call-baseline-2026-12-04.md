@@ -137,6 +137,14 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 
 **工具面健康度的旁证（本地 7b，零成本）**：`--model ollama/qwen2.5:7b-local` 跑同一题，11 轮、10 次工具调用、**工具错误 0**、耗时 102 秒，最后被 doom loop 拦下。工具面从头到尾没有报错，失败完全来自模型推理——与"编排层第一梯队、模型层受第三方通道约束"的判断一致：换通道前工具面不需要再修。
 
+## 第四轮：常驻工具集对齐（真实会话与 bench 的落差）
+
+bench 只给 6 件套（`read_file` / `list_files` / `write_file` / `file_edit` / `run_command` / `search_codebase`），真实会话面对的是 164 枚注册工具。查装配层确认渐进披露本来就有（可见数 >40 时核心常驻 + `tool_search` 检索，13 枚核心），但**核心集里没有 `list_files` 和 `search_codebase`** —— "搜"这一格只放了 `web_search`（网页搜索）。
+
+后果：真实会话里"看一眼目录"要先 `tool_search` → `invoke_tool` 两次跳转，弱模型直接卡在这一步。bench 读数偏乐观的原因之一就在这里。
+
+修法：`DEFAULT_CORE_TOOLS` 补 `list_files`、`search_codebase`，13 → 15 枚（仍远低于 40 的切换阈值）。探针确认 164 枚注册工具里这 15 枚全部存在、缺失 0。钉测试 `test_core_tools_include_codebase_exploration`，同时断言核心集 ≤20，防止常驻面一路膨胀成"没做渐进披露"。
+
 ## 结论
 
 可复现、可进 CI 的基线：golden 100%、检索 27/27、hit@1 100%、重复检索 -76%；模型面 `--model agnes/agnes-3.0-flash` 5/5（p50 10.7 秒）。
