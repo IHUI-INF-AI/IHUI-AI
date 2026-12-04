@@ -26,5 +26,12 @@
     "clean": "rimraf dist .turbo node_modules"
   },
   "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
-  "homepage": "https://aizhs.top"
+  "homepage": "https://aizhs.top",
+  "devDependencies": {
+    "@ihui/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
 }
