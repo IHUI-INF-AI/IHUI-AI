@@ -103,18 +103,19 @@ _BEHAVIOR_BOOST_BANDS: list[tuple[int, int, float, float]] = [
 # `_search_codebase` 因此只能按语义相似度排序,正在编辑的文件邻域拿不到优先权。
 # 本块补的就是这一格:**只加入参 + 单一消费点**(_search_codebase 的邻近度加权),
 # 不新造采集器、不改 codebase_indexer 的签名与 Merkle 脏标算法(单源禁碰)。
-# 默认关(ENGINE_EDITOR_STATE_ENABLED 未设置):不重排、不改分、不写 metadata,
-# 检索结果与现状逐字节等价(与 ENGINE_FILE_WATCHER_ENABLED 同一灰度风格)。
+# 2026-12-05 放量第八批起默认开:第二道门是入参(调用方传带 active_file 的
+# editor_state),全仓客户端 0 处传 ⇒ 现读零行为;显式 false 时退回「不重排、
+# 不改分、不写 metadata」逐字节等价(与 ENGINE_FILE_WATCHER_ENABLED 同一纪律)。
 
 
 def _editor_state_enabled_from_env() -> bool:
-    """editor_state 是否参与检索优先级(门控类,默认关)。
+    """editor_state 是否参与检索优先级(门控类,2026-12-05 放量第八批起默认开)。
 
-    默认 off:`_search_codebase` 完全忽略 editor_state(现状逐字节等价);
-    设为 on/1/true/yes 时按「活动文件 > 同目录 > 其他」加权重排代码切片。
-    每次调用实读 env(不缓存)——与仓内其余门控同一纪律。
+    双门控:① 本开关为真;② 调用方真的传了带 ``active_file`` 的 editor_state。
+    现读事实是**全仓客户端 0 处传 editorState**,所以默认开等于零行为;等桌面端/
+    IDE 端接上入参,活动文件优先的排序自动生效。要整体回滚设 false。
     """
-    return os.environ.get("ENGINE_EDITOR_STATE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_EDITOR_STATE_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

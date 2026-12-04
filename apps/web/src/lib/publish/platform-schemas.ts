@@ -979,6 +979,79 @@ export function getAllPlatformIds(): readonly string[] {
   return PLATFORM_SCHEMAS.map((s) => s.platformId)
 }
 
+/** 平台权重档位(1 最高)。判据 = 中文 AI 搜索引用率 + 内容被索引概率,不按平台知名度排。 */
+export type PlatformTier = 1 | 2 | 3 | 4
+
+/**
+ * 36 平台档位表(2026-12-05 立,机主定案"只排不藏"):
+ * 全部平台始终可见、可配置,档位只决定排序与标签,绝不隐藏任何一项。
+ * 改档必须同笔写清理由,别让排序变成拍脑袋。
+ */
+export const PLATFORM_TIERS: Readonly<Record<string, PlatformTier>> = {
+  // 1 档:AI 搜索高频引用(问答/百科型内容池,抓取无障碍)
+  zhihu: 1,
+  baijiahao: 1,
+  toutiao: 1,
+  netease: 1,
+  xiaohongshu: 1,
+  csdn: 1,
+  juejin: 1,
+  sohu: 1,
+  baidu_zhidao: 1,
+  // 2 档:主流社区/权威源(有索引,引用频率低一档)
+  bilibili: 2,
+  weibo: 2,
+  jianshu: 2,
+  oschina: 2,
+  qq: 2,
+  '36kr': 2,
+  huxiu: 2,
+  people: 2,
+  china_news: 2,
+  // 3 档:垂直补充(行业/兴趣站,长尾索引)
+  douban: 3,
+  baidu_tieba: 3,
+  hupu: 3,
+  dayihao: 3,
+  sina: 3,
+  tmtmedia: 3,
+  zhihu_daily: 3,
+  cnblogs: 3,
+  segmentfault: 3,
+  xigua: 3,
+  // 4 档:弱引用(封闭生态/视频为主/纯 UGC)
+  wechat: 4,
+  douyin: 4,
+  kuaishou: 4,
+  shipinhao: 4,
+  youtube: 4,
+  acfun: 4,
+  lofter: 4,
+  haokan: 4,
+}
+
+export const PLATFORM_TIER_LABELS: Readonly<Record<PlatformTier, string>> = {
+  1: 'AI 搜索高频引用',
+  2: '主流社区',
+  3: '垂直补充',
+  4: '弱引用',
+}
+
+/** 取某平台的档位;未登记的平台按 9 排最后(不隐藏,只在末尾)。 */
+export function platformTierOf(platformId: string): number {
+  return PLATFORM_TIERS[platformId] ?? 9
+}
+
+/** 按档位稳定排序 schema 列表(同档保持原有顺序)。 */
+export function sortByPlatformTier<T extends { platformId: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => platformTierOf(a.platformId) - platformTierOf(b.platformId))
+}
+
+/** 按档位稳定排序平台 id 列表(发布页的 Set<string> 用)。 */
+export function sortPlatformIdsByTier(ids: readonly string[]): string[] {
+  return [...ids].sort((a, b) => platformTierOf(a) - platformTierOf(b))
+}
+
 /** 将 credentials 对象(unknown 值)规范化为 string→string 映射(表单状态)。 */
 export function normalizeCredentials(
   raw: Record<string, unknown> | undefined,

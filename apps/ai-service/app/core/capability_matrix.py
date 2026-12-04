@@ -132,11 +132,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         # P0-7 上下文锚点自检(唯一 env 读取点 context_anchor_check.py:38)。
         "key": "agent_context_anchor_check",
         "env": "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.context_anchor_check",
         "doc_ref": "app/core/context_anchor_check.py:38",
-        "reason_if_off": "P0-7 上下文锚点自检默认关,先灰度观察零调用零开销,验证后再放量",
+        "reason_if_off": "已放量(2026-12-05 第十批):默认开,工具下发前自检路径锚点是否仍在上下文,"
+        "缺失即回源重读补回(片段上限 2000 字符),省掉模型整次 read_file 往返;"
+        "历史里已有该文件则不重读不追加、无路径参数零行为、异常一律降级不阻断;设 false 即回滚。"
+        "放量前实测查出并修掉 `_history_text_excluding_current_tool_calls` 的 start 初值 bug"
+        "(不排除末条时切片恒空 ⇒ 每轮误判 missing 重复重读),已加回归用例钉住",
     },
     {
         # V3 #52:RRF 融合常数 k(唯一 env 读取点 rag.py:76)。
@@ -424,11 +428,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "llm_responses_headers",
         "env": "LLM_RESPONSES_HEADERS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
-        "doc_ref": "app/core/llm_gateway.py:420",
-        "reason_if_off": "Responses 头装配默认关,显式开启后生效",
+        "doc_ref": "app/core/llm_gateway.py:544",
+        "reason_if_off": "已放量(2026-12-05 第六批):默认开,挂原图档能力闸;beta 头只在 LLM_CODEX_BETA_FEATURES 非空时产出,空环境零差异;设 false 即回滚",
     },
     {
         "key": "llm_responses_assembly",
@@ -453,11 +457,12 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "patch_diff",
         "env": "PATCH_DIFF_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.patch_engine",
-        "doc_ref": "app/services/patch_engine.py:35",
-        "reason_if_off": "补丁 diff 引擎默认关,显式开启后生效",
+        "doc_ref": "app/services/patch_engine.py:32",
+        "reason_if_off": "已放量(2026-12-05 第九批):默认开,apply_patch 回执带 unified diff;"
+        "实测 +172 字符 vs 回读全文 1308 字符,回读概率超 13% 即净省;设 false 即回滚",
     },
     {
         "key": "exec_shell_detect",
@@ -516,11 +521,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_reasoning_effort_pin",
         "env": "AGENT_REASONING_EFFORT_PIN_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1167",
-        "reason_if_off": "reasoning effort 按模型钉扎默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2190",
+        "reason_if_off": "已放量(2026-12-05 第七批):默认开但第二道门是模型白名单,白名单空即零行为;要真钉扎须显式配 AGENT_REASONING_EFFORT_PIN_MODELS,设 false 即整体回滚",
     },
     {
         # 2026-12-05 放量第一批：观测类，默认已开；显式 false 即回滚。
@@ -776,13 +781,13 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "engine_editor_state",
         "env": "ENGINE_EDITOR_STATE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "门控类",
         "owner_module": "app.services.context_engine",
-        "doc_ref": "app/services/context_engine.py:114",
-        "reason_if_off": "编辑器状态(活动文件/光标行/选区)参与 codebase 检索优先级默认关"
-        "(对齐统一规范);关闭时 _search_codebase 完全忽略该入参,"
-        "检索结果与新增前逐字节等价",
+        "doc_ref": "app/services/context_engine.py:110",
+        "reason_if_off": "已放量(2026-12-05 第八批):默认开;双门控第二道是入参,"
+        "全仓客户端 0 处传 editorState ⇒ 现读零行为;接上入参后活动文件优先自动生效。"
+        "设 false 即整体回滚",
     },
     {
         "key": "mcp_elicitation_pause",
