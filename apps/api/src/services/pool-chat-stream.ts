@@ -483,21 +483,42 @@ export async function streamPoolChat(
 
   try {
     for (let round = 0; round < maxRounds; round += 1) {
-      const result = await forwardToChannel({
-        model: input.model,
-        messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
-        stream: true,
-        userId: request.userId,
-        poolScope: input.poolScope,
-        affinityKey: input.conversationId,
-        temperature: input.temperature,
-        maxTokens: input.maxTokens,
-        topP: input.topP,
-        reasoningEffort: input.reasoningEffort,
-        tools: tools.length ? tools : undefined,
-        toolChoice: tools.length ? input.toolChoice : undefined,
-        signal: controller.signal,
-      })
+      const forwardOnce = () =>
+        forwardToChannel({
+          model: input.model,
+          messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
+          stream: true,
+          userId: request.userId,
+          poolScope: input.poolScope,
+          affinityKey: input.conversationId,
+          temperature: input.temperature,
+          maxTokens: input.maxTokens,
+          topP: input.topP,
+          reasoningEffort: input.reasoningEffort,
+          tools: tools.length ? tools : undefined,
+          toolChoice: tools.length ? input.toolChoice : undefined,
+          signal: controller.signal,
+        })
+      let result = await forwardOnce()
+      // 2026-12-04 立:号池上游「并发会话数已达上限(3个)」是账号侧的瞬时占用(前几轮的会话
+      // 还没随空闲释放),不是这一帧请求本身坏。此处尚未向上游写出任何字节,退避后原样重发
+      // 是安全的;不重发会把整班长会话(CLI 无头工具回路)判死,一次瞬时占用顶掉一张票。
+      for (
+        let retry = 0;
+        retry < 2 &&
+        result &&
+        !result.ok &&
+        /并发会话数已达上限|TM\.00001041/.test(result.reason);
+        retry += 1
+      ) {
+        request.log.warn(
+          { round, reason: result.reason, retry: retry + 1 },
+          '[pool-chat] 上游并发会话已满,退避 30s 后原样重发(本帧未写出任何内容)',
+        )
+        await new Promise((resolve) => setTimeout(resolve, 30_000))
+        if (controller.signal.aborted) return
+        result = await forwardOnce()
+      }
 
       if (!result) {
         finalContent = roundContentParts.filter(Boolean).join('\n\n')

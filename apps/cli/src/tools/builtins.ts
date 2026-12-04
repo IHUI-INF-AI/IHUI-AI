@@ -80,7 +80,17 @@ import {
 const MAX_READ_LINES = 500;
 const MAX_GREP_RESULTS = 50;
 const MAX_GLOB_RESULTS = 50;
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', '.next', '.output', '.wxt', 'target']);
+const IGNORED_DIRS = new Set([
+  'node_modules', '.git', 'dist', '.next', '.output', '.wxt', 'target',
+  // 2026-12-04 生产实测:真正把 glob/grep 拖死的是这些"依赖/构建/虚拟环境"目录 ——
+  // 一个 .venv 就能塞进十万级条目,而它们永远不是要找的源文件。
+  '.venv', 'venv', '__pycache__', '.pytest_cache', '.mypy_cache',
+  '.turbo', '.cache', '.parcel-cache', '.gradle', 'Pods', 'DerivedData', 'coverage',
+]);
+/** 搜索类工具的扫描预算:到点即停并明说"没扫完",不让一次找文件把会话挂死。 */
+const SEARCH_SCAN_BUDGET_MS = 8000;
+/** 目录数上限:时间预算在慢盘/杀软扫描下可能失准,再加一道确定性的闸。 */
+const SEARCH_MAX_DIRS = 20000;
 
 /**
  * read_file 的**字节**上限。此前只有 `MAX_READ_LINES` 一道行数闸、没有字节闸,而那道闸
@@ -1070,6 +1080,9 @@ function execJsWalkGrep(
   }
   const results: string[] = [];
   let scanComplete = true;
+  // 同 glob:大仓 DFS 必须有预算,否则一次 grep 就能把会话拖到超时(这里如实落 incomplete)。
+  const scanDeadline = Date.now() + SEARCH_SCAN_BUDGET_MS;
+  let dirsSeen = 0;
   function readMatchedFile(entryPath: string): void {
     // 与 read_file 同一份读侧 ACL:凭据件不得经搜索通道把正文漏进结果。
     if (isReadAclBlocked(ctx, entryPath)) return;
@@ -1089,6 +1102,8 @@ function execJsWalkGrep(
   }
   function walk(dir: string): void {
     if (results.length >= opts.max) return;
+    if (dirsSeen >= SEARCH_MAX_DIRS || Date.now() > scanDeadline) { scanComplete = false; return; }
+    dirsSeen++;
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { scanComplete = false; return; }
     for (const entry of entries) {
@@ -1310,8 +1325,15 @@ export const glob: Tool = {
     // 模型下一次把它当 pattern 传回来就必然失配(同一件文件两种写法,检索面因此自锁)。
     const relOf = (abs: string): string => relativePath(ctx, abs).replace(/\\/g, '/');
     let scanComplete = true;
+    // 扫描预算(2026-12-04 立):prod 仓一次 `glob('**/某文件')` 的 DFS 烧掉 200s+ CPU 仍未返回,
+    // 会话在首个工具调用上就被拖到超时。到点/到量即停,置 scanComplete=false 让下面如实回报
+    // "没扫完、结果不全",而不是把"没扫到"说成"没有这个文件"。
+    const scanDeadline = Date.now() + SEARCH_SCAN_BUDGET_MS;
+    let dirsSeen = 0;
     function walk(dir: string): void {
       if (results.length >= MAX_GLOB_RESULTS) return;
+      if (dirsSeen >= SEARCH_MAX_DIRS || Date.now() > scanDeadline) { scanComplete = false; return; }
+      dirsSeen++;
       let entries: fs.Dirent[];
       try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { scanComplete = false; return; }
       for (const entry of entries) {
