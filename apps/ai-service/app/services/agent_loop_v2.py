@@ -3500,12 +3500,11 @@ class AgentLoopV2:
         goal = self._run_goal.strip()
         if not goal or not is_multi_action_goal(goal):
             return None
-        # 只有一套工具时,“多动作”可能只是同一工具查两个对象(北京/上海天气),
-        # 没有第二件工具可补,补步提示只会制造重复调用。
-        if len(self._tools) < 2:
-            return None
-        names = sorted({name for name, _sig in self._executed_tool_signatures})
-        return build_completion_nudge(goal, names)
+        # 动作身份用“工具名 + 参数指纹”:同一工具查北京再查上海算两步;
+        # 同一工具同一参数重复调用仍只算一步。不能先按工具名去重,否则单工具
+        # 多对象场景会被误判成漏步,逼模型把同一个调用再跑一遍。
+        actions = sorted(set(self._executed_tool_signatures))
+        return build_completion_nudge(goal, actions)
 
     @property
     def trace_id(self) -> str | None:

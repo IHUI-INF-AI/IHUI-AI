@@ -96,6 +96,25 @@ def test_nudge_only_when_tools_insufficient() -> None:
     assert build_completion_nudge("北京天气", ["get_weather"]) is None
 
 
+def test_nudge_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海是两个动作;同一参数重试仍只算一个。"""
+    goal = "先查北京天气，再查上海天气"
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "上海")],
+        )
+        is None
+    )
+    assert (
+        build_completion_nudge(
+            goal,
+            [("get_weather", "北京"), ("get_weather", "北京")],
+        )
+        is not None
+    )
+
+
 # =============================================================================
 # 接线:只做第一步就收尾,补步后完成第二步
 # =============================================================================
@@ -236,6 +255,74 @@ async def test_loop_does_not_count_duplicate_same_tool_as_two_actions() -> None:
         if tool_result.error is None
     ]
     assert executed == ["get_weather", "get_weather", "get_air_quality"]
+
+
+async def test_loop_counts_same_tool_different_entities_as_two_actions() -> None:
+    """同一工具查北京再查上海算两个动作,模型已做完时不得再补步。"""
+    call_count = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return {
+                "content": "查两个城市",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}},
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}},
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert call_count == 2
+
+
+async def test_loop_nudges_same_tool_second_entity_with_single_tool_available() -> None:
+    """只有一套工具时,同一工具查第二个对象仍应补步,不能直接放行。"""
+    calls = 0
+
+    async def mock_llm(messages, tools):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {
+                "content": "查北京",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        if calls == 2:
+            return {"content": "北京晴", "tool_calls": None}
+        if calls == 3:
+            return {
+                "content": "查上海",
+                "tool_calls": [
+                    {"id": "c2", "name": "get_weather", "args": {"city": "上海"}}
+                ],
+            }
+        return {"content": "北京晴，上海多云", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=6)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "先查北京天气，再查上海天气"},
+        ]
+    )
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert calls == 4
 
 
 async def test_loop_counts_failed_attempt_and_does_not_nudge_again() -> None:

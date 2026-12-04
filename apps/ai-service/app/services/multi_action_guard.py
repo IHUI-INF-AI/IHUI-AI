@@ -9,7 +9,7 @@
 
 1. `is_multi_action_goal`:从用户目标识别“先…再…/然后/再查…”这类显式多动作,
    且至少出现两个动作动词;不做语义猜测,不把单动作目标或纯分析目标算进来。
-2. `build_completion_nudge`:多动作目标但成功工具不足两个时,生成一条有界补步
+2. `build_completion_nudge`:多动作目标但成功动作不足两个时,生成一条有界补步
    提示。循环层最多注入两次,避免把正常短回答拖成死循环。
 
 真正的挂点在 `AgentLoopV2` 的完成分支;这里不执行工具、不改历史,只给判据。
@@ -66,28 +66,50 @@ def is_multi_action_goal(goal: str) -> bool:
     return _action_count(text) >= 2
 
 
+def _action_identity(item: str | tuple[str, str]) -> tuple[str, str] | None:
+    """把“工具名”或“(工具名, 参数指纹)”统一成动作身份。
+
+    纯工具名没有参数信息,只能按工具去重;带指纹的条目按“工具 + 参数”去重,
+    这样同一工具查北京再查上海算两个动作,同一工具同一参数重试仍只算一个。
+    """
+    if isinstance(item, tuple):
+        name = str(item[0]).strip() if item else ""
+        fingerprint = str(item[1]).strip() if len(item) > 1 else ""
+    else:
+        name = str(item).strip()
+        fingerprint = ""
+    if not name:
+        return None
+    return name, fingerprint
+
+
 def build_completion_nudge(
     goal: str,
-    executed_tools: Iterable[str],
+    executed_tools: Iterable[str | tuple[str, str]],
     *,
     required_tools: int = 2,
 ) -> str | None:
-    """多动作目标只完成不足 `required_tools` 个工具时,返回一条补步提示。
+    """多动作目标只完成不足 `required_tools` 个动作时,返回一条补步提示。
 
-    `executed_tools` 必须是**成功执行**过的工具名;失败/被拒的调用不算完成。
+    `executed_tools` 必须是**成功执行**过的动作;失败/被拒的调用不算完成。
+    条目可以是工具名,也可以是 `(工具名, 参数指纹)`。后者能把“同一工具查两个
+    不同对象”算成两个动作,避免单工具多对象场景被误判成漏步、逼模型重复调用。
     返回 None 表示不需要补步(非多动作目标,或已达成最低完成数)。
     """
     if not is_multi_action_goal(goal):
         return None
-    # 按“不同工具”算完成度:同一工具重复调用(含换月份再查一次)仍是一件事;
-    # 缺口要靠第二件工具补,而不是把同一调用再跑一遍。
-    names = sorted({str(name) for name in executed_tools if str(name).strip()})
-    if len(names) >= max(1, required_tools):
+    identities = {
+        identity
+        for item in executed_tools
+        if (identity := _action_identity(item)) is not None
+    }
+    if len(identities) >= max(1, required_tools):
         return None
+    names = sorted({name for name, _fingerprint in identities})
     executed = "、".join(names) if names else "0 个"
     return (
         "这个目标包含多个动作，但到目前为止只成功执行了 "
-        f"{len(names)} 个工具（{executed}）。不要现在收尾："
+        f"{len(identities)} 个动作（涉及工具：{executed}）。不要现在收尾："
         "请继续完成还没做的动作；如果某一步确实缺数据、缺权限或无法执行，"
         "请明确说出缺哪一步和原因。"
     )
