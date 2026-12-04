@@ -72,11 +72,39 @@ export function isArgon2Hash(hash: string): boolean {
  * - 用户注册
  * - 密码重置
  * - 密码修改
+ *
+ * 写入侧同样做首尾空白归一化(2026-12-04):校验侧既然宽容,写入侧就必须同口径,
+ * 否则"注册时手滑多带一个尾空格"会永久写进哈希,日后靠宽容兜着 —— 能跑,但库里
+ * 留着一批"真实口令与用户认知不一致"的记录,升级/迁移时全是坑。
+ *
+ * 一条护栏:归一化只削空白,若削完不足 8 位而原串够 8 位,说明那几位是空格凑出来的,
+ * 按**原样**存 —— 宁可留一个带空格的口令,也不让"空格凑长度"变成合法弱口令。
  */
 export async function hashPassword(password: string): Promise<string> {
   // 国安级:argon2id 替代 bcrypt(抗 GPU/ASIC 攻击)
   // @node-rs/argon2 全平台可用(含 Windows),无需降级
-  return argon2Hash(password, ARGON2ID_OPTIONS)
+  const normalized = normalizePasswordInput(password)
+  const usable = normalized.length > 0 && (normalized.length >= 8 || normalized.length === password.length)
+  return argon2Hash(usable ? normalized : password, ARGON2ID_OPTIONS)
+}
+
+/**
+ * 口令输入的**首尾空白归一化**(2026-12-04 机主定案)。
+ *
+ * 口径,别再"一刀切过滤空格":
+ * - 中间空格 **一个都不动** —— `correct horse battery staple` 这类口令里的空格是有意义字符,
+ *   拿掉它等于把别人的密码改成另一个密码;
+ * - 只处理**首尾**空白:那是复制粘贴(从聊天/文档里带出来的尾随空格、`&#32;`)、
+ *   输入法、移动端键盘自动补空格带来的噪音。密码框是掩码,用户肉眼看不见多出来的那一个,
+ *   报错又只说"账号或密码错误",现场等同于"密码明明是对的却登不上"。
+ *
+ * 为什么归一化放在**校验层**而不是各路由:本仓有 20+ 个"校验用户输入的口令"的调用点
+ * (登录 / 改密验旧 / 解锁 / 二次确认 …),逐个加 trim 必然漏,漏掉的那个就是下一个故障。
+ * 校验层宽容、写入层不动 ⇒ 库里的旧哈希零迁移,存量密码带不带首尾空白都能登。
+ */
+export function normalizePasswordInput(password: string): string {
+  // 用 trim() 而不是只去半角空格:首尾的 \t \n \r 同样是人眼不可见的噪音
+  return password.trim()
 }
 
 /**
@@ -86,12 +114,33 @@ export async function hashPassword(password: string): Promise<string> {
  * - 用户登录
  * - 修改密码时校验旧密码
  *
+ * 首尾空白宽容(2026-12-04):先按**原样**校验;仅当首尾确有空白且原样不匹配时,
+ * 才用归一化后的串再校验一次。于是——
+ * - 存量密码真带首尾空白的账号:原样那条就通过,行为零变化;
+ * - 用户手输/粘贴多带了空格的:归一化那条通过,不再被判"密码错误";
+ * - 提交串首尾没有空白的(绝大多数请求):只做一次推导,零额外开销。
+ *
  * 自动升级:如果哈希是 bcrypt(老密码),验证成功后调用 shouldUpgradeHash 判断是否需要升级。
  * 调用方应在登录成功后调用 upgradeHashIfNeeded 完成透明迁移。
  *
  * 恒定时间比较:argon2.verify 和 bcrypt.compare 都是恒定时间(抗时序攻击)。
  */
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  if (await verifyPasswordStrict(password, hash)) return true
+  const normalized = normalizePasswordInput(password)
+  // 没有可归一的空白,或归一化后成空串(全空白输入):不拿空串去撞哈希
+  if (normalized === password || normalized.length === 0) return false
+  return verifyPasswordStrict(normalized, hash)
+}
+
+/** 严格按原样校验一次(不做任何归一化)。
+ *
+ * 两个用途:
+ * 1. 宽容匹配里"原样优先"的那一条腿;
+ * 2. **机器录入的秘密**(OAuth client_secret 等)必须走这条 —— 那不是人用键盘敲进来的串,
+ *    没有"粘贴多带一个空格"这回事,给它做归一化只会平白削掉一格熵。
+ */
+export async function verifyPasswordStrict(password: string, hash: string): Promise<boolean> {
   try {
     if (isArgon2Hash(hash)) {
       // 新密码:argon2id 验证(@node-rs/argon2 verify 接受 string,参数顺序 hash 在前)
