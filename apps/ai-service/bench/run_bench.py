@@ -325,11 +325,19 @@ def _build_stub_llm() -> Any:
     return _llm
 
 
-def _build_loop_v2_llm(model: str | None = None) -> Any:
+def _build_loop_v2_llm(
+    model: str | None = None,
+    seen_models: set[str] | None = None,
+    temperature: float | None = None,
+) -> Any:
     """真实 LLM 网关路径(无 key 时网关降级 stub 响应)。
 
     model 为空走网关自动路由(默认链),显式给则锁到该通道——评测要可回归,
     不能每次被默认链里的慢通道(实测免费 pollinations 单题 5 分钟)拖死。
+
+    seen_models:每次调用把网关回传的**实际使用模型**收进来。网关在限流/故障时
+    会降级到别的通道(实测 agnes 429 → pollinations 纯文本),不记实际模型就会
+    把「跑到别的模型上」的分数算到名义模型头上。
     """
     from app.core.llm_gateway import llm_gateway
 
@@ -358,13 +366,52 @@ def _build_loop_v2_llm(model: str | None = None) -> Any:
             kwargs["tools"] = tools
         if tool_choice is not None:
             kwargs["tool_choice"] = tool_choice
+        # 采样温度是**评测可信度旋钮**,不是能力参数:同一题同模型两次给出
+        # PASS/FAIL 两种结论时,读数就没法归因。显式给 0.2 之类的小值可显著
+        # 降抖;不给则保持上游默认,贴近真实使用。默认必须是 None。
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         result = await llm_gateway.complete(messages, model=model, **kwargs)
+        used = str(result.get("model") or "").strip()
+        if used and seen_models is not None:
+            seen_models.add(used)
         return {
             "content": result.get("content", ""),
             "tool_calls": _convert_tool_calls(result.get("tool_calls")),
         }
 
     return _llm
+
+
+def _bench_env_note(workdir: Path, tool_names: list[str]) -> str:
+    """评测环境事实(注入任务文本前):平台 / 工作目录 / 本次真实可用工具。
+
+    为什么必须给(2026-12-05 实测):模型不知道 cwd,会按桥进程的启动目录
+    (`C:\\IHUI-AI\\.runtime\\qoder-bridge-cwd`)去找文件;在 Windows 上又会用
+    GNU `find` 语法(实际是 find.exe,报"参数格式不正确");还会去调 Claude Code
+    的 Glob/Grep —— 而本任务的白名单里没有对应工具,调用被静默丢弃,模型在
+    迭代里反复重试同一件事。这三条都不是模型笨,是环境事实没告诉它。
+
+    只写客观事实(路径/平台/工具名),不写任何任务答案 —— 与 checks 无关。
+    """
+    tools = ", ".join(tool_names) if tool_names else "(无)"
+    platform_hint = (
+        "Windows:没有 GNU find/grep,`find` 是 find.exe;列目录用 list_files,"
+        "找文件用 search_codebase(若可用)或 run_command 的 `dir /s /b`"
+        if os.name == "nt"
+        else "POSIX:可用 find/grep"
+    )
+    return (
+        f"[环境事实] 工作目录: {workdir}(本次任务的唯一根目录,相对路径都相对它);"
+        f"平台: {platform_hint}。\n"
+        f"[环境事实] 本次实际可调用的工具只有: {tools}。"
+        "调用清单外的工具名不会被执行(会拿到 not found),不要重复尝试。\n"
+        f"[环境事实] Python 解释器: {sys.executable}"
+        "(裸 `python` 未必是它;跑测试用 "
+        f"`\"{sys.executable}\" -m pytest -q`)。\n"
+        "[环境事实] run_command 不接受 shell 串联:`;` `&&` `|` `python -c \"...;...\"` "
+        "都会被拦。要批量读文件就一次发多个 read_file 调用(可并行),不要拼命令。"
+    )
 
 
 def _build_tools(allowed_tools: list[str], workdir: Path) -> list[Any]:
@@ -443,6 +490,8 @@ async def _run_task(
     compaction_enabled: bool | None = None,
     compaction_context_limit: int | None = None,
     model: str | None = None,
+    retry_hint: str | None = None,
+    temperature: float | None = None,
 ) -> dict[str, Any]:
     """拷贝 fixture → 临时目录 → 构造 AgentLoopV2 执行 → 评分。
 
@@ -471,8 +520,13 @@ async def _run_task(
     if self_healing:
         os.environ["AGENT_SELF_HEALING_ENABLED"] = "true"
     heal_runs = 0
+    seen_models: set[str] = set()
     try:
-        llm = _build_stub_llm() if executor == "stub" else _build_loop_v2_llm(model)
+        llm = (
+            _build_stub_llm()
+            if executor == "stub"
+            else _build_loop_v2_llm(model, seen_models, temperature)
+        )
         tools = _build_tools(task.get("allowed_tools", []), workdir)
         loop = AgentLoopV2(
             llm_complete_fn=llm,
@@ -491,7 +545,12 @@ async def _run_task(
             chain=CHAIN_MAIN,
         )
         start = time.time()
-        result = await loop.run([{"role": "user", "content": task["instructions"]}])
+        # 跨尝试经验(第八轮):只拼在用户消息尾部,不进 system、不动任务本体 ——
+        # 两次采样的任务文本前缀保持一致,方能逐条对比"提示前后"的差别。
+        instructions = _bench_env_note(workdir, [t.name for t in tools]) + "\n\n" + task["instructions"]
+        if retry_hint:
+            instructions = f"{instructions}\n\n{retry_hint}"
+        result = await loop.run([{"role": "user", "content": instructions}])
         duration_ms = (time.time() - start) * 1000
         iterations = len(result.iterations)
         stop_reason = result.stop_reason
@@ -502,6 +561,14 @@ async def _run_task(
         tool_errors = sum(
             1 for it in result.iterations for tr in it.tool_results if tr.error
         )
+        # 经验回灌的原料:错误原文。只留前 3 条、每条截 180 字 ——
+        # 再多就把下一轮的用户消息变成错误日志,模型会围着旧错误打转。
+        tool_error_samples = [
+            {"name": tr.name, "error": str(tr.error or "")[:180]}
+            for it in result.iterations
+            for tr in it.tool_results
+            if tr.error
+        ][:3]
         # IHUI_BENCH_DEBUG=1 时输出每轮 tool_calls / tool_results 全量 trace,
         # 用于定位「agent 迭代了却不改文件」等行为问题(如工具未调、参数错、路径越权)。
         if os.environ.get("IHUI_BENCH_DEBUG"):
@@ -559,6 +626,7 @@ async def _run_task(
         "tokens_used": tokens_used,
         "tool_calls": tool_calls,
         "tool_errors": tool_errors,
+        "tool_error_samples": tool_error_samples,
         "stop_reason": stop_reason,
         "self_heal_runs": heal_runs,
         "checks": checks,
@@ -566,6 +634,8 @@ async def _run_task(
         "checks_total": total,
         "pass": task_pass,
         "workdir": str(workdir),
+        # 实际被网关用过的模型(可能因限流/故障降级);空集 = 未回传。
+        "models_seen": sorted(seen_models),
     }
 
 
@@ -639,6 +709,7 @@ async def _run_all(
     compaction_context_limit: int | None = None,
     model: str | None = None,
     samples: int = 1,
+    temperature: float | None = None,
 ) -> list[dict[str, Any]]:
     """执行所有(已过滤)任务,逐条打印进度并收集结果。
 
@@ -648,7 +719,7 @@ async def _run_all(
     if executor == "golden":
         return _run_all_golden_parallel(tasks, base_workdir)
 
-    from app.services.sample_best_of import pick_best, summarize_samples
+    from app.services.sample_best_of import build_retry_hint, pick_best, summarize_samples
 
     samples = max(1, int(samples or 1))
     results: list[dict[str, Any]] = []
@@ -663,6 +734,10 @@ async def _run_all(
                     compaction_enabled=compaction_enabled,
                     compaction_context_limit=compaction_context_limit,
                     model=model,
+                    # 第二次起带上上一轮真实回执里提炼的失败信息(不是答案),
+                    # 让"多采一次"变成"换个路径再试"而不是"原样重掷骰子"。
+                    retry_hint=build_retry_hint(attempts[-1]) if attempts else None,
+                    temperature=temperature,
                 )
             except Exception as e:  # noqa: BLE001 - 单任务异常不应中断整轮 bench
                 rec = {
@@ -894,6 +969,13 @@ def main(argv: list[str] | None = None) -> int:
         "弱模型单次波动大,采两次能把通过率抬上去(判据见 app/services/sample_best_of.py)",
     )
     parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="采样温度(默认 None=上游默认,贴近真实使用)。评测复现时可给 0~0.2 降抖:"
+        "同一题两次给出相反结论时,读数无法归因",
+    )
+    parser.add_argument(
         "--compare-compaction",
         action="store_true",
         help="1-3 压缩质量对比:同一任务集跑两轮(压缩 off vs on),"
@@ -964,7 +1046,12 @@ def main(argv: list[str] | None = None) -> int:
 
     results = asyncio.run(
         _run_all(
-            tasks, args.executor, base_workdir, model=args.model, samples=args.samples
+            tasks,
+            args.executor,
+            base_workdir,
+            model=args.model,
+            samples=args.samples,
+            temperature=args.temperature,
         )
     )
     summary = _write_reports(results, Path(args.report))
