@@ -94,6 +94,8 @@ SAFE_KEYS: set[str] = {
     "reasoningtokens",
     "cachereadtokens",
     "cachewritetokens",
+    # 2026-12-05:首字耗时是性能计量,不是凭据。
+    "firsttokenms",
 }
 
 MASK = "***"
