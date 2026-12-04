@@ -3,7 +3,16 @@
     "catDouyin": "더우인 실전",
     "catPrivate": "프라이빗 도메인",
     "catContent": "콘텐츠 제작",
-    "catData": "데이터 분석"
+    "catData": "데이터 분석",
+    "statsTotal": "전체 강좌 수",
+    "statsCompleted": "완료",
+    "statsHours": "학습 시간(시간)",
+    "pathsTitle": "학습 경로",
+    "categoriesTitle": "강좌 분류",
+    "recommendTitle": "추천 강좌",
+    "allCoursesTitle": "전체 강좌",
+    "emptyPaths": "학습 경로가 없습니다",
+    "emptyRecommend": "추천이 없습니다"
   },
   "llmSettings": {
     "v2": {

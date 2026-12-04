@@ -50,18 +50,18 @@ export function EmptyState({
     ? [
         {
           id: 'edu-parent-notice',
-          name: t('ctxEduParentNotice'),
-          content: t('ctxEduParentNoticeContent'),
+          name: t('permission.ctxEduParentNotice'),
+          content: t('permission.ctxEduParentNoticeContent'),
         },
         {
           id: 'edu-exercises',
-          name: t('ctxEduExercises'),
-          content: t('ctxEduExercisesContent'),
+          name: t('permission.ctxEduExercises'),
+          content: t('permission.ctxEduExercisesContent'),
         },
         {
           id: 'edu-courseware',
-          name: t('ctxEduCourseware'),
-          content: t('ctxEduCoursewareContent'),
+          name: t('permission.ctxEduCourseware'),
+          content: t('permission.ctxEduCoursewareContent'),
         },
       ]
     : isContentPage

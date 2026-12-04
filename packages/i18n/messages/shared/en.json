@@ -3,7 +3,16 @@
     "catDouyin": "Douyin Growth",
     "catPrivate": "Private Domain",
     "catContent": "Content Creation",
-    "catData": "Data Analytics"
+    "catData": "Data Analytics",
+    "statsTotal": "Total courses",
+    "statsCompleted": "Completed",
+    "statsHours": "Hours learned",
+    "pathsTitle": "Learning paths",
+    "categoriesTitle": "Course categories",
+    "recommendTitle": "Recommended courses",
+    "allCoursesTitle": "All courses",
+    "emptyPaths": "No learning paths yet",
+    "emptyRecommend": "No recommendations yet"
   },
   "personalHub": {
     "title": "Account",

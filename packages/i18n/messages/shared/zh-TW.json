@@ -3,7 +3,16 @@
     "catDouyin": "抖音實戰",
     "catPrivate": "私域運營",
     "catContent": "內容創作",
-    "catData": "數據分析"
+    "catData": "數據分析",
+    "statsTotal": "總課程數",
+    "statsCompleted": "已完成",
+    "statsHours": "學習時長(小時)",
+    "pathsTitle": "學習路徑",
+    "categoriesTitle": "課程分類",
+    "recommendTitle": "推薦課程",
+    "allCoursesTitle": "全部課程",
+    "emptyPaths": "暫無學習路徑",
+    "emptyRecommend": "暫無推薦"
   },
   "personalHub": {
     "title": "個人中心",
