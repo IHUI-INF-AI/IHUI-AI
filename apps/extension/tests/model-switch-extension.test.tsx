@@ -75,6 +75,15 @@ vi.mock('../src/i18n', async () => {
   }
 })
 
+// 本票只验换档终止;auth store 的 zustand 绑定在 CI 多包并发下会撞 React 副本,
+// 这里直接给稳定的管理员态,不把外部 store 的装配问题混进本票判据。
+vi.mock('../src/stores/auth-store', () => {
+  // 同一对象必须每次返回同一引用:isAdmin 若每帧变新对象,ChatPage 的回填 effect 会反复重跑,
+  // 把刚切到的新档重置回默认档(本票实测 2 条红即此)。
+  const state = { user: { roleId: 1 } }
+  return { useAuthStore: () => state }
+})
+
 vi.mock('react-router-dom', () => ({
   useOutletContext: () => ({ onLogout: () => {} }),
 }))

@@ -1932,7 +1932,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   //     但响应是 text/csv:导出要的是"拿去就能开",不是再包一层 { code, data }。
   // -------------------------------------------------------------------------
   server.get('/attendance/export', async (request, reply) => {
-    await requireEduManage(request, reply)
+    await requireEduView(request, reply)
     if (reply.sent) return
     const parsed = attendanceExportQuerySchema.safeParse(request.query)
     if (!parsed.success)

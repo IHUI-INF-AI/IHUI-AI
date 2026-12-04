@@ -46,10 +46,15 @@ def pytest_sessionfinish(session, exitstatus):
     非守护线程拖住(实测 99% 后无限等待)。结果已逐例回传,给 3 秒冲刷窗口后
     直接终止 worker,避免 CI 卡到 60 分钟超时。
     """
-    if os.environ.get("PYTEST_XDIST_WORKER"):
-        import threading
+    import threading
 
+    if os.environ.get("PYTEST_XDIST_WORKER"):
+        # worker:结果已逐例回传,3 秒冲刷后直接终止。
         threading.Timer(3.0, lambda: os._exit(0)).start()
+    else:
+        # master:xdist 收齐后仍可能被同步 psycopg 池的非守护线程拖住(实测 pytest
+        # 步进 30 分钟不退出)。报告已落盘,给 5 秒冲刷后按真实 exitstatus 退出。
+        threading.Timer(5.0, lambda: os._exit(int(exitstatus))).start()
 
 
 
