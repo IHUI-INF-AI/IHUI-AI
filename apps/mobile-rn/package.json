@@ -11,7 +11,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "node scripts/run-vitest-with-finalizer.mjs",
     "gen:ui-routes": "node scripts/generate-ui-routes.mjs"
   },
   "dependencies": {
