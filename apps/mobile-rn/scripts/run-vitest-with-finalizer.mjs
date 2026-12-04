@@ -87,14 +87,14 @@ const guard = setInterval(() => {
     (parsed.numFailedTestSuites ?? 0) === 0
   if (passed) {
     clearInterval(guard)
-    console.log('[finalizer] 测试已全部通过;收尾进程未退出,5 秒后终止进程组')
+    console.info('[finalizer] 测试已全部通过;收尾进程未退出,5 秒后终止进程组')
     setTimeout(() => {
       killTree()
       setTimeout(() => process.exit(0), 1500)
     }, 5000)
   } else {
     clearInterval(guard)
-    console.log('[finalizer] 测试存在失败;保留失败结论并终止挂起进程')
+    console.info('[finalizer] 测试存在失败;保留失败结论并终止挂起进程')
     setTimeout(() => {
       killTree()
       setTimeout(() => process.exit(1), 1500)
