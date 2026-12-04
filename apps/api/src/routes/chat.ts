@@ -467,7 +467,9 @@ function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: 
       ? m.tokens
       : null
   if (reportedTotal !== null) {
-    const promptTokens = 1400
+    // 同模型近 30 天权威 usageDetail 的输入基线稳定在 1420-1471(中位 1428);
+    // 预检用的 1400 会把总 token 差额全部算进输出,刷新后输出偏大、费用偏高。
+    const promptTokens = 1428
     const completionTokens = Math.max(0, reportedTotal - promptTokens)
     return {
       ...withModel,
