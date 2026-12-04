@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { SearchBar } from '@/components/business'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
@@ -180,11 +181,21 @@ function SearchContent() {
           />
         </>
       ) : (
-        <AuthGatePrompt
-          message="登录后可搜索用户、项目和文件"
-          actionLabel={tc('login')}
-          className="py-10"
-        />
+        <div className="space-y-3">
+          {/* 未登录不是死胡同：诊断卡自带「登录续接」与「交给 AI」，与已登录错误态同一副脸 */}
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'search',
+              errorCode: 'unauthorized',
+              errorText: '未登录：搜索用户、项目和文件需要先登录',
+            }}
+          />
+          <AuthGatePrompt
+            message="登录后可搜索用户、项目和文件"
+            actionLabel={tc('login')}
+            className="py-10"
+          />
+        </div>
       )}
     </div>
   )
@@ -204,4 +215,3 @@ export default function SearchPage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
