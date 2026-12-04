@@ -98,7 +98,7 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
                   </span>
                   <span className="w-12 shrink-0 text-right">
                     {row.retryable > 0 ? (
-                      <span className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                      <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                         可重试
                       </span>
                     ) : null}

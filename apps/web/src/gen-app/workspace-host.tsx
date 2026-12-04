@@ -316,7 +316,7 @@ export function GenAppWorkspaceHost() {
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
           className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100">
+          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-size-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
             <Minimize2 className="h-3 w-3" />
             退出全屏 · Esc
           </span>
@@ -349,7 +349,7 @@ export function GenAppWorkspaceHost() {
                   )}
                   <span className="truncate">{tab.title}</span>
                   {tab.mode === 'public' && (
-                    <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-500">
+                    <span className="rounded bg-slate-200 px-1 text-size-badge text-slate-500">
                       公开
                     </span>
                   )}
@@ -367,7 +367,7 @@ export function GenAppWorkspaceHost() {
           })}
           <span
             className={cn(
-              'ml-1 inline-flex shrink-0 items-center gap-1 text-[11px]',
+              'ml-1 inline-flex shrink-0 items-center gap-1 text-size-caption',
               tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400',
             )}
             title="最多同时打开 5 个应用"
@@ -403,7 +403,7 @@ export function GenAppWorkspaceHost() {
           </span>
           <span
             className={cn(
-              'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+              'rounded-full border px-2 py-0.5 text-size-badge font-medium',
               app.status === 'published'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-amber-200 bg-amber-50 text-amber-700',

@@ -155,7 +155,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           <span className="flex h-8 w-8 items-center justify-center rounded-full border border-stroke-subtle bg-card shadow-elevation-sm">
             <AudioLines className="h-4 w-4 text-foreground" aria-hidden />
           </span>
-          <span className="text-[13px] font-semibold tracking-wide text-foreground">实时对话</span>
+          <span className="text-size-body-sm font-semibold tracking-wide text-foreground">实时对话</span>
         </div>
         <button
           type="button"
@@ -180,7 +180,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
               (voice.state === 'listening' || voice.state === 'connecting') && 'animate-pulse',
             )}
           />
-          <span className="text-[12px] font-medium tracking-wide text-foreground/80">
+          <span className="text-size-label font-medium tracking-wide text-foreground/80">
             {STATE_TEXT[voice.state]}
           </span>
         </div>
@@ -283,10 +283,10 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
       <div className="relative z-10 max-h-[42vh] space-y-3 overflow-y-auto px-5 pb-1">
         {heardText ? (
           <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card/70 px-4 py-3">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/60">
+            <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
               你说
             </p>
-            <p className="mt-1 line-clamp-2 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 line-clamp-2 text-size-body leading-relaxed text-muted-foreground">
               {heardText}
             </p>
           </div>
@@ -294,21 +294,21 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
         {saidText ? (
           <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card px-5 py-4 shadow-elevation-md">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/60">
+            <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
               回复
             </p>
-            <p className="mt-1.5 line-clamp-5 whitespace-pre-wrap text-[17px] font-medium leading-[1.65] text-foreground">
+            <p className="mt-1.5 line-clamp-5 whitespace-pre-wrap text-size-title-lg font-medium leading-[1.65] text-foreground">
               {saidText}
             </p>
           </div>
         ) : (
-          <p className="pt-1 text-center text-[14px] leading-relaxed text-muted-foreground">
+          <p className="pt-1 text-center text-size-body leading-relaxed text-muted-foreground">
             {STATE_HINT[voice.state]}
           </p>
         )}
 
         {voice.errorText ? (
-          <p className="mx-auto max-w-md rounded-xl bg-danger-tint px-3 py-2 text-center text-[12px] leading-relaxed text-destructive">
+          <p className="mx-auto max-w-md rounded-xl bg-danger-tint px-3 py-2 text-center text-size-label leading-relaxed text-destructive">
             {voice.errorText}
           </p>
         ) : null}
@@ -346,7 +346,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         {active ? (
           <button
             type="button"
-            className="rounded-full border border-stroke-default bg-card px-5 py-1.5 text-[13px] font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
+            className="rounded-full border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}
           >
             打断
@@ -354,7 +354,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         ) : null}
 
         {voice.metrics ? (
-          <p className="text-[11px] tabular-nums tracking-wide text-muted-foreground/80">
+          <p className="text-size-caption tabular-nums tracking-wide text-muted-foreground/80">
             首响 {firstAudio === null || firstAudio === undefined ? '无音频' : `${firstAudio} 毫秒`}{' '}
             · 音频 {voice.metrics.segments} 段 · 全程 {voice.metrics.totalMs} 毫秒
           </p>
@@ -362,7 +362,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
         <button
           type="button"
-          className="text-[11px] text-muted-foreground/60 underline-offset-4 transition-colors hover:text-muted-foreground hover:underline disabled:opacity-40"
+          className="text-size-caption text-muted-foreground/60 underline-offset-4 transition-colors hover:text-muted-foreground hover:underline disabled:opacity-40"
           disabled={!active || busy}
           onClick={() => fileRef.current?.click()}
         >

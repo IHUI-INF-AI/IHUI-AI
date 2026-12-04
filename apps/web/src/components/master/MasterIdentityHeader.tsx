@@ -102,7 +102,7 @@ export function MasterIdentityHeader({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <h1
-              className="max-w-[280px] truncate text-[19px] font-semibold leading-7 text-master-ink"
+              className="max-w-[280px] truncate text-size-heading-sm font-semibold leading-7 text-master-ink"
               title={name}
             >
               {name}
@@ -127,13 +127,13 @@ export function MasterIdentityHeader({
               </button>
             )}
           </div>
-          <p className="text-[13px] leading-5 text-master-ink-subtle">跟进你的所有任务</p>
+          <p className="text-size-body-sm leading-5 text-master-ink-subtle">跟进你的所有任务</p>
         </div>
       </div>
 
       {editing && (
         <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-master-line-3 bg-master-surface p-3 text-left shadow-elevation-xl">
-          <p className="mb-1.5 text-[11px] text-master-ink-subtle">改一个以后都用的名字</p>
+          <p className="mb-1.5 text-size-caption text-master-ink-subtle">改一个以后都用的名字</p>
           <input
             ref={inputRef}
             value={draft}
@@ -147,14 +147,14 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"
-            className="w-full rounded-md border border-master-line bg-master-canvas px-3 py-2 text-[13px] text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+            className="w-full rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
           />
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-md bg-master-ink px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-40"
+              className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption font-medium text-white disabled:opacity-40"
             >
               {saving ? '保存中' : '保存'}
             </button>
@@ -162,15 +162,15 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="rounded-md border border-master-line px-3 py-1.5 text-[11px] text-master-ink-muted disabled:opacity-40"
+              className="rounded-md border border-master-line px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
             >
               取消
             </button>
-            <span className="ml-auto text-[10px] tabular-nums text-master-ink-faint">
+            <span className="ml-auto text-size-badge tabular-nums text-master-ink-faint">
               {draft.length}/{maxLength}
             </span>
           </div>
-          {error && <p className="mt-2 text-[11px] leading-4 text-red-600">{error}</p>}
+          {error && <p className="mt-2 text-size-caption leading-4 text-red-600">{error}</p>}
         </div>
       )}
     </section>
