@@ -72,7 +72,11 @@ pub struct TrayMenuItem {
     pub group: u8,
 }
 
-pub const TRAY_MENU_ITEMS: [TrayMenuItem; 10] = [
+pub const TRAY_MENU_ITEMS: [TrayMenuItem; 11] = [
+    // 2026-12-04:「AI 总管」—— 托盘是不依赖远程前端的入口,总管排在最前(下标 10,
+    // 与 lib.rs tray_menu_labels() 的第 11 项对齐)。它和桌面全局热键 Ctrl+Shift+U
+    // 投递同一个动作,前端只有一个消费者。
+    TrayMenuItem { id: "master", label_index: 10, group: 0 },
     TrayMenuItem { id: "new_chat", label_index: 0, group: 0 },
     TrayMenuItem { id: "show", label_index: 1, group: 1 },
     TrayMenuItem { id: "hide", label_index: 2, group: 1 },

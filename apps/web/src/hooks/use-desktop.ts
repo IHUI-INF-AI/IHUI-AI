@@ -403,6 +403,11 @@ const TRAY_TAKE_COMMAND = 'take_pending_tray_actions'
  */
 function applyTrayAction(action: string): void {
   switch (action) {
+    // 2026-12-04:托盘「AI 总管」与桌面全局热键 Ctrl+Shift+U 投递同一个 CustomEvent,
+    // 消费者只有 ai-side-panel 那一处 —— 两条入口一份展开逻辑。
+    case 'master':
+      window.dispatchEvent(new CustomEvent('global-shortcut:master'))
+      break
     case 'new_chat':
       // 复用浏览器内 Ctrl+Shift+N 相同的 CustomEvent
       window.dispatchEvent(new CustomEvent('global-shortcut:new-chat'))
