@@ -377,4 +377,58 @@ async def test_sessions_list_filters_prefix_and_sorts_by_recency(
     assert body["data"]["sessions"][0]["title"] == "第二件事"
     assert body["data"]["sessions"][1]["last_message"] == "办好了"
     assert body["data"]["total"] == 2
+
+
+# ---------------------------------------------------------------------------
+# 会话删除(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_rejects_non_master_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """非 master- 前缀一律 400。
+
+    memory_store 的会话空间与通用对话共用,不设这道闸,
+    一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/conv-123"}
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_session_delete(request, "conv-123")
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_clears_only_named_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """删除走 memory_store.clear,且 user_id 参与隔离(别人的同号会话删不到)。"""
+    cleared: list[tuple[str, str | None]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_clear(session_id: str, *, user_id: str | None = None) -> None:
+        cleared.append((session_id, user_id))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/master-abc"}
+    )
+    body = await module.master_chat_session_delete(request, "master-abc")
+
+    assert cleared == [("master-abc", "user-1")]
+    assert body["data"]["session_id"] == "master-abc"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

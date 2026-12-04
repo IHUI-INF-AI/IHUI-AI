@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { History, Plus } from 'lucide-react'
+import { History, Plus, Trash2 } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -207,6 +207,9 @@ export function MasterChatPanel({
   messagesRef.current = messages
   sessionIdRef.current = sessionId
   const [historyOpen, setHistoryOpen] = useState(false)
+  // 2026-12-04 立:删除做成两段式 —— 点一次进待删态,3 秒内再点才真删。
+  // 不用 window.confirm:本仓禁用原生提示窗;会话删掉只是从列表消失,回滚代价低。
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 
   /**
    * 读一个会话的历史并将其还原成消息数组(2026-12-04 抽成公共件)。
@@ -258,6 +261,30 @@ export function MasterChatPanel({
   }, [onSessionIdChange])
 
   const queryClient = useQueryClient()
+
+  /** 删一段总管会话(2026-12-04 立):成功后失效列表;正删的是当前会话就一并清屏。 */
+  const deleteSession = useCallback(
+    async (sid: string) => {
+      if (sendingRef.current) return
+      try {
+        const response = await fetch(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
+          method: 'DELETE',
+        })
+        if (!response.ok) throw new Error(String(response.status))
+        if (sid === sessionId) {
+          setSessionId(undefined)
+          onSessionIdChange?.(null)
+          setMessages([])
+        }
+        await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
+      } catch {
+        // 失败保持列表原样:下次打开抽屉会重新拉,用户能看见它还在
+      } finally {
+        setPendingDeleteId(null)
+      }
+    },
+    [onSessionIdChange, queryClient, sessionId],
+  )
 
   /** 历史列表:只在抽屉打开时拉,避免每次打开面板都扫一遍会话空间。 */
   const sessionsQuery = useQuery({
@@ -644,7 +671,7 @@ export function MasterChatPanel({
             ) : (
               <ul className="space-y-0.5">
                 {(sessionsQuery.data ?? []).map((item) => (
-                  <li key={item.session_id}>
+                  <li key={item.session_id} className="relative">
                     <button
                       type="button"
                       onClick={() => void switchToSession(item.session_id)}
@@ -659,6 +686,26 @@ export function MasterChatPanel({
                         <span className="truncate">{item.last_message}</span>
                         <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        pendingDeleteId === item.session_id
+                          ? void deleteSession(item.session_id)
+                          : setPendingDeleteId(item.session_id)
+                      }
+                      aria-label={
+                        pendingDeleteId === item.session_id
+                          ? `再点一次确认删除「${item.title}」`
+                          : `删除「${item.title}」`
+                      }
+                      className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
+                    >
+                      {pendingDeleteId === item.session_id ? (
+                        <span className="text-[10px] font-medium">确认</span>
+                      ) : (
+                        <Trash2 className="h-3 w-3" aria-hidden />
+                      )}
                     </button>
                   </li>
                 ))}

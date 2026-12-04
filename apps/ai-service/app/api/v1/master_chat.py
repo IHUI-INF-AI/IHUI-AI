@@ -422,6 +422,26 @@ async def master_chat_sessions(
     }
 
 
+@router.delete("/chat/sessions/{session_id}")
+async def master_chat_session_delete(request: Request, session_id: str) -> dict[str, Any]:
+    """删除一条总管会话(2026-12-04 立)。
+
+    只放行 `master-` 前缀:memory_store 的会话空间与通用对话共用,
+    不设这道闸,一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能删除总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        await memory_store.clear(session_id, user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 删除失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话删除失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
+
+
 @router.get("/chat/history")
 async def master_chat_history(
     request: Request,
