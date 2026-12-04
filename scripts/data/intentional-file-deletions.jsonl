@@ -873,3 +873,9 @@
 {"path":"apps/api/coerce-probe.tmp.mjs","reason":"2026-12-04 收敛补录:origin/main 提交 7d1cc33115bfd33acd100e22b8e436c4edd58654(fix(ci): 清 api lint 告警 + 补 web 类型)有意删除该类型强转探针临时脚本,本侧从未改动,删除随合并传播","until":null}
 {"path":"apps/api/qc-probe.tmp.mjs","reason":"2026-12-04 收敛补录:origin/main 提交 7d1cc33115bfd33acd100e22b8e436c4edd58654(fix(ci): 清 api lint 告警 + 补 web 类型)有意删除该 qc 探针临时脚本,本侧从未改动,删除随合并传播","until":null}
 {"path":"packages/database/drizzle/20261203120000_agent_registry.sql","reason":"2026-12-04 收敛补录:origin/main 提交 f0bc7ec3b9964cc2d8abccd13e66787f4928cd30(fix(ci): 收口迁移/RN/登录/AI接力/API lint/Knip/OpenAPI/Python 全量红项)有意删除该迁移 SQL,本侧从未改动,删除随合并传播","until":null}
+{"path":"apps/ai-service/app/services/publish/adapters/medium.py","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 Medium 发布适配器且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/ai-service/app/services/publish/adapters/wordpress.py","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 WordPress 发布适配器且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/ai-service/app/services/publish/wordpress_web.py","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 WordPress Web 发布模块且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/mobile-rn/src/platform/blur.ts","reason":"2026-12-05 双远端收敛补录:origin/main 将 blur.ts 重命名为 blur.tsx 且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/public/publish-icons/medium.png","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 Medium 发布图标资产且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/public/publish-icons/wordpress.png","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 WordPress 发布图标资产且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
