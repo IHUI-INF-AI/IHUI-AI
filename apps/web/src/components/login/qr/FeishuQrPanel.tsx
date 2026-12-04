@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
-import { generateState, saveOAuthState } from '@/lib/oauth-utils'
+import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadFeishuQrSdk, type FeishuQrInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
 
@@ -88,7 +88,8 @@ export function FeishuQrPanel({ refreshKey }: FeishuQrPanelProps) {
     }
     window.addEventListener('message', handleMessage)
 
-    loadFeishuQrSdk()
+    ensureOAuthConsentRecorded('feishu', state)
+      .then(() => loadFeishuQrSdk())
       .then(() => {
         if (cancelled || !window.QRLogin || !container) return
         container.innerHTML = ''
