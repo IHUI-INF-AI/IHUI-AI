@@ -176,6 +176,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
+  const [unifiedBusyId, setUnifiedBusyId] = useState('')
+  const [roleDeleteTarget, setRoleDeleteTarget] = useState('')
+  const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
 
   const load = useCallback(
     async (silent = false) => {
@@ -222,6 +225,44 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     return () => window.clearInterval(timer)
   }, [load, loadUnified, view])
 
+  /** 统一清单里的注册表项只带摘要，动手前先取完整定义（版本号、工具面都在详情里）。 */
+  async function withDefinition<T>(
+    item: UnifiedAgentItem,
+    run: (definition: AgentDefinitionView) => Promise<T> | T,
+  ): Promise<T | null> {
+    if (unifiedBusyId) return null
+    setUnifiedBusyId(item.id)
+    setUnifiedError('')
+    try {
+      const definition = await api<AgentDefinitionView>(
+        `/api/agent-registry/definitions/${item.id}`,
+      )
+      return await run(definition)
+    } catch (err) {
+      setUnifiedError(err instanceof Error ? err.message : '这项操作没做成')
+      return null
+    } finally {
+      setUnifiedBusyId('')
+    }
+  }
+
+  async function deleteCustomRole(item: UnifiedAgentItem) {
+    if (roleDeleteBusy) return
+    setRoleDeleteBusy(true)
+    setUnifiedError('')
+    setNotice('')
+    try {
+      await api(`/api/subagents/roles/custom/${item.id}`, { method: 'DELETE' })
+      setNotice(`${item.displayName} 已删除`)
+      setRoleDeleteTarget('')
+      await loadUnified(true)
+    } catch (err) {
+      setUnifiedError(err instanceof Error ? err.message : '删除角色失败')
+    } finally {
+      setRoleDeleteBusy(false)
+    }
+  }
+
   async function toggleDefinition(item: AgentDefinitionView) {
     if (busyId) return
     setBusyId(item.id)
@@ -235,6 +276,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       })
       setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
       await load(true)
+      if (view === 'all') await loadUnified(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : '操作失败')
     } finally {
@@ -277,6 +319,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
       setDeleteTarget(null)
       await load(true)
+      if (view === 'all') await loadUnified(true)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : '删除失败')
     } finally {
@@ -595,6 +638,81 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                 <p className="mt-2 text-size-caption text-master-ink-faint">
                                   可做：{item.actions.map(actionLabel).join(' / ')}
                                 </p>
+                              )}
+                              {item.source === 'registry' && (
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={unifiedBusyId === item.id}
+                                    onClick={() =>
+                                      void withDefinition(item, (definition) =>
+                                        setChatTarget(definition),
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5" />
+                                    对话
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={unifiedBusyId === item.id}
+                                    onClick={() =>
+                                      void withDefinition(item, (definition) =>
+                                        toggleDefinition(definition),
+                                      )
+                                    }
+                                    className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    {item.status === 'active' ? '停用' : '启用'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={unifiedBusyId === item.id}
+                                    onClick={() =>
+                                      void withDefinition(item, (definition) =>
+                                        openDelete(definition),
+                                      )
+                                    }
+                                    className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-red-soft hover:text-master-red disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    删除
+                                  </button>
+                                </div>
+                              )}
+                              {item.source === 'subagent-role' && (
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  {roleDeleteTarget === item.id ? (
+                                    <>
+                                      <span className="text-size-caption text-master-red">
+                                        确认删除？这个角色只存在服务进程里，删了就没了
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={roleDeleteBusy}
+                                        onClick={() => void deleteCustomRole(item)}
+                                        className="rounded-md border border-master-red-soft bg-master-red-soft px-2.5 py-1 text-size-caption text-master-red transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                                      >
+                                        确认删除
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setRoleDeleteTarget('')}
+                                        className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3"
+                                      >
+                                        取消
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setRoleDeleteTarget(item.id)}
+                                      className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-red-soft hover:text-master-red"
+                                    >
+                                      删除
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </li>
                           ))}

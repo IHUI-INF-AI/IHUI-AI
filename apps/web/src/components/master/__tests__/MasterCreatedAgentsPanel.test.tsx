@@ -2,10 +2,74 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { mergeMessages } from '@ihui/i18n/loader'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { TooltipProvider } from '@radix-ui/react-tooltip'
+import { NextIntlClientProvider } from 'next-intl'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
+
+// 单聊抽屉里的输入框依赖 App Router 上下文；这里只验证"抽屉开没开"，用同款替身。
+vi.mock('@/components/chat/message-input', async () => {
+  const React = await import('react')
+  return {
+    MessageInput: ({
+      onSend,
+      placeholder,
+      sendLabel,
+    }: {
+      onSend: (content: string) => Promise<boolean> | boolean
+      placeholder: string
+      sendLabel: string
+    }) => {
+      const [value, setValue] = React.useState('')
+      return React.createElement(
+        'div',
+        null,
+        React.createElement('textarea', {
+          placeholder,
+          value,
+          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setValue(event.target.value),
+        }),
+        React.createElement('button', {
+          type: 'button',
+          'aria-label': sendLabel,
+          'data-testid': 'send-button',
+          onClick: async () => {
+            const accepted = await onSend(value)
+            if (accepted) setValue('')
+          },
+        }),
+        sendLabel,
+      )
+    },
+  }
+})
+
+const webMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const sharedMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const messages = mergeMessages(sharedMessages as never, webMessages as never) as unknown as Record<
+  string,
+  unknown
+>
+
+/** 单聊抽屉内部要国际化上下文，包层与真实页面一致。 */
+function renderPanel() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <TooltipProvider>
+        <MasterCreatedAgentsPanel />
+      </TooltipProvider>
+    </NextIntlClientProvider>,
+  )
+}
 
 interface FetchCall {
   url: string
@@ -115,6 +179,9 @@ beforeEach(() => {
       if (url.includes('/definitions/d-active') && init?.method === 'DELETE') {
         return ok({ approvalId: 'a-1', status: 'pending' })
       }
+      if (url.endsWith('/definitions/d-active')) {
+        return ok(activeDefinition)
+      }
       if (url.endsWith('/approvals/a-1/approve')) {
         definitionItems = definitionItems.filter((item) => item.id !== 'd-active')
         return ok({ approval: { id: 'a-1', status: 'consumed' } })
@@ -131,7 +198,7 @@ afterEach(() => {
 
 describe('MasterCreatedAgentsPanel', () => {
   it('只列当前账号创建的全部智能体定义，不把运行混进来', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     expect(screen.getAllByText('数据复盘助手').length).toBeGreaterThan(0)
@@ -146,7 +213,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('每个自建智能体都能停用、启用和删除', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     expect(screen.getByRole('button', { name: /停用/ })).toBeTruthy()
@@ -155,7 +222,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     const cards = screen.getAllByRole('listitem')
@@ -196,7 +263,7 @@ describe('MasterCreatedAgentsPanel', () => {
         displayName: 'e2e-delete-ui-1795958520',
       },
     ]
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     expect(screen.queryByText('e2e-delete-ui-1795958520')).toBeNull()
@@ -204,7 +271,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('回收站按 status=deleted 取数，恢复按钮调 restore 接口', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '回收站' }))
@@ -222,7 +289,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('点编辑会先拉定义详情，再把编辑抽屉打开', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getAllByRole('button', { name: /编辑/ })[0]!)
@@ -239,7 +306,7 @@ describe('MasterCreatedAgentsPanel', () => {
   })
 
   it('全部（三套）视图一次列全注册表、工作台和子智能体角色', async () => {
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
@@ -259,12 +326,56 @@ describe('MasterCreatedAgentsPanel', () => {
 
   it('某一套读不到时明确说哪一套缺了，而不是假装全都在', async () => {
     unifiedPayload = { ...unifiedPayload, degraded: ['workspace'] }
-    render(<MasterCreatedAgentsPanel />)
+    renderPanel()
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
 
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
+  })
+
+  it('全部（三套）里点对话，先取完整定义再打开单聊抽屉', async () => {
+    renderPanel()
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('共 3 个')).toBeTruthy()
+
+    const chatButtons = await screen.findAllByRole('button', { name: '对话' })
+    fireEvent.click(chatButtons[0]!)
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/definitions/d-active') && (call.init?.method ?? 'GET') === 'GET',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('子智能体角色在统一清单里原地确认一次就能删', async () => {
+    renderPanel()
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('审稿人')).toBeTruthy()
+
+    const roleCard = screen.getByText('审稿人').closest('li')
+    expect(roleCard).toBeTruthy()
+    fireEvent.click(within(roleCard!).getByRole('button', { name: '删除' }))
+    expect(within(roleCard!).getByText(/确认删除？/)).toBeTruthy()
+
+    fireEvent.click(within(roleCard!).getByRole('button', { name: '确认删除' }))
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url === '/api/subagents/roles/custom/role-1' && call.init?.method === 'DELETE',
+        ),
+      ).toBe(true)
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
