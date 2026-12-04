@@ -152,5 +152,40 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText('e2e-delete-ui-1795958520')).toBeNull()
     expect(screen.getByText('我创建的智能体').parentElement?.textContent).not.toContain('e2e')
   })
+
+  it('回收站按 status=deleted 取数，恢复按钮调 restore 接口', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '回收站' }))
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes('status=deleted'))).toBe(true)
+    })
+    const restoreButtons = await screen.findAllByRole('button', { name: /恢复/ })
+    expect(restoreButtons.length).toBeGreaterThan(0)
+
+    fireEvent.click(restoreButtons[0]!)
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes('/restore'))).toBe(true)
+    })
+  })
+
+  it('点编辑会先拉定义详情，再把编辑抽屉打开', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('button', { name: /编辑/ })[0]!)
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/definitions/d-active') && (call.init?.method ?? 'GET') === 'GET',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -670,6 +670,18 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "远端压缩 v2 默认关,显式开启后生效",
     },
     {
+        # G-2026-12-05:工具结果事后校验(门控类,默认关)。开启后对 write/edit/
+        # run/search 结果做确定性断言,把「工具说成功但事情没发生」写回结果;
+        # 关闭即 legacy 行为(只信工具回包),只追加 _verify,不改成功语义。
+        "key": "agent_tool_verifier",
+        "env": "AGENT_TOOL_VERIFIER_ENABLED",
+        "default": "false",
+        "category": "门控类",
+        "owner_module": "app.services.agent_loop_v2",
+        "doc_ref": "app/services/agent_loop_v2.py:8368",
+        "reason_if_off": "默认关:先灰度观察误判率;开启后只追加校验结论,不改工具原始结果",
+    },
+    {
         "key": "mcp_openai_file_rewrite",
         "env": "MCP_OPENAI_FILE_REWRITE_ENABLED",
         "default": "false",

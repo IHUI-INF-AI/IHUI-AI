@@ -38,6 +38,7 @@ from typing import Any
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from app.services.perception_context import from_stt_result
 from app.utils.atomic_io import write_bytes_to_tempfile
 
 logger = logging.getLogger(__name__)
@@ -122,6 +123,8 @@ class STTResponse(BaseModel):
     text: str
     stub: bool
     model: str
+    # 感知总线契约(2026-12-05):标准化感知项,默认 None;老调用方忽略即可。
+    perception: dict[str, Any] | None = None
 
 
 def _get_whisper_model() -> Any:
@@ -449,10 +452,12 @@ async def voice_stt(
 
         text = await asyncio.to_thread(_transcribe_sync, model, tmp_path, language)
 
+        perception = from_stt_result({"text": text}, source="mic")
         return STTResponse(
             text=text,
             stub=False,
             model=_DEFAULT_STT_MODEL,
+            perception=perception.to_dict() if perception is not None else None,
         )
     except ImportError as e:
         logger.warning("faster-whisper 未安装: %s", e)

@@ -323,11 +323,15 @@ def _build_stub_llm() -> Any:
     return _llm
 
 
-def _build_loop_v2_llm(model: str | None = None) -> Any:
+def _build_loop_v2_llm(model: str | None = None, seen_models: set[str] | None = None) -> Any:
     """真实 LLM 网关路径(无 key 时网关降级 stub 响应)。
 
     model 为空走网关自动路由(默认链),显式给则锁到该通道——评测要可回归,
     不能每次被默认链里的慢通道(实测免费 pollinations 单题 5 分钟)拖死。
+
+    seen_models:每次调用把网关回传的**实际使用模型**收进来。网关在限流/故障时
+    会降级到别的通道(实测 agnes 429 → pollinations 纯文本),不记实际模型就会
+    把「跑到别的模型上」的分数算到名义模型头上。
     """
     from app.core.llm_gateway import llm_gateway
 
@@ -351,6 +355,9 @@ def _build_loop_v2_llm(model: str | None = None) -> Any:
         if tool_choice is not None:
             kwargs["tool_choice"] = tool_choice
         result = await llm_gateway.complete(messages, model=model, **kwargs)
+        used = str(result.get("model") or "").strip()
+        if used and seen_models is not None:
+            seen_models.add(used)
         return {
             "content": result.get("content", ""),
             "tool_calls": _convert_tool_calls(result.get("tool_calls")),
@@ -463,8 +470,9 @@ async def _run_task(
     if self_healing:
         os.environ["AGENT_SELF_HEALING_ENABLED"] = "true"
     heal_runs = 0
+    seen_models: set[str] = set()
     try:
-        llm = _build_stub_llm() if executor == "stub" else _build_loop_v2_llm(model)
+        llm = _build_stub_llm() if executor == "stub" else _build_loop_v2_llm(model, seen_models)
         tools = _build_tools(task.get("allowed_tools", []), workdir)
         loop = AgentLoopV2(
             llm_complete_fn=llm,
@@ -558,6 +566,8 @@ async def _run_task(
         "checks_total": total,
         "pass": task_pass,
         "workdir": str(workdir),
+        # 实际被网关用过的模型(可能因限流/故障降级);空集 = 未回传。
+        "models_seen": sorted(seen_models),
     }
 
 
