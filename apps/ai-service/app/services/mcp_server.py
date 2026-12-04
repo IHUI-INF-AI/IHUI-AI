@@ -20724,22 +20724,38 @@ def _install_master_tools() -> None:
     """把总管四件套幂等接进工具注册表(重复调用安全,已存在则跳过)。"""
     from .master_tools.memory import (
         DESCRIPTION as _memory_desc,
+    )
+    from .master_tools.memory import (
         INPUT_SCHEMA as _memory_schema,
+    )
+    from .master_tools.memory import (
         master_memory_tool,
     )
     from .master_tools.ops import (
         DESCRIPTION as _ops_desc,
+    )
+    from .master_tools.ops import (
         INPUT_SCHEMA as _ops_schema,
+    )
+    from .master_tools.ops import (
         agent_ops_tool,
     )
     from .master_tools.registry import (
         DESCRIPTION as _registry_desc,
+    )
+    from .master_tools.registry import (
         INPUT_SCHEMA as _registry_schema,
+    )
+    from .master_tools.registry import (
         agent_registry_tool,
     )
     from .master_tools.tool_pack import (
         DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
         INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
         master_tool_pack,
     )
 
