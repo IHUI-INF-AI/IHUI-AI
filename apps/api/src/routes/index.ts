@@ -326,6 +326,8 @@ import { adminExtendedRoutes } from './admin-extended.js'
 // M-85/M-87 补建：SRS 媒体服务器 + 远程设备任务管理
 import { srsRoutes } from './srs.js'
 import { remoteDeviceRoutes } from './remote-device.js'
+// 远程控制在线设备(内存房间表,与 /ws/remote 同进程同源;区别于上面的任务管理型设备)
+import { remoteDevicesRoutes } from './remote-devices.js'
 
 // 前端页面后端路由补齐
 import { aiWorldRoutes } from './ai-world.js'
@@ -1208,6 +1210,9 @@ export function registerRoutes(server: FastifyInstance) {
   // ===== M-87 补建：远程设备任务管理 =====
   // IoT 设备注册 + 任务下发 + 心跳 + 状态管理
   server.register(remoteDeviceRoutes, { prefix: '/api' })
+
+  // ===== 远程控制：手机/网页看这台机器，先问"此刻谁在线" =====
+  server.register(remoteDevicesRoutes, { prefix: '/api' })
 
   // ===== 前端页面后端路由补齐 =====
   server.register(aiWorldRoutes, { prefix: '/api' })
