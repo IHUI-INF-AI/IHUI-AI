@@ -396,6 +396,7 @@ export default function RemotePage() {
         moved = true
         const a = e.touches[0]
         const b = e.touches[1]
+        if (!a || !b) return
         twoStartDist = distOf(a, b)
         twoStartZoom = zoomRef.current
         twoCenterX = (a.clientX + b.clientX) / 2
@@ -408,6 +409,7 @@ export default function RemotePage() {
       }
       if (e.touches.length !== 1) return
       const t = e.touches[0]
+      if (!t) return
       startX = t.clientX
       startY = t.clientY
       startAt = Date.now()
@@ -434,6 +436,7 @@ export default function RemotePage() {
       if (e.touches.length >= 2) {
         const a = e.touches[0]
         const b = e.touches[1]
+        if (!a || !b) return
         const dist = distOf(a, b)
         const cx = (a.clientX + b.clientX) / 2
         const cy = (a.clientY + b.clientY) / 2
@@ -463,6 +466,7 @@ export default function RemotePage() {
       }
       if (e.touches.length !== 1) return
       const t = e.touches[0]
+      if (!t) return
       const dx = t.clientX - startX
       const dy = t.clientY - startY
       if (!moved && Math.abs(dx) + Math.abs(dy) > 6) {
