@@ -47,6 +47,7 @@ import {
   writeSync,
   linkSync,
   renameSync,
+  rmSync,
 } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -2510,6 +2511,54 @@ export function resolveCodeRulerConfig(gates = {}) {
 }
 
 /**
+ * 基线物化(2026-12-05 立,替掉 git worktree):§12d 禁用 worktree,而代码面尺子需要"HEAD 那一版源码"
+ * 作基线。用 `git archive HEAD` 落 tar、再解到 scratch:不注册工作树、不动共享索引/HEAD,
+ * 解出来就是 HEAD 树。任一步失败一律抛错,由调用方按未判定记账(不拿"没跑"冒充"没退化")。
+ */
+export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
+  const dir = String(dest ?? '').trim()
+  if (!dir) throw new Error('基线目录为空')
+  const idxFile = `${dir}.idx`
+  rmSync(dir, { recursive: true, force: true })
+  rmSync(idxFile, { force: true })
+  mkdirSync(dir, { recursive: true })
+  try {
+    // 私有索引读 HEAD 树 + checkout-index 直接摊到 scratch:不注册工作树、不碰共享索引,
+    // 也不落 500MB tar(2026-12-05 实测 archive+tar 解包超过 5 分钟,且中途被杀会留半棵树)。
+    const env = { ...process.env, GIT_INDEX_FILE: idxFile }
+    const rt = spawnSync('git', ['-C', ROOT, 'read-tree', 'HEAD'], {
+      env,
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+    })
+    if (rt.error) throw new Error(`read-tree 起不来:${rt.error.message}`)
+    if (rt.status !== 0) throw new Error(`read-tree 失败 rc=${rt.status}:${String(rt.stderr ?? '').slice(0, 300)}`)
+    const co = spawnSync('git', ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`], {
+      env,
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      maxBuffer: 8 * 1024 * 1024,
+    })
+    if (co.error) throw new Error(`checkout-index 起不来:${co.error.message}`)
+    if (co.status !== 0)
+      throw new Error(`checkout-index 失败 rc=${co.status}:${String(co.stderr ?? '').slice(0, 300)}`)
+    return {
+      dir,
+      dispose: () => {
+        rmSync(dir, { recursive: true, force: true })
+        rmSync(idxFile, { force: true })
+      },
+    }
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(idxFile, { force: true })
+    throw e
+  }
+}
+
+/**
  * 落账前跑代码面隐藏用例:候选工作树 vs HEAD 基线各跑一遍,只比通过数。
  * 这里只做"取数 + 判定 + 记账";拦截由 landTicketArtifacts 的 preCommitGate 出口执行。
  */
@@ -2527,22 +2576,20 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
     return { ok: cfg.mode !== 'enforce', state: 'undetermined', why: 'codeRuler.casesFile 未配置' }
   }
   const base = join('D:/DevEnv/Temp', `ihui-code-base-${Date.now()}-${process.pid}`)
-  let added = false
+  let baseline = null
   try {
-    mkdirSync('D:/DevEnv/Temp', { recursive: true })
-    gitRaw(['worktree', 'add', '--detach', base, 'HEAD'], ROOT, { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 })
-    added = true
+    baseline = materializeHeadBaseline({ dest: base })
     const candidate = runCodeEval({ target: ROOT, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
-    const baseline = runCodeEval({ target: base, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
-    const cmp = compareCodeEval(candidate, baseline)
+    const baseEval = runCodeEval({ target: baseline.dir, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
+    const cmp = compareCodeEval(candidate, baseEval)
     record({
       mode: 'code-ruler',
       action: `code-ruler-${cmp.state}`,
       ticketKey,
       candidatePassed: candidate.passed,
       candidateTotal: candidate.total,
-      baselinePassed: baseline.passed,
-      baselineTotal: baseline.total,
+      baselinePassed: baseEval.passed,
+      baselineTotal: baseEval.total,
       delta: cmp.delta ?? null,
       files: files.slice(0, 20),
       why: cmp.why,
@@ -2553,20 +2600,14 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
       state: cmp.state,
       action: block ? 'artifact-code-regression' : null,
       why: cmp.why,
-      codeRuler: { state: cmp.state, candidate, baseline, delta: cmp.delta ?? null },
+      codeRuler: { state: cmp.state, candidate, baseline: baseEval, delta: cmp.delta ?? null },
     }
   } catch (e) {
     const why = `代码面尺子未判定:${e?.message ?? e}`
     record({ mode: 'code-ruler', action: 'code-ruler-undetermined', ticketKey, why })
     return { ok: cfg.mode !== 'enforce', state: 'undetermined', why }
   } finally {
-    if (added) {
-      try {
-        gitRaw(['worktree', 'remove', '--force', base], ROOT, { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 })
-      } catch {
-        // 清理失败不影响判定;下一轮 worktree add 会因路径已存在显式报错,不会静默复用旧基线。
-      }
-    }
+    baseline?.dispose()
   }
 }
 
@@ -2666,6 +2707,15 @@ export function landTicketArtifacts({
     }
   }
   if (!r || r.ok !== true) {
+    if (r && r.deferred) {
+      // 排不到 commit-core 锁 = 本轮没轮到,不是失败:清单原样保留,下一轮同一票原样重试。
+      return {
+        action: 'artifact-commit-deferred',
+        files: dirty,
+        dropped,
+        why: `等 commit-core 锁超预算,本轮顺延、清单保留:${String(r.stderr ?? '').slice(-200) || '(无输出)'}`,
+      }
+    }
     return {
       action: 'artifact-commit-failed',
       files: dirty,
@@ -2871,6 +2921,14 @@ export function judgeLandingByTicket({
 }
 
 /**
+ * 等锁超预算的识别(纯判据):isolated-git 抢 `commit-core` 锁失败时打固定话术并 exit 1;
+ * 这一格不是"提交判红",也不是"已落地",而是**本轮排不到队** ⇒ 上层记顺延、清单保留、下一轮重试。
+ */
+export function isLandLockTimeout(status, text) {
+  return status === 1 && /抢 git 写锁失败|result=timeout/.test(String(text ?? ''))
+}
+
+/**
  * 真出口:私有索引提交 + **落地自证** + 提交后两腿(§12i / §10)。
  * 每一格"没确认"都返回 ok:false 并点名原因 ⇒ 上层记 artifact-commit-failed 下一轮重来;
  * 宁可少落一枚,也不许把"顶上那枚可能是别人的"记成 artifact-committed(§0.3 + §10 交付一致)。
@@ -2885,7 +2943,8 @@ export function runLandCommit({ files, message, env = {} }) {
     timeout: 15 * 60_000,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, ...env },
+    // 自治落账的等锁预算默认 3 分钟:并发提交是常态,排不到队就顺延到下一轮,不占着整轮干等。
+    env: { IHUI_COMMIT_LOCK_WAIT_MS: '180000', ...process.env, ...env },
   })
   const tail = excerptBothEnds(String(r.stderr ?? ''), String(r.stdout ?? ''))
   const status = r.status ?? null
@@ -2919,7 +2978,9 @@ export function runLandCommit({ files, message, env = {} }) {
     const parts = [`五问:${five.why}`]
     if (reverse) parts.push(`反查:${reverse.why}`)
     if (status !== 0) parts.push(`isolated-git 退出码 ${status}`)
-    return { ok: false, status, stderr: `${parts.join('｜')}｜${tail}` }
+    const deferred = isLandLockTimeout(status, tail)
+    if (deferred) parts.push('等锁超预算 ⇒ 顺延下一轮(清单保留)')
+    return { ok: false, deferred, code: deferred ? 'lock-timeout' : 'not-landed', status, stderr: `${parts.join('｜')}｜${tail}` }
   }
   const landedSha = proof.landedSha
   try {
@@ -3798,6 +3859,8 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
             console.error(`⚠ 质量腿异常(已吞,落账不受影响):${String(e?.message ?? e).slice(0, 160)}`)
           }
         }
+      } else if (landed.action === 'artifact-commit-deferred') {
+        console.log(`⏳ 落账顺延(${landed.why}) ⇒ 清单保留,下一轮原样重试`)
       } else if (landed.action === 'artifact-commit-failed') {
         console.error(`⚠ 落账未落地(${landed.action}):${landed.why} ⇒ 本轮照常收尾,下一轮重试`)
       } else {
@@ -4907,6 +4970,24 @@ function selfTest() {
       })
       return a.ok === false && b.ok === false
     })(),
+  )
+  // S14 尺子基线去 worktree(§12d,2026-12-05):代码面基线必须走 HEAD 归档物化,不许再起工作树
+  ok(
+    'S14 代码面尺子:基线只走 materializeHeadBaseline,不再 git worktree',
+    (() => {
+      const self = readFileSync(fileURLToPath(import.meta.url), 'utf8')
+      const from = self.indexOf('export function runCodeRulerGate')
+      const to = self.indexOf('export function landTicketArtifacts')
+      const body = from >= 0 && to > from ? self.slice(from, to) : ''
+      return /materializeHeadBaseline\(/.test(body) && !/worktree['"]\s*,\s*['"]add/.test(body)
+    })(),
+  )
+  // S15 等锁超预算 ⇒ 顺延(既不是判红,也不是已落地)
+  ok(
+    'S15 落账等锁超预算:识别为 deferred,普通 rc=1 不误判',
+    isLandLockTimeout(1, '❌ 抢 git 写锁失败,拒绝在无人看守的共享树上提交') === true &&
+      isLandLockTimeout(1, '受保护面申报预检不过') === false &&
+      isLandLockTimeout(0, '') === false,
   )
   if (failed > 0) {
     console.error(`self-test: ${failed} 例红`)
