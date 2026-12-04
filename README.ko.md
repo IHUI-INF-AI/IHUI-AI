@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-04**
+- 🐞 수정:管理员与国内来源免 Turnstile 提交闸，修复登录卡人机验证 (3e967a66ab)
+- 🔧 기타:落仓模型厂商可见性与会话修复 (df2ceedf8d)
 - 🐞 수정:审计脚本水印 + 收敛厂商未用导出 (5d566f9827)
 - 🔧 기타:回滚产物与分实例构建目录移出版本索引 (6fd2845c3f)
 - 🐞 수정:基线区分 API 404 与缺失静态资源 (84d1edbf10)

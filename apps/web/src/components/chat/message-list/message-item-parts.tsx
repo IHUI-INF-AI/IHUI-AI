@@ -402,9 +402,10 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
  * 样式 text-xs muted;hover 用 Tooltip 展示完整明细(不用原生 title)。
  * 仅对 usageByMessageId 有数据的消息渲染(无数据返回 null)。
  */
-export function MessageUsageMetrics({ messageId }: { messageId: string }) {
+export function MessageUsageMetrics({ messageId, model }: { messageId: string; model?: string }) {
   const t = useTranslations('ai.message.metrics')
   const tc = useTranslations('chat')
+  const price = useModelPriceCny(model)
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   // zustand selector 返回既有对象引用(undefined 或 usage 对象),不构造新数组/对象,符合项目规则。
@@ -413,6 +414,13 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
 
   // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费
   const costText = usage.costUsd !== null ? formatUsd(usage.costUsd, { digits: 2 }) : null
+  // 与流内实时徽章同口径:auto/号池查不到价目时用混合均价给估算,避免费用位在收尾后整段消失。
+  const priced = computeMessageCostCny(price, {
+    promptTokens: usage.promptTokens,
+    completionTokens: usage.completionTokens,
+  }).totalCost
+  const estimatedCostCny = priced ?? (usage.totalTokens / 1000) * 0.02
+  const costEstimated = costText === null
 
   // 明细(悬浮展示):复用 chat.messageUsage/sessionUsage 既有键 + ai.message.metrics.reasoningTokens
   const detail = (
@@ -451,6 +459,13 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
           {t('costDetail')}: <span className="tabular-nums">{costText}</span>
         </div>
       )}
+      {costEstimated && (
+        <div>
+          {t('costDetail')}:{' '}
+          <span className="tabular-nums">≈ {formatEstimatedCny(estimatedCostCny)}</span>
+          <div className="text-muted-foreground/70">{tc('sessionUsage.pricingHint')}</div>
+        </div>
+      )}
     </div>
   )
 
@@ -487,6 +502,15 @@ export function MessageUsageMetrics({ messageId }: { messageId: string }) {
         {costText !== null && (
           <span data-testid="usage-cost" className="tabular-nums" suppressHydrationWarning>
             {SEP} {t('cost', { cost: costText })}
+          </span>
+        )}
+        {costEstimated && (
+          <span
+            data-testid="usage-cost-estimated"
+            className="tabular-nums"
+            suppressHydrationWarning
+          >
+            {SEP} ≈ {formatEstimatedCny(estimatedCostCny)}
           </span>
         )}
       </span>
