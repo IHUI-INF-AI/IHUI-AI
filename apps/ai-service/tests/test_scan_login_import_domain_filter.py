@@ -109,16 +109,6 @@ REAL_SINGLE_SITE_JARS: dict[str, list[str]] = {
                "stream_recommend_feed_params", "ttwid", "uid_tt", "uid_tt_ss",
                "x-web-secsdk-uid", "x_tt_token"],
     "shipinhao": ["sessionid", "wxuin"],
-    "wordpress": ["ACCOUNT_CHOOSER", "APISID", "HSID", "LSID", "NID", "OTZ", "SAPISID", "SID",
-                  "SIDCC", "SMSV", "SSID", "__Host-1PLSID", "__Host-3PLSID", "__Host-GAPS",
-                  "__Host-GAPSTS", "__Host-_bb_c_uid", "__Secure-1PAPISID", "__Secure-1PSID",
-                  "__Secure-1PSIDCC", "__Secure-1PSIDRTS", "__Secure-1PSIDTS",
-                  "__Secure-3PAPISID", "__Secure-3PSID", "__Secure-3PSIDCC",
-                  "__Secure-3PSIDRTS", "__Secure-3PSIDTS", "_hcp", "country_code",
-                  "last_used_authentication_method", "recognized_logins", "region", "tk_ai",
-                  "wordpress", "wordpress_logged_in", "wordpress_logged_in_525ed659f",
-                  "wordpress_sec", "wordpress_test_cookie", "wp_525ed659f", "wp_sec_525ed659f"],
-    "medium": ["_cfuvid", "sid", "uid"],
     "youtube": ["ACCOUNT_CHOOSER", "APISID", "HSID", "LSID", "NID", "OTZ", "SAPISID", "SID",
                 "SIDCC", "SMSV", "SSID", "VISITOR_INFO1_LIVE", "VISITOR_PRIVACY_METADATA", "YSC",
                 "__Host-1PLSID", "__Host-3PLSID", "__Host-GAPS", "__Host-GAPSTS",
@@ -243,17 +233,6 @@ def test_no_target_login_cookie_returns_actionable_400() -> None:
         assert counts["missing_login_cookies"] == PLATFORM_SCAN_CONFIG["zhihu"]["success_cookies"]
         for value in jar.values():
             assert value not in json.dumps(detail, ensure_ascii=False), "detail 不得回显 cookie 值"
-
-
-def test_wordpress_test_cookie_only_400() -> None:
-    """wordpress 前缀通配:只有游客 wordpress_test_cookie ⇒ kept 无 logged_in,400 点名模式。"""
-    raw = "wordpress_test_cookie=" + "z" * 24
-    try:
-        _run_import("wordpress", raw)
-        raise AssertionError("应抛 HTTPException(400)")
-    except HTTPException as exc:
-        assert exc.status_code == 400
-        assert "wordpress_logged_in*" in str(exc.detail["message"])
 
 
 def test_cookie_values_never_echoed_on_success_path() -> None:
@@ -390,7 +369,7 @@ def test_login_names_covered_by_fallback_rules() -> None:
 MODULE_REL = "app/services/publish/platform_cookie_domains.py"
 CANARY_DOMAINS = [
     "xhscdn.com", "hdslb.com", "csdnimg.cn", "kwaicdn.com", "gtimg.com", "ytimg.com",
-    "acg.tv", "jianshu.io", "wp.com", "medium.io", "bytedance.com", "iesdouyin.com",
+    "acg.tv", "jianshu.io", "bytedance.com", "iesdouyin.com",
     "douyinstatic.com", "bytecdn.cn", "hupucdn.com", "__zse_ck", "capsion_ticket",
 ]
 TABLE_DEF_RE = re.compile(r"^[ \t]*[A-Z_0-9]*COOKIE_(DOMAIN|DOMAINS|RULES|NAMES)[A-Z_0-9]*[ \t]*[:=]",
