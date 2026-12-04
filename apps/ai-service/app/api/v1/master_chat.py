@@ -359,6 +359,11 @@ def _history_timestamp(value: Any) -> str | None:
 async def master_chat_sessions(
     request: Request,
     limit: int = Query(30, ge=1, le=100),
+    q: str = Query(
+        "",
+        max_length=100,
+        description="关键词：在会话标题与正文里找（大小写不敏感，空则不过滤）",
+    ),
 ) -> dict[str, Any]:
     """列出当前用户的总管会话(2026-12-04 立)。
 
@@ -382,6 +387,7 @@ async def master_chat_sessions(
         ) from exc
 
     candidates = sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX))
+    needle = q.strip().lower()
 
     sessions: list[dict[str, Any]] = []
     for sid in candidates:
@@ -405,6 +411,12 @@ async def master_chat_sessions(
                 updated_at = stamp
         if not title and not last_message:
             continue
+        # 搜索在已读到的正文上做：rows 反正已经取回来了，再查一次存储只会更慢。
+        # 匹配范围是这个人自己这段对话的全部文字（含助手回复），不是只看标题。
+        if needle:
+            haystack = " ".join(str(row.get("content") or "") for row in rows).lower()
+            if needle not in haystack:
+                continue
         sessions.append(
             {
                 "session_id": sid,

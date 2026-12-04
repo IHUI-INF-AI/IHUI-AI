@@ -23,6 +23,9 @@ MASTER_TOOL_NAMES: Final = (
     "create_artifact",
     "tool_pack",
 )
+# 单个下属智能体单独对话时的工具面：一个包入口，内部按 pack 做减法。
+# 与总管工具面的区别是"没有治理权"，不是"不能干活"（2026-12-04 李总定）。
+SUBAGENT_TOOL_NAMES: Final = ("subagent_tools",)
 MASTER_PROMPT_PATH: Final = Path(__file__).with_name("master.md")
 _MASTER_DISPLAY_NAME_RE: Final = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$")
 
