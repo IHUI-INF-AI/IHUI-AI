@@ -11466,6 +11466,8 @@
     "account": "계정",
     "accountPlaceholder": "전화번호 / 이메일 / 계정명",
     "agreePrefix": "내완료채점읽음동시함께의",
+    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
+    "moreLoginMethods": "더 많은 로그인 방법",
     "agreeRequired": "이용약관을 읽고 동의해 주세요",
     "agreementNoticeAgree": "동의하고 계속",
     "agreementNoticeDesc": "계정 보안을 위해 다음 약관을 읽고 동의한 후 로그인해 주세요",

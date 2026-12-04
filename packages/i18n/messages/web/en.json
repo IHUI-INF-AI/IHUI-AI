@@ -11436,6 +11436,8 @@
     "account": "Account",
     "accountPlaceholder": "Enter account/phone/email",
     "agreePrefix": "I have read and agree to the",
+    "implicitAgree": "By signing in, you agree to the",
+    "moreLoginMethods": "More sign-in options",
     "agreeRequired": "Please read and agree to the terms",
     "alipayLogin": "AlipayLogin",
     "and": "and",

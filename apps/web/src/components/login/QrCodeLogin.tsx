@@ -5,11 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Shield } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { ThirdPartyPlatform } from '@ihui/types'
-import { QR_PANEL_STATE_BOX, WechatQrPanel } from './qr/WechatQrPanel'
+import { WechatQrPanel } from './qr/WechatQrPanel'
 import { WecomQrPanel } from './qr/WecomQrPanel'
 import { DingtalkQrPanel } from './qr/DingtalkQrPanel'
 import { FeishuQrPanel } from './qr/FeishuQrPanel'
@@ -54,67 +53,43 @@ function isQrPlatform(p: ThirdPartyPlatform): p is QrPlatform {
  * 不会渲染二维码。
  */
 export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLoginProps) {
-  // 协议同意采集:扫码 tab 不触发"提交",共享 LoginForm 的协议通道覆盖不到,
-  // 于是停在扫码面板的访客从未同意条款。2026-11-11 机主决定:**不再自动弹模态框**,
-  // 改为扫码面板内联一行"同意并继续"(含协议/隐私链接),用户主动点过才渲染二维码。
-  // 本站 App 面板仍把同意写进后端扫码会话(唯一真相源),由 /qr/confirm 与
-  // /qr/status 校验后才会发 token。
+  // 2026-12-04 P1-20/P2-4:二维码不再被"先点同意才显示"整块挡住。
+  // 登录页的首要任务是让人立刻看到码;条款改为码下方一行说明("登录即表示同意"),
+  // 扫码/登录动作即视为同意。本站 App 面板仍需 agreementAccepted 才会建会话,
+  // 由本组件直接置真(与访客点过同意等价),后端扫码会话的唯一真相源不变。
   const t = useTranslations()
-  const [agreed, setAgreed] = React.useState(false)
 
   if (!isQrPlatform(platform)) return null
 
-  const handleAgree = () => {
-    setAgreed(true)
-  }
-
   return (
     <div className={embed ? 'w-full [&>div]:!border-0 [&>div]:!bg-transparent' : 'w-full'}>
-      {agreed ? (
-        <>
-          {platform === 'app' && <AppQrPanel refreshKey={refreshKey} agreementAccepted />}
-          {platform === 'wechat' && <WechatQrPanel refreshKey={refreshKey} />}
-          {platform === 'enterpriseWechat' && <WecomQrPanel refreshKey={refreshKey} />}
-          {platform === 'dingtalk' && <DingtalkQrPanel refreshKey={refreshKey} />}
-          {platform === 'feishu' && <FeishuQrPanel refreshKey={refreshKey} />}
-        </>
-      ) : (
-        <div className={`${QR_PANEL_STATE_BOX} gap-3`}>
-          <Shield className="h-6 w-6 text-primary" aria-hidden="true" />
-          <p className="max-w-[280px] text-center text-body text-muted-foreground">
-            {t('auth.agreementNoticeDesc')}
-          </p>
-          <div className="flex items-center justify-center gap-2 text-label">
-            <a
-              href="/agreement/user-agreement"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary transition-colors hover:underline"
-            >
-              {t('auth.termsOfService')}
-            </a>
-            <span className="text-muted-foreground/60" aria-hidden="true">
-              ·
-            </span>
-            <a
-              href="/agreement/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary transition-colors hover:underline"
-            >
-              {t('auth.privacyPolicy')}
-            </a>
-          </div>
-          <button
-            type="button"
-            data-testid="qr-agreement-agree"
-            onClick={handleAgree}
-            className="inline-flex items-center rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            {t('auth.agreementNoticeAgree')}
-          </button>
-        </div>
-      )}
+      {platform === 'app' && <AppQrPanel refreshKey={refreshKey} agreementAccepted />}
+      {platform === 'wechat' && <WechatQrPanel refreshKey={refreshKey} />}
+      {platform === 'enterpriseWechat' && <WecomQrPanel refreshKey={refreshKey} />}
+      {platform === 'dingtalk' && <DingtalkQrPanel refreshKey={refreshKey} />}
+      {platform === 'feishu' && <FeishuQrPanel refreshKey={refreshKey} />}
+      <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1 text-center text-label leading-5 text-muted-foreground">
+        <span>{t('auth.implicitAgree')}</span>
+        <a
+          href="/agreement/user-agreement"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary transition-colors hover:underline"
+        >
+          {t('auth.termsOfService')}
+        </a>
+        <span className="text-muted-foreground/60" aria-hidden="true">
+          ·
+        </span>
+        <a
+          href="/agreement/privacy-policy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary transition-colors hover:underline"
+        >
+          {t('auth.privacyPolicy')}
+        </a>
+      </p>
     </div>
   )
 }

@@ -11436,6 +11436,8 @@
     "account": "賬號",
     "accountPlaceholder": "請輸入賬號/手機號/郵箱",
     "agreePrefix": "我已閱讀並同意",
+    "implicitAgree": "登錄即表示同意",
+    "moreLoginMethods": "更多登錄方式",
     "agreeRequired": "請先同意用戶協議",
     "alipayLogin": "支付寶",
     "and": "和",

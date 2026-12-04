@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
@@ -119,43 +119,46 @@ export function QrTab({
     // 且装不下 SDK 写死的 300×400 iframe,二维码被裁;面板自身 chrome 仍维持紧凑值。
     <div className={cn('flex flex-col items-center gap-2', className)}>
       {/* 平台切换 Tab:列数跟随平台数(5 平台单行排布,修复第 5 项掉行) */}
-      <div
-        role="tablist"
-        aria-label={t('auth.qrLogin')}
-        className="grid w-full gap-1 rounded-md border bg-muted/40 p-1"
-        style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}
-      >
-        {list.map((tab) => {
-          const active = tab.key === platform
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-testid={`qr-tab-${tab.key}`}
-              onClick={() => setPlatform(tab.key)}
-              className={cn(
-                // 2026-09-19 竖排(图标上/文字下):5 平台单行网格列宽 ~71px,
-                // 横排 icon+文字会让"App 扫码/企业微信"换行挤压,竖排永不换行
-                'flex flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-size-caption leading-none transition-colors',
-                active
-                  ? 'bg-card text-foreground shadow-elevation-sm font-medium ring-1 ring-border/60'
-                  : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
-              )}
-            >
-              {typeof tab.icon === 'string' ? (
-                <span aria-hidden="true" className="text-sm leading-none">
-                  {tab.icon}
-                </span>
-              ) : (
-                tab.icon
-              )}
-              <span>{t(tab.labelKey)}</span>
-            </button>
-          )
-        })}
-      </div>
+      {/* 2026-12-04:默认档只注入 1 个渠道时不再渲染一条通栏"页签",单渠道没有切换语义 */}
+      {list.length > 1 && (
+        <div
+          role="tablist"
+          aria-label={t('auth.qrLogin')}
+          className="grid w-full gap-1 rounded-md border bg-muted/40 p-1"
+          style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}
+        >
+          {list.map((tab) => {
+            const active = tab.key === platform
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`qr-tab-${tab.key}`}
+                onClick={() => setPlatform(tab.key)}
+                className={cn(
+                  // 2026-09-19 竖排(图标上/文字下):5 平台单行网格列宽 ~71px,
+                  // 横排 icon+文字会让"App 扫码/企业微信"换行挤压,竖排永不换行
+                  'flex flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-size-caption leading-none transition-colors',
+                  active
+                    ? 'bg-card text-foreground shadow-elevation-sm font-medium ring-1 ring-border/60'
+                    : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
+                )}
+              >
+                {typeof tab.icon === 'string' ? (
+                  <span aria-hidden="true" className="text-sm leading-none">
+                    {tab.icon}
+                  </span>
+                ) : (
+                  tab.icon
+                )}
+                <span>{t(tab.labelKey)}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* 当前平台的二维码面板 */}
       <div className="flex w-full flex-col items-center gap-2 py-1">

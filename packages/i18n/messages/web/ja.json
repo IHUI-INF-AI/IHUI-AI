@@ -11466,6 +11466,8 @@
     "account": "アカウント",
     "accountPlaceholder": "電話番号 / メール / アカウント",
     "agreePrefix": "読んで同意しました",
+    "implicitAgree": "ログインにより以下に同意したものとみなされます",
+    "moreLoginMethods": "その他のログイン方法",
     "agreeRequired": "利用規約をお読みいただき、同意してください",
     "agreementNoticeAgree": "同意して続行",
     "agreementNoticeDesc": "アカウントのセキュリティを保護するため、以下の規約に同意の上ログインしてください",
