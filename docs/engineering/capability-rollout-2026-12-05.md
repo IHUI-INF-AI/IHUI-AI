@@ -1,57 +1,6 @@
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-## 第九/十批放量（2026-12-05，两项默认开 + 一个真 bug）
-
-### 第九批 `patch_diff`：用体积实测算净收益
-
-`apply_patch` 回执要不要附带 unified diff，是个纯粹的 token 经济学问题。本机实测（`probe-patchdiff.py`，60 行文件改 3 行）：
-
-| 档位 | 回执体积 | 是否带 diff |
-| --- | --- | --- |
-| 关闭（旧默认） | 199 字符 | 否 |
-| 开启 | 371 字符 | 是（3 行改动含上下文） |
-
-模型为确认「我刚才到底改了哪几行」去 `read_file` 同一个文件要 1308 字符。也就是说：**只要回读概率高于约 13%，开这一档就是净省**，实测一次净省 1136 字符。默认值改 true，显式 `PATCH_DIFF_ENABLED=false` 回滚。
-
-顺手修了上一批遗留：第三批把 `sse_contract_validate` 放量成默认 on 时，`test_sse_contract_off_no_warning` 没跟着加显式 false，一直在告警（不是 patch_diff 引起的，是它本来就红）。改准后 misc wiring 13 例全绿。
-
-### 第十批 `agent_context_anchor_check`：装车验证查出一个真 bug
-
-这一项按原注释是「先灰度观察零调用零开销，验证后再放量」。验证时写了四组断言直跑实现（`verify-wired-anchor.py`），第三组当场暴露问题：
-
-历史里明明写着 `D:\DevCaches\Temp\...\demo.py`，自检却判 `missing` 并追加了一条 353 字符的重读消息。根因在 `_history_text_excluding_current_tool_calls`：
-
-```python
-start = 0
-if messages and 末条是 assistant+tool_calls:
-    start = len(messages) - 1
-for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
-```
-
-不排除末条时 `start=0` 让 `messages[:0]` 恒为空串，`history_text` 永远是 `""` ⇒ **任何带路径参数的工具调用都被判 missing** ⇒ 每轮重复重读、上下文无限膨胀。初值改成 `len(messages)`。
-
-四组断言修复后全过：默认关零开销；历史已有该文件 ⇒ `missing=[]` 不重读不追加；历史缺失 ⇒ 回源重读补一条 user 消息（30 行文件 353 字符，上限 2000）；无路径参数 ⇒ `checked=0` 零行为。
-
-新增两条用例钉住：`test_default_on_after_rollout`（不设 env 默认开）、`test_anchor_present_when_last_message_not_assistant`（末条是 user 时也必须认出历史里的锚点，正是本次 bug 的复现场景）。16 例全绿。
-
-这件事反过来证明「装车验证」这一步不能省：单测覆盖了函数本身、覆盖了「末条是 assistant」的主路径，唯独没覆盖「末条不是 assistant」的回建形态，而 bug 恰恰只在那条路径上现形。
-
-### 读数
-
-台账默认关：52 → 51（第九批）→ **50**（第十批）。`capability_rollout` pending：49 → 48 → **47**。
-
-### 放量前必须回答的三个问题（本轮形成纪律）
-
-- 开这一档，**最坏情况**是什么？（第十批原本会是「每轮重复重读、上下文膨胀」——因为查出来了才没发生）
-- 关掉它，**是不是真的零差异**？（`_history_text_...` 那个 bug 在关的时候完全不可见，所以「关=零差异」和「开=不出事」是两件独立要验的事）
-- 收益**能不能量**？（patch_diff 量到 +172 vs 1308；anchor_check 量到省一次 read_file 往返）
-
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
--->
-
-# 能力放量计划
-
 ## 口径
 
 - 台账共 109 条；待放量 66 条；灰度中（默认关但当前已开）3 条。
@@ -251,6 +200,101 @@ for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
 台账门禁读数链：66 → 65 → 59 → 55 → 54 → **52**。
 
 pytest 在本机恢复了：`-q -n 0 -p no:cacheprovider --timeout=90` 单文件 1.5 秒、九文件 39 秒。之前"卡死两分钟"是可复现的暂时现象（并发会话抢占 CPU），不是代码问题——**不要把它当成绕过测试的理由**。
+
+## 第九/十批放量（2026-12-05，两项默认开 + 一个真 bug）
+
+### 第九批 `patch_diff`：用体积实测算净收益
+
+`apply_patch` 回执要不要附带 unified diff，是个纯粹的 token 经济学问题。本机实测（`probe-patchdiff.py`，60 行文件改 3 行）：
+
+| 档位 | 回执体积 | 是否带 diff |
+| --- | --- | --- |
+| 关闭（旧默认） | 199 字符 | 否 |
+| 开启 | 371 字符 | 是（3 行改动含上下文） |
+
+模型为确认「我刚才到底改了哪几行」去 `read_file` 同一个文件要 1308 字符。也就是说：**只要回读概率高于约 13%，开这一档就是净省**，实测一次净省 1136 字符。默认值改 true，显式 `PATCH_DIFF_ENABLED=false` 回滚。
+
+顺手修了上一批遗留：第三批把 `sse_contract_validate` 放量成默认 on 时，`test_sse_contract_off_no_warning` 没跟着加显式 false，一直在告警（不是 patch_diff 引起的，是它本来就红）。改准后 misc wiring 13 例全绿。
+
+### 第十批 `agent_context_anchor_check`：装车验证查出一个真 bug
+
+这一项按原注释是「先灰度观察零调用零开销，验证后再放量」。验证时写了四组断言直跑实现（`verify-wired-anchor.py`），第三组当场暴露问题：
+
+历史里明明写着 `D:\DevCaches\Temp\...\demo.py`，自检却判 `missing` 并追加了一条 353 字符的重读消息。根因在 `_history_text_excluding_current_tool_calls`：
+
+```python
+start = 0
+if messages and 末条是 assistant+tool_calls:
+    start = len(messages) - 1
+for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
+```
+
+不排除末条时 `start=0` 让 `messages[:0]` 恒为空串，`history_text` 永远是 `""` ⇒ **任何带路径参数的工具调用都被判 missing** ⇒ 每轮重复重读、上下文无限膨胀。初值改成 `len(messages)`。
+
+四组断言修复后全过：默认关零开销；历史已有该文件 ⇒ `missing=[]` 不重读不追加；历史缺失 ⇒ 回源重读补一条 user 消息（30 行文件 353 字符，上限 2000）；无路径参数 ⇒ `checked=0` 零行为。
+
+新增两条用例钉住：`test_default_on_after_rollout`（不设 env 默认开）、`test_anchor_present_when_last_message_not_assistant`（末条是 user 时也必须认出历史里的锚点，正是本次 bug 的复现场景）。16 例全绿。
+
+这件事反过来证明「装车验证」这一步不能省：单测覆盖了函数本身、覆盖了「末条是 assistant」的主路径，唯独没覆盖「末条不是 assistant」的回建形态，而 bug 恰恰只在那条路径上现形。
+
+### 读数
+
+台账默认关：52 → 51（第九批）→ **50**（第十批）。`capability_rollout` pending：49 → 48 → **47**。
+
+### 放量前必须回答的三个问题（本轮形成纪律）
+
+- 开这一档，**最坏情况**是什么？（第十批原本会是「每轮重复重读、上下文膨胀」——因为查出来了才没发生）
+- 关掉它，**是不是真的零差异**？（`_history_text_...` 那个 bug 在关的时候完全不可见，所以「关=零差异」和「开=不出事」是两件独立要验的事）
+- 收益**能不能量**？（patch_diff 量到 +172 vs 1308；anchor_check 量到省一次 read_file 往返）
+
+## 第十一批（2026-12-05，团队接力放量 + 三项假开关现形 + 修腐测试）
+
+### `agent_team_relay` 默认开
+
+装车实测四组断言（`verify-wired-teamrelay.py` 直跑 `_inject_team_relay_context`）：
+
+- 无任何接力上下文 ⇒ system 零改动，`_team_relay_info` 只记 `{enabled: true, injected: false}`
+- 传 `summary_context` ⇒ 注入成功，system 从 4 字符变 94 字符且含摘要原文
+- 显式 false ⇒ `_team_relay_info` 保持 None、system 逐字节不变
+- 黑板 `team.relay.summary` ⇒ 同样注入成功
+
+射程现读：无 `team_context` 且黑板无该 key 时 `_resolve_team_relay_context` 直接返回空、零 IO 零注入；注入体上限 4000 字符；任何异常降级不阻塞主循环。普通 run 唯一可见差异是 `result.team_relay` 从 None 变成带 `injected: false` 的字典。
+
+### 三项「假开关」现形——台账判据升级
+
+本轮给台账补了一条新判据：**不只看「env 有没有被读取」，还要看「读到的值有没有被用于分支」**。做法是从 env 出现的那一行向上找所属函数，再全仓搜该函数被谁调用（`probe-candidate-wiring2.py`）。
+
+结果三项被判 GHOST：定义了 `_xxx_from_env()` 函数，但函数零调用：
+
+- `mcp_elicitation_pause`（`mcp_server.py:198`）
+- `mcp_openai_file_rewrite`（`mcp_server.py:209`）
+- `agent_exec_policy_amendments`
+
+**开启这三项等于零行为**。它们不是「接线已就绪、等放量」，而是「接线还没开始」。台账 reason 已逐条写明这一点，防止后续按「待放量」误分派、也防止再拿「已登记」当「已接线」。
+
+（第一次跑这个判据时我的脚本判错了 15 项——因为只匹配了「env 出现在 def 行」这一种形态，而这些 env 都在函数体内。从 env 行向上回溯所属函数后才对。工具自己也会骗人，判据必须先用已知案例校准。）
+
+### 修腐测试：`test_agent_loop_team_relay.py` 从 10 红到 10 绿
+
+跑该文件时 10 例全红，且显式 `AGENT_TEAM_RELAY_ENABLED=false` 照样全红 ⇒ 与本轮放量无关，是早就烂了：
+
+- 11 处 mock LLM 签名是 `(messages, tools)`，主循环后来多传了 `tool_choice` ⇒ 每轮 `TypeError` + 3 次退避重试（1.1s / 2.3s / 4.8s），单例耗时 20~30 秒，整文件 3 分钟。批量补 `**kwargs` 后 9 例即绿。
+- 剩 1 例 `test_relay_disabled_default_no_side_effect` 还压着两个假设：一是「默认关闭」（现在是默认开，要显式 set false），二是「最小对话只调 1 次 LLM」。后者实测现在会调 2 次，且把 verifier / perception / team_relay 全显式关掉仍是 2 次 ⇒ 属其他能力的既有行为，不是接力该守的语义。断言改为逐条检查 system 不被接力污染（`len(sys_seen) >= 1` + 每条都不含「团队接力摘要」且以原 system 开头）。
+
+修完 10 例全绿（3 分 05 秒，慢在 Redis 连接超时降级，不是用例逻辑）。
+
+### 读数
+
+台账默认关：50 → **49**。`capability_rollout` pending：47 → **46**。
+
+### 并发合并
+
+本地与 origin 分叉（本地 7 个提交、远端 2 个）。双侧改动交集只有 1 个文件 `apps/extension/tests/page-context-bar.test.tsx`：远端 `068f13919` 修类型（`Mock` 泛型 → `ReturnType<typeof vi.fn>`），本地 `206343df5` 是它之上的语义重构。diff 核实本地版已包含远端类型修法 ⇒ 取本地版；其余 4 项远端独有原样保留。合并提交 `34dc7955c`，推送后三方同源。
+
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 能力放量计划
 
 ## 并发提交对齐的两个坑（2026-12-05 实测）
 
