@@ -128,34 +128,70 @@ async fn ipc_probe(app: &AppHandle) -> Result<Value, String> {
   }
 })()
 "#;
-    let started = crate::embedded_browser_agent::eval_json_on(
-        &main,
-        start_script,
-        Duration::from_millis(5000),
-    )
-    .await?;
-    if started.get("started").and_then(Value::as_bool) != Some(true) {
-        return Err(format!("主窗注入 IPC 探针失败: {started}"));
+    // 注入 → 等 → 读,有限次重试(2026-12-04 真机撞到):主窗会被离线兜底页的自动刷新
+    // 在 online/offline 之间来回导航,每次导航整个换掉 window,刚注入的探针变量随之丢失,
+    // 静止等 600ms 再读必然是 missing。线上 502 抖动时这条会把"页面正在导航"误报成
+    // "IPC 被拒/执行面坏了"。只在导航缝里丢一次不算失败,连续丢满才算。
+    let mut last = String::from("(未开始)");
+    for attempt in 0..8u32 {
+        let started = match crate::embedded_browser_agent::eval_json_on(
+            &main,
+            start_script,
+            Duration::from_millis(5000),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => {
+                last = format!("注入抛错: {e}");
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                continue;
+            }
+        };
+        if started.get("started").and_then(Value::as_bool) != Some(true) {
+            last = format!("注入返回非 started: {started}");
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            continue;
+        }
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        let read = match crate::embedded_browser_agent::eval_json_on(
+            &main,
+            "JSON.stringify(window.__IHUI_AGENT_PROBE || {status:'missing'})",
+            Duration::from_millis(5000),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => {
+                last = format!("读回抛错: {e}");
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                continue;
+            }
+        };
+        match read.get("status").and_then(Value::as_str) {
+            Some("ok") => {
+                return Ok(json!({
+                    "ok": true,
+                    "via": "main-window-ipc",
+                    "attempts": attempt + 1,
+                    "result": read.get("result").cloned().unwrap_or(Value::Null),
+                }))
+            }
+            Some("err") => {
+                return Err(format!(
+                    "主窗 IPC 调 embedded_browser_agent 被拒: {}",
+                    read.get("error").and_then(Value::as_str).unwrap_or("(无错误信息)")
+                ))
+            }
+            _ => {
+                last = read.to_string();
+                tokio::time::sleep(Duration::from_millis(400)).await;
+            }
+        }
     }
-    tokio::time::sleep(Duration::from_millis(600)).await;
-    let read = crate::embedded_browser_agent::eval_json_on(
-        &main,
-        "JSON.stringify(window.__IHUI_AGENT_PROBE || {status:'missing'})",
-        Duration::from_millis(5000),
-    )
-    .await?;
-    match read.get("status").and_then(Value::as_str) {
-        Some("ok") => Ok(json!({
-            "ok": true,
-            "via": "main-window-ipc",
-            "result": read.get("result").cloned().unwrap_or(Value::Null),
-        })),
-        Some("err") => Err(format!(
-            "主窗 IPC 调 embedded_browser_agent 被拒: {}",
-            read.get("error").and_then(Value::as_str).unwrap_or("(无错误信息)")
-        )),
-        _ => Err(format!("IPC 探针没有在 600ms 内返回: {read}")),
-    }
+    Err(format!(
+        "IPC 探针连续 8 次都没读到结果(主窗可能一直在导航,最后一次读回: {last})"
+    ))
 }
 
 async fn read_json(resp: reqwest::Response, what: &str) -> Result<Value, String> {
@@ -185,15 +221,28 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    let cookies = main
+    // 登录态来源与产品同源(单一真相源,2026-12-04):cookie 优先,读不到时回落到
+    // desktop_agent_bridge::agent_token() —— 它先认 IHUI_DESKTOP_AGENT_TOKEN
+    // (产品正式支持的本地验证入口),再回落到首次成功缓存。旧实现自建第二套取值序
+    // 只认 cookie,产品认两条而自检认一条,必然漂移:装了环境变量令牌的机器上
+    // 原生桥能上报、自检却报"没有登录态"。两条路都取不到才明确失败,不静默跳过。
+    let mut token_source = "cookie";
+    let mut token = main
         .cookies()
-        .map_err(|e| format!("读取主窗 cookie 失败: {e}"))?;
-    let token = cookies
+        .unwrap_or_default()
         .iter()
         .find(|c| c.name() == "auth_token")
-        .map(|c| c.value().to_string())
-        .filter(|v| !v.is_empty())
-        .ok_or_else(|| "主窗没有 auth_token(当前不是真实登录态,端到端自检不冒充)".to_string())?;
+        .map(|c| c.value().trim().to_string())
+        .filter(|v| !v.is_empty());
+    if token.is_none() {
+        token = crate::desktop_agent_bridge::agent_token(app);
+        token_source = "agent_token";
+    }
+    let token = token.ok_or_else(|| {
+        "没有可用登录态:主窗无 auth_token cookie,IHUI_DESKTOP_AGENT_TOKEN 也未设置\
+         (端到端自检不冒充身份:要么先在主窗登录,要么注入该环境变量)"
+            .to_string()
+    })?;
     let mut origin = main
         .url()
         .map_err(|e| format!("读取主窗 URL 失败: {e}"))?
@@ -295,6 +344,10 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
     Ok(json!({
         "ok": true,
         "origin": origin,
+        // 证据里如实写明这轮用的是哪条登录态来源:cookie=主窗真实登录态,
+        // agent_token=环境变量/缓存。不写这一项就等于把"环境变量验证"伪装成
+        // "主窗已登录",下一个人看证据会判断错。
+        "tokenSource": token_source,
         "desktopBrowserActions": actions,
         "requestId": request_id,
         "success": true,

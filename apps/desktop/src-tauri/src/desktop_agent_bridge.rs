@@ -89,7 +89,10 @@ fn remember_token(token: &str) {
     }
 }
 
-fn agent_token(app: &AppHandle) -> Option<String> {
+/// 登录态取值序的唯一实现:环境变量 → 主窗 cookie → 首次成功缓存。
+/// `pub(crate)` 是为了让 `desktop_browser_selftest` 复用同一条取值序,
+/// 而不是自建第二套(自建必然漂移:自检只认 cookie,产品还认环境变量)。
+pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
     if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_TOKEN") {
         let v = v.trim().to_string();
         if !v.is_empty() {

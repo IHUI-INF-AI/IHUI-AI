@@ -101,6 +101,9 @@ export function UploadZone({
         ref={inputRef}
         type="file"
         multiple
+        // 页面同时挂着 AI 侧栏附件等多个 file input（message-input.tsx），裸选择器
+        // `input[type="file"]` 会选错件；验收与自动化一律用这个 testid 定位上传区。
+        data-testid="workspace-upload-input"
         className="hidden"
         onChange={(e) => {
           handleSelected(e.target.files)

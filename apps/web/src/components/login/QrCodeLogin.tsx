@@ -53,17 +53,59 @@ function isQrPlatform(p: ThirdPartyPlatform): p is QrPlatform {
  * 不会渲染二维码。
  */
 export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLoginProps) {
-  // 2026-12-04 P1-20/P2-4:二维码不再被"先点同意才显示"整块挡住。
-  // 登录页的首要任务是让人立刻看到码;条款改为码下方一行说明("登录即表示同意"),
-  // 扫码/登录动作即视为同意。本站 App 面板仍需 agreementAccepted 才会建会话,
-  // 由本组件直接置真(与访客点过同意等价),后端扫码会话的唯一真相源不变。
   const t = useTranslations()
+  // 2026-12-04 回调:本站 App 面板会建会话并把 agreementAccepted 写进扫码会话,
+  // 这就是一次个人信息收集 —— 必须先由访客点"同意并继续",不能由组件代填 true。
+  // (第三方平台面板只是厂商 iframe,不在此拦。)
+  const [appAgreed, setAppAgreed] = React.useState(false)
+
+  React.useEffect(() => {
+    setAppAgreed(false)
+  }, [platform])
 
   if (!isQrPlatform(platform)) return null
 
   return (
     <div className={embed ? 'w-full [&>div]:!border-0 [&>div]:!bg-transparent' : 'w-full'}>
-      {platform === 'app' && <AppQrPanel refreshKey={refreshKey} agreementAccepted />}
+      {platform === 'app' &&
+        (appAgreed ? (
+          <AppQrPanel refreshKey={refreshKey} agreementAccepted />
+        ) : (
+          <div className="mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center gap-3 rounded-xl border bg-card px-4 text-center shadow-elevation-sm">
+            <p className="text-label leading-5 text-muted-foreground">
+              {t('auth.agreementNoticeDesc')}
+            </p>
+            <button
+              type="button"
+              data-testid="qr-agreement-agree"
+              onClick={() => setAppAgreed(true)}
+              className="rounded-lg bg-primary px-4 py-2 text-label font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              {t('auth.agreementNoticeAgree')}
+            </button>
+            <p className="flex flex-wrap items-center justify-center gap-x-1 text-label leading-5 text-muted-foreground">
+              <a
+                href="/agreement/user-agreement"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary transition-colors hover:underline"
+              >
+                {t('auth.termsOfService')}
+              </a>
+              <span className="text-muted-foreground/60" aria-hidden="true">
+                ·
+              </span>
+              <a
+                href="/agreement/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary transition-colors hover:underline"
+              >
+                {t('auth.privacyPolicy')}
+              </a>
+            </p>
+          </div>
+        ))}
       {platform === 'wechat' && <WechatQrPanel refreshKey={refreshKey} />}
       {platform === 'enterpriseWechat' && <WecomQrPanel refreshKey={refreshKey} />}
       {platform === 'dingtalk' && <DingtalkQrPanel refreshKey={refreshKey} />}

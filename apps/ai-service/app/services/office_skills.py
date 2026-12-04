@@ -2496,7 +2496,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
 
 
 def setup_office_skill_tools() -> int:
-    """注册十二个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册十三个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:

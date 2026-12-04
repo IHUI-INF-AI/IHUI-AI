@@ -24,6 +24,18 @@ from app.services.connectors import connector_oauth as oauth  # noqa: E402
 from app.services.connectors import custom_http  # noqa: E402
 from app.services.connectors.base import ConnectorSpec  # noqa: E402
 
+# 个人作用域凭据落库需要"可信平台租户"兜底(connector_store fail-closed)。
+# 这是部署配置(PLATFORM_DEFAULT_TENANT_ID),测试面按平台单租户形态钉一个固定
+# UUID,不依赖宿主机 .env;生产缺这一项即读写拒绝,属预期。
+_PLATFORM_TENANT = "00000000-0000-4000-8000-00000000c001"
+
+
+@pytest.fixture(autouse=True)
+def _platform_default_tenant(monkeypatch: pytest.MonkeyPatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "platform_default_tenant_id", _PLATFORM_TENANT)
+
 # ---------------------------------------------------------------------------
 # state:CSRF 防护
 # ---------------------------------------------------------------------------

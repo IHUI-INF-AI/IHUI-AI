@@ -108,6 +108,9 @@ vi.mock('lucide-react', () => ({
   History: () => <svg />,
   ScrollText: () => <svg />,
   LogIn: () => <svg />,
+  // ai-assist.tsx(AiDiagnosisCard)2026-12 起用到 Sparkles
+  Sparkles: () => <svg />,
+  ArrowRight: () => <svg />,
 }))
 
 import DataRightsPage from '../page'
