@@ -12,11 +12,61 @@ import { getModelPriceCny, type ModelPriceCny } from '@ihui/api-client'
 // 不缓存会放大 /api/ai-pricing 请求(SessionUsageBadge 每实例一拉的教训)。
 
 const priceCache = new Map<string, Promise<ModelPriceCny | null>>()
+const catalogPriceCache = new Map<string, Promise<ModelPriceCny | null>>()
+
+const normalizeModelKey = (value?: string): string =>
+  (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, '')
+
+/**
+ * 价目表未收录时的兜底:读模型目录的 CNY/百万 token 单价。
+ * 号池模型在 /api/ai-pricing 中常用 `vendor/model` 命名或分页靠后,
+ * 单靠价目表会让费用位退回固定均价;模型目录是同一后台价格源的权威读面。
+ */
+function fetchCatalogPriceCached(model: string): Promise<ModelPriceCny | null> {
+  const key = normalizeModelKey(model)
+  if (!key) return Promise.resolve(null)
+  let p = catalogPriceCache.get(key)
+  if (!p) {
+    p = (async () => {
+      try {
+        const res = await fetch('/api/chat/models', { headers: { accept: 'application/json' } })
+        if (!res.ok) return null
+        const json = (await res.json()) as { data?: { models?: Array<Record<string, unknown>> } }
+        const models = json.data?.models ?? []
+        const hit = models.find((item) => {
+          const candidates = [item.id, item.name, item.bare_model]
+            .filter((v): v is string => typeof v === 'string')
+            .map(normalizeModelKey)
+            .filter(Boolean)
+          return candidates.some((candidate) => candidate === key || candidate.endsWith(key))
+        })
+        if (!hit) return null
+        const input = Number(hit.inputPricePerMillion)
+        const output = Number(hit.outputPricePerMillion)
+        if (!Number.isFinite(input) || !Number.isFinite(output)) return null
+        return {
+          modelId: String(hit.id ?? hit.name ?? model),
+          inputPricePer1kCny: input / 1000,
+          outputPricePer1kCny: output / 1000,
+        }
+      } catch {
+        return null
+      }
+    })()
+    catalogPriceCache.set(key, p)
+  }
+  return p
+}
 
 function fetchPriceCached(model: string): Promise<ModelPriceCny | null> {
   let p = priceCache.get(model)
   if (!p) {
-    p = getModelPriceCny(model).catch(() => null)
+    p = getModelPriceCny(model)
+      .catch(() => null)
+      .then((price) => price ?? fetchCatalogPriceCached(model))
     priceCache.set(model, p)
   }
   return p
