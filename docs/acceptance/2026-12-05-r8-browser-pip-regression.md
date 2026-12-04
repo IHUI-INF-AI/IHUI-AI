@@ -28,7 +28,16 @@
   6. 展开：`{collapsed:false}` → `ok false`，`innerHeight 32 → 460`
   7. 收起态关闭重开：32px 态调 `close_browser_pip_window` → 返回 `null`（成功关闭），主窗重开同会话 → 新窗 820x460。此为设计行为：`remember_pip_geometry` 在 `collapsed=true` 时只记忆位置、不记忆尺寸，避免重开只剩一条 32px 标题条
 
-关键结论：R8 的功能本体（真实登录态 → 真实 Browser Hub 会话 → 桌面壳入口 → 画中画开窗 → 32px 收起 → 展开 → 收起态关闭重开）全链在本机真实进程上通过。生产安装包与线上 web 的复验不在本轮范围，见后续工作。
+关键结论：R8 的功能本体（真实登录态 → 真实 Browser Hub 会话 → 桌面壳入口 → 画中画开窗 → 32px 收起 → 展开 → 收起态关闭重开）全链在本机真实进程上通过。
+
+### 生产环境复验（2026-12-05 05:12，真实 admin 登录）
+
+- 验证对象：同一份 `HEAD` 源码构建的 `r8-selftest` 调试包（`C:\IHUI-Build\target\debug\ihui-desktop.exe`），主窗指向 `https://www.aizhs.top/`，不是本地 dev 壳。
+- 登录：`POST https://aizhs.top/api/auth/login` → `code=0`，`admin`，`roleId=1`，token 333 字符，写入进程环境变量 `IHUI_R8_ACCESS_TOKEN`，`authMode=real-login`。
+- 会话：`session=2d77981d-ee52-42bd-bfcd-3ac7f0d2a558`，真实生产 Browser Hub。
+- 开窗/收起/展开/重开：`before 1280x720` → `collapsed 1280x72` → `expanded 1280x720` → `reopened 1280x720`；`scaleFactor=2.25`，72 物理像素即 32 逻辑像素。
+- 结论：`ok=true`，`origin=https://www.aizhs.top`。生产环境真实登录态下的画中画收起/展开/重开全链通过。
+- 原始读数：`C:\IHUI-Build\r8-selftest-prod-20261205.json`。
 
 ## AI 增量
 
@@ -36,7 +45,7 @@
 
 ## 后续工作
 
-- 生产安装包（release）与线上 web 的 PiP 复验：依赖 release-desktop 打包与 blue-green 部署流水线。线上 `www.aizhs.top` 当前部署落后于仓库（AI 面板菜单实测 0 项），需先完成部署再复验；届时可直接复用本轮脚本 `pip-window-inspect.cjs`、`pip-collapse-verify.cjs`、`pip-reopen-verify.cjs`。
+- 生产安装包（release）与线上 web 的 PiP 复验：线上 `www.aizhs.top` 已在 2026-12-05 05:12 实测通过，AI 面板菜单 16 项含 `ai-panel-open-pip`，真实 admin 登录态下画中画收起/展开/重开全链 `ok=true`。剩余的是带签名的生产安装包（依赖 CI `secrets.DESKTOP_TAURI_PRIVATE_KEY`），本机未签名包只能本地自测。
 - 取证通道说明：画中画 WebView2 与主窗是独立环境，主窗 CDP 9333 看不到画中画页面；验收必须用 `IHUI_PIP_DEBUG_PORT`（生产不设该变量，代码内注释已声明）。
 - 画中画重开尺寸策略：收起态关闭不记忆尺寸，重开恢复展开态。若后续要求「重开保持 32px」，需改 `remember_pip_geometry` 的 `collapsed ⇒ size=None` 分支，属产品决策，未擅自变更。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

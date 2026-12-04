@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { X, GitCompare, Trash2 } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'

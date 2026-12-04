@@ -1,0 +1,28 @@
+{
+  "task": "R8 真实 Browser Hub 会话回归（生产环境真实登录）",
+  "date": "2026-12-05",
+  "time": "2026-12-05T05:12:00+08:00",
+  "origin": "https://www.aizhs.top",
+  "authMode": "real-login",
+  "binary": {
+    "path": "C:\\IHUI-Build\\target\\debug\\ihui-desktop.exe",
+    "size": 57240064,
+    "builtAt": "2026-12-05T05:09:11+08:00",
+    "features": ["r8-selftest"],
+    "config": "src-tauri/tauri.cdp.json"
+  },
+  "session": "2d77981d-ee52-42bd-bfcd-3ac7f0d2a558",
+  "scaleFactor": 2.25,
+  "before": { "width": 1280, "height": 720 },
+  "collapsed": { "width": 1280, "height": 72 },
+  "expanded": { "width": 1280, "height": 720 },
+  "reopened": { "width": 1280, "height": 720 },
+  "heightDelta": 0,
+  "ok": true,
+  "notes": [
+    "collapsed=72 物理像素；scaleFactor=2.25 ⇒ 32 逻辑像素，符合 32px 收起设计",
+    "生产环境真实 admin 登录，非假 token、非本地 dev 壳",
+    "同一份 HEAD 源码构建；生产签名安装包仍须 CI 私钥"
+  ],
+  "raw": "C:\\IHUI-Build\\r8-selftest-prod-20261205.json"
+}
