@@ -77,9 +77,16 @@ if ($Stop) {
 
 if ($RegisterAutostart) {
     # 每分钟触发一次，脚本内部幂等：在跑就退出，崩了就拉起来。
-    # 用当前用户交互式登录上下文运行（不需要密码），窗口不可见由 CreateNoWindow 保证。
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' `
-        -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -BindRepo' -f (Join-Path $RepoRoot 'deploy\local-prod\run-agent-task-worker.ps1'))
+    # 用当前用户交互式登录上下文运行（不需要密码）。
+    # 零窗口：必须经 pythonw + run-hidden.py（CREATE_NO_WINDOW）拉起。直接
+    # `pwsh.exe -WindowStyle Hidden` 会先创建控制台窗口再隐藏，桌面上仍会闪一下。
+    $Pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
+    $RunHidden = Join-Path $env:USERPROFILE '.ihui-silent-guard\run-hidden.py'
+    if (-not (Test-Path -LiteralPath $RunHidden)) { $RunHidden = Join-Path $RepoRoot 'deploy\silent-guard\run-hidden.py' }
+    $PythonW = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\pythonw.exe'
+    if (-not (Test-Path -LiteralPath $PythonW)) { throw "run-agent-task-worker.ps1: pythonw 未找到：$PythonW（零窗口自愈任务必须用 pythonw+run-hidden）" }
+    $action = New-ScheduledTaskAction -Execute $PythonW `
+        -Argument ('"{0}" "{1}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{2}" -BindRepo' -f $RunHidden, $Pwsh, (Join-Path $RepoRoot 'deploy\local-prod\run-agent-task-worker.ps1'))
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
         -RepetitionInterval (New-TimeSpan -Minutes 1)
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
