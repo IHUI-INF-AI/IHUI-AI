@@ -499,7 +499,7 @@ function ToolArtifactMountBlock({
       {expanded && (
         <pre
           data-testid="tool-artifact-preview-body"
-          className="mt-1 max-h-[320px] overflow-auto rounded-md bg-background/60 p-2 text-size-caption leading-relaxed whitespace-pre-wrap break-all"
+          className="mt-1 max-h-[320px] overflow-auto rounded-md bg-background p-2 text-size-caption leading-relaxed whitespace-pre-wrap break-all"
         >
           {preview}
         </pre>
@@ -613,7 +613,7 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
@@ -1004,7 +1004,7 @@ function ImageResultBlock({
   }, [imageUrl, fileName, copy])
 
   const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
 
   // D64 ②:画廊只在「多图 ∧ 当前图确在画廊内」时启用 —— 轮询取件的图片可能不在
   // 宿主画廊里(宿主只收集 tc.image_url),那时退回单图模式,绝不显示成别张图。
@@ -1228,7 +1228,7 @@ function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; prompt?: str
   }, [videoUrl, fileName, copy])
 
   const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+    'inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
 
   return (
     <div className="space-y-2">
@@ -1561,7 +1561,7 @@ function DeleteSummaryBlock({ paths, recursive }: { paths: string[]; recursive: 
           <li
             key={p}
             data-testid="tool-call-delete-path"
-            className="truncate rounded-md bg-background/60 px-1.5 py-0.5 font-mono text-label leading-relaxed text-foreground/80"
+            className="truncate rounded-md bg-background px-1.5 py-0.5 font-mono text-label leading-relaxed text-foreground/80"
           >
             {p}
           </li>
@@ -2029,7 +2029,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
             <button
               type="button"
               onClick={handleOpenInWorkPanel}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-2 py-1 text-size-badge hover:bg-muted/40"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-badge hover:bg-muted/40"
             >
               <ExternalLink className="h-3 w-3" />
               <span>{t('openInWorkPanel')}</span>

@@ -843,7 +843,7 @@ export function CdpBrowserView({
       )}
       {/* 2026-08-17:交互受限提示条 —— 诚实告知这是自动化截图视图,扫码用手机、完整操作走外部浏览器 */}
       {!hintDismissed && !error && (
-        <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-md border border-border bg-background/95 px-2.5 py-1.5 shadow-elevation-sm">
+        <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 shadow-elevation-sm">
           <span className="flex-1 text-size-badge leading-relaxed text-muted-foreground">
             {t('interactionHint')}
           </span>
@@ -861,7 +861,7 @@ export function CdpBrowserView({
       <button
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background/90 px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
@@ -876,7 +876,7 @@ export function CdpBrowserView({
         className={`absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
           pickMode
             ? 'border-stroke-selected bg-cta text-cta-foreground'
-            : 'border-border bg-background/90 text-muted-foreground hover:bg-accent hover:text-foreground'
+            : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <MousePointerClick className="h-3 w-3 shrink-0" />
@@ -893,7 +893,7 @@ export function CdpBrowserView({
           className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
             pipOn
               ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-border bg-background/90 text-muted-foreground hover:bg-accent hover:text-foreground'
+              : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
           }`}
         >
           <PictureInPicture2 className="h-3 w-3 shrink-0" />
@@ -909,7 +909,7 @@ export function CdpBrowserView({
         />
       )}
       {devToolsOpen && (
-        <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-border bg-background/95 shadow-elevation-lg">
+        <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-border bg-background shadow-elevation-lg">
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-size-badge font-semibold">{t('devTools')}</span>
             <button

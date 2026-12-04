@@ -270,7 +270,7 @@ export default function AiWorldDetailPage() {
           ) : (
             <Sparkles className="h-10 w-10 text-muted-foreground/40" />
           )}
-          <span className="absolute left-3 top-3 rounded-md bg-background/90 px-2 py-0.5 text-label font-semibold text-foreground shadow-elevation-sm">
+          <span className="absolute left-3 top-3 rounded-md bg-background px-2 py-0.5 text-label font-semibold text-foreground shadow-elevation-sm">
             {kindLabel}
           </span>
         </div>

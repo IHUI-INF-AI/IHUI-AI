@@ -242,7 +242,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             </h2>
             <p className="text-label text-muted-foreground">{t('feed.subtitle')}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border bg-background/50 px-2 py-1 text-label text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
             {t('feed.totalPrefix')}
             <span className="font-medium text-foreground">{total}</span>
             {t('feed.totalSuffix')}
@@ -271,7 +271,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
                     isActive
                       ? 'bg-cta text-cta-foreground'
-                      : 'bg-background/60 text-muted-foreground hover:bg-accent hover:text-foreground'
+                      : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   {t(ch.labelKey)}
@@ -280,7 +280,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             })}
           </div>
           {/* 标题语言切换:中/EN/日/韩 */}
-          <div className="flex shrink-0 items-center gap-0.5 rounded-md border bg-background/50 p-0.5">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-md border bg-background p-0.5">
             {LANG_LIST.map((lng) => {
               const isActive = titleLang === lng.key
               return (
@@ -379,7 +379,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   return (
                     <div
                       key={it.id}
-                      className="group flex flex-row items-start gap-3 rounded-lg border bg-background/40 p-3 transition-all hover:border-stroke-strong hover:bg-accent/40"
+                      className="group flex flex-row items-start gap-3 rounded-lg border bg-background p-3 transition-all hover:border-stroke-strong hover:bg-accent/40"
                     >
                       <div className="w-10 shrink-0 pt-0.5 text-right">
                         <span className="text-label font-mono text-muted-foreground">{time}</span>

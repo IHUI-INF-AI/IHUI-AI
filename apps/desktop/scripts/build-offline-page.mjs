@@ -20,6 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripGlassCss, stripGlassFromHtml } from './lib/strip-glass-css.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
@@ -178,16 +179,20 @@ function tagShellRoot(html, id) {
   return html.slice(0, at) + `<div id="${id}" class="flex h-dvh ` + html.slice(at + needle.length)
 }
 
-const compact = tagShellRoot(
-  shellWithStatus(path.join(SOURCE, 'shell-compact.html'), { wide: false }),
-  'offline-shell-compact',
+const compact = stripGlassFromHtml(
+  tagShellRoot(
+    shellWithStatus(path.join(SOURCE, 'shell-compact.html'), { wide: false }),
+    'offline-shell-compact',
+  ),
 )
-const wide = tagShellRoot(
-  shellWithStatus(path.join(SOURCE, 'shell-wide.html'), { wide: true }),
-  'offline-shell-wide',
+const wide = stripGlassFromHtml(
+  tagShellRoot(
+    shellWithStatus(path.join(SOURCE, 'shell-wide.html'), { wide: true }),
+    'offline-shell-wide',
+  ),
 )
 
-const css = stripExternalFonts(read(path.join(SOURCE, 'shell.css')))
+const css = stripGlassCss(stripExternalFonts(read(path.join(SOURCE, 'shell.css'))))
 
 const meta = JSON.parse(read(path.join(SOURCE, 'meta.json')))
 const buildStamp = `<!-- offline-shell source=${meta.sourceUrl} captured=${meta.capturedAt} css=${meta.cssUrls.length} -->`
@@ -240,6 +245,9 @@ for (const forbidden of ['<!--IHUI_OFFLINE_MAIN-->', '<!--IHUI_OFFLINE_AI-->', '
 }
 if (html.includes('src="/images/')) throw new Error('离线页仍引用未内联品牌图')
 if (html.includes('url(/') || html.includes('url(../')) throw new Error('离线页 CSS 仍引用外部资源')
+if (/backdrop-filter|backdrop-blur|--tw-backdrop|--color-glass|\.glass-/i.test(html)) {
+  throw new Error('离线页仍含玻璃 CSS 定义 —— 请检查 stripGlassCss 的输入')
+}
 if (!html.includes('id="offline-shell-compact"') || !html.includes('id="offline-shell-wide"')) {
   throw new Error('离线页缺少真实快照双壳根节点')
 }

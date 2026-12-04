@@ -415,7 +415,7 @@ export default function DataRightsPage() {
                       {t('downloadJson')}
                     </Button>
                   </div>
-                  <pre className="max-h-80 overflow-auto rounded-md bg-background/60 p-3 text-label leading-relaxed">
+                  <pre className="max-h-80 overflow-auto rounded-md bg-background p-3 text-label leading-relaxed">
                     {JSON.stringify(portabilityData, null, 2)}
                   </pre>
                 </div>

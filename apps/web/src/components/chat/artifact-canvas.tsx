@@ -164,7 +164,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
 
   return (
     <div
-      className="overflow-hidden rounded-md border border-stroke-subtle bg-card/50"
+      className="overflow-hidden rounded-md border border-stroke-subtle bg-card"
       data-artifact-path={artifactAnchor}
     >
       <div className="flex items-center justify-between gap-2 bg-muted/30 px-2 py-1">

@@ -51,7 +51,7 @@ function rankStyle(rank: number): string {
   if (rank === 1) return 'bg-amber-400 text-amber-950'
   if (rank === 2) return 'bg-slate-300 text-slate-900'
   if (rank === 3) return 'bg-orange-400 text-orange-950'
-  return 'bg-background/90 text-foreground'
+  return 'bg-background text-foreground'
 }
 
 export function ItemCard({ item, layout = 'grid', rank }: Props) {
