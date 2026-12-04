@@ -196,6 +196,11 @@ export const WHITELIST_ENTRIES = new Map(
       why: 'E1 审批收件箱屏(270 行,0e875130c0 G1):RN 独立屏(待决列表 + 批准/拒绝二动作 + 刷新);web 端同数据面是 NotificationCenter 组件的内嵌段(feature-center 通知中心一部分,非独立屏),两端形态不同;packages/app 无同名共享屏,真共享需新写屏并重定 props 契约,故 RN 独占',
       expires: '2027-06-30',
     },
+    // ── 2026-12-04 补登(HEAD 面 V1 红 1 条:CLI 配置导入面板)──
+    'CliImportPanel.tsx': {
+      why: 'CLI 配置导入面板(418 行):取文件走本端 DocumentPicker(@/platform/document-picker)、宿主端口走 useHostPorts、解析走本端 60s 超时轮询,全是端内平台能力;web 的 /settings/import「CLI 配置导入」Tab 是 DOM 文件选择 + fetch,两端形态不同;packages/app 无同名共享屏,真共享要抽象文件选择/宿主端口两层(>150 行),故 RN 独占',
+      expires: '2027-06-30',
+    },
   }),
 )
 

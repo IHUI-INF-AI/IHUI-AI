@@ -8,7 +8,6 @@
  * 转化漏斗 — 注册 → 活跃 → BYOK → VIP 递减条形(CSS 实现)
  * emerald 色系渐深,显示每阶段留存率
  */
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { Card, CardContent } from '@ihui/ui-react'

@@ -15,7 +15,6 @@
 // 桌面宿主内(断网时本地能力仍在)附一行「本地 Git 通道仍可用」—— 宿主 git 三命令
 // (status/diff/index)零网络依赖,票72 已实证。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CircleAlert, Gauge, WifiOff } from 'lucide-react'
 

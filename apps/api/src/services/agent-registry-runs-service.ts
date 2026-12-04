@@ -13,6 +13,7 @@
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm'
 import { agentDefinitions, agentRunEvents, agentRuns } from '@ihui/database'
 import { httpStatusForErrorCode, type AgentErrorCode, type RunStatus } from '@ihui/shared'
+import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { canReadDefinition, type AgentRegistryActor } from './agent-registry-service.js'
@@ -57,7 +58,7 @@ function fail(code: AgentErrorCode, message: string): never {
 }
 
 function isAdmin(actor: AgentRegistryActor): boolean {
-  return actor.roleId >= 1
+  return actor.roleId === ADMIN_ROLE_ID
 }
 
 function toRunView(row: typeof agentRuns.$inferSelect): AgentRunView {

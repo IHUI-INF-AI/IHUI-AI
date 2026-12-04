@@ -9,7 +9,6 @@
  * "…(dropped N)" 计数行;③ clearEvents 连丢弃账一并清零。
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))

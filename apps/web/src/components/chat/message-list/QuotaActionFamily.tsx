@@ -17,7 +17,6 @@
 //   freeTierAvailable=true(免费档仍可用)时,**绝不渲染付费诱导**(补积分/升级套餐),
 //   并明示"免费额度仍可使用"。判据显式:paid 两动作仅在 !freeTierAvailable 时渲染。
 
-import * as React from 'react'
 import { ArrowLeftRight, BarChart3, Coins, Crown, LogIn, RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useNavigateWithProgress } from '@/stores/navigation'

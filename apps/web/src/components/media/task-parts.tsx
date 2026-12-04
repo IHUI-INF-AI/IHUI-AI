@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Film, ImageIcon, Mic, Music, PlayCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src;

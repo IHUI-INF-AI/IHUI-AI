@@ -10,7 +10,6 @@
  *   ② 反证:Provider 外(单窗格调用面)读的仍是根单例 —— 缺省形态逐字不变;
  *   ③ 形状锁:四座文件都不再引用根单例,且都经 usePaneChatStore 解析(留第二份引用 = 迟早有人改回去)。
  */
-import * as React from 'react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { act, render, cleanup } from '@testing-library/react'

@@ -10,7 +10,6 @@
  * 预算的意义在于**不进** mermaid.render,所以 mock 调用次数才是判据;
  * 降级块则断言"显示了提示 + 源码",防止回退成静默空白。
  */
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, waitFor, cleanup, act } from '@testing-library/react'
 

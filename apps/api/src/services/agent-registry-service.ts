@@ -37,6 +37,7 @@ import {
   type DefinitionStatus,
   type Scope,
 } from '@ihui/shared'
+import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -196,7 +197,7 @@ function fail(code: AgentErrorCode, message: string): never {
 }
 
 export function isRegistryAdmin(actor: AgentRegistryActor): boolean {
-  return actor.roleId === 1
+  return actor.roleId === ADMIN_ROLE_ID
 }
 
 function isAdmin(actor: AgentRegistryActor): boolean {

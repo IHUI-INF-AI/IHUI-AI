@@ -9,7 +9,6 @@
  * 计数行;③ 未溢出时不渲染计数行。
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))

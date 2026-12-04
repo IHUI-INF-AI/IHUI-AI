@@ -15,7 +15,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import React from 'react'
 import { render, screen, cleanup as rlCleanup } from '@testing-library/react'
 
 const ROOT = resolve(__dirname, '..')

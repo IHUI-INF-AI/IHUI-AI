@@ -109,6 +109,17 @@ export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
   // 连接器只读能力(2026-11-25):枚举 + list/search/fetch,handler 恒 confirm=False
   'connector_capabilities',
   'connector_call_read',
+  // Office/飞书只读工具(2026-12-04 与 Python READONLY_TOOLS 对齐):
+  // 读文档/读表格/查多维表/读 Excel/读 Word/读 PDF,全部只读、无写副作用。
+  'feishu_doc_read',
+  'feishu_sheet_info',
+  'feishu_sheet_read',
+  'feishu_bitable_query',
+  'excel_read',
+  'excel_aggregate',
+  'word_read',
+  'pdf_read',
+  'pdf_batch_read',
 ]
 
 const READONLY_TOOL_SET: ReadonlySet<string> = new Set(CHAT_MODE_READONLY_TOOLS)

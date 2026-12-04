@@ -18,7 +18,6 @@
 // mention-chip-* / unified-paste-reference-preview / input-queue / input-queue-item-N /
 // input-queue-remove-N,引用卡与工具卡内部自带的 testid 亦原样不动。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, MessageCircle, X } from 'lucide-react'
 

@@ -30,8 +30,6 @@
  * 长卷与瓦墙为 AI 生成的水墨意象(非文物图像、非实景照片),仅作界面底纹。
  */
 
-import * as React from 'react'
-
 import { INK_MAP_PATH, rnRadius } from '@ihui/design-tokens'
 
 import { withBasePath } from '@/config/base-path'

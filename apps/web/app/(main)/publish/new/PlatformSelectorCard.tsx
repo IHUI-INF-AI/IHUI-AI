@@ -12,7 +12,6 @@
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / subtle hover
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, Label, Checkbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

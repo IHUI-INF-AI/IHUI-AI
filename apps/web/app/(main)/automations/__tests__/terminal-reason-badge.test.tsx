@@ -11,7 +11,6 @@
  *  3. 取值不在封闭集内 ⇒ 不渲染终态徽章(未知不折成默认成因)。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import type { UserAutomation } from '@ihui/api-client'
 // import() 类型注解被本仓 @typescript-eslint/consistent-type-imports 禁止,

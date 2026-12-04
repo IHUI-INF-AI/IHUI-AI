@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { MessagesSquare, Loader2, ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { AgentMessage } from '@ihui/shared/subagents/index'

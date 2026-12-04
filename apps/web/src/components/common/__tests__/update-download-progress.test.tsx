@@ -10,7 +10,6 @@
 //   ③ 进度条无操作按钮 —— 不抢焦点，纯状态展示。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 
 const hoisted = vi.hoisted(() => ({

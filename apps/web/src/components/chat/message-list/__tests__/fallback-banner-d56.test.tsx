@@ -7,7 +7,6 @@
 // 覆盖 ①额度恢复后"是否继续刚才中断的任务?"续跑询问 + 心智边界(免费仍可用,不暗示充值)。
 // 断言与组件英文过渡串保持一致,词表释放后换中文键时同步改回中文断言(见 D56 键清单)。
 
-import * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 

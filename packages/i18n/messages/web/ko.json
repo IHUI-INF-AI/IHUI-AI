@@ -9289,6 +9289,94 @@
           "title": "대상 리소스를 찾을 수 없습니다",
           "action": "확인 후 재시도"
         },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "이 하위 작업을 보낼 수 없습니다",
+          "action": "내용을 조정해 다시 시도"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "이번 실행이 취소되었습니다",
+          "action": "필요하면 다시 시작"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "트렌드 검색 조건이 올바르지 않습니다",
+          "action": "키워드나 순위를 바꿔 보세요"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "트렌드 서비스에 연결할 수 없습니다",
+          "action": "잠시 후 다시 시도"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "클라우드 실행기가 꺼져 있습니다",
+          "action": "설정에서 켠 뒤 사용"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "클라우드 실행기가 승인되지 않았습니다",
+          "action": "다시 로그인하거나 관리자 요청"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "이 단계는 확인이 필요합니다",
+          "action": "확인하기"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "표 내용을 복사하지 못했습니다",
+          "action": "다시 시도하거나 내보내기"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "클립보드가 비어 있습니다",
+          "action": "먼저 글자를 복사하세요"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "페이지 내용을 읽지 못했습니다",
+          "action": "새로 고친 뒤 다시 시도"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "이 단계는 직접 맡아 주셔야 합니다",
+          "action": "화면 안내대로 진행"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "브라우저 동작이 실패했습니다",
+          "action": "다시 시도하거나 다르게 요청"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "브라우저 세션을 열지 못했습니다",
+          "action": "다시 시도하거나 페이지 재오픈"
+        },
+        "LAST_TAB": {
+          "title": "마지막 탭입니다",
+          "action": "새 탭을 연 뒤 닫아 주세요"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "알릴 내용이 없습니다",
+          "action": "보낼 내용을 채워 주세요"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "읽을 수 있는 표가 없습니다",
+          "action": "표가 있는 페이지를 여세요"
+        },
+        "SCROLL_FAILED": {
+          "title": "스크롤이 적용되지 않았습니다",
+          "action": "다시 시도하거나 바로 이동"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "선택 항목을 고르지 못했습니다",
+          "action": "다시 시도하거나 직접 선택"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "대상 요소를 찾지 못했습니다",
+          "action": "로딩 완료 후 다시 시도"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "탭 번호가 범위를 벗어났습니다",
+          "action": "실제 탭 수로 다시 지정"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "읽기 전용에서는 쓸 수 없는 도구입니다",
+          "action": "쓰기 가능 모드로 전환"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "페이지 변화 대기를 시간 초과했습니다",
+          "action": "다시 시도하거나 대기 조건을 늘리세요"
+        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "실행하려면 확인이 필요합니다",
           "action": "확인하기"

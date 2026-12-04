@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
 

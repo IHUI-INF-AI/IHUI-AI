@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Loader2, ChevronRight, ChevronDown, Edit, Trash2, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

@@ -12,7 +12,6 @@
 
 // @vitest-environment jsdom
 
-import * as React from 'react'
 import { cleanup, fireEvent, render, renderHook, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'

@@ -20,7 +20,6 @@
  *   · **不断言 computed style**:jsdom 会静默丢掉 oklab 这类新色彩函数(本仓记过),
  *     观感一律留到真机复核(见交付报告「未验证」)。
  */
-import * as React from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 

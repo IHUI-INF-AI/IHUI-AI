@@ -9,7 +9,6 @@
 // 静态页没有 JS,所以「返回」不做 onClick,改成两个真实链接(文档中心 / 首页)。
 // 链接样式直接取 @ihui/design-tokens 的共享按钮档位(与 ui-react Button 同一源),
 // 不 import @ihui/ui-react 桶:该桶会加载 .css,构建期 renderToStaticMarkup(纯 Node)无法解析。
-import * as React from 'react'
 
 import { SHARED_BUTTON_BASE_CLASS, SHARED_BUTTON_VARIANT_CLASSES } from '@ihui/design-tokens'
 

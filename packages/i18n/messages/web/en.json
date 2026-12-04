@@ -9263,6 +9263,94 @@
           "title": "Target resource not found",
           "action": "Check and retry"
         },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "Could not dispatch this subtask",
+          "action": "Adjust and try again"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "This run was cancelled",
+          "action": "Start it again if needed"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "Trending search filters are invalid",
+          "action": "Change the keyword or board"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "Trending service is unreachable",
+          "action": "Try again shortly"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "Cloud executor is turned off",
+          "action": "Enable it in settings first"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "Cloud executor is not authorized",
+          "action": "Sign in again or ask an admin"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "This step needs your confirmation",
+          "action": "Confirm now"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "Table content was not copied",
+          "action": "Retry or export instead"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "Clipboard is empty",
+          "action": "Copy some text first"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "Could not read the page content",
+          "action": "Refresh the page and retry"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "This step needs you to take over",
+          "action": "Follow the on-page prompt"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "Browser action did not succeed",
+          "action": "Retry or rephrase the request"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "Browser session could not start",
+          "action": "Retry or reopen the page"
+        },
+        "LAST_TAB": {
+          "title": "This is the last tab",
+          "action": "Open a new tab before closing"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "Nothing to notify about",
+          "action": "Add the content to push first"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "No readable table on this page",
+          "action": "Open a page with a table first"
+        },
+        "SCROLL_FAILED": {
+          "title": "Page scroll did not take effect",
+          "action": "Retry or jump straight to it"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "Dropdown option was not selected",
+          "action": "Retry or pick it manually"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "Target element not found on the page",
+          "action": "Make sure the page is loaded"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "Tab index is out of range",
+          "action": "Use a tab count that exists"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "This tool is unavailable in read-only mode",
+          "action": "Switch to a writable mode"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "Timed out waiting for the page to change",
+          "action": "Retry or relax the wait condition"
+        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "This action needs your confirmation first",
           "action": "Confirm now"

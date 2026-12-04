@@ -6,7 +6,6 @@
  * 渲染冒烟测试：验证 spec → React 的整条链路（含 i18n、react-query、表格/徽标渲染）。
  * 数据层用 mock 替换 @ihui/api 请求，断言页面结构与真实文案。
  */
-import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

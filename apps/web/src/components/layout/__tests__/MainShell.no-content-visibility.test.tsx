@@ -22,7 +22,6 @@
  * 附"探测有牙"控制用例:手工渲染带违规样式的元素必须被抓到,证明探测器非恒绿。
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React from 'react'
 import { render, cleanup } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({

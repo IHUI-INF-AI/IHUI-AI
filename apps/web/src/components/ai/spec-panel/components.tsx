@@ -5,7 +5,6 @@
 // Spec 模式面板:展示型子组件(从 spec-panel.tsx 抽取的头部/导航/工具区)
 // 仅负责渲染,状态与事件来自 useSpecPanel 返回的 SpecPanelApi。
 
-import * as React from 'react'
 import {
   History,
   Download,

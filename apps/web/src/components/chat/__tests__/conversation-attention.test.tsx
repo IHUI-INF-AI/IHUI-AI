@@ -4,7 +4,6 @@
 
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@radix-ui/react-tooltip'

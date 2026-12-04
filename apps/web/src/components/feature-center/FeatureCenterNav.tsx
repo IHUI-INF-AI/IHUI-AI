@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Package, Bot, FileText, Cpu, Code2, LayoutGrid } from 'lucide-react'

@@ -8,7 +8,6 @@
  * last_run_at 为空时回落"首轮保活进行中"。组件只读 stats,不发任何写操作。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import { CookieAutoRefreshChip } from '@/components/publish/CookieAutoRefreshChip'
 import type { CookieRefreshStats } from '@ihui/api-client'

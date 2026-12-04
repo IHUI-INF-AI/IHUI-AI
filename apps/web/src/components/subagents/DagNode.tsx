@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { memo } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Search, Code2, CheckCircle2, Compass, Bug, type LucideIcon } from 'lucide-react'

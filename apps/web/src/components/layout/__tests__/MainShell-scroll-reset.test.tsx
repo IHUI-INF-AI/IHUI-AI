@@ -4,7 +4,6 @@
 
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, act, cleanup } from '@testing-library/react'
 
 // 2026-11-10 回归:「右侧工作区向上偏移」根治验证。

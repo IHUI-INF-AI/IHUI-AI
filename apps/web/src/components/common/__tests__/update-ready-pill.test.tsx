@@ -11,7 +11,6 @@
 //   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const hoisted = vi.hoisted(() => ({

@@ -20,7 +20,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as React from 'react'
 
 const apiOrThrowMock = vi.hoisted(() => vi.fn())
 

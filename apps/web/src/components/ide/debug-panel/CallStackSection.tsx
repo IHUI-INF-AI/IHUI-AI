@@ -4,7 +4,6 @@
 
 'use client'
 // 2026-09-10 0-6 组件拆分:调用栈区从 debug-panel.tsx 抽出(自订阅 debug store)
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
 import { cn } from '@/lib/utils'

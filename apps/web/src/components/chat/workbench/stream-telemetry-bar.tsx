@@ -13,7 +13,6 @@
  * ② 一律单行 + `tabular-nums`(读数不得断行/不跳动);
  * ③ 数字用紧凑档(1.2k/8.4s),单位进 i18n 文案,不在组件里拼中英文。
  */
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, CheckCircle2 } from 'lucide-react'
 

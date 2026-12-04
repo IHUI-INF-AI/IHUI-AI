@@ -10,7 +10,6 @@
  *   ① 正向:本窗格切会话回收自己那批;同刻另一窗格正在填的那张表单**不许被牵连**;
  *   ② 反证:Provider 外(单窗格调用面)行为与改前等价 —— 切会话照样回收,只是范围本来就是自己这一份。
  */
-import * as React from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

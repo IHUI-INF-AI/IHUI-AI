@@ -14,7 +14,6 @@
  *
  * 只 mock 网络与图表画布:ECharts 走 canvas,jsdom 里没有绘图上下文。
  */
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { cleanup, render, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

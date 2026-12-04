@@ -36,7 +36,6 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import React from 'react'
 import type { ReactNode } from 'react'
 import { render, screen, cleanup, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

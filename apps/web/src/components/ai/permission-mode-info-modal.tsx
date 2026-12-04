@@ -21,7 +21,6 @@
  * - 不持久化 React 状态(防 SSR hydration mismatch)
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { X, ShieldAlert } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'

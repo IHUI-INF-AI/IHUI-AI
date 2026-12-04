@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
 

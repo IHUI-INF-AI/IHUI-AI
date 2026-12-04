@@ -16,7 +16,6 @@
 // HTMLMediaElement.onerror 注册成事件处理器),在 act 外直接调 handler 也不重渲染。FLV 分支
 // 则在 effect 内同步 setError,渲染由 render 自带的 act 驱动,是唯一无环境依赖的入口。
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, fireEvent, cleanup } from '@testing-library/react'
 
 // 取词 stub 必须**恒等且同一实例**:media-release.test.tsx 那套 `useTranslations: () => (key) => key`

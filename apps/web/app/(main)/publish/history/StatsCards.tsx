@@ -17,7 +17,6 @@
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / 无渐变遮罩
  */
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { StatCard, StatGrid } from '@ihui/ui-react'
 

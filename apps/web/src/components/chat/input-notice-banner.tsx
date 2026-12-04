@@ -16,7 +16,6 @@
 //   · 排队 —— 原因标签(为何这条消息在排队)+ 受限原因 + 重排 aria
 //     (canReorder 时才挂"拖动调整…"读屏提示,锁定时不误导)。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

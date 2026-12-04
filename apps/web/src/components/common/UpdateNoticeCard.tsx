@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { RefreshCw } from 'lucide-react'
 import { CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

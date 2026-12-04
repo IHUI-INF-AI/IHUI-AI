@@ -5,7 +5,6 @@
 /**
  * P1-2.2: 租户表格
  */
-import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import Link from 'next/link'
 import { Database, Eye, Pause, Play, Trash2 } from 'lucide-react'

@@ -7,7 +7,6 @@
 // D82 保稿提示条(2026-09-30 自 message-input.tsx 抽出):InputStatusSlot 单状态槽
 // 需要在槽内按优先级挂载本组件,而槽又被 message-input 引用 —— 不抽出会成环。
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import {

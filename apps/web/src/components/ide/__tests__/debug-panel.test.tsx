@@ -5,7 +5,6 @@
 
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 
 // useIDEWorkspace 返回的可变状态容器(每个用例 beforeEach 重置)

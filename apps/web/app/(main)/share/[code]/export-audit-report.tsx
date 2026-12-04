@@ -5,7 +5,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { FileDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ShareToolCall } from '@ihui/api-client/endpoints/share'

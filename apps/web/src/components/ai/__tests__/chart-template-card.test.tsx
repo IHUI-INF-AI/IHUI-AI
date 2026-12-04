@@ -4,7 +4,6 @@
 
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import React from 'react'
 import { render, cleanup } from '@testing-library/react'
 
 // next-themes mock:fixed light / dark 两态分别驱动断言

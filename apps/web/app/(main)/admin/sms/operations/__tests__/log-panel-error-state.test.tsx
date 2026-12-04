@@ -14,7 +14,6 @@
  * 等价强度因此不降反升 —— 同一条断言现在同时证明「组件取的键」与「词包里那条 zh-CN 文案」。
  */
 // @vitest-environment jsdom
-import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

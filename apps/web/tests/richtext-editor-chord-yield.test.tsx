@@ -12,7 +12,6 @@
  * 本文件把该归属关系钉成断言:自有 chord 绝不到达 window,非自有 chord 仍照常到达。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, fireEvent, cleanup } from '@testing-library/react'
 import { RichTextEditor } from '../src/components/publish/RichTextEditor'
 import { TooltipProvider } from '@/components/feedback'
