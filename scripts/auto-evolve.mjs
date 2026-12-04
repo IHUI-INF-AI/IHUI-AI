@@ -2978,7 +2978,7 @@ export function runLandCommit({ files, message, env = {} }) {
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
       windowsHide: true,
-      timeout: 15 * 60_000,
+      timeout: 30 * 60_000,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
       // 自治落账的等锁预算默认 3 分钟:并发提交是常态,排不到队就顺延到下一轮,不占着整轮干等。
@@ -3031,9 +3031,12 @@ export function runLandCommit({ files, message, env = {} }) {
     if (reverse) parts.push(`反查:${reverse.why}`)
     if (status !== 0) parts.push(`isolated-git 退出码 ${status}`)
     if (gateBodyRetried) parts.push('已按工作树门体重试一次')
-    const deferred = isLandLockTimeout(status, tail)
-    if (deferred) parts.push('等锁超预算 ⇒ 顺延下一轮(清单保留)')
-    return { ok: false, deferred, code: deferred ? 'lock-timeout' : 'not-landed', status, stderr: `${parts.join('｜')}｜${tail}` }
+    const lockTimeout = isLandLockTimeout(status, tail)
+    // 子进程被本层超时掐断(status=null)而 HEAD 未推进 ⇒ 同属"这轮没轮到",顺延而非判失败。
+    const timedOut = status === null
+    const deferred = lockTimeout || timedOut
+    if (deferred) parts.push(lockTimeout ? '等锁超预算 ⇒ 顺延下一轮(清单保留)' : '提交子进程超时未返回 ⇒ 顺延下一轮(清单保留)')
+    return { ok: false, deferred, code: lockTimeout ? 'lock-timeout' : timedOut ? 'land-timeout' : 'not-landed', status, stderr: `${parts.join('｜')}｜${tail}` }
   }
   const landedSha = proof.landedSha
   try {
