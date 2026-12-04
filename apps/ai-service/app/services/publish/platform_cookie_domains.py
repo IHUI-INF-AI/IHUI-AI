@@ -230,19 +230,6 @@ PLATFORM_COOKIE_RULES: dict[str, PlatformCookieRule] = {
     "china_news": _rule(("chinanews.com.cn", "chinanews.com"), ("chinanews",), ("cnUserP",)),
     "hupu": _rule(("passport.hupu.com", "hupu.com", "hupucdn.com"), ("hupu",), ("hupu_username", "hupu_uid")),
     # ===== API/OAuth 平台扫码兜底 =====
-    "wordpress": _rule(
-        ("wordpress.com", "wp.com"),
-        ("wordpress", "wp_"),
-        ("ACCOUNT_CHOOSER", "APISID", "HSID", "LSID", "NID", "OTZ", "SAPISID", "SID", "SIDCC", "SMSV",
-         "SSID", "__Host-1PLSID", "__Host-3PLSID", "__Host-GAPS", "__Host-GAPSTS", "__Host-_bb_c_uid",
-         "__Secure-1PAPISID", "__Secure-1PSID", "__Secure-1PSIDCC", "__Secure-1PSIDRTS",
-         "__Secure-1PSIDTS", "__Secure-3PAPISID", "__Secure-3PSID", "__Secure-3PSIDCC",
-         "__Secure-3PSIDRTS", "__Secure-3PSIDTS", "_hcp", "country_code",
-         "last_used_authentication_method", "recognized_logins", "region", "tk_ai", "wordpress",
-         "wordpress_logged_in", "wordpress_logged_in_525ed659f", "wordpress_sec",
-         "wordpress_test_cookie", "wp_525ed659f", "wp_sec_525ed659f"),
-    ),
-    "medium": _rule(("medium.com", "medium.io"), ("medium",), ("uid", "sid", "_cfuvid")),
     "youtube": _rule(
         ("youtube.com", "google.com", "ytimg.com", "googleusercontent.com"),
         ("youtube", "__secure-", "__host-"),

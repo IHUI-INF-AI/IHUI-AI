@@ -914,26 +914,8 @@ def _format_zhihu_daily(html: str, content: Any) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 18. 国际平台专属排版(wordpress/medium/youtube)
+# 18. 国际平台专属排版(youtube)
 # ---------------------------------------------------------------------------
-
-
-def _format_wordpress(html: str, content: Any) -> str:
-    """WordPress:保留原始 HTML(最宽松平台,不做变换)。"""
-    # WordPress 接受完整 HTML,直接返回原内容
-    return html
-
-
-def _format_medium(html: str, content: Any) -> str:
-    """Medium:Markdown 风格(简单段落,移除 inline style)。"""
-    soup = _ensure_soup(html)
-    if soup is None:
-        return html
-    # 移除 inline style(Medium 编辑器自己处理样式)
-    for tag in soup.find_all(True):
-        if tag.get("style"):
-            del tag["style"]
-    return _soup_to_str(soup)
 
 
 def _format_youtube(html: str, content: Any) -> str:
@@ -951,7 +933,7 @@ def _format_youtube(html: str, content: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-# 平台 → 格式化函数映射(38 平台全部专属排版,2026-07-31 立)
+# 平台 → 格式化函数映射(36 平台全部专属排版,2026-07-31 立,2026-12-05 移除 Medium/WordPress)
 _FORMATTERS: dict[str, Callable[[str, Any | None], str]] = {
     # 第一批:已有专属排版(9 平台)
     "zhihu": _format_zhihu,
@@ -995,9 +977,7 @@ _FORMATTERS: dict[str, Callable[[str, Any | None], str]] = {
     # 媒体平台(2)
     "china_news": _format_china_news,
     "zhihu_daily": _format_zhihu_daily,
-    # 国际平台(3)
-    "wordpress": _format_wordpress,
-    "medium": _format_medium,
+    # 国际平台(1)
     "youtube": _format_youtube,
 }
 

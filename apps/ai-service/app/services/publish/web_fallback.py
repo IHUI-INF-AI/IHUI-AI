@@ -4,13 +4,13 @@
 
 """网页版发布兜底(2026-11-26)。
 
-背景:抖音/快手/Medium/开源中国/头条号/WordPress/YouTube 这批账号的网页
+背景:抖音/快手/开源中国/头条号/YouTube 这批账号的网页
 cookie 是有效的,但原生适配器是 API-only,缺 access_token/app_id 就完全发不了。
 这里把"网页后台真实登录态"接成发布器:复用 `platform_dom_selectors` 的选择器,
 用 Playwright 打开真实编辑器、填标题正文、点发布。
 
 边界:
-- 只对**文章类**平台生效(头条号/Medium/开源中国/WordPress);视频平台另走视频链路。
+- 只对**文章类**平台生效(头条号/开源中国/百家号);视频平台另走视频链路。
 - 只有在原生适配器缺发布凭据、且账号里确有网页 cookie 时才启用。
 - 选择器可能随平台改版失效;失败要如实返回错误,不能伪造成功。
 """
@@ -30,7 +30,7 @@ from .platform_dom_selectors import get_selectors
 logger = get_logger(__name__)
 
 # 只有这些平台的网页编辑器结构与选择器已登记。
-WEB_ARTICLE_PLATFORMS = ("toutiao", "medium", "oschina", "wordpress", "baijiahao")
+WEB_ARTICLE_PLATFORMS = ("toutiao", "oschina", "baijiahao")
 # 视频平台网页发布器(抖音创作者后台)。
 VIDEO_WEB_PLATFORMS = ("douyin",)
 
@@ -171,14 +171,6 @@ def get_web_fallback(
             return None
     if not _has_cookie_material(platform, credentials):
         return None
-
-    if platform == "wordpress":
-        # WordPress.com 的 Gutenberg 编辑器在 iframe 里，且发布是两段式；
-        # 基类选择器流程无法覆盖，交给专用实现。
-        from .wordpress_web import WordPressWebAdapter
-
-        logger.info("[web-fallback] wordpress 启用 Gutenberg 专用发布器")
-        return WordPressWebAdapter()
 
     if platform == "oschina":
         # 开源中国旧版 /blog/write 已 404，真实入口是个人空间的“智写平台”

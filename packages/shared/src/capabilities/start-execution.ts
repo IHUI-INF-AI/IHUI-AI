@@ -81,8 +81,6 @@ export const START_PLATFORM_ALIASES: readonly PlatformAlias[] = [
   { id: 'shipinhao', words: ['视频号'] },
   { id: 'csdn', words: ['CSDN'] },
   { id: 'juejin', words: ['掘金'] },
-  { id: 'wordpress', words: ['WordPress'] },
-  { id: 'medium', words: ['Medium'] },
   { id: 'youtube', words: ['YouTube'] },
   { id: 'baijiahao', words: ['百家号'] },
   { id: 'qq', words: ['企鹅号'] },

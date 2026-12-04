@@ -10030,6 +10030,10 @@
     "title": "AI キャリア指導"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI が見ているページ:{page}",
+      "analyze": "このページを分析"
+    },
     "actions": {
       "archive": "アーカイブ",
       "compressTo1m": "100万文字に圧縮",
@@ -22842,7 +22846,6 @@
       "juejin": "掘金",
       "kuaishou": "快手",
       "lofter": "LOFTER",
-      "medium": "Medium",
       "netease": "網易号",
       "oschina": "OSChina",
       "people": "人民網",
@@ -22855,7 +22858,6 @@
       "toutiao": "今日頭条",
       "wechat": "WeChat公式号",
       "weibo": "微博",
-      "wordpress": "WordPress",
       "xiaohongshu": "小紅書",
       "xigua": "西瓜動画",
       "youtube": "YouTube",

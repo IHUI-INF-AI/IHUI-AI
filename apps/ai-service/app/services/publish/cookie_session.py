@@ -28,9 +28,7 @@ except ImportError:
 # 只登记已经实测过的平台;不把“cookie 名存在”当成登录成功。
 COOKIE_HOME_URLS: dict[str, str] = {
     "kuaishou": "https://cp.kuaishou.com/profile",
-    "medium": "https://medium.com/me/stories",
     "oschina": "https://my.oschina.net/",
-    "wordpress": "https://wordpress.com/me",
     "youtube": "https://studio.youtube.com",
     "douyin": "https://creator.douyin.com/creator-micro/home",
     "toutiao": "https://mp.toutiao.com/profile_v4/index",
@@ -40,13 +38,13 @@ COOKIE_HOME_URLS: dict[str, str] = {
     # 2026-12-04:百家号网页专用发布器已取代旧选择器实现,体检必须有对应入口,
     # 否则 publish/account_groups 的 fallback 校验会返回"暂无网页登录态校验入口"。
     "baijiahao": "https://baijiahao.baidu.com/builder/rc/home",
+    # 2026-12-05:视频号助手后台(channels.weixin.qq.com/platform),微信扫码登录
+    "shipinhao": "https://channels.weixin.qq.com/platform",
 }
 
 COOKIE_DEFAULT_DOMAINS: dict[str, str] = {
     "kuaishou": ".kuaishou.com",
-    "medium": ".medium.com",
     "oschina": ".oschina.net",
-    "wordpress": ".wordpress.com",
     "youtube": ".google.com",
     "douyin": ".douyin.com",
     "toutiao": ".toutiao.com",
@@ -118,15 +116,12 @@ PLATFORM_COOKIE_PREFIX_RULES: dict[str, tuple[tuple[str, str], ...]] = {
 
 # __Host- 前缀的 cookie 规范禁止带 Domain,必须用 url 投递。
 COOKIE_HOST_URLS: dict[str, str] = {
-    "wordpress": "https://wordpress.com/",
     "youtube": "https://accounts.google.com/",
 }
 
 LOGIN_URL_MARKERS: dict[str, tuple[str, ...]] = {
     "kuaishou": ("passport.kuaishou.com", "/login", "signin"),
-    "medium": ("/m/signin", "/signin", "/login"),
     "oschina": ("/action/user/hash_login", "/login", "signin"),
-    "wordpress": ("/log-in", "/login", "signin"),
     "youtube": ("accounts.google.com", "consent.youtube.com", "/signin", "/login"),
     "douyin": ("passport.douyin.com", "/login", "signin"),
     "toutiao": ("auth/page/login", "/login", "signin"),
@@ -134,6 +129,7 @@ LOGIN_URL_MARKERS: dict[str, tuple[str, ...]] = {
     "netease": ("login.html", "/login", "passport.163.com"),
     "qq": ("userAuth", "/login", "passport.qq.com"),
     "baijiahao": ("passport.baidu.com", "/login", "signin"),
+    "shipinhao": ("login.html", "/login", "passport.weixin"),
 }
 
 # 2026-11-26:抖音创作者后台未登录也会停在 /creator-micro/home,URL 不跳登录页,
@@ -146,6 +142,7 @@ LOGIN_BODY_MARKERS: dict[str, tuple[str, ...]] = {
     "netease": ("扫码登录", "手机号登录", "邮箱登录"),
     "qq": ("QQ登录", "微信登录", "请登录"),
     "baijiahao": ("登录/注册百家号", "扫码登录", "立即登录"),
+    "shipinhao": ("登录视频号助手", "微信扫码登录", "请使用微信扫码"),
 }
 
 

@@ -218,13 +218,13 @@ def _mcp_openai_file_rewrite_enabled_from_env() -> bool:
 
 
 def _mcp_world_state_tools_enabled_from_env() -> bool:
-    """延迟工具命名空间开关(env MCP_WORLD_STATE_TOOLS_ENABLED,默认 off)。
+    """延迟工具命名空间开关(env MCP_WORLD_STATE_TOOLS_ENABLED)。
 
-    遵循统一工程规范。on 时把延迟工具声明并入工具清单;
-    默认 off 时清单逐字节不变。
+    2026-12-05 放量第三批：默认 **on**（把延迟工具命名空间的描述并入工具清单，
+    纯上下文渲染、不新增可执行工具）；显式设 false 即回滚旧行为。
     """
     return os.environ.get(
-        "MCP_WORLD_STATE_TOOLS_ENABLED", "false"
+        "MCP_WORLD_STATE_TOOLS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3308,7 +3308,8 @@ def _cursorignore_denial(resolved_path: str) -> dict[str, Any] | None:
 
 async def _tool_read_file(arguments: dict[str, Any]) -> dict[str, Any]:
     """read_file: 读取文件内容(路径必须在工作区白名单内,防 symlink 穿越)。"""
-    path = arguments.get("path", "")
+    # 2026-12-05:收 file_path 别名(Claude Code 系的 Read 用它),别让读文件因名字夭折。
+    path = arguments.get("path") or arguments.get("file_path") or ""
     ok, info = _validate_path_in_workspace(path)
     if not ok:
         return {"tool": "read_file", "path": path, "content": "", "ok": False, "error": info}
@@ -3423,6 +3424,22 @@ async def _tool_read_file(arguments: dict[str, Any]) -> dict[str, Any]:
                 "truncatedByBytes": window["truncatedByBytes"],
             }
         return {"tool": "read_file", "path": resolved_path, "content": content, "ok": True}
+    except FileNotFoundError:
+        # 2026-12-05:不存在不该只回一句"不存在"。把同目录相近的名字还给模型,
+        # 拼错一个字母时它能自己纠回来,不必再烧一轮(与 file_edit 的最近邻同思路)。
+        candidates = _nearest_path_candidates(str(resolved_path))
+        hint = ""
+        if candidates:
+            hint = ";同目录相近的有:" + "、".join(c["path"] for c in candidates)
+        return {
+            "tool": "read_file",
+            "path": resolved_path,
+            "content": "",
+            "ok": False,
+            "error": f"文件不存在:{resolved_path}{hint}",
+            "errorCode": "NOT_FOUND",
+            "candidates": candidates,
+        }
     except Exception as e:
         return {"tool": "read_file", "path": resolved_path, "content": "", "ok": False, "error": str(e)}
 
@@ -3598,7 +3615,8 @@ async def _tool_write_file(arguments: dict[str, Any]) -> dict[str, Any]:
     别人的改动)。逃生门:force=true 显式表态「知情覆盖」。五态判定语义见
     file_write_gate.classify_write_conflict。
     """
-    path = arguments.get("path", "")
+    # 2026-12-05:收 file_path 别名(Claude Code 系的 Write 用它),与 read_file 同口径。
+    path = arguments.get("path") or arguments.get("file_path") or ""
     content = arguments.get("content", "")
     force = bool(arguments.get("force", False))
     ok, info = _validate_write_path_in_workspace(path)
@@ -3718,6 +3736,110 @@ async def _tool_write_file(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "write_file", "path": resolved_path, "ok": False, "error": str(e)}
 
 
+def _match_line_numbers(content: str, needle: str, limit: int = 5) -> list[int]:
+    """needle 在 content 里每次出现的起始行号(1 起),按出现顺序截取。"""
+    out: list[int] = []
+    if not needle:
+        return out
+    start = 0
+    while len(out) < limit:
+        idx = content.find(needle, start)
+        if idx < 0:
+            break
+        out.append(content.count("\n", 0, idx) + 1)
+        start = idx + max(1, len(needle))
+    return out
+
+
+def _nearest_path_candidates(path: str, limit: int = 3) -> list[dict[str, Any]]:
+    """路径不存在时给同目录最近邻(名字 + 类型 + 相似度)。
+
+    病灶(2026-12-05 qoder 实测):read_file 打到一个不存在的路径时,旧实现把
+    open() 的原始异常原样回吐,模型分不清"我拼错了"还是"文件真没有",只能换个
+    猜法再烧一轮。Claude Code 的 Read 会直接反问"是不是隔壁这个",这里对齐。
+
+    只列一层:递归找文件归 search_codebase,不做第二把尺子。
+    """
+    import difflib
+    import os
+
+    cleaned = path.rstrip("/\\")
+    target = os.path.basename(cleaned) or cleaned
+    parent = os.path.dirname(cleaned) or "."
+    try:
+        if not os.path.isdir(parent):
+            return []
+        names = os.listdir(parent)[:500]
+    except OSError:
+        return []
+    scored: list[tuple[float, str]] = []
+    for name in names:
+        ratio = difflib.SequenceMatcher(None, target.lower(), name.lower()).ratio()
+        # 0.5 而不是 0.6:文件名短,差一个字母时整串相似度常掉到 0.5 上下,
+        # 卡太高会把"就差一个字"的正确答案过滤掉。
+        if ratio >= 0.5:
+            scored.append((ratio, name))
+    scored.sort(key=lambda item: -item[0])
+    out: list[dict[str, Any]] = []
+    for ratio, name in scored[:limit]:
+        full = os.path.join(parent, name)
+        out.append(
+            {
+                "path": os.path.join(os.path.dirname(cleaned), name) if os.path.dirname(cleaned) else name,
+                "type": "dir" if os.path.isdir(full) else "file",
+                "score": round(ratio, 2),
+            }
+        )
+    return out
+
+
+def _nearest_edit_candidates(
+    content: str, needle: str, limit: int = 3
+) -> list[dict[str, Any]]:
+    """old_string 0 命中时给出最近邻候选(行号 + 实际原文)。
+
+    病灶(2026-12-04 评测 + 本地 7b 实测):失败路径此前只回一句
+    "未找到要替换的字符串"。模型拿不到"我记错了什么",只能把同样的
+    old_string 再发一次 ⇒ 连续相同工具签名触发 doom loop。锁具体写工具的
+    实验也已证伪(1/6,弱模型给不出精确 old_string),真正的出路是"失败时
+    把实际原文还给模型",让它下一轮能改对 —— 对标 Claude Code 的 Edit
+    失败提示。
+
+    只比首行:多行块的首行足以定位,整块比较更慢且对弱模型没有额外信息。
+    文件过大(>20000 行)直接跳过:那种场景该先 read_file 收窄窗口。
+    """
+    import difflib
+
+    lines = content.splitlines()
+    if not lines or len(lines) > 20000:
+        return []
+    needle_lines = needle.splitlines() or [needle]
+    first = needle_lines[0].strip()
+    if not first:
+        return []
+    span = max(1, len(needle_lines))
+    scored: list[tuple[float, int]] = []
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        ratio = difflib.SequenceMatcher(None, first, stripped).ratio()
+        if ratio >= 0.6:
+            scored.append((ratio, idx))
+    scored.sort(key=lambda item: -item[0])
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for ratio, idx in scored:
+        if idx in seen:
+            continue
+        seen.add(idx)
+        block = "\n".join(lines[idx : idx + span])[:400]
+        out.append({"line": idx + 1, "text": block, "similarity": round(ratio, 2)})
+        if len(out) >= limit:
+            break
+    return out
+
+
 async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
     """file_edit: 精细编辑文件,精确替换 old_string 为 new_string,带 conflict 检测。
 
@@ -3728,7 +3850,10 @@ async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "file_edit", "file_path": resolved_path, "ok": False,
                 "error": msg, "errorCode": code, **extra}
 
-    path = arguments.get("file_path", "")
+    # 2026-12-05:入参名宽容 —— schema 写的是 file_path,但 Trae/Qoder 这类上游
+    # 习惯发 path(bench trace 实测连续两轮发 path,旧实现只读 file_path,于是
+    # 直接判「路径为空」把正确的编辑补丁丢掉)。两个名字都收,对外契约不变。
+    path = arguments.get("file_path") or arguments.get("path") or ""
     old_string = arguments.get("old_string", "")
     new_string = arguments.get("new_string", "")
     replace_all = bool(arguments.get("replace_all", False))
@@ -3799,9 +3924,42 @@ async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
                             strategy="3way_merge",
                         )
                 else:
-                    return _err("NOT_FOUND", "未找到要替换的字符串", match_count=0)
+                    # 2026-12-04:0 命中不是终点。把最近邻的实际原文还给模型,
+                    # 它下一轮能照着改;只回"没找到"会让它重发同样的 old_string
+                    # ⇒ 相同工具签名连发 ⇒ doom loop(本地 7b 实测就死在这里)。
+                    nearest = _nearest_edit_candidates(content, old_string)
+                    if nearest:
+                        shown = "；".join(
+                            f"第{c['line']}行: {c['text']!r}" for c in nearest
+                        )
+                        hint = (
+                            f"未找到要替换的字符串(逐字匹配,{len(old_string)} 字符)。"
+                            f"最接近的实际内容: {shown}。"
+                            "请按上面给出的原文(注意空白/缩进/换行)重试;"
+                            "或先 read_file 确认当前内容再改。"
+                        )
+                    else:
+                        hint = (
+                            "未找到要替换的字符串(逐字匹配)。"
+                            "请先 read_file 查看目标区域,按文件里的实际原文重试;"
+                            "不要重复提交同一段 old_string。"
+                        )
+                    return _err(
+                        "NOT_FOUND", hint, match_count=0, nearest=nearest
+                    )
             elif not replace_all and count >= 2:
-                return _err("AMBIGUOUS_MATCH", f"找到 {count} 处匹配,需指定 replace_all=true 或提供更长上下文", match_count=count)
+                # 2026-12-05:多处匹配必须给行号。只回「有 N 处」等于把选择权推回
+                # 给一个看不见文件的模型 —— 它要么盲开 replace_all 改错别处,
+                # 要么重读整文件再烧一轮。给出位置,它自己就能判断该改哪一处。
+                line_hits = _match_line_numbers(content, old_string, limit=5)
+                where = "、".join(str(n) for n in line_hits) or "未定位"
+                return _err(
+                    "AMBIGUOUS_MATCH",
+                    f"找到 {count} 处匹配(行 {where});"
+                    "需指定 replace_all=true,或用更长的上下文锁定其中一处",
+                    match_count=count,
+                    matches=line_hits,
+                )
             elif replace_all:
                 new_content = content.replace(old_string, new_string)
                 replaced_count = count
@@ -3882,7 +4040,10 @@ async def _tool_resolve_conflict(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "resolve_conflict", "file_path": resolved_path, "ok": False,
                 "error": msg, "errorCode": code, **extra}
 
-    path = arguments.get("file_path", "")
+    # 2026-12-05:入参名宽容 —— schema 写的是 file_path,但 Trae/Qoder 这类上游
+    # 习惯发 path(bench trace 实测连续两轮发 path,旧实现只读 file_path,于是
+    # 直接判「路径为空」把正确的编辑补丁丢掉)。两个名字都收,对外契约不变。
+    path = arguments.get("file_path") or arguments.get("path") or ""
     old_string = arguments.get("old_string", "")
     new_string = arguments.get("new_string", "")
     choices_raw = arguments.get("choices", [])
@@ -4521,11 +4682,16 @@ _COMMAND_POLICY_DEFAULT: dict[str, Any] = {
         r"\bcurl\b", r"\bwget\b", r"\bscp\b", r"\bssh\b",
         r"\bdd\b", r"\bmkfs\b", r"\bshutdown\b", r"\breboot\b",
         r"\bkill\b", r"\bkillall\b",
-        r">\s*", r">>\s*", r"<\s*", r"\|\s*",
+        # 2026-12-05 修:重定向只在「写真实文件」时危险;丢弃输出(>/dev/null、
+        # 2>&1)是只读探查的常态。旧规则 `>\s*` / `&` 把它们一并判成命令注入,
+        # 实测 `find . -name x 2>/dev/null` 被拦、模型那一轮白费转去猜路径。
+        # 本段必须与 app/data/command_policy.json 逐条一致(权威源在那里)。
+        r">(?!\s*/dev/null)(?!\s*&\d)", r">>(?!\s*/dev/null)", r"<\s*", r"\|\s*",
         r"`[^`]*`", r"\$\([^)]*\)", r"\$\{[^}]*\}",
         # AIS-081:cmd /c 内建分支的剩余元字符 —— 单 `&`(后台串联)、`^`(转义)、
         # 换行(跨行串联)都会把一条白名单命令变成多条,与 ; && || | 同级闭锁。
-        r"&", r"\^", r"[\r\n]",
+        # `&` 放行 `&N`(2>&1 的 fd 复制),其余一律拦。
+        r"&(?!\d)", r"\^", r"[\r\n]",
     ],
     "allowed_prefixes": [
         "git", "ls", "cat", "echo", "python", "python3", "node", "npm", "npx",
@@ -13815,11 +13981,11 @@ async def _tool_proactive_suggestion(arguments: dict[str, Any]) -> dict[str, Any
 def _mcp_model_tools_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):特殊工具结果/校验归一。
 
-    默认 off:后台 sleep 时长不校验、完成通知不带 async 投影(逐字节等价);
-    设为 on/1/true/yes 时经 validate_sleep_duration 校验时长、经
-    build_async_user_notification 产出 host 侧投递载荷。
+    2026-12-05 放量第三批第二组：默认 **on**（sleep 时长经
+    validate_sleep_duration 校验，上限 12 小时；完成通知附 async 投递投影，
+    属追加字段、消费方不识别只是多一键）；显式设 false 即回滚旧行为。
     """
-    return os.environ.get("MCP_MODEL_TOOLS_ENABLED", "false").strip().lower() in (
+    return os.environ.get("MCP_MODEL_TOOLS_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -20822,6 +20988,15 @@ def _install_master_tools() -> None:
     from .master_tools.tool_pack import (
         master_tool_pack,
     )
+    from .master_tools.subagent_pack import (
+        DESCRIPTION as _subagent_desc,
+    )
+    from .master_tools.subagent_pack import (
+        INPUT_SCHEMA as _subagent_schema,
+    )
+    from .master_tools.subagent_pack import (
+        subagent_tool_pack,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
@@ -20881,11 +21056,28 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "tool_pack",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_subagent_tools(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "subagent_tools",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await subagent_tool_pack.handle(
+                arguments,
+                user_id=user_id,
+                user_role=int(arguments.get("__user_role") or 0),
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "subagent_tools",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
+        ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:

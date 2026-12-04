@@ -73,7 +73,7 @@ async def test_preflight_tolerates_minimal_test_row() -> None:
     conn = _FakeConn({"id": 111})
     result = await run_preflight(
         conn, "u1",
-        [{"platform": "wordpress", "account_id": 111}],
+        [{"platform": "zhihu", "account_id": 111}],
         PublishContent(format="md", title="t", text="body"),
     )
     assert result["targets"][0]["accountId"] == 111
@@ -82,10 +82,10 @@ async def test_preflight_tolerates_minimal_test_row() -> None:
 def test_request_hash_changes_with_targets() -> None:
     body = TaskCreate(
         title="标题", format="md", text="正文",
-        targets=[PublishTarget(platform="wordpress", account_id=1)],
+        targets=[PublishTarget(platform="zhihu", account_id=1)],
     )
-    h1 = _task_request_hash(body, [{"platform": "wordpress", "account_id": 1}])
-    h2 = _task_request_hash(body, [{"platform": "wordpress", "account_id": 2}])
+    h1 = _task_request_hash(body, [{"platform": "zhihu", "account_id": 1}])
+    h2 = _task_request_hash(body, [{"platform": "zhihu", "account_id": 2}])
     assert h1 != h2
     assert len(h1) == 64
 

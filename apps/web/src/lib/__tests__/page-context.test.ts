@@ -24,7 +24,8 @@ describe('pageNameFromPath', () => {
   })
 
   it('管理台子路由按前缀归到管理台,公告等新登记路由可命中', () => {
-    expect(pageNameFromPath('/admin/users')).toBe('管理台')
+    // 2026-12-05 起高频子页已有细化名(users → 用户管理),兜底例子改用未登记的深子页。
+    expect(pageNameFromPath('/admin/api-logs/today')).toBe('管理台')
     expect(pageNameFromPath('/announcements')).toBe('公告')
     expect(pageNameFromPath('/announcements/abc12345')).toBe('公告')
   })
@@ -86,6 +87,14 @@ describe('collectPageContext', () => {
     const ctx = collectPageContext('/orders', docFrom(`<main><h1>${long}</h1></main>`), '')
     expect(ctx.heading?.endsWith('…')).toBe(true)
     expect(ctx.heading?.length).toBeLessThan(140)
+  })
+})
+
+describe('管理台子页页名', () => {
+  it('子页命中细化名,带记录 ID 也认', () => {
+    expect(pageNameFromPath('/admin/users')).toBe('用户管理')
+    expect(pageNameFromPath('/admin/users/12345')).toBe('用户管理')
+    expect(pageNameFromPath('/admin/distribution')).toBe('分销中心')
   })
 })
 

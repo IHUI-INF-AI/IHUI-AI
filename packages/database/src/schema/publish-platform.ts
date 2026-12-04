@@ -23,15 +23,15 @@ import {
  *   - publish_history:        发布历史(每个平台一条记录)
  *   - publish_notifications:  发布完成通知(DB 持久化 + Socket.IO 推送双通道)
  *
- * 25 平台清单(与 platform-schemas.ts / base_adapter.list_all_adapter_classes 对齐):
- *   - 国际平台 3:    wordpress / medium / youtube
+ * 23 平台清单(与 platform-schemas.ts / base_adapter.list_all_adapter_classes 对齐):
+ *   - 国际平台 1:    youtube
  *   - 视频平台 6:    bilibili / douyin / kuaishou / xigua / haokan / shipinhao
  *   - 图文社交 4:    wechat / toutiao / weibo / xiaohongshu
  *   - 技术社区 7:    zhihu / csdn / juejin / cnblogs / segmentfault / oschina / jianshu
  *   - 六大号 6:      baijiahao / qq / dayihao / netease / sohu / sina
  *
  * 凭证 authType 分类:
- *   - api_key         — HTTP API + 密钥/应用密码(wordpress/medium/wechat/cnblogs/segmentfault/oschina)
+ *   - api_key         — HTTP API + 密钥/应用密码(wechat/cnblogs/segmentfault/oschina)
  *   - oauth           — 开放平台 OAuth 授权(youtube)
  *   - browser_cookie  — 浏览器抓 Cookie(其余 18 平台,Playwright + 反风控五层防线)
  *

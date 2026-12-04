@@ -114,8 +114,6 @@ export function PublishScreen() {
   // 平台 id → 本地化名(注入共享层;拉丁平台名无需翻译)
   const platformLabels = useMemo(
     () => ({
-      wordpress: 'WordPress',
-      medium: 'Medium',
       youtube: 'YouTube',
       bilibili: t('publish.platformBilibili'),
       douyin: t('publish.platformDouyin'),

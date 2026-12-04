@@ -18,7 +18,6 @@
 11. 社交平台:emoji/代码块转 blockquote/链接转文本(3 tests)
 12. 论坛平台:引用块"引用"标记/代码块标语言(2 tests)
 13. 媒体平台通用:代码块标语言/pre style/blockquote style+class(3 tests)
-14. wordpress:原样返回/<!--more--> 保留(2 tests)
 15. medium:移除 inline style/保留文本(2 tests)
 16. youtube:纯文本提取/换行分隔(2 tests)
 17. HTML 结构保留:p/h1/img src 跨平台保留(3 tests)
@@ -125,7 +124,7 @@ class TestFormatForPlatformEntry:
 
 
 # =============================================================================
-# 2. 38 平台 parametrize(76 cases)
+# 2. 36 平台 parametrize(72 cases)
 # =============================================================================
 
 
@@ -469,49 +468,6 @@ class TestMediaCommonFormatter:
         assert "<blockquote" in result
         assert "style" in result
         assert "tmtmedia-quote" in result
-
-
-# =============================================================================
-# 14. wordpress 原样返回(2 tests)
-# =============================================================================
-
-
-class TestWordpressFormatter:
-    """WordPress:最宽松平台,保留原始 HTML 不做变换。"""
-
-    def test_returns_html_unchanged(self, sample_html: str):
-        """wordpress 原样返回 HTML(不做任何变换)。"""
-        result = format_for_platform(sample_html, "wordpress")
-        assert result == sample_html
-
-    def test_more_comment_preserved(self):
-        """wordpress 保留 <!--more--> 摘要分隔符(原样返回)。"""
-        html = "<p>摘要部分</p><!--more--><p>正文部分</p>"
-        result = format_for_platform(html, "wordpress")
-        assert "<!--more-->" in result
-        assert result == html
-
-
-# =============================================================================
-# 15. medium 移除 inline style(2 tests)
-# =============================================================================
-
-
-class TestMediumFormatter:
-    """Medium:Markdown 风格,移除 inline style。"""
-
-    def test_removes_inline_style(self, sample_html_with_style: str):
-        """medium 移除所有标签的 inline style 属性。"""
-        result = format_for_platform(sample_html_with_style, "medium")
-        assert "style" not in result
-        assert "带样式文本" in result
-
-    def test_preserves_content_text(self):
-        """medium 移除 style 后保留文本内容。"""
-        html = '<h1 style="color:blue">标题</h1><p style="color:red">段落</p>'
-        result = format_for_platform(html, "medium")
-        assert "标题" in result
-        assert "段落" in result
 
 
 # =============================================================================

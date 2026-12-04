@@ -270,6 +270,9 @@ module.exports = ({ config }) => {
         },
       ],
       './plugins/withExpoImportFix.cjs',
+      // Android 被控端（2026-12-05）：屏幕采集 + H.264 硬编 + WebSocket 推流 + 无障碍手势注入。
+      // 让同账号的电脑/手机接管这台手机的画面；android/ 不入仓，必须由插件在 prebuild 生成。
+      './plugins/withRemoteHost.cjs',
       // Android 开屏图 + 样式:未装 expo-splash-screen 时 prebuild 的 legacy 分支
       // 不会写 drawable 资源,原生目录里留的是模板灰白占位图(详见插件头注释)
       './plugins/withSplash.cjs',

@@ -95,7 +95,7 @@ async def test_create_task_rejects_foreign_account_id(monkeypatch) -> None:
 
     with pytest.raises(HTTPException) as exc_info:
         await publish_router.create_task(
-            _body([{"platform": "wordpress", "account_id": 999}]), _request("user-a")
+            _body([{"platform": "zhihu", "account_id": 999}]), _request("user-a")
         )
 
     assert exc_info.value.status_code == 403
@@ -113,7 +113,7 @@ async def test_create_task_rejects_mixed_targets_listing_only_foreign(monkeypatc
     with pytest.raises(HTTPException) as exc_info:
         await publish_router.create_task(
             _body([
-                {"platform": "wordpress", "account_id": 111},
+                {"platform": "zhihu", "account_id": 111},
                 {"platform": "zhihu", "account_id": 999},
             ]),
             _request("user-a"),
@@ -132,7 +132,7 @@ async def test_create_task_accepts_own_account(monkeypatch) -> None:
     submit = _patch_submit(monkeypatch)
 
     result = await publish_router.create_task(
-        _body([{"platform": "wordpress", "account_id": 111}]), _request("user-a")
+        _body([{"platform": "zhihu", "account_id": 111}]), _request("user-a")
     )
 
     assert result["code"] == 0
@@ -145,28 +145,28 @@ async def test_create_task_accepts_own_account(monkeypatch) -> None:
 
 async def test_load_credentials_scopes_query_by_user_id(monkeypatch) -> None:
     """(b) 凭证查询按 id+platform+user_id 命中。"""
-    conn = _FakeCredentialsConn({(111, "wordpress", "user-a"): {"credentials_enc": "enc"}})
+    conn = _FakeCredentialsConn({(111, "zhihu", "user-a"): {"credentials_enc": "enc"}})
     sched = PublishScheduler()
     sched._get_conn = AsyncMock(return_value=conn)
     monkeypatch.setattr(sched_module, "decrypt", lambda cipher: {"token": cipher})
 
-    creds = await sched._load_credentials(111, "wordpress", "user-a")
+    creds = await sched._load_credentials(111, "zhihu", "user-a")
 
     assert creds == {"token": "enc"}
     sql, args = conn.fetchrow_calls[0]
     assert "user_id" in sql
-    assert args == (111, "wordpress", "user-a")
+    assert args == (111, "zhihu", "user-a")
     assert conn.closed is True
 
 
 async def test_load_credentials_returns_none_for_other_users_account(monkeypatch) -> None:
     """(b') 他人账号即便 id+platform 正确也取不到凭证(不泄露受害者凭证)。"""
-    conn = _FakeCredentialsConn({(999, "wordpress", "user-b"): {"credentials_enc": "victim"}})
+    conn = _FakeCredentialsConn({(999, "zhihu", "user-b"): {"credentials_enc": "victim"}})
     sched = PublishScheduler()
     sched._get_conn = AsyncMock(return_value=conn)
     monkeypatch.setattr(sched_module, "decrypt", lambda cipher: {"token": cipher})
 
-    assert await sched._load_credentials(999, "wordpress", "attacker") is None
+    assert await sched._load_credentials(999, "zhihu", "attacker") is None
     assert conn.closed is True
 
 
@@ -181,8 +181,8 @@ async def test_run_single_platform_passes_task_user_id(monkeypatch) -> None:
         "task-1",
         "user-a",
         PublishContent(format="md", title="标题", text="正文"),
-        {"platform": "wordpress", "account_id": 111},
+        {"platform": "zhihu", "account_id": 111},
     )
 
-    sched._load_credentials.assert_awaited_once_with(111, "wordpress", "user-a")
+    sched._load_credentials.assert_awaited_once_with(111, "zhihu", "user-a")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

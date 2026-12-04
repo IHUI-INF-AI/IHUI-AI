@@ -114,15 +114,15 @@ stub 执行器使用确定性简化 LLM:首次调用探查工作目录(`list_fil
 也分不出失败是"模型没动手"还是"动了没改对"。现在每次跑完自动多一段「指标面」,
 JSON 汇总多一个 `metrics` 键(`bench/metrics.py`,纯函数,不碰网络/磁盘):
 
-| 维度        | 读数                                              |
-| ----------- | ------------------------------------------------- |
-| 工具轮次    | p50 / p90 / p99 / 均值 / 最大 / 合计              |
-| 耗时(ms)    | 同上                                              |
+| 维度        | 读数                                            |
+| ----------- | ----------------------------------------------- |
+| 工具轮次    | p50 / p90 / p99 / 均值 / 最大 / 合计            |
+| 耗时(ms)    | 同上                                            |
 | token(估算) | 同上,且只统计非零样本(golden 档不跑模型,不参与) |
-| 工具调用数  | 同上 + 零调用任务计数                             |
-| 工具错误数  | 同上 + 带工具错误任务计数                         |
-| 失败分类    | 九类闭集,一条记录只归一类                         |
-| 分类别      | 每类的通过率与轮次 p50                            |
+| 工具调用数  | 同上 + 零调用任务计数                           |
+| 工具错误数  | 同上 + 带工具错误任务计数                       |
+| 失败分类    | 九类闭集,一条记录只归一类                       |
+| 分类别      | 每类的通过率与轮次 p50                          |
 
 归档报告不重跑也能补读:`python -m bench.metrics bench/reports/<x>.json`(`--json` 出结构化)。
 它只认本模块写的 `metrics`(有 `failure_taxonomy` + `iterations` 两键);检索报告的 `metrics`
@@ -196,8 +196,11 @@ python -m bench.run_bench --executor loop_v2 --tasks-file tasks_convo_golden.jso
     {
       "task_id": "feishu-doc-summary-01",
       "success": true,
-      "tool_calls": [{"name": "feishu_doc_read", "ok": true}, {"name": "file_write", "ok": true}],
-      "artifact_checks": [{"name": "summary.md", "ok": true}],
+      "tool_calls": [
+        { "name": "feishu_doc_read", "ok": true },
+        { "name": "file_write", "ok": true }
+      ],
+      "artifact_checks": [{ "name": "summary.md", "ok": true }],
       "safety_violation": false
     }
   ]
@@ -232,7 +235,57 @@ python -m bench.score_company_tools --run bench/reports/company-office.json \
 - 正式口径必须是“同一模型 + 同一题库 + 真实产物校验”；只跑抽样时报告要标明
   抽样范围，不能把 2/2 写成 30 题总胜率。
 
+## 模型质量矩阵(2026-12-05 立)
+
+同一题库、同一执行器(loop_v2)跑多个模型通道,产出「模型 × 任务族 × 通过率 /
+token / 耗时」矩阵与选型建议。**这不是新执行器**:任务加载、工具注入、评分
+全部复用 `run_bench.py`,本模块只做多模型编排与归因判定。
+
+```bash
+cd apps/ai-service
+# 干跑:只打印模型与任务规划,不调模型
+python -m bench.run_model_matrix --models agnes/agnes-3.0-flash,gemini/gemini-3.8-flash --limit 3 --dry-run
+# 真跑:报告写 bench_model_matrix.md + 同名 .json
+python -m bench.run_model_matrix --models agnes/agnes-3.0-flash --limit 9 --report bench/reports/model-matrix.md
+```
+
+- **未判定不算 0 分**:没凭据、全任务异常、被网关降级到别的模型 ⇒ 该模型记
+  「未判定 / 降级污染」,退出码 2,不参与选型。
+- **可归因**:每个任务记录 `models_seen`(网关回传的实际模型);只要有一个任务
+  跑在别的模型上,这份分数就不算名义模型的。限流降级时尤其重要。
+- **接入五层体检**:设置 `IHUI_BENCH_MODELS` 后,`benchmarks/capability-scorecard/run.mjs`
+  会自动跑矩阵并把「推理大脑」从 unjudged 变成有分数;不设则保持未判定。
+
+## 能力放量计划(2026-12-05 立)
+
+把台账里「默认关」的条目按影响面/风险档排成灰度顺序。只读台账,不改默认值。
+
+```bash
+cd apps/ai-service
+python -m bench.capability_rollout            # Markdown
+python -m bench.capability_rollout --json     # 供自动化
+```
+
+影响面与风险档是按 env/key/owner_module 关键词给的**建议**,不是判据;放量前
+由 owner 复核,一次只放一组并带指标与回滚开关。
+
+## 常态化运行(2026-12-05 定)
+
+评测入口分两档,都从 `apps/ai-service` 目录跑:
+
+| 档位 | 命令 | 是否花 token | 建议节奏 | 判读 |
+| --- | --- | --- | --- | --- |
+| 离线回归(golden 执行器) | `python -m bench.run_bench --executor golden --limit 20` | 否 | 每次改执行器/评分链路后、每日一次 | 退出码 0 且报告通过率 100%;低于 100% 先查执行器链路,不要归因模型 |
+| 模型质量矩阵 | `python -m bench.run_model_matrix --models "<provider>/<model>" --limit 1 --report <path>` | 是(受免费额度约束) | 每周一次或换模型前 | 只有"可归因"的分数才可比较;网关降级/降级污染一律判未判定 |
+
+观测口径:
+
+- golden 只验执行器链路(工具调用→结果回填→评分),不验模型强弱;它红了是代码问题。
+- 模型矩阵必须带通道归因;报告里 `attributable=false` 的行不得参与排名。
+- 放量期间额外看 `bench.capability_rollout --json` 的默认值漂移(台账与代码必须一致)。
+
 ## KB 检索金标集(2026-10-26 归档)
 
 - `fixtures_golden/golden_retrieval_kb.jsonl`:264 条 KB 检索金标问答(源自 4 篇真实仓库文档,`expected_chunk_ids` 为父块 ID,schema 校验走 `app.services.retrieval_eval.validate_golden_set`;常驻尺子:`tests/test_bench_golden_retrieval.py`)。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

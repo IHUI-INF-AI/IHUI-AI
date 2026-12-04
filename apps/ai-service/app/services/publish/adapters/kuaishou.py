@@ -40,6 +40,22 @@ class KuaishouAdapter(BasePlatformAdapter):
     requires_credentials = ["access_token", "app_id", "app_secret"]
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
+        # 2026-12-05:扫码登录的快手账号只有网页 cookie,没有开放平台 app_id。
+        # 旧实现无条件要 access_token,会把刚扫码登进去的账号写成"missing access_token / app_id"。
+        # 有网页 cookie 时改走网页登录态校验(cp.kuaishou.com 创作者后台)。
+        from ..cookie_session import cookie_platform, verify_cookie_session
+        from ..web_fallback import _has_cookie_material
+
+        if cookie_platform("kuaishou") and _has_cookie_material("kuaishou", credentials):
+            account_id = self.db_account_id
+            if account_id is None:
+                return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+            return await verify_cookie_session(
+                account_id=int(account_id),
+                platform="kuaishou",
+                credentials=credentials,
+            )
+
         access_token = credentials.get("access_token", "").strip()
         app_id = credentials.get("app_id", "").strip()
         if not (access_token and app_id):

@@ -8,7 +8,6 @@
 1. ToutiaoAdapter(10 cases):类属性 / 实例化 / verify_credentials 成功+缺凭证+HTTP 异常+无 token / publish 成功+缺凭证+HTTP 异常+API 错误
 2. WechatAdapter(11 cases):类属性 / 实例化 / verify_credentials 成功+缺凭证+HTTP 异常+errcode / publish 草稿成功+缺凭证+草稿失败+立即发布成功+无 media_id
 3. WeiboAdapter(12 cases):类属性 / 实例化 / verify_credentials 成功(有用户信息)+成功(无用户信息)+缺凭证+HTTP 异常+无 uid / publish 文本成功+缺凭证+缺文本+图片缺 file_path+视频缺 video_url
-4. WordPressAdapter(12 cases):类属性 / 实例化 / _build_xmlrpc_request 基本+混合类型 / _parse_xmlrpc_response int+fault / _decode_value struct+array / verify_credentials 成功+缺字段 / publish 成功+缺凭证
 5. XiaohongshuAdapter(12 cases):类属性 / 实例化 / _cookies / verify_credentials 无 Playwright+缺凭证+成功+登录跳转 / publish 无 Playwright+缺凭证+无图片+成功+无效图片路径
 6. YouTubeAdapter(11 cases):类属性 / 实例化 / _refresh_access_token 成功+缺字段+HTTP 异常 / verify_credentials 成功(有频道)+成功(无频道)+缺凭证 / publish 非 video+缺 file_path+成功
 7. ZhihuAdapter(12 cases):类属性 / 实例化 / _cookies / verify_credentials 无 Playwright+缺凭证+成功+登录可见 / publish 无 Playwright+缺凭证+按钮未找到+成功+超时
@@ -26,7 +25,6 @@ import pytest
 from app.services.publish.adapters.toutiao import ToutiaoAdapter
 from app.services.publish.adapters.wechat import WechatAdapter
 from app.services.publish.adapters.weibo import WeiboAdapter
-from app.services.publish.adapters.wordpress import WordPressAdapter
 from app.services.publish.adapters.xiaohongshu import XiaohongshuAdapter
 from app.services.publish.adapters.youtube import YouTubeAdapter
 from app.services.publish.adapters.zhihu import ZhihuAdapter
@@ -487,164 +485,6 @@ class TestWeiboAdapter:
         result = await adapter.publish(content, {"access_token": "tok", "uid": "100"}, {})
         assert result.success is False
         assert "video format requires" in result.error_message
-
-
-# =============================================================================
-# 4. WordPressAdapter(12 tests)
-# =============================================================================
-
-
-class TestWordPressAdapter:
-    """WordPress 适配器:基于 XML-RPC API(httpx.post 同步)。"""
-
-    def test_class_attributes(self):
-        """类属性。"""
-        assert WordPressAdapter.platform_id == "wordpress"
-        assert WordPressAdapter.platform_name == "WordPress"
-        assert WordPressAdapter.supported_formats == ["md", "html", "docx", "pdf"]
-        assert WordPressAdapter.requires_credentials == ["site_url", "username", "application_password"]
-        assert WordPressAdapter.needs_browser is False
-
-    def test_instantiation(self):
-        """可实例化。"""
-        adapter = WordPressAdapter()
-        assert isinstance(adapter, BasePlatformAdapter)
-
-    def test_build_xmlrpc_request_basic(self):
-        """_build_xmlrpc_request 构造基本 XML-RPC 请求(methodName + 3 个 string/int 参数)。"""
-        adapter = WordPressAdapter()
-        xml = adapter._build_xmlrpc_request("wp.getProfiles", [1, "user", "pass"])
-        assert '<?xml version="1.0" encoding="UTF-8"?>' in xml
-        assert "<methodName>wp.getProfiles</methodName>" in xml
-        assert "<int>1</int>" in xml
-        assert "<string>user</string>" in xml
-        assert "<string>pass</string>" in xml
-
-    def test_build_xmlrpc_request_mixed_types(self):
-        """_build_xmlrpc_request 支持混合类型:dict → struct,list → array,bool → boolean。"""
-        adapter = WordPressAdapter()
-        xml = adapter._build_xmlrpc_request("wp.newPost", [
-            1, "user", "pass",
-            {"post_title": "Hello", "publish": True},
-            ["tag1", "tag2"],
-        ])
-        assert "<struct>" in xml
-        assert "<member>" in xml
-        assert "<array>" in xml
-        assert "<boolean>1</boolean>" in xml
-
-    def test_parse_xmlrpc_response_int(self):
-        """_parse_xmlrpc_response 解析 int 返回 Python int。"""
-        adapter = WordPressAdapter()
-        xml = (
-            b'<?xml version="1.0"?><methodResponse>'
-            b'<params><param><value><int>42</int></value></param></params>'
-            b'</methodResponse>'
-        )
-        assert adapter._parse_xmlrpc_response(xml) == 42
-
-    def test_parse_xmlrpc_response_fault_raises(self):
-        """_parse_xmlrpc_response 检测到 fault → 抛 RuntimeError。"""
-        adapter = WordPressAdapter()
-        xml = (
-            b'<?xml version="1.0"?><methodResponse>'
-            b'<fault><value><struct>'
-            b'<member><name>faultString</name><value><string>Auth failed</string></value></member>'
-            b'</struct></value></fault></methodResponse>'
-        )
-        with pytest.raises(RuntimeError, match="WordPress XML-RPC fault: Auth failed"):
-            adapter._parse_xmlrpc_response(xml)
-
-    def test_decode_value_struct(self):
-        """_decode_value 解析 struct → dict。"""
-        adapter = WordPressAdapter()
-        el = ET.fromstring(
-            '<value><struct>'
-            '<member><name>displayName</name><value><string>Alice</string></value></member>'
-            '<member><name>user_id</name><value><int>5</int></value></member>'
-            '</struct></value>'
-        )
-        result = adapter._decode_value(el)
-        assert result == {"displayName": "Alice", "user_id": 5}
-
-    def test_decode_value_array(self):
-        """_decode_value 解析 array → list。"""
-        adapter = WordPressAdapter()
-        el = ET.fromstring(
-            '<value><array><data>'
-            '<value><int>1</int></value>'
-            '<value><int>2</int></value>'
-            '</data></array></value>'
-        )
-        assert adapter._decode_value(el) == [1, 2]
-
-    async def test_verify_credentials_success_dict(self):
-        """verify_credentials 成功:_xmlrpc 返回 dict → connected as <name>。"""
-        xml = (
-            b'<?xml version="1.0"?><methodResponse>'
-            b'<params><param><value><struct>'
-            b'<member><name>displayName</name><value><string>Admin</string></value></member>'
-            b'<member><name>user_id</name><value><int>1</int></value></member>'
-            b'</struct></value></param></params></methodResponse>'
-        )
-        mock_resp = MagicMock()
-        mock_resp.content = xml
-        mock_resp.raise_for_status = MagicMock()
-        client = _mock_async_client(post_return=mock_resp)
-        with patch("app.services.publish.adapters.wordpress.httpx.AsyncClient", return_value=client):
-            adapter = WordPressAdapter()
-            ok, msg = await adapter.verify_credentials({
-                "site_url": "https://blog.example.com",
-                "username": "admin",
-                "application_password": "xxxx xxxx",
-            })
-        assert ok is True
-        assert "Admin" in msg
-        assert "user_id=1" in msg
-
-    async def test_verify_credentials_missing_fields(self):
-        """verify_credentials 缺字段 → False。"""
-        adapter = WordPressAdapter()
-        ok, msg = await adapter.verify_credentials({
-            "site_url": "", "username": "admin", "application_password": "xxxx",
-        })
-        assert ok is False
-        assert "missing required fields" in msg
-
-    async def test_publish_success(self):
-        """publish 成功:_xmlrpc wp.newPost 返回 post_id → published_url。"""
-        xml = (
-            b'<?xml version="1.0"?><methodResponse>'
-            b'<params><param><value><int>99</int></value></param></params>'
-            b'</methodResponse>'
-        )
-        mock_resp = MagicMock()
-        mock_resp.content = xml
-        mock_resp.raise_for_status = MagicMock()
-        client = _mock_async_client(post_return=mock_resp)
-        with patch("app.services.publish.adapters.wordpress.httpx.AsyncClient", return_value=client):
-            adapter = WordPressAdapter()
-            content = PublishContent(format="html", title="WP 文章", html="<p>内容</p>")
-            result = await adapter.publish(
-                content,
-                {"site_url": "https://blog.example.com", "username": "admin", "application_password": "xxxx"},
-                {"post_status": "publish"},
-            )
-        assert result.success is True
-        assert result.platform_content_id == "99"
-        assert "blog.example.com/?p=99" in result.published_url
-
-    async def test_publish_no_credentials(self):
-        """publish 缺凭证 → success=False。"""
-        adapter = WordPressAdapter()
-        content = PublishContent(format="md", title="标题", text="正文")
-        result = await adapter.publish(
-            content,
-            {"site_url": "", "username": "", "application_password": ""},
-            {},
-        )
-        assert result.success is False
-        assert "invalid credentials" in result.error_message
 
 
 # =============================================================================

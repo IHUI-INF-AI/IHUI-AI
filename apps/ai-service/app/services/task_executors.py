@@ -1349,7 +1349,7 @@ async def _exec_sleep(ctx: TaskContext) -> dict[str, Any]:
     这样工具层删掉那份内联实现时不会丢能力(AGENTS §7:有承接功能才允许删)。
     """
     seconds = float(ctx.arguments.get("seconds", 0) or 0)
-    if os.environ.get("MCP_MODEL_TOOLS_ENABLED", "false").strip().lower() in ("on", "1", "true", "yes"):
+    if os.environ.get("MCP_MODEL_TOOLS_ENABLED", "true").strip().lower() in ("on", "1", "true", "yes"):
         try:
             from app.core.model_tools_57 import validate_sleep_duration
 

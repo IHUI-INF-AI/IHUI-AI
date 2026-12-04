@@ -139,7 +139,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       await publishRoutes(buildMockServer().server, {})
       // 直接测 findPlatformEntry 间接验证注册表
       const ids = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -165,7 +165,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
     it('所有 platformId 唯一(无重复)', async () => {
       // 通过 findPlatformEntry 反查每项,确认无重复 id
       const allIds = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -195,7 +195,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'needs_sdk',
       ]
       const allIds = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -218,7 +218,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
 
     it('needs_browser status 的 needsBrowser=true,其他 status 的 needsBrowser=false', () => {
       const allIds = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -245,7 +245,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
 
     it('每项 setupHint 含 docs/PUBLISH_SETUP.md 引用', () => {
       const allIds = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -268,7 +268,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
 
     it('非浏览器平台至少 1 个凭据字段;浏览器平台由 Cookie 捕获提供', () => {
       const allIds = [
-        'wordpress',
+        'zhihu',
         'medium',
         'youtube',
         'bilibili',
@@ -361,7 +361,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
           payload.data.summary.needsOauth +
           payload.data.summary.needsSdk,
       ).toBe(14)
-      // 验证 implemented >= 7(至少有 wordpress/medium/bilibili/wechat/toutiao/douyin/kuaishou)
+      // 验证 implemented >= 7(至少有 zhihu/csdn/bilibili/wechat/toutiao/douyin/kuaishou)
       expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(7)
       // 验证 needsBrowser >= 6(weibo/zhihu/csdn/juejin/xiaohongshu/shipinhao)
       expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(6)

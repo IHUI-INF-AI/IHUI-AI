@@ -313,11 +313,11 @@ class TestRefreshAllAccounts:
         d = CookieRefreshDaemon()
         fake_config = {
             "wechat": {"login_url": "https://x", "success_cookies": ["sid"]},
-            "wordpress_api": {"login_url": "https://y", "success_cookies": []},
+            "zhihu_api": {"login_url": "https://y", "success_cookies": []},
         }
         fake_rows = [
             {"id": 1, "platform": "wechat"},
-            {"id": 2, "platform": "wordpress_api"},
+            {"id": 2, "platform": "zhihu_api"},
         ]
         with patch("app.services.publish.cookie_refresh_daemon.get_db_conn") as mock_conn, \
              patch("app.services.scan_login.PLATFORM_SCAN_CONFIG", fake_config), \

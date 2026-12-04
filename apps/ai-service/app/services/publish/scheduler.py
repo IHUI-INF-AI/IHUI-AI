@@ -821,7 +821,7 @@ class PublishScheduler:
         task_id: str,
         user_id: str | None,
         content: PublishContent,
-        targets: list[dict[str, Any]],  # [{'platform': 'wordpress', 'account_id': 123, 'config': {...}}]
+        targets: list[dict[str, Any]],  # [{'platform': 'zhihu', 'account_id': 123, 'config': {...}}]
         scheduled_at: datetime | None = None,
         idempotency_key: str | None = None,
         request_hash: str | None = None,

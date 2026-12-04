@@ -139,8 +139,14 @@ def test_stream_options_exception_isolated(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
+def test_provider_config_default_on():
+    """放量后(2026-12-05 第三批):未设 env 时默认开。"""
+    assert gw._llm_provider_config_enabled_from_env() is True
+
+
 def test_provider_config_off_is_off(monkeypatch):
-    """off:开关判定为 False(调用方走原样透传分支)。"""
+    """显式 false 回滚档:开关判定为 False(调用方走原样透传分支)。"""
+    monkeypatch.setenv("LLM_PROVIDER_CONFIG_ENABLED", "false")
     assert gw._llm_provider_config_enabled_from_env() is False
 
 

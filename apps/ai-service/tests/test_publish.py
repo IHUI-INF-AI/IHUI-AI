@@ -232,7 +232,7 @@ def test_list_all_adapter_classes_includes_core_platforms() -> None:
     """9 个核心 HTTP 平台都在注册表里(WordPress/Medium/YouTube/Bilibili/Wechat/Toutiao/Douyin/Kuaishou/Weibo)。"""
     classes = list_all_adapter_classes()
     platform_ids = {cls.platform_id for cls in classes}
-    expected = {"wordpress", "medium", "youtube", "bilibili", "wechat", "toutiao", "douyin", "kuaishou", "weibo"}
+    expected = {"zhihu", "csdn", "youtube", "bilibili", "wechat", "toutiao", "douyin", "kuaishou", "weibo"}
     missing = expected - platform_ids
     assert not missing, f"缺少核心平台适配器: {missing}"
 
@@ -252,10 +252,10 @@ def test_adapter_classes_have_class_attrs() -> None:
 
 def test_get_adapter_returns_instance_for_known_platform() -> None:
     """get_adapter 对已知平台返回适配器实例。"""
-    adapter = get_adapter("wordpress")
+    adapter = get_adapter("zhihu")
     assert adapter is not None
     assert isinstance(adapter, BasePlatformAdapter)
-    assert adapter.platform_id == "wordpress"
+    assert adapter.platform_id == "zhihu"
 
 
 def test_get_adapter_returns_none_for_unknown_platform() -> None:
@@ -266,9 +266,9 @@ def test_get_adapter_returns_none_for_unknown_platform() -> None:
 
 def test_publish_result_dataclass_defaults() -> None:
     """PublishResult dataclass 默认值正确。"""
-    r = PublishResult(success=True, platform="wordpress")
+    r = PublishResult(success=True, platform="zhihu")
     assert r.success is True
-    assert r.platform == "wordpress"
+    assert r.platform == "zhihu"
     assert r.published_url is None
     assert r.platform_content_id is None
     assert r.error_message is None
@@ -332,7 +332,7 @@ async def test_scheduler_submit_task_immediate_returns_running() -> None:
     spawned: list[Any] = []
     sched._spawn_task = lambda coro: spawned.append(coro)  # type: ignore[assignment]
     content = PublishContent(format="md", title="测试", text="hello")
-    targets = [{"platform": "wordpress", "account_id": 1, "config": {}}]
+    targets = [{"platform": "zhihu", "account_id": 1, "config": {}}]
     result = await sched.submit_task("task-1", "user-1", content, targets)
     assert result["ok"] is True
     assert result["status"] == "running"
@@ -349,7 +349,7 @@ async def test_scheduler_submit_task_scheduled_returns_scheduled() -> None:
     spawned: list[Any] = []
     sched._spawn_task = lambda coro: spawned.append(coro)  # type: ignore[assignment]
     content = PublishContent(format="md", title="定时任务", text="hello")
-    targets = [{"platform": "wordpress", "account_id": 1, "config": {}}]
+    targets = [{"platform": "zhihu", "account_id": 1, "config": {}}]
     scheduled_at = datetime(2099, 1, 1, tzinfo=UTC)
     result = await sched.submit_task("task-2", "user-1", content, targets, scheduled_at=scheduled_at)
     assert result["ok"] is True
@@ -366,7 +366,7 @@ async def test_scheduler_submit_task_as_draft_never_spawns() -> None:
     spawned: list[Any] = []
     sched._spawn_task = lambda coro: spawned.append(coro)  # type: ignore[assignment]
     content = PublishContent(format="md", title="草稿", text="hello")
-    targets = [{"platform": "wordpress", "account_id": 1, "config": {}}]
+    targets = [{"platform": "zhihu", "account_id": 1, "config": {}}]
     result = await sched.submit_task("task-draft", "user-1", content, targets, as_draft=True)
     assert result["ok"] is False
     assert result["status"] == "failed"
@@ -414,8 +414,8 @@ async def test_scheduler_run_task_all_success_returns_success_status(monkeypatch
     sched._run_single_platform = _fake_single  # type: ignore[assignment]
     content = PublishContent(format="md", title="全部成功", text="hello")
     targets = [
-        {"platform": "wordpress", "account_id": 1, "config": {}},
-        {"platform": "medium", "account_id": 2, "config": {}},
+        {"platform": "zhihu", "account_id": 1, "config": {}},
+        {"platform": "csdn", "account_id": 2, "config": {}},
     ]
     await sched._run_task("task-success", "user-1", content, targets)
 
@@ -440,8 +440,8 @@ async def test_scheduler_run_task_all_fail_returns_failed_status(monkeypatch) ->
     sched._run_single_platform = _fake_single  # type: ignore[assignment]
     content = PublishContent(format="md", title="全部失败", text="hello")
     targets = [
-        {"platform": "wordpress", "account_id": 1, "config": {}},
-        {"platform": "medium", "account_id": 2, "config": {}},
+        {"platform": "zhihu", "account_id": 1, "config": {}},
+        {"platform": "csdn", "account_id": 2, "config": {}},
     ]
     await sched._run_task("task-failed", "user-1", content, targets)
 
@@ -460,17 +460,17 @@ async def test_scheduler_run_task_partial_returns_partial_status(monkeypatch) ->
 
     monkeypatch.setattr(notifications, "notify_publish_complete",
                         AsyncMock(return_value={"sio": False, "db": False}))
-    # mock: wordpress 成功,medium 失败
+    # mock: zhihu 成功,csdn 失败
     async def _fake_single(task_id, user_id, content, target):  # type: ignore[no-untyped-def]
-        if target["platform"] == "wordpress":
-            return PublishResult(success=True, platform="wordpress", published_url="https://wp.com/post")
+        if target["platform"] == "zhihu":
+            return PublishResult(success=True, platform="zhihu", published_url="https://wp.com/post")
         return PublishResult(success=False, platform=target["platform"], error_message="失败")
 
     sched._run_single_platform = _fake_single  # type: ignore[assignment]
     content = PublishContent(format="md", title="部分成功", text="hello")
     targets = [
-        {"platform": "wordpress", "account_id": 1, "config": {}},
-        {"platform": "medium", "account_id": 2, "config": {}},
+        {"platform": "zhihu", "account_id": 1, "config": {}},
+        {"platform": "csdn", "account_id": 2, "config": {}},
         {"platform": "bilibili", "account_id": 3, "config": {}},
     ]
     await sched._run_task("task-partial", "user-1", content, targets)

@@ -2,14 +2,14 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""image_uploader 模块测试(12 平台图床上传 + dispatch + 降级)。
+"""image_uploader 模块测试(10 平台图床上传 + dispatch + 降级)。
 
 覆盖维度(24 cases):
 1. _PLATFORM_IMAGE_ENDPOINTS dict 完整性校验(1 test)
 2. upload_to_platform dispatch 入口(5 tests):dispatch 成功 / 未知平台 / 文件不存在 /
    网络异常降级 / 凭证缺失降级
-3. 12 个平台上传函数(15 tests):每个平台 mock HTTP/Playwright 验证调用路径和返回值
-   - csdn / juejin / jianshu / zhihu / wechat / weibo / wordpress / bilibili / medium(HTTP/XML-RPC)
+3. 10 个平台上传函数(13 tests):每个平台 mock HTTP/Playwright 验证调用路径和返回值
+   - csdn / juejin / jianshu / zhihu / wechat / weibo / bilibili(HTTP)
    - toutiao(NotImplementedError → "")
    - xiaohongshu / baijiahao(Playwright mock + 不可用降级)
 4. 边界场景(3 tests):图片文件不存在 / 网络异常降级 / Playwright 不可用降级
@@ -30,12 +30,10 @@ from app.services.publish.image_uploader import (
     upload_to_csdn,
     upload_to_jianshu,
     upload_to_juejin,
-    upload_to_medium,
     upload_to_platform,
     upload_to_toutiao,
     upload_to_wechat,
     upload_to_weibo,
-    upload_to_wordpress,
     upload_to_xiaohongshu,
     upload_to_zhihu,
 )
@@ -129,15 +127,15 @@ def _make_playwright_mocks(
 class TestPlatformEndpoints:
     """_PLATFORM_IMAGE_ENDPOINTS dict 完整性校验。"""
 
-    def test_has_12_platforms_with_required_fields(self):
-        """dict 包含 12 个平台,每个平台有 url/method/auth/response_url_field 4 个字段。"""
+    def test_has_10_platforms_with_required_fields(self):
+        """dict 包含 10 个平台,每个平台有 url/method/auth/response_url_field 4 个字段。"""
         expected_platforms = {
             "csdn", "juejin", "jianshu", "zhihu",
-            "wechat", "weibo", "wordpress", "bilibili",
-            "toutiao", "xiaohongshu", "baijiahao", "medium",
+            "wechat", "weibo", "bilibili",
+            "toutiao", "xiaohongshu", "baijiahao",
         }
         assert set(_PLATFORM_IMAGE_ENDPOINTS.keys()) == expected_platforms
-        assert len(_PLATFORM_IMAGE_ENDPOINTS) == 12
+        assert len(_PLATFORM_IMAGE_ENDPOINTS) == 10
         for pid, cfg in _PLATFORM_IMAGE_ENDPOINTS.items():
             assert "url" in cfg, f"{pid} 缺 url 字段"
             assert "method" in cfg, f"{pid} 缺 method 字段"
@@ -338,44 +336,6 @@ class TestWeiboUploader:
 
 
 # =============================================================================
-# 9. wordpress 上传(1 test)
-# =============================================================================
-
-
-class TestWordPressUploader:
-    """WordPress XML-RPC 图床上传。"""
-
-    @patch("app.services.publish.image_uploader.httpx.AsyncClient")
-    async def test_upload_success_returns_url(self, mock_client_cls, tmp_path):
-        """WordPress 上传成功:从 XML 响应提取图片 URL。"""
-        xml_response = (
-            '<?xml version="1.0"?>'
-            '<methodResponse><params><param><value><struct>'
-            '<member><name>id</name><value><string>123</string></value></member>'
-            '<member><name>url</name><value><string>'
-            'https://blog.example.com/wp-content/uploads/2026/test.jpg'
-            '</string></value></member>'
-            '</struct></value></param></params></methodResponse>'
-        )
-        mock_resp = _make_httpx_resp(text=xml_response)
-        mock_client_cls.return_value = _mock_async_client(post_return=mock_resp)
-        img = _make_image(tmp_path)
-        creds = {
-            "site_url": "https://blog.example.com",
-            "username": "admin",
-            "application_password": "xxxx xxxx xxxx xxxx",
-        }
-        result = await upload_to_wordpress(img, creds)
-        assert result == "https://blog.example.com/wp-content/uploads/2026/test.jpg"
-
-    async def test_missing_credentials_returns_empty(self, tmp_path):
-        """WordPress 凭证不完整 → 返回空字符串。"""
-        img = _make_image(tmp_path)
-        result = await upload_to_wordpress(img, {"site_url": "https://blog.example.com"})
-        assert result == ""
-
-
-# =============================================================================
 # 10. bilibili 上传(1 test)
 # =============================================================================
 
@@ -519,33 +479,6 @@ class TestBaijiahaoUploader:
         """百家号无 BDUSS → 返回空字符串。"""
         img = _make_image(tmp_path)
         result = await upload_to_baijiahao(img, {})
-        assert result == ""
-
-
-# =============================================================================
-# 14. medium 上传(1 test)
-# =============================================================================
-
-
-class TestMediumUploader:
-    """Medium 图床上传。"""
-
-    @patch("app.services.publish.image_uploader.httpx.AsyncClient")
-    async def test_upload_success_returns_url(self, mock_client_cls, tmp_path):
-        """Medium 上传成功:返回 data.url。"""
-        mock_resp = _make_httpx_resp(
-            status_code=201,
-            json_data={"data": {"url": "https://cdn-images-1.medium.com/test.jpg"}},
-        )
-        mock_client_cls.return_value = _mock_async_client(post_return=mock_resp)
-        img = _make_image(tmp_path)
-        result = await upload_to_medium(img, {"access_token": "token_abc"})
-        assert result == "https://cdn-images-1.medium.com/test.jpg"
-
-    async def test_missing_token_returns_empty(self, tmp_path):
-        """Medium 无 access_token → 返回空字符串。"""
-        img = _make_image(tmp_path)
-        result = await upload_to_medium(img, {})
         assert result == ""
 
 

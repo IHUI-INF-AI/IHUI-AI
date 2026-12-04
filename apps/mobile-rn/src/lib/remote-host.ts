@@ -1,0 +1,129 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// Android 被控端桥接（2026-12-05）。
+//
+// 分工：换票、拼 WS 地址、设备身份这些"纯网络"的事留在 JS；屏幕采集/编码/推流/手势注入
+// 全在原生（plugins/templates/remotehost/android）。未 prebuild 或非 Android 时
+// supported=false，UI 直接隐藏入口，不会点了没反应。
+
+import { NativeModules, Platform } from 'react-native'
+import * as SecureStore from 'expo-secure-store'
+import { API_BASE_URL, WS_BASE_URL } from './config'
+
+type NativeStatus = { running: boolean; text: string; accessibilityReady: boolean }
+
+type NativeModule = {
+  start(wsUrl: string, fps: number, bitrate: number): Promise<boolean>
+  stop(): Promise<boolean>
+  status(): Promise<NativeStatus>
+  openAccessibilitySettings(): Promise<boolean>
+  openBatterySettings(): Promise<boolean>
+}
+
+const native = (NativeModules as Record<string, NativeModule | undefined>).RemoteHost
+
+export const remoteHostSupported = Platform.OS === 'android' && Boolean(native)
+
+const DEVICE_KEY = 'ihui.remote.hostDeviceId'
+
+async function hostDeviceId(): Promise<string> {
+  try {
+    const saved = await SecureStore.getItemAsync(DEVICE_KEY)
+    if (saved) return saved
+  } catch {
+    // SecureStore 不可用时退回内存内的稳定值
+  }
+  const id = `and-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`
+  try {
+    await SecureStore.setItemAsync(DEVICE_KEY, id)
+  } catch {
+    // 落不了盘就本次会话内复用
+  }
+  return id
+}
+
+function deviceLabel(): string {
+  const d = Platform.constants as { Brand?: string; Model?: string } | undefined
+  const brand = d?.Brand ? String(d.Brand) : 'Android'
+  const model = d?.Model ? String(d.Model) : '手机'
+  return `${brand} ${model}`
+}
+
+/** 换一张 5 分钟有效的一次性连接票；失败返回 null（调用方提示而不是抛异常）。 */
+async function wsTicket(token: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/ws/ticket`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
+    const body = (await res.json()) as { data?: { wsToken?: string } }
+    return body?.data?.wsToken ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 让这台手机进入"可被接管"状态。
+ * 返回 false 表示用户拒绝了屏幕录制授权（这是正常选择，UI 只提示，不报错）。
+ */
+export async function startHosting(
+  token: string,
+  options?: { fps?: number; bitrate?: number },
+): Promise<boolean> {
+  if (!native) return false
+  const ticket = await wsTicket(token)
+  if (!ticket) throw new Error('换票失败，检查登录态与网络')
+  const deviceId = await hostDeviceId()
+  const params = new URLSearchParams({
+    role: 'host',
+    token: ticket,
+    deviceId,
+    name: deviceLabel(),
+    platform: Platform.OS,
+  })
+  const wsUrl = `${WS_BASE_URL}/ws/remote?${params.toString()}`
+  return native.start(wsUrl, options?.fps ?? 60, options?.bitrate ?? 8_000_000)
+}
+
+export async function stopHosting(): Promise<void> {
+  if (!native) return
+  try {
+    await native.stop()
+  } catch {
+    // 服务没起来时 stop 失败无所谓
+  }
+}
+
+export async function hostingStatus(): Promise<NativeStatus> {
+  if (!native) return { running: false, text: '', accessibilityReady: false }
+  try {
+    return await native.status()
+  } catch {
+    return { running: false, text: '状态读取失败', accessibilityReady: false }
+  }
+}
+
+export async function openAccessibilitySettings(): Promise<void> {
+  if (!native) return
+  try {
+    await native.openAccessibilitySettings()
+  } catch {
+    // 打不开设置页时静默：用户可手动去系统设置
+  }
+}
+
+export async function openBatterySettings(): Promise<void> {
+  if (!native) return
+  try {
+    await native.openBatterySettings()
+  } catch {
+    // 同上
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

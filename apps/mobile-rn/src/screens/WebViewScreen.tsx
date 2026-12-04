@@ -89,7 +89,7 @@ export function WebViewScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<RouteProps>()
-  const { url, title } = route.params
+  const { url, title, immersive } = route.params
   const token = useAuthStore((s) => s.token)
   const [sourceUri, setSourceUri] = useState(url)
   const [loading, setLoading] = useState(true)
@@ -222,16 +222,23 @@ export function WebViewScreen() {
 
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-        <Text
-          className="max-w-[60%] truncate text-base font-medium"
-          style={{ color: tokens.text.primary }}
-        >
-          {headerTitle}
-        </Text>
-        <View className="w-10" />
-      </View>
+      {/* immersive：远程控制这类画面要独占屏幕，标题栏会压掉一条画面，直接用浮动返回键 */}
+      {immersive ? (
+        <View className="absolute left-3 top-3 z-10 rounded-full bg-black/50 p-1">
+          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
+        </View>
+      ) : (
+        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
+          <Text
+            className="max-w-[60%] truncate text-base font-medium"
+            style={{ color: tokens.text.primary }}
+          >
+            {headerTitle}
+          </Text>
+          <View className="w-10" />
+        </View>
+      )}
 
       <View className="flex-1">
         <WebView

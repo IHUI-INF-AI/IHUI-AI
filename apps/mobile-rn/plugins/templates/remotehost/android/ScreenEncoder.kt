@@ -1,0 +1,240 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+package __PACKAGE__.remotehost
+
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.projection.MediaProjection
+import android.util.Base64
+import android.view.Surface
+
+/**
+ * 屏幕采集 + H.264 硬件编码（Android 被控端，2026-12-05）。
+ *
+ * 输出与 web 控制端（WebCodecs）严格对齐：
+ *  - 先通过 onReady 交付 avc1 编码串与 base64 的 avcC（SPS/PPS），控制端拿它 configure 解码器；
+ *  - 之后每帧交出 AVCC（4 字节大端长度前缀 + NALU），不是 Android 原生的 Annex-B，
+ *    因为 WebCodecs 在带 description 时必须吃长度前缀格式。
+ *
+ * 编码参数按实时优先：CBR + 1 秒一个关键帧 + KEY_LATENCY=0（支持的机型会显著降延迟）。
+ */
+class ScreenEncoder(
+  private val projection: MediaProjection,
+  private val width: Int,
+  private val height: Int,
+  private val densityDpi: Int,
+  private val fps: Int,
+  private val bitrate: Int,
+  private val onReady: (codec: String, avcCBase64: String) -> Unit,
+  private val onFrame: (data: ByteArray, keyframe: Boolean, ptsMs: Long) -> Unit,
+) {
+  private var codec: MediaCodec? = null
+  private var surface: Surface? = null
+  private var display: VirtualDisplay? = null
+  private var thread: Thread? = null
+
+  @Volatile private var running = false
+  private var sps: ByteArray? = null
+  private var pps: ByteArray? = null
+  private var readySent = false
+  private val info = MediaCodec.BufferInfo()
+
+  fun start() {
+    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+      setInteger(
+        MediaFormat.KEY_COLOR_FORMAT,
+        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
+      )
+      setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+      setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+      setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+      setInteger(
+        MediaFormat.KEY_BITRATE_MODE,
+        MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR,
+      )
+      // 低延迟档：不支持的机型会忽略，不影响建立编码器
+      try {
+        setInteger(MediaFormat.KEY_LATENCY, 0)
+      } catch (_: Throwable) {
+      }
+      try {
+        setInteger(MediaFormat.KEY_PRIORITY, 0)
+      } catch (_: Throwable) {
+      }
+    }
+
+    val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+    surface = c.createInputSurface()
+    c.start()
+    codec = c
+
+    display = projection.createVirtualDisplay(
+      "ihui-remote",
+      width,
+      height,
+      densityDpi,
+      DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+      surface,
+      null,
+      null,
+    )
+
+    running = true
+    thread = Thread({ drainLoop() }, "ihui-screen-encoder").also { it.start() }
+  }
+
+  fun stop() {
+    running = false
+    try {
+      thread?.join(600)
+    } catch (_: InterruptedException) {
+    }
+    thread = null
+    try {
+      codec?.stop()
+    } catch (_: Throwable) {
+    }
+    try {
+      codec?.release()
+    } catch (_: Throwable) {
+    }
+    codec = null
+    try {
+      display?.release()
+    } catch (_: Throwable) {
+    }
+    display = null
+    try {
+      surface?.release()
+    } catch (_: Throwable) {
+    }
+    surface = null
+  }
+
+  private fun drainLoop() {
+    val c = codec ?: return
+    while (running) {
+      val index = try {
+        c.dequeueOutputBuffer(info, 12_000)
+      } catch (_: Throwable) {
+        break
+      }
+      if (index == MediaCodec.INFO_TRY_AGAIN_LATER) continue
+      if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
+      if (index < 0) continue
+
+      val buffer = try {
+        c.getOutputBuffer(index)
+      } catch (_: Throwable) {
+        null
+      }
+      if (buffer != null && info.size > 0) {
+        buffer.position(info.offset)
+        buffer.limit(info.offset + info.size)
+        val raw = ByteArray(info.size)
+        buffer.get(raw)
+        val isConfig = (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
+        if (isConfig) {
+          harvestConfig(raw)
+        } else {
+          val key = (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
+          // avcC 还没发给控制端时，帧发过去也没人解得动，直接丢，等 config buffer
+          if (readySent) {
+            val avcc = toAvcc(raw)
+            if (avcc.isNotEmpty()) onFrame(avcc, key, info.presentationTimeUs / 1000)
+          }
+        }
+      }
+      try {
+        c.releaseOutputBuffer(index, false)
+      } catch (_: Throwable) {
+      }
+    }
+  }
+
+  /** Android 编码器把 SPS/PPS 放在一个 config buffer 里（Annex-B 形态），这里拆出来。 */
+  private fun harvestConfig(raw: ByteArray) {
+    for (nal in splitAnnexB(raw)) {
+      if (nal.isEmpty()) continue
+      when (nal[0].toInt() and 0x1F) {
+        7 -> sps = nal
+        8 -> pps = nal
+      }
+    }
+    val s = sps
+    val p = pps
+    if (s != null && p != null && !readySent) {
+      readySent = true
+      onReady("avc1." + hex(s[1]) + hex(s[2]) + hex(s[3]), Base64.encodeToString(buildAvcC(s, p), Base64.NO_WRAP))
+    }
+  }
+
+  private fun hex(b: Byte): String = String.format("%02X", b.toInt() and 0xFF)
+
+  /** avcC（AVCDecoderConfigurationRecord），WebCodecs 的 description 就是这一串。 */
+  private fun buildAvcC(sps: ByteArray, pps: ByteArray): ByteArray {
+    val out = ByteArray(11 + sps.size + pps.size)
+    var i = 0
+    out[i++] = 1
+    out[i++] = sps[1]
+    out[i++] = sps[2]
+    out[i++] = sps[3]
+    out[i++] = 0xFF.toByte()
+    out[i++] = 0xE1.toByte()
+    out[i++] = ((sps.size shr 8) and 0xFF).toByte()
+    out[i++] = (sps.size and 0xFF).toByte()
+    System.arraycopy(sps, 0, out, i, sps.size)
+    i += sps.size
+    out[i++] = 1
+    out[i++] = ((pps.size shr 8) and 0xFF).toByte()
+    out[i++] = (pps.size and 0xFF).toByte()
+    System.arraycopy(pps, 0, out, i, pps.size)
+    return out
+  }
+
+  private fun splitAnnexB(data: ByteArray): List<ByteArray> {
+    val out = ArrayList<ByteArray>(2)
+    var start = -1
+    var i = 0
+    while (i + 2 < data.size) {
+      val is4 = i + 3 < data.size && data[i] == 0.toByte() && data[i + 1] == 0.toByte() &&
+        data[i + 2] == 0.toByte() && data[i + 3] == 1.toByte()
+      val is3 = data[i] == 0.toByte() && data[i + 1] == 0.toByte() && data[i + 2] == 1.toByte()
+      if (is4 || is3) {
+        if (start >= 0) out.add(data.copyOfRange(start, i))
+        start = i + if (is4) 4 else 3
+        i = start
+        continue
+      }
+      i += 1
+    }
+    if (start >= 0 && start < data.size) out.add(data.copyOfRange(start, data.size))
+    if (out.isEmpty() && data.isNotEmpty()) out.add(data)
+    return out
+  }
+
+  /** Annex-B → AVCC：每段 NALU 前面补 4 字节长度。 */
+  private fun toAvcc(raw: ByteArray): ByteArray {
+    val nals = splitAnnexB(raw)
+    var total = 0
+    for (n in nals) total += 4 + n.size
+    val out = ByteArray(total)
+    var off = 0
+    for (n in nals) {
+      out[off] = ((n.size ushr 24) and 0xFF).toByte()
+      out[off + 1] = ((n.size ushr 16) and 0xFF).toByte()
+      out[off + 2] = ((n.size ushr 8) and 0xFF).toByte()
+      out[off + 3] = (n.size and 0xFF).toByte()
+      System.arraycopy(n, 0, out, off + 4, n.size)
+      off += 4 + n.size
+    }
+    return out
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

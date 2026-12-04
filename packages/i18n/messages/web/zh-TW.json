@@ -10000,6 +10000,10 @@
     "title": "AI 生涯指導"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI 正在看:{page}",
+      "analyze": "分析本頁"
+    },
     "bindIssue": "綁定 Issue",
     "actions": {
       "archive": "歸檔",
@@ -23173,7 +23177,6 @@
       "juejin": "掘金",
       "kuaishou": "快手",
       "lofter": "LOFTER",
-      "medium": "Medium",
       "netease": "網易號",
       "oschina": "開源中國",
       "people": "人民網",
@@ -23186,7 +23189,6 @@
       "toutiao": "今日頭條",
       "wechat": "微信公眾號",
       "weibo": "微博",
-      "wordpress": "WordPress",
       "xiaohongshu": "小紅書",
       "xigua": "西瓜視頻",
       "youtube": "YouTube",

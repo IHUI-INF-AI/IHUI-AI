@@ -25,12 +25,10 @@ interface PngPlatformIcon {
   readonly invertInDark?: boolean
 }
 
-/** platformId → 图标文件(相对 /public 的路径,与 PLATFORM_SCHEMAS 38 平台一一对应)
+/** platformId → 图标文件(相对 /public 的路径,与 PLATFORM_SCHEMAS 36 平台一一对应)
  *  全部为官方真实 favicon,存放于 public/publish-icons/(与页脚 mono 剪影素材分离) */
 const PNG_ICONS: Record<string, PngPlatformIcon> = {
   // 国际平台
-  wordpress: { src: '/publish-icons/wordpress.png', alt: 'WordPress', invertInDark: true },
-  medium: { src: '/publish-icons/medium.png', alt: 'Medium', invertInDark: true },
   youtube: { src: '/publish-icons/youtube.png', alt: 'YouTube' },
   // 视频平台
   bilibili: { src: '/publish-icons/bilibili.ico', alt: '哔哩哔哩' },

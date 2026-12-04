@@ -165,27 +165,6 @@ _CONTACT_PATTERNS: list[str] = [
 
 PLATFORM_RULES: dict[str, PlatformRule] = {
     # ===== 第一批:国际/视频/公众号 =====
-    "wordpress": PlatformRule(
-        platform_id="wordpress", platform_name="WordPress",
-        title_max=200, body_max=500000,
-        tag_max_count=10, tag_max_length=50,
-        cover_max_size_mb=20,
-        cover_ratio="16:9",
-        category_required=False, original_declaration=True,
-        publish_daily_max=0,
-        platform_official_url="https://wordpress.com/support/posts/",
-        publish_tips=["WordPress 最宽松,保留原始 HTML"],
-    ),
-    "medium": PlatformRule(
-        platform_id="medium", platform_name="Medium",
-        title_max=200, body_max=200000,
-        tag_max_count=5, tag_count_min=1, tag_max_length=30,
-        cover_ratio="16:9",
-        category_required=False, original_declaration=True,
-        publish_daily_max=0,
-        platform_official_url="https://help.medium.com/",
-        publish_tips=["Medium 标题不要超过 100 字符(超过会被截断)", "朋友标签必填 ≤5 个"],
-    ),
     "youtube": PlatformRule(
         platform_id="youtube", platform_name="YouTube",
         title_max=100, body_max=5000,

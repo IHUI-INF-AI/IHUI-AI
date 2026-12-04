@@ -376,6 +376,8 @@ import { AiWorldScreen } from '../screens/AiWorldScreen'
 import { PublishScreen } from '../screens/PublishScreen'
 // M4(2026-08-26):通用 WebView 承载页
 import { WebViewScreen } from '../screens/WebViewScreen'
+// 手机→电脑远程控制入口(2026-12-05)
+import { RemoteScreen } from '../screens/RemoteScreen'
 import { ChatToolsScreen } from '../screens/ChatToolsScreen'
 import { ImageGenHistoryScreen } from '../screens/ImageGenHistoryScreen'
 import { ImageGenCreateScreen } from '../screens/ImageGenCreateScreen'
@@ -815,7 +817,9 @@ export type RootStackParamList = {
   Context: undefined
   PdfTools: undefined
   // M4(2026-08-26):通用 WebView 承载页
-  WebView: { url: string; title?: string }
+  WebView: { url: string; title?: string; immersive?: boolean }
+  // 手机→电脑远程控制入口：原生设备列表，点进去用 WebView 承载 web /remote
+  Remote: undefined
   // P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(复用 web /chat,补齐工具能力)
   ChatTools: undefined
   // M4.1(2026-08-26):Web 功能门户 + RAG 知识库 + 子智能体
@@ -1137,7 +1141,11 @@ function RootNavigatorInner() {
             <RootStack.Screen name="MemberDashboard" component={MemberDashboardScreen} />
             <RootStack.Screen name="PersonalHub" component={PersonalHubScreen} />
             <RootStack.Screen name="MyAgents" component={MyAgentsScreen} />
-            <RootStack.Screen name="Master" component={MasterScreen} options={{ headerShown: false }} />
+            <RootStack.Screen
+              name="Master"
+              component={MasterScreen}
+              options={{ headerShown: false }}
+            />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
             <RootStack.Screen name="ApiKeys" component={ApiKeysScreen} />
@@ -1446,6 +1454,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PdfTools" component={PdfToolsScreen} />
             {/* M4(2026-08-26):通用 WebView 承载页 */}
             <RootStack.Screen name="WebView" component={WebViewScreen} />
+            {/* 手机→电脑远程控制(2026-12-05):原生设备列表 + 全屏 WebView 承载 web /remote */}
+            <RootStack.Screen
+              name="Remote"
+              component={RemoteScreen}
+              options={{ title: '远程控制' }}
+            />
             {/* P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏 */}
             <RootStack.Screen name="ChatTools" component={ChatToolsScreen} />
             {/* M4.1(2026-08-26):Web 功能门户 + RAG 知识库 + 子智能体 */}

@@ -351,24 +351,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"passport\.hupu\.com/iframe/loginSuccess|my\.hupu\.com",
     },
     # ===== 第五批:API/OAuth 平台扫码兜底(2026-09-16 补齐)=====
-    # 背景:批量扫码队列此前对 wordpress/medium/youtube/toutiao/wechat 报
-    # "未找到该平台登录页配置"——这 5 个平台在前端 PLATFORM_SCHEMAS(38 个)中
+    # 背景:批量扫码队列此前对 youtube/toutiao/wechat 报
+    # "未找到该平台登录页配置"——这些平台在前端 PLATFORM_SCHEMAS(36 个)中
     # 存在但缺扫码配置。与 douyin/kuaishou(oauth 类型已有扫码配置)同一设计:
     # 扫码捕获浏览器登录态 cookies 保存到账号;API 凭据发布仍走各自的凭据配置。
-    "wordpress": {
-        "name": "WordPress",
-        "login_url": "https://wordpress.com/log-in",
-        # WordPress 登录 cookie 名带哈希后缀(wordpress_logged_in_<hash>),
-        # 必须用前缀通配;wordpress.com 登录后跳 /home,自建站跳 /wp-admin/
-        "success_cookies": ["wordpress_logged_in*"],
-        "success_url_pattern": r"wordpress\.com/(home|me)\b|wp-admin/",
-    },
-    "medium": {
-        "name": "Medium",
-        "login_url": "https://medium.com/m/signin",
-        "success_cookies": ["uid", "sid"],  # Medium 登录后会话 cookie
-        "success_url_pattern": r"^https?://(www\.)?medium\.com/?($|#|\?)|medium\.com/me\b",
-    },
     "youtube": {
         "name": "YouTube",
         "login_url": "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fwww.youtube.com%2F",
@@ -459,7 +445,7 @@ def _cookie_hits(
 ) -> list[str]:
     """success_cookies 命中检测(2026-09-16 新增:支持 `前缀*` 通配)。
 
-    WordPress 等平台的登录 cookie 名带哈希后缀(wordpress_logged_in_<hash>),
+    带哈希后缀的登录 cookie 名(如 mylogin_session_<hash>),
     旧版精确匹配永远命中不了 → 条目以 `*` 结尾时按前缀匹配。
     min_len=5:非空且长度足够才视为有效会话;min_len=0:仅判断存在(URL 兜底用)。
     """

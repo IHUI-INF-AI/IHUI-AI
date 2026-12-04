@@ -105,11 +105,8 @@ const FORBIDDEN_COMMIT_ARGS = [
 const ACTIVE_INDEXES = new Set()
 /** 本次运行的 git 写锁单元(与 safe-commit 同一把锁;post-commit 见到该 env 不再嵌套加锁)。 */
 const LOCK_UNIT = `isolated-git-${process.pid}-${Date.now()}`
-/** acquire 的等待预算:默认 900_000ms;`IHUI_COMMIT_LOCK_WAIT_MS` 可调(自治落账用短预算,超时即顺延、不堵整轮)。 */
-const LOCK_TIMEOUT_MS = (() => {
-  const raw = Number(process.env.IHUI_COMMIT_LOCK_WAIT_MS)
-  return Number.isInteger(raw) && raw >= 10_000 && raw <= 1_800_000 ? raw : 900_000
-})()
+/** acquire 的等待预算(原值 900_000ms 一字未动,只是提成常量,供观测行回填同一数字)。 */
+const LOCK_TIMEOUT_MS = 900_000
 /**
  * 本次 acquire 覆盖的阶段(仅用于可 grep 的观测行,**不参与任何判据**)。
  * 2026-11-04 起 `verifyLanded` 与共享索引推进已挪到放锁之后 ⇒ 锁只覆盖提交内核

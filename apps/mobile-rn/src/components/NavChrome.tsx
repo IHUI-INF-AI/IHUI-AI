@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { GLASS_BAR_CLIP, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import { tokens } from '../theme/active-tokens'
+import { GlassBarLighting } from './GlassBarLighting'
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -31,7 +32,10 @@ import { tokens } from '../theme/active-tokens'
 export function NavChrome({ children }: { children: ReactNode }) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.clip}>{children}</View>
+      <View style={styles.clip}>
+        <GlassBarLighting />
+        {children}
+      </View>
     </View>
   )
 }

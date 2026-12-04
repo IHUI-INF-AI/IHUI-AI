@@ -2470,11 +2470,11 @@ def _startup_prewarm_enabled_from_env() -> bool:
 def _stream_events_enabled_from_env() -> bool:
     """流事件工具/回合项映射开关(env AGENT_STREAM_EVENTS_ENABLED)。
 
-    对标 codex event_mapping.rs parse_turn_item。默认 off:不调用任何流事件归一化
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 放量第三批第四组：默认 **on**（把 ResponseItem 归一化为回合项，
+    仅存内部观测 _last_stream_turn_item，不改变对外流事件）；显式设 false 即回滚。
     """
     return os.environ.get(
-        "AGENT_STREAM_EVENTS_ENABLED", "false"
+        "AGENT_STREAM_EVENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -6956,6 +6956,7 @@ class AgentLoopV2:
                     # 关闭 / 无锚点 / 自检失败均零行为,不阻断真实工具下发。
                     await self._run_context_anchor_check(i, messages, tool_calls)
                     tool_results = await self._execute_tools(tool_calls)
+                    tool_results = self._verify_tool_results(tool_calls, tool_results)
                 # Hook 引擎: tool.after(1-5 起经事件流层发射:逐工具明细含
                 # input/diff/test/rollback 可解释性证据,evidence 推导失败跳过整次事件)
                 await self._events.tool_after(
@@ -8402,8 +8403,6 @@ class AgentLoopV2:
         except Exception as e:  # noqa: BLE001 - 自检钩子失败不阻断主链路
             logger.warning("上下文自检钩子失败(降级不阻断): %s", e)
 
-<<<<<<< HEAD
-=======
     def _verify_tool_results(
         self, tool_calls: list[ToolCall], tool_results: list[ToolResult]
     ) -> list[ToolResult]:
@@ -8454,7 +8453,6 @@ class AgentLoopV2:
         except Exception as e:  # noqa: BLE001 - 感知增强失败不阻塞主链路
             logger.warning("感知上下文注入失败(跳过): %s", e)
 
->>>>>>> origin/main
     async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolResult]:
         """执行工具调用(并行或串行)。"""
         # 批58(接线):记录本轮模型尝试过的工具调用(对标 codex

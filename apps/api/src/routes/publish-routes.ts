@@ -83,24 +83,6 @@ export interface PlatformRegistryEntry {
 
 const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
   {
-    platformId: 'wordpress',
-    platformName: 'WordPress',
-    status: 'implemented',
-    supportedFormats: ['md', 'html'],
-    requiresCredentials: ['site_url', 'username', 'application_password'],
-    needsBrowser: false,
-    setupHint: 'WordPress REST API + Application Password,参考 docs/PUBLISH_SETUP.md#wordpress',
-  },
-  {
-    platformId: 'medium',
-    platformName: 'Medium',
-    status: 'implemented',
-    supportedFormats: ['md', 'html'],
-    requiresCredentials: ['integration_token'],
-    needsBrowser: false,
-    setupHint: 'Medium Integration Token,参考 docs/PUBLISH_SETUP.md#medium',
-  },
-  {
     platformId: 'youtube',
     platformName: 'YouTube',
     status: 'needs_oauth',

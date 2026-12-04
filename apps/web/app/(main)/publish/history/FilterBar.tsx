@@ -25,8 +25,6 @@ import {
 import { PLATFORM_KEY } from '../helpers'
 
 const PLATFORMS = [
-  'wordpress',
-  'medium',
   'youtube',
   'bilibili',
   'wechat',

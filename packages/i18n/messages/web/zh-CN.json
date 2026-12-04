@@ -10000,6 +10000,10 @@
     "title": "AI 生涯指导"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI 正在看:{page}",
+      "analyze": "分析本页"
+    },
     "bindIssue": "绑定 Issue",
     "actions": {
       "archive": "归档",
@@ -23183,7 +23187,6 @@
       "juejin": "掘金",
       "kuaishou": "快手",
       "lofter": "LOFTER",
-      "medium": "Medium",
       "netease": "网易号",
       "oschina": "开源中国",
       "people": "人民网",
@@ -23196,7 +23199,6 @@
       "toutiao": "今日头条",
       "wechat": "微信公众号",
       "weibo": "微博",
-      "wordpress": "WordPress",
       "xiaohongshu": "小红书",
       "xigua": "西瓜视频",
       "youtube": "YouTube",

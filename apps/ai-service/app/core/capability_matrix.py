@@ -295,49 +295,54 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "Cookie 自动保活(Playwright headless)默认关",
     },
     {
+        # 2026-12-05 放量第三批第四组：附加事件（remote_urls 脱敏），不改主流程。
         "key": "engine_git_metadata",
         "env": "ENGINE_GIT_METADATA_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:463",
-        "reason_if_off": "git 工作区元数据注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:608",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,telemetry 附 git 元数据(repo_root/脱敏 remote/head/has_changes);设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第四组：纯元数据（线程 originator 归一）。
         "key": "engine_thread_originator",
         "env": "ENGINE_THREAD_ORIGINATOR_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:474",
-        "reason_if_off": "线程来源标注默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:619",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,线程创建/恢复处解析 originator 并归一挂到 thread;设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第四组：只读 telemetry（绝不创建 installation_id 文件）。
         "key": "engine_installation_id",
         "env": "ENGINE_INSTALLATION_ID_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:486",
-        "reason_if_off": "安装标识注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:628",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只读既有 installation_id 附加 telemetry(不写文件);设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第五组：纯观测（client_metadata 投影附加事件）。
         "key": "engine_turn_metadata",
         "env": "ENGINE_TURN_METADATA_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:497",
-        "reason_if_off": "回合元数据注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:642",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,turn telemetry 附 client_metadata 投影事件;设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批第五组：需配 IHUI_MESSAGE_HISTORY_PATH 才落盘，路径空零副作用。
         "key": "engine_message_history",
         "env": "ENGINE_MESSAGE_HISTORY_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:508",
-        "reason_if_off": "消息历史注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:653",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,但未配 IHUI_MESSAGE_HISTORY_PATH 时不落任何文件;设 false 即回滚",
     },
     {
         "key": "engine_rollout_archive",
@@ -358,13 +363,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "rollout 截断默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第五组：纯附加键（capabilities.featureFlags）。
         "key": "engine_feature_flags",
         "env": "ENGINE_FEATURE_FLAGS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:553",
-        "reason_if_off": "feature flags 注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:698",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,经注册表解析生效集并以 capabilities.featureFlags 暴露;设 false 即回滚",
     },
     {
         "key": "agents_md_state",
@@ -376,13 +382,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "AGENTS.md 状态回写默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第四组：纯观测（只发指标事件，不改主流程）。
         "key": "turn_token_usage",
         "env": "IHUI_TURN_TOKEN_USAGE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:452",
-        "reason_if_off": "回合 token 用量事件默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:597",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,按模型分组发 turn_token_usage 指标事件;设 false 即回滚",
     },
     {
         "key": "retained_context",
@@ -394,22 +401,25 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "保留上下文默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第二组：默认已开（sleep 时长校验 + async 通知投影，
+        # 三处同改：mcp_server / background_tasks / task_executors）；显式 false 即回滚。
         "key": "mcp_model_tools",
         "env": "MCP_MODEL_TOOLS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.background_tasks",
-        "doc_ref": "app/services/background_tasks.py:46",
-        "reason_if_off": "模型工具桥默认关,显式开启后生效",
+        "doc_ref": "app/services/background_tasks.py:83",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,sleep 时长按 12h 上限校验、完成通知附 async 投递投影;设 false 即回滚",
     },
     {
+        # 2026-12-05 放量第三批：纯诊断，默认已开；显式 false 即回滚。
         "key": "sse_contract_validate",
         "env": "SSE_CONTRACT_VALIDATE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.routers.llm",
-        "doc_ref": "app/routers/llm.py:365",
-        "reason_if_off": "SSE 契约校验默认关(生产性能考量),显式开启后生效",
+        "doc_ref": "app/routers/llm.py:1739",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只对事件名与必填字段做漂移告警,不改写帧;设 false 即回滚",
     },
     {
         "key": "llm_responses_headers",
@@ -430,13 +440,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "Responses 请求装配默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第三组：默认已开（api_base 经 ProviderConfig 归一，
+        # 只去末尾斜杠，校验失败降级原值）；显式 false 即回滚。
         "key": "llm_provider_config",
         "env": "LLM_PROVIDER_CONFIG_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
-        "doc_ref": "app/core/llm_gateway.py:442",
-        "reason_if_off": "provider 动态配置默认关,显式开启后生效",
+        "doc_ref": "app/core/llm_gateway.py:566",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,api_base 去末尾斜杠归一(避免 //v1),校验失败降级原值;设 false 即回滚",
     },
     {
         "key": "patch_diff",
@@ -597,13 +609,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "启动预热默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批第四组：内部观测（_last_stream_turn_item），不改对外流事件。
         "key": "agent_stream_events",
         "env": "AGENT_STREAM_EVENTS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1346",
-        "reason_if_off": "流式事件增强默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2470",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,ResponseItem 归一化为回合项仅存内部观测;设 false 即回滚",
     },
     {
         # 2026-12-05 放量第一批：只补上下文，默认已开；显式 false 即回滚。
@@ -673,8 +686,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "远端压缩 v2 默认关,显式开启后生效",
     },
     {
-<<<<<<< HEAD
-=======
         # G-2026-12-05:工具结果事后校验(门控类)。2026-12-05 放量第一批：
         # 默认已开，只追加 _verify，不改成功语义；设 false 即回滚。
         "key": "agent_tool_verifier",
@@ -697,7 +708,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "已放量(2026-12-05 第二批):默认开,多源感知按时间与预算装配成一条上下文;不改工具原始结果,设 false 即回滚",
     },
     {
->>>>>>> origin/main
         "key": "mcp_openai_file_rewrite",
         "env": "MCP_OPENAI_FILE_REWRITE_ENABLED",
         "default": "false",
@@ -707,13 +717,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "OpenAI 文件改写工具默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批：纯上下文渲染，默认已开；显式 false 即回滚。
         "key": "mcp_world_state_tools",
         "env": "MCP_WORLD_STATE_TOOLS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
-        "doc_ref": "app/services/mcp_server.py:135",
-        "reason_if_off": "世界状态工具默认关,显式开启后生效",
+        "doc_ref": "app/services/mcp_server.py:227",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,把延迟工具命名空间描述并入工具清单(纯渲染,不新增可执行工具);设 false 即回滚",
     },
     {
         "key": "mcp_permission_profiles",
@@ -753,13 +764,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     },
     # ============ 门控类(默认关的行为护栏,可临时开)============
     {
+        # 2026-12-05 放量第三批第五组：纯路由层（需显式 subscribe 才分发，不启动轮询）。
         "key": "engine_file_watcher",
         "env": "ENGINE_FILE_WATCHER_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "门控类",
         "owner_module": "app.services.agent_engine",
-        "doc_ref": "app/services/agent_engine.py:542",
-        "reason_if_off": "file_watcher 事件门控默认关(对齐统一规范),显式开启后生效",
+        "doc_ref": "app/services/agent_engine.py:686",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只持有 FileWatcherRouter 纯路由层;设 false 即回滚",
     },
     {
         "key": "engine_editor_state",

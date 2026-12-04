@@ -10000,6 +10000,10 @@
     "title": "AI Career Guidance"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI is viewing: {page}",
+      "analyze": "Analyze this page"
+    },
     "bindIssue": "Bind issue",
     "actions": {
       "archive": "Archive",
@@ -23022,7 +23026,6 @@
       "juejin": "Juejin",
       "kuaishou": "Kuaishou",
       "lofter": "LOFTER",
-      "medium": "Medium",
       "netease": "Netease",
       "oschina": "OSChina",
       "people": "People.cn",
@@ -23035,7 +23038,6 @@
       "toutiao": "Toutiao",
       "wechat": "WeChat Official Account",
       "weibo": "Weibo",
-      "wordpress": "WordPress",
       "xiaohongshu": "Xiaohongshu",
       "xigua": "Xigua Video",
       "youtube": "YouTube",

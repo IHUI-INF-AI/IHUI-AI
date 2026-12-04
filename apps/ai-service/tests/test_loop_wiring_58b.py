@@ -238,7 +238,8 @@ def test_startup_prewarm_illegal_env_off(monkeypatch):
 # 5. stream_events
 # ---------------------------------------------------------------------------
 def test_stream_events_off_no_record(monkeypatch):
-    loop = _make_loop(monkeypatch)
+    # 2026-12-05 放量后:默认已开,off 档由显式 false 回滚覆盖。
+    loop = _make_loop(monkeypatch, {"AGENT_STREAM_EVENTS_ENABLED": "false"})
     loop._record_stream_turn_item({"content": "hello", "id": "x"})
     assert loop._last_stream_turn_item is None
 

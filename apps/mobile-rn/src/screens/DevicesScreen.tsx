@@ -26,6 +26,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   Check,
+  ChevronRight,
   ClipboardList,
   KeyRound,
   MonitorSmartphone,
@@ -374,6 +375,19 @@ export default function DevicesScreen() {
         <NavBar title={t('devices.title')} onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body}>
+        {/* 远程控制入口(2026-12-05)：手机接管同账号在线电脑的实时画面 */}
+        <TouchableOpacity
+          style={styles.remoteEntry}
+          onPress={() => navigation.navigate('Remote')}
+          accessibilityLabel="远程控制电脑"
+        >
+          <MonitorSmartphone size={18} color={tokens.text.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitle}>远程控制电脑</Text>
+            <Text style={styles.muted}>接管同账号在线的电脑，手势、缩放、软键盘都能用</Text>
+          </View>
+          <ChevronRight size={16} color={tokens.text.secondary} />
+        </TouchableOpacity>
         {/* 配对码卡片:大字展示 6 位码 + 剩余有效期(过期后提示重新生成) */}
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
@@ -792,6 +806,14 @@ function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    remoteEntry: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      padding: rnSpacing.lg,
+      borderRadius: rnRadius.lg,
+      backgroundColor: tokens.surface.card,
+    },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,

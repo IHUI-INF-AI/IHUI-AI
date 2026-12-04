@@ -126,7 +126,7 @@ export const tabBarStyles = {
   /**
    * 液态玻璃胶囊外框:高度 + 背景/描边/圆角/**四向投影**。
    * 2026-11-27 投影修复:外框不再 `overflow:hidden`(那会把投影裁在盒子里);
-   * 圆角裁内容下沉到 `clip` 子层,BlurView/rimLight 仍被 12 圆角收住。
+   * 圆角裁内容下沉到 `clip` 子层,BlurView/GlassBarLighting 仍被 12 圆角收住。
    */
   container: {
     height: TAB_BAR_HEIGHT,
@@ -134,7 +134,7 @@ export const tabBarStyles = {
     ...GLASS_BAR_SURFACE,
   } satisfies ViewStyle,
 
-  /** 内容裁剪层:玻璃圆角内裁 BlurView/rimLight/图标行,投影仍由外层 container 投出 */
+  /** 内容裁剪层:玻璃圆角内裁 BlurView/GlassBarLighting/图标行,投影仍由外层 container 投出 */
   clip: {
     flex: 1,
     flexDirection: 'row',
@@ -151,16 +151,6 @@ export const tabBarStyles = {
     left: 0,
     right: 0,
     bottom: 0,
-  } satisfies ViewStyle,
-
-  /** 顶部高光线(iOS 白底玻璃的 rim light,仅浅色主题渲染;压住面板与内容的分界) */
-  rimLight: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1.5,
-    backgroundColor: withAlpha(tk.surface.light, 0.95),
   } satisfies ViewStyle,
 
   item: {

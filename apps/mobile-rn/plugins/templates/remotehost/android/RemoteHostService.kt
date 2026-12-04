@@ -1,0 +1,234 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+package __PACKAGE__.remotehost
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.IBinder
+import android.util.Log
+import kotlin.math.min
+
+/**
+ * Android 被控端前台服务（2026-12-05）。
+ *
+ * MediaProjection 在 Android 10+ 必须挂在前台服务上，所以采集、编码、推流三条命都归这里：
+ *   onStartCommand(START) → 建通知 → 起 MediaProjection → ScreenEncoder → RemoteHostClient
+ *   onStartCommand(STOP) / onDestroy → 全部释放
+ *
+ * 画面统一按短边 1080 编码（保持屏幕比例、宽高取偶数），既守住清晰度又不把中端机压垮；
+ * 帧率与码率由调用方传入，默认 60fps / 8Mbps。
+ */
+class RemoteHostService : Service() {
+
+  private var projection: MediaProjection? = null
+  private var encoder: ScreenEncoder? = null
+  private var client: RemoteHostClient? = null
+  private var projectionCallback: MediaProjection.Callback? = null
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onCreate() {
+    super.onCreate()
+    instance = this
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      ACTION_STOP -> {
+        stopSelf()
+        return START_NOT_STICKY
+      }
+      ACTION_START -> {
+        val wsUrl = intent.getStringExtra(EXTRA_WS_URL) ?: return START_NOT_STICKY
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+        val data = if (Build.VERSION.SDK_INT >= 33) {
+          intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+        } else {
+          @Suppress("DEPRECATION")
+          intent.getParcelableExtra(EXTRA_RESULT_DATA)
+        }
+        startForegroundSafe()
+        running = true
+        statusText = "正在建立屏幕采集…"
+        startCapture(wsUrl, resultCode, data)
+        return START_NOT_STICKY
+      }
+    }
+    return START_NOT_STICKY
+  }
+
+  private fun startForegroundSafe() {
+    val manager = getSystemService(NotificationManager::class.java)
+    if (Build.VERSION.SDK_INT >= 26) {
+      val channel = NotificationChannel(
+        CHANNEL_ID,
+        "远程控制被控端",
+        NotificationManager.IMPORTANCE_LOW,
+      ).apply { description = "电脑接管这台手机时显示" }
+      manager.createNotificationChannel(channel)
+    }
+    val builder = if (Build.VERSION.SDK_INT >= 26) {
+      Notification.Builder(this, CHANNEL_ID)
+    } else {
+      @Suppress("DEPRECATION")
+      Notification.Builder(this)
+    }
+    val notification: Notification = builder
+      .setContentTitle("智汇AI 远程控制")
+      .setContentText("这台手机正在被同账号设备接管")
+      .setSmallIcon(android.R.drawable.ic_menu_camera)
+      .setOngoing(true)
+      .build()
+    if (Build.VERSION.SDK_INT >= 29) {
+      startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+    } else {
+      startForeground(NOTIFICATION_ID, notification)
+    }
+  }
+
+  private fun startCapture(wsUrl: String, resultCode: Int, data: Intent?) {
+    if (data == null) {
+      statusText = "没有拿到屏幕授权，请重新点一次「允许被控制」"
+      stopSelf()
+      return
+    }
+    val manager = getSystemService(MediaProjectionManager::class.java)
+    val mp = try {
+      manager.getMediaProjection(resultCode, data)
+    } catch (e: Throwable) {
+      Log.w(TAG, "拿不到 MediaProjection: ${e.message}")
+      null
+    }
+    if (mp == null) {
+      statusText = "屏幕授权已失效，请重新发起"
+      stopSelf()
+      return
+    }
+    projection = mp
+
+    // 用户在系统弹窗里点「停止」时，整套必须跟着收摊，否则会留下吊销的投影对象
+    val callback = object : MediaProjection.Callback() {
+      override fun onStop() {
+        statusText = "屏幕共享已被系统或用户停止"
+        stopSelf()
+      }
+    }
+    projectionCallback = callback
+    mp.registerCallback(callback, null)
+
+    val metrics = resources.displayMetrics
+    val sw = metrics.widthPixels
+    val sh = metrics.heightPixels
+    val shortSide = min(sw, sh)
+    val scale = if (shortSide > 1080) 1080f / shortSide else 1f
+    val encW = ((sw * scale).toInt() / 2) * 2
+    val encH = ((sh * scale).toInt() / 2) * 2
+
+    val enc = ScreenEncoder(
+      projection = mp,
+      width = encW,
+      height = encH,
+      densityDpi = metrics.densityDpi,
+      fps = fps,
+      bitrate = bitrate,
+      onReady = { codec, avcC ->
+        client?.sendReady(codec, avcC)
+        statusText = "画面已就绪 ${encW}×${encH}"
+      },
+      onFrame = { data, key, pts ->
+        client?.sendFrame(data, key, pts)
+      },
+    )
+    encoder = enc
+
+    val c = RemoteHostClient(
+      wsUrl = wsUrl,
+      onStart = {
+        // 控制端点了「开始」：编码器起不来就只报状态，不打断服务
+        try {
+          enc.start()
+          statusText = "正在推流"
+        } catch (e: Throwable) {
+          Log.w(TAG, "启动编码失败: ${e.message}")
+          statusText = "启动编码失败：${e.message}"
+        }
+      },
+      onStop = {
+        enc.stop()
+        statusText = "控制端已停止观看"
+      },
+      onInput = { event ->
+        if (!TouchInjector.instance.handle(event)) {
+          statusText = "收到暂不支持的输入类型（键盘需要输入法通道）"
+        }
+      },
+      onState = { text -> statusText = text },
+    )
+    client = c
+    c.connect()
+  }
+
+  override fun onDestroy() {
+    running = false
+    try {
+      client?.close()
+    } catch (_: Throwable) {
+    }
+    client = null
+    try {
+      encoder?.stop()
+    } catch (_: Throwable) {
+    }
+    encoder = null
+    try {
+      projectionCallback?.let { projection?.unregisterCallback(it) }
+      projection?.stop()
+    } catch (_: Throwable) {
+    }
+    projection = null
+    projectionCallback = null
+    instance = null
+    try {
+      stopForeground(STOP_FOREGROUND_REMOVE)
+    } catch (_: Throwable) {
+    }
+    super.onDestroy()
+  }
+
+  companion object {
+    const val ACTION_START = "__PACKAGE__.remotehost.START"
+    const val ACTION_STOP = "__PACKAGE__.remotehost.STOP"
+    const val EXTRA_WS_URL = "wsUrl"
+    const val EXTRA_RESULT_CODE = "resultCode"
+    const val EXTRA_RESULT_DATA = "resultData"
+    private const val CHANNEL_ID = "ihui-remote-host"
+    private const val NOTIFICATION_ID = 4201
+    private const val TAG = "IhuiRemoteHost"
+
+    @Volatile var running = false
+    @Volatile var statusText = ""
+    @Volatile var instance: RemoteHostService? = null
+
+    var fps = 60
+    var bitrate = 8_000_000
+
+    fun stop(context: Context) {
+      val intent = Intent(context, RemoteHostService::class.java).setAction(ACTION_STOP)
+      try {
+        context.startService(intent)
+      } catch (_: Throwable) {
+      }
+    }
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

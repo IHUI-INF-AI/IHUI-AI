@@ -62,7 +62,7 @@ def _row() -> dict:
         "images_total": 1,
         "images_loaded": 1,
         "checked_at": datetime(2026, 11, 8, tzinfo=UTC),
-        "platform": "wordpress",
+        "platform": "zhihu",
         "content_id": "c-1",
     }
 
@@ -72,7 +72,7 @@ async def test_persist_style_check_closes_conn_on_success(monkeypatch) -> None:
     write_conn = _FakeConn()
     _install_conns(monkeypatch, [table_conn, write_conn])
 
-    await mc.persist_style_check("task-1", "wordpress", "c-1", {"passed": True, "issues": []})
+    await mc.persist_style_check("task-1", "zhihu", "c-1", {"passed": True, "issues": []})
 
     assert write_conn.execute_calls, "INSERT 未执行"
     assert write_conn.closed is True
@@ -85,7 +85,7 @@ async def test_persist_style_check_closes_conn_on_error(monkeypatch) -> None:
     _install_conns(monkeypatch, [table_conn, write_conn])
 
     # 函数内部吞异常,但 finally 仍必须归还连接
-    assert await mc.persist_style_check("task-1", "wordpress", "c-1", {"passed": False}) is None
+    assert await mc.persist_style_check("task-1", "zhihu", "c-1", {"passed": False}) is None
     assert write_conn.closed is True
     assert table_conn.closed is True
 
@@ -95,11 +95,11 @@ async def test_latest_style_check_closes_conn_on_success(monkeypatch) -> None:
     read_conn = _FakeConn(fetchrow_result=_row())
     _install_conns(monkeypatch, [table_conn, read_conn])
 
-    result = await mc.latest_style_check("task-1", "wordpress")
+    result = await mc.latest_style_check("task-1", "zhihu")
 
     assert result is not None
     assert result["passed"] is True
-    assert result["platform"] == "wordpress"
+    assert result["platform"] == "zhihu"
     assert read_conn.fetchrow_calls, "SELECT 未执行"
     assert read_conn.closed is True
     assert table_conn.closed is True

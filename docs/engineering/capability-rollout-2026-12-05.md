@@ -111,4 +111,62 @@
 
 - `agent_perception_context`：感知总线消费，默认开。同一轮 ≥2 项感知（语音/截图/OCR）时按时间与预算装配一条上下文；单条不重排；失败降级不阻塞。回滚：`AGENT_PERCEPTION_CONTEXT_ENABLED=false`。
 
-第三批候选（仍未开，需真实流量指标支撑）：`mcp_model_tools`、`mcp_office_tools`、`mcp_world_state_tools`、`llm_provider_config`、`sse_contract_validate`。
+## 第三批放量（已执行 2026-12-05，第一组）
+
+- `sse_contract_validate`：默认开。只按 `SSE_EVENT_CONTRACTS` 校验事件名与必填字段，漂移只告警，不改写帧、不阻断流；校验自身异常即降级。回滚：`SSE_CONTRACT_VALIDATE_ENABLED=false`。
+- `mcp_world_state_tools`：默认开。把延迟工具命名空间描述并入工具清单，纯上下文渲染、不新增可执行工具。回滚：`MCP_WORLD_STATE_TOOLS_ENABLED=false`。
+
+同笔修复：`154bc6c2d` 提交里 `capability_matrix.py` 与 `agent_loop_v2.py` 残留的未解决冲突标记（后者在 Python 里是语法错误，ai-service 无法启动），已按两侧语义取并集清除，`py_compile` 四文件复验通过。
+
+## 第三批放量（已执行 2026-12-05，第二组）
+
+- `mcp_model_tools`：默认开，三处同改（`mcp_server` / `background_tasks` / `task_executors`）消除默认值漂移。开启后后台 sleep 时长经 `validate_sleep_duration` 校验（上限 12 小时，越界立即返回 error、不进休眠），完成通知的 Message.metadata 追加 `async_notification` 投影（附加键，旧消费方不识别无副作用）。回滚：`MCP_MODEL_TOOLS_ENABLED=false`。
+
+## 第三批放量（已执行 2026-12-05，第三组）
+
+- `llm_provider_config`：默认开。api_base 经 `ProviderConfig` 归一（只去掉末尾斜杠，避免拼出 `//v1`），校验失败降级返回原值、绝不改坏地址。回滚：`LLM_PROVIDER_CONFIG_ENABLED=false`。
+
+## 不放量结论（2026-12-05 实测）
+
+- `mcp_office_tools`：**维持默认关**。依赖宿主机 LibreOffice，本机实测 `C:\Program Files\LibreOffice\program\soffice.exe` 不存在、PATH 无 `soffice`，开启即"模型可见、调用必败"。等办公环境就绪（装 LibreOffice 或改只读降级）后再评估。
+
+第三批放量至此收口：台账内第三批候选 5 项，4 项已开（`sse_contract_validate` / `mcp_world_state_tools` / `mcp_model_tools` / `llm_provider_config`），1 项因环境依赖维持关并写明理由。
+
+## 第三批放量（已执行 2026-12-05，第四组 / 第五组）
+
+第四组（纯观测 / 纯元数据，零行为风险，显式 false 回滚）：
+
+- `turn_token_usage`：按模型分组发 `turn_token_usage` 指标事件，不改主流程。
+- `agent_stream_events`：ResponseItem 归一化为回合项，仅存内部观测 `_last_stream_turn_item`，不改对外流事件。
+- `engine_git_metadata`：telemetry 附 git 元数据（remote_urls 脱敏）。
+- `engine_thread_originator`：线程创建/恢复处 originator 解析归一。
+- `engine_installation_id`：只读既有 installation_id 附 telemetry，绝不创建文件。
+
+第五组（engine 纯附加 / 惰性）：
+
+- `engine_turn_metadata`：turn telemetry 附 `client_metadata` 投影事件。
+- `engine_message_history`：**必须同时配 `IHUI_MESSAGE_HISTORY_PATH` 才落盘**，路径为空零副作用。
+- `engine_file_watcher`：只持有 `FileWatcherRouter` 纯路由层，需调用方显式 `subscribe` 才分发，不启动轮询。
+- `engine_feature_flags`：`capabilities.featureFlags` 附加键。
+
+## 剩余 52 项分档结论（2026-12-05，逐条判定）
+
+排掉已放量的，台账里还剩 52 个默认关条目。按"能不能安全开"分四档，不再逐个盲试：
+
+**A 档 · 安全护栏（8 项，设计上就该默认关，开 = 削弱防线，不放量）**
+
+`ai_dev_no_auth`（免鉴权）、`mcp_allow_private_endpoints`（SSRF 面）、`exec_shell_detect`、`exec_capture_policy`、`agent_network_rule_amendments`、`agent_exec_policy_amendments`（会写 rules 文件扩大放行面）、`mcp_permission_profiles`、`mcp_permissions_instructions`。
+
+**B 档 · 消耗 token / 外部成本（11 项，零付费红线，不主动放量）**
+
+`ab_test`（shadow call）、`agent_rerank_llm`、`agent_self_healing`、`agent_startup_prewarm`（会增加一次预热请求）、`dream`、`meta_learner`、`news_cron`、`self_eval`、`skill_evolution`、`self_media_cron`、`agent_compaction_llm`。
+
+**C 档 · 依赖外部环境 / 凭证（8 项，环境未就绪）**
+
+`mcp_office_tools`（本机无 LibreOffice）、`edge_first_local`（云端无边缘端点）、`workbuddy_tasks_enabled` / `workbuddy_tasks_live_run` / `workbuddy_tasks_behavior_driver_enabled`（第三方平台真实读写）、`checkin_minimax_server_refresh`（号池轮换并发会 invalid_grant）、`engine_rollout_archive`（导出目录 gzip 写盘）、`engine_rollout_truncation`（改变导出内容）。
+
+**D 档 · 上下文/行为增强（25 项，改模型可见上下文，需 A/B 证据，暂不放量）**
+
+`agent_additional_context`、`agent_context_fragments`、`agent_instructional_fragments`、`agent_session_prefix`、`agent_world_state_sections`、`agent_team_relay`、`agent_guardian_review_reminder`、`agent_reasoning_effort_pin`、`agent_context_anchor_check`（会回读文件片段注入上下文）、`agents_md_state`、`llm_concurrent_reasoning_summaries`、`llm_responses_assembly`、`llm_responses_headers`、`mcp_elicitation_pause`、`mcp_openai_file_rewrite`、`patch_diff`、`rag_parent_child_enabled`、`retained_context`、`remote_compact_v2`、`engine_editor_state`、`engine_voice_realtime_context`、`agent_compaction`、`agent_compaction_retention_budget`、`agent_compaction_retention_image_budget`。
+
+开这档的前置条件：先在 bench 里加对应的任务族断言（上下文增益可量化），再按"改一组、跑一次 golden + 一次真跑"的节奏放。

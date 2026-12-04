@@ -18,7 +18,7 @@ Playwright 适配器需要知道每个平台发布页的 DOM 选择器,但平台
 - 平台改版频繁,实际使用前应跑 verify_selector 验证
 - 不确定的选择器留空字符串,fallback_selectors 提供多个候选
 - verify_selector 依赖 Playwright Page 对象(运行时延迟 import,类型用 Any 避免硬依赖)
-- HTTP API 适配器(wordpress/medium/youtube/bilibili 等)的 publish_url 仅作记录,
+- HTTP API 适配器(youtube/bilibili 等)的 publish_url 仅作记录,
   Playwright 不直接使用;但适配器需要凭证页/上传页 URL 时可读取
 """
 from __future__ import annotations
@@ -76,43 +76,13 @@ class PlatformDomSelectors:
 
 
 # ---------------------------------------------------------------------------
-# 38 平台 DOM 选择器表(2026-07-31 立)
+# 36 平台 DOM 选择器表(2026-07-31 立,2026-12-05 移除 Medium/WordPress 后为 36)
 # 数据来源:平台发布页 HTML 结构 + Playwright 适配器实测
 # 不确定的选择器留空,fallback_selectors 提供候选
 # ---------------------------------------------------------------------------
 
 PLATFORM_SELECTORS: dict[str, PlatformDomSelectors] = {
     # ===== 第一批:HTTP API 平台(publish_url 仅作记录,Playwright 不直接用)=====
-    "wordpress": PlatformDomSelectors(
-        platform="wordpress",
-        login_url="https://wordpress.com/log-in",
-        publish_url="https://wordpress.com/post",
-        title_input=".editor-post-title__input",
-        content_editor=".block-editor-writing-flow",
-        cover_upload=".editor-post-featured-image__toggle",
-        tag_input=".editor-post-taxonomies__hierarchical-terms-input input",
-        category_select=".editor-post-taxonomies__hierarchical-terms-input",
-        submit_button=".editor-post-publish-button",
-        fallback_selectors={
-            "title_input": ["#title", "textarea.editor-post-title__input"],
-            "content_editor": ["#content", "textarea.wp-editor-area"],
-            "submit_button": ["#publish", ".editor-post-publish-panel__toggle"],
-        },
-    ),
-    "medium": PlatformDomSelectors(
-        platform="medium",
-        login_url="https://medium.com/m/signin",
-        publish_url="https://medium.com/new-story",
-        title_input="h1",
-        content_editor="section[contenteditable=true]",
-        cover_upload="button[aria-label='Add image']",
-        tag_input="input[placeholder*='tag']",
-        submit_button="button[data-action='publish']",
-        fallback_selectors={
-            "title_input": ["h1.graf--title", "section h1"],
-            "content_editor": ["article[contenteditable=true]", "div[contenteditable=true]"],
-        },
-    ),
     "youtube": PlatformDomSelectors(
         platform="youtube",
         login_url="https://accounts.google.com/ServiceLogin",

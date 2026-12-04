@@ -137,6 +137,29 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 
 **工具面健康度的旁证（本地 7b，零成本）**：`--model ollama/qwen2.5:7b-local` 跑同一题，11 轮、10 次工具调用、**工具错误 0**、耗时 102 秒，最后被 doom loop 拦下。工具面从头到尾没有报错，失败完全来自模型推理——与"编排层第一梯队、模型层受第三方通道约束"的判断一致：换通道前工具面不需要再修。
 
+## 第四轮：常驻工具集对齐（真实会话与 bench 的落差）
+
+bench 只给 6 件套（`read_file` / `list_files` / `write_file` / `file_edit` / `run_command` / `search_codebase`），真实会话面对的是 164 枚注册工具。查装配层确认渐进披露本来就有（可见数 >40 时核心常驻 + `tool_search` 检索，13 枚核心），但**核心集里没有 `list_files` 和 `search_codebase`** —— "搜"这一格只放了 `web_search`（网页搜索）。
+
+后果：真实会话里"看一眼目录"要先 `tool_search` → `invoke_tool` 两次跳转，弱模型直接卡在这一步。bench 读数偏乐观的原因之一就在这里。
+
+修法：`DEFAULT_CORE_TOOLS` 补 `list_files`、`search_codebase`，13 → 15 枚（仍远低于 40 的切换阈值）。探针确认 164 枚注册工具里这 15 枚全部存在、缺失 0。钉测试 `test_core_tools_include_codebase_exploration`，同时断言核心集 ≤20，防止常驻面一路膨胀成"没做渐进披露"。
+
+## 第五轮：编辑失败可自愈（doom loop 的直接病灶）
+
+`file_edit` 的 `old_string` 逐字匹配不到时，此前只回一句"未找到要替换的字符串"。模型拿不到"我记错了什么"，只能把同样的 `old_string` 再发一次；相同工具签名连发两轮就触发 doom loop 拦截。本地 7b 实测正是死在这一处，此前"指名 `file_edit`"的实验（1/6）也证明弱模型给不出精确原文。
+
+修法是把实际原文还给模型，不替它猜：
+
+| 失败形态 | 旧返回 | 新返回 |
+| --- | --- | --- |
+| 只差空白/缩进 | `NOT_FOUND` + 一句话 | `NOT_FOUND` + `nearest`（行号 + 实际原文，相似度 ≥0.6，最多 3 处）+ "按上面原文重试" |
+| 整块记错 | 同上 | 候选文本带出整块（按 old_string 行数取窗口），不是只给首行 |
+| 完全不沾边 | 同上 | 明说"先 read_file 看目标区域，不要重复提交同一段 old_string" |
+| 文件 >2 万行 | 同上 | 跳过最近邻，避免在超大文件上做 O(n) 比较 |
+
+候选只比首行：多行块的首行足以定位，整块比较更慢且对弱模型没有额外信息。钉测试 `test_file_edit_nearest.py`（命中仍成功、0 命中给候选、空文件给可执行提示、多行块带出下一行）。
+
 ## 结论
 
 可复现、可进 CI 的基线：golden 100%、检索 27/27、hit@1 100%、重复检索 -76%；模型面 `--model agnes/agnes-3.0-flash` 5/5（p50 10.7 秒）。
@@ -144,6 +167,131 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 评测器侧的五处缺陷（tool_choice 窄签名、user_role=0、无模型锁定、文件内容被当命令注入、业务失败记成成功）已修完并钉了 11 个契约用例。修完后“0 分”不再混入尺子故障：agnes 在 2-3 次工具调用内改对；GLM 的 doom loop 与 qwen3-coder 不发工具仍是模型层真实差距。
 
 真正短板在模型层：当前可用的免费通道里没有一条同时满足“单题 30 秒内 + 能改对”。这与能力分析一致：编排层第一梯队，模型层受第三方通道约束。
+
+## 第六轮:让已有通道被听懂
+
+第五轮结束时端到端六题仍是「未判定」:agnes 429、StepFun 402、OpenRouter 402、llm7 单题 397 秒零调用、pollinations 45 秒一题。这一轮不找新通道,改成让已有通道被听懂。
+
+### 病灶:有一路模型在调用工具,宿主却听不见
+
+号池网关(127.0.0.1:8813,只路由 qoder/*)的 qfmodel 能出中文、能读工具清单,但它**不回 OpenAI 的 tool_calls**:调用被写成一段 XML 文本(function=NAME 加 parameter=K 的尖括号标签),工具名还是 Claude Code 那套(Bash/Glob/Read/Edit)。宿主侧 `_parse_text_tool_payload_text` 只认 JSON/YAML,于是六题全被记成「零工具调用」——不是模型不动手,是宿主没接话。
+
+### 修法
+
+`llm_gateway.py` 给文本工具协议前缀表加 `qoder/` 与 `ihui_relay/qoder/`,新增 XML 方言解析分支;别名表 12 条(Glob 与 Grep 归到 search_codebase、Read 归到 read_file 等),参数名方言表 2 条(file_path 与 path 互认);Glob 只给 pattern 时把 basename 补成 search_codebase 认的 query。
+
+`mcp_server.py` 把参数名宽容下沉到实现层:`file_edit`/`resolve_conflict` 收 path,`read_file`/`write_file` 收 file_path。理由是同一份漂移在原生 tool_calls 通道也会出现,不能只堵 XML 这一条路。
+
+`sandbox.py` 把重定向黑名单收紧到「只拦写真实文件」:给 `>` 与 `>>` 两条规则加负面前瞻,放行丢弃输出的两种写法。旧规则把 `find . -name x 2>/dev/null` 判成命令注入(bench trace 里 scan_blocked 实测),模型那一轮白费、转去猜路径。
+
+### 读数
+
+| 口径 | 修前 | 修后 |
+|---|---|---|
+| 六题通过 | 3/6 | 3/6 |
+| self-heal 类 | 0/2 | **2/2** |
+| 工具错误合计 | 4 | 3 |
+| `stop_reason=error` | 1 题 | **0** |
+| 零工具调用任务 | 0/6 | 0/6 |
+
+逐题对账:heal-stale-edit 从「3 次调用 3 次错误、3 轮 error 收场」变成「7 次调用 0 错误、PASS」;heal-missing-path 由 FAIL 变 PASS;orch-config-chain 与 search-deep-bug 由 PASS 变 FAIL,两题都是 `max_iterations` 或模型给错补丁,属同题重跑的波动,不是工具面回退。
+
+### 未判定
+
+六题单次读数只能作参考。同一条通道上 heal-stale-edit 单独复跑三次:3 轮 error(修前)、10 轮 1 错误 completed、5 轮 0 错误 PASS(修后)。要出稳定读数必须多次采样取均值,这一轮不做。
+
+qoder-bridge 的长期稳定性也没判。`.ihui-agent/state/pool-gw.log` 362 行里「桥进程退出 code=1」出现 33 次,靠网关 1.8/3/7 秒退避重启顶住,冷启动第一个请求常 502。把它当周检尺之前,得先解决这条腿的存活率。
+
+### 复现
+
+```powershell
+cd apps/ai-service
+$env:IHUI_BENCH_DEBUG='1'
+.venv\Scripts\python.exe -m bench.run_bench --executor loop_v2 --tasks-file $env:TEMP\tasks_one.json --model ihui_relay/qoder/qfmodel --report bench/reports/tmp-qoder1.md
+.venv\Scripts\python.exe -m pytest tests/test_text_tool_xml.py tests/test_param_alias_and_redirect.py -q -n0
+```
+
+## 第七轮:采样择优 —— 多采一次要花在刀刃上
+
+### 病灶
+
+同一题、同一模型、同一提示,两次跑出相反结论:`orch-cross-file-rename` 单题跑 1/2 即 PASS,放进全量批次跑 0/2 全 FAIL;`heal-stale-edit` 第六轮 PASS,第七轮 0/2。单次读数在这种抖动下没有归因能力 —— 它不是"能力分数",是"这一次的运气"。
+
+### 修法
+
+新增 `app/services/sample_best_of.py`(纯函数,零 IO):`pick_best_index` / `pick_best` / `summarize_samples`,判据是严格弱序 **通过 > 检查通过数 > 工具错误少 > 迭代少 > 耗时短**。`bench/run_bench.py` 的 `_run_all` 加 `samples` 参数与采样循环:有通过即停(不在已知结论上继续花预算),记录 `samples_attempted` / `sample_passes` / `sample_total_ms`;CLI 加 `--samples`;报告表格加"采样"列、概览加"采样共 N 次、累计 X 秒"。
+
+### 读数
+
+| 任务 | 采样 | 结果 |
+|---|---|---|
+| orch-config-chain | 1/1 | PASS(一次即过,即停生效) |
+| heal-missing-path | 1/2 | PASS(第一次 FAIL、第二次 PASS) |
+| orch-cross-file-rename / heal-stale-edit / search-deep-import | 0/2 | FAIL(两次都失败,属系统性而非抖动) |
+
+### 未判定
+
+采样 2 次对 `qoder/qfmodel` 仍不够:三个 0/2 的题没有一次通过。采样宽度的下限要用更多样本才定得出来,这一轮不做;先按住"两次都失败 ⇒ 不是抖动"这条结论,去查根因 —— 查出来的东西在第八轮。
+
+## 第八轮:改了没生效,说了没听见
+
+本轮最有价值的发现不是"缺了什么能力",而是两类系统性漏损:判据改在了不生效的那一份上,模型的话说在了没人听的格式里。
+
+### 四处"改了没生效"
+
+- **`2>/dev/null` 放行改错了文件**。第六轮把负面前瞻写进 `sandbox.py` 的 `_DANGEROUS_PATTERNS`,而 `run_command` 实际走 `mcp_server._load_command_policy()` 读 `app/data/command_policy.json`。同一份黑名单在仓里有三份(权威源 JSON、代码内回退副本、sandbox 列表),改第一份等于没改 —— 实测 `find . -name x 2>/dev/null` 仍被判 `DANGEROUS_COMMAND`,模型那一轮白费。修法:改权威源并把 `&` 放宽成 `&(?!\d)`(放行 `2>&1`、仍拦 `&&`/`& cmd`),同步回退副本,重跑前端生成链;新增 `tests/test_command_policy_single_source.py` 断言两份逐条相等(顺序也比),再钉四条行为。
+- **`run_command` 里的 `python` 不是 venv**。`python -m pytest` 报 `No module named pytest`,模型拿不到测试反馈。修法:环境事实里直接给 `sys.executable` 绝对路径。
+- **模型不知道工作目录**。它会跑到桥进程的启动目录 `C:\IHUI-AI\.runtime\qoder-bridge-cwd` 里找文件。修法:注入 `[环境事实]` 首行写死本次 workdir,并声明"唯一根目录"。
+- **模型不知道本次有哪些工具**。它按 Claude Code 习惯调 Glob/Grep,而任务白名单里没有对应工具,调用被静默丢弃,它在迭代里反复重试同一件事。修法:环境事实里列出实际可调用工具,并声明清单外不会被执。
+
+### 四种"说了没听见"(文本方言)
+
+`qoder/*` 通道不回 OpenAI `tool_calls`,把调用写成文本。实测同一通道在一个任务里换了四套写法,旧解析只认第一套:
+
+| 形态 | 样例 | 处理 |
+|---|---|---|
+| Claude Code 原生 | `function=NAME` + `parameter=K` | 第六轮已支持 |
+| 同标签闭合 | `[[TOOL_CALL]] {json} [[TOOL_CALL]]` | 本轮新增(旧正则只认 `[[/TOOL_CALL]]`,整块丢失) |
+| tool 块 | `tool_calls` 里套 `tool` + `name` + `arguments` | 本轮新增 |
+| invoke 块 | `tool_use` 里套 `invoke name="X"` + `parameter name="Y"` | 本轮新增(走 Claude 别名表) |
+
+最贵的一次:`search-deep-import` 第 10 轮模型已经定位到 `app_05.py` 的 `from common import MISSING`,补丁也写对了,但用的是"同标签闭合"形态 —— 整块没被提取,一次都没执行,最终 0/1 判 FAIL。
+
+### 一条比解析更重要的规矩:格式错了必须让模型看见
+
+同一题的第 4、6、9 轮,模型连续吐 7 个空的 `<tool_call>` 开标签,越写越退化。根因不是模型笨:宿主对格式错误零反馈,它以为发出了、只是没结果,于是照原样重试。修法:`_with_format_hint` —— 解析不到调用且内容里确有调用意图标记(`[[TOOL_CALL]]` / `<tool_call` / `<function=` / `<invoke`)时,在正文尾部追加一句"没有被执行 + 正确格式示例"。普通正文不受影响(有用例钉住)。
+
+### 一个与主题无关但同批修掉的真 bug
+
+`AgentLoopV2` 无条件把 `executed_tool_calls_metadata` 注入 LLM 调用参数,任何窄签名的 `llm_complete_fn`(测试 mock、bench 适配器、第三方注入)都会在**第 2 轮**炸 `TypeError`,整轮判 error。bench 与 `tests/test_agent_loop_v2.py::test_run_single_tool_call` 都栽在同一处。修法:注入前先过仓库已有的 `_llm_accepts_var_kwargs` 探测(与 G-200 给 `_finish_reason_sink` 做的准入探测同一条规矩)。
+
+### 读数
+
+| 任务 | 第七轮 | 第八轮 |
+|---|---|---|
+| orch-cross-file-rename | FAIL 1/2 | **PASS 2/2**(全量批次) |
+| orch-config-chain | PASS | **PASS**(全量批次) |
+| heal-stale-edit | FAIL 0/1 | **PASS 1/1**(全量批次) |
+| heal-missing-path | PASS | **PASS**(全量批次) |
+| search-deep-bug | PASS | **PASS**(沿用第七轮读数;本轮批次被环境中断,未复跑) |
+| search-deep-import | FAIL 0/1 | **PASS 1/1**(单题复跑) |
+
+已跑到的每一格都通过,而三处翻转(`rename` / `stale-edit` / `import`)的根因都不在模型:模型每次都定位对了、补丁也写对了。差的是宿主 —— 命令策略副本、工作目录、工具清单、闭合标签、以及格式失败的静默。这条对账把"编排层兜模型层"从判断变成了可复现的事实。
+
+### 未判定
+
+六格的取证方式不齐:四格来自同一次全量批次,`search-deep-bug` 沿用第七轮读数,`search-deep-import` 用单题复跑。要出严格同口径的 6/6 得再跑一次完整批次 —— 本轮批次两度被运行环境中断(连接被回收),不把中断前的四格拼成"六题全绿"上报。
+
+方言表是否还有第五种写法,要等下一次实测撞上才知道;但"格式错误必须可见"这条兜底已经装好,再出新写法至少不会静默。
+
+### 复现
+
+```powershell
+cd apps/ai-service
+$env:IHUI_BENCH_DEBUG='1'
+.venv\Scripts\python.exe -m bench.run_bench --executor loop_v2 --tasks-file $env:TEMP\tasks_one.json --model ihui_relay/qoder/qfmodel --report bench/reports/tmp-dialect.md
+.venv\Scripts\python.exe -m pytest tests/test_text_tool_dialects_extra.py tests/test_command_policy_single_source.py tests/test_repeat_failure_guard.py tests/test_build_retry_hint.py -q -n0
+```
 
 ## 复现命令
 
