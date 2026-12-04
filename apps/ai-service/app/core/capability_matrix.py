@@ -403,13 +403,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "模型工具桥默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批：纯诊断，默认已开；显式 false 即回滚。
         "key": "sse_contract_validate",
         "env": "SSE_CONTRACT_VALIDATE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.routers.llm",
-        "doc_ref": "app/routers/llm.py:365",
-        "reason_if_off": "SSE 契约校验默认关(生产性能考量),显式开启后生效",
+        "doc_ref": "app/routers/llm.py:1739",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,只对事件名与必填字段做漂移告警,不改写帧;设 false 即回滚",
     },
     {
         "key": "llm_responses_headers",
@@ -673,8 +674,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "远端压缩 v2 默认关,显式开启后生效",
     },
     {
-<<<<<<< HEAD
-=======
         # G-2026-12-05:工具结果事后校验(门控类)。2026-12-05 放量第一批：
         # 默认已开，只追加 _verify，不改成功语义；设 false 即回滚。
         "key": "agent_tool_verifier",
@@ -697,7 +696,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "已放量(2026-12-05 第二批):默认开,多源感知按时间与预算装配成一条上下文;不改工具原始结果,设 false 即回滚",
     },
     {
->>>>>>> origin/main
         "key": "mcp_openai_file_rewrite",
         "env": "MCP_OPENAI_FILE_REWRITE_ENABLED",
         "default": "false",
@@ -707,13 +705,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "OpenAI 文件改写工具默认关,显式开启后生效",
     },
     {
+        # 2026-12-05 放量第三批：纯上下文渲染，默认已开；显式 false 即回滚。
         "key": "mcp_world_state_tools",
         "env": "MCP_WORLD_STATE_TOOLS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
-        "doc_ref": "app/services/mcp_server.py:135",
-        "reason_if_off": "世界状态工具默认关,显式开启后生效",
+        "doc_ref": "app/services/mcp_server.py:227",
+        "reason_if_off": "已放量(2026-12-05 第三批):默认开,把延迟工具命名空间描述并入工具清单(纯渲染,不新增可执行工具);设 false 即回滚",
     },
     {
         "key": "mcp_permission_profiles",

@@ -1731,12 +1731,13 @@ def _format_plan_updated_event(
 
 
 def _sse_contract_enabled() -> bool:
-    """批58(接线):SSE 契约校验开关 —— 默认 off(与接线前逐字节等价)。
+    """批58(接线):SSE 契约校验开关。
 
-    开启后按 app/core/sse_contract.py 的 SSE_EVENT_CONTRACTS 校验事件名与 payload
-    必填字段,漂移只告警(不改写帧内容、不阻断流式输出)。
+    2026-12-05 放量第三批：默认 **on**，按 `app/core/sse_contract.py` 的
+    `SSE_EVENT_CONTRACTS` 校验事件名与 payload 必填字段；漂移只告警，
+    不改写帧内容、不阻断流式输出。显式设 false 即回滚旧行为。
     """
-    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "true").strip().lower() in (
         "on",
         "1",
         "true",
