@@ -26,6 +26,11 @@
    旧的精确路径排不掉它们,Tailwind 会把整份构建产物当源码扫描,导致 CSS 编译
    在 PostCSS worker 里超时。这里按前缀排除全部 .next-green* 目录。 */
 @source not '../.next-green*';
+/* 通配符若被当前 Tailwind 版本忽略,线上仍要有精确路径兜底:
+   蓝槽当前读 .next-green9,本次构建输出 .next-green15。 */
+@source not '../.next-green9';
+@source not '../.next-green15';
+@source not '../.next';
 @source not '../.next-rollback';
 @source not '../.rollback';
 @source not '../out';
