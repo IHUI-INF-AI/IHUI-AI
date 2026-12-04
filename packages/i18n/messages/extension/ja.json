@@ -166,6 +166,10 @@
     "emptyHint": "単語帳は空です,単語を検索して保存してください"
   },
   "chat": {
+    "pageAssist": {
+      "looking": "AI が見ているページ: {page}",
+      "analyze": "このページを分析"
+    },
     "history": "履歴",
     "title": "AI チャット",
     "exit": "終了",

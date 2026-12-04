@@ -166,6 +166,10 @@
     "emptyHint": "生词本为空,查词后点击保存"
   },
   "chat": {
+    "pageAssist": {
+      "looking": "AI 正在看: {page}",
+      "analyze": "分析本页"
+    },
     "history": "历史对话",
     "title": "AI 对话",
     "exit": "退出",
