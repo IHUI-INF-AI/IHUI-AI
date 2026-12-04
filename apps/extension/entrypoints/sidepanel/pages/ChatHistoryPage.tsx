@@ -7,7 +7,7 @@
  *
  * 数据源:GET /api/chat/conversations(分页 PageData<ConversationSummary>)。
  * 列表项:对话标题 + 最后消息 + 更新时间 + 消息数,每项有删除按钮(deleteConversation)。
- * 点击跳 web 详情。
+ * 点击在插件内续聊(2026-12-05 起:带 ?cid= 回读服务端会话);右侧另留「在网页版打开」。
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -109,22 +109,35 @@ export default function ChatHistoryPage() {
         items.map((c) => (
           <Card
             key={c.id}
+            data-testid={`history-item-${c.id}`}
             className="rounded-lg border-border shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => openItemInWeb(`/chat/${encodeURIComponent(c.id)}`)}
+            onClick={() => navigate(`/chat?cid=${encodeURIComponent(c.id)}`)}
           >
             <CardContent className="p-3 min-[640px]:p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="font-medium text-sm flex-1 min-w-0 truncate">{c.title || '—'}</div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void onDelete(c.id)
-                  }}
-                  className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
-                >
-                  {t('common.delete')}
-                </button>
+                <div className="shrink-0 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openItemInWeb(`/chat/${encodeURIComponent(c.id)}`)
+                    }}
+                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  >
+                    {t('apps.openInWeb')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void onDelete(c.id)
+                    }}
+                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  >
+                    {t('common.delete')}
+                  </button>
+                </div>
               </div>
               {c.lastMessage ? (
                 <p className="m-0 mt-1 text-xs text-muted-foreground line-clamp-1">

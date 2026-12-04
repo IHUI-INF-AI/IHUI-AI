@@ -35,7 +35,7 @@ import { formatTokenCount, isMaxTokensTruncatedFinishReason } from '@ihui/shared
 import { createInputId } from '@ihui/shared/chat/send-admission'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS } from '@ihui/shared'
 import { Button, Input } from '@ihui/ui-react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../../src/i18n'
 import { DEFAULT_AI_SERVICE_URL, getApiBaseUrl } from '../../../lib/config'
 import { getToken } from '../../../lib/token'
@@ -216,6 +216,41 @@ export default function ChatPage() {
   /** 本地消息 id → 后端 chat_messages.id(只有持久化成功的消息才有) */
   const [serverIds, setServerIds] = useState<Record<string, string>>({})
   const [branching, setBranching] = useState(false)
+
+  // ── 插件内续聊(2026-12-05)──────────────────────────────────────────────
+  // 历史页点条目带 ?cid= 进来,直接回读服务端会话(与 Web 同一份 chat_conversations);
+  // 此前点历史会整页跳到 Web 才有下文,插件自己拿着服务端会话却续不上。
+  // 回读复用分叉那套:消息面过元素包历史水合,serverIds 单独回填(否则继续分叉判不出)。
+  const [searchParams] = useSearchParams()
+  const bootCid = searchParams.get('cid')
+  // 记录已加载的 cid 而不是布尔旗:从历史再点另一条会话(query 变化)时必须重载,
+  // 布尔旗会让第二次点击停在上一份消息上。
+  const bootLoadedCidRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!bootCid || bootLoadedCidRef.current === bootCid) return
+    bootLoadedCidRef.current = bootCid
+    void (async () => {
+      // direction=initial 是服务端的"取最新 N 条"档:不带它 page=1 取的是最旧一页,
+      // 长会话续聊会只看到开头。100 与服务端 pageSize 上限同值。
+      const loaded = await getConversationMessages(bootCid, { pageSize: 100, direction: 'initial' })
+      if (!loaded.success) {
+        setError(
+          t('chat.branchFailed', {
+            reason: failureReasonText(loaded.error),
+            status: failureStatusText(loaded.status),
+          }),
+        )
+        return
+      }
+      const transcript = hydrateBranchTranscript(loaded.data.messages)
+      const hydrated = hydrateElementPackActivities(transcript.messages)
+      setConversationId(bootCid)
+      setServerIds(transcript.serverIds)
+      setMessages(hydrated)
+    })()
+    // t 为 i18n 函数,稳定;bootCid 变化时才重跑
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootCid])
 
   // ── G-20261114 多端实时同步(两条 effect:订阅帧 / 投影到本页)────────────
   // 帧判据全在共享层:chatSyncStore 按 (messageId, rev) 做幂等四态、gap 排 resync、
