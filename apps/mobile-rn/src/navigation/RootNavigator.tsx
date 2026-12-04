@@ -59,6 +59,8 @@ import { SecurityAuditScreen } from '../screens/SecurityAuditScreen'
 import { MemberSettingsScreen } from '../screens/MemberSettingsScreen'
 import { MemberDashboardScreen } from '../screens/MemberDashboardScreen'
 import { MyAgentsScreen } from '../screens/MyAgentsScreen'
+// AI 总管(2026-12-04):屏体在 @ihui/rn-app,本端只做宿主接线
+import { MasterScreen } from '../screens/MasterScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { EduDashboardScreen } from '../screens/EduDashboardScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -510,6 +512,8 @@ export type RootStackParamList = {
   MemberSettings: undefined
   MemberDashboard: undefined
   MyAgents: undefined
+  /** AI 总管:整个应用里唯一的"总入口",能调度/新增/删除其余智能体 */
+  Master: undefined
   PersonalHub: undefined
   EduDashboard: undefined
   SecurityCenter: undefined
@@ -1133,6 +1137,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="MemberDashboard" component={MemberDashboardScreen} />
             <RootStack.Screen name="PersonalHub" component={PersonalHubScreen} />
             <RootStack.Screen name="MyAgents" component={MyAgentsScreen} />
+            <RootStack.Screen name="Master" component={MasterScreen} options={{ headerShown: false }} />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
             <RootStack.Screen name="ApiKeys" component={ApiKeysScreen} />
