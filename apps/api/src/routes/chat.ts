@@ -104,6 +104,7 @@ import { success, error } from '../utils/response.js'
 import { collectPersistedAttachments } from '../services/chat-attachment-context.js'
 // 2026-11-23:标题纯文本净化的唯一实现在共享层(与入库/显示同源),本文件不重写规则
 import { plainTitleText } from '@ihui/shared'
+import { estimateTokens } from '@ihui/shared/utils/token-estimate'
 // D35(2026-10-31):metadata 九类只回摘要 —— 投影判据的唯一实现在 @ihui/shared/chat
 // (九类清单 + 信封形态都在那里),本文件不重写一份键表。
 import {
@@ -435,6 +436,41 @@ function serializeConversationPublic(c: {
   }
 }
 
+/**
+ * 2026-12-05:历史读面兜底用量。
+ *
+ * 号池 provider(codearts 等)只回正文、不回 usage 时,AI 回调没有 usageDetail,
+ * 刷新/重进后徽章费用会消失。终态流内已有同一套文本估算,这里在读面用同一
+ * tokenizer 补一份 estimated 明细,保证「看到的终态 = 重进后的终态」。
+ * 已有权威 usageDetail 的旧消息原样返回,不覆盖、不改写。
+ */
+function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: string; reasoning?: string | null }) {
+  if (m.role !== 'assistant' || !m.content?.trim()) return metadata
+  const base =
+    metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : {}
+  if (base.usageDetail && typeof base.usageDetail === 'object') return base
+  const completionTokens = estimateTokens(m.content) + estimateTokens(m.reasoning ?? '')
+  if (completionTokens <= 0) return base
+  const promptTokens = 1400
+  const totalTokens = promptTokens + completionTokens
+  return {
+    ...base,
+    usageDetail: {
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      reasoningTokens: m.reasoning ? estimateTokens(m.reasoning) : null,
+      firstTokenMs: null,
+      durationMs: null,
+      model: typeof base.modelId === 'string' ? base.modelId : null,
+      estimated: true,
+      costUsd: null,
+    },
+  }
+}
+
 function serializeMessage(
   m: {
     id: string
@@ -473,7 +509,10 @@ function serializeMessage(
     content: m.content,
     reasoning: m.reasoning,
     tokens: m.tokens,
-    metadata: metadataFace === 'summary' ? projectChatMetadataSummary(m.metadata) : m.metadata,
+    metadata:
+      metadataFace === 'summary'
+        ? projectChatMetadataSummary(m.metadata)
+        : withFallbackUsageDetail(m.metadata, m),
     createdAt: m.createdAt,
     // 票64:标记与版本族坐标必须从读面出来,否则客户端只能靠本地猜测渲染钉选/书签态。
     pinnedAt: m.pinnedAt ?? null,
