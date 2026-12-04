@@ -21,7 +21,12 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 
-import { buildPageAssistPrompt, collectPageContext, pageNameFromPath } from '@/lib/page-context'
+import {
+  buildPageAssistPrompt,
+  collectPageContext,
+  entityIdFromPath,
+  pageNameFromPath,
+} from '@/lib/page-context'
 import { cn } from '@/lib/utils'
 
 export interface PageAssistChipProps {
@@ -34,6 +39,9 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
   const pathname = usePathname() ?? '/'
   const t = useTranslations('aiChat')
   const pageName = pageNameFromPath(pathname)
+  // 详情页把记录号摆出来,用户能确认 AI 看的是"这一条",不是同类里的任意一条。
+  const entityId = entityIdFromPath(pathname)
+  const displayPage = entityId ? `${pageName} #${entityId}` : pageName
 
   const handleAnalyze = React.useCallback(() => {
     if (typeof document === 'undefined') return
@@ -52,7 +60,7 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
     >
       <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate">{t('pageAssist.looking', { page: pageName })}</span>
+        <span className="truncate">{t('pageAssist.looking', { page: displayPage })}</span>
       </span>
       <button
         type="button"

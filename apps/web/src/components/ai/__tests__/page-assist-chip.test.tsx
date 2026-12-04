@@ -9,8 +9,10 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
+const routeState = vi.hoisted(() => ({ pathname: '/orders' }))
+
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/orders',
+  usePathname: () => routeState.pathname,
 }))
 
 vi.mock('next-intl', () => ({
@@ -43,6 +45,13 @@ describe('PageAssistChip', () => {
     expect(prompt).toContain('「订单」')
     expect(prompt).toContain('/orders')
     expect(prompt).toContain('不要凭页面名字猜')
+  })
+
+  it('详情页把记录号一起摆出来,用户能确认看的是哪一条', () => {
+    routeState.pathname = '/orders/12345'
+    render(<PageAssistChip onAnalyze={() => undefined} />)
+    expect(screen.getByTestId('page-assist-chip').textContent).toContain('AI 正在看:订单 #12345')
+    routeState.pathname = '/orders'
   })
 
   it('AI 面板已接线:渲染感知条并把提示词写进输入框草稿', () => {
