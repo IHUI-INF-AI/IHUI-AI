@@ -7098,6 +7098,23 @@ pub fn run() {
                     }
                 }
             });
+            // Ctrl+Shift+U:唤起 AI 总管(2026-12-04 立)。
+            // 为什么不是 Ctrl+U:系统级热键在整个操作系统范围内生效,Ctrl+U 在编辑器里是
+            // "下划线"、在浏览器里是"查看源码",抢走这两个语义的代价远大于收益;
+            // Ctrl+Shift+U 在主流应用里基本无主,且与 web 端**应用内** Ctrl+U 形成互补:
+            // 窗口内轻量随手按,任何应用前台时用系统级这枚。
+            let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+U", |app, _shortcut, event| {
+                if event.state == ShortcutState::Pressed {
+                    if let Some(window) = app.get_webview_window("main") {
+                        if let Err(e) = window.emit("desktop-shortcut", "master") {
+                            log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
+                        }
+                        log::info!("[window-show] site=shortcut_ctrl_shift_u trigger=用户按全局快捷键 Ctrl+Shift+U(AI 总管)");
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
+                }
+            });
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {
                 let handle = app.handle().clone();
