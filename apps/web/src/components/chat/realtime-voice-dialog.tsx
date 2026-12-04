@@ -172,7 +172,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}
       <div className="relative z-10 mt-4 flex justify-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-stroke-subtle bg-card/80 px-3.5 py-1.5 shadow-elevation-sm backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 rounded-full border border-stroke-subtle bg-card/80 px-3.5 py-1.5 shadow-elevation-sm">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
@@ -282,7 +282,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
       {/* 字幕:用户一句、助手一段,各自一张卡片 */}
       <div className="relative z-10 max-h-[42vh] space-y-3 overflow-y-auto px-5 pb-1">
         {heardText ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card/70 px-4 py-3 backdrop-blur-sm">
+          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card/70 px-4 py-3">
             <p className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/60">
               你说
             </p>
