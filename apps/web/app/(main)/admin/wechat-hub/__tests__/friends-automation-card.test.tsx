@@ -87,8 +87,8 @@ describe('FriendsAutomationCard', () => {
           reason: null,
           scannedAt: BASE_AT,
           rawCount: 1,
-      entered: true,
-      entryExcluded: 1,
+          entered: true,
+          entryExcluded: 1,
           requests: [
             {
               requestId: 'req-1',
@@ -106,9 +106,7 @@ describe('FriendsAutomationCard', () => {
 
     renderCard()
 
-    await waitFor(() =>
-      expect(screen.getByText('已关闭，开启后才会点客户端')).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText('已关闭，开启后才会点客户端')).toBeTruthy())
     const button = screen.getByRole('button', { name: '通过' })
     expect((button as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(button)
@@ -127,8 +125,8 @@ describe('FriendsAutomationCard', () => {
           reason: null,
           scannedAt: BASE_AT,
           rawCount: 1,
-      entered: true,
-      entryExcluded: 1,
+          entered: true,
+          entryExcluded: 1,
           requests: [
             {
               requestId: 'req-1',
@@ -176,8 +174,8 @@ describe('FriendsAutomationCard', () => {
           reason: null,
           scannedAt: BASE_AT,
           rawCount: 1,
-      entered: true,
-      entryExcluded: 1,
+          entered: true,
+          entryExcluded: 1,
           requests: [
             {
               requestId: 'req-1',
@@ -278,8 +276,8 @@ describe('FriendsAutomationCard', () => {
           requests: [],
           scannedAt: BASE_AT,
           rawCount: 0,
-      entered: false,
-      entryExcluded: 0,
+          entered: false,
+          entryExcluded: 0,
         },
       }),
     )
@@ -303,15 +301,18 @@ describe('FriendsAutomationCard', () => {
           requests: [],
           scannedAt: BASE_AT,
           rawCount: 0,
-      entered: false,
-      entryExcluded: 0,
+          entered: false,
+          entryExcluded: 0,
         },
       }),
     )
 
     renderCard()
 
-    await waitFor(() => expect(screen.getByText('申请扫描失败')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('申请扫描失败')).toBeTruthy(), {
+      // 高负载 runner 上 React 首帧提交可能晚于默认 1s;给 5s 只放宽等待,不改断言。
+      timeout: 5_000,
+    })
     expect(screen.getByText('UIA 挂不到微信窗口')).toBeTruthy()
   })
 
@@ -356,7 +357,9 @@ describe('FriendsAutomationCard', () => {
 
     const acceptButton = await screen.findByText('通过')
     fireEvent.click(acceptButton)
-    await waitFor(() => expect(wechatHubApi.acceptFriend).toHaveBeenCalledWith('account-1', 'r1', true))
+    await waitFor(() =>
+      expect(wechatHubApi.acceptFriend).toHaveBeenCalledWith('account-1', 'r1', true),
+    )
     await waitFor(() =>
       expect(
         screen.getByText('刚才那次通过之后：本小时还能通过 2 个，24 小时内还能通过 9 个。'),
