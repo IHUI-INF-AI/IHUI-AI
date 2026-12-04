@@ -125,7 +125,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master"
           data-testid="master-open-artifacts"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-[12px] text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
           <PackageOpen className="h-3.5 w-3.5" />
           当前对话产物
@@ -133,7 +133,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/agents"
           data-testid="master-open-agents"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-[12px] text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
           <Users className="h-3.5 w-3.5" />
           我的智能体
@@ -141,7 +141,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/tasks"
           data-testid="master-open-tasks"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-[12px] text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
           <ListTodo className="h-3.5 w-3.5" />
           我的任务
@@ -149,12 +149,12 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/approvals"
           data-testid="master-open-approvals"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-[12px] text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           待你确认
           {pending > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 text-[10px] tabular-nums text-master-gold">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 text-size-badge tabular-nums text-master-gold">
               {pending}
             </span>
           )}

@@ -142,8 +142,8 @@ export function MasterRunControlPanel({
             <h2
               className={
                 compact
-                  ? 'text-[15px] font-semibold leading-6 text-master-ink'
-                  : 'text-[22px] font-semibold leading-8 text-master-ink'
+                  ? 'text-size-strong font-semibold leading-6 text-master-ink'
+                  : 'text-size-headline font-semibold leading-8 text-master-ink'
               }
             >
               {compact ? '精确控制某条任务' : '任务运行'}
@@ -151,14 +151,14 @@ export function MasterRunControlPanel({
             <p
               className={
                 compact
-                  ? 'mt-1 text-[11px] leading-5 text-master-ink-subtle'
-                  : 'mt-1 max-w-[760px] text-[13px] leading-6 text-master-ink-subtle'
+                  ? 'mt-1 text-size-caption leading-5 text-master-ink-subtle'
+                  : 'mt-1 max-w-[760px] text-size-body-sm leading-6 text-master-ink-subtle'
               }
             >
               {`卡住的任务，可以让${masterName}暂停、继续，或者补一句话。`}
             </p>
           </div>
-          <span className="rounded-md border border-master-line-2 px-2.5 py-1 text-[11px] text-master-ink-subtle">
+          <span className="rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-subtle">
             只影响当前这条任务
           </span>
         </div>
@@ -168,7 +168,7 @@ export function MasterRunControlPanel({
         <div className={compact ? '' : 'w-full max-w-[820px]'}>
           <label
             htmlFor="master-run-id"
-            className="mb-1.5 block text-[12px] text-master-ink-subtle"
+            className="mb-1.5 block text-size-label text-master-ink-subtle"
           >
             任务编号
           </label>
@@ -179,7 +179,7 @@ export function MasterRunControlPanel({
               placeholder="粘贴任务编号"
               id="master-run-id"
               aria-label="runId"
-              className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-[12px] text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+              className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <button
@@ -187,7 +187,7 @@ export function MasterRunControlPanel({
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`rounded-md border px-3.5 py-2.5 text-[12px] font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`rounded-md border px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? '处理中' : ACTION_LABELS[action]}
               </button>
@@ -197,7 +197,7 @@ export function MasterRunControlPanel({
           <form onSubmit={talk} className={compact ? 'mt-4' : 'mt-6'}>
             <label
               htmlFor="master-run-talk"
-              className="mb-1.5 block text-[12px] text-master-ink-subtle"
+              className="mb-1.5 block text-size-label text-master-ink-subtle"
             >
               给它补一句话
             </label>
@@ -209,12 +209,12 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label="中途提示"
                 maxLength={8000}
-                className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-[13px] text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+                className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
               <button
                 type="submit"
                 disabled={!runId.trim() || !message.trim() || busy !== null}
-                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2.5 text-[12px] font-medium text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-25"
+                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2.5 text-size-label font-medium text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-25"
               >
                 {busy === 'talk' ? '发送中' : '发送'}
               </button>
@@ -222,19 +222,19 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-md border border-[#e8c9b4] bg-master-orange-soft px-3.5 py-2.5 text-[12px] leading-5 text-master-orange">
+            <p className="mt-5 rounded-md border border-[#e8c9b4] bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
               {error}
             </p>
           )}
           {result && (
-            <div className="mt-5 rounded-xl border border-master-green-soft bg-master-green-soft px-4 py-3 text-[13px] text-master-green">
+            <div className="mt-5 rounded-xl border border-master-green-soft bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
               <p data-testid="run-control-result" className="font-medium">
                 {describeResult(result)}
               </p>
             </div>
           )}
 
-          <p className={`${compact ? 'mt-5' : 'mt-7'} border-t border-master-soft-3 pt-3 text-[12px] leading-5 text-master-ink-faint`}>
+          <p className={`${compact ? 'mt-5' : 'mt-7'} border-t border-master-soft-3 pt-3 text-size-label leading-5 text-master-ink-faint`}>
             任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
           </p>
         </div>

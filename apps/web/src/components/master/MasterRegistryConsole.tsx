@@ -255,17 +255,17 @@ function ApprovalConfirmDialog({
             >
               确认删除
             </h2>
-            <p className="mt-3 text-[13px] leading-6 text-master-ink-muted">
+            <p className="mt-3 text-size-body-sm leading-6 text-master-ink-muted">
               将删除「{name || '这个智能体'}」，删除后不能恢复。
             </p>
             {approval?.requestedAt && (
-              <p className="mt-2 text-[11px] text-master-ink-muted">
+              <p className="mt-2 text-size-caption text-master-ink-muted">
                 发起于 {formatWhen(approval.requestedAt).replace(' 前', '')}
                 {approval.definitionVersion ? ` · 定义版本 v${approval.definitionVersion}` : ''}
               </p>
             )}
             {reason && (
-              <p className="mt-1 break-words text-[11px] text-master-ink-muted">
+              <p className="mt-1 break-words text-size-caption text-master-ink-muted">
                 发起原因：{reason}
               </p>
             )}
@@ -273,17 +273,17 @@ function ApprovalConfirmDialog({
         </div>
 
         <div className="mt-4 rounded-md border border-master-line bg-foreground/[0.03] px-3 py-2.5">
-          <p className="text-[12px] font-medium text-master-ink">
+          <p className="text-size-label font-medium text-master-ink">
             {impactSummary(approval?.impactSnapshot)}
           </p>
           {details.length > 0 ? (
-            <ul className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-master-ink-muted">
+            <ul className="mt-1.5 space-y-0.5 text-size-caption leading-5 text-master-ink-muted">
               {details.map((item, index) => (
                 <li key={`${index}-${item}`}>· {item}</li>
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[11px] leading-5 text-master-ink-muted">
+            <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
               删除前会再检查一次，新的引用会挡住这次操作。
             </p>
           )}
@@ -701,7 +701,7 @@ export function MasterRegistryConsole({
       }`}
     >
       <header
-        className={`flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-[14px] text-master-ink-muted ${
+        className={`flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-size-body text-master-ink-muted ${
           embedded ? 'hidden' : ''
         }`}
       >
@@ -732,12 +732,12 @@ export function MasterRegistryConsole({
         {['文件', '编辑', '查看', '帮助'].map((label) => (
           <span
             key={label}
-            className="cursor-default rounded-md px-2 py-1 text-[14px] text-master-ink-subtle"
+            className="cursor-default rounded-md px-2 py-1 text-size-body text-master-ink-subtle"
           >
             {label}
           </span>
         ))}
-        <div className="ml-auto flex items-center gap-3 pr-1 text-[11px] text-master-ink-subtle">
+        <div className="ml-auto flex items-center gap-3 pr-1 text-size-caption text-master-ink-subtle">
           <Sparkles className="h-4 w-4 text-master-ink-faint" />
         </div>
       </header>
@@ -753,7 +753,7 @@ export function MasterRegistryConsole({
           <button
             type="button"
             onClick={newConversation}
-            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[15px] text-master-ink-muted transition hover:bg-master-soft-4"
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-size-strong text-master-ink-muted transition hover:bg-master-soft-4"
           >
             <Plus className="h-[18px] w-[18px] text-master-ink-muted" />
             新建任务
@@ -771,7 +771,7 @@ export function MasterRegistryConsole({
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(item.key)}
-                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[15px] transition ${
+                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-size-strong transition ${
                     active
                       ? 'bg-master-soft-4 font-medium text-master-ink'
                       : 'text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink'
@@ -793,7 +793,7 @@ export function MasterRegistryConsole({
             })}
           </nav>
 
-          <div className="mt-24 flex items-center justify-between px-2 text-[13px] text-master-ink-subtle">
+          <div className="mt-24 flex items-center justify-between px-2 text-size-body-sm text-master-ink-subtle">
             <span className="inline-flex items-center gap-1">
               项目
               <ChevronDown className="h-3.5 w-3.5" />
@@ -809,7 +809,7 @@ export function MasterRegistryConsole({
           </div>
 
           <div className="mt-3 px-1">
-            <div className="flex items-center gap-2 px-2 py-1.5 text-[14px] font-medium text-master-ink-muted">
+            <div className="flex items-center gap-2 px-2 py-1.5 text-size-body font-medium text-master-ink-muted">
               <Folder className="h-4 w-4 text-master-ink-subtle" />
               IHUI-AI
             </div>
@@ -822,7 +822,7 @@ export function MasterRegistryConsole({
                     setView('registry')
                     void inspect(item)
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-body-sm text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
                 >
                   <FileText className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" />
                   <span className="min-w-0 flex-1 truncate">
@@ -834,13 +834,13 @@ export function MasterRegistryConsole({
                 </button>
               ))}
               {projectItems.length === 0 && (
-                <p className="px-2 py-2 text-[13px] text-master-ink-faint">暂无任务</p>
+                <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">暂无任务</p>
               )}
             </div>
           </div>
 
           <div className="mt-auto px-2 pb-1">
-            <div className="flex items-center justify-between py-2 text-[13px] text-master-ink-subtle">
+            <div className="flex items-center justify-between py-2 text-size-body-sm text-master-ink-subtle">
               <span className="inline-flex items-center gap-1">
                 默认
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -854,7 +854,7 @@ export function MasterRegistryConsole({
                 <Plus className="h-4 w-4" />
               </button>
             </div>
-            <p className="px-2 pb-2 pt-1 text-[13px] text-master-ink-faint">暂无任务</p>
+            <p className="px-2 pb-2 pt-1 text-size-body-sm text-master-ink-faint">暂无任务</p>
           </div>
         </aside>
 
@@ -867,7 +867,7 @@ export function MasterRegistryConsole({
             }`}
           >
             {embedded && (
-              <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-master-soft-4 px-3 text-[12px]">
+              <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-master-soft-4 px-3 text-size-label">
                 {(
                   [
                     { key: 'artifacts' as const, label: '当前对话产物' },
@@ -892,7 +892,7 @@ export function MasterRegistryConsole({
                       {item.label}
                       {item.key === 'approvals' && approvals.length > 0 && (
                         <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] tabular-nums ${
+                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${
                             active ? 'bg-master-surface/20 text-white' : 'bg-master-gold-soft text-master-gold'
                           }`}
                         >
@@ -915,7 +915,7 @@ export function MasterRegistryConsole({
                       setApprovalTab('pending')
                       setView('approvals')
                     }}
-                    className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-left text-[12px] text-master-gold transition hover:bg-master-soft-3"
+                    className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-left text-size-label text-master-gold transition hover:bg-master-soft-3"
                   >
                     <span>有 {pendingApprovalCount} 条删除申请等你确认。</span>
                     <span className="shrink-0 font-medium underline underline-offset-2">去处理</span>
@@ -941,10 +941,10 @@ export function MasterRegistryConsole({
               <div className="flex min-h-0 flex-1 flex-col">
                 <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-master-soft-3 px-7 py-6">
                   <div>
-                    <h2 className="text-[22px] font-semibold leading-8 text-master-ink">
+                    <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
                       {embedded ? '你的智能体' : '智能体库'}
                     </h2>
-                    <p className="mt-1 text-[12px] text-master-ink-subtle">
+                    <p className="mt-1 text-size-label text-master-ink-subtle">
                       {embedded
                         ? '总管带的下属都在这里。挑一个角色，把活交给它；删除前会先找你确认。'
                         : '挑一个角色，把活交给它。删除前会先找你确认。'}
@@ -954,7 +954,7 @@ export function MasterRegistryConsole({
                     <button
                       type="button"
                       onClick={toggleCreate}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-master-ink-muted"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-ink-muted"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {showCreate ? '收起新建' : '新建智能体'}
@@ -972,15 +972,15 @@ export function MasterRegistryConsole({
                       placeholder="智能体名称（中文）"
                       value={form.displayName}
                       onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint"
+                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
                     />
-                    <div className="flex items-center rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-[11px] text-master-ink-subtle">
+                    <div className="flex items-center rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-caption text-master-ink-subtle">
                       内部标识由系统自动生成，不需要你起英文名。
                     </div>
                     <select
                       value={form.scope}
                       onChange={(event) => setForm({ ...form, scope: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-[12px] text-master-ink outline-none"
+                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none"
                     >
                       <option value="personal">个人</option>
                       <option value="team">团队（需先选团队）</option>
@@ -991,25 +991,25 @@ export function MasterRegistryConsole({
                         placeholder="团队 ID"
                         value={form.teamId}
                         onChange={(event) => setForm({ ...form, teamId: event.target.value })}
-                        className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint"
+                        className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
                       />
                     )}
                     <input
                       placeholder="可调用的工具（可留空）"
                       value={form.tools}
                       onChange={(event) => setForm({ ...form, tools: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint"
+                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
                     />
                     <textarea
                       required
                       placeholder="它是谁、负责什么、怎么做事"
                       value={form.systemPrompt}
                       onChange={(event) => setForm({ ...form, systemPrompt: event.target.value })}
-                      className="min-h-24 rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint md:col-span-2"
+                      className="min-h-24 rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint md:col-span-2"
                     />
                     <button
                       type="submit"
-                      className="rounded-md bg-master-ink px-4 py-2.5 text-[12px] font-medium text-white md:col-span-2"
+                      className="rounded-md bg-master-ink px-4 py-2.5 text-size-label font-medium text-white md:col-span-2"
                     >
                       保存智能体
                     </button>
@@ -1021,12 +1021,12 @@ export function MasterRegistryConsole({
                     placeholder="搜索智能体名称"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    className="min-w-56 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+                    className="min-w-56 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
                   />
                   <select
                     value={status}
                     onChange={(event) => setStatus(event.target.value)}
-                    className="rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-[12px] text-master-ink-muted outline-none"
+                    className="rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted outline-none"
                   >
                     <option value="active">可用</option>
                     <option value="disabled">已停用</option>
@@ -1036,7 +1036,7 @@ export function MasterRegistryConsole({
                   <button
                     type="button"
                     onClick={() => void reload()}
-                    className="rounded-md border border-master-line bg-master-surface px-3 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-soft-2"
+                    className="rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
                   >
                     刷新
                   </button>
@@ -1044,9 +1044,9 @@ export function MasterRegistryConsole({
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">
                   {loading ? (
-                    <p className="py-14 text-center text-[12px] text-master-ink-faint">加载中…</p>
+                    <p className="py-14 text-center text-size-label text-master-ink-faint">加载中…</p>
                   ) : visibleItems.length === 0 ? (
-                    <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-[12px] text-master-ink-faint">
+                    <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
                       这里还没有智能体
                     </p>
                   ) : (
@@ -1061,13 +1061,13 @@ export function MasterRegistryConsole({
                               <LayoutTemplate className="h-[18px] w-[18px]" />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <h3 className="line-clamp-2 text-[15px] font-semibold leading-6 text-master-ink">
+                              <h3 className="line-clamp-2 text-size-strong font-semibold leading-6 text-master-ink">
                                 {item.displayName || '未命名智能体'}
                               </h3>
                             </div>
                           </div>
 
-                          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-master-ink-subtle">
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
                             <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
                               {ROLE_LABELS[item.role] ?? item.role}
                             </span>
@@ -1076,7 +1076,7 @@ export function MasterRegistryConsole({
                           </div>
 
                           <div className="mt-auto flex items-center justify-between border-t border-master-soft-3 pt-3">
-                            <span className="inline-flex items-center gap-1.5 text-[12px] text-master-ink-subtle">
+                            <span className="inline-flex items-center gap-1.5 text-size-label text-master-ink-subtle">
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
                                   item.status === 'active'
@@ -1088,7 +1088,7 @@ export function MasterRegistryConsole({
                               />
                               {statusText(item.status)}
                             </span>
-                            <div className="flex items-center gap-2.5 text-[12px]">
+                            <div className="flex items-center gap-2.5 text-size-label">
                               <button
                                 type="button"
                                 className="text-master-ink-muted transition hover:text-master-ink"
@@ -1128,10 +1128,10 @@ export function MasterRegistryConsole({
               <div className="flex min-h-0 flex-1 flex-col">
                 <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b border-master-soft-3 px-7 py-5">
                   <div>
-                    <h2 className="text-[22px] font-semibold leading-8 text-master-ink">
+                    <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
                       {approvalTab === 'pending' ? '待你确认' : '已处理'}
                     </h2>
-                    <p className="mt-1 text-[12px] text-master-ink-subtle">
+                    <p className="mt-1 text-size-label text-master-ink-subtle">
                       {approvalTab === 'pending'
                         ? '删除前，需要你点一下头；也可以直接拒绝。'
                         : '已经批准、拒绝或收起的申请，留在这里回看。'}
@@ -1148,7 +1148,7 @@ export function MasterRegistryConsole({
                         role="tab"
                         aria-selected={approvalTab === 'pending'}
                         onClick={() => switchApprovalTab('pending')}
-                        className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] transition ${
+                        className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption transition ${
                           approvalTab === 'pending'
                             ? 'bg-master-soft-3 text-master-ink-muted'
                             : 'text-master-ink-subtle hover:bg-master-canvas'
@@ -1156,7 +1156,7 @@ export function MasterRegistryConsole({
                       >
                         待你确认
                         {pendingApprovalCount > 0 && (
-                          <span className="rounded bg-master-gold-soft px-1 text-[10px] text-master-gold">
+                          <span className="rounded bg-master-gold-soft px-1 text-size-badge text-master-gold">
                             {pendingApprovalCount}
                           </span>
                         )}
@@ -1166,7 +1166,7 @@ export function MasterRegistryConsole({
                         role="tab"
                         aria-selected={approvalTab === 'history'}
                         onClick={() => switchApprovalTab('history')}
-                        className={`rounded px-2.5 py-1.5 text-[11px] transition ${
+                        className={`rounded px-2.5 py-1.5 text-size-caption transition ${
                           approvalTab === 'history'
                             ? 'bg-master-soft-3 text-master-ink-muted'
                             : 'text-master-ink-subtle hover:bg-master-canvas'
@@ -1179,7 +1179,7 @@ export function MasterRegistryConsole({
                       type="button"
                       onClick={() => void reload()}
                       disabled={loading}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                       刷新
@@ -1189,7 +1189,7 @@ export function MasterRegistryConsole({
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
                   {((approvalTab === 'pending' && expiredApprovalCount > 0) ||
                     (approvals.length > 0 && approvalApiCount < approvalTotal)) && (
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-[11px] text-master-gold">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-size-caption text-master-gold">
                       <span>
                         {approvalTab === 'pending' && expiredApprovalCount > 0
                           ? `已自动隐藏 ${expiredApprovalCount} 条过期审批。`
@@ -1204,7 +1204,7 @@ export function MasterRegistryConsole({
                         <button
                           type="button"
                           onClick={() => setApprovalLimit((value) => value + 20)}
-                          className="rounded border border-[#e4d6bd] bg-master-surface px-2 py-1 text-[11px] text-master-gold"
+                          className="rounded border border-[#e4d6bd] bg-master-surface px-2 py-1 text-size-caption text-master-gold"
                         >
                           加载更多
                         </button>
@@ -1212,7 +1212,7 @@ export function MasterRegistryConsole({
                     </div>
                   )}
                   {approvals.length === 0 ? (
-                    <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-[12px] text-master-ink-faint">
+                    <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
                       {approvalTab === 'pending'
                         ? '没有待确认。删除申请会出现在这里，过期后会自动收起。'
                         : '还没有处理记录。批准、拒绝或过期的申请会留在这里。'}
@@ -1227,19 +1227,19 @@ export function MasterRegistryConsole({
                             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-master-soft-4 bg-master-canvas px-4 py-3.5"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-master-ink-muted">
+                              <p className="flex flex-wrap items-center gap-2 text-size-body font-medium text-master-ink-muted">
                                 <span className="min-w-0 break-words">
                                   删除「{approvalName(item)}」
                                 </span>
                                 {approvalTab === 'history' && (
                                   <span
-                                    className={`rounded px-1.5 py-0.5 text-[10px] ${approvalStatusStyle(item.status)}`}
+                                    className={`rounded px-1.5 py-0.5 text-size-badge ${approvalStatusStyle(item.status)}`}
                                   >
                                     {approvalStatusText(item.status)}
                                   </span>
                                 )}
                               </p>
-                              <p className="mt-0.5 text-[12px] text-master-ink-faint">
+                              <p className="mt-0.5 text-size-label text-master-ink-faint">
                                 {approvalTab === 'pending' ? (
                                   <>
                                     {impactSummary(item.impactSnapshot)}
@@ -1256,7 +1256,7 @@ export function MasterRegistryConsole({
                                 )}
                               </p>
                               {item.reason && (
-                                <p className="mt-0.5 truncate text-[11px] text-master-ink-faint">
+                                <p className="mt-0.5 truncate text-size-caption text-master-ink-faint">
                                   原因：{stripInternalIds(item.reason)}
                                 </p>
                               )}
@@ -1267,7 +1267,7 @@ export function MasterRegistryConsole({
                                 onClick={() => {
                                   setApproval(item)
                                 }}
-                                className="rounded-md border border-master-line bg-master-surface px-3 py-1.5 text-[12px] text-master-ink-muted transition hover:bg-master-soft-3"
+                                className="rounded-md border border-master-line bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                               >
                                 去确认
                               </button>
@@ -1290,49 +1290,49 @@ export function MasterRegistryConsole({
           <section>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[20px] font-semibold text-master-ink">
+                  <h2 className="text-size-heading font-semibold text-master-ink">
                     {selected.displayName || '未命名智能体'}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  className="rounded-md border border-master-line-2 px-2.5 py-1 text-[11px] text-master-ink-muted"
+                  className="rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-muted"
                   onClick={() => setSelected(null)}
                 >
                   关闭
                 </button>
               </div>
-              <dl className="mt-6 grid grid-cols-2 gap-3 text-[12px]">
+              <dl className="mt-6 grid grid-cols-2 gap-3 text-size-label">
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-master-ink-faint">编号</dt>
+                  <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">编号</dt>
                   <dd className="mt-1 break-all text-master-ink-muted">{selected.id}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-master-ink-faint">版本</dt>
+                  <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">版本</dt>
                   <dd className="mt-1 tabular-nums text-master-ink-muted">{selected.version}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-master-ink-faint">可用工具</dt>
+                  <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">可用工具</dt>
                   <dd className="mt-1 break-words text-master-ink-muted">
                     {selected.tools.join(', ') || '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.12em] text-master-ink-faint">最近更新</dt>
+                  <dt className="text-size-badge uppercase tracking-[0.12em] text-master-ink-faint">最近更新</dt>
                   <dd className="mt-1 break-all text-master-ink-muted">{selected.updatedAt}</dd>
                 </div>
               </dl>
-              <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-master-ink-faint">
+              <h3 className="mt-7 text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
                 历史版本
               </h3>
               <ul className="mt-2 divide-y divide-master-soft-3 overflow-hidden rounded-lg border border-master-soft-4">
                 {versions.length === 0 && (
-                  <li className="px-3.5 py-3 text-[12px] text-master-ink-faint">暂无版本</li>
+                  <li className="px-3.5 py-3 text-size-label text-master-ink-faint">暂无版本</li>
                 )}
                 {versions.map((version) => (
                   <li
                     key={String(version.version)}
-                    className="px-3.5 py-2.5 text-[12px] text-master-ink-muted"
+                    className="px-3.5 py-2.5 text-size-label text-master-ink-muted"
                   >
                     v{String(version.version)} · {String(version.changeKind ?? '')} ·{' '}
                     {String(version.createdAt ?? '')}
@@ -1356,12 +1356,12 @@ export function MasterRegistryConsole({
       {(error || notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
           {error && (
-            <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3.5 py-2.5 text-center text-[12px] text-master-red shadow-elevation-lg">
+            <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
               {error}
             </p>
           )}
           {notice && (
-            <p className="mt-1 rounded-md border border-master-green-soft bg-master-green-soft px-3.5 py-2.5 text-center text-[12px] text-master-green shadow-elevation-lg">
+            <p className="mt-1 rounded-md border border-master-green-soft bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
               {notice}
             </p>
           )}

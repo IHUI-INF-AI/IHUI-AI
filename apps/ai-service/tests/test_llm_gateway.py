@@ -287,7 +287,11 @@ async def test_complete_real_mode_no_usage(monkeypatch):
 async def test_complete_real_mode_no_model_field(monkeypatch):
     """真实模式:response.model 为 None 时用 used_model。"""
     from app.core.config import settings
-    monkeypatch.setattr(settings, "llm_providers", json.dumps({"stepfun": {"api_key": "sk-test"}}))
+    # 2026-12-04 立:claude-* 归 anthropic,必须配 key,否则会被 MODEL_NOT_CONFIGURED
+    # 打进出厂默认兜底链,used_model 变成别家模型,这条就测不到"回填 used_model"。
+    monkeypatch.setattr(
+        settings, "llm_providers", json.dumps({"anthropic": {"api_key": "sk-ant-test"}})
+    )
 
     gw = LLMGateway()
 
@@ -648,6 +652,9 @@ async def test_astream_real_mode_exception_yields_error(monkeypatch):
 
     events = [e async for e in gw.astream([{"role": "user", "content": "hi"}], model="agnes/gpt-4o")]
 
+    # 2026-12-04 立:服务端会在错误前先发一帧 usage_estimate 计量帧(按 prompt 估算
+    # promptTokens),它不属于"回答事件",断言前先剔除。
+    events = [e for e in events if e.get("type") != "usage_estimate"]
     assert len(events) == 1
     assert events[0]["type"] == "error"
     assert "stream failed" in events[0]["message"]
@@ -684,6 +691,8 @@ async def test_astream_real_mode_no_choices(monkeypatch):
 
     events = [e async for e in gw.astream([{"role": "user", "content": "hi"}], model="agnes/gpt-4o")]
 
+    # 2026-12-04 立:先剔除计量帧 usage_estimate,再判"无 chunk 只 done"。
+    events = [e for e in events if e.get("type") != "usage_estimate"]
     # 无 chunk(因为 choices 为空),只有 done
     assert len(events) == 1
     assert events[0]["type"] == "done"
@@ -879,6 +888,10 @@ async def test_complete_real_mode_api_key_missing_returns_error(monkeypatch):
 
     gw = LLMGateway()
     # 请求 gpt-4o(默认 openai 路由),但 openai key 为空
+    # 2026-12-04 立:出厂默认兜底链默认开启,会让缺 key 的模型被换到 pollinations/agnes
+    # 继续跑;本用例只校验"连兜底都没有时"的错误口径,先关掉默认链。
+    monkeypatch.setattr(fallback_router, "_default_fallbacks", [])
+    monkeypatch.setattr(fallback_router, "_configs", {})
     result = await gw.complete(
         [{"role": "user", "content": "test"}],
         model="gpt-4o",
@@ -1118,11 +1131,34 @@ async def test_complete_with_fallback_all_fail():
 async def test_complete_with_fallback_no_config():
     """primary 无 fallback 配置 → 返回错误(fallbacks 为空)。"""
     router = FallbackRouter()
+    # 2026-12-04 立:实例自带出厂默认兜底链,本用例要的是"候选为空"的语义,
+    # 先显式清空默认链(生产语义由 test_fallback_defaults_used_when_no_config 守)。
+    router.set_default_fallbacks([])
     result = await router.complete_with_fallback(
         [{"role": "user", "content": "hi"}], "unknown/model"
     )
     assert result["error"]
     assert "all fallbacks failed" in result["error"]
+
+
+async def test_fallback_defaults_used_when_no_config():
+    """2026-12-04 立:primary 无专有链时接出厂默认兜底链(号池退役/429 不再整体失败)。"""
+    router = FallbackRouter()
+    seen: list[str] = []
+
+    async def fake_complete(messages, *, model=None, **kwargs):
+        seen.append(model)
+        return {"content": "ok", "model": model, "usage": {}, "stub": False}
+
+    with patch("app.core.llm_gateway.llm_gateway.complete", new=fake_complete):
+        result = await router.complete_with_fallback(
+            [{"role": "user", "content": "hi"}], "retired/model-x"
+        )
+
+    assert result.get("error") in (None, False)
+    # 第一条命中出厂默认链的首位,且不把 primary 自己当兜底
+    assert seen and seen[0] == router._default_fallbacks[0]
+    assert "retired/model-x" not in seen
 
 
 async def test_complete_with_fallback_exception_continues():
@@ -1648,7 +1684,11 @@ async def test_astream_no_fallback_when_configs_empty(monkeypatch):
     monkeypatch.setattr(settings, "llm_providers", json.dumps({"agnes": {"api_key": "sk-test-agnes", "api_base": "https://apihub.agnes-ai.com/v1"}}))
 
     saved = dict(fallback_router._configs)
+    saved_defaults = list(fallback_router._default_fallbacks)
     fallback_router._configs.clear()
+    # 2026-12-04 立:出厂默认兜底链默认开启,"无 fallback 配置"要连默认链一起关,
+    # 否则会真的去试 pollinations/agnes 并 yield 兜底结果。
+    fallback_router._default_fallbacks = []
     try:
         gw = LLMGateway()
 
@@ -1668,12 +1708,14 @@ async def test_astream_no_fallback_when_configs_empty(monkeypatch):
         )]
 
         # 鍙簲鏈?error 浜嬩欢
+        events = [e for e in events if e.get("type") != "usage_estimate"]
         assert len(events) == 1
         assert events[0]["type"] == "error"
         assert "stream failed" in events[0]["message"]
     finally:
         fallback_router._configs.clear()
         fallback_router._configs.update(saved)
+        fallback_router._default_fallbacks = saved_defaults
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -2572,6 +2614,11 @@ async def test_complete_openrouter_non_403_error_no_failover(monkeypatch):
 
     fake_litellm.acompletion = fake_acompletion
     monkeypatch.setitem(sys.modules, "litellm", fake_litellm)
+
+    # 2026-12-04 立:关掉出厂默认兜底链,否则 pollinations/agnes 兜底也会计数,
+    # 就分不清"非 403 没换 agnes"和"兜底链在跑"。
+    monkeypatch.setattr(fallback_router, "_default_fallbacks", [])
+    monkeypatch.setattr(fallback_router, "_configs", {})
 
     result = await gw.complete(
         [{"role": "user", "content": "test"}],

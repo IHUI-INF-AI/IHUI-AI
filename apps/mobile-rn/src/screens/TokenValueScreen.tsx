@@ -22,6 +22,7 @@ import {
   type TokenValueBalance,
   type TokenValueRecord,
 } from '@ihui/rn-app'
+import { rnType } from '@ihui/design-tokens'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -327,10 +328,10 @@ const styles = StyleSheet.create({
     borderRadius: rpx(8),
     backgroundColor: tokens.surface.card,
     paddingHorizontal: rpx(12),
-    fontSize: rpx(13),
+    fontSize: rnType.bodySm.size,
   },
   dateInputFocused: { borderColor: tokens.brand.cta },
-  rangeTilde: { fontSize: rpx(13), paddingHorizontal: rpx(2) },
+  rangeTilde: { fontSize: rnType.bodySm.size, paddingHorizontal: rpx(2) },
   sharedWrap: { flex: 1 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

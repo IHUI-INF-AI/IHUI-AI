@@ -314,14 +314,16 @@ class TestTtsEngineChain:
         monkeypatch.delenv("STEPFUN_API_KEY", raising=False)
         assert _tts_engine_chain("auto", "") == ["edge"]
 
-    def test_auto_includes_stepfun_when_key_present(self, monkeypatch):
+    def test_auto_stays_edge_only_when_stepfun_key_present(self, monkeypatch):
+        """stepfun TTS 已下线(订阅失效),即便宿主机残留 key 也不得再进链。"""
         monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
-        assert _tts_engine_chain("auto", "") == ["edge", "stepfun"]
+        assert _tts_engine_chain("auto", "") == ["edge"]
 
     def test_explicit_engine_single(self, monkeypatch):
         monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
         assert _tts_engine_chain("edge", "") == ["edge"]
-        assert _tts_engine_chain("stepfun", "") == ["stepfun"]
+        # stepfun 不再是合法引擎:链上不会给出它,运行时也会按 BAD_PARAMS 拒
+        assert _tts_engine_chain("stepfun", "") == ["edge"]
 
 
 class TestTtsRuntime:
@@ -351,7 +353,8 @@ class TestTtsRuntime:
         assert out["ok"] is False
         assert out["errorCode"] == "ENGINE_ERROR"
 
-    async def test_stepfun_fallback_after_edge_failure(self, monkeypatch):
+    async def test_edge_failure_without_stepfun_fails_closed(self, monkeypatch):
+        """stepfun TTS 下线后没有第二引擎:edge 失败即整体失败,不得静默换别家。"""
         monkeypatch.setenv("STEPFUN_API_KEY", "test-key")
 
         async def _fake_once(engine, text, arguments):
@@ -364,9 +367,8 @@ class TestTtsRuntime:
 
         monkeypatch.setattr(mcp_server, "_tts_once", _fake_once)
         out = await _tool_voice_tts({"text": "你好"})
-        assert out["ok"] is True
-        assert out["provider"] == "stepfun"
-        assert out["engine"] == "stepfun"
+        assert out["ok"] is False
+        assert out["provider"] == "edge-tts"
 
     async def test_unknown_engine_rejected(self):
         out = await _tool_voice_tts({"text": "你好", "engine": "azure"})

@@ -4,6 +4,12 @@
 
 import type { Metadata } from 'next'
 
+// output:'export' 要求动态路由提供 generateStaticParams;本段 page 是客户端组件
+// ('use client'),Next 禁止同一文件同时导出两者,故挂在服务端 layout 上。
+export function generateStaticParams() {
+  return [{ artifactId: '1' }]
+}
+
 /** 项目页是用户私有内容,不进搜索索引;标题由页面内动态展示。 */
 export const metadata: Metadata = {
   title: 'AI 页面',

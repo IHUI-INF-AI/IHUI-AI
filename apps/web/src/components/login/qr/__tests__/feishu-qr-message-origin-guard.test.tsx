@@ -40,6 +40,14 @@ vi.mock('../sdk-loader', () => ({
   loadFeishuQrSdk: () => Promise.resolve(),
 }))
 
+// 2026-12-04:面板出码前会先落一条 OAuth 同意记录(ensureOAuthConsentRecorded),
+// 本用例只锁 postMessage 来源/落点,故把这条网络腿换成同步 resolve。
+vi.mock('@/lib/oauth-utils', () => ({
+  ensureOAuthConsentRecorded: () => Promise.resolve(),
+  generateState: () => 'state-test',
+  saveOAuthState: vi.fn(),
+}))
+
 class FakeQRLogin {
   constructor(opts: { id: string }) {
     const host = document.getElementById(opts.id)

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_STYLES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -60,7 +60,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    bubbleErrorText: { color: tk.text.secondary, fontStyle: 'italic' },
+    bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
     welcome: {
       margin: rnSpacing.md,
       padding: rnSpacing.md,
@@ -104,6 +104,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
+    },
+    // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
+    // 与各端输入框统一的品牌色描边口径一致。
+    inputFocused: {
+      borderColor: tk.brand.cta,
     },
     sendButton: {
       paddingHorizontal: rnSpacing.md,
@@ -165,7 +170,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.caption.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     sheetList: { flex: 1 },
     sheetListContent: { paddingHorizontal: rnSpacing.sm, paddingBottom: rnSpacing.lg, gap: rnSpacing.xs },
