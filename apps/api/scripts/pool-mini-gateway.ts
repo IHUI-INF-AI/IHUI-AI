@@ -211,8 +211,29 @@ server.on('clientError', (_err, socket) => {
   }
 })
 
+// 桥主动巡检（2026-12-05）：桥是外部 Electron 进程，空闲期也会 exit=1（实测 33 次）。
+// 懒重启要等下一次真实请求才发现，冷启动要多等 10-15 秒。这里把 ensure 变成
+// 周期动作：ensureQoderBridge 内部先 ping /healthz，活着直接返回、死了就地重建，
+// 于是"下一次请求"永远落在已就绪的桥上。定时器 unref，不阻止进程退出。
+const BRIDGE_KEEPALIVE_MS = Math.max(5000, Number(process.env.POOL_GATEWAY_BRIDGE_KEEPALIVE_MS ?? 30_000))
+
+function startBridgeKeeper(): void {
+  const timer = setInterval(() => {
+    void ensureQoderBridge()
+      .then((ep) => {
+        if (!ep?.pid) console.warn('[pool-mini-gateway] 桥巡检：未取到端点，等待下一轮')
+      })
+      .catch((e) => {
+        // 重建失败按退避留给下一轮，这里只留痕：连续失败会每分钟刷一条，便于定位
+        console.warn('[pool-mini-gateway] 桥巡检重建失败:', e instanceof Error ? e.message : e)
+      })
+  }, BRIDGE_KEEPALIVE_MS)
+  timer.unref?.()
+}
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[pool-mini-gateway] listening on http://127.0.0.1:${PORT}`)
+  startBridgeKeeper()
   // 预热桥：Electron 起来要 10-15 秒。等第一个真实请求再拉，会把那次请求拖进
   // 冷启动窗口（虽然有连接级重试兜底，但没必要让用户等）。这里只起进程，不花积分。
   void ensureQoderBridge()
