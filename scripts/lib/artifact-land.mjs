@@ -184,6 +184,21 @@ export function signDeclared({ root, subject, reason, paths, guardScript, log = 
 }
 
 /**
+ * 门体同代自动收敛(P0-2,最小可证形):工作树常驻并行改动时,门读到"本地门体 ≠ 索引门体"
+ * 会整批判**未判定**(exit 2)—— 不是红,但也不是绿,提交通道被堵死。
+ * 唯一合法逃生口是 `IHUI_GATE_BODY_SOURCE=worktree`(显式声明、如实落痕)。本函数只认
+ * "不同代 + 未判定"这一格;出现任何**判红**一律不重试(红是缺陷,不是环境)。
+ */
+export function shouldRetryGateBody(stderr) {
+  const s = String(stderr ?? '')
+  if (!s) return false
+  const provenance = /门体与被判修订不同代|门体与被判树不同代/.test(s)
+  const undeterminedOnly = /未判定\(取不到输入\)|批量以 exit 2/.test(s)
+  const red = /判红|BLOCKING|❌\s*\[[0-9]+\].*失败/.test(s)
+  return provenance && undeterminedOnly && !red
+}
+
+/**
  * 落地:签发 → 拼信息 → isolated-git commit -F → 提交面自证。
  * `env` 原样透传给 isolated-git(调用方可注 `IHUI_GATE_BODY_SOURCE=worktree` 等显式声明)。
  */
@@ -212,16 +227,33 @@ export function landArtifact({
   try {
     const ig = isolatedGit ?? join(root, 'scripts', 'isolated-git.mjs')
     if (!existsSync(ig)) throw new LandError('isolated-git-missing', `提交通道不存在:${ig}`)
-    const r = run(process.execPath, [ig, 'commit', '-F', msgFile, '--', ...signed.declared], {
+    const beforeSha = gitOut(root, ['rev-parse', 'HEAD'])
+    let r = run(process.execPath, [ig, 'commit', '-F', msgFile, '--', ...signed.declared], {
       cwd: root,
       env,
       allowFail: true,
     })
+    let retried = false
+    if (r.status !== 0 && shouldRetryGateBody(String(r.stderr ?? ''))) {
+      // 先核事实:上一轮可能**已经落地**(进程被杀/钩子后失败),按标题认领,不重复提交。
+      const now = gitOut(root, ['rev-parse', 'HEAD'])
+      if (now !== beforeSha && gitOut(root, ['log', '-1', '--format=%s', now]) === subject) {
+        return { ok: true, sha: now, subject, proof: 'landed-after-hook-failure', message }
+      }
+      log.error?.('门体与被判修订不同代(未判定)⇒ 按工作树门体重试一次(显式声明,如实落痕)')
+      retried = true
+      r = run(process.execPath, [ig, 'commit', '-F', msgFile, '--', ...signed.declared], {
+        cwd: root,
+        env: { ...env, IHUI_GATE_BODY_SOURCE: 'worktree' },
+        allowFail: true,
+      })
+    }
     if (r.status !== 0)
       return {
         ok: false,
         code: 'commit-failed',
         status: r.status,
+        retried,
         stderr: String(r.stderr ?? '').slice(-4000),
         message,
       }
@@ -244,7 +276,13 @@ export function landArtifact({
       return { ok: false, code: e.code ?? 'verify-failed', sha, stderr: e.message, message }
     }
     if (extra.length) log.warn?.(`提交里另有 ${extra.length} 枚派生件:${extra.slice(0, 4).join(', ')}`)
-    return { ok: true, sha, subject, proof: 'subject+paths', message }
+    return {
+      ok: true,
+      sha,
+      subject,
+      proof: retried ? 'subject+paths+gate-body-worktree' : 'subject+paths',
+      message,
+    }
   } finally {
     try {
       rmSync(msgFile, { force: true })
@@ -318,6 +356,14 @@ export function selfTest(log = console) {
       } catch (e) {
         return e.code === 'sign-stdout-bad-sig'
       }
+    })(),
+  )
+  ok(
+    'S6 门体不同代:只对"不同代+未判定"重试;判红一律不重试',
+    (() => {
+      const prov = '因门体与被判修订不同代 ⇒ 本批判未判定(取不到输入)\n批量以 exit 2「未判定」收口'
+      const red = '❌ [221] .mjs 语法对账 失败(判红)'
+      return shouldRetryGateBody(prov) === true && shouldRetryGateBody(red) === false
     })(),
   )
 
