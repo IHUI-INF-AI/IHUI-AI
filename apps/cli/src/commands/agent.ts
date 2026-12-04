@@ -339,6 +339,8 @@ export interface AgentOptions {
   taskWorkspaceId?: string;
   apiUrl: string;
   apiKey?: string;
+  /** 目录判定的通道;号池模型必须显式带 pool,否则服务端按缺省 platform 打发。 */
+  modelChannel?: 'platform' | 'pool';
   maxIterations: number;
   /**
    * 单批工具并行上限。缺省从 `IHUI_MAX_PARALLEL_TOOL_CALLS` 读取(默认 10,1=串行);
@@ -2078,6 +2080,8 @@ async function sampleWithRetry(
         // 会话只要读了水印第枚源文件,下一趟必自毒 ⇒ 这是 artifact-committed 长期为 0 的成因之一)。
         // 判据单源 = ../util/invisible-transport.ts;本行只调用,不复算(§0.6)。
         messages: sanitizeMessagesForTransport(opts.messages, 'streamChat', opts.extraBody),
+        // CLI 本机执行工具:通知网关只透传 tool_calls,不要代调 MCP(否则 4 轮上限后整班失败)。
+        agentToolLoop: true,
         signal: opts.signal,
         onDelta: opts.onDelta,
         ...(opts.extraBody ? { extraBody: opts.extraBody } : {}),
@@ -4486,6 +4490,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   try {
     const result = await runToolLoop({
       modelId: opts.modelId,
+      modelChannel: opts.modelChannel,
       messages,
       ctx,
       maxIterations: opts.maxIterations,

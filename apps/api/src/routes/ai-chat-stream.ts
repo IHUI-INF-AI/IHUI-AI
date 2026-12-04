@@ -715,8 +715,23 @@ const chatStreamSchema = z.object({
   messages: z
     .array(
       z.object({
-        role: z.enum(['user', 'assistant', 'system']),
-        content: z.string(),
+        // CLI 自执行工具回路(2026-12-04):第二轮会带 role:'tool' 与 assistant.tool_calls。
+        role: z.enum(['user', 'assistant', 'system', 'tool']),
+        content: z.string().nullable().optional(),
+        tool_call_id: z.string().optional(),
+        tool_calls: z
+          .array(
+            z.object({
+              id: z.string(),
+              type: z.literal('function'),
+              function: z.object({
+                name: z.string(),
+                arguments: z.string(),
+              }),
+            }),
+          )
+          .optional(),
+        name: z.string().optional(),
       }),
     )
     .min(1),
@@ -772,6 +787,9 @@ const chatStreamSchema = z.object({
    *  传入工具名列表后,ai-service 走 tool loop(complete→tool_calls→execute→astream)。
    *  如 ["browser_screenshot", "computer_mouse_click"] */
   agentTools: z.array(z.string()).max(100).optional(),
+  /** CLI 无头单发(2026-12-04 立):true 时号池腿只透传 tool_calls 给 CLI 本机执行,
+   *  服务端不再代调 MCP。缺省 false,Web 端原有服务端工具回路不变。 */
+  agentToolLoop: z.boolean().optional(),
   /** Plan/Act 双模切换(2026-07-24 立)
    * plan=只制定计划不执行工具(后端注入 Plan Mode system prompt),act=正常执行(默认)
    * 前端 extraBody 传 plan_mode(snake_case),透传到 ai-service /api/llm/complete/stream */
@@ -1240,7 +1258,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           const completionUsed = Math.max(
             0,
             Number(u.completionTokens ?? u.completion_tokens ?? 0) ||
-              (u.totalTokens ?? u.total_tokens
+              ((u.totalTokens ?? u.total_tokens)
                 ? Math.max(0, Number(u.totalTokens ?? u.total_tokens) - promptUsed)
                 : 0) ||
               1,
@@ -1959,6 +1977,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         repoName,
         contextLimit,
         agentTools,
+        agentToolLoop,
         plan_mode: planMode,
         mode,
         // V3 #58(2026-09-26 立):权限模式档位(工具审批门),透传到 ai-service
@@ -2015,10 +2034,18 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       // P38 跨端同步:修复 messages 结构异常(非法 role/空 content/连续重复/开头 assistant/末尾无响应 user)
       // 共享函数 @ihui/types/message-repair,与 CLI repairSessionHistory / ai-service repair_messages 同源
       // keepTrailingUser: 末尾 user 是本次发送的输入,必须保留(否则模型只能看到旧上下文)
-      const { repaired: repairedMessages } = repairMessages(rawMessages, {
-        keepTrailingUser: true,
-      })
-      const messages = repairedMessages as ChatMessage[]
+      // CLI 自执行工具回路例外:repairMessages 会剥掉 assistant.tool_calls 与
+      // tool_call_id,导致上游收到孤立的 role:'tool' 后重复调用同一工具。CLI 的
+      // 消息由 schema 已校验,这里原样透传。
+      let repairedMessages: ChatMessage[]
+      if (agentToolLoop) {
+        repairedMessages = rawMessages as unknown as ChatMessage[]
+      } else {
+        repairedMessages = repairMessages(rawMessages as Parameters<typeof repairMessages>[0], {
+          keepTrailingUser: true,
+        }).repaired as unknown as ChatMessage[]
+      }
+      const messages = repairedMessages
 
       // 2026-11-27 立:主对话附件正文注入。
       // 客户端只上送 fileId;此处按登记表取回字节、提正文,再并进**本轮最后一条 user**
@@ -2394,6 +2421,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           tools,
           toolChoice,
           agentTools,
+          agentToolLoop: agentToolLoop === true,
           temperature,
           topP,
           maxTokens,
@@ -2626,6 +2654,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         repoName,
         contextLimit,
         agentTools,
+        agentToolLoop,
         plan_mode: planMode,
         mode,
         // V3 #58(2026-09-26 立):权限模式档位(工具审批门),透传到 ai-service
@@ -2729,9 +2758,11 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       const messagesWithAnswer = [...rawMessages, { role: 'user' as const, content: answer }]
 
       // keepTrailingUser: 末尾 user 是用户对 question 的回答,必须保留(否则模型答非所问)
-      const { repaired: messages } = repairMessages(messagesWithAnswer, {
-        keepTrailingUser: true,
-      })
+      const { repaired: repairedAnswerMessages } = repairMessages(
+        messagesWithAnswer as Parameters<typeof repairMessages>[0],
+        { keepTrailingUser: true },
+      )
+      const messages = repairedAnswerMessages as unknown as ChatMessage[]
 
       let finalMessages: ChatMessage[] = messages
       const extraFirstEvents: Array<{ key: string; payload: unknown }> = []
@@ -2925,6 +2956,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           tools,
           toolChoice,
           agentTools,
+          agentToolLoop: agentToolLoop === true,
           temperature,
           topP,
           maxTokens,

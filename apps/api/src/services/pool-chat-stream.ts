@@ -39,6 +39,12 @@ export interface PoolChatInput {
   tools?: unknown[]
   toolChoice?: unknown
   agentTools?: string[]
+  /**
+   * CLI 自执行工具回路:true 时本文件只把上游 tool_calls 原样透传给客户端,
+   * 不再在服务端调用 ai-service MCP。否则 CLI 的 read_file/write_file 会被服务端
+   * 当成 MCP 工具，4 轮上限后整班失败。默认 false，保持 Web 端服务端工具回路不变。
+   */
+  agentToolLoop?: boolean
   temperature?: number
   topP?: number
   maxTokens?: number
@@ -411,7 +417,9 @@ export async function streamPoolChat(
   const globalOverheadKey = promptOverheadGlobalCacheKey(input)
   const learnedConversationOverhead = await readPromptOverhead(request, overheadKey)
   const learnedGlobalOverhead =
-    learnedConversationOverhead === null ? await readPromptOverhead(request, globalOverheadKey) : null
+    learnedConversationOverhead === null
+      ? await readPromptOverhead(request, globalOverheadKey)
+      : null
   const learnedOverhead = learnedConversationOverhead ?? learnedGlobalOverhead
   const fallbackOverhead = input.agentTools?.length ? 1500 : 0
   const promptOverhead = learnedOverhead ?? fallbackOverhead
@@ -585,6 +593,41 @@ export async function streamPoolChat(
         // 工具轮里模型已经吐出的说明文字也要落进最终助手消息;只取最后一轮会丢前文。
         const finalText = stats.responseText.trim()
         finalContent = [...roundContentParts, finalText].filter(Boolean).join('\n\n')
+        await finish()
+        return
+      }
+
+      // CLI 自执行工具:上游 tool_calls 已经由 pipeChannelStream 原样透传给 CLI,
+      // 本层不能再调 MCP / 继续回灌。否则 CLI 的 read_file/write_file 会被当成服务端
+      // MCP 工具,4 轮上限后整班失败(2026-12-04 号池 probe 实测)。
+      if (input.agentToolLoop) {
+        const normalizedCalls = calls.map((call, index) => ({
+          ...call,
+          id: call.id ?? `call_${round}_${index}`,
+        }))
+        for (const call of normalizedCalls) {
+          let args: Record<string, unknown> = {}
+          try {
+            const parsed = JSON.parse(call.args || '{}') as unknown
+            if (typeof parsed === 'object' && parsed !== null) {
+              args = parsed as Record<string, unknown>
+            }
+          } catch {
+            args = {}
+          }
+          // CLI 的 streamChat 只订 `tool-call-start` 自定义帧;驱动它执行本地工具。
+          // 这里只发调用帧、不发结果帧——工具在 CLI 本机执行,下一轮由 CLI 带 tool_result 回灌。
+          writeSse(reply, {
+            type: 'tool-call-start',
+            toolCallId: call.id,
+            toolName: call.name ?? '',
+            args,
+            serverSource: 'cli',
+          })
+        }
+        finalContent = [...roundContentParts, stats.responseText.trim()]
+          .filter(Boolean)
+          .join('\n\n')
         await finish()
         return
       }

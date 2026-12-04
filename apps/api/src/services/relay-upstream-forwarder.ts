@@ -795,6 +795,10 @@ export async function pipeChannelStream(
   let buffer = ''
   // F-337:是否见过任何有效内容帧(choices/usage)。只发 [DONE] 的空流恒为 false。
   let sawAnyChunk = false
+  // 2026-12-04:号池桥部分上游发完 `data: [DONE]` 后不关连接(keep-alive)，
+  // 原循环只认 EOF，会永久卡住、收尾 [DONE] 发不出去，CLI 侧表现为 probe 永不结束。
+  // 收到终止帧即视为流结束，不再等 TCP 关闭。
+  let sawDoneFrame = false
   // 空闲心跳(见 DEFAULT_STREAM_HEARTBEAT_MS 头注):只对 verbatim 模式生效,writeLine 即写口。
   let lastWriteAt = startedAt
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null
@@ -828,7 +832,10 @@ export async function pipeChannelStream(
 
   const handleLine = (line: string) => {
     // 终止帧不转发（见函数头注释：结束标记只由调用方发一次）
-    if (isSseDoneFrame(line)) return
+    if (isSseDoneFrame(line)) {
+      sawDoneFrame = true
+      return
+    }
     const json = parseSseData(line)
     const envelope = json ? detectEnvelopeError(json) : null
     if (envelope) {
@@ -909,7 +916,9 @@ export async function pipeChannelStream(
         buffer = buffer.slice(nl + 1)
         handleLine(line)
         opts.onStats?.(stats)
+        if (sawDoneFrame) break
       }
+      if (sawDoneFrame) break
     }
     if (buffer.trim()) {
       handleLine(buffer.trim())
@@ -918,6 +927,13 @@ export async function pipeChannelStream(
   } finally {
     stopHeartbeat()
     opts.signal?.removeEventListener('abort', abort)
+    if (sawDoneFrame) {
+      try {
+        await reader.cancel()
+      } catch {
+        /* 上游已结束/已断开 */
+      }
+    }
     reader.releaseLock()
   }
   // usage 缺失(上游未开 stream_options.include_usage)→ 按字符估算兜底(1 token ≈ 4 字符)。
