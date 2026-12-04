@@ -2249,7 +2249,23 @@
           "reset": "重置",
           "subtitle": "审核课程/视频的修改与发布",
           "title": "课程审核",
-          "totalItems": "共{count}条"
+          "totalItems": "共{count}条",
+          "field": {
+            "title": "标题",
+            "subtitle": "副标题",
+            "content": "内容",
+            "binding": "绑定",
+            "stage": "阶段",
+            "sort": "排序",
+            "isHidden": "是否隐藏",
+            "remark": "备注",
+            "remarkFile": "备注附件",
+            "createdAt": "创建时间",
+            "updatedAt": "更新时间"
+          },
+          "type": {
+            "unknown": "未知类型"
+          }
         },
         "categories": {
           "backToCourse": "返回课程管理",
@@ -2777,7 +2793,15 @@
           "titleRequired": "题干不能为空",
           "typeFilterLabel": "题型筛选",
           "unpublishedSuffix": "（未发布）",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "typeLabel": {
+            "single_choice": "单选题",
+            "multi_choice": "多选题",
+            "judgment": "判断题",
+            "fill_blank": "填空题",
+            "subjective": "主观题",
+            "programming": "编程题"
+          }
         },
         "questionsType": {
           "actions": "操作",
@@ -2977,7 +3001,25 @@
       },
       "index": {
         "subtitle": "考试、答题、学习、学员、讲师、课程、班级、证书、财务管理",
-        "title": "教育后台"
+        "title": "教育后台",
+        "courseTitle": "课程管理",
+        "courseDesc": "课程分类、章节与审核",
+        "examTitle": "考试管理",
+        "examDesc": "试卷、组卷、成绩与排名",
+        "answerTitle": "答题管理",
+        "answerDesc": "在线答题、编程与卡片",
+        "learnTitle": "学习管理",
+        "learnDesc": "直播、录播、作业与进度",
+        "studentTitle": "学员管理",
+        "studentDesc": "学员档案、等级与身份",
+        "teacherTitle": "讲师管理",
+        "teacherDesc": "讲师资料与入驻审核",
+        "classTitle": "班级管理",
+        "classDesc": "班级、成员与课程表",
+        "certificateTitle": "证书管理",
+        "certificateDesc": "证书模板与发放记录",
+        "financeTitle": "财务管理",
+        "financeDesc": "账单、发票与统计"
       },
       "learn": {
         "community": {
@@ -3107,7 +3149,21 @@
           "totalItems": "共 {count} 门课程",
           "totalSignups": "报名总数",
           "unpublished": "未上架",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "subLink": {
+            "community": "社区",
+            "homework": "作业",
+            "live": "直播",
+            "maps": "地图",
+            "materials": "资料",
+            "plan": "计划",
+            "progress": "进度",
+            "ranking": "排行",
+            "recorded": "录播",
+            "records": "记录",
+            "remind": "提醒",
+            "topics": "专题"
+          }
         },
         "live": {
           "backToLearn": "返回学习管理",
@@ -3434,7 +3490,14 @@
           "titleRequired": "标题不能为空",
           "total": "共 {total} 条",
           "unread": "未读",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "type": {
+            "exam": "考试",
+            "homework": "作业",
+            "live": "直播",
+            "study": "学习",
+            "system": "系统"
+          }
         },
         "topics": {
           "backToLearn": "返回学习管理",
@@ -32853,8 +32916,7 @@
       "shortenQuery": "缩短或简化关键词",
       "browse": "浏览推荐内容",
       "checkFileSize": "检查文件大小是否超出限制"
-    }
- ,
+    },
     "planRun": "执行修复计划",
     "planConfirmTitle": "确认执行修复计划",
     "planConfirmDesc": "将按顺序执行 {count} 个步骤，写操作会先汇总确认；任一步失败即停并回滚已执行步骤。",
