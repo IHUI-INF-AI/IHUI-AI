@@ -313,4 +313,48 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 - 三处新工具契约与两条守卫已钉 20 个单测用例（`test_tool_arg_contract.py`、`test_evidence_gap_guard.py`、`test_write_intent_guard.py`）；文件名腿另有 6 例（`test_search_codebase_filename_leg.py`）。
 - 通道恢复后第一件事：用 `--tasks-file tasks_new6.json --model agnes` 复跑，只盯 `search-deep-import` 是否脱离 0/4；这一格是文件名腿是否真的补齐了"找文件"能力的唯一判据。
 - 若 `search-deep-import` 转正后仍有个别题挂在"定位到却不动手"，再考虑把证据守卫的补步提示从"工作区根 + 工具清单"升级成"把搜索命中的文件路径直接喂进下一步"，而不是再去锁具体写工具（那条路已证伪）。
+
+## 第九轮:先把宿主自己修好
+
+前八轮都在治"模型说了、宿主听不听得见"。这一轮反过来:先修宿主自己的两个稳态问题,再用全量回归证明前八轮没有留债。
+
+### 号池桥:从"等请求才发现死了"改成 30 秒周期巡检
+
+`qoder-bridge` 是外部 Electron 进程(`Qoder CN.exe` 跑 `qoder-chat-bridge.mjs`),空闲期会自己 `exit=1`,
+`.ihui-agent/state/pool-gw.log` 里累计 33 次。此前只有真实请求进来才调 `ensureQoderBridge()`,那一次调用就要吃掉
+10-15 秒冷启动(虽有连接级重试兜底,但没人为别人的空闲付这份钱)。
+
+改法:`server.listen` 之后启动周期巡检,`ensureQoderBridge` 内部先 ping `/healthz`,活着直接返回、死了就地重建。
+间隔 `POOL_GATEWAY_BRIDGE_KEEPALIVE_MS` 默认 30000ms,下限 5000ms 防误配成忙轮询;定时器 unref,不阻止进程退出。
+
+验证不看日志有没有打印,而是杀掉桥看它自己回不回来:强杀桥(PID 27316)后 **10 秒**出现新桥(PID 18960),
+网关 `/healthz` 全程 200。这里踩过一个坑 —— 第一次按命令行 `*preflight*` 匹配杀,杀中的是网关自身
+(tsx 用 loader 起的那层就是网关主进程),服务短暂中断;按进程名 `Qoder CN.exe` 才杀对。
+
+### 全量回归第一次跑完,5 个失败全是存量
+
+`tests/test_llm_gateway.py` 与 `tests/test_agent_loop_v2.py` 合计 167 个用例,此前长期只做"针对性小文件验收",
+全量从没跑到底过。这次跑完了,失败 5 个,逐个查根因,**没有一个来自第八轮**:
+
+| 失败 | 根因 | 归属 |
+| --- | --- | --- |
+| `test_resolve_provider_ihui_relay` | `ihui/` 在 `points_multiplier_rules` 里真实存在(十余条),但 `_PREFIX_TO_PROVIDER_CODE` 与 `_resolve_provider` 都没这条,落到默认 `openai` | 存量,真 bug |
+| `test_astream_stub_yields_chunks` | 用例假设"本机没配 key";本机 `.env` 有真实 key,`_is_stub_mode()` 读 `os.environ` 判非 stub,于是去打真实上游(402) | 存量,用例依赖环境 |
+| `test_run_tool_error`/`_timeout`/`_unknown_tool` | `tool_result_verifier` 现在给失败结果写 `[VERIFY:fail]` 回执,用例还断言 `result is None` | 存量,用例没跟实现 |
+
+`ihui/` 那条不是测试问题而是真缺陷:它让 provider 判定和额度归因一起错到另一家厂商头上 —— 而"某家额度耗尽就切走"的整套判定都建立在这个归因上。
+补法是表项 + 分支两处都加,分支语义按中转站(模型串保留前缀,与 `workbuddy/` 同族)。
+
+### 读数
+
+- `tests/test_llm_gateway.py`:**123 passed**(49.21 秒)
+- `tests/test_agent_loop_v2.py`:**44 passed**(926.60 秒 = 15 分 26 秒)
+- 方言/命令策略/采样 8 个文件:**58 passed**(5.12 秒)
+- 合计 **225 个用例全绿**,这是这个仓第一次把这两条主链路跑到底
+- 网关桥巡检:杀桥后 10 秒自愈,`/healthz` 无中断
+
+### 这一轮没做的
+
+- `--temperature` 的 A/B 对照还是没做:它要连续打真实通道,而这一轮的时间全花在回归和宿主修复上。旋钮是通的(`--temperature 0.2`),读数没有。
+- 方言解析仍是两份实现(`llm_gateway.py` 与 `conversation.py`),统一要动主链路的 `allowed_names` 语义,风险大于当轮收益,留给下一轮。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
