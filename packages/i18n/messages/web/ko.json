@@ -11603,7 +11603,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "로그인 성공, 데스크톱에 동기화됨",
     "desktopSsoOpenFailed": "브라우저 열기 실패. 네트워크를 확인한 후 다시 시도하세요",
-    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요"
+    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요",
+    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
+    "moreLoginMethods": "더 많은 로그인 방법"
   },
   "behavior": {
     "createdAt": "생성시간",
@@ -32747,8 +32749,7 @@
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
       "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
-    }
- ,
+    },
     "planRun": "복구 계획 실행",
     "planConfirmTitle": "복구 계획 실행 확인",
     "planConfirmDesc": "{count}개 단계를 순서대로 실행합니다. 쓰기 단계는 먼저 함께 확인하며, 실패하면 즉시 중단하고 실행된 단계를 롤백합니다.",

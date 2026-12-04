@@ -11573,7 +11573,9 @@
     "agreementNoticeTitle": "Please Agree to Continue",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
-    "sessionLoggedOutHint": "Session ended, please log in again to continue"
+    "sessionLoggedOutHint": "Session ended, please log in again to continue",
+    "implicitAgree": "By signing in, you agree to the",
+    "moreLoginMethods": "More sign-in options"
   },
   "behavior": {
     "createdAt": "Recorded At",
@@ -32747,8 +32749,7 @@
       "shortenQuery": "Shorten or simplify your keywords",
       "browse": "Browse recommended content",
       "checkFileSize": "Check whether the file exceeds the size limit"
-    }
- ,
+    },
     "planRun": "Run repair plan",
     "planConfirmTitle": "Confirm repair plan",
     "planConfirmDesc": "This runs {count} steps in order; write steps are confirmed together first, and the run stops and rolls back already-run steps on the first failure.",

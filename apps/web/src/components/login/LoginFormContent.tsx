@@ -307,26 +307,12 @@ function QrCodeLoginEmbedded({
   platform: ThirdPartyPlatform
   refreshKey: number
 }) {
-  // 2026-12-03:二维码由第三方 SDK 注入 iframe,加载失败(被网络/风控页拦截)时
-  // 父页面读不到 iframe 内容,无法自动判定 —— 所以常驻一条降级指引 + 重新加载,
-  // 不让用户对着空白/报错框手足无措。
-  const t = useTranslations()
-  const [reload, setReload] = React.useState(0)
+  // 2026-12-04 P2-4:此前在共享 QrTab 的「刷新二维码 / 切换登录方式」之外又常驻
+  // 一条「二维码不显示？重新加载 · 或」,同屏三套恢复入口且末句悬空。刷新与切换
+  // 已由 QrTab 统一提供,这里只渲染二维码本身,不再重复。
   return (
     <div className="w-full">
-      <QrCodeLogin key={reload} platform={platform} refreshKey={refreshKey} />
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-label text-muted-foreground">
-        <span>{t('auth.qrFallbackHint')}</span>
-        <button
-          type="button"
-          onClick={() => setReload((v) => v + 1)}
-          className="font-medium text-primary transition-colors hover:underline"
-        >
-          {t('auth.qrFallbackReload')}
-        </button>
-        <span aria-hidden="true">·</span>
-        <span>{t('auth.qrFallbackOr')}</span>
-      </div>
+      <QrCodeLogin platform={platform} refreshKey={refreshKey} />
     </div>
   )
 }
@@ -341,6 +327,10 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
   const setUser = useAuthStore((s) => s.setUser)
   const setMode = useLoginDialogStore((s) => s.setMode)
   const thirdParty = useThirdPartyConfig()
+  // 2026-12-04 P1-20:默认只露「主推平台(国内微信/海外 Google)+ 手机号 + 邮箱」,
+  // 账号密码页签与其余第三方收进「更多登录方式」。登录弹窗此前同屏 4 页签 + 8 平台 = 13 种,
+  // 找常用方式要先在入口里做减法。展开后恢复完整能力,不删任何登录通道。
+  const [showMore, setShowMore] = React.useState(false)
 
   // 登录方式优先级(2026-10-27 起按 IP 判):后端按**访客来源 IP** 判国内/海外,
   // 判不出才回落到界面语言。国内 ⇒ 微信扫码排第一 + 微信整行主推大按钮;
@@ -358,11 +348,32 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
     [ipRegion, locale, tabs, isPlatformAvailable],
   )
   const isDomestic = plan.region === 'domestic'
+  // 默认档 = 地区方案去掉账号密码页签。手机分支显式传入 [email, phone, password] 也不破例:
+  // 账号密码只在「更多登录方式」展开后出现,常用三入口(扫码/手机/邮箱)保持一眼可见。
+  const visibleTabs = React.useMemo(() => {
+    if (showMore) return plan.tabs
+    return plan.tabs.filter((tab) => tab !== 'password')
+  }, [plan.tabs, showMore])
+  // 默认只保留主推平台(大按钮),其余第三方图标进「更多登录方式」;展开后原样返回。
+  const visibleThirdParty = React.useMemo(() => {
+    if (showMore) return thirdParty
+    const featured = plan.featuredPlatform
+    const providers = featured
+      ? thirdParty.providers.filter((provider) => provider.key === featured)
+      : []
+    return { ...thirdParty, providers }
+  }, [showMore, thirdParty, plan.featuredPlatform])
   // 扫码 tab 内部的渠道顺序也跟着地区走:国内档访客点进扫码后第一个面板必须是微信,
   // 否则"微信扫码最优先"只做到了 tab 那一层。排序执行器与图标网格共用同一份。
   const qrPlatforms = React.useMemo(
     () => sortByPlatformPriority(QR_PLATFORMS, plan.qrPlatformPriority),
     [plan.qrPlatformPriority],
+  )
+  // 默认扫码只露首选渠道(国内=微信),其余渠道(企业微信/钉钉/飞书/App)随「更多登录方式」展开;
+  // 否则 5 个扫码渠道横排,仍会把"默认只露微信"的减法抵消掉。
+  const visibleQrPlatforms = React.useMemo(
+    () => (showMore ? qrPlatforms : qrPlatforms.slice(0, 1)),
+    [qrPlatforms, showMore],
   )
   // 2026-09-06:移动全屏登录页(调用方显式给了少于 4 项 tabs)才自动回填最近手机号。
   const isMobileLayout = !!tabs && tabs.length < 4
@@ -420,7 +431,7 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         t={t}
         apiClient={apiClient}
         onSuccess={handleSuccess}
-        thirdParty={thirdParty}
+        thirdParty={visibleThirdParty}
         showAgreement
         agreementMode="notice-dialog"
         onRegister={() => setMode('register')}
@@ -429,8 +440,8 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         qrComponent={({ platform, refreshKey }) => (
           <QrCodeLoginEmbedded platform={platform} refreshKey={refreshKey} />
         )}
-        qrPlatforms={qrPlatforms}
-        tabs={plan.tabs}
+        qrPlatforms={visibleQrPlatforms}
+        tabs={visibleTabs}
         // 2026-07-30 立:启用凭据持久化(记住密码 + 自动登录 + 账号历史下拉)
         enableCredentialPersistence
         // 2026-09-29 立:自动提交凭据必须先过跨端判据。此前这条径路只读 localStorage 里的
@@ -455,6 +466,16 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         buttonClassName="h-9"
         thirdPartyColumns={4}
       />
+      {!showMore && (
+        <button
+          type="button"
+          data-testid="login-more-methods"
+          onClick={() => setShowMore(true)}
+          className="mt-2 w-full text-center text-label text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {t('auth.moreLoginMethods')}
+        </button>
+      )}
       {pending2fa && (
         // 2FA 验证面板覆盖层:登录响应 twoFactorRequired 时弹出
         <div className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-background/95 pt-10 backdrop-blur-sm">

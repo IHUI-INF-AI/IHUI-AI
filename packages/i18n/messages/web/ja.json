@@ -11603,7 +11603,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
-    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
+    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください",
+    "implicitAgree": "ログインにより以下に同意したものとみなされます",
+    "moreLoginMethods": "その他のログイン方法"
   },
   "behavior": {
     "createdAt": "記録時間",
@@ -32747,8 +32749,7 @@
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
       "checkFileSize": "ファイルサイズが上限を超えていないか確認"
-    }
- ,
+    },
     "planRun": "修復プランを実行",
     "planConfirmTitle": "修復プランの実行確認",
     "planConfirmDesc": "{count} 個の手順を順に実行します。書き込み操作は先にまとめて確認し、失敗した時点で停止して実行済みの手順をロールバックします。",
