@@ -25,6 +25,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
+import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
@@ -133,7 +134,50 @@ export function describeQoderBridgeFailure(): string {
   return lastError ? `${QODER_BRIDGE_UNAVAILABLE} (${lastError})` : QODER_BRIDGE_UNAVAILABLE
 }
 
-function launchOnce(): Promise<QoderBridgeEndpoint> {
+/** 等端口真正空闲：Electron 进程 SIGTERM 后退出慢，固定 sleep 1.5s 不够 ——
+ *  新桥 bind 会吃 EADDRINUSE（桥脚本 server.on('error') → exit 4），
+ *  表现为"桥反复启动失败、请求全 fetch failed"（2026-12-04 实测）。 */
+async function waitPortFree(port: number, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const free = await new Promise<boolean>((resolve) => {
+      const s = net.createServer()
+      s.once('error', () => resolve(false))
+      s.once('listening', () => {
+        s.close(() => resolve(true))
+      })
+      s.listen(port, '127.0.0.1')
+    })
+    if (free) return
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  console.warn(`[qoder-bridge] 端口 ${port} 在 ${timeoutMs}ms 内未释放，仍尝试拉起`)
+}
+
+/** 固定端口下回收上一代网关实例留下的孤儿桥：其随机 key 只经 env 下发、无法复用，
+ * 盲 spawn 会因端口占用 exit=4 并报 QODER_BRIDGE_UNAVAILABLE（2026-12-04 实测根因）。 */
+async function reapStaleBridge(port: string): Promise<void> {
+  if (!port || port === '0') return
+  const n = Number(port)
+  if (!Number.isInteger(n) || n <= 0) return
+  try {
+    const r = await fetch(`http://127.0.0.1:${n}/healthz`, { signal: AbortSignal.timeout(1500) })
+    if (!r.ok) return
+    const info = (await r.json()) as { pid?: number }
+    if (!info?.pid || info.pid === process.pid) return
+    console.warn(`[qoder-bridge] 发现孤儿桥 pid=${info.pid}@${n}，回收后重拉`)
+    try {
+      process.kill(info.pid, 'SIGTERM')
+    } catch {
+      /* ignore */
+    }
+    await waitPortFree(n, 12000)
+  } catch {
+    /* 端口空闲或无 HTTP 响应：直接继续 */
+  }
+}
+
+async function launchOnce(): Promise<QoderBridgeEndpoint> {
   const app = resolveQoderAppRoot()
   if (!app) {
     throw new Error('未找到 Qoder CN 安装（可用 QODER_APP_DIR 指定）')
@@ -145,13 +189,27 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
 
   const exe = path.join(app.root, 'Qoder CN.exe')
   const key = crypto.randomBytes(16).toString('hex')
+  // 固定端口（QODER_BRIDGE_PORT）为 relay 出网白名单提供稳定锚点；0 = 随机端口。
+  const bridgePort = process.env.QODER_BRIDGE_PORT?.trim() || '0'
+
+  // 固定端口：先回收孤儿桥，再拉起本实例自己的
+  await reapStaleBridge(bridgePort)
 
   return new Promise<QoderBridgeEndpoint>((resolve, reject) => {
     // F-658:密钥不再放进子进程 argv(同机同用户可读进程命令行),改走环境变量
     // QODER_BRIDGE_KEY —— 桥脚本 arg('key', process.env.QODER_BRIDGE_KEY) 本就支持该
     // 回退,且其自重启分支继承 env,行为等价且不再泄漏到进程列表。
-    const proc = spawn(exe, [BRIDGE_SCRIPT, '--port', '0', '--cwd', BRIDGE_CWD], {
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', QODER_BRIDGE_KEY: key },
+    const startedAt = Date.now()
+    const proc = spawn(exe, [BRIDGE_SCRIPT, '--port', bridgePort, '--cwd', BRIDGE_CWD], {
+      // 2026-12-04 实测:4 路并发把桥的 SDK worker 直接打崩(桥 ready 后 6-8 秒
+      // exit code=1,4 个请求全 fetch failed);串行则稳定。默认压到 1,真需要
+      // 并行时用 QODER_BRIDGE_MAX_CONCURRENCY 显式抬,代价自负。
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        QODER_BRIDGE_KEY: key,
+        QODER_BRIDGE_MAX_CONCURRENCY: process.env.QODER_BRIDGE_MAX_CONCURRENCY || '1',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     })
@@ -211,6 +269,10 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
       if (!s) return
       errTail.push(s)
       if (errTail.length > 12) errTail.shift()
+      // 桥是外部 Electron 进程:它的崩溃原因只在这条 stderr 里。以前只留在内存
+      // errTail(等 ensure 失败才回放),常驻崩溃时整条链路"静默重拉",无从归因 ——
+      // 2026-12-04 实测桥平均每 4 分钟死一次,却查不到死因。现在原样落网关日志。
+      console.error('[qoder-bridge:stderr]', redactCredentialText(s).slice(0, 500))
     })
 
     proc.on('error', (e) => {
@@ -222,6 +284,12 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
       endpoint = null
       if (child === proc) child = null
       const tail = redactCredentialText(errTail.join(' | ')).slice(-400)
+      // 空闲崩溃时没有任何 ensure 在等这个 Promise，finish() 的 reject 没人接，
+      // 旧代码在这里完全静默 —— 只剩"下次请求重拉"的假象。退出必须无条件留痕，
+      // 否则"桥为什么每几分钟死一次"永远查不到（2026-12-04 实测）。
+      console.warn(
+        `[qoder-bridge] 桥进程退出 code=${code} signal=${signal} uptime=${Math.round((Date.now() - startedAt) / 1000)}s${tail ? ` :: ${tail}` : ''}`,
+      )
       finish(() =>
         reject(
           new Error(`桥进程提前退出 code=${code} signal=${signal}${tail ? ` :: ${tail}` : ''}`),
@@ -275,6 +343,18 @@ async function launchWithGate(): Promise<QoderBridgeEndpoint> {
   }
 }
 
+/** 桥活性探针:只信 /healthz。桥是外部 Electron 进程,exit 事件与真实死亡之间
+ *  有缝隙(僵死/被系统杀),endpoint 缓存不能当活着的证据 —— 2026-12-04 实测
+ *  桥死后 endpoint 仍返回,请求全撞 "fetch failed",直到 exit 事件才重建。 */
+async function probeBridgeHealth(baseUrl: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${baseUrl}/healthz`, { signal: AbortSignal.timeout(1200) })
+    return r.ok
+  } catch {
+    return false
+  }
+}
+
 /**
  * 确保桥可用（幂等，可并发调用）。
  * 已就绪直接返回；启动中就复用同一个 Promise；失败按次数上限重试。
@@ -282,7 +362,11 @@ async function launchWithGate(): Promise<QoderBridgeEndpoint> {
  */
 export async function ensureQoderBridge(): Promise<QoderBridgeEndpoint | null> {
   if (stopped) return null
-  if (endpoint) return endpoint
+  if (endpoint) {
+    if (await probeBridgeHealth(endpoint.baseUrl)) return endpoint
+    console.warn('[qoder-bridge] 健康探针失败,作废端点并重建')
+    endpoint = null
+  }
   if (starting) return starting
 
   const task = (async () => {

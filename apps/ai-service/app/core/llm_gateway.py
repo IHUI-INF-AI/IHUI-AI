@@ -405,11 +405,6 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
     "ihui_relay/": "ihui_relay",
-    # 2026-12-04 立:号池对外模型名是 `ihui/<model>`(见 points_multiplier_rules
-    # 的 ihui/glm-5.3、ihui/minimax-m3 等真实计价档),不是 `ihui_relay/`。
-    # 缺这条则 _model_to_provider_code 全落到默认 'openai',号池欠费/封禁被记到
-    # openai 头上,额度熔断误伤官方通道,且埋点 provider 全错。
-    "ihui/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -2669,12 +2664,6 @@ class LLMGateway:
         if m.startswith("workbuddy/"):
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
-            return cfg.api_key, cfg.api_base, f"openai/{model}"
-        if m.startswith("ihui/"):
-            # 号池对外模型名(2026-12-04 立):`ihui/<model>` 是网关 model_id 本身,
-            # 与 ihui_relay/ 的内网别名不同 —— 这里**保留**前缀原样交给 OpenAI 兼容
-            # 通道,key/api_base 同 ihui_relay 一份配置。
-            cfg = settings.get_provider_config("ihui_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
@@ -5443,6 +5432,14 @@ class FallbackRouter:
             "agnes/agnes-3.0-flash",
             "agnes/agnes-2.5-flash",
         ]
+        # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
+        # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何
+        # 额外 key。只在 primary 完全失败时触发(FallbackRouter 语义),正常请求零影响。
+        # 后续 configure() 可覆盖本专有链。
+        self._configs.setdefault(
+            "ihui_relay/qoder/qmodel_latest",
+            {"fallbacks": ["ihui_relay/qoder/mmodel_latest"]},
+        )
 
     def set_default_fallbacks(self, models: list[str]) -> None:
         """设置出厂默认兜底链(传空表关闭)。"""
@@ -5639,9 +5636,11 @@ class FallbackRouter:
             # "模型服务暂时不可用"。这里先做一次有界纯文本降级重试(不传 tools),
             # 成功则返回并标 tool_degraded=True,让前端能把"工具降级"如实告知;
             # 全部失败才回到原来的显式失败(绝不拿未实证端点的文本冒充工具调用成功)。
-            for candidate in candidates:
-                if candidate == primary:
-                    continue
+            # 2026-12-04 修:primary 也参与纯文本降级,且排最前 —— 号池强模型(千问4)
+            # 经本机桥不支持 OpenAI tools,但纯文本推理正是它的强项;旧逻辑 `candidate
+            # == primary: continue` 把用户显式配置的"推理大脑"直接让给免费小模型,
+            # 与配置意图相反。带 tools 的主循环仍严格跳过未实证端点(不拿假工具冒充)。
+            for candidate in [primary, *[c for c in candidates if c != primary]]:
                 try:
                     degraded = await llm_gateway.complete(
                         messages,

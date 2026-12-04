@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -38,6 +39,146 @@ from .stage_telemetry import StageRecord, StageRecorder
 from .tool_context_boundary import scan_and_frame_tool_result
 
 logger = logging.getLogger(__name__)
+
+# 2026-12-04：文本协议工具调用（给不支持原生 OpenAI tools 的推理大脑，如 qoder 号池千问4）。
+# 协议：模型在正文之外输出 <tool_call>{"name":...,"arguments":{...}}</tool_call>，宿主解析执行、
+# 结果以 user 文本回灌 —— 工具轮的决策者仍是用户配置的主模型本身。
+_TEXT_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+
+# 2026-12-04 补:千问4 有时不按约定输出 JSON,而是 Anthropic 风格 XML:
+#   <tool_call><function=NAME><parameter=KEY>VALUE</parameter></function></tool_call>
+# 两路都认;统一由 _strip_all_tool_markup / _parse_text_tool_calls 出口处理。
+_TEXT_TOOL_CALL_XML_RE = re.compile(
+    r"<tool_call>\s*<function=([^\s>]+)>\s*(.*?)\s*" + r"</function>\s*" + r"</tool_call>", re.S
+)
+_TEXT_TOOL_PARAM_RE = re.compile(
+    r"<parameter=([^\s>]+)>\s*(.*?)\s*" + r"</parameter>", re.S
+)
+
+# 2026-12-04 bu2: no-equals form, function name inside tag, then plain parameters
+# key/value flattened as consecutive pairs, or parameter with name= attribute.
+# Three XML variants share one parse exit; strip covers all of them too.
+_TEXT_TOOL_CALL_XML2_RE = re.compile(
+    r"<tool_call>\s*<function>\s*([^\s<]+)\s*</function>\s*(.*?)\s*" + r"</tool_call>", re.S
+)
+_TEXT_TOOL_PARAM_ANY_RE = re.compile(
+    r"<parameter(?:=|\s+name=)\"?([^\s>\"]+)\"?\s*>\s*(.*?)\s*" + r"</parameter>", re.S
+)
+_TEXT_TOOL_PARAM_PLAIN_RE = re.compile(r"<parameter>\s*(.*?)\s*" + r"</parameter>", re.S)
+
+
+def _strip_all_tool_markup(text: str) -> str:
+    """剥掉三种工具调用标记(JSON 块 + 两种 XML 变体),正文不留残渣。"""
+    text = _TEXT_TOOL_CALL_RE.sub("", text or "")
+    text = _TEXT_TOOL_CALL_XML_RE.sub("", text)
+    return _TEXT_TOOL_CALL_XML2_RE.sub("", text)
+
+def _tool_protocol_prompt(tools: list[dict[str, Any]]) -> str:
+    """把 OpenAI tools 定义转成文本协议说明，供不支持原生 function calling 的模型使用。"""
+    specs: list[str] = []
+    for t in tools:
+        fn = (t or {}).get("function") or {}
+        name = fn.get("name")
+        if not name:
+            continue
+        specs.append(
+            json.dumps(
+                {
+                    "name": name,
+                    "description": str(fn.get("description") or "").strip()[:400],
+                    "parameters": fn.get("parameters") or {},
+                },
+                ensure_ascii=False,
+            )
+        )
+    if not specs:
+        return ""
+    return (
+        "【工具调用协议】你可以使用下列工具。需要调用工具时，在回复正文之外单独输出一个或多个块，"
+        '格式严格为：<tool_call>{"name":"工具名","arguments":{...}}</tool_call>。'
+        "只认上面的 JSON 块,不要输出 function= 或 parameter= 这类 XML 子标签,也不要写成 function / parameter 这种尖括号标签。不需要调用工具时绝不输出该标记。拿到工具结果后，用中文自然地把结果讲给用户，"
+        "不要向用户暴露 JSON 原始结构。工具名必须从下面清单里原文照抄；清单里没有的工具（例如 Bash、终端、shell）一律不存在，不得调用，要执行命令请用清单里 tool_pack 的 run_command。可用工具定义（每行一个 JSON）：\n" + "\n".join(specs)
+    )
+
+
+def _parse_text_tool_calls(text: str) -> list[dict[str, Any]]:
+    """从模型文本中解析 <tool_call>{json}</tool_call>，转成 OpenAI tool_calls 形状。"""
+    out: list[dict[str, Any]] = []
+    # XML 变体:function=NAME + 若干 parameter=KEY
+    for xm in _TEXT_TOOL_CALL_XML_RE.finditer(text or ""):
+        xname = (xm.group(1) or "").strip()
+        if not xname:
+            continue
+        xargs: dict[str, Any] = {}
+        for pm in _TEXT_TOOL_PARAM_RE.finditer(xm.group(2) or ""):
+            xargs[pm.group(1)] = pm.group(2).strip()
+        # 兼容:模型把整个 JSON 塞进单个 arguments 参数时自动展开
+        if len(xargs) == 1 and isinstance(xargs.get("arguments"), str):
+            try:
+                _unwrapped = json.loads(xargs["arguments"])
+            except (json.JSONDecodeError, ValueError):
+                _unwrapped = None
+            if isinstance(_unwrapped, dict):
+                xargs = _unwrapped
+        out.append(
+            {
+                "id": f"text_call_{len(out)}",
+                "type": "function",
+                "function": {
+                    "name": xname,
+                    "arguments": json.dumps(xargs, ensure_ascii=False),
+                },
+            }
+        )
+    # XML variation 2: function name inside tag, flattened plain parameter pairs
+    for xm2 in _TEXT_TOOL_CALL_XML2_RE.finditer(text or ""):
+        xname2 = (xm2.group(1) or "").strip()
+        if not xname2:
+            continue
+        inner2 = xm2.group(2) or ""
+        xargs2: dict[str, Any] = {}
+        for pm2 in _TEXT_TOOL_PARAM_ANY_RE.finditer(inner2):
+            xargs2[pm2.group(1)] = pm2.group(2).strip()
+        if not xargs2:
+            vals2 = [p2.group(1).strip() for p2 in _TEXT_TOOL_PARAM_PLAIN_RE.finditer(inner2)]
+            for i2 in range(0, len(vals2) - 1, 2):
+                k2 = vals2[i2]
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k2):
+                    xargs2[k2] = vals2[i2 + 1]
+            if not xargs2 and len(vals2) == 1 and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", vals2[0]):
+                xargs2 = {"action": vals2[0]}
+        out.append(
+            {
+                "id": f"text_call_{len(out)}",
+                "type": "function",
+                "function": {
+                    "name": xname2,
+                    "arguments": json.dumps(xargs2, ensure_ascii=False),
+                },
+            }
+        )
+    for m in _TEXT_TOOL_CALL_RE.finditer(text or ""):
+        try:
+            obj = json.loads(m.group(1))
+        except (json.JSONDecodeError, ValueError):
+            continue
+        name = obj.get("name") or obj.get("tool") or ""
+        args = obj.get("arguments") or obj.get("args") or {}
+        if not isinstance(name, str) or not name:
+            continue
+        out.append(
+            {
+                "id": f"text_call_{len(out)}",
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "arguments": args
+                    if isinstance(args, str)
+                    else json.dumps(args, ensure_ascii=False),
+                },
+            }
+        )
+    return out
 
 # P1-2 并行工具执行:单轮最大并行数(防工具过多打爆),超出分批 gather
 MAX_PARALLEL_TOOL_CALLS = 5
@@ -711,23 +852,42 @@ async def _emit_event(
         logger.debug("on_event 回调异常(已忽略)", exc_info=True)
 
 
+def _strip_partial_tool_markup(buf: str) -> tuple[str, str]:
+    """文本协议流式过滤：剥掉完整的 <tool_call>...</tool_call>，未闭合的标记尾巴留待下一块。
+
+    返回 (可安全推送给前端的正文前缀, 需保留等待的尾巴)。
+    只防标记本身泄漏；普通正文里的 '<' 不会触发保留（前缀必须逐字符等于 "tool_call" 开头）。
+    """
+    buf = _strip_all_tool_markup(buf)
+    i = buf.rfind("<tool_call")
+    if i >= 0:
+        return buf[:i], buf[i:]
+    i = buf.rfind("<")
+    if i >= 0:
+        tail = buf[i + 1:]
+        if len(tail) <= 10 and "tool_call".startswith(tail):
+            return buf[:i], buf[i:]
+    return buf, ""
+
+
 async def _stream_round(
     messages: list[dict[str, Any]],
     model: str | None,
     call_kwargs: dict[str, Any],
     on_token: Callable[[str], Awaitable[None]],
+    filter_text_tool_calls: bool = False,
 ) -> dict[str, Any]:
     """单轮流式调用:边推 token 边聚合,返回与 complete() 同形的结果。
 
-    形状对齐 complete():content / tool_calls / model / stub[/error/error_message]。
-    astream 的 tool_calls 事件与 complete 的 tool_calls 同形(流尾聚合产出),
-    所以下游的解析与错误分支一字不用改,只是"拿结果的时机"变成流结束后。
+    filter_text_tool_calls=True 时（文本协议工具模式）：<tool_call> 协议块不推给前端，
+    正文照常逐字推送 —— 用户看不到 JSON 标记，聚合结果里保留原文供解析。
     """
     parts: list[str] = []
     tool_calls: list[dict[str, Any]] = []
     used_model: str | None = None
     stub = False
     error_message: str | None = None
+    pending = ""
     async for ev in llm_gateway.astream(messages, model=model, **call_kwargs):
         if not isinstance(ev, dict):
             continue
@@ -737,10 +897,19 @@ async def _stream_round(
             if not text:
                 continue
             parts.append(text)
-            try:
-                await on_token(text)
-            except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
-                logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+            if filter_text_tool_calls:
+                pending += text
+                safe, pending = _strip_partial_tool_markup(pending)
+                if safe:
+                    try:
+                        await on_token(safe)
+                    except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                        logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+            else:
+                try:
+                    await on_token(text)
+                except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                    logger.debug("on_token 回调异常(已忽略)", exc_info=True)
         elif kind == "tool_calls":
             tool_calls.extend(ev.get("tool_calls") or [])
         elif kind == "done":
@@ -748,6 +917,14 @@ async def _stream_round(
             stub = bool(ev.get("stub", False))
         elif kind == "error":
             error_message = str(ev.get("message") or "未知错误")
+    if filter_text_tool_calls and pending:
+        i = pending.find("<tool_call")
+        safe_tail = pending[:i] if i >= 0 else pending
+        if safe_tail:
+            try:
+                await on_token(safe_tail)
+            except Exception:  # noqa: BLE001
+                logger.debug("on_token 回调异常(已忽略)", exc_info=True)
     result: dict[str, Any] = {
         "content": "".join(parts),
         "tool_calls": tool_calls,
@@ -1135,22 +1312,57 @@ class ConversationService:
             messages.append({"role": "user", "content": user_input})
 
             # 5. Tool loop
+            # 2026-12-04 立：号池强模型（ihui_relay/...）经本机桥不支持原生 OpenAI tools。
+            # 首选「文本协议工具调用」：工具定义转成提示词注入，模型在正文输出 <tool_call>
+            # 标记、宿主解析执行 —— 用户配置的推理大脑本身就是工具轮的决策者。
+            # （旧方案"工具轮整体切 agnes"保留为环境变量兜底 MASTER_CHAT_TOOL_MODEL。）
+            text_tool_mode = bool(tools) and bool(model) and str(model).startswith("ihui_relay/")
+            tool_round_model = model
+            if text_tool_mode:
+                proto = _tool_protocol_prompt(tools)
+                if proto:
+                    if messages and messages[0].get("role") == "system":
+                        messages[0]["content"] = f"{messages[0].get('content', '')}\n\n{proto}"
+                    else:
+                        messages.insert(0, {"role": "system", "content": proto})
+                logger.info("文本协议工具模式: model=%s tools=%d", model, len(tools))
             for it in range(max_iterations):
                 iterations = it + 1
                 llm_clock = stages.clock()
                 call_kwargs: dict[str, Any] = {}
-                if tools:
+                if tools and not text_tool_mode:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = "auto"
-                if on_token is None:
+                # 2026-12-04 夜间三改:ihui_relay(qoder 号池)上游的 SSE 流式会在首帧后
+                # 被上游掐断("terminated"),真流式对它等于每次都失败;非流式链路已实测
+                # 稳定。故 relay 模型一律走非流式,拿到全文后一次性交给 on_token,
+                # 前端照常按收到 token 渲染(只是不再逐字)。其它 provider 保持真流式。
+                relay_no_stream = str(tool_round_model).startswith("ihui_relay/")
+                if on_token is None or relay_no_stream:
                     result = await llm_gateway.complete(
-                        messages, model=model, **call_kwargs
+                        messages, model=tool_round_model, **call_kwargs
                     )
+                    if on_token is not None:
+                        _whole_text = str(result.get("content") or "")
+                        # 文本协议下正文里带 <tool_call> 块:流式路径原本靠
+                        # _stream_round 的 filter 逐帧剥,这里整段回推必须自己剥,
+                        # 否则前端会看到工具标记原文(2026-12-04 实测泄漏)。
+                        if _whole_text and text_tool_mode:
+                            _whole_text = _strip_all_tool_markup(_whole_text).strip()
+                        if _whole_text:
+                            try:
+                                await on_token(_whole_text)
+                            except Exception:  # noqa: BLE001 - 回调失败不影响主路径
+                                logger.debug("on_token 回调异常(已忽略)", exc_info=True)
                 else:
                     # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
                     # 说的话(过渡语或最终答案)边生成边交给前端,不用等整轮跑完。
                     result = await _stream_round(
-                        messages, model, call_kwargs, on_token
+                        messages,
+                        tool_round_model,
+                        call_kwargs,
+                        on_token,
+                        filter_text_tool_calls=text_tool_mode,
                     )
                 used_model = result.get("model", used_model)
                 stub = result.get("stub", False) or stub
@@ -1179,6 +1391,12 @@ class ConversationService:
 
                 content = str(result.get("content", "") or "")
                 tool_calls_raw = result.get("tool_calls") or []
+                if text_tool_mode and not tool_calls_raw:
+                    # 文本协议：从正文里解析 <tool_call> 块；命中则把标记本身从给用户看的
+                    # 正文中剥掉（只留自然语言过渡语）。
+                    tool_calls_raw = _parse_text_tool_calls(content)
+                    if tool_calls_raw:
+                        content = _strip_all_tool_markup(content).strip()
                 # G-815969:answer 文本已"到达本进程"⇒ 记入快照(取消时的唯一可落库
                 # 内容)。刻意只记文本:工具在飞时不记任何工具载荷,半截 result 归
                 # 第 5.3 回灌的终态路径处理(给工具写半截 result 会造出"调用无回复"
@@ -1201,15 +1419,43 @@ class ConversationService:
 
                 # 5.1 无 tool_call:最终回复
                 if not tool_calls_raw:
+                    # 2026-12-04:工具链跑完后回主模型(号池强模型)生成最终答案 ——
+                    # 工具轮用的是代理模型,但"把结果讲清楚"要交给用户配置的推理大脑。
+                    # 只在本轮确实用过工具、且主模型与工具轮模型不同时触发;润色失败
+                    # 保底用工具模型的原答案(绝不因润色失败把已有结果丢掉)。
+                    if tool_round_model != model and tool_calls:
+                        polish_clock = stages.clock()
+                        try:
+                            polished = await llm_gateway.complete(messages, model=model)
+                            polished_text = str(polished.get("content") or "")
+                            if polished_text and not polished.get("error"):
+                                content = polished_text
+                                used_model = polished.get("model", model)
+                                trace.append({
+                                    "node": "llm_final_polish",
+                                    "iteration": iterations,
+                                    "duration_ms": round(polish_clock.elapsed_ms(), 1),
+                                    "model": used_model,
+                                    "tool_call_count": 0,
+                                })
+                        except Exception as polish_err:  # noqa: BLE001 - 润色失败保底
+                            logger.warning(
+                                "工具结果润色失败,保留工具模型回答(model=%s): %s",
+                                model, polish_err,
+                            )
                     final_response = content
                     break
 
-                # 5.2 把 assistant 消息(含 tool_calls)加入上下文
-                messages.append({
-                    "role": "assistant",
-                    "content": content,
-                    "tool_calls": tool_calls_raw,
-                })
+                # 5.2 把 assistant 消息加入上下文（文本协议下不带 tool_calls 字段，
+                # 调用痕迹已在剥净的正文与回灌文本里）
+                if text_tool_mode:
+                    messages.append({"role": "assistant", "content": content})
+                else:
+                    messages.append({
+                        "role": "assistant",
+                        "content": content,
+                        "tool_calls": tool_calls_raw,
+                    })
 
                 # 5.3 解析并执行 tool_calls —— P1-2:同轮独立工具并行执行(无依赖假设)
                 # 结果回灌顺序必须与 tool_calls_raw 顺序一致(LLM 依赖顺序结构),仅执行并发;
@@ -1353,12 +1599,20 @@ class ConversationService:
                             f"TOOL EXECUTION FAILED. errorCode={err_code}. error={err_detail}. "
                             f"{steer} Do NOT claim success. Raw result: {raw_tool_json}"
                         )
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tc.get("id", ""),
-                        "name": tool_name,
-                        "content": result_json,
-                    })
+                    if text_tool_mode:
+                        # 文本协议：工具结果以 user 文本回灌（桥的 buildPrompt 支持 tool 角色，
+                        # 但文本协议下模型未走原生 tool 通道，用 user 文本语义更稳）。
+                        messages.append({
+                            "role": "user",
+                            "content": f"【工具 {tool_name} 的执行结果】\n{result_json}",
+                        })
+                    else:
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tc.get("id", ""),
+                            "name": tool_name,
+                            "content": result_json,
+                        })
 
                 # 5.3.1 全部 tool 失败时直接构造失败响应,不让 LLM 总结(防止幻觉"已完成")
                 round_calls = tool_calls[-len(round_exec):] if round_exec else []
@@ -1398,7 +1652,13 @@ class ConversationService:
                     # 产出的是 tool_calls,换成流式会把判断逻辑整个改掉,不动。
                     if on_token is not None:
                         await _emit_event(on_event, "stage", {"stage": "summarize"})
-                        summary = await _stream_round(messages, model, {}, on_token)
+                        summary = await _stream_round(
+                            messages,
+                            model,
+                            {},
+                            on_token,
+                            filter_text_tool_calls=text_tool_mode,
+                        )
                     else:
                         summary = await llm_gateway.complete(messages, model=model)
                     # P0-7: summarize 调用检查 error
