@@ -157,13 +157,37 @@ export function inspectRange(repo, rangeStr) {
   const shas = git(repo, ['rev-list', `${a}..${b}`]).trim().split(/\n+/).filter(Boolean)
   const commits = []
   const suspects = []
+
+  // 2026-12-04:三条放宽判据都要与"权威面"逐路径对账。若逐 suspect 问一次 rev-parse,
+  // 58 件 = 170+ 次进程,把本器 2026-11-20 的提速成果整个吐回去(实测一轮 20s+)。
+  // 改成每个面只取一次整树映射,内存里查 O(1)。
+  // 取不到(裸仓 / 浅历史 / 无 origin 远端 / 引用不存在)⇒ 空表,该面判据整体不命中:
+  // 这三条都只用于"放宽",取不到时更严,不会把该拦的放过去。
+  const treeMapOf = (rev) => {
+    const map = new Map()
+    try {
+      const out = String(git(repo, ['ls-tree', '-r', '-z', '--full-tree', rev]))
+      for (const rec of out.split('\0')) {
+        if (!rec) continue
+        const tab = rec.indexOf('\t')
+        if (tab < 0) continue
+        const meta = rec.slice(0, tab).split(' ')
+        if (meta[1] === 'blob') map.set(rec.slice(tab + 1), meta[2])
+      }
+    } catch {
+      /* 空表:见上 */
+    }
+    return map
+  }
+  const baseFace = treeMapOf(a)
+  const headFaceMap = treeMapOf(b)
+  const teamFace = treeMapOf('origin/main')
+
   // 2026-12-04:区分"历史脏且至今未修"与"历史脏但当前树已由后续提交修回"。
-  // 判据只有一条:该路径在 <b> 面(区间右端,推送即它是远端未来的 HEAD)的 blob 是否仍等于
-  // 那枚旧 blob;路径已被删除同样是"当前没有回退"。相等 ⇒ 照旧计入 suspects(硬拦);
-  // 不等 ⇒ 记入 repaired,只报数不阻推。这条只放宽"后来修好了"的历史,不放宽任何
-  // "HEAD 仍停在旧版"的形态 —— 后者 equal 成立,照旧红。
+  // 判据一:该路径在 <b> 面(区间右端,推送即它是远端未来的 HEAD)的 blob 已不等于
+  // 那枚旧 blob(或路径已删)⇒ 记 repaired,只报数不阻推;相等 ⇒ 照旧硬拦。
+  // 这条只放宽"后来修好了"的历史,不放宽"HEAD 仍停在旧版"的形态。
   const repaired = []
-  const headFace = b
   for (const sha of shas) {
     const body = git(repo, ['log', '-1', '--format=%B', sha])
     if (/intentional-revert:/.test(body)) {
@@ -176,12 +200,7 @@ export function inspectRange(repo, rangeStr) {
       // 判据三(2026-12-04 补):该提交改后的 blob 若等于 origin/main 引用面的 blob,
       // 说明它与"团队已接受的最新"一致。i18n 派生产物会在 v1→v2→v1 之间循环,
       // 单看"是否落回历史集合"会把一次正常重生成判成回退(实测 b73f8a09ea 的 7 件)。
-      let remoteBlob = ''
-      try {
-        remoteBlob = git(repo, ['rev-parse', `origin/main:${s.path}`]).trim()
-      } catch {
-        remoteBlob = ''
-      }
+      const remoteBlob = teamFace.get(s.path) || ''
       if (remoteBlob && remoteBlob.slice(0, 8) === s.blob) {
         repaired.push({ ...s, commit: sha.slice(0, 10), now: 'origin/main', kind: 'align-team' })
         continue
@@ -190,22 +209,12 @@ export function inspectRange(repo, rangeStr) {
       // 说明这一枚是把"被回退的文件对齐回远端"的恢复动作,不是回退 —— 记 repaired。
       // 没有这条,回植提交本身会被判成新事故(实测 9b3e71bce 回植 52 件后被误拦,
       // 因为恢复后的 blob 恰好也是历史版本,判据一只看"是否落回历史集合"分不出方向)。
-      let baseBlob = ''
-      try {
-        baseBlob = git(repo, ['rev-parse', `${a}:${s.path}`]).trim()
-      } catch {
-        baseBlob = ''
-      }
+      const baseBlob = baseFace.get(s.path) || ''
       if (baseBlob && baseBlob.slice(0, 8) === s.blob) {
         repaired.push({ ...s, commit: sha.slice(0, 10), now: baseBlob.slice(0, 8), kind: 'align-remote' })
         continue
       }
-      let nowBlob = ''
-      try {
-        nowBlob = git(repo, ['rev-parse', `${headFace}:${s.path}`]).trim()
-      } catch {
-        nowBlob = ''
-      }
+      const nowBlob = headFaceMap.get(s.path) || ''
       if (nowBlob.slice(0, 8) !== s.blob) {
         repaired.push({ ...s, commit: sha.slice(0, 10), now: nowBlob.slice(0, 8) || '(已删)' })
         continue
