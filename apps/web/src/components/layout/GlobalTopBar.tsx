@@ -63,6 +63,7 @@ import {
 import { armWindowDragOnFirstMove, isDraggableBlankArea } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
+import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback'
 import { SearchInput } from '@ihui/ui-react'
@@ -786,6 +787,9 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             </PortalPanel>
           </div>
 
+          {/* 2.4 通知铃铛(2026-12-04 修报告 P1-29):登录后显示,桌面可见,手机端隐藏 */}
+          <TopBarNotificationBell />
+
           {/* 2.5 生态市场单入口(D17 收敛,2026-09-25):顶栏原先并列的 5 个市场入口
               (/ai-skills /mcp-store /capability-market /skills-market /connectors)
               收敛为这 1 个入口;弹层首项指向 /ecosystem 聚合页,其下保留 5 条分组直达,
@@ -1031,7 +1035,7 @@ function TopBarEcosystemMenu() {
   )
 
   return (
-    <div ref={anchorRef} className="relative h-full shrink-0">
+    <div ref={anchorRef} className="relative h-full shrink-0 max-[639px]:hidden">
       {/* 气泡提示只给短名(与 Plus 的"添加视图 (⌘⇧P)"同量级,避免长串撑爆 tooltip);
           完整直达清单交给 aria-label —— 视觉求短、无障碍名称须脱离上下文成立 */}
       <Tooltip content={hubLabel} side="bottom">

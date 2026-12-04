@@ -339,7 +339,7 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
         //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
         <button
           type="button"
-          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
+          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel max-[639px]:hidden')}
           aria-label={tCommon('moreActions')}
         >
           <ChevronDown className="h-4 w-4" />
