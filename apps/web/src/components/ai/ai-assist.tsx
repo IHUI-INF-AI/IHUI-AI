@@ -73,7 +73,7 @@ export interface AiAssistAction {
  * 权限边界沿用单步动作的拍板结论:只读步免确认,只要有写步就整单汇总确认一次;
  * 任一步失败立即停止,并对已执行(含失败步本身,可能部分生效)的步按逆序回滚。
  */
-export interface AiAssistPlanStep {
+interface AiAssistPlanStep {
   id: string
   label: string
   kind: 'read' | 'write'

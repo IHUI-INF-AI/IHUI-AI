@@ -3,7 +3,16 @@
     "catDouyin": "抖音实战",
     "catPrivate": "私域运营",
     "catContent": "内容创作",
-    "catData": "数据分析"
+    "catData": "数据分析",
+    "statsTotal": "总课程数",
+    "statsCompleted": "已完成",
+    "statsHours": "学习时长(小时)",
+    "pathsTitle": "学习路径",
+    "categoriesTitle": "课程分类",
+    "recommendTitle": "推荐课程",
+    "allCoursesTitle": "全部课程",
+    "emptyPaths": "暂无学习路径",
+    "emptyRecommend": "暂无推荐"
   },
   "personalHub": {
     "title": "个人中心",
@@ -3270,6 +3279,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "计划受阻",
+      "planWriteRequiresApproval": "计划写入需要你确认",
       "securityBlocked": "被安全策略拦截",
       "roleDenied": "角色权限拒绝",
       "turnDenied": "本轮已禁用",
@@ -4628,12 +4638,7 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": [
-      "帮我写一首诗",
-      "解释量子力学",
-      "写一段代码",
-      "翻译这段话"
-    ],
+    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -4808,20 +4813,8 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": [
-        "一只可爱的猫咪",
-        "日落山景",
-        "未来城市",
-        "抽象艺术"
-      ],
-      "styles": [
-        "写实",
-        "动漫",
-        "油画",
-        "水彩",
-        "3D",
-        "像素"
-      ]
+      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
+      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",

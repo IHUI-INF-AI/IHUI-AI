@@ -3,7 +3,16 @@
     "catDouyin": "抖音實戰",
     "catPrivate": "私域運營",
     "catContent": "內容創作",
-    "catData": "數據分析"
+    "catData": "數據分析",
+    "statsTotal": "總課程數",
+    "statsCompleted": "已完成",
+    "statsHours": "學習時長(小時)",
+    "pathsTitle": "學習路徑",
+    "categoriesTitle": "課程分類",
+    "recommendTitle": "推薦課程",
+    "allCoursesTitle": "全部課程",
+    "emptyPaths": "暫無學習路徑",
+    "emptyRecommend": "暫無推薦"
   },
   "personalHub": {
     "title": "個人中心",
@@ -3270,6 +3279,7 @@
   "stepDecision": {
     "decision": {
       "planBlocked": "計畫受阻",
+      "planWriteRequiresApproval": "計畫寫入需要你確認",
       "securityBlocked": "被安全策略攔截",
       "roleDenied": "角色權限拒絕",
       "turnDenied": "本輪已禁用",
@@ -4628,12 +4638,7 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "輸入你的問題…",
-    "suggestions": [
-      "幫我寫一首詩",
-      "解釋量子力學",
-      "寫一段程式碼",
-      "翻譯這段話"
-    ],
+    "suggestions": ["幫我寫一首詩", "解釋量子力學", "寫一段程式碼", "翻譯這段話"],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "確定要清空目前對話嗎?",
@@ -4808,20 +4813,8 @@
       "title": "圖片生成",
       "tryThese": "試試這些",
       "vertical": "直圖 1024×1792",
-      "examples": [
-        "一隻可愛的貓咪",
-        "日落山景",
-        "未來城市",
-        "抽象藝術"
-      ],
-      "styles": [
-        "寫實",
-        "動漫",
-        "油畫",
-        "水彩",
-        "3D",
-        "像素"
-      ]
+      "examples": ["一隻可愛的貓咪", "日落山景", "未來城市", "抽象藝術"],
+      "styles": ["寫實", "動漫", "油畫", "水彩", "3D", "像素"]
     },
     "inputArea": {
       "holdToSpeak": "按住說話",
