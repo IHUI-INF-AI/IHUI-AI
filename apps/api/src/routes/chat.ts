@@ -50,6 +50,8 @@ import {
   updateConversation,
   deleteConversation,
   deleteConversationsBatch,
+  listConversationIdsForUser,
+  deleteAllConversations,
   favoriteConversationsBatch,
   unfavoriteConversationsBatch,
   setConversationsArchivedBatch,
@@ -341,6 +343,13 @@ const branchSchema = z.object({
 const batchActionSchema = z.object({
   action: z.enum(['delete', 'favorite', 'unfavorite', 'archive', 'unarchive']),
   ids: z.array(z.uuid()).min(1, '至少选择一个对话').max(100, '单次最多 100 个对话'),
+})
+
+// 清空全部 schema(2026-12-04 立,供 AI 工具 action=delete_all)。
+// keepConversationId 不是"可选的优化项":它是正在写入的那条会话,删掉会让后续消息
+// 外键失败,所以工具侧强制传、服务端还要求它真的属于本人。
+const agentDeleteAllSchema = z.object({
+  keepConversationId: z.uuid('keepConversationId 必须是有效的 UUID').optional(),
 })
 
 // =============================================================================
@@ -1141,6 +1150,59 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       success({
         deleted: removed.length > 0,
         conversationId: id,
+      }),
+    )
+  })
+
+  // POST /conversations/agent-delete-all —— 供 AI 工具调用的"清空全部"端点(2026-12-04 立)
+  // 与单条 agent-delete 同一把尺子(归属只认承载层注入的 userId),差别是语义为"名下全删":
+  //   1) keepConversationId 必须是本人真实存在的一条(通常=当前会话),否则 404 整单不删 ——
+  //      这条不是可选优化,而是防止把正在写入的会话删掉、导致后续消息外键失败;
+  //   2) 删前先收小程序回写引用(source_ref 删后查不到),与 POST /conversations/batch 同纪律;
+  //   3) deleted 只报库侧 RETURNING 的条数,不拿"请求发出去"当"已经删掉"。
+  server.post('/conversations/agent-delete-all', async (request, reply) => {
+    const authenticated = await checkAuthOrInternalService(request, reply)
+    if (!authenticated) return
+    if (!request.userId) return
+    const userId = request.userId
+
+    const parsed = agentDeleteAllSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const keepConversationId = parsed.data.keepConversationId
+
+    if (keepConversationId) {
+      const owned = await db
+        .select({ id: chatConversations.id })
+        .from(chatConversations)
+        .where(
+          and(eq(chatConversations.id, keepConversationId), eq(chatConversations.userId, userId)),
+        )
+      if (owned.length === 0) {
+        return reply.status(404).send(error(404, '要保留的对话不存在或不属于当前用户'))
+      }
+    }
+
+    const ids = await listConversationIdsForUser(userId, keepConversationId)
+    const miniappRefs = await collectMiniappRefs(userId, ids)
+    const removed = await deleteAllConversations(userId, keepConversationId)
+    const backflowed = await removeMiniappHistoryRows(userId, miniappRefs)
+    if (backflowed < 0) {
+      request.log.warn({ userId }, '清空全部对话后回写小程序历史失败')
+    }
+    // 业务审计:一次删掉整账号历史,必须留"谁、经哪条通道、删了多少、保留哪条"。
+    await logAction({
+      userId,
+      action: 'chat.conversation.delete_all',
+      resourceType: 'conversation',
+      resourceId: keepConversationId,
+      details: { via: 'ai-tool', deleted: removed.length, kept: keepConversationId ?? null },
+    })
+    return reply.send(
+      success({
+        deleted: removed.length,
+        keptConversationId: keepConversationId ?? null,
       }),
     )
   })
