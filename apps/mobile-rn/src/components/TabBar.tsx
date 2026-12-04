@@ -12,7 +12,15 @@
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { Image, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
+import {
+  Image,
+  Platform,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+  type GestureResponderEvent,
+} from 'react-native'
 import { BlurView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -132,6 +140,9 @@ export default function TabBar({
   const scrollRef = useRef<ScrollView | null>(null)
   const itemLayoutsRef = useRef<Partial<Record<TabBarKey, { x: number; width: number }>>>({})
   const [scrollViewportWidth, setScrollViewportWidth] = useState(0)
+  // 按压径向受光:坐标相对底栏裁剪层左上角。Glisse 的 .lg-glass:after 是 240px 径向,
+  // 这里按 180px 收敛;只在本屏不横向滚动时取 locationX,避免滚动偏移把光打偏。
+  const [pressGlow, setPressGlow] = useState<{ x: number; y: number } | null>(null)
 
   const scrollToActive = useCallback(() => {
     if (!tabBarScrollable || !activeTab) return
@@ -147,6 +158,19 @@ export default function TabBar({
   }, [scrollToActive])
 
   const handlePress = useCallback((key: TabBarKey) => () => onChange(key), [onChange])
+  const handlePressIn = useCallback(
+    (key: TabBarKey) => (event: GestureResponderEvent) => {
+      if (tabBarScrollable) return
+      const layout = itemLayoutsRef.current[key]
+      if (!layout) return
+      setPressGlow({
+        x: layout.x + event.nativeEvent.locationX,
+        y: event.nativeEvent.locationY,
+      })
+    },
+    [tabBarScrollable],
+  )
+  const handlePressOut = useCallback(() => setPressGlow(null), [])
 
   // 悬浮间距:有效 safe-area 一半 + 小间距,不足则用最小间距兜底(2026-10-27 四稿恢复:
   // 0.0.8 的「直落底边」几何被机主否决——菜单栏沉底、底部距离消失、面板底部多出一段空嵌套块;
@@ -168,6 +192,8 @@ export default function TabBar({
         accessibilityState={{ selected: isActive }}
         accessibilityLabel={t(tab.label)}
         onPress={handlePress(tab.key)}
+        onPressIn={handlePressIn(tab.key)}
+        onPressOut={handlePressOut}
         onLayout={(event) => {
           itemLayoutsRef.current[tab.key] = {
             x: event.nativeEvent.layout.x,
@@ -253,7 +279,7 @@ export default function TabBar({
                 style={tabBarStyleSheet.blurFill}
               />
             ) : null}
-            <GlassBarLighting />
+            <GlassBarLighting pressGlow={pressGlow} />
             {tabBarScrollable ? (
               <ScrollView
                 ref={scrollRef}
