@@ -781,12 +781,14 @@ describe('PTC retained REPL', () => {  const replRuntimes: NodeReplRuntime[] = [
   })
 
   it('clears retained variables after a timeout', async () => {
-    const runtime = makeReplRuntime({ defaultTimeoutMs: 250 })
+    const runtime = makeReplRuntime({ defaultTimeoutMs: 1_000 })
     const owner = {}
     await replRun(runtime, { program: 'let counter = 1', stateOwner: owner })
     const timedOut = await replRun(runtime, {
       program: 'await new Promise(() => {})',
       stateOwner: owner,
+      // CI 冷启动/杀树后新会话可能超过 250ms;超时断言显式收紧,不靠默认值。
+      timeoutMs: 250,
     })
     expect(timedOut.error).toMatchObject({ kind: 'timeout' })
     const after = await replRun(runtime, { program: 'typeof counter', stateOwner: owner })

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { execFile, type ChildProcess } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import type { WindowsJobGuard } from './job-guard.js'
 
 /**
@@ -19,6 +20,36 @@ import type { WindowsJobGuard } from './job-guard.js'
  * child.kill 兜底。Job Object 是终止隔离,不是 OS 内核沙箱:它不限制程序
  * 读写、网络或资源使用,只保证宿主收尾时树不残留。
  */
+/**
+ * Linux 上程序可以自己 `detached: true` 新建会话/进程组,此时负 PID 只能
+ * 覆盖 worker 自己的组,盖不到孙进程。先按 /proc/<pid>/task/<pid>/children
+ * 自根向下收集整棵后代树,再逐 PID 杀,保证 detached 孙进程也不残留。
+ */
+function collectPosixDescendants(rootPid: number): number[] {
+  if (process.platform !== 'linux') return []
+  const descendants: number[] = []
+  const stack = [rootPid]
+  while (stack.length > 0) {
+    const current = stack.pop() as number
+    try {
+      const children = readFileSync(
+        `/proc/${current}/task/${current}/children`,
+        'utf8',
+      ).trim()
+      if (children === '') continue
+      for (const token of children.split(/\s+/)) {
+        const pid = Number(token)
+        if (!Number.isInteger(pid) || pid <= 0) continue
+        descendants.push(pid)
+        stack.push(pid)
+      }
+    } catch {
+      // 进程已退出或 /proc 不可读;继续处理其余分支。
+    }
+  }
+  return descendants
+}
+
 export async function killProcessTree(
   child: ChildProcess,
   guard?: WindowsJobGuard,
@@ -49,12 +80,24 @@ export async function killProcessTree(
     })
     if (taskkillOk) return
   } else {
+    // 先收集后代树再杀:父进程一死,detached 孙进程会被 reparent 到 init,
+    // 之后再按 PPID 找就找不到了。
+    const descendants = collectPosixDescendants(pid)
+    let groupKilled = false
     try {
       process.kill(-pid, 'SIGKILL')
-      return
+      groupKilled = true
     } catch {
-      // 进程组不存在(worker 已提前退出),走直接子进程兜底。
+      // 进程组不存在(worker 已提前退出),继续逐个杀后代。
     }
+    for (const descendantPid of descendants.reverse()) {
+      try {
+        process.kill(descendantPid, 'SIGKILL')
+      } catch {
+        // 该后代已先退出。
+      }
+    }
+    if (groupKilled) return
   }
 
   try {
