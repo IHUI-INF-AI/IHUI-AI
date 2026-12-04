@@ -1978,23 +1978,7 @@
           "reset": "リセット",
           "subtitle": "コース/のとを",
           "title": "コース",
-          "totalItems": "{count}",
-          "field": {
-            "title": "タイトル",
-            "subtitle": "サブタイトル",
-            "content": "内容",
-            "binding": "バインディング",
-            "stage": "ステージ",
-            "sort": "並び順",
-            "isHidden": "非表示",
-            "remark": "備考",
-            "remarkFile": "備考ファイル",
-            "createdAt": "作成日時",
-            "updatedAt": "更新日時"
-          },
-          "type": {
-            "unknown": "不明なタイプ"
-          }
+          "totalItems": "{count}"
         },
         "categories": {
           "backToCourse": "コースにる",
@@ -2522,15 +2506,7 @@
           "titleRequired": "はです",
           "typeFilterLabel": "フィルター",
           "unpublishedSuffix": "（）",
-          "updateSuccess": "更新しました",
-          "typeLabel": {
-            "single_choice": "単一選択",
-            "multi_choice": "複数選択",
-            "judgment": "正誤問題",
-            "fill_blank": "穴埋め",
-            "subjective": "記述式",
-            "programming": "プログラミング"
-          }
+          "updateSuccess": "更新しました"
         },
         "questionsType": {
           "actions": "操作",
@@ -2730,25 +2706,7 @@
       },
       "index": {
         "subtitle": "、、、、、コース、クラス、、",
-        "title": "バックグラウンド",
-        "courseTitle": "コース管理",
-        "courseDesc": "カテゴリ、章、審査",
-        "examTitle": "試験管理",
-        "examDesc": "問題用紙、出題、成績とランキング",
-        "answerTitle": "回答管理",
-        "answerDesc": "オンライン、プログラミング、カード",
-        "learnTitle": "学習管理",
-        "learnDesc": "ライブ、録画、宿題と進捗",
-        "studentTitle": "受講生管理",
-        "studentDesc": "プロフィール、レベルと身分",
-        "teacherTitle": "講師管理",
-        "teacherDesc": "講師情報と登録審査",
-        "classTitle": "クラス管理",
-        "classDesc": "クラス、メンバーと時間割",
-        "certificateTitle": "証明書管理",
-        "certificateDesc": "テンプレートと発行記録",
-        "financeTitle": "財務管理",
-        "financeDesc": "請求書、領収書と統計"
+        "title": "バックグラウンド"
       },
       "learn": {
         "community": {
@@ -2878,21 +2836,7 @@
           "totalItems": "{count} コース",
           "totalSignups": "申込合計",
           "unpublished": "未公開",
-          "updateSuccess": "更新しました",
-          "subLink": {
-            "community": "コミュニティ",
-            "homework": "宿題",
-            "live": "ライブ",
-            "maps": "マップ",
-            "materials": "資料",
-            "plan": "プラン",
-            "progress": "進捗",
-            "ranking": "ランキング",
-            "recorded": "録画",
-            "records": "記録",
-            "remind": "リマインダー",
-            "topics": "トピック"
-          }
+          "updateSuccess": "更新しました"
         },
         "live": {
           "backToLearn": "学習管理に戻る",
@@ -3219,14 +3163,7 @@
           "titleRequired": "タイトルはです",
           "total": "{total}",
           "unread": "未読",
-          "updateSuccess": "更新しました",
-          "type": {
-            "exam": "試験",
-            "homework": "宿題",
-            "live": "ライブ",
-            "study": "学習",
-            "system": "システム"
-          }
+          "updateSuccess": "更新しました"
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
@@ -7753,10 +7690,10 @@
       "workspacePlaceholder": "空欄の場合はデフォルトのワークスペースを使用"
     },
     "loading": "読み込み中...",
-    "marketSubtitle": "すぐに使えるエージェントを見つける",
-    "marketTab": "すべてのアプリ",
-    "marketTitle": "アプリマーケット",
-    "mineTab": "マイエージェント",
+    "marketSubtitle": "なエージェントをつけて",
+    "marketTab": "Agent マーケット",
+    "marketTitle": "エージェントマーケット",
+    "mineTab": "マイ Agent",
     "loginRequired": "ログインしてエージェントマーケットの全機能をご利用ください",
     "loginNow": "ログイン",
     "nameRequired": "ごエージェント",
@@ -9352,94 +9289,6 @@
           "title": "対象のリソースが見つかりません",
           "action": "確認して再試行"
         },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "このサブタスクを配信できませんでした",
-          "action": "内容を調整して再試行"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "この実行はキャンセルされました",
-          "action": "必要なら再開してください"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "トレンド検索の条件が不正です",
-          "action": "キーワードやランキングを変更"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "トレンドサービスに接続できません",
-          "action": "しばらくして再試行"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "クラウド実行基盤が無効です",
-          "action": "設定で有効にしてから使用"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "クラウド実行基盤が未認可です",
-          "action": "再ログインか管理者に依頼"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "この操作には確認が必要です",
-          "action": "確認する"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "表の内容をコピーできませんでした",
-          "action": "再試行か書き出しを使用"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "クリップボードが空です",
-          "action": "先に文字をコピーしてください"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "ページ内容を読み取れませんでした",
-          "action": "再読み込みして再試行"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "この操作は引き継ぎが必要です",
-          "action": "画面の案内に従って操作"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "ブラウザ操作が成功しませんでした",
-          "action": "再試行か言い方を変えて依頼"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "ブラウザセッションを開始できません",
-          "action": "再試行かページを開き直し"
-        },
-        "LAST_TAB": {
-          "title": "最後のタブです",
-          "action": "新しいタブを開いてから閉じる"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "通知する内容がありません",
-          "action": "送信する内容を追加してください"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "読み取れる表がありません",
-          "action": "表のあるページを開いてください"
-        },
-        "SCROLL_FAILED": {
-          "title": "スクロールが反映されませんでした",
-          "action": "再試行か直接移動してください"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "選択肢を選べませんでした",
-          "action": "再試行か手動で選択"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "対象の要素が見つかりません",
-          "action": "読み込み完了を確認して再試行"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "タブ番号が範囲外です",
-          "action": "実際のタブ数で指定し直す"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "読み取り専用では使えないツールです",
-          "action": "書き込み可能なモードに切替"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "ページ変化の待機がタイムアウトしました",
-          "action": "再試行するか待機条件を緩める"
-        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "実行するには確認が必要です",
           "action": "確認する"
@@ -10033,8 +9882,7 @@
     "pageAssist": {
       "looking": "AI が見ているページ:{page}",
       "analyze": "このページを分析"
-    },
-    "actions": {
+    },    "actions": {
       "archive": "アーカイブ",
       "compressTo1m": "100万文字に圧縮",
       "compressTo200k": "20万文字に圧縮",
@@ -11621,8 +11469,6 @@
     "account": "アカウント",
     "accountPlaceholder": "電話番号 / メール / アカウント",
     "agreePrefix": "読んで同意しました",
-    "implicitAgree": "ログインにより以下に同意したものとみなされます",
-    "moreLoginMethods": "その他のログイン方法",
     "agreeRequired": "利用規約をお読みいただき、同意してください",
     "agreementNoticeAgree": "同意して続行",
     "agreementNoticeDesc": "アカウントのセキュリティを保護するため、以下の規約に同意の上ログインしてください",
@@ -11760,7 +11606,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
-    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
+    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください",
+    "implicitAgree": "ログインにより以下に同意したものとみなされます",
+    "moreLoginMethods": "その他のログイン方法"
   },
   "behavior": {
     "createdAt": "記録時間",
@@ -11944,7 +11792,6 @@
     "expiryDate": "有効期限"
   },
   "chat": {
-    "recentConversations": "最近のチャット",
     "modelPoolPersonal": "個人モデルプール",
     "modelPoolOps": "プラットフォーム運用プール",
     "modelRouteCount": "{count} ルート",
@@ -12520,18 +12367,6 @@
       "tplExplainContent": "以下の内容を説明してください",
       "tplPolish": "添削",
       "tplPolishContent": "以下の文章を添削してください",
-      "ctxEduParentNotice": "保護者通知を書く",
-      "ctxEduParentNoticeContent": "保護者向けのクラス通知を下書きしてください：",
-      "ctxEduExercises": "練習問題を作る",
-      "ctxEduExercisesContent": "現在の学習内容に合わせて練習問題を作成してください：",
-      "ctxEduCourseware": "授業案のアウトライン",
-      "ctxEduCoursewareContent": "現在のテーマで授業案のアウトラインを作成してください：",
-      "ctxNewsSummary": "ニュース要約",
-      "ctxNewsSummaryContent": "このニュースを100字以内で要約してください：",
-      "ctxNewsTitle": "タイトル案",
-      "ctxNewsTitleContent": "この内容にタイトルを5つ提案してください：",
-      "ctxNewsPost": "公众号記事に変換",
-      "ctxNewsPostContent": "この内容をWeChat公式記事に書き換えてください：",
       "tplSummary": "要約",
       "tplSummaryContent": "以下の内容を要約し、重要な情報を抽出してください",
       "tplTranslate": "翻訳",
@@ -12557,7 +12392,7 @@
     "permissionSwitchedFullTitle": "完全アクセスモードに切り替えました",
     "permissionUndoLabel": "元に戻す",
     "permissionUnknownError": "不明なエラー",
-    "placeholder": "やりたいことを入力。/ でスキルやプラグインを選択できます",
+    "placeholder": "要件を詳細に入力、/ でスキル・プラグイン・MCP を呼び出し（例 /goal /loop /plan）",
     "placeholderPlan": "計画モード：要件を入力、AIは計画のみ立案しツールを実行しません（/act で戻る、Alt+P で切替）",
     "plan": {
       "ariaLabel": "実行プランステップ",
@@ -18002,7 +17837,6 @@
       "username": "ユーザー名"
     },
     "topBar": {
-      "commandPalette": "すべての機能を検索",
       "agent": "エージェント",
       "browser": "内蔵ブラウザ",
       "close": "閉じる",
@@ -20848,7 +20682,6 @@
     "none": "なし"
   },
   "nav": {
-    "moreGroupLabel": "その他",
     "eduHistoryMgr": "履歴管理",
     "fontSize": "文字サイズ",
     "upgradePlan": "アップグレードプラン",
@@ -20856,8 +20689,7 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "workbench": "ワークベンチ",
-    "market": "アプリマーケット",
-    "marketShort": "マーケット",
+    "market": "AIストア",
     "aiHome": "智匯AI",
     "feed": "フィード",
     "mine": "マイページ",
@@ -22887,7 +22719,7 @@
       "totalSuccess": "成功回数",
       "totalTasks": "総タスク数"
     },
-    "subtitle": "md/docx/html/pdf/画像/動画対応 → 38 プラットフォーム ワンクリック公開",
+    "subtitle": "md/docx/html/pdf/画像/動画対応 → 36 プラットフォーム ワンクリック公開",
     "tabs": {
       "accounts": "アカウント管理",
       "analytics": "データ分析",

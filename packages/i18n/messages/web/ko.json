@@ -1978,23 +1978,7 @@
           "reset": "재설정",
           "subtitle": "강의/동영상 수정 및 게시 심사",
           "title": "강의 심사",
-          "totalItems": "총 {count}건",
-          "field": {
-            "title": "제목",
-            "subtitle": "부제목",
-            "content": "내용",
-            "binding": "바인딩",
-            "stage": "단계",
-            "sort": "정렬",
-            "isHidden": "숨김 여부",
-            "remark": "비고",
-            "remarkFile": "비고 첨부파일",
-            "createdAt": "생성일",
-            "updatedAt": "수정일"
-          },
-          "type": {
-            "unknown": "알 수 없는 유형"
-          }
+          "totalItems": "총 {count}건"
         },
         "categories": {
           "backToCourse": "강의 관리로 돌아가기",
@@ -2522,15 +2506,7 @@
           "titleRequired": "문제는 필수입니다",
           "typeFilterLabel": "유형 필터",
           "unpublishedSuffix": " (미게시)",
-          "updateSuccess": "업데이트 성공",
-          "typeLabel": {
-            "single_choice": "객관식",
-            "multi_choice": "다답형",
-            "judgment": "참/거짓",
-            "fill_blank": "빈칸 채우기",
-            "subjective": "주관식",
-            "programming": "프로그래밍"
-          }
+          "updateSuccess": "업데이트 성공"
         },
         "questionsType": {
           "actions": "작업",
@@ -2730,25 +2706,7 @@
       },
       "index": {
         "subtitle": "시험, 답변, 학습, 학생, 강사, 과정, 반, 증명서, 재무 관리",
-        "title": "교육 관리",
-        "courseTitle": "강좌 관리",
-        "courseDesc": "분류, 챕터 및 심사",
-        "examTitle": "시험 관리",
-        "examDesc": "시험지, 출제, 성적 및 순위",
-        "answerTitle": "답변 관리",
-        "answerDesc": "온라인·프로그래밍·카드",
-        "learnTitle": "학습 관리",
-        "learnDesc": "라이브·녹화·과제·진도",
-        "studentTitle": "학생 관리",
-        "studentDesc": "학생 정보·등급·신분",
-        "teacherTitle": "강사 관리",
-        "teacherDesc": "강사 정보 및 입점 심사",
-        "classTitle": "반 관리",
-        "classDesc": "반·구성원·시간표",
-        "certificateTitle": "수료증 관리",
-        "certificateDesc": "템플릿 및 발급 기록",
-        "financeTitle": "재무 관리",
-        "financeDesc": "청구서·청구서·통계"
+        "title": "교육 관리"
       },
       "learn": {
         "community": {
@@ -2878,21 +2836,7 @@
           "totalItems": "{count}개 강의",
           "totalSignups": "전체 신청",
           "unpublished": "미게시",
-          "updateSuccess": "업데이트 성공",
-          "subLink": {
-            "community": "커뮤니티",
-            "homework": "과제",
-            "live": "라이브",
-            "maps": "지도",
-            "materials": "자료",
-            "plan": "계획",
-            "progress": "진도",
-            "ranking": "순위",
-            "recorded": "녹화",
-            "records": "기록",
-            "remind": "알림",
-            "topics": "주제"
-          }
+          "updateSuccess": "업데이트 성공"
         },
         "live": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -3219,14 +3163,7 @@
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
           "unread": "안 읽음",
-          "updateSuccess": "업데이트 성공",
-          "type": {
-            "exam": "시험",
-            "homework": "과제",
-            "live": "라이브",
-            "study": "학습",
-            "system": "시스템"
-          }
+          "updateSuccess": "업데이트 성공"
         },
         "topics": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -7753,10 +7690,10 @@
       "workspacePlaceholder": "비워 두면 기본 워크스페이스를 사용합니다"
     },
     "loading": "로딩 중...",
-    "marketSubtitle": "바로 사용할 수 있는 에이전트 찾기",
-    "marketTab": "전체 앱",
-    "marketTitle": "앱 마켓",
-    "mineTab": "내 에이전트",
+    "marketSubtitle": "우수한 에이전트를 발견하고 사용",
+    "marketTab": "Agent 마켓",
+    "marketTitle": "에이전트 마켓",
+    "mineTab": "나의 Agent",
     "loginRequired": "로그인하면 에이전트 마켓의 전체 기능을 이용할 수 있습니다",
     "loginNow": "로그인",
     "nameRequired": "에이전트 이름을 입력하세요",
@@ -9352,94 +9289,6 @@
           "title": "대상 리소스를 찾을 수 없습니다",
           "action": "확인 후 재시도"
         },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "이 하위 작업을 보낼 수 없습니다",
-          "action": "내용을 조정해 다시 시도"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "이번 실행이 취소되었습니다",
-          "action": "필요하면 다시 시작"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "트렌드 검색 조건이 올바르지 않습니다",
-          "action": "키워드나 순위를 바꿔 보세요"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "트렌드 서비스에 연결할 수 없습니다",
-          "action": "잠시 후 다시 시도"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "클라우드 실행기가 꺼져 있습니다",
-          "action": "설정에서 켠 뒤 사용"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "클라우드 실행기가 승인되지 않았습니다",
-          "action": "다시 로그인하거나 관리자 요청"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "이 단계는 확인이 필요합니다",
-          "action": "확인하기"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "표 내용을 복사하지 못했습니다",
-          "action": "다시 시도하거나 내보내기"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "클립보드가 비어 있습니다",
-          "action": "먼저 글자를 복사하세요"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "페이지 내용을 읽지 못했습니다",
-          "action": "새로 고친 뒤 다시 시도"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "이 단계는 직접 맡아 주셔야 합니다",
-          "action": "화면 안내대로 진행"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "브라우저 동작이 실패했습니다",
-          "action": "다시 시도하거나 다르게 요청"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "브라우저 세션을 열지 못했습니다",
-          "action": "다시 시도하거나 페이지 재오픈"
-        },
-        "LAST_TAB": {
-          "title": "마지막 탭입니다",
-          "action": "새 탭을 연 뒤 닫아 주세요"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "알릴 내용이 없습니다",
-          "action": "보낼 내용을 채워 주세요"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "읽을 수 있는 표가 없습니다",
-          "action": "표가 있는 페이지를 여세요"
-        },
-        "SCROLL_FAILED": {
-          "title": "스크롤이 적용되지 않았습니다",
-          "action": "다시 시도하거나 바로 이동"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "선택 항목을 고르지 못했습니다",
-          "action": "다시 시도하거나 직접 선택"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "대상 요소를 찾지 못했습니다",
-          "action": "로딩 완료 후 다시 시도"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "탭 번호가 범위를 벗어났습니다",
-          "action": "실제 탭 수로 다시 지정"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "읽기 전용에서는 쓸 수 없는 도구입니다",
-          "action": "쓰기 가능 모드로 전환"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "페이지 변화 대기를 시간 초과했습니다",
-          "action": "다시 시도하거나 대기 조건을 늘리세요"
-        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "실행하려면 확인이 필요합니다",
           "action": "확인하기"
@@ -10033,8 +9882,7 @@
     "pageAssist": {
       "looking": "AI가 보고 있는 페이지: {page}",
       "analyze": "이 페이지 분석"
-    },
-    "actions": {
+    },    "actions": {
       "archive": "보관",
       "compressTo1m": "100만 자로 압축",
       "compressTo200k": "20만 자로 압축",
@@ -11621,8 +11469,6 @@
     "account": "계정",
     "accountPlaceholder": "전화번호 / 이메일 / 계정명",
     "agreePrefix": "내완료채점읽음동시함께의",
-    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
-    "moreLoginMethods": "더 많은 로그인 방법",
     "agreeRequired": "이용약관을 읽고 동의해 주세요",
     "agreementNoticeAgree": "동의하고 계속",
     "agreementNoticeDesc": "계정 보안을 위해 다음 약관을 읽고 동의한 후 로그인해 주세요",
@@ -11760,7 +11606,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "로그인 성공, 데스크톱에 동기화됨",
     "desktopSsoOpenFailed": "브라우저 열기 실패. 네트워크를 확인한 후 다시 시도하세요",
-    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요"
+    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요",
+    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
+    "moreLoginMethods": "더 많은 로그인 방법"
   },
   "behavior": {
     "createdAt": "생성시간",
@@ -11944,7 +11792,6 @@
     "expiryDate": "만료 날짜"
   },
   "chat": {
-    "recentConversations": "최근 대화",
     "modelPoolPersonal": "개인 모델 풀",
     "modelPoolOps": "플랫폼 운영 풀",
     "modelRouteCount": "{count}개 경로",
@@ -12520,18 +12367,6 @@
       "tplExplainContent": "다음 내용을 설명해 주세요",
       "tplPolish": "윤문",
       "tplPolishContent": "다음 글을 윤문해 주세요",
-      "ctxEduParentNotice": "학부모 알림 작성",
-      "ctxEduParentNoticeContent": "학부모에게 보낼 반 알림을 작성해 주세요:",
-      "ctxEduExercises": "연습 문제 만들기",
-      "ctxEduExercisesContent": "현재 학습 내용에 맞춰 연습 문제를 만들어 주세요:",
-      "ctxEduCourseware": "수업안 개요",
-      "ctxEduCoursewareContent": "현재 주제로 수업안 개요를 작성해 주세요:",
-      "ctxNewsSummary": "뉴스 요약",
-      "ctxNewsSummaryContent": "이 뉴스를 100자 이내로 요약해 주세요:",
-      "ctxNewsTitle": "제목 제안",
-      "ctxNewsTitleContent": "이 콘텐츠에 제목 5개를 제안해 주세요:",
-      "ctxNewsPost": "공식 계정 글로 변환",
-      "ctxNewsPostContent": "이 콘텐츠를 WeChat 공식 계정 글로 바꿔 주세요:",
       "tplSummary": "요약",
       "tplSummaryContent": "다음 내용을 요약하고 핵심 정보를 추출해 주세요",
       "tplTranslate": "번역",
@@ -12557,7 +12392,7 @@
     "permissionSwitchedFullTitle": "전체 접근 모드로 전환됨",
     "permissionUndoLabel": "실행 취소",
     "permissionUnknownError": "알 수 없는 오류",
-    "placeholder": "할 일을 입력하세요. / 로 스킬이나 플러그인을 선택할 수 있습니다",
+    "placeholder": "요청을 상세히 입력, / 로 스킬·플러그인·MCP 호출 (예 /goal /loop /plan)",
     "placeholderPlan": "계획 모드: 요청 입력, AI가 계획만 수립하고 도구를 실행하지 않습니다 (/act 로 복귀, Alt+P 전환)",
     "plan": {
       "ariaLabel": "실행 계획 단계",
@@ -18002,7 +17837,6 @@
       "username": "사용자 이름"
     },
     "topBar": {
-      "commandPalette": "전체 기능 검색",
       "agent": "에이전트",
       "browser": "내장 브라우저",
       "close": "닫기",
@@ -20848,7 +20682,6 @@
     "none": "없음"
   },
   "nav": {
-    "moreGroupLabel": "더보기",
     "eduHistoryMgr": "기록 관리",
     "fontSize": "글자 크기",
     "upgradePlan": "업그레이드 플랜",
@@ -20856,8 +20689,7 @@
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "workbench": "워크벤치",
-    "market": "앱 마켓",
-    "marketShort": "마켓",
+    "market": "AI 스토어",
     "aiHome": "IHUI AI",
     "feed": "피드",
     "mine": "마이",
@@ -22887,7 +22719,7 @@
       "totalSuccess": "성공 횟수",
       "totalTasks": "전체 작업"
     },
-    "subtitle": "md/docx/html/pdf/이미지/비디오 지원 → 38 플랫폼 원클릭 게시",
+    "subtitle": "md/docx/html/pdf/이미지/비디오 지원 → 36 플랫폼 원클릭 게시",
     "tabs": {
       "accounts": "계정 관리",
       "analytics": "데이터 분석",

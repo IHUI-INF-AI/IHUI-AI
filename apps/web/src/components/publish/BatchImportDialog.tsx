@@ -8,7 +8,7 @@
  * 批量账号导入弹窗(2026-08-01 新增)。
  *
  * 功能:
- * - 下载 CSV 模板(含 38 平台示例行)
+ * - 下载 CSV 模板(含 36 平台示例行)
  * - 上传 CSV 文件解析预览
  * - 批量导入账号(调 batchImportAccounts)
  * - 导入结果报告(成功/失败计数 + 错误明细)
@@ -227,7 +227,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
               <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-input bg-muted/20 p-3 hover:bg-muted/40">
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
-                <span className="text-label text-muted-foreground">CSV 格式,支持 38 平台</span>
+                <span className="text-label text-muted-foreground">CSV 格式,支持 36 平台</span>
                 <input
                   type="file"
                   accept=".csv,text/csv"

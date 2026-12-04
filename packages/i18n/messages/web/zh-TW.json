@@ -2249,23 +2249,7 @@
           "reset": "重置",
           "subtitle": "審核課程/視頻的修改與發布",
           "title": "課程審核",
-          "totalItems": "共{count}條",
-          "field": {
-            "title": "標題",
-            "subtitle": "副標題",
-            "content": "內容",
-            "binding": "綁定",
-            "stage": "階段",
-            "sort": "排序",
-            "isHidden": "是否隱藏",
-            "remark": "備註",
-            "remarkFile": "備註附件",
-            "createdAt": "建立時間",
-            "updatedAt": "更新時間"
-          },
-          "type": {
-            "unknown": "未知類型"
-          }
+          "totalItems": "共{count}條"
         },
         "categories": {
           "backToCourse": "返回課程管理",
@@ -2793,15 +2777,7 @@
           "titleRequired": "題幹不能為空",
           "typeFilterLabel": "題型篩選",
           "unpublishedSuffix": "（未發布）",
-          "updateSuccess": "更新成功",
-          "typeLabel": {
-            "single_choice": "單選題",
-            "multi_choice": "多選題",
-            "judgment": "判斷題",
-            "fill_blank": "填空題",
-            "subjective": "主觀題",
-            "programming": "程式設計題"
-          }
+          "updateSuccess": "更新成功"
         },
         "questionsType": {
           "actions": "操作",
@@ -3001,25 +2977,7 @@
       },
       "index": {
         "subtitle": "考試、答題、學習、學員、講師、課程、班級、證書、財務管理",
-        "title": "教育後臺",
-        "courseTitle": "課程管理",
-        "courseDesc": "課程分類、章節與稽核",
-        "examTitle": "考試管理",
-        "examDesc": "試卷、組卷、成績與排名",
-        "answerTitle": "答題管理",
-        "answerDesc": "線上答題、程式設計與卡片",
-        "learnTitle": "學習管理",
-        "learnDesc": "直播、錄播、作業與進度",
-        "studentTitle": "學員管理",
-        "studentDesc": "學員檔案、等級與身分",
-        "teacherTitle": "講師管理",
-        "teacherDesc": "講師資料與入駐稽核",
-        "classTitle": "班級管理",
-        "classDesc": "班級、成員與課程表",
-        "certificateTitle": "證書管理",
-        "certificateDesc": "範本與發放紀錄",
-        "financeTitle": "財務管理",
-        "financeDesc": "帳單、發票與統計"
+        "title": "教育後臺"
       },
       "learn": {
         "community": {
@@ -3149,21 +3107,7 @@
           "totalItems": "共 {count} 門課程",
           "totalSignups": "報名總數",
           "unpublished": "未上架",
-          "updateSuccess": "更新成功",
-          "subLink": {
-            "community": "社群",
-            "homework": "作業",
-            "live": "直播",
-            "maps": "地圖",
-            "materials": "資料",
-            "plan": "計畫",
-            "progress": "進度",
-            "ranking": "排行",
-            "recorded": "錄播",
-            "records": "紀錄",
-            "remind": "提醒",
-            "topics": "專題"
-          }
+          "updateSuccess": "更新成功"
         },
         "live": {
           "backToLearn": "返回學習管理",
@@ -3490,14 +3434,7 @@
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
           "unread": "未讀",
-          "updateSuccess": "更新成功",
-          "type": {
-            "exam": "考試",
-            "homework": "作業",
-            "live": "直播",
-            "study": "學習",
-            "system": "系統"
-          }
+          "updateSuccess": "更新成功"
         },
         "topics": {
           "backToLearn": "返回學習管理",
@@ -7723,10 +7660,10 @@
       "workspacePlaceholder": "留空使用預設工作區"
     },
     "loading": "加載中...",
-    "marketSubtitle": "探索可直接使用的智能體",
-    "marketTab": "全部應用",
-    "marketTitle": "應用市場",
-    "mineTab": "我的智能體",
+    "marketSubtitle": "發現和使用優秀的智能體",
+    "marketTab": "Agent 市場",
+    "marketTitle": "智能體市場",
+    "mineTab": "我的 Agent",
     "loginRequired": "登入後可獲得完整智能體市場體驗",
     "loginNow": "立即登入",
     "nameRequired": "名稱不能為空",
@@ -9321,94 +9258,6 @@
         "RESOURCE_NOT_REGISTERED": {
           "title": "找不到目標資源",
           "action": "檢查後重試"
-        },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "無法派發這個子任務",
-          "action": "看提示調整後再試"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "這次執行已取消",
-          "action": "需要時重新發起"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "熱榜檢索條件不合法",
-          "action": "換個關鍵字或榜單再試"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "熱榜服務連不上",
-          "action": "稍後重試"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "雲端執行器未開啟",
-          "action": "到設定裡開啟後再用"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "雲端執行器未授權",
-          "action": "重新登入或聯絡管理員授權"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "這一步需要你確認",
-          "action": "前往確認"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "表格內容沒複製成",
-          "action": "重試或改用匯出"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "剪貼簿裡沒有內容",
-          "action": "先複製一段文字再試"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "頁面內容沒讀出來",
-          "action": "重新整理頁面後重試"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "這一步需要你接手",
-          "action": "按提示在頁面上操作"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "瀏覽器動作沒執行成功",
-          "action": "重試或換個說法再說一次"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "瀏覽器作業階段沒建立起來",
-          "action": "重試或重新開啟頁面"
-        },
-        "LAST_TAB": {
-          "title": "這是最後一個分頁",
-          "action": "先新開一個分頁再關閉"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "沒有可提醒的內容",
-          "action": "補充要推送的內容再試"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "頁面上沒有可讀取的表格",
-          "action": "先開啟帶表格的頁面"
-        },
-        "SCROLL_FAILED": {
-          "title": "頁面捲動沒生效",
-          "action": "重試或直接跳轉目標位置"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "下拉選項沒選上",
-          "action": "重試或手動選擇"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "頁面上沒找到目標元素",
-          "action": "確認頁面已載入後重試"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "分頁序號超出範圍",
-          "action": "依實際分頁數重新指定"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "這個工具在唯讀模式下不可用",
-          "action": "切到可寫模式再用"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "等待頁面變化逾時",
-          "action": "稍後重試或放寬等待條件"
         },
         "RISK_CONFIRM_REQUIRED": {
           "title": "需要確認後才會執行",
@@ -11591,8 +11440,6 @@
     "account": "賬號",
     "accountPlaceholder": "請輸入賬號/手機號/郵箱",
     "agreePrefix": "我已閱讀並同意",
-    "implicitAgree": "登錄即表示同意",
-    "moreLoginMethods": "更多登錄方式",
     "agreeRequired": "請先同意用戶協議",
     "alipayLogin": "支付寶",
     "and": "和",
@@ -11730,7 +11577,9 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "點擊\"同意並繼續\"表示您已閱讀並同意以上協議",
     "agreementNoticeSafe": "我們重視您的隱私安全",
-    "agreementNoticeTitle": "用戶協議"
+    "agreementNoticeTitle": "用戶協議",
+    "implicitAgree": "登錄即表示同意",
+    "moreLoginMethods": "更多登錄方式"
   },
   "behavior": {
     "createdAt": "記錄時間",
@@ -11914,16 +11763,15 @@
     "expiryDate": "到期日期"
   },
   "chat": {
-    "recentConversations": "最近對話",
     "modelPoolPersonal": "個人模型池",
-    "modelPoolOps": "平臺維運池",
+    "modelPoolOps": "平台維運池",
     "modelRouteCount": "{count} 條線路",
     "modelScopeLabel": "模型來源範圍",
     "modelScopePersonal": "個人",
-    "modelScopePlatformOps": "平臺維運",
+    "modelScopePlatformOps": "平台維運",
     "modelScopePersonalEmpty": "尚未設定個人模型，暫不可選",
     "modelScopePersonalHint": "僅消耗你名下的模型額度",
-    "modelScopeOpsHint": "使用平臺統一維運模型",
+    "modelScopeOpsHint": "使用平台統一維運模型",
     "modelScopeAutoDisabled": "個人模型範圍下不支援自動路由",
     "feedbackLike": "按讚",
     "feedbackDislike": "倒讚",
@@ -12580,18 +12428,6 @@
       "tplExplainContent": "請解釋以下內容",
       "tplPolish": "潤色",
       "tplPolishContent": "請潤色以下文字",
-      "ctxEduParentNotice": "寫家長通知",
-      "ctxEduParentNoticeContent": "請幫我起草一則發給家長的班級通知：",
-      "ctxEduExercises": "出練習題",
-      "ctxEduExercisesContent": "請根據目前學習內容出一組練習題：",
-      "ctxEduCourseware": "做課件大綱",
-      "ctxEduCoursewareContent": "請幫我設計一份課件大綱：",
-      "ctxNewsSummary": "寫資訊摘要",
-      "ctxNewsSummaryContent": "請把目前資訊壓縮成 100 字摘要：",
-      "ctxNewsTitle": "起標題",
-      "ctxNewsTitleContent": "請為目前內容起 5 個標題：",
-      "ctxNewsPost": "轉公眾號",
-      "ctxNewsPostContent": "請把目前內容改寫成公眾號推文：",
       "tplSummary": "總結",
       "tplSummaryContent": "請對以下內容進行總結,提煉關鍵信息",
       "tplTranslate": "翻譯",
@@ -12617,7 +12453,7 @@
     "permissionSwitchedFullTitle": "已切換到完全存取模式",
     "permissionUndoLabel": "復原",
     "permissionUnknownError": "未知錯誤",
-    "placeholder": "描述你要完成的事，可輸入 / 選擇技能或外掛",
+    "placeholder": "詳細描述需求，輸入 / 調用技能、插件、MCP（如 /goal /loop /plan）",
     "placeholderPlan": "規劃模式：輸入需求，AI 只制定計劃不執行工具（/act 切回執行，Alt+P 切換）",
     "aiDisclaimer": "內容由AI生成，請核實重要信息",
     "plan": {
@@ -18013,7 +17849,6 @@
       "username": "用戶名"
     },
     "topBar": {
-      "commandPalette": "搜尋全部功能",
       "agent": "智能體",
       "browser": "內置瀏覽器",
       "close": "關閉",
@@ -21179,7 +21014,6 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
-    "moreGroupLabel": "更多",
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",
@@ -21187,8 +21021,7 @@
     "inviteFriends": "邀請好友",
     "moreAppearanceSettings": "更多外觀設定",
     "workbench": "工作臺",
-    "market": "應用市場",
-    "marketShort": "市場",
+    "market": "AI應用商店",
     "aiHome": "智匯AI",
     "feed": "動態",
     "mine": "我的",
@@ -23218,7 +23051,7 @@
       "totalSuccess": "成功次數",
       "totalTasks": "總任務"
     },
-    "subtitle": "支持 md/docx/html/pdf/圖片/視頻 → 38 平臺一鍵發布",
+    "subtitle": "支持 md/docx/html/pdf/圖片/視頻 → 36 平臺一鍵發布",
     "tabs": {
       "accounts": "賬號管理",
       "analytics": "數據分析",
