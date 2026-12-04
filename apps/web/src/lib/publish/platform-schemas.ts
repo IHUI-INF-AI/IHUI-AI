@@ -3,16 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 38 平台发布凭据 schema 定义(可视化表单配置)
+ * 36 平台发布凭据 schema 定义(可视化表单配置)
  * 与 apps/ai-service/app/services/publish/base_adapter.list_all_adapter_classes 对齐
  * authType 分类:
- *   api_key         — HTTP API + 密钥/应用密码(wordpress/medium/wechat/cnblogs/segmentfault/oschina)
+ *   api_key         — HTTP API + 密钥/应用密码(wechat/cnblogs/segmentfault/oschina)
  *   oauth           — 开放平台 OAuth 授权(youtube/douyin/kuaishou/toutiao/weibo)
- *   browser_cookie  — 浏览器抓 Cookie(其余 27 平台,含 Playwright 适配器)
+ *   browser_cookie  — 浏览器抓 Cookie(其余 25 平台,含 Playwright 适配器)
  *   none            — 无需凭据(保留占位,当前未使用)
  *
- * 平台分组(38 个):
- *   - 国际平台 3:wordpress / medium / youtube
+ * 平台分组(36 个):
+ *   - 国际平台 1:youtube
  *   - 视频平台 6:bilibili / douyin / kuaishou / xigua / haokan / shipinhao
  *   - 图文社交 4:wechat / toutiao / weibo / xiaohongshu
  *   - 技术社区 7:zhihu / csdn / juejin / cnblogs / segmentfault / oschina / jianshu
@@ -57,65 +57,6 @@ export const PLATFORM_AUTH_TYPE_LABELS: Readonly<Record<CredentialAuthType, stri
 } as const
 
 export const PLATFORM_SCHEMAS: readonly PlatformCredentialSchema[] = [
-  {
-    platformId: 'wordpress',
-    platformName: 'WordPress',
-    authType: 'api_key',
-    setupGuideUrl: 'https://wordpress.org/support/application-passwords/',
-    helpText: '通过 WordPress REST API + 应用密码发布,需自建 WordPress 站点。',
-    fields: [
-      {
-        name: 'site_url',
-        label: '站点地址',
-        type: 'text',
-        placeholder: 'https://your-site.com',
-        required: true,
-        helpText:
-          'WordPress 站点首页地址,需包含 https:// 前缀,系统会自动拼接 /wp-json/wp/v2 接口路径。',
-      },
-      {
-        name: 'username',
-        label: '登录用户名',
-        type: 'text',
-        placeholder: 'admin',
-        required: true,
-        helpText: 'WordPress 后台登录用户名(在「用户 → 个人资料」可查,不是昵称)。',
-      },
-      {
-        name: 'application_password',
-        label: '应用密码',
-        type: 'password',
-        required: true,
-        helpText:
-          '在 WordPress 后台「用户 → 个人资料 → 应用密码」点击「添加新应用密码」生成,不是登录密码。',
-      },
-    ],
-  },
-  {
-    platformId: 'medium',
-    platformName: 'Medium',
-    authType: 'api_key',
-    setupGuideUrl: 'https://medium.com/me/settings/security',
-    helpText: '通过 Medium Integration Token 发布,需 Medium 账号(推荐用邮箱注册)。',
-    fields: [
-      {
-        name: 'integration_token',
-        label: '集成令牌',
-        type: 'password',
-        required: true,
-        helpText:
-          '登录 Medium → 右上角头像 → Settings → Security & apps → Integration tokens → 生成新令牌。',
-      },
-      {
-        name: 'author_id',
-        label: '作者 ID(可选)',
-        type: 'text',
-        required: false,
-        placeholder: 'd1a2b3c4...',
-        helpText: '从个人主页 URL 获取:medium.com/@<author_id>,留空则用默认作者。',
-      },
-    ],
-  },
   {
     platformId: 'youtube',
     platformName: 'YouTube',

@@ -8,7 +8,7 @@
  * 用于消除 platforms.{var} 形式的动态拼接
  *
  * 平台分组:
- *   - 国际 3:wordpress / medium / youtube
+ *   - 国际 1:youtube
  *   - 视频 6:bilibili / douyin / kuaishou / xigua / haokan / shipinhao
  *   - 图文社交 4:wechat / toutiao / weibo / xiaohongshu
  *   - 技术社区 7:zhihu / csdn / juejin / cnblogs / segmentfault / oschina / jianshu
@@ -17,8 +17,6 @@
  */
 export const PLATFORM_KEY: Record<string, string> = {
   // 国际平台
-  wordpress: 'platforms.wordpress',
-  medium: 'platforms.medium',
   youtube: 'platforms.youtube',
   // 视频平台
   bilibili: 'platforms.bilibili',

@@ -126,8 +126,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   shipinhao: '视频号',
   csdn: 'CSDN',
   juejin: '掘金',
-  wordpress: 'WordPress',
-  medium: 'Medium',
   youtube: 'YouTube',
   baijiahao: '百家号',
   qq: '企鹅号',

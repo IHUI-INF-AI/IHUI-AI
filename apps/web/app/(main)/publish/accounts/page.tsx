@@ -115,7 +115,7 @@ export default function AccountsPage() {
   } = usePublishAccounts()
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<PublishAccount | null>(null)
-  const [form, setForm] = React.useState({ platform: 'wordpress', nickname: '' })
+  const [form, setForm] = React.useState({ platform: 'zhihu', nickname: '' })
   const [credentials, setCredentials] = React.useState<Record<string, string>>({})
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const [deleteTarget, setDeleteTarget] = React.useState<PublishAccount | null>(null)
@@ -171,7 +171,7 @@ export default function AccountsPage() {
 
   function openAdd(platformId?: string) {
     setEditing(null)
-    setForm({ platform: platformId ?? 'wordpress', nickname: '' })
+    setForm({ platform: platformId ?? 'zhihu', nickname: '' })
     setCredentials({})
     setDialogOpen(true)
   }

@@ -77,7 +77,6 @@ _PLATFORM_SESSION_COOKIES: dict[str, tuple[str, ...]] = {
     "csdn": ("UserName", "UserToken", "uuid"),
     "zhihu": ("z_c0", "d_c0", "_xsrf"),
     "baijiahao": ("BDUSS", "STOKEN"),
-    "wordpress": ("wordpress_logged_in_", "wp-settings-"),
     "juejin": ("sessionid", "sessionid_ss"),
     "default": ("session", "token", "auth", "sid"),
 }
@@ -91,7 +90,6 @@ _PLATFORM_HOMEPAGE: dict[str, str] = {
     "zhihu": "https://www.zhihu.com/",
     "baijiahao": "https://baijiahao.baidu.com/",
     "juejin": "https://juejin.cn/",
-    "wordpress": "",  # 用户自建,无统一首页
 }
 
 

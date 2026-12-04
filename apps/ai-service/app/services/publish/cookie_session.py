@@ -28,9 +28,7 @@ except ImportError:
 # 只登记已经实测过的平台;不把“cookie 名存在”当成登录成功。
 COOKIE_HOME_URLS: dict[str, str] = {
     "kuaishou": "https://cp.kuaishou.com/profile",
-    "medium": "https://medium.com/me/stories",
     "oschina": "https://my.oschina.net/",
-    "wordpress": "https://wordpress.com/me",
     "youtube": "https://studio.youtube.com",
     "douyin": "https://creator.douyin.com/creator-micro/home",
     "toutiao": "https://mp.toutiao.com/profile_v4/index",
@@ -46,9 +44,7 @@ COOKIE_HOME_URLS: dict[str, str] = {
 
 COOKIE_DEFAULT_DOMAINS: dict[str, str] = {
     "kuaishou": ".kuaishou.com",
-    "medium": ".medium.com",
     "oschina": ".oschina.net",
-    "wordpress": ".wordpress.com",
     "youtube": ".google.com",
     "douyin": ".douyin.com",
     "toutiao": ".toutiao.com",
@@ -120,15 +116,12 @@ PLATFORM_COOKIE_PREFIX_RULES: dict[str, tuple[tuple[str, str], ...]] = {
 
 # __Host- 前缀的 cookie 规范禁止带 Domain,必须用 url 投递。
 COOKIE_HOST_URLS: dict[str, str] = {
-    "wordpress": "https://wordpress.com/",
     "youtube": "https://accounts.google.com/",
 }
 
 LOGIN_URL_MARKERS: dict[str, tuple[str, ...]] = {
     "kuaishou": ("passport.kuaishou.com", "/login", "signin"),
-    "medium": ("/m/signin", "/signin", "/login"),
     "oschina": ("/action/user/hash_login", "/login", "signin"),
-    "wordpress": ("/log-in", "/login", "signin"),
     "youtube": ("accounts.google.com", "consent.youtube.com", "/signin", "/login"),
     "douyin": ("passport.douyin.com", "/login", "signin"),
     "toutiao": ("auth/page/login", "/login", "signin"),

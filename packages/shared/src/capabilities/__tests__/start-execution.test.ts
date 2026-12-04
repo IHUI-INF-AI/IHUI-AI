@@ -18,7 +18,7 @@ describe('detectStartPlatforms', () => {
   })
 
   it('识别英文平台且不误伤普通单词', () => {
-    expect(detectStartPlatforms('同步到 WordPress 和 B站')).toEqual(['wordpress', 'bilibili'])
+    expect(detectStartPlatforms('同步到知乎和 B站')).toEqual(['zhihu', 'bilibili'])
     expect(detectStartPlatforms('medium 风格')).toEqual(['medium'])
   })
 })

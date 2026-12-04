@@ -16,8 +16,8 @@
 - replace_image_src(html, old_url, new_url): 替换 HTML 中的图片 URL
 
 支持平台(12 个,按图床 API 类型分组):
-- HTTP API:csdn / juejin / jianshu / zhihu / wechat / weibo / wordpress /
-  bilibili / medium(POST multipart 或 XML-RPC)
+- HTTP API:csdn / juejin / jianshu / zhihu / wechat / weibo /
+  bilibili(POST multipart)
 - Playwright(反风控浏览器):xiaohongshu / baijiahao
 - 不支持:toutiao(raise NotImplementedError,dispatch 降级返回空)
 
@@ -178,12 +178,6 @@ _PLATFORM_IMAGE_ENDPOINTS: dict[str, dict[str, str]] = {
         "auth": "access_token",
         "response_url_field": "pic_url",
     },
-    "wordpress": {
-        "url": "{site_url}/xmlrpc.php",
-        "method": "POST",
-        "auth": "basic",
-        "response_url_field": "url",
-    },
     "bilibili": {
         "url": "https://api.bilibili.com/x/cover/up",
         "method": "POST",
@@ -208,15 +202,7 @@ _PLATFORM_IMAGE_ENDPOINTS: dict[str, dict[str, str]] = {
         "auth": "BDUSS",
         "response_url_field": "dom_img_src",
     },
-    "medium": {
-        "url": "https://api.medium.com/v1/images",
-        "method": "POST",
-        "auth": "bearer",
-        "response_url_field": "data.url",
-    },
 }
-
-
 def extract_external_images(html: str) -> list[str]:
     """提取 HTML 中所有外链图片 URL。
 
@@ -638,83 +624,6 @@ async def upload_to_weibo(
         return ""
 
 
-async def upload_to_wordpress(
-    image_path: Path, credentials: dict[str, Any],
-) -> str | None:
-    """上传图片到 WordPress(XML-RPC wp.uploadFile)。
-
-    凭证:credentials["site_url"] + credentials["username"]
-        + credentials["application_password"](或 app_password 别名)
-
-    Returns:
-        图片 URL,失败返回空字符串
-    """
-    if not image_path.is_file():
-        return ""
-    site_url = credentials.get("site_url", "")
-    username = credentials.get("username", "")
-    app_password = (
-        credentials.get("application_password", "")
-        or credentials.get("app_password", "")
-    )
-    if not site_url or not username or not app_password:
-        return ""
-    try:
-        # 构造 XML-RPC 请求(wp.uploadFile)
-        file_data = await asyncio.to_thread(image_path.read_bytes)
-        file_b64 = base64.b64encode(file_data).decode("ascii")
-        # 推断 MIME 类型
-        ext = image_path.suffix.lower().lstrip(".")
-        if ext in ("jpg", "jpeg"):
-            mime = "image/jpeg"
-        elif ext == "gif":
-            mime = "image/gif"
-        elif ext == "webp":
-            mime = "image/webp"
-        else:
-            mime = "image/png"
-        xml_request = (
-            '<?xml version="1.0"?>'
-            '<methodCall><methodName>wp.uploadFile</methodName><params>'
-            '<param><value><int>1</int></value></param>'
-            f'<param><value><string>{username}</string></value></param>'
-            f'<param><value><string>{app_password}</string></value></param>'
-            '<param><value><struct>'
-            f'<member><name>name</name><value><string>{image_path.name}</string></value></member>'
-            f'<member><name>type</name><value><string>{mime}</string></value></member>'
-            f'<member><name>bits</name><value><base64>{file_b64}</base64></value></member>'
-            '<member><name>overwrite</name><value><boolean>0</boolean></value></member>'
-            '</struct></value></param>'
-            '</params></methodCall>'
-        )
-        endpoint = f"{str(site_url).rstrip('/')}/xmlrpc.php"
-        # HTTP Basic Auth(application_password)
-        auth_str = f"{username}:{app_password}".encode()
-        auth_b64 = base64.b64encode(auth_str).decode("ascii")
-        headers = {
-            "Content-Type": "text/xml; charset=utf-8",
-            "Authorization": f"Basic {auth_b64}",
-            "User-Agent": _UA,
-        }
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(endpoint, headers=headers, content=xml_request)
-        if resp.status_code != 200:
-            logger.warning("[image_uploader] WordPress 上传失败: HTTP %s", resp.status_code)
-            return ""
-        # 解析 XML-RPC 响应,提取 url 字段
-        match = re.search(
-            r'<name>url</name>\s*<value>\s*<string>([^<]+)</string>',
-            resp.text,
-        )
-        if not match:
-            logger.warning("[image_uploader] WordPress 响应未找到 url 字段")
-            return ""
-        return match.group(1).strip()
-    except Exception as e:
-        logger.warning("[image_uploader] WordPress 上传异常: %s: %s", type(e).__name__, e)
-        return ""
-
-
 async def upload_to_bilibili(
     image_path: Path, credentials: dict[str, Any],
 ) -> str | None:
@@ -900,46 +809,7 @@ async def upload_to_baijiahao(
         return ""
 
 
-async def upload_to_medium(
-    image_path: Path, credentials: dict[str, Any],
-) -> str | None:
-    """上传图片到 Medium 图床。
-
-    凭证:credentials["access_token"](Medium integration token)
-
-    Returns:
-        图片 URL,失败返回空字符串
-    """
-    if not image_path.is_file():
-        return ""
-    access_token = credentials.get("access_token", "")
-    if not access_token:
-        return ""
-    try:
-        url = "https://api.medium.com/v1/images"
-        headers = {
-            "Authorization": f"Bearer {access_token}",
-            "Accept": "application/json",
-            "User-Agent": _UA,
-        }
-        files = {"image": (image_path.name, await asyncio.to_thread(image_path.read_bytes))}
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(url, headers=headers, files=files)
-        # Medium API 成功返回 201
-        if resp.status_code not in (200, 201):
-            logger.warning("[image_uploader] Medium 上传失败: HTTP %s", resp.status_code)
-            return ""
-        resp_data = resp.json()
-        url_val = resp_data.get("data", {}).get("url")
-        if not url_val:
-            return ""
-        return str(url_val)
-    except Exception as e:
-        logger.warning("[image_uploader] Medium 上传异常: %s: %s", type(e).__name__, e)
-        return ""
-
-
-# 12 平台 dispatch 表(平台 ID → 上传函数)
+# 10 平台 dispatch 表(平台 ID → 上传函数)
 _ImageUploader = Callable[[Path, dict[str, Any]], Awaitable[str | None]]
 
 _PLATFORM_UPLOADERS: dict[str, _ImageUploader] = {
@@ -949,12 +819,10 @@ _PLATFORM_UPLOADERS: dict[str, _ImageUploader] = {
     "zhihu": upload_to_zhihu,
     "wechat": upload_to_wechat,
     "weibo": upload_to_weibo,
-    "wordpress": upload_to_wordpress,
     "bilibili": upload_to_bilibili,
     "toutiao": upload_to_toutiao,
     "xiaohongshu": upload_to_xiaohongshu,
     "baijiahao": upload_to_baijiahao,
-    "medium": upload_to_medium,
 }
 
 
@@ -966,8 +834,8 @@ async def upload_to_platform(
     """按平台调对应图床 API 上传图片(dispatch)。
 
     Args:
-        platform: 平台 ID(csdn/juejin/jianshu/zhihu/wechat/weibo/wordpress/
-            bilibili/toutiao/xiaohongshu/baijiahao/medium)
+        platform: 平台 ID(csdn/juejin/jianshu/zhihu/wechat/weibo/
+            bilibili/toutiao/xiaohongshu/baijiahao)
         image_path: 本地图片路径
         credentials: 已解密的凭证(各平台所需字段不同)
 
@@ -1101,11 +969,9 @@ __all__ = [
     "upload_to_zhihu",
     "upload_to_wechat",
     "upload_to_weibo",
-    "upload_to_wordpress",
     "upload_to_bilibili",
     "upload_to_toutiao",
     "upload_to_xiaohongshu",
     "upload_to_baijiahao",
-    "upload_to_medium",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

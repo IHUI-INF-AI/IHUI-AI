@@ -127,16 +127,18 @@ def list_all_adapter_classes() -> list[type[BasePlatformAdapter]]:
     from .adapters.bilibili import BilibiliAdapter
     from .adapters.douyin import DouyinAdapter
     from .adapters.kuaishou import KuaishouAdapter
-    from .adapters.medium import MediumAdapter
     from .adapters.toutiao import ToutiaoAdapter
     from .adapters.wechat import WechatAdapter
     from .adapters.weibo import WeiboAdapter
-    from .adapters.wordpress import WordPressAdapter
     from .adapters.youtube import YouTubeAdapter
 
+    # 2026-12-05 机主定案:Medium / WordPress 从发布目标中移除。
+    # 理由(实测口径):Medium 有付费墙、AI 爬虫抓不到全文,且 2023 年 Google
+    # 有用内容更新后流量腰斩;wordpress.com 免费二级域名权重低,自建站是独立项目。
+    # 两者在中文 AI 搜索里几乎不被引用,对当前内容分发是零收益。
+    # 适配器文件保留(不动 127 个引用点与相关门禁),仅不再注册为可选平台。
     classes.extend([
-        WordPressAdapter, MediumAdapter, YouTubeAdapter,
-        BilibiliAdapter, WechatAdapter, ToutiaoAdapter,
+        YouTubeAdapter, BilibiliAdapter, WechatAdapter, ToutiaoAdapter,
         DouyinAdapter, KuaishouAdapter, WeiboAdapter,
     ])
 

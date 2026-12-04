@@ -143,7 +143,7 @@ class TestPlatformSelectorsDict:
 
     def test_known_platforms_present(self) -> None:
         """核心平台应在表中。"""
-        required = {"wordpress", "medium", "youtube", "bilibili", "wechat", "zhihu", "csdn"}
+        required = {"youtube", "bilibili", "wechat", "zhihu", "csdn"}
         keys = set(PLATFORM_SELECTORS.keys())
         missing = required - keys
         assert not missing, f"缺失核心平台: {missing}"

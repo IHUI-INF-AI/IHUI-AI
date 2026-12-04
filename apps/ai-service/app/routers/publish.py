@@ -1601,7 +1601,7 @@ async def retry_task(task_id: str, request: Request, platforms: list[str] | None
 
     IDOR 修复:校验任务归属,禁止重试他人任务。
 
-    Body 可选:{"platforms": ["wordpress", "medium"]} - 仅重试指定平台
+    Body 可选:{"platforms": ["zhihu", "csdn"]} - 仅重试指定平台
     不传 platforms → 重试所有失败平台
     """
     user_id = _get_user_id(request)  # IDOR 修复:强制 JWT 身份

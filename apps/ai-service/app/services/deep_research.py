@@ -126,7 +126,7 @@ _MEDIA_HOSTS = {
 _COMMUNITY_HOSTS = {
     "reddit.com", "zhihu.com", "quora.com", "douban.com", "xiaohongshu.com",
     "weibo.com", "twitter.com", "x.com", "facebook.com", "youtube.com",
-    "bilibili.com", "tieba.baidu.com", "hupu.com", "medium.com",
+    "bilibili.com", "tieba.baidu.com", "hupu.com",
     "jianshu.com", "douyin.com", "kuaishou.com",
 }
 # UGC 域名特征子串(含即视为社区/个人内容场)

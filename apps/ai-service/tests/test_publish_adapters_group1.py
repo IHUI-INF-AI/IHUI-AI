@@ -10,7 +10,6 @@
 3. DouyinAdapter(10 cases):类属性 / 实例化 / verify_credentials 成功+缺凭证+HTTP 异常+error_code / publish 不支持格式+缺 file_path+文件不存在+init 异常+成功
 4. JuejinAdapter(10 cases):类属性 / 实例化 / _cookies / verify_credentials 无 Playwright+缺凭证+成功+登录可见 / publish 无 Playwright+缺正文+成功
 5. KuaishouAdapter(10 cases):类属性 / 实例化 / verify_credentials 成功+缺凭证+HTTP 异常+result!=1 / publish 不支持格式+缺 open_id+文件不存在+upload 异常+成功
-6. MediumAdapter(10 cases):类属性 / 实例化 / _headers / verify_credentials 成功+缺凭证+HTTP 异常+非 200 / publish 缺凭证+无法解析 author_id+成功
 7. ShipinhaoAdapter(15 cases):类属性 / 实例化 / _parse_cookies(JSON 串+dict+cookie 串+空)/ verify_credentials 无 Playwright+成功+登录跳转 / publish 无 Playwright+不支持格式+缺 cookies+成功
 """
 
@@ -26,7 +25,6 @@ from app.services.publish.adapters.csdn import CsdnAdapter
 from app.services.publish.adapters.douyin import DouyinAdapter
 from app.services.publish.adapters.juejin import JuejinAdapter
 from app.services.publish.adapters.kuaishou import KuaishouAdapter
-from app.services.publish.adapters.medium import MediumAdapter
 from app.services.publish.adapters.shipinhao import ShipinhaoAdapter
 from app.services.publish.base_adapter import BasePlatformAdapter, PublishContent
 
@@ -828,116 +826,6 @@ class TestKuaishouAdapter:
         assert result.platform_content_id == "photo123"
         assert "kuaishou.com/photo/123" in result.published_url
         assert result.payload["video_id"] == "vid789"
-
-
-# =============================================================================
-# 6. MediumAdapter(10 tests)
-# =============================================================================
-
-
-class TestMediumAdapter:
-    """Medium 适配器:基于 REST API(httpx)。"""
-
-    def test_class_attributes(self):
-        """类属性:needs_browser=False(默认)。"""
-        assert MediumAdapter.platform_id == "medium"
-        assert MediumAdapter.platform_name == "Medium"
-        assert MediumAdapter.supported_formats == ["md", "html"]
-        assert MediumAdapter.requires_credentials == ["integration_token"]
-        assert MediumAdapter.needs_browser is False
-
-    def test_instantiation(self):
-        """可实例化。"""
-        adapter = MediumAdapter()
-        assert isinstance(adapter, BasePlatformAdapter)
-
-    def test_headers(self):
-        """_headers:token → Authorization Bearer + Accept + Content-Type。"""
-        adapter = MediumAdapter()
-        headers = adapter._headers("mytoken")
-        assert headers["Authorization"] == "Bearer mytoken"
-        assert headers["Accept"] == "application/json"
-        assert headers["Content-Type"] == "application/json"
-        assert headers["Accept-Charset"] == "utf-8"
-
-    async def test_verify_credentials_success(self):
-        """verify_credentials 成功:GET /me 返回 200 → connected as <name>。"""
-        resp = _make_resp(200, json_data={
-            "data": {"name": "Medium User", "id": "uid123", "username": "mediumuser"},
-        })
-        client = _mock_async_client(get_return=resp)
-        with patch("app.services.publish.adapters.medium.httpx.AsyncClient", return_value=client):
-            adapter = MediumAdapter()
-            ok, msg = await adapter.verify_credentials({"integration_token": "tok"})
-        assert ok is True
-        assert "Medium User" in msg
-        assert "uid123" in msg
-
-    async def test_verify_credentials_missing_token(self):
-        """verify_credentials 缺 integration_token → False。"""
-        adapter = MediumAdapter()
-        ok, msg = await adapter.verify_credentials({"integration_token": ""})
-        assert ok is False
-        assert "missing integration_token" in msg
-
-    async def test_verify_credentials_http_error(self):
-        """verify_credentials HTTP 异常 → False。"""
-        client = _mock_async_client(get_side=httpx.ConnectError("refused"))
-        with patch("app.services.publish.adapters.medium.httpx.AsyncClient", return_value=client):
-            adapter = MediumAdapter()
-            ok, msg = await adapter.verify_credentials({"integration_token": "tok"})
-        assert ok is False
-        assert "http error" in msg
-
-    async def test_verify_credentials_non_200(self):
-        """verify_credentials API 返回 401 → False。"""
-        resp = _make_resp(401, text="Unauthorized")
-        client = _mock_async_client(get_return=resp)
-        with patch("app.services.publish.adapters.medium.httpx.AsyncClient", return_value=client):
-            adapter = MediumAdapter()
-            ok, msg = await adapter.verify_credentials({"integration_token": "bad"})
-        assert ok is False
-        assert "401" in msg
-
-    async def test_publish_missing_token(self):
-        """publish 缺 integration_token → success=False。"""
-        adapter = MediumAdapter()
-        content = PublishContent(format="html", title="标题", html="<p>内容</p>")
-        result = await adapter.publish(content, {"integration_token": ""}, {})
-        assert result.success is False
-        assert "missing integration_token" in result.error_message
-
-    async def test_publish_failed_resolve_author(self):
-        """publish 无 author_id 且 GET /me 无 id → failed to resolve author_id。"""
-        me_resp = _make_resp(200, json_data={"data": {}})
-        client = _mock_async_client(get_return=me_resp)
-        with patch("app.services.publish.adapters.medium.httpx.AsyncClient", return_value=client):
-            adapter = MediumAdapter()
-            content = PublishContent(format="html", title="标题", html="<p>内容</p>")
-            result = await adapter.publish(
-                content, {"integration_token": "tok"},
-                {},
-            )
-        assert result.success is False
-        assert "failed to resolve author_id" in result.error_message
-
-    async def test_publish_success(self):
-        """publish 成功:author_id 已在 platform_config 中 → 直接 POST /users/{id}/posts。"""
-        post_resp = _make_resp(201, json_data={
-            "data": {"id": "post123", "url": "https://medium.com/@user/post123"},
-        })
-        client = _mock_async_client(post_return=post_resp)
-        with patch("app.services.publish.adapters.medium.httpx.AsyncClient", return_value=client):
-            adapter = MediumAdapter()
-            content = PublishContent(format="html", title="Medium Post", html="<p>Hello</p>")
-            result = await adapter.publish(
-                content, {"integration_token": "tok"},
-                {"author_id": "user123", "tags": ["tech"]},
-            )
-        assert result.success is True
-        assert result.platform_content_id == "post123"
-        assert "medium.com/@user/post123" in result.published_url
-        assert result.payload["publication_id"] is None
 
 
 # =============================================================================

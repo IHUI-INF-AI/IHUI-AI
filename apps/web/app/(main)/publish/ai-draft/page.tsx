@@ -50,8 +50,6 @@ const PLATFORM_LABEL: Record<string, string> = {
   shipinhao: '视频号',
   csdn: 'CSDN',
   juejin: '掘金',
-  wordpress: 'WordPress',
-  medium: 'Medium',
   youtube: 'YouTube',
 }
 

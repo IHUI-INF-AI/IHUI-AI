@@ -69,9 +69,9 @@ class _IncompleteAdapter(BasePlatformAdapter):
 
 def test_publish_result_success_minimum_fields():
     """success=True 时最少只需 success + platform。"""
-    r = PublishResult(success=True, platform="wordpress")
+    r = PublishResult(success=True, platform="zhihu")
     assert r.success is True
-    assert r.platform == "wordpress"
+    assert r.platform == "zhihu"
     assert r.published_url is None
     assert r.platform_content_id is None
     assert r.error_message is None
@@ -83,7 +83,7 @@ def test_publish_result_success_with_all_fields():
     """success=True 含全部字段。"""
     r = PublishResult(
         success=True,
-        platform="medium",
+        platform="csdn",
         published_url="http://m/x",
         platform_content_id="m-1",
         duration_ms=123,
@@ -298,11 +298,11 @@ def test_list_all_adapter_classes_platform_ids_unique():
 
 
 def test_list_all_adapter_classes_contains_known_platforms():
-    """应包含已知平台(wordpress/medium/youtube/bilibili/wechat 等)。"""
+    """应包含已知平台(youtube/bilibili/wechat 等)。"""
     classes = list_all_adapter_classes()
     ids = {cls.platform_id for cls in classes}
     expected = {
-        "wordpress", "medium", "youtube", "bilibili",
+        "youtube", "bilibili",
         "wechat", "toutiao", "douyin", "kuaishou", "weibo",
     }
     assert expected.issubset(ids)
@@ -324,8 +324,8 @@ def test_list_all_adapter_classes_skips_failed_imports():
         classes = list_all_adapter_classes()
         ids = {cls.platform_id for cls in classes}
         # 其他适配器仍应存在
-        assert "wordpress" in ids
-        assert "medium" in ids
+        assert "youtube" in ids
+        assert "bilibili" in ids
 
 
 # =============================================================================
@@ -335,10 +335,10 @@ def test_list_all_adapter_classes_skips_failed_imports():
 
 def test_get_adapter_returns_instance_for_known_platform():
     """已注册 platform_id 应返回适配器实例。"""
-    adapter = get_adapter("wordpress")
+    adapter = get_adapter("bilibili")
     assert adapter is not None
     assert isinstance(adapter, BasePlatformAdapter)
-    assert adapter.platform_id == "wordpress"
+    assert adapter.platform_id == "bilibili"
 
 
 def test_get_adapter_returns_none_for_unknown_platform():
@@ -353,7 +353,7 @@ def test_get_adapter_returns_none_for_empty_id():
 
 def test_get_adapter_each_known_platform():
     """对每个已知 platform_id 都应返回非 None 实例。"""
-    for pid in ["wordpress", "medium", "youtube", "bilibili", "wechat"]:
+    for pid in ["youtube", "bilibili", "wechat"]:
         adapter = get_adapter(pid)
         assert adapter is not None, f"platform_id={pid} 应有适配器"
         assert adapter.platform_id == pid
@@ -361,8 +361,8 @@ def test_get_adapter_each_known_platform():
 
 def test_get_adapter_returns_new_instance_each_call():
     """每次 get_adapter 应返回新实例(非单例)。"""
-    a1 = get_adapter("wordpress")
-    a2 = get_adapter("wordpress")
+    a1 = get_adapter("bilibili")
+    a2 = get_adapter("bilibili")
     assert a1 is not None
     assert a2 is not None
     # 不同实例(每次 cls())
@@ -372,12 +372,12 @@ def test_get_adapter_returns_new_instance_each_call():
 def test_get_adapter_instantiation_failure_returns_none():
     """适配器 __init__ 抛异常时 get_adapter 返回 None(不向上传播)。"""
     classes = list_all_adapter_classes()
-    target_cls = next(c for c in classes if c.platform_id == "wordpress")
+    target_cls = next(c for c in classes if c.platform_id == "bilibili")
 
     with patch.object(target_cls, "__init__", side_effect=RuntimeError("init fail")):
         # 由于 list_all_adapter_classes 每次重新 import,需要 patch 类的 __init__
         # 这里直接验证逻辑:get_adapter 内部 try/except
-        result = get_adapter("wordpress")
+        result = get_adapter("bilibili")
         # 失败时返回 None(具体取决于 patch 是否生效,但不应抛错)
         assert result is None or isinstance(result, BasePlatformAdapter)
 

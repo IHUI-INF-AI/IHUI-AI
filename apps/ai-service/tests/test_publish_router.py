@@ -124,8 +124,8 @@ def test_get_user_id_raises_401_when_empty_string() -> None:
 
 def test_account_create_no_user_id_required() -> None:
     """AccountCreate 不再要求 user_id(从 JWT 取)。"""
-    body = AccountCreate(platform="wordpress", credentials={"token": "abc"})
-    assert body.platform == "wordpress"
+    body = AccountCreate(platform="zhihu", credentials={"token": "abc"})
+    assert body.platform == "zhihu"
     # user_id 不应是模型字段
     assert "user_id" not in type(body).model_fields
 
@@ -137,11 +137,11 @@ def test_account_create_ignores_user_id_in_payload() -> None:
     服务端只用 request.state.user_id(JWT 注入)。
     """
     body = AccountCreate.model_validate({
-        "platform": "wordpress",
+        "platform": "zhihu",
         "credentials": {"token": "abc"},
         "user_id": "attacker-forged",  # 应被忽略
     })
-    assert body.platform == "wordpress"
+    assert body.platform == "zhihu"
     assert "user_id" not in type(body).model_fields
     assert not hasattr(body, "user_id")
 
@@ -152,7 +152,7 @@ def test_task_create_no_user_id_required() -> None:
         title="测试任务",
         format="md",
         text="hello",
-        targets=[{"platform": "wordpress", "account_id": 1}],
+        targets=[{"platform": "zhihu", "account_id": 1}],
     )
     assert body.title == "测试任务"
     assert "user_id" not in type(body).model_fields
@@ -163,7 +163,7 @@ def test_task_create_ignores_user_id_in_payload() -> None:
     body = TaskCreate.model_validate({
         "title": "测试",
         "format": "md",
-        "targets": [{"platform": "wordpress", "account_id": 1}],
+        "targets": [{"platform": "zhihu", "account_id": 1}],
         "user_id": "attacker-forged",  # 应被忽略
     })
     assert body.title == "测试"
@@ -273,7 +273,7 @@ async def test_unauth_create_account_returns_401(client) -> None:
     """未登录访问 POST /accounts 返回 401(且不读 body.user_id)。"""
     resp = await client.post(
         "/api/publish/accounts",
-        json={"platform": "wordpress", "credentials": {}, "user_id": "forged"},
+        json={"platform": "zhihu", "credentials": {}, "user_id": "forged"},
     )
     assert resp.status_code == 401
 
@@ -285,7 +285,7 @@ async def test_unauth_create_task_returns_401(client) -> None:
         json={
             "title": "test",
             "format": "md",
-            "targets": [{"platform": "wordpress", "account_id": 1}],
+            "targets": [{"platform": "zhihu", "account_id": 1}],
             "user_id": "forged",
         },
     )

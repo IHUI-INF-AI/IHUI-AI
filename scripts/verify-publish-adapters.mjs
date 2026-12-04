@@ -60,8 +60,6 @@ const projectRoot = resolve(__dirname, '..')
 //   needs_sdk       — 需官方 SDK/小程序接口
 // ============================================================================
 const EXPECTED_PLATFORMS = [
-  { platformId: 'wordpress', platformName: 'WordPress', status: 'implemented', needsBrowser: false, formats: ['md', 'html'], adapterFile: 'wordpress.py' },
-  { platformId: 'medium', platformName: 'Medium', status: 'implemented', needsBrowser: false, formats: ['md', 'html'], adapterFile: 'medium.py' },
   { platformId: 'youtube', platformName: 'YouTube', status: 'needs_oauth', needsBrowser: false, formats: ['video'], adapterFile: 'youtube.py' },
   { platformId: 'bilibili', platformName: '哔哩哔哩', status: 'implemented', needsBrowser: false, formats: ['video'], adapterFile: 'bilibili.py' },
   { platformId: 'wechat', platformName: '微信公众号', status: 'implemented', needsBrowser: false, formats: ['md', 'html'], adapterFile: 'wechat.py' },

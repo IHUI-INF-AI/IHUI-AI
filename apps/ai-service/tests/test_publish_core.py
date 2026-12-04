@@ -144,7 +144,7 @@ class TestPublishResult:
         """所有字段显式构造。"""
         r = PublishResult(
             success=True,
-            platform="wordpress",
+            platform="zhihu",
             published_url="https://example.com/post/1",
             platform_content_id="post-123",
             error_message=None,
@@ -152,7 +152,7 @@ class TestPublishResult:
             payload={"extra": "data"},
         )
         assert r.success is True
-        assert r.platform == "wordpress"
+        assert r.platform == "zhihu"
         assert r.published_url == "https://example.com/post/1"
         assert r.platform_content_id == "post-123"
         assert r.error_message is None
@@ -161,9 +161,9 @@ class TestPublishResult:
 
     def test_minimal_success(self):
         """success=True 时只需 success + platform。"""
-        r = PublishResult(success=True, platform="medium")
+        r = PublishResult(success=True, platform="csdn")
         assert r.success is True
-        assert r.platform == "medium"
+        assert r.platform == "csdn"
         assert r.published_url is None
         assert r.platform_content_id is None
         assert r.error_message is None
@@ -1196,7 +1196,7 @@ class TestNotifyProgress:
     async def test_success_returns_true(self, mock_push):
         """推送成功 → 返回 True。"""
         mock_push.return_value = True
-        result = await notify_progress("t1", "u1", "wordpress", "start", "开始发布")
+        result = await notify_progress("t1", "u1", "zhihu", "start", "开始发布")
         assert result is True
         mock_push.assert_awaited_once()
 
@@ -1204,20 +1204,20 @@ class TestNotifyProgress:
     async def test_push_failure_returns_false(self, mock_push):
         """推送失败 → 返回 False。"""
         mock_push.return_value = False
-        result = await notify_progress("t1", "u1", "medium", "failed", "超时")
+        result = await notify_progress("t1", "u1", "csdn", "failed", "超时")
         assert result is False
 
     @patch("app.services.publish.notifications._push_sio", new_callable=AsyncMock)
     async def test_data_structure_and_room(self, mock_push):
         """data 结构正确 + user_id 设定 → room='user:xxx'。"""
         mock_push.return_value = True
-        await notify_progress("t1", "u1", "wordpress", "success", "发布完成")
+        await notify_progress("t1", "u1", "zhihu", "success", "发布完成")
         assert mock_push.call_args.args[0] == "user:u1"
         assert mock_push.call_args.args[1] == "publish_progress"
         data = mock_push.call_args.args[2]
         assert data["type"] == "publish_progress"
         assert data["task_id"] == "t1"
-        assert data["platform"] == "wordpress"
+        assert data["platform"] == "zhihu"
         assert data["status"] == "success"
         assert data["message"] == "发布完成"
         assert "timestamp" in data

@@ -201,7 +201,7 @@ vi.mock('@/hooks/use-publish-accounts', () => ({
 
 const ACCOUNT: PublishAccount = {
   id: 1,
-  platform: 'wordpress',
+  platform: 'zhihu',
   displayName: '测试账号',
   status: 'active',
   lastVerifiedAt: null,

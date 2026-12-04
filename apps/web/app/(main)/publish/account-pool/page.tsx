@@ -133,8 +133,6 @@ function poolName(platform: string): string {
     cnblogs: '博客园',
     jianshu: '简书',
     oschina: '开源中国',
-    wordpress: 'WordPress',
-    medium: 'Medium',
     youtube: 'YouTube',
   }
   return map[platform] ?? platform
