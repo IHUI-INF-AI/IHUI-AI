@@ -505,8 +505,8 @@ mod tests {
         assert_eq!(d.tray_menu_items, default_tray_menu_items());
         assert_eq!(
             d.tray_menu_items.len(),
-            9,
-            "默认菜单 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26)"
+            10,
+            "默认菜单 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04)"
         );
         // 置顶是"盖住别人"的开关:默认必须是关,不能有第二个默认值(2026-11-18 立)
         assert!(!d.always_on_top, "always_on_top 默认必须是 false");
@@ -776,8 +776,8 @@ mod tests {
         );
         assert_eq!(
             defaults.len(),
-            9,
-            "默认托盘项 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26);改这里必须同笔说明来由"
+            10,
+            "默认托盘项 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04);改这里必须同笔说明来由"
         );
         assert!(
             tray_menu_item(TRAY_MENU_RELAY_SWITCH_ID).is_some(),
