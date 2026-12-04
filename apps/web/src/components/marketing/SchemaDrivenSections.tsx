@@ -170,7 +170,7 @@ function PricingSection({ pageIndex }: SectionProps) {
               <RevealOnView
                 key={i}
                 delay={0.2 + 0.08 * i}
-                className="group relative flex flex-col items-center gap-0.5 overflow-hidden rounded-lg border bg-card/80 px-3 py-2 text-center backdrop-blur-sm transition-all duration-300 hover:bg-primary/5 min-[768px]:py-3"
+                className="group relative flex flex-col items-center gap-0.5 overflow-hidden rounded-lg border bg-card px-3 py-2 text-center transition-all duration-300 hover:bg-primary/5 min-[768px]:py-3"
               >
                 <span className="bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-heading font-bold tracking-tight text-transparent transition-transform duration-300 group-hover:scale-110 min-[768px]:text-display">
                   {s.money ? (

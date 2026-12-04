@@ -151,7 +151,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
     // PWA 安装/SW 更新卡片同处一列,同层时「后渲染者在上」⇒ 那两张卡片会飘在
     // 阻塞遮罩之上。toast 由 sonner 自带 z-index(999999999)托底,不受影响。
     <div
-      className="fixed inset-0 z-max flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-max flex items-center justify-center bg-background/80 p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="app-version-gate-title"

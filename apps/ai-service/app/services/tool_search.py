@@ -37,9 +37,16 @@ EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
 # 常驻核心工具：高频、低歧义、且覆盖“读 / 写 / 跑 / 搜 / 看 / 交付”基本盘。
 # 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
 # 由 agents.py 按高危名单强制展开，避免 invoke_tool 绕过审批门。
+# 2026-12-04:补 list_files / search_codebase。此前"搜"只放了 web_search(网页),
+# 代码库探索两件套不在常驻 —— 真实会话里模型要先 tool_search → invoke_tool 两次跳转
+# 才能拿到"看一眼目录",弱模型直接卡在这一步(评测里 bench 给 6 件套所以看不出来,
+# 这是 bench 读数与产品体验落差的一个来源)。对标 Claude Code 的常驻集(Read/Write/
+# Edit/Bash/Glob/Grep/LS/Task/Todo 全常驻),探索类工具属第一步,不该藏在检索后面。
 DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "get_tool_schema",
     "read_file",
+    "list_files",
+    "search_codebase",
     "write_file",
     "file_edit",
     "run_command",

@@ -127,7 +127,13 @@ winreg = "0.55"
 # Win32_Graphics_Dwm = DwmExtendFrameIntoClientArea 顶部帧扩展(原生窗控按钮,2026-10-17/18);
 # Win32_UI_WindowsAndMessaging = GetWindowLongPtrW/SetWindowLongPtrW/SetWindowPos/WS_* 窗体样式;
 # Win32_UI_Shell = SetWindowSubclass/DefSubclassProc(接管 WM_NCCALCSIZE 让 DWM 绘制按钮,2026-10-18)。
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_LibraryLoader", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_GdiPlus", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_HiDpi"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_LibraryLoader", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_GdiPlus", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Graphics_Capture", "Graphics_DirectX", "Graphics_DirectX_Direct3D11"] }
+# 2026-12-04 远程控制被控端:运行时加载 nvEncodeAPI64.dll(NVIDIA 硬件编码器接口)。
+# 不用 bindgen/静态链接,驱动缺失时降级到软件编码而不是启动失败。
+libloading = "0.8"
+# NVENC 的 ABI 结构体定义(纯数据结构,不含 FFI 加载逻辑;许可证 Apache-2.0,
+# 与本项目兼容)。加载器与 DX11 会话由本仓自写在 remote/encoder.rs。
+rusty_nvenc = "0.4"
 
 [profile.release]
 panic = "abort"

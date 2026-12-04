@@ -146,7 +146,7 @@ export function AppRenderer({
         style={themeStyle(spec)}
       >
         {spec.pages.length > 1 && (
-          <div className="sticky top-0 z-20 border-b border-[var(--gen-border)] bg-white/85 backdrop-blur">
+          <div className="sticky top-0 z-20 border-b border-[var(--gen-border)] bg-white/85">
             <PageNav pages={spec.pages} currentPath={page.path} base={base} />
           </div>
         )}

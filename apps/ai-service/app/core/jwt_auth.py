@@ -51,6 +51,16 @@ _ALWAYS_PUBLIC: tuple[str, ...] = (
     # 匿名穿过本中间件后仍被 state 校验拒掉 —— 变的只是"谁在拒"(与 SELF_AUTHENTICATED
     # 同型)。精确路径而非目录前缀,不随 connectors router 未来扩端点而放行。
     "/api/connectors/oauth/callback",
+    # 内部号池↔签到同步面(2026-12-04 修):该 router 的 6 个端点(pool-sync/pool-state/
+    # pool-status/pool-accounts/pool-cred-flush/pool-run)**每一个**首行都调
+    # `_require_internal` → `authorize_internal_secret_call(scope="checkin-pool")`
+    # (内部票优先、Redis 防重放、fail-closed)。此前它们被本中间件的用户 Bearer 判据
+    # 拦死在前面 ⇒ api 侧 checkinSync 全部 401("Authentication required"),
+    # 号池凭证从 2026-11-28 起就没同步到签到侧。放行这一前缀后,鉴权责任仍在路由层,
+    # 变的只是"谁在拒"。
+    # 契约(改动本 router 必须遵守):**该前缀下任何新端点都必须在函数首行显式调用
+    # `_require_internal(request)`**,否则等于匿名开放;本行以此为放行前提。
+    "/internal/checkin/",
 )
 
 # router 根:该前缀下的任何条目(含精确到端点的写法)都不允许匿名可达

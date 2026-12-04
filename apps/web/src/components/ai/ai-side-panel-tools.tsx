@@ -818,7 +818,7 @@ export function AiSidePanelTools() {
   const taskCenterOverlay = (
     <div
       data-testid="task-center-overlay"
-      className="absolute inset-0 z-30 flex min-h-0 flex-col bg-shell-panel"
+      className="absolute inset-0 z-30 flex min-h-0 flex-col bg-background"
     >
       <div className="flex shrink-0 items-center justify-between border-b border-stroke-default bg-muted/30 px-3 py-2">
         <button

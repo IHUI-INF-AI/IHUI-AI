@@ -38,7 +38,7 @@
 @import '../src/styles/animations.css';
 @import '../src/styles/transitions.css';
 @import '../src/styles/theme-presets.css';
-@import '../src/styles/glass.css';
+@import '../src/styles/surfaces.css';
 @import '../src/styles/premium.css';
 /* 颜色 token 的唯一定义处(@theme 亮档 + .dark 暗档):packages/design-tokens/src/styles/tokens.css。
    此处只 import,不重复声明颜色,避免双源;新增色档改 tokens.css + token-registry.ts。 */
