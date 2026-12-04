@@ -702,7 +702,7 @@ export function MasterChatPanel({
                       className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
                     >
                       {pendingDeleteId === item.session_id ? (
-                        <span className="text-[10px] font-medium">确认</span>
+                        <span className="text-size-badge font-medium">确认</span>
                       ) : (
                         <Trash2 className="h-3 w-3" aria-hidden />
                       )}
@@ -730,8 +730,8 @@ export function MasterChatPanel({
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
       {/* 2026-12-04:空态只写"直接跟我说"等于把冷启动成本全丢给用户,给三句能被照抄的开口 */}
       <div className="mt-3">
-        <p className="text-[12px] font-medium text-master-ink">可以这样开口</p>
-        <ul className="mt-1 space-y-0.5 text-[12px]">
+        <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
+        <ul className="mt-1 space-y-0.5 text-size-label">
           <li>· 看看我现在有哪些智能体</li>
           <li>· 建一个专写小红书文案的智能体</li>
           <li>· 查一下今天跑了哪些任务</li>

@@ -720,7 +720,7 @@ export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?
             <li key={step.id} className="flex items-center gap-2 text-label text-foreground">
               <PlanStepIcon state={state} />
               <span className="min-w-0 flex-1">{step.label}</span>
-              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-none text-muted-foreground">
                 {step.kind === 'write' ? t('planStepWrite') : t('planStepRead')}
               </span>
             </li>

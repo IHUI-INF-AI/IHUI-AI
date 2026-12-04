@@ -562,8 +562,14 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/ci-monorepo.yml
-          TRIAGE_IDS: checkout setup-python install-uv install-deps ruff mypy install-rg pytest
+          TRIAGE_IDS: checkout install-pnpm setup-node install-js-deps build-database enable-pgvector apply-migrations setup-python install-uv install-deps ruff mypy install-rg pytest
           O_CHECKOUT: ${{ steps.checkout.outcome }}
+          O_INSTALL_PNPM: ${{ steps.install-pnpm.outcome }}
+          O_SETUP_NODE: ${{ steps.setup-node.outcome }}
+          O_INSTALL_JS_DEPS: ${{ steps.install-js-deps.outcome }}
+          O_BUILD_DATABASE: ${{ steps.build-database.outcome }}
+          O_ENABLE_PGVECTOR: ${{ steps.enable-pgvector.outcome }}
+          O_APPLY_MIGRATIONS: ${{ steps.apply-migrations.outcome }}
           O_SETUP_PYTHON: ${{ steps.setup-python.outcome }}
           O_INSTALL_UV: ${{ steps.install-uv.outcome }}
           O_INSTALL_DEPS: ${{ steps.install-deps.outcome }}

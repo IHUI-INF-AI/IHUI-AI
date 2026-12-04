@@ -242,7 +242,7 @@ function ThirdPartyGrid({
                 'w-full',
                 // 多列窄格(2026-09-19 紧凑化):size=sm 已含 h-8+text-xs,此处仅补
                 // px-2 再压缩水平留白,"企业微信"等 4 字标签在窄列内不溢出
-                columns > 3 && 'px-1 gap-1 text-[11px]',
+                columns > 3 && 'px-1 gap-1 text-size-caption',
                 p.forceDisabled && 'grayscale opacity-50',
               )}
               data-testid={`third-party-${p.key}`}

@@ -179,13 +179,13 @@ export function MasterConversationArtifactsPanel({
       <header className="shrink-0 border-b border-master-soft-3 px-7 py-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium tracking-[0.16em] text-master-ink-subtle">
+            <p className="text-size-caption font-medium tracking-[0.16em] text-master-ink-subtle">
               AI总管 · 当前对话产物
             </p>
-            <h2 className="mt-1 text-[22px] font-semibold leading-8 text-master-ink">
+            <h2 className="mt-1 text-size-headline font-semibold leading-8 text-master-ink">
               这次对话产出了什么
             </h2>
-            <p className="mt-1 max-w-[680px] text-[12px] leading-5 text-master-ink-subtle">
+            <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
               只显示左边这次总管对话里，{masterName}和它派出的智能体真正落盘的文件。生成后自动出现，不用手动刷新。
             </p>
           </div>
@@ -195,14 +195,14 @@ export function MasterConversationArtifactsPanel({
               data-testid="master-artifact-refresh"
               onClick={() => void load(false)}
               disabled={loading || !masterSessionId}
-              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新
             </button>
             <Link
               href="/artifacts"
-              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-canvas px-3 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
+              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
             >
               <PackageOpen className="h-3.5 w-3.5" />
               产物中心
@@ -210,7 +210,7 @@ export function MasterConversationArtifactsPanel({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-master-ink-subtle">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
           <span
             data-testid="master-artifact-count"
             className="rounded-md bg-master-soft-3 px-2 py-1"
@@ -232,7 +232,7 @@ export function MasterConversationArtifactsPanel({
 
       {(error || previewError) && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-[12px] text-master-red">
+          <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
             {error || previewError}
             {error && (
               <button
@@ -249,7 +249,7 @@ export function MasterConversationArtifactsPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
         {loading && items.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-[12px] text-master-ink-faint">
+          <div className="flex items-center justify-center gap-2 py-16 text-size-label text-master-ink-faint">
             <Loader2 className="h-4 w-4 animate-spin" />
             正在读这次对话的产物…
           </div>
@@ -275,7 +275,7 @@ export function MasterConversationArtifactsPanel({
               ))}
             </ul>
             {updatedAt && (
-              <p className="mt-5 text-center text-[11px] text-master-ink-faint">
+              <p className="mt-5 text-center text-size-caption text-master-ink-faint">
                 每 5 秒自动刷新 · 最近 {updatedAt.toLocaleTimeString('zh-CN')}
               </p>
             )}
@@ -305,20 +305,20 @@ function ArtifactCard({
           <Icon className="h-5 w-5 text-master-gold" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[14px] font-semibold text-master-ink" title={item.name}>
+          <h3 className="truncate text-size-body font-semibold text-master-ink" title={item.name}>
             {item.name}
           </h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded-md px-2 py-0.5 text-[11px] ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
+              className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
             >
               {KIND_LABELS[item.kind] ?? item.kind}
             </span>
-            <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-[11px] tabular-nums text-master-ink-muted">
+            <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption tabular-nums text-master-ink-muted">
               v{item.version}
             </span>
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[11px] ${
+              className={`rounded-md px-1.5 py-0.5 text-size-caption ${
                 item.status === 'final'
                   ? 'bg-master-green-soft text-master-green'
                   : 'bg-master-gold-soft text-master-gold'
@@ -326,11 +326,11 @@ function ArtifactCard({
             >
               {item.status === 'final' ? '定稿' : '草稿'}
             </span>
-            <span className="text-[11px] text-master-ink-faint">
+            <span className="text-size-caption text-master-ink-faint">
               {timeText(item.updated_at ?? item.created_at)}
             </span>
           </div>
-          <p className="mt-2 truncate text-[11px] text-master-ink-subtle" title={item.agent_name}>
+          <p className="mt-2 truncate text-size-caption text-master-ink-subtle" title={item.agent_name}>
             由 {item.agent_name} 产出
             {item.parent_run_id ? ' · 对话任务' : ''}
           </p>
@@ -341,19 +341,19 @@ function ArtifactCard({
           <button
             type="button"
             onClick={onPreview}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-[11px] text-master-ink-muted transition hover:bg-master-soft-2"
+            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
           >
             预览
           </button>
         )}
         <a
           href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-[11px] text-master-ink-muted transition hover:bg-master-soft-2"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           <Download className="h-3.5 w-3.5" />
           下载
         </a>
-        <span className="ml-auto truncate text-[10px] text-master-ink-faint" title={item.run_id ?? undefined}>
+        <span className="ml-auto truncate text-size-badge text-master-ink-faint" title={item.run_id ?? undefined}>
           {item.run_id ? `运行 ${item.run_id.slice(0, 8)}` : '总管直出'}
         </span>
       </div>
@@ -370,8 +370,8 @@ function EmptyState({ title, body }: { title: string; body: string }) {
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
         <PackageOpen className="h-5 w-5 text-master-gold" />
       </span>
-      <h3 className="mt-4 text-[15px] font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-[12px] leading-5 text-master-ink-subtle">{body}</p>
+      <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
+      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">{body}</p>
     </div>
   )
 }

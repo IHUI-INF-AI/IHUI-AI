@@ -199,7 +199,7 @@ export function MasterScreen({
             accessibilityRole="button"
             accessibilityLabel={`删除对话:${item.title}`}
           >
-            <Trash2 size={14} color={tk.text.tertiary} />
+            <Trash2 size={14} color={tk.text.secondary} />
           </TouchableOpacity>
         ) : null}
       </TouchableOpacity>
@@ -279,7 +279,7 @@ export function MasterScreen({
           onFocus={() => setInputFocused(true)}
           onBlur={() => setInputFocused(false)}
           placeholder={placeholder}
-          placeholderTextColor={tk.text.tertiary}
+          placeholderTextColor={tk.text.secondary}
           multiline
           editable={!sending}
           accessibilityLabel={placeholder}
