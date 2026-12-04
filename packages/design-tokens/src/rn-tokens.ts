@@ -178,7 +178,7 @@ export const rnTokens = {
   /* 通用玻璃底(TabBar 悬浮胶囊液态玻璃背景,半透明 + backdrop blur;明暗两档)——
      值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
   glass: {
-    bg: 'rgba(255,255,255,0.6)',
+    bg: 'rgba(255,255,255,0.44)',
   } satisfies RnGlassTokens,
   warning: {
     light: '#fffbeb',
@@ -384,7 +384,7 @@ export const rnLightTokens: RnThemeTokens = {
   },
   /* 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
   glass: {
-    bg: 'rgba(255,255,255,0.6)',
+    bg: 'rgba(255,255,255,0.44)',
   },
   warning: {
     light: '#fffbeb',
@@ -505,7 +505,7 @@ export const rnDarkTokens: RnThemeTokens = {
   },
   /* 暗档值同样由 scripts/sync-rn-tokens.mjs 派生(tokens.css .dark 里成对声明) */
   glass: {
-    bg: 'rgba(26,26,26,0.6)',
+    bg: 'rgba(88,91,98,0.44)',
   },
   warning: {
     light: '#451a03',
@@ -711,7 +711,7 @@ export const rnCssLight = {
   modelTypeImageBg: '#fde8f5',
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
-  glassBg: 'rgba(255, 255, 255, 0.6)',
+  glassBg: 'rgba(255, 255, 255, 0.44)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',
@@ -915,7 +915,7 @@ export const rnCssDark = {
   modelTypeImageBg: '#fde8f5',
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
-  glassBg: 'rgba(26, 26, 26, 0.6)',
+  glassBg: 'rgba(88, 91, 98, 0.44)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',
