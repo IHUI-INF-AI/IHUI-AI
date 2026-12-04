@@ -3718,6 +3718,53 @@ async def _tool_write_file(arguments: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "write_file", "path": resolved_path, "ok": False, "error": str(e)}
 
 
+def _nearest_edit_candidates(
+    content: str, needle: str, limit: int = 3
+) -> list[dict[str, Any]]:
+    """old_string 0 命中时给出最近邻候选(行号 + 实际原文)。
+
+    病灶(2026-12-04 评测 + 本地 7b 实测):失败路径此前只回一句
+    "未找到要替换的字符串"。模型拿不到"我记错了什么",只能把同样的
+    old_string 再发一次 ⇒ 连续相同工具签名触发 doom loop。锁具体写工具的
+    实验也已证伪(1/6,弱模型给不出精确 old_string),真正的出路是"失败时
+    把实际原文还给模型",让它下一轮能改对 —— 对标 Claude Code 的 Edit
+    失败提示。
+
+    只比首行:多行块的首行足以定位,整块比较更慢且对弱模型没有额外信息。
+    文件过大(>20000 行)直接跳过:那种场景该先 read_file 收窄窗口。
+    """
+    import difflib
+
+    lines = content.splitlines()
+    if not lines or len(lines) > 20000:
+        return []
+    needle_lines = needle.splitlines() or [needle]
+    first = needle_lines[0].strip()
+    if not first:
+        return []
+    span = max(1, len(needle_lines))
+    scored: list[tuple[float, int]] = []
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        ratio = difflib.SequenceMatcher(None, first, stripped).ratio()
+        if ratio >= 0.6:
+            scored.append((ratio, idx))
+    scored.sort(key=lambda item: -item[0])
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for ratio, idx in scored:
+        if idx in seen:
+            continue
+        seen.add(idx)
+        block = "\n".join(lines[idx : idx + span])[:400]
+        out.append({"line": idx + 1, "text": block, "similarity": round(ratio, 2)})
+        if len(out) >= limit:
+            break
+    return out
+
+
 async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
     """file_edit: 精细编辑文件,精确替换 old_string 为 new_string,带 conflict 检测。
 
@@ -3799,7 +3846,29 @@ async def _tool_file_edit(arguments: dict[str, Any]) -> dict[str, Any]:
                             strategy="3way_merge",
                         )
                 else:
-                    return _err("NOT_FOUND", "未找到要替换的字符串", match_count=0)
+                    # 2026-12-04:0 命中不是终点。把最近邻的实际原文还给模型,
+                    # 它下一轮能照着改;只回"没找到"会让它重发同样的 old_string
+                    # ⇒ 相同工具签名连发 ⇒ doom loop(本地 7b 实测就死在这里)。
+                    nearest = _nearest_edit_candidates(content, old_string)
+                    if nearest:
+                        shown = "；".join(
+                            f"第{c['line']}行: {c['text']!r}" for c in nearest
+                        )
+                        hint = (
+                            f"未找到要替换的字符串(逐字匹配,{len(old_string)} 字符)。"
+                            f"最接近的实际内容: {shown}。"
+                            "请按上面给出的原文(注意空白/缩进/换行)重试;"
+                            "或先 read_file 确认当前内容再改。"
+                        )
+                    else:
+                        hint = (
+                            "未找到要替换的字符串(逐字匹配)。"
+                            "请先 read_file 查看目标区域,按文件里的实际原文重试;"
+                            "不要重复提交同一段 old_string。"
+                        )
+                    return _err(
+                        "NOT_FOUND", hint, match_count=0, nearest=nearest
+                    )
             elif not replace_all and count >= 2:
                 return _err("AMBIGUOUS_MATCH", f"找到 {count} 处匹配,需指定 replace_all=true 或提供更长上下文", match_count=count)
             elif replace_all:
@@ -20822,6 +20891,15 @@ def _install_master_tools() -> None:
     from .master_tools.tool_pack import (
         master_tool_pack,
     )
+    from .master_tools.subagent_pack import (
+        DESCRIPTION as _subagent_desc,
+    )
+    from .master_tools.subagent_pack import (
+        INPUT_SCHEMA as _subagent_schema,
+    )
+    from .master_tools.subagent_pack import (
+        subagent_tool_pack,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
@@ -20881,11 +20959,28 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "tool_pack",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_subagent_tools(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "subagent_tools",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await subagent_tool_pack.handle(
+                arguments,
+                user_id=user_id,
+                user_role=int(arguments.get("__user_role") or 0),
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "subagent_tools",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
+        ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
