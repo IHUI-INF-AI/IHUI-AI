@@ -167,6 +167,28 @@
 
 **D 档 · 上下文/行为增强（25 项，改模型可见上下文，需 A/B 证据，暂不放量）**
 
-`agent_additional_context`、`agent_context_fragments`、`agent_instructional_fragments`、`agent_session_prefix`、`agent_world_state_sections`、`agent_team_relay`、`agent_guardian_review_reminder`、`agent_reasoning_effort_pin`、`agent_context_anchor_check`（会回读文件片段注入上下文）、`agents_md_state`、`llm_concurrent_reasoning_summaries`、`llm_responses_assembly`、`llm_responses_headers`、`mcp_elicitation_pause`、`mcp_openai_file_rewrite`、`patch_diff`、`rag_parent_child_enabled`、`retained_context`、`remote_compact_v2`、`engine_editor_state`、`engine_voice_realtime_context`、`agent_compaction`、`agent_compaction_retention_budget`、`agent_compaction_retention_image_budget`。
+`agent_additional_context`、`agent_context_fragments`、`agent_instructional_fragments`、`agent_session_prefix`、`agent_world_state_sections`、`agent_team_relay`、`agent_guardian_review_reminder`、`agent_reasoning_effort_pin`、`agent_context_anchor_check`（会回读文件片段注入上下文）、`agents_md_state`、`llm_concurrent_reasoning_summaries`、`llm_responses_assembly`、`mcp_elicitation_pause`、`mcp_openai_file_rewrite`、`patch_diff`、`rag_parent_child_enabled`、`retained_context`、`remote_compact_v2`、`engine_editor_state`、`engine_voice_realtime_context`、`agent_compaction`、`agent_compaction_retention_budget`、`agent_compaction_retention_image_budget`。
 
 开这档的前置条件：先在 bench 里加对应的任务族断言（上下文增益可量化），再按"改一组、跑一次 golden + 一次真跑"的节奏放。
+
+## 第六批放量（2026-12-05，从 D 档捞出一项）
+
+`llm_responses_headers` 原归 D 档（怕改请求头），逐行读实现后改判：这条路径**同时挂着原图档能力闸** `_apply_original_image_detail_policy`，默认关等于闸永久不生效——厂商不支持 `original` 图像 detail 档也照原样把原图发出去，上游要么 400、要么自行降采样，而账面写着有闸。这是静默失真，不是"增益待证"的行为增强。
+
+- beta 特性头 / turn-state 头只在 `LLM_CODEX_BETA_FEATURES` / `LLM_CODEX_TURN_STATE` 非空时产出；空环境头集合与接线前逐字节一致（断言 `zero_diff=True`）
+- 任何异常均降级跳过，不改既有头、不阻塞请求
+- 台账 default 改 true；测试拆「默认 on 零差异」与「显式 false 回滚」两例
+
+台账门禁读数：默认关 66 → 65 → 59 → 55 → **54**（本批）。剩余 D 档 24 项。
+
+## 五条路线的"装车"实证（2026-12-05 现读）
+
+| 路线 | 载体 | 实证 |
+| --- | --- | --- |
+| 模型质量评测 | `bench/model_matrix.py` + `run_model_matrix.py` | 真跑 `agnes/agnes-3.0-flash --limit 1`：1/1 PASS、4 轮、355 token、137.2 秒；dry-run 链路正常 |
+| 能力放量 | `bench/capability_rollout.py` + 台账 | 前后六批共放量 19 项（4+1+4+5+4+1）；`--json` 现读 pending 由 61 降到 51，台账门禁现读默认关 54 个 |
+| 执行后校验 | `tool_result_verifier.py` | 六家族（write/edit/run/search/mutate/unknown）+ mcp 前缀与驼峰归一；旧 22 例 + 新 12 例全绿 |
+| 感知统一装配 | `perception_context.py` | stt（`voice_stt.py:455`）与 vision（`vision_helper.py:224`）已接线，工具回包桥在 `agent_loop_v2` 三处注入；OCR 无产品执行通道（`model_catalog_policy.py:105` 明载），`from_ocr_result` 为预留 |
+| 评测常态化 | `bench/README.md` | 两档定义 + 实测基线：`tasks_v1` 47/47、`tasks_convo_golden` 30/30（golden 全量） |
+
+一个必须记住的教训：`bench/model_matrix.py`、`bench/capability_rollout.py`、`bench/run_model_matrix.py` 三个文件此前**只在工作区、HEAD 里查不到**——即"说的已提交、链上并没有"。`git cat-file -e HEAD:<path>` 逐个核过之后才补进链。往后凡是报"已落地"，一律附 `git cat-file -e` 或 `ls-remote` 的现读结果，不接受口头结论。
