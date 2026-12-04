@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react'
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -11,19 +11,19 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
-import { Plus, SendHorizontal } from "lucide-react-native";
-import { BackChevron } from "../../components/BackChevron";
-import { getTokens } from "../../theme/tokens";
-import { createMasterStyles } from "./master-styles";
+} from 'react-native'
+import { Plus, SendHorizontal } from 'lucide-react-native'
+import { BackChevron } from '../../components/BackChevron'
+import { getTokens } from '../../theme/tokens'
+import { createMasterStyles } from './master-styles'
 
 /** 总管对话里的一条气泡。网络与持久化在宿主,屏内只管画。 */
 export interface MasterChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
+  id: string
+  role: 'user' | 'assistant'
+  content: string
   /** 失败回执不是正文:渲染成弱化斜体,不冒充总管说的话 */
-  error?: boolean;
+  error?: boolean
 }
 
 /**
@@ -38,33 +38,33 @@ export interface MasterChatMessage {
  * 能翻历史"这条主链跑通;流式是增强不是前提。
  */
 export interface SharedMasterScreenProps {
-  colorScheme?: "light" | "dark";
+  colorScheme?: 'light' | 'dark'
   /** 总管显示名;缺省「总管」(web 端默认同一个词,用户改过名则由宿主取回) */
-  masterName?: string;
-  messages: MasterChatMessage[];
-  sending: boolean;
-  errorText?: string;
-  onSend: (text: string) => void;
-  onNewSession: () => void;
-  onBack?: () => void;
+  masterName?: string
+  messages: MasterChatMessage[]
+  sending: boolean
+  errorText?: string
+  onSend: (text: string) => void
+  onNewSession: () => void
+  onBack?: () => void
   /** 空态引导:宿主可按本端取词覆盖,缺省为与 web 同源的三句中文 */
-  welcomeLines?: string[];
-  placeholder?: string;
-  sendLabel?: string;
-  newSessionLabel?: string;
+  welcomeLines?: string[]
+  placeholder?: string
+  sendLabel?: string
+  newSessionLabel?: string
   /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
-  listBottomInset?: number;
+  listBottomInset?: number
 }
 
 const DEFAULT_WELCOME = [
-  "你专心做你的，有进展或需要你拿主意的事，我会回来找你。",
-  "可以这样开口：看看我现在有哪些智能体。",
-  "也可以说：建一个专写小红书文案的智能体。",
-];
+  '你专心做你的，有进展或需要你拿主意的事，我会回来找你。',
+  '可以这样开口：看看我现在有哪些智能体。',
+  '也可以说：建一个专写小红书文案的智能体。',
+]
 
 export function MasterScreen({
   colorScheme,
-  masterName = "总管",
+  masterName = '总管',
   messages,
   sending,
   errorText,
@@ -72,51 +72,43 @@ export function MasterScreen({
   onNewSession,
   onBack,
   welcomeLines = DEFAULT_WELCOME,
-  placeholder = "跟总管说点什么…",
-  sendLabel = "发送",
-  newSessionLabel = "新对话",
+  placeholder = '跟总管说点什么…',
+  sendLabel = '发送',
+  newSessionLabel = '新对话',
   listBottomInset = 0,
 }: SharedMasterScreenProps) {
-  const mode = colorScheme ?? "light";
-  const tk = useMemo(() => getTokens(mode), [mode]);
-  const styles = useMemo(() => createMasterStyles(tk), [tk]);
-  const [draft, setDraft] = useState("");
-  const [inputFocused, setInputFocused] = useState(false);
-  const canSend = draft.trim().length > 0 && !sending;
+  const mode = colorScheme ?? 'light'
+  const tk = useMemo(() => getTokens(mode), [mode])
+  const styles = useMemo(() => createMasterStyles(tk), [tk])
+  const [draft, setDraft] = useState('')
+  const [inputFocused, setInputFocused] = useState(false)
+  const canSend = draft.trim().length > 0 && !sending
 
   const submit = () => {
-    const text = draft.trim();
-    if (!text || sending) return;
-    setDraft("");
-    onSend(text);
-  };
+    const text = draft.trim()
+    if (!text || sending) return
+    setDraft('')
+    onSend(text)
+  }
 
   const renderItem = ({ item }: { item: MasterChatMessage }) => {
-    const isUser = item.role === "user";
+    const isUser = item.role === 'user'
     return (
       <View style={isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant}>
-        <View
-          style={[
-            styles.bubble,
-            isUser ? styles.bubbleUser : styles.bubbleAssistant,
-          ]}
-        >
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
           <Text
             style={
               isUser
                 ? styles.bubbleUserText
-                : [
-                    styles.bubbleAssistantText,
-                    item.error ? styles.bubbleErrorText : null,
-                  ]
+                : [styles.bubbleAssistantText, item.error ? styles.bubbleErrorText : null]
             }
           >
             {item.content}
           </Text>
         </View>
       </View>
-    );
-  };
+    )
+  }
 
   const empty = (
     <View style={styles.welcome}>
@@ -126,12 +118,12 @@ export function MasterScreen({
         </Text>
       ))}
     </View>
-  );
+  )
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
         {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
@@ -154,10 +146,7 @@ export function MasterScreen({
       ) : (
         <FlatList
           style={styles.list}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: listBottomInset + 12 },
-          ]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + 12 }]}
           data={messages}
           keyExtractor={(m) => m.id}
           renderItem={renderItem}
@@ -185,10 +174,7 @@ export function MasterScreen({
           onBlur={() => setInputFocused(false)}
         />
         <TouchableOpacity
-          style={[
-            styles.sendButton,
-            canSend ? null : styles.sendButtonDisabled,
-          ]}
+          style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
           onPress={submit}
           disabled={!canSend}
           accessibilityRole="button"
@@ -198,6 +184,6 @@ export function MasterScreen({
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
-  );
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
