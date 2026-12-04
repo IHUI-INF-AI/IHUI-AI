@@ -20,7 +20,8 @@
  * 台账：.ihui-agent/state/mainline-sync.jsonl
  */
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -51,12 +52,12 @@ function pidAlive(pid) {
   }
 }
 
-function acquireLock() {
-  if (existsSync(LOCK)) {
-    const age = Date.now() - statSync(LOCK).mtimeMs
+function acquireLock(lockPath = LOCK) {
+  if (existsSync(lockPath)) {
+    const age = Date.now() - statSync(lockPath).mtimeMs
     let holder = {}
     try {
-      holder = JSON.parse(readFileSync(LOCK, 'utf8'))
+      holder = JSON.parse(readFileSync(lockPath, 'utf8'))
     } catch {
       /* 坏档按 stale */
     }
@@ -64,14 +65,14 @@ function acquireLock() {
       return { ok: false, why: `held by pid=${holder.pid} age=${Math.round(age / 1000)}s` }
     }
     try {
-      unlinkSync(LOCK)
+      unlinkSync(lockPath)
     } catch {
       /* 下轮再抢 */
     }
   }
   try {
-    const fd = openSync(LOCK, 'wx')
-    writeFileSync(LOCK, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
+    const fd = openSync(lockPath, 'wx')
+    writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
     closeSync(fd)
   } catch (e) {
     return { ok: false, why: `lock create failed: ${e.message}` }
@@ -79,10 +80,10 @@ function acquireLock() {
   return { ok: true }
 }
 
-function releaseLock() {
+function releaseLock(lockPath = LOCK) {
   try {
-    const holder = JSON.parse(readFileSync(LOCK, 'utf8'))
-    if (Number(holder.pid) === process.pid) unlinkSync(LOCK)
+    const holder = JSON.parse(readFileSync(lockPath, 'utf8'))
+    if (Number(holder.pid) === process.pid) unlinkSync(lockPath)
   } catch {
     /* 已被回收 */
   }
@@ -240,11 +241,82 @@ function runOnce(localMerge = false) {
   }
 }
 
+/**
+ * --self-test：纯离线自检锁语义（正常/拒绝/幂等），不联网、不碰工作区。
+ * 正常(锁定→拒绝→释放→再锁成功) / 幂等(重复释放不抛) / stale 回收(死 pid) / 坏档容错。
+ * 任一断言失败 ⇒ 进程退出码 1；全绿 ⇒ 0。
+ */
+function runSelfTest() {
+  const results = []
+  const ok = (name, cond, detail) => results.push({ name, pass: !!cond, detail: detail ?? '' })
+  const tmp = mkdtempSync(join(tmpdir(), 'mainline-sync-selftest-'))
+  const lockPath = join(tmp, 'test.lock')
+  try {
+    // 1) 正常：首次获取成功，且锁落盘带有本进程 pid
+    const first = acquireLock(lockPath)
+    ok('acquire-fresh-succeeds', first.ok === true, JSON.stringify(first))
+    ok('lock-file-created', existsSync(lockPath), lockPath)
+    let holder = {}
+    try {
+      holder = JSON.parse(readFileSync(lockPath, 'utf8'))
+    } catch {
+      holder = {}
+    }
+    ok('lock-records-own-pid', Number(holder.pid) === process.pid, `pid=${holder.pid} expected=${process.pid}`)
+
+    // 2) 拒绝：锁被同一存活 pid 持有时不得重复获取
+    const second = acquireLock(lockPath)
+    ok('acquire-when-held-rejected', second.ok === false && /held by pid=/.test(second.why || ''), JSON.stringify(second))
+
+    // 3) 幂等：释放锁后文件消失；重复释放不抛异常；释放后再次获取成功
+    releaseLock(lockPath)
+    ok('release-removes-lock', !existsSync(lockPath), 'after release')
+    let repeatThrew = false
+    try {
+      releaseLock(lockPath)
+    } catch {
+      repeatThrew = true
+    }
+    ok('release-idempotent-no-throw', repeatThrew === false, 'second release')
+    const third = acquireLock(lockPath)
+    ok('reacquire-after-release-succeeds', third.ok === true, JSON.stringify(third))
+    releaseLock(lockPath)
+
+    // 4) stale 回收：死 pid(极大且不存活) 的锁应被回收并可重新获取
+    writeFileSync(lockPath, JSON.stringify({ pid: 2147483646, startedAt: new Date(0).toISOString() }))
+    ok('stale-pid-not-alive', pidAlive(2147483646) === false, 'sanity')
+    const stale = acquireLock(lockPath)
+    ok('stale-lock-reclaimed', stale.ok === true, JSON.stringify(stale))
+    releaseLock(lockPath)
+
+    // 5) 坏档容错：非法 JSON 视作 stale，可重新获取
+    writeFileSync(lockPath, '{ not-json')
+    const broken = acquireLock(lockPath)
+    ok('corrupt-lock-reclaimed', broken.ok === true, JSON.stringify(broken))
+    releaseLock(lockPath)
+  } catch (e) {
+    ok('no-unexpected-throw', false, e && e.stack ? e.stack : String(e))
+  } finally {
+    try {
+      rmSync(tmp, { recursive: true, force: true })
+    } catch {
+      /* 清理失败不影响判定 */
+    }
+  }
+  const failed = results.filter((r) => !r.pass)
+  for (const r of results) {
+    console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ' :: ' + r.detail : ''}`)
+  }
+  console.log(`\n${failed.length === 0 ? 'ALL GREEN' : 'FAILED'} ${results.length - failed.length}/${results.length}`)
+  return failed.length === 0 ? 0 : 1
+}
+
 function main() {
   const argv = process.argv.slice(2)
   const loop = argv.includes('--loop')
   const localMerge = argv.includes('--local-merge')
   const interval = Math.max(20, Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60)
+  if (argv.includes('--self-test')) process.exit(runSelfTest())
   if (!loop) {
     const res = runOnce(localMerge)
     console.log(JSON.stringify(res, null, 2))
