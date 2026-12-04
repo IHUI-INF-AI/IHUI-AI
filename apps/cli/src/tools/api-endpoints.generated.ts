@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
 // sourceCommit: 447a0dc0d10487d9d18200bc8670028299e0381c
-// inputsSha256: d7334b97581fcff5a9458daa3684493d40a48392a299aebf46903da70746504c
+// inputsSha256: c902d57dca7c97975d5f2a6d2c932c0ca63a4c4789a63580511887617eaa5a34
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -332,7 +332,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 9c4c27c400f3032c1017b798324350767d6de77f4647d66aa7d57d47b3b4dfb8
-// input: apps/api/src/routes/index.ts 2bd492a2d2b05a123743240a0a2de58c9c63a3537370e3c51870b460a08ed60b
+// input: apps/api/src/routes/index.ts 0793f44002a83a5f673182f056cc30c49bb74a46504dd77932cc206a2c27abe9
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts 7aed0f31db02509320a624568c80e91c4b30b1a84f9677fb19717957ee2f91d7
 // input: apps/api/src/routes/internal-relay-user-pool.ts c499672cebd7af6028ddd1db3f54536bbc12c8de162f2c095e3d9b2636420a7f
@@ -442,7 +442,7 @@
 // input: apps/api/src/routes/public-socket.ts d3f1aaf6c2c5d8925f9507236b1ad20cf750ba52d27ef28e934a646e63feb500
 // input: apps/api/src/routes/public-status.ts 6195633f2e6d9da156d7043f0d6326198acb79716ceb6ff1c1ca08159e6154e4
 // input: apps/api/src/routes/publish-analytics.ts 09a81b16e4ca025f3a2dbfc11664e5a2488b7063079d1a19fd6513f89413f910
-// input: apps/api/src/routes/publish-routes.ts df1a5f1d166a600e1d33b765dd1f12e89fbcc9dde649c4d9ffc0f9d8d1259f8a
+// input: apps/api/src/routes/publish-routes.ts 832a955dd1c66b54431f7133c110ba1ded4cd950189453c78f4fd677aebed3c4
 // input: apps/api/src/routes/push.ts 5ddf58ec33144dadcff04fd4d585bb9840ea3eadae7828602b94bf3a383dd516
 // input: apps/api/src/routes/ranking.ts 8a532280d1a2593643f697d73b1f48d4459636c9dc292a2935649734d78d7902
 // input: apps/api/src/routes/rbac.ts 48f79b8a35e57bb2a9a94c8d236d30238be8f819a3bc2799ee791a47879c6c2d
@@ -483,7 +483,7 @@
 // input: apps/api/src/routes/statistics.ts 2cb525f4328842c7ad0a78103acd8596b37265436df92fbf48712d2f7aef81f5
 // input: apps/api/src/routes/stock.ts d52730924323b015adb0c71a56fe766e26d244e8ab454846f5903b32b5be84a9
 // input: apps/api/src/routes/subagent-dispatch.ts 0d0a2c8e166fb797c182ebe091facd5b5754ff3e0eb512bba58104b32d59ac6e
-// input: apps/api/src/routes/subagents-extended-routes.ts da9f9effe80d20aef51a39e8a1bc2a5c9d0d3a3cda24c93945c2baaa505b2f58
+// input: apps/api/src/routes/subagents-extended-routes.ts 6f38fc84f407a6d90ad6546ae2db8a5fba5971f7d7c446b1d7be3e07281f105a
 // input: apps/api/src/routes/super-agent-webhook.ts ee4c6ec935eb6fec20141b3d1210d2c4f7f119660b6c3c09bc4dc6994256dd36
 // input: apps/api/src/routes/super-agent.ts fe6791a0b2c6d99c55c18f52e08c2146ccc13663f864add788fe60a8a0845181
 // input: apps/api/src/routes/system-extended.ts 379a3116d1722d047137114524aa5027edbe6b3145946a6f034406e3ef7df148

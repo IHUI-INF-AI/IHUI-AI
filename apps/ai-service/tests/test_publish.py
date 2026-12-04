@@ -229,7 +229,7 @@ def test_list_all_adapter_classes_returns_at_least_9_http_adapters() -> None:
 
 
 def test_list_all_adapter_classes_includes_core_platforms() -> None:
-    """9 个核心 HTTP 平台都在注册表里(WordPress/Medium/YouTube/Bilibili/Wechat/Toutiao/Douyin/Kuaishou/Weibo)。"""
+    """9 个核心 HTTP 平台都在注册表里(YouTube/Bilibili/Wechat/Toutiao/Douyin/Kuaishou/Weibo/Zhihu/CSDN)。"""
     classes = list_all_adapter_classes()
     platform_ids = {cls.platform_id for cls in classes}
     expected = {"zhihu", "csdn", "youtube", "bilibili", "wechat", "toutiao", "douyin", "kuaishou", "weibo"}

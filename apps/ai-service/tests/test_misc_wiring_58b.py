@@ -55,11 +55,21 @@ def _workspace(text: str = "line1\nold\nline3\n") -> str:
 # ---------------------------------------------------------------------------
 
 
-def test_patch_diff_off_zero_diff():
-    """off:回执字段集与接线前一致(无 unified_diff)。"""
+def test_patch_diff_explicit_false_zero_diff(monkeypatch):
+    """显式 false:回执字段集与接线前一致(无 unified_diff)。"""
+    monkeypatch.setenv("PATCH_DIFF_ENABLED", "false")
     result = apply_patch(PATCH, _workspace())
     keys = set(result.to_dict()["files"][0].keys())
     assert "unified_diff" not in keys
+
+
+def test_patch_diff_default_on_provides_diff(monkeypatch):
+    """默认开(2026-12-05 第九批):不设 env 也应带 unified_diff。"""
+    monkeypatch.delenv("PATCH_DIFF_ENABLED", raising=False)
+    result = apply_patch(PATCH, _workspace())
+    fd = result.to_dict()["files"][0]
+    assert "unified_diff" in fd
+    assert "-old" in fd["unified_diff"]
 
 
 def test_patch_diff_on_provides_diff(monkeypatch):
@@ -138,8 +148,9 @@ def test_remote_compact_invalid_env_is_off(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_sse_contract_off_no_warning():
-    """off:不产出任何诊断告警。"""
+def test_sse_contract_off_no_warning(monkeypatch):
+    """显式 false(第三批放量后默认 on):不产出任何诊断告警。"""
+    monkeypatch.setenv("SSE_CONTRACT_VALIDATE_ENABLED", "false")
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         frame = _sse("done", {"model": "m"})

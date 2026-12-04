@@ -1,6 +1,52 @@
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+## 第九/十批放量（2026-12-05，两项默认开 + 一个真 bug）
+
+### 第九批 `patch_diff`：用体积实测算净收益
+
+`apply_patch` 回执要不要附带 unified diff，是个纯粹的 token 经济学问题。本机实测（`probe-patchdiff.py`，60 行文件改 3 行）：
+
+| 档位 | 回执体积 | 是否带 diff |
+| --- | --- | --- |
+| 关闭（旧默认） | 199 字符 | 否 |
+| 开启 | 371 字符 | 是（3 行改动含上下文） |
+
+模型为确认「我刚才到底改了哪几行」去 `read_file` 同一个文件要 1308 字符。也就是说：**只要回读概率高于约 13%，开这一档就是净省**，实测一次净省 1136 字符。默认值改 true，显式 `PATCH_DIFF_ENABLED=false` 回滚。
+
+顺手修了上一批遗留：第三批把 `sse_contract_validate` 放量成默认 on 时，`test_sse_contract_off_no_warning` 没跟着加显式 false，一直在告警（不是 patch_diff 引起的，是它本来就红）。改准后 misc wiring 13 例全绿。
+
+### 第十批 `agent_context_anchor_check`：装车验证查出一个真 bug
+
+这一项按原注释是「先灰度观察零调用零开销，验证后再放量」。验证时写了四组断言直跑实现（`verify-wired-anchor.py`），第三组当场暴露问题：
+
+历史里明明写着 `D:\DevCaches\Temp\...\demo.py`，自检却判 `missing` 并追加了一条 353 字符的重读消息。根因在 `_history_text_excluding_current_tool_calls`：
+
+```python
+start = 0
+if messages and 末条是 assistant+tool_calls:
+    start = len(messages) - 1
+for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
+```
+
+不排除末条时 `start=0` 让 `messages[:0]` 恒为空串，`history_text` 永远是 `""` ⇒ **任何带路径参数的工具调用都被判 missing** ⇒ 每轮重复重读、上下文无限膨胀。初值改成 `len(messages)`。
+
+四组断言修复后全过：默认关零开销；历史已有该文件 ⇒ `missing=[]` 不重读不追加；历史缺失 ⇒ 回源重读补一条 user 消息（30 行文件 353 字符，上限 2000）；无路径参数 ⇒ `checked=0` 零行为。
+
+新增两条用例钉住：`test_default_on_after_rollout`（不设 env 默认开）、`test_anchor_present_when_last_message_not_assistant`（末条是 user 时也必须认出历史里的锚点，正是本次 bug 的复现场景）。16 例全绿。
+
+这件事反过来证明「装车验证」这一步不能省：单测覆盖了函数本身、覆盖了「末条是 assistant」的主路径，唯独没覆盖「末条不是 assistant」的回建形态，而 bug 恰恰只在那条路径上现形。
+
+### 读数
+
+台账默认关：52 → 51（第九批）→ **50**（第十批）。`capability_rollout` pending：49 → 48 → **47**。
+
+### 放量前必须回答的三个问题（本轮形成纪律）
+
+- 开这一档，**最坏情况**是什么？（第十批原本会是「每轮重复重读、上下文膨胀」——因为查出来了才没发生）
+- 关掉它，**是不是真的零差异**？（`_history_text_...` 那个 bug 在关的时候完全不可见，所以「关=零差异」和「开=不出事」是两件独立要验的事）
+- 收益**能不能量**？（patch_diff 量到 +172 vs 1308；anchor_check 量到省一次 read_file 往返）
+
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
@@ -192,3 +238,23 @@
 | 评测常态化 | `bench/README.md` | 两档定义 + 实测基线：`tasks_v1` 47/47、`tasks_convo_golden` 30/30（golden 全量） |
 
 一个必须记住的教训：`bench/model_matrix.py`、`bench/capability_rollout.py`、`bench/run_model_matrix.py` 三个文件此前**只在工作区、HEAD 里查不到**——即"说的已提交、链上并没有"。`git cat-file -e HEAD:<path>` 逐个核过之后才补进链。往后凡是报"已落地"，一律附 `git cat-file -e` 或 `ls-remote` 的现读结果，不接受口头结论。
+
+## 第七/八批放量（2026-12-05，两项双门控惰性）
+
+这两项都归 D 档（怕"改行为"），逐行读实现后改判：它们都有第二道门，第二道不通就零行为，属于"接线已就绪、等入参"的形态，和第三批那几项同性质。
+
+- `agent_reasoning_effort_pin`：第二道门是 `AGENT_REASONING_EFFORT_PIN_MODELS` 模型白名单，默认空 ⇒ `_build_reasoning_effort_pin_from_env()` 永远返回 `None`，采样参数与现状逐零差异。要真钉扎必须显式配白名单。
+- `engine_editor_state`：第二道门是调用方传带 `active_file` 的 `editor_state`。现读事实是**全仓客户端 0 处传 `editorState`**（web/RN 都搜过），所以默认开等于零行为；等桌面端/IDE 接上入参，"活动文件 > 同目录 > 其他"的检索排序自动生效。
+
+测试：reasoning pin 11 例、editor state 50 例（把"默认关"断言改成"默认开 + 显式 false 回滚"两组）；九个相关测试文件一次跑 **172 passed in 39.22s**。
+
+台账门禁读数链：66 → 65 → 59 → 55 → 54 → **52**。
+
+pytest 在本机恢复了：`-q -n 0 -p no:cacheprovider --timeout=90` 单文件 1.5 秒、九文件 39 秒。之前"卡死两分钟"是可复现的暂时现象（并发会话抢占 CPU），不是代码问题——**不要把它当成绕过测试的理由**。
+
+## 并发提交对齐的两个坑（2026-12-05 实测）
+
+- `git fetch --no-verify` **不是合法参数**，`git fetch` 没有 `--no-verify`。加了这个参数 fetch 直接报 usage 错误、`FETCH_HEAD` 保持旧值，于是"对齐远端"其实对齐到了过期提交，合并 base 全错。正确写法就是 `git fetch --no-tags origin main`，并且要看它输出的 `62e73df6c..ab1634846  main -> origin/main` 才算拿到新值。
+- 并发会话会 force-push 回退远端（本次 origin 一度从 `ab1634846` 变 `0e5100c2f` 又变回来）。判"我是不是落后"只能以**当次 `ls-remote`** 为准，`git log`、`FETCH_HEAD`、缓存 ref 都可能过期。
+
+本次合并的处置：本地与远端交集只有 1 个文件 `apps/cli/src/tools/ai-endpoints.generated.ts`（生成物，双方都重新生成过）。做法是以远端树为底，把本地 `62e73df6c..HEAD` 的改动整体覆盖上去（交集仅此一个生成物，覆盖后重跑生成器即一致），再建双亲合并提交。合并提交 `e71892022`，终态 `7900cbeb9`。

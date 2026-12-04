@@ -9,8 +9,8 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
 // sourceCommit: 93683d1bb7c14417a46257eddd7944e4d1dc69de
-// inputsSha256: 0cca77d5c79ae3efdf4a8e60418726c6fd27f1e818bd6851fef28df7cad3559f
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx a2237c04bd9790268938a0f7c50a9640663a14e55ee613126ebece34b49bdcde
+// inputsSha256: 52bf9ab2a3695ffb652e76bcc5e48deef98129537e06059a86e24291636fd5c3
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx f311a7201d159f6714037879ccf624b8213aa5fcc29901a7d0c0c282db3e4e7f
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
 // generatedAt: 2026-12-04T13:51:05.313Z

@@ -25,6 +25,7 @@ import {
   loadSpec,
   normalizeText,
 } from '../lib/ai-super-app-acceptance.mjs'
+import { resolveGateFace } from '../lib/gate-body-provenance.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -153,5 +154,29 @@ test('计数与归一化：中文按字、空白与修饰不计', () => {
   const section = extractSection('## AI 增量\n\n### A\n\n正文\n\n### B\n\n更多', spec)
   assert.equal(section.subs.length, 2)
   assert.equal(section.subs[1].title, 'B')
+})
+
+test('判面通电：派发层问缺省面时本门有资格回答（auto ⇒ head，显式旗改判）', () => {
+  const entryRel = 'scripts/check-ai-super-app-acceptance.mjs'
+  const head = resolveGateFace({ root: ROOT, entryRel, argv: [], env: {} })
+  assert.equal(head.face, 'head')
+  assert.match(head.source, /gate-face-declarations/)
+  const staged = resolveGateFace({ root: ROOT, entryRel, argv: ['--staged'], env: {} })
+  assert.equal(staged.face, 'staged')
+  const worktree = resolveGateFace({ root: ROOT, entryRel, argv: ['--worktree'], env: {} })
+  assert.equal(worktree.face, 'worktree')
+})
+
+test('判面旗冲突不许猜：两面旗同给当场抛错（exit 2 口径）', () => {
+  assert.throws(
+    () =>
+      resolveGateFace({
+        root: ROOT,
+        entryRel: 'scripts/check-ai-super-app-acceptance.mjs',
+        argv: ['--staged', '--worktree'],
+        env: {},
+      }),
+    /判面声明冲突/,
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
