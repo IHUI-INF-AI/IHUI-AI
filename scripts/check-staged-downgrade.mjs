@@ -556,7 +556,23 @@ function main(argv = process.argv.slice(2)) {
   const json = argv.includes('--json')
   const messageFile = (argv.find((a) => a.startsWith('--message-file=')) || '').slice('--message-file='.length) || null
   const message = (argv.find((a) => a.startsWith('--message=')) || '').slice('--message='.length) || null
-  const result = judge({ message: commitMessageOf({ messageFile, message }) })
+  // `--files <路径…>`(2026-12-04 加):与 IHUI_DECLARED_FILES 同义,供落地后复跑的"落地面档"
+  // 通道逐门注入(argv 优先,因为同一批并发里 env 是共享的,逐门收窄只能走 argv)。
+  // 语义与 safe-commit 那条完全一致:射程=本票声明集,不为别席的工作树残渣判红本枚。
+  const filesIdx = argv.indexOf('--files')
+  let declaredFromArgv = null
+  if (filesIdx !== -1) {
+    const picked = []
+    for (const a of argv.slice(filesIdx + 1)) {
+      if (a.startsWith('--')) break
+      if (a) picked.push(a)
+    }
+    declaredFromArgv = picked.length ? [...new Set(picked.map((p) => p.replace(/\\/g, '/')))] : null
+  }
+  const result = judge({
+    message: commitMessageOf({ messageFile, message }),
+    ...(declaredFromArgv ? { declared: declaredFromArgv } : {}),
+  })
   if (json) {
     console.log(JSON.stringify(result, null, 2))
   } else if (result.state === 'pass') {
