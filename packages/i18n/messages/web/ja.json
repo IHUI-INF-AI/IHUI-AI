@@ -1978,7 +1978,23 @@
           "reset": "リセット",
           "subtitle": "コース/のとを",
           "title": "コース",
-          "totalItems": "{count}"
+          "totalItems": "{count}",
+          "field": {
+            "title": "タイトル",
+            "subtitle": "サブタイトル",
+            "content": "内容",
+            "binding": "バインディング",
+            "stage": "ステージ",
+            "sort": "並び順",
+            "isHidden": "非表示",
+            "remark": "備考",
+            "remarkFile": "備考ファイル",
+            "createdAt": "作成日時",
+            "updatedAt": "更新日時"
+          },
+          "type": {
+            "unknown": "不明なタイプ"
+          }
         },
         "categories": {
           "backToCourse": "コースにる",
@@ -2506,7 +2522,15 @@
           "titleRequired": "はです",
           "typeFilterLabel": "フィルター",
           "unpublishedSuffix": "（）",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "typeLabel": {
+            "single_choice": "単一選択",
+            "multi_choice": "複数選択",
+            "judgment": "正誤問題",
+            "fill_blank": "穴埋め",
+            "subjective": "記述式",
+            "programming": "プログラミング"
+          }
         },
         "questionsType": {
           "actions": "操作",
@@ -2706,7 +2730,25 @@
       },
       "index": {
         "subtitle": "、、、、、コース、クラス、、",
-        "title": "バックグラウンド"
+        "title": "バックグラウンド",
+        "courseTitle": "コース管理",
+        "courseDesc": "カテゴリ、章、審査",
+        "examTitle": "試験管理",
+        "examDesc": "問題用紙、出題、成績とランキング",
+        "answerTitle": "回答管理",
+        "answerDesc": "オンライン、プログラミング、カード",
+        "learnTitle": "学習管理",
+        "learnDesc": "ライブ、録画、宿題と進捗",
+        "studentTitle": "受講生管理",
+        "studentDesc": "プロフィール、レベルと身分",
+        "teacherTitle": "講師管理",
+        "teacherDesc": "講師情報と登録審査",
+        "classTitle": "クラス管理",
+        "classDesc": "クラス、メンバーと時間割",
+        "certificateTitle": "証明書管理",
+        "certificateDesc": "テンプレートと発行記録",
+        "financeTitle": "財務管理",
+        "financeDesc": "請求書、領収書と統計"
       },
       "learn": {
         "community": {
@@ -2836,7 +2878,21 @@
           "totalItems": "{count} コース",
           "totalSignups": "申込合計",
           "unpublished": "未公開",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "subLink": {
+            "community": "コミュニティ",
+            "homework": "宿題",
+            "live": "ライブ",
+            "maps": "マップ",
+            "materials": "資料",
+            "plan": "プラン",
+            "progress": "進捗",
+            "ranking": "ランキング",
+            "recorded": "録画",
+            "records": "記録",
+            "remind": "リマインダー",
+            "topics": "トピック"
+          }
         },
         "live": {
           "backToLearn": "学習管理に戻る",
@@ -3163,7 +3219,14 @@
           "titleRequired": "タイトルはです",
           "total": "{total}",
           "unread": "未読",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "type": {
+            "exam": "試験",
+            "homework": "宿題",
+            "live": "ライブ",
+            "study": "学習",
+            "system": "システム"
+          }
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
@@ -32853,8 +32916,7 @@
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
       "checkFileSize": "ファイルサイズが上限を超えていないか確認"
-    }
- ,
+    },
     "planRun": "修復プランを実行",
     "planConfirmTitle": "修復プランの実行確認",
     "planConfirmDesc": "{count} 個の手順を順に実行します。書き込み操作は先にまとめて確認し、失敗した時点で停止して実行済みの手順をロールバックします。",

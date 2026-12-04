@@ -1978,7 +1978,23 @@
           "reset": "재설정",
           "subtitle": "강의/동영상 수정 및 게시 심사",
           "title": "강의 심사",
-          "totalItems": "총 {count}건"
+          "totalItems": "총 {count}건",
+          "field": {
+            "title": "제목",
+            "subtitle": "부제목",
+            "content": "내용",
+            "binding": "바인딩",
+            "stage": "단계",
+            "sort": "정렬",
+            "isHidden": "숨김 여부",
+            "remark": "비고",
+            "remarkFile": "비고 첨부파일",
+            "createdAt": "생성일",
+            "updatedAt": "수정일"
+          },
+          "type": {
+            "unknown": "알 수 없는 유형"
+          }
         },
         "categories": {
           "backToCourse": "강의 관리로 돌아가기",
@@ -2506,7 +2522,15 @@
           "titleRequired": "문제는 필수입니다",
           "typeFilterLabel": "유형 필터",
           "unpublishedSuffix": " (미게시)",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "typeLabel": {
+            "single_choice": "객관식",
+            "multi_choice": "다답형",
+            "judgment": "참/거짓",
+            "fill_blank": "빈칸 채우기",
+            "subjective": "주관식",
+            "programming": "프로그래밍"
+          }
         },
         "questionsType": {
           "actions": "작업",
@@ -2706,7 +2730,25 @@
       },
       "index": {
         "subtitle": "시험, 답변, 학습, 학생, 강사, 과정, 반, 증명서, 재무 관리",
-        "title": "교육 관리"
+        "title": "교육 관리",
+        "courseTitle": "강좌 관리",
+        "courseDesc": "분류, 챕터 및 심사",
+        "examTitle": "시험 관리",
+        "examDesc": "시험지, 출제, 성적 및 순위",
+        "answerTitle": "답변 관리",
+        "answerDesc": "온라인·프로그래밍·카드",
+        "learnTitle": "학습 관리",
+        "learnDesc": "라이브·녹화·과제·진도",
+        "studentTitle": "학생 관리",
+        "studentDesc": "학생 정보·등급·신분",
+        "teacherTitle": "강사 관리",
+        "teacherDesc": "강사 정보 및 입점 심사",
+        "classTitle": "반 관리",
+        "classDesc": "반·구성원·시간표",
+        "certificateTitle": "수료증 관리",
+        "certificateDesc": "템플릿 및 발급 기록",
+        "financeTitle": "재무 관리",
+        "financeDesc": "청구서·청구서·통계"
       },
       "learn": {
         "community": {
@@ -2836,7 +2878,21 @@
           "totalItems": "{count}개 강의",
           "totalSignups": "전체 신청",
           "unpublished": "미게시",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "subLink": {
+            "community": "커뮤니티",
+            "homework": "과제",
+            "live": "라이브",
+            "maps": "지도",
+            "materials": "자료",
+            "plan": "계획",
+            "progress": "진도",
+            "ranking": "순위",
+            "recorded": "녹화",
+            "records": "기록",
+            "remind": "알림",
+            "topics": "주제"
+          }
         },
         "live": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -3163,7 +3219,14 @@
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
           "unread": "안 읽음",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "type": {
+            "exam": "시험",
+            "homework": "과제",
+            "live": "라이브",
+            "study": "학습",
+            "system": "시스템"
+          }
         },
         "topics": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -32853,8 +32916,7 @@
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
       "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
-    }
- ,
+    },
     "planRun": "복구 계획 실행",
     "planConfirmTitle": "복구 계획 실행 확인",
     "planConfirmDesc": "{count}개 단계를 순서대로 실행합니다. 쓰기 단계는 먼저 함께 확인하며, 실패하면 즉시 중단하고 실행된 단계를 롤백합니다.",
