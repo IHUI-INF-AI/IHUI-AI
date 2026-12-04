@@ -23,8 +23,11 @@
  *   node scripts/ticket-classes.mjs --set O41 --classes 文档 --note "验收口径模板"
  *   node scripts/ticket-classes.mjs --set 61789875cdb0f92e --classes 文档,测试
  *   node scripts/ticket-classes.mjs --check          # 校验台账:键在册、类在档
+ *   node scripts/ticket-classes.mjs --self-test      # 离线自检(临时目录,不碰真台账)
  */
-import { readFileSync, appendFileSync, existsSync } from 'node:fs'
+import { readFileSync, appendFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
@@ -34,9 +37,10 @@ const PLAN = join(ROOT, 'PROJECT_PLAN.md')
 const GATES = join(ROOT, 'scripts', 'data', 'auto-evolve-gates.json')
 const LEDGER = join(ROOT, 'scripts', 'data', 'ticket-classes.jsonl')
 
-function readLedger() {
-  if (!existsSync(LEDGER)) return []
-  return readFileSync(LEDGER, 'utf8')
+// file 参数只为自检注入临时台账;生产调用一律走默认值。
+function readLedger(file = LEDGER) {
+  if (!existsSync(file)) return []
+  return readFileSync(file, 'utf8')
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
@@ -49,15 +53,15 @@ function readLedger() {
     })
 }
 
-function allowedClasses() {
-  const g = JSON.parse(readFileSync(GATES, 'utf8'))
+function allowedClasses(gatesFile = GATES) {
+  const g = JSON.parse(readFileSync(gatesFile, 'utf8'))
   const list = Array.isArray(g.ticketWhitelist) ? g.ticketWhitelist : []
   if (!list.length) throw new Error('gates.ticketWhitelist 为空,拒绝写台账')
   return list.map(String)
 }
 
-function planRowOf(id) {
-  const text = readFileSync(PLAN, 'utf8')
+function planRowOf(id, plan = PLAN) {
+  const text = readFileSync(plan, 'utf8')
   // 与 auto-evolve 的 parseTicketRows 同口径:`- [ ] ` 之后**整段**是题面(含票号),
   // 票键由这整段算出;把票号剥掉会得到另一个键,台账就永远对不上派单面。
   for (const m of text.matchAll(/^\s*- \[ \] (.*)$/gm)) {
@@ -86,6 +90,33 @@ function cmdList() {
   return 0
 }
 
+/** 逗号分隔类词 → 去空白数组(不判合法性,交 assertClassesAllowed)。 */
+function parseClasses(arg) {
+  return String(arg ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/** 类词必须落在 gates.ticketWhitelist 档位内,且不得为空;不合格即抛错。 */
+function assertClassesAllowed(classes, allowed) {
+  if (!classes.length) throw new Error('classes 为空')
+  const bad = classes.filter((c) => !allowed.includes(c))
+  if (bad.length) throw new Error(`不在 gates.ticketWhitelist 档位:${bad.join(', ')};可用:${allowed.join(', ')}`)
+  return classes
+}
+
+/** 读侧口径:同 key 后写覆盖前写(last-wins)。 */
+function lastWins(rows) {
+  return new Map(rows.map((r) => [r.key, r]))
+}
+
+/** 追加一行记录,不改旧行。 */
+function appendRecord(file, rec) {
+  appendFileSync(file, JSON.stringify(rec) + '\n', 'utf8')
+  return rec
+}
+
 function cmdSet(argv) {
   const idArg = argv[0]
   if (!idArg) throw new Error('--set 需要票号或票键')
@@ -100,14 +131,7 @@ function cmdSet(argv) {
   const noteNext = argv.indexOf('--note')
   const noteArg = noteEq ? noteEq.slice('--note='.length) : noteNext >= 0 ? argv[noteNext + 1] || '' : ''
   if (!classesArg) throw new Error('--set 需要 --classes=文档,测试')
-  const classes = classesArg
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  if (!classes.length) throw new Error('classes 为空')
-  const allowed = allowedClasses()
-  const bad = classes.filter((c) => !allowed.includes(c))
-  if (bad.length) throw new Error(`不在 gates.ticketWhitelist 档位:${bad.join(', ')};可用:${allowed.join(', ')}`)
+  const classes = assertClassesAllowed(parseClasses(classesArg), allowedClasses())
 
   const { key, id, text } = resolveKey(idArg)
   const rec = {
@@ -143,51 +167,125 @@ function cmdCheck() {
   return bad ? 2 : 0
 }
 
+/** 离线自检断言:条件不成立即抛错(由外层 catch 统一转成非零退出码)。 */
+function assertSelf(cond, msg) {
+  if (!cond) throw new Error(`self-test 断言失败:${msg}`)
+}
+
 /**
- * 自检(2026-12-05 加,O94/O95):只跑纯判断,不写台账、不读真实票面、不联网。
- * 覆盖三个面:正常(键稳定/档位非空)、拒绝(档位外类词/空类词)、幂等(last-wins 覆盖)。
+ * --self-test:纯离线,临时目录内造台账,不碰真台账、不联网。
+ * 覆盖:正常通过 / 非法拒绝 / 幂等(last-wins 折叠稳定)。任一断言失败 ⇒ 非零退出码。
  */
-function runSelfTest() {
-  const checks = []
-  const assert = (name, cond, detail) => checks.push({ name, ok: !!cond, detail })
+function cmdSelfTest() {
+  const dir = mkdtempSync(join(tmpdir(), 'ticket-classes-selftest-'))
+  let passed = 0
+  try {
+    const allowed = ['文档', '测试', '修复']
 
-  const sample = 'O41 「它让 AI 多做了什么」验收口径落地:把 AGENTS §0b 第 5 条变成检查清单'
-  const a1 = ticketKeyOf(sample)
-  const a2 = ticketKeyOf(sample)
-  const b = ticketKeyOf('O42 另一张完全不同的票面')
-  assert('normal:同文同键', a1 === a2, a1)
-  assert('normal:异文异键', a1 !== b, `${a1} != ${b}`)
+    // 用例1(正常):档位内类词原样返回、parseClasses 去空白丢弃空项
+    assertSelf(
+      JSON.stringify(assertClassesAllowed(['文档', '测试'], allowed)) === JSON.stringify(['文档', '测试']),
+      '正常档位类词应原样返回'
+    )
+    const parsed = parseClasses(' 文档 , 测试 ,')
+    assertSelf(parsed.length === 2 && parsed[0] === '文档' && parsed[1] === '测试', 'parseClasses 应去空白且丢弃空项')
+    passed++
 
-  const allowed = allowedClasses()
-  assert('normal:白名单档位非空', Array.isArray(allowed) && allowed.length > 0, `${allowed.length} 档`)
+    // 用例2(拒绝):档位外类词抛错、空 classes 抛错
+    let rejected = false
+    try {
+      assertClassesAllowed(['文档', '乱写'], allowed)
+    } catch {
+      rejected = true
+    }
+    assertSelf(rejected, '档位外类词应抛错')
+    let emptyRejected = false
+    try {
+      assertClassesAllowed([], allowed)
+    } catch {
+      emptyRejected = true
+    }
+    assertSelf(emptyRejected, '空 classes 应抛错')
+    passed++
 
-  const bad = ['绝不存在的分类ZZZ', '也不存在YYY'].filter((c) => !allowed.includes(c))
-  assert('reject:档位外类词全数拒绝', bad.length === 2, bad.join(','))
+    // 用例3(幂等/last-wins):同 key 后写覆盖前写,重复折叠结果稳定
+    const ledger = join(dir, 'ledger.jsonl')
+    appendRecord(ledger, { key: 'k000000000000001', id: 'O1', classes: ['文档'] })
+    appendRecord(ledger, { key: 'k000000000000001', id: 'O1', classes: ['测试'] })
+    appendRecord(ledger, { key: 'k000000000000002', id: 'O2', classes: ['修复'] })
+    const rows = readLedger(ledger)
+    const latest = lastWins(rows)
+    assertSelf(rows.length === 3, 'readLedger 应读到全部三行')
+    assertSelf(latest.size === 2, 'lastWins 应按 key 折叠为 2 张')
+    assertSelf(latest.get('k000000000000001').classes[0] === '测试', '同 key 应后写覆盖前写')
+    const latest2 = lastWins(rows)
+    assertSelf(latest2.size === latest.size, 'lastWins 幂等:重复折叠结果稳定')
+    // 逐字节重复追加同一条记录,折叠结果仍稳定为同 2 张(幂等,不因重复追加膨胀)
+    appendRecord(ledger, { key: 'k000000000000002', id: 'O2', classes: ['修复'] })
+    assertSelf(lastWins(readLedger(ledger)).size === 2, '重复追加同 key 记录后折叠结果应仍为 2 张')
+    passed++
 
-  const empty = ' , , '.split(',').map((s) => s.trim()).filter(Boolean)
-  assert('reject:空 classes 被拒', empty.length === 0, `len=${empty.length}`)
+    // 用例4(拒绝):非法 JSON 行应抛错
+    const badLedger = join(dir, 'bad.jsonl')
+    writeFileSync(badLedger, '{"key":"ok"}\nnot-json\n', 'utf8')
+    let jsonRejected = false
+    try {
+      readLedger(badLedger)
+    } catch {
+      jsonRejected = true
+    }
+    assertSelf(jsonRejected, '非法 JSON 行应抛错')
+    passed++
 
-  const rows = [
-    { key: 'k1', classes: ['文档'] },
-    { key: 'k1', classes: ['测试'] },
-    { key: 'k2', classes: ['文档'] },
-  ]
-  const latest = new Map(rows.map((r) => [r.key, r]))
-  assert('idempotent:last-wins 覆盖', latest.size === 2 && latest.get('k1').classes[0] === '测试', `size=${latest.size}`)
+    // 用例5(拒绝):ticketWhitelist 为空时 allowedClasses 应抛错
+    const emptyGates = join(dir, 'gates-empty.json')
+    writeFileSync(emptyGates, JSON.stringify({ ticketWhitelist: [] }), 'utf8')
+    let gatesRejected = false
+    try {
+      allowedClasses(emptyGates)
+    } catch {
+      gatesRejected = true
+    }
+    assertSelf(gatesRejected, 'ticketWhitelist 为空应抛错')
+    passed++
 
-  for (const c of checks) console.log(`${c.ok ? '✅' : '✗'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`)
-  const failed = checks.filter((c) => !c.ok).length
-  console.log(`SELF-TEST ${failed === 0 ? 'ok' : 'bad'} passed=${checks.length - failed}/${checks.length}`)
-  return failed === 0 ? 0 : 1
+    // 用例6(失败退出码非0):未知子命令 ⇒ 走用法分支,退出码必须非 0,且不碰真台账
+    const selfPath = fileURLToPath(import.meta.url)
+    const badCmd = spawnSync(process.execPath, [selfPath, '--no-such-flag'], {
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+    })
+    assertSelf(badCmd.status !== 0, `未知子命令退出码应非 0,实际 ${badCmd.status}`)
+    passed++
+
+    // 用例7(失败退出码非0):--set 缺 --classes ⇒ 抛错,退出码非 0 且不写台账
+    const noClasses = spawnSync(process.execPath, [selfPath, '--set', 'O9999'], {
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+    })
+    assertSelf(noClasses.status !== 0, `--set 缺 --classes 退出码应非 0,实际 ${noClasses.status}`)
+    passed++
+
+    // 用例8(正常/幂等):16 位票键短路 resolveKey、不读 PROJECT_PLAN;空台账折叠为零张
+    const hex = resolveKey('61789875cdb0f92e')
+    assertSelf(hex.key === '61789875cdb0f92e' && hex.id === null, '16 位票键应原样返回且 id 为 null')
+    assertSelf(lastWins(readLedger(join(dir, 'nope.jsonl'))).size === 0, '不存在的台账应折叠为空')
+    passed++
+
+    console.log(`✅ self-test 通过:${passed} 组断言(正常/拒绝/幂等/失败退出码)`)
+    return 0
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 function main() {
   const argv = process.argv.slice(2)
-  if (argv[0] === '--self-test') return runSelfTest()
   if (argv[0] === '--list') return cmdList()
   if (argv[0] === '--check') return cmdCheck()
   if (argv[0] === '--set') return cmdSet(argv.slice(1))
-  console.log('用法: --list | --set <票号|票键> --classes=a,b [--note=…] | --check')
+  if (argv[0] === '--self-test') return cmdSelfTest()
+  console.log('用法: --list | --set <票号|票键> --classes=a,b [--note=…] | --check | --self-test')
   return 2
 }
 
