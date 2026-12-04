@@ -70,7 +70,6 @@ from app.services.publish.base_adapter import (
 )
 from app.services.publish.credential_history import apply_credentials_update
 from app.services.publish.credentials_crypto import decrypt, encrypt, generate_key_b64
-from app.services.publish.web_fallback import get_web_fallback
 from app.services.publish.metrics_collector import (
     _ensure_metrics_table,
     _ensure_style_check_table,
@@ -82,6 +81,7 @@ from app.services.publish.post_publish_verifier import verify_published
 from app.services.publish.preflight import run_preflight
 from app.services.publish.scheduler import publish_scheduler
 from app.services.publish.top_content import group_top_content_rows
+from app.services.publish.web_fallback import get_web_fallback
 from app.tools.pipeline_tools import prepare_publish_draft as run_prepare_publish_draft
 
 logger = get_logger(__name__)
