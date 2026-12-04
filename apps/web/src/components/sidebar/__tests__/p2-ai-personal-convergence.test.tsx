@@ -315,9 +315,9 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 〔2026-11-26〕机主拍板「一级导航统一为小程序 tabBar」:原 `(home)` 单条目组
       // 被 mainNav 五主入口取代(AI应用商店/广场/智汇AI/动态/我的),条目 1 → 5,
       // 分组数 11 → 11(仅组内条目增减,组数不变),顶层项合计 12 → 16;其余分组逐条未动。
-      // 注:financeGroup 实为 2 项(2026-11-23 增页),本快照原记 1 属陈旧读数,一并校正。
+      // 注:financeGroup 实为 2 项(2026-11-23 增页)、hotGroupLabel 实为 2 项(2026-12-04 补 /all 索引),本快照原记 1 属陈旧读数,一并校正。
       mainNav: 5,
-      hotGroupLabel: 1,
+      hotGroupLabel: 2,
       hrGroup: 1,
       financeGroup: 2,
       aiGroupLabel: 1,

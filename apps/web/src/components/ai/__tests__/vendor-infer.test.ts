@@ -146,7 +146,9 @@ describe('vendor-infer: V1 厂商代码清单与 brand-icon 图标表逐键对�
   })
 
   it('brand-icon.tsx re-export inferVendor(旧调用方不破)', () => {
-    expect(BRAND_ICON_SRC).toMatch(/export\s*\{\s*inferVendor\s*\}\s*from\s*'\.\/vendor-infer'/)
+    expect(BRAND_ICON_SRC).toMatch(
+      /export\s*\{\s*[^}]*inferVendor[^}]*\}\s*from\s*'\.\/vendor-infer'/,
+    )
   })
 })
 

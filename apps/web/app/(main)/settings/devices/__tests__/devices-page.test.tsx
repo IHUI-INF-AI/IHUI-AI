@@ -32,6 +32,8 @@ vi.mock('next-intl', () => ({
 
 const api = vi.hoisted(() => ({
   listDevices: vi.fn(),
+  setBaseUrl: vi.fn(),
+  setTokenProvider: vi.fn(),
   setTokenProvider: vi.fn(),
   revokeDevice: vi.fn(),
   issuePairCode: vi.fn(),
