@@ -2,8 +2,97 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 平台适配层:为鸿蒙(RNOH + ArkTS 自写桥)留替换点 —— 模糊视图统一从这里取。
-// BlurView/BlurTargetView 是组件类型,必须原样透出才能直接当 JSX 用。
+/**
+ * NativeGlassSurface —— 顶栏 / 底栏的真玻璃承载面(2026-12-05)。
+ *
+ * 这不是又一层渐变:它把玻璃材质交给系统/原生 shader:
+ * - iOS 26+:expo-glass-effect 的 GlassView,底层 UIGlassEffect,
+ *   自带边缘折射、镜面高光、自适应色调;
+ * - Android 13+:expo-android-glass-view 的 AndroidGlassView,底层
+ *   RenderNode 取样 + RenderEffect blur + AGSL 边缘位移/色散;
+ * - 其余平台或旧二进制:返回 null,由调用方保留现有
+ *   expo-blur + GlassBarLighting 兜底层。
+ *
+ * 样式纪律:不要把 GLASS_BAR_SURFACE 的 backgroundColor 套在原生玻璃外面,
+ * 否则会把折射层整个盖住。外框只留投影,背景/描边交给原生材质。
+ */
+import type { ReactNode } from 'react'
+import { type ColorValue, type ViewProps } from 'react-native'
+import { withAlpha } from '@ihui/design-tokens'
+import { useTheme } from '../context/ThemeContext'
+import { tokens as tk } from '../theme/active-tokens'
+import {
+  loadAndroidGlassModule,
+  loadIosGlassModule,
+  nativeGlassTarget,
+} from '../theme/native-glass'
 
-export { BlurView, BlurTargetView } from 'expo-blur'
+export interface NativeGlassSurfaceProps extends Omit<ViewProps, 'children'> {
+  children?: ReactNode
+  /** 圆角(dp);默认与 GLASS_BAR_SURFACE 的 rnRadius.xl 对齐。 */
+  cornerRadius?: number
+  /** regular = 磨砂自适应;clear = 更清透、折射更明显。 */
+  variant?: 'regular' | 'clear'
+  /** Android 13–16 的背景取样源名称;iOS 忽略。 */
+  backdropSource?: string
+  tintColor?: ColorValue
+}
+
+export function NativeGlassSurface({
+  children,
+  cornerRadius = 12,
+  variant = 'regular',
+  backdropSource,
+  tintColor,
+  style,
+  ...rest
+}: NativeGlassSurfaceProps) {
+  const { resolvedTheme } = useTheme()
+  const target = nativeGlassTarget()
+
+  if (target === 'ios') {
+    const GlassView = loadIosGlassModule()?.GlassView
+    if (!GlassView) return null
+
+    return (
+      <GlassView
+        {...rest}
+        style={style}
+        glassEffectStyle={variant}
+        tintColor={tintColor}
+        colorScheme={resolvedTheme}
+      >
+        {children}
+      </GlassView>
+    )
+  }
+
+  if (target === 'android') {
+    const AndroidGlassView = loadAndroidGlassModule()?.AndroidGlassView
+    if (!AndroidGlassView) return null
+
+    return (
+      <AndroidGlassView
+        {...rest}
+        style={style}
+        cornerRadius={cornerRadius}
+        glassEffectStyle={variant}
+        tintColor={tintColor}
+        // 没有 backdropSource(例如旧屏没包取样层)时,原生模块自己要有一块可读的底;
+        // 有取样源时这个颜色不参与折射,只作为最后的可读性保险。
+        fallbackColor={withAlpha(
+          resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light,
+          0.88,
+        )}
+        theme={resolvedTheme}
+        backdropSource={backdropSource}
+      >
+        {children}
+      </AndroidGlassView>
+    )
+  }
+
+  // 没有原生玻璃:调用方必须自己渲染兜底层;这里不返回假玻璃。
+  return null
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
