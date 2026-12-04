@@ -219,13 +219,21 @@ export function judge({
     }
   }
   let worktreePaths
-  try {
-    worktreePaths = worktreeModifiedPaths(root)
-  } catch (e) {
-    // 同索引面回退:工作树臂本身不依赖索引(逐路径直接算磁盘 blob),索引读不到时按声明集判,
-    // 多判只会多问几个"磁盘是否等于祖先"的问题,不会放过任何一条。
-    if (declaredHint.length > 0) worktreePaths = [...declaredHint]
-    else return { state: 'undetermined', judged: 0, why: `工作树面取不到:${String(e?.message ?? e).split('\n')[0]}` }
+  if (declaredHint.length > 0) {
+    // 2026-12-05:声明集已给出 ⇒ 工作树臂射程就是它(与下方 `worktreeScoped = scope.length > 0` 同口径)。
+    // 旧路径先跑全仓 `git status`(worktreeModifiedPaths)再逐条按 scope 跳过:5300+ 并发残渣下
+    // 这条 status 本身就会超时/耗时百秒,单门被看门狗判「未判定」而堵死整批提交。直接取声明集,
+    // 判据、射程、跳过规则一字不变 —— 下游 `all = [...paths, ...worktreePaths]` 也不再为
+    // 别席残渣白取一遍父面 blob。
+    worktreePaths = [...declaredHint]
+  } else {
+    try {
+      worktreePaths = worktreeModifiedPaths(root)
+    } catch (e) {
+      // 同索引面回退:工作树臂本身不依赖索引(逐路径直接算磁盘 blob),索引读不到时按声明集判,
+      // 多判只会多问几个"磁盘是否等于祖先"的问题,不会放过任何一条。
+      return { state: 'undetermined', judged: 0, why: `工作树面取不到:${String(e?.message ?? e).split('\n')[0]}` }
+    }
   }
   // 两面都空 = 没有判据对象,不是"判过且通过"(§0.3:枚举到 0 个候选判死不记绿)。
   if (paths.length === 0 && worktreePaths.length === 0)
