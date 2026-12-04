@@ -141,6 +141,11 @@ const PAGE_NAMES: Record<string, string> = {
   '/free-ai': '免费 AI',
   '/playground': '试验场',
   // 管理台整体一条兜底(345 个子页共用);下面按业务域补常用入口。
+  // 2026-12-05 补齐三个此前"含义不确定"的段:已按页面实际文案核实
+  // (forge h1 走词包 forge.title=研发流水线;carte 是智汇社社群邀请卡;sag2 是 SAG2 多跳检索页)。
+  '/forge': '研发流水线',
+  '/sag2': 'SAG2 多跳检索',
+  '/carte': '智汇社社群',
   '/admin': '管理台',
   '/about': '关于',
   '/agreement': '用户协议',
