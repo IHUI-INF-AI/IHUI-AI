@@ -52,7 +52,9 @@ function readFace(rel, face) {
   const spec = face === 'staged' ? `:${rel}` : `HEAD:${rel}`
   const got = catBatch(ROOT, [spec])
   const text = got.get(spec)
-  if (text == null) throw new Error(`${spec} 取不到(git cat-file 返回空)`)
+  if (text === null || text === undefined) {
+    throw new Error(`${spec} 取不到(git cat-file 返回空)`)
+  }
   return text
 }
 
