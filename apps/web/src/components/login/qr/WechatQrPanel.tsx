@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
-import { generateState, saveOAuthState } from '@/lib/oauth-utils'
+import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadWechatQrSdk } from './sdk-loader'
 
 interface WechatQrPanelProps {
@@ -70,7 +70,8 @@ export function WechatQrPanel({ refreshKey }: WechatQrPanelProps) {
     // 微信开放平台"授权回调域"只接受一个域名,必须与 redirect_uri 域名完全一致
     const redirectUri = config.redirectUri
 
-    loadWechatQrSdk()
+    ensureOAuthConsentRecorded('wechat', state)
+      .then(() => loadWechatQrSdk())
       .then(() => {
         if (cancelled || !window.WxLogin || !container) return
         container.innerHTML = ''

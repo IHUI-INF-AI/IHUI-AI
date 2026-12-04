@@ -4,12 +4,6 @@
 
 // 生成式应用数据管理路由占位。
 
-// A 套壳:output:'export' 要求动态路由提供 generateStaticParams;
-// 占位参数只为让导出成立,真实 appId/collectionKey 在运行时从 URL 读取。
-export function generateStaticParams() {
-  return [{ appId: '1', collectionKey: '1' }]
-}
-
 export default function GenAppDataRoutePage() {
   return null
 }

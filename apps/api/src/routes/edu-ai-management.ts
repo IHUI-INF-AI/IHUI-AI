@@ -1608,7 +1608,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
   // 出勤统计（需在 :id 路由前注册）
   server.get('/attendance/stats', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = attendanceStatsQuerySchema.safeParse(request.query)
     if (!parsed.success)
@@ -2408,7 +2408,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
 
   server.get('/leave', async (request, reply) => {
-    await requireEduView(request, reply)
+    await requireEduManage(request, reply)
     if (reply.sent) return
     const parsed = leaveListQuerySchema.safeParse(request.query)
     if (!parsed.success)

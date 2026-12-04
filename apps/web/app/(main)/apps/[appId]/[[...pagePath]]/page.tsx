@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 }
 
-// A 套壳:output:'export' 要求动态路由提供 generateStaticParams;
-// 占位参数(空 pagePath = 工作区首页)只为让导出成立,真实路径在运行时从 URL 读取。
-export function generateStaticParams() {
-  return [{ appId: '1', pagePath: [] }]
-}
-
 export default function GenAppEditRoutePage() {
   return null
 }

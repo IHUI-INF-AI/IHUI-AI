@@ -1,0 +1,59 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { Bell } from 'lucide-react'
+
+import { apiOrThrow } from '@/lib/api'
+import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
+import { Tooltip } from '@/components/feedback'
+import { useAuthStore } from '@/stores/auth'
+import type { UnreadCount } from '@ihui/types'
+
+/**
+ * 顶栏通知铃铛(2026-12-04 修报告 P1-29)。
+ *
+ * 此前全站顶栏/侧栏都没有通知入口,用户只能「个人中心 → 通知」绕行。
+ * 登录后才查询未读数;匿名不请求,避免首页多一条注定 401 的请求。
+ * 手机端(<640)隐藏:底栏五 tab 已有「我的」,顶栏图标已过密(P1-11),不在此再加一枚。
+ */
+export function TopBarNotificationBell() {
+  const t = useTranslations('nav')
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const unreadQ = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () => apiOrThrow<UnreadCount>('/notifications/unread-count'),
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+    retry: false,
+  })
+  const total = unreadQ.data?.total ?? 0
+
+  if (!isAuthenticated) return null
+
+  return (
+    <Tooltip content={t('notifications')}>
+      <Link
+        href="/notifications"
+        aria-label={t('notifications')}
+        data-testid="topbar-notification-bell"
+        className={`${TOPBAR_BTN_BASE} ${TOPBAR_BTN_W9} relative max-[639px]:hidden`}
+      >
+        <Bell />
+        {total > 0 && (
+          <span
+            aria-hidden="true"
+            className="bg-destructive text-destructive-foreground absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-size-badge font-semibold leading-none tabular-nums"
+          >
+            {total > 99 ? '99+' : total}
+          </span>
+        )}
+      </Link>
+    </Tooltip>
+  )
+}

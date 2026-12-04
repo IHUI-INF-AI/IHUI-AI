@@ -78,7 +78,7 @@ import {
   rememberPromptOverheadEwma,
   streamPoolChat,
 } from '../services/pool-chat-stream.js'
-import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolAnswerBillingReference, poolChatBillingReference } from './pool-billing-reference.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
@@ -2448,16 +2448,6 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
-                // 计量回放(2026-12-04):不落这一份 ⇒ 刷新后费用/用量徽章整段消失。
-                usageDetail: buildPoolUsageDetail({
-                  promptTokens: result.promptTokens,
-                  completionTokens: result.completionTokens,
-                  totalTokens: result.totalTokens,
-                  reasoningTokens: result.reasoningTokens,
-                  firstTokenMs: result.firstTokenMs,
-                  durationMs: result.durationMs,
-                  model: resolvedModel,
-                }),
               })
               try {
                 server.pushNotification(request.userId, {
@@ -2988,16 +2978,6 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
-                // 计量回放(2026-12-04):不落这一份 ⇒ 刷新后费用/用量徽章整段消失。
-                usageDetail: buildPoolUsageDetail({
-                  promptTokens: result.promptTokens,
-                  completionTokens: result.completionTokens,
-                  totalTokens: result.totalTokens,
-                  reasoningTokens: result.reasoningTokens,
-                  firstTokenMs: result.firstTokenMs,
-                  durationMs: result.durationMs,
-                  model: resolvedModel,
-                }),
               })
               try {
                 server.pushNotification(userId, {

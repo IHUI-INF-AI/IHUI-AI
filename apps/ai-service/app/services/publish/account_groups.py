@@ -39,7 +39,6 @@ from app.services.publish.account_state import cookie_health_payload
 from app.services.publish.base_adapter import PublishContent, get_adapter
 from app.services.publish.credentials_crypto import decrypt, encrypt
 from app.services.publish.csv_safety import sanitize_csv_cell
-from app.services.publish.web_fallback import get_web_fallback
 
 logger = get_logger(__name__)
 
@@ -582,11 +581,7 @@ async def batch_verify(request: Request) -> dict[str, Any]:
                 # 同 batch_publish:不注入行 id 的话，"批量验证"每次都拿一张新脸去访问平台，
                 # 这本身就是风控行为（本函数的循环会把所有 active 账号连着验一遍）。
                 adapter.db_account_id = r["id"]
-                # 2026-12-04:网页 cookie 账号的体检必须与发布走同一个 fallback 选择器,
-                # 否则抖音/头条这类只在网页后台可用的账号会被 API 分支判死。
-                verifier = get_web_fallback(r["platform"], adapter, credentials) or adapter
-                verifier.db_account_id = r["id"]
-                ok, msg = await verifier.verify_credentials(credentials)
+                ok, msg = await adapter.verify_credentials(credentials)
                 # 更新 last_verified_at
                 await conn.execute(
                     "UPDATE publish_accounts SET last_verified_at=NOW(), last_verify_msg=$1, status=$2 WHERE id=$3",

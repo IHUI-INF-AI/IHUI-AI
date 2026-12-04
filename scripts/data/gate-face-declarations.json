@@ -233,10 +233,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-desktop-browser-actions-parity.mjs": {
-      "face": "auto",
-      "reason": "全量档判 HEAD blob、--staged 判索引 blob、--worktree 仅人工逃生舱;内置浏览器动作清单 Rust/web/ai-service 三处逐项对账,任一面读不到即 exit 2 未判定"
-    },
     "scripts/check-declared-policy-has-consumer.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

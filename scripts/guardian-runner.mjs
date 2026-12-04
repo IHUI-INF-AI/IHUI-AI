@@ -6936,35 +6936,6 @@ const checks = [
       '     应急放行:HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
-  // 335:桌面端内置浏览器「动作面」三处对账(2026-12-04 立)。
-  // 立因:动作白名单散在 Rust/web/ai-service 三门语言里,此前只有注释要求"逐项一致",
-  // 实测漂移已发生 —— desktop_agent_bridge.rs 的能力上报清单只列了 15 个基础动作,
-  // 漏掉交收权三动作 control/handoff/resume,而同文件头注释写"18 个动作"、自检
-  // desktop_browser_selftest.rs 硬性要求 ≥18 ⇒ 注释说 18、常量写 15、自检判红。
-  // 后果不是显示问题:能力上报到 /api/agent-control/capability 只有 15,服务端据此
-  // 认定端侧不认交收权,模型工具面直接少三项。bridge 已改为 import AGENT_ACTIONS,
-  // 本门守住跨语言这三份。
-  {
-    id: '335',
-    label: '🌐 内置浏览器动作面三处对账(Rust/web/ai-service 逐项一致)',
-    script: 'check-desktop-browser-actions-parity.mjs',
-    args: [],
-    mode: 'blocking',
-    stagedTriggers: [
-      'apps/desktop/src-tauri/src/embedded_browser_agent.rs',
-      'apps/desktop/src-tauri/src/desktop_agent_bridge.rs',
-      'apps/desktop/src-tauri/src/desktop_browser_selftest.rs',
-      'apps/web/src/hooks/use-agent-control.ts',
-      'apps/ai-service/app/services/mcp_server.py',
-    ],
-    skipEnv: 'HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY',
-    onFailHint: [
-      '  💡 红 = 三处动作清单不一致(或 bridge 又自带了一份)。',
-      '     少一项 = 模型看得见调不动;多一项 = 端侧会回 UNSUPPORTED_ACTION。',
-      '     改法:三处同步改;bridge 必须 import AGENT_ACTIONS,不许复制第二份。',
-      '     应急放行:HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 git commit ...(不推荐;跳过会留痕)',
-    ].join('\n'),
-  },
 
 ]
 

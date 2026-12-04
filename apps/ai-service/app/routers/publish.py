@@ -81,7 +81,6 @@ from app.services.publish.post_publish_verifier import verify_published
 from app.services.publish.preflight import run_preflight
 from app.services.publish.scheduler import publish_scheduler
 from app.services.publish.top_content import group_top_content_rows
-from app.services.publish.web_fallback import get_web_fallback
 from app.tools.pipeline_tools import prepare_publish_draft as run_prepare_publish_draft
 
 logger = get_logger(__name__)
@@ -785,12 +784,8 @@ async def verify_account(account_id: int, request: Request) -> dict[str, Any]:
         # 反风控身份键走稳定锚点(账号行 id),不再让"刷新后必变"的凭证值决定账号的脸
         adapter.db_account_id = account_id
 
-        # 真实验证。2026-12-04:原生适配器只认 API 凭据,扫码登录的网页 cookie 账号
-        # 会被误判(抖音 "missing access_token"、头条 "missing app_id"),而发布路径
-        # 早就走 get_web_fallback —— 体检和发布必须用同一套选择器,否则"能发但体检红"。
-        verifier = get_web_fallback(row["platform"], adapter, credentials) or adapter
-        verifier.db_account_id = account_id
-        ok, msg = await verifier.verify_credentials(credentials)
+        # 真实验证
+        ok, msg = await adapter.verify_credentials(credentials)
         # 写回验证结果(2026-12-03 修:旧实现只写 last_verified_at + last_verify_msg,
         # last_verify_result 停在旧值,于是出现「result=OK 但 msg=FAIL: cookie expired」
         # 这种自相矛盾的行 —— 列表页与外部脚本看到的健康度是假的)

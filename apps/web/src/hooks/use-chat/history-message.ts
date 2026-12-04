@@ -396,11 +396,6 @@ export function hydrateHistoryMessage(row: HistoryMessageRecord): ChatMessage {
 
 /** 批量水合(getMessages 分页结果 → store messages) */
 export function hydrateHistoryMessages(rows: readonly HistoryMessageRecord[]): ChatMessage[] {
-  // D33 接线补齐(2026-12-04):seedHistoryProcessInfoFrames 此前只有单测调用点,
-  // 生产加载路径从未调用 ⇒ metadata.usageDetail 虽然读得出来,却没人灌进 store,
-  // 刷新/重进会话后消息底部计量徽章整段消失。水合是首屏、翻页、缓存刷新三条
-  // 路径的唯一出口,在这里统一把过程帧写回既有渲染位(live/回放同形状)。
-  seedHistoryProcessInfoFrames(rows)
   return rows.map(hydrateHistoryMessage)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

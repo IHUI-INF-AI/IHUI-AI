@@ -37,10 +37,7 @@ const api = vi.hoisted(() => ({
   setTokenProvider: vi.fn(),
   getBaseUrl: vi.fn(() => 'http://api.test'),
 }))
-vi.mock('@ihui/api-client', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ...api,
-}))
+vi.mock('@ihui/api-client', () => api)
 
 vi.mock('@ihui/ui-react', () => ({
   Card: ({ children, className }: { children?: React.ReactNode; className?: string }) => (

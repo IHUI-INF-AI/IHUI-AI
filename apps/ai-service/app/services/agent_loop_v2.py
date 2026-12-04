@@ -203,13 +203,7 @@ from .durable_resume import (
     DURABLE_LAUNCHED_AT_METADATA_KEY,
 )
 from .engine_tool_bridge import capability_equivalent as _capability_equivalent
-from .multi_action_guard import (
-    build_completion_nudge,
-    build_write_intent_nudge,
-    is_multi_action_goal,
-    is_write_intent_goal,
-    tool_names_of,
-)
+from .multi_action_guard import build_completion_nudge, is_multi_action_goal
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -2982,9 +2976,6 @@ class AgentLoopV2:
         # 同一工具同一参数重复调用不算两步;完成分支据此判断是否只做了一步。
         self._executed_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
-        # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
-        # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
-        self._write_intent_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3396,7 +3387,6 @@ class AgentLoopV2:
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._multi_action_nudges = 0
-        self._write_intent_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -3438,25 +3428,6 @@ class AgentLoopV2:
             self._trace_id = uuid.uuid4().hex
         self._events.bind_trace(self._trace_id)
 
-    @staticmethod
-    def _tool_result_succeeded(tr: ToolResult) -> bool:
-        """工具结果是否真的成功:传输层无错 **且** 业务回执没报失败。
-
-        2026-12-04 实测:`file_edit` 找不到 old_string 时 `tr.error is None`,
-        业务回执是 `{"ok": False, "errorCode": "NOT_FOUND"}`;旧判据把它记成
-        "已完成一步",多动作与写意图两条守卫都因此不补步,模型顺势文字收尾
-        ("请你自己把第 21 行改掉")。
-        """
-        if tr.error is not None:
-            return False
-        res = tr.result
-        if isinstance(res, dict):
-            if res.get("ok") is False:
-                return False
-            if res.get("isError") is True:
-                return False
-        return True
-
     def _note_executed_tools(
         self,
         tool_calls: list[ToolCall],
@@ -3464,8 +3435,7 @@ class AgentLoopV2:
     ) -> None:
         """记下本轮真正成功执行过的动作(多动作完整性判据的唯一账本)。
 
-        只认传输层无错且业务回执未报失败的结果:TIMEOUT/参数错/高危拒绝/
-        NOT_FOUND 都不算完成。
+        只认 `error is None` 的结果:TIMEOUT/参数错/高危拒绝都不算完成。
         动作身份 = 工具名 + 参数指纹:同一工具查北京再查上海算两步,同一工具
         同一参数重复调用只算一步。元工具不记自身,按内层结果记:
         `run_tool_plan` 读 results 里 ok 的 tool,`invoke_tool` 读结果里的
@@ -3489,7 +3459,7 @@ class AgentLoopV2:
             "get_tool_schema",
         }
         for tr in tool_results:
-            if not self._tool_result_succeeded(tr):
+            if tr.error is not None:
                 continue
             name = str(tr.name or "").strip()
             if not name:
@@ -3535,42 +3505,6 @@ class AgentLoopV2:
         # 多对象场景会被误判成漏步,逼模型把同一个调用再跑一遍。
         actions = sorted(set(self._executed_tool_signatures))
         return build_completion_nudge(goal, actions)
-
-    def _maybe_write_intent_nudge(
-        self, iteration: int, tools_schema: list[dict[str, Any]] | None
-    ) -> str | None:
-        """写任务零写操作就收尾时补步。
-
-        四个条件同时成立才注入:目标本身是命令式写任务;工具面里确有写类工具;
-        本轮已成功执行过至少一个动作(纯问答不拖轮次);整轮没有任何写类动作成功。
-        上限两次且受 max_iterations 约束;`AGENT_WRITE_INTENT_GUARD=off` 可整体关闭。
-        """
-        if self._write_intent_nudges >= 2:
-            return None
-        if iteration >= self.max_iterations:
-            return None
-        if os.environ.get("AGENT_WRITE_INTENT_GUARD", "").strip().lower() in {
-            "off",
-            "0",
-            "false",
-            "never",
-            "disabled",
-        }:
-            return None
-        goal = self._run_goal.strip()
-        if not goal or not is_write_intent_goal(goal):
-            return None
-        from ..core.tool_name_sets import FILE_WRITE_TOOLS
-
-        if not (tool_names_of(tools_schema) & FILE_WRITE_TOOLS):
-            return None
-        executed_names = {name for name, _fingerprint in self._executed_tool_signatures}
-        if executed_names & FILE_WRITE_TOOLS:
-            return None
-        if not executed_names:
-            # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
-            return None
-        return build_write_intent_nudge(goal, self._executed_tool_signatures)
 
     @property
     def trace_id(self) -> str | None:
@@ -6677,19 +6611,6 @@ class AgentLoopV2:
                             "多动作目标只完成 %d 个工具,注入第 %d 次补步提示(iteration=%d)",
                             len(set(self._executed_tool_signatures)),
                             self._multi_action_nudges,
-                            i,
-                        )
-                        continue
-
-                    # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。
-                    _write_nudge = self._maybe_write_intent_nudge(i, tools_schema)
-                    if _write_nudge is not None:
-                        messages.append({"role": "user", "content": _write_nudge})
-                        self._write_intent_nudges += 1
-                        logger.info(
-                            "写任务零写操作收尾(已成功动作=%d),注入第 %d 次补步提示(iteration=%d)",
-                            len(set(self._executed_tool_signatures)),
-                            self._write_intent_nudges,
                             i,
                         )
                         continue

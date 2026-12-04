@@ -96,59 +96,5 @@ describe('persistPoolAssistantMessage', () => {
       { source: 'rag', label: '项目百科' },
     ])
   })
-
-  it('usageDetail 随 metadata 落库(徽章刷新后可回放)', async () => {
-    await persistPoolAssistantMessage({
-      conversationId: 'conv-1',
-      userId: 'u-1',
-      messageId: 'msg-3',
-      content: '答案',
-      modelId: 'glm-5.3',
-      usageDetail: {
-        totalTokens: 1429,
-        promptTokens: 1420,
-        completionTokens: 9,
-        reasoningTokens: null,
-        firstTokenMs: 812,
-        durationMs: 2103,
-        model: 'glm-5.3',
-        costUsd: null,
-      },
-    })
-    expect(hoisted.creates[0]?.metadata).toMatchObject({
-      usageDetail: {
-        totalTokens: 1429,
-        promptTokens: 1420,
-        completionTokens: 9,
-        model: 'glm-5.3',
-      },
-    })
-  })
-
-  it('buildPoolUsageDetail:三项 token 全 0 ⇒ undefined(不落空对象)', async () => {
-    const { buildPoolUsageDetail } = await import('../pool-chat-persist.js')
-    expect(
-      buildPoolUsageDetail({ promptTokens: 0, completionTokens: 0, totalTokens: 0, model: 'm' }),
-    ).toBeUndefined()
-    expect(
-      buildPoolUsageDetail({
-        promptTokens: 12,
-        completionTokens: 0,
-        totalTokens: 0,
-        firstTokenMs: 120.9,
-        durationMs: -5,
-        model: 'm',
-      }),
-    ).toEqual({
-      totalTokens: 12,
-      promptTokens: 12,
-      completionTokens: 0,
-      reasoningTokens: null,
-      firstTokenMs: 120,
-      durationMs: 0,
-      model: 'm',
-      costUsd: null,
-    })
-  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

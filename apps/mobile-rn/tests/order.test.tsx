@@ -24,7 +24,6 @@ const { apiMocks } = vi.hoisted(() => ({
 vi.mock('@ihui/api-client', () => ({
   fetchApi: apiMocks.fetchApi,
   getOrders: (...args: unknown[]) => apiMocks.fetchApi(...args),
-  getDailyCreditsUsage: vi.fn(async () => ({ success: false, data: null })),
 }))
 
 vi.mock('../src/i18n', () => {

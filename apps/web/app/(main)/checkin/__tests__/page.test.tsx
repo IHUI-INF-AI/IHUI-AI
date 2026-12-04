@@ -151,14 +151,11 @@ vi.mock('next-intl', () => ({
 vi.mock('lucide-react', () => {
   const Icon = () => <span data-testid="icon" />
   return {
-    AlertTriangle: Icon,
     CalendarCheck: Icon,
-    CheckCircle: Icon,
     CheckCheck: Icon,
     ChevronDown: Icon,
     FolderPen: Icon,
     Globe: Icon,
-    Info: Icon,
     KeyRound: Icon,
     Laptop: Icon,
     ListChecks: Icon,
@@ -169,7 +166,6 @@ vi.mock('lucide-react', () => {
     RefreshCw: Icon,
     Trash2: Icon,
     Wrench: Icon,
-    XCircle: Icon,
   }
 })
 

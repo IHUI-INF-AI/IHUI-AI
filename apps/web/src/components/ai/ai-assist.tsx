@@ -7,15 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowRight,
-  Check,
-  CircleAlert,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowRight, Check, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
@@ -66,95 +58,6 @@ export interface AiAssistAction {
   label: string
   confirm?: boolean
   run: () => void | Promise<void>
-}
-
-/**
- * 跨页面动作编排(v1):一次诊断给出的「修复计划」可以串多步动作。
- * 权限边界沿用单步动作的拍板结论:只读步免确认,只要有写步就整单汇总确认一次;
- * 任一步失败立即停止,并对已执行(含失败步本身,可能部分生效)的步按逆序回滚。
- */
-interface AiAssistPlanStep {
-  id: string
-  label: string
-  kind: 'read' | 'write'
-  run: () => void | Promise<void>
-  /** 写步应尽量提供;只读步可不提供。回滚失败会被如实记为 rollback-failed。 */
-  rollback?: () => void | Promise<void>
-}
-
-export interface AiAssistPlan {
-  id: string
-  title: string
-  steps: AiAssistPlanStep[]
-}
-
-export type AiAssistPlanStepState =
-  'pending' | 'running' | 'done' | 'failed' | 'rolled-back' | 'rollback-failed'
-
-export interface AiAssistPlanResult {
-  planId: string
-  status: 'done' | 'failed' | 'rolled-back' | 'rollback-failed'
-  steps: Array<{ id: string; state: AiAssistPlanStepState }>
-  failedStepId?: string
-}
-
-/**
- * 纯执行器(不依赖 React,单测直接跑):
- * 顺序执行;失败即停;已执行步(含失败步)逆序回滚;任何回滚失败 → rollback-failed。
- */
-export async function runAiAssistPlan(
-  plan: AiAssistPlan,
-  hooks?: { onStep?: (stepId: string, state: AiAssistPlanStepState) => void },
-): Promise<AiAssistPlanResult> {
-  const states = new Map<string, AiAssistPlanStepState>(
-    plan.steps.map((step) => [step.id, 'pending']),
-  )
-  const mark = (stepId: string, state: AiAssistPlanStepState) => {
-    states.set(stepId, state)
-    hooks?.onStep?.(stepId, state)
-  }
-  const snapshot = (): Array<{ id: string; state: AiAssistPlanStepState }> =>
-    plan.steps.map((step) => ({ id: step.id, state: states.get(step.id) ?? 'pending' }))
-
-  const executed: AiAssistPlanStep[] = []
-  let failedStepId: string | undefined
-
-  for (const step of plan.steps) {
-    mark(step.id, 'running')
-    try {
-      await step.run()
-      mark(step.id, 'done')
-      executed.push(step)
-    } catch {
-      mark(step.id, 'failed')
-      failedStepId = step.id
-      // 失败步可能已部分生效,一并纳入回滚(只有提供 rollback 才会真正执行)
-      executed.push(step)
-      break
-    }
-  }
-
-  if (!failedStepId) return { planId: plan.id, status: 'done', steps: snapshot() }
-
-  let rollbackFailed = false
-  for (const step of [...executed].reverse()) {
-    if (!step.rollback) continue
-    try {
-      await step.rollback()
-      // 失败步本身保留 failed(它是失败点);其余已完成步标记为已回滚
-      if (step.id !== failedStepId) mark(step.id, 'rolled-back')
-    } catch {
-      rollbackFailed = true
-      mark(step.id, 'rollback-failed')
-    }
-  }
-
-  return {
-    planId: plan.id,
-    status: rollbackFailed ? 'rollback-failed' : 'rolled-back',
-    steps: snapshot(),
-    failedStepId,
-  }
 }
 
 /** 未登录诊断上下文的 sessionStorage 键(测试从本常量取,禁复制字面量 §22c)。 */
@@ -356,13 +259,10 @@ export function AiDiagnosisCard({
   ctx,
   className,
   actions,
-  plan,
 }: {
   ctx: AiAssistContext
   className?: string
   actions?: AiAssistAction[]
-  /** 跨页面动作编排:诊断就绪后可一键执行多步修复计划 */
-  plan?: AiAssistPlan
 }) {
   const t = useTranslations('aiAssist')
   const authenticated = useAuthStore((s) => s.isAuthenticated)
@@ -570,8 +470,6 @@ export function AiDiagnosisCard({
         ))}
       </div>
 
-      {plan && plan.steps.length > 0 && <AiPlanCard plan={plan} className="mt-3" />}
-
       <Dialog
         open={pending !== null}
         onOpenChange={(open) => {
@@ -647,140 +545,6 @@ export function AiAssistResumer() {
   return null
 }
 
-/** 计划步状态图标:执行中转圈、完成勾、失败叹号、已回滚回转箭头、等待留白。 */
-function PlanStepIcon({ state }: { state: AiAssistPlanStepState }) {
-  if (state === 'running') {
-    return <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
-  }
-  if (state === 'done') {
-    return <Check className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
-  }
-  if (state === 'failed') {
-    return <CircleAlert className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-  }
-  if (state === 'rolled-back' || state === 'rollback-failed') {
-    return <RotateCcw className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-  }
-  return <span className="h-3.5 w-3.5" aria-hidden="true" />
-}
-
-/**
- * 「一键修复」计划卡(跨页面动作编排 v1):
- * 纯读计划点击即跑;含写步先汇总确认一次,执行过程逐步回显,结束给整体回执。
- * 失败的步保留失败标记,已完成步显示回滚结果,不做静默重试。
- */
-export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?: string }) {
-  const t = useTranslations('aiAssist')
-  const [confirmOpen, setConfirmOpen] = React.useState(false)
-  const [running, setRunning] = React.useState(false)
-  const [result, setResult] = React.useState<AiAssistPlanResult | null>(null)
-  const [stepStates, setStepStates] = React.useState<Record<string, AiAssistPlanStepState>>({})
-
-  const writeCount = plan.steps.filter((step) => step.kind === 'write').length
-
-  const execute = React.useCallback(async () => {
-    setConfirmOpen(false)
-    setRunning(true)
-    setResult(null)
-    setStepStates(Object.fromEntries(plan.steps.map((step) => [step.id, 'pending' as const])))
-    const outcome = await runAiAssistPlan(plan, {
-      onStep: (stepId, state) => setStepStates((prev) => ({ ...prev, [stepId]: state })),
-    })
-    setStepStates(Object.fromEntries(outcome.steps.map((step) => [step.id, step.state])))
-    setResult(outcome)
-    setRunning(false)
-  }, [plan])
-
-  const summary =
-    result?.status === 'done'
-      ? t('planDone')
-      : result?.status === 'rolled-back'
-        ? t('planRolledBack')
-        : result?.status === 'rollback-failed'
-          ? t('planRollbackFailed')
-          : null
-
-  return (
-    <section
-      data-testid="ai-plan-card"
-      className={cn(
-        'rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
-        <p className="text-body font-semibold text-foreground">{plan.title}</p>
-      </div>
-
-      <ol className="mt-3 space-y-1.5">
-        {plan.steps.map((step) => {
-          const state = stepStates[step.id] ?? 'pending'
-          return (
-            <li key={step.id} className="flex items-center gap-2 text-label text-foreground">
-              <PlanStepIcon state={state} />
-              <span className="min-w-0 flex-1">{step.label}</span>
-              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
-                {step.kind === 'write' ? t('planStepWrite') : t('planStepRead')}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-
-      {summary && (
-        <p
-          data-testid="ai-plan-summary"
-          data-status={result?.status}
-          className="mt-3 text-caption text-muted-foreground"
-        >
-          {summary}
-        </p>
-      )}
-
-      <div className="mt-3 flex items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          data-testid="ai-plan-run"
-          disabled={running}
-          onClick={() => {
-            if (writeCount > 0) setConfirmOpen(true)
-            else void execute()
-          }}
-        >
-          {running ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          <span>{running ? t('planRunning') : t('planRun')}</span>
-        </Button>
-      </div>
-
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('planConfirmTitle')}</DialogTitle>
-          </DialogHeader>
-          <p className="text-pretty text-body leading-relaxed text-muted-foreground">
-            {t('planConfirmDesc', { count: writeCount })}
-          </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setConfirmOpen(false)}>
-              {t('actionCancel')}
-            </Button>
-            <Button type="button" size="sm" onClick={() => void execute()}>
-              {t('actionConfirmOk')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </section>
-  )
-}
-
 /**
  * AiAlert —— 页面级错误警示的 AI 版:在既有 Alert 下方补一张诊断卡。
  * 用法与 Alert 完全一致,只多一个必填 ctx;有 onRetry 时一并给出只读刷新动作。
@@ -790,13 +554,11 @@ export function AiAlert({
   ctx,
   onRetry,
   actions,
-  plan,
   ...props
 }: React.ComponentProps<typeof Alert> & {
   ctx: AiAssistContext
   onRetry?: () => void
   actions?: AiAssistAction[]
-  plan?: AiAssistPlan
 }) {
   const t = useTranslations('aiAssist')
   const allActions: AiAssistAction[] | undefined =
@@ -807,7 +569,7 @@ export function AiAlert({
   return (
     <div className="space-y-2">
       <Alert {...props} />
-      <AiDiagnosisCard ctx={ctx} actions={allActions} plan={plan} />
+      <AiDiagnosisCard ctx={ctx} actions={allActions} />
     </div>
   )
 }

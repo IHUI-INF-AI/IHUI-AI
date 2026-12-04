@@ -44,7 +44,7 @@
     // 由 packages/agent-sdk/tsconfig.tests.json 显式收录(该文件 :3 注释逐字写着"含编译期用例")。
     // 它只被 tsc 读到、不被任何运行时代码 import ⇒ knip 的 import 图结构上看不见,属判据面盲区,
     // 不是死代码。到期复核 2027-05-01:若该用例改由 vitest 运行时断言承载,删本条。
-    "packages/agent-sdk/tests/tool-use-id.typecheck.ts",
+    "packages/agent-sdk/tests/tool-use-id.typecheck.ts"
   ],
   // 2026-09-25(B6 定性票):CI 工作流 run 步骤里以 root 上下文调用的真二进制 = 框架装载型,非未声明依赖。
   // 立因:knip 把 .github/workflows/e2e-browser-hub.yml 的 `pnpm exec playwright`(L157)与
@@ -94,7 +94,7 @@
     // 记成 unlisted binary —— 原因是 pnpm 软链下 apps/web/node_modules 里没有这两个包的
     // 实体目录,knip 读不到 bin 映射。删声明是错的方向:dependencies/unlisted 两维会立刻判红。
     "storybook",
-    "vitest",
+    "vitest"
   ],
   "workspaces": {
     "apps/api": {
@@ -121,8 +121,8 @@
         "src/routes/hr-salary-config.ts",
         "src/routes/__tests__/helpers/drizzle-sql-strings.ts",
         "src/services/attendance-sync/index.ts",
-        "src/services/attendance-sync/sync-cursor.ts",
-      ],
+        "src/services/attendance-sync/sync-cursor.ts"
+      ]
     },
     "apps/web": {
       // 2026-11-04:两条都是「唯一消费方在 knip 射程之外」的静态盲区,加 entry 会把它们
@@ -152,7 +152,7 @@
         "src/components/common/CurrencySwitcher.tsx",
         "src/components/settings/shortcut-recorder.tsx",
         "src/components/sidebar/SidebarScrollFades.tsx",
-        "src/hooks/use-textarea-auto-height.ts",
+        "src/hooks/use-textarea-auto-height.ts"
       ],
       // 2026-11-04(假债根因,实测 -599 项):entry 是 **override**,不是 merge ——
       // 只写 page/layout 就把 vitest/playwright 插件推断出的测试入口**全覆盖掉**了,
@@ -168,9 +168,9 @@
         // 2026-11-20:第三个 playwright 配置(尾部/长跑用例集)。上面两条列了 stream-lifecycle 与
         // visual,漏了它 ⇒ 该配置文件本身被判"未引用文件"。它是**配置入口**,由
         // `pnpm exec playwright test -c playwright.tail.config.ts` 直跑,不是产品代码。
-        "playwright.tail.config.ts",
+        "playwright.tail.config.ts"
       ],
-      "project": ["**/*.{ts,tsx}"],
+      "project": ["**/*.{ts,tsx}"]
     },
     "apps/cli": {
       // 2026-11-04:entry 是 **override**(不是 merge),所以必须把 package.json bin 派生的
@@ -185,10 +185,10 @@
       // 真依赖,但这两个构建脚本位于 apps/cli/scripts/,在本 workspace 的 project 模式
       // (src/**/*.ts)扫描面之外 ⇒ knip 看不见 import,误报未用。与 root ignore scripts/**
       // 同族:构建期工具由脚本承载体调用,非产品运行时依赖图成员。
-      "ignoreDependencies": ["esbuild", "postject"],
+      "ignoreDependencies": ["esbuild", "postject"]
     },
     "apps/desktop": {
-      "project": ["src/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/extension": {
       // 2026-10-26(Knip 棘轮归因):此前只把 src/i18n/index.tsx 当入口,漏了 wxt 的装载入口
@@ -209,7 +209,7 @@
       //     (entrypoints/sidepanel/globals.css:18)+ @tailwindcss/vite 插件在构建期解析,
       //     JS/TS 面零 import;删掉它构建即失败,不是多余依赖。
       // 到期复核:启用 @knip/wxt 插件或 knip 支持 CSS @import 解析后,复跑并删本条。
-      "ignoreDependencies": ["@wxt-dev/module-react", "tailwindcss"],
+      "ignoreDependencies": ["@wxt-dev/module-react", "tailwindcss"]
     },
     "apps/mobile-rn": {
       "project": ["src/**/*.{ts,tsx}"],
@@ -274,12 +274,12 @@
         "src/components/agent-runtime-panel-labels.ts",
         "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
-        "src/screens/NewsCategoryPagedScreen.tsx",
+        "src/screens/NewsCategoryPagedScreen.tsx"
       ],
       // @lobehub/icons 由 brand-icon.web.tsx 以深路径 default 导入(react-native-web 平台扩展 .web.tsx),
       // knip 静态面不解析 .web.tsx 平台变体,会把这条真实依赖误报为未用;2026-10-17 厂商矢量图标接入(f72e53becd)。
       // 到期复核:启用 @knip/react-native 插件(platformExtensions)后应删本白名单。
-      "ignoreDependencies": ["@lobehub/icons"],
+      "ignoreDependencies": ["@lobehub/icons"]
     },
     "apps/miniapp-taro": {
       // 2026-11-04:两个跨端配对壳,产品侧零 import,但有**判据价值**,不是死代码:
@@ -293,8 +293,11 @@
       //     退化成单端,属于静默失去一条判据面,与本轮「消除盲区」反向,故一并恢复并登记。
       // 到期复核:若将来 avatar/tooltip 的跨端一致性判据改为消费 spec 的运行时断言(而非读源码),
       // 这两个壳可以真正下线,届时删本条。
-      "ignore": ["src/components/Avatar.tsx", "src/components/Tooltip.tsx"],
-      // BEGIN:knip-taro-entries(由 scripts/gen-knip-taro-entries.mjs 生成,禁止手改)
+      "ignore": [
+        "src/components/Avatar.tsx",
+        "src/components/Tooltip.tsx"
+      ],
+// BEGIN:knip-taro-entries(由 scripts/gen-knip-taro-entries.mjs 生成,禁止手改)
       // rn-compat 构建别名:键集与 apps/miniapp-taro/config/index.ts 逐项相等
       // (自检 scripts/tests/knip-taro-alias-parity.test.mjs;alias 增减而此处不跟上即判红)。
       // 注意:knip 对已安装包的请求先走 node_modules resolveSync,不回落到 paths ——
@@ -352,8 +355,6 @@
         "src/pages/forgot-password/index.tsx",
         "src/pages/index/index.config.ts",
         "src/pages/index/index.tsx",
-        "src/pages/master/index.config.ts",
-        "src/pages/master/index.tsx",
         "src/pages/member/benefits.config.ts",
         "src/pages/member/benefits.tsx",
         "src/pages/member/coupon-list.config.ts",
@@ -958,30 +959,26 @@
         //     (`react-native` 系图标统一指到这个零依赖桩),结构上不是 import 图成员。
         // 到期复核 2027-01-31:utils barrel 要么被真实接线、要么按 §7 三问删;stub 随 alias 保留。
         "src/utils/index.ts",
-        "tests/stubs/lucide-react-native.ts",
-      ],
+        "tests/stubs/lucide-react-native.ts"
+      ]
     },
     "packages/database": {
-      "project": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/api-client": {
-      "project": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/auth": {
-      "project": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/context-compaction": {
-      "project": ["src/**/*.ts"],
-    },
-    "packages/ptc-runtime": {
-      // @ihui/tsconfig 由根 tsconfig.base.json 承担,包内 tsconfig 直接 extends 根,未再引用
-      "ignoreDependencies": ["@ihui/tsconfig"],
+      "project": ["src/**/*.ts"]
     },
     "packages/types": {
-      "project": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/ui-native": {
-      "project": ["src/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"]
     },
     "packages/app": {
       "project": ["src/**/*.{ts,tsx}"],
@@ -1005,8 +1002,8 @@
       // 且 packages/app/src/index.ts 不得导出 NavBar)。删除 ⇒ 该测试 ENOENT(2026-11-05 实测 gate-test 红);
       // 已按「由绿转红立刻恢复」撤回删除。与 host-toast.ts / Avatar / Tooltip 同族:静态图看不见、
       // 但有跨端判据价值。到期复核:若 ⑫ 改为不读源码(改读 spec 运行时断言),应删本条并真删文件。
-      "ignoreDependencies": ["lucide-react"],
-    },
-  },
+      "ignoreDependencies": ["lucide-react"]
+    }
+  }
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

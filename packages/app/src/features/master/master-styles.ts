@@ -32,9 +32,9 @@ export function createMasterStyles(tk: AppThemeTokens) {
     headerAction: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.xs,
+      gap: 4,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
+      paddingVertical: 6,
       borderRadius: rnRadius.md,
     },
     headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -54,7 +54,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    bubbleUserText: { fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    bubbleUserText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     bubbleAssistantText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
@@ -105,6 +109,9 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
+    inputFocused: {
+      borderColor: tk.brand.cta,
+    },
     sendButton: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -128,79 +135,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    // ── 会话抽屉(2026-12-04)──
-    // 覆盖层压在整屏之上,不做页面跳转:翻历史时草稿还在,关掉抽屉能接着打字。
-    sheetBackdrop: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      backgroundColor: 'rgba(0,0,0,0.28)',
-    },
-    sheet: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      width: '82%',
-      maxWidth: 360,
-      backgroundColor: tk.surface.bg,
-      borderLeftWidth: 1,
-      borderLeftColor: tk.border.light,
-    },
-    sheetHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
-    sheetTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    sheetHint: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.sm,
-      fontSize: rnType.caption.size,
-      color: tk.text.tertiary,
-    },
-    sheetList: { flex: 1 },
-    sheetListContent: { paddingHorizontal: rnSpacing.sm, paddingBottom: rnSpacing.lg, gap: rnSpacing.xs },
-    sessionRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-    },
-    sessionRowActive: { backgroundColor: tk.surface.muted },
-    sessionBody: { flex: 1, gap: 2 },
-    sessionTitle: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    sessionPreview: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    sessionTime: { fontSize: rnType.caption.size, color: tk.text.tertiary },
-    sessionDelete: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-    },
-    sheetEmpty: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.lg,
-      gap: rnSpacing.xs,
-    },
-    sheetEmptyText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

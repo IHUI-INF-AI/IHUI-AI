@@ -42,68 +42,6 @@ export interface PersistPoolAssistantInput {
   toolCalls?: PoolAssistantToolCall[]
   /** 号池知识库/项目百科命中的引用;与平台腿 metadata.citations 同源同形 */
   citations?: CitationEntry[]
-  /**
-   * 消息级用量明细(2026-12-04 立):与平台腿 metadata.usageDetail 同键同形。
-   * 号池上游不回调网关,不写这一份 ⇒ 刷新/重进会话后底部计量徽章整段消失
-   * (usageByMessageId 只在流式内存里存在)。
-   */
-  usageDetail?: PoolUsageDetail
-}
-
-/** metadata.usageDetail 的号池落库形状(与平台腿 SSE usage 帧同源、扁平)。 */
-export interface PoolUsageDetail {
-  totalTokens: number
-  promptTokens: number
-  completionTokens: number
-  /** 未知一律 null(不写 0 冒充"没有思考") */
-  reasoningTokens: number | null
-  firstTokenMs: number
-  durationMs: number
-  model: string
-  /** 号池是用户自己的账号,平台无美元成本;保持 null 与平台腿"未采到"同形 */
-  costUsd: number | null
-}
-
-export interface PoolUsageDetailInput {
-  promptTokens: number
-  completionTokens: number
-  totalTokens: number
-  reasoningTokens?: number | null
-  firstTokenMs?: number
-  durationMs?: number
-  model: string
-}
-
-const nonNegativeInt = (value: number | undefined): number => {
-  const n = typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 0
-  return n > 0 ? n : 0
-}
-
-/**
- * 从号池流终态组装 usageDetail。三项 token 全为 0 ⇒ 返回 undefined
- * (这一轮没有可交代的用量,不落空对象 —— 与前端"totalTokens<=0 不渲染"同判据)。
- */
-export function buildPoolUsageDetail(
-  input: PoolUsageDetailInput,
-): PoolUsageDetail | undefined {
-  const promptTokens = nonNegativeInt(input.promptTokens)
-  const completionTokens = nonNegativeInt(input.completionTokens)
-  const reportedTotal = nonNegativeInt(input.totalTokens)
-  const totalTokens = reportedTotal > 0 ? reportedTotal : promptTokens + completionTokens
-  if (totalTokens <= 0) return undefined
-  return {
-    totalTokens,
-    promptTokens,
-    completionTokens,
-    reasoningTokens:
-      typeof input.reasoningTokens === 'number' && Number.isFinite(input.reasoningTokens)
-        ? nonNegativeInt(input.reasoningTokens)
-        : null,
-    firstTokenMs: nonNegativeInt(input.firstTokenMs),
-    durationMs: nonNegativeInt(input.durationMs),
-    model: input.model,
-    costUsd: null,
-  }
 }
 
 /**
@@ -119,7 +57,6 @@ export async function persistPoolAssistantMessage(
     ...(input.providerCode ? { poolProvider: input.providerCode } : {}),
     ...(input.toolCalls?.length ? { toolCalls: input.toolCalls } : {}),
     ...(input.citations?.length ? { citations: input.citations } : {}),
-    ...(input.usageDetail ? { usageDetail: input.usageDetail } : {}),
   }
 
   if (input.messageId) {

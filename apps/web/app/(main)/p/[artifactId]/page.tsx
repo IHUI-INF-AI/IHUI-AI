@@ -25,12 +25,6 @@ import { AuthGatePrompt, PageContainer } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useClipboard } from '@/hooks/use-clipboard'
 
-// output:'export' 要求动态路由提供 generateStaticParams;
-// 占位参数只为让导出成立,真实 artifactId 在运行时从 URL 读取。
-export function generateStaticParams() {
-  return [{ artifactId: '1' }]
-}
-
 const PAGE_SANDBOX =
   'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads'
 

@@ -7,22 +7,8 @@ export { AboutScreen } from './features/about/AboutScreen'
 export { MasterScreen } from './features/master/MasterScreen'
 export type {
   MasterChatMessage,
-  MasterSessionSummary,
   SharedMasterScreenProps,
 } from './features/master/MasterScreen'
-// 会话状态层与屏体同源导出:RN 走包根,小程序走 deep path(免把整棵 app 图拉进主包)。
-export { useMasterChat } from './features/master/use-master-chat'
-export type {
-  MasterChatStorage,
-  MasterRequest,
-  MasterStreamRequest,
-  MasterStreamStarter,
-  UseMasterChatOptions,
-  UseMasterChatResult,
-} from './features/master/use-master-chat'
-// SSE 帧解析是纯函数:两端 adapter 只负责搬字节,切帧逻辑三端共用这一份。
-export { createSseParser } from './features/master/sse-parse'
-export type { SseChunkConsumer, SseEvent } from './features/master/sse-parse'
 export { StatusScreen } from './features/status/StatusScreen'
 export type {
   StatusScreenProps,

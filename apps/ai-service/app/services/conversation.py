@@ -39,6 +39,56 @@ from .tool_context_boundary import scan_and_frame_tool_result
 
 logger = logging.getLogger(__name__)
 
+# ---------------------------------------------------------------------------
+# 上游错误“人话化”(2026-12-04 立)
+#
+# 现状:LLM 调用失败时 final_response 原样塞上游英文/中文原文,用户等了十几秒
+# 只看到 `litellm.RateLimitError ...` 或"请先完成人机验证",既不知道发生了什么,
+# 也不知道下一步做什么。这里只改**呈现**:原文仍进 trace.error_message 与日志,
+# 排障口径不变;final_response 换成一句可行动的中文。
+#
+# 判序:人机验证 → 额度 → 限流 → 超时 → 凭据 → 未知。
+# 人机验证排最前:豆包风控墙常以 4xx 文本返回,先判限流/凭据会给出错误动作。
+# ---------------------------------------------------------------------------
+_LLM_VERIFY_RE = re.compile(
+    r"人机验证|安全验证|验证码|滑块验证|账号存在风险|环境异常|captcha|"
+    r"verify\s+(you\s+are|that\s+you)|human\s+verification|verification\s+required|"
+    r"unusual\s+(traffic|activity)",
+    re.IGNORECASE,
+)
+_LLM_QUOTA_RE = re.compile(
+    r"402|quota|credit|insufficient|balance|free\s*limit|replies\s*a\s*day|"
+    r"余额|额度|积分|欠费|免费额度",
+    re.IGNORECASE,
+)
+_LLM_RATE_RE = re.compile(
+    r"429|rate[\s_-]*limit|too\s*many\s*requests|频率|限流|并发",
+    re.IGNORECASE,
+)
+_LLM_TIMEOUT_RE = re.compile(r"timeout|timed\s*out|超时", re.IGNORECASE)
+_LLM_AUTH_RE = re.compile(
+    r"401|unauthorized|api\s*key|invalid\s*token|凭据|鉴权", re.IGNORECASE
+)
+
+
+def humanize_llm_error(raw: str) -> str:
+    """把上游错误原文翻成用户看得懂、能行动的一句话(纯函数,不碰原文字段)。"""
+    text = str(raw or "")
+    if _LLM_VERIFY_RE.search(text):
+        return (
+            "当前模型通道需要人工完成一次人机验证（上游风控），已自动暂停该通道并尝试其它模型；"
+            "稍后重试即可。"
+        )
+    if _LLM_QUOTA_RE.search(text):
+        return "当前模型通道的免费额度已用尽，已自动尝试其它模型；请稍后重试或切换模型。"
+    if _LLM_RATE_RE.search(text):
+        return "当前模型通道被限流（免费额度或并发已满），已自动尝试其它模型；请稍后重试。"
+    if _LLM_TIMEOUT_RE.search(text):
+        return "模型响应超时，已自动尝试其它模型；请稍后重试。"
+    if _LLM_AUTH_RE.search(text):
+        return "模型通道凭据暂时失效，已自动尝试其它通道；若持续失败请联系管理员。"
+    return "模型通道暂时不可用，已自动尝试其它模型；请稍后重试。"
+
 # P1-2 并行工具执行:单轮最大并行数(防工具过多打爆),超出分批 gather
 MAX_PARALLEL_TOOL_CALLS = 5
 
@@ -1174,7 +1224,9 @@ class ConversationService:
                         "error": True,
                         "error_message": err_msg,
                     })
-                    final_response = f"[LLM 调用失败] {err_msg}"
+                    # 2026-12-04:原文只留在 trace.error_message;给用户的 final_response
+                    # 走人话化,避免把上游英文报错/风控原话直接甩进对话气泡。
+                    final_response = humanize_llm_error(err_msg)
                     break
 
                 content = str(result.get("content", "") or "")

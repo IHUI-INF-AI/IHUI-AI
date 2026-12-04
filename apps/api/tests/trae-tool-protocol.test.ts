@@ -4,10 +4,7 @@
 
 /** Trae 工具协议桥纯函数单测(2026-12-01 立) */
 import { describe, it, expect } from 'vitest'
-import {
-  buildTraeToolProtocolHint,
-  parseTraeToolCalls,
-} from '../src/services/upstream-adapters/trae-tool-protocol.js'
+import { buildTraeToolProtocolHint, parseTraeToolCalls } from '../src/services/upstream-adapters/trae-tool-protocol.js'
 import { flattenQuery } from '../src/services/upstream-adapters/trae-protocol.js'
 
 const WEATHER_TOOL = {
@@ -73,7 +70,7 @@ describe('Trae 工具协议桥', () => {
     expect(hint).toContain('{"tool_calls":[{"name":"函数名","arguments":{...}}]}')
     expect(hint).toContain('一次最多只能生成一个函数调用')
     expect(hint).toContain('不要判断函数是否已注册')
-    expect(hint).toContain('禁止改用 Trae 自带的内置工具')
+    expect(hint).toContain('禁止使用任何内置工具')
   })
 
   it('tool_choice=none → 不注入协议', () => {
@@ -124,12 +121,7 @@ describe('Trae 工具协议桥', () => {
     ]
     for (let i = 0; i < 12; i++) {
       messages.push({ role: 'assistant', content: `第 ${i} 轮` })
-      messages.push({
-        role: 'tool',
-        content: 'x'.repeat(5000),
-        name: 'read_file',
-        tool_call_id: `c${i}`,
-      })
+      messages.push({ role: 'tool', content: 'x'.repeat(5000), name: 'read_file', tool_call_id: `c${i}` })
     }
     const text = flattenQuery(messages as never, { maxChars: 12000, toolResultMaxChars: 5000 })
     expect(text.length).toBeLessThanOrEqual(12400)

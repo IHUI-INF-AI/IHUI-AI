@@ -34,7 +34,7 @@ def test_llm_forwards_tool_choice_and_tools(monkeypatch):
     fake = _FakeGateway()
     monkeypatch.setattr(gateway_module, "llm_gateway", fake)
 
-    llm = run_bench._build_loop_v2_llm("agnes/agnes-3.0-flash")  # noqa: SLF001
+    llm = run_bench._build_loop_v2_llm()  # noqa: SLF001 - 被测对象就是该私有工厂
     tools = [{"type": "function", "function": {"name": "read_file"}}]
     asyncio.run(
         llm(
@@ -47,7 +47,6 @@ def test_llm_forwards_tool_choice_and_tools(monkeypatch):
     assert fake.calls, "网关未被调用"
     assert fake.calls[0]["tools"] == tools
     assert fake.calls[0]["tool_choice"] == "required"
-    assert fake.calls[0]["model"] == "agnes/agnes-3.0-flash", "模型锁定必须透传"
 
 
 def test_stub_llm_accepts_tool_choice(monkeypatch):
@@ -58,39 +57,6 @@ def test_stub_llm_accepts_tool_choice(monkeypatch):
         llm([{"role": "user", "content": "看看目录"}], tools, tool_choice="required")
     )
     assert result["tool_calls"], "stub 首轮应探查目录"
-
-
-def test_bench_tools_can_edit_files(tmp_path, monkeypatch):
-    """评测工具面必须能真正写盘：file_edit 经 call_tool(user_role=1) 落到 workdir。
-
-    2026-12-04 实测：AgentLoopV2 默认 user_role=0 时，file_edit 在角色矩阵处被拒，
-    workdir 与 fixture 逐字节相同，所有修复任务恒 FAIL。
-    """
-    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", str(tmp_path))
-    target = tmp_path / "calc.py"
-    target.write_text("def divide(a, b):\n    return a / b\n", encoding="utf-8")
-
-    tools = run_bench._build_tools(["file_edit"], tmp_path)  # noqa: SLF001
-    assert tools, "file_edit 未注册到工具面"
-    result = asyncio.run(
-        tools[0].executor(
-            {
-                "file_path": str(target),
-                "old_string": "return a / b",
-                "new_string": "return 0.0 if b == 0 else a / b",
-            }
-        )
-    )
-    assert result.get("ok"), f"file_edit 执行失败: {result}"
-    assert "0.0 if b == 0" in target.read_text(encoding="utf-8")
-
-
-def test_bench_loop_runs_as_admin():
-    """评测循环必须以 admin 角色跑：role=0 会让 file_edit/write_file/run_command 全被拦。"""
-    import inspect
-
-    src = inspect.getsource(run_bench._run_task)  # noqa: SLF001
-    assert "user_role=1" in src, "AgentLoopV2 构造缺少 user_role=1，评测会写不进文件"
 
 
 def test_llm_signature_stays_narrow_for_loop_probes():

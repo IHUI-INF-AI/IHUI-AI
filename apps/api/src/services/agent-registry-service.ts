@@ -42,7 +42,6 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { recordAuditLog } from './audit-log-service.js'
 import { truncateWithoutSplittingSurrogatePair } from './output-budget.js'
-import { resolveTruncation } from './agent-runtime/session-store.js'
 
 /** 一次请求的调用主体。userId 必须来自令牌，不得来自 body。 */
 export interface AgentRegistryActor {
@@ -497,10 +496,8 @@ export async function listAgentDefinitions(
       .where(whereBase),
   ])
 
-  // 分页边界统一走 agent-runtime 的唯一截断出口,禁止在本服务再手写 length/limit 判据
-  const page = resolveTruncation(rows, limit, 'probed')
-  const pageRows = page.items
-  const hasMore = page.truncated
+  const pageRows = rows.slice(0, limit)
+  const hasMore = rows.length > limit
   const nextCursor =
     hasMore && pageRows.length > 0
       ? encodeDefinitionCursor(

@@ -29,6 +29,7 @@
     "bash": "command",
     "browser_navigate": "preview",
     "browser_open": "preview",
+    "content_plan": "mcp",
     "chart_create": "mcp",
     "create_document": "file_write",
     "create_file": "file_write",
@@ -64,7 +65,10 @@
     "generate_video": "video_gen",
     "glob": "file_search",
     "grep": "file_search",
+    "image_batch": "mcp",
     "image_gen": "image_gen",
+    "subtitle_add": "mcp",
+    "video_edit": "mcp",
     "imagen": "image_gen",
     "init_env": "env_init",
     "install_deps": "env_init",
@@ -116,6 +120,7 @@
     "word_create": "mcp",
     "word_read": "mcp",
     "workspace_init": "env_init",
+    "move_file": "file_write",
     "write_file": "file_write"
   },
   "commandTools": [
@@ -138,6 +143,7 @@
     "glob",
     "grep",
     "list_dir",
+    "move_file",
     "read_dir",
     "read_file",
     "read_image",
@@ -153,6 +159,7 @@
     "delete_file",
     "edit_file",
     "file_edit",
+    "move_file",
     "write_file"
   ],
   "fileSearch": [
@@ -167,6 +174,7 @@
     "delete_file",
     "edit_file",
     "file_edit",
+    "move_file",
     "patch",
     "replace_in_file",
     "write_file"

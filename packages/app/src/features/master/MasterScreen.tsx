@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, Plus, SendHorizontal, Trash2, X } from 'lucide-react-native'
+import { Plus, Send } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -26,24 +26,16 @@ export interface MasterChatMessage {
   error?: boolean
 }
 
-/** 会话抽屉里的一行。字段与后端 /chat/sessions 的投影一一对应,不二次改名。 */
-export interface MasterSessionSummary {
-  sessionId: string
-  title: string
-  lastMessage: string
-  updatedAt?: string
-}
-
 /**
  * 「AI 总管」跨端共享屏(2026-12-04 立)。
  *
  * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
  * `master_chat.py`),RN 与小程序此前完全没有入口 —— 三端一致是项目硬约束,
  * 而各写一份必然漂移。本屏只做渲染,数据/鉴权/会话 ID 由各宿主注入:
- * 两条端只是同一个屏的两个接线口,状态层见同目录 use-master-chat.ts。
+ * 两条端只是同一个屏的两个接线口。
  *
  * 刻意不做流式:RN/小程序的 SSE 能力参差,先用一次性回复把"能问、能答、
- * 能翻历史、能删会话"这条主链跑通;流式是增强不是前提。
+ * 能翻历史"这条主链跑通;流式是增强不是前提。
  */
 export interface SharedMasterScreenProps {
   colorScheme?: 'light' | 'dark'
@@ -62,46 +54,13 @@ export interface SharedMasterScreenProps {
   newSessionLabel?: string
   /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
   listBottomInset?: number
-  // ── 会话历史(2026-12-04)──
-  sessions?: MasterSessionSummary[]
-  sessionsLoading?: boolean
-  currentSessionId?: string | null
-  onOpenSession?: (sessionId: string) => void
-  onDeleteSession?: (sessionId: string) => void
-  onRefreshSessions?: () => void
-  /** 挂载即回放上次会话时为 true:此时给"正在读回上次对话",不冒充空态 */
-  restoring?: boolean
-  historyLabel?: string
-  emptySessionsLabel?: string
 }
 
 const DEFAULT_WELCOME = [
-  '你专心做你的,有进展或需要你拿主意的事,我会回来找你。',
-  '可以这样开口:看看我现在有哪些智能体。',
-  '也可以说:建一个专写小红书文案的智能体。',
+  '你专心做你的，有进展或需要你拿主意的事，我会回来找你。',
+  '可以这样开口：看看我现在有哪些智能体。',
+  '也可以说：建一个专写小红书文案的智能体。',
 ]
-
-/**
- * 会话时间:当天只给时:分,跨天给月/日。Intl 在小程序 iOS 上可能被裁,
- * 取不到就返回空串 —— 少一个时间戳不该让整行渲染失败。
- */
-function formatSessionTime(iso?: string): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    const now = new Date()
-    const sameDay =
-      date.getFullYear() === now.getFullYear() &&
-      date.getMonth() === now.getMonth() &&
-      date.getDate() === now.getDate()
-    return new Intl.DateTimeFormat('zh-CN', sameDay
-      ? { hour: '2-digit', minute: '2-digit', hour12: false }
-      : { month: '2-digit', day: '2-digit' }).format(date)
-  } catch {
-    return ''
-  }
-}
 
 export function MasterScreen({
   colorScheme,
@@ -117,21 +76,12 @@ export function MasterScreen({
   sendLabel = '发送',
   newSessionLabel = '新对话',
   listBottomInset = 0,
-  sessions,
-  sessionsLoading = false,
-  currentSessionId = null,
-  onOpenSession,
-  onDeleteSession,
-  onRefreshSessions,
-  restoring = false,
-  historyLabel = '历史',
-  emptySessionsLabel = '还没有可翻的对话。聊过一轮之后,这里会按时间排好。',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const [draft, setDraft] = useState('')
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
 
   const submit = () => {
@@ -139,13 +89,6 @@ export function MasterScreen({
     if (!text || sending) return
     setDraft('')
     onSend(text)
-  }
-
-  const toggleHistory = () => {
-    const next = !historyOpen
-    setHistoryOpen(next)
-    // 每次打开都重取:会话可能在另一台设备上刚新建过
-    if (next) onRefreshSessions?.()
   }
 
   const renderItem = ({ item }: { item: MasterChatMessage }) => {
@@ -167,55 +110,13 @@ export function MasterScreen({
     )
   }
 
-  const renderSession = ({ item }: { item: MasterSessionSummary }) => {
-    const active = item.sessionId === currentSessionId
-    const stamp = formatSessionTime(item.updatedAt)
-    return (
-      <TouchableOpacity
-        style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
-        onPress={() => {
-          onOpenSession?.(item.sessionId)
-          setHistoryOpen(false)
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`打开对话:${item.title}`}
-      >
-        <View style={styles.sessionBody}>
-          <Text style={styles.sessionTitle} numberOfLines={1}>
-            {item.title}
-          </Text>
-          {item.lastMessage ? (
-            <Text style={styles.sessionPreview} numberOfLines={1}>
-              {item.lastMessage}
-            </Text>
-          ) : null}
-          {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
-        </View>
-        {onDeleteSession ? (
-          <TouchableOpacity
-            style={styles.sessionDelete}
-            onPress={() => onDeleteSession(item.sessionId)}
-            accessibilityRole="button"
-            accessibilityLabel={`删除对话:${item.title}`}
-          >
-            <Trash2 size={14} color={tk.text.tertiary} />
-          </TouchableOpacity>
-        ) : null}
-      </TouchableOpacity>
-    )
-  }
-
   const empty = (
     <View style={styles.welcome}>
-      {restoring ? (
-        <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
-      ) : (
-        welcomeLines.map((line) => (
-          <Text key={line} style={styles.welcomeLine}>
-            {line}
-          </Text>
-        ))
-      )}
+      {welcomeLines.map((line) => (
+        <Text key={line} style={styles.welcomeLine}>
+          {line}
+        </Text>
+      ))}
     </View>
   )
 
@@ -229,17 +130,6 @@ export function MasterScreen({
         <Text style={styles.headerTitle} numberOfLines={1}>
           {masterName}
         </Text>
-        {onRefreshSessions ? (
-          <TouchableOpacity
-            style={styles.headerAction}
-            onPress={toggleHistory}
-            accessibilityRole="button"
-            accessibilityLabel={historyLabel}
-          >
-            <History size={14} color={tk.text.secondary} />
-            <Text style={styles.headerActionText}>{historyLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
         <TouchableOpacity
           style={styles.headerAction}
           onPress={onNewSession}
@@ -272,14 +162,16 @@ export function MasterScreen({
 
       <View style={styles.composer}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, inputFocused ? styles.inputFocused : null]}
           value={draft}
           onChangeText={setDraft}
           placeholder={placeholder}
-          placeholderTextColor={tk.text.tertiary}
+          placeholderTextColor={tk.text.secondary}
           multiline
           editable={!sending}
           accessibilityLabel={placeholder}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
         />
         <TouchableOpacity
           style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
@@ -288,50 +180,9 @@ export function MasterScreen({
           accessibilityRole="button"
           accessibilityLabel={sendLabel}
         >
-          <SendHorizontal size={16} color={tk.brand.ctaForeground} />
+          <Send size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
-
-      {historyOpen ? (
-        <>
-          <TouchableOpacity
-            style={styles.sheetBackdrop}
-            onPress={() => setHistoryOpen(false)}
-            accessibilityRole="button"
-            accessibilityLabel="关闭历史对话"
-          />
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>历史对话</Text>
-              <TouchableOpacity
-                style={styles.headerAction}
-                onPress={() => setHistoryOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="关闭"
-              >
-                <X size={16} color={tk.text.secondary} />
-              </TouchableOpacity>
-            </View>
-            {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
-              <Text style={styles.sheetHint}>正在取会话…</Text>
-            ) : null}
-            {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
-              <View style={styles.sheetEmpty}>
-                <Text style={styles.sheetEmptyText}>{emptySessionsLabel}</Text>
-              </View>
-            ) : (
-              <FlatList
-                style={styles.sheetList}
-                contentContainerStyle={styles.sheetListContent}
-                data={sessions ?? []}
-                keyExtractor={(s) => s.sessionId}
-                renderItem={renderSession}
-                keyboardShouldPersistTaps="handled"
-              />
-            )}
-          </View>
-        </>
-      ) : null}
     </KeyboardAvoidingView>
   )
 }

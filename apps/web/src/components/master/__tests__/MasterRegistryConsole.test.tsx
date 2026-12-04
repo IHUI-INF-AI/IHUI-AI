@@ -111,7 +111,7 @@ describe('MasterRegistryConsole', () => {
       if (call.url.endsWith('/definitions/d-1') && call.init?.method === 'DELETE') {
         return jsonResponse({
           code: 0,
-          data: { approvalId: 'a-1', status: 'pending', expiresAt: '2026-12-31T01:00:00.000Z' },
+          data: { approvalId: 'a-1', status: 'pending', expiresAt: '2026-11-28T01:00:00.000Z' },
         })
       }
       if (call.url.endsWith('/approvals/a-1')) {
@@ -121,7 +121,7 @@ describe('MasterRegistryConsole', () => {
             id: 'a-1',
             status: 'pending',
             definitionName: '写作助手',
-            expiresAt: '2026-12-31T01:00:00.000Z',
+            expiresAt: '2026-11-28T01:00:00.000Z',
           },
         })
       }
@@ -163,7 +163,7 @@ describe('MasterRegistryConsole', () => {
                 status: 'pending',
                 definitionId: 'd-1',
                 definitionName: 'writer',
-                expiresAt: '2026-12-31T01:00:00.000Z',
+                expiresAt: '2026-11-30T01:00:00.000Z',
               },
             ],
             total: 1,
@@ -198,7 +198,7 @@ describe('MasterRegistryConsole', () => {
                 status: 'pending',
                 definitionId: 'd-1',
                 definitionName: 'writer',
-                expiresAt: '2026-12-31T01:00:00.000Z',
+                expiresAt: '2026-11-30T01:00:00.000Z',
               },
             ],
             total: 1,

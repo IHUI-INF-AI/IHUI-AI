@@ -21,11 +21,6 @@
       "types": "./src/features/*.tsx",
       "import": "./src/features/*.tsx",
       "default": "./src/features/*.tsx"
-    },
-    "./features/master/use-master-chat": {
-      "types": "./src/features/master/use-master-chat.ts",
-      "import": "./src/features/master/use-master-chat.ts",
-      "default": "./src/features/master/use-master-chat.ts"
     }
   },
   "scripts": {

@@ -33,18 +33,26 @@ use tauri::{AppHandle, Manager};
 use tokio::time::{sleep, timeout};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
-// 动作面单一真相源(2026-12-04 收口)。
-//
-// 此前本文件抄了一份 `DESKTOP_BROWSER_ACTIONS`,只列了 15 个基础动作,漏掉
-// `control`/`handoff`/`resume` —— 而本模块头注释第 12 行写着"18 个动作",自检
-// (`desktop_browser_selftest.rs`)也硬性要求 ≥18,于是三层自相矛盾:注释说 18、
-// 常量写 15、自检判红。后果不是显示问题:能力上报经 `/api/agent-control/capability`
-// 上去就是 15,服务端据此认定端侧不认交收权,模型工具面直接少三项。
-//
-// 现在直接引用 `embedded_browser_agent::AGENT_ACTIONS`——执行面与上报面同一份常量,
-// 结构上不可能再漂移(仓规 §0.6 单一真相源)。web 侧 `use-agent-control.ts` 与
-// ai-service 的 `_DESKTOP_BROWSER_ACTIONS` 跨语言,由守门 `check-desktop-browser-actions-parity.mjs` 对账。
-use crate::embedded_browser_agent::AGENT_ACTIONS;
+/// 与 `apps/web/src/hooks/use-agent-control.ts` 的 DESKTOP_BROWSER_ACTIONS
+/// 以及 `embedded_browser_agent.rs` 的 AGENT_ACTIONS 逐字一致。
+/// 少一个动作不是“少一个按钮”,而是端能力上报缺项 → 模型工具面直接少一项。
+const DESKTOP_BROWSER_ACTIONS: &[&str] = &[
+    "state",
+    "navigate",
+    "click",
+    "type",
+    "extract_dom",
+    "scroll",
+    "wait_for_element",
+    "screenshot",
+    "new_tab",
+    "switch_tab",
+    "close_tab",
+    "back",
+    "forward",
+    "reload",
+    "home",
+];
 
 const CAPABILITY_INTERVAL: Duration = Duration::from_secs(60);
 const RECONNECT_INTERVAL: Duration = Duration::from_secs(5);
@@ -157,7 +165,7 @@ async fn capability_report(app: &AppHandle) -> Result<Value, String> {
         "endpoint": "desktop",
         "instanceId": instance_id(),
         "browserActions": [],
-        "desktopBrowserActions": AGENT_ACTIONS,
+        "desktopBrowserActions": DESKTOP_BROWSER_ACTIONS,
         "computerActions": [],
         "reportedAt": now_millis().to_string(),
         "version": env!("CARGO_PKG_VERSION"),

@@ -10,6 +10,7 @@
  */
 
 import type { ThirdPartyPlatform } from '@/types/third-party'
+import { recordOAuthConsent, type OAuthPlatform } from '@ihui/api-client'
 
 /** sessionStorage 中保存 OAuth state 的 key 前缀 */
 const OAUTH_STATE_KEY_PREFIX = 'oauth_state_'
@@ -30,6 +31,25 @@ export function generateState(): string {
 }
 
 /**
+ * 二维码扫码登录的发起期同意记录。
+ *
+ * 2026-12-04 线上故障根因:微信/企微/钉钉/飞书四个二维码面板都自己 generateState()
+ * 后直接 new Sdk()，**从未调用 `/auth/oauth/consent`**；而后端统一回调
+ * `POST /auth/:platform/callback` 对 state 是 fail-closed 闸，没有发起期同意记录一律
+ * 403 OAUTH_AGREEMENT_REQUIRED。表现为：二维码能扫、扫完回调页直接"请先同意用户协议"。
+ *
+ * 与图标按钮路径（use-third-party-auth.startLogin）对齐：先落同意记录，成功才允许
+ * 继续加载二维码；失败抛错，面板显示错误，不把用户送去一个必然失败的回调。
+ */
+export async function ensureOAuthConsentRecorded(
+  platform: OAuthPlatform,
+  state: string,
+): Promise<void> {
+  const result = await recordOAuthConsent(platform, state, true)
+  if (!result.success) {
+    throw new Error(result.error || '用户协议同意记录写入失败')
+  }
+} /**
  * 构造 OAuth 授权 URL。
  *
  * @param baseUrl 授权端点基础地址

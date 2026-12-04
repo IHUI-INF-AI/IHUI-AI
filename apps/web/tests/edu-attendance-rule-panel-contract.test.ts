@@ -40,10 +40,7 @@ const api = vi.hoisted(() => ({
   eduAttendanceRuleRotateQrSecret: vi.fn(),
   eduClassList: vi.fn(),
 }))
-vi.mock('@ihui/api-client', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ...api,
-}))
+vi.mock('@ihui/api-client', () => api)
 
 import { AttendanceRulePanel } from '../app/(main)/edu/edu-management/attendance/AttendanceRulePanel'
 import { CheckInQrPanel } from '../app/(main)/edu/edu-management/attendance/CheckInQrPanel'

@@ -61,22 +61,9 @@ function byteLengthOf(value: unknown): number | undefined {
 }
 
 /**
- * 计量类 usageDetail 的内联体积上限(2026-12-04 立)。
- *
- * 九类摘要化的目的是压缩列表载荷,但计量徽章(输入/输出/总计/耗时/费用)
- * 是**每条回答都要直接看见**的一行,没有"展开"入口 —— 若它也被换成
- * `{summary:true}` 信封,刷新/重进会话后徽章整段消失(只有主动展开工具卡
- * 才会懒取 metadata)。一个完整 usageDetail 仅 ~150–250 字节,
- * 50 条消息多出 ~10KB,远小于一次全量懒取的代价。
- * 超过上限(带额外字段的异常形态)仍按九类摘要化,展开时懒取全文。
- */
-const USAGE_DETAIL_INLINE_MAX_BYTES = 512
-
-/**
  * 完整 metadata → 摘要形态(消息列表读面用)。
  *
  * - 九类过程信息替换为 `ChatMetadataKindSummary`(数组给条数,对象给字节上界);
- * - 小体积 usageDetail 例外内联(见上,徽章需在列表页直接渲染);
  * - 其余键原样保留(permissionMode / interrupted 等是标量,不撑体积);
  * - 幂等:已是摘要信封的类原样返回,重复投影不叠加;
  * - metadata 为 null / 非对象 / 数组 ⇒ null(该行本来就没有 metadata)。
@@ -95,13 +82,9 @@ export function projectChatMetadataSummary(metadata: unknown): Record<string, un
       out[key] = value
       continue
     }
-    const bytes = byteLengthOf(value)
-    if (key === 'usageDetail' && bytes !== undefined && bytes <= USAGE_DETAIL_INLINE_MAX_BYTES) {
-      out[key] = value
-      continue
-    }
     const entry: ChatMetadataKindSummary = { summary: true }
     if (Array.isArray(value)) entry.count = value.length
+    const bytes = byteLengthOf(value)
     if (bytes !== undefined) entry.bytes = bytes
     out[key] = entry
   }

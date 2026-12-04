@@ -307,10 +307,8 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     const before = elapsedClockStats()
     try {
       const { dataFrames } = await injectStream(server)
-      // usage_estimate 是网关在 fetch 之前发出的计量帧,不是上游首帧;openTiming 仍只挂上游首帧
-      const chunkIndex = dataFrames.findIndex((frame) => frame.type === 'chunk')
-      expect(chunkIndex).toBeGreaterThanOrEqual(0)
-      const first = dataFrames[chunkIndex]!
+      // 首帧:上游首帧 + 且仅 + openTiming 一个新字段(纯透传判据见测试③)
+      const first = dataFrames[0]!
       expect(first.type).toBe('chunk')
       expect(first.content).toBe(UPSTREAM_FIRST_FRAME.content)
       const ot = first.openTiming as Record<string, unknown> | undefined
@@ -324,10 +322,10 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
       }
       // 进程首连(cold-start 复位后第一次)⇒ 冷启
       expect(ot!.coldStart).toBe(true)
-      // 仅首帧携带:上游下一帧 / done 帧不重复注入
-      expect(dataFrames[chunkIndex + 1]!.openTiming).toBeUndefined()
-      const doneFrame = dataFrames.find((frame) => frame.type === 'done')!
-      expect(doneFrame.openTiming).toBeUndefined()
+      // 仅首帧携带:第二帧 / done 帧不重复注入
+      expect(dataFrames[1]!.openTiming).toBeUndefined()
+      expect(dataFrames[2]!.openTiming).toBeUndefined()
+      expect(dataFrames[2]!.type).toBe('done')
       // 计时走 elapsed-ms 出口:真实时钟 ⇒ 4 段全部可信,计数器同步增长
       const after = elapsedClockStats()
       expect(after.total - before.total).toBe(4) // prepare + storage + connect + firstByte
@@ -346,8 +344,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     const before = elapsedClockStats()
     try {
       const { dataFrames } = await injectStream(server)
-      const firstChunk = dataFrames.find((frame) => frame.type === 'chunk')!
-      const ot = firstChunk.openTiming as Record<string, unknown> | undefined
+      const ot = dataFrames[0]!.openTiming as Record<string, unknown> | undefined
       expect(ot).toBeDefined()
       expect(ot!.version).toBe(1)
       // **为负 ⇒ null,而不是 Math.max(0,…) 夹成 0**:null 是"测量不可信/缺席"语义,
@@ -362,7 +359,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
       expect(after.negativeDelta - before.negativeDelta).toBe(4)
       expect(after.untrustworthy - before.untrustworthy).toBe(4)
       // 正文透传不受分段 null 影响
-      expect(firstChunk.content).toBe(UPSTREAM_FIRST_FRAME.content)
+      expect(dataFrames[0]!.content).toBe(UPSTREAM_FIRST_FRAME.content)
     } finally {
       restore()
     }
@@ -375,14 +372,13 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     const restore = mockAIServiceSSE()
     try {
       const { dataFrames } = await injectStream(server)
-      // 上游帧序列:首帧 = 上游首帧 + openTiming(仅此一个新增 key);其余帧逐字节等同上游
-      const upstream = dataFrames.filter((frame) => frame.type === 'chunk' || frame.type === 'done')
-      const first = upstream[0]!
+      // 首帧 = 上游首帧 + openTiming(仅此一个新增 key);其余帧逐字节等同上游
+      const first = dataFrames[0]!
       expect(Object.keys(first).sort()).toEqual(['content', 'openTiming', 'type'])
       expect(first.type).toBe(UPSTREAM_FIRST_FRAME.type)
       expect(first.content).toBe(UPSTREAM_FIRST_FRAME.content)
-      expect(upstream[1]!).toEqual({ type: 'chunk', content: '第二帧' })
-      expect(upstream[2]!).toEqual({ type: 'done' })
+      expect(dataFrames[1]!).toEqual({ type: 'chunk', content: '第二帧' })
+      expect(dataFrames[2]!).toEqual({ type: 'done' })
       // 不落库(拍板⑥):/chat/stream 全流程零持久化调用 —— 网关侧不写消息表、
       // 不写归档、不写会话元数据;分段计时只回传、只进内存观测面(elapsedClockStats)
       expect(createMessage).not.toHaveBeenCalled()

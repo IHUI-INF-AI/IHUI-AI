@@ -66,17 +66,6 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'prompt_tokens',
   'completion_tokens',
   'total_tokens',
-  // 2026-12-04:消息 metadata.usageDetail 与前端计量徽章走 camelCase 键。
-  // `isSensitiveKey` 是子串匹配,'token' 会把它们整值打成 '***' ⇒ 刷新历史后
-  // 用量徽章读到的全是 "***"(表现为"刷新即消失")。这些键是 LLM 计量数字,
-  // 不含任何凭据本体;只放行精确的计量字段名,不放行裸 'tokens'。
-  'prompttokens',
-  'completiontokens',
-  'totaltokens',
-  'reasoningtokens',
-  'cachereadtokens',
-  'cachewritetokens',
-  'firsttokenms',
   'csrftoken',
   // 2026-10-27:号池管理页列表投影直接吃这三个字段 —— 前两个是**时间戳**、最后一个是
   // **布尔**,都不含凭据本体。此前被 "token" 子串误伤成 "***",前端 `new Date('***')`

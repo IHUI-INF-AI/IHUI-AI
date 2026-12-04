@@ -3,8 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { FastifyPluginAsync } from 'fastify'
-import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
 import { z } from 'zod'
 import { eq, and, ilike, desc, asc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -52,138 +50,6 @@ const updateToolSchema = z.object({
 })
 
 // =============================================================================
-// ITCP 工具契约只读视图(O39 P2)
-// 单一真相源 = 仓库 protocol/itcp-registry.json(由 scripts/itcp-export.mjs 生成);
-// 本端点不复制清单,只在运行时读取,并显式区分 ok / unjudged 两态。
-// =============================================================================
-
-interface ItcpPermission {
-  permissionKey?: string
-  riskLevel?: string
-  effectScope?: string
-  requiresApproval?: boolean
-  alwaysAsk?: boolean | null
-}
-
-interface ItcpTool {
-  name?: string
-  dangerLevel?: string
-  permission?: ItcpPermission
-}
-
-interface ItcpRegistry {
-  schema?: number | string
-  source?: Record<string, unknown>
-  tools?: ItcpTool[]
-}
-
-const contractsQuerySchema = z.object({
-  q: z.transform(emptyToUndefined).pipe(z.string().max(100).optional()),
-  risk: z.transform(emptyToUndefined).pipe(z.enum(['read', 'write', 'dangerous']).optional()),
-})
-
-/** 注册表定位:env 优先,其次从 cwd 逐级向上找仓库根;取不到返回 null(不猜)。 */
-function resolveItcpRegistryPath(): string | null {
-  const fromEnv = process.env.IHUI_ITCP_REGISTRY
-  if (fromEnv && existsSync(fromEnv)) return fromEnv
-  let dir = process.cwd()
-  for (let i = 0; i < 6; i += 1) {
-    const candidate = path.join(dir, 'protocol', 'itcp-registry.json')
-    if (existsSync(candidate)) return candidate
-    const parent = path.dirname(dir)
-    if (parent === dir) break
-    dir = parent
-  }
-  return null
-}
-
-let itcpCache: { at: number; file: string; registry: ItcpRegistry } | null = null
-
-function loadItcpRegistry(): { registry: ItcpRegistry; file: string } | null {
-  const file = resolveItcpRegistryPath()
-  if (!file) return null
-  if (itcpCache && itcpCache.file === file && Date.now() - itcpCache.at < 60_000) {
-    return { registry: itcpCache.registry, file }
-  }
-  try {
-    const registry = JSON.parse(readFileSync(file, 'utf8')) as ItcpRegistry
-    itcpCache = { at: Date.now(), file, registry }
-    return { registry, file }
-  } catch {
-    return null
-  }
-}
-
-interface ItcpContractRow {
-  name: string
-  dangerLevel: string | null
-  riskLevel: string | null
-  effectScope: string | null
-  requiresApproval: boolean
-  alwaysAsk: boolean
-}
-
-export interface ContractsView {
-  state: 'ok'
-  source: Record<string, unknown> | null
-  total: number
-  filtered: number
-  summary: {
-    byRisk: { read: number; write: number; dangerous: number; other: number }
-    byScope: Record<string, number>
-  }
-  tools: ItcpContractRow[]
-}
-
-/** 注册表 → 契约视图(纯函数,单测直接跑;不复制清单,只投影与汇总)。 */
-export function buildContractsView(
-  registry: ItcpRegistry,
-  filter: { q?: string; risk?: 'read' | 'write' | 'dangerous' } = {},
-): ContractsView {
-  const rows: ItcpContractRow[] = (registry.tools ?? []).flatMap((tool) => {
-    if (!tool || typeof tool.name !== 'string') return []
-    const permission = tool.permission ?? {}
-    return [
-      {
-        name: tool.name,
-        dangerLevel: typeof tool.dangerLevel === 'string' ? tool.dangerLevel : null,
-        riskLevel: typeof permission.riskLevel === 'string' ? permission.riskLevel : null,
-        effectScope: typeof permission.effectScope === 'string' ? permission.effectScope : null,
-        requiresApproval: permission.requiresApproval === true,
-        alwaysAsk: permission.alwaysAsk === true,
-      },
-    ]
-  })
-
-  const byRisk = { read: 0, write: 0, dangerous: 0, other: 0 }
-  const byScope: Record<string, number> = {}
-  for (const row of rows) {
-    if (row.riskLevel === 'read' || row.riskLevel === 'write' || row.riskLevel === 'dangerous') {
-      byRisk[row.riskLevel] += 1
-    } else {
-      byRisk.other += 1
-    }
-    const scope = row.effectScope ?? 'unknown'
-    byScope[scope] = (byScope[scope] ?? 0) + 1
-  }
-
-  const q = filter.q?.toLowerCase()
-  const risk = filter.risk
-  const tools = rows.filter(
-    (row) => (!q || row.name.toLowerCase().includes(q)) && (!risk || row.riskLevel === risk),
-  )
-
-  return {
-    state: 'ok',
-    source: registry.source ?? null,
-    total: rows.length,
-    filtered: tools.length,
-    summary: { byRisk, byScope },
-    tools,
-  }
-}
-
-// =============================================================================
 // 路由
 // =============================================================================
 
@@ -217,47 +83,7 @@ const toolsRoutes: FastifyPluginAsync = async (server) => {
       .where(and(...conditions))
     const total = countResult[0]?.count ?? 0
 
-    // O24:市场清单与 ITCP 契约面同源标注 —— 每枚工具带 contractState,
-    // 取不到注册表时统一 unjudged(不冒充 absent)。字段只增不改,既有消费方零影响。
-    const itcp = loadItcpRegistry()
-    const declaredNames = new Set(
-      (itcp?.registry.tools ?? []).flatMap((tool) =>
-        typeof tool?.name === 'string' ? [tool.name] : [],
-      ),
-    )
-    const listWithContracts = list.map((tool) => ({
-      ...tool,
-      contractState: itcp
-        ? declaredNames.has(tool.name)
-          ? ('declared' as const)
-          : ('absent' as const)
-        : ('unjudged' as const),
-    }))
-
-    return reply.send(success({ list: listWithContracts, total, page, pageSize }))
-  })
-
-  // GET /contracts — ITCP 工具契约只读视图(登录可见)
-  // 供智能体在运行时发现「我有哪些能力、每枚的权限档位」;取不到注册表 → unjudged,不冒充空清单。
-  server.get('/contracts', { preHandler: requireAuth }, async (request, reply) => {
-    const parsed = contractsQuerySchema.safeParse(request.query)
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    const loaded = loadItcpRegistry()
-    if (!loaded) {
-      return reply.status(503).send({
-        code: 503,
-        message: '工具契约注册表不可用',
-        data: { state: 'unjudged', reason: 'itcp-registry.json 未找到或不可解析' },
-      })
-    }
-
-    const view = buildContractsView(loaded.registry, {
-      q: parsed.data.q,
-      risk: parsed.data.risk,
-    })
-    return reply.send(success(view))
+    return reply.send(success({ list, total, page, pageSize }))
   })
 
   // GET /:id — 工具详情

@@ -1121,11 +1121,22 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
   },
 
   /**
-   * 富错误分类(状态码粗分;无实证业务错误码,不发明):
+   * 富错误分类(状态码粗分 + 已实证的风控文案;不发明业务错误码):
+   * 人机验证/风控墙→risk(优先于 403 auth;账号需冷却而不是重新登录)、
    * 401/403→auth(401 自愈)、402/积分算力耗尽文案→credit、429→rate、
    * 404→not_found、5xx→server、其他 4xx→client。
    */
   classifyUpstreamFailure(statusCode: number, bodyText: string) {
+    // 2026-12-04 立:豆包风控墙以 200/4xx + 文案返回,常见形态"请先完成人机验证"。
+    // 必须先判 risk:同一个 403 若落到 auth,号池会当"凭证失效"去重登/摘号,
+    // 真实病灶却是账号要过一次真人验证 —— 罚错方向且验证前重试只会升级风控。
+    if (
+      /人机验证|安全验证|验证码|滑块验证|账号存在风险|环境异常|操作过于频繁|captcha|verify\s+(you\s+are|that\s+you)|human\s+verification|verification\s+required|unusual\s+(traffic|activity)/i.test(
+        bodyText,
+      )
+    ) {
+      return { kind: 'risk' as const }
+    }
     if (statusCode === 401 || statusCode === 403) return { kind: 'auth' as const }
     if (
       statusCode === 402 ||

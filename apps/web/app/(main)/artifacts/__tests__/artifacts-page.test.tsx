@@ -48,10 +48,7 @@ const api = vi.hoisted(() => ({
   fetchApi: vi.fn(),
   fetchAiServiceJson: vi.fn(),
 }))
-vi.mock('@ihui/api-client', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ...api,
-}))
+vi.mock('@ihui/api-client', () => api)
 
 vi.mock('@/hooks/use-auth-gate', () => ({
   useAuthGate: () => ({ ready: true, allow: true }),
@@ -121,8 +118,7 @@ vi.mock('@ihui/ui-react', () => ({
   TableCell: ({ children }: { children?: React.ReactNode }) => <td>{children}</td>,
 }))
 
-vi.mock('lucide-react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('lucide-react')>()),
+vi.mock('lucide-react', () => ({
   Download: () => <svg />,
   Eye: () => <svg />,
   Loader2: () => <svg />,

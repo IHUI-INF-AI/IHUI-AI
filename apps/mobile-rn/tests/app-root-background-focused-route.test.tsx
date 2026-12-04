@@ -76,13 +76,6 @@ vi.mock('../src/lib/oauth-deeplink', () => ({
 }))
 vi.mock('../src/stores/auth-store', () => ({
   rnAuthStore: { getState: () => ({ token: null }) },
-  useAuthStore: Object.assign(
-    (selector?: (s: { token: null }) => unknown) =>
-      selector ? selector({ token: null }) : { token: null },
-    { getState: () => ({ token: null }) },
-  ),
-  hydrateAuth: vi.fn(),
-  selectIsAuthenticated: (s: { token: string | null }) => Boolean(s.token),
 }))
 vi.mock('../src/components/GlobalFloatBox', () => ({ GlobalFloatBox: () => null }))
 vi.mock('../src/components/PrivacyPolicyModal', () => ({ PrivacyPolicyModal: () => null }))

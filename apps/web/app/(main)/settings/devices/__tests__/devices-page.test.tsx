@@ -46,10 +46,7 @@ const api = vi.hoisted(() => ({
   decideDeviceTaskApproval: vi.fn(),
   subscribeUserBroadcast: vi.fn(() => ({ close: vi.fn() })),
 }))
-vi.mock('@ihui/api-client', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  ...api,
-}))
+vi.mock('@ihui/api-client', () => api)
 
 vi.mock('@/hooks/use-auth-gate', () => ({
   useAuthGate: () => ({ ready: true, allow: true }),
