@@ -21,6 +21,10 @@ export interface AiPricingItem {
   outputPrice: number
   /** 币种(seed 统一为 CNY) */
   currency: string
+  /** 生效时间(ISO;服务端现行行挑选用) */
+  effectiveAt?: string | null
+  /** 失效时间(ISO;null 表示长期有效) */
+  expiresAt?: string | null
 }
 
 /** 归一化后的模型单价(元/千 token,仅 CNY) */
@@ -61,14 +65,34 @@ export function matchAiPricing(model: string, items: AiPricingItem[]): AiPricing
   if (exact) return exact
   const queryBare = bareModelName(model)
   if (!queryBare) return null
-  return items.find((it) => bareModelName(it.modelId) === queryBare) ?? null
+  const bareMatches = items.filter((it) => bareModelName(it.modelId) === queryBare)
+  // 裸名查询时优先无厂商前缀的行:`glm-5.3` 不能被 `@cf/zai-org/glm-5.3`(另一厂商独立行)顶掉。
+  const noPrefix = bareMatches.filter((it) => !it.modelId.includes('/'))
+  return noPrefix[0] ?? bareMatches[0] ?? null
+}
+
+/**
+ * 服务端解析唯一现行价目(2026-12-04 立)。
+ * 价目表已涨到 1.8 万行,而列表接口 pageSize 上限 200,客户端翻不到裸模型名行;
+ * 由 `/api/ai-pricing/resolve` 按「精确名 > 裸名、未过期 > 已过期、effectiveAt 最新」返回唯一行。
+ */
+async function resolveAiPricing(model: string): Promise<AiPricingItem | null> {
+  const res = await fetchApi<AiPricingItem>(
+    `/api/ai-pricing/resolve?model=${encodeURIComponent(model)}`,
+  )
+  if (!res.success || !res.data || typeof res.data.modelId !== 'string') return null
+  return res.data
 }
 
 /** 查当前模型单价(元/千 token);未收录 / 非 CNY / 接口不可用 → null */
 export async function getModelPriceCny(model: string): Promise<ModelPriceCny | null> {
   if (!model || model === 'auto') return null
-  const items = await getAiPricingList()
-  const hit = matchAiPricing(model, items)
+  let hit = await resolveAiPricing(model).catch(() => null)
+  if (!hit) {
+    // 老网关无 resolve 路由时的兜底:列表匹配(只做同名匹配,不跨厂商)
+    const items = await getAiPricingList()
+    hit = matchAiPricing(model, items)
+  }
   if (!hit || hit.currency !== 'CNY') return null
   return {
     modelId: hit.modelId,
