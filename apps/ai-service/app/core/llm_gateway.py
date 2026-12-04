@@ -1334,7 +1334,12 @@ def _default_model_chain() -> list[str]:
     # 2026-10-26:末位兜底原为 stepfun/step-3.7-flash。stepfun 订阅失效
     # (余额 -0.09 CNY,chat 恒定 400)且机主明确不再续费 ⇒ 永久退役,换成 2026-10-26
     # 实测直连 200 的两条腿(与 COMBO_CHAINS.maximize-free 同序)。
-    return chain or ["agnes/agnes-2.5-flash", "pollinations/openai-fast"]
+    # 2026-12-04:末位兜底必须与 core.default_model 的 _LAST_RESORT_CHAIN 同源。
+    # 这里曾硬编码 `agnes-2.5 → pollinations`,而 2026-11-27 已把 pollinations 从
+    # 末位链移除(实测 402 日限 100 条/IP + 单次 418s)⇒ 主模型失败后仍会落到死腿。
+    from .default_model import last_resort_chain
+
+    return chain or last_resort_chain()
 
 
 def _infer_tier_from_model_id(model_id: str) -> int:
@@ -5427,11 +5432,13 @@ class FallbackRouter:
         # 一旦 429/超时/退役就整体失败。口径:在线 API 模型为主,ollama 只在测试与
         # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
         # 均可覆盖本默认;置空表即关闭。
-        self._default_fallbacks: list[str] = [
-            "pollinations/openai-fast",
-            "agnes/agnes-3.0-flash",
-            "agnes/agnes-2.5-flash",
-        ]
+        #
+        # 2026-12-04 修正:这里曾写死 `pollinations/openai-fast` 打头,与
+        # default_model._LAST_RESORT_CHAIN 的 2026-11-27 决议(移除 pollinations:
+        # 402 日限 100 条/IP、单次可挂 418s)再次漂移。兜底链只保留一份真源。
+        from .default_model import last_resort_chain
+
+        self._default_fallbacks: list[str] = last_resort_chain()
 
     def set_default_fallbacks(self, models: list[str]) -> None:
         """设置出厂默认兜底链(传空表关闭)。"""
@@ -5486,11 +5493,21 @@ class FallbackRouter:
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
         # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
+        # 2026-12-04 修正:额度耗尽时默认链必须让位给"同名其他通道 > 同族等效",
+        # 否则出厂默认的 agnes 会抢在 qwen3-coder 等效通道之前被调用 —— 用户明明
+        # 还有同族可用通道,却被无谓换到另一家。默认链改为最后兜底。
+        default_candidates: list[str] = []
         if not candidates and self._default_fallbacks:
-            candidates = [m for m in self._default_fallbacks if m != primary]
+            default_candidates = [m for m in self._default_fallbacks if m != primary]
             logger.info(
-                "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, candidates
+                "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, default_candidates
             )
+        quota_hit = is_quota_exhaustion_error(primary_error)
+        deferred_defaults: list[str] = []
+        if quota_hit:
+            deferred_defaults = default_candidates
+        else:
+            candidates = list(default_candidates)
 
         # P2 修复:单次请求级 token budget 检查
         # 粗略估算 messages 总字符数,超过 128K 字符(≈32K token)直接拒绝 fallback
@@ -5549,6 +5566,11 @@ class FallbackRouter:
         while True:
             if cursor >= len(candidates):
                 if equivalents_loaded:
+                    if deferred_defaults:
+                        # 同名通道与同族等效都试完,才允许动用出厂默认链。
+                        candidates.extend(deferred_defaults)
+                        deferred_defaults = []
+                        continue
                     break
                 equivalents_loaded = True
                 equivalents = await _find_quota_equivalent_channels(

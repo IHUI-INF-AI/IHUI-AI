@@ -81,6 +81,16 @@ _LAST_RESORT_CHAIN: tuple[str, ...] = (
 )
 
 
+def last_resort_chain() -> list[str]:
+    """末位兜底链的公开只读入口(调用方拿副本,改不动真相源)。
+
+    2026-12-04 立:llm_gateway._default_model_chain 曾自己硬编码
+    `agnes-2.5 → pollinations`,与这里的 2026-11-27 决议(移除 pollinations)
+    漂移,导致主模型失败后仍会落到 402/418s 的死腿。兜底链只允许有一份。
+    """
+    return list(_LAST_RESORT_CHAIN)
+
+
 def is_retired_model(model: str | None) -> bool:
     """模型 id 是否属于已永久退役的 provider。"""
     if not model:
