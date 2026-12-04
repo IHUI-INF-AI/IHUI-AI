@@ -28,6 +28,8 @@ import {
 import { requireAuth } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { parseOrThrow, success } from '../utils/response.js'
+import { findAgentsList } from '../db/agents-queries.js'
+import { listCustomRoleSnapshots } from './subagents-extended-routes.js'
 import {
   approveApproval,
   createDeleteApproval,
@@ -49,6 +51,7 @@ import {
   setAgentDefinitionEnabled,
   updateAgentDefinition,
   type AgentRegistryActor,
+  type AgentDefinitionView,
   type CloneAgentDefinitionInput,
   type CreateAgentDefinitionInput,
   type UpdateAgentDefinitionInput,
@@ -294,6 +297,59 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
           nextCursor: result.nextCursor,
           limit: result.limit,
           offset: result.offset,
+        }),
+      ),
+    )
+  })
+
+  /**
+   * 统一智能体清单（2026-12-05）。
+   *
+   * 三套体系各有一份存储：注册表定义、工作台上架、子智能体自定义角色。
+   * 这里只做「一个地方看全 + 每项标明来源与能做什么」，不做物理迁表：
+   * 迁表会同时牵动权限、审批、运行账本与外部契约，风险远大于收益。
+   * 三段各自降级：任一源挂了仍返回另外两段，并在 degraded 里点名。
+   */
+  server.get('/unified', async (request, reply) => {
+    const actor = actorOf(request)
+    const degraded: string[] = []
+
+    const registryPromise = listAgentDefinitions(actor, { mine: true, limit: 100 })
+      .then((result) => result.list)
+      .catch(() => {
+        degraded.push('registry')
+        return []
+      })
+
+    const workspacePromise = findAgentsList({ userId: actor.userId, pageSize: 100 })
+      .then((result) => result.list)
+      .catch(() => {
+        degraded.push('workspace')
+        return []
+      })
+
+    const [registry, workspace] = await Promise.all([registryPromise, workspacePromise])
+
+    // 子智能体角色是进程内 Map（重启即失），这里如实列为第三个来源，
+    // 不做"看起来已经合并"的假象；落库是下一步，不是这一步。
+    const subagentRoles = listCustomRoleSnapshots().filter(
+      (role) => !role.ownerUserId || role.ownerUserId === actor.userId,
+    )
+
+    const { items, counts } = assembleUnifiedAgents({
+      registry,
+      workspace,
+      roles: subagentRoles,
+    })
+
+    return reply.send(
+      withRequestId(
+        request,
+        success({
+          items,
+          counts,
+          degraded,
+          note: '统一入口，不是第二份数据；写动作仍回各自端点执行。',
         }),
       ),
     )
@@ -563,5 +619,107 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
     const stats = await getAgentRunStats(actor, params.runId)
     return reply.send(withRequestId(request, success(stats)))
   })
+}
+
+export type UnifiedAgentSource = 'registry' | 'workspace' | 'subagent-role'
+
+export interface UnifiedAgentItem {
+  id: string
+  source: UnifiedAgentSource
+  sourceLabel: string
+  name: string
+  displayName: string
+  description: string
+  status: string
+  role: string
+  updatedAt: string
+  tools: string[]
+  /** 在「我的智能体」里能直接做的动作；空数组代表只能去原页面。 */
+  actions: string[]
+}
+
+export interface UnifiedAgentCounts {
+  registry: number
+  workspace: number
+  subagentRole: number
+  total: number
+}
+
+/**
+ * 三源合并成一张清单（纯函数，测试与路由引同一份判据）。
+ *
+ * 合并的是"看"而不是"存"：各源的状态、权限与写动作都留在原处，
+ * 这里只给出统一的形状、来源与可做动作，避免第二份数据与第二套权限。
+ */
+export function assembleUnifiedAgents(input: {
+  registry: AgentDefinitionView[]
+  workspace: Array<{
+    agentId: string
+    name: string
+    description: string | null
+    status: string
+    updatedAt: Date
+  }>
+  roles: Array<{
+    id: string
+    ownerUserId: string
+    role: string
+    displayName: string
+    recommendedTasks: string[]
+    updatedAt: string
+  }>
+}): { items: UnifiedAgentItem[]; counts: UnifiedAgentCounts } {
+  const items: UnifiedAgentItem[] = [
+    ...input.registry.map((item) => ({
+      id: item.id,
+      source: 'registry' as const,
+      sourceLabel: '注册表',
+      name: item.name,
+      displayName: item.displayName,
+      description: item.description,
+      status: item.status,
+      role: item.role,
+      updatedAt: item.updatedAt,
+      tools: item.tools,
+      actions: ['chat', 'edit', 'toggle', 'delete', 'restore'],
+    })),
+    ...input.workspace.map((item) => ({
+      id: item.agentId,
+      source: 'workspace' as const,
+      sourceLabel: '工作台',
+      name: item.name,
+      displayName: item.name,
+      description: item.description ?? '',
+      status: item.status,
+      role: '',
+      updatedAt: item.updatedAt.toISOString(),
+      tools: [] as string[],
+      // 工作台的编辑与上下架在自己的页面里，注册表不越权代劳。
+      actions: ['open'],
+    })),
+    ...input.roles.map((role) => ({
+      id: role.id,
+      source: 'subagent-role' as const,
+      sourceLabel: '子智能体角色',
+      name: role.role,
+      displayName: role.displayName,
+      description: (role.recommendedTasks ?? []).join('、'),
+      status: 'active',
+      role: role.role,
+      updatedAt: role.updatedAt,
+      tools: [] as string[],
+      actions: ['open', 'delete'],
+    })),
+  ].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+
+  return {
+    items,
+    counts: {
+      registry: input.registry.length,
+      workspace: input.workspace.length,
+      subagentRole: input.roles.length,
+      total: items.length,
+    },
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

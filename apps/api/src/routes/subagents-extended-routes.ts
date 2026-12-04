@@ -40,7 +40,7 @@ import { isAdminViewer, ownsDispatchById } from '../utils/dispatch-ownership.js'
 
 // ---------- 进程内存储(零迁移) ----------
 
-interface CustomRole {
+export interface CustomRole {
   id: string
   /** 创建者(2026-11-02):本 Map 此前无 owner ⇒ 任何登录用户都能列出/改写/删除别人的角色 */
   ownerUserId: string
@@ -746,6 +746,14 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export default subagentsExtendedRoutes
+
+/**
+ * 统一清单只读快照（2026-12-05）：注册表的「全部智能体」要在一个地方看全三套体系，
+ * 但写入口仍只在本文件的 CRUD 路由里。只读快照不改对外契约，也不提供写通道。
+ */
+export function listCustomRoleSnapshots(): CustomRole[] {
+  return Array.from(customRoles.values())
+}
 
 /**
  * 供回归测试 import 的进程内状态与判据(§22c:测试直接引源,不另写一份键/归属口径)。
