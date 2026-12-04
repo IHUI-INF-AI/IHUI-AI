@@ -111,4 +111,11 @@
 
 - `agent_perception_context`：感知总线消费，默认开。同一轮 ≥2 项感知（语音/截图/OCR）时按时间与预算装配一条上下文；单条不重排；失败降级不阻塞。回滚：`AGENT_PERCEPTION_CONTEXT_ENABLED=false`。
 
-第三批候选（仍未开，需真实流量指标支撑）：`mcp_model_tools`、`mcp_office_tools`、`mcp_world_state_tools`、`llm_provider_config`、`sse_contract_validate`。
+## 第三批放量（已执行 2026-12-05，第一组）
+
+- `sse_contract_validate`：默认开。只按 `SSE_EVENT_CONTRACTS` 校验事件名与必填字段，漂移只告警，不改写帧、不阻断流；校验自身异常即降级。回滚：`SSE_CONTRACT_VALIDATE_ENABLED=false`。
+- `mcp_world_state_tools`：默认开。把延迟工具命名空间描述并入工具清单，纯上下文渲染、不新增可执行工具。回滚：`MCP_WORLD_STATE_TOOLS_ENABLED=false`。
+
+同笔修复：`154bc6c2d` 提交里 `capability_matrix.py` 与 `agent_loop_v2.py` 残留的未解决冲突标记（后者在 Python 里是语法错误，ai-service 无法启动），已按两侧语义取并集清除，`py_compile` 四文件复验通过。
+
+第三批剩余候选（仍未开，需真实流量指标支撑）：`mcp_model_tools`、`mcp_office_tools`、`llm_provider_config`。

@@ -20,6 +20,7 @@ import { tokens } from '../theme/active-tokens'
 import { withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import BottomFadeMask from './BottomFadeMask'
+import { GlassBarLighting } from './GlassBarLighting'
 import {
   TAB_BAR_DOCKED_GAP_PX,
   TAB_BAR_FLOAT_GAP_BOTTOM_MIN,
@@ -136,10 +137,7 @@ export default function TabBar({
     if (!tabBarScrollable || !activeTab) return
     const layout = itemLayoutsRef.current[activeTab]
     if (!layout || !scrollViewportWidth) return
-    const target = Math.max(
-      0,
-      layout.x + layout.width / 2 - scrollViewportWidth / 2,
-    )
+    const target = Math.max(0, layout.x + layout.width / 2 - scrollViewportWidth / 2)
     scrollRef.current?.scrollTo({ x: target, animated: false })
   }, [activeTab, tabBarScrollable, scrollViewportWidth])
 
@@ -244,7 +242,7 @@ export default function TabBar({
             },
           ]}
         >
-          {/* 圆角裁剪层:投影留在外层 container,BlurView/rimLight/图标行收进内层裁圆角 */}
+          {/* 圆角裁剪层:投影留在外层 container,BlurView/GlassBarLighting/图标行收进内层裁圆角 */}
           <View style={tabBarStyleSheet.clip}>
             {Platform.OS === 'ios' || androidBlur ? (
               <BlurView
@@ -255,9 +253,7 @@ export default function TabBar({
                 style={tabBarStyleSheet.blurFill}
               />
             ) : null}
-            {resolvedTheme !== 'dark' ? (
-              <View style={tabBarStyleSheet.rimLight} pointerEvents="none" />
-            ) : null}
+            <GlassBarLighting />
             {tabBarScrollable ? (
               <ScrollView
                 ref={scrollRef}

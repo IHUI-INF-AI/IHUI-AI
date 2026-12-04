@@ -65,8 +65,9 @@ describe('glass bar 四向投影结构', () => {
     expect(src, 'NavChrome 没接共享玻璃面').toMatch(/\.\.\.GLASS_BAR_SURFACE/)
     expect(src, 'NavChrome 没接独立裁剪层').toMatch(/\.\.\.GLASS_BAR_CLIP/)
     expect(src, 'NavChrome 没有把 children 收进裁剪层').toMatch(
-      /<View style=\{styles\.clip\}>\{children\}<\/View>/,
+      /<View style=\{styles\.clip\}>[\s\S]*\{children\}[\s\S]*<\/View>/,
     )
+    expect(src, 'NavChrome 没接玻璃受光层(rim/sheen)').toMatch(/<GlassBarLighting\s*\/>/)
     expect(src, 'NavChrome 没抬 zIndex,下投影会被后续不透明正文盖住').toMatch(/zIndex:\s*2/)
     expect(src, 'NavChrome 没写 position:relative,zIndex 在 Web 不生效').toMatch(
       /position:\s*'relative'/,
@@ -75,7 +76,7 @@ describe('glass bar 四向投影结构', () => {
     expect(src, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
   })
 
-  it('TabBar 同样拆层,底栏圆角仍收住 BlurView/rimLight', () => {
+  it('TabBar 同样拆层,底栏圆角仍收住 BlurView/受光层', () => {
     const styles = read('src/components/TabBar.styles.ts')
     const view = read('src/components/TabBar.tsx')
     expect(styles, 'TabBar.container 没接共享玻璃面').toMatch(/\.\.\.GLASS_BAR_SURFACE/)
@@ -86,6 +87,7 @@ describe('glass bar 四向投影结构', () => {
     expect(view, 'TabBar 没把 BlurView/图标行收进 clip 子层').toMatch(
       /style=\{tabBarStyleSheet\.clip\}/,
     )
+    expect(view, 'TabBar 没接玻璃受光层(rim/sheen)').toMatch(/<GlassBarLighting\s*\/>/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

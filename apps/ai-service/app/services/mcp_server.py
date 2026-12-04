@@ -218,13 +218,13 @@ def _mcp_openai_file_rewrite_enabled_from_env() -> bool:
 
 
 def _mcp_world_state_tools_enabled_from_env() -> bool:
-    """延迟工具命名空间开关(env MCP_WORLD_STATE_TOOLS_ENABLED,默认 off)。
+    """延迟工具命名空间开关(env MCP_WORLD_STATE_TOOLS_ENABLED)。
 
-    遵循统一工程规范。on 时把延迟工具声明并入工具清单;
-    默认 off 时清单逐字节不变。
+    2026-12-05 放量第三批：默认 **on**（把延迟工具命名空间的描述并入工具清单，
+    纯上下文渲染、不新增可执行工具）；显式设 false 即回滚旧行为。
     """
     return os.environ.get(
-        "MCP_WORLD_STATE_TOOLS_ENABLED", "false"
+        "MCP_WORLD_STATE_TOOLS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
