@@ -2249,7 +2249,23 @@
           "reset": "重置",
           "subtitle": "審核課程/視頻的修改與發布",
           "title": "課程審核",
-          "totalItems": "共{count}條"
+          "totalItems": "共{count}條",
+          "field": {
+            "title": "標題",
+            "subtitle": "副標題",
+            "content": "內容",
+            "binding": "綁定",
+            "stage": "階段",
+            "sort": "排序",
+            "isHidden": "是否隱藏",
+            "remark": "備註",
+            "remarkFile": "備註附件",
+            "createdAt": "建立時間",
+            "updatedAt": "更新時間"
+          },
+          "type": {
+            "unknown": "未知類型"
+          }
         },
         "categories": {
           "backToCourse": "返回課程管理",
@@ -2777,7 +2793,15 @@
           "titleRequired": "題幹不能為空",
           "typeFilterLabel": "題型篩選",
           "unpublishedSuffix": "（未發布）",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "typeLabel": {
+            "single_choice": "單選題",
+            "multi_choice": "多選題",
+            "judgment": "判斷題",
+            "fill_blank": "填空題",
+            "subjective": "主觀題",
+            "programming": "程式設計題"
+          }
         },
         "questionsType": {
           "actions": "操作",
@@ -2977,7 +3001,25 @@
       },
       "index": {
         "subtitle": "考試、答題、學習、學員、講師、課程、班級、證書、財務管理",
-        "title": "教育後臺"
+        "title": "教育後臺",
+        "courseTitle": "課程管理",
+        "courseDesc": "課程分類、章節與稽核",
+        "examTitle": "考試管理",
+        "examDesc": "試卷、組卷、成績與排名",
+        "answerTitle": "答題管理",
+        "answerDesc": "線上答題、程式設計與卡片",
+        "learnTitle": "學習管理",
+        "learnDesc": "直播、錄播、作業與進度",
+        "studentTitle": "學員管理",
+        "studentDesc": "學員檔案、等級與身分",
+        "teacherTitle": "講師管理",
+        "teacherDesc": "講師資料與入駐稽核",
+        "classTitle": "班級管理",
+        "classDesc": "班級、成員與課程表",
+        "certificateTitle": "證書管理",
+        "certificateDesc": "範本與發放紀錄",
+        "financeTitle": "財務管理",
+        "financeDesc": "帳單、發票與統計"
       },
       "learn": {
         "community": {
@@ -3107,7 +3149,21 @@
           "totalItems": "共 {count} 門課程",
           "totalSignups": "報名總數",
           "unpublished": "未上架",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "subLink": {
+            "community": "社群",
+            "homework": "作業",
+            "live": "直播",
+            "maps": "地圖",
+            "materials": "資料",
+            "plan": "計畫",
+            "progress": "進度",
+            "ranking": "排行",
+            "recorded": "錄播",
+            "records": "紀錄",
+            "remind": "提醒",
+            "topics": "專題"
+          }
         },
         "live": {
           "backToLearn": "返回學習管理",
@@ -3434,7 +3490,14 @@
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
           "unread": "未讀",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "type": {
+            "exam": "考試",
+            "homework": "作業",
+            "live": "直播",
+            "study": "學習",
+            "system": "系統"
+          }
         },
         "topics": {
           "backToLearn": "返回學習管理",
@@ -32853,8 +32916,7 @@
       "shortenQuery": "縮短或簡化關鍵字",
       "browse": "瀏覽推薦內容",
       "checkFileSize": "檢查檔案大小是否超出限制"
-    }
- ,
+    },
     "planRun": "執行修復計畫",
     "planConfirmTitle": "確認執行修復計畫",
     "planConfirmDesc": "將按順序執行 {count} 個步驟，寫入操作會先彙總確認；任一步失敗即停並回滾已執行步驟。",
