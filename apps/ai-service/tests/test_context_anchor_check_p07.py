@@ -53,7 +53,9 @@ def _truncated_messages(anchor: str) -> list[dict[str, object]]:
 # ---------------------------------------------------------------------------
 
 
-def test_disabled_by_default_zero_overhead(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_explicit_false_zero_overhead(monkeypatch: pytest.MonkeyPatch) -> None:
+    """显式 false(2026-12-05 第十批放量后默认 on):零开销回滚。"""
+    monkeypatch.setenv(ac.ANCHOR_CHECK_ENV, "false")
     assert ac.anchor_check_enabled() is False
     anchor = os.path.join("proj", "src", "gone.py")
     messages = _truncated_messages(anchor)
@@ -98,6 +100,19 @@ def test_no_path_anchor_no_text_scan(monkeypatch: pytest.MonkeyPatch) -> None:
 # ---------------------------------------------------------------------------
 
 
+async def test_default_on_after_rollout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """默认开(2026-12-05 第十批):不设 env 也应启用。"""
+    assert ac.anchor_check_enabled() is True
+    anchor = os.path.join("proj", "src", "gone.py")
+    messages = _truncated_messages(anchor)
+    result = await ac.run_context_anchor_check(
+        [_tc("edit_file", {"path": anchor})],
+        messages,
+        reread_callback=AsyncMock(return_value=None),
+    )
+    assert result.enabled is True
+
+
 async def test_anchor_present_zero_behavior(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(ac.ANCHOR_CHECK_ENV, "on")
     anchor = os.path.join("proj", "src", "main.py")
@@ -118,6 +133,32 @@ async def test_anchor_present_zero_behavior(monkeypatch: pytest.MonkeyPatch) -> 
     assert _norm(anchor) in result.present
     assert len(messages) == 3
     assert result.messages_mutated is False
+    spy.assert_not_called()
+
+
+async def test_anchor_present_when_last_message_not_assistant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """回归(2026-12-05 实测查出):末条不是 assistant(tool_calls) 时也必须认出历史里的锚点。
+
+    原实现 `start = 0`,不排除末条时切片 `messages[:0]` 恒为空 ⇒ 历史文本永远为空
+    ⇒ 任何带路径参数的工具调用都被误判 missing ⇒ 每轮重复重读、上下文无限膨胀。
+    """
+    monkeypatch.setenv(ac.ANCHOR_CHECK_ENV, "on")
+    anchor = os.path.join("proj", "src", "main.py")
+    # 末条是 user(上下文重建后常见的形态),不是 assistant(tool_calls)
+    messages: list[dict[str, object]] = [
+        {"role": "system", "content": "你是代码助手。"},
+        {"role": "user", "content": f"请查看 {anchor} 的内容并修改。"},
+    ]
+    spy = AsyncMock()
+    result = await ac.run_context_anchor_check(
+        [_tc("edit_file", {"path": anchor})], messages, reread_callback=spy
+    )
+    assert result.missing == []
+    assert _norm(anchor) in result.present
+    assert result.messages_mutated is False
+    assert len(messages) == 2
     spy.assert_not_called()
 
 

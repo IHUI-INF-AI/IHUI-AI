@@ -132,11 +132,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         # P0-7 上下文锚点自检(唯一 env 读取点 context_anchor_check.py:38)。
         "key": "agent_context_anchor_check",
         "env": "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.context_anchor_check",
         "doc_ref": "app/core/context_anchor_check.py:38",
-        "reason_if_off": "P0-7 上下文锚点自检默认关,先灰度观察零调用零开销,验证后再放量",
+        "reason_if_off": "已放量(2026-12-05 第十批):默认开,工具下发前自检路径锚点是否仍在上下文,"
+        "缺失即回源重读补回(片段上限 2000 字符),省掉模型整次 read_file 往返;"
+        "历史里已有该文件则不重读不追加、无路径参数零行为、异常一律降级不阻断;设 false 即回滚。"
+        "放量前实测查出并修掉 `_history_text_excluding_current_tool_calls` 的 start 初值 bug"
+        "(不排除末条时切片恒空 ⇒ 每轮误判 missing 重复重读),已加回归用例钉住",
     },
     {
         # V3 #52:RRF 融合常数 k(唯一 env 读取点 rag.py:76)。

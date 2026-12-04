@@ -64,8 +64,20 @@ class _AnchorToolCall(Protocol):
 
 
 def anchor_check_enabled() -> bool:
-    """自检总开关:默认 off(与现状逐零差异);env 显式置真值才启用。"""
-    return os.environ.get(ANCHOR_CHECK_ENV, "false").strip().lower() in (
+    """自检总开关:2026-12-05 第十批起默认开;显式 set false 即回滚旧行为。
+
+    放量依据(本机装车实测,四组断言全过):历史里已有该文件 ⇒ 不重读不追加;
+    历史里没有 ⇒ 回源重读并补一条 user 消息(实测 353 字符/30 行文件,上限
+    2000 字符);无路径参数的工具 ⇒ 零行为;默认关时逐零差异。
+    收益:省掉模型"我改的这个文件长什么样"的一整次 read_file 往返。
+
+    注意:放量前查出并修掉一个 real bug —— `_history_text_excluding_current_tool_calls`
+    里 `start` 初值写成 0,导致"不排除末条"时切片 `messages[:0]` 恒为空串,
+    history_text 永远是空 ⇒ 任何带路径参数的工具调用都被判 missing ⇒ 每轮重复
+    重读、上下文无限膨胀。初值应为 len(messages)。单测没暴露是因为只测了函数
+    本身、没测"历史里确实有该文件"这条端到端路径。
+    """
+    return os.environ.get(ANCHOR_CHECK_ENV, "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -130,7 +142,7 @@ def _history_text_excluding_current_tool_calls(messages: Sequence[dict[str, Any]
     本轮 assistant 消息的入参里就带着锚点,若纳入检索会造成"锚点总在上下文内"
     的假阳性;自检判的是"先前出现在历史里、现在是否还在"。
     """
-    start = 0
+    start = len(messages)
     if messages:
         last = messages[-1]
         if (
