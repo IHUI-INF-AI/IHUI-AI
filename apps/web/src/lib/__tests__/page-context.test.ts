@@ -96,6 +96,25 @@ describe('管理台子页页名', () => {
     expect(pageNameFromPath('/admin/users/12345')).toBe('用户管理')
     expect(pageNameFromPath('/admin/distribution')).toBe('分销中心')
   })
+
+  it('第二批自动提取的页名(词条/页内标题)可命中', () => {
+    // 2026-12-05 第二批 160 条:来源是 zh-CN.json 的 admin.<ns>.title 或页内 h1。
+    expect(pageNameFromPath('/admin/ai-feed')).toBe('AI 资讯采集健康看板')
+    expect(pageNameFromPath('/admin/distribution/orders')).toBe('分销订单')
+    expect(pageNameFromPath('/admin/edu/course/audit')).toBe('课程审核')
+    expect(pageNameFromPath('/admin/edu/student')).toBe('学员管理')
+  })
+
+  it('深子页走最长前缀,不会退成"管理台"', () => {
+    expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+  })
+
+  it('模型中转站与人事域逐页有名', () => {
+    expect(pageNameFromPath('/admin/relay')).toBe('模型中转站')
+    expect(pageNameFromPath('/admin/relay/account-pool')).toBe('账号池管理')
+    expect(pageNameFromPath('/admin/relay/logs/2026-12-05')).toBe('调用日志')
+    expect(pageNameFromPath('/admin/hr-data')).toBe('人事数据')
+  })
 })
 
 describe('buildPageAssistPrompt', () => {

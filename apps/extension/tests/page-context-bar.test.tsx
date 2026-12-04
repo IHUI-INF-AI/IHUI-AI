@@ -26,7 +26,8 @@ import { PageContextBar } from '../entrypoints/sidepanel/components/PageContextB
 
 let container: HTMLDivElement
 let root: Root
-let onPick: ReturnType<typeof vi.fn>
+let onPick: (prompt: string) => void
+let onPickSpy: ReturnType<typeof vi.fn>
 
 function stubActiveTab(tab: { title?: string; url?: string } | null) {
   ;(globalThis.chrome.tabs as unknown as { query: unknown }).query = vi.fn(async () =>
@@ -44,7 +45,8 @@ async function mount() {
 }
 
 beforeEach(() => {
-  onPick = vi.fn()
+  onPickSpy = vi.fn()
+  onPick = onPickSpy as unknown as (prompt: string) => void
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -58,14 +60,22 @@ afterEach(() => {
 })
 
 describe('PageContextBar', () => {
-  it('显示当前网页标题', async () => {
+  it('自家站点:页名走共享字典,不显示浏览器标签标题', async () => {
     stubActiveTab({ title: '订单列表 - IHUI', url: 'https://aizhs.top/orders' })
     await mount()
     const bar = container.querySelector('[data-testid="ext-page-context"]')
-    expect(bar?.textContent).toContain('订单列表 - IHUI')
+    expect(bar?.textContent).toContain('订单')
+    expect(bar?.textContent).not.toContain('订单列表 - IHUI')
   })
 
-  it('注入页面上下文但不带 query 串', async () => {
+  it('外部网页:显示浏览器标签标题', async () => {
+    stubActiveTab({ title: 'Example Domain', url: 'https://example.com/foo' })
+    await mount()
+    const bar = container.querySelector('[data-testid="ext-page-context"]')
+    expect(bar?.textContent).toContain('Example Domain')
+  })
+
+  it('自家站点记录页:上下文带记录 ID,不带 query 串', async () => {
     stubActiveTab({ title: '订单列表', url: 'https://aizhs.top/orders/12345?token=SECRET' })
     await mount()
     const btn = container.querySelector(
@@ -75,9 +85,10 @@ describe('PageContextBar', () => {
     await act(async () => {
       btn?.click()
     })
-    expect(onPick).toHaveBeenCalledTimes(1)
-    const prompt = onPick.mock.calls[0][0] as string
+    expect(onPickSpy).toHaveBeenCalledTimes(1)
+    const prompt = onPickSpy.mock.calls[0]?.[0] as string
     expect(prompt).toContain('https://aizhs.top/orders/12345')
+    expect(prompt).toContain('当前页面记录 ID:12345')
     expect(prompt).not.toContain('SECRET')
   })
 

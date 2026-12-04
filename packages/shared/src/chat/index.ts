@@ -233,3 +233,6 @@ export * from './stream-follow'
 // 跳顶/跳到最新的显隐判据(D3 阈值):三端共用一条数值与同一对严格不等,各端只折算自家滚动事件形状。
 // 零平台 API 零文案 ⇒ 接它不需要新增词包条目(与 stream-follow 同族,标签由各端现有键承担)。
 export * from './scroll-jump'
+// 页面名与记录 ID 解析的三端单源(2026-12-05 自 web 下沉):web 侧栏、浏览器插件、
+// 移动端 AI 总管说同一个页名;端内只负责取 pathname,解析规则不各写一份。
+export * from './page-names'

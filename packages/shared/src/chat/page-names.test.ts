@@ -1,0 +1,88 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import { entityIdFromPath, isIhuiWebHost, PAGE_NAMES, pageNameFromPath } from './page-names'
+
+describe('pageNameFromPath', () => {
+  it('精确命中优先', () => {
+    expect(pageNameFromPath('/orders')).toBe('订单')
+    expect(pageNameFromPath('/admin/relay/logs')).toBe('调用日志')
+  })
+
+  it('带查询串与尾斜杠不影响命中', () => {
+    expect(pageNameFromPath('/orders/?page=2')).toBe('订单')
+    expect(pageNameFromPath('/wallet/withdraw#top')).toBe('提现')
+  })
+
+  it('最长前缀命中:更深子页继承父页名', () => {
+    expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+    expect(pageNameFromPath('/admin/relay')).toBe('模型中转站')
+  })
+
+  it('未登记路径:动态段退回父段页名,普通段可读化', () => {
+    expect(pageNameFromPath('/orders/12345')).toBe('订单')
+    expect(pageNameFromPath('/some-new-page')).toBe('some new page')
+  })
+
+  it('管理台未登记子页落到兜底名', () => {
+    expect(pageNameFromPath('/admin/never-registered-page')).toBe('管理台')
+  })
+
+  it('表头/弹窗文案误值已修正(2026-12-05 人工复核)', () => {
+    expect(PAGE_NAMES['/admin/online-users']).toBe('在线用户')
+    expect(PAGE_NAMES['/admin/redis-monitor']).toBe('Redis 监控')
+    expect(PAGE_NAMES['/admin/relay/channels']).toBe('渠道管理')
+    expect(PAGE_NAMES['/admin/relay/auth-sessions']).toBe('授权会话管理')
+    expect(PAGE_NAMES['/admin/revenue-stat']).toBe('营收统计')
+    expect(PAGE_NAMES['/admin/user-stat']).toBe('用户统计')
+    expect(PAGE_NAMES['/admin/visit-trend']).toBe('访问趋势')
+  })
+
+  it('字典无重复值污染(纯提示语不得当页名)', () => {
+    const forbidden =
+      /[?？]$|^(加载失败|操作失败|确认删除|请选择|暂无|提交|保存|确定|取消|失败|成功)$/
+    const bad = Object.entries(PAGE_NAMES).filter(([, name]) => forbidden.test(name))
+    expect(bad).toEqual([])
+  })
+})
+
+describe('entityIdFromPath', () => {
+  it('父路径命中字典且末段像 ID 才取', () => {
+    expect(entityIdFromPath('/orders/12345')).toBe('12345')
+    expect(entityIdFromPath('/chat/3f2504e0-4f89-11d3-9a0c-0305e82c3301')).toBe(
+      '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
+    )
+  })
+
+  it('静态子页的普通英文段不当记录 ID', () => {
+    expect(entityIdFromPath('/settings/devices')).toBeNull()
+    expect(entityIdFromPath('/admin/relay/logs')).toBeNull()
+  })
+
+  it('父路径不在字典里不猜', () => {
+    expect(entityIdFromPath('/some-new-page/12345')).toBeNull()
+  })
+
+  it('根路径与单段路径返回 null', () => {
+    expect(entityIdFromPath('/')).toBeNull()
+    expect(entityIdFromPath('/orders')).toBeNull()
+  })
+})
+
+describe('isIhuiWebHost', () => {
+  it('生产域与子域、本机开发域都算自家站点', () => {
+    expect(isIhuiWebHost('aizhs.top')).toBe(true)
+    expect(isIhuiWebHost('app.aizhs.top')).toBe(true)
+    expect(isIhuiWebHost('localhost')).toBe(true)
+    expect(isIhuiWebHost('127.0.0.1')).toBe(true)
+  })
+
+  it('外部域名不算', () => {
+    expect(isIhuiWebHost('example.com')).toBe(false)
+    expect(isIhuiWebHost('evilaizhs.top')).toBe(false)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
