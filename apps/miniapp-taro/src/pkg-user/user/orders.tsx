@@ -21,6 +21,7 @@ import { useTheme } from '@/rn-compat/theme'
 import ThemeRoot from '@/components/ThemeRoot'
 import { OrderScreen, type OrderItem, type OrderTab } from '@ihui/rn-app/features/order/OrderScreen'
 import { CreditsHeatmapCard } from '@ihui/rn-app/features/billing/CreditsHeatmapCard'
+import FloatBox from '@/components/FloatBox'
 
 const PAGE_SIZE = 10
 
@@ -241,6 +242,12 @@ export default function Orders() {
             />
           ) : null
         }
+      />
+      {/* 与 RN 全局 GlobalFloatBox 对齐:订单页保留收起态浮窗,点开为赚米/客服/反馈 */}
+      <FloatBox
+        defaultOpen={false}
+        onShare={() => Taro.navigateTo({ url: '/pkg-mirror3/promote/index' })}
+        onService={() => Taro.navigateTo({ url: '/pkg-mirror/customer-service/index' })}
       />
     </ThemeRoot>
   )
