@@ -14,7 +14,7 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   RefreshControl,
@@ -26,13 +26,7 @@ import {
   View,
 } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -102,6 +96,7 @@ export function PersonalHubScreen({
   onBack,
 }: PersonalHubScreenProps) {
   const tk = getTokens(colorScheme)
+  const [composerFocused, setComposerFocused] = useState(false)
   const styles = useMemo(() => createStyles(tk), [tk])
   const canSubmit = draft.trim().length > 0 && !submitting
 
@@ -138,9 +133,11 @@ export function PersonalHubScreen({
 
       <View style={styles.composer}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, composerFocused && styles.inputFocused]}
           value={draft}
           onChangeText={onDraftChange}
+          onFocus={() => setComposerFocused(true)}
+          onBlur={() => setComposerFocused(false)}
           placeholder={t('hub.placeholder')}
           placeholderTextColor={tk.text.secondary}
           multiline
@@ -300,6 +297,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
+    inputFocused: { borderColor: tk.brand.cta },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       minHeight: rnControlHeight.medium,
@@ -343,7 +341,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, textAlign: 'center' },
-    retryText: { fontSize: rnType.body.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    retryText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     loadingBlock: { padding: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
     emptyBlock: {
       marginHorizontal: rnSpacing['sm-loose'],
@@ -385,7 +387,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadius.md, marginTop: rnSpacing.xs },
+    dot: {
+      width: rnSpacing.sm,
+      height: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      marginTop: rnSpacing.xs,
+    },
     dotDanger: { backgroundColor: tk.danger.DEFAULT },
     dotActive: { backgroundColor: tk.brandAccent.DEFAULT },
     dotIdle: { backgroundColor: tk.warning.amber },
