@@ -68,28 +68,30 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
       {platform === 'enterpriseWechat' && <WecomQrPanel refreshKey={refreshKey} />}
       {platform === 'dingtalk' && <DingtalkQrPanel refreshKey={refreshKey} />}
       {platform === 'feishu' && <FeishuQrPanel refreshKey={refreshKey} />}
-      <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1 text-center text-label leading-5 text-muted-foreground">
-        <span>{t('auth.implicitAgree')}</span>
-        <a
-          href="/agreement/user-agreement"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary transition-colors hover:underline"
-        >
-          {t('auth.termsOfService')}
-        </a>
-        <span className="text-muted-foreground/60" aria-hidden="true">
-          ·
-        </span>
-        <a
-          href="/agreement/privacy-policy"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary transition-colors hover:underline"
-        >
-          {t('auth.privacyPolicy')}
-        </a>
-      </p>
+      {!embed && (
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1 text-center text-label leading-5 text-muted-foreground">
+          <span>{t('auth.implicitAgree')}</span>
+          <a
+            href="/agreement/user-agreement"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary transition-colors hover:underline"
+          >
+            {t('auth.termsOfService')}
+          </a>
+          <span className="text-muted-foreground/60" aria-hidden="true">
+            ·
+          </span>
+          <a
+            href="/agreement/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary transition-colors hover:underline"
+          >
+            {t('auth.privacyPolicy')}
+          </a>
+        </p>
+      )}
     </div>
   )
 }
