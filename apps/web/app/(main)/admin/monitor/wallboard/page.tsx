@@ -539,7 +539,7 @@ function Panel({
   return (
     <section
       className={cn(
-        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-border bg-card',
+        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-border bg-card/80',
         className,
       )}
     >
@@ -691,7 +691,7 @@ function platformPrefixOf(url: string): { prefix: string | null; rest: string; t
 function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="rounded-md border border-border bg-card/80 px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>
@@ -1574,7 +1574,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         ) : null}
 
         {/* ===== 顶部横梁 ===== */}
-        <header className="wb-header sticky top-0 z-20 flex items-center gap-3 bg-shell-panel px-4 py-2">
+        <header className="wb-header sticky top-0 z-20 flex items-center gap-3 bg-shell-panel/90 px-4 py-2 backdrop-blur">
           <div className="wb-hdr-title flex min-w-0 items-center gap-2.5">
             <BackButton />
             {/* 豁免类别:大屏页头图标的状态灯效果光(取 --color-info 同色 12px 外扩,非层级投影) */}
@@ -1750,7 +1750,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           ].map((k) => (
             <div
               key={k.label}
-              className="ui-lift wb-panel wb-rise relative overflow-hidden rounded-xl border border-border bg-card px-3 py-2"
+              className="ui-lift wb-panel wb-rise relative overflow-hidden rounded-xl border border-border bg-card/80 px-3 py-2"
             >
               <div className="flex items-center gap-2 text-size-badge tracking-[0.16em] text-muted-foreground">
                 <span className="text-info-text/70">{k.icon}</span>

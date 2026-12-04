@@ -48,50 +48,44 @@ describe('Switch 圆角守门 (AGENTS.md §4)', () => {
   })
 })
 
-describe('Switch 实底材质 (2026-12-04 取消玻璃态)', () => {
+describe('Switch 粗野硬阴影 (Neo-Brutalist,2026-08-01 重设计)', () => {
   afterEach(() => cleanup())
 
-  it('Track 使用实底 muted / ON 品牌色,不再挂玻璃', () => {
+  it('Track 包含 3px 硬阴影(非柔光弥散)', () => {
     render(<Switch data-testid="sw" />)
     const cls = screen.getByTestId('sw').getAttribute('class') ?? ''
-    expect(cls, 'Track 应该有待机实底').toContain('bg-muted')
-    expect(cls, 'Track 应该有 ON 品牌色').toContain(
-      'data-[state=checked]:bg-[var(--color-brand-accent)]',
-    )
-    expect(cls, 'Track 不应该再有玻璃模糊').not.toContain('backdrop-blur')
-    expect(cls, 'Track 不应该再有玻璃渐变').not.toContain('glass-')
+    expect(cls, 'Track 应该有硬阴影').toContain('shadow-[3px_3px_0_var(--color-foreground)]')
   })
 
-  it('Track 按下时下沉 + 轻微缩小(实底反馈)', () => {
+  it('Track 按下时阴影收缩 + 2px 位移(实体按键反馈)', () => {
     render(<Switch data-testid="sw" />)
     const cls = screen.getByTestId('sw').getAttribute('class') ?? ''
-    expect(cls, '按下应有 1px 下沉').toContain('active:translate-y-[1px]')
-    expect(cls, '按下应有轻微缩小').toContain('active:scale-[0.98]')
+    expect(cls, '按下应有 2px 位移').toContain('active:translate-x-[2px]')
+    expect(cls, '按下应阴影收缩').toContain('active:shadow-[1px_1px_0_var(--color-foreground)]')
   })
 
-  it('ON 状态:Track 品牌色 + Thumb 实底', () => {
+  it('ON 状态:Track 高级灰蓝背景 + Thumb 变白', () => {
     render(<Switch data-testid="sw" defaultChecked />)
     const rootCls = screen.getByTestId('sw').getAttribute('class') ?? ''
     const thumb = screen.getByTestId('sw').querySelector('span')
     const thumbCls = thumb?.getAttribute('class') ?? ''
-    expect(rootCls, 'ON 应为品牌色').toContain(
+    expect(rootCls, 'ON 应为高级灰蓝').toContain(
       'data-[state=checked]:bg-[var(--color-brand-accent)]',
     )
-    expect(thumbCls, 'ON 拇指应为实底').toContain('bg-background')
-    expect(thumbCls, '拇指不应该再有玻璃渐变').not.toContain('glass-')
+    expect(thumbCls, 'ON 拇指应变白').toContain('data-[state=checked]:bg-background')
   })
 })
 
 describe('Switch prefers-reduced-motion 降级', () => {
   afterEach(() => cleanup())
 
-  it('Track 包含 motion-reduce:transition-none + motion-reduce:active:translate-y-0', () => {
+  it('Track 包含 motion-reduce:transition-none + motion-reduce:shadow-none', () => {
     render(<Switch data-testid="sw" />)
     const cls = screen.getByTestId('sw').getAttribute('class') ?? ''
     expect(cls, 'Track 应该有 motion-reduce:transition-none').toContain(
       'motion-reduce:transition-none',
     )
-    expect(cls, 'Track 按下位移应归零').toContain('motion-reduce:active:translate-y-0')
+    expect(cls, 'Track 按下位移应归零').toContain('motion-reduce:active:translate-x-0')
   })
 
   it('Thumb 包含 motion-reduce:transition-none + motion-reduce:shadow-none', () => {
@@ -107,7 +101,7 @@ describe('Switch prefers-reduced-motion 降级', () => {
 describe('Switch 尺寸变体 sm/md/lg', () => {
   afterEach(() => cleanup())
 
-  it('sm:Track h-5 w-9 + Thumb h-3 w-3 + translate-x-16', () => {
+  it('sm:Track h-4 w-7 + Thumb h-3 w-3 + translate-x-3', () => {
     render(<Switch data-testid="sw" size="sm" />)
     const root = screen.getByTestId('sw')
     const thumb = root.querySelector('span')
@@ -115,12 +109,12 @@ describe('Switch 尺寸变体 sm/md/lg', () => {
     const thumbCls = thumb?.getAttribute('class') ?? ''
     expect(rootCls, 'sm Track 应有 h-5 w-9').toMatch(/h-5.*w-9|w-9.*h-5/)
     expect(thumbCls, 'sm Thumb 应有 h-3 w-3').toMatch(/h-3.*w-3|w-3.*h-3/)
-    expect(thumbCls, 'sm Thumb 应有 checked 位移 16px').toContain(
-      'data-[state=checked]:translate-x-[16px]',
+    expect(thumbCls, 'sm Thumb 应有 checked 位移 15px').toContain(
+      'data-[state=checked]:translate-x-[15px]',
     )
   })
 
-  it('md:Track h-6 w-11 + Thumb h-4 w-4 + translate-x-20(默认尺寸)', () => {
+  it('md:Track h-5 w-9 + Thumb h-4 w-4 + translate-x-4(默认尺寸)', () => {
     render(<Switch data-testid="sw" />)
     const root = screen.getByTestId('sw')
     const thumb = root.querySelector('span')
@@ -128,12 +122,12 @@ describe('Switch 尺寸变体 sm/md/lg', () => {
     const thumbCls = thumb?.getAttribute('class') ?? ''
     expect(rootCls, 'md Track 应有 h-6 w-11').toMatch(/h-6.*w-11|w-11.*h-6/)
     expect(thumbCls, 'md Thumb 应有 h-4 w-4').toMatch(/h-4.*w-4|w-4.*h-4/)
-    expect(thumbCls, 'md Thumb 应有 checked 位移 20px').toContain(
-      'data-[state=checked]:translate-x-[20px]',
+    expect(thumbCls, 'md Thumb 应有 checked 位移 19px').toContain(
+      'data-[state=checked]:translate-x-[19px]',
     )
   })
 
-  it('lg:Track h-7 w-[52px] + Thumb h-5 w-5 + translate-x-24', () => {
+  it('lg:Track h-6 w-11 + Thumb h-5 w-5 + translate-x-5', () => {
     render(<Switch data-testid="sw" size="lg" />)
     const root = screen.getByTestId('sw')
     const thumb = root.querySelector('span')
@@ -141,8 +135,8 @@ describe('Switch 尺寸变体 sm/md/lg', () => {
     const thumbCls = thumb?.getAttribute('class') ?? ''
     expect(rootCls, 'lg Track 应有 h-7 w-[52px]').toMatch(/h-7.*w-\[52px\]|w-\[52px\].*h-7/)
     expect(thumbCls, 'lg Thumb 应有 h-5 w-5').toMatch(/h-5.*w-5|w-5.*h-5/)
-    expect(thumbCls, 'lg Thumb 应有 checked 位移 24px').toContain(
-      'data-[state=checked]:translate-x-[24px]',
+    expect(thumbCls, 'lg Thumb 应有 checked 位移 23px').toContain(
+      'data-[state=checked]:translate-x-[23px]',
     )
   })
 })

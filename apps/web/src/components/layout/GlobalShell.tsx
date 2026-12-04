@@ -45,7 +45,6 @@ import { useAuthStore } from '@/stores/auth'
 import { NavLoadingOverlay } from '@/components/common/NavLoadingOverlay'
 import { useNativeShortcuts } from '@/hooks/use-native-shortcuts'
 import { dispatchMenuAction } from '@/lib/menu-actions'
-import { AutoHostStandby } from '@/components/remote/auto-host-standby'
 import { startAutoRefresh } from '@/lib/tokenUtils'
 
 /**
@@ -131,7 +130,7 @@ export const AiPanelPlaceholder = () => (
         只做视觉示意、不承担几何 —— 外层几何 class/宽度一字不能动(见上方 CLS 注释),
         动了就是历史 0.21 CLS bug 复发。防回潮:global-shell-ai-panel-skeleton.test.tsx
         (S1 几何 / S2 ≥5 骨架块带底色 / S3 非空节点)+ check-ai-panel-mount-guards.mjs R1。 */}
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-xl border bg-background p-3">
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-xl border bg-background/40 p-3">
       {/* header:图标 + 标题 + 操作按钮组 */}
       <div className="flex items-center gap-2">
         <Skeleton className="h-7 w-7 rounded-md" />
@@ -414,9 +413,6 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider>
       <>
-        {/* 2026-12-04 桌面端登录后自动被控端待命：挂在全站布局上，
-            任意页面（含营销首页）登录即上线，手机端打开远程控制就能看到本机。 */}
-        <AutoHostStandby />
         {/* 布局结构(2026-07-30 彻底根治:AI 面板从 fixed 改为 flex 流内布局):
           左列 = <Sidebar />                          全高侧边栏
           右列 = <flex-row>                           横向排列
@@ -540,10 +536,8 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                   时序(delay-150 淡入 / duration-75 淡出)与"始终在 DOM 中"的设计
                   见 NavLoadingOverlay.tsx 内说明。
                 */}
-                <div className="shell-page-fallback relative flex min-h-0 flex-1 flex-col">
-                  <NavLoadingOverlay />
-                  {children}
-                </div>
+                <NavLoadingOverlay />
+                {children}
                 <WebWorkPanel />
               </div>
             </div>

@@ -164,7 +164,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       // Esc 只拦卡内按键,不注册全局快捷键
       onKeyDownCapture={handleCardKeyDown}
       className={cn(
-        'font-[weight:inherit] mx-auto w-full max-w-3xl rounded-lg border border-stroke-default bg-card p-3 text-body shadow-elevation-sm',
+        'font-[weight:inherit] mx-auto w-full max-w-3xl rounded-lg border border-stroke-default bg-card/95 p-3 text-body shadow-elevation-sm',
         'focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus',
         className,
       )}

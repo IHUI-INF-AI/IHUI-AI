@@ -67,7 +67,7 @@ export function AuthShell({ className, ...rest }: AuthShellProps) {
  * SSO 整页弹窗化包装器:全屏遮罩 + 居中 AuthShell
  *
  * 用途:/sso/login、/sso/register 路由保留,但视觉与主站 LoginDialog 完全一致。
- * 遮罩 bg-black/40(比主站 Dialog 的 bg-black/80 浅,
+ * 遮罩 bg-black/40 backdrop-blur-[2px](比主站 Dialog 的 bg-black/80 浅,
  * 因 SSO 整页 body 已有 bg-muted/30 背景,过深遮罩会显得突兀)。
  *
  * z-index:z-modal(=2000,引用 --z-modal CSS 变量)。
@@ -92,7 +92,7 @@ export function AuthShellPage({
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过关闭按钮(X)提供等价交互
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4 backdrop-blur-[2px]"
       onClick={onClose ? (e) => e.target === e.currentTarget && onClose() : undefined}
     >
       {children}

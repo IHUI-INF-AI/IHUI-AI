@@ -7660,10 +7660,10 @@
       "workspacePlaceholder": "留空使用默认工作区"
     },
     "loading": "加载中...",
-    "marketSubtitle": "发现和使用优秀的智能体",
-    "marketTab": "Agent 市场",
-    "marketTitle": "智能体市场",
-    "mineTab": "我的 Agent",
+    "marketSubtitle": "发现可直接使用的智能体",
+    "marketTab": "全部应用",
+    "marketTitle": "应用市场",
+    "mineTab": "我的智能体",
     "loginRequired": "登录后可获得完整智能体市场体验",
     "loginNow": "立即登录",
     "nameRequired": "名称不能为空",
@@ -9849,10 +9849,6 @@
     "title": "AI 生涯指导"
   },
   "aiChat": {
-    "pageAssist": {
-      "looking": "AI 正在看:{page}",
-      "analyze": "分析本页"
-    },
     "bindIssue": "绑定 Issue",
     "actions": {
       "archive": "归档",
@@ -11450,6 +11446,8 @@
     "account": "账号",
     "accountPlaceholder": "请输入账号/手机号/邮箱",
     "agreePrefix": "我已阅读并同意",
+    "implicitAgree": "登录即表示同意",
+    "moreLoginMethods": "更多登录方式",
     "agreeRequired": "请先同意用户协议",
     "alipayLogin": "支付宝",
     "and": "和",
@@ -11587,9 +11585,7 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "点击\"同意并继续\"表示您已阅读并同意以上协议",
     "agreementNoticeSafe": "我们重视您的隐私安全",
-    "agreementNoticeTitle": "用户协议",
-    "implicitAgree": "登录即表示同意",
-    "moreLoginMethods": "更多登录方式"
+    "agreementNoticeTitle": "用户协议"
   },
   "behavior": {
     "createdAt": "记录时间",
@@ -11773,6 +11769,7 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "recentConversations": "最近对话",
     "modelPoolPersonal": "个人模型池",
     "modelPoolOps": "平台运维池",
     "modelRouteCount": "{count} 条线路",
@@ -12438,6 +12435,18 @@
       "tplExplainContent": "请解释以下内容",
       "tplPolish": "润色",
       "tplPolishContent": "请润色以下文字",
+      "ctxEduParentNotice": "写家长通知",
+      "ctxEduParentNoticeContent": "请帮我起草一条发给家长的班级通知：",
+      "ctxEduExercises": "出练习题",
+      "ctxEduExercisesContent": "请根据当前学习内容出一组练习题：",
+      "ctxEduCourseware": "做课件大纲",
+      "ctxEduCoursewareContent": "请帮我设计一份课件大纲：",
+      "ctxNewsSummary": "写资讯摘要",
+      "ctxNewsSummaryContent": "请把当前资讯压缩成 100 字摘要：",
+      "ctxNewsTitle": "起标题",
+      "ctxNewsTitleContent": "请为当前内容起 5 个标题：",
+      "ctxNewsPost": "转公众号",
+      "ctxNewsPostContent": "请把当前内容改写成公众号推文：",
       "tplSummary": "总结",
       "tplSummaryContent": "请对以下内容进行总结,提炼关键信息",
       "tplTranslate": "翻译",
@@ -12463,7 +12472,7 @@
     "permissionSwitchedFullTitle": "已切换到完全访问模式",
     "permissionUndoLabel": "撤销",
     "permissionUnknownError": "未知错误",
-    "placeholder": "详细描述需求，输入 / 调用技能、插件、MCP（如 /goal /loop /plan）",
+    "placeholder": "描述你要完成的事，可输入 / 选择技能或插件",
     "placeholderPlan": "规划模式：输入需求，AI 只制定计划不执行工具（/act 切回执行，Alt+P 切换）",
     "aiDisclaimer": "内容由AI生成，请核实重要信息",
     "plan": {
@@ -17859,6 +17868,7 @@
       "username": "用户名"
     },
     "topBar": {
+      "commandPalette": "搜索全部功能",
       "agent": "智能体",
       "browser": "内置浏览器",
       "close": "关闭",
@@ -21024,6 +21034,7 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "moreGroupLabel": "更多",
     "eduHistoryMgr": "历史记录管理",
     "fontSize": "文字大小",
     "upgradePlan": "升级计划",
@@ -21031,7 +21042,8 @@
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
-    "market": "AI应用商店",
+    "market": "应用市场",
+    "marketShort": "市场",
     "aiHome": "智汇AI",
     "feed": "动态",
     "mine": "我的",
@@ -32753,7 +32765,8 @@
       "shortenQuery": "缩短或简化关键词",
       "browse": "浏览推荐内容",
       "checkFileSize": "检查文件大小是否超出限制"
-    },
+    }
+ ,
     "planRun": "执行修复计划",
     "planConfirmTitle": "确认执行修复计划",
     "planConfirmDesc": "将按顺序执行 {count} 个步骤，写操作会先汇总确认；任一步失败即停并回滚已执行步骤。",

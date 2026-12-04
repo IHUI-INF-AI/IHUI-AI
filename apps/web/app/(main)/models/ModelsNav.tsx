@@ -59,7 +59,7 @@ export function ModelsNav({ active }: Props) {
         return (
           <div key={groupKey} className="flex flex-wrap items-center gap-1.5">
             <span
-              className="inline-flex h-7 items-center rounded-md bg-background px-2 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground"
+              className="inline-flex h-7 items-center rounded-md bg-background/60 px-2 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground"
               data-group-label={groupKey}
             >
               {PROVIDER_GROUP_LABEL[groupKey]}

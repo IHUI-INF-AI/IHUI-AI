@@ -314,7 +314,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     <div
       ref={containerRef}
       className={cn(
-        'relative space-y-0.5 rounded-md border border-stroke-subtle bg-card p-1.5',
+        'relative space-y-0.5 rounded-md border border-stroke-subtle bg-card/30 p-1.5',
         className,
       )}
       data-testid={testId ?? 'subagent-task-tree'}
@@ -502,7 +502,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       {/* 深化C:实时输出预览 —— 子代理阶段性输出片段(后端 output_preview 截断 200 字符)。
           运行中渐进补全,让用户不展开别的面板也能看到子代理此刻在产出什么。 */}
       {!collapsed && subagent.outputPreview && subagent.outputPreview.length > 0 && (
-        <div className="ml-4 rounded-md bg-background p-1.5">
+        <div className="ml-4 rounded-md bg-background/60 p-1.5">
           <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-all font-mono text-size-badge leading-relaxed text-muted-foreground/80">
             {subagent.outputPreview}
           </pre>

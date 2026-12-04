@@ -3,37 +3,33 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * resolve-mobile-version 单测(2026-10-17 立,2026-12-05 按机主版本号定档重写)。
+ * resolve-mobile-version 单测(2026-10-17)。
  *
- * 钉死三条判据:
+ * 钉死三条"版本号必须自动"的判据:
  *   ① 同一天内多次调用结果幂等(否则同一个构建也可能算出两个号);
- *   ② 显示号只允许两个点、三段、末位个位数 —— nightly **不再拼日期戳**
- *      (历史产物 1.28.6.2026120101 曾原样上手机更新卡);"每次构建严格递增"由
- *      versionCode(UTC YYMMDDHH)承担,显示号跨天同号是预期行为;
+ *   ② 跨天必然变大 —— 这是"自动更新"的全部含义:不允许出现"发了新包但版本号没动";
  *   ③ 基底为空时不吐出半个版本号 `undefined.20261017`,那是把错误吞进串里。
- * 另锁 release kind 的版本号由 tag/人推进,不被构建时刻污染。
+ * 另锁 release kind 不再加日期戳(正式发版的版本号由人推进,不该被构建时刻污染)。
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveMobileVersion, parseArgs, mainCore } from '../resolve-mobile-version.mjs'
 
 describe('resolveMobileVersion', () => {
-  it('nightly 直接返回 base 三段号(两个点、末位个位数),同日多次幂等', () => {
+  it('按 UTC 日期派生,同一天幂等', () => {
     const at = new Date('2026-10-17T08:00:00Z')
-    assert.equal(resolveMobileVersion({ base: '1.28.5', at }), '1.28.5')
+    assert.equal(resolveMobileVersion({ base: '0.0.5', at }), '0.0.5.20261017')
     assert.equal(
-      resolveMobileVersion({ base: '1.28.5', at }),
-      resolveMobileVersion({ base: '1.28.5', at }),
+      resolveMobileVersion({ base: '0.0.5', at }),
+      resolveMobileVersion({ base: '0.0.5', at }),
     )
   })
 
-  it('夜间包不拼日期戳:跨天同号,严格递增由 versionCode 承担', () => {
-    const v1 = resolveMobileVersion({ base: '1.28.5', at: new Date('2026-10-17T00:00:00Z') })
-    const v2 = resolveMobileVersion({ base: '1.28.5', at: new Date('2026-10-18T00:00:00Z') })
-    assert.equal(v1, '1.28.5')
-    assert.equal(v2, '1.28.5')
-    // 形态锁:两个点、末位个位数(1.28.6.2026120101 这一类四段串禁止再出现)
-    assert.match(v1, /^\d+\.\d+\.\d$/)
+  it('跨天必然变大(每次发新包用户都能看到新号)', () => {
+    const v1 = resolveMobileVersion({ base: '0.0.5', at: new Date('2026-10-17T00:00:00Z') })
+    const v2 = resolveMobileVersion({ base: '0.0.5', at: new Date('2026-10-18T00:00:00Z') })
+    assert.equal(v2, '0.0.5.20261018')
+    assert.equal(v2 > v1, true)
   })
 
   it('基底为空时不产出半个版本号', () => {
@@ -81,11 +77,11 @@ describe('parseArgs', () => {
 
 describe('mainCore', () => {
   it('--emit github 同时给出原生与 bundle 两把钥匙,且是同一个值', () => {
-    const r = mainCore({ base: '1.28.5', emit: 'github', at: new Date('2026-10-17T00:00:00Z') })
+    const r = mainCore({ base: '0.0.5', emit: 'github', at: new Date('2026-10-17T00:00:00Z') })
     assert.equal(r.error, undefined)
     assert.deepEqual(r.lines, [
-      'IHUI_MOBILE_VERSION=1.28.5',
-      'EXPO_PUBLIC_IHUI_MOBILE_VERSION=1.28.5',
+      'IHUI_MOBILE_VERSION=0.0.5.20261017',
+      'EXPO_PUBLIC_IHUI_MOBILE_VERSION=0.0.5.20261017',
     ])
   })
 

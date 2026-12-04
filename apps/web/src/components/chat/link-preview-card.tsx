@@ -168,7 +168,7 @@ export function LinkPreviewCard({
       role="status"
       title={preview.status === 'ok' ? preview.url : undefined}
       className={cn(
-        'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-stroke-default bg-card px-2 py-1.5 text-label shadow-elevation-sm transition-colors hover:border-stroke-strong',
+        'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-stroke-default bg-card/85 px-2 py-1.5 text-label shadow-elevation-sm backdrop-blur-sm transition-colors hover:border-stroke-strong',
         className,
       )}
     >

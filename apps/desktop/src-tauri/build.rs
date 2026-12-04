@@ -179,17 +179,6 @@ fn main() {
             "update_v2_ready",
             "update_v2_take_rollback_notice",
             "update_v2_rollback",
-            // 2026-12-04 远程控制引擎(Rust 侧 8 条):采集/编码会话 + 键鼠注入 + WS 传输。
-            // 维护约定同 F-047:本命令表 ∧ lib.rs 的 invoke_handler ∧
-            // capabilities/default.json 的 allow-remote-* 三处缺一即远程页 ACL 拒。
-            "remote_probe",
-            "remote_session_start",
-            "remote_session_stop",
-            "remote_session_stats",
-            "remote_input_inject",
-            "remote_transport_connect",
-            "remote_transport_disconnect",
-            "remote_transport_status",
         ])),
     )
     .expect("failed to run tauri-build");

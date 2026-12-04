@@ -127,7 +127,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
               className={`rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
                 window === w
                   ? 'bg-cta text-cta-foreground'
-                  : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                  : 'bg-background/60 text-muted-foreground hover:bg-accent hover:text-foreground'
               }`}
             >
               {w} {t('trendChart.days')}

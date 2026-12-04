@@ -5,11 +5,12 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Bell, Loader2, ReceiptText, Settings, Wallet } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -32,6 +33,7 @@ import {
 
 export default function ProfilePage() {
   const t = useTranslations('user.profile')
+  const tNav = useTranslations('nav')
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
   // 2026-10-15 登录态门:/api/users/:id(本人) 与 /api/ai/history = 当前用户私有态,
@@ -150,6 +152,13 @@ export default function ProfilePage() {
     )
   }
 
+  const quickLinks = [
+    { href: '/wallet', label: tNav('wallet'), icon: Wallet },
+    { href: '/orders', label: tNav('orders'), icon: ReceiptText },
+    { href: '/notifications', label: tNav('notifications'), icon: Bell },
+    { href: '/settings', label: tNav('settings'), icon: Settings },
+  ]
+
   return (
     <div className="px-4 space-y-4 py-4">
       <BackButton />
@@ -162,6 +171,27 @@ export default function ProfilePage() {
       />
 
       <ProfileStatsCards stats={data?.stats} isError={isError} />
+
+      {/* 2026-12-04 修(报告 P1-29):钱包/订单/通知/设置此前要绕「交易域/个人中心」,
+          这里在「我的」首屏给四个直达块。 */}
+      <section
+        aria-label={tNav('mainNav')}
+        className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4"
+      >
+        {quickLinks.map((item) => {
+          const Icon = item.icon
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="border-border hover:bg-muted/40 text-body flex min-h-14 items-center gap-2 rounded-lg border px-3 py-2.5 transition-colors"
+            >
+              <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          )
+        })}
+      </section>
 
       <ProfileAccountInfo user={user} data={data} />
 
@@ -196,4 +226,3 @@ export default function ProfilePage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

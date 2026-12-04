@@ -1324,7 +1324,7 @@
     {
       "shared": "packages/app/src/features/master/MasterScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/MasterScreen.tsx",
-      "miniapp": "pkg-mirror/master/index"
+      "miniapp": "pkg-user/master/index"
     }
   ]
 }

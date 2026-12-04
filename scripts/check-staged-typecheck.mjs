@@ -560,16 +560,6 @@ function cleanupTempTsconfig(p) {
   /* 3 次均失败, 静默忽略; .gitignore 已含该临时文件规则, 不会误入库 */
 }
 
-/** tsc 子进程堆上限(MB): 全量 include 且 incremental=false 时单包可达 4GB+, Node 默认堆必 OOM(2026-12-05 实测 apps/api)。 */
-const DEFAULT_TSC_MAX_OLD_SPACE_MB = 12288
-
-/** 合入堆上限: 调用方已显式指定 max-old-space-size 时原样保留, 否则追加默认值。 */
-function withTypecheckHeap(env) {
-  const current = env.NODE_OPTIONS || ''
-  if (/--max[-_]old[-_]space[-_]size[= ]\d+/.test(current)) return current
-  return `${current} --max-old-space-size=${DEFAULT_TSC_MAX_OLD_SPACE_MB}`.trim()
-}
-
 /**
  * 在指定 package 内跑 tsc --noEmit (全量 include, 输出按本轮声明集过滤)。
  * @returns {{ok: boolean, filtered: string, exitCode: number, hasNonStagedErrors: boolean}}
@@ -587,9 +577,6 @@ function runPackageTypecheck(pkg, files) {
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: true,
       windowsHide: true, // 防 Windows 弹可见 cmd 窗口
-      // 2026-12-05:全量 typecheck 在默认 4GB 堆下 OOM(进程 FATAL, 无 error TS 输出 ⇒ 被误判为
-      // "tsc 没跑成"红); 显式给子进程堆上限, 调用方已有 max-old-space-size 时不覆盖。
-      env: { ...process.env, NODE_OPTIONS: withTypecheckHeap(process.env) },
     })
     const raw = (result.stderr || '') + (result.stdout || '')
     const filtered = filterTscOutputForStagedFiles(raw, pkg, files)

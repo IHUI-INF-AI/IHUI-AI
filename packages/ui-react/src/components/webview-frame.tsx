@@ -285,7 +285,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
       >
         {/* 加载中遮罩 */}
         {status === 'loading' && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-background">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80 backdrop-blur-sm">
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
               <span className="text-xs">{labels.loadingText}</span>

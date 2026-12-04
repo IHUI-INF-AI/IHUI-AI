@@ -437,7 +437,7 @@ export function AgentCanvasClient() {
             nodeTypes={nodeTypes}
             fitView
             deleteKeyCode={['Backspace', 'Delete']}
-            className="bg-background [&_.react-flow__attribution]:!bg-transparent [&_.react-flow__attribution]:!text-muted-foreground/60"
+            className="bg-background/50 [&_.react-flow__attribution]:!bg-transparent [&_.react-flow__attribution]:!text-muted-foreground/60"
           >
             {/* Controls/MiniMap 默认白底(xyflow 硬编码),深色模式下用 token 覆盖,
                 按钮图标继承全局 text-foreground(白),不覆盖 bg 会白底白图标看不清 */}

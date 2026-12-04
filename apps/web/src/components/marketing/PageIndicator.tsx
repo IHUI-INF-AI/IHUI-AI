@@ -4,6 +4,7 @@
 
 'use client'
 
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { floatIndicatorRailCls, FloatIndicatorDot } from '@/components/ui/float-indicator'
 
@@ -77,12 +78,12 @@ interface PageIndicatorProps {
  *       flex 自然撑满,无需 items-* 修饰
  *
  * 2026-07-20 v6 毛玻璃容器:用户反馈"圆点裸浮在内容上缺少承载感"。
- *   - 容器加 rounded-md + bg-background/65 +
+ *   - 容器加 rounded-md + bg-background/65 + backdrop-blur-md
  *   - 极轻 border-foreground/8 + shadow-sm
  *   - group/indicator 命名空间避免与按钮内 group 冲突
  *
  * 2026-09-17 统一设计 token:用户要求"纯色不透明背景 + 全局设计 token 统一引用/统一修改管理"。
- *   - v6 的 bg-background/65 + 毛玻璃废除
+ *   - v6 的 bg-background/65 + backdrop-blur-md 毛玻璃废除
  *   - 改用 bg-float-indicator-bg(源自 design-tokens tokens.css 的 --color-float-indicator-bg,
  *     亮色纯白 hsl(0 0% 100%) / 暗色 hsl(0 0% 11%),均不透明纯色)
  *   - 与 query-thumb-rail、MessageList 跳转按钮、终端工具栏等全项目浮动指示条统一引用同一 token

@@ -405,6 +405,11 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
     "ihui_relay/": "ihui_relay",
+    # 2026-12-04 立:号池对外模型名是 `ihui/<model>`(见 points_multiplier_rules
+    # 的 ihui/glm-5.3、ihui/minimax-m3 等真实计价档),不是 `ihui_relay/`。
+    # 缺这条则 _model_to_provider_code 全落到默认 'openai',号池欠费/封禁被记到
+    # openai 头上,额度熔断误伤官方通道,且埋点 provider 全错。
+    "ihui/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -2235,39 +2240,10 @@ VENDOR_ENV_KEYS: list[str] = [
 # 还原成 OpenAI tool_calls 形状交给 conversation_service 的工具循环执行，工具
 # 结果再以 user 消息回灌。这样 doubao_web 也能跑总管四件套，代价是多一层文本
 # 解析，复杂多步稳定性弱于原生 tool_calls，因此限制单轮调用数并严格校验工具名。
-_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = ("doubao-web/", "qoder/", "ihui_relay/qoder/")
+_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = ("doubao-web/",)
 _TEXT_TOOL_CALL_OPEN = "[[TOOL_CALL]]"
 _TEXT_TOOL_CALL_CLOSE = "[[/TOOL_CALL]]"
 _TEXT_TOOL_CALL_MAX_PER_TURN = 8
-# 2026-12-05:Trae/Qoder 后端原生用 XML 表达调用(见 _parse_text_tool_payload_text 的
-# XML 分支)。尖括号按常量拼,避免源码里出现连续闭合标签形态。
-_XML_OPEN_FN = "<" + "function="
-_XML_OPEN_PARAM = "<" + "parameter="
-_XML_CLOSE_FN = "<" + "/function>"
-_XML_CLOSE_PARAM = "<" + "/parameter>"
-# 2026-12-05:Trae/Qoder 后端模型报的工具名是 Claude Code 那一套(Bash/Glob/Read/Edit…),
-# 不是我们的注册名。别名只在文本协议解析这一层生效 —— 原生 tool_calls 仍按我们的
-# 名字严格校验(模型直接报我们的名字照样唯一可用),这里只是把它的方言翻译过来。
-_CLAUDE_TOOL_ALIASES: dict[str, str] = {
-    "Bash": "run_command",
-    "Shell": "run_command",
-    "Read": "read_file",
-    "Write": "write_file",
-    "Edit": "file_edit",
-    "MultiEdit": "file_edit",
-    "Grep": "search_codebase",
-    "Glob": "search_codebase",
-    "LS": "list_files",
-    "List": "list_files",
-    "TodoWrite": "todo_write",
-    "TodoRead": "todo_read",
-}
-# 参数名也有方言:Claude Code 的 Read/Write 传 file_path,我们这两件统一用 path。
-# file_edit 本身就是 file_path,天然对齐,故只需覆盖两件。
-_CLAUDE_ARG_ALIASES: dict[str, dict[str, str]] = {
-    "read_file": {"file_path": "path"},
-    "write_file": {"file_path": "path"},
-}
 _TEXT_TOOL_BLOCK_PATTERNS = (
     re.compile(
         re.escape(_TEXT_TOOL_CALL_OPEN) + r"(.*?)" + re.escape(_TEXT_TOOL_CALL_CLOSE),
@@ -2488,55 +2464,6 @@ def _parse_text_tool_payload_text(
     if not text:
         return []
     text = re.sub(r"(?is)^\s*(?:TOOL_CALL|tool_call)\s*:?\s*", "", text).strip()
-    # 2026-12-05:Trae/Qoder 类上游的原生调用格式(见模块级 _XML_* 常量)。
-    # 这类通道不回 OpenAI tool_calls,但这段 XML 就是它的调用表达;不解析等于
-    # 模型说了、宿主没听见 —— bench 实测 content 里有完整的 list_files 调用,
-    # tool_calls 却是空数组,于是被记成"零工具调用"。
-    # 工具名还会用 Claude Code 那套(Bash/Glob/Read/Edit),先过别名表再判白名单;
-    # 别名只在本层生效,原生 tool_calls 仍按我们的名字严格校验。
-    if text.startswith(_XML_OPEN_FN):
-        close_at = text.rfind(_XML_CLOSE_FN)
-        head_end = text.find(">")
-        if close_at > 0 and head_end > 0:
-            raw_name = text[len(_XML_OPEN_FN):head_end].strip()
-            body = text[head_end + 1:close_at]
-            name = _CLAUDE_TOOL_ALIASES.get(raw_name, raw_name)
-            if name and name in allowed_names and body.strip():
-                args: dict[str, Any] = {}
-                for chunk in body.split(_XML_OPEN_PARAM)[1:]:
-                    key_end = chunk.find(">")
-                    if key_end <= 0:
-                        continue
-                    key = chunk[:key_end].strip()
-                    rest = chunk[key_end + 1:]
-                    stop = rest.find(_XML_CLOSE_PARAM)
-                    raw = (rest[:stop] if stop >= 0 else rest).strip()
-                    if raw in ("true", "false"):
-                        args[key] = raw == "true"
-                    elif re.fullmatch(r"-?\d{1,18}", raw):
-                        args[key] = int(raw)
-                    elif raw.startswith(("{", "[")):
-                        try:
-                            args[key] = json.loads(raw)
-                        except (json.JSONDecodeError, ValueError):
-                            args[key] = raw
-                    else:
-                        args[key] = raw
-                # Glob 语义适配:模型给 pattern="**/test_all.py" 却没有 query,
-                # 而 search_codebase 的检索词是 query(文件名腿也认它)。补 basename。
-                if (
-                    name == "search_codebase"
-                    and not args.get("query")
-                    and args.get("pattern")
-                ):
-                    args["query"] = (
-                        str(args["pattern"]).replace("\\", "/").rstrip("/").split("/")[-1]
-                    )
-                # 参数名方言归一:file_path -> path(仅此两件,见 _CLAUDE_ARG_ALIASES)
-                for src, dst in _CLAUDE_ARG_ALIASES.get(name, {}).items():
-                    if src in args and dst not in args:
-                        args[dst] = args.pop(src)
-                return [(name, args)]
     if text.startswith(("{", "[")):
         try:
             payload = json.loads(text)
@@ -2742,6 +2669,12 @@ class LLMGateway:
         if m.startswith("workbuddy/"):
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{model}"
+        if m.startswith("ihui/"):
+            # 号池对外模型名(2026-12-04 立):`ihui/<model>` 是网关 model_id 本身,
+            # 与 ihui_relay/ 的内网别名不同 —— 这里**保留**前缀原样交给 OpenAI 兼容
+            # 通道,key/api_base 同 ihui_relay 一份配置。
+            cfg = settings.get_provider_config("ihui_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
@@ -5510,14 +5443,6 @@ class FallbackRouter:
             "agnes/agnes-3.0-flash",
             "agnes/agnes-2.5-flash",
         ]
-        # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
-        # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何
-        # 额外 key。只在 primary 完全失败时触发(FallbackRouter 语义),正常请求零影响。
-        # 后续 configure() 可覆盖本专有链。
-        self._configs.setdefault(
-            "ihui_relay/qoder/qmodel_latest",
-            {"fallbacks": ["ihui_relay/qoder/mmodel_latest"]},
-        )
 
     def set_default_fallbacks(self, models: list[str]) -> None:
         """设置出厂默认兜底链(传空表关闭)。"""
@@ -5714,11 +5639,9 @@ class FallbackRouter:
             # "模型服务暂时不可用"。这里先做一次有界纯文本降级重试(不传 tools),
             # 成功则返回并标 tool_degraded=True,让前端能把"工具降级"如实告知;
             # 全部失败才回到原来的显式失败(绝不拿未实证端点的文本冒充工具调用成功)。
-            # 2026-12-04 修:primary 也参与纯文本降级,且排最前 —— 号池强模型(千问4)
-            # 经本机桥不支持 OpenAI tools,但纯文本推理正是它的强项;旧逻辑 `candidate
-            # == primary: continue` 把用户显式配置的"推理大脑"直接让给免费小模型,
-            # 与配置意图相反。带 tools 的主循环仍严格跳过未实证端点(不拿假工具冒充)。
-            for candidate in [primary, *[c for c in candidates if c != primary]]:
+            for candidate in candidates:
+                if candidate == primary:
+                    continue
                 try:
                     degraded = await llm_gateway.complete(
                         messages,

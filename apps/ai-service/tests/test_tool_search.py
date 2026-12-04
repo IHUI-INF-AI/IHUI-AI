@@ -806,20 +806,4 @@ def test_filter_hides_deprecated_search_web_alias() -> None:
 
     filtered = agents._filter_admin_only_tool_defs([web_search, search_web], 0)
     assert [tool.name for tool in filtered] == ["web_search"]
-
-
-def test_core_tools_include_codebase_exploration() -> None:
-    """探索类工具必须常驻(2026-12-04)。
-
-    病灶:核心集此前只有 web_search(网页搜索),没有 list_files / search_codebase。
-    真实会话里"看一眼目录"要先 tool_search → invoke_tool 两次跳转才拿得到,弱模型
-    卡在这一步;bench 只注入 6 件套所以读数看不出来 —— 这是 bench 与产品体验落差
-    的一个来源。对照 Claude Code 常驻集(Read/Write/Edit/Bash/Glob/Grep/LS 全常驻)。
-    """
-    from app.services.tool_search import DEFAULT_CORE_TOOLS
-
-    assert "list_files" in DEFAULT_CORE_TOOLS
-    assert "search_codebase" in DEFAULT_CORE_TOOLS
-    # 常驻集仍要精简:超过 20 枚等于没做渐进披露
-    assert len(DEFAULT_CORE_TOOLS) <= 20
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

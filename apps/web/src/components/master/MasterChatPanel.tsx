@@ -207,14 +207,6 @@ export function MasterChatPanel({
   messagesRef.current = messages
   sessionIdRef.current = sessionId
   const [historyOpen, setHistoryOpen] = useState(false)
-  // 2026-12-04:历史多了以后只能翻前面 30 条等于没有历史。搜索在服务端做,
-  // 这里只把关键词递过去,输入停 300ms 再发请求(中文输入法中途不狂发)。
-  const [sessionSearch, setSessionSearch] = useState('')
-  const [sessionSearchTerm, setSessionSearchTerm] = useState('')
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSessionSearchTerm(sessionSearch.trim()), 300)
-    return () => window.clearTimeout(timer)
-  }, [sessionSearch])
   // 2026-12-04 立:删除做成两段式 —— 点一次进待删态,3 秒内再点才真删。
   // 不用 window.confirm:本仓禁用原生提示窗;会话删掉只是从列表消失,回滚代价低。
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
@@ -296,12 +288,11 @@ export function MasterChatPanel({
 
   /** 历史列表:只在抽屉打开时拉,避免每次打开面板都扫一遍会话空间。 */
   const sessionsQuery = useQuery({
-    queryKey: ['master-chat-sessions', sessionSearchTerm],
+    queryKey: ['master-chat-sessions'],
     enabled: historyOpen,
     staleTime: 10_000,
     queryFn: async (): Promise<MasterSessionSummary[]> => {
-      const suffix = sessionSearchTerm ? `?q=${encodeURIComponent(sessionSearchTerm)}` : ''
-      const response = await fetch(`/api/master/chat/sessions${suffix}`)
+      const response = await fetch('/api/master/chat/sessions')
       const payload = (await response.json().catch(() => ({}))) as {
         code?: number
         data?: { sessions?: MasterSessionSummary[] }
@@ -666,16 +657,7 @@ export function MasterChatPanel({
           <span>历史对话</span>
         </button>
         {historyOpen ? (
-          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
-            <div className="sticky top-0 z-10 bg-master-surface px-0.5 pb-1">
-              <input
-                value={sessionSearch}
-                onChange={(event) => setSessionSearch(event.target.value)}
-                placeholder="搜对话内容"
-                aria-label="搜索历史对话"
-                className="w-full rounded-md border border-stroke-default bg-master-surface px-2 py-1 text-xs text-master-ink placeholder:text-master-ink-faint focus:border-stroke-focus focus:outline-none"
-              />
-            </div>
+          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-lg">
             {sessionsQuery.isPending ? (
               <p className="px-3 py-6 text-center text-xs text-master-ink-muted">正在读取…</p>
             ) : sessionsQuery.isError ? (
@@ -684,9 +666,7 @@ export function MasterChatPanel({
               </p>
             ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
               <p className="px-3 py-6 text-center text-xs leading-5 text-master-ink-muted">
-                {sessionSearchTerm
-                  ? `没找到含「${sessionSearchTerm}」的对话。换个词试试。`
-                  : '还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。'}
+                还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
               </p>
             ) : (
               <ul className="space-y-0.5">
@@ -722,7 +702,7 @@ export function MasterChatPanel({
                       className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
                     >
                       {pendingDeleteId === item.session_id ? (
-                        <span className="text-size-badge font-medium">确认</span>
+                        <span className="text-[10px] font-medium">确认</span>
                       ) : (
                         <Trash2 className="h-3 w-3" aria-hidden />
                       )}
@@ -750,8 +730,8 @@ export function MasterChatPanel({
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
       {/* 2026-12-04:空态只写"直接跟我说"等于把冷启动成本全丢给用户,给三句能被照抄的开口 */}
       <div className="mt-3">
-        <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
-        <ul className="mt-1 space-y-0.5 text-size-label">
+        <p className="text-[12px] font-medium text-master-ink">可以这样开口</p>
+        <ul className="mt-1 space-y-0.5 text-[12px]">
           <li>· 看看我现在有哪些智能体</li>
           <li>· 建一个专写小红书文案的智能体</li>
           <li>· 查一下今天跑了哪些任务</li>

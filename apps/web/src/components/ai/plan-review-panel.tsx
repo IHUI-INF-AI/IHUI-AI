@@ -213,7 +213,7 @@ export function PlanReviewPanel({
             )}
             <ol className="space-y-2">
               {plan.steps.map((step, idx) => (
-                <li key={step.id} className="rounded-lg border bg-background p-3">
+                <li key={step.id} className="rounded-lg border bg-background/50 p-3">
                   <div className="flex gap-2">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-cta/10 text-label font-medium text-primary">
                       {idx + 1}

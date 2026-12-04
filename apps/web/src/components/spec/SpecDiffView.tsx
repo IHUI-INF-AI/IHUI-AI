@@ -76,12 +76,12 @@ export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
               <span className="font-[weight:inherit] text-label opacity-80">{style.label}</span>
             </div>
             {section.before !== undefined && (
-              <pre className="font-[weight:inherit] mb-1 overflow-x-auto rounded bg-background p-2 text-label whitespace-pre-wrap break-words">
+              <pre className="font-[weight:inherit] mb-1 overflow-x-auto rounded bg-background/50 p-2 text-label whitespace-pre-wrap break-words">
                 <code>- {section.before}</code>
               </pre>
             )}
             {section.after !== undefined && (
-              <pre className="font-[weight:inherit] overflow-x-auto rounded bg-background p-2 text-label whitespace-pre-wrap break-words">
+              <pre className="font-[weight:inherit] overflow-x-auto rounded bg-background/50 p-2 text-label whitespace-pre-wrap break-words">
                 <code>+ {section.after}</code>
               </pre>
             )}

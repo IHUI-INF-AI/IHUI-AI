@@ -96,8 +96,8 @@ export function tabBarDockSpacer(
 
 /**
  * 液态玻璃模糊半径(px)。web 预览(react-native-web)原生支持 View 的 backdropFilter,
- * 零依赖真模糊;原生端走 expo-blur BlurView(强度见 glass-spec 的 GLASS_BAR_BLUR_INTENSITY)。
- * 与 miniapp custom-tab-bar 的 glass-blur-bar 同档,两端观感一致。
+ * 零依赖真模糊;原生端暂不引入 expo-blur,退化为 glass.bg 半透明底(仍"若隐若现",无模糊)。
+ * 与 miniapp custom-tab-bar 的 backdrop-blur-xl(24px)同值,两端观感一致。
  *
  * 2026-11-24 起本段并入 `theme/glass-bar-surface.ts`:顶栏与底栏共用同一枚玻璃面,
  * 模糊半径/背景/描边/圆角/阴影不再各写一份。

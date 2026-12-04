@@ -68,7 +68,7 @@ const PORT = Number(arg('port', process.env.QODER_BRIDGE_PORT || 0))
 const KEY = arg('key', process.env.QODER_BRIDGE_KEY || '')
 const CLEAN_CWD = arg('cwd', process.env.QODER_BRIDGE_CWD || '')
 const MAX_CONCURRENCY = Number(process.env.QODER_BRIDGE_MAX_CONCURRENCY || 4)
-const REQUEST_TIMEOUT_MS = Number(process.env.QODER_BRIDGE_TIMEOUT_MS || 90000)
+const REQUEST_TIMEOUT_MS = Number(process.env.QODER_BRIDGE_TIMEOUT_MS || 180000)
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -148,17 +148,12 @@ if (!rt) {
   console.error('QODER_APP_NOT_FOUND')
   process.exit(3)
 }
-// SDK 入口候选：新版桌面端把 SDK 放在 app.asar.unpacked 且包名为 qoder-agent-sdk
-// （真实包名 @ali/qodercn-agent-sdk-next）；旧版在 app.asar 内用 qoder-cn-agent-sdk 名。
-const SDK_ENTRY_CANDIDATES = [
-  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
-  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+const sdkEntry = path.join(
+  rt.root,
   'resources/app.asar/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
-  'resources/agent-sdk/dist/index.js',
-].map((rel) => path.join(rt.root, rel))
-const sdkEntry = SDK_ENTRY_CANDIDATES.find((p) => fs.existsSync(p))
-if (!sdkEntry) {
-  console.error(`SDK_NOT_FOUND: ${SDK_ENTRY_CANDIDATES.join(' | ')}`)
+)
+if (!fs.existsSync(sdkEntry)) {
+  console.error(`SDK_NOT_FOUND: ${sdkEntry}`)
   process.exit(3)
 }
 const mod = await import('file:///' + sdkEntry.replace(/\\/g, '/'))
@@ -210,33 +205,24 @@ function flattenContent(content) {
 function buildPrompt(messages) {
   const list = Array.isArray(messages) ? messages : []
   const sys = list.filter((m) => m && m.role === 'system').map((m) => flattenContent(m.content))
-  // 2026-12-04:tool 角色必须进上下文 —— ai-service 的工具循环在工具执行后把
-  // `role:'tool'` 结果回灌,随后用主模型(号池强模型)生成最终答案;旧实现把 tool
-  // 整条丢掉,模型看不到工具结果只能瞎答,还会因"最后一条不是 user"直接 400。
-  const turns = list.filter(
-    (m) => m && (m.role === 'user' || m.role === 'assistant' || m.role === 'tool'),
-  )
+  const turns = list.filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
   const last = turns[turns.length - 1]
-  if (!last || (last.role !== 'user' && last.role !== 'tool')) {
-    throw Object.assign(new Error('最后一条消息必须是 user 或 tool'), { statusCode: 400, code: 'invalid_messages' })
+  if (!last || last.role !== 'user') {
+    throw Object.assign(new Error('最后一条消息必须是 user'), { statusCode: 400, code: 'invalid_messages' })
   }
   // 只有一轮 user、无 system：直接把内容当 prompt，避免无谓包装
-  if (turns.length === 1 && sys.length === 0 && last.role === 'user') return flattenContent(last.content)
+  if (turns.length === 1 && sys.length === 0) return flattenContent(last.content)
 
   const lines = []
   if (sys.length) lines.push('[系统指令]', sys.join('\n'), '')
   if (turns.length > 1) {
     lines.push('[对话上下文]')
     for (const m of turns.slice(0, -1)) {
-      if (m.role === 'tool') {
-        lines.push(`[工具结果${m.name ? ` ${String(m.name)}` : ''}]：${flattenContent(m.content)}`)
-      } else {
-        lines.push(`${m.role === 'user' ? '用户' : '助手'}：${flattenContent(m.content)}`)
-      }
+      lines.push(`${m.role === 'user' ? '用户' : '助手'}：${flattenContent(m.content)}`)
     }
     lines.push('')
   }
-  lines.push(last.role === 'tool' ? '[当前工具结果]' : '[当前用户消息]', flattenContent(last.content))
+  lines.push('[当前用户消息]', flattenContent(last.content))
   return lines.join('\n')
 }
 
@@ -318,23 +304,7 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
   const toolUses = []
   const emit = typeof onEvent === 'function' ? onEvent : async () => {}
 
-  // 硬超时闸（2026-12-04）：SDK 迭代器实测会永久挂起（inflight 泄漏把并发槽占死），
-  // 仅靠 signal.aborted 要等下一条帧到达才可检查。此处用 Promise.race 强制兜底：
-  // 到时尽力关闭迭代器并抛 504，让外层 finally 的 release() 一定执行。
-  let hardTimer
-  const hardTimeout = new Promise((_, reject) => {
-    hardTimer = setTimeout(() => {
-      try {
-        it.return?.()
-      } catch {
-        /* ignore */
-      }
-      reject(Object.assign(new Error('bridge hard timeout'), { statusCode: 504, code: 'timeout' }))
-    }, REQUEST_TIMEOUT_MS + 3000)
-  })
-
-  const consume = (async () => {
-    for await (const msg of it) {
+  for await (const msg of it) {
     if (signal?.aborted) {
       try {
         await it.return?.()
@@ -399,13 +369,6 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
         contextUsageRatio = msg.usage.context_usage_ratio
       }
     }
-  }
-  })()
-
-  try {
-    await Promise.race([consume, hardTimeout])
-  } finally {
-    clearTimeout(hardTimer)
   }
 
   if (stopReason === 'end_turn' || stopReason === 'stop_sequence') finish = errored ? 'error' : 'stop'
@@ -694,13 +657,12 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
-const BRIDGE_HOST = (process.env.QODER_BRIDGE_HOST || '127.0.0.1').trim() || '127.0.0.1'
-server.listen(PORT, BRIDGE_HOST, () => {
+server.listen(PORT, '127.0.0.1', () => {
   const actual = server.address().port
   process.stdout.write(
-    `QODER_BRIDGE_READY ${JSON.stringify({ port: actual, pid: process.pid, runtime: rt.version, cwd: workDir, host: BRIDGE_HOST })}\n`,
+    `QODER_BRIDGE_READY ${JSON.stringify({ port: actual, pid: process.pid, runtime: rt.version, cwd: workDir })}\n`,
   )
-  log(`listening ${BRIDGE_HOST}:${actual} cwd=${workDir} tools=[] keyed=${KEY ? 'yes' : 'no'}`)
+  log(`listening 127.0.0.1:${actual} cwd=${workDir} tools=[] keyed=${KEY ? 'yes' : 'no'}`)
 })
 
 server.on('error', (e) => {

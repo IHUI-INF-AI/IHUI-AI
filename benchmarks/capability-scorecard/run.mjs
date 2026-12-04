@@ -17,8 +17,6 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { parseBrainMatrixResult } from '../lib/brain-matrix.mjs'
-
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
 const resultsDir = join(here, 'results')
@@ -109,46 +107,14 @@ const checks = [
 /** 没有本机硬判据来源的层：如实 unjudged，不用相邻层冒充。 */
 const unjudged = [
   {
+    layer: '推理大脑',
+    reason: '只有路由/准入单测，没有模型质量评测；要真分数需外部模型 key（本轮未充值、未订阅）',
+  },
+  {
     layer: '感知',
     reason: '截图/OCR/浏览器链路需要真实桌面会话与 GUI，本脚本不在无人值守环境伪造通过',
   },
 ]
-
-/**
- * 推理大脑：有模型凭据才跑，没有就如实未判定。
- *
- * 为什么不能写成静态 unjudged：这一层不是「永远测不了」，而是「没配凭据」。
- * 设了 IHUI_BENCH_MODELS 就跑同一任务集的多模型矩阵；退出码 2（全部未判定/
- * 降级不可归因）不算失败，继续记未判定；只有拿到可归因分数才记 PASS。
- */
-function runBrainMatrix() {
-  const models = (process.env.IHUI_BENCH_MODELS || '').trim()
-  if (!models) {
-    return {
-      verdict: 'unjudged',
-      reason: '未设置 IHUI_BENCH_MODELS（本轮未充值、未订阅）；设了才跑真实模型矩阵',
-    }
-  }
-  const aiService = join(root, 'apps', 'ai-service')
-  const python =
-    process.env.IHUI_PYTHON ||
-    join(aiService, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
-  const limit = process.env.IHUI_BENCH_LIMIT || '3'
-  const started = Date.now()
-  const res = spawnSync(
-    python,
-    ['-m', 'bench.run_model_matrix', '--models', models, '--limit', limit, '--report', join(resultsDir, 'model-matrix.md')],
-    {
-      cwd: aiService,
-      encoding: 'utf8',
-      timeout: Number(process.env.IHUI_BENCH_TIMEOUT_MS || 30 * 60 * 1000),
-      windowsHide: true,
-      env: process.env,
-    },
-  )
-  const out = `${res.stdout || ''}\n${res.stderr || ''}`.replace(/\x1b\[[0-9;]*m/g, '')
-  return parseBrainMatrixResult({ status: res.status, output: out, durationMs: Date.now() - started })
-}
 
 function runCheck(check) {
   const started = Date.now()
@@ -178,35 +144,6 @@ function runCheck(check) {
 function main() {
   const onlyJson = process.argv.includes('--json')
   const records = checks.map(runCheck)
-  const brain = runBrainMatrix()
-  const dynamicUnjudged = [...unjudged]
-  if (brain.verdict === 'scored') {
-    records.unshift({
-      id: 'brain.model-matrix',
-      layer: '推理大脑',
-      evidence: '同一任务集多模型跑分；降级/凭据失败判未判定，不写 0 分；只有可归因分数才记 PASS',
-      exitCode: 0,
-      durationMs: brain.durationMs,
-      passed: brain.passed,
-      failed: 0,
-      ok: true,
-      unjudgedModels: brain.unjudgedModels,
-    })
-  } else if (brain.verdict === 'fail') {
-    records.unshift({
-      id: 'brain.model-matrix',
-      layer: '推理大脑',
-      evidence: '同一任务集多模型跑分；降级/凭据失败判未判定，不写 0 分',
-      exitCode: brain.exitCode,
-      durationMs: brain.durationMs,
-      passed: 0,
-      failed: 1,
-      ok: false,
-      tail: brain.reason,
-    })
-  } else {
-    dynamicUnjudged.unshift({ layer: '推理大脑', reason: brain.reason })
-  }
   const totals = records.reduce(
     (acc, r) => ({ passed: acc.passed + r.passed, failed: acc.failed + r.failed }),
     { passed: 0, failed: 0 },
@@ -216,7 +153,7 @@ function main() {
     commit: spawnSync('git rev-parse HEAD', { windowsHide: true, cwd: root, shell: true, encoding: 'utf8' }).stdout?.trim() || null,
     totals,
     records,
-    unjudged: dynamicUnjudged,
+    unjudged,
     externalLeaderboard: {
       status: 'not_run',
       reason: 'SWE-bench Verified / Terminal-Bench / GAIA 需要数据集 + 可用模型凭据；本机未配置，拒绝编造分数',
@@ -235,7 +172,7 @@ function main() {
       `${r.ok ? 'PASS' : 'FAIL'}  ${r.layer.padEnd(6)} ${r.id}  ${r.passed}/${r.passed + r.failed}  ${(r.durationMs / 1000).toFixed(1)}s`,
     )
   }
-  for (const u of dynamicUnjudged) console.log(`UNJUDGED  ${u.layer}  ${u.reason}`)
+  for (const u of unjudged) console.log(`UNJUDGED  ${u.layer}  ${u.reason}`)
   console.log(`外部榜：${scorecard.externalLeaderboard.status}（${scorecard.externalLeaderboard.reason}）`)
   console.log(`产物：${join(resultsDir, 'scorecard.json')}`)
 }

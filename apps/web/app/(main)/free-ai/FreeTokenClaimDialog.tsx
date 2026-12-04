@@ -285,7 +285,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
 
         {/* 最近几步：失败时照着它知道卡在哪 */}
         {run && run.logs.length > 0 && (
-          <ul className="mt-3 max-h-32 space-y-0.5 overflow-auto rounded-md border bg-background p-2 text-size-badge text-muted-foreground">
+          <ul className="mt-3 max-h-32 space-y-0.5 overflow-auto rounded-md border bg-background/40 p-2 text-size-badge text-muted-foreground">
             {run.logs.map((l, i) => (
               <li
                 key={`${l.step ?? i}-${i}`}

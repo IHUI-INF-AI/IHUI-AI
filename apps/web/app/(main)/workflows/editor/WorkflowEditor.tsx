@@ -181,7 +181,7 @@ export function WorkflowEditor({ steps, onChange }: Props) {
           deleteKeyCode={['Backspace', 'Delete']}
           selectionOnDrag
           panOnDrag={[1, 2]}
-          className="bg-background"
+          className="bg-background/50"
         >
           <Controls className="!rounded-md !border !shadow-elevation-sm" />
           <MiniMap

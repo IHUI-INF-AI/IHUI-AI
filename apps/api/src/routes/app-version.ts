@@ -42,24 +42,11 @@ const latestQuerySchema = z.object({
 const checkUpdateSchema = z.object({
   platform: platformSchema,
   store: storeSchema,
-  // 上报的是「客户端当前安装的版本」:历史装机包里可能有 1.28.6.2026120101 这种
-  // 日期后缀脏号(2026-12-05 实见),这里**刻意不校验形态** —— 抬校验会把老客户端
-  // 的检查更新请求打成 400,等于让旧包永远收不到更新。写侧(create/update)才拦。
   version: z.string().min(1).max(32),
 })
 
-/**
- * 对外版本号形态:两个点、三段、末位个位数(2026-12-05 机主定档)。
- * 反例:1.28.6.2026120101(四段带日期尾巴,手机更新卡显示一长串)、
- * 1.28.10(末位两位,按定档须进位成 1.29.0)。两者都曾真实出现。
- * 写侧硬拦:能呈现给用户的版本号只有这一种形态,任何发布腿都绕不过去。
- */
-const VERSION_SHAPE_RE = /^\d+\.\d+\.\d$/
-const VERSION_SHAPE_MSG =
-  '版本号必须是两个点的三段形态且末位为个位数,如 1.28.6(禁止 1.28.6.2026120101 这类日期后缀)'
-
 const createVersionSchema = z.object({
-  version: z.string().min(1).max(32).regex(VERSION_SHAPE_RE, VERSION_SHAPE_MSG),
+  version: z.string().min(1).max(32),
   platform: platformSchema,
   store: storeSchema,
   buildNumber: z.number().int().min(0),
@@ -70,7 +57,7 @@ const createVersionSchema = z.object({
 })
 
 const updateVersionSchema = z.object({
-  version: z.string().min(1).max(32).regex(VERSION_SHAPE_RE, VERSION_SHAPE_MSG).optional(),
+  version: z.string().min(1).max(32).optional(),
   store: storeSchema,
   buildNumber: z.number().int().min(0).optional(),
   downloadUrl: z.string().max(512).optional(),

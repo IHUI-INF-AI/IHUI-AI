@@ -20,20 +20,16 @@
  *   永远缺席 ⇒ GH006),线上下载页停在 0.1.54 四天无人察觉。教训是同一条:
  *   **凡是"要人记得改一下"的版本号,结局一定是漂移**。
  *
- * 派生规则(无状态、幂等):
+ * 派生规则(无状态、幂等、单调):
  *   构建号 versionCode —— UTC YYMMDDHH,由 apps/mobile-rn/app.config.js 的
- *     resolveBuildNumber() 实现,本文件不碰它。**严格递增由它承担**:Android 覆盖安装
- *     判的是它,grep 不降级。
- *   显示号 versionName —— 只允许两个点、三段、末位个位数(2026-12-05 机主定档):
- *     nightly 直接取 `<package.json 的 version>`(例 `1.28.5`),**不再拼日期戳**;
- *     release 取 tag 里的语义版本(例 `1.28.6`)。
- *     历史形态 `<base>.<UTC YYYYMMDD>`(0.0.5.20261017)与四段产物
- *     `1.28.6.2026120101` 已按定档废止 —— 后者曾原样出现在手机更新卡上。
+ *     resolveBuildNumber() 实现,本文件不碰它。
+ *   显示号 versionName —— `<package.json 的 version>.<UTC YYYYMMDD>`,例 `0.0.5.20261017`。
  *
- *   为什么"每次构建必须涨"改由 versionCode 承担而不是显示号:日期戳那截本来就是为主线
- *   并行重写、计数会缩的历史事故兜底(2026-10-12 实测:CI 包 vc=1 覆盖手机上 vc=4 时
- *   install -r 连拒);versionCode 的 UTC 时钟天然单调,显示号不需要跟着动。同号重构建
- *   不产生更新提示,是既有语义(版本号变了才叫新版本)。
+ *   为什么这一截用日期而不是 git commit 计数:本仓主干会被并行会话整谱系重写,计数会缩,
+ *   缩一次就等于给已装机用户发一个"版本倒退"的包 —— Android 降级保护会直接拒绝覆盖安装
+ *   (2026-10-12 实测:CI 包 vc=1 覆盖手机上 vc=4 时 install -r 连拒)。
+ *   日期时钟天然单调、可由版本号反查构建日,而且**不需要持久状态** —— 不需要把上次版本号
+ *   写回仓库,而"写回"这条路在 protected main 上根本走不通。
  *
  * 用法:
  *   node scripts/resolve-mobile-version.mjs --base 0.0.5             # 打印派生版本
@@ -48,8 +44,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = resolve(__dirname, '..')
 
-// 2026-12-05:原 utcStamp(UTC YYYYMMDD)随 nightly 日期戳一起废止 —— 显示号定档为
-// X.Y.Z 三段,日期语义没有消费方了;保留半份实现只会让下一个人以为还有人在用。
+/** 取 UTC 日期紧凑串 YYYYMMDD */
+function utcStamp(at) {
+  const yyyy = String(at.getUTCFullYear())
+  const mm = String(at.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(at.getUTCDate()).padStart(2, '0')
+  return `${yyyy}${mm}${dd}`
+}
 
 /** 从发布 tag 里取语义版本:`v0.1.74` / `mobile-v0.1.74` / `0.1.74` 都命中;取不到返回 null */
 export function extractVersionFromTag(tag) {
@@ -62,27 +63,17 @@ export function extractVersionFromTag(tag) {
  * 纯判据:由基准 semver + 构建时刻派生显示版本号。
  *
  * 为什么要留 `base` 而不是全自动生成一个号:`base` 承载"市场版本"语义(0.0.5 → 1.0 是里程碑),
- * 由人按节奏推进。
- *
- * 2026-12-05 机主定档:**对外版本号只允许两个点、三段、末位个位数**(如 1.28.6)。
- *   历史上这里给 nightly 拼过 `<base>.<UTC YYYYMMDD>` 日期尾巴(0.0.5.20261017),2026-11-30
- *   的实际产物甚至长成 `1.28.6.2026120101` 并原样上了手机更新卡 —— 一条用户看得到、
- *   谁也没批准的形态。按定档收口:
- *     - nightly:直接返回 base 三段号(1.28.5)。"每次构建必须严格大于上一版"改由
- *       versionCode(UTC YYMMDDHH,app.config.js 派生)承担 —— 它才是 Android 覆盖安装
- *       的判据;显示号同号不阻碍安装,也不产生任何用户可见的脏串。
- *     - release:仍取 tag 里的语义版本(发布号由人推进)。
- *   末位到 9 的进位(1.28.9 → 1.29.0)由发布腿 mobile-auto-release.ps1 与服务端
- *   POST/PUT /api/app-version 的硬校验共同把守,本文件不做状态性递增。
+ * 由人按节奏推进;后面那截日期是每次构建必然不同的部分。于是用户看到的串**每次更新都会变**,
+ * 而里程碑又能自己说了算 —— 两种语义各归各位,不该揉进同一个数字互相绑架。
  *
  * 2026-10-17 补第二格(**发布 tag 优先**):`kind='release'` 时若给了 tag,版本号取 tag 里的
  *   语义版本而不是 package.json 的 base。原因是实测出来的不一致 —— APK 的 release tag 是
  *   `v0.1.74`(仓库级版本),而 base 是 package.json 的 0.0.5;不修的话**下载页显示 0.1.74、
  *   装到手机上 App 内显示 0.0.5**,正是本轮要消灭的那类"两个号对不上"。
- *   ⇒ 对外发布的构建,版本号必须与发布它的那个 tag 同源。
+ *   ⇒ 对外发布的构建,版本号必须与发布它的那个 tag 同源;只有日常构建才用日期戳。
  *
  * @param {{ base?: string|null, tag?: string|null, at?: Date, kind?: 'nightly'|'release' }} p
- * @returns {string} nightly 例 `1.28.5`;release 例 `0.1.74`
+ * @returns {string} nightly 例 `0.0.5.20261017`;release 例 `0.1.74`
  */
 export function resolveMobileVersion({ base, tag, at = new Date(), kind = 'nightly' } = {}) {
   const cleaned = String(base ?? '').trim()
@@ -90,9 +81,7 @@ export function resolveMobileVersion({ base, tag, at = new Date(), kind = 'night
     return extractVersionFromTag(tag) ?? (cleaned || '0.0.0')
   }
   if (!cleaned) return '0.0.0'
-  // at 参数保留在签名里:调用方(CI/GITHUB_ENV)不必改,且未来若要恢复日期语义仍有入口。
-  void at
-  return cleaned
+  return `${cleaned}.${utcStamp(at)}`
 }
 
 /** 读取某个 app 的 package.json version */

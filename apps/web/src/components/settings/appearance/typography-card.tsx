@@ -200,7 +200,7 @@ export function TypographyCard() {
         >
           <p className="m-0">{t('previewText')}</p>
           <pre
-            className="mt-2 overflow-x-auto rounded-xs bg-background p-2"
+            className="mt-2 overflow-x-auto rounded-xs bg-background/60 p-2"
             style={{ fontSize: 'var(--chat-code-font-size, var(--text-strong))', lineHeight: 1.5 }}
           >
             <code className="font-mono">{'const total = items.length * 2'}</code>

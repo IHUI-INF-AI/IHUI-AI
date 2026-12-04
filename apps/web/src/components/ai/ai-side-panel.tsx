@@ -78,7 +78,6 @@ import {
 } from '@/hooks/use-websocket'
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { MessageInput } from '@/components/chat/message-input'
-import { PageAssistChip } from '@/components/ai/page-assist-chip'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
 // 槽位(横幅 + 入口按钮)与 ChatPaneBody 共用 ImportProvenanceSlot,不各写一份;
@@ -161,6 +160,8 @@ import { PaneSplitContainer } from '@/components/ai/pane-split-container'
 import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 // 2026-11-08 立:提问改为消息流内联卡(原 QuestionDialog 弹窗退场)
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
+// 2026-12-04 修(报告 P1-28):空态给「最近对话」,不再只有 5 个固定提示
+import { RecentConversations } from '@/components/ai/recent-conversations'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import { usePaneSplitStore, rehydratePaneSplitLayout } from '@/stores/pane-split'
 import {
@@ -889,7 +890,9 @@ export function AISidePanel() {
       if (!isAuthenticated) {
         if (ready) {
           openLoginDialogOnce(
-            typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
+            typeof window === 'undefined'
+              ? '/'
+              : window.location.pathname + window.location.search,
           )
         }
         return false
@@ -2510,6 +2513,10 @@ export function AISidePanel() {
             // transition 只列会变的属性:位置逐帧跟随指针,transition-all 会拖尾;
             // translate / scale 是 Tailwind v4 的独立属性,必须显式列出才有过渡。
             'fixed z-sticky grid place-items-center rounded-md border border-border bg-card text-foreground',
+            // P2-10(2026-12-04): 手机端收起固定悬浮球。它 56px 固定在左下角,既压住首屏
+            // 卡片描述区,又和新增的底部五 tab 叠在一起;手机改用底栏中间的「AI」按钮,
+            // 桌面/平板继续保留可拖拽 FAB。
+            'max-[639px]:hidden',
             // 挂载入场(最小化 / 关闭后出现):淡入 + 由 0.9 放大,避免硬闪(见 animations.css)
             'ai-fab-in',
             // hover/focus 辉光:暗色下黑色投影不可见,靠这层「光」表达被点亮(见 globals.css
@@ -2597,7 +2604,7 @@ export function AISidePanel() {
             <aside
               aria-label={tc('title')}
               className={cn(
-                'group flex flex-col overflow-hidden border border-stroke-subtle bg-shell-panel',
+                'group flex flex-col overflow-hidden bg-shell-panel',
                 isMobileSmall ? 'h-full w-full' : 'rounded-xl',
               )}
             >
@@ -2612,16 +2619,6 @@ export function AISidePanel() {
                 <span
                   aria-hidden="true"
                   className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
-                />
-              </div>
-              {/* 页面感知条(2026-12-05):面板从此知道「用户正在哪一页」,
-                  一键把页面名/标题/可见错误/非敏感筛选写进输入框,由用户确认后发送。 */}
-              <div className="px-3 pb-1.5">
-                <PageAssistChip
-                  onAnalyze={(prompt) => {
-                    useChatStore.setState({ draftInput: prompt })
-                    setFloatCollapsed(false)
-                  }}
                 />
               </div>
               {/* 输入区(直接渲染 MessageInput,无 MessageList)
@@ -2837,6 +2834,12 @@ export function AISidePanel() {
             ? t('turnAnchorUnresolvedHint')
             : t('emptyHint'),
         emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
+        // P1-28:欢迎空态补「最近对话」(3 条),点击就地切回该会话。
+        // 匿名/未登录时组件内部返回 null,不会在登录门上多画一块空壳。
+        emptyExtra:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? undefined : (
+            <RecentConversations onSelect={(id) => useChatStore.getState().setConversationId(id)} />
+          ),
         assistantLabel: t('assistant'),
         loadingLabel: t('loading'),
         hasMoreHistory,
@@ -2911,7 +2914,7 @@ export function AISidePanel() {
                   <IconButton
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
-                    className="border border-stroke-strong bg-popover shadow-elevation-sm"
+                    className="border border-stroke-strong bg-popover/90 shadow-elevation-sm"
                   >
                     <Minimize2 />
                   </IconButton>
@@ -3008,7 +3011,7 @@ export function AISidePanel() {
             // (scrollbar-width: none + ::-webkit-scrollbar { display: none })完全隐藏滚动条,不会透色,
             // 恢复 bg-shell-panel 安全。
             className={cn(
-              'relative flex h-full flex-col overflow-hidden border border-stroke-subtle bg-shell-panel',
+              'relative flex h-full flex-col overflow-hidden bg-shell-panel',
               // 手机全屏浮窗:无圆角;桌面/平板浮窗 + docked:保持 rounded-xl
               // (手机端的安全区内边距由 globals.css 的 `.ai-panel-root.fixed.inset-0 > aside`
               //  统一给,别在这里再写一份 Tailwind padding —— 两处同时生效会出现双份来源)

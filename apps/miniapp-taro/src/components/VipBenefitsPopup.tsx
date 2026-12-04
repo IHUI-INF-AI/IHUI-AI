@@ -531,6 +531,8 @@ export default function VipBenefitsPopup({
             style={{
               zIndex: 99999,
               backgroundColor: 'var(--color-black-45)',
+              backdropFilter: 'blur(3px)',
+              WebkitBackdropFilter: 'blur(3px)',
             }}
             onClick={() => setServicePopupVisible(false)}
           >
@@ -540,6 +542,7 @@ export default function VipBenefitsPopup({
                 padding: 'var(--spacing-sm-loose)',
                 borderRadius: rnRadius['2xl'],
                 background: 'var(--color-card)',
+                backdropFilter: 'blur(10px)',
                 boxShadow: '0px 6px 12px 0px var(--color-black-15)',
               }}
               onClick={(e) => e.stopPropagation()}

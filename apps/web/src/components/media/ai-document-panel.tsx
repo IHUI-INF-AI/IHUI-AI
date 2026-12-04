@@ -426,7 +426,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
         {answer?.answer ? (
           <>
-            <div className="rounded-xl border bg-background p-3 shadow-elevation-sm">
+            <div className="rounded-xl border bg-background/80 p-3 shadow-elevation-sm">
               <MarkdownBody
                 content={answer.answer}
                 className="font-[weight:inherit] prose-sm max-w-none text-label leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"

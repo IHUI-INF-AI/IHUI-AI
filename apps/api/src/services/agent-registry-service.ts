@@ -55,12 +55,7 @@ export interface AgentRegistryActor {
 }
 
 export interface AgentDefinitionStats {
-  /** 近 7 天运行次数（原口径，看板与趋势用） */
   runs7d: number
-  /** 累计运行次数（列表页"跑过多少次"用；只看 7 天会把久未使用的都显示成 0） */
-  runsTotal: number
-  /** 最近一次运行时间；从没跑过为 null */
-  lastRunAt: string | null
   successRate: number
   costPoints7d: string
 }
@@ -519,18 +514,18 @@ export async function listAgentDefinitions(
     const statRows = await db
       .select({
         definitionId: agentRuns.definitionId,
-        // 累计与近 7 天在同一条查询里算完：只扫一次表，列表页两列都要。
-        runsTotal: sql<number>`count(*)::int`,
-        runs7d: sql<number>`count(*) filter (where ${agentRuns.createdAt} >= now() - interval '7 days')::int`,
-        lastRunAt: sql<string | null>`max(${agentRuns.createdAt})::text`,
+        runs7d: sql<number>`count(*)::int`,
         successRate: sql<string>`coalesce(avg(case when ${agentRuns.status} = 'succeeded' then 1.0 else 0.0 end), 0)::text`,
-        costPoints7d: sql<string>`coalesce(sum(case when ${agentRuns.createdAt} >= now() - interval '7 days' then ${agentRuns.costPoints} else 0 end), 0)::text`,
+        costPoints7d: sql<string>`coalesce(sum(${agentRuns.costPoints}), 0)::text`,
       })
       .from(agentRuns)
       .where(
-        inArray(
-          agentRuns.definitionId,
-          pageRows.map((row) => row.id),
+        and(
+          inArray(
+            agentRuns.definitionId,
+            pageRows.map((row) => row.id),
+          ),
+          gte(agentRuns.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
         ),
       )
       .groupBy(agentRuns.definitionId)
@@ -538,8 +533,6 @@ export async function listAgentDefinitions(
       if (!stat.definitionId) continue
       statsByDefinition.set(stat.definitionId, {
         runs7d: stat.runs7d,
-        runsTotal: stat.runsTotal,
-        lastRunAt: stat.lastRunAt,
         successRate: Math.round(Number(stat.successRate) * 10_000) / 10_000,
         costPoints7d: stat.costPoints7d,
       })

@@ -21,6 +21,7 @@
  */
 
 import * as React from 'react'
+import { usePathname } from 'next/navigation'
 import { AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -29,7 +30,13 @@ import { cn } from '@/lib/utils'
 
 export function MobileVoiceFab({ className }: { className?: string }) {
   const t = useTranslations('chat')
+  const pathname = usePathname()
   const [open, setOpen] = React.useState(false)
+
+  // 2026-12-04:只在会话页常驻。它是 `/chat` 输入框的语音替代入口;挂全局时在通知、
+  // 应用市场等内容页会压住卡片正文/操作按钮(390 宽实测遮住右侧一行),而这些页面的
+  // 语音能力由底栏「AI」/面板输入区承接,不需要再悬浮一枚黑球。
+  if (!pathname?.startsWith('/chat')) return null
 
   return (
     <>

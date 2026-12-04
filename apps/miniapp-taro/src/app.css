@@ -1728,8 +1728,8 @@ image {
 .rn-glass-surface {
   background-color: var(--color-card) !important;
   background-color: color-mix(in srgb, var(--color-card) 92%, transparent) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur-bar));
-  backdrop-filter: blur(var(--glass-blur-bar));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 /* ==========================================================================

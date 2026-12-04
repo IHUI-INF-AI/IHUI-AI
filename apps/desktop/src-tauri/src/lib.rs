@@ -86,10 +86,6 @@ mod window_chrome;
 // 2026-10-26 立:屏幕即手(Hands)operator——截屏 → 界面状态 → 纯决策 → 键鼠执行的最小可用回路。
 // 判据纯函数(decide_actions)可独立单测,执行层才碰 enigo/screenshots;Tauri 胶水只注册两条命令。
 mod operator;
-// 2026-12-04 立:远程控制被控端——WGC 采集 + NVENC 硬编码的会话编排。
-// 与 operator 的分工:operator 管"单帧截图 + 单次动作",这里管"连续画面流";
-// 两者共用同一套键鼠注入与审批纪律,后续由 session/host 仲裁人类与 AI 的输入权。
-pub mod remote;
 // plugin-store 路径越权修复:远程面只保留 store_read_entry/store_write_entry,
 // 路径经 resolve_store_path 拒绝对路径/`..` 并 canonicalize 断言落在 app_data_dir(见模块文档)。
 mod store_path;
@@ -889,48 +885,6 @@ mod grace_window_tests {
     }
 }
 
-#[cfg(test)]
-mod master_float_base_tests {
-    use super::web_base_from;
-    use tauri::Url;
-
-    fn u(s: &str) -> Url {
-        s.parse().expect("测试用 URL 必须合法")
-    }
-
-    #[test]
-    fn env_override_wins_and_trims_slash() {
-        let got = web_base_from(Some(" https://preview.example.com/ "), None, None);
-        assert_eq!(got, "https://preview.example.com");
-    }
-
-    #[test]
-    fn live_origin_beats_localhost_fallback() {
-        // 生产薄壳:主窗在 https://aizhs.top/portal ⇒ 悬浮窗必须同源,
-        // 而不是旧实现里写死的 127.0.0.1:8801(真实用户机上没人监听)。
-        let got = web_base_from(None, Some(u("https://aizhs.top/portal?x=1")), None);
-        assert_eq!(got, "https://aizhs.top");
-    }
-
-    #[test]
-    fn placeholder_pages_fall_through_to_configured_then_localhost() {
-        let got = web_base_from(None, Some(u("http://offline.localhost/index.html")), None);
-        assert_eq!(got, "http://127.0.0.1:8801");
-        let got = web_base_from(
-            None,
-            Some(u("http://tauri.localhost/")),
-            Some(u("https://aizhs.top/")),
-        );
-        assert_eq!(got, "https://aizhs.top", "占位页不得冒充站点,要退到配置初始 URL");
-    }
-
-    #[test]
-    fn non_http_scheme_is_ignored() {
-        let got = web_base_from(None, Some(u("about:blank")), None);
-        assert_eq!(got, "http://127.0.0.1:8801");
-    }
-}
-
 /// 重启应用(2026-07-31 立,updater 安装完成后调用)。
 /// Tauri 2 标准 API `app.restart()`:终止当前进程并以新进程拉起同路径可执行文件。
 /// 用于 updater 下载安装完毕后让新版本立即生效,无需用户手动关闭再打开。
@@ -1006,15 +960,9 @@ fn toggle_master_float(app: &tauri::AppHandle) -> Result<(), String> {
     }
     use tauri::{WebviewUrl, WebviewWindowBuilder};
     // 与主窗口同源:桌面端加载的是本机 web 服务,悬浮窗只是同一份前端的另一个入口。
-    //
-    // 判定序(2026-12-04 收口,与 `desktop_agent_bridge::api_base` 同一条教训):
-    // 旧实现只有 `IHUI_WEB_URL` 与硬编码 `127.0.0.1:8801` 两档,而生产启动链路
-    // 从不设该环境变量 ⇒ 真实用户机上悬浮窗一直打本机 8801(没人监听)= 白窗。
-    // 1. `IHUI_WEB_URL` 显式覆盖(本地联调);
-    // 2. 主窗**当前**站点 origin(生产薄壳 = https://aizhs.top,dev = localhost:8801);
-    // 3. 配置初始 URL(启动早期活 URL 还是 about:blank 时的真源);
-    // 4. 本机 dev 兜底。
-    let base = master_float_base(app);
+    // 端口不在代码里写死 —— 主窗口配置是 8801,但调试/换端口时优先认环境变量。
+    let base = std::env::var("IHUI_WEB_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:8801".to_string());
     let url = format!("{}/master-float", base.trim_end_matches('/'));
     let window = WebviewWindowBuilder::new(
         app,
@@ -1035,41 +983,6 @@ fn toggle_master_float(app: &tauri::AppHandle) -> Result<(), String> {
     let _ = window.set_focus();
     log::info!("[window-show] site=master_float_create trigger=用户唤起 AI 总管悬浮窗(新建 url={url})");
     Ok(())
-}
-
-/// 悬浮窗该打哪个站点 —— 与主窗同源的唯一判定点(见 [`toggle_master_float`] 头注)。
-///
-/// 生产薄壳下主窗是 `https://aizhs.top/`,悬浮窗必须同源,否则会打成
-/// `127.0.0.1:8801` 这种只在本机开发机才存在的地址(真实用户机上 = 白窗)。
-fn master_float_base(app: &tauri::AppHandle) -> String {
-    let live = app.get_webview_window("main").and_then(|w| w.url().ok());
-    web_base_from(
-        std::env::var("IHUI_WEB_URL").ok().as_deref(),
-        live,
-        crate::auto_refresh::configured_main_window_url(app.config()),
-    )
-}
-
-/// [`master_float_base`] 的纯函数内核(便于单测钉住判定序)。
-fn web_base_from(
-    env_base: Option<&str>,
-    live: Option<tauri::Url>,
-    configured: Option<tauri::Url>,
-) -> String {
-    if let Some(v) = env_base {
-        let v = v.trim().trim_end_matches('/');
-        if !v.is_empty() {
-            return v.to_string();
-        }
-    }
-    for url in [live, configured].into_iter().flatten() {
-        if matches!(url.scheme(), "http" | "https")
-            && !crate::auto_refresh::is_placeholder_page(&url)
-        {
-            return url.origin().ascii_serialization();
-        }
-    }
-    "http://127.0.0.1:8801".to_string()
 }
 
 /// 返回托盘菜单 8 项的本地化文案(5 语言全配,与 web 端 i18n 对齐)。
@@ -7386,15 +7299,6 @@ pub fn run() {
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,
-            // 2026-12-04:远程控制被控端(采集/编码会话),判据在 remote 模块,这里只注册。
-            remote::remote_probe,
-            remote::remote_session_start,
-            remote::remote_session_stop,
-            remote::remote_session_stats,
-            remote::remote_input_inject,
-            remote::remote_transport_connect,
-            remote::remote_transport_disconnect,
-            remote::remote_transport_status,
             mouse_move,
             mouse_click,
             keyboard_type,

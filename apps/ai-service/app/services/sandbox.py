@@ -403,12 +403,8 @@ _DANGEROUS_PATTERNS = [
     r"\breboot\b",
     r"\bkill\b",
     r"\bkillall\b",
-    # 2026-12-05:重定向只在「写到真实文件」时危险。丢弃输出的形态(>/dev/null、
-    # 2>&1)是只读探查的常态 —— 旧规则 `>\s*` 把它们一并判成命令注入,实测
-    # `find . -name x 2>/dev/null` 被 scan_blocked,模型那一轮白费、转去猜路径。
-    # 负面前瞻只放行这两类;写真实文件的重定向仍然拦。
-    r">(?!\s*/dev/null)(?!\s*&\d)",
-    r">>(?!\s*/dev/null)",
+    r">\s*",
+    r">>\s*",
     r"<\s*",
     r"\|\s*",
     r"`[^`]*`",

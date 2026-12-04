@@ -1702,7 +1702,7 @@ export default function GenUiConsolePage() {
                     </div>
                     <div
                       data-testid="gen-ui-history-confirm-diff"
-                      className="space-y-1 rounded-md border border-stroke-field bg-background p-2 text-size-caption"
+                      className="space-y-1 rounded-md border border-stroke-field bg-background/60 p-2 text-size-caption"
                     >
                       {liveSpecQuery.isLoading ? (
                         <p className="flex items-center text-muted-foreground">

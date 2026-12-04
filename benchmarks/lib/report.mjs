@@ -17,31 +17,6 @@ export function gateLogin(status) {
   return { abort: true, code: 1 };
 }
 
-/**
- * CLI 入口启动自检。退出码 0 才放行；否则判「未判定」(exit 2)，
- * 绝不让入口加载失败被当成一次 0 分跑分写进报告。
- *
- * 背景（2026-12-05）：apps/cli/dist 是 tsc 纯转译产物，在纯 node 下
- * import packages/shared/src 的目录导入会 ERR_UNSUPPORTED_DIR_IMPORT。
- * 旧逻辑在 tsx 缺失时静默回落到 dist，runner 仍写出一份 0/N 报告 ——
- * 「跑不起来」被记成了「能力不行」。
- */
-export function gateEntryProbe({ exitCode, output, signal }) {
-  if (exitCode === 0) return { ok: true, code: 0, reason: '' };
-  const detail = String(output || '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 4)
-    .join(' | ');
-  const why = signal ? `被信号 ${signal} 终止` : `退出码 ${String(exitCode)}`;
-  return {
-    ok: false,
-    code: 2,
-    reason: detail ? `${why}: ${detail}` : why,
-  };
-}
-
 /** durationMs 只表示代理进程本身。准备目录和 verify 分开计，不并进模型耗时。 */
 export function attemptTiming(trial) {
   return {

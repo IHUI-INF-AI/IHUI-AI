@@ -59,7 +59,7 @@ export default async function ReferralPage() {
               {t('link.copy')}
             </Button>
           </div>
-          <div className="mt-3 rounded-lg bg-background p-3 text-label text-muted-foreground">
+          <div className="mt-3 rounded-lg bg-background/60 p-3 text-label text-muted-foreground">
             {t('link.reward', { amount: '¥ 15.00' })}
           </div>
         </CardContent>

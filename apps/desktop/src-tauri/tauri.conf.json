@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "node ../../scripts/desktop-before-dev.mjs",
     "beforeBuildCommand": "node ../../scripts/desktop-cli-bundle.mjs && node ../../scripts/desktop-launcher-build.mjs && node ../../scripts/desktop-installer-assets.mjs && node ../../scripts/check-desktop-icons.mjs --icons-dir=src-tauri/icons",
-    "devUrl": "http://127.0.0.1:8801/",
+    "devUrl": "http://localhost:8801",
     "frontendDist": "shell"
   },
   "app": {

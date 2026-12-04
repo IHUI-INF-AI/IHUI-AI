@@ -2,35 +2,51 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, useColorScheme } from "./rn";
-import { rnDarkTokens, rnLightTokens, rnRadiusFor } from "@ihui/design-tokens";
+import { useEffect, useRef } from 'react'
+import { Animated, Pressable, useColorScheme } from './rn'
+import { cn } from '@ihui/design-tokens'
 import {
   SWITCH_DEFAULT_SIZE,
+  SWITCH_THUMB_RADIUS_TIER,
   SWITCH_THUMB_SIZE_PX,
   SWITCH_THUMB_TRANSLATE_X_PX,
   SWITCH_TRACK_BORDER_W_PX,
   SWITCH_TRACK_H_PX,
   SWITCH_TRACK_PADDING_PX,
+  SWITCH_TRACK_RADIUS_TIER,
   SWITCH_TRACK_W_PX,
   type SwitchSizeTier,
-} from "@ihui/shared/ui/switch-spec";
+} from '@ihui/shared/ui/switch-spec'
 
 /**
- * RN Switch —— 无玻璃态实底开关。
- *
- * 几何/尺寸/圆角/位移仍与 web 共用 switch-spec；视觉只保留实底、描边与轻投影，
- * 不再绘制玻璃渐变、内胆高光或半透明轨道。顶部/底部标签栏是唯一保留玻璃的面。
+ * RN Switch —— 对齐 web 的 Neo-Brutalist 开关(2026-10-27 阶段1:从 RN 原生 Switch 薄包改为自绘,
+ * 几何/尺寸/圆角/位移全部取自 @ihui/shared/ui/switch-spec,与 web 逐像素对齐)。
+ * 平台承载差异(规则6,逐条登记):
+ *  - 硬投影:web 走 `shadow-[3px_3px_0_var(--color-foreground)]` 类;本端走 style.shadowColor/Offset/Opacity
+ *    (RN 无 box-shadow 类通道),色取 foreground(明暗自适应);
+ *  - ON 底色:web `bg-[var(--color-brand-accent)]`;本端 `bg-brand-accent`(nativewind 主题色);
+ *  - 位移:web `data-[state=checked]:translate-x-[Npx]`;本端 Animated translateX(spec 同值驱动);
+ *  - 按下位移:web `active:` 伪类;本端无伪类通道,本实现省略(仅保留 ON 位移动画)。
  */
 
-const TRACK_RADIUS = rnRadiusFor.control;
-const THUMB_RADIUS = rnRadiusFor.control;
+const TRACK_W_CLASS: Record<number, string> = { 36: 'w-9', 44: 'w-11', 52: 'w-[52px]' }
+const TRACK_H_CLASS: Record<number, string> = { 20: 'h-xl', 24: 'h-2xl', 28: 'h-7' }
+const THUMB_SIZE_CLASS: Record<number, string> = {
+  12: 'h-md w-md',
+  16: 'h-lg w-lg',
+  20: 'h-xl w-xl',
+}
+const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
+const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
+const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
+const PADDING_CLASS: Record<number, string> = { 3: 'p-[3px]' }
 
 export interface SwitchProps {
-  checked?: boolean;
-  onCheckedChange?: (value: boolean) => void;
-  disabled?: boolean;
-  size?: SwitchSizeTier;
+  checked?: boolean
+  onCheckedChange?: (value: boolean) => void
+  disabled?: boolean
+  size?: SwitchSizeTier
+  className?: string
 }
 
 export function Switch({
@@ -38,27 +54,24 @@ export function Switch({
   onCheckedChange,
   disabled,
   size = SWITCH_DEFAULT_SIZE,
+  className,
 }: SwitchProps) {
-  const colorScheme = useColorScheme();
-  const [pressed, setPressed] = useState(false);
-  const tk = colorScheme === "dark" ? rnDarkTokens : rnLightTokens;
-  const trackBg = checked ? tk.brandAccent.DEFAULT : tk.surface.muted;
-  const thumbBg = tk.surface.bg;
+  const colorScheme = useColorScheme()
+  const foreground = colorScheme === 'dark' ? '#ffffff' : '#000000'
   const translate = useRef(
     new Animated.Value(checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0),
-  ).current;
-
+  ).current
   useEffect(() => {
     Animated.timing(translate, {
       toValue: checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0,
       duration: 200,
       useNativeDriver: true,
-    }).start();
-  }, [checked, size, translate]);
+    }).start()
+  }, [checked, size, translate])
 
-  const w = SWITCH_TRACK_W_PX[size];
-  const h = SWITCH_TRACK_H_PX[size];
-  const thumb = SWITCH_THUMB_SIZE_PX[size];
+  const w = SWITCH_TRACK_W_PX[size]
+  const h = SWITCH_TRACK_H_PX[size]
+  const thumb = SWITCH_THUMB_SIZE_PX[size]
 
   return (
     <Pressable
@@ -66,39 +79,36 @@ export function Switch({
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={() => onCheckedChange?.(!checked)}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
+      className={cn(
+        'flex-row items-center border-foreground', // border-ink-exempt: 与 ui-react Switch 同一片新拟态定稿(本端 style.shadowColor=foreground 的 3px 硬投影必须与框同色才成立体感,改档即破逐像素对齐;复核日随 web 同一条豁免同日 until 2027-09-26
+        TRACK_W_CLASS[w],
+        TRACK_H_CLASS[h],
+        TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
+        PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
+        BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
+        checked ? 'bg-brand-accent' : 'bg-background',
+        'active:opacity-60',
+        disabled && 'opacity-50',
+        className,
+      )}
+      // 豁免类别:Neo-Brutalist 硬投影(与 web `shadow-[3px_3px_0_var(--color-foreground)]` 同源,零模糊、方向固定)
       style={{
-        flexDirection: "row",
-        alignItems: "center",
-        width: w,
-        height: h,
-        borderRadius: TRACK_RADIUS,
-        borderWidth: SWITCH_TRACK_BORDER_W_PX,
-        borderColor: checked ? "transparent" : tk.border.light,
-        backgroundColor: trackBg,
-        padding: SWITCH_TRACK_PADDING_PX,
-        opacity: disabled ? 0.5 : 1,
-        transform: [
-          { translateY: pressed ? 1 : 0 },
-          { scale: pressed ? 0.98 : 1 },
-        ],
+        shadowColor: foreground,
+        shadowOffset: { width: 3, height: 3 },
+        shadowOpacity: 1,
+        shadowRadius: 0,
       }}
     >
       <Animated.View
-        style={{
-          width: thumb,
-          height: thumb,
-          borderRadius: THUMB_RADIUS,
-          backgroundColor: thumbBg,
-          shadowColor: "#000000",
-          shadowOpacity: 0.14,
-          shadowRadius: 2,
-          shadowOffset: { width: 0, height: 1 },
-          elevation: 2,
-          transform: [{ translateX: translate }],
-        }}
+        className={cn(
+          'bg-foreground',
+          THUMB_SIZE_CLASS[thumb],
+          THUMB_RADIUS_CLASS[SWITCH_THUMB_RADIUS_TIER],
+          checked && 'bg-background',
+        )}
+        style={{ transform: [{ translateX: translate }] }}
       />
     </Pressable>
-  );
+  )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

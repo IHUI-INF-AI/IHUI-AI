@@ -40,7 +40,7 @@ export function AgentProgressArea({
   const t = useTranslations('ide')
   return (
     <div
-      className="min-h-0 flex-1 overflow-y-auto bg-background p-2"
+      className="min-h-0 flex-1 overflow-y-auto bg-background/40 p-2"
       data-testid="agent-pane-progress"
     >
       {!hasProgress && (

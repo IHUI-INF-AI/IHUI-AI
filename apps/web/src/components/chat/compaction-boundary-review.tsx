@@ -60,7 +60,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
             return (
               <div
                 key={key}
-                className="rounded-md bg-background px-2 py-1 text-size-caption"
+                className="rounded-md bg-background/60 px-2 py-1 text-size-caption"
                 data-testid={`compaction-boundary-anchor-${key}`}
               >
                 <div className="flex items-baseline gap-1.5 text-muted-foreground">

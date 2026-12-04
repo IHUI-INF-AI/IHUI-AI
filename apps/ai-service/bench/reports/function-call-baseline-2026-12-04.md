@@ -137,29 +137,6 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 
 **工具面健康度的旁证（本地 7b，零成本）**：`--model ollama/qwen2.5:7b-local` 跑同一题，11 轮、10 次工具调用、**工具错误 0**、耗时 102 秒，最后被 doom loop 拦下。工具面从头到尾没有报错，失败完全来自模型推理——与"编排层第一梯队、模型层受第三方通道约束"的判断一致：换通道前工具面不需要再修。
 
-## 第四轮：常驻工具集对齐（真实会话与 bench 的落差）
-
-bench 只给 6 件套（`read_file` / `list_files` / `write_file` / `file_edit` / `run_command` / `search_codebase`），真实会话面对的是 164 枚注册工具。查装配层确认渐进披露本来就有（可见数 >40 时核心常驻 + `tool_search` 检索，13 枚核心），但**核心集里没有 `list_files` 和 `search_codebase`** —— "搜"这一格只放了 `web_search`（网页搜索）。
-
-后果：真实会话里"看一眼目录"要先 `tool_search` → `invoke_tool` 两次跳转，弱模型直接卡在这一步。bench 读数偏乐观的原因之一就在这里。
-
-修法：`DEFAULT_CORE_TOOLS` 补 `list_files`、`search_codebase`，13 → 15 枚（仍远低于 40 的切换阈值）。探针确认 164 枚注册工具里这 15 枚全部存在、缺失 0。钉测试 `test_core_tools_include_codebase_exploration`，同时断言核心集 ≤20，防止常驻面一路膨胀成"没做渐进披露"。
-
-## 第五轮：编辑失败可自愈（doom loop 的直接病灶）
-
-`file_edit` 的 `old_string` 逐字匹配不到时，此前只回一句"未找到要替换的字符串"。模型拿不到"我记错了什么"，只能把同样的 `old_string` 再发一次；相同工具签名连发两轮就触发 doom loop 拦截。本地 7b 实测正是死在这一处，此前"指名 `file_edit`"的实验（1/6）也证明弱模型给不出精确原文。
-
-修法是把实际原文还给模型，不替它猜：
-
-| 失败形态 | 旧返回 | 新返回 |
-| --- | --- | --- |
-| 只差空白/缩进 | `NOT_FOUND` + 一句话 | `NOT_FOUND` + `nearest`（行号 + 实际原文，相似度 ≥0.6，最多 3 处）+ "按上面原文重试" |
-| 整块记错 | 同上 | 候选文本带出整块（按 old_string 行数取窗口），不是只给首行 |
-| 完全不沾边 | 同上 | 明说"先 read_file 看目标区域，不要重复提交同一段 old_string" |
-| 文件 >2 万行 | 同上 | 跳过最近邻，避免在超大文件上做 O(n) 比较 |
-
-候选只比首行：多行块的首行足以定位，整块比较更慢且对弱模型没有额外信息。钉测试 `test_file_edit_nearest.py`（命中仍成功、0 命中给候选、空文件给可执行提示、多行块带出下一行）。
-
 ## 结论
 
 可复现、可进 CI 的基线：golden 100%、检索 27/27、hit@1 100%、重复检索 -76%；模型面 `--model agnes/agnes-3.0-flash` 5/5（p50 10.7 秒）。
@@ -167,49 +144,6 @@ bench 只给 6 件套（`read_file` / `list_files` / `write_file` / `file_edit` 
 评测器侧的五处缺陷（tool_choice 窄签名、user_role=0、无模型锁定、文件内容被当命令注入、业务失败记成成功）已修完并钉了 11 个契约用例。修完后“0 分”不再混入尺子故障：agnes 在 2-3 次工具调用内改对；GLM 的 doom loop 与 qwen3-coder 不发工具仍是模型层真实差距。
 
 真正短板在模型层：当前可用的免费通道里没有一条同时满足“单题 30 秒内 + 能改对”。这与能力分析一致：编排层第一梯队，模型层受第三方通道约束。
-
-## 第六轮:让已有通道被听懂
-
-第五轮结束时端到端六题仍是「未判定」:agnes 429、StepFun 402、OpenRouter 402、llm7 单题 397 秒零调用、pollinations 45 秒一题。这一轮不找新通道,改成让已有通道被听懂。
-
-### 病灶:有一路模型在调用工具,宿主却听不见
-
-号池网关(127.0.0.1:8813,只路由 qoder/*)的 qfmodel 能出中文、能读工具清单,但它**不回 OpenAI 的 tool_calls**:调用被写成一段 XML 文本(function=NAME 加 parameter=K 的尖括号标签),工具名还是 Claude Code 那套(Bash/Glob/Read/Edit)。宿主侧 `_parse_text_tool_payload_text` 只认 JSON/YAML,于是六题全被记成「零工具调用」——不是模型不动手,是宿主没接话。
-
-### 修法
-
-`llm_gateway.py` 给文本工具协议前缀表加 `qoder/` 与 `ihui_relay/qoder/`,新增 XML 方言解析分支;别名表 12 条(Glob 与 Grep 归到 search_codebase、Read 归到 read_file 等),参数名方言表 2 条(file_path 与 path 互认);Glob 只给 pattern 时把 basename 补成 search_codebase 认的 query。
-
-`mcp_server.py` 把参数名宽容下沉到实现层:`file_edit`/`resolve_conflict` 收 path,`read_file`/`write_file` 收 file_path。理由是同一份漂移在原生 tool_calls 通道也会出现,不能只堵 XML 这一条路。
-
-`sandbox.py` 把重定向黑名单收紧到「只拦写真实文件」:给 `>` 与 `>>` 两条规则加负面前瞻,放行丢弃输出的两种写法。旧规则把 `find . -name x 2>/dev/null` 判成命令注入(bench trace 里 scan_blocked 实测),模型那一轮白费、转去猜路径。
-
-### 读数
-
-| 口径 | 修前 | 修后 |
-|---|---|---|
-| 六题通过 | 3/6 | 3/6 |
-| self-heal 类 | 0/2 | **2/2** |
-| 工具错误合计 | 4 | 3 |
-| `stop_reason=error` | 1 题 | **0** |
-| 零工具调用任务 | 0/6 | 0/6 |
-
-逐题对账:heal-stale-edit 从「3 次调用 3 次错误、3 轮 error 收场」变成「7 次调用 0 错误、PASS」;heal-missing-path 由 FAIL 变 PASS;orch-config-chain 与 search-deep-bug 由 PASS 变 FAIL,两题都是 `max_iterations` 或模型给错补丁,属同题重跑的波动,不是工具面回退。
-
-### 未判定
-
-六题单次读数只能作参考。同一条通道上 heal-stale-edit 单独复跑三次:3 轮 error(修前)、10 轮 1 错误 completed、5 轮 0 错误 PASS(修后)。要出稳定读数必须多次采样取均值,这一轮不做。
-
-qoder-bridge 的长期稳定性也没判。`.ihui-agent/state/pool-gw.log` 362 行里「桥进程退出 code=1」出现 33 次,靠网关 1.8/3/7 秒退避重启顶住,冷启动第一个请求常 502。把它当周检尺之前,得先解决这条腿的存活率。
-
-### 复现
-
-```powershell
-cd apps/ai-service
-$env:IHUI_BENCH_DEBUG='1'
-.venv\Scripts\python.exe -m bench.run_bench --executor loop_v2 --tasks-file $env:TEMP\tasks_one.json --model ihui_relay/qoder/qfmodel --report bench/reports/tmp-qoder1.md
-.venv\Scripts\python.exe -m pytest tests/test_text_tool_xml.py tests/test_param_alias_and_redirect.py -q -n0
-```
 
 ## 复现命令
 

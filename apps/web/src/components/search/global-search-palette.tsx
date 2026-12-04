@@ -32,7 +32,7 @@ import { Highlighted } from './highlighted'
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
 
 const OVERLAY_CLASS =
-  'fixed inset-0 z-popover flex items-start justify-center bg-foreground/25 p-4 pt-[12vh]'
+  'fixed inset-0 z-popover flex items-start justify-center bg-foreground/25 p-4 pt-[12vh] backdrop-blur-sm'
 
 const PANEL_CLASS =
   'flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-elevation-xl'

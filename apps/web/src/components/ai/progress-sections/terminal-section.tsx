@@ -100,7 +100,7 @@ function AnsiCodeBlock({
   return (
     <pre
       ref={ref}
-      className="max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 font-mono text-label leading-relaxed text-foreground/75"
+      className="max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/60 p-1.5 font-mono text-label leading-relaxed text-foreground/75"
       data-testid={testId}
     >
       {spans.map(renderSpan)}

@@ -18,18 +18,15 @@ export type GlassBarTheme = 'light' | 'dark'
 /** 玻璃面:glass 底 + border.light 描边 + rnRadius.xl(12)圆角 + 与底栏同一条模糊半径 + 同一档投影。 */
 export function glassBarSurface(resolved: GlassBarTheme): CSSProperties {
   const tk = getRnTokens(resolved)
-  const blur = `blur(${TAB_BAR_GLASS_BLUR_PX}px)`
   return {
     backgroundColor: tk.glass.bg,
     border: `1rpx solid ${tk.border.light}`,
     borderRadius: `${rnRadius.xl * TARO_RPX_PER_PX}rpx`,
-    backdropFilter: blur,
-    WebkitBackdropFilter: blur,
-    // 下发给 app.css 的 .rn-glass-surface:端内兜底只读变量,不再写 18px 这类裸值。
-    ['--glass-blur-bar' as string]: `${TAB_BAR_GLASS_BLUR_PX}px`,
+    backdropFilter: `blur(${TAB_BAR_GLASS_BLUR_PX}px)`,
+    WebkitBackdropFilter: `blur(${TAB_BAR_GLASS_BLUR_PX}px)`,
     boxShadow: ELEVATION_CSS.lg,
     boxSizing: 'border-box',
     overflow: 'hidden',
-  } as CSSProperties
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

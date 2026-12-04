@@ -84,7 +84,7 @@ export function HomeBanner() {
               <Button
                 size="sm"
                 variant="secondary"
-                className="bg-card text-card-foreground hover:bg-card"
+                className="bg-card/90 text-card-foreground hover:bg-card"
               >
                 {t(slide.ctaKey)}
               </Button>

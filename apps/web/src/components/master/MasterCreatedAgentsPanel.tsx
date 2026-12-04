@@ -15,21 +15,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   Bot,
-  Copy,
   Loader2,
-  MessageCircle,
   PauseCircle,
-  Pencil,
   PlayCircle,
   RefreshCw,
-  RotateCcw,
   Sparkles,
   Trash2,
 } from 'lucide-react'
 
 import { isTestDefinition } from './master-utils'
-import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
-import { MasterAgentEditor } from './MasterAgentEditor'
 
 interface AgentDefinitionView {
   id: string
@@ -43,14 +37,6 @@ interface AgentDefinitionView {
   tools: string[]
   isBuiltin: boolean
   updatedAt: string
-  /** 2026-12-04:列表页要回答"这个智能体到底干过活没有"。 */
-  stats?: {
-    runs7d: number
-    runsTotal: number
-    lastRunAt: string | null
-    successRate: number
-    costPoints7d: string
-  }
 }
 
 interface ApiBody<T> {
@@ -109,35 +95,22 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [deleteTarget, setDeleteTarget] = useState<AgentDefinitionView | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-  /** 视图：日常列表 / 30 天回收站。删除是软删，恢复不该只在接口里存在。 */
-  const [view, setView] = useState<'active' | 'deleted'>('active')
-  /** 批量只做停用/恢复；删除永远逐个走审批，不开放批量。 */
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [bulkBusy, setBulkBusy] = useState(false)
-  const [bulkDone, setBulkDone] = useState(0)
-  const [editingId, setEditingId] = useState('')
-  const [copyingId, setCopyingId] = useState('')
-  const [chatTarget, setChatTarget] = useState<AgentDefinitionView | null>(null)
 
-  const load = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true)
-      try {
-        const suffix = view === 'deleted' ? '&status=deleted' : ''
-        const defs = await api<{ items?: AgentDefinitionView[] }>(
-          `/api/agent-registry/definitions?mine=1&limit=100${suffix}`,
-        )
-        setDefinitions(defs.items ?? [])
-        setError('')
-        setUpdatedAt(new Date())
-      } catch (err) {
-        setError(err instanceof Error ? err.message : '加载失败')
-      } finally {
-        if (!silent) setLoading(false)
-      }
-    },
-    [view],
-  )
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const defs = await api<{ items?: AgentDefinitionView[] }>(
+        '/api/agent-registry/definitions?mine=1&limit=100',
+      )
+      setDefinitions(defs.items ?? [])
+      setError('')
+      setUpdatedAt(new Date())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     void load(false)
@@ -209,143 +182,14 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 
   const visibleDefinitions = definitions.filter((item) => !isTestDefinition(item.name))
   const hasDefinitions = visibleDefinitions.length > 0
-  // 内置定义不属于任何个人，既不批量停，也不批量恢复。
-  const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
-  const selectedCount = selectableDefinitions.filter((item) => selected.has(item.id)).length
-
-  function toggleSelect(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  /** 批量停用 / 批量恢复：串行跑，中途失败不打断剩下的，最后一次性报数。 */
-  async function bulkAction(action: 'disable' | 'restore') {
-    if (bulkBusy) return
-    const targets = selectableDefinitions.filter((item) => selected.has(item.id))
-    if (targets.length === 0) return
-    setBulkBusy(true)
-    setBulkDone(0)
-    setError('')
-    setNotice('')
-    let ok = 0
-    let failed = 0
-    for (const item of targets) {
-      try {
-        if (action === 'disable') {
-          await api(`/api/agent-registry/definitions/${item.id}/disable`, {
-            method: 'POST',
-            body: JSON.stringify({ ifVersion: item.version }),
-          })
-        } else {
-          await api(`/api/agent-registry/definitions/${item.id}/restore`, {
-            method: 'POST',
-            body: JSON.stringify({}),
-          })
-        }
-        ok += 1
-      } catch {
-        failed += 1
-      }
-      setBulkDone(ok + failed)
-    }
-    setBulkBusy(false)
-    setSelected(new Set())
-    setNotice(
-      action === 'disable'
-        ? `已停用 ${ok} 个${failed ? `，${failed} 个失败（多半是版本已被别处改过，刷新后重试）` : ''}。`
-        : `已恢复 ${ok} 个${failed ? `，${failed} 个失败` : ''}。`,
-    )
-    await load(true)
-  }
-
-  async function restoreDefinition(item: AgentDefinitionView) {
-    if (busyId) return
-    setBusyId(item.id)
-    setError('')
-    setNotice('')
-    try {
-      await api(`/api/agent-registry/definitions/${item.id}/restore`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      })
-      setNotice(`已恢复「${item.displayName?.trim() || '未命名智能体'}」。`)
-      await load(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '恢复失败')
-    } finally {
-      setBusyId('')
-    }
-  }
-
-  async function copyDefinition(item: AgentDefinitionView) {
-    if (copyingId) return
-    setCopyingId(item.id)
-    setError('')
-    setNotice('')
-    try {
-      const source = (item.displayName?.trim() || item.name).slice(0, 56)
-      await api(`/api/agent-registry/definitions/${item.id}/clone`, {
-        method: 'POST',
-        body: JSON.stringify({ displayName: `${source} 副本`, reason: '从我的智能体列表复制' }),
-      })
-      setNotice(`已复制「${source}」，新的一份在列表里。`)
-      await load(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '复制失败')
-    } finally {
-      setCopyingId('')
-    }
-  }
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-master-soft-3 px-7 py-6">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
-              我的智能体
-            </h2>
-            <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setView('active')
-                  setSelected(new Set())
-                }}
-                aria-pressed={view === 'active'}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
-                  view === 'active'
-                    ? 'bg-master-soft-3 text-master-ink'
-                    : 'text-master-ink-subtle hover:text-master-ink'
-                }`}
-              >
-                在用的
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setView('deleted')
-                  setSelected(new Set())
-                }}
-                aria-pressed={view === 'deleted'}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
-                  view === 'deleted'
-                    ? 'bg-master-soft-3 text-master-ink'
-                    : 'text-master-ink-subtle hover:text-master-ink'
-                }`}
-              >
-                回收站
-              </button>
-            </div>
-          </div>
+          <h2 className="text-size-headline font-semibold leading-8 text-master-ink">我的智能体</h2>
           <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
-            {view === 'deleted'
-              ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
-              : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。'}
+            当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。
           </p>
         </div>
         <button
@@ -358,40 +202,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           刷新
         </button>
       </header>
-
-      {selectedCount > 0 && (
-        <div className="shrink-0 px-7 pt-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-line-2 bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
-            <span>已选 {selectedCount} 个</span>
-            {bulkBusy ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                正在处理 {bulkDone}/{selectedCount}…
-              </span>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void bulkAction(view === 'deleted' ? 'restore' : 'disable')}
-                  className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3"
-                >
-                  {view === 'deleted' ? '恢复所选' : '停用所选'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelected(new Set())}
-                  className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
-                >
-                  清空选择
-                </button>
-              </>
-            )}
-            <span className="text-size-caption text-master-ink-faint">
-              删除不参与批量：每次删除都要你亲手确认名字。
-            </span>
-          </div>
-        </div>
-      )}
 
       {(notice || error) && (
         <div className="shrink-0 px-7 pt-4">
@@ -420,21 +230,15 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取你创建的智能体…</p>
         ) : !hasDefinitions && !error ? (
           <EmptyState
-            title={view === 'deleted' ? '回收站是空的' : '还没有你自己的智能体'}
-            body={
-              view === 'deleted'
-                ? '被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。'
-                : '跟总管说一句“帮我建一个…”，或者从 AI 智能体页创建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。'
-            }
+            title="还没有你自己的智能体"
+            body="跟总管说一句“帮我建一个…”，或者从 AI 智能体页创建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。"
           />
         ) : (
           <>
             {hasDefinitions && (
               <section className="pt-5">
                 <div className="mb-3 flex flex-wrap items-baseline gap-2">
-                  <h3 className="text-size-strong font-semibold text-master-ink">
-                    {view === 'deleted' ? '回收站里的' : '我创建的智能体'}
-                  </h3>
+                  <h3 className="text-size-strong font-semibold text-master-ink">我创建的智能体</h3>
                   <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                     {visibleDefinitions.length}
                   </span>
@@ -448,16 +252,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                       key={item.id}
                       item={item}
                       busy={busyId === item.id}
-                      copying={copyingId === item.id}
-                      deleted={view === 'deleted'}
-                      selected={selected.has(item.id)}
-                      onToggleSelect={() => toggleSelect(item.id)}
                       onToggle={() => void toggleDefinition(item)}
                       onDelete={() => openDelete(item)}
-                      onRestore={() => void restoreDefinition(item)}
-                      onEdit={() => setEditingId(item.id)}
-                      onCopy={() => void copyDefinition(item)}
-                      onChat={() => setChatTarget(item)}
                     />
                   ))}
                 </ul>
@@ -471,33 +267,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           </p>
         )}
       </div>
-
-      {editingId && (
-        <MasterAgentEditor
-          definitionId={editingId}
-          knownTools={Array.from(new Set(visibleDefinitions.flatMap((item) => item.tools))).sort()}
-          knownSkills={[]}
-          onClose={() => setEditingId('')}
-          onSaved={(text) => {
-            setNotice(text)
-            setEditingId('')
-            void load(true)
-          }}
-        />
-      )}
-
-      {chatTarget && (
-        <MasterAgentChatDrawer
-          agent={{
-            id: chatTarget.id,
-            name: chatTarget.name,
-            displayName: chatTarget.displayName,
-            description: chatTarget.description,
-            role: chatTarget.role,
-          }}
-          onClose={() => setChatTarget(null)}
-        />
-      )}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
@@ -568,58 +337,26 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 function AgentDefinitionCard({
   item,
   busy,
-  copying,
-  deleted,
-  selected,
-  onToggleSelect,
   onToggle,
   onDelete,
-  onRestore,
-  onEdit,
-  onCopy,
-  onChat,
 }: {
   item: AgentDefinitionView
   busy: boolean
-  copying: boolean
-  deleted: boolean
-  selected: boolean
-  onToggleSelect: () => void
   onToggle: () => void
   onDelete: () => void
-  onRestore: () => void
-  onEdit: () => void
-  onCopy: () => void
-  onChat: () => void
 }) {
   const active = item.status === 'active'
-  const runsTotal = item.stats?.runsTotal ?? 0
-  const lastRunAt = item.stats?.lastRunAt ?? ''
-  const name = item.displayName?.trim() || '未命名智能体'
   return (
-    <li
-      className={`rounded-lg border bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
-        selected
-          ? 'border-master-gold-soft'
-          : 'border-master-soft-4 hover:border-master-line-2'
-      }`}
-    >
+    <li className="rounded-lg border border-master-soft-4 bg-master-canvas px-4 py-3.5 transition hover:border-master-line-2 hover:bg-master-surface">
       <div className="flex items-start gap-3">
-        {!item.isBuiltin && (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onToggleSelect}
-            aria-label={`选择 ${name}`}
-            className="mt-2 h-3.5 w-3.5 shrink-0 accent-master-gold"
-          />
-        )}
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
           <Bot className="h-4 w-4 text-master-gold" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="truncate text-size-body font-semibold text-master-ink">{name}</h4>
+            <h4 className="truncate text-size-body font-semibold text-master-ink">
+              {item.displayName?.trim() || '未命名智能体'}
+            </h4>
             <span
               className={`rounded-md px-2 py-0.5 text-size-caption ${
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
@@ -639,86 +376,31 @@ function AgentDefinitionCard({
             <span>· {item.tools.length} 个工具</span>
             {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
-            <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>
-            {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
-            {runsTotal > 0 && item.stats && item.stats.successRate > 0 && (
-              <span>· 成功率 {Math.round(item.stats.successRate * 100)}%</span>
-            )}
-          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {deleted ? (
-              <button
-                type="button"
-                onClick={onRestore}
-                disabled={busy || item.isBuiltin}
-                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-3.5 w-3.5" />
-                )}
-                恢复
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onChat}
-                  disabled={!active}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  对话
-                </button>
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  编辑
-                </button>
-                <button
-                  type="button"
-                  onClick={onCopy}
-                  disabled={copying}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {copying ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  复制
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggle}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : active ? (
-                    <PauseCircle className="h-3.5 w-3.5" />
-                  ) : (
-                    <PlayCircle className="h-3.5 w-3.5" />
-                  )}
-                  {active ? '停用' : '启用'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  disabled={busy || item.isBuiltin}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2.5 py-1.5 text-size-caption text-master-red transition hover:bg-master-red-soft disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  删除
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={onToggle}
+              disabled={busy}
+              className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : active ? (
+                <PauseCircle className="h-3.5 w-3.5" />
+              ) : (
+                <PlayCircle className="h-3.5 w-3.5" />
+              )}
+              {active ? '停用' : '启用'}
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={busy || item.isBuiltin}
+              className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2.5 py-1.5 text-size-caption text-master-red transition hover:bg-master-red-soft disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              删除
+            </button>
           </div>
         </div>
       </div>

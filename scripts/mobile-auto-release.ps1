@@ -377,15 +377,7 @@ try {
       $vPat = $lpat
     }
   }
-  # 末位只允许个位数(2026-12-05 机主定档):9 之后进位到 minor,不允许 1.28.10 这种两位尾数。
-  # 服务端 create/update 已同规则硬校验(两处同档,任何一处单独改动都会被另一处拦下)。
-  if ($vPat -ge 9) {
-    $vMin += 1
-    $vPat = 0
-  } else {
-    $vPat += 1
-  }
-  $version = "$vMaj.$vMin.$vPat"
+  $version = "$vMaj.$vMin.$($vPat + 1)"
 
   $cmp = if ($latestVersion) { Compare-Version $version $latestVersion } else { 1 }
   if ($cmp -eq $null) { throw "版本比较失败:本次 '$version' / 线上 '$latestVersion'(线上版本不是 1~4 段纯数字)。" }

@@ -416,7 +416,6 @@ import { pushRoutes, adminPushRoutes } from './push.js'
 
 // 设备推送 token 注册表路由(2026-09-06 立):PUT/DELETE /api/devices/token
 import { devicesRoutes } from './devices.js'
-import { remoteDevicesRoutes } from './remote-devices.js'
 
 // G3 产物管线(2026-10-30 立):GET /api/artifacts/:id/download 按 id 直查+归属校验
 import { artifactRoutes } from './artifacts.js'
@@ -1314,8 +1313,6 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminPushRoutes, { prefix: '/api/admin' })
   // 设备推送 token 注册表(2026-09-06 立):PUT/DELETE /api/devices/token
   server.register(devicesRoutes, { prefix: '/api' })
-  // 远程控制在线设备列表(2026-12-04):GET /api/remote/devices —— 手机端"点一下就连"
-  server.register(remoteDevicesRoutes, { prefix: '/api' })
   // G3 产物管线(2026-10-30 立):GET /api/artifacts/:id/download
   server.register(artifactRoutes, { prefix: '/api' })
   // G4 计费弹性(2026-10-30 立):GET /api/pricing-rules + admin CRUD
