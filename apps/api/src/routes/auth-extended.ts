@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Redis } from 'ioredis'
-import { hashPassword, verifyPassword } from '../utils/password-crypto.js'
+import { hashPassword, verifyPassword, verifyPasswordStrict } from '../utils/password-crypto.js'
 import { verifyLoginPassword } from '../utils/login-verify.js'
 import { loginRateLimit } from '../services/account-lockout.js'
 import { createHash, randomBytes } from 'node:crypto'
@@ -324,7 +324,10 @@ export async function matchesOAuthAppSecret(
 ): Promise<boolean> {
   if (verifyClientSecret(app, presented)) return true
   const kdfStored = [app.clientSecretHash, app.clientSecret].find(looksLikeKdfHash)
-  return Boolean(kdfStored && (await verifyPassword(presented, kdfStored)))
+  // 2026-12-04:走**严格**校验 —— client_secret 是程序生成的机器秘密,不是人在密码框里敲的,
+  // 没有"粘贴多带一个空格"这回事。verifyPassword 对首尾空白宽容(为真人登录),拿它校 secret
+  // 等于平白削掉现实存在的熵,故此处显式用 strict 版。
+  return Boolean(kdfStored && (await verifyPasswordStrict(presented, kdfStored)))
 }
 
 /**

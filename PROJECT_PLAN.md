@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -12,3 +12,6 @@
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [ ] R8 真实 Browser Hub 会话回归：已验单测 `tests/test_browser_hub*.py` 137 passed（含 fallback 11 例、tabs、owner scoping、SSRF、degraded）与链路 8801 同源 `/api/browser/sessions` → 8803 返 401 鉴权正常；待验真实登录态收起/展开与收起态关闭重开、新生产安装包。回归目标：`apps/ai-service/app/services/browser_hub.py`。
 - [ ] O26 ai-assist 六面端到端复跑：pps/web/e2e/ai-assist-surfaces.spec.ts 已落地并过门 311 制度；2026-12-04 复跑仍差三处硬供给（ode scripts/e2e-local-supply.mjs --check 现读）——E2E_ADMIN_PASSWORD / E2E_USER_PASSWORD 无供给、无隔离库（E2E_DATABASE_URL 指向的本机 PG 未起）、本机 Playwright 浏览器目录为空壳；待供给恢复后六面逐条复跑并留截图。
+- [x] O3 （完成@2026-12-03/李总-主会话）Forge 研发流水线三件套：新增每 Bot 独立工作区、常驻团队会话、六阶段研发流水线（计划→设计→实现→测试→审查→合并），闸门 fail-closed、打回上限与交付率指标；API `/api/forge`、`/api/agent-teams`、`/api/agent-workspaces` 与 Web `/forge` 页面；平台独占：本轮仅 Web 增页面与导航，桌面/移动端复用同一 API 契约，不增平行端实现。依据：对标 Qoder QBot+Forge，零成本复用单机沙箱多工作区（不建 VM、不引 Docker）。验证：8 条能力测试 + 120 条回归全绿，ruff/mypy 通过；Web 页面定向 tsc 通过，真实 HTTP 与真实浏览器全流程验收通过。
+- [ ] （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-5） R8 真实 Browser Hub 会话回归：真实登录态下收起/展开、收起态关闭重开，并在新生产安装包与线上 web 上复验；复验入口：`scripts/guardian-runner.mjs`，回归目标：`apps/ai-service/app/services/browser_hub.py`
+- [ ] O95 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。

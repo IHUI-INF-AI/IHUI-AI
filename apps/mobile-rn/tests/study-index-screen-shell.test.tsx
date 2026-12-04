@@ -17,9 +17,11 @@ const { apiMocks, navBarMock } = vi.hoisted(() => ({
   navBarMock: { props: [] as Array<Record<string, unknown>> },
 }))
 
-vi.mock('@ihui/api-client', () => ({
+vi.mock('@ihui/api-client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   fetchApi: apiMocks.fetchApi,
   fetchModels: apiMocks.fetchModels,
+  fetchChatModels: apiMocks.fetchModels,
 }))
 vi.mock('@ihui/shared/utils', () => ({
   toUserFriendlyMessage: (e: unknown) => (e instanceof Error ? e.message : String(e)),

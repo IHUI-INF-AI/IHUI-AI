@@ -176,7 +176,9 @@ describe('ChatScreen 接线锁(判据在位 ≠ 链路可用,这两组按结构�
       /const roundModel = resolveRoundModel\(model, modelRef\.current\)/,
     )
     expect(SCREEN_SOURCE).toMatch(/await streamChat\(\{\s*\n\s*model: roundModel,/)
-    expect(SCREEN_SOURCE).toMatch(/contextLimit: getModelContextCapacity\(roundModel\)/)
+    expect(SCREEN_SOURCE).toMatch(
+      /contextLimit:\s*\n\s*models\.find\(\(m\) => m\.id === roundModel\)\?\.context_length \?\?\s*\n\s*getModelContextCapacity\(roundModel\)/,
+    )
     // 反向:发出去的那条 payload 里不得再残留入口快照
     expect(SCREEN_SOURCE).not.toMatch(/contextLimit: getModelContextCapacity\(model\)/)
   })
