@@ -60,6 +60,61 @@ interface ApiBody<T> {
   data?: T
 }
 
+/**
+ * 三套体系合并后的统一项（GET /api/agent-registry/unified）。
+ * 只读总览：合并的是"看"，写动作仍回各自页面。
+ */
+interface UnifiedAgentItem {
+  id: string
+  source: 'registry' | 'workspace' | 'subagent-role'
+  sourceLabel: string
+  name: string
+  displayName: string
+  description: string
+  status: string
+  role: string
+  updatedAt: string
+  tools: string[]
+  actions: string[]
+}
+
+interface UnifiedAgentPayload {
+  items: UnifiedAgentItem[]
+  counts: { registry: number; workspace: number; subagentRole: number; total: number }
+  degraded: string[]
+  note: string
+}
+
+const UNIFIED_SOURCE_ORDER: Array<UnifiedAgentItem['source']> = [
+  'registry',
+  'workspace',
+  'subagent-role',
+]
+
+const UNIFIED_SOURCE_HINT: Record<UnifiedAgentItem['source'], string> = {
+  registry: '能派单、有版本与运行账本，可直接对话与停用',
+  workspace: '上架在智能体市场，编辑与上下架在它自己的页面',
+  'subagent-role': '自定义子智能体角色，当前只存在服务进程里',
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  chat: '对话',
+  edit: '编辑',
+  toggle: '停用/启用',
+  delete: '删除',
+  restore: '恢复',
+  open: '去原页面',
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action
+}
+
+const DEGRADED_LABELS: Record<string, string> = {
+  registry: '注册表',
+  workspace: '工作台',
+}
+
 const STATUS_STYLES: Record<string, string> = {
   active: 'bg-master-green-soft text-master-green',
   disabled: 'bg-master-soft text-master-ink-muted',
@@ -110,7 +165,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   /** 视图：日常列表 / 30 天回收站。删除是软删，恢复不该只在接口里存在。 */
-  const [view, setView] = useState<'active' | 'deleted'>('active')
+  const [view, setView] = useState<'active' | 'deleted' | 'all'>('active')
   /** 批量只做停用/恢复；删除永远逐个走审批，不开放批量。 */
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -118,9 +173,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [editingId, setEditingId] = useState('')
   const [copyingId, setCopyingId] = useState('')
   const [chatTarget, setChatTarget] = useState<AgentDefinitionView | null>(null)
+  const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
+  const [unifiedLoading, setUnifiedLoading] = useState(false)
+  const [unifiedError, setUnifiedError] = useState('')
 
   const load = useCallback(
     async (silent = false) => {
+      if (view === 'all') return
       if (!silent) setLoading(true)
       try {
         const suffix = view === 'deleted' ? '&status=deleted' : ''
@@ -139,11 +198,29 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     [view],
   )
 
+  const loadUnified = useCallback(async (silent = false) => {
+    if (!silent) setUnifiedLoading(true)
+    try {
+      const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+      setUnified(payload)
+      setUnifiedError('')
+    } catch (err) {
+      setUnifiedError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      if (!silent) setUnifiedLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
+    if (view === 'all') {
+      void loadUnified(false)
+      const timer = window.setInterval(() => void loadUnified(true), 15000)
+      return () => window.clearInterval(timer)
+    }
     void load(false)
     const timer = window.setInterval(() => void load(true), 5000)
     return () => window.clearInterval(timer)
-  }, [load])
+  }, [load, loadUnified, view])
 
   async function toggleDefinition(item: AgentDefinitionView) {
     if (busyId) return
@@ -340,12 +417,29 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               >
                 回收站
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('all')
+                  setSelected(new Set())
+                }}
+                aria-pressed={view === 'all'}
+                className={`rounded px-2.5 py-1 text-size-caption transition ${
+                  view === 'all'
+                    ? 'bg-master-soft-3 text-master-ink'
+                    : 'text-master-ink-subtle hover:text-master-ink'
+                }`}
+              >
+                全部（三套）
+              </button>
             </div>
           </div>
           <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
             {view === 'deleted'
               ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
-              : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。'}
+              : view === 'all'
+                ? '注册表、工作台、子智能体角色三处各存一份，这里一次看全；每项标明来源和能做的动作，改动仍回原处。'
+                : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。'}
           </p>
         </div>
         <button
@@ -416,7 +510,103 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
-        {loading && !hasDefinitions ? (
+        {view === 'all' ? (
+          <div className="pt-5">
+            {unifiedLoading && !unified ? (
+              <p className="py-16 text-center text-size-label text-master-ink-faint">
+                正在把三套体系的智能体汇到一起…
+              </p>
+            ) : unifiedError ? (
+              <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+                {unifiedError}
+                <button
+                  type="button"
+                  onClick={() => void loadUnified(false)}
+                  className="ml-2 underline underline-offset-2"
+                >
+                  重试
+                </button>
+              </div>
+            ) : unified ? (
+              <>
+                <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-master-line bg-master-soft px-3 py-2 text-size-label text-master-ink-muted">
+                  <span className="font-semibold text-master-ink">共 {unified.counts.total} 个</span>
+                  <span>注册表 {unified.counts.registry}</span>
+                  <span className="text-master-ink-faint">·</span>
+                  <span>工作台 {unified.counts.workspace}</span>
+                  <span className="text-master-ink-faint">·</span>
+                  <span>子智能体角色 {unified.counts.subagentRole}</span>
+                </div>
+                {unified.degraded.length > 0 && (
+                  <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+                    {unified.degraded
+                      .map((key) => DEGRADED_LABELS[key] ?? key)
+                      .join('、')}{' '}
+                    暂时读不到，下面只显示读到的部分。
+                  </p>
+                )}
+                {unified.items.length === 0 ? (
+                  <EmptyState
+                    title="三套体系里都还没有智能体"
+                    body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
+                  />
+                ) : (
+                  UNIFIED_SOURCE_ORDER.map((source) => {
+                    const group = unified.items.filter((item) => item.source === source)
+                    if (group.length === 0) return null
+                    return (
+                      <section key={source} className="mb-6">
+                        <div className="mb-2 flex flex-wrap items-baseline gap-2">
+                          <h3 className="text-size-strong font-semibold text-master-ink">
+                            {group[0]?.sourceLabel}
+                          </h3>
+                          <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
+                            {group.length}
+                          </span>
+                          <span className="text-size-caption text-master-ink-faint">
+                            {UNIFIED_SOURCE_HINT[source]}
+                          </span>
+                        </div>
+                        <ul className="grid gap-2.5 md:grid-cols-2">
+                          {group.map((item) => (
+                            <li
+                              key={`${item.source}:${item.id}`}
+                              className="rounded-md border border-master-line bg-master-surface px-4 py-3"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="truncate text-size-label font-semibold text-master-ink">
+                                      {item.displayName}
+                                    </span>
+                                    <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                                      {item.sourceLabel}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
+                                    {item.description || item.name}
+                                  </p>
+                                </div>
+                                <span className="shrink-0 text-size-caption text-master-ink-faint">
+                                  {dateText(item.updatedAt)}
+                                </span>
+                              </div>
+                              {item.actions.length > 0 && (
+                                <p className="mt-2 text-size-caption text-master-ink-faint">
+                                  可做：{item.actions.map(actionLabel).join(' / ')}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                  })
+                )}
+              </>
+            ) : null}
+          </div>
+        ) : loading && !hasDefinitions ? (
           <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取你创建的智能体…</p>
         ) : !hasDefinitions && !error ? (
           <EmptyState
@@ -465,7 +655,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             )}
           </>
         )}
-        {updatedAt && hasDefinitions && (
+        {view !== 'all' && updatedAt && hasDefinitions && (
           <p className="mt-5 text-center text-size-caption text-master-ink-faint">
             每 5 秒自动刷新 · 最近 {updatedAt.toLocaleTimeString('zh-CN')}
           </p>
