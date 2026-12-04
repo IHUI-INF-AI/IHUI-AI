@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 447a0dc0d10487d9d18200bc8670028299e0381c
-// inputsSha256: c902d57dca7c97975d5f2a6d2c932c0ca63a4c4789a63580511887617eaa5a34
+// sourceCommit: 9bbbc6d03a488ffa5bcaaa88fa33c3d7ef7723ad
+// inputsSha256: 91b2d51a2188a13f9d72fbe6fe6ab71eecb31570f52268fbeea197d4ca37b9d6
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -454,7 +454,6 @@
 // input: apps/api/src/routes/relay-monitor-public.ts 067bb2301460d074b9a86e7a14e38d6457fcf7459867ba18d1ab3e09ec37dde7
 // input: apps/api/src/routes/relay-public.ts 58f38581f2d6599944b6b57819aed62c665b3388a71bd0160a2ac75191a33085
 // input: apps/api/src/routes/remote-device.ts 4f7d5f2e47444c593038ff3466eec5c97128899138d1beafe9cc4aaff1a8c607
-// input: apps/api/src/routes/remote-devices.ts 141e4dc7e6cb5a4d12924bae0f33dacf95aac65652840731df80a5fa648d83e5
 // input: apps/api/src/routes/remote-extended.ts ae2c0bf465f116d7762d503be18fea454363bc5734951a32028feeabae6e8670
 // input: apps/api/src/routes/repo-wiki.ts 8dcc1c0c3c61563c741f4a79136a24387f0972a1757ab00bf6b4f09e9ccfba80
 // input: apps/api/src/routes/report.ts 5965da80e8d37c68bc297d7edc1d73613b3c2c2e2ed78a170dc76da9c4a786c2
@@ -578,9 +577,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts 8daaa70c5fce5ba9ecb7f006d365885423d4e405a5d0ab0184034e90be7a7f7e
-// files: 568
-// endpoints: 6089
-// generatedAt: 2026-12-04T18:24:34.212Z
+// files: 567
+// endpoints: 6088
+// generatedAt: 2026-12-04T20:52:42.993Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -5838,13 +5837,13 @@ GET	/api/remote/agent/favorites	remote	apps/api/src/routes/remote-extended.ts	ex
 GET	/api/remote/agent/hot	remote	apps/api/src/routes/remote-extended.ts	exact
 POST	/api/remote/business-card/upload	remote	apps/api/src/routes/remote-extended.ts	exact
 GET	/api/remote/config	remote	apps/api/src/routes/remote-extended.ts	exact
-GET	/api/remote/devices	remote	apps/api/src/routes/remote-devices.ts	exact
 POST	/api/remote/feedback	remote	apps/api/src/routes/remote-extended.ts	exact
 POST	/api/remote/tencent/asr	remote	apps/api/src/routes/remote-extended.ts	exact
 GET	/api/remote/user/info	remote	apps/api/src/routes/remote-extended.ts	exact
 GET	/api/remote/user/stats	remote	apps/api/src/routes/remote-extended.ts	exact
 GET	/api/remote/withdrawal/switch	remote	apps/api/src/routes/remote-extended.ts	exact
 PUT	/api/remote/withdrawal/switch	remote	apps/api/src/routes/remote-extended.ts	exact
+GET	/remote/devices	remote	apps/api/src/routes/remote-devices.ts	inferred
 DELETE	/api/remote-device-tasks/:taskId	remote-device-tasks	apps/api/src/routes/remote-device.ts	exact
 GET	/api/remote-device-tasks/:taskId	remote-device-tasks	apps/api/src/routes/remote-device.ts	exact
 POST	/api/remote-device-tasks/:taskId/retry	remote-device-tasks	apps/api/src/routes/remote-device.ts	exact
@@ -6395,7 +6394,6 @@ DELETE	/api/transcode/jobs/:jobId	transcode	apps/api/src/routes/transcode.ts	exa
 GET	/api/transcode/jobs/:jobId	transcode	apps/api/src/routes/transcode.ts	exact
 POST	/api/transcode/jobs/:jobId/cancel	transcode	apps/api/src/routes/transcode.ts	exact
 GET	/api/transcode/jobs/:jobId/download	transcode	apps/api/src/routes/transcode.ts	exact
-GET	/unified	unified	apps/api/src/routes/agent-registry.ts	inferred
 POST	/update	update	apps/api/src/routes/agent-variables.ts	inferred
 GET	/api/url-preview/preview	url-preview	apps/api/src/routes/url-preview.ts	exact
 GET	/v1/usage	usage	apps/api/src/routes/v1-knowledge-tools.ts	exact
@@ -6672,5 +6670,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-04T18:24:34.212Z'
-export const API_ENDPOINT_LINE_COUNT = 6089
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-04T20:52:42.993Z'
+export const API_ENDPOINT_LINE_COUNT = 6088

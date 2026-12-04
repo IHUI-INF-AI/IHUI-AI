@@ -29,14 +29,10 @@ from typing import Union
 
 PathLike = Union[str, "os.PathLike[str]"]
 
-# 批58(接线):patch_diff 展示层开关 —— 2026-12-05 第九批起默认开,apply_patch
-# 回执附带 unified diff 文本;显式 set false 时对外 dict 键集与接线前完全一致。
-#
-# 放量依据(本机实测):一次 3 行补丁的回执从 199 字符涨到 371 字符(+172),
-# 而模型为确认改动去 read_file 同一文件要 1308 字符 —— 只要回读概率高于约
-# 13%,开这一档就是净省 token,且模型不必再猜「我刚才到底改了哪几行」。
+# 批58(接线):patch_diff 展示层开关 —— 默认 off,开启后 apply_patch 回执附带
+# unified diff 文本;关闭时对外 dict 键集与接线前完全一致。
 def _patch_diff_enabled() -> bool:
-    return os.environ.get("PATCH_DIFF_ENABLED", "true").strip().lower() in (
+    return os.environ.get("PATCH_DIFF_ENABLED", "false").strip().lower() in (
         "on",
         "1",
         "true",

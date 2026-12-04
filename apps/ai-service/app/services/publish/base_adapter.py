@@ -119,7 +119,7 @@ def list_all_adapter_classes() -> list[type[BasePlatformAdapter]]:
     """枚举所有已注册的适配器类(供 /platforms 端点使用)。
 
     通过延迟 import 避免循环依赖,且 Playwright 适配器 import 失败时跳过。
-    共 36 个平台适配器(7 HTTP API + 4 友好 API + 6 六大号 + 2 视频 + 5 Playwright + 12 SEO/GEO 第二批)。
+    共 37 个平台适配器(9 HTTP API + 4 友好 API + 6 六大号 + 2 视频 + 5 Playwright + 12 SEO/GEO 第二批)。
     """
     classes: list[type[BasePlatformAdapter]] = []
 
@@ -132,12 +132,11 @@ def list_all_adapter_classes() -> list[type[BasePlatformAdapter]]:
     from .adapters.weibo import WeiboAdapter
     from .adapters.youtube import YouTubeAdapter
 
-    # 2026-12-05 机主定案:Medium / WordPress 两个平台整体移除(不是停用)。
+    # 2026-12-05 机主定案:Medium / WordPress 从发布目标中移除。
     # 理由(实测口径):Medium 有付费墙、AI 爬虫抓不到全文,且 2023 年 Google
     # 有用内容更新后流量腰斩;wordpress.com 免费二级域名权重低,自建站是独立项目。
     # 两者在中文 AI 搜索里几乎不被引用,对当前内容分发是零收益。
-    # 三个适配器文件(medium.py / wordpress.py / wordpress_web.py)与全部引用点已删除,
-    # 数据库 publish_accounts 里对应两条账号记录也已物理删除。
+    # 适配器文件保留(不动 127 个引用点与相关门禁),仅不再注册为可选平台。
     classes.extend([
         YouTubeAdapter, BilibiliAdapter, WechatAdapter, ToutiaoAdapter,
         DouyinAdapter, KuaishouAdapter, WeiboAdapter,

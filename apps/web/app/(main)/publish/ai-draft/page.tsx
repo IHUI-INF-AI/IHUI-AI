@@ -29,7 +29,6 @@ import {
   failureTitle,
   type PrepareDraftResult,
 } from './helpers'
-import { PLATFORM_TIERS, PLATFORM_TIER_LABELS, sortPlatformIdsByTier } from '@/lib/publish/platform-schemas'
 
 interface Account {
   id?: number
@@ -111,8 +110,7 @@ export default function AiDraftPage() {
     accounts.forEach((item) => {
       if (item.platform) set.add(item.platform)
     })
-    // 2026-12-05:按权重档位排序,高权重平台排在前面;有账号的平台一个不少全展示
-    return sortPlatformIdsByTier(Array.from(set))
+    return Array.from(set)
   }, [accounts])
 
   const canSubmit = brief.trim().length > 0 && selected.size > 0 && !generating
@@ -221,10 +219,7 @@ export default function AiDraftPage() {
                           : 'rounded-md border px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40'
                       }
                     >
-                      <span>{platformName(platform)}</span>
-                      <span className="ml-1 text-[10px] opacity-60">
-                        {PLATFORM_TIER_LABELS[(PLATFORM_TIERS[platform] ?? 4) as 1 | 2 | 3 | 4]}
-                      </span>
+                      {platformName(platform)}
                     </button>
                   )
                 })}

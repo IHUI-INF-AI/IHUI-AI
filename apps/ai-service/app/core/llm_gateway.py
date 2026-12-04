@@ -544,13 +544,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
 def _llm_responses_headers_enabled_from_env() -> bool:
     """Responses 模型级 header 注入开关(批58 接线,遵循统一工程规范)。
 
-    2026-12-05 起默认 on:这条路径同时挂着「original 图像 detail 档能力闸」
-    (`_apply_original_image_detail_policy`)。闸默认关的时候,厂商不支持 original
-    档也照原样把原图发出去,上游要么 400、要么自行降采样,而账面写着有闸——
-    这正是要根治的静默失真。beta 特性头只在 `LLM_CODEX_BETA_FEATURES` 非空时才产出,
-    默认空环境头集合与接线前逐字节一致。需要逐字节回滚时显式设 false。
+    默认 off:请求头与接线前逐字节一致;设为 on/1/true/yes 时于 call_kwargs 装配末尾
+    经 build_responses_headers 追加 beta 特性头 / turn-state sticky 头。
     """
-    return os.environ.get("LLM_RESPONSES_HEADERS_ENABLED", "true").strip().lower() in (
+    return os.environ.get("LLM_RESPONSES_HEADERS_ENABLED", "false").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

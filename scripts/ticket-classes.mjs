@@ -143,47 +143,8 @@ function cmdCheck() {
   return bad ? 2 : 0
 }
 
-/**
- * 自检(2026-12-05 加,O94/O95):只跑纯判断,不写台账、不读真实票面、不联网。
- * 覆盖三个面:正常(键稳定/档位非空)、拒绝(档位外类词/空类词)、幂等(last-wins 覆盖)。
- */
-function runSelfTest() {
-  const checks = []
-  const assert = (name, cond, detail) => checks.push({ name, ok: !!cond, detail })
-
-  const sample = 'O41 「它让 AI 多做了什么」验收口径落地:把 AGENTS §0b 第 5 条变成检查清单'
-  const a1 = ticketKeyOf(sample)
-  const a2 = ticketKeyOf(sample)
-  const b = ticketKeyOf('O42 另一张完全不同的票面')
-  assert('normal:同文同键', a1 === a2, a1)
-  assert('normal:异文异键', a1 !== b, `${a1} != ${b}`)
-
-  const allowed = allowedClasses()
-  assert('normal:白名单档位非空', Array.isArray(allowed) && allowed.length > 0, `${allowed.length} 档`)
-
-  const bad = ['绝不存在的分类ZZZ', '也不存在YYY'].filter((c) => !allowed.includes(c))
-  assert('reject:档位外类词全数拒绝', bad.length === 2, bad.join(','))
-
-  const empty = ' , , '.split(',').map((s) => s.trim()).filter(Boolean)
-  assert('reject:空 classes 被拒', empty.length === 0, `len=${empty.length}`)
-
-  const rows = [
-    { key: 'k1', classes: ['文档'] },
-    { key: 'k1', classes: ['测试'] },
-    { key: 'k2', classes: ['文档'] },
-  ]
-  const latest = new Map(rows.map((r) => [r.key, r]))
-  assert('idempotent:last-wins 覆盖', latest.size === 2 && latest.get('k1').classes[0] === '测试', `size=${latest.size}`)
-
-  for (const c of checks) console.log(`${c.ok ? '✅' : '✗'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`)
-  const failed = checks.filter((c) => !c.ok).length
-  console.log(`SELF-TEST ${failed === 0 ? 'ok' : 'bad'} passed=${checks.length - failed}/${checks.length}`)
-  return failed === 0 ? 0 : 1
-}
-
 function main() {
   const argv = process.argv.slice(2)
-  if (argv[0] === '--self-test') return runSelfTest()
   if (argv[0] === '--list') return cmdList()
   if (argv[0] === '--check') return cmdCheck()
   if (argv[0] === '--set') return cmdSet(argv.slice(1))

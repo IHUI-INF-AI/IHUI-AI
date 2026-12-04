@@ -40,8 +40,7 @@ def _make(model_params=None) -> AgentLoopV2:
 # --- 构造门 ---
 
 
-def test_pin_no_effect_without_whitelist(monkeypatch):
-    """默认开(2026-12-05 第七批)但白名单空 ⇒ 仍 None,采样参数零差异。"""
+def test_pin_disabled_by_default(monkeypatch):
     _clear(monkeypatch)
     assert _build_reasoning_effort_pin_from_env() is None
 

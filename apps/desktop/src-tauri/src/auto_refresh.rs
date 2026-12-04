@@ -487,21 +487,11 @@ pub(crate) fn resolve_backend_base(window_url: Option<&tauri::Url>) -> BackendBa
     if url.scheme() != "http" && url.scheme() != "https" {
         return BackendBase::default();
     }
-    // 占位页(离线兜底 / 本地协议壳)不是用户站点:拿它的 origin 当后端基址会得到
-    // 永远探不通的目标(见 `is_placeholder_page` 头注)。按「活 URL 未就绪」处理。
-    if is_placeholder_page(url) {
-        return BackendBase::default();
-    }
     // http(s) 的 origin 恒为 scheme://host[:port](无尾斜杠、无路径)
     let origin = url.origin().ascii_serialization();
-    // 2026-12-04 修:前端回跳地址必须保留原路径 —— 曾硬编码 `{origin}/`,
-    // 导致任何非首页入口(如远程控制联调的 /remote)在探活成功后被强行拽回首页。
-    // 生产薄壳路径恒为 `/`,行为与旧实现逐字节等价。
-    let path = url.path();
-    let query = url.query().map(|q| format!("?{q}")).unwrap_or_default();
     BackendBase {
         health_url: format!("{origin}/api/health"),
-        frontend_url: format!("{origin}{path}{query}"),
+        frontend_url: format!("{origin}/"),
         origin_prefix: origin,
     }
 }
@@ -518,28 +508,12 @@ pub(crate) fn resolve_backend_base(window_url: Option<&tauri::Url>) -> BackendBa
 ///
 /// `App(PathBuf)`(相对路径)在 dev 下要再拼 `build.devUrl`、生产下拼
 /// `frontendDist`,不在本模块职责内,返回 None 让调用方回落生产默认。
-pub(crate) fn configured_main_window_url(config: &tauri::Config) -> Option<tauri::Url> {
+fn configured_main_window_url(config: &tauri::Config) -> Option<tauri::Url> {
     let win = config.app.windows.iter().find(|w| w.label == "main")?;
     match &win.url {
         tauri::WebviewUrl::External(url) => Some(url.clone()),
         _ => None,
     }
-}
-
-/// 占位页 host —— 壳自己的离线兜底页与 Tauri 本地协议壳,两者都**不是**用户所在的站点。
-///
-/// 立因(2026-12-04 真机自检实测):主窗被离线兜底页接管后 `w.url()` =
-/// `http://offline.localhost/index.html`,旧实现照它算后端基址 ⇒ 探活目标变成
-/// `http://offline.localhost/api/health`。这个目标既不是后端(是本机内嵌页),
-/// 又被出口门按 `.localhost` 后缀判拒 ⇒ 永远判离线 ⇒ 再次切兜底页,形成
-/// 「离线 → 切兜底页 → 拿兜底页当后端 → 更离线」的死循环(实测主窗被反复导航,
-/// 注入的 IPC 探针变量每次随整页替换被抹掉)。
-pub(crate) fn is_placeholder_page(url: &tauri::Url) -> bool {
-    matches!(
-        url.host_str(),
-        Some(h) if h.eq_ignore_ascii_case("offline.localhost")
-            || h.eq_ignore_ascii_case("tauri.localhost")
-    )
 }
 
 /// main 窗口"当前应处"的 URL 与来源标注:活 URL 仅在**已是 http(s)** 时采纳,
@@ -557,7 +531,7 @@ pub(crate) fn is_placeholder_page(url: &tauri::Url) -> bool {
 fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'static str)> {
     if let Some(w) = app.get_webview_window("main") {
         if let Ok(url) = w.url() {
-            if (url.scheme() == "http" || url.scheme() == "https") && !is_placeholder_page(&url) {
+            if url.scheme() == "http" || url.scheme() == "https" {
                 return Some((url, "窗口当前 URL"));
             }
         }
@@ -683,57 +657,13 @@ async fn emit_before_close_for_navigation(window: &tauri::WebviewWindow) {
     tokio::time::sleep(DRAFT_FLUSH_GRACE).await;
 }
 
-/// 壳**自身配置**的后端 origin —— 编译期内嵌配置,或启动期 `--config` 覆盖
-/// (`app.config()` 读到的一定是合并后的值)。由机主/启动器决定,远程页面改写不了。
-fn configured_backend_origin(app: &tauri::AppHandle) -> Option<String> {
-    let url = configured_main_window_url(app.config())?;
-    if url.scheme() != "http" && url.scheme() != "https" {
-        return None;
-    }
-    Some(url.origin().ascii_serialization())
-}
-
-fn url_origin(raw: &str) -> Option<String> {
-    tauri::Url::parse(raw)
-        .ok()
-        .map(|u| u.origin().ascii_serialization())
-}
-
-/// 探活/指纹抓取的出口门前置:壳自身后端 origin 免门,其余原判。
-///
-/// 立因(2026-12-04 真机实测):出口门的内网段规则(`127.0.0.0/8`、`localhost`、
-/// `.localhost`)是**硬规则**,而桌面端的开发后端本来就在回环上
-/// (`--config` 把 main 窗口指向 `http://localhost:8801/`,而
-/// `scripts/desktop-dev-saas.mjs` 从不设 `IHUI_EGRESS_ALLOW_DOMAINS`)。
-/// 不放行这一枚,dev 壳每轮探活都被判 `internal-range` ⇒ 永远离线 ⇒ 首屏直接
-/// 进兜底页;随后基址又被兜底页顶掉,形成死循环(见 `is_placeholder_page`)。
-///
-/// 安全边界:只豁免**启动配置里的那一枚 origin**;活 URL 导航到别的回环地址
-/// 不享受豁免,仍走 `egress_gate` 原判 —— 不给"远程页面把窗口导到任意本机端口"
-/// 开口子。
-fn guard_shell_backend(app: &tauri::AppHandle, target: &str) -> Result<(), String> {
-    if let Some(self_origin) = configured_backend_origin(app) {
-        if url_origin(target).as_deref() == Some(self_origin.as_str()) {
-            log::info!(
-                "[auto-refresh] {target} 是壳配置的后端 origin({self_origin})⇒ 免出口门(与显式放行等价)"
-            );
-            return Ok(());
-        }
-    }
-    crate::egress_gate::guard_egress_target(target)
-}
-
 /// 探活一次(HEAD /api/health),按失败档分级返回 `ProbeOutcome`:仅 2xx 为健康。
 ///
 /// 出站前先过出口门(`egress_gate`,Z17 与 CLI 同源腿):enforce 档拒绝 ⇒ `GateDenied`
 /// 并**具名**留痕,不静默把拒绝伪装成网络失败;请求发不出 ⇒ `Unreachable`;
 /// 有响应但非 2xx ⇒ `ServerError(status)`;2xx ⇒ `Healthy`。
-async fn probe_health(
-    app: &tauri::AppHandle,
-    client: &reqwest::Client,
-    health_url: &str,
-) -> ProbeOutcome {
-    if let Err(denied) = guard_shell_backend(app, health_url) {
+async fn probe_health(client: &reqwest::Client, health_url: &str) -> ProbeOutcome {
+    if let Err(denied) = crate::egress_gate::guard_egress_target(health_url) {
         log::warn!("[auto-refresh] 探活目标被出口门拒绝: {denied}");
         return ProbeOutcome::GateDenied;
     }
@@ -780,14 +710,10 @@ fn merge_probe_outcomes(prev: ProbeOutcome, next: ProbeOutcome) -> ProbeOutcome 
 ///
 /// 存在的意义:滤掉**单次瞬时报文丢失**。健康检查的结论会驱动"整页替换用户界面"
 /// 这种破坏性动作,单次采样的误判代价远高于多打一次轻量 HEAD 请求。
-async fn probe_health_with_retry(
-    app: &tauri::AppHandle,
-    client: &reqwest::Client,
-    health_url: &str,
-) -> ProbeOutcome {
+async fn probe_health_with_retry(client: &reqwest::Client, health_url: &str) -> ProbeOutcome {
     let mut merged = ProbeOutcome::Unreachable;
     for attempt in 1..=PROBE_ATTEMPTS {
-        let outcome = probe_health(app, client, health_url).await;
+        let outcome = probe_health(client, health_url).await;
         if outcome.is_healthy() {
             if attempt > 1 {
                 log::info!("[auto-refresh] 探活第 {attempt} 次成功(已滤掉前序瞬时失败)");
@@ -1201,9 +1127,9 @@ async fn refresh_baseline(
     client: &reqwest::Client,
     frontend_url: &str,
     baseline: &mut Option<String>,
-    app: &tauri::AppHandle,
+    _app: &tauri::AppHandle,
 ) -> bool {
-    if let Err(denied) = guard_shell_backend(app, frontend_url) {
+    if let Err(denied) = crate::egress_gate::guard_egress_target(frontend_url) {
         log::warn!("[auto-refresh] 指纹抓取目标被出口门拒绝: {denied}");
         return false;
     }
@@ -1512,7 +1438,7 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
         // ── 启动序列:探活决定首屏,永不白屏 ──
         // 启动期用「同轮重试」而非 ON/OFF 阈值滞回:此刻只有"在线/离线"二选一,
         // 没有可保留的既有页面,尽早定论才对(阈值滞回是给稳态用的)。
-        let outcome = probe_health_with_retry(&app, &client, &base.health_url).await;
+        let outcome = probe_health_with_retry(&client, &base.health_url).await;
         let healthy = outcome.is_healthy();
         if let Some(w) = app.get_webview_window("main") {
             if healthy {
@@ -1624,7 +1550,7 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                 );
                 return;
             }
-            let outcome = probe_health_with_retry(&app, &client, &base.health_url).await;
+            let outcome = probe_health_with_retry(&client, &base.health_url).await;
             let now_healthy = outcome.is_healthy();
 
             if !now_healthy {
@@ -2021,31 +1947,6 @@ mod tests {
                 BackendBase::default(),
                 "非 http(s) 窗口 {raw} 必须退回生产默认"
             );
-        }
-    }
-
-    #[test]
-    fn placeholder_pages_are_not_backend_origins() {
-        // 2026-12-04 真机实测:主窗被离线兜底页接管后,旧实现拿
-        // `http://offline.localhost` 当后端基址 ⇒ 探活目标变成兜底页自己,
-        // 且被出口门按 `.localhost` 后缀拒绝 ⇒ 永远离线 ⇒ 再次切兜底页的死循环。
-        for raw in [
-            "http://offline.localhost/index.html",
-            "http://offline.localhost/index.html?theme=dark",
-            "http://tauri.localhost/",
-        ] {
-            let url = tauri::Url::parse(raw).unwrap();
-            assert!(is_placeholder_page(&url), "{raw} 必须判为占位页");
-            assert_eq!(
-                resolve_backend_base(Some(&url)),
-                BackendBase::default(),
-                "{raw} 不得被当成后端基址"
-            );
-        }
-        // 正向对照:真实站点不得被误判
-        for raw in ["https://aizhs.top/", "http://localhost:8801/"] {
-            let url = tauri::Url::parse(raw).unwrap();
-            assert!(!is_placeholder_page(&url), "{raw} 不是占位页");
         }
     }
 

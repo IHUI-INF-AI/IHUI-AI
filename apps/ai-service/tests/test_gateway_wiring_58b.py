@@ -48,18 +48,8 @@ def _clean_env(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_responses_headers_default_on(monkeypatch):
-    """默认 on:开关真值;beta/turn-state env 空时头集合与接线前逐字节一致。"""
-    assert gw._llm_responses_headers_enabled_from_env() is True
-    kw = {"model": "openai/gpt-4o", "messages": [], "extra_headers": {"X-A": "1"}}
-    before = dict(kw)
-    gw._apply_responses_headers(kw)
-    assert kw == before
-
-
 def test_responses_headers_off_zero_diff(monkeypatch):
-    """显式 false 回滚:不注入任何头,call_kwargs 与接线前一致。"""
-    monkeypatch.setenv("LLM_RESPONSES_HEADERS_ENABLED", "false")
+    """off:不注入任何头,call_kwargs 与接线前一致。"""
     assert gw._llm_responses_headers_enabled_from_env() is False
     kw = {"model": "openai/gpt-4o", "messages": [], "extra_headers": {"X-A": "1"}}
     before = dict(kw)

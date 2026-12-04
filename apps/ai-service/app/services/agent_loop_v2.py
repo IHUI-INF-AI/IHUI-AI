@@ -2191,13 +2191,11 @@ def _build_reasoning_effort_pin_from_env() -> Any | None:
     """构造推理努力档位钉扎(批58十九,对标 codex state/session.rs ReasoningEffortPin)。
 
     两道门都满足才启用(任一不满足 → None,采样参数与现状逐零差异):
-    ① ``AGENT_REASONING_EFFORT_PIN_ENABLED`` 为真(2026-12-05 放量第七批起默认 true);
+    ① ``AGENT_REASONING_EFFORT_PIN_ENABLED`` 为真;
     ② ``AGENT_REASONING_EFFORT_PIN_MODELS`` 配置了非空模型白名单(逗号分隔)。
-
-    白名单默认空 ⇒ 第二道门永不通过 ⇒ 零行为;要真钉扎必须显式配白名单。
     """
     if os.environ.get(
-        "AGENT_REASONING_EFFORT_PIN_ENABLED", "true"
+        "AGENT_REASONING_EFFORT_PIN_ENABLED", "false"
     ).strip().lower() not in ("on", "1", "true", "yes"):
         return None
     raw_models = os.environ.get("AGENT_REASONING_EFFORT_PIN_MODELS", "")

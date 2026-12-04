@@ -122,14 +122,7 @@ def _shape(results: list[Any]) -> list[tuple[str, float, dict[str, Any]]]:
 # ════════════════════════════════════════════════════════════════════════
 
 
-def test_gate_defaults_on(monkeypatch):
-    """2026-12-05 第八批放量:默认开;零行为由「第二道门=入参」保证。"""
-    monkeypatch.delenv(GATE_ENV, raising=False)
-    assert _editor_state_enabled_from_env() is True
-
-
-def test_gate_explicit_false_rolls_back(monkeypatch):
-    monkeypatch.setenv(GATE_ENV, "false")
+def test_gate_defaults_off():
     assert _editor_state_enabled_from_env() is False
 
 
@@ -146,13 +139,12 @@ def test_gate_invalid_values_are_off(monkeypatch, value):
 
 
 # ════════════════════════════════════════════════════════════════════════
-# 2. 显式 false 路径:与新增前逐字节等价(回滚安全)
+# 2. 默认关路径:与新增前逐字节等价(灰度安全)
 # ════════════════════════════════════════════════════════════════════════
 
 
 async def test_off_path_is_byte_identical_to_legacy(monkeypatch):
-    """显式 false 时,带 editor_state 的调用结果必须与不带时逐字节相同。"""
-    monkeypatch.setenv(GATE_ENV, "false")
+    """门未设置时,带 editor_state 的调用结果必须与不带时逐字节相同。"""
     engine = ContextEngine()
     editor_state = {"active_file": "apps/web/src/components/editor/CodeEditor.tsx", "cursor_line": 780}
 
@@ -168,8 +160,7 @@ async def test_off_path_is_byte_identical_to_legacy(monkeypatch):
 
 
 async def test_off_path_indexer_call_shape_unchanged(monkeypatch):
-    """显式 false 也不得多传参数给 codebase_indexer(其签名与脏标算法是单源,不碰)。"""
-    monkeypatch.setenv(GATE_ENV, "false")
+    """默认关也不得多传参数给 codebase_indexer(其签名与脏标算法是单源,不碰)。"""
     engine = ContextEngine()
     calls: list[dict[str, Any]] = []
     _install_fake_indexer(monkeypatch, SAMPLE_CHUNKS, calls)

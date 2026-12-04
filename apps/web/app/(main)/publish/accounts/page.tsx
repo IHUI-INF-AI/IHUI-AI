@@ -52,11 +52,8 @@ import { CredentialGuide } from '@/components/publish/CredentialGuide'
 import { PlatformIcon } from '@/components/publish/platform-icon'
 import {
   PLATFORM_SCHEMAS,
-  PLATFORM_TIER_LABELS,
-  PLATFORM_TIERS,
   getPlatformSchema,
   normalizeCredentials,
-  sortByPlatformTier,
 } from '@/lib/publish/platform-schemas'
 import { isSamePlatformName, splitDisplayNameParts } from '@/lib/publish/display-name'
 import { ScanLoginDialog } from './ScanLoginDialog'
@@ -132,9 +129,7 @@ export default function AccountsPage() {
 
   const pendingPlatforms = React.useMemo(() => {
     const configured = new Set(accounts.map((a) => a.platform))
-    // 2026-12-05:按权重档位排序(只排不藏)——一键扫码队列因此先走高权重平台,
-    // 未配置的平台一个不少地留在清单里,用户不会以为我们没接。
-    return sortByPlatformTier(PLATFORM_SCHEMAS.filter((s) => !configured.has(s.platformId)))
+    return PLATFORM_SCHEMAS.filter((s) => !configured.has(s.platformId))
   }, [accounts])
 
   // 一键扫码登录队列:未配置平台按 schema 顺序串行扫码
@@ -336,12 +331,7 @@ export default function AccountsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 xl:grid-cols-3">
-          {/* 2026-12-05:账号卡片按平台权重档位排序,高权重在最前;账号一个不少全展示 */}
-          {[...accounts].sort((a, b) => {
-            const ta = PLATFORM_TIERS[a.platform] ?? 9
-            const tb = PLATFORM_TIERS[b.platform] ?? 9
-            return ta - tb
-          }).map((a) => {
+          {accounts.map((a) => {
             const schema = getPlatformSchema(a.platform)
             const isVerifying = verifyingId === a.id
             const nameParts = splitDisplayNameParts(a.displayName)
@@ -543,15 +533,9 @@ export default function AccountsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {/* 2026-12-05:按权重档位排序,全部可见可配;标签让用户一眼看出优先级 */}
-                  {sortByPlatformTier(PLATFORM_SCHEMAS).map((s) => (
+                  {PLATFORM_SCHEMAS.map((s) => (
                     <SelectItem key={s.platformId} value={s.platformId}>
-                      <span className="flex items-center gap-2">
-                        {s.platformName}
-                        <span className="text-caption text-muted-foreground">
-                          {PLATFORM_TIER_LABELS[PLATFORM_TIERS[s.platformId] ?? 4]}
-                        </span>
-                      </span>
+                      {s.platformName}
                     </SelectItem>
                   ))}
                 </SelectContent>
