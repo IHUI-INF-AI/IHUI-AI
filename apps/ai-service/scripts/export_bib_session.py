@@ -68,7 +68,9 @@ def find_cookie_db() -> str:
 def run_ps(script: str) -> str:
     r = subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, creationflags=0x08000000, timeout=180,
+        capture_output=True,
+        creationflags=0x08000000,
+        timeout=180,
     )
     return r.stdout.decode("gbk", "replace").strip() or r.stdout.decode("utf-8", "replace").strip()
 
@@ -76,12 +78,12 @@ def run_ps(script: str) -> str:
 def snapshot_copy(src: str, dst: str) -> str:
     """通过卷影复制把被锁文件复制出来，返回快照 ID（调用方负责删除）。"""
     ps = (
-        '$r = Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create '
+        "$r = Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create "
         '-Arguments @{ Volume = "C:\\\\"; Context = "ClientAccessible" }; '
         'if ($r.ReturnValue -ne 0) { Write-Output "FAIL|$($r.ReturnValue)"; exit 1 }; '
-        '$id = $r.ShadowID; '
-        '$s = Get-CimInstance Win32_ShadowCopy | Where-Object { $_.ID -eq $id }; '
-        '$dev = $s.DeviceObject; '
+        "$id = $r.ShadowID; "
+        "$s = Get-CimInstance Win32_ShadowCopy | Where-Object { $_.ID -eq $id }; "
+        "$dev = $s.DeviceObject; "
         f'$src = "$dev{src[2:]}"; '
         f'Copy-Item -LiteralPath $src -Destination "{dst}" -Force; '
         'Write-Output "OK|$id"'
@@ -97,7 +99,8 @@ def delete_snapshot(shadow_id: str) -> None:
 
 
 def extract(src_db: str, shadow_id: str | None) -> list:
-    state = json.load(open(LOCAL_STATE, encoding="utf-8"))
+    with open(LOCAL_STATE, encoding="utf-8") as fh:
+        state = json.load(fh)
     enc_key = base64.b64decode(state["os_crypt"]["encrypted_key"])
     if enc_key[:5] != b"DPAPI":
         raise SystemExit("encrypted_key 不是 DPAPI 形态，本工具不适用")
@@ -105,6 +108,7 @@ def extract(src_db: str, shadow_id: str | None) -> list:
     aes = AESGCM(key)
 
     import sqlite3
+
     conn = sqlite3.connect(src_db)
     rows = conn.execute(
         "select host_key, name, encrypted_value, path, expires_utc, is_secure, is_httponly, samesite from cookies"
@@ -119,17 +123,27 @@ def extract(src_db: str, shadow_id: str | None) -> list:
         h = hashlib.sha256(host.encode("utf-8")).digest()
         val = pt[32:] if pt[:32] == h else pt
         unix = exp / 1_000_000 - 11644473600 if exp and exp > 0 else None
-        cookies.append(dict(
-            name=name, value=val.decode("utf-8", "replace"), domain=host, path=path or "/",
-            expires=unix, httpOnly=bool(http), secure=bool(sec),
-            sameSite={"-1": "Lax", "0": "None", "1": "Lax", "2": "Strict"}.get(str(ss), "Lax"),
-        ))
+        cookies.append(
+            {
+                "name": name,
+                "value": val.decode("utf-8", "replace"),
+                "domain": host,
+                "path": path or "/",
+                "expires": unix,
+                "httpOnly": bool(http),
+                "secure": bool(sec),
+                "sameSite": {"-1": "Lax", "0": "None", "1": "Lax", "2": "Strict"}.get(
+                    str(ss), "Lax"
+                ),
+            }
+        )
     return cookies
 
 
 def save_db(cookies: list) -> None:
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     import asyncio
+
     from app.core.db import get_db_conn
     from app.services.publish.credentials_crypto import decrypt, encrypt
 
@@ -137,14 +151,18 @@ def save_db(cookies: list) -> None:
         conn = await get_db_conn()
         for acc_id, (plat, kws) in DB_SAVE.items():
             jar = [c for c in cookies if any(k in c["domain"] for k in kws)]
-            row = await conn.fetchrow("SELECT credentials_enc FROM publish_accounts WHERE id=$1", acc_id)
+            row = await conn.fetchrow(
+                "SELECT credentials_enc FROM publish_accounts WHERE id=$1", acc_id
+            )
             creds = (decrypt(row["credentials_enc"]) or {}) if row else {}
             creds["__cookie_jar__"] = jar
             creds["cookie_jar"] = jar
             await conn.execute(
                 "UPDATE publish_accounts SET credentials_enc=$1, last_verified_at=now(), "
                 "last_verify_result='ok', last_verify_msg=$2, status='active', updated_at=now() WHERE id=$3",
-                encrypt(creds), f"bib export {len(jar)} cookies", acc_id,
+                encrypt(creds),
+                f"bib export {len(jar)} cookies",
+                acc_id,
             )
             print("DB-SAVED", plat, "acc", acc_id, "cookies", len(jar))
         await conn.close()
