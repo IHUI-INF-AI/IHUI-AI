@@ -62,7 +62,7 @@ export default function TopicsPage() {
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Layers} domain="edu">
+    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Layers}>
       <div className="relative w-full max-w-xs">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input

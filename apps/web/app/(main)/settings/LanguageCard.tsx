@@ -4,9 +4,8 @@
 
 'use client'
 
-import { Languages, Globe, Check } from 'lucide-react'
+import { Languages, ChevronDown } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 interface Props {
   t: (k: string) => string
@@ -32,26 +31,25 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 gap-2">
-          {LOCALES.map((item) => {
-            const active = locale === item.key
-            return (
-              <button
-                key={item.key}
-                onClick={() => onSelect(item.key)}
-                className={cn(
-                  'flex items-center justify-center gap-2 rounded-md border p-3 text-body transition-colors',
-                  active
-                    ? 'border-brand-accent-deep bg-primary/5 text-primary'
-                    : 'hover:bg-accent hover:text-accent-foreground',
-                )}
-              >
-                <Globe className="h-4 w-4 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
-                {active && <Check className="h-4 w-4 shrink-0" />}
-              </button>
-            )
-          })}
+        {/* P2-12(2026-12-04):五个语言大按钮占掉首屏近一半,改为下拉选择,
+            默认只显示当前语言,选中即切换。 */}
+        <div className="relative max-w-xs">
+          <select
+            aria-label={t('language')}
+            value={locale}
+            onChange={(event) => onSelect(event.target.value)}
+            className="h-10 w-full appearance-none rounded-md border bg-background pl-3 pr-9 text-body transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {LOCALES.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
         </div>
       </CardContent>
     </Card>

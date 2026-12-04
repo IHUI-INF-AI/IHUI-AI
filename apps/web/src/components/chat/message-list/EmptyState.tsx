@@ -2,7 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
 import type { ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
@@ -35,17 +38,52 @@ export function EmptyState({
   brandSlogan,
   t,
 }: EmptyStateProps) {
-  // 空状态引导模板与附加栏 Popover 共用同一组 5 个核心模板(i18n key 一致)。
-  // category 字段已废弃(PromptTemplates 不再分组),做减法移除。
+  const pathname = usePathname()
+  // P2-11(2026-12-04):固定五连提示词对教育页/内容页没有语境。按当前路由给 3 条
+  // 可直接执行的业务提示;其他页保留原有五连作为通用入口。
+  const isEduPage = /^\/(edu|learn|exam|lecturers|schedule|dashboard)(\/|$)/.test(pathname)
+  const isContentPage = /^\/(news|announcements|topics|asks|circles|resources)(\/|$)/.test(
+    pathname,
+  )
+  // 空状态引导模板与附加栏 Popover 共用 i18n 键;contextual 组仅空态按路由选用。
+  const contextualTemplates = isEduPage
+    ? [
+        {
+          id: 'edu-parent-notice',
+          name: t('ctxEduParentNotice'),
+          content: t('ctxEduParentNoticeContent'),
+        },
+        {
+          id: 'edu-exercises',
+          name: t('ctxEduExercises'),
+          content: t('ctxEduExercisesContent'),
+        },
+        {
+          id: 'edu-courseware',
+          name: t('ctxEduCourseware'),
+          content: t('ctxEduCoursewareContent'),
+        },
+      ]
+    : isContentPage
+      ? [
+          {
+            id: 'news-summary',
+            name: t('ctxNewsSummary'),
+            content: t('ctxNewsSummaryContent'),
+          },
+          { id: 'news-title', name: t('ctxNewsTitle'), content: t('ctxNewsTitleContent') },
+          { id: 'news-post', name: t('ctxNewsPost'), content: t('ctxNewsPostContent') },
+        ]
+      : null
   const templates =
     showTemplates && onTemplateSelect
-      ? [
+      ? (contextualTemplates ?? [
           { id: 'summary', name: t('tplSummary'), content: t('tplSummaryContent') },
           { id: 'translate', name: t('tplTranslate'), content: t('tplTranslateContent') },
           { id: 'explain', name: t('tplExplain'), content: t('tplExplainContent') },
           { id: 'code', name: t('tplCode'), content: t('tplCodeContent') },
           { id: 'polish', name: t('tplPolish'), content: t('tplPolishContent') },
-        ]
+        ])
       : []
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-3 text-center">

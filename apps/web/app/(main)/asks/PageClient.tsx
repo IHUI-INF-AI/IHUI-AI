@@ -82,7 +82,7 @@ export default function AsksPageClient() {
       title={t('title')}
       description={t('subtitle')}
       icon={HelpCircle}
-      domain="edu"
+     
       actions={
         <>
           <Link href="/asks/edit">
