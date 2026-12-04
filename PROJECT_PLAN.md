@@ -7,6 +7,7 @@
 ## 任务
 - [ ] O92 测试: 为 scripts/mainline-sync.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/mainline-sync.mjs.mjs --self-test 全绿且不联网。
 - [ ] O93 测试: 为 scripts/guardian-pacemaker.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/guardian-pacemaker.mjs.mjs --self-test 全绿且不联网。
+- [ ] O95 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] O46 〔千段租约〕 本机=曹禹-669442d6 段=O37~O46(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕
