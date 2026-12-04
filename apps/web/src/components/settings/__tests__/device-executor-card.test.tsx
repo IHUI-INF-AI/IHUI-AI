@@ -35,7 +35,6 @@ const api = vi.hoisted(() => ({
   issueSelfDeviceToken: vi.fn(),
   setBaseUrl: vi.fn(),
   setTokenProvider: vi.fn(),
-  setTokenProvider: vi.fn(),
   getBaseUrl: vi.fn(() => 'http://api.test'),
 }))
 vi.mock('@ihui/api-client', () => api)
