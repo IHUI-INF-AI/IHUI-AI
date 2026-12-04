@@ -453,11 +453,12 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "patch_diff",
         "env": "PATCH_DIFF_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.patch_engine",
-        "doc_ref": "app/services/patch_engine.py:35",
-        "reason_if_off": "补丁 diff 引擎默认关,显式开启后生效",
+        "doc_ref": "app/services/patch_engine.py:32",
+        "reason_if_off": "已放量(2026-12-05 第九批):默认开,apply_patch 回执带 unified diff;"
+        "实测 +172 字符 vs 回读全文 1308 字符,回读概率超 13% 即净省;设 false 即回滚",
     },
     {
         "key": "exec_shell_detect",
