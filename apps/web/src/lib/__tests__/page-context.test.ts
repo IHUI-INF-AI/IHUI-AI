@@ -18,6 +18,12 @@ describe('pageNameFromPath', () => {
     expect(pageNameFromPath('/orders')).toBe('订单')
   })
 
+  it('管理台子路由按前缀归到管理台,公告等新登记路由可命中', () => {
+    expect(pageNameFromPath('/admin/users')).toBe('管理台')
+    expect(pageNameFromPath('/announcements')).toBe('公告')
+    expect(pageNameFromPath('/announcements/abc12345')).toBe('公告')
+  })
+
   it('动态段不当作页名,退回上一段的名字', () => {
     expect(pageNameFromPath('/orders/123')).toBe('订单')
     expect(pageNameFromPath('/chat/8f14e45f-ceea-467f-a1b2-abcdef123456')).toBe('AI 对话')
