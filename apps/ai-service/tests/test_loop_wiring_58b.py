@@ -138,7 +138,8 @@ def test_session_prefix_illegal_env_off(monkeypatch):
 # 3. instructional_fragments
 # ---------------------------------------------------------------------------
 def test_instructional_off_no_injection(monkeypatch):
-    loop = _make_loop(monkeypatch)
+    # 2026-12-05 第十二批起默认 on,off 分支显式回滚
+    loop = _make_loop(monkeypatch, {"AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED": "false"})
     msgs = [{"role": "user", "content": "hi"}]
     before = [dict(m) for m in msgs]
     loop._inject_instructional_fragments(msgs)

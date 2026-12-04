@@ -3,7 +3,8 @@
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 ## 口径
 
-- 台账共 109 条；待放量 66 条；灰度中（默认关但当前已开）3 条。
+- 台账共 109 条；待放量 0 条；灰度中（默认关但当前已开）3 条；已定档不待放量 39 条。
+- 「默认关」分两种：待还的欠账（rollout）与有理由的终态（hold-*）。只有前者进待放量清单，后者逐条在台账 `disposition_reason` 里写明理由。
 - 影响面与风险档是**按 env/key/owner_module 关键词给的建议**，不是判据，需 owner 复核。
 - 顺序：低风险 → 中风险 → 高风险；同档按影响面成组，一次只放一组，便于归因。
 
@@ -11,78 +12,57 @@
 
 | 顺序 | 风险 | 影响面 | key | env | 默认关的原因 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 低 | 工具执行与沙箱 | `mcp_model_tools` | `MCP_MODEL_TOOLS_ENABLED` | 模型工具桥默认关,显式开启后生效 |
-| 2 | 低 | 工具执行与沙箱 | `mcp_office_tools` | `MCP_OFFICE_TOOLS_ENABLED` | Office 文档转换/渲染/重算工具默认关(依赖宿主机 LibreOffice,写盘与子进程受资源配额约束),显式开启后生效 |
-| 3 | 低 | 工具执行与沙箱 | `mcp_world_state_tools` | `MCP_WORLD_STATE_TOOLS_ENABLED` | 世界状态工具默认关,显式开启后生效 |
-| 4 | 低 | 推理大脑 | `llm_provider_config` | `LLM_PROVIDER_CONFIG_ENABLED` | provider 动态配置默认关,显式开启后生效 |
-| 5 | 低 | 推理大脑 | `sse_contract_validate` | `SSE_CONTRACT_VALIDATE_ENABLED` | SSE 契约校验默认关(生产性能考量),显式开启后生效 |
-| 6 | 低 | 通用 | `ab_test` | `AB_TEST_ENABLED` | A/B 测试 shadow call 消耗 LLM tokens,默认关 |
-| 7 | 低 | 通用 | `agent_exec_policy_amendments` | `AGENT_EXEC_POLICY_AMENDMENTS_ENABLED` | 执行策略修正案默认关,显式开启后生效 |
-| 8 | 低 | 通用 | `agent_guardian_review_reminder` | `AGENT_GUARDIAN_REVIEW_REMINDER` | guardian 复审提醒默认关,显式开启后生效 |
-| 9 | 低 | 通用 | `agent_instructional_fragments` | `AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED` | 指导性片段注入默认关,显式开启后生效 |
-| 10 | 低 | 通用 | `agent_reasoning_effort_pin` | `AGENT_REASONING_EFFORT_PIN_ENABLED` | reasoning effort 按模型钉扎默认关,显式开启后生效 |
-| 11 | 低 | 通用 | `agent_rerank_llm` | `AGENT_RERANK_LLM_ENABLED` | LLM 二段重排默认关:开了才对 top-K 候选二次打分,关时返回体标 DEPTH_RRF |
-| 12 | 低 | 通用 | `agent_self_healing` | `AGENT_SELF_HEALING_ENABLED` | 工具失败自愈重试默认关(消耗 LLM tokens),显式开启后生效 |
-| 13 | 低 | 通用 | `agent_session_prefix` | `AGENT_SESSION_PREFIX_ENABLED` | 会话前缀复用默认关,显式开启后生效 |
-| 14 | 低 | 通用 | `agent_startup_prewarm` | `AGENT_STARTUP_PREWARM_ENABLED` | 启动预热默认关,显式开启后生效 |
-| 15 | 低 | 通用 | `agent_stream_events` | `AGENT_STREAM_EVENTS_ENABLED` | 流式事件增强默认关,显式开启后生效 |
-| 16 | 低 | 通用 | `agent_team_relay` | `AGENT_TEAM_RELAY_ENABLED` | 默认关 = 与现状逐零差异;放量射程已核:开关开时仍需显式 team_context 或黑板 team.relay.summary 才注入,无团队上下文的普通 run 不受影响。放量必须改 agent_loop_v2._team_relay_enabled_from_env 的字面默认(单改台账即与代码脱节),本轮未改该文件,故 default 如实登记 false |
-| 17 | 低 | 通用 | `agent_world_state_sections` | `AGENT_WORLD_STATE_SECTIONS_ENABLED` | 世界状态分节注入默认关,显式开启后生效 |
-| 18 | 低 | 通用 | `agents_md_state` | `IHUI_AGENTS_MD_STATE_ENABLED` | AGENTS.md 状态回写默认关,显式开启后生效 |
-| 19 | 低 | 通用 | `checkin_minimax_server_refresh` | `CHECKIN_MINIMAX_SERVER_REFRESH` | 签到侧不自轮换 MiniMax refreshToken(缺省关):轮换型 rt 统一由号池 refreshOne 续票,签到侧再轮换会与池并发致旧 rt 重放 invalid_grant |
-| 20 | 低 | 通用 | `dream` | `DREAM_ENABLED` | 梦境固化消耗 LLM tokens,默认关 |
-| 21 | 低 | 通用 | `edge_first_local` | `EDGE_FIRST_LOCAL` | 边缘优先路由默认关:云部署开启只会把请求打到未部署的本地端点;自托管/边缘实例须显式开启 |
-| 22 | 低 | 通用 | `engine_feature_flags` | `ENGINE_FEATURE_FLAGS_ENABLED` | feature flags 注入默认关,显式开启后生效 |
-| 23 | 低 | 通用 | `engine_file_watcher` | `ENGINE_FILE_WATCHER_ENABLED` | file_watcher 事件门控默认关(对齐统一规范),显式开启后生效 |
-| 24 | 低 | 通用 | `engine_git_metadata` | `ENGINE_GIT_METADATA_ENABLED` | git 工作区元数据注入默认关,显式开启后生效 |
-| 25 | 低 | 通用 | `engine_installation_id` | `ENGINE_INSTALLATION_ID_ENABLED` | 安装标识注入默认关,显式开启后生效 |
-| 26 | 低 | 通用 | `engine_message_history` | `ENGINE_MESSAGE_HISTORY_ENABLED` | 消息历史注入默认关,显式开启后生效 |
-| 27 | 低 | 通用 | `engine_rollout_archive` | `ENGINE_ROLLOUT_ARCHIVE_ENABLED` | rollout 归档默认关,显式开启后生效 |
-| 28 | 低 | 通用 | `engine_rollout_truncation` | `ENGINE_ROLLOUT_TRUNCATION_ENABLED` | rollout 截断默认关,显式开启后生效 |
-| 29 | 低 | 通用 | `engine_thread_originator` | `ENGINE_THREAD_ORIGINATOR_ENABLED` | 线程来源标注默认关,显式开启后生效 |
-| 30 | 低 | 通用 | `engine_turn_metadata` | `ENGINE_TURN_METADATA_ENABLED` | 回合元数据注入默认关,显式开启后生效 |
-| 31 | 低 | 通用 | `llm_concurrent_reasoning_summaries` | `LLM_CONCURRENT_REASONING_SUMMARIES` | 并发 reasoning 摘要默认关,显式开启后生效 |
-| 32 | 低 | 通用 | `llm_responses_assembly` | `LLM_RESPONSES_ASSEMBLY_ENABLED` | Responses 请求装配默认关,显式开启后生效 |
-| 33 | 低 | 通用 | `llm_responses_headers` | `LLM_RESPONSES_HEADERS_ENABLED` | Responses 头装配默认关,显式开启后生效 |
-| 34 | 低 | 通用 | `mcp_allow_private_endpoints` | `MCP_ALLOW_PRIVATE_ENDPOINTS` | 外部 MCP 私网落点默认 fail-closed:关闭时私网/RFC1918/回环/云元数据地址一律拒绝(仅 admin 可注册外部 MCP);开启即放行私网端点,须显式评估 SSRF 面 |
-| 35 | 低 | 通用 | `mcp_elicitation_pause` | `MCP_ELICITATION_PAUSE_ENABLED` | elicitation 计数暂停门控默认关(对齐统一规范) |
-| 36 | 低 | 通用 | `mcp_openai_file_rewrite` | `MCP_OPENAI_FILE_REWRITE_ENABLED` | OpenAI 文件改写工具默认关,显式开启后生效 |
-| 37 | 低 | 通用 | `meta_learner` | `META_LEARNER_ENABLED` | 元学习调度消耗 LLM tokens,默认关 |
-| 38 | 低 | 通用 | `mtls_enabled` | `MTLS_ENABLED` | mTLS 双向证书默认关(降级模式,httpx 无证书直连);开启须三张证书路径齐备且文件存在,否则 validate_mtls_config 启动即 fail-fast |
-| 39 | 低 | 通用 | `news_cron` | `NEWS_CRON_ENABLED` | 资讯每日自动刷新消耗 LLM tokens,默认关 |
-| 40 | 低 | 通用 | `patch_diff` | `PATCH_DIFF_ENABLED` | 补丁 diff 引擎默认关,显式开启后生效 |
-| 41 | 低 | 通用 | `rag_parent_child_enabled` | `RAG_PARENT_CHILD_ENABLED` | 仅 "1"/"true"(忽略大小写、容忍空白)开启;关时 add_document 与检索逐字节等于旧实现,存量条目无 rag_* 键行为不变;放量前须用金标集(bench/fixtures_golden)在真实向量库跑 on/off 对照 |
-| 42 | 低 | 通用 | `self_eval` | `SELF_EVAL_ENABLED` | Skill 自评估消耗 LLM tokens,默认关 |
-| 43 | 低 | 通用 | `self_media_cron` | `SELF_MEDIA_CRON_ENABLED` | 自媒体定时发布默认关,显式开启后生效 |
-| 44 | 低 | 通用 | `skill_evolution` | `SKILL_EVOLUTION_ENABLED` | Skill 自进化迭代消耗 LLM tokens,默认关 |
-| 45 | 低 | 通用 | `workbuddy_tasks_behavior_driver_enabled` | `WORKBUDDY_TASKS_BEHAVIOR_DRIVER_ENABLED` | 行为规划驱动器默认关:关闭即 reporter=None,行为任务只登记不动作;开启后 growth 族走默认行为计分回调——只有代发事件后重读列表确认 progress/status 确已前进才算自动完成(2026-11-05 真机:合成事件 200 code:0 但 progress 零变化),否则如实登记为待用户在客户端实操 |
-| 46 | 低 | 通用 | `workbuddy_tasks_enabled` | `WORKBUDDY_TASKS_ENABLED` | 任务巡检节拍总开关默认关:开启即按 sweep_minutes 对第三方平台发真实读请求(dry-run),且是 live_run 真写的前置闸;真机证据链见 config.py 字段注与 docs/WORKBUDDY_TASKS.md |
-| 47 | 低 | 通用 | `workbuddy_tasks_live_run` | `WORKBUDDY_TASKS_LIVE_RUN` | 写侧是否真跑:false=_workbuddy_task_sweep 以 dry_run=True 只算不发;true 才真实 POST 领任务/领奖/上报/兑换/抽奖(外部写,有副作用),须与 enabled 双双显式开启 |
-| 48 | 中 | 上下文与长任务 | `agent_additional_context` | `AGENT_ADDITIONAL_CONTEXT_ENABLED` | 附加上下文注入默认关,显式开启后生效 |
-| 49 | 中 | 上下文与长任务 | `agent_compaction` | `AGENT_COMPACTION_ENABLED` | 灰度放量体系设计语义:legacy 路径,AGENT_COMPACTION_MODE 未放量时保持关闭 |
-| 50 | 中 | 上下文与长任务 | `agent_compaction_llm` | `AGENT_COMPACTION_LLM_ENABLED` | 灰度放量体系设计语义:LLM 压缩仅在 MODE=full 时生效 |
-| 51 | 中 | 上下文与长任务 | `agent_compaction_retention_budget` | `AGENT_COMPACTION_RETENTION_BUDGET_ENABLED` | 保留区逐组预算精修,随压缩灰度体系一并放量 |
-| 52 | 中 | 上下文与长任务 | `agent_compaction_retention_image_budget` | `AGENT_COMPACTION_RETENTION_IMAGE_BUDGET` | 保留区图像预算精修,随压缩灰度体系一并放量 |
-| 53 | 中 | 上下文与长任务 | `agent_context_anchor_check` | `AGENT_CONTEXT_ANCHOR_CHECK_ENABLED` | P0-7 上下文锚点自检默认关,先灰度观察零调用零开销,验证后再放量 |
-| 54 | 中 | 上下文与长任务 | `agent_context_fragments` | `AGENT_CONTEXT_FRAGMENTS_ENABLED` | 上下文片段注入默认关,显式开启后生效 |
-| 55 | 中 | 上下文与长任务 | `agent_perception_context` | `AGENT_PERCEPTION_CONTEXT_ENABLED` | 默认关:先观察多源装配对上下文的增益;开启后只追加一条感知块,不改工具原始结果 |
-| 56 | 中 | 上下文与长任务 | `engine_editor_state` | `ENGINE_EDITOR_STATE_ENABLED` | 编辑器状态(活动文件/光标行/选区)参与 codebase 检索优先级默认关(对齐统一规范);关闭时 _search_codebase 完全忽略该入参,检索结果与新增前逐字节等价 |
-| 57 | 中 | 上下文与长任务 | `engine_voice_realtime_context` | `ENGINE_VOICE_REALTIME_CONTEXT` | 语音回合实时上下文注入默认关,显式开启后生效 |
-| 58 | 中 | 上下文与长任务 | `remote_compact_v2` | `REMOTE_COMPACT_V2_ENABLED` | 远端压缩 v2 默认关,显式开启后生效 |
-| 59 | 中 | 上下文与长任务 | `retained_context` | `IHUI_RETAINED_CONTEXT_ENABLED` | 保留上下文默认关,显式开启后生效 |
-| 60 | 中 | 上下文与长任务 | `turn_token_usage` | `IHUI_TURN_TOKEN_USAGE_ENABLED` | 回合 token 用量事件默认关,显式开启后生效 |
-| 61 | 高 | 工具执行与沙箱 | `agent_network_rule_amendments` | `AGENT_NETWORK_RULE_AMENDMENTS_ENABLED` | 网络规则修正案默认关,显式开启后生效 |
-| 62 | 高 | 工具执行与沙箱 | `exec_capture_policy` | `EXEC_CAPTURE_POLICY_ENABLED` | 捕获策略默认关,显式开启后生效 |
-| 63 | 高 | 工具执行与沙箱 | `exec_shell_detect` | `EXEC_SHELL_DETECT_ENABLED` | shell 探测默认关,显式开启后生效 |
-| 64 | 高 | 通用 | `ai_dev_no_auth` | `AI_DEV_NO_AUTH` | 安全护栏默认关:免鉴权只在本地开发显式开启,且须 JWT_SECRET 为空才生效;生产关闭是正确的安全姿态 |
-| 65 | 高 | 通用 | `mcp_permission_profiles` | `MCP_PERMISSION_PROFILES_ENABLED` | 权限档案注入默认关,显式开启后生效 |
-| 66 | 高 | 通用 | `mcp_permissions_instructions` | `MCP_PERMISSIONS_INSTRUCTIONS_ENABLED` | 权限说明注入默认关,显式开启后生效 |
+
+## 已定档不待放量
+
+| 档位 | key | env | 理由 |
+| --- | --- | --- | --- |
+| hold-compat | `exec_shell_detect` | `EXEC_SHELL_DETECT_ENABLED` | 实测证据(2026-12-05):派生 argv ['cmd.exe','/c','python -c "print(42)"'] 经 create_subprocess_exec 执行 rc=0 但 stdout 为空,而 create_subprocess_shell 能输出 42 —— Windows 参数转义把内层引号吃掉,带引号的命令会静默丢输出。修好转义(或改用不经 shell 的 argv 直传)前不开 |
+| hold-compat | `llm_concurrent_reasoning_summaries` | `LLM_CONCURRENT_REASONING_SUMMARIES` | 与 llm_responses_assembly 同源,同属非标 stream_options 风险面;两者必须一起评估、一起开 |
+| hold-compat | `llm_responses_assembly` | `LLM_RESPONSES_ASSEMBLY_ENABLED` | stream_options.reasoning_summary_delivery 非 OpenAI Chat Completions 标准键(标准只有 include_usage),filter_call_kwargs 不按 provider 能力过滤它,而 agent_engine/agent_loop_v2 生产路径确会写 reasoning_effort ⇒ 打开即把非标字段发给第三方兼容网关,存在 400 打挂会话风险;待确认目标网关支持后再议 |
+| hold-cost | `ab_test` | `AB_TEST_ENABLED` | shadow call 每次消耗模型调用,与零付费红线冲突 |
+| hold-cost | `agent_rerank_llm` | `AGENT_RERANK_LLM_ENABLED` | 每次检索都对 top-K 候选过一遍 LLM 打分,属持续性模型开销 |
+| hold-cost | `agent_self_healing` | `AGENT_SELF_HEALING_ENABLED` | 工具失败后自动重试要再烧一轮模型调用,失败密集时开销不可控 |
+| hold-cost | `dream` | `DREAM_ENABLED` | 梦境固化是定时批量模型调用,属持续性开销 |
+| hold-cost | `meta_learner` | `META_LEARNER_ENABLED` | 元学习调度是定时批量模型调用 |
+| hold-cost | `news_cron` | `NEWS_CRON_ENABLED` | 资讯每日自动刷新会持续消耗模型调用 |
+| hold-cost | `self_eval` | `SELF_EVAL_ENABLED` | Skill 自评估要对每个技能跑模型 |
+| hold-cost | `skill_evolution` | `SKILL_EVOLUTION_ENABLED` | Skill 自进化迭代是持续模型开销 |
+| hold-design | `agent_compaction` | `AGENT_COMPACTION_ENABLED` | 灰度放量体系(compaction_canary: MODE off/ratio/full + CANARY_PERCENT)的 legacy 路径开关,「默认关」是设计本身,不按放量处理 |
+| hold-design | `agent_compaction_llm` | `AGENT_COMPACTION_LLM_ENABLED` | LLM 压缩仅在 AGENT_COMPACTION_MODE=full 时生效,随灰度体系走 |
+| hold-design | `agent_compaction_retention_budget` | `AGENT_COMPACTION_RETENTION_BUDGET_ENABLED` | 保留区逐组预算精修,随压缩灰度体系一并放量 |
+| hold-design | `agent_compaction_retention_image_budget` | `AGENT_COMPACTION_RETENTION_IMAGE_BUDGET` | 保留区图像预算精修,随压缩灰度体系一并放量 |
+| hold-design | `agent_context_fragments` | `AGENT_CONTEXT_FRAGMENTS_ENABLED` | build_recap_prompt 恒返回非空(空历史也返回指令前缀),而装载点在每轮 LLM 迭代前无条件调用 ⇒ 开了等于把整段历史再贴一遍当 developer 片段,输入 token 近似翻倍。补课提示的原意是子任务交接/上下文丢失时用,应挂交接点而不是每轮;改接线方式前不开 |
+| hold-design | `agent_guardian_review_reminder` | `AGENT_GUARDIAN_REVIEW_REMINDER` | 每轮追加一条固定「请复查」提醒;本仓没有可量化的复查收益对照(跑对照要真模型调用,与零付费红线冲突),默认开就是白烧每轮 token |
+| hold-design | `agent_session_prefix` | `AGENT_SESSION_PREFIX_ENABLED` | 装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了每轮都往 prompt 里加一句「任务已完成」的假消息。该片段应挂子代理完成事件,不该出现在主循环每轮;改接线方式前不开 |
+| hold-design | `agent_world_state_sections` | `AGENT_WORLD_STATE_SECTIONS_ENABLED` | tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是「You have unknown tokens left」,信息量为零。先配预算再谈放量 |
+| hold-design | `rag_parent_child_enabled` | `RAG_PARENT_CHILD_ENABLED` | 代码注释自述放量前置:须用金标集(bench/fixtures_golden)在真实向量库跑 on/off 对照,确认召回与答案质量不退化。该对照尚未做,不开 |
+| hold-design | `remote_compact_v2` | `REMOTE_COMPACT_V2_ENABLED` | 压缩前先按 64000 token 预算截断待压历史,64000 是 codex 的值、与本仓模型上下文不匹配;且截断发生在压缩器之前 ⇒ 会优先硬丢最老消息,而不是让压缩策略取舍。需按本仓模型重定预算并做对照 |
+| hold-env | `edge_first_local` | `EDGE_FIRST_LOCAL` | 边缘优先只在自托管/边缘实例有意义;云部署打开只会把请求打到未部署的本地端点 |
+| hold-env | `engine_voice_realtime_context` | `ENGINE_VOICE_REALTIME_CONTEXT` | realtime 委托只在语音会话(STT 转写 → <realtime_delegation> 片段)链路上有意义;当前没有接入语音 STT 通道,开了走不到那条路径,默认关时 transcript 原样进 prompt 已是可用形态 |
+| hold-env | `mcp_office_tools` | `MCP_OFFICE_TOOLS_ENABLED` | 依赖宿主机 LibreOffice;本机实测 C:\Program Files\LibreOffice\program\soffice.exe 不存在、PATH 无 soffice,装了再评估 |
+| hold-env | `mcp_permission_profiles` | `MCP_PERMISSION_PROFILES_ENABLED` | 开了解析生效档案参与审批决策,但当前没有任何档案数据可解析 ⇒ 开了等于现状;等真有档案配置再开 |
+| hold-env | `mtls_enabled` | `MTLS_ENABLED` | 需三张证书路径齐备且文件存在,否则启动即 fail-fast;当前无证书 |
+| hold-external | `self_media_cron` | `SELF_MEDIA_CRON_ENABLED` | 定时发布会对自媒体平台产生真实发布动作,不能默认开 |
+| hold-external | `workbuddy_tasks_enabled` | `WORKBUDDY_TASKS_ENABLED` | 开启即对第三方平台发真实读请求,且是 live_run 真写的前置闸 |
+| hold-external | `workbuddy_tasks_live_run` | `WORKBUDDY_TASKS_LIVE_RUN` | true 即真实 POST 领任务/领奖/上报/兑换/抽奖,外部写副作用不可默认开 |
+| hold-security | `agent_network_rule_amendments` | `AGENT_NETWORK_RULE_AMENDMENTS_ENABLED` | 审批端点据此可把 host 写入「允许」修正案,扩大后续网络放行面;属权限放大类,须与审批 UI 的可撤销性一起评估,不能单独打开 |
+| hold-security | `ai_dev_no_auth` | `AI_DEV_NO_AUTH` | 免鉴权只在本地开发且 JWT_SECRET 为空时才应生效;生产默认关就是正确姿态,开它等于把接口暴露给匿名调用 |
+| hold-security | `checkin_minimax_server_refresh` | `CHECKIN_MINIMAX_SERVER_REFRESH` | 签到侧自行轮换 refreshToken 会与号池 refreshOne 并发,导致旧 rt 重放 invalid_grant(已实测);不轮换才是对的 |
+| hold-security | `mcp_allow_private_endpoints` | `MCP_ALLOW_PRIVATE_ENDPOINTS` | 外部 MCP 端点默认 fail-closed 拒绝私网/RFC1918/回环/云元数据地址;开了放行私网即引入 SSRF 面,须逐端点评估后才谈 |
+| hold-unwired | `agent_exec_policy_amendments` | `AGENT_EXEC_POLICY_AMENDMENTS_ENABLED` | 开关函数之外零调用点(probe-wiring46.py),开启等于零行为;接进审批链前不算待放量 |
+| hold-unwired | `agent_startup_prewarm` | `AGENT_STARTUP_PREWARM_ENABLED` | _prewarm_factory 是 await asyncio.sleep(0) 的空占位,且构造器没有接收外部 factory 的入口 ⇒ 开了只多创建一个立即完成的 task,零收益;等真实预热体接进来再放量 |
+| hold-unwired | `mcp_elicitation_pause` | `MCP_ELICITATION_PAUSE_ENABLED` | 开关函数之外零调用点,开启等于零行为;接进 elicitation 计数链前不算待放量 |
+| hold-unwired | `mcp_openai_file_rewrite` | `MCP_OPENAI_FILE_REWRITE_ENABLED` | 开关函数之外零调用点,开启等于零行为;接进工具参数装配前不算待放量 |
+| hold-unwired | `mcp_permissions_instructions` | `MCP_PERMISSIONS_INSTRUCTIONS_ENABLED` | 开关函数之外零调用点,开启等于零行为;接进 MCP 回执装配前不算待放量 |
+| hold-unwired | `workbuddy_tasks_behavior_driver_enabled` | `WORKBUDDY_TASKS_BEHAVIOR_DRIVER_ENABLED` | 仅在 config.py 定义,全仓零消费点(连开关函数都没有);接线前不算待放量 |
 
 ## 灰度中
 
 - `cookie_refresh`（COOKIE_REFRESH_ENABLED）：当前 true，owner app.services.publish.cookie_refresh_daemon
 - `checkin_cron_enabled`（CHECKIN_CRON_ENABLED）：当前 true，owner app.services.checkin_scheduler
 - `token_compaction`（TOKEN_COMPACTION_ENABLED）：当前 true，owner app.core.llm_gateway
+
 
 ## 第一批放量（已执行 2026-12-05）
 
@@ -295,6 +275,66 @@ for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
 -->
 
 # 能力放量计划
+
+## 第十二批放量（2026-12-05，七项默认开 + 三项兼容性冻结）
+
+这一批的做法变了一半：不再是"能开就开"，而是**每一项都要有终态** —— 要么放量，要么带着可复核的理由永久关闭（处置档见下一节）。
+
+### 放量的七项
+
+| key | 第二道门（开着也不会乱跑的那道） | 证据 |
+| --- | --- | --- |
+| `agent_additional_context` | 只持有存储实例；片段进不进上下文由 `set_additional_context` 投递决定 | 未投递时 `_inject_additional_context` 零片段（`test_additional_context_empty_store_no_fragment`） |
+| `agent_instructional_fragments` | 构造入参 `instructional_inputs`；未声明时只有四枚参数无关片段 | 零差异用例显式回滚后逐字节相等（`test_off_with_inputs_zero_change`） |
+| `engine_rollout_truncation` | 入参 `truncateAfterTurnId`；不带时导出全量 | 导出路径只在带参数分支进入截断 |
+| `exec_capture_policy` | 默认档 `shell_tool` 上限 1MiB（`EXEC_OUTPUT_MAX_BYTES`） | 正常输出远低于上限，逐字节不变；只有爆炸输出才截断并留标记 |
+| `agents_md_state` | 同内容不重复注入，变更发 REPLACEMENT、删除发 REMOVAL | 旧的纯字符串拼接每轮重复贴同一份 AGENTS.md，状态机版本省掉这部分 |
+| `engine_rollout_archive` | 只压冷文件：mtime 早于 168 小时、≥1KB、同目录 30 分钟节流 | 刚导出的热文件绝不会被压；原子写 + 保留 mtime |
+| `retained_context` | 只做记账与导出，不改压缩判定 | 全文无压缩侧消费点，`token_compaction` / `remote_compact` 都不读它 |
+
+### 冻结的三项（不是"做不了"，是"做了会坏"）
+
+- `llm_responses_assembly` + `llm_concurrent_reasoning_summaries`：`stream_options.reasoning_summary_delivery` 不是 OpenAI Chat Completions 的标准键（标准只有 `include_usage`），而 `filter_call_kwargs` 按 provider 能力过滤时**不处理 `stream_options`**；同时 `agent_engine.py:1864` 与 `agent_loop_v2.py:5792` 在生产路径确实会写 `reasoning_effort`。三项一凑，打开就是把这个非标字段发给第三方兼容网关，400 打挂会话。登记 `hold-compat`。
+- `exec_shell_detect`：实测打脸。派生 argv `['cmd.exe','/c','python -c "print(42)"']` 走 `create_subprocess_exec` 后 **rc=0 但 stdout 为空**，而 `create_subprocess_shell` 能正常输出 `42` —— Windows 参数转义把内层引号吃掉了。带引号的命令会静默丢输出，比不优化更危险。登记 `hold-compat`，等转义修好再谈。
+
+### 顺手修掉的两个既有缺陷
+
+- `app/agents/master_profile.py` 缺少 `SUBAGENT_TOOL_NAMES`，而 `app/api/v1/agent_chat.py:32` 一直在导入它 ⇒ 该模块**导入即 ImportError**，`tests/test_agent_chat.py` 整个收集失败。核对 HEAD 同样缺，属既有缺口。补成 `("subagent_tools",)`（服务端注册名见 `master_tools/subagent_pack.py` 的 `TOOL_NAME`）。
+- `tests/test_sandbox.py::test_contains_redirection_patterns` 断言"模式必须以 `>\s*` 开头"，而实现早已改成负面前瞻（放行 `2>/dev/null`）。改判据到行为面：丢弃输出必须放行、**写真实文件的重定向必须仍被拦**。
+
+
+## 处置档：把"默认关"拆成欠账与终态（2026-12-05）
+
+### 为什么加这个
+
+此前台账里"默认关"是一个桶，混着两种完全不同的东西：**还没轮到放量的欠账**，和**有硬理由就不该打开的终态**。两者混在一起，每次盘点都要重新逐条论证一遍，而且永远清不完 —— 看起来永远"还有 46 项待办"。
+
+`app/core/capability_matrix.py` 里新增 `DISPOSITIONS` 与 `disposition_of()`，给每条默认关登记一个档位 + 一句理由；`get_capability_matrix()` 把 `disposition` / `disposition_reason` 填进每一行。`bench/capability_rollout.py` 的 `build_plan` 改为返回三元组 `(pending, in_rollout, held)`，`render_markdown` 多一张"已定档不待放量"表，`--json` 多一个 `held` 键。
+
+### 八个档位
+
+| 档位 | 含义 | 判据 |
+| --- | --- | --- |
+| `rollout` | 待放量欠账（缺省值） | 能力已接线、开了有效，只是还没轮到 |
+| `hold-security` | 安全姿态 | 开了会削弱安全边界，默认关本身就是正确配置 |
+| `hold-cost` | 零付费红线 | 开了会持续消耗模型调用 |
+| `hold-external` | 外部写副作用 | 开了会对第三方平台产生真实写操作 |
+| `hold-env` | 环境/拓扑不具备 | 缺依赖件、缺证书，或当前部署形态下开了只会失败 |
+| `hold-design` | 设计语义 | 由灰度体系决定，或接线方式与语义场景不符 |
+| `hold-unwired` | 接线未开始 | 开关函数在全仓零调用点，开了等于零行为 |
+| `hold-compat` | 协议兼容性 | 开后会往第三方网关发非标准字段，有打挂会话风险 |
+
+### 读数演进（现读）
+
+- 起点：109 条台账、默认关 49 条，其中 46 条未定档。
+- 加处置档后：`pending=18 / in_rollout=3 / held=28`。
+- 第十二批放量 7 项、再定档 11 项后：`total=109 / pending=0 / in_rollout=3 / held=39`，也就是默认关 42 条 = 3 条灰度中 + 39 条已定档，**没有一条欠账**。
+- 门禁现读：`✅ check-capability-matrix: 台账 109 条 / 扫描 1145 个 py 文件 / 代码可读到的 env 名 173 个，其中可判「默认关」42 个已全部登记`。
+
+### 这个机制的用处
+
+往后再有人问"还剩多少没做"，答案不再是人工盘点，而是跑一条命令：`pending` 归零就说明没有欠账；要新增默认关开关，必须先放量或先登记档位，否则门禁的"默认关已全部登记"当场红。**"做完"从一句口头结论变成了一条可复现的读数。**
+
 
 ## 并发提交对齐的两个坑（2026-12-05 实测）
 

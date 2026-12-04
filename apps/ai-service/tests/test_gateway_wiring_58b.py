@@ -107,7 +107,13 @@ def test_responses_headers_invalid_env_is_off(monkeypatch):
 
 
 def test_stream_options_off_zero_diff(monkeypatch):
-    """off:不追加 stream_options。"""
+    """两项流选项开关默认均 off:不追加 stream_options。
+
+    2026-12-05 第十二批复核:该字段非 OpenAI 标准键、过滤器也不按 provider 过滤,
+    维持默认 off(处置档 hold-compat),所以这里测的就是默认档行为。
+    """
+    monkeypatch.delenv("LLM_RESPONSES_ASSEMBLY_ENABLED", raising=False)
+    monkeypatch.delenv("LLM_CONCURRENT_REASONING_SUMMARIES", raising=False)
     assert gw._llm_responses_assembly_enabled_from_env() is False
     kw = {"model": "openai/gpt-4o", "messages": [], "reasoning_effort": "high"}
     before = dict(kw)
@@ -191,7 +197,8 @@ def test_provider_config_invalid_env_is_off(monkeypatch):
 
 
 def test_shell_detect_off_returns_none(monkeypatch):
-    """off:返回 None(调用方回落 create_subprocess_shell,逐字节等价)。"""
+    """显式回滚(false):返回 None(调用方回落 create_subprocess_shell,逐字节等价)。"""
+    monkeypatch.setenv("EXEC_SHELL_DETECT_ENABLED", "false")
     assert sb._exec_shell_detect_enabled_from_env() is False
     assert sb._derive_windows_exec_args("echo hi") is None
 
@@ -226,6 +233,7 @@ def test_shell_detect_invalid_env_is_off(monkeypatch):
 
 
 def test_exec_capture_policy_off_is_off(monkeypatch):
+    monkeypatch.setenv("EXEC_CAPTURE_POLICY_ENABLED", "false")
     assert sb._exec_capture_policy_enabled_from_env() is False
 
 

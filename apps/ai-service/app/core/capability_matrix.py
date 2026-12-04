@@ -354,20 +354,20 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "engine_rollout_archive",
         "env": "ENGINE_ROLLOUT_ARCHIVE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
         "doc_ref": "app/services/agent_engine.py:519",
-        "reason_if_off": "rollout 归档默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,只压冷文件(mtime 早于 168h 且 ≥1KB,同目录 30 分钟节流),热文件不受影响;单文件失败只记 errors",
     },
     {
         "key": "engine_rollout_truncation",
         "env": "ENGINE_ROLLOUT_TRUNCATION_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
         "doc_ref": "app/services/agent_engine.py:530",
-        "reason_if_off": "rollout 截断默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,第二道门是入参 truncateAfterTurnId,不带时导出全量、带了才按回合截断",
     },
     {
         # 2026-12-05 放量第三批第五组：纯附加键（capabilities.featureFlags）。
@@ -382,11 +382,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agents_md_state",
         "env": "IHUI_AGENTS_MD_STATE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
         "doc_ref": "app/services/agent_engine.py:441",
-        "reason_if_off": "AGENTS.md 状态回写默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,改用 AgentsMdState 增量注入(同内容不重复贴、变更发 REPLACEMENT、删除发 REMOVAL);失败静默降级",
     },
     {
         # 2026-12-05 放量第三批第四组：纯观测（只发指标事件，不改主流程）。
@@ -401,11 +401,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "retained_context",
         "env": "IHUI_RETAINED_CONTEXT_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_engine",
         "doc_ref": "app/services/agent_engine.py:2360",
-        "reason_if_off": "保留上下文默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,线程持有账本、每轮记录已投递用户指令并可导出/回滚;只做记账不改压缩判定",
     },
     {
         # 2026-12-05 放量第三批第二组：默认已开（sleep 时长校验 + async 通知投影，
@@ -444,7 +444,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:431",
-        "reason_if_off": "Responses 请求装配默认关,显式开启后生效",
+        "reason_if_off": "兼容性冻结(2026-12-05 复核):stream_options.reasoning_summary_delivery 非 OpenAI 标准键(标准只有 include_usage),filter_call_kwargs 不按 provider 过滤,而生产路径确实会写 reasoning_effort,打开会把非标字段发给第三方网关、有 400 打挂会话风险",
     },
     {
         # 2026-12-05 放量第三批第三组：默认已开（api_base 经 ProviderConfig 归一，
@@ -474,16 +474,18 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.sandbox",
         "doc_ref": "app/services/sandbox.py:36",
-        "reason_if_off": "shell 探测默认关,显式开启后生效",
+        "reason_if_off": "兼容性冻结(2026-12-05 实测):派生 argv 走 exec 后,带内层引号的命令"
+        "(如 python -c \"print(42)\")rc=0 但 stdout 为空,与 create_subprocess_shell 不等价;"
+        "修好 Windows 参数转义前不开",
     },
     {
         "key": "exec_capture_policy",
         "env": "EXEC_CAPTURE_POLICY_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.sandbox",
         "doc_ref": "app/services/sandbox.py:47",
-        "reason_if_off": "捕获策略默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,默认档 shell_tool 上限 1MiB,正常输出逐字节不变、只有输出膨胀才截断并留标记",
     },
     {
         "key": "media_task_poller",
@@ -562,11 +564,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_additional_context",
         "env": "AGENT_ADDITIONAL_CONTEXT_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1291",
-        "reason_if_off": "附加上下文注入默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,只持有附加上下文存储实例、不主动注入;注入仍由 set_additional_context 投递决定,未投递时零片段",
     },
     {
         "key": "agent_context_fragments",
@@ -589,11 +591,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_instructional_fragments",
         "env": "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1324",
-        "reason_if_off": "指导性片段注入默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十二批):默认开,第二道门是构造入参 instructional_inputs,未声明时只有四枚参数无关片段、不伪造正文",
     },
     {
         # 装载口补齐批(2026-11-01):参数化八枚片段的**声明面**(不是第二个注入开关)。
@@ -670,7 +672,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:482",
-        "reason_if_off": "并发 reasoning 摘要默认关,显式开启后生效",
+        "reason_if_off": "兼容性冻结(2026-12-05 复核):与 llm_responses_assembly 同源,同属非标 stream_options 风险面,待确认目标网关支持后再议",
     },
     {
         # G-648:供应商能力/entitlement 快照发布前复读栅栏(门控类,默认开)。
@@ -1163,6 +1165,205 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
 # 合法类别集合(测试与对账门共同引用的语义域)
 VALID_CATEGORIES = ("开关类", "灰度类", "门控类")
 
+# ============ 放量处置(2026-12-05 立)============
+# 「default=false」此前被一律当成「待放量」,于是待放量清单永远清不完 —— 但其中
+# 有一部分是**有明确理由永久不打开的终态**,不是欠账。本表只登记这些终态,表外
+# 条目一律视为 rollout(待放量,能开就开)。
+#
+# 档位语义(不许自创第二套,消费方 = bench/capability_rollout.py):
+#   rollout        待放量:能力已接线、开了有效,只是还没轮到 —— 这是欠账
+#   hold-security  安全姿态:开了会削弱安全边界,默认关本身就是正确配置
+#   hold-cost      零付费红线:开了会持续消耗模型调用,与「不花一分钱」冲突
+#   hold-external  外部写副作用:开了会对第三方平台产生真实写操作
+#   hold-env       环境/拓扑不具备:缺依赖件、缺证书,或当前部署形态下开了只会失败
+#   hold-design    设计语义:由灰度体系(compaction_canary)决定,默认关是设计本身
+#   hold-unwired   接线未开始:开关函数在全仓零调用点,开了等于零行为
+#   hold-compat    协议兼容性:开后会往第三方网关发非标准字段,有打挂会话风险
+DISPOSITION_ROLLOUT = "rollout"
+
+DISPOSITIONS: dict[str, tuple[str, str]] = {
+    # ---- 安全姿态 ----
+    "ai_dev_no_auth": (
+        "hold-security",
+        "免鉴权只在本地开发且 JWT_SECRET 为空时才应生效;生产默认关就是正确姿态,"
+        "开它等于把接口暴露给匿名调用",
+    ),
+    "mcp_allow_private_endpoints": (
+        "hold-security",
+        "外部 MCP 端点默认 fail-closed 拒绝私网/RFC1918/回环/云元数据地址;"
+        "开了放行私网即引入 SSRF 面,须逐端点评估后才谈",
+    ),
+    "agent_network_rule_amendments": (
+        "hold-security",
+        "审批端点据此可把 host 写入「允许」修正案,扩大后续网络放行面;"
+        "属权限放大类,须与审批 UI 的可撤销性一起评估,不能单独打开",
+    ),
+    "checkin_minimax_server_refresh": (
+        "hold-security",
+        "签到侧自行轮换 refreshToken 会与号池 refreshOne 并发,导致旧 rt 重放 "
+        "invalid_grant(已实测);不轮换才是对的",
+    ),
+    # ---- 零付费红线 ----
+    "ab_test": ("hold-cost", "shadow call 每次消耗模型调用,与零付费红线冲突"),
+    "agent_rerank_llm": (
+        "hold-cost",
+        "每次检索都对 top-K 候选过一遍 LLM 打分,属持续性模型开销",
+    ),
+    "agent_self_healing": (
+        "hold-cost",
+        "工具失败后自动重试要再烧一轮模型调用,失败密集时开销不可控",
+    ),
+    "dream": ("hold-cost", "梦境固化是定时批量模型调用,属持续性开销"),
+    "meta_learner": ("hold-cost", "元学习调度是定时批量模型调用"),
+    "news_cron": ("hold-cost", "资讯每日自动刷新会持续消耗模型调用"),
+    "self_eval": ("hold-cost", "Skill 自评估要对每个技能跑模型"),
+    "skill_evolution": ("hold-cost", "Skill 自进化迭代是持续模型开销"),
+    # ---- 外部写副作用 ----
+    "self_media_cron": (
+        "hold-external",
+        "定时发布会对自媒体平台产生真实发布动作,不能默认开",
+    ),
+    "workbuddy_tasks_enabled": (
+        "hold-external",
+        "开启即对第三方平台发真实读请求,且是 live_run 真写的前置闸",
+    ),
+    "workbuddy_tasks_live_run": (
+        "hold-external",
+        "true 即真实 POST 领任务/领奖/上报/兑换/抽奖,外部写副作用不可默认开",
+    ),
+    # ---- 环境 / 拓扑 ----
+    "mcp_office_tools": (
+        "hold-env",
+        "依赖宿主机 LibreOffice;本机实测 C:\\Program Files\\LibreOffice\\program\\"
+        "soffice.exe 不存在、PATH 无 soffice,装了再评估",
+    ),
+    "mtls_enabled": (
+        "hold-env",
+        "需三张证书路径齐备且文件存在,否则启动即 fail-fast;当前无证书",
+    ),
+    "edge_first_local": (
+        "hold-env",
+        "边缘优先只在自托管/边缘实例有意义;云部署打开只会把请求打到未部署的本地端点",
+    ),
+    "mcp_permission_profiles": (
+        "hold-env",
+        "开了解析生效档案参与审批决策,但当前没有任何档案数据可解析 ⇒ 开了等于现状;"
+        "等真有档案配置再开",
+    ),
+    "engine_voice_realtime_context": (
+        "hold-env",
+        "realtime 委托只在语音会话(STT 转写 → <realtime_delegation> 片段)链路上"
+        "有意义;当前没有接入语音 STT 通道,开了走不到那条路径,默认关时 "
+        "transcript 原样进 prompt 已是可用形态",
+    ),
+    # ---- 设计语义 ----
+    "agent_compaction": (
+        "hold-design",
+        "灰度放量体系(compaction_canary: MODE off/ratio/full + CANARY_PERCENT)"
+        "的 legacy 路径开关,「默认关」是设计本身,不按放量处理",
+    ),
+    "agent_compaction_llm": (
+        "hold-design",
+        "LLM 压缩仅在 AGENT_COMPACTION_MODE=full 时生效,随灰度体系走",
+    ),
+    "agent_compaction_retention_budget": (
+        "hold-design",
+        "保留区逐组预算精修,随压缩灰度体系一并放量",
+    ),
+    "agent_compaction_retention_image_budget": (
+        "hold-design",
+        "保留区图像预算精修,随压缩灰度体系一并放量",
+    ),
+    # ---- 设计语义:接线方式与语义场景不符(每轮无条件注入/前置未做) ----
+    "agent_context_fragments": (
+        "hold-design",
+        "build_recap_prompt 恒返回非空(空历史也返回指令前缀),而装载点在每轮 "
+        "LLM 迭代前无条件调用 ⇒ 开了等于把整段历史再贴一遍当 developer 片段,"
+        "输入 token 近似翻倍。补课提示的原意是子任务交接/上下文丢失时用,"
+        "应挂交接点而不是每轮;改接线方式前不开",
+    ),
+    "agent_session_prefix": (
+        "hold-design",
+        "装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了"
+        "每轮都往 prompt 里加一句「任务已完成」的假消息。该片段应挂子代理"
+        "完成事件,不该出现在主循环每轮;改接线方式前不开",
+    ),
+    "agent_guardian_review_reminder": (
+        "hold-design",
+        "每轮追加一条固定「请复查」提醒;本仓没有可量化的复查收益对照"
+        "(跑对照要真模型调用,与零付费红线冲突),默认开就是白烧每轮 token",
+    ),
+    "agent_world_state_sections": (
+        "hold-design",
+        "tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 "
+        "AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是"
+        "「You have unknown tokens left」,信息量为零。先配预算再谈放量",
+    ),
+    "rag_parent_child_enabled": (
+        "hold-design",
+        "代码注释自述放量前置:须用金标集(bench/fixtures_golden)在真实向量库"
+        "跑 on/off 对照,确认召回与答案质量不退化。该对照尚未做,不开",
+    ),
+    "remote_compact_v2": (
+        "hold-design",
+        "压缩前先按 64000 token 预算截断待压历史,64000 是 codex 的值、与本仓"
+        "模型上下文不匹配;且截断发生在压缩器之前 ⇒ 会优先硬丢最老消息,"
+        "而不是让压缩策略取舍。需按本仓模型重定预算并做对照",
+    ),
+    # ---- 协议兼容性(非标准字段,打开可能 400) ----
+    "llm_responses_assembly": (
+        "hold-compat",
+        "stream_options.reasoning_summary_delivery 非 OpenAI Chat Completions 标准键"
+        "(标准只有 include_usage),filter_call_kwargs 不按 provider 能力过滤它,"
+        "而 agent_engine/agent_loop_v2 生产路径确会写 reasoning_effort ⇒ 打开即把"
+        "非标字段发给第三方兼容网关,存在 400 打挂会话风险;待确认目标网关支持后再议",
+    ),
+    "llm_concurrent_reasoning_summaries": (
+        "hold-compat",
+        "与 llm_responses_assembly 同源,同属非标 stream_options 风险面;"
+        "两者必须一起评估、一起开",
+    ),
+    "exec_shell_detect": (
+        "hold-compat",
+        "实测证据(2026-12-05):派生 argv ['cmd.exe','/c','python -c \"print(42)\"'] "
+        "经 create_subprocess_exec 执行 rc=0 但 stdout 为空,而 create_subprocess_shell "
+        "能输出 42 —— Windows 参数转义把内层引号吃掉,带引号的命令会静默丢输出。"
+        "修好转义(或改用不经 shell 的 argv 直传)前不开",
+    ),
+    # ---- 接线未开始(全仓零调用点,2026-12-05 全量扫过) ----
+    "agent_exec_policy_amendments": (
+        "hold-unwired",
+        "开关函数之外零调用点(probe-wiring46.py),开启等于零行为;接进审批链前不算待放量",
+    ),
+    "mcp_elicitation_pause": (
+        "hold-unwired",
+        "开关函数之外零调用点,开启等于零行为;接进 elicitation 计数链前不算待放量",
+    ),
+    "mcp_openai_file_rewrite": (
+        "hold-unwired",
+        "开关函数之外零调用点,开启等于零行为;接进工具参数装配前不算待放量",
+    ),
+    "mcp_permissions_instructions": (
+        "hold-unwired",
+        "开关函数之外零调用点,开启等于零行为;接进 MCP 回执装配前不算待放量",
+    ),
+    "workbuddy_tasks_behavior_driver_enabled": (
+        "hold-unwired",
+        "仅在 config.py 定义,全仓零消费点(连开关函数都没有);接线前不算待放量",
+    ),
+    "agent_startup_prewarm": (
+        "hold-unwired",
+        "_prewarm_factory 是 await asyncio.sleep(0) 的空占位,且构造器没有接收"
+        "外部 factory 的入口 ⇒ 开了只多创建一个立即完成的 task,零收益;"
+        "等真实预热体接进来再放量",
+    ),
+}
+
+
+def disposition_of(key: str) -> tuple[str, str]:
+    """取某条目的处置档与理由;未登记的 = 待放量。"""
+    return DISPOSITIONS.get(key, (DISPOSITION_ROLLOUT, ""))
+
 
 def current_for_entry(entry: dict[str, Any]) -> str:
     """current 列的取数单源(抽成可测函数,渲染处不写死)。
@@ -1197,6 +1398,10 @@ def get_capability_matrix() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for entry in CAPABILITY_MATRIX:
         row = dict(entry)
+        disposition, why = disposition_of(str(entry.get("key") or ""))
+        row["disposition"] = disposition
+        if why:
+            row["disposition_reason"] = why
         row["current"] = current_for_entry(entry)
         rows.append(row)
     return rows

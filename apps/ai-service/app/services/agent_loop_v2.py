@@ -2325,11 +2325,12 @@ def _world_state_sections_enabled_from_env() -> bool:
 def _additional_context_enabled_from_env() -> bool:
     """附加上下文存储开关(env AGENT_ADDITIONAL_CONTEXT_ENABLED)。
 
-    对标 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。开启只是持有存储实例,**不主动注入任何片段**
+    —— 片段是否真进上下文仍由调用方投递决定,普通 run 与关闭时零差异。
+    显式 set false 即回滚到不持有实例。
     """
     return os.environ.get(
-        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "false"
+        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2358,11 +2359,12 @@ def _session_prefix_enabled_from_env() -> bool:
 def _instructional_fragments_enabled_from_env() -> bool:
     """指令片段构造开关(env AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED)。
 
-    对标 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。第二道门是构造入参 instructional_inputs ——
+    不传该入参时不注入任何片段(与关闭逐零差异),只有承载层显式提供片段内容才生效。
+    显式 set false 即回滚。
     """
     return os.environ.get(
-        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "false"
+        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 

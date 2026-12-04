@@ -23,6 +23,12 @@ MASTER_TOOL_NAMES: Final = (
     "create_artifact",
     "tool_pack",
 )
+#: 子代理单聊的工具面:固定一个包入口 `subagent_tools`(服务端注册名见
+#: services/master_tools/subagent_pack.py 的 TOOL_NAME)。具体能调哪些由服务端
+#: subagent_pack 按 packs 白名单 + DENIED_PACKS 判定,客户端不展开清单。
+#: 2026-12-05 补:此前本常量缺失而 api/v1/agent_chat.py 一直在导入,
+#: 导致该模块导入即 ImportError —— 属既有缺口,不是本次改动引入。
+SUBAGENT_TOOL_NAMES: Final = ("subagent_tools",)
 MASTER_PROMPT_PATH: Final = Path(__file__).with_name("master.md")
 _MASTER_DISPLAY_NAME_RE: Final = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$")
 

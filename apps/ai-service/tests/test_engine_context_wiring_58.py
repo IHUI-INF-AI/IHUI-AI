@@ -149,8 +149,8 @@ def _start(engine: AgentEngine, workspace: str | None = None) -> str:
 
 
 def test_agents_md_off_keeps_plain_concat(monkeypatch, tmp_path):
-    """开关 off:与原纯字符串拼接逐字节等价(含 [项目文档 AGENTS.md] 字样)。"""
-    monkeypatch.delenv("IHUI_AGENTS_MD_STATE_ENABLED", raising=False)
+    """显式回滚(false):与原纯字符串拼接逐字节等价(含 [项目文档 AGENTS.md] 字样)。"""
+    monkeypatch.setenv("IHUI_AGENTS_MD_STATE_ENABLED", "false")
     (tmp_path / "AGENTS.md").write_text("# 规则:永远说真话", encoding="utf-8")
     engine, _, _ = _make_engine()
     thread_id = _start(engine, workspace=str(tmp_path))

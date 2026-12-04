@@ -57,8 +57,9 @@ async def _noop_llm(messages, tools, **kwargs):  # noqa: ANN001, ANN002, ANN003,
 def _make_loop(monkeypatch: pytest.MonkeyPatch, *, env_on: bool, **kw: Any) -> AgentLoopV2:
     """按 env 现状构造循环:声明面一律走生产的唯一读口,不手搓 dict。"""
     monkeypatch.delenv(_ENV_ON, raising=False)
-    if env_on:
-        monkeypatch.setenv(_ENV_ON, "on")
+    # env_on=False 显式回滚(2026-12-05 第十二批起默认 on),避免"默认档漂移"让
+    # "零差异"用例静默变成"开档"用例
+    monkeypatch.setenv(_ENV_ON, "on" if env_on else "false")
     return AgentLoopV2(
         _noop_llm,
         [],

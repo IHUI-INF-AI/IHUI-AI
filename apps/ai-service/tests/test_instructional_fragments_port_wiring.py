@@ -64,7 +64,8 @@ def _joined(msgs: list) -> str:
 # 1. 开关语义:off 零差异 / 非法 env 按 off / on 无输入时只加既有四枚
 # ---------------------------------------------------------------------------
 def test_off_with_inputs_zero_change(monkeypatch: pytest.MonkeyPatch) -> None:
-    loop = _make_loop(monkeypatch, instructional_inputs=_FULL_INPUTS)  # env 未设=off
+    # 2026-12-05 第十二批放量后默认 on,off 分支必须显式回滚才可复现
+    loop = _make_loop(monkeypatch, env="false", instructional_inputs=_FULL_INPUTS)
     msgs = [{"role": "user", "content": "hi"}]
     before = [dict(m) for m in msgs]
     loop._inject_instructional_fragments(msgs)

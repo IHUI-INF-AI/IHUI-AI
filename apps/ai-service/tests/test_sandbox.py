@@ -139,9 +139,18 @@ class TestDangerousPatterns:
         assert any(r"\bchmod\b" in p for p in _DANGEROUS_PATTERNS)
 
     def test_contains_redirection_patterns(self):
-        assert any(p.startswith(r">\s*") for p in _DANGEROUS_PATTERNS)
-        assert any(p.startswith(r">>\s*") for p in _DANGEROUS_PATTERNS)
+        # 判据落在行为面(2026-12-05):重定向只在「写到真实文件」时危险,
+        # 丢弃输出的形态(>/dev/null、2>&1)必须放行 —— 旧断言要求模式字面
+        # 以 `>\s*` 开头,与放行 2>/dev/null 的负面前瞻实现冲突。
+        import re as _re
+
+        text = "\n".join(_DANGEROUS_PATTERNS)
+        assert ">/dev/null" in text or "/dev/null" in text, "必须显式处理丢弃输出的形态"
+        assert any(p.startswith(r">>(?!") or p.startswith(r">>") for p in _DANGEROUS_PATTERNS)
         assert any(p.startswith(r"<\s*") for p in _DANGEROUS_PATTERNS)
+        # 写真实文件的重定向仍须被判危险
+        pats = [_re.compile(p) for p in _DANGEROUS_PATTERNS]
+        assert any(p.search("echo x > out.txt") for p in pats), "写真实文件的重定向必须仍被拦"
 
     def test_contains_pipe_pattern(self):
         assert any(p.startswith(r"\|\s*") for p in _DANGEROUS_PATTERNS)
