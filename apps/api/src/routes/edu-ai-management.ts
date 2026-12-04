@@ -5359,11 +5359,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       const kw = `%${parsed.data.keyword}%`
       const phoneLookup = contactLookupForSearch('phone', parsed.data.keyword)
       const nicknameCond = ilike(users.nickname, kw)
-      conds.push(
-        phoneLookup
-          ? or(nicknameCond, eq(users.phoneLookup, phoneLookup))!
-          : nicknameCond,
-      )
+      conds.push(phoneLookup ? or(nicknameCond, eq(users.phoneLookup, phoneLookup))! : nicknameCond)
     }
     const where = and(...conds)
 
@@ -5952,41 +5948,51 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
   server.get('/history/overview', async (request, reply) => {
     await requireEduManage(request, reply)
     if (reply.sent) return
-    const [sourceRaw, studentRaw, payRaw, recordRaw, attRaw, mealRaw, issueRaw, classRaw, categoryRaw, batchRaw] =
-      await Promise.all([
-        db.execute(sql`
+    const [
+      sourceRaw,
+      studentRaw,
+      payRaw,
+      recordRaw,
+      attRaw,
+      mealRaw,
+      issueRaw,
+      classRaw,
+      categoryRaw,
+      batchRaw,
+    ] = await Promise.all([
+      db.execute(sql`
           SELECT count(*)::int AS source_count,
                  COALESCE(sum(physical_rows), 0)::int AS physical_rows,
                  COALESCE(sum(nonempty_rows), 0)::int AS nonempty_rows
           FROM company_history_source
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT (SELECT count(*)::int FROM users WHERE identity_type = 'student') AS students,
                  (SELECT count(*)::int FROM edu_enrollment WHERE deleted_at IS NULL) AS enrollments
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT count(*)::int AS facts,
                  COALESCE(sum(amount) FILTER (WHERE review_status = 'accepted'), 0) AS accepted_amount,
                  COALESCE(sum(amount) FILTER (WHERE review_status <> 'accepted'), 0) AS pending_amount,
                  count(*) FILTER (WHERE review_status = 'needs_review')::int AS pending_count
           FROM edu_payment_fact
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT count(*)::int AS records, COALESCE(sum(amount), 0) AS record_amount
           FROM edu_payment_record
           WHERE receipt_no LIKE 'HIST-%' AND deleted_at IS NULL
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT (SELECT count(*)::int FROM edu_attendance_fact) AS facts,
                  (SELECT count(*)::int FROM edu_attendance_record WHERE check_in_method = 'import' AND deleted_at IS NULL) AS records
         `),
-        db.execute(sql`SELECT count(*)::int AS templates FROM edu_meal_template`),
-        db.execute(sql`
+      db.execute(sql`SELECT count(*)::int AS templates FROM edu_meal_template`),
+      db.execute(sql`
           SELECT count(*) FILTER (WHERE status = 'open')::int AS issues,
                  count(*) FILTER (WHERE status = 'ignored')::int AS ignored_issues
           FROM edu_import_issue
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT c.name AS class_name, count(e.*)::int AS enrollments,
                  COALESCE(sum(e.total_fee), 0) AS total_fee, COALESCE(sum(e.paid_amount), 0) AS paid_amount
           FROM edu_enrollment e
@@ -5995,7 +6001,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
           GROUP BY c.name
           ORDER BY c.name
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT category, count(*)::int AS sources,
                  COALESCE(sum(physical_rows), 0)::int AS physical_rows,
                  COALESCE(sum(nonempty_rows), 0)::int AS nonempty_rows
@@ -6003,13 +6009,13 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
           GROUP BY category
           ORDER BY category
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT id, status, started_at, finished_at, normalized_at, normalization_stats
           FROM company_history_batch
           ORDER BY started_at DESC
           LIMIT 1
         `),
-      ])
+    ])
     const source = historyRows(sourceRaw)[0] ?? {}
     const student = historyRows(studentRaw)[0] ?? {}
     const pay = historyRows(payRaw)[0] ?? {}
@@ -6099,7 +6105,9 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       return { ...row, attendanceRate: total > 0 ? Math.round((present / total) * 100) : null }
     })
     const total = Number(historyRows(totalRaw)[0]?.total ?? 0)
-    return reply.send(success({ list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }))
+    return reply.send(
+      success({ list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }),
+    )
   })
 
   server.get('/history/payments', async (request, reply) => {
@@ -6111,15 +6119,22 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
         keyword: z.string().trim().max(80).optional(),
         classId: z.string().uuid().optional(),
         status: z.enum(['accepted', 'needs_review', 'rejected', 'all']).optional(),
-        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
       })
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     const conds: SQL[] = [sql`1 = 1`]
     if (parsed.data.classId) conds.push(sql`c.id = ${parsed.data.classId}::uuid`)
-    if (parsed.data.status && parsed.data.status !== 'all') conds.push(sql`f.review_status = ${parsed.data.status}`)
+    if (parsed.data.status && parsed.data.status !== 'all')
+      conds.push(sql`f.review_status = ${parsed.data.status}`)
     if (parsed.data.from) conds.push(sql`f.occurred_on >= ${parsed.data.from}::date`)
     if (parsed.data.to) conds.push(sql`f.occurred_on <= ${parsed.data.to}::date`)
     if (parsed.data.keyword) {
@@ -6176,15 +6191,22 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
         keyword: z.string().trim().max(80).optional(),
         classId: z.string().uuid().optional(),
         status: z.union([attendanceStatusFilter, z.literal('all')]).optional(),
-        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
       })
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     const conds: SQL[] = [sql`1 = 1`]
     if (parsed.data.classId) conds.push(sql`c.id = ${parsed.data.classId}::uuid`)
-    if (parsed.data.status && parsed.data.status !== 'all') conds.push(sql`a.status = ${parsed.data.status}`)
+    if (parsed.data.status && parsed.data.status !== 'all')
+      conds.push(sql`a.status = ${parsed.data.status}`)
     if (parsed.data.from) conds.push(sql`a.date >= ${parsed.data.from}::date`)
     if (parsed.data.to) conds.push(sql`a.date <= ${parsed.data.to}::date`)
     if (parsed.data.keyword) {
@@ -6305,7 +6327,9 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       `),
       db.execute(sql`SELECT count(*)::int AS total FROM edu_import_issue i WHERE ${where}`),
     ])
-    return reply.send(success({ list: historyRows(listRaw), total: Number(historyRows(countRaw)[0]?.total ?? 0) }))
+    return reply.send(
+      success({ list: historyRows(listRaw), total: Number(historyRows(countRaw)[0]?.total ?? 0) }),
+    )
   })
 
   server.get('/history/sources', async (request, reply) => {
@@ -6336,7 +6360,9 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
     const params = z.object({ id: z.string().uuid() }).safeParse(request.params)
     if (!params.success)
       return reply.status(400).send(error(400, params.error.issues[0]?.message ?? '参数错误'))
-    const body = z.object({ status: z.enum(['open', 'resolved', 'ignored']) }).safeParse(request.body)
+    const body = z
+      .object({ status: z.enum(['open', 'resolved', 'ignored']) })
+      .safeParse(request.body)
     if (!body.success)
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     await db.execute(sql`
