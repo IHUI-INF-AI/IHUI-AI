@@ -118,4 +118,16 @@
 
 同笔修复：`154bc6c2d` 提交里 `capability_matrix.py` 与 `agent_loop_v2.py` 残留的未解决冲突标记（后者在 Python 里是语法错误，ai-service 无法启动），已按两侧语义取并集清除，`py_compile` 四文件复验通过。
 
-第三批剩余候选（仍未开，需真实流量指标支撑）：`mcp_model_tools`、`mcp_office_tools`、`llm_provider_config`。
+## 第三批放量（已执行 2026-12-05，第二组）
+
+- `mcp_model_tools`：默认开，三处同改（`mcp_server` / `background_tasks` / `task_executors`）消除默认值漂移。开启后后台 sleep 时长经 `validate_sleep_duration` 校验（上限 12 小时，越界立即返回 error、不进休眠），完成通知的 Message.metadata 追加 `async_notification` 投影（附加键，旧消费方不识别无副作用）。回滚：`MCP_MODEL_TOOLS_ENABLED=false`。
+
+## 第三批放量（已执行 2026-12-05，第三组）
+
+- `llm_provider_config`：默认开。api_base 经 `ProviderConfig` 归一（只去掉末尾斜杠，避免拼出 `//v1`），校验失败降级返回原值、绝不改坏地址。回滚：`LLM_PROVIDER_CONFIG_ENABLED=false`。
+
+## 不放量结论（2026-12-05 实测）
+
+- `mcp_office_tools`：**维持默认关**。依赖宿主机 LibreOffice，本机实测 `C:\Program Files\LibreOffice\program\soffice.exe` 不存在、PATH 无 `soffice`，开启即"模型可见、调用必败"。等办公环境就绪（装 LibreOffice 或改只读降级）后再评估。
+
+第三批放量至此收口：台账内第三批候选 5 项，4 项已开（`sse_contract_validate` / `mcp_world_state_tools` / `mcp_model_tools` / `llm_provider_config`），1 项因环境依赖维持关并写明理由。
