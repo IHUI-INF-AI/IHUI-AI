@@ -11787,6 +11787,7 @@
     "expiryDate": "有効期限"
   },
   "chat": {
+    "recentConversations": "最近のチャット",
     "modelPoolPersonal": "個人モデルプール",
     "modelPoolOps": "プラットフォーム運用プール",
     "modelRouteCount": "{count} ルート",
@@ -17844,6 +17845,7 @@
       "username": "ユーザー名"
     },
     "topBar": {
+      "commandPalette": "すべての機能を検索",
       "agent": "エージェント",
       "browser": "内蔵ブラウザ",
       "close": "閉じる",
@@ -20689,6 +20691,7 @@
     "none": "なし"
   },
   "nav": {
+    "moreGroupLabel": "その他",
     "eduHistoryMgr": "履歴管理",
     "fontSize": "文字サイズ",
     "upgradePlan": "アップグレードプラン",

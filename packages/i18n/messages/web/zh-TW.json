@@ -11757,6 +11757,7 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "recentConversations": "最近對話",
     "modelPoolPersonal": "個人模型池",
     "modelPoolOps": "平台維運池",
     "modelRouteCount": "{count} 條線路",
@@ -17855,6 +17856,7 @@
       "username": "用戶名"
     },
     "topBar": {
+      "commandPalette": "搜尋全部功能",
       "agent": "智能體",
       "browser": "內置瀏覽器",
       "close": "關閉",
@@ -21020,6 +21022,7 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "moreGroupLabel": "更多",
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",

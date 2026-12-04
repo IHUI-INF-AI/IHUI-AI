@@ -160,6 +160,8 @@ import { PaneSplitContainer } from '@/components/ai/pane-split-container'
 import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 // 2026-11-08 立:提问改为消息流内联卡(原 QuestionDialog 弹窗退场)
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
+// 2026-12-04 修(报告 P1-28):空态给「最近对话」,不再只有 5 个固定提示
+import { RecentConversations } from '@/components/ai/recent-conversations'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import { usePaneSplitStore, rehydratePaneSplitLayout } from '@/stores/pane-split'
 import {
@@ -2828,6 +2830,12 @@ export function AISidePanel() {
             ? t('turnAnchorUnresolvedHint')
             : t('emptyHint'),
         emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
+        // P1-28:欢迎空态补「最近对话」(3 条),点击就地切回该会话。
+        // 匿名/未登录时组件内部返回 null,不会在登录门上多画一块空壳。
+        emptyExtra:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? undefined : (
+            <RecentConversations onSelect={(id) => useChatStore.getState().setConversationId(id)} />
+          ),
         assistantLabel: t('assistant'),
         loadingLabel: t('loading'),
         hasMoreHistory,

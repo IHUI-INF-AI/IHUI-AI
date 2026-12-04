@@ -11787,6 +11787,7 @@
     "expiryDate": "만료 날짜"
   },
   "chat": {
+    "recentConversations": "최근 대화",
     "modelPoolPersonal": "개인 모델 풀",
     "modelPoolOps": "플랫폼 운영 풀",
     "modelRouteCount": "{count}개 경로",
@@ -17844,6 +17845,7 @@
       "username": "사용자 이름"
     },
     "topBar": {
+      "commandPalette": "전체 기능 검색",
       "agent": "에이전트",
       "browser": "내장 브라우저",
       "close": "닫기",
@@ -20689,6 +20691,7 @@
     "none": "없음"
   },
   "nav": {
+    "moreGroupLabel": "더보기",
     "eduHistoryMgr": "기록 관리",
     "fontSize": "글자 크기",
     "upgradePlan": "업그레이드 플랜",

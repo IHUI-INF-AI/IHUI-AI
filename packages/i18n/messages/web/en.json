@@ -11757,6 +11757,7 @@
     "expiryDate": "Expiry date"
   },
   "chat": {
+    "recentConversations": "Recent chats",
     "modelPoolPersonal": "Personal model pool",
     "modelPoolOps": "Platform ops pool",
     "modelRouteCount": "{count} routes",
@@ -17855,6 +17856,7 @@
       "username": "Username"
     },
     "topBar": {
+      "commandPalette": "Search all features",
       "agent": "Agent",
       "browser": "Built-in browser",
       "close": "Close",
@@ -20869,6 +20871,7 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "moreGroupLabel": "More",
     "eduHistoryMgr": "History Records",
     "fontSize": "Text size",
     "upgradePlan": "Upgrade plan",

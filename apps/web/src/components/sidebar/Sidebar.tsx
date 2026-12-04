@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -321,6 +322,54 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
     return found?.href
   }, [allVisibleItems, pathname])
 
+  // 2026-12-04 修(报告 P2-7):原 18 项平铺,900px 高度下必须滚动、末项只露一截。
+  // 高频两组(主导航 + 热门)常驻,其余域入口收进「更多」,默认收起 —— 入口一个不删,
+  // 展开后 9 条全在;当前路由命中隐藏组时自动展开,正在用的入口不会被藏。
+  // 分组数据面(NAV_GROUPS)不动,这里只改渲染顺序与收纳,避免动到其他消费方与快照。
+  const primaryGroups = React.useMemo(
+    () => visibleGroups.filter((g) => g.label === 'mainNav'),
+    [visibleGroups],
+  )
+  // 热门组(生态市场/全部功能)保持在末尾:它是二级快捷入口,不是主导航。
+  const hotGroups = React.useMemo(
+    () => visibleGroups.filter((g) => g.label === 'hotGroupLabel'),
+    [visibleGroups],
+  )
+  const secondaryGroups = React.useMemo(
+    () => visibleGroups.filter((g) => g.label !== 'mainNav' && g.label !== 'hotGroupLabel'),
+    [visibleGroups],
+  )
+  const secondaryActive = React.useMemo(
+    () =>
+      !!activeHref &&
+      secondaryGroups.some((g) =>
+        g.items.some(
+          (i) => i.href === activeHref || i.children?.some((c) => c.href === activeHref),
+        ),
+      ),
+    [secondaryGroups, activeHref],
+  )
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const moreGroupContentId = React.useId()
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem('sidebar-more-open') === '1') setMoreOpen(true)
+    } catch {
+      // localStorage 不可用(隐私模式等):保持默认收起
+    }
+  }, [])
+  const toggleMore = React.useCallback(() => {
+    setMoreOpen((open) => {
+      const next = !open
+      try {
+        window.localStorage.setItem('sidebar-more-open', next ? '1' : '0')
+      } catch {
+        // 同上:写不进去不影响本次展开
+      }
+      return next
+    })
+  }, [])
+
   React.useEffect(() => {
     if (!activeHref) return
     const el = itemRefs.current.get(activeHref)
@@ -348,39 +397,29 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
     ref: React.Ref<HTMLElement>,
     scope: 'desktop' | 'mobile',
     collapsedState: boolean,
-  ) => (
-    <nav
-      ref={ref}
-      id={navId}
-      aria-label={t('title')}
-      className={cn(
-        'hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2',
-        // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
-        // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[9px] pr-2 补偿图标视觉中心。
-        collapsedState ? 'pl-[9px] pr-2' : 'px-2',
-      )}
-    >
-      {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}
-      <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
+  ) => {
+    // 折叠图标条上不渲染「更多」开关(文字无处安放),域图标直接平铺;
+    // 展开态默认收起,命中隐藏组路由时强制展开。
+    const showSecondaryGroups = collapsedState || moreOpen || secondaryActive
+    return (
+      <nav
+        ref={ref}
+        id={navId}
+        aria-label={t('title')}
+        className={cn(
+          'hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2',
+          // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
+          // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[9px] pr-2 补偿图标视觉中心。
+          collapsedState ? 'pl-[9px] pr-2' : 'px-2',
+        )}
+      >
+        {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}
+        <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
 
-      {/* 侧边栏任务列表卡片(展开态显示) */}
-      <SidebarChatHistoryMemo collapsed={collapsedState} />
+        {/* 侧边栏任务列表卡片(展开态显示) */}
+        <SidebarChatHistoryMemo collapsed={collapsedState} />
 
-      {visibleGroups.map((group, gi) => (
-        <React.Fragment key={group.label || `group-${gi}`}>
-          {/* 自定义栏(2026-10-16 立):渲染在「热门」分组上方。
-              登录态专属,未登录时组件内部直接返回 null,SSR 首帧同样为空。 */}
-          {group.label === 'hotGroupLabel' ? (
-            <CustomNavSectionMemo
-              collapsed={collapsedState}
-              onCloseMobile={onCloseMobile}
-              registerRef={registerRef}
-              onBeforeNav={handleBeforeNav}
-              groups={visibleGroups}
-              allItems={flatVisibleItems}
-              domainGroups={visibleDomainGroups}
-            />
-          ) : null}
+        {primaryGroups.map((group, gi) => (
           <NavGroupSection
             key={group.label || `group-${gi}`}
             group={group}
@@ -393,10 +432,80 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
             isFirst={gi === 0}
             onBeforeNav={handleBeforeNav}
           />
-        </React.Fragment>
-      ))}
-    </nav>
-  )
+        ))}
+
+        {/* 「更多」收纳行(2026-12-04,P2-7):展开态才渲染 —— 折叠图标条上文字开关
+          无处安放,且 60px 条本身不承担"减少行数"的目标;那里仍平铺图标。 */}
+        {!collapsedState && secondaryGroups.length > 0 && (
+          <button
+            type="button"
+            onClick={toggleMore}
+            aria-expanded={showSecondaryGroups}
+            aria-controls={moreGroupContentId}
+            data-testid="sidebar-more-toggle"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
+          >
+            <ChevronDown
+              className={cn(
+                'h-3.5 w-3.5 shrink-0 transition-transform duration-(--duration-unified) ease-unified',
+                showSecondaryGroups && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 truncate">{t('moreGroupLabel')}</span>
+            <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
+              {secondaryGroups.reduce((n, g) => n + g.items.length, 0)}
+            </span>
+          </button>
+        )}
+
+        <div id={moreGroupContentId} className="space-y-1">
+          {(collapsedState || showSecondaryGroups) &&
+            secondaryGroups.map((group, gi) => (
+              <NavGroupSection
+                key={group.label || `secondary-${gi}`}
+                group={group}
+                collapsed={collapsedState}
+                activeHref={activeHref}
+                onCloseMobile={onCloseMobile}
+                registerRef={registerRef}
+                t={t}
+                scope={scope}
+                isFirst={false}
+                onBeforeNav={handleBeforeNav}
+              />
+            ))}
+        </div>
+
+        {/* 热门组(生态市场/全部功能):放在「更多」之后,避免低频域入口把它挤到首屏外 */}
+        {hotGroups.map((group) => (
+          <React.Fragment key={group.label || 'hot-group'}>
+            {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
+            <CustomNavSectionMemo
+              collapsed={collapsedState}
+              onCloseMobile={onCloseMobile}
+              registerRef={registerRef}
+              onBeforeNav={handleBeforeNav}
+              groups={visibleGroups}
+              allItems={flatVisibleItems}
+              domainGroups={visibleDomainGroups}
+            />
+            <NavGroupSection
+              group={group}
+              collapsed={collapsedState}
+              activeHref={activeHref}
+              onCloseMobile={onCloseMobile}
+              registerRef={registerRef}
+              t={t}
+              scope={scope}
+              isFirst={false}
+              onBeforeNav={handleBeforeNav}
+            />
+          </React.Fragment>
+        ))}
+      </nav>
+    )
+  }
 
   /**
    * 桌面端 sidebar footer:只剩用户行(2026-09-21 迁移:语言/下载/消息/主题/设置
