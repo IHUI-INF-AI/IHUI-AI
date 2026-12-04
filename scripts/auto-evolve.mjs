@@ -2004,7 +2004,12 @@ export function classifyTimedOutRound({
   return { timedOut: false, failureKind: null, exitCode: null, why: '' }
 }
 
-function dispatchSession(gates, ticket, dryRun) {
+function isProviderQuotaFailure(res) {
+  const text = `${res?.providerError ?? ''}\n${res?.why ?? ''}`
+  return /RateLimitError|rate limit|FREE_LIMIT|Free limit reached|Payment Required|429/.test(text)
+}
+
+function dispatchSession(gates, ticket, dryRun, modelOverride = '') {
   const key = ticketKeyOf(ticket.text)
   if (!gates.sessionCommandTemplate.trim()) {
     return {
@@ -2109,7 +2114,7 @@ function dispatchSession(gates, ticket, dryRun) {
     promptFile,
     ticketLine: ticket.text,
     ticketKey: key,
-    sessionModel: gates.sessionModel,
+    sessionModel: modelOverride || gates.sessionModel,
     sessionApiUrl: gates.sessionApiUrl,
   })
   const rt = normalizeSessionRuntime(filled)
@@ -3418,10 +3423,11 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           return
         }
       }
-      const res = dispatchSession(gates, ticket, dryRun)
+      let res = dispatchSession(gates, ticket, dryRun)
+      let quota = isProviderQuotaFailure(res)
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
-        action: res.action,
+        action: quota ? 'provider-limited' : res.action,
         ticketKey: key,
         ticketLine: ticket.text.slice(0, 200),
         exitCode: res.exitCode ?? null,
@@ -3438,6 +3444,54 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         providerError: res.providerError ?? null,
         why: res.why ?? '',
       })
+      if (quota) {
+        record({
+          mode: 'dispatch',
+          action: 'provider-limited',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          model: gates.sessionModel,
+          why: '主模型免费额度限制 ⇒ 不计日预算、不计票连败',
+        })
+        const fallbackModel = 'pollinations/openai-fast'
+        if (gates.sessionModel !== fallbackModel) {
+          console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
+          res = dispatchSession(gates, ticket, dryRun, fallbackModel)
+          quota = isProviderQuotaFailure(res)
+          record({
+            mode: dryRun ? 'dryrun' : 'dispatch',
+            action: quota ? 'provider-limited' : res.action,
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            exitCode: res.exitCode ?? null,
+            stopReason: res.stopReason ?? null,
+            durationMs: res.durationMs ?? null,
+            tokens: res.tokens ?? null,
+            tokensMeasured: res.tokensMeasured === true,
+            costUsd: res.costUsd ?? null,
+            transcript: res.transcript ?? null,
+            writeOk: res.writeOk ?? null,
+            writeTried: res.writeTried ?? null,
+            runtimeNormalized: res.runtimeNormalized ?? null,
+            failureKind: res.failureKind ?? null,
+            providerError: res.providerError ?? null,
+            why: res.why ?? '',
+            model: fallbackModel,
+          })
+        }
+      }
+      if (quota) {
+        record({
+          mode: 'dispatch',
+          action: 'provider-limited',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          why: '全部零成本模型额度受限 ⇒ 本轮不派、不占日预算,下一轮自动再试',
+        })
+        console.error('⏳ 全部零成本模型额度受限 ⇒ 本轮不派、不计票连败、不占日预算;下一轮自动再试')
+        process.exitCode = 0
+        return
+      }
       // O6502 记账腿:只有真派(非 dry-run)且拿到墙钟才进账;记不进去就如实告警,不冒充"额度还够"。
       // 第 3 期④:量到 token 就一并记账(单会话闸 + 24 小时闸的取数口);量不到只记墙钟并留响声。
       // 分桶改判(2026-11-05 立,现读实测):近 24h 24 次记账里 21 次是 `session-failed` ——
@@ -3445,7 +3499,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 生产额度,环自我饿死(手工触发也被"近24h 24 次 ≥ 上限 24"挡住)。腿断仍有自己的闸
       // (cost-caps.json 的 `session-blocked`),不是自由票。
       if (!dryRun && Number.isFinite(res.durationMs) && res.durationMs > 0) {
-        const blocked = isNonTicketFailure(res.failureKind)
+        const blocked = quota || isNonTicketFailure(res.failureKind)
         try {
           mkdirSync(dirname(COST_LEDGER), { recursive: true })
           appendFileSync(
