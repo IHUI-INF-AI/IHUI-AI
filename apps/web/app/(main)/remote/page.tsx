@@ -326,6 +326,220 @@ export default function RemotePage() {
     }
   }, [])
 
+  // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
+  // 手势与 UU 远程（网易）通行手感对齐：
+  //   单指轻点 = 左键单击              单指拖动 = 移动光标（点按打哪指哪 / 触控板推光标）
+  //   双指轻点 = 右键单击              双指上下滑 = 滚轮
+  //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
+  //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
+  //   三指轻点 = 唤起/收起软键盘
+  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad'>('direct')
+  const touchModeRef = React.useRef<'direct' | 'trackpad'>('direct')
+  const [zoom, setZoom] = React.useState(1)
+  const zoomRef = React.useRef(1)
+  const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const [keyboardOpen, setKeyboardOpen] = React.useState(false)
+  const [compose, setCompose] = React.useState('')
+  React.useEffect(() => {
+    touchModeRef.current = touchMode
+  }, [touchMode])
+  React.useEffect(() => {
+    zoomRef.current = zoom
+  }, [zoom])
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    // 触控板模式的虚拟光标：跨手势保持位置，手感像笔记本触控板
+    const pointer = { x: 0.5, y: 0.5 }
+    let startX = 0
+    let startY = 0
+    let startAt = 0
+    let moved = false
+    let holdTimer = 0
+    let holding = false
+    // 双指手势先观测再锁定：间距变化大算捏合缩放，中心位移大算滚动或平移
+    let twoMode: 'none' | 'scroll' | 'pinch' | 'pan' = 'none'
+    let twoStartDist = 0
+    let twoStartZoom = 1
+    let twoCenterX = 0
+    let twoCenterY = 0
+    let twoStartAt = 0
+    let twoMoved = false
+    let scrollAccum = 0
+    let threeAt = 0
+    let lastEndAt = 0
+
+    const toNorm = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect()
+      return {
+        x: (clientX - rect.left) / Math.max(1, rect.width),
+        y: (clientY - rect.top) / Math.max(1, rect.height),
+      }
+    }
+
+    const distOf = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+
+    const onStart = (e: TouchEvent) => {
+      e.preventDefault()
+      if (e.touches.length >= 3) {
+        window.clearTimeout(holdTimer)
+        moved = true
+        // 三指落屏前浏览器会先报 1 指、2 指，这里必须把双指轻点的账清掉，
+        // 否则三指一抬手会被误判成右键
+        twoStartAt = 0
+        threeAt = Date.now()
+        return
+      }
+      if (e.touches.length === 2) {
+        window.clearTimeout(holdTimer)
+        moved = true
+        const a = e.touches[0]
+        const b = e.touches[1]
+        twoStartDist = distOf(a, b)
+        twoStartZoom = zoomRef.current
+        twoCenterX = (a.clientX + b.clientX) / 2
+        twoCenterY = (a.clientY + b.clientY) / 2
+        scrollAccum = 0
+        twoMode = 'none'
+        twoMoved = false
+        twoStartAt = Date.now()
+        return
+      }
+      if (e.touches.length !== 1) return
+      const t = e.touches[0]
+      startX = t.clientX
+      startY = t.clientY
+      startAt = Date.now()
+      moved = false
+      holding = false
+      // 落指时只记位置、不发移动：否则三指手势的第一指会先把光标拽走
+      const p = toNorm(t.clientX, t.clientY)
+      pointer.x = p.x
+      pointer.y = p.y
+      // 长按 = 按住左键（配合手指拖动实现拖拽、框选），抬手才松开
+      window.clearTimeout(holdTimer)
+      holdTimer = window.setTimeout(() => {
+        if (moved) return
+        holding = true
+        if (touchModeRef.current === 'direct') {
+          sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
+        }
+        sendInput({ type: 'mouse_button', button: 'left', down: true })
+      }, 480)
+    }
+
+    const onMove = (e: TouchEvent) => {
+      e.preventDefault()
+      if (e.touches.length >= 2) {
+        const a = e.touches[0]
+        const b = e.touches[1]
+        const dist = distOf(a, b)
+        const cx = (a.clientX + b.clientX) / 2
+        const cy = (a.clientY + b.clientY) / 2
+        const dDist = Math.abs(dist - twoStartDist)
+        const dCenter = Math.hypot(cx - twoCenterX, cy - twoCenterY)
+        if (twoMode === 'none') {
+          if (dDist > 14 && dDist >= dCenter) twoMode = 'pinch'
+          else if (dCenter > 10) twoMode = zoomRef.current > 1.05 ? 'pan' : 'scroll'
+          if (twoMode !== 'none') twoMoved = true
+        }
+        if (twoMode === 'pinch') {
+          const ratio = twoStartDist > 0 ? dist / twoStartDist : 1
+          setZoom(Math.min(3, Math.max(1, twoStartZoom * ratio)))
+        } else if (twoMode === 'pan') {
+          setPan((p) => ({ x: p.x + (cx - twoCenterX), y: p.y + (cy - twoCenterY) }))
+          twoCenterX = cx
+          twoCenterY = cy
+        } else if (twoMode === 'scroll') {
+          scrollAccum += cy - twoCenterY
+          twoCenterY = cy
+          if (Math.abs(scrollAccum) >= 26) {
+            sendInput({ type: 'mouse_wheel', delta: scrollAccum < 0 ? 1 : -1 })
+            scrollAccum = 0
+          }
+        }
+        return
+      }
+      if (e.touches.length !== 1) return
+      const t = e.touches[0]
+      const dx = t.clientX - startX
+      const dy = t.clientY - startY
+      if (!moved && Math.abs(dx) + Math.abs(dy) > 6) {
+        moved = true
+        window.clearTimeout(holdTimer)
+      }
+      if (touchModeRef.current === 'direct') {
+        const p = toNorm(t.clientX, t.clientY)
+        pointer.x = p.x
+        pointer.y = p.y
+        sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+      } else {
+        // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
+        const rect = canvas.getBoundingClientRect()
+        pointer.x = Math.min(1, Math.max(0, pointer.x + dx / Math.max(1, rect.width)))
+        pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
+        startX = t.clientX
+        startY = t.clientY
+        sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
+      }
+    }
+
+    const onEnd = (e: TouchEvent) => {
+      e.preventDefault()
+      if (e.touches.length > 0) {
+        if (e.touches.length === 1) twoMode = 'none'
+        return
+      }
+      // 一次抬手可能派发多个 touchend（每个触点一个），只认第一个
+      const now = Date.now()
+      if (now - lastEndAt < 150) return
+      lastEndAt = now
+      window.clearTimeout(holdTimer)
+      const dur = now - startAt
+      if (holding) {
+        holding = false
+        sendInput({ type: 'mouse_button', button: 'left', down: false })
+      } else if (twoStartAt > 0 && now - twoStartAt < 280 && !twoMoved) {
+        // 双指轻点 = 右键单击
+        sendInput({ type: 'mouse_button', button: 'right', down: true })
+        sendInput({ type: 'mouse_button', button: 'right', down: false })
+      } else if (!moved && dur < 480) {
+        // 单指轻点 = 左键单击：先把光标挪到落指处，再点，避免点在旧位置
+        if (touchModeRef.current === 'direct') {
+          sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
+        }
+        sendInput({ type: 'mouse_button', button: 'left', down: true })
+        sendInput({ type: 'mouse_button', button: 'left', down: false })
+      }
+      // 三指轻点 = 软键盘
+      if (threeAt > 0 && now - threeAt < 450) setKeyboardOpen((v) => !v)
+      threeAt = 0
+      twoStartAt = 0
+      twoMode = 'none'
+      moved = false
+    }
+
+    canvas.addEventListener('touchstart', onStart, { passive: false })
+    canvas.addEventListener('touchmove', onMove, { passive: false })
+    canvas.addEventListener('touchend', onEnd, { passive: false })
+    canvas.addEventListener('touchcancel', onEnd, { passive: false })
+    return () => {
+      window.clearTimeout(holdTimer)
+      canvas.removeEventListener('touchstart', onStart)
+      canvas.removeEventListener('touchmove', onMove)
+      canvas.removeEventListener('touchend', onEnd)
+      canvas.removeEventListener('touchcancel', onEnd)
+    }
+  }, [sendInput])
+
+  const sendCompose = React.useCallback(() => {
+    const text = compose
+    if (!text) return
+    sendInput({ type: 'text', text })
+    setCompose('')
+  }, [compose, sendInput])
+
   const normalized = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     return {
@@ -445,8 +659,25 @@ export default function RemotePage() {
   const busy = phase === 'connecting' || phase === 'waiting'
   const showDevicePicker = (phase === 'idle' || phase === 'error') && devices.length > 0
 
+  // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
+  // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
+  const autoDeviceRef = React.useRef('')
+  React.useEffect(() => {
+    if (autoDeviceRef.current || typeof window === 'undefined') return
+    const wanted = new URLSearchParams(window.location.search).get('device')
+    if (!wanted) return
+    if (!devices.some((d) => d.deviceId === wanted)) return
+    autoDeviceRef.current = wanted
+    void connect(wanted)
+  }, [devices, connect])
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
+    // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
+    // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
+    <div
+      data-remote-build="uu-2"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none max-md:overflow-y-auto max-md:bg-background"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 text-lg font-semibold">
           <MonitorPlay className="h-5 w-5" />
@@ -563,34 +794,41 @@ export default function RemotePage() {
       )}
 
       <div className="relative overflow-hidden rounded-xl border border-stroke-default bg-black">
-        <canvas
-          ref={canvasRef}
-          tabIndex={0}
-          className="block h-auto w-full outline-none"
-          style={{ aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9' }}
-          onMouseMove={(e) => {
-            const p = normalized(e)
-            sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-          }}
-          onMouseDown={(e) => {
-            const p = normalized(e)
-            sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-            sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
-            e.currentTarget.focus()
-          }}
-          onMouseUp={(e) => {
-            sendInput({ type: 'mouse_button', button: buttonName(e.button), down: false })
-          }}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            e.preventDefault()
-            sendInput({ type: 'key', code: e.code, down: true })
-          }}
-          onKeyUp={(e) => {
-            e.preventDefault()
-            sendInput({ type: 'key', code: e.code, down: false })
-          }}
-        />
+        {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
+            会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
+        <div
+          className="origin-center"
+          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+        >
+          <canvas
+            ref={canvasRef}
+            tabIndex={0}
+            className="block h-auto w-full touch-none outline-none"
+            style={{ aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9' }}
+            onMouseMove={(e) => {
+              const p = normalized(e)
+              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+            }}
+            onMouseDown={(e) => {
+              const p = normalized(e)
+              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+              sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
+              e.currentTarget.focus()
+            }}
+            onMouseUp={(e) => {
+              sendInput({ type: 'mouse_button', button: buttonName(e.button), down: false })
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            onKeyDown={(e) => {
+              e.preventDefault()
+              sendInput({ type: 'key', code: e.code, down: true })
+            }}
+            onKeyUp={(e) => {
+              e.preventDefault()
+              sendInput({ type: 'key', code: e.code, down: false })
+            }}
+          />
+        </div>
         {phase !== 'streaming' && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-white/50">
             {phase === 'idle' ? '点击上方按钮开始' : '等待画面…'}
@@ -598,9 +836,122 @@ export default function RemotePage() {
         )}
       </div>
 
+      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
+          {(
+            [
+              ['direct', '点按'],
+              ['trackpad', '触控板'],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setTouchMode(mode)}
+              className={
+                'rounded px-2 py-1 transition-colors ' +
+                (touchMode === mode
+                  ? 'bg-cta text-cta-foreground'
+                  : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+          >
+            缩小
+          </button>
+          <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+          >
+            放大
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(1)
+              setPan({ x: 0, y: 0 })
+            }}
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+          >
+            复位
+          </button>
+          <button
+            type="button"
+            onClick={() => setKeyboardOpen((v) => !v)}
+            className={
+              'rounded border px-2 py-1 transition-colors ' +
+              (keyboardOpen
+                ? 'border-transparent bg-cta text-cta-foreground'
+                : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+            }
+          >
+            键盘
+          </button>
+        </div>
+      </div>
+
+      {keyboardOpen && (
+        <div className="flex flex-col gap-2 rounded-md border border-stroke-default p-2">
+          <textarea
+            value={compose}
+            onChange={(e) => setCompose(e.target.value)}
+            rows={2}
+            placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
+            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus"
+          />
+          <div className="flex flex-wrap gap-1 text-xs">
+            <button
+              type="button"
+              onClick={sendCompose}
+              className="rounded bg-cta px-3 py-1 text-cta-foreground"
+            >
+              发送
+            </button>
+            {(
+              [
+                ['Enter', '回车'],
+                ['Backspace', '退格'],
+                ['Tab', 'Tab'],
+                ['Escape', 'Esc'],
+                ['ArrowUp', '↑'],
+                ['ArrowDown', '↓'],
+                ['ArrowLeft', '←'],
+                ['ArrowRight', '→'],
+              ] as const
+            ).map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => {
+                  sendInput({ type: 'key', code, down: true })
+                  sendInput({ type: 'key', code, down: false })
+                }}
+                className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <p className="text-xs text-black/50 dark:text-white/50">
-        画面通过硬件编码实时传输；点击画面即可接管键鼠，键盘事件会直接送到被控端。 浏览器需要支持
-        WebCodecs（Chrome 94+ / Edge 94+）。
+        手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
+        双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
+        浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。
       </p>
     </div>
   )

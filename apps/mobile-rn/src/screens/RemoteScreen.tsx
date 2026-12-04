@@ -1,0 +1,298 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 手机→电脑 远程控制入口（2026-12-05）。
+//
+// 分工：设备列表与连接入口用原生渲染（够快、够省电），真正的远控画面复用 web 的
+// /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
+// 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
+import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
+import { useAuthStore } from '../stores/auth-store'
+import { API_BASE_URL, WEB_BASE_URL } from '../lib/config'
+import {
+  hostingStatus,
+  openAccessibilitySettings,
+  remoteHostSupported,
+  startHosting,
+  stopHosting,
+} from '../lib/remote-host'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { BackChevron } from '@ihui/rn-app'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 与 GET /api/remote/devices 返回字段一致：同账号下正在待命、可被接管的设备。 */
+type OnlineDevice = {
+  deviceId: string
+  name: string
+  platform: string
+  width: number | null
+  height: number | null
+  connectedAt: number
+  viewers: number
+}
+
+const PLATFORM_LABEL: Record<string, string> = {
+  windows: 'Windows',
+  macos: 'macOS',
+  darwin: 'macOS',
+  linux: 'Linux',
+  android: 'Android',
+  ios: 'iOS',
+}
+
+export function RemoteScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const token = useAuthStore((s) => s.token)
+  const [devices, setDevices] = useState<OnlineDevice[]>([])
+  const [known, setKnown] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const aliveRef = useRef(true)
+
+  const pull = useCallback(async () => {
+    if (!token) {
+      setKnown(true)
+      setDevices([])
+      return
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/remote/devices`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const body = (await res.json()) as { data?: OnlineDevice[] }
+      if (!aliveRef.current) return
+      if (res.ok && Array.isArray(body?.data)) {
+        setDevices(body.data)
+        setError('')
+      } else {
+        setError('设备列表读取失败，稍后自动重试')
+      }
+    } catch {
+      if (aliveRef.current) setError('网络不通，检查手机与电脑是否在同一网络')
+    } finally {
+      if (aliveRef.current) setKnown(true)
+    }
+  }, [token])
+
+  useEffect(() => {
+    aliveRef.current = true
+    void pull()
+    // 3 秒一轮与 web 控制台一致：电脑刚上线就能看见
+    const timer = setInterval(() => void pull(), 3000)
+    return () => {
+      aliveRef.current = false
+      clearInterval(timer)
+    }
+  }, [pull])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await pull()
+    setRefreshing(false)
+  }, [pull])
+
+  // —— 这台手机作为被控端 ——
+  // 只有 prebuild 已注入原生模块的 Android 包才支持；其它情况整张卡片不渲染。
+  const [hostRunning, setHostRunning] = useState(false)
+  const [hostText, setHostText] = useState('')
+  const [a11yReady, setA11yReady] = useState(false)
+  const [hostBusy, setHostBusy] = useState(false)
+
+  useEffect(() => {
+    if (!remoteHostSupported) return
+    let alive = true
+    const tick = async () => {
+      const st = await hostingStatus()
+      if (!alive) return
+      setHostRunning(st.running)
+      setHostText(st.text)
+      setA11yReady(st.accessibilityReady)
+    }
+    void tick()
+    const timer = setInterval(() => void tick(), 3000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  const toggleHost = useCallback(async () => {
+    if (!token || hostBusy) return
+    setHostBusy(true)
+    try {
+      if (hostRunning) {
+        await stopHosting()
+        setHostRunning(false)
+        setHostText('已停止共享')
+      } else {
+        const ok = await startHosting(token)
+        if (!ok) {
+          setHostText('你拒绝了屏幕录制授权，别的设备看不到这台手机')
+        } else {
+          setHostRunning(true)
+          setHostText('正在准备画面…')
+        }
+      }
+    } catch (e) {
+      setHostText(e instanceof Error ? e.message : '开启失败，稍后重试')
+    } finally {
+      setHostBusy(false)
+    }
+  }, [hostBusy, hostRunning, token])
+
+  const open = useCallback(
+    (device: OnlineDevice) => {
+      const url = `${WEB_BASE_URL}/remote?device=${encodeURIComponent(device.deviceId)}`
+      // immersive：远控画面要独占屏幕，不能留一层标题栏压着画面
+      navigation.navigate('WebView', { url, title: device.name, immersive: true })
+    },
+    [navigation],
+  )
+
+  const dim = resolvedTheme === 'dark' ? 'text-white/60' : 'text-black/60'
+  const faint = resolvedTheme === 'dark' ? 'text-white/40' : 'text-black/40'
+
+  return (
+    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'}`}>
+      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+        <BackChevron onPress={() => navigation.goBack()} label="返回" colorScheme={resolvedTheme} />
+        <Text className="text-base font-medium">远程控制</Text>
+        <TouchableOpacity
+          onPress={() => void onRefresh()}
+          accessibilityLabel="刷新设备"
+          className="p-2"
+        >
+          <RefreshCw size={18} className={dim} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, gap: 12 }}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+        }
+      >
+        <Text className={`text-xs ${faint}`}>
+          在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
+        </Text>
+
+        {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
+        {remoteHostSupported ? (
+          <View
+            className={`gap-2 rounded-lg border p-3 ${
+              resolvedTheme === 'dark' ? 'border-white/15' : 'border-black/10'
+            }`}
+          >
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                <Power size={18} className={dim} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-medium">让这台手机被接管</Text>
+                <Text className={`text-xs ${faint}`} numberOfLines={2}>
+                  {hostRunning
+                    ? hostText || '待命，等电脑连接'
+                    : '当前关闭：别的设备看不到这台手机的画面'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => void toggleHost()}
+                disabled={hostBusy}
+                accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
+                style={{
+                  backgroundColor: hostRunning ? '#ef4444' : tokens.brand.cta,
+                  opacity: hostBusy ? 0.6 : 1,
+                }}
+                className="rounded-md px-3 py-2"
+              >
+                <Text
+                  className="text-xs"
+                  style={{ color: hostRunning ? '#FFFFFF' : tokens.brand.ctaForeground }}
+                >
+                  {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {hostRunning && !a11yReady ? (
+              <TouchableOpacity onPress={() => void openAccessibilitySettings()}>
+                <Text className="text-xs text-amber-600 dark:text-amber-300">
+                  无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            {hostRunning ? (
+              <Text className={`text-[11px] ${faint}`}>
+                推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!known ? (
+          <View className="items-center py-10">
+            <ActivityIndicator />
+          </View>
+        ) : devices.length === 0 ? (
+          <View className="items-center gap-2 py-10">
+            <Monitor size={32} className={faint} />
+            <Text className={`text-sm ${dim}`}>同账号下还没有待命的电脑</Text>
+            <Text className={`text-center text-xs ${faint}`}>
+              桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
+            </Text>
+          </View>
+        ) : (
+          devices.map((device) => (
+            <TouchableOpacity
+              key={device.deviceId}
+              onPress={() => open(device)}
+              accessibilityLabel={`连接 ${device.name}`}
+              className={`flex-row items-center gap-3 rounded-lg border p-3 ${
+                resolvedTheme === 'dark' ? 'border-white/15' : 'border-black/10'
+              }`}
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                {device.platform === 'android' || device.platform === 'ios' ? (
+                  <Smartphone size={20} className={dim} />
+                ) : (
+                  <Monitor size={20} className={dim} />
+                )}
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-medium" numberOfLines={1}>
+                  {device.name}
+                </Text>
+                <Text className={`text-xs ${faint}`}>
+                  {PLATFORM_LABEL[device.platform] ?? device.platform}
+                  {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
+                  {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
+                </Text>
+              </View>
+              <ChevronRight size={18} className={faint} />
+            </TouchableOpacity>
+          ))
+        )}
+
+        {error ? <Text className="text-xs text-amber-600 dark:text-amber-300">{error}</Text> : null}
+      </ScrollView>
+    </View>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
