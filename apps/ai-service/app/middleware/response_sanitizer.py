@@ -82,6 +82,11 @@ SAFE_KEYS: set[str] = {
     # 不含任何凭据内容;"credential" 子串规则曾把它整个打成 "***",前端据此判断托管来源
     # 时会读到掩码。真正的 app_id/app_secret 等凭据键仍照常脱敏。
     "credential_source",
+    # 2026-12-05:成本预检的 token 计量字段(estimatedTokensIn/Out)是预检数字,
+    # 不是凭据;此前被 "token" 子串误伤成 "***",前端只能读到字符串。按 SAFE_KEYS
+    # 既有语义放行,凭据本体(secret/token 值)仍照常脱敏。
+    "estimatedtokensin",
+    "estimatedtokensout",
 }
 
 MASK = "***"
