@@ -28,10 +28,9 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
+from ..core.tool_name_sets import FILE_WRITE_TOOLS
 from .network_guard import NetworkEgressPolicy
 from .sandbox import _DANGEROUS_PATTERNS
-
-from ..core.tool_name_sets import FILE_WRITE_TOOLS
 
 logger = logging.getLogger(__name__)
 
