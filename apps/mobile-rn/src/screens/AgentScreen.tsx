@@ -17,6 +17,7 @@ import {
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BlurTargetView } from '@/platform/blur'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -190,6 +191,8 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const contentScrollRef = useRef<ScrollView>(null)
+  /** Android 真模糊取样目标:页面内容包进 BlurTargetView,底栏 BlurView 才有内容可模糊(缺 ref 会退 0.88 实底) */
+  const tabBarBlurTargetRef = useRef<View>(null)
   // FloatBox toast 提示
   const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
     visible: false,
@@ -681,161 +684,163 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   return (
     <View style={styles.shell}>
-      <NavChrome>
-        <NavBar
-          title={t('agentScreen.title')}
-          // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
-          // 并从左侧移到右侧操作区(左侧只留导航菜单,右侧并列搜索,左导航/右操作)
-          leftActions={[
-            { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
-          ]}
-          rightActions={[
-            {
-              icon: LayoutGrid,
-              a11yLabel: t('plaza.index.navCategory'),
-              onPress: handleCategoryPress,
-            },
-            { icon: Search, a11yLabel: t('common.search'), onPress: handleSearchPress },
-          ]}
-        />
-      </NavChrome>
-      <ScrollView
-        ref={contentScrollRef}
-        style={styles.contentScroll}
-        contentContainerStyle={{ paddingBottom: tabBarScrollReserve(insets.bottom) }}
-        onScroll={handleContentScroll}
-        scrollEventThrottle={16}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true)
-              void load()
-            }}
+      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
+        <NavChrome>
+          <NavBar
+            title={t('agentScreen.title')}
+            // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
+            // 并从左侧移到右侧操作区(左侧只留导航菜单,右侧并列搜索,左导航/右操作)
+            leftActions={[
+              { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
+            ]}
+            rightActions={[
+              {
+                icon: LayoutGrid,
+                a11yLabel: t('plaza.index.navCategory'),
+                onPress: handleCategoryPress,
+              },
+              { icon: Search, a11yLabel: t('common.search'), onPress: handleSearchPress },
+            ]}
           />
-        }
-      >
-        {banners.length > 0 ? (
-          <View style={styles.carouselWrap}>
-            <Carousel
-              banner={banners}
-              onItemPress={(item) => {
-                // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
-                // 对齐 Uniapp banner_carousel @item-click → ai_assistant)
-                if (!token) {
-                  appAlert(t('common.hint'), t('profile.userCard.loginRequired'), [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('common.login'), onPress: () => navigation.navigate('Login') },
-                  ])
-                  return
-                }
-                onNavigate('AiAssistantN8n', {
-                  agentId: item.link,
-                  title: item.title,
-                })
-              }}
-            />
-          </View>
-        ) : null}
-        {/* 搜索框已改弹窗形态(2026-10-15 与 web 端一致):原页内展开的 SearchInput(showSearchBox)
-            已删,顶栏搜索按钮统一开文件尾 <SearchOverlay /> */}
-        {recentAgents.length > 0 ? (
-          <RecentAgents items={recentAgents} onItemClick={(item) => handleItemClick(item.id)} />
-        ) : null}
-        {/* IntelligentAssistant 智汇值卡(对齐 Uniapp Intelligent-assistant.vue:小方欢迎卡 + 剩余智汇值 + 充值) */}
-        <View style={styles.sectionWrap}>
-          <IntelligentAssistant tokenQuantity={tokenQuantity} onRecharge={handleRechargePress} />
-        </View>
-        {/* MyAgents 我的AI APP(对齐 Uniapp tools/index MyAgents.vue:标题 + 我的AI员工入口 + 横滑卡片) */}
-        <View style={styles.sectionWrap}>
-          <MyAgents
-            items={myAgents}
-            onItemClick={handleMyAgentPress}
-            onTeamPress={handleTeamPress}
-          />
-        </View>
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            style={[styles.tab, viewMode === 'shared' && styles.tabActive]}
-            onPress={() => setViewMode('shared')}
-            activeOpacity={0.8}
-          >
-            <Text style={viewMode === 'shared' ? styles.tabTextActive : styles.tabText}>
-              {t('chat.navAgent')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, viewMode === 'local' && styles.tabActive]}
-            onPress={() => setViewMode('local')}
-            activeOpacity={0.8}
-          >
-            <Text style={viewMode === 'local' ? styles.tabTextActive : styles.tabText}>
-              {t('home.modelSelectTitle')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.viewport}>
-          {viewMode === 'shared' ? (
-            <SharedAgentScreen
-              t={t}
-              onRetry={() => {
-                void load()
-              }}
-              colorScheme={resolvedTheme}
-              items={items.slice(0, visibleCount)}
-              loading={loading}
+        </NavChrome>
+        <ScrollView
+          ref={contentScrollRef}
+          style={styles.contentScroll}
+          contentContainerStyle={{ paddingBottom: tabBarScrollReserve(insets.bottom) }}
+          onScroll={handleContentScroll}
+          scrollEventThrottle={16}
+          refreshControl={
+            <RefreshControl
               refreshing={refreshing}
-              error={error}
               onRefresh={() => {
                 setRefreshing(true)
                 void load()
               }}
-              onPressItem={(id) => handleItemClick(id)}
-              onBack={() => navigation.goBack()}
-              nestedInScrollView
-              onNavigate={onNavigate}
             />
-          ) : (
-            <>
-              <ModelList
-                groups={modelGroups}
-                selectionMode="single"
-                selectedIds={selectedModelIds}
-                onSelectChange={setSelectedModelIds}
+          }
+        >
+          {banners.length > 0 ? (
+            <View style={styles.carouselWrap}>
+              <Carousel
+                banner={banners}
+                onItemPress={(item) => {
+                  // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
+                  // 对齐 Uniapp banner_carousel @item-click → ai_assistant)
+                  if (!token) {
+                    appAlert(t('common.hint'), t('profile.userCard.loginRequired'), [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+                    ])
+                    return
+                  }
+                  onNavigate('AiAssistantN8n', {
+                    agentId: item.link,
+                    title: item.title,
+                  })
+                }}
               />
-              {/* 已选模型操作条(对齐 Uniapp 模型选择后进入对话;消费 selectedModelIds,避免死状态) */}
-              {selectedModelIds.length > 0 ? (
-                <View style={styles.modelSelectionBar}>
-                  <Text style={styles.modelSelectionText} numberOfLines={1}>
-                    {tStatic('uiText.selectedModel')}
-                    {selectedModelName}
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.modelStartBtn}
-                    activeOpacity={0.8}
-                    onPress={handleStartModelChat}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('aiAssistant.startChat')}
-                  >
-                    <Text style={styles.modelStartBtnText}>{t('aiAssistant.startChat')}</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
-            </>
-          )}
-        </View>
-        {viewMode === 'shared' && items.length > visibleCount ? (
-          <TouchableOpacity
-            style={styles.loadMoreBtn}
-            activeOpacity={0.8}
-            onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
-            accessibilityRole="button"
-            accessibilityLabel={t('resources.loadMore')}
-          >
-            <Text style={styles.loadMoreText}>{t('resources.loadMore')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </ScrollView>
+            </View>
+          ) : null}
+          {/* 搜索框已改弹窗形态(2026-10-15 与 web 端一致):原页内展开的 SearchInput(showSearchBox)
+            已删,顶栏搜索按钮统一开文件尾 <SearchOverlay /> */}
+          {recentAgents.length > 0 ? (
+            <RecentAgents items={recentAgents} onItemClick={(item) => handleItemClick(item.id)} />
+          ) : null}
+          {/* IntelligentAssistant 智汇值卡(对齐 Uniapp Intelligent-assistant.vue:小方欢迎卡 + 剩余智汇值 + 充值) */}
+          <View style={styles.sectionWrap}>
+            <IntelligentAssistant tokenQuantity={tokenQuantity} onRecharge={handleRechargePress} />
+          </View>
+          {/* MyAgents 我的AI APP(对齐 Uniapp tools/index MyAgents.vue:标题 + 我的AI员工入口 + 横滑卡片) */}
+          <View style={styles.sectionWrap}>
+            <MyAgents
+              items={myAgents}
+              onItemClick={handleMyAgentPress}
+              onTeamPress={handleTeamPress}
+            />
+          </View>
+          <View style={styles.tabBar}>
+            <TouchableOpacity
+              style={[styles.tab, viewMode === 'shared' && styles.tabActive]}
+              onPress={() => setViewMode('shared')}
+              activeOpacity={0.8}
+            >
+              <Text style={viewMode === 'shared' ? styles.tabTextActive : styles.tabText}>
+                {t('chat.navAgent')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tab, viewMode === 'local' && styles.tabActive]}
+              onPress={() => setViewMode('local')}
+              activeOpacity={0.8}
+            >
+              <Text style={viewMode === 'local' ? styles.tabTextActive : styles.tabText}>
+                {t('home.modelSelectTitle')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.viewport}>
+            {viewMode === 'shared' ? (
+              <SharedAgentScreen
+                t={t}
+                onRetry={() => {
+                  void load()
+                }}
+                colorScheme={resolvedTheme}
+                items={items.slice(0, visibleCount)}
+                loading={loading}
+                refreshing={refreshing}
+                error={error}
+                onRefresh={() => {
+                  setRefreshing(true)
+                  void load()
+                }}
+                onPressItem={(id) => handleItemClick(id)}
+                onBack={() => navigation.goBack()}
+                nestedInScrollView
+                onNavigate={onNavigate}
+              />
+            ) : (
+              <>
+                <ModelList
+                  groups={modelGroups}
+                  selectionMode="single"
+                  selectedIds={selectedModelIds}
+                  onSelectChange={setSelectedModelIds}
+                />
+                {/* 已选模型操作条(对齐 Uniapp 模型选择后进入对话;消费 selectedModelIds,避免死状态) */}
+                {selectedModelIds.length > 0 ? (
+                  <View style={styles.modelSelectionBar}>
+                    <Text style={styles.modelSelectionText} numberOfLines={1}>
+                      {tStatic('uiText.selectedModel')}
+                      {selectedModelName}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.modelStartBtn}
+                      activeOpacity={0.8}
+                      onPress={handleStartModelChat}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('aiAssistant.startChat')}
+                    >
+                      <Text style={styles.modelStartBtnText}>{t('aiAssistant.startChat')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </>
+            )}
+          </View>
+          {viewMode === 'shared' && items.length > visibleCount ? (
+            <TouchableOpacity
+              style={styles.loadMoreBtn}
+              activeOpacity={0.8}
+              onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
+              accessibilityRole="button"
+              accessibilityLabel={t('resources.loadMore')}
+            >
+              <Text style={styles.loadMoreText}>{t('resources.loadMore')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </ScrollView>
+      </BlurTargetView>
       {showBackToTop ? (
         <ScrollJumpButton
           direction="top"
@@ -909,7 +914,14 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
+      {showTabBar ? (
+        <TabBar
+          activeTab="aiShop"
+          onChange={handleTabChange}
+          blurTarget={tabBarBlurTargetRef}
+          docked
+        />
+      ) : null}
     </View>
   )
 }
@@ -1009,7 +1021,11 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
   },
-  loadMoreText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  loadMoreText: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
   trackOverlay: { flex: 1, backgroundColor: rnCssLight.black50 },

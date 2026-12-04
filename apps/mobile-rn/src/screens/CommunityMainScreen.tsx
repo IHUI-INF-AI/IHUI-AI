@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { BlurTargetView } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -363,7 +364,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
         />
       </NavChrome>
 
-      <View ref={blurTargetRef} style={styles.body}>
+      <BlurTargetView ref={blurTargetRef} style={styles.body}>
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -388,7 +389,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
           onImageHint={() => showHostToast(labels.imageHint, { kind: 'info' })}
           contentPaddingBottom={180}
         />
-      </View>
+      </BlurTargetView>
 
       <Drawer
         visible={drawerVisible}

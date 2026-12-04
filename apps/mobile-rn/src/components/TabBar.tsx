@@ -62,8 +62,9 @@ export interface TabBarProps {
    * Android 真模糊必需(expo-blur SDK 55+):把胶囊背后的页面内容包进 BlurTargetView,
    * 其 ref 从此传入。缺省时 Android 退 0.88 磨砂实底兜底(不出五稿那种实心白块);
    * iOS/web 忽略此 prop(iOS UIVisualEffectView 无需 target,web 走 backdropFilter)。
+   * 每个宿屏都必须传;覆盖测试 tests/tab-bar-blur-target-coverage.test.ts。
    */
-  blurTarget?: RefObject<View | null>
+  blurTarget: RefObject<View | null>
   /**
    * 占位式停靠(2026-11-30 用户实拍点名「标签栏容器与下方内容贴死/覆盖」):
    * 为 true 时胶囊不再绝对浮在内容上,而是占一条底部布局高度,内容视口止于
