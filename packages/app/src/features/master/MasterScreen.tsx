@@ -166,7 +166,7 @@ export function MasterScreen({
           value={draft}
           onChangeText={setDraft}
           placeholder={placeholder}
-          placeholderTextColor={tk.text.tertiary}
+          placeholderTextColor={tk.text.secondary}
           multiline
           editable={!sending}
           accessibilityLabel={placeholder}
