@@ -516,11 +516,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_reasoning_effort_pin",
         "env": "AGENT_REASONING_EFFORT_PIN_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1167",
-        "reason_if_off": "reasoning effort 按模型钉扎默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:2190",
+        "reason_if_off": "已放量(2026-12-05 第七批):默认开但第二道门是模型白名单,白名单空即零行为;要真钉扎须显式配 AGENT_REASONING_EFFORT_PIN_MODELS,设 false 即整体回滚",
     },
     {
         # 2026-12-05 放量第一批：观测类，默认已开；显式 false 即回滚。
@@ -776,13 +776,13 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "engine_editor_state",
         "env": "ENGINE_EDITOR_STATE_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "门控类",
         "owner_module": "app.services.context_engine",
-        "doc_ref": "app/services/context_engine.py:114",
-        "reason_if_off": "编辑器状态(活动文件/光标行/选区)参与 codebase 检索优先级默认关"
-        "(对齐统一规范);关闭时 _search_codebase 完全忽略该入参,"
-        "检索结果与新增前逐字节等价",
+        "doc_ref": "app/services/context_engine.py:110",
+        "reason_if_off": "已放量(2026-12-05 第八批):默认开;双门控第二道是入参,"
+        "全仓客户端 0 处传 editorState ⇒ 现读零行为;接上入参后活动文件优先自动生效。"
+        "设 false 即整体回滚",
     },
     {
         "key": "mcp_elicitation_pause",
