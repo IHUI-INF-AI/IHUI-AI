@@ -1,0 +1,5 @@
+{
+  "service": "report",
+  "retry_count": 3,
+  "timeout": 30
+}
