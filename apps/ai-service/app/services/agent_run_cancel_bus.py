@@ -228,10 +228,11 @@ def start_remote_cancel_watch(run_id: str, session_id: str = "") -> asyncio.Task
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return None
-    return loop.create_task(
+    task = loop.create_task(
         watch_remote_cancel(run_id, session_id),
         name=f"run-cancel-watch:{run_id}",
     )
+    return task
 
 
 async def stop_remote_cancel_watch(watcher: asyncio.Task[None] | None) -> None:
