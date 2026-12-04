@@ -231,6 +231,7 @@ export default defineAppConfig({
         'my-papers/index',
         'models-prompts/index',
         'personal-hub/index',
+        'master/index',
       ],
     },
     {
