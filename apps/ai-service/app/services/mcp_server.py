@@ -7397,7 +7397,14 @@ async def _browser_hub_fallback(
             if wait_until not in ("commit", "domcontentloaded", "load", "networkidle"):
                 wait_until = "load"
             timeout = int(params.get("timeout") or 30000)
-            res = await session.navigate(url, wait_until=wait_until, timeout=timeout)
+            res = await session.navigate(
+                url,
+                wait_until=cast(
+                    Literal["commit", "domcontentloaded", "load", "networkidle"],
+                    wait_until,
+                ),
+                timeout=timeout,
+            )
             if res.get("error"):
                 return {
                     "tool": tool_name, "ok": False, "category": "browser",
