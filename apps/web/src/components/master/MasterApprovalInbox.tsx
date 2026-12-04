@@ -147,8 +147,11 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
           setState('rejected')
           setMessage('已取消，不会删除。')
         }
-        // 让「我的智能体」「待你确认」在别处打开时能看到最新状态，不靠手动刷新。
-        window.dispatchEvent(new CustomEvent('master:registry-changed'))
+        // 原实现在这里派发 master:registry-changed,但全仓没有任何监听方
+        // (桌面事件链路守门判定为死派发:确认后别处不会刷新)。按守门给出的
+        // 合法修法移除;列表刷新由各面板进入时 reload 与审批页 10s 轮询兜底。
+        // 若后续要做跨面板即时联动,应在 MasterRegistryConsole 统一挂监听,
+        // 而不是在这里单边派发。
       } catch (error) {
         setState('error')
         setMessage(error instanceof Error ? error.message : '提交失败')
