@@ -14,14 +14,19 @@
 
 ## 钩子文件清单
 
-| 钩子            | 触发时机                | 作用                                                       |
-| --------------- | ----------------------- | ---------------------------------------------------------- |
-| `pre-commit`    | `git commit` 之前       | 22 项硬性门禁(API key / i18n / 路由 / dist / safeParse 等) |
-| `commit-msg`    | `git commit` 消息写入时 | commit message 格式校验(Verified-DOM 等 trailer)           |
-| `post-commit`   | `git commit` 之后       | git-push-guard 自动 push(local ahead → 自动 push)          |
-| `pre-push`      | `git push` 之前         | typecheck:full 闸门(10 包)                                 |
-| `post-merge`    | `git merge` 之后        | 清理 lock / 重新生成 dep                                   |
-| `post-checkout` | `git checkout` 切换分支 | 提醒 dev server 状态                                       |
+| 钩子                    | 触发时机                    | 作用                                                                             |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `pre-commit`            | `git commit` 之前           | 全部门禁链(条数以 `node scripts/guardian-runner.mjs --list` 现读为准,此处不写死)  |
+| `commit-msg`            | `git commit` 消息写入时     | commit message 格式校验(Verified-DOM 等 trailer)                                  |
+| `pre-merge-commit`      | 自动合并成功、建合并提交前   | 合并闸:六条入口识别 + 门 298 单文件回退 + 哨兵批量签名(2026-12-04 立)             |
+| `post-commit`           | `git commit` 之后           | git-push-guard 自动 push(local ahead → 自动 push)                                |
+| `pre-push`              | `git push` 之前             | typecheck:full 闸门 + 区间哨兵(成批整份退回旧版硬拦)                              |
+| `post-merge`            | `git merge` 之后            | 清理 lock / 重新生成 dep                                                          |
+| `post-checkout`         | `git checkout` 切换分支     | 提醒 dev server 状态                                                              |
+| `pre-rebase`            | `git rebase` 之前            | rebase 前置校验                                                                    |
+| `reference-transaction` | 任意 ref 变更(含 --no-verify 跳不过) | stash 禁令 / 历史备份 tag 禁令 / **ref 后退禁令(2026-12-04 立)** / 提交见证 |
+
+> `git merge` 自动合并成功时 git 只跑 `pre-merge-commit` 与 `commit-msg`，`pre-commit` 与 `post-commit` 一条都不跑 —— 这是合并闸必须单独存在的原因（2026-12-04 临时仓实测）。
 
 ## pre-commit 检查项(22 项)
 
