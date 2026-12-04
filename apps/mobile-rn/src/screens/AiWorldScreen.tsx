@@ -157,7 +157,7 @@ export function AiWorldScreen() {
   // —— 条目筛选/搜索(tools/apps/news/papers/projects) ——
   const [search, setSearch] = useState('')
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null)
-  const requestSeqRef = useRef(0)
+  const filterSeqRef = useRef(0)
   const pageRef = useRef(0)
 
   // —— 榜单 ——
@@ -186,7 +186,7 @@ export function AiWorldScreen() {
       if (tab === 'rankings' || tab === 'benchmark') return
       const endpoint = KIND_ENDPOINT[tab]
       if (!endpoint) return
-      const seq = (requestSeqRef.current += 1)
+      const seq = (filterSeqRef.current += 1)
       const nextPage = reset ? 1 : pageRef.current + 1
       if (reset) setListLoading(true)
       else setLoadingMore(true)
@@ -200,14 +200,14 @@ export function AiWorldScreen() {
         if (activeCategorySlug) params.set('category', activeCategorySlug)
         if ((tab === 'tools' || tab === 'apps') && region !== 'all') params.set('region', region)
         const res = await fetchApi<PaginatedItems>(`${endpoint}?${params.toString()}`)
-        if (seq !== requestSeqRef.current) return
+        if (seq !== filterSeqRef.current) return
         if (!res.success) throw new Error(res.error)
         const next = res.data.items ?? []
         setItems((prev) => (reset ? next : [...prev, ...next]))
         setTotal(res.data.total ?? next.length)
         pageRef.current = nextPage
       } catch {
-        if (seq !== requestSeqRef.current) return
+        if (seq !== filterSeqRef.current) return
         setError(t('aiWorld.loadFailed'))
         if (reset) {
           setItems([])
@@ -215,7 +215,7 @@ export function AiWorldScreen() {
           pageRef.current = 0
         }
       } finally {
-        if (seq === requestSeqRef.current) {
+        if (seq === filterSeqRef.current) {
           setListLoading(false)
           setLoadingMore(false)
         }

@@ -1982,7 +1982,22 @@
     "countSummary": "已加载 {loaded}/{total}",
     "previewFailed": "预览失败",
     "loading": "加载中",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "loadMore": "加载更多",
+    "navEntry": "产物",
+    "loginRequired": "需要登录",
+    "colName": "名称",
+    "colKind": "类型",
+    "colVersion": "版本",
+    "colCreated": "创建时间",
+    "colSession": "会话",
+    "colActions": "操作",
+    "kindHtmlReport": "网页报告",
+    "kindSlides": "幻灯片",
+    "kindSheet": "电子表格",
+    "kindDoc": "文档",
+    "kindVideoRef": "视频引用",
+    "kindUnknown": "未知类型"
   },
   "distribution": {
     "plan": {
@@ -4955,7 +4970,10 @@
     "apiKeyCount": "已创建 {count} 个",
     "apiKeyNone": "未创建",
     "urlLabel": "网址",
-    "expiryLabel": "到期时间"
+    "expiryLabel": "到期时间",
+    "title": "开发者信息",
+    "nameLabel": "名称",
+    "apiKeyLabel": "API 密钥"
   },
   "devSpace": {
     "title": "开发者详情",

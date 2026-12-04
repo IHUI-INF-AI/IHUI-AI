@@ -59,6 +59,7 @@ import { SecurityAuditScreen } from '../screens/SecurityAuditScreen'
 import { MemberSettingsScreen } from '../screens/MemberSettingsScreen'
 import { MemberDashboardScreen } from '../screens/MemberDashboardScreen'
 import { MyAgentsScreen } from '../screens/MyAgentsScreen'
+import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { EduDashboardScreen } from '../screens/EduDashboardScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
 import ApiKeysScreen from '../screens/ApiKeysScreen'
@@ -1129,6 +1130,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="SecurityAudit" component={SecurityAuditScreen} />
             <RootStack.Screen name="MemberSettings" component={MemberSettingsScreen} />
             <RootStack.Screen name="MemberDashboard" component={MemberDashboardScreen} />
+            <RootStack.Screen name="PersonalHub" component={PersonalHubScreen} />
             <RootStack.Screen name="MyAgents" component={MyAgentsScreen} />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />

@@ -1982,7 +1982,22 @@
     "countSummary": "{loaded} of {total} loaded",
     "previewFailed": "Preview failed",
     "loading": "Loading",
-    "loadFailed": "Failed to load"
+    "loadFailed": "Failed to load",
+    "loadMore": "Load More",
+    "navEntry": "Artifacts",
+    "loginRequired": "Login required",
+    "colName": "Name",
+    "colKind": "Type",
+    "colVersion": "Version",
+    "colCreated": "Created",
+    "colSession": "Session",
+    "colActions": "Actions",
+    "kindHtmlReport": "HTML report",
+    "kindSlides": "Slides",
+    "kindSheet": "Spreadsheet",
+    "kindDoc": "Document",
+    "kindVideoRef": "Video reference",
+    "kindUnknown": "Unknown type"
   },
   "distribution": {
     "plan": {
@@ -4955,7 +4970,10 @@
     "apiKeyCount": "{count} created",
     "apiKeyNone": "None created",
     "urlLabel": "Website",
-    "expiryLabel": "Expires on"
+    "expiryLabel": "Expires on",
+    "title": "Developer Info",
+    "nameLabel": "Name",
+    "apiKeyLabel": "API Key"
   },
   "devSpace": {
     "title": "Developer Details",

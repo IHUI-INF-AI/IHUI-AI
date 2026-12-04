@@ -272,3 +272,7 @@ export function BookmarkScreen(props: BookmarkScreenProps) {
   bookmarkScreenPropsCaptured.push(props)
   return createElement(SharedBookmarkScreen, props)
 }
+
+// 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
+export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
+export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
