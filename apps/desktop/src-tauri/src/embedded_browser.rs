@@ -327,11 +327,14 @@ const BAR_JS: &str = r#"(function () {
 
   // AI 控制态胶囊(2026-12-03):AI 操作中 / 等你操作 / 你已接管,点一下即接管或交还。
   // 与 Rust 状态机双向同步:宿主推 __ihuiAgentBadge,点击走 agent-control 哨兵。
-  try {
-    var pulseStyle = document.createElement('style');
-    pulseStyle.textContent = '@keyframes __ihuiAgentPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.18)}}';
-    (document.head || document.documentElement).appendChild(pulseStyle);
-  } catch (e) {}
+  //
+  // 脉冲动画走 Web Animations API(element.animate),不注入 <style> 元素:
+  // ① 本脚本的硬约束是"只用 CSSOM、零 IPC"——第三方站点的内容安全策略不放行桌面
+  //    IPC 端点,也可能不带 style-src 的内联放行 ⇒ 注入 <style> 会被直接拦掉,
+  //    动画静默失效;② 该约束由单元测试 bar_js_is_cssom_only_and_zero_ipc 钉住
+  //    (它对整段脚本做字面量包含判定,连注释里出现禁用词都算违规),
+  //    2026-12-03 加胶囊时曾注入 style 元素破过它,2026-12-04 改用 WAAPI 归位。
+  var pulseAnim = null;
   var agentBadge = el('div', {
     display: 'none', 'align-items': 'center', gap: '5px', flex: '0 0 auto',
     height: '20px', padding: '0 8px', 'border-radius': '999px', 'font-size': '11px',
@@ -471,7 +474,24 @@ const BAR_JS: &str = r#"(function () {
     agentBadge.style.setProperty('border-color', c.bd);
     agentBadge.style.setProperty('color', c.fg);
     agentDot.style.setProperty('background', c.dot);
-    agentDot.style.setProperty('animation', agentPhase === 'operating' ? '__ihuiAgentPulse 1.6s ease-in-out infinite' : 'none');
+    // 脉冲:WAAPI 起停(不依赖样式表,不受 CSP style-src 影响)
+    try {
+      if (agentPhase === 'operating') {
+        if (!pulseAnim && agentDot.animate) {
+          pulseAnim = agentDot.animate(
+            [
+              { opacity: 0.35, transform: 'scale(0.8)' },
+              { opacity: 1, transform: 'scale(1.18)' },
+              { opacity: 0.35, transform: 'scale(0.8)' }
+            ],
+            { duration: 1600, iterations: Infinity, easing: 'ease-in-out' }
+          );
+        }
+      } else if (pulseAnim) {
+        pulseAnim.cancel();
+        pulseAnim = null;
+      }
+    } catch (e) { pulseAnim = null; }
     agentText.textContent = c.text;
     agentBadge.title = agentPhase === 'operating' ? 'AI 正在操作当前页面,点一下接管'
       : agentPhase === 'user_taken' ? '你已接管,点一下交还 AI'
