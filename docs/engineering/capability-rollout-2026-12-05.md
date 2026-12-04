@@ -192,3 +192,23 @@
 | 评测常态化 | `bench/README.md` | 两档定义 + 实测基线：`tasks_v1` 47/47、`tasks_convo_golden` 30/30（golden 全量） |
 
 一个必须记住的教训：`bench/model_matrix.py`、`bench/capability_rollout.py`、`bench/run_model_matrix.py` 三个文件此前**只在工作区、HEAD 里查不到**——即"说的已提交、链上并没有"。`git cat-file -e HEAD:<path>` 逐个核过之后才补进链。往后凡是报"已落地"，一律附 `git cat-file -e` 或 `ls-remote` 的现读结果，不接受口头结论。
+
+## 第七/八批放量（2026-12-05，两项双门控惰性）
+
+这两项都归 D 档（怕"改行为"），逐行读实现后改判：它们都有第二道门，第二道不通就零行为，属于"接线已就绪、等入参"的形态，和第三批那几项同性质。
+
+- `agent_reasoning_effort_pin`：第二道门是 `AGENT_REASONING_EFFORT_PIN_MODELS` 模型白名单，默认空 ⇒ `_build_reasoning_effort_pin_from_env()` 永远返回 `None`，采样参数与现状逐零差异。要真钉扎必须显式配白名单。
+- `engine_editor_state`：第二道门是调用方传带 `active_file` 的 `editor_state`。现读事实是**全仓客户端 0 处传 `editorState`**（web/RN 都搜过），所以默认开等于零行为；等桌面端/IDE 接上入参，"活动文件 > 同目录 > 其他"的检索排序自动生效。
+
+测试：reasoning pin 11 例、editor state 50 例（把"默认关"断言改成"默认开 + 显式 false 回滚"两组）；九个相关测试文件一次跑 **172 passed in 39.22s**。
+
+台账门禁读数链：66 → 65 → 59 → 55 → 54 → **52**。
+
+pytest 在本机恢复了：`-q -n 0 -p no:cacheprovider --timeout=90` 单文件 1.5 秒、九文件 39 秒。之前"卡死两分钟"是可复现的暂时现象（并发会话抢占 CPU），不是代码问题——**不要把它当成绕过测试的理由**。
+
+## 并发提交对齐的两个坑（2026-12-05 实测）
+
+- `git fetch --no-verify` **不是合法参数**，`git fetch` 没有 `--no-verify`。加了这个参数 fetch 直接报 usage 错误、`FETCH_HEAD` 保持旧值，于是"对齐远端"其实对齐到了过期提交，合并 base 全错。正确写法就是 `git fetch --no-tags origin main`，并且要看它输出的 `62e73df6c..ab1634846  main -> origin/main` 才算拿到新值。
+- 并发会话会 force-push 回退远端（本次 origin 一度从 `ab1634846` 变 `0e5100c2f` 又变回来）。判"我是不是落后"只能以**当次 `ls-remote`** 为准，`git log`、`FETCH_HEAD`、缓存 ref 都可能过期。
+
+本次合并的处置：本地与远端交集只有 1 个文件 `apps/cli/src/tools/ai-endpoints.generated.ts`（生成物，双方都重新生成过）。做法是以远端树为底，把本地 `62e73df6c..HEAD` 的改动整体覆盖上去（交集仅此一个生成物，覆盖后重跑生成器即一致），再建双亲合并提交。合并提交 `e71892022`，终态 `7900cbeb9`。
