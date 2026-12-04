@@ -2570,6 +2570,10 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
   const boundAgentId = opts.agentId ?? opts.personaId
   if (boundAgentId) body.agentId = boundAgentId
   if (opts.agentTools && opts.agentTools.length > 0) body.agentTools = opts.agentTools
+  // CLI 本机执行工具回路(2026-12-04 立):仅显式 true 时写入 —— 与 channel 同形,
+  // undefined/false 不进 body,Web 端服务端工具回路零行为变化。少了这一行,agent.ts
+  // 传的 agentToolLoop 会在逐字段拼 body 时被丢掉,网关恒读 false(实测 4 轮上限)。
+  if (opts.agentToolLoop === true) body.agentToolLoop = true
   // V3 #58(2026-09-26 立):权限模式档位透传。api-client 仅在字段存在时写入 body;
   // 网关 schema 已声明 permissionMode(否则 zod strip 静默丢弃,链路掐断),
   // 网关再以 permission_mode(snake_case)透传到 ai-service 审批门。

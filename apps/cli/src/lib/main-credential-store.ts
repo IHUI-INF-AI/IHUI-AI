@@ -320,25 +320,38 @@ function withStoreLock<T>(fn: () => T): T {
       }
       const info = readLockInfo(lockPath);
       const ageMs = lockAgeMs(lockPath);
-      if (info !== null && isLockStale(info, ageMs)) {
-        // 陈旧锁:先删再抢;删除失败就让下一轮重读判,不在这里猜
+      if (isLockStale(info, ageMs)) {
+        // 陈旧锁(含"空/坏锁但已过期"的崩溃残留):先删再抢。
+        // 删不掉不是"再试一次就好"——Windows 上文件被外部句柄占着时 unlink 会一直 EPERM/EBUSY,
+        // 老写法在 continue 前既不看 deadline 也不 sleep ⇒ 100% CPU 空转,CLI 启动永久挂死
+        // (2026-12-04 实测:锁文件被占用后 --version 跑 3 分钟不返回)。这里必须受 deadline 约束。
         try {
           fs.unlinkSync(lockPath);
         } catch {
           // ignore
         }
-        continue;
-      }
-      if (info === null && isLockStale(null, ageMs)) {
-        // 空/坏锁且已超过陈旧阈值:崩溃残留,清掉
-        try {
-          fs.unlinkSync(lockPath);
-        } catch {
-          // ignore
+        if (Date.now() >= deadline) {
+          throw new MainCredentialStoreError({
+            code: 'lock-timeout',
+            detail: `陈旧锁无法清除(可能被其它进程占用),等待 ${LOCK_WAIT_MS}ms 仍未释放:${lockPath}`,
+            remediation: '确认没有其它 IHUI 实例后手工删除该锁文件,或检查安全软件是否占用 ~/.ihui。',
+          });
         }
+        sleepSync(20);
         continue;
       }
-      if (ageMs === null) continue; // 锁刚被别人释放,直接重抢
+      if (ageMs === null) {
+        // 锁刚被别人释放:重抢也要受 deadline 约束,避免"抢-放"抖动时空转
+        if (Date.now() >= deadline) {
+          throw new MainCredentialStoreError({
+            code: 'lock-timeout',
+            detail: `锁文件反复出现又消失,等待 ${LOCK_WAIT_MS}ms 仍未拿到:${lockPath}`,
+            remediation: '确认没有其它 IHUI 实例频繁写主凭据后重试。',
+          });
+        }
+        sleepSync(10);
+        continue;
+      }
       if (Date.now() >= deadline) {
         throw new MainCredentialStoreError({
           code: 'lock-timeout',

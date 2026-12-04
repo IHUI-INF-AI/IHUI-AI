@@ -418,6 +418,15 @@ export interface StreamChatOptions {
   /** 通道声明(2026-12-02 统一入口):选择器从 /api/chat/models 拿到号池模型时带 'pool';
    *  未带 = 平台腿(旧调用点零行为变化)。服务端仍会复核号池账号候选面。 */
   channel?: 'platform' | 'pool'
+  /**
+   * CLI 本机执行工具回路(2026-12-04 立):true 时网关只把上游 tool_calls 透传给客户端,
+   * 不再在服务端代调 MCP(否则 CLI 的 read_file/write_file 会被当成服务端工具,4 轮上限后整班失败)。
+   *
+   * 立因(实测):agent.ts 早就传了 `agentToolLoop: true`,但 StreamChatOptions 没声明这个字段、
+   * client.ts 的 body 也是逐字段拼的 ⇒ 请求体里从来没有这个 key,服务端恒读 false,
+   * 号池 probe 每次都死在"工具调用轮次已达上限(4 轮)"。声明 + 拼 body 两处缺一不可。
+   */
+  agentToolLoop?: boolean
   /** 来源档(2026-12-03):选择器显式指定个人/运营池时随请求带上,服务端据此复核候选面。 */
   poolScope?: 'personal' | 'ops'
   // role 含 'tool':与 @ihui/context-compaction 的 ChatMessage 及 OpenAI 兼容协议对齐

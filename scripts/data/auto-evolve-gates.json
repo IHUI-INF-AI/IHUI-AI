@@ -1,6 +1,7 @@
 {
   "enabled": true,
-  "dailyDispatchBudget": 10,
+  "dailyDispatchBudget": 6,
+  "dailyDispatchBudgetNote20261204": "2026-12-04 验证额度已用毕:当日 14 班证真(会话态/私有尺子/落账/结票全线通过),按机主原授权证真后回落 6。",
   "dailyDispatchBudgetNote": "机主 2026-11-05 授权:为「端到端验一次自主环真产出」临时上调额度(6→9→10),不是常态值。0→9 那六个班次全部消耗在两条当时尚未修掉的成因上(出站零宽载荷 400 / 模型由继承 HOME 决定 ⇒ 404),修完后当日零真产出 ⇒ 授权目的未达成,故按同一授权再加一枚。**验证一旦证真(artifact-committed ≥1)立刻回落到 6**,回落与上调同属那条授权,不是新的自主决定。上限唯一真值源仍是本文件(loadGates 无 ?? 兜底)。",
   "failureStreakLimit": 3,
   "quarantineHours": 48,
