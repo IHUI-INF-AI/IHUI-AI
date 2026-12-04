@@ -97,6 +97,32 @@ describe('response-sanitizer — isSensitiveKey', () => {
     expect(isSensitiveKey('maxTokens', keys)).toBe(false)
     expect(sanitizeData(row, keys)).toEqual(row)
   })
+
+  // 2026-12-04:消息 metadata.usageDetail 用 camelCase 计量键,'token' 子串规则
+  // 会把它们整值打成 "***" ⇒ 刷新历史后用量/费用徽章读不到数(表现为"刷新即消失")。
+  // 这些都是公开计量数字,不是凭据。
+  it('消息计量 usageDetail 的 camelCase token 计数不得打码', () => {
+    const usageDetail = {
+      totalTokens: 1429,
+      promptTokens: 1420,
+      completionTokens: 9,
+      reasoningTokens: null,
+      cacheReadTokens: 0,
+      cacheWriteTokens: null,
+      firstTokenMs: 812,
+      durationMs: 2103,
+      model: 'glm-5.3',
+      costUsd: null,
+    }
+    for (const key of Object.keys(usageDetail)) {
+      if (key.toLowerCase().includes('token')) expect(isSensitiveKey(key, keys)).toBe(false)
+    }
+    expect(sanitizeData({ metadata: { usageDetail } }, keys)).toEqual({
+      metadata: { usageDetail },
+    })
+    // 裸 tokens 列仍按凭据面处理,不经本次白名单放行
+    expect(isSensitiveKey('tokens', keys)).toBe(true)
+  })
 })
 
 describe('response-sanitizer — 公开榜单路径豁免', () => {

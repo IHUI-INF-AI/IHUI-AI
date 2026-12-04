@@ -26,7 +26,6 @@ import {
   Library,
   Boxes,
   LayoutGrid,
-  Search,
   X,
   Square,
   Minus,
@@ -63,7 +62,6 @@ import {
 import { armWindowDragOnFirstMove, isDraggableBlankArea } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
-import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback'
 import { SearchInput } from '@ihui/ui-react'
@@ -384,17 +382,6 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
 
   // flatItems:展开为一维数组,用于键盘导航 ↑↓←→ 计算 activeIndex + 九宫格渲染
   const flatItems = React.useMemo(() => filteredGroups.flatMap((g) => g.items), [filteredGroups])
-
-  // 2026-12-04 修(报告 P1-26):命令面板此前只有 Ctrl+Shift+P 知道,界面上零入口。
-  // 这里在 Plus 弹层底部给一枚可点击行,派发 GlobalHooksProvider 已监听的同一事件
-  // (global-shortcut:open-plus)—— 不另开第二套打开路径,也不新建 store。
-  const openCommandPalette = () => {
-    setPlusOpen(false)
-    setPlusQuery('')
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('global-shortcut:open-plus'))
-    }
-  }
 
   // 处理菜单项点击(键盘 Enter 或鼠标点击共用)
   const handleAction = (action: PlusMenuAction) => {
@@ -761,20 +748,6 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                   })}
                 </div>
               )}
-              {/* 2026-12-04 修(P1-26):命令面板的可见入口。此前只有 Ctrl+Shift+P 知道,
-                  鼠标用户找不到「搜索全部功能」这条路。点击关闭本弹层并打开命令面板。 */}
-              <button
-                type="button"
-                onClick={openCommandPalette}
-                data-testid="global-topbar-command-palette-entry"
-                className="mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground focus-visible:outline-none"
-              >
-                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">{t('topBar.commandPalette')}</span>
-                <span className="ml-auto shrink-0 whitespace-nowrap text-size-badge text-muted-foreground/60">
-                  {plusShortcut}
-                </span>
-              </button>
               {/* 底部快捷键提示(2026-07-30 用户规则:"做好快捷键写上也行啊")
                   无 border-t(§4 禁止分割线),用 mt-1 间距 + 低对比度文字视觉分隔
                   2026-07-30 升级:加入 Ctrl+Shift+P 全局打开提示,让用户知道命令面板入口
@@ -783,12 +756,10 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 <span>↑↓←→ 导航</span>
                 <span>↵ 确认</span>
                 <span>Esc 关闭</span>
+                <span className="ml-auto">{plusShortcut} 打开</span>
               </div>
             </PortalPanel>
           </div>
-
-          {/* 2.4 通知铃铛(2026-12-04 修报告 P1-29):登录后显示,桌面可见,手机端隐藏 */}
-          <TopBarNotificationBell />
 
           {/* 2.5 生态市场单入口(D17 收敛,2026-09-25):顶栏原先并列的 5 个市场入口
               (/ai-skills /mcp-store /capability-market /skills-market /connectors)
@@ -1035,7 +1006,7 @@ function TopBarEcosystemMenu() {
   )
 
   return (
-    <div ref={anchorRef} className="relative h-full shrink-0 max-[639px]:hidden">
+    <div ref={anchorRef} className="relative h-full shrink-0">
       {/* 气泡提示只给短名(与 Plus 的"添加视图 (⌘⇧P)"同量级,避免长串撑爆 tooltip);
           完整直达清单交给 aria-label —— 视觉求短、无障碍名称须脱离上下文成立 */}
       <Tooltip content={hubLabel} side="bottom">

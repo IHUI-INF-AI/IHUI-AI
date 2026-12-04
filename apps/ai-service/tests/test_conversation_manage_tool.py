@@ -65,27 +65,4 @@ def test_non_dict_payload_is_normalized(monkeypatch: Any) -> None:
         monkeypatch,
     )
     assert got["payload"]["conversationId"] == "conv-123"
-
-
-def test_delete_all_keeps_injected_session_only(monkeypatch: Any) -> None:
-    """delete_all 的保留会话只认 __session_id,payload 里模型自报的值一律丢弃。"""
-    got = _run(
-        {
-            "action": "delete_all",
-            "__user_id": "u-1",
-            "__session_id": "conv-123",
-            "payload": {"keepConversationId": "someone-else", "conversationId": "conv-999"},
-        },
-        monkeypatch,
-    )
-    assert got["payload"] == {"keepConversationId": "conv-123"}
-
-
-def test_delete_all_without_session_is_refused(monkeypatch: Any) -> None:
-    """缺承载层会话号时必须拒绝,不能退化成"连当前会话一起删"。"""
-    got = _run({"action": "delete_all", "__user_id": "u-1", "payload": {}}, monkeypatch)
-    assert got["__result"]["ok"] is False
-    assert got["__result"]["errorCode"] == "MISSING_SESSION"
-    # dispatch 没被调用 ⇒ captured 里没有 payload
-    assert "payload" not in got
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

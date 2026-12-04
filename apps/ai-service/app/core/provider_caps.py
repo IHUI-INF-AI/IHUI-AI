@@ -126,16 +126,6 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
         max_context=128000,
         request_max_retries=1,
     ),
-    # Pollinations 匿名免费档(2026-12-04 立):实测 11 次调用仅 2 次成功、
-    # 平均 267s、最长 418s(402 Free limit reached: 100 replies a day per IP)。
-    # 它是"最后可试的免费腿"而不是可依靠的对话档:不重试 + 30s 闸,失败立即交棒,
-    # 避免一次对话在它身上挂 6~7 分钟。
-    "pollinations": ProviderCap(
-        supports_stream_usage=False,
-        supports_vision=False,
-        default_timeout=30,
-        request_max_retries=0,
-    ),
     "openrouter": ProviderCap(
         supports_stream_usage=True,
         max_context=128000,

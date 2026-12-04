@@ -937,6 +937,54 @@ async fn open_admin_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// 唤起 / 切换 AI 总管悬浮窗(2026-12-04 立)。
+///
+/// 为什么是独立窗口而不是「主窗口 + 展开侧边栏」:用户要的是「随时能问一句、不打断
+/// 手上这件事」。主窗口 1520×940 一弹出来就盖满屏,问完还得自己收回去;悬浮窗
+/// 420×640 常驻置顶,问完再点一下就收起,工作流不断。
+///
+/// 语义与托盘/热键一致:已存在且可见 ⇒ 收起(切换);已存在但不可见 ⇒ 显示;
+/// 不存在 ⇒ 按配置新建。窗口关闭走 hide 而不是销毁,下次唤起是秒开。
+fn toggle_master_float(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("master-float") {
+        let visible = window.is_visible().unwrap_or(false);
+        if visible {
+            let _ = window.hide();
+            log::info!("[window-show] site=master_float_hide trigger=用户再次唤起 AI 总管悬浮窗(已可见 ⇒ 收起)");
+        } else {
+            let _ = window.show();
+            let _ = window.set_focus();
+            log::info!("[window-show] site=master_float_show trigger=用户唤起 AI 总管悬浮窗(已存在 ⇒ 显示)");
+        }
+        return Ok(());
+    }
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+    // 与主窗口同源:桌面端加载的是本机 web 服务,悬浮窗只是同一份前端的另一个入口。
+    // 端口不在代码里写死 —— 主窗口配置是 8801,但调试/换端口时优先认环境变量。
+    let base = std::env::var("IHUI_WEB_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:8801".to_string());
+    let url = format!("{}/master-float", base.trim_end_matches('/'));
+    let window = WebviewWindowBuilder::new(
+        app,
+        "master-float",
+        WebviewUrl::External(url.parse().map_err(|e| format!("master float url: {e}"))?),
+    )
+    .title("AI 总管")
+    .inner_size(420.0, 640.0)
+    .min_inner_size(360.0, 480.0)
+    .resizable(true)
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(true)
+    .build()
+    .map_err(|e| e.to_string())?;
+    let _ = window.show();
+    let _ = window.set_focus();
+    log::info!("[window-show] site=master_float_create trigger=用户唤起 AI 总管悬浮窗(新建 url={url})");
+    Ok(())
+}
+
 /// 返回托盘菜单 8 项的本地化文案(5 语言全配,与 web 端 i18n 对齐)。
 /// 2026-07-29 扩充:新增对话/切换主题/打开设置/检查更新,emit 事件给前端处理。
 /// 2026-11-11 新增第 8 项「AI 客户端一键切号」:操作员专属,默认不在菜单里
@@ -1037,12 +1085,16 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray.master" => {
-                // 2026-12-04:与全局热键 Ctrl+Shift+U 走同一个动作名,前端只有一个消费者
-                deliver_tray_action(app, "master");
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_master trigger=用户点托盘菜单「AI 总管」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
+                // 2026-12-04:托盘入口直接唤起悬浮窗 —— 用户要的是「随手问一句」,
+                // 不该被拽进 1520×940 的主窗口。切换语义(可见即收起)由 toggle 负责。
+                if let Err(e) = toggle_master_float(app) {
+                    log::warn!("[window-show] toggle master float failed: {e}");
+                    // 悬浮窗起不来(比如端口没起)时回落主窗口,不让这一下点了等于没点
+                    deliver_tray_action(app, "master");
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
                 }
             }
             "tray.new_chat" => {
@@ -7116,13 +7168,14 @@ pub fn run() {
             // 窗口内轻量随手按,任何应用前台时用系统级这枚。
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+U", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
-                    if let Some(window) = app.get_webview_window("main") {
-                        if let Err(e) = window.emit("desktop-shortcut", "master") {
-                            log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
+                    if let Err(e) = toggle_master_float(app) {
+                        log::warn!("[desktop-event] toggle master float failed: {e}");
+                        // 与托盘同一条回落:悬浮窗起不来就去主窗口展开侧边栏
+                        deliver_tray_action(app, "master");
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
                         }
-                        log::info!("[window-show] site=shortcut_ctrl_shift_u trigger=用户按全局快捷键 Ctrl+Shift+U(AI 总管)");
-                        let _ = window.show();
-                        let _ = window.set_focus();
                     }
                 }
             });

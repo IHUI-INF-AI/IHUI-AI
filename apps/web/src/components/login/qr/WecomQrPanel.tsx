@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
-import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
+import { generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadWecomQrSdk, type WecomLoginInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
 
@@ -44,8 +44,7 @@ export function WecomQrPanel({ refreshKey }: WecomQrPanelProps) {
     // redirect_uri 优先读 env(生产配 bsm.aizhs.top 分域 SSO),env 留空时 fallback 到当前 origin
     const redirectUri = config.redirectUri
 
-    ensureOAuthConsentRecorded('enterpriseWechat', state)
-      .then(() => loadWecomQrSdk())
+    loadWecomQrSdk()
       .then(() => {
         if (cancelled || !window.WwLogin || !container) return
         container.innerHTML = ''

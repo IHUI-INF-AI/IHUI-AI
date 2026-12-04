@@ -1320,11 +1320,6 @@
       "shared": "packages/app/src/features/personal-hub/PersonalHubScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/PersonalHubScreen.tsx",
       "miniapp": "pkg-user/personal-hub/index"
-    },
-    {
-      "shared": "packages/app/src/features/master/MasterScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/MasterScreen.tsx",
-      "miniapp": "pkg-user/master/index"
     }
   ]
 }

@@ -354,6 +354,12 @@ export const EDU_HUB_ITEMS: NavItem[] = [
   { href: '/lecturers', labelKey: 'lecturers', icon: Users },
   // /schedule 实为定时任务管理页(label 已从「课表」改为「任务调度」,学生课表在 /edu/schedule)
   { href: '/schedule', labelKey: 'schedule', icon: Calendar },
+  { href: '/topics', labelKey: 'topics', icon: FileText },
+  { href: '/asks', labelKey: 'asks', icon: MessageSquare },
+  { href: '/circles', labelKey: 'circles', icon: Users },
+  { href: '/resources', labelKey: 'resources', icon: Package },
+  { href: '/news', labelKey: 'news', icon: Newspaper },
+  { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
   // /edu 8 项整合(原 /edu/layout.tsx 页面级菜单栏)
   ...EDU_ITEMS,
 ]
@@ -367,15 +373,6 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid },
-  // 2026-12-04 修报告 P1-25:资讯/公告/话题/问答/圈子/资源属于内容域,
-  // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
-  // 入口本身随内容域归位,页面与 URL 不变。
-  { href: '/news', labelKey: 'news', icon: Newspaper },
-  { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/topics', labelKey: 'topics', icon: FileText },
-  { href: '/asks', labelKey: 'asks', icon: MessageSquare },
-  { href: '/circles', labelKey: 'circles', icon: Users },
-  { href: '/resources', labelKey: 'resources', icon: Package },
   { href: '/enterprise', labelKey: 'enterprise', icon: Briefcase },
   { href: '/distribution', labelKey: 'distribution', icon: Gift },
   { href: '/teams', labelKey: 'teams', icon: Users },

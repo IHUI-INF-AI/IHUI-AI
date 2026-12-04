@@ -35,26 +35,33 @@ export interface ModelPriceCny {
 
 /** 拉取模型定价列表(GET /api/ai-pricing;pageSize 上限 200,足以覆盖全量 seed) */
 export async function getAiPricingList(pageSize = 200): Promise<AiPricingItem[]> {
-  const res = await fetchApi<{ items?: AiPricingItem[] }>(`/api/ai-pricing?pageSize=${pageSize}`)
+  const res = await fetchApi<{ items?: AiPricingItem[]; list?: AiPricingItem[] }>(
+    `/api/ai-pricing?pageSize=${pageSize}`,
+  )
   if (!res.success) return []
-  return (res.data?.items ?? []).filter((it) => typeof it?.modelId === 'string')
+  // 2026-12-04 立:后端实际返回 `data.list`,历史契约写的是 `data.items`。
+  // 两形状都接,避免价目表整体查空后退化成固定均价(实时费用会虚高数倍)。
+  const rows = res.data?.items ?? res.data?.list ?? []
+  return rows.filter((it) => typeof it?.modelId === 'string')
 }
 
 /**
  * 按模型 ID 匹配价目:
- *  1. 先精确匹配(如 stepfun/step-3.7-flash、azure/gpt-4o);
- *  2. 未命中则剥离 `vendor/` 前缀,按裸模型名再匹配(如 openai/gpt-4o → gpt-4o)。
+ *  1. 精确匹配(如 stepfun/step-3.7-flash、azure/gpt-4o);
+ *  2. 查询名带 `vendor/` 时,剥离前缀按裸模型名匹配(如 openai/gpt-4o → gpt-4o);
+ *  3. 查询名不带 `vendor/` 时,反向匹配目录里带厂商路径的同名模型
+ *     (如 glm-5.3-flash → @cf/zai-org/glm-5.3-flash),这是号池模型的实际形态。
  * 均未命中返回 null(调用方降级为不显示 ¥)。
  */
+const bareModelName = (id: string): string => id.slice(id.lastIndexOf('/') + 1)
+
 export function matchAiPricing(model: string, items: AiPricingItem[]): AiPricingItem | null {
   if (!model) return null
   const exact = items.find((it) => it.modelId === model)
   if (exact) return exact
-  const slash = model.lastIndexOf('/')
-  if (slash < 0) return null
-  const bare = model.slice(slash + 1)
-  if (!bare) return null
-  return items.find((it) => it.modelId === bare) ?? null
+  const queryBare = bareModelName(model)
+  if (!queryBare) return null
+  return items.find((it) => bareModelName(it.modelId) === queryBare) ?? null
 }
 
 /** 查当前模型单价(元/千 token);未收录 / 非 CNY / 接口不可用 → null */

@@ -31,7 +31,8 @@ const gdpr = vi.hoisted(() => ({
   getGdprPortabilityData: vi.fn(),
   eraseGdprAccount: vi.fn(),
 }))
-vi.mock('@ihui/api-client', () => ({
+vi.mock('@ihui/api-client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   exportGdprData: gdpr.exportGdprData,
   getGdprPortabilityData: gdpr.getGdprPortabilityData,
   eraseGdprAccount: gdpr.eraseGdprAccount,

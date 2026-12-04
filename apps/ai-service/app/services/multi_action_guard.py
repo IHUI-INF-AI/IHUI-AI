@@ -83,6 +83,95 @@ def _action_identity(item: str | tuple[str, str]) -> tuple[str, str] | None:
     return name, fingerprint
 
 
+# —— 写意图收尾守卫(2026-12-04 立) ——
+# 病例:模型把"修 bug"的任务做成"读一遍文件 + 讲一段分析"就完成(agnes 5 题 0/5
+# 的实测形态)。多动作守卫只认"先…再…",管不到这种"一次写操作都没有"的收尾。
+# 判据刻意保守:只在目标本身是命令式写任务、可用工具里确有写类工具、且模型
+# 已经动手探查过(至少一个成功动作)时才补步;纯问答与纯咨询不触发。
+_WRITE_INTENT_STRONG = re.compile(
+    r"修复|修好|修掉|改成|换成|改为|调成|实现|新增|添加|加上|补上|补全|写入|写进|"
+    r"删除|删掉|移除|替换|重写|重构|改写|改造|接入|迁移|落地|新建文件|生成文件|"
+    r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b",
+    re.IGNORECASE,
+)
+_WRITE_INTENT_COMMAND = re.compile(
+    r"帮我|给我|请|麻烦|需要你|要你|"
+    r"\bplease\b|\bcan you\b|\bcould you\b|\bhelp me\b",
+    re.IGNORECASE,
+)
+_WRITE_INTENT_BARE = re.compile(
+    r"修改|改一下|改改|加上|加一下|\badd\b|\bupdate\b|\bchange\b",
+    re.IGNORECASE,
+)
+_QUESTION_CUE = re.compile(
+    r"怎么|如何|为什么|为何|是否|能不能|可不可以|要不要|该不该|是什么|啥意思|吗|呢|"
+    r"\bhow\b|\bwhy\b|\bwhat\b|\bwhether\b",
+    re.IGNORECASE,
+)
+
+
+def is_write_intent_goal(goal: str) -> bool:
+    """目标是否是命令式写任务(要真的改文件),而不是问“怎么改”。
+
+    - “修复 tests/test_calc.py 的除零错误” → True(强写动词,无问句)
+    - “帮我修复这个 bug” → True(问句标记也挡不住显式命令)
+    - “怎么修改这段代码?” → False(有“怎么”且没有命令标记)
+    - “这个文件是干什么的” → False(没有写动词)
+    - “分析一下这段代码的问题” → False(纯分析)
+    - “implement retry in client.py” → True
+    - “how do I fix this?” → False
+    """
+    text = (goal or "").strip()
+    if len(text) < 4:
+        return False
+    has_question = bool(_QUESTION_CUE.search(text))
+    has_command = bool(_WRITE_INTENT_COMMAND.search(text))
+    if _WRITE_INTENT_STRONG.search(text):
+        return has_command or not has_question
+    return has_command and bool(_WRITE_INTENT_BARE.search(text))
+
+
+def tool_names_of(schema: Iterable[dict] | None) -> set[str]:
+    """从 loop_v2 的 tools_schema 提取可用工具名(兼容 function 包裹与扁平两种形态)。"""
+    names: set[str] = set()
+    for item in schema or ():
+        if not isinstance(item, dict):
+            continue
+        fn = item.get("function")
+        holder = fn if isinstance(fn, dict) else item
+        name = holder.get("name")
+        if isinstance(name, str) and name.strip():
+            names.add(name.strip())
+    return names
+
+
+def build_write_intent_nudge(
+    goal: str, executed_tools: Iterable[str | tuple[str, str]]
+) -> str | None:
+    """写任务但一次写操作都没做时,返回一条有界补步提示;否则 None。
+
+    `executed_tools` 必须是**成功执行**过的动作。本函数只判“目标是不是写任务”,
+    “有没有写过”由调用方与 `FILE_WRITE_TOOLS` 交集判定——写类名单单一真相源
+    在 `app/core/tool_name_sets.py`,这里不复制第二份。
+    """
+    if not is_write_intent_goal(goal):
+        return None
+    names = sorted(
+        {
+            identity[0]
+            for item in executed_tools
+            if (identity := _action_identity(item)) is not None
+        }
+    )
+    executed = "、".join(names) if names else "0 个"
+    return (
+        "这个目标是写任务，需要真正改动文件，但到目前为止只成功执行了查看类动作"
+        f"（涉及工具：{executed}），没有任何文件被修改。不要现在收尾："
+        "请直接完成需要改动的文件；如果确实无法修改（缺文件、缺权限、工具不可用），"
+        "请明确说明卡在哪一步、缺什么。"
+    )
+
+
 def build_completion_nudge(
     goal: str,
     executed_tools: Iterable[str | tuple[str, str]],

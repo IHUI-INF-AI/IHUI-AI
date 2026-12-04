@@ -323,8 +323,12 @@ def _build_stub_llm() -> Any:
     return _llm
 
 
-def _build_loop_v2_llm() -> Any:
-    """真实 LLM 网关路径(无 key 时网关降级 stub 响应)。"""
+def _build_loop_v2_llm(model: str | None = None) -> Any:
+    """真实 LLM 网关路径(无 key 时网关降级 stub 响应)。
+
+    model 为空走网关自动路由(默认链),显式给则锁到该通道——评测要可回归,
+    不能每次被默认链里的慢通道(实测免费 pollinations 单题 5 分钟)拖死。
+    """
     from app.core.llm_gateway import llm_gateway
 
     async def _llm(
@@ -346,7 +350,7 @@ def _build_loop_v2_llm() -> Any:
             kwargs["tools"] = tools
         if tool_choice is not None:
             kwargs["tool_choice"] = tool_choice
-        result = await llm_gateway.complete(messages, **kwargs)
+        result = await llm_gateway.complete(messages, model=model, **kwargs)
         return {
             "content": result.get("content", ""),
             "tool_calls": _convert_tool_calls(result.get("tool_calls")),
@@ -430,6 +434,7 @@ async def _run_task(
     *,
     compaction_enabled: bool | None = None,
     compaction_context_limit: int | None = None,
+    model: str | None = None,
 ) -> dict[str, Any]:
     """拷贝 fixture → 临时目录 → 构造 AgentLoopV2 执行 → 评分。
 
@@ -459,11 +464,15 @@ async def _run_task(
         os.environ["AGENT_SELF_HEALING_ENABLED"] = "true"
     heal_runs = 0
     try:
-        llm = _build_stub_llm() if executor == "stub" else _build_loop_v2_llm()
+        llm = _build_stub_llm() if executor == "stub" else _build_loop_v2_llm(model)
         tools = _build_tools(task.get("allowed_tools", []), workdir)
         loop = AgentLoopV2(
             llm_complete_fn=llm,
             tools=tools,
+            # 2026-12-04:评测执行体等同 admin。默认 0 会让角色矩阵在工具执行前
+            # 拦掉 write_file/file_edit/run_command(实测模型改对了也写不进文件,
+            # 5 题全 FAIL 且 workdir 与 fixture 逐字节相同)。
+            user_role=1,
             max_iterations=int(task.get("max_iterations", 8)),
             enable_checkpoint=False,
             enable_memory=False,
@@ -620,6 +629,7 @@ async def _run_all(
     *,
     compaction_enabled: bool | None = None,
     compaction_context_limit: int | None = None,
+    model: str | None = None,
 ) -> list[dict[str, Any]]:
     """执行所有(已过滤)任务,逐条打印进度并收集结果。
 
@@ -638,6 +648,7 @@ async def _run_all(
                 base_workdir,
                 compaction_enabled=compaction_enabled,
                 compaction_context_limit=compaction_context_limit,
+                model=model,
             )
         except Exception as e:  # noqa: BLE001 - 单任务异常不应中断整轮 bench
             rec = {
@@ -816,6 +827,13 @@ def main(argv: list[str] | None = None) -> int:
         "golden=参考答案直评(bench 链路自检,应全部通过)",
     )
     parser.add_argument(
+        "--model",
+        type=str,
+        default=os.environ.get("IHUI_BENCH_MODEL") or None,
+        help="loop_v2/self-healing 锁定的模型通道(如 agnes/agnes-3.0-flash);"
+        "留空走网关自动路由(默认链含慢速免费通道,回归时建议显式锁定)",
+    )
+    parser.add_argument(
         "--min-pass-rate",
         type=float,
         default=None,
@@ -890,7 +908,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
-    results = asyncio.run(_run_all(tasks, args.executor, base_workdir))
+    results = asyncio.run(
+        _run_all(tasks, args.executor, base_workdir, model=args.model)
+    )
     summary = _write_reports(results, Path(args.report))
     print(
         f"完成: {summary['passed']}/{summary['total']} 通过, "

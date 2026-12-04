@@ -268,13 +268,10 @@ export function MessageUsageBadge({
   const u = usage as Record<string, unknown>
   const total = typeof u.totalTokens === 'number' ? u.totalTokens : 0
   if (total <= 0) return null
-  const priced = computeMessageCostCny(price, {
+  const { totalCost } = computeMessageCostCny(price, {
     promptTokens: typeof u.promptTokens === 'number' ? u.promptTokens : null,
     completionTokens: typeof u.completionTokens === 'number' ? u.completionTokens : null,
-  }).totalCost
-  // auto/号池模型在流内还没有真实计费模型名,价目表可能查不到;用混合均价给出
-  // 同数量级的估算,和 SessionUsageBadge 的兜底口径一致,避免费用位整段缺席。
-  const totalCost = priced ?? (total / 1000) * 0.02
+  })
   return (
     <Tooltip content={t('sessionUsage.pricingHint')}>
       <span
@@ -291,13 +288,6 @@ export function MessageUsageBadge({
   )
 }
 
-/**
- * #21 流内实时费用徽章(2026-12-03 立):回复还在生成时,按「输入估算 + 已生成输出」
- * 计算 token 与费用,每 800ms 更新一次;流结束、权威 usage 到达后由 MessageUsageBadge 接管。
- * 与 MessageUsageBadge 的分工:
- *  - 本组件只在 streaming 阶段挂载,数字带 ≈,明确是估算,不冒充账单;
- *  - 终态徽章只在非流式 hover 行出现,读服务端权威 usage。
- */
 // 2026-08-02:消息交互按钮基础样式(完全复用原项目 AIChat.vue 统一按钮系统)
 // --fcd-btn-size:28px → h-7 w-7 | --fcd-btn-radius:6px → rounded-md | --fcd-btn-icon-size:16px → h-4 w-4
 // _message-list.scss .message-actions: display:flex; gap:8px; opacity:1(始终显示)
@@ -399,7 +389,6 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   )
 }
 
-
 /**
  * D1 消息级计量徽章行(2026-09-19 立):AI 回复消息底部展示紧凑用量。
  * 形如 `1.2k tok · 3.4s · 首 0.8s · ¥0.01`,各项条件性渲染:
@@ -415,22 +404,26 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
 export function MessageUsageMetrics({ messageId, model }: { messageId: string; model?: string }) {
   const t = useTranslations('ai.message.metrics')
   const tc = useTranslations('chat')
-  const price = useModelPriceCny(model)
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   // zustand selector 返回既有对象引用(undefined 或 usage 对象),不构造新数组/对象,符合项目规则。
   const usage = chatStore((s) => s.usageByMessageId[messageId])
+  // 消息的展示模型名可能被跨端同步覆盖成空;usage 帧里的 model 是计费真值,优先补位。
+  const price = useModelPriceCny(model || usage?.model)
   if (!usage || usage.totalTokens <= 0) return null
 
   // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费
   const costText = usage.costUsd !== null ? formatUsd(usage.costUsd, { digits: 2 }) : null
-  // 与流内实时徽章同口径:auto/号池查不到价目时用混合均价给估算,避免费用位在收尾后整段消失。
+  // 与流内实时徽章同口径:优先按模型真实价目折算;价目表确实查不到时,
+  // 才用混合均价给估算,避免费用位在收尾后整段消失(也不能把估算冒充精确值)。
   const priced = computeMessageCostCny(price, {
     promptTokens: usage.promptTokens,
     completionTokens: usage.completionTokens,
   }).totalCost
-  const estimatedCostCny = priced ?? (usage.totalTokens / 1000) * 0.02
-  const costEstimated = costText === null
+  const fallbackCostCny = (usage.totalTokens / 1000) * 0.02
+  const pricedCostCny = costText === null ? priced : null
+  const costEstimated = costText === null && pricedCostCny === null
+  const displayCostCny = pricedCostCny ?? fallbackCostCny
 
   // 明细(悬浮展示):复用 chat.messageUsage/sessionUsage 既有键 + ai.message.metrics.reasoningTokens
   const detail = (
@@ -469,10 +462,18 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
           {t('costDetail')}: <span className="tabular-nums">{costText}</span>
         </div>
       )}
+      {pricedCostCny !== null && (
+        <div>
+          {t('costDetail')}:{' '}
+          <span className="tabular-nums" data-testid="usage-cost-priced">
+            {formatEstimatedCny(pricedCostCny)}
+          </span>
+        </div>
+      )}
       {costEstimated && (
         <div>
           {t('costDetail')}:{' '}
-          <span className="tabular-nums">≈ {formatEstimatedCny(estimatedCostCny)}</span>
+          <span className="tabular-nums">≈ {formatEstimatedCny(displayCostCny)}</span>
           <div className="text-muted-foreground/70">{tc('sessionUsage.pricingHint')}</div>
         </div>
       )}
@@ -493,7 +494,8 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
         )}
         {usage.completionTokens > 0 && (
           <span data-testid="usage-completion" className="tabular-nums">
-            {SEP} {tc('sessionUsage.completionTokens')} {formatCompactTokens(usage.completionTokens)}
+            {SEP} {tc('sessionUsage.completionTokens')}{' '}
+            {formatCompactTokens(usage.completionTokens)}
           </span>
         )}
         <span data-testid="usage-total" className="tabular-nums">
@@ -514,13 +516,18 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
             {SEP} {t('cost', { cost: costText })}
           </span>
         )}
+        {pricedCostCny !== null && (
+          <span data-testid="usage-cost" className="tabular-nums" suppressHydrationWarning>
+            {SEP} {formatEstimatedCny(pricedCostCny)}
+          </span>
+        )}
         {costEstimated && (
           <span
             data-testid="usage-cost-estimated"
             className="tabular-nums"
             suppressHydrationWarning
           >
-            {SEP} ≈ {formatEstimatedCny(estimatedCostCny)}
+            {SEP} ≈ {formatEstimatedCny(displayCostCny)}
           </span>
         )}
       </span>

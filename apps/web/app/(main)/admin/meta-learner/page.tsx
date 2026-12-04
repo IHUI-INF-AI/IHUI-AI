@@ -515,6 +515,32 @@ export default function MetaLearnerPage() {
                   run: () => void lessonsQuery.refetch(),
                 },
               ]}
+              // 跨页面动作编排示范:先重载状态(读),再重扫记忆源(写),最后重载经验列表(读)。
+              // 重扫是服务端重算,不可逆且没有回滚语义,故第 2 步不提供 rollback;写步会先汇总确认。
+              plan={{
+                id: 'meta-learner-rescan',
+                title: `${t('refresh')} · ${t('systemStatus')}`,
+                steps: [
+                  {
+                    id: 'reload-status',
+                    label: t('systemStatus'),
+                    kind: 'read',
+                    run: () => statusQuery.refetch().then(() => undefined),
+                  },
+                  {
+                    id: 'rescan-memory',
+                    label: t('refresh'),
+                    kind: 'write',
+                    run: () => refreshMutation.mutateAsync().then(() => undefined),
+                  },
+                  {
+                    id: 'reload-lessons',
+                    label: t('lessons'),
+                    kind: 'read',
+                    run: () => lessonsQuery.refetch().then(() => undefined),
+                  },
+                ],
+              }}
             />
           </div>
         ) : lessons.length === 0 ? (

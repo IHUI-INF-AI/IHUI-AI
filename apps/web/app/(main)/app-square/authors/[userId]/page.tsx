@@ -4,6 +4,12 @@
 
 import { AppSquareAuthorPage } from '@/gen-app/square-author'
 
+// A 套壳:output:'export' 要求动态路由提供 generateStaticParams;
+// 只生成占位参数,真实作者 id 在运行时从 URL 读取。
+export function generateStaticParams() {
+  return [{ userId: '1' }]
+}
+
 export default function AppSquareAuthorRoutePage() {
   return <AppSquareAuthorPage />
 }

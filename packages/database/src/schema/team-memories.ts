@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -11,7 +11,6 @@
  * - convention 团队约定(命名/目录结构/代码规范)
  * - pitfall    踩坑记录(某依赖/某接口的坑与规避)
  * - fingerprint 关键产物指纹(构建哈希/配置快照/索引指纹)
- * - fact      可复用的事实条目(2026-12-04 与路由/主智能体口径对齐)
  *
  * 隔离维度是 scopeId(teamId 或 workspaceKey),而非 userId:
  * 同一 scope 内的所有登录成员共享读写这些记忆。
@@ -21,13 +20,7 @@
 import { pgTable, uuid, varchar, text, timestamp, index } from 'drizzle-orm/pg-core'
 
 /** 记忆类型枚举 */
-export const TEAM_MEMORY_KINDS = [
-  'decision',
-  'convention',
-  'pitfall',
-  'fingerprint',
-  'fact',
-] as const
+export const TEAM_MEMORY_KINDS = ['decision', 'convention', 'pitfall', 'fingerprint', 'fact'] as const
 export type TeamMemoryKind = (typeof TEAM_MEMORY_KINDS)[number]
 
 export const teamMemories = pgTable(
@@ -36,7 +29,7 @@ export const teamMemories = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     /** 隔离维度:teamId 或 workspaceKey(同一 scope 内成员共享) */
     scopeId: varchar('scope_id', { length: 128 }).notNull(),
-    /** 记忆类型:decision | convention | pitfall | fingerprint */
+    /** 记忆类型:decision | convention | pitfall | fingerprint | fact */
     kind: varchar('kind', { length: 20 }).notNull(),
     title: varchar('title', { length: 300 }).notNull(),
     content: text('content').notNull(),

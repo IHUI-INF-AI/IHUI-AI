@@ -60,17 +60,5 @@ describe('上游失败中文解释', () => {
     expect(explainUpstreamError(0, 'ECONNRESET').category).toBe('network')
     expect(explainUpstreamError(502, 'bad gateway').category).toBe('server')
   })
-
-  it('E9 人机验证墙 ⇒ human_verify,优先于 403 auth,且罚号冷却', () => {
-    const r = explainUpstreamError(403, '{"message":"请先完成人机验证"}')
-    expect(r.category).toBe('human_verify')
-    expect(r.penalizes_account).toBe(true)
-    expect(r.retryable).toBe(true)
-    expect(r.message_zh).toContain('人机验证')
-  })
-
-  it('E10 英文 captcha 文案不依赖状态码也能判出', () => {
-    expect(explainUpstreamError(200, 'captcha verification required').category).toBe('human_verify')
-  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

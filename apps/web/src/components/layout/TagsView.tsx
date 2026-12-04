@@ -23,8 +23,6 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 /** 层栈 id(见 @/lib/overlay-stack):TagsView 搜索弹层的 Esc 只在栈顶时被消费 */
 const TAGS_VIEW_OVERLAY_ID = 'tags-view-search'
 import { Dropdown } from '@/components/feedback'
-// 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
-import { Tooltip } from '@/components/feedback'
 import { SearchBar } from '@/components/business'
 import { resolvePathLabelSpec, resolvePathDynamicLabel, resolvePathIcon } from '@/lib/path-labels'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
@@ -250,35 +248,33 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
 
   return (
     <>
-      <Tooltip content={tNav('search')} side="bottom">
-        <button
-          type="button"
-          ref={triggerRef}
-          // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮,
-          // 动态测量其 left 设置 --topbar-content-left,根治工作区卡片与搜索按钮对齐问题。
-          data-topbar-search-btn
-          aria-label={tNav('search')}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          // 2026-09-02 治理:自写 popover(非 Radix)trigger 加 data-state,
-          // 让 globals.css:1090 `button[data-state='closed']:focus-visible { box-shadow: none }`
-          // 抑制关闭后焦点环常驻。详见 scripts/check-popover-trigger-data-state.mjs。
-          data-state={open ? 'open' : 'closed'}
-          onClick={() => setOpen((o) => !o)}
-          // 2026-07-30 第九轮"做减法 v5 根治"(用户反馈"搜索按钮容器不是正方形,没贴最左侧"):
-          // - 加 w-9(36px):搜索按钮 36x36 正方形(配合父 h-full=36px 形成完美正方形)
-          //   跟 Plus / 窗口控制按钮 w-7(28x36) 视觉上区分:搜索按钮更大更突出,作为主要操作
-          // - 顶栏内层 div 已删 pl-4 pr-4,搜索按钮真贴最左侧 x=0(不再被 pl-8=32 挤到中间)
-          // - 仍用 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)共享样式
-          // 2026-07-30 用户规则:"应该有背景色设定啊 全局统一 hover时突出"
-          //   - 默认 bg + hover 已提到 TOPBAR_BTN_BASE 统一,此处只保留 w-9 宽度差异项
-          // 2026-08-01 用户规则:"暗色模式下背景色应该跟工作内容展示区底背景色一致"
-          //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
-          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
-        >
-          <Search className="h-4 w-4" />
-        </button>
-      </Tooltip>
+      <button
+        type="button"
+        ref={triggerRef}
+        // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮,
+        // 动态测量其 left 设置 --topbar-content-left,根治工作区卡片与搜索按钮对齐问题。
+        data-topbar-search-btn
+        aria-label={tNav('search')}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        // 2026-09-02 治理:自写 popover(非 Radix)trigger 加 data-state,
+        // 让 globals.css:1090 `button[data-state='closed']:focus-visible { box-shadow: none }`
+        // 抑制关闭后焦点环常驻。详见 scripts/check-popover-trigger-data-state.mjs。
+        data-state={open ? 'open' : 'closed'}
+        onClick={() => setOpen((o) => !o)}
+        // 2026-07-30 第九轮"做减法 v5 根治"(用户反馈"搜索按钮容器不是正方形,没贴最左侧"):
+        // - 加 w-9(36px):搜索按钮 36x36 正方形(配合父 h-full=36px 形成完美正方形)
+        //   跟 Plus / 窗口控制按钮 w-7(28x36) 视觉上区分:搜索按钮更大更突出,作为主要操作
+        // - 顶栏内层 div 已删 pl-4 pr-4,搜索按钮真贴最左侧 x=0(不再被 pl-8=32 挤到中间)
+        // - 仍用 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)共享样式
+        // 2026-07-30 用户规则:"应该有背景色设定啊 全局统一 hover时突出"
+        //   - 默认 bg + hover 已提到 TOPBAR_BTN_BASE 统一,此处只保留 w-9 宽度差异项
+        // 2026-08-01 用户规则:"暗色模式下背景色应该跟工作内容展示区底背景色一致"
+        //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
+        className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
+      >
+        <Search className="h-4 w-4" />
+      </button>
       {dropdown}
     </>
   )
@@ -339,7 +335,7 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
         //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
         <button
           type="button"
-          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel max-[639px]:hidden')}
+          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
           aria-label={tCommon('moreActions')}
         >
           <ChevronDown className="h-4 w-4" />
