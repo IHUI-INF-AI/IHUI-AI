@@ -87,6 +87,13 @@ SAFE_KEYS: set[str] = {
     # 既有语义放行,凭据本体(secret/token 值)仍照常脱敏。
     "estimatedtokensin",
     "estimatedtokensout",
+    # 2026-12-05:usageDetail 的 camelCase 计量键同样是计费数据,不是凭据。
+    "prompttokens",
+    "completiontokens",
+    "totaltokens",
+    "reasoningtokens",
+    "cachereadtokens",
+    "cachewritetokens",
 }
 
 MASK = "***"
