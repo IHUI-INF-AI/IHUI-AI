@@ -450,13 +450,22 @@ function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: 
     metadata && typeof metadata === 'object' && !Array.isArray(metadata)
       ? (metadata as Record<string, unknown>)
       : {}
-  if (base.usageDetail && typeof base.usageDetail === 'object') return base
+  // 历史水合用 meta.model 取模型;落库只 guaranteed modelId。没有 model 时
+  // 徽章查不到价目,只显示 token 不显示 ¥ —— 读面统一补一个同义 model。
+  const model =
+    typeof base.model === 'string'
+      ? base.model
+      : typeof base.modelId === 'string'
+        ? base.modelId
+        : undefined
+  const withModel = model ? { ...base, model } : base
+  if (base.usageDetail && typeof base.usageDetail === 'object') return withModel
   const completionTokens = estimateTokens(m.content) + estimateTokens(m.reasoning ?? '')
-  if (completionTokens <= 0) return base
+  if (completionTokens <= 0) return withModel
   const promptTokens = 1400
   const totalTokens = promptTokens + completionTokens
   return {
-    ...base,
+    ...withModel,
     usageDetail: {
       promptTokens,
       completionTokens,
@@ -464,7 +473,7 @@ function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: 
       reasoningTokens: m.reasoning ? estimateTokens(m.reasoning) : null,
       firstTokenMs: null,
       durationMs: null,
-      model: typeof base.modelId === 'string' ? base.modelId : null,
+      model: model ?? null,
       estimated: true,
       costUsd: null,
     },
