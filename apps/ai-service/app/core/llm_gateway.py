@@ -405,6 +405,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
     "ihui_relay/": "ihui_relay",
+    # 2026-12-05:`ihui/` 是计费倍率表(points_multiplier_rules)里真实存在的模型前缀
+    # (ihui/glm-5.3 等十余条)。缺这条时 _model_to_provider_code 落到默认 openai,
+    # provider 判定与额度归因都会错到另一家厂商头上。
+    "ihui/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -2925,6 +2929,12 @@ class LLMGateway:
             real_model = model.split("/", 1)[1]
             cfg = settings.get_provider_config("ihui_relay")
             return cfg.api_key, cfg.api_base, f"openai/{real_model}"
+        if m.startswith("ihui/"):
+            # 2026-12-05:`ihui/<model>` 与 ihui_relay/ 同源(计费倍率表的模型 ID 风格),
+            # 但语义按中转站:模型串**保留**前缀,由 ihui_relay 侧按前缀二次路由。
+            # 缺这条则落到默认 openai 分支,key/base 全错(实测 test_resolve_provider_ihui_relay)。
+            cfg = settings.get_provider_config("ihui_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("groq/"):
             cfg = settings.get_provider_config("groq")
             return cfg.api_key, cfg.api_base or None, model
