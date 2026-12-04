@@ -115,6 +115,7 @@
     "grantRuleConfirmContent": "命令「{prefix}…」命中高危操作。放行后 90 天内同类命令将不再询问,使用风险需自行承担。"
   },
   "nav": {
+    "master": "AI 总管",
     "profile": "我的",
     "agents": "智能体",
     "courses": "课程"

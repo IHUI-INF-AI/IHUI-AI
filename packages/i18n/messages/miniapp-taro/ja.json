@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "master": "AI 総管"
+  },
   "appUpdate": {
     "title": "アプリ更新",
     "action": "今すぐ更新",

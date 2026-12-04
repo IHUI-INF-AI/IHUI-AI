@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "master": "AI 總管"
+  },
   "appUpdate": {
     "title": "應用程式更新",
     "action": "立即更新",
