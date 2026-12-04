@@ -166,6 +166,10 @@
     "emptyHint": "Wordbook is empty, look up a word and save it"
   },
   "chat": {
+    "pageAssist": {
+      "looking": "AI is viewing: {page}",
+      "analyze": "Analyze this page"
+    },
     "history": "History",
     "title": "AI Chat",
     "exit": "Exit",

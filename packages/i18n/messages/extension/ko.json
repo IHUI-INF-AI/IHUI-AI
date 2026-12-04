@@ -166,6 +166,10 @@
     "emptyHint": "단어장이 비어 있습니다, 단어를 조회하고 저장하세요"
   },
   "chat": {
+    "pageAssist": {
+      "looking": "AI가 보고 있는 페이지: {page}",
+      "analyze": "이 페이지 분석"
+    },
     "history": "기록",
     "title": "AI 채팅",
     "exit": "종료",

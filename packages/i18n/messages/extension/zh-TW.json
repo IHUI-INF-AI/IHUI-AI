@@ -166,6 +166,10 @@
     "emptyHint": "生詞本為空,查詢後點擊儲存"
   },
   "chat": {
+    "pageAssist": {
+      "looking": "AI 正在看: {page}",
+      "analyze": "分析本頁"
+    },
     "history": "歷史對話",
     "title": "AI 對話",
     "exit": "登出",

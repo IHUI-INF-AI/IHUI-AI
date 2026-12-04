@@ -1,0 +1,104 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 页面感知条(浏览器插件端,2026-12-05)。
+ *
+ * 插件最大的优势是知道用户正在看哪个网页,但侧栏此前对这个事实零利用 —— 用户问
+ * "这页说的什么/帮我总结",AI 只能反问网址。这里读取当前标签页的标题与来源,
+ * 点击把页面上下文写进输入框(是否发送仍由用户决定,不替用户做主)。
+ *
+ * 边界(宁可少采):
+ *  - 只认 http/https;chrome://、扩展页、新标签页一律不显示;
+ *  - 只传 origin + pathname,不传 query(查询串可能带一次性凭据/搜索词);
+ *  - 标题截断 60 字。
+ */
+
+import { useCallback, useEffect, useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
+
+import { useI18n } from '../../../src/i18n'
+
+interface ActivePage {
+  title: string
+  origin: string
+  path: string
+}
+
+export function PageContextBar({ onPick }: { onPick: (prompt: string) => void }) {
+  const { t } = useI18n()
+  const [page, setPage] = useState<ActivePage | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    const read = async () => {
+      try {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
+        const tab = tabs[0]
+        const url = tab?.url ?? ''
+        if (!/^https?:/i.test(url)) {
+          if (alive) setPage(null)
+          return
+        }
+        const u = new URL(url)
+        if (!alive) return
+        setPage({
+          title: (tab?.title ?? '').trim() || u.host,
+          origin: u.origin,
+          path: u.pathname,
+        })
+      } catch {
+        // 权限不可用或标签页已关闭:不显示感知条,不阻断聊天。
+        if (alive) setPage(null)
+      }
+    }
+    void read()
+    const onSwitch = () => void read()
+    const onUpdated = (_tabId: number, info: chrome.tabs.OnUpdatedInfo) => {
+      if (info.status === 'complete' || typeof info.title === 'string') void read()
+    }
+    chrome.tabs.onActivated.addListener(onSwitch)
+    chrome.tabs.onUpdated.addListener(onUpdated)
+    return () => {
+      alive = false
+      chrome.tabs.onActivated.removeListener(onSwitch)
+      chrome.tabs.onUpdated.removeListener(onUpdated)
+    }
+  }, [])
+
+  const handlePick = useCallback(() => {
+    if (!page) return
+    onPick(
+      buildPageAssistPrompt({
+        pageName: page.title.slice(0, 60),
+        pathname: `${page.origin}${page.path}`,
+        heading: page.title,
+      }),
+    )
+  }, [onPick, page])
+
+  if (!page) return null
+
+  return (
+    <div
+      className="mx-2.5 mb-1.5 flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-2 py-1.5"
+      data-testid="ext-page-context"
+    >
+      <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="truncate">{t('chat.pageAssist.looking', { page: page.title })}</span>
+      </span>
+      <button
+        type="button"
+        onClick={handlePick}
+        className="shrink-0 text-[11px] font-medium text-primary hover:underline"
+        data-testid="ext-page-assist-analyze"
+      >
+        {t('chat.pageAssist.analyze')}
+      </button>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
