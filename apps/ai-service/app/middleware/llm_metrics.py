@@ -341,12 +341,6 @@ _QUOTA_MARKERS: tuple[str, ...] = (
     # 只收这两段指向"免费额度用完要付费"的原句,不收泛化 rate limit(那是换 key 即可的真限流)。
     "reached the api rate limit",
     "upgrade to an agent plan",
-    # 2026-12-04 立:pollinations 匿名档日限的真实文案
-    # "402 Free limit reached: 100 replies a day per IP"。
-    # 收这三段是为了把它判成"日额度",走长冷却而不是 5 分钟后又被选中再挂 400s。
-    "free limit reached",
-    "replies a day",
-    "free-models-per-day",
     "insufficient balance",  # 通用文案
     "余额不足",
     "欠费",

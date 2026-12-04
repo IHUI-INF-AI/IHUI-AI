@@ -104,6 +104,9 @@ export {
   // 票77(2026-10-18 立):My Quests 跨会话目标聚合下行出口。同上,入口是显式命名清单,
   // 漏一条端内 import 得 undefined;web 构建 ignoreBuildErrors 吞掉 TS2305,只 typecheck 可见。
   listMyGoals,
+  // 2026-12-04:URL 归一的公开出口。RN/小程序的流式通道用 XHR / Taro.request 自己发请求
+  // (fetch 读不了增量),必须复用同一套 base 拼接,否则相对路径在原生端没有 origin 会直接失败。
+  normalizeUrlPublic,
 } from './client.js'
 export type {
   TokenProvider,

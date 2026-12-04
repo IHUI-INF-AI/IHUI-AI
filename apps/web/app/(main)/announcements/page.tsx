@@ -43,7 +43,7 @@ export default function AnnouncementsPage() {
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Megaphone}>
+    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Megaphone} domain="edu">
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />

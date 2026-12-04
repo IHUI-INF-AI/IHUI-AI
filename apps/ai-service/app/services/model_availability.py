@@ -90,20 +90,6 @@ RATE_LIMIT_BACKOFF_S = 900
 # ping 覆盖为止,充值后由既有刷新循环自动恢复,网关侧不需要任何持久化脏状态。
 QUOTA_BLOCK_TRUST_S = REFRESH_INTERVAL_S
 
-# 日额度耗尽的冷却时长(2026-12-04 立):pollinations 匿名档是"100 replies a day per IP",
-# 5 分钟信任窗到期后又被选中,只会再挂一次 400s 再报 402。日额度按 6 小时冷却,
-# 给跨时区重置留余量;仍由下一轮 ping 成功提前解除。
-DAILY_QUOTA_BLOCK_TRUST_S = 6 * 3600
-
-# 日额度类错误文案(与 middleware/llm_metrics._QUOTA_MARKERS 同源语义)。
-_DAILY_QUOTA_MARKERS: tuple[str, ...] = (
-    "free limit reached",
-    "replies a day",
-    "free-models-per-day",
-    "daily limit",
-    "per day",
-)
-
 # zero_cost provider 集合(无需 key 即可调用,与 free_provider_registry._ZERO_COST_CODES 对齐)
 _ZERO_COST_CODES: set[str] = {"pollinations", "llm7", "aihorde", "opencode_zen"}
 
@@ -1060,14 +1046,7 @@ class ModelAvailabilityService:
             return False
         if health.status not in (ProviderHealthStatus.DOWN, ProviderHealthStatus.DEGRADED):
             return False
-        # 日额度(如 pollinations 100 条/IP/天)按 6h 冷却;普通余额/限流按一个探测周期。
-        detail = (health.error or "").lower()
-        ttl = (
-            DAILY_QUOTA_BLOCK_TRUST_S
-            if any(marker in detail for marker in _DAILY_QUOTA_MARKERS)
-            else QUOTA_BLOCK_TRUST_S
-        )
-        return (time.time() - health.last_check) < ttl
+        return (time.time() - health.last_check) < QUOTA_BLOCK_TRUST_S
 
     def is_model_available(self, model_id: str) -> bool:
         """判断单个模型是否可显示(用于 /llm/models 过滤)。

@@ -9,9 +9,10 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Package } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { SearchBar } from '@/components/business'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
@@ -25,7 +26,6 @@ import type { TabKey, SortKey } from './types'
 function SearchContent() {
   const t = useTranslations('search')
   const tc = useTranslations('common')
-  const tart = useTranslations('artifacts')
   const router = useRouter()
   const searchParams = useSearchParams()
   const q = searchParams.get('q') ?? ''
@@ -35,56 +35,27 @@ function SearchContent() {
   const filterNav = useNavVisibilityFilter()
   const [history, setHistory] = React.useState<string[]>([])
 
-  // 2026-12-04 修(报告 P0-2/P2-8):功能索引只建一次,搜索匹配与空页「常用功能」
-  // 共用同一份可见性过滤结果,避免两处各抄一遍 nav 清单后慢慢漂开。
-  const navIndex = React.useMemo(() => {
+  // 2026-12-04 修(报告 P0-2):顶栏搜索「钱包」原先只查用户/项目/文件且匿名 401,
+  // 功能入口一个都不出。这里把侧栏同一份 nav 清单(NAV_GROUPS + DOMAIN_HUB_GROUPS)
+  // 按同一可见性过滤后做本地匹配,结果独立于登录态,永远先于内容搜索结果出现。
+  const functionMatches = React.useMemo(() => {
+    const query = q.trim().toLowerCase()
+    if (!query) return []
     const seen = new Set<string>()
     const all = [
       ...NAV_GROUPS.flatMap((g) => flattenNavItems(g.items)),
       ...DOMAIN_HUB_GROUPS.flatMap((g) => flattenNavItems(g.items)),
     ]
-    return filterNav(all).filter((item) => {
-      if (seen.has(item.href)) return false
-      seen.add(item.href)
-      return true
-    })
-  }, [filterNav])
-
-  const functionMatches = React.useMemo(() => {
-    const query = q.trim().toLowerCase()
-    if (!query) return []
-    return navIndex
+    return filterNav(all)
       .filter((item) => {
+        if (seen.has(item.href)) return false
+        seen.add(item.href)
         const haystack =
           `${tNav(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
         return haystack.includes(query)
       })
       .slice(0, 24)
-  }, [q, navIndex, tNav])
-
-  /** 空查询时的六个高频入口:钱包/产物/通知/订单/设置/全部功能。 */
-  const quickFunctions = React.useMemo(() => {
-    const byHref = new Map(navIndex.map((item) => [item.href, item]))
-    const wallet = byHref.get('/wallet')
-    const notifications = byHref.get('/notifications')
-    const orders = byHref.get('/orders')
-    const settings = byHref.get('/settings')
-    const allFeatures = byHref.get('/all')
-    return [
-      wallet,
-      { href: '/artifacts', label: tart('title'), icon: Package },
-      notifications,
-      orders,
-      settings,
-      allFeatures,
-    ].flatMap((item) => {
-      if (!item) return []
-      const href = item.href
-      const label = 'label' in item ? item.label : tNav(item.labelKey)
-      const Icon = item.icon
-      return [{ href, label, Icon }]
-    })
-  }, [navIndex, tNav, tart])
+  }, [q, filterNav, tNav])
   const validTabs: TabKey[] = ['all', 'user', 'project', 'file']
   const validSorts: SortKey[] = ['relevance', 'time', 'name', 'size']
   const initTab = searchParams.get('tab') as TabKey
@@ -148,7 +119,6 @@ function SearchContent() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-5">
       <BackButton />
-      <h1 className="text-display font-semibold tracking-tight">{t('title')}</h1>
       <SearchBar
         placeholder={tc('search')}
         onSearch={handleSearch}
@@ -156,27 +126,6 @@ function SearchContent() {
         onHistoryClick={handleSearch}
         onClearHistory={handleClearHistory}
       />
-
-      {!q.trim() && quickFunctions.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-body font-semibold">{t('popular')}</h2>
-          <div className="flex flex-wrap gap-2">
-            {quickFunctions.map((item) => {
-              const Icon = item.Icon
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="border-border hover:bg-muted/40 text-body flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors"
-                >
-                  <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              )
-            })}
-          </div>
-        </section>
-      )}
 
       {functionMatches.length > 0 && (
         <section className="space-y-2">
@@ -232,11 +181,21 @@ function SearchContent() {
           />
         </>
       ) : (
-        <AuthGatePrompt
-          message="登录后可搜索用户、项目和文件"
-          actionLabel={tc('login')}
-          className="py-10"
-        />
+        <div className="space-y-3">
+          {/* 未登录不是死胡同：诊断卡自带「登录续接」与「交给 AI」，与已登录错误态同一副脸 */}
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'search',
+              errorCode: 'unauthorized',
+              errorText: '未登录：搜索用户、项目和文件需要先登录',
+            }}
+          />
+          <AuthGatePrompt
+            message="登录后可搜索用户、项目和文件"
+            actionLabel={tc('login')}
+            className="py-10"
+          />
+        </div>
       )}
     </div>
   )

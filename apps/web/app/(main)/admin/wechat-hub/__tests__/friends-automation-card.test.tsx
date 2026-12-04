@@ -37,6 +37,15 @@ vi.mock('@/components/feedback', () => ({
   ),
 }))
 
+vi.mock('@/components/ai/ai-assist', () => ({
+  AiAlert: ({ title, description }: { title?: string; description?: React.ReactNode }) => (
+    <div data-testid="ai-alert">
+      {title ? <p>{title}</p> : null}
+      {description ? <p>{description}</p> : null}
+    </div>
+  ),
+}))
+
 const BASE_AT = 1_764_000_000_000
 
 function makeOverview(overrides: Partial<WechatFriendsOverview> = {}): WechatFriendsOverview {

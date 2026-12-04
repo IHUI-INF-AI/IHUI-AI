@@ -51,6 +51,7 @@ import inspect
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -203,7 +204,13 @@ from .durable_resume import (
     DURABLE_LAUNCHED_AT_METADATA_KEY,
 )
 from .engine_tool_bridge import capability_equivalent as _capability_equivalent
-from .multi_action_guard import build_completion_nudge, is_multi_action_goal
+from .multi_action_guard import (
+    build_completion_nudge,
+    build_write_intent_nudge,
+    is_multi_action_goal,
+    is_write_intent_goal,
+    tool_names_of,
+)
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -2976,6 +2983,13 @@ class AgentLoopV2:
         # 同一工具同一参数重复调用不算两步;完成分支据此判断是否只做了一步。
         self._executed_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
+        # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
+        # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
+        self._write_intent_nudges: int = 0
+        # 证据空档守卫(2026-12-04):任务型目标在零成功工具动作下收尾时补步一次。
+        # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
+        # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
+        self._evidence_gap_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3312,6 +3326,9 @@ class AgentLoopV2:
         self._pause_requested: bool = False
         self._cancel_requested: bool = False
         # AI-2026-11-30:首轮低信号空回是否已触发过临时 required 重试。
+        # 2026-12-04 语义扩展:三条收尾守卫(多动作/写意图/证据空档)注入补步时
+        # 也置位本标记 —— 弱模型在"读了但不动手"的场景会连续空转,文字提示无效,
+        # 必须让下一轮 tool_choice=required 产出真实工具调用。
         self._force_tool_choice_retry: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
@@ -3387,6 +3404,8 @@ class AgentLoopV2:
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._multi_action_nudges = 0
+        self._write_intent_nudges = 0
+        self._evidence_gap_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -3428,6 +3447,25 @@ class AgentLoopV2:
             self._trace_id = uuid.uuid4().hex
         self._events.bind_trace(self._trace_id)
 
+    @staticmethod
+    def _tool_result_succeeded(tr: ToolResult) -> bool:
+        """工具结果是否真的成功:传输层无错 **且** 业务回执没报失败。
+
+        2026-12-04 实测:`file_edit` 找不到 old_string 时 `tr.error is None`,
+        业务回执是 `{"ok": False, "errorCode": "NOT_FOUND"}`;旧判据把它记成
+        "已完成一步",多动作与写意图两条守卫都因此不补步,模型顺势文字收尾
+        ("请你自己把第 21 行改掉")。
+        """
+        if tr.error is not None:
+            return False
+        res = tr.result
+        if isinstance(res, dict):
+            if res.get("ok") is False:
+                return False
+            if res.get("isError") is True:
+                return False
+        return True
+
     def _note_executed_tools(
         self,
         tool_calls: list[ToolCall],
@@ -3435,7 +3473,8 @@ class AgentLoopV2:
     ) -> None:
         """记下本轮真正成功执行过的动作(多动作完整性判据的唯一账本)。
 
-        只认 `error is None` 的结果:TIMEOUT/参数错/高危拒绝都不算完成。
+        只认传输层无错且业务回执未报失败的结果:TIMEOUT/参数错/高危拒绝/
+        NOT_FOUND 都不算完成。
         动作身份 = 工具名 + 参数指纹:同一工具查北京再查上海算两步,同一工具
         同一参数重复调用只算一步。元工具不记自身,按内层结果记:
         `run_tool_plan` 读 results 里 ok 的 tool,`invoke_tool` 读结果里的
@@ -3459,7 +3498,7 @@ class AgentLoopV2:
             "get_tool_schema",
         }
         for tr in tool_results:
-            if tr.error is not None:
+            if not self._tool_result_succeeded(tr):
                 continue
             name = str(tr.name or "").strip()
             if not name:
@@ -3505,6 +3544,105 @@ class AgentLoopV2:
         # 多对象场景会被误判成漏步,逼模型把同一个调用再跑一遍。
         actions = sorted(set(self._executed_tool_signatures))
         return build_completion_nudge(goal, actions)
+
+    def _maybe_evidence_gap_nudge(
+        self, iteration: int, tools_schema: list[dict[str, Any]] | None
+    ) -> str | None:
+        """任务型目标零成功工具动作就收尾时补步一次(2026-12-04 立)。
+
+        病例:agnes 对"运行 tests/test_all.py 看哪个模块导入失败"这类任务,两轮
+        下来一次工具都不调,直接回"我没有可访问的代码目录或文件工具"就 completed
+        (search-deep-import 实测)。写意图守卫的前置是"已成功执行过至少一个动作",
+        这一档正好落在它之外,所以单列一层:只补一次、只认任务型目标、只报工作区
+        根与可用工具,不替模型做判断。
+        """
+        if self._evidence_gap_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_EVIDENCE_GAP_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        names = tool_names_of(tools_schema)
+        if not names:
+            return None
+        task_like = (
+            is_write_intent_goal(goal)
+            or is_multi_action_goal(goal)
+            or bool(
+                re.search(
+                    r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
+                    r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
+                    goal,
+                )
+            )
+        )
+        if not task_like:
+            return None
+        if self._executed_tool_signatures:
+            return None
+        root_hint = ""
+        try:
+            from .mcp_server import _get_workspace_roots
+
+            roots = _get_workspace_roots()
+            root_hint = roots[0] if roots else ""
+        except Exception:  # noqa: BLE001 - 取不到根不影响提示主体
+            root_hint = (
+                os.environ.get("MCP_WORKSPACE_ROOTS", "").split(os.pathsep)[0]
+            )
+        where = f"当前工作区根是 {root_hint}。" if root_hint else ""
+        tools_hint = "、".join(sorted(names)[:8])
+        return (
+            "这个目标需要真实取证,但你一次工具都没有成功调用就收尾了。"
+            f"{where}可用工具包括 {tools_hint}。"
+            "请先 list_files(path 可留空)看清目录结构,或用 read_file 直接读目标文件,"
+            "拿到真实内容后再动手;不要把“无法访问文件/没有文件工具”当成结论。"
+        )
+
+    def _maybe_write_intent_nudge(
+        self, iteration: int, tools_schema: list[dict[str, Any]] | None
+    ) -> str | None:
+        """写任务零写操作就收尾时补步。
+
+        四个条件同时成立才注入:目标本身是命令式写任务;工具面里确有写类工具;
+        本轮已成功执行过至少一个动作(纯问答不拖轮次);整轮没有任何写类动作成功。
+        上限两次且受 max_iterations 约束;`AGENT_WRITE_INTENT_GUARD=off` 可整体关闭。
+        """
+        if self._write_intent_nudges >= 2:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_WRITE_INTENT_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal or not is_write_intent_goal(goal):
+            return None
+        from ..core.tool_name_sets import FILE_WRITE_TOOLS
+
+        if not (tool_names_of(tools_schema) & FILE_WRITE_TOOLS):
+            return None
+        executed_names = {name for name, _fingerprint in self._executed_tool_signatures}
+        if executed_names & FILE_WRITE_TOOLS:
+            return None
+        if not executed_names:
+            # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
+            return None
+        return build_write_intent_nudge(goal, self._executed_tool_signatures)
 
     @property
     def trace_id(self) -> str | None:
@@ -6607,10 +6745,45 @@ class AgentLoopV2:
                     if _multi_nudge is not None:
                         messages.append({"role": "user", "content": _multi_nudge})
                         self._multi_action_nudges += 1
+                        # 补步同时锁下一轮 tool_choice=required,但只在首次:弱模型
+                        # 在"读了但不收尾"时会连续空转(实测 agnes 连续 3 轮零工具),
+                        # 只给文字提示救不回来;而每次都 required 又会逼出过度调用
+                        # (实测 27 个工具/题且改坏),所以强度只给第一次。
+                        if self._multi_action_nudges == 1:
+                            self._force_tool_choice_retry = True
                         logger.info(
                             "多动作目标只完成 %d 个工具,注入第 %d 次补步提示(iteration=%d)",
                             len(set(self._executed_tool_signatures)),
                             self._multi_action_nudges,
+                            i,
+                        )
+                        continue
+
+                    # 证据空档守卫(2026-12-04):任务型目标零工具动作就收尾时补一轮,
+                    # 先于写意图守卫 —— 后者要求已有一个成功动作,零动作档只有这里管。
+                    _evidence_nudge = self._maybe_evidence_gap_nudge(i, tools_schema)
+                    if _evidence_nudge is not None:
+                        messages.append({"role": "user", "content": _evidence_nudge})
+                        self._evidence_gap_nudges += 1
+                        if self._evidence_gap_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        logger.info(
+                            "任务型目标零工具动作收尾,注入证据补步提示(iteration=%d)",
+                            i,
+                        )
+                        continue
+
+                    # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。
+                    _write_nudge = self._maybe_write_intent_nudge(i, tools_schema)
+                    if _write_nudge is not None:
+                        messages.append({"role": "user", "content": _write_nudge})
+                        self._write_intent_nudges += 1
+                        if self._write_intent_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        logger.info(
+                            "写任务零写操作收尾(已成功动作=%d),注入第 %d 次补步提示(iteration=%d)",
+                            len(set(self._executed_tool_signatures)),
+                            self._write_intent_nudges,
                             i,
                         )
                         continue

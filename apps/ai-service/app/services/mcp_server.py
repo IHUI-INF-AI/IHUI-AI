@@ -1164,6 +1164,16 @@ def _validate_path_in_workspace(
                 return True, resolved_str
             except ValueError:
                 continue
+        if not p.is_absolute():
+            # 2026-12-04:相对路径在全部根下都不存在 —— 真实语义是"文件不存在",
+            # 不是"越界/无权限"。旧实现与越界共用同一句"不在工作区白名单内",
+            # 模型据此判定不可访问而直接放弃(评测实态:heal-missing-path 首轮即
+            # 被这句误导,读 src/utils.py 得到"不在白名单"后不再找根目录同名文件)。
+            # 拒绝行为不变,只把语义说清并给出下一步动作。
+            return False, (
+                f"文件不存在: {path}(已按相对路径在 {len(roots)} 个工作区根下查找,均未找到);"
+                f"工作区根: {roots}。可用 list_files(path 可留空)查看真实目录结构。"
+            )
         return False, (
             f"路径不在工作区白名单内: {path}"
             f"(允许根目录: {roots})"
@@ -3277,7 +3287,14 @@ async def _tool_read_file(arguments: dict[str, Any]) -> dict[str, Any]:
                 "tool": "read_file", "path": resolved_path, "content": "", "ok": False,
                 "error": "offset/limit 必须是整数", "errorCode": "INVALID_ARGUMENT",
             }
-        if offset < 1 or limit < 1 or limit > _READ_WINDOW_MAX_LINES:
+        # 2026-12-04:offset=0 按 1 处理。GPT/Claude 系模型把首行写成 0 是高频
+        # 习惯(评测实态:orch-cross-file-rename 首轮两个 read_file 全栽在这),
+        # 参数语义分歧不该浪费一整轮工具机会;limit 超上限钳到上限同理。
+        if offset == 0:
+            offset = 1
+        if limit > _READ_WINDOW_MAX_LINES:
+            limit = _READ_WINDOW_MAX_LINES
+        if offset < 1 or limit < 1:
             return {
                 "tool": "read_file", "path": resolved_path, "content": "", "ok": False,
                 "error": f"offset 从 1 开始,limit 必须在 1-{_READ_WINDOW_MAX_LINES} 之间",
@@ -3379,7 +3396,9 @@ async def _tool_list_files(arguments: dict[str, Any]) -> dict[str, Any]:
     此前无此工具导致"未知工具"工具执行失败(会话 83633a7c 实测)。
     只返回一层条目(name/type/size),超大目录截断 500 项,避免响应爆炸。
     """
-    path = arguments.get("path", ".")
+    # 2026-12-04:空字符串/空白与缺省同义 —— 模型高频传 path="" 表达"看根目录",
+    # 旧实现直接报"路径为空"(评测实态:orch-config-chain 因此一轮放弃)。
+    path = str(arguments.get("path") or "").strip() or "."
     ok, info = _validate_path_in_workspace(path)
     if not ok:
         return {"tool": "list_files", "path": path, "ok": False, "error": info}
@@ -11079,14 +11098,6 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     update_publish_draft as _update_publish_draft,
-)
-
-# 会话管理工具(2026-12-03 立):关闭/结束/删除对话落成真实删除
-from ..tools.conversation_tools import (  # noqa: E402
-    CONVERSATION_MANAGE_DESCRIPTION,
-)
-from ..tools.conversation_tools import (
-    conversation_manage as _conversation_manage,
 )
 from ..tools.finance_ops_tools import (  # noqa: E402
     FINANCE_LEDGER_DESCRIPTION,
@@ -19191,38 +19202,6 @@ _TOOLS: list[MCPTool] = [
             "additionalProperties": False,
         },
     ),
-    MCPTool(
-        # 会话管理(2026-12-03 立;2026-12-04 扩 delete_all):把"关闭/结束/删除/清空全部对话"
-        # 接成一次真实删除
-        name="conversation_manage",
-        description=CONVERSATION_MANAGE_DESCRIPTION,
-        input_schema={
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["delete", "delete_all"],
-                    "description": (
-                        "动作名:delete=删除当前对话;delete_all=清空本人全部历史对话"
-                        "(保留当前会话)。均不可撤销"
-                    ),
-                },
-                "payload": {
-                    "type": "object",
-                    "description": "参数对象;conversationId 可省略,默认取当前会话",
-                    "properties": {
-                        "conversationId": {
-                            "type": "string",
-                            "description": "action=delete 时要删除的对话 id;省略则用当前会话 id",
-                        },
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            "required": ["action"],
-            "additionalProperties": False,
-        },
-    ),
 ]
 
 
@@ -20044,8 +20023,6 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "finance_tax_ops": _finance_tax_ops,
     "hr_lifecycle_ops": _hr_lifecycle_ops,
     "hr_payout_ops": _hr_payout_ops,
-    # 会话管理(2026-12-03 立):定义 ↔ 处理函数双射,缺一条会当场红
-    "conversation_manage": _conversation_manage,
     # 人事补口(2026-11-24 立):排班/社保增减员/年终奖/经济补偿/算薪复核
     "hr_gap_ops": _hr_gap_ops,
     # 财务部五腿扩展(2026-11-13 立):一键报销 / 社保医保精算 / 个税专项附加

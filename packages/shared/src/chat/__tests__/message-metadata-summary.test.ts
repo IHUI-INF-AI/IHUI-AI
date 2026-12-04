@@ -54,10 +54,22 @@ describe('D35 metadata 九类摘要投影', () => {
     // 数组类:条数可判、正文不在
     expect(summary?.toolCalls).toEqual({ summary: true, count: 2, bytes: expect.any(Number) })
     expect(summary?.citations).toEqual({ summary: true, count: 1, bytes: expect.any(Number) })
+    // 计量类:小体积 usageDetail 内联下发(徽章需在列表页直接渲染,无展开入口)
+    expect(summary?.usageDetail).toEqual({ totalTokens: 12, promptTokens: 8 })
     // 对象类:没有条数就不编造 1
-    expect(summary?.usageDetail).toEqual({ summary: true, bytes: expect.any(Number) })
-    expect(isChatMetadataKindSummary(summary?.fallback)).toBe(true)
+    expect(summary?.fallback).toEqual({ summary: true, bytes: expect.any(Number) })
     expect((summary?.fallback as { count?: number }).count).toBeUndefined()
+  })
+
+  it('usageDetail 超上限 ⇒ 仍按九类摘要化(异常形态不撑列表)', () => {
+    const big = {
+      totalTokens: 1200,
+      promptTokens: 1000,
+      completionTokens: 200,
+      note: 'x'.repeat(900),
+    }
+    const summary = projectChatMetadataSummary({ usageDetail: big })
+    expect(summary?.usageDetail).toEqual({ summary: true, bytes: expect.any(Number) })
   })
 
   it('未出现在该行的九类键不会被补造(不新增空信封)', () => {

@@ -250,7 +250,7 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "permissionKey": "finance.special_deduction.write",
         "riskLevel": "write",
         "effectScope": "workspace",
-        "requiresApproval": False,
+        "requiresApproval": True,
         "alwaysAsk": None,
         "evidence": "七项专项附加扣除逐人计算并入产物（与 finance_tools 同款落盘形态），不写服务端账务",
     },
@@ -457,6 +457,15 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "requiresApproval": False,
         "alwaysAsk": None,
         "evidence": "按字段 schema 抽取结构化数据，出网只读",
+    },
+    # ── 会话管理 ──────────────────────────────────────────────────
+    "conversation_manage": {
+        "permissionKey": "conversation.delete",
+        "riskLevel": "dangerous",
+        "effectScope": "workspace",
+        "requiresApproval": True,
+        "alwaysAsk": True,
+        "evidence": "删除当前对话且不可撤销；归属只认服务端注入身份，docstring 要求用户明确要求才调用",
     },
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

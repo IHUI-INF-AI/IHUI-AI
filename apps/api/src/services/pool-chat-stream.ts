@@ -82,6 +82,12 @@ export interface PoolChatResult {
   promptTokens: number
   completionTokens: number
   totalTokens: number
+  /** 上游未单独给思考 token ⇒ null(不拿正文估算冒充) */
+  reasoningTokens: number | null
+  /** 下发 → 上游首帧,毫秒;未拿到首帧 = 0 */
+  firstTokenMs: number
+  /** 开流 → 收尾,毫秒(多轮工具回路累计) */
+  durationMs: number
   providerCode?: string
   /** 计费分账(2026-12-03):非本人账号轮次的 prompt/completion,0 = 本人号池免费 */
   billablePromptTokens: number
@@ -460,6 +466,10 @@ export async function streamPoolChat(
         promptTokens,
         completionTokens,
         totalTokens,
+        // 上游 usage 帧不带 reasoning 分项;保持 null,不拿估算冒充真值。
+        reasoningTokens: null,
+        firstTokenMs: firstTokenAt === null ? 0 : firstTokenAt - startedAt,
+        durationMs: Date.now() - startedAt,
         providerCode,
         billablePromptTokens,
         billableCompletionTokens,

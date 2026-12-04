@@ -28,10 +28,19 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
+from ..core.tool_name_sets import FILE_WRITE_TOOLS
 from .network_guard import NetworkEgressPolicy
 from .sandbox import _DANGEROUS_PATTERNS
 
 logger = logging.getLogger(__name__)
+
+# 文件写入类工具的字符串入参是**文件内容**(代码/正文),不是 shell 命令:
+# - 把 Python/JS 里的 `;`、`&&` 当命令注入会系统性误伤(2026-12-04 实测:
+#   file_edit 改 calc.py 的正确补丁被 `;\s*\S` 判成 command_injection 直接拦,
+#   评测 5 题全 FAIL 且 workdir 与 fixture 逐字节相同);
+# - 内容也不该受 shell 命令那条 2000 字符上限约束(一次改几百行是常态)。
+# 命令类工具(run_command/bash/...)不受此豁免影响,sandbox 执行时还有第二道黑名单。
+CONTENT_TOOL_MAX_ARG_LEN = 200_000
 
 # 默认探测类别
 DEFAULT_FLAGS = frozenset(
@@ -163,6 +172,10 @@ def scan_tool_args(
     """
     active = frozenset(flags) if flags is not None else DEFAULT_FLAGS
     active = active & DEFAULT_FLAGS  # 只保留已知类别
+    if tool_name in FILE_WRITE_TOOLS:
+        # 文件内容不是 shell 命令:命令注入探测不适用;长度上限换成内容档。
+        active = active - {"command_injection"}
+        max_arg_len = CONTENT_TOOL_MAX_ARG_LEN
     findings: list[ScanFinding] = []
     for field_path, value in _iter_strings(args):
         for kind, detail in _analyze(value, active, max_arg_len):

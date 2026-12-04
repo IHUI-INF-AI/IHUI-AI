@@ -85,7 +85,8 @@ vi.mock('../src/db/index.js', () => {
       }
       const o = n as Record<string, unknown>
       if (typeof o.name === 'string' && typeof o.getSQL === 'function') acc.columns.push(o.name)
-      if ((o.constructor as { name?: string } | undefined)?.name === 'Param') acc.params.push(o.value)
+      if ((o.constructor as { name?: string } | undefined)?.name === 'Param')
+        acc.params.push(o.value)
       if (Array.isArray(o.queryChunks)) {
         for (const q of o.queryChunks) walk(typeof q === 'function' ? (q as () => unknown)() : q)
       }
@@ -109,8 +110,10 @@ vi.mock('../src/db/index.js', () => {
         sink.cond = cond
         return chain
       },
-      orderBy: () => Promise.resolve(rowsFor(sink.cond)),
+      orderBy: () => chain,
       limit: () => Promise.resolve(rowsFor(sink.cond)),
+      then: (resolve: (value: unknown) => unknown) =>
+        Promise.resolve(rowsFor(sink.cond)).then(resolve),
       offset: () => chain,
       leftJoin: () => chain,
     }
@@ -198,4 +201,3 @@ describe('F-569 资源详情/批量必须过滤发布态', () => {
     expect((await findResourceById(DRAFT_ID, { includeUnpublished: true }))?.id).toBe(DRAFT_ID)
   })
 })
-

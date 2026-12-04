@@ -84,7 +84,8 @@ export async function hashPassword(password: string): Promise<string> {
   // 国安级:argon2id 替代 bcrypt(抗 GPU/ASIC 攻击)
   // @node-rs/argon2 全平台可用(含 Windows),无需降级
   const normalized = normalizePasswordInput(password)
-  const usable = normalized.length > 0 && (normalized.length >= 8 || normalized.length === password.length)
+  const usable =
+    normalized.length > 0 && (normalized.length >= 8 || normalized.length === password.length)
   return argon2Hash(usable ? normalized : password, ARGON2ID_OPTIONS)
 }
 
@@ -102,7 +103,7 @@ export async function hashPassword(password: string): Promise<string> {
  * (登录 / 改密验旧 / 解锁 / 二次确认 …),逐个加 trim 必然漏,漏掉的那个就是下一个故障。
  * 校验层宽容、写入层不动 ⇒ 库里的旧哈希零迁移,存量密码带不带首尾空白都能登。
  */
-export function normalizePasswordInput(password: string): string {
+function normalizePasswordInput(password: string): string {
   // 用 trim() 而不是只去半角空格:首尾的 \t \n \r 同样是人眼不可见的噪音
   return password.trim()
 }

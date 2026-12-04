@@ -22,6 +22,12 @@ import { specPagePath } from '@/gen-ui/spec/links'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { cn } from '@/lib/utils'
 
+// output:'export' 要求动态路由提供 generateStaticParams;
+// 占位参数只为让导出成立,真实 specId 在运行时从 URL 读取。
+export function generateStaticParams() {
+  return [{ specId: '1' }]
+}
+
 const SOURCE_LABEL: Record<string, string> = {
   config: '已发布版本',
   draft: '草稿版本',

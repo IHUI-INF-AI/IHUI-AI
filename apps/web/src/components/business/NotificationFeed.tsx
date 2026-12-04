@@ -159,10 +159,6 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
         variant="ghost"
         size="xs"
         disabled={st?.pending === true}
-        aria-label={isArchivedView ? t('restore') : t('hide')}
-        // 2026-12-04:手机 390 宽下「图标+隐藏」两个字的操作列吃掉约 76px,
-        // 正文只剩 110px(每行 6 个字)。手机只留图标,文字交给 aria-label,
-        // 把宽度还给正文;≥640 仍是完整的「隐藏 / 恢复」。
         // 整行 role=button 的 onClick 是"标为已读";行尾操作必须挡住冒泡,否则隐藏一条已读
         // 动态会顺带把已读态再写一次。
         onClick={(e) => {
@@ -177,7 +173,7 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
         ) : (
           <Archive />
         )}
-        <span className="max-[639px]:hidden">{isArchivedView ? t('restore') : t('hide')}</span>
+        {isArchivedView ? t('restore') : t('hide')}
       </Button>
     )
   }

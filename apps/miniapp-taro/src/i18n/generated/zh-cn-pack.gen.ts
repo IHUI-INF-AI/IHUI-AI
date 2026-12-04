@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/gen-i18n-compressed.mjs 生成(pnpm gen:i18n)
@@ -9,14 +9,14 @@
 // 任一环失败时 fail-closed 回落到它 —— 兜底刻意不复用那条失败的解码链路。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 30963ed83b0cf4e89a55ca7e75d28dad4255dc8f
+// sourceCommit: 93683d1bb7c14417a46257eddd7944e4d1dc69de
 // inputsSha256: 98e28c7d94a40971adb76922a8e8fe7fb243055cbad9f8268de804b44bdfc20a
 // input: packages/i18n/messages/miniapp-taro/zh-CN.json 8aeae69c2d7f5f67c62e602343f047ffd117a6c65fda001b3c85a48a902cdb4a
 // input: packages/i18n/messages/mobile-rn/zh-CN.json 280dc091dc49629bde6d28310bbc8b57ba798dcc4ac64eae4850d85c43684528
 // input: packages/i18n/messages/shared/zh-CN.json b4c1efaace9540141aa5c7b7d707b8eda7d4ca457cb585a1311b76f3fe41e5dc
 // carried: present
 // carriedKeys: zh-CN=1762
-// generatedAt: 2026-12-04T10:32:30.995Z
+// generatedAt: 2026-12-04T13:54:34.120Z
 // IHUI-GEN-PIN-END
 export const ZH_CN_PACK_VERSION = '7d9d468e0ea11f8fb9fc31a1ed5191a2e5703a77c86d0846a0507260b1af79d9'
 export const ZH_CN_PACK_BYTES = 170508

@@ -193,10 +193,7 @@ export function LoginDialog() {
                 className="w-full max-w-none rounded-none border-0 bg-transparent p-3 shadow-none"
               >
                 {mode === 'login' ? (
-                  // 2026-12-04(机主定案):密码登录不再由前端拦提交 —— Turnstile 在国内网络
-                  // 常加载不出/要人工点选,点「登录」只弹「请先完成人机验证」等同登不上。
-                  // 是否真需要人机验证交给服务端裁决(管理员与国内来源豁免,海外仍 403)。
-                  <LoginWithTurnstile enforceSubmitGate={false}>
+                  <LoginWithTurnstile>
                     <LoginFormContent
                       tabs={['email', 'phone', 'password']}
                       onSuccess={handleLoginSuccess}
@@ -245,8 +242,7 @@ export function LoginDialog() {
                 </div>
               )}
               {mode === 'login' ? (
-                // 同移动端:密码登录提交闸交给服务端裁决,前端不再因 token 缺失拦下发。
-                <LoginWithTurnstile enforceSubmitGate={false}>
+                <LoginWithTurnstile>
                   <LoginFormContent onSuccess={handleLoginSuccess} />
                 </LoginWithTurnstile>
               ) : mode === 'register' ? (

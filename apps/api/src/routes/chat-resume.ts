@@ -16,7 +16,7 @@ import { startSseHeartbeat } from '../utils/sse-stream-registry.js'
 import { loadRepoWikiContext } from '../services/repo-wiki-context.js'
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
-import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolResumeBillingReference } from './pool-billing-reference.js'
 import {
@@ -337,6 +337,16 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
                 modelId: model,
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
+                // 计量回放(2026-12-04):续接轮同样落 usageDetail,刷新后徽章不消失。
+                usageDetail: buildPoolUsageDetail({
+                  promptTokens: result.promptTokens,
+                  completionTokens: result.completionTokens,
+                  totalTokens: result.totalTokens,
+                  reasoningTokens: result.reasoningTokens,
+                  firstTokenMs: result.firstTokenMs,
+                  durationMs: result.durationMs,
+                  model,
+                }),
               })
               if (
                 resumePoolBillingReferenceId &&

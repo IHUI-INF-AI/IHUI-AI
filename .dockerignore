@@ -28,6 +28,8 @@
 **/test-results/
 **/playwright-report/
 **/coverage/
+!apps/web/src/components/connectors/coverage/
+!apps/web/src/components/connectors/coverage/**
 
 # IDE / 编辑器
 .idea/

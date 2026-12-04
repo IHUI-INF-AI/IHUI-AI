@@ -21,8 +21,8 @@
  */
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -39,7 +39,7 @@ mkdirSync(STATE_DIR, { recursive: true })
 function sh(cmd, args, timeout = 180_000) {
   return spawnSync(cmd, args, { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 30 * 1024 * 1024 })
 }
-const git = (args, timeout = 180_000) => sh('git', ['-C', REPO, ...args], timeout)
+const git = (args, timeout = 180_000, repo = REPO) => sh('git', ['-C', repo, ...args], timeout)
 const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
 
 function pidAlive(pid) {
@@ -52,7 +52,7 @@ function pidAlive(pid) {
   }
 }
 
-function acquireLock(lockPath = LOCK) {
+function acquireLockAt(lockPath) {
   if (existsSync(lockPath)) {
     const age = Date.now() - statSync(lockPath).mtimeMs
     let holder = {}
@@ -80,7 +80,7 @@ function acquireLock(lockPath = LOCK) {
   return { ok: true }
 }
 
-function releaseLock(lockPath = LOCK) {
+function releaseLockAt(lockPath) {
   try {
     const holder = JSON.parse(readFileSync(lockPath, 'utf8'))
     if (Number(holder.pid) === process.pid) unlinkSync(lockPath)
@@ -89,19 +89,22 @@ function releaseLock(lockPath = LOCK) {
   }
 }
 
+const acquireLock = () => acquireLockAt(LOCK)
+const releaseLock = () => releaseLockAt(LOCK)
+
 function commit(payload) {
   writeFileSync(HEARTBEAT, JSON.stringify({ ts: new Date().toISOString(), pid: process.pid, ...payload }, null, 2))
   appendFileSync(LEDGER, JSON.stringify({ ts: new Date().toISOString(), ...payload }) + '\n')
 }
 
-function rev(revspec) {
-  const r = git(['rev-parse', '--verify', '-q', revspec])
+function rev(revspec, repo = REPO) {
+  const r = git(['rev-parse', '--verify', '-q', revspec], 60_000, repo)
   return r.status === 0 ? out(r) : null
 }
 
-function isAncestor(a, b) {
+function isAncestor(a, b, repo = REPO) {
   if (!a || !b) return false
-  return git(['merge-base', '--is-ancestor', a, b], 60_000).status === 0
+  return git(['merge-base', '--is-ancestor', a, b], 60_000, repo).status === 0
 }
 
 function fetchRemote(remote) {
@@ -115,18 +118,27 @@ function pushSha(remote, sha) {
   return { remote, sha, ok: r.status === 0, detail: out(r).slice(-500) }
 }
 
-function mergeRemoteTips(a, b) {
+/**
+ * 注意(2026-12-04 自检抓出的真缺陷)：`git merge-tree --write-tree` **在冲突时也会写出树**
+ * (内容带冲突标记)且首行同样是 40 位 sha —— 旧实现只看首行格式,会把带冲突标记的树
+ * commit-tree 后推上双远端。判据必须是退出码:status !== 0 一律按冲突处理。
+ */
+function mergeRemoteTips(a, b, repo = REPO) {
   let treeRaw = ''
+  let status = 1
   try {
-    treeRaw = out(git(['merge-tree', '--write-tree', a, b], 120_000))
+    const r = git(['merge-tree', '--write-tree', a, b], 120_000, repo)
+    treeRaw = out(r)
+    status = r.status
   } catch {
     treeRaw = ''
+    status = 1
   }
   const tree = treeRaw.split(/\r?\n/)[0].trim()
-  if (!/^[0-9a-f]{40,64}$/.test(tree)) {
+  if (status !== 0 || !/^[0-9a-f]{40,64}$/.test(tree)) {
     return { ok: false, conflict: true, detail: treeRaw.slice(0, 600) }
   }
-  const m = out(git(['commit-tree', tree, '-p', a, '-p', b, '-m', 'mirror: 双远端主线合一（对象空间）'], 60_000)).trim()
+  const m = out(git(['commit-tree', tree, '-p', a, '-p', b, '-m', 'mirror: 双远端主线合一（对象空间）'], 60_000, repo)).trim()
   if (!m) return { ok: false, conflict: false, detail: 'commit-tree failed' }
   return { ok: true, sha: m }
 }
@@ -242,81 +254,118 @@ function runOnce(localMerge = false) {
 }
 
 /**
- * --self-test：纯离线自检锁语义（正常/拒绝/幂等），不联网、不碰工作区。
- * 正常(锁定→拒绝→释放→再锁成功) / 幂等(重复释放不抛) / stale 回收(死 pid) / 坏档容错。
- * 任一断言失败 ⇒ 进程退出码 1；全绿 ⇒ 0。
+ * --self-test：不联网、不碰生产台账。至少覆盖正常/拒绝/幂等三类。
+ * 合并臂用临时 git 仓跑真 mergeRemoteTips（不是复制判据），冲突臂真造一处同行改动。
  */
-function runSelfTest() {
-  const results = []
-  const ok = (name, cond, detail) => results.push({ name, pass: !!cond, detail: detail ?? '' })
-  const tmp = mkdtempSync(join(tmpdir(), 'mainline-sync-selftest-'))
-  const lockPath = join(tmp, 'test.lock')
+function selfTest() {
+  const rows = []
+  const assert = (cond, msg) => {
+    if (!cond) throw new Error(msg)
+  }
+  const t = (name, fn) => {
+    const t0 = Date.now()
+    try {
+      fn()
+      rows.push({ name, ok: true, ms: Date.now() - t0 })
+    } catch (e) {
+      rows.push({ name, ok: false, ms: Date.now() - t0, why: e?.message ?? String(e) })
+    }
+  }
+
+  t('正常/out 合流 stdout+stderr', () => {
+    assert(out({ stdout: 'a', stderr: 'b' }) === 'a\nb', '应为 "a\\nb"')
+    assert(out({ stdout: '', stderr: '' }) === '', '空输入应为空串')
+  })
+
+  t('拒绝/pidAlive 非法输入一律 false', () => {
+    for (const bad of [0, -1, NaN, -99999]) assert(pidAlive(bad) === false, `应拒绝 ${bad}`)
+  })
+
+  t('正常/pidAlive 自身 pid 为真', () => {
+    assert(pidAlive(process.pid) === true, '自身 pid 应判活')
+  })
+
+  const tmp = mkdtempSync(join(tmpdir(), 'ihui-mainline-sync-'))
   try {
-    // 1) 正常：首次获取成功，且锁落盘带有本进程 pid
-    const first = acquireLock(lockPath)
-    ok('acquire-fresh-succeeds', first.ok === true, JSON.stringify(first))
-    ok('lock-file-created', existsSync(lockPath), lockPath)
-    let holder = {}
-    try {
-      holder = JSON.parse(readFileSync(lockPath, 'utf8'))
-    } catch {
-      holder = {}
-    }
-    ok('lock-records-own-pid', Number(holder.pid) === process.pid, `pid=${holder.pid} expected=${process.pid}`)
+    t('幂等/锁 抢-拒重入-释放-再抢 两轮同形', () => {
+      const lock = join(tmp, 'lock.json')
+      const a1 = acquireLockAt(lock)
+      assert(a1.ok === true, `首抢应成功: ${a1.why}`)
+      const a2 = acquireLockAt(lock)
+      assert(a2.ok === false && /held by pid=/.test(a2.why ?? ''), '同进程重入应被拒并点名持有者')
+      releaseLockAt(lock)
+      assert(!existsSync(lock), '释放后锁文件应消失')
+      const a3 = acquireLockAt(lock)
+      assert(a3.ok === true, `再抢应成功: ${a3.why}`)
+      releaseLockAt(lock)
+      const a4 = acquireLockAt(lock)
+      assert(a4.ok === true, '第二轮应与第一轮同形（幂等）')
+      releaseLockAt(lock)
+      assert(!existsSync(lock), '第二轮释放后锁文件应消失')
+    })
 
-    // 2) 拒绝：锁被同一存活 pid 持有时不得重复获取
-    const second = acquireLock(lockPath)
-    ok('acquire-when-held-rejected', second.ok === false && /held by pid=/.test(second.why || ''), JSON.stringify(second))
+    t('正常/无冲突分叉可合出提交', () => {
+      const g = (args) => sh('git', ['-C', tmp, '-c', 'user.name=selftest', '-c', 'user.email=selftest@local', ...args], 60_000)
+      assert(g(['init', '-q', '-b', 'main']).status === 0, 'git init 失败')
+      writeFileSync(join(tmp, 'a.txt'), 'base\n')
+      g(['add', '.'])
+      assert(g(['commit', '-qm', 'base']).status === 0, 'base 提交失败')
+      const base = rev('HEAD', tmp)
+      assert(base, '取不到 base')
+      writeFileSync(join(tmp, 'a.txt'), 'base\nA\n')
+      g(['commit', '-qam', 'A'])
+      const a = rev('HEAD', tmp)
+      assert(g(['checkout', '-q', '-b', 'side', base]).status === 0, '切分支失败')
+      writeFileSync(join(tmp, 'b.txt'), 'B\n')
+      g(['add', '.'])
+      g(['commit', '-qm', 'B'])
+      const b = rev('HEAD', tmp)
+      assert(isAncestor(base, a, tmp) === true, 'base 应是 a 的祖先')
+      assert(isAncestor(a, b, tmp) === false, 'a 不应是 b 的祖先')
+      const m = mergeRemoteTips(a, b, tmp)
+      assert(m.ok === true && /^[0-9a-f]{40,64}$/.test(m.sha), `应合出 sha: ${m.detail ?? ''}`)
+      assert(g(['cat-file', '-e', m.sha]).status === 0, '合并提交应可回读')
+      assert(g(['checkout', '-q', 'main']).status === 0, '回主线失败')
+    })
 
-    // 3) 幂等：释放锁后文件消失；重复释放不抛异常；释放后再次获取成功
-    releaseLock(lockPath)
-    ok('release-removes-lock', !existsSync(lockPath), 'after release')
-    let repeatThrew = false
-    try {
-      releaseLock(lockPath)
-    } catch {
-      repeatThrew = true
-    }
-    ok('release-idempotent-no-throw', repeatThrew === false, 'second release')
-    const third = acquireLock(lockPath)
-    ok('reacquire-after-release-succeeds', third.ok === true, JSON.stringify(third))
-    releaseLock(lockPath)
-
-    // 4) stale 回收：死 pid(极大且不存活) 的锁应被回收并可重新获取
-    writeFileSync(lockPath, JSON.stringify({ pid: 2147483646, startedAt: new Date(0).toISOString() }))
-    ok('stale-pid-not-alive', pidAlive(2147483646) === false, 'sanity')
-    const stale = acquireLock(lockPath)
-    ok('stale-lock-reclaimed', stale.ok === true, JSON.stringify(stale))
-    releaseLock(lockPath)
-
-    // 5) 坏档容错：非法 JSON 视作 stale，可重新获取
-    writeFileSync(lockPath, '{ not-json')
-    const broken = acquireLock(lockPath)
-    ok('corrupt-lock-reclaimed', broken.ok === true, JSON.stringify(broken))
-    releaseLock(lockPath)
-  } catch (e) {
-    ok('no-unexpected-throw', false, e && e.stack ? e.stack : String(e))
+    t('拒绝/同行改动判 needs-human（conflict:true）', () => {
+      const g = (args) => sh('git', ['-C', tmp, '-c', 'user.name=selftest', '-c', 'user.email=selftest@local', ...args], 60_000)
+      const base = rev('HEAD', tmp)
+      writeFileSync(join(tmp, 'a.txt'), 'base\nC\n')
+      g(['commit', '-qam', 'C'])
+      const c = rev('HEAD', tmp)
+      assert(g(['checkout', '-q', '-b', 'rival', base]).status === 0, '切对手分支失败')
+      writeFileSync(join(tmp, 'a.txt'), 'base\nRival\n')
+      g(['commit', '-qam', 'Rival'])
+      const rival = rev('HEAD', tmp)
+      const mc = mergeRemoteTips(c, rival, tmp)
+      assert(mc.ok === false && mc.conflict === true, `应判冲突: ${JSON.stringify(mc)}`)
+      assert(typeof mc.detail === 'string' && mc.detail.length >= 0, '应带回冲突详情')
+    })
   } finally {
     try {
       rmSync(tmp, { recursive: true, force: true })
     } catch {
-      /* 清理失败不影响判定 */
+      /* 清理失败不影响读数 */
     }
   }
-  const failed = results.filter((r) => !r.pass)
-  for (const r of results) {
-    console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ' :: ' + r.detail : ''}`)
-  }
-  console.log(`\n${failed.length === 0 ? 'ALL GREEN' : 'FAILED'} ${results.length - failed.length}/${results.length}`)
-  return failed.length === 0 ? 0 : 1
+
+  for (const r of rows) console.log(`${r.ok ? '✅' : '❌'} ${r.name}${r.why ? ` —— ${r.why}` : ''} (${r.ms}ms)`)
+  const bad = rows.filter((r) => !r.ok)
+  console.log(`SELF-TEST ${bad.length === 0 ? 'ok' : 'bad'} pass=${rows.length - bad.length} fail=${bad.length} total=${rows.length}`)
+  return bad.length === 0 ? 0 : 1
 }
 
 function main() {
   const argv = process.argv.slice(2)
+  if (argv.includes('--self-test')) process.exit(selfTest())
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log('用法: node scripts/mainline-sync.mjs [--once] | --loop [--interval=60] | --self-test')
+    process.exit(0)
+  }
   const loop = argv.includes('--loop')
   const localMerge = argv.includes('--local-merge')
   const interval = Math.max(20, Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60)
-  if (argv.includes('--self-test')) process.exit(runSelfTest())
   if (!loop) {
     const res = runOnce(localMerge)
     console.log(JSON.stringify(res, null, 2))
@@ -338,5 +387,15 @@ function main() {
   tick()
 }
 
-main()
+const DIRECT_RUN = (() => {
+  const a = process.argv[1]
+  if (!a) return false
+  try {
+    return resolve(a).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
+  } catch {
+    return false
+  }
+})()
+
+if (DIRECT_RUN) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

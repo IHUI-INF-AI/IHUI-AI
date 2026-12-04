@@ -3,12 +3,12 @@
   "source": {
     "generatedBy": "scripts/itcp-export.mjs",
     "toolFiles": 151,
-    "registeredTools": 182,
-    "declaredTools": 182,
+    "registeredTools": 183,
+    "declaredTools": 183,
     "skippedNonLiteral": 5,
-    "pythonToolFiles": 28,
-    "pythonTools": 53,
-    "pythonDeclaredTools": 53,
+    "pythonToolFiles": 29,
+    "pythonTools": 54,
+    "pythonDeclaredTools": 54,
     "pythonOrphanContracts": []
   },
   "tools": [
@@ -133,6 +133,30 @@
       }
     },
     {
+      "name": "conversation_manage",
+      "file": "apps/ai-service/app/tools/conversation_tools.py",
+      "line": 43,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "dangerous",
+      "permission": {
+        "permissionKey": "conversation.delete",
+        "riskLevel": "dangerous",
+        "effectScope": "workspace",
+        "requiresApproval": true,
+        "alwaysAsk": true
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "extract_document_assets",
       "file": "apps/ai-service/app/tools/document_asset_tools.py",
       "line": 131,
@@ -183,7 +207,7 @@
     {
       "name": "parse_document",
       "file": "apps/ai-service/app/tools/document_tools.py",
-      "line": 292,
+      "line": 293,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -303,7 +327,7 @@
     {
       "name": "plan_gen_app",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 163,
+      "line": 164,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -327,7 +351,7 @@
     {
       "name": "create_gen_app",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 194,
+      "line": 195,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -351,7 +375,7 @@
     {
       "name": "query_gen_app_records",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 312,
+      "line": 313,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -375,7 +399,7 @@
     {
       "name": "review_gen_app_records",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 380,
+      "line": 381,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -399,7 +423,7 @@
     {
       "name": "rollback_gen_app",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 452,
+      "line": 453,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "dangerous",
@@ -423,7 +447,7 @@
     {
       "name": "publish_gen_app",
       "file": "apps/ai-service/app/tools/gen_app_tools.py",
-      "line": 497,
+      "line": 498,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "dangerous",
@@ -519,7 +543,7 @@
     {
       "name": "hr_my_payroll_periods",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 295,
+      "line": 296,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -543,7 +567,7 @@
     {
       "name": "hr_my_payroll",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 316,
+      "line": 317,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -567,7 +591,7 @@
     {
       "name": "hr_my_attendance",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 346,
+      "line": 347,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -591,7 +615,7 @@
     {
       "name": "hr_my_leaves",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 404,
+      "line": 405,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -615,7 +639,7 @@
     {
       "name": "hr_payroll_calc",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 430,
+      "line": 431,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -639,7 +663,7 @@
     {
       "name": "hr_insurance_readiness",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 465,
+      "line": 466,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -663,7 +687,7 @@
     {
       "name": "hr_org_ops",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 518,
+      "line": 519,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -687,7 +711,7 @@
     {
       "name": "hr_import_ops",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 651,
+      "line": 652,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -711,7 +735,7 @@
     {
       "name": "hr_settle_ops",
       "file": "apps/ai-service/app/tools/hr_tools.py",
-      "line": 834,
+      "line": 835,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -1127,7 +1151,7 @@
         "permissionKey": "finance.special_deduction.write",
         "riskLevel": "write",
         "effectScope": "workspace",
-        "requiresApproval": false,
+        "requiresApproval": true,
         "alwaysAsk": null
       },
       "shape": {
@@ -1191,7 +1215,7 @@
     {
       "name": "fetch_readable",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 496,
+      "line": 497,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1215,7 +1239,7 @@
     {
       "name": "map_site",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 560,
+      "line": 561,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1239,7 +1263,7 @@
     {
       "name": "crawl_site",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 621,
+      "line": 622,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1263,7 +1287,7 @@
     {
       "name": "extract_web",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 919,
+      "line": 920,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",

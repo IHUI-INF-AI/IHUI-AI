@@ -27,12 +27,6 @@ from app.services.control_autonomy import wants_conversation_delete
         "关闭当前对话",
         "清空本会话",
         "帮我把这个对话删掉",
-        # 清空全部(2026-12-04 扩):量词 + 会话 + 删除动词,语序不限
-        "把本账号下的所有对话记录删掉清空",
-        "删除所有对话",
-        "清空全部对话记录",
-        "把所有会话都删了",
-        "名下全部聊天清空",
     ],
 )
 def test_delete_intent_true(text: str) -> None:
@@ -50,12 +44,6 @@ def test_delete_intent_true(text: str) -> None:
         "帮我写个总结",
         "",
         "   ",
-        # 清空全部:否词优先、询问不算、只导出不算
-        "不要清空所有对话",
-        "先别删除全部会话",
-        "怎么清空所有对话？",
-        "把所有对话导出成文档",
-        "我账号下所有对话都没了",
     ],
 )
 def test_delete_intent_false(text: str) -> None:

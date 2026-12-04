@@ -7690,10 +7690,10 @@
       "workspacePlaceholder": "비워 두면 기본 워크스페이스를 사용합니다"
     },
     "loading": "로딩 중...",
-    "marketSubtitle": "바로 사용할 수 있는 에이전트 찾기",
-    "marketTab": "전체 앱",
-    "marketTitle": "앱 마켓",
-    "mineTab": "내 에이전트",
+    "marketSubtitle": "우수한 에이전트를 발견하고 사용",
+    "marketTab": "Agent 마켓",
+    "marketTitle": "에이전트 마켓",
+    "mineTab": "나의 Agent",
     "loginRequired": "로그인하면 에이전트 마켓의 전체 기능을 이용할 수 있습니다",
     "loginNow": "로그인",
     "nameRequired": "에이전트 이름을 입력하세요",
@@ -11466,8 +11466,6 @@
     "account": "계정",
     "accountPlaceholder": "전화번호 / 이메일 / 계정명",
     "agreePrefix": "내완료채점읽음동시함께의",
-    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
-    "moreLoginMethods": "더 많은 로그인 방법",
     "agreeRequired": "이용약관을 읽고 동의해 주세요",
     "agreementNoticeAgree": "동의하고 계속",
     "agreementNoticeDesc": "계정 보안을 위해 다음 약관을 읽고 동의한 후 로그인해 주세요",
@@ -11605,7 +11603,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "로그인 성공, 데스크톱에 동기화됨",
     "desktopSsoOpenFailed": "브라우저 열기 실패. 네트워크를 확인한 후 다시 시도하세요",
-    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요"
+    "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요",
+    "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
+    "moreLoginMethods": "더 많은 로그인 방법"
   },
   "behavior": {
     "createdAt": "생성시간",
@@ -11789,7 +11789,6 @@
     "expiryDate": "만료 날짜"
   },
   "chat": {
-    "recentConversations": "최근 대화",
     "modelPoolPersonal": "개인 모델 풀",
     "modelPoolOps": "플랫폼 운영 풀",
     "modelRouteCount": "{count}개 경로",
@@ -12365,18 +12364,6 @@
       "tplExplainContent": "다음 내용을 설명해 주세요",
       "tplPolish": "윤문",
       "tplPolishContent": "다음 글을 윤문해 주세요",
-      "ctxEduParentNotice": "학부모 알림 작성",
-      "ctxEduParentNoticeContent": "학부모에게 보낼 반 알림을 작성해 주세요:",
-      "ctxEduExercises": "연습 문제 만들기",
-      "ctxEduExercisesContent": "현재 학습 내용에 맞춰 연습 문제를 만들어 주세요:",
-      "ctxEduCourseware": "수업안 개요",
-      "ctxEduCoursewareContent": "현재 주제로 수업안 개요를 작성해 주세요:",
-      "ctxNewsSummary": "뉴스 요약",
-      "ctxNewsSummaryContent": "이 뉴스를 100자 이내로 요약해 주세요:",
-      "ctxNewsTitle": "제목 제안",
-      "ctxNewsTitleContent": "이 콘텐츠에 제목 5개를 제안해 주세요:",
-      "ctxNewsPost": "공식 계정 글로 변환",
-      "ctxNewsPostContent": "이 콘텐츠를 WeChat 공식 계정 글로 바꿔 주세요:",
       "tplSummary": "요약",
       "tplSummaryContent": "다음 내용을 요약하고 핵심 정보를 추출해 주세요",
       "tplTranslate": "번역",
@@ -12402,7 +12389,7 @@
     "permissionSwitchedFullTitle": "전체 접근 모드로 전환됨",
     "permissionUndoLabel": "실행 취소",
     "permissionUnknownError": "알 수 없는 오류",
-    "placeholder": "할 일을 입력하세요. / 로 스킬이나 플러그인을 선택할 수 있습니다",
+    "placeholder": "요청을 상세히 입력, / 로 스킬·플러그인·MCP 호출 (예 /goal /loop /plan)",
     "placeholderPlan": "계획 모드: 요청 입력, AI가 계획만 수립하고 도구를 실행하지 않습니다 (/act 로 복귀, Alt+P 전환)",
     "plan": {
       "ariaLabel": "실행 계획 단계",
@@ -17847,7 +17834,6 @@
       "username": "사용자 이름"
     },
     "topBar": {
-      "commandPalette": "전체 기능 검색",
       "agent": "에이전트",
       "browser": "내장 브라우저",
       "close": "닫기",
@@ -20693,7 +20679,6 @@
     "none": "없음"
   },
   "nav": {
-    "moreGroupLabel": "더보기",
     "eduHistoryMgr": "기록 관리",
     "fontSize": "글자 크기",
     "upgradePlan": "업그레이드 플랜",
@@ -20701,8 +20686,7 @@
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "workbench": "워크벤치",
-    "market": "앱 마켓",
-    "marketShort": "마켓",
+    "market": "AI 스토어",
     "aiHome": "IHUI AI",
     "feed": "피드",
     "mine": "마이",
@@ -32765,8 +32749,7 @@
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
       "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
-    }
- ,
+    },
     "planRun": "복구 계획 실행",
     "planConfirmTitle": "복구 계획 실행 확인",
     "planConfirmDesc": "{count}개 단계를 순서대로 실행합니다. 쓰기 단계는 먼저 함께 확인하며, 실패하면 즉시 중단하고 실행된 단계를 롤백합니다.",
