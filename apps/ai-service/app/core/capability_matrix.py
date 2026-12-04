@@ -684,17 +684,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "已放量(2026-12-05 第一批):默认开,只追加校验结论,不改工具原始结果;误判可显式设 false 回滚",
     },
     {
-        # G-2026-12-05:感知上下文装配(门控类,默认关)。开启后把本轮多个工具
-        # 回包里的语音/截图/OCR 感知项按时间排序、按预算裁剪,装配成一条
-        # role=user 的感知块;关闭即零行为差异。只在 ≥2 项感知时注入,
-        # 单条感知原样留在自己的 tool 正文里。
+        # 2026-12-05 放量第二批：感知总线消费，默认已开；显式 false 即回滚。
+        # 只在同一轮 ≥2 项感知时追加一条 role=user 感知块，单条不重排。
         "key": "agent_perception_context",
         "env": "AGENT_PERCEPTION_CONTEXT_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "门控类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:8396",
-        "reason_if_off": "默认关:先观察多源装配对上下文的增益;开启后只追加一条感知块,不改工具原始结果",
+        "reason_if_off": "已放量(2026-12-05 第二批):默认开,多源感知按时间与预算装配成一条上下文;不改工具原始结果,设 false 即回滚",
     },
     {
         "key": "mcp_openai_file_rewrite",

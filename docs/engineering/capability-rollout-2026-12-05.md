@@ -107,4 +107,8 @@
 - 上下文体积：executed_tool_calls 回灌后的请求体增量。
 - 压缩事件：auto_compact_window 记账是否出现异常跳变。
 
-第二批候选（仍未开）：`agent_perception_context`（感知总线消费，已有测试与开关）、`mcp_model_tools`、`mcp_office_tools`、`mcp_world_state_tools`、`llm_provider_config`、`sse_contract_validate`。
+## 第二批放量（已执行 2026-12-05）
+
+- `agent_perception_context`：感知总线消费，默认开。同一轮 ≥2 项感知（语音/截图/OCR）时按时间与预算装配一条上下文；单条不重排；失败降级不阻塞。回滚：`AGENT_PERCEPTION_CONTEXT_ENABLED=false`。
+
+第三批候选（仍未开，需真实流量指标支撑）：`mcp_model_tools`、`mcp_office_tools`、`mcp_world_state_tools`、`llm_provider_config`、`sse_contract_validate`。

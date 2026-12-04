@@ -3198,6 +3198,17 @@ class AgentLoopV2:
                 self._executed_tool_calls = ExecutedToolCalls()
             except Exception as e:  # noqa: BLE001 - 模块缺失降级为不启用
                 logger.warning("executed_tool_calls 构造失败(降级不启用): %s", e)
+        # 2026-12-05 重复失败守卫:同一调用原样重掷多轮时替模型踩刹车。
+        # env 可关(AGENT_REPEAT_FAILURE_GUARD=off),默认开;构造失败降级为关闭。
+        self._repeat_failure_guard: Any | None = None
+        if (os.environ.get("AGENT_REPEAT_FAILURE_GUARD", "on").strip().lower()
+                not in ("off", "0", "false", "no")):
+            try:
+                from app.services.repeat_failure_guard import RepeatFailureGuard
+
+                self._repeat_failure_guard = RepeatFailureGuard()
+            except Exception as e:  # noqa: BLE001 - 守卫缺失不得阻断主链路
+                logger.warning("重复失败守卫构造失败(降级关闭): %s", e)
         # 批58(接线):世界状态片段(对标 codex model.rs 等)。默认 off 不注入片段。
         self._world_state_sections_enabled: bool = _world_state_sections_enabled_from_env()
         # 批58(接线):附加上下文存储(对标 codex state/additional_context.rs)。
@@ -5772,11 +5783,18 @@ class AgentLoopV2:
         )
         if _pinned_effort is not None:
             extra_params = {**extra_params, "reasoning_effort": _pinned_effort}
-        if self._executed_tool_calls is not None:
+        if self._executed_tool_calls is not None and self._llm_accepts_var_kwargs:
             # 批58(接线):executed_tool_calls 回灌(对标 codex
             # request_metadata.rs internal_chat_message_metadata_passthrough)。
             # 空条目不注入(与现状逐零差异);非空经保留键透传,消费侧按
             # build_request_metadata 形态解析。异常隔离不阻塞请求。
+            #
+            # 2026-12-05 修:必须先用 _llm_accepts_var_kwargs 探一次接收方能力。
+            # 此前无条件注入 ⇒ 任何窄签名的 llm_complete_fn(测试 mock、bench
+            # 适配器、第三方注入)在**第 2 轮**必炸 TypeError
+            # "unexpected keyword argument 'executed_tool_calls_metadata'",
+            # 整轮被判 error —— 与 G-200 给 _finish_reason_sink 做的准入探测
+            # 是同一条规矩:注入式扩展键不得改变既有接收方的可调用性。
             try:
                 from app.core.executed_tool_calls import build_request_metadata
 
@@ -6965,6 +6983,18 @@ class AgentLoopV2:
                         tool_calls, tool_results, tool_messages
                     )
                 messages.extend(tool_messages)
+                # 2026-12-05 重复失败守卫注入:工具消息之后追加一条 role=user 提醒,
+                # 与 read_image 的注入范式一致 —— 不阻断执行、不进 system、不入账。
+                # 只在"同调用连败/同工具连败"时出现,正常路径零行为。
+                if self._repeat_failure_guard is not None:
+                    try:
+                        _guard_note = self._repeat_failure_guard.observe(
+                            tool_calls, tool_results
+                        )
+                        if _guard_note:
+                            messages.append({"role": "user", "content": _guard_note})
+                    except Exception as _guard_err:  # noqa: BLE001 - 守卫失败不阻塞主链路
+                        logger.warning("重复失败守卫注入失败(跳过): %s", _guard_err)
                 # 2026-11-21 补线:read_image 只把元数据 + content_id 放进 tool 正文,
                 # 图片本体进有界暂存;必须在本轮**全部 tool 消息之后**追加一条
                 # role=user 的多模态消息,否则模型永远看不到图(此前只有 llm.py
@@ -8396,21 +8426,22 @@ class AgentLoopV2:
     def _inject_perception_context(
         self, tool_results: list[ToolResult], messages: list[dict[str, Any]]
     ) -> None:
-        """本轮工具结果里的多源感知 → 一条统一的上下文消息（门控类，默认关）。
+        """本轮工具结果里的多源感知 → 一条统一的上下文消息。
 
-        开关 ``AGENT_PERCEPTION_CONTEXT_ENABLED``：关闭即零行为差异。开启后把
-        语音转写、截图/图像理解、OCR 的回包收成同一种感知项，按时间排序、按
-        预算裁剪后追加一条 ``role=user`` 的感知块。
+        2026-12-05 放量第二批：默认 **开**（`AGENT_PERCEPTION_CONTEXT_ENABLED`）；
+        显式设 false 即回滚。开启后把语音转写、截图/图像理解、OCR 的回包收成
+        同一种感知项，按时间排序、按预算裁剪后追加一条 ``role=user`` 的感知块。
 
         只在**至少两项**感知时注入：单条感知原样留在自己的 role:tool 正文里
         已经足够，总线的价值在多源排序与预算裁剪；对单条做重排是纯噪声。
 
         注入失败只告警、不打断主链路（观测增强不得反过来制造故障）。
         """
-        if os.environ.get("AGENT_PERCEPTION_CONTEXT_ENABLED", "").strip().lower() not in {
+        if os.environ.get("AGENT_PERCEPTION_CONTEXT_ENABLED", "true").strip().lower() not in {
             "1",
             "true",
             "yes",
+            "on",
         }:
             return
         try:
