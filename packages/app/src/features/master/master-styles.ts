@@ -54,7 +54,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    bubbleUserText: { fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    bubbleUserText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     bubbleAssistantText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
