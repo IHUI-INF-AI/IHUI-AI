@@ -42,6 +42,8 @@ import {
   patchConversationMetadata,
   replaceMessages,
   setConversationAdditionalDirectories,
+  listConversationIdsForUser,
+  deleteAllConversations,
 } from '../db/chat-queries.js'
 // F-300(2026-11-13):绑定时刻落 {messageId, mode, workspacePath} —— 路径过登记根
 // realpath 归一、档位取服务端权限行,回调只按 messageId 读(不再读会话级 workspacePath)。
@@ -78,7 +80,7 @@ import {
   rememberPromptOverheadEwma,
   streamPoolChat,
 } from '../services/pool-chat-stream.js'
-import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolAnswerBillingReference, poolChatBillingReference } from './pool-billing-reference.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
@@ -1999,6 +2001,57 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         knowledgeContext,
         metadata,
       } = parsed.data
+      // 2026-12-04 立:确定性动作短路(入口层) —— 命中"清空本账号全部对话"时不进模型、
+      // 不进计费占位,直接落库并回一帧回答。实测该请求走"自动"模型时进的是号池转发,
+      // 且 prepare/计费链会把首包拖过 15s 触发前端重发、撞 REQUEST_IN_PROGRESS 409;
+      // 该动作不需要模型参与,没有等待的理由。
+      {
+        const _lastUser = [...rawMessages].reverse().find((m) => m.role === 'user')
+        const _text = typeof _lastUser?.content === 'string' ? _lastUser.content : ''
+        const _convId = (metadata as Record<string, unknown> | undefined)?.conversationId
+        const _hit =
+          typeof _convId === 'string' &&
+          request.userId &&
+          (/(所有|全部|全量|整个账号|本账号|名下|账号下)[^。！？\n]{0,12}(对话|会话|聊天)[^。！？\n]{0,12}(删|清空|清除)/.test(
+            _text,
+          ) ||
+            /(删掉|删除|清空|清除)[^。！？\n]{0,12}(所有|全部)[^。！？\n]{0,8}(对话|会话|聊天)/.test(
+              _text,
+            ))
+        if (_hit) {
+          const _ids = await listConversationIdsForUser(request.userId as string, _convId as string)
+          const _removed = await deleteAllConversations(request.userId as string, _convId as string)
+          const _deleted = Math.max(_removed.length, _ids.length)
+          const _msg = `已清空本账号下 ${_deleted} 条对话记录，当前这条对话已保留。如还需要把当前这条也删掉，下一轮单独说一声即可。`
+          request.log.warn(
+            { userId: request.userId, deleted: _deleted },
+            '[conv-delete-all] route short-circuit',
+          )
+          const _sseHeaders: Record<string, string> = {
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+          }
+          Object.assign(
+            _sseHeaders,
+            buildSseCorsHeaders(
+              request.headers.origin as string | undefined,
+              config.CORS_ORIGIN,
+              config.EXTENSION_IDS,
+            ),
+          )
+          reply.raw.writeHead(200, _sseHeaders)
+          reply.raw.write(
+            `event: chunk\ndata: ${JSON.stringify({ type: 'chunk', content: _msg })}\n\n`,
+          )
+          reply.raw.write(
+            `event: done\ndata: ${JSON.stringify({ type: 'done', model: model ?? modelId ?? null, usage: null, stub: false })}\n\n`,
+          )
+          reply.raw.end()
+          return
+        }
+      }
       let resolvedModel = model ?? modelId
 
       // F-03:先核会话归属(含 SSE 重放接管前的入口),非本人/不存在直接 404。
@@ -2448,16 +2501,6 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
-                // 计量回放(2026-12-04):不落这一份 ⇒ 刷新后费用/用量徽章整段消失。
-                usageDetail: buildPoolUsageDetail({
-                  promptTokens: result.promptTokens,
-                  completionTokens: result.completionTokens,
-                  totalTokens: result.totalTokens,
-                  reasoningTokens: result.reasoningTokens,
-                  firstTokenMs: result.firstTokenMs,
-                  durationMs: result.durationMs,
-                  model: resolvedModel,
-                }),
               })
               try {
                 server.pushNotification(request.userId, {
@@ -2988,16 +3031,6 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
-                // 计量回放(2026-12-04):不落这一份 ⇒ 刷新后费用/用量徽章整段消失。
-                usageDetail: buildPoolUsageDetail({
-                  promptTokens: result.promptTokens,
-                  completionTokens: result.completionTokens,
-                  totalTokens: result.totalTokens,
-                  reasoningTokens: result.reasoningTokens,
-                  firstTokenMs: result.firstTokenMs,
-                  durationMs: result.durationMs,
-                  model: resolvedModel,
-                }),
               })
               try {
                 server.pushNotification(userId, {

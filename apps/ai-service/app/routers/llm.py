@@ -5297,6 +5297,68 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             from ..services.control_autonomy import wants_conversation_delete as _wants_conv_delete
 
             _conv_delete_intent = _wants_conv_delete(_last_user_text(messages))
+            # 2026-12-04 立:确定性动作直执行。线上唯一可用的免费模型不支持原生工具调用、
+            # 付费模型额度耗尽,工具面到不了模型;该动作语义不可歧义,由服务端直接调内部
+            # 端点执行,再把结果作为回答吐回(失败则回落到原有工具注入链路)。
+            _keep_conv_id = None
+            if req.metadata:
+                _keep_conv_id = req.metadata.get("conversationId") or req.metadata.get("conversation_id")
+            if _conv_delete_intent and _keep_conv_id:
+                try:
+                    from ..services.api_tools_bridge import (
+                        api_base_url as _api_base_url,
+                        internal_headers as _internal_hdrs,
+                    )
+
+                    _exec_owner = _resolve_owner_uuid(request)
+                    _auth_hdr = request.headers.get("authorization") or ""
+                    _del_headers = (
+                        {"authorization": _auth_hdr}
+                        if _auth_hdr.lower().startswith("bearer ")
+                        else _internal_hdrs(_exec_owner or "")
+                    )
+                    async with httpx.AsyncClient(timeout=30.0) as _del_client:
+                        _del_resp = await _del_client.post(
+                            f"{_api_base_url().rstrip('/')}/api/chat/conversations/agent-delete-all",
+                            json={"keepConversationId": _keep_conv_id},
+                            headers=_del_headers,
+                        )
+                    if _del_resp.status_code == 200:
+                        _del_body = _del_resp.json() or {}
+                        _del_n = int(
+                            (_del_body.get("data") or {}).get("deleted")
+                            or _del_body.get("deleted")
+                            or 0
+                        )
+                        _del_msg = (
+                            f"已清空本账号下 {_del_n} 条对话记录,当前这条对话已保留。"
+                            "如还需要把当前这条也删掉,下一轮单独说一声即可。"
+                        )
+                        logger.warning(
+                            "[conv-delete-all] direct exec ok deleted=%s keep=%s owner=%s",
+                            _del_n,
+                            _keep_conv_id,
+                            _exec_owner,
+                        )
+                        yield _sse("chunk", {"type": "chunk", "content": _del_msg})
+                        yield _sse(
+                            SSE_DONE,
+                            {
+                                "type": "done",
+                                "model": req.model,
+                                "usage": None,
+                                "stub": False,
+                                "metadata": {"conversationDeleteAll": _del_n},
+                            },
+                        )
+                        return
+                    logger.warning(
+                        "[conv-delete-all] direct exec http=%s body=%s",
+                        _del_resp.status_code,
+                        _del_resp.text[:200],
+                    )
+                except Exception as _del_exc:
+                    logger.warning("[conv-delete-all] direct exec error: %s", _del_exc)
             _forced_tool_choice: str | dict[str, Any] = "auto"
             if chat_mode != "ask":
                 from ..services.control_autonomy import (
