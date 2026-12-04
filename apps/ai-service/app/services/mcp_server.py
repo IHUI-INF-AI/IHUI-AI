@@ -2046,6 +2046,19 @@ def _search_codebase_keyword_sync(
     query_lower = query.lower()
     matches: list[dict[str, Any]] = []
     count = 0
+    # 2026-12-04:空 query 在底层直接早退。上层 `_tool_search_codebase` 已有
+    # `if not query` 早退,但本函数一旦被别处直接调用,`"" in content` 恒真
+    # ⇒ 会把整仓每个文件的每一行都当命中回吐。防御放在判据所在的这一层。
+    if not query.strip():
+        return matches, count
+    # 2026-12-04 文件名腿:模型把"找一个叫 X 的文件"表达成
+    # search_codebase(query="test_all.py"),旧实现只搜内容/符号 ⇒ 恒空 ⇒ 模型
+    # 据此判"仓库里没有"(评测实态:search-deep-import 先搜 test_all.py 得 0 命中,
+    # 才转 list_files)。query 形如文件名时,路径/文件名命中先产一条 file 级结果,
+    # 再照常做内容搜索 —— 两条都不少,判定权留给调用方。
+    _q_norm = query.strip().replace("\\", "/").lstrip("./").lower()
+    _q_base = _q_norm.rsplit("/", 1)[-1]
+    name_mode = bool(_q_base) and " " not in _q_base and len(_q_base) <= 120
 
     # ① 一次 os.walk 收齐全部目录/文件相对路径(纯遍历,无子进程)
     snapshots: list[tuple[str, list[str], list[str]]] = []
@@ -2074,7 +2087,14 @@ def _search_codebase_keyword_sync(
             if rel_posix in ignored:
                 continue
             if patterns:
-                if not any(fnmatch.fnmatch(fname, p) for p in patterns):
+                # 2026-12-04:pattern 的 glob 前缀宽容化 —— 模型常写
+                # "**/test_all.py"(那是 glob 工具的语法),旧实现按 fname
+                # 逐字 fnmatch 必然落空,连文件名腿都跑不到。
+                if not any(
+                    fnmatch.fnmatch(fname, p)
+                    or fnmatch.fnmatch(fname, p.replace("**/", "").lstrip("/"))
+                    for p in patterns
+                ):
                     continue
             else:
                 ext = os.path.splitext(fname)[1].lower()
@@ -2086,6 +2106,24 @@ def _search_codebase_keyword_sync(
                 # `.cursorignore` 命中 = AI 不许读:连读进来做词法匹配这一步都不做,
                 # 否则"结果被过滤"只是把泄露延后到下一次 preview。
                 continue
+            if name_mode:
+                # 文件名腿排在读文件之前:命中即出结果,省一次整文件读。
+                rel_low = rel_posix.lower()
+                if (
+                    rel_low == _q_norm
+                    or rel_low.endswith("/" + _q_norm)
+                    or fname.lower() == _q_base
+                    or os.path.splitext(fname)[0].lower() == _q_base
+                ):
+                    matches.append({
+                        "path": rel_posix,
+                        "file": fname,
+                        "line": 0,
+                        "symbol_type": "file",
+                        "code": "",
+                        "preview": "",
+                    })
+                    count += 1
             try:
                 with open(fpath, encoding="utf-8", errors="ignore") as f:
                     content = f.read()
@@ -14987,13 +15025,13 @@ async def _tool_ask_user_question(arguments: dict[str, Any]) -> dict[str, Any]:
 _TOOLS: list[MCPTool] = [
     MCPTool(
         name="search_codebase",
-        description="代码符号搜索(真实文件系统 + pgvector 语义腿并发,RRF 融合;支持 def/class/func/function/interface/type 符号 + 引用匹配,响应体 mode 点名本轮走的是融合还是单腿)",
+        description="代码检索(真实文件系统 + pgvector 语义腿并发,RRF 融合)。两种用法:① query 传符号名/关键词 → 按定义与引用搜内容;② query 传文件名(如 `utils.py`、`app_05`)→ 先按路径/文件名直接命中该文件,再照常搜内容(两条结果都给,不互相覆盖)",
         input_schema={
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "符号名或关键词(函数名/类名等)"},
+                "query": {"type": "string", "description": "符号名、关键词,或文件名(传文件名时先按路径/文件名命中该文件)"},
                 "path": {"type": "string", "description": "搜索路径(默认当前目录)"},
-                "pattern": {"type": "string", "description": "文件名 glob 限定(逗号分隔,默认按代码扩展名过滤)"},
+                "pattern": {"type": "string", "description": "参与搜索的文件名 glob 限定(逗号分隔,默认按代码扩展名过滤)。它只筛'哪些文件参与搜索',不是搜索条件;`**/x.py` 这类前缀写法也会按 basename 匹配"},
                 "symbol_type": {"type": "string", "description": "符号类型过滤(def/class/func/function/interface/type,默认空=全部)"},
                 "symbol_name": {"type": "string", "description": "符号名精确过滤(逐字相等、大小写敏感;默认空=不过滤)。这不是第 2 个查询词:命中集只保留被定义符号名逐字等于本值的片。Z37 起该位**已下推到检索腿**(随首跳进 POST /api/v1/codebase/search 的 symbolName,等值条件在 api 侧进 SQL WHERE、早于 LIMIT,取回预算脱离 topK,单源 = apps/api/src/services/codebase-index-service.ts 的 rowBudget),故按符号名取回库内切片不再受 max_results 截断;装配层仍做一次逐字过滤(关键词腿是本地扫描,不经 HTTP)。出参 stats.symbol_filter 读数三档:pushed / unjudged:<原委> / not-attempted。"},
                 "max_results": {"type": "integer", "description": "最大返回数", "default": 50},

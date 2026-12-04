@@ -105,6 +105,36 @@ p50 10.7 秒、零工具错误。这说明此前“免费模型不能改对”�
 
 `search-deep-import` 是唯一 0/4：模型能逐个读完 12 个模块并发现 app_05 导入 MISSING，但定位到之后仍不落笔；这是“长上下文定位后不动手”的模型层真实差距，编排层已用证据守卫 + required 兜到极限。锁具体写工具的两次实验（write_file / file_edit）都更差，说明约束强度存在明确上限：只该约束“必须调用工具”，不该替模型选工具。
 
+## 第三轮：文件名腿（search_codebase 语义错配）
+
+`search-deep-import` 0/4 的成因在这一轮被探针证实，不在"长上下文定位后不动手"那一层：
+
+| 项 | 事实 |
+| --- | --- |
+| 模型的调用 | `search_codebase(query="test_all.py", pattern="**/test_all.py")` |
+| 旧语义 | query 只搜**内容/符号**；pattern 只**筛哪些文件参与搜索**，不是搜索条件 |
+| 结果 | 关键词腿 0 命中、`mode=empty` ⇒ 模型据此判"仓库里没有 test_all.py" |
+| 探针读数（修前） | `query=test_all.py` → 0；`query=app_05` → 0；只能靠逐个 read_file 撞 |
+
+修法全部落在工具面，不碰模型：
+
+1. `_search_codebase_keyword_sync` 增文件名腿：query 形如文件名（含扩展名）、相对路径或去扩展名 stem 时，路径命中先产一条 `symbol_type="file"` 结果，再照常搜内容（两条都给，不互相覆盖）。
+2. `pattern` 的 glob 前缀宽容化：`**/x.py` 也按 basename 匹配——模型写的是 glob 工具语法，旧实现只对文件名逐字 fnmatch，必然落空。
+3. 空 query 在底层早退：`"" in content` 恒真，一旦有调用方绕过上层早退，整仓每一行都会被当命中回吐。
+4. 工具 schema 描述改写：写明 query 可以是文件名、pattern 只筛不搜。
+
+探针读数（修后，fixture_search_import 实跑）：
+
+| query | pattern | 命中 |
+| --- | --- | --- |
+| test_all.py | `**/test_all.py` | tests/test_all.py（file 级） |
+| test_all.py | 空 | tests/test_all.py |
+| common.py | 空 | common.py |
+| app_05 | 空 | app_05.py |
+| MISSING | 空 | app_05.py（reference，未被误判成文件） |
+
+**端到端读数本轮未判定**：agnes 免费额度 429（`You've reached the API rate limit for free users`）、stepfun 回落降级到无工具通道、openrouter 402 余额不足、llm7 单题 397 秒 0 工具调用。按「没判不写成判过」，6 题通过率本轮不给数字，待通道恢复后复跑。可判定的部分是：golden 47/47 全绿（判据未坏）、工具面单测 28 passed、探针直读行为已变。
+
 ## 结论
 
 可复现、可进 CI 的基线：golden 100%、检索 27/27、hit@1 100%、重复检索 -76%；模型面 `--model agnes/agnes-3.0-flash` 5/5（p50 10.7 秒）。
@@ -130,5 +160,7 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 - 模型面固定 `--model agnes/agnes-3.0-flash` 作为“快速回归尺”；新 6 题按多次采样取通过率，单次读数只作参考（实测波动 3-5/6）。
 - `search-deep-import` 一档（长上下文定位后不动手）需要更强模型才能验证是否纯模型差距；零付费红线内先用编排层兜，记录为已知上限。
 - 把工具面参数宽容（offset=0 / 空 path / 相对路径语义）进 CI 契约用例，防止回退成“模型改对了却说不可访问”。
-- 三处新工具契约与两条守卫已钉 20 个单测用例（`test_tool_arg_contract.py`、`test_evidence_gap_guard.py`、`test_write_intent_guard.py`）。
+- 三处新工具契约与两条守卫已钉 20 个单测用例（`test_tool_arg_contract.py`、`test_evidence_gap_guard.py`、`test_write_intent_guard.py`）；文件名腿另有 6 例（`test_search_codebase_filename_leg.py`）。
+- 通道恢复后第一件事：用 `--tasks-file tasks_new6.json --model agnes` 复跑，只盯 `search-deep-import` 是否脱离 0/4；这一格是文件名腿是否真的补齐了"找文件"能力的唯一判据。
+- 若 `search-deep-import` 转正后仍有个别题挂在"定位到却不动手"，再考虑把证据守卫的补步提示从"工作区根 + 工具清单"升级成"把搜索命中的文件路径直接喂进下一步"，而不是再去锁具体写工具（那条路已证伪）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
