@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
-import { generateState, saveOAuthState } from '@/lib/oauth-utils'
+import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadDingtalkQrSdk, type DingtalkFrameInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
 
@@ -47,7 +47,8 @@ export function DingtalkQrPanel({ refreshKey }: DingtalkQrPanelProps) {
     // redirect_uri 优先读 env(生产配 bsm.aizhs.top 分域 SSO),env 留空时 fallback 到当前 origin(localhost dev)
     const redirectUri = config.redirectUri
 
-    loadDingtalkQrSdk()
+    ensureOAuthConsentRecorded('dingtalk', state)
+      .then(() => loadDingtalkQrSdk())
       .then(() => {
         if (cancelled || !window.DTFrameLogin || !container) return
         container.innerHTML = ''
