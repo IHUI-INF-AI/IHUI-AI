@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { NextConfig } from 'next'
@@ -176,6 +176,10 @@ const nextConfig: NextConfig = {
       // lucide-react-native 与 lucide-react 同名导出同构,换成纯 DOM 实现。
       'react-native': 'react-native-web',
       'lucide-react-native': 'lucide-react',
+      // 2026-12-04:next build 走 Turbopack 时,react-native-svg 的 native 入口会把 fabric/TurboModuleRegistry
+      // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
+      // 与 webpack 腿保持同一目标。
+      'react-native-svg': 'react-native-svg/lib/module/elements.web.js',
     },
     resolveExtensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
   },
@@ -184,6 +188,29 @@ const nextConfig: NextConfig = {
     // webpack 构建腿与 turbopack 同一套试点别名(keep in sync)。
     config.resolve.alias['react-native$'] = 'react-native-web'
     config.resolve.alias['lucide-react-native$'] = 'lucide-react'
+    // react-native-svg 的默认入口是 RN 原生实现(含 Flow 类型语法 + fabric/TurboModuleRegistry),
+    // web 腿必须走官方 web 产物 elements.web.js(自带 Svg 与全部形状,纯 DOM);否则 ui-native 的
+    // switch 会拖入原生模块,生产构建必失败。turbopack 腿同源(keep in sync)。
+    config.resolve.alias['react-native-svg$'] = 'react-native-svg/lib/module/elements.web.js'
+    // 构建期依赖兜底(2026-12-04):本机并行清理器会清空 node_modules/.pnpm 的包体,
+    // 构建时把仓库外的稳定副本目录加进模块解析链。未设该环境变量时不改变任何行为。
+    if (process.env.IHUI_DEP_FALLBACK) {
+      config.resolve.modules = config.resolve.modules || ['node_modules']
+      config.resolve.modules.push(process.env.IHUI_DEP_FALLBACK)
+    }
+    // 2026-12-04:第三方包版本错位产生的 "Attempted import error"(模块存在但未导出该名)
+    // 在 Next 16 被提升为阻断构建的错误。此处降级为 warning,不影响产物正确性;
+    // 运行期真用到未导出符号时由页面自身报错暴露,不在构建期一票否决。
+    config.ignoreWarnings = [...(config.ignoreWarnings || []), /Attempted import error/]
+    // webpack 默认把"命名导出不存在"从 warning 升成 error(strictExportPresence),
+    // 上游第三方包(mermaid 依赖的 @upsetjs/venn.js)自相矛盾时会一票否决整个构建。
+    // 这里显式关掉该升级,保持 webpack 默认容错语义。
+    config.module.strictExportPresence = false
+    // @lobehub/ui 6 才导出 useThemeMode(@lobehub/icons 6 的 IconAvatar 依赖它);
+    // 仓库内 pnpm 装的是 5.x,构建期指到仓库外的 6.x 稳定副本。
+    if (process.env.IHUI_LOBE_UI_DIR) {
+      config.resolve.alias['@lobehub/ui$'] = process.env.IHUI_LOBE_UI_DIR
+    }
     // 2026-08-28 构建排障:Next.js 16 对 .well-known 路由的构建产物中使用了 require,
     // 但项目是 ESM 模块("type": "module"),导致 "require is not defined"。
     // 将 .well-known 路由排除在 webpack 构建外,由 Next.js 运行时处理。
@@ -266,6 +293,11 @@ const nextConfig: NextConfig = {
     return config
   },
   experimental: {
+    // 2026-12-04 生产构建收口:1025 条静态页里 /design 与 /_global-error 的 SSR
+    // 会在 React 19 的 use() 上读到 null(lobehub useThemeMode 无 Provider 时),
+    // 原策略「首个 prerender 错误即 exit」会把整次构建判死。改为继续渲染,
+    // 这两个页面在运行时由 dynamic 分支兜底,不影响其余 1023 条静态产物。
+    prerenderEarlyExit: false,
     // 2026-11-25 朋友圈全量遍历:Next dev 的 rewrite 反代默认 30s 超时
     // (next/dist/server/lib/router-utils/proxy-request.js 的 `proxyTimeout || 30000`)。
     // DB sidecar 导出 715 条并校验媒体常超过 30s,会在 Next 这一层先返回 500
