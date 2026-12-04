@@ -36,6 +36,10 @@ export interface NativeGlassSurfaceProps extends Omit<ViewProps, 'children'> {
   /** Android 13–16 的背景取样源名称;iOS 忽略。 */
   backdropSource?: string
   tintColor?: ColorValue
+  /** Android:模糊半径(dp);不传沿用模块按 iOS UIGlassEffect 拟合的档位。 */
+  blurRadius?: number
+  /** Android:是否启用 AGSL 边缘折射;默认 true(模块默认),旧机无 RuntimeShader 时自动退 blur。 */
+  refraction?: boolean
 }
 
 export function NativeGlassSurface({
@@ -44,6 +48,8 @@ export function NativeGlassSurface({
   variant = 'regular',
   backdropSource,
   tintColor,
+  blurRadius,
+  refraction,
   style,
   ...rest
 }: NativeGlassSurfaceProps) {
@@ -86,6 +92,8 @@ export function NativeGlassSurface({
         )}
         theme={resolvedTheme}
         backdropSource={backdropSource}
+        blurRadius={blurRadius}
+        refraction={refraction}
       >
         {children}
       </AndroidGlassView>

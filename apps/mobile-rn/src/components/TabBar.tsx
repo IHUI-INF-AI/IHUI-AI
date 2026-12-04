@@ -308,6 +308,9 @@ export default function TabBar({
               backdropSource={nativeBackdrop}
               tintColor={tokens.glass.bg}
             >
+              {/* 原生材质自带边缘折射/受光;这里只补 Glisse 语义的按压径向光,
+                  不再叠静态 sheen/rim(否则会双层白边)。 */}
+              <GlassBarLighting pressOnly pressGlow={pressGlow} />
               {tabContent}
             </NativeGlassSurface>
           ) : (

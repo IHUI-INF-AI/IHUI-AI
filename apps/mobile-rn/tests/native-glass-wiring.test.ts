@@ -62,6 +62,14 @@ describe('原生玻璃接线', () => {
     )
     // 原生玻璃不能落回系统默认 72% 不透明底:必须沿用现有 0.44 玻璃 token。
     expect(tabBar, '底栏原生玻璃丢了 glass.bg 主色').toMatch(/tintColor=\{tokens\.glass\.bg\}/)
+    // 原生材质已自带 rim/sheen;只允许补按压径向光,不能把静态光再叠一层(双层白边)。
+    const nativeBranch = tabBar.match(/nativeGlass \? \([\s\S]*?\) : \(/)?.[0] ?? ''
+    expect(nativeBranch, '原生底栏没有接按压径向光').toMatch(
+      /<GlassBarLighting pressOnly pressGlow=\{pressGlow\} \/>/,
+    )
+    expect(nativeBranch, '原生底栏又叠了完整静态受光层').not.toMatch(
+      /<GlassBarLighting pressGlow=\{pressGlow\} \/>/,
+    )
   })
 
   it('每屏取样名按 ref 唯一,TabBar 用同一枚 ref 取回', () => {
@@ -92,6 +100,12 @@ describe('原生玻璃接线', () => {
     expect(surface, 'NativeGlassSurface 用静态 import 会在旧二进制崩').not.toMatch(
       /import\s+\{[^}]*\}\s+from\s+'expo-(?:glass-effect|android-glass-view)'/,
     )
+    // Android 2.0.0 公开类型里的 AGSL 参数必须真的透传,否则“可调折射”只是声明。
+    for (const prop of ['blurRadius', 'refraction']) {
+      expect(surface, `NativeGlassSurface 没有透传 ${prop}`).toMatch(
+        new RegExp(`${prop}=\\{${prop}\\}`),
+      )
+    }
   })
 
   it('package.json 两个依赖都在,且 Android 包带 expo module 配置', () => {

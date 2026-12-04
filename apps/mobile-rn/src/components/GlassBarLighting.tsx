@@ -10,6 +10,13 @@ import { useTheme } from '../context/ThemeContext'
 export interface GlassBarLightingProps {
   /** 按压径向受光中心(相对玻璃条左上角,px);不传则只画静态受光层 */
   pressGlow?: { x: number; y: number } | null
+  /**
+   * 只画按压径向光,不画静态 sheen / 顶部薄影 / rim。
+   * iOS 26 与 Android 13+ 的原生材质已经自带边缘折射和受光,再叠一层静态光会变成
+   * 双层白边;这里只借 Glisse 的 `.lg-glass:after` 按压光语义,补原生材质没有的
+   * 「手指按下去那一下」的局部提亮。
+   */
+  pressOnly?: boolean
 }
 
 /**
@@ -30,7 +37,7 @@ export interface GlassBarLightingProps {
  * 必须放在 GLASS_BAR_CLIP 内:圆角裁剪和 overflow:hidden 由宿主承担,
  * 本层只画光,不画背景、不投外阴影、不接收点击。
  */
-export function GlassBarLighting({ pressGlow }: GlassBarLightingProps = {}) {
+export function GlassBarLighting({ pressGlow, pressOnly = false }: GlassBarLightingProps = {}) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
   const uid = useId().replace(/:/g, '')
@@ -38,6 +45,30 @@ export function GlassBarLighting({ pressGlow }: GlassBarLightingProps = {}) {
   const shadeId = `glass-shade-${uid}`
   const rimId = `glass-rim-${uid}`
   const glowId = `glass-glow-${uid}`
+
+  if (pressOnly) {
+    if (!pressGlow) return null
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <RadialGradient
+              id={glowId}
+              gradientUnits="userSpaceOnUse"
+              cx={pressGlow.x}
+              cy={pressGlow.y}
+              r={180}
+            >
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.07} />
+              <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.02} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
+        </Svg>
+      </View>
+    )
+  }
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
