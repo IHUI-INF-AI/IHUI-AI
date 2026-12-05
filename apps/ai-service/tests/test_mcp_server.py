@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import os as _os
+import shutil
+import subprocess
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -455,7 +457,7 @@ async def test_tool_run_command_echo():
     """echo 命令(白名单内)真实执行成功。"""
     out = await _tool_run_command({"command": "echo hello"})
     assert out["tool"] == "run_command"
-    assert out["ok"] is True
+    assert out["ok"] is True, repr(out)
     assert out["exit_code"] == 0
     assert "hello" in out["stdout"]
 
@@ -482,22 +484,33 @@ async def test_tool_run_command_echo_with_cwd(tmp_path, monkeypatch):
         "command": "echo test",
         "cwd": str(tmp_path),
     })
-    assert out["ok"] is True
+    assert out["ok"] is True, repr(out)
     assert "test" in out["stdout"]
 
 
-async def test_tool_run_command_git_status_on_real_repo(monkeypatch):
-    """在 IHUI-AI 仓库执行 git status(白名单内真实命令)。"""
+async def test_tool_run_command_git_status_on_real_repo(tmp_path, monkeypatch):
+    """在临时 git 仓库执行 git status(自包含,不依赖真实大仓规模)。
+
+    2026-12-05 修:原实现直接在 C:\\IHUI-AI 跑 git status,真实仓库有数百个
+    未提交文件,v1 索引状态下单次 git status 超过 60s 命令上限而恒红。
+    改为 tmp_path 里 git init 的小仓库,判据(命令透传 + 退出码)不变。
+    """
+    if shutil.which("git") is None:
+        pytest.skip("git 不在 PATH")
+    repo = tmp_path / "mini"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+    (repo / "a.txt").write_text("x", encoding="utf-8")
     monkeypatch.setattr(
         "app.services.mcp_server._validate_path_in_workspace",
         lambda p: (True, str(p)),
     )
     out = await _tool_run_command({
         "command": "git status",
-        "cwd": _REPO,
+        "cwd": str(repo),
     })
     assert out["tool"] == "run_command"
-    assert out["ok"] is True
+    assert out["ok"] is True, repr(out)
     assert out["exit_code"] == 0
     # git status 输出应包含 branch 信息或文件状态
     assert len(out["stdout"]) > 0
