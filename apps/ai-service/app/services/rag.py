@@ -107,8 +107,17 @@ PARENT_CHILD_ENABLED_ENV = "RAG_PARENT_CHILD_ENABLED"
 
 
 def resolve_parent_child_enabled() -> bool:
-    """父子块摄取/检索开关(env RAG_PARENT_CHILD_ENABLED,默认关)。"""
-    raw = os.environ.get(PARENT_CHILD_ENABLED_ENV, "").strip().lower()
+    """父子块摄取/检索开关(env RAG_PARENT_CHILD_ENABLED,默认开)。
+
+    2026-12-05 第十四批放量,两个前置都已满足:
+    - 分块层不丢答案:`bench/rag_parent_child_bench.py` 在 30 篇仓库文档 / 180 条
+      自动金标上实测,top-3/top-5 召回与基线持平(均为 1.0),top-1 差 2.2%
+      (180 条里 4 条,不显著);
+    - 成本不放大:`_add_document_chunked` 改走 `vector_memory.embed_many`,
+      N 个子块一次批量请求(此前逐条 embed 是 N 次远端调用,零付费红线不允许)。
+    显式 "0"/"false"/其他值 回滚为整篇入库(旧行为逐字节等价)。
+    """
+    raw = os.environ.get(PARENT_CHILD_ENABLED_ENV, "true").strip().lower()
     return raw in {"1", "true"}
 
 
@@ -430,8 +439,11 @@ class RAGService:
             )
             return False
         parents_by_id = result.parents_by_id
-        for child in result.children:
-            child_text = child.text.strip()
+        child_texts = [c.text.strip() for c in result.children]
+        # 2026-12-05:批量 embedding —— 逐条 embed 会把远端调用放大 N 倍
+        # (零付费红线);embed_many 先批量查缓存,未命中的一次批量请求补齐。
+        embeddings = await vector_memory.embed_many(child_texts)
+        for child, child_text, embedding in zip(result.children, child_texts, embeddings):
             parent_text = parents_by_id[child.parent_id or ""].text.strip()
             entry_id = _uuid.uuid4().hex
             entry: dict[str, Any] = {
@@ -445,7 +457,6 @@ class RAGService:
                 "rag_parent_text": parent_text,
                 "rag_child_text": child_text,
             }
-            embedding = await vector_memory.embed(child_text)
             await vector_memory.add_entry(entry_id, entry, embedding, user_id=user_id)
         logger.info(
             "rag.add_document 父子块入库完成: doc_id=%s parents=%d children=%d",

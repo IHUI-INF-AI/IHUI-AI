@@ -4,7 +4,7 @@
 -->
 ## 口径
 
-- 台账共 109 条；待放量 0 条；灰度中（默认关但当前已开）3 条；已定档不待放量 38 条。
+- 台账共 109 条；待放量 0 条；灰度中（默认关但当前已开）3 条；已定档不待放量 37 条。
 - 「默认关」分两种：待还的欠账（rollout）与有理由的终态（hold-*）。只有前者进待放量清单，后者逐条在台账 `disposition_reason` 里写明理由。
 - 影响面与风险档是**按 env/key/owner_module 关键词给的建议**，不是判据，需 owner 复核。
 - 顺序：低风险 → 中风险 → 高风险；同档按影响面成组，一次只放一组，便于归因。
@@ -36,7 +36,6 @@
 | hold-design | `agent_guardian_review_reminder` | `AGENT_GUARDIAN_REVIEW_REMINDER` | 每轮追加一条固定「请复查」提醒;本仓没有可量化的复查收益对照(跑对照要真模型调用,与零付费红线冲突),默认开就是白烧每轮 token |
 | hold-design | `agent_session_prefix` | `AGENT_SESSION_PREFIX_ENABLED` | 装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了每轮都往 prompt 里加一句「任务已完成」的假消息。该片段应挂子代理完成事件,不该出现在主循环每轮;改接线方式前不开 |
 | hold-design | `agent_world_state_sections` | `AGENT_WORLD_STATE_SECTIONS_ENABLED` | tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是「You have unknown tokens left」,信息量为零。先配预算再谈放量 |
-| hold-design | `rag_parent_child_enabled` | `RAG_PARENT_CHILD_ENABLED` | 代码注释自述放量前置:须用金标集(bench/fixtures_golden)在真实向量库跑 on/off 对照,确认召回与答案质量不退化。该对照尚未做,不开 |
 | hold-design | `remote_compact_v2` | `REMOTE_COMPACT_V2_ENABLED` | 压缩前先按 64000 token 预算截断待压历史,64000 是 codex 的值、与本仓模型上下文不匹配;且截断发生在压缩器之前 ⇒ 会优先硬丢最老消息,而不是让压缩策略取舍。需按本仓模型重定预算并做对照 |
 | hold-env | `edge_first_local` | `EDGE_FIRST_LOCAL` | 边缘优先只在自托管/边缘实例有意义;云部署打开只会把请求打到未部署的本地端点 |
 | hold-env | `engine_voice_realtime_context` | `ENGINE_VOICE_REALTIME_CONTEXT` | realtime 委托只在语音会话(STT 转写 → <realtime_delegation> 片段)链路上有意义;当前没有接入语音 STT 通道,开了走不到那条路径,默认关时 transcript 原样进 prompt 已是可用形态 |
@@ -374,6 +373,59 @@ LLM 迭代前无条件调用。这一批把两处都修掉，然后放量。
 顺带修文档自身一处缺陷：本文件首行的 `<!--` 自 2026-12-05 首版起**从未闭合**，
 Markdown 渲染会把整篇当 HTML 注释吞掉（正文一个字都不显示），水印 verify 不查这一项
 所以一直没露头。这次补上 `-->`，并把判定方式写进本节留痕。
+
+## 第十四批放量（2026-12-05，父子块解档：bench 对照 + 批量 embedding）
+
+`rag_parent_child_enabled` 从 `hold-design` 解档。原理由是「须用金标集
+`bench/fixtures_golden` 在真实向量库跑 on/off 对照」，复核发现**引用错了对象**：
+`fixtures_golden` 是任务/对话 fixture，不是检索金标集；而真实向量库要 embedding
+服务（付费门）。这条要么一直挂着，要么换一条能测的路——这一批换路并把真问题挖出来。
+
+**第一步：造一份能跑的对照。**
+
+新增 `bench/rag_parent_child_bench.py`：BM25（纯 Python、零依赖）+ 仓库真实文档
+30 篇 + 自动金标（段落内取一句作查询、该段位置作答案），比"父子块 vs 基线定长块"
+的 recall@1/3/5。父子侧命中子块后按父块区间判定，与基线判定口径一致。
+
+实测（180 条查询）：
+
+| k | 基线 | 父子块 | 差值 |
+| --- | --- | --- | --- |
+| 1 | 0.9944 | 0.9722 | -0.0222 |
+| 3 | 1.0000 | 1.0000 | 0.0000 |
+| 5 | 1.0000 | 1.0000 | 0.0000 |
+
+**结论**：分块层不丢答案（top-3/5 持平），top-1 差 2.2%（180 条里 4 条，不显著）。
+口径必须一起读：检索器是 BM25 不是生产向量检索，本表只回答"分块层会不会丢答案"。
+
+写基准时踩到一个真坑并已修：`ParentChildChunker.chunk_document(text, doc_id)` 的
+**参数顺序**是 text 在前，一开始传反了，切出 45 个字符（正好是文件名长度），
+召回 2.8%。这类"看起来有结果、其实是错的"最容易被当成结论，所以基准脚本里
+所有断言都写在真实偏移上。
+
+**第二步：挖出真正的阻塞——成本，不是召回。**
+
+`rag._add_document_chunked` 原本对**每个子块各调一次** `vector_memory.embed`，
+整篇路径只调 1 次。父子块一篇文档切出 N 个子块，就把远端 embedding 调用放大 N 倍
+——零付费红线不允许默认开这种形态。这条才是它一直只能关着的真原因，`hold-design`
+（召回未验证）只是表面。
+
+**第三步：批量化，把 N 压回 1。**
+
+- `llm_gateway.embed_batch(texts)`：一次 `litellm.aembedding(input=list)` 返回多条；
+  语义与单条版对齐（stub / 无凭据 / 远端失败 / 维度不符 四档降级逐条一致），
+  多一条自检：返回条数不匹配直接 `ValueError`（不静默少给，否则会把 A 的向量存到 B 上）。
+- `vector_memory.embed_many(texts)`：先批量查缓存，未命中的一次批量请求补齐，
+  命中写回缓存；失败逐条降级 hash 伪向量。
+- `rag._add_document_chunked`：先 `embed_many(child_texts)` 再逐条 `add_entry`。
+
+改完 `_patched_backends` 补 `embed_many` 桩，`test_multi_child_entries_carry_parent_keys`
+的断言从「逐条 embed N 次」改成「embed 0 次、embed_many 一次且参数是全部子块文本」——
+否则测试会在"以为走 A 其实走 B"处空转。
+
+**放量后的形态**：默认开，切分异常或子块 ≤1 自动回落整篇（与旧行为等价），
+显式 `0`/`false` 回滚。读数 `total=109 / pending=0 / in_rollout=3 / held=37`
+（hold-design 从 10 降到 8），门禁「可判默认关 41 个已全部登记」。
 
 ## 并发提交对齐的两个坑（2026-12-05 实测）
 

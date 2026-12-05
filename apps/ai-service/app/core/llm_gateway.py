@@ -562,8 +562,12 @@ def _llm_responses_headers_enabled_from_env() -> bool:
 def _llm_responses_assembly_enabled_from_env() -> bool:
     """Responses 请求装配开关(批58 接线,遵循统一工程规范)。
 
-    默认 off:不追加 stream_options(逐字节一致);设为 on/1/true/yes 时于流式
-    装配处经 build_stream_options 追加推理摘要投递选项(三条件齐备才产出)。
+    2026-12-05 第十二批复核后**维持默认 off**:`stream_options.reasoning_summary_delivery`
+    不是 OpenAI Chat Completions 的标准键(标准只有 include_usage),而
+    `filter_call_kwargs` 不按 provider 能力过滤它;生产路径 agent_engine /
+    agent_loop_v2 都会写 reasoning_effort,一旦打开就会把这个非标字段发给
+    第三方兼容网关,存在 400 打挂会话的风险。处置档见 capability_matrix 的
+    hold-compat。显式设 on 时才会装配,仅供确认对方网关支持时使用。
     """
     return os.environ.get("LLM_RESPONSES_ASSEMBLY_ENABLED", "false").strip().lower() in (
         "on", "1", "true", "yes",
@@ -663,6 +667,8 @@ def _apply_responses_stream_options(call_kwargs: dict[str, Any]) -> None:
         model = str(call_kwargs.get("model") or "")
         is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
         opts = build_stream_options(
+            # 2026-12-05 第十二批复核:维持默认 off。该字段非 OpenAI 标准键,
+            # filter_call_kwargs 也不按 provider 过滤,打开即有 400 风险。
             concurrent_reasoning_summaries_enabled=os.environ.get(
                 "LLM_CONCURRENT_REASONING_SUMMARIES", "false"
             ).strip().lower()
@@ -5545,6 +5551,79 @@ class LLMGateway:
             )
             return self.embed_local_fallback(text)
         return vector
+
+    async def embed_batch(
+        self,
+        texts: list[str],
+        model: str | None = None,
+        *,
+        allow_local_fallback: bool = False,
+    ) -> list[list[float]]:
+        """批量生成嵌入向量:一次远端调用换 N 条向量(父子块摄取降本的关键)。
+
+        语义与 embed 逐条版本对齐,差别只在"远端一次请求返回多条":
+        - stub 模式 / 无凭据且允许离线 ⇒ 逐条本地哈希,零远端调用;
+        - 远端失败 ⇒ allow_local_fallback 时整批降级 local-hash,否则抛错;
+        - 返回条数不匹配 ⇒ 抛 ValueError(不静默少给,否则调用方会把 A 的向量
+          存到 B 上);
+        - 维度与 pgvector 不一致(允许离线时) ⇒ 整批降级 local-hash。
+
+        调用方:`vector_memory.embed_many` → `rag._add_document_chunked`。
+        """
+        if not texts:
+            return []
+        used_model = model or getattr(settings, "embedding_model", "text-embedding-3-small")
+
+        if self._is_stub_mode():
+            if allow_local_fallback:
+                return [self.embed_local_fallback(t) for t in texts]
+            import hashlib
+
+            out: list[list[float]] = []
+            for text in texts:
+                vector: list[float] = []
+                for i in range(384):
+                    h = hashlib.sha256(f"{text}:{i}".encode()).hexdigest()
+                    vector.append((int(h[:8], 16) % 1000) / 1000.0)
+                out.append(vector)
+            return out
+
+        import litellm
+
+        if allow_local_fallback and used_model.startswith(("text-embedding-", "openai/")):
+            configured = bool(
+                os.environ.get("OPENAI_API_KEY", "").strip()
+                or os.environ.get("EMBEDDING_API_KEY", "").strip()
+            )
+            if not configured:
+                logger.warning(
+                    "embedding 远端未配置凭据，批量降级 local-hash(%s)", used_model
+                )
+                return [self.embed_local_fallback(t) for t in texts]
+
+        try:
+            response = await litellm.aembedding(model=used_model, input=list(texts))
+            vectors = [cast(list[float], d["embedding"]) for d in response.data]
+        except Exception as error:
+            if not allow_local_fallback:
+                raise
+            logger.warning(
+                "embedding 批量远端不可用,降级 local-hash(%s): %s", used_model, error
+            )
+            return [self.embed_local_fallback(t) for t in texts]
+        if len(vectors) != len(texts):
+            raise ValueError(
+                "批量 embedding 返回 %d 条,期望 %d 条" % (len(vectors), len(texts))
+            )
+        if allow_local_fallback and any(
+            len(v) != self.LOCAL_EMBEDDING_DIM for v in vectors
+        ):
+            logger.warning(
+                "embedding 批量维度与 pgvector %s 不一致,整批降级 local-hash",
+                self.LOCAL_EMBEDDING_DIM,
+            )
+            return [self.embed_local_fallback(t) for t in texts]
+        return vectors
 
     # ---------------------------------------------------------------------------
     # G7 本地 embedding 回落档(2026-10-31,goal-b42,遵循统一工程规范
