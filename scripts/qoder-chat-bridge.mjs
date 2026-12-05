@@ -148,14 +148,26 @@ if (!rt) {
   console.error('QODER_APP_NOT_FOUND')
   process.exit(3)
 }
-const sdkEntry = path.join(
-  rt.root,
+// 2026-12-05:Qoder CN 2.4.3 起 SDK 变成解包实体 @qoder-ai/qoder-agent-sdk
+// (包内真名 @ali/qodercn-agent-sdk-next,version 1.0.55)。而本进程跑在
+// ELECTRON_RUN_AS_NODE 模式 —— 那层不注册 asar 透明层,`app.asar/...` 内部路径
+// existsSync 恒 false,于是桥稳定 SDK_NOT_FOUND、整条通道起不来。
+// 正解:优先走 app.asar.unpacked 的物理路径,再退回 asar 虚拟层(主进程形态可用),
+// 最后才认新版外置的 resources/agent-sdk。全失败时把试过的路径全列出来。
+const SDK_ENTRY_CANDIDATES = [
+  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+  'resources/agent-sdk/dist/index.js',
   'resources/app.asar/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
-)
-if (!fs.existsSync(sdkEntry)) {
-  console.error(`SDK_NOT_FOUND: ${sdkEntry}`)
+  'resources/app.asar/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+].map((rel) => path.join(rt.root, rel))
+const sdkEntry = SDK_ENTRY_CANDIDATES.find((p) => fs.existsSync(p))
+if (!sdkEntry) {
+  const NL = String.fromCharCode(10)
+  console.error('SDK_NOT_FOUND: 以下候选都不存在' + NL + SDK_ENTRY_CANDIDATES.join(NL))
   process.exit(3)
 }
+console.error(`[bridge] sdk=${sdkEntry}`)
 const mod = await import('file:///' + sdkEntry.replace(/\\/g, '/'))
 const SDK_VERSION = '0.4.9'
 
