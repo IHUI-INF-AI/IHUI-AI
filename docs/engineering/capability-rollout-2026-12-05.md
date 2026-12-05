@@ -1004,3 +1004,55 @@ return os.environ.get(ANCHOR_CHECK_ENV, "true").strip().lower() in ("on",)
 108 条：`CODE-MATCH 80 / NO-FIELD 17 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，生效值判读 ON 58 / OFF 32 / 判不出 18。`CODE-GAP`、`MULTI-DEFAULT` 都是 0。
 
 剩 17 条判不出的成因已经分散：一部分是台账内读取（设计如此），一部分是包装函数或我还没覆盖的形态。不再是一条判据能一次清掉的整类，留给下一批按条处理。
+
+## 第三十七批：把「判不出」从 19 条压到 1 条
+
+上一批说剩下 17 条成因已经分散，要按条追。追完发现不是「散」，是四类形态叠在一起，每类一个修法。
+
+### 一、`code_default` 取到了空串（我自己的 bug）
+
+`agent_self_healing` 的扫描结果是 `["", "false"]` —— 一处无默认值、一处显式 false。取 `hits[0]` 拿到的是空串，判读时「有代码默认值」这一支就进不去，整条形同没扫到。
+
+修法是把「代码里有没有这个 env 的读取点」与「取没取到默认值」拆成两件事：新加 `code_seen` 标记，取代表值时优先取第一个非空值。这一条改完，`agent_self_healing` 立刻从判不出变成 CODE-MATCH。
+
+### 二、台账里混着两类条目，不该都按真假比
+
+台账 108 条里既有布尔开关（`true`/`false`），也有取值型旋钮：`RAG_RRF_K` 是 `60`、`MCP_TOOL_SURFACE_PRODUCT_FORM` 是 `server`、`AGENT_COMPACTION_CANARY_PERCENT` 是 `100(MODE 未设置时不生效)`、`tool_budget_*` 六条是 `0`。拿真假去比对旋钮没有意义，只会一直报「判不出」。
+
+新加 `KNOB` 档，`is_flag_value()` 只认 `true/false/on/off/yes/no` 六个字面量。`0` / `1` 刻意不收 —— `tool_budget_*` 的 `0` 意思是「这一维不拦」，按布尔关去比会得出「关着」这种相反结论。这一档清掉 21 条。
+
+### 三、默认值写在包装函数的实参里
+
+`reranker.py` 不是直接读 env，而是 `_env_flag(RERANK_LLM_ENABLED_ENV, default=False)`。默认值在关键字实参里，`os.environ.get` 那一层的正则永远看不到。
+
+新加 `WRAPPER_FLAG_RE`，只认名字里带 `flag` 的调用、且第一个实参是常量 —— 收窄到这一形态，避免误匹配普通函数调用。
+
+### 四、空串不等于关
+
+`provider_cap_snapshot_fence` 台账 true，代码读到空串，一开始判成 CODE-GAP。翻实现才明白：
+
+```python
+def fence_enabled(env=None) -> bool:
+    raw = (env or os.environ).get(SNAPSHOT_FENCE_ENABLED_ENV)
+    if raw is None or not raw.strip():
+        return True
+    return raw.strip().lower() not in _FENCE_OFF_VALUES
+```
+
+空串在这里返回的是 `True`（默认开）。而 `reranker._env_flag` 的空串返回 `False`。同一个空串，语义完全相反，取决于调用方。
+
+所以「代码读到空串」既不能判一致也不能判不一致，静待它是猜。新加 `WRAPPER` 档：代码里有读取点、但默认值藏在包装函数内部、静态扫不出那一支等于几 —— 如实记成「判不出具体档位」，不装成判过。
+
+### 读数
+
+从 `NO-FIELD 19` 压到 `NO-FIELD 1`，`CODE-GAP`、`MULTI-DEFAULT`、`LEDGER-GAP` 都是 0：
+
+```
+CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1 / WRAPPER 1
+```
+
+剩下那 1 条 `computer_automation`，上一批已经查明是 `tool_surface.py` 的设计边界（读取点在台账自己身上），不是缺陷。`WRAPPER` 1 条是 `provider_cap_snapshot_fence`。
+
+`test_probe_runtime_effective` 17 条全过，新增 `test_classify_empty_code_default_is_wrapper_not_gap` 与 `test_classify_knob_for_numeric_ledger_default` 钉住这两档。
+
+`ENV-CONFLICT 2`（`news_cron`、`checkin_cron_enabled`）保持原样：台账记关、本机 `.env` 开，是真实部署覆盖，体检里只记录不判红。

@@ -816,4 +816,61 @@ while (true) {
 ### 这一轮没做的
 
 - 方言解析仍是两份实现(`llm_gateway.py` 与 `conversation.py`),统一要动主链路的 `allowed_names` 语义,风险大于当轮收益,留给下一轮。
+
+---
+
+## 第十二轮：把「配额用尽」从误报服务端故障改成按号处理（2026-12-05）
+
+### 问题不在 SDK，在适配器把第二个参数丢了
+
+上一轮修完桥的错误语义后，坏账号能如实回 502 + 「You've reached your credit usage limit」。
+但这条信息在进号池之前又丢了一次：转发层调 `adapter.classifyUpstreamFailure(status, bodyText)`，
+而 Qoder 适配器的方法签名是 `(statusCode, _bodyText)` —— 正文压根没参与判断，
+502 落到「5xx = server」。后果是：账号不降级、不摘除、没有 12 小时冷却，
+选号下一次照样挑中它，每个打上去的请求都白跑一趟再换号。
+
+其余 9 个适配器（cursor / grokbot / zcode / lingma / minimax / raccoon / doubao / loomy / codearts）
+早就是「402 或正文命中配额话术 → credit」，只有 Qoder 漏了这一档。
+
+### 改法
+
+`apps/api/src/services/upstream-adapters/qoder-adapter.ts` 新增 `QODER_CREDIT_RE`，
+命中即判 `credit`；判定顺序：401 → 配额正文 → 402 → 429 → 404 → 5xx → 4xx。
+`credit` 在转发器里的既有处置：12 小时冷却（`CREDIT_COOLDOWN_MS`）+ `tempUnschedulable=true`
++ `healthStatus='degraded'`；摘除是可逆的（换票成功后 `healthRevivalPatchOf` 会解摘），
+不会把账号永久打死。
+
+新增 `apps/api/tests/relay-qoder-adapter-classify.test.ts`，6 个用例钉住三件事：
+真实配额报文 502 → credit；中英文配额话术都归 credit；普通 5xx 不被误伤成 credit
+（否则健康账号会被冤枉罚 12 小时）。与既有 `relay-account-forwarder.test.ts` 的
+「credit → 摘除落库」用例合起来，整条链两端都有钉子。回归 54 个用例全绿。
+
+### 线上受控实测
+
+步骤：把 `86c871bd`（配额用尽、当时 `tempUnschedulable=true`）单独放回可调度 →
+重启网关加载新代码 → 顺序打 15 次真实请求，每次都读该行状态。
+
+| 观察点 | 结果 |
+|---|---|
+| 第一次请求 | 20.7s，HTTP 200；该行立刻 `healthStatus=degraded`、`tempUnschedulable=true`、`consecutiveFailures=1` |
+| `last_error_message` | `Qoder 桥 HTTP 502: {"error":{"message":"You've reac…` |
+| 后续 14 次 | 全部 HTTP 200，单次 8–12s（该号已被冷却排除，直接选健康号） |
+
+修复前，同一路径下这一行会保持 `healthy`、`tempUnschedulable` 不变，只在连续 3 败后吃一个
+60 秒熔断冷却——也就是「罚得太轻、罚错对象」，且每次都让用户多等一轮换号。
+
+### 冷却落点（一处更正）
+
+早先按 8811 端口探过一次，误写成「Redis 没在听、冷却走进程内兜底」。核实后是错的：
+生产用的是 **Memurai**（Windows 上的 Redis 兼容实现），`REDIS_URL=redis://127.0.0.1:6379`，
+服务 Running、6379 在听，网关日志也确认 `[relay-shared-state] redis 已连接,账号池状态走共享存储`。
+所以 12 小时冷却写在 Redis（键前缀 `relay:pool:cooldown:`），重启网关不会丢；
+启动初期那条 `redis 失败,回退内存` 是连接建立前的瞬态，随后即恢复。
+8811 只是 pytest 约定的测试端口，不承担生产。
+
+### 网关重启记录
+
+旧 pid 17748（含桥子进程 27468/35276）已停，经 `scripts/pool-gw-hidden.vbs` 隐藏重启，
+新 pid 35712，桥 pid 34784（端口 61153），13.5 秒完成预热，日志确认
+`[pool-mini-gateway] 桥已预热`。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

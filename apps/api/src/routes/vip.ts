@@ -344,6 +344,20 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       },
       request.userId ?? null,
     )
+    // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
+    // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
+    if (paymentMethod === 'balance') {
+      return reply.send(
+        success({
+          orderId: order.id,
+          orderNo: order.orderNo,
+          amount: level.price * quantity,
+          vipLevelId: level.id,
+          quantity,
+          payInfo: { mock: false, method: 'balance' },
+        }),
+      )
+    }
     const resolvedOpenId = await resolveOpenId(request.userId!, openId)
     const payInfo = await createVipPrepay(order, paymentMethod, resolvedOpenId, request.ip)
     return reply.send(

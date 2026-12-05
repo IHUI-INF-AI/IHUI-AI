@@ -35,10 +35,10 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-function seedMainWindowPage(pathname: string): void {
+function seedMainWindowPage(pathname: string, snapshot?: Record<string, unknown>): void {
   window.localStorage.setItem(
     MASTER_PAGE_STORAGE_KEY,
-    JSON.stringify({ pathname, at: Date.now() }),
+    JSON.stringify({ pathname, at: Date.now(), ...(snapshot ? { snapshot } : {}) }),
   )
 }
 
@@ -71,6 +71,38 @@ describe('AI 总管悬浮窗的页面感知', () => {
     render(<MasterFloatPage />)
     expect(screen.queryByTestId('master-float-page')).toBeNull()
     expect(panelProps.last?.pageContext).toBeNull()
+  })
+
+  it('主窗口采到页面提示时点亮红点,并把提示原文交给面板', () => {
+    seedMainWindowPage('/orders/12345', {
+      pageName: '订单',
+      heading: '订单详情',
+      alert: '库存不足，无法提交',
+      entityId: '12345',
+      query: {},
+    })
+    render(<MasterFloatPage />)
+    expect(screen.getByTestId('master-float-page-alert')).toBeTruthy()
+    const ctx = panelProps.last?.pageContext as
+      | { pageName: string; pathname: string; heading: string | null; alert: string | null }
+      | null
+    expect(ctx?.alert).toBe('库存不足，无法提交')
+    expect(ctx?.heading).toBe('订单详情')
+    // 快照里的记录号优先:两处都来自同一份广播,不该出现页名带号、面板不带号这种错位
+    expect(ctx?.pageName).toContain('#12345')
+  })
+
+  it('没有提示时不点亮红点(别让用户以为出事了)', () => {
+    seedMainWindowPage('/study', {
+      pageName: '学习',
+      heading: '学习中心',
+      alert: null,
+      entityId: null,
+      query: {},
+    })
+    render(<MasterFloatPage />)
+    expect(screen.queryByTestId('master-float-page-alert')).toBeNull()
+    expect((panelProps.last?.pageContext as { alert: string | null } | null)?.alert).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
