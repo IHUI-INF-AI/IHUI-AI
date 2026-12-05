@@ -27,7 +27,7 @@ import { BackChevron } from '../../components/BackChevron'
 export type { LearnCategory, LearnScreenProps }
 
 const CATEGORIES: readonly LearnCategory[] = [
-  { id: 'douyin', name: '抖音运营', icon: Smartphone },
+  { id: 'douyin', name: '抖音实战', icon: Smartphone },
   { id: 'private', name: '私域运营', icon: Users },
   { id: 'content', name: '内容创作', icon: PenLine },
   { id: 'data', name: '数据分析', icon: BarChart3 },

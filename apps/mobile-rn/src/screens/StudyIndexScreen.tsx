@@ -41,7 +41,7 @@ const BACK_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 } as const
 /** 赛道分类(对齐 Uniapp categoryDictionary 静态占位) */
 const TRACK_CATEGORIES = [
   { id: 'all', name: '全部' },
-  { id: 'douyin', name: '抖音运营' },
+  { id: 'douyin', name: '抖音实战' },
   { id: 'private', name: '私域运营' },
   { id: 'content', name: '内容创作' },
   { id: 'data', name: '数据分析' },

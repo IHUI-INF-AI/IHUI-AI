@@ -25,7 +25,11 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
-import { HOME_CARD_PADDING_PX, HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
+import {
+  HOME_CARD_PADDING_PX,
+  HOME_PAGE_GUTTER_X_PX,
+  HOME_PROGRESS_BAR_HEIGHT_PX,
+} from '@ihui/shared/ui/home-layout-spec'
 
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
@@ -463,12 +467,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     progressBar: {
       marginTop: rnSpacing['sm-loose'],
-      height: 6,
+      height: HOME_PROGRESS_BAR_HEIGHT_PX,
       borderRadius: rnRadius.xs,
       backgroundColor: tk.border.light,
       overflow: 'hidden',
     },
-    progressFill: { height: 6, backgroundColor: tk.success.DEFAULT },
+    progressFill: { height: HOME_PROGRESS_BAR_HEIGHT_PX, backgroundColor: tk.success.DEFAULT },
     menuGrid: { flexDirection: 'row', flexWrap: 'wrap' },
     menuCell: {
       width: '33.333%',

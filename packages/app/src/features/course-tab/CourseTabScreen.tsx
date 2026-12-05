@@ -73,7 +73,7 @@ export interface CourseTabScreenProps {
 }
 
 const COURSE_CATEGORIES: readonly CourseCategory[] = [
-  { id: 'douyin', name: '抖音运营', icon: Smartphone },
+  { id: 'douyin', name: '抖音实战', icon: Smartphone },
   { id: 'private', name: '私域运营', icon: Users },
   { id: 'content', name: '内容创作', icon: PenLine },
   { id: 'data', name: '数据分析', icon: BarChart3 },
