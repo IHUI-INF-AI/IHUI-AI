@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
@@ -353,29 +353,6 @@ const REFS_MANIFEST = join(GITDIR, 'refs-manifest.json')
 // (apps/api/scripts/notify-deploy-failure.ts),不在本文件自拼 SMTP/Resend(守门 81 硬拦);
 // 形态照抄 scripts/check-credential-health.mjs(同为 scripts/ 下 .mjs 的现役生产者)。
 const NOTIFY_STATE = join(WORKTREE, '.ihui-agent', 'state', 'git-guardian-notify-state.json')
-/**
- * 邮件投递准入(2026-12-05 立,机主口径:生产告警只允许真实故障或安全事件)。
- *
- * 立因:12-05 半天内 21 封到人,绝大多数是"内部卫生/账本/对账/自开发腿"类 ——
- * 收信人当场无法整改,也不影响任何线上用户,属于噪声而非故障。逐族加冷却窗口
- * 治不住跨族叠加,必须有总闸。
- *
- * 判据(§5e-1 可整改性):收到这封能做什么?只有「线上用户已受影响」或
- * 「安全事件」两类进邮件;其余一律只记本地日志与计数(--status 仍可见)。
- * force(--notify-test)不受本闸限制。
- */
-const MAIL_TIER_ALLOW = [
-  /证据链/,
-  /短信通道不出量/,
-  /部署停摆|部署失败|切流失败/,
-  /公网入口不可达|隧道腿.*(不可达|断流)|站点腿.*不可达/,
-  /生产资产断链/,
-  /服务已停|服务宕机|未监听|不可达/,
-  /内存|磁盘|Memory|Disk/,
-  /数据库|Postgres|PgDown|备份/,
-  /失陷|webshell|C2|凭据泄露|暴露凭据|入侵|攻击|暴力破解/,
-  /号池.*(归零|全空|耗尽)/,
-]
 /** 投递失败标记:邮件寄不出去必须留可诊断痕迹(§5e),下一次成功投递自动清除 */
 const NOTIFY_UNDEL = join(WORKTREE, '.ihui-agent', 'state', 'git-guardian-notify-UNDELIVERED.json')
 /**
@@ -3241,8 +3218,6 @@ export function notifyGuardRed(name, detail, opts = {}) {
     // 策略表落点可注入:单元测试必须能测「无策略时的默认窗口」,否则生产策略表一改
     // (例如给某告警族加 8h/24h 冷却)测试就跟着变,红的不是产品而是夹具。默认值不变。
     policyFile = ALERT_DELIVERY_POLICY_FILE,
-    // 2026-12-05:投递准入白名单可注入 —— 单元测试钉的是去重/投递契约,不是准入名单本身。
-    mailTierAllow = MAIL_TIER_ALLOW,
     logger = log,
   } = opts
   try {
@@ -3251,13 +3226,6 @@ export function notifyGuardRed(name, detail, opts = {}) {
     if (severity === 'info') {
       logger(`ℹ️ 仅登记不发信(severity=info):${name}`)
       return { sent: false, suppressed: true, why: 'log-only severity=info' }
-    }
-    // 2026-12-05 投递准入总闸:非真实故障/安全事件一律只记本地日志,不占人通道。
-    // 与 severity=info 同形(只登记、不寄、不写送达状态),--notify-test(force)照常放行。
-    // 名单可注入:单元测试只钉去重/投递契约(夹具名不是产线语义),准入由 harness 显式全放行。
-    if (!force && !mailTierAllow.some((rx) => rx.test(name))) {
-      logger(`ℹ️ 本地记录(非故障/安全事件,不发邮件):${name}`)
-      return { sent: false, suppressed: true, why: 'tier=local-only(生产告警只允许真实故障或安全事件)' }
     }
     // 降噪策略(2026-11-02):同族 24h 窗口 + 抑制计数。只改"多久寄一封",不改正文/判据;
     // 策略表到期 ⇒ 自动回到默认窗口(多喊一次),绝不因配置陈旧而静默。

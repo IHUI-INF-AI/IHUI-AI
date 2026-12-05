@@ -68,7 +68,7 @@ const SEVERITIES: readonly Severity[] = ['info', 'warning', 'critical']
  * 真正的故障标题(部署失败、端点持续 4 轮不应答、服务/安全事件)不受影响。
  */
 const LOG_ONLY_TITLE_RE =
-  /(号池保活摘除|号池永久保活告警|SloApiAvailabilityBudgetLow|SloAiServiceAvailabilityBudgetLow|证据链外锚|通道自测|有票派出去但零推进)/i
+  /(号池保活摘除|SloApiAvailabilityBudgetLow|SloAiServiceAvailabilityBudgetLow|证据链外锚|通道自测)/i
 
 /**
  * 缺省来源**必须是中性**。2026-11-30 二次收口:原值是 `github-actions/blue-green-deploy`,
