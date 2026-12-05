@@ -59,9 +59,14 @@ function run(script, args, timeoutMs, extraEnv = {}) {
   const err = `${r.stderr ?? ''}`.trim()
   let json = null
   try {
-    json = JSON.parse(out.split('\n').filter(Boolean).slice(-1)[0] ?? '')
+    // 先按整段解析：push-dual / autonomy-kpi 的 --json 是缩进多行，不能只取最后一行。
+    json = JSON.parse(out)
   } catch {
-    /* 非 JSON 输出不是失败,原样带回 */
+    try {
+      json = JSON.parse(out.split('\n').filter(Boolean).slice(-1)[0] ?? '')
+    } catch {
+      /* 非 JSON 输出不是失败,原样带回 */
+    }
   }
   return { rc: r.status, ms, out, err, json }
 }
