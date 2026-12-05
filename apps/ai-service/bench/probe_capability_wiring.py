@@ -110,11 +110,18 @@ def settings_field_of(env: str) -> str:
     return env.strip().lower()
 
 
-def probe_one(files: dict[str, list[str]], key: str, env: str, disp: str) -> ProbeRow:
+def probe_one(
+    files: dict[str, list[str]], key: str, env: str, disp: str, default: str = ""
+) -> ProbeRow:
     funcs: list[str] = []
     inline = 0
     files_hit: set[str] = set()
     field = settings_field_of(env)
+    # 取值型旋钮(默认值是纯数字,如 tool_budget_*_limit 的 0=不限制):它本来就不该
+    # 有 "*_enabled_from_env()" 那种布尔闸,拿「函数有没有被调用」判它必然误报
+    # GHOST-FN。2026-12-05 第三十二批补这一档:扫全量 108 条时它把
+    # tool_budget_mcp_tool_limit 误判成幽灵,而那条其实是数值上限。
+    is_knob = bool(re.fullmatch(r"-?\d+", str(default or "").strip()))
 
     for p, lines in files.items():
         base = os.path.basename(p)
@@ -137,7 +144,9 @@ def probe_one(files: dict[str, list[str]], key: str, env: str, disp: str) -> Pro
     funcs_u = sorted(set(funcs))
     sites = sum(call_sites(files, f) for f in funcs_u)
 
-    if inline:
+    if is_knob and files_hit:
+        verdict = "KNOB"
+    elif inline:
         verdict = "INLINE"
     elif funcs_u and sites:
         verdict = "WIRED-FN"
@@ -168,7 +177,18 @@ def _field(item: Any, name: str, default: Any = "") -> Any:
     return getattr(item, name, default)
 
 
-def collect(only: str | None = None) -> list[ProbeRow]:
+def collect(only: str | None = None, scope: str = "default-off") -> list[ProbeRow]:
+    """扫台账的接线形态。
+
+    ``scope="default-off"``（默认，向后兼容）只扫待放量/灰度中/已定档 —— 也就是
+    「默认关」的三类。``scope="all"`` 再补上默认已开的条目，标记为 ``enabled``。
+
+    为什么要补这一档（2026-12-05 第三十二批）：默认关的三类是「还没开的能力」，
+    它们没接线是欠账或终态，台账里本来就有账；而默认**已开**的条目此前从没被
+    机器验过 —— 开关写着 true、代码里却没人读，这就是假放量（第二十五批抓到的
+    ``MCP_OFFICE_TOOLS_ENABLED`` 就是这一型：台账说已放量，代码默认还是 false）。
+    射程外的 80 条正是这类问题唯一能藏的地方。
+    """
     from bench.capability_rollout import build_plan
 
     rows = get_capability_matrix()
@@ -182,13 +202,32 @@ def collect(only: str | None = None) -> list[ProbeRow]:
 
     files = load_py_files(APP_ROOT)
     out: list[ProbeRow] = []
+    probed: set[str] = set()
+
+    def _add(item: Any, disp: str) -> None:
+        key = str(_field(item, "key") or "")
+        out.append(
+            probe_one(
+                files,
+                key,
+                str(_field(item, "env") or ""),
+                disp,
+                str(_field(item, "default") or ""),
+            )
+        )
+        probed.add(key)
+
     for it in pending:
-        out.append(probe_one(files, _field(it, "key"), _field(it, "env"), "pending"))
+        _add(it, "pending")
     for it in in_rollout:
-        out.append(probe_one(files, _field(it, "key"), _field(it, "env"), "rollout"))
+        _add(it, "rollout")
     for it in held:
-        disp = _field(it, "disposition", "") or ""
-        out.append(probe_one(files, _field(it, "key"), _field(it, "env"), disp))
+        _add(it, str(_field(it, "disposition", "") or ""))
+
+    if scope == "all":
+        for r in rows:
+            if str(_field(r, "key") or "") not in probed:
+                _add(r, "enabled")
 
     if only:
         out = [r for r in out if r.disposition == only]

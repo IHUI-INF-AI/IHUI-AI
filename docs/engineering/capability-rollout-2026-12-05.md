@@ -888,3 +888,25 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 健康快照与门禁同批复跑，读数如下：`能力体检: HEALTHY`（exit 0）；台账 108 条 / 待放量 0 / 灰度中 0 / 已定档 28 / 档位表 28 条；四条结构等式 H1–H4 全绿；探针 28 条为 `INLINE 9 / WIRED-FN 16 / GHOST-FN 2 / SETTINGS 1`，两条 GHOST-FN 带台账理由输出；`check-capability-matrix` 扫 1145 个 py 文件，32 个可判默认关全部登记。
 
 这份文档到此为止的结论可以压缩成一句：**待放量归零不等于能力都开了**，而是每一条默认关都有了能站得住的理由，且「理由是否成立」本身被四条结构等式和一道 CI 门盯着。剩下二十八条里，八条是零付费红线（`hold-cost`），六条要外部条件（`hold-env` 3 + `hold-external` 5 里有四条要凭据或对象存储，一条是真实发布副作用闸，一条是已显式开启的显式闸），七条是设计终态（`hold-design`），四条是安全红线（`hold-security`），一条要目标网关确认非标键（`hold-compat`）。没有一条是「没人看所以放着」。
+
+## 第三十二批：把探针的射程从 28 条扩到 108 条
+
+回头看前面各批，有个一直没被问过的问题：探针只扫 `pending + in_rollout + held`，也就是「默认关」的那三类。台账 108 条，`held` 28 条，剩下 80 条默认已开的能力——**从来没有被机器验过接线**。
+
+这才是第二十八批那个教训真正该防的地方。`MCP_OFFICE_TOOLS_ENABLED` 那次是「台账说已放量、代码默认还是 false」，靠人工翻代码才发现；如果同样的错落在一条默认已开的条目上，前面所有门禁都不会红，因为探针根本不去看它。
+
+所以这一批给 `probe_capability_wiring.collect()` 加了 `scope="all"`，把默认已开的条目也扫进来，标 `enabled`。健康检查随即加了一条最要紧的判据：**默认写着 `true` 却判 `GHOST-FN` = 假放量，直接 drift**。
+
+第一次跑就抓到一条：`tool_budget_mcp_tool_limit`。顺着它往下查，发现是我自己的判据错了——这条的 `default` 是 `0`，在 `tool_budget_*` 这一族里 `0` 表示「该维不拦」，是取值型旋钮，不是「能力关闭」。我原来的假放量判据把「非默认关」一律当成「默认已开」，于是 `0` 也被算了进去。
+
+顺带把另一处口径确认清楚：`is_default_off` 只认 `"false"`，而门禁的 `OFF_DEFAULTS` 认 `false / 0 / off` 三个值。这不一定是漂移——门禁那一档的目的是「代码里 `os.environ.get(X, <默认>)` 的默认值决定了没配时的行为，凡这类 env 都必须登记」，覆盖取材面；`is_default_off` 的语义是「布尔能力默认关」。两者目的不同。十四条形如 `default='0'` 的条目没进 `pending` 也不是漏账，是它们本来就不是开关。
+
+真正的修法在探针一侧：加一档 `KNOB`。判据是「默认值是纯数字、且代码里确实有读取点」——这类 env 本来就不该有 `*_enabled_from_env()` 那种布尔闸，拿「函数有没有被调用」去判它必然误报 GHOST-FN。有读取点这一条是前提，没有读取点的数字默认值仍判 `MISSING`，不能拿旋钮当挡箭牌。
+
+### 读数
+
+射程扩到 108 条后：`INLINE 45 / WIRED-FN 40 / GHOST-FN 2 / SETTINGS 6 / KNOB 15`。GHOST-FN 从 3 降到 2，剩下的正是 `mcp_openai_file_rewrite`（缺 uploader）与 `mcp_elicitation_pause`（MCP 无 elicitation 请求路径），两条都有档位理由。结论 `HEALTHY`，exit 0。
+
+代价是耗时：全量探针从几十秒变成 221 秒。这是必然的——多扫 80 条要遍历 1145 个 py 文件的读取点。接受这个成本，因为射程外的 80 条正是假放量唯一能藏的地方。
+
+探针此前没有任何测试文件，这一批补了四条：旋钮判 `KNOB`、布尔默认值加零调用判 `GHOST-FN`、没有读取点即使默认值是数字也判 `MISSING`、带单位的默认值（如 `100(MODE 未设置时不生效)`）不算纯数字走原判据。

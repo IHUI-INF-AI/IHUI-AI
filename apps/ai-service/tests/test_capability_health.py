@@ -70,7 +70,7 @@ def test_missing_env_makes_drift(monkeypatch):
     monkeypatch.setattr(
         health,
         "probe_collect",
-        lambda: [ProbeRow("a", "A_ENABLED", "hold-cost", "MISSING", [], 0, [])],
+        lambda **_kw: [ProbeRow("a", "A_ENABLED", "hold-cost", "MISSING", [], 0, [])],
     )
     report = health.run_health()
     assert report["verdict"] == health.DRIFT
@@ -86,7 +86,7 @@ def test_ghost_fn_alone_keeps_healthy(monkeypatch):
     monkeypatch.setattr(
         health,
         "probe_collect",
-        lambda: [ProbeRow("a", "A_ENABLED", "hold-design", "GHOST-FN", ["f"], 0, [])],
+        lambda **_kw: [ProbeRow("a", "A_ENABLED", "hold-design", "GHOST-FN", ["f"], 0, [])],
     )
     report = health.run_health()
     assert report["verdict"] == health.HEALTHY
@@ -96,7 +96,7 @@ def test_ghost_fn_alone_keeps_healthy(monkeypatch):
 def test_probe_failure_is_undetermined(monkeypatch):
     """探针跑不动 ⇒ 未判定,不得冒充 healthy。"""
 
-    def _boom():
+    def _boom(**_kw):
         raise RuntimeError("扫描根不可读")
 
     monkeypatch.setattr(health, "probe_collect", _boom)

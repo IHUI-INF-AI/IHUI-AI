@@ -87,7 +87,7 @@ def run_health() -> dict[str, Any]:
     failed = [c for c in checks if c["extra"]]
 
     try:
-        probe = probe_collect()
+        probe = probe_collect(scope="all")
     except Exception as e:  # noqa: BLE001 - 探针跑不动 = 未判定，不冒充 healthy
         return {
             "verdict": UNDETERMINED,
@@ -101,18 +101,28 @@ def run_health() -> dict[str, Any]:
         }
 
     verdicts = Counter(p.verdict for p in probe)
+    rows_by_key = {str(r.get("key") or ""): r for r in rows}
     missing = [asdict(p) for p in probe if p.verdict == "MISSING"]
     ghosts = [
         {
             "key": p.key,
             "disposition": p.disposition,
+            # default 只取布尔意义上的字面量：`0` 在 tool_budget_* 这类取值型
+            # 旋钮里表示「不限制」，不是「能力已开」，不能拿它判假放量。
+            "default": str(rows_by_key.get(p.key, {}).get("default") or "").strip().lower(),
             "reason": DISPOSITIONS.get(p.key, ("", ""))[1][:120],
         }
         for p in probe
         if p.verdict == "GHOST-FN"
     ]
+    # 假放量:default 明确写着 true/on/yes/1 却判 GHOST-FN —— 开关说开着,代码里
+    # 没人读它。第二十五批的 MCP_OFFICE_TOOLS_ENABLED 就是这一型(台账说已放量,
+    # 代码默认仍是 false)。这一档此前完全在射程外,是本模块最要紧的判据。
+    TRUE_LITERALS = {"true", "on", "yes", "1"}
+    fake_rollouts = [g for g in ghosts if g["default"] in TRUE_LITERALS]
+    ghosts_held = [g for g in ghosts if g["default"] not in TRUE_LITERALS]
 
-    if failed or missing:
+    if failed or missing or fake_rollouts:
         verdict = DRIFT
     else:
         verdict = HEALTHY
@@ -130,7 +140,8 @@ def run_health() -> dict[str, Any]:
         "probe_total": len(probe),
         "probe_verdicts": dict(verdicts),
         "missing": missing,
-        "ghost_fn": ghosts,
+        "ghost_fn": ghosts_held,
+        "fake_rollouts": fake_rollouts,
     }
 
 
@@ -157,8 +168,15 @@ def render_text(report: dict[str, Any]) -> str:
         lines.append(f"  ❌ MISSING {len(report['missing'])} 条(代码里找不到 env 读取点):")
         for m in report["missing"]:
             lines.append(f"      {m['key']} ({m['env']})")
+    if report.get("fake_rollouts"):
+        lines.append(
+            f"  ❌ 假放量 {len(report['fake_rollouts'])} 条"
+            "(默认已开却无人读 env —— 台账说开了,代码里没这回事):"
+        )
+        for f in report["fake_rollouts"]:
+            lines.append(f"      {f['key']}  理由: {f['reason']}")
     if report["ghost_fn"]:
-        lines.append(f"  ℹ GHOST-FN {len(report['ghost_fn'])} 条(有开关无调用点,理由见台账):")
+        lines.append(f"  ℹ GHOST-FN {len(report['ghost_fn'])} 条(默认关且有档位理由):")
         for g in report["ghost_fn"]:
             lines.append(f"      {g['key']} [{g['disposition']}] {g['reason']}")
     return "\n".join(lines)
