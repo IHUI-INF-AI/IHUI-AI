@@ -40,11 +40,7 @@ import { BottomPopup } from '../components/BottomPopup'
 import { appAlert, BottomPops } from '../components/BottomPops'
 import { PurchaseNoticePopUp } from '../components/PurchaseNoticePopUp'
 import { IntroducePopup } from '../components/IntroducePopup'
-import {
-  createVipWechatOrder,
-  isWeChatInstalled,
-  openVipWechatPayment,
-} from '../lib/wechat-pay'
+import { createVipWechatOrder, isWeChatInstalled, openVipWechatPayment } from '../lib/wechat-pay'
 import { useI18n, t as tStatic } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import { useTheme } from '../context/ThemeContext'
@@ -74,6 +70,14 @@ function createVipOrder(targetId: string) {
     method: 'POST',
     body: JSON.stringify({ orderType: '2', targetId }),
   })
+}
+
+/** 余额支付：与小程序 /pay/balance 同一服务端事务（扣款 + 结清 + 激活 VIP） */
+function payVipOrderWithBalance(orderNo: string) {
+  return fetchApi<{ paid: boolean; orderNo: string; activated?: boolean; warning?: string }>(
+    '/api/pay/balance',
+    { method: 'POST', body: JSON.stringify({ orderNo }) },
+  )
 }
 
 function normalizeBenefits(raw: unknown): string[] {
@@ -248,6 +252,8 @@ export function VipScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [purchasingId, setPurchasingId] = useState<string | null>(null)
+  // 余额支付与微信支付分开记在途档位：两枚按钮互斥，但状态不能互相污染
+  const [balancePurchasingId, setBalancePurchasingId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   // 动态价格档位(从 getVipLevels 生成,对齐 Uniapp getvipPrice 个性化定价)
   const [pricePlans, setPricePlans] = useState<PricePlan[]>([])
@@ -342,6 +348,34 @@ export function VipScreen() {
       setToast(t('vip.purchaseFailed'))
     } finally {
       setPurchasingId(null)
+    }
+  }
+
+  /** 余额支付：下单 → /pay/balance 单事务扣款并激活，不经过微信 SDK */
+  const onBalancePurchase = async (level: VipLevelItem2) => {
+    setBalancePurchasingId(level.id)
+    setToast('')
+    try {
+      const created = await createVipOrder(level.id)
+      if (!created.success) {
+        setToast(created.error || t('vip.purchaseFailed'))
+        return
+      }
+      const paid = await payVipOrderWithBalance(created.data.orderNo)
+      if (!paid.success) {
+        setToast(paid.error || t('vip.purchaseFailed'))
+        return
+      }
+      if (paid.data.activated === false) {
+        setToast(paid.data.warning || t('vip.purchaseFailed'))
+      } else {
+        setToast(t('vip.orderCreated', { orderNo: created.data.orderNo }))
+      }
+      await load(true)
+    } catch {
+      setToast(t('vip.purchaseFailed'))
+    } finally {
+      setBalancePurchasingId(null)
     }
   }
 
@@ -695,9 +729,11 @@ export function VipScreen() {
         error={error}
         toast={toast}
         purchasingId={purchasingId}
+        balancePurchasingId={balancePurchasingId}
         benefitItems={benefitItems}
         onRefresh={() => load(true)}
         onPurchase={onPurchase}
+        onBalancePurchase={onBalancePurchase}
         onBack={() => navigation.goBack()}
         onRetry={() => {
           void load()

@@ -26,6 +26,9 @@ export interface VipLevelsSectionProps {
    * 为避免同屏两个购买入口,会员中心不传。
    */
   onPurchase?: (level: VipLevelItem2) => void
+  /** 余额支付入口（可选）；缺省不渲染第二枚按钮 */
+  onBalancePurchase?: (level: VipLevelItem2) => void
+  balancePurchasingId?: string | null
   /**
    * 段标题(必填,无缺省回退):RN VipScreen 传 vip.levelsTitle,
    * 小程序会员中心传 vip.plans —— 两端传不同值,避免"传的值等于缺省"的空消费。
@@ -45,6 +48,8 @@ export function VipLevelsSection({
   membership,
   purchasingId,
   onPurchase,
+  onBalancePurchase,
+  balancePurchasingId,
   title,
   colorScheme = 'light',
 }: VipLevelsSectionProps) {
@@ -60,7 +65,9 @@ export function VipLevelsSection({
         levels.map((level) => {
           const isCurrent = membership?.level === level.levelValue
           const isPurchasing = purchasingId === level.id
+          const isBalancePurchasing = balancePurchasingId === level.id
           const canPurchase = Boolean(onPurchase) && !isCurrent && level.status === 1
+          const canBalancePurchase = Boolean(onBalancePurchase) && !isCurrent && level.status === 1
           const benefitsCount = level.benefits?.length ?? 0
           return (
             <View key={level.id} style={styles.cardSpacing}>
@@ -89,11 +96,24 @@ export function VipLevelsSection({
                     accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
-                    disabled={isPurchasing}
+                    disabled={isPurchasing || isBalancePurchasing}
                     activeOpacity={0.7}
                   >
                     <Text style={styles.purchaseBtnText}>
                       {isPurchasing ? t('common.loading') : t('vip.purchase')}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                {canBalancePurchase ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
+                    onPress={() => onBalancePurchase?.(level)}
+                    disabled={isPurchasing || isBalancePurchasing}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.balanceBtnText}>
+                      {isBalancePurchasing ? t('common.loading') : '余额支付'}
                     </Text>
                   </TouchableOpacity>
                 ) : null}
@@ -174,6 +194,21 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: VIP_GOLD_TEXT,
+    },
+    balanceBtn: {
+      marginTop: rnSpacing.sm,
+      height: rnControlHeight.touch,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: VIP_GOLD,
+      backgroundColor: 'transparent',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    balanceBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
   })
 }

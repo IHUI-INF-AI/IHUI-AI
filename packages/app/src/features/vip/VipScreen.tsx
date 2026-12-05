@@ -66,8 +66,10 @@ export function VipScreen({
   error,
   toast,
   purchasingId,
+  balancePurchasingId,
   onRefresh,
   onPurchase,
+  onBalancePurchase,
   onBack,
   benefitItems,
   onRetry,
@@ -195,6 +197,8 @@ export function VipScreen({
           membership={membership}
           purchasingId={purchasingId}
           onPurchase={onPurchase}
+          balancePurchasingId={balancePurchasingId}
+          onBalancePurchase={onBalancePurchase}
           title={t('vip.levelsTitle')}
           colorScheme={colorScheme}
         />
