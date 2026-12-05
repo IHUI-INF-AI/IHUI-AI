@@ -108,6 +108,11 @@ def build_plan(
 
     「默认关」有两种含义：待还的欠账（rollout）与有理由的终态（hold-*）。
     台账用 ``disposition`` 字段区分，缺省视为 rollout。
+
+    判定顺序（2026-12-05 第二十五批修正）：``disposition`` 优先于 ``current``。
+    已定档为终态的能力**不存在放量这件事** —— 它当前是 true 只说明部署方显式
+    开启了它（如 checkin_cron_enabled），不是「灰度中等放量」的欠账。反过来把
+    终态算进 in_rollout，会让清单永远清不零，也会把「有理由的默认关」说成欠账。
     """
     from app.core.capability_matrix import DISPOSITION_ROLLOUT
 
@@ -117,11 +122,11 @@ def build_plan(
     for row in rows:
         if not is_default_off(row):
             continue
-        if is_currently_on(row):
-            in_rollout.append(row)
-            continue
         if str(row.get("disposition") or DISPOSITION_ROLLOUT) != DISPOSITION_ROLLOUT:
             held.append(row)
+            continue
+        if is_currently_on(row):
+            in_rollout.append(row)
             continue
         pending.append(
             RolloutItem(

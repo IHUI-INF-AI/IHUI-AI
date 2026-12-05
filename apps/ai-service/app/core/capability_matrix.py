@@ -295,11 +295,13 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "cookie_refresh",
         "env": "COOKIE_REFRESH_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.publish.cookie_refresh_daemon",
-        "doc_ref": "app/services/publish/cookie_refresh_daemon.py:55",
-        "reason_if_off": "Cookie 自动保活(Playwright headless)默认关",
+        "doc_ref": "app/services/publish/cookie_refresh_daemon.py:56 + app/main.py:532",
+        "reason_if_off": "2026-12-05 放量第二十五批:默认已开。发布账号保活是长期要求;"
+        "main.py lifespan 经 ensure_started() 拉起,keepalive 中心/session_keeper 接管时"
+        "不重复起(单调度源)。显式 COOKIE_REFRESH_ENABLED=false 即回滚",
     },
     {
         # 2026-12-05 放量第三批第四组：附加事件（remote_urls 脱敏），不改主流程。
@@ -941,7 +943,9 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.checkin_scheduler",
         "doc_ref": "app/services/checkin_scheduler.py:80",
-        "reason_if_off": "每日 00:05/08:05 签到定时任务默认关闭:属会真实写库的副作用,须显式开启",
+        "reason_if_off": "每日 00:05/08:05 签到定时任务默认关闭:会真实写库并向平台发领取请求,"
+        "属外发副作用闸,须显式开启。本机 .env 已是 true(生产在跑);默认回落 false 是给"
+        "fork/新环境防误打真实平台",
     },
     # 2026-11-13 补登记:该默认关 env 由签到侧自轮换开关引入(门 check-capability-matrix
     # J2 判「台账逃逸:生产能力状态再度不可知」)。按实际读取点 _minimax_server_refresh_enabled 登记。
@@ -998,11 +1002,13 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "token_compaction",
         "env": "TOKEN_COMPACTION_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:_apply_token_compaction",
-        "reason_if_off": "RTK+Caveman 双算法压缩默认关:开启后仍需满足 非stub/无tools/token>阈值 才实际压缩,压缩失败降级用原文不阻塞主流程",
+        "reason_if_off": "2026-12-05 放量第二十五批:默认已开。RTK+Caveman 纯本地确定性算法,"
+        "仍须满足 非stub/无tools/token>阈值 才实际压缩,压缩失败降级用原文不阻塞主流程;"
+        "显式 TOKEN_COMPACTION_ENABLED=false 即回滚",
         "settings_field": "token_compaction_enabled",
     },
     {
@@ -1246,6 +1252,11 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
     "workbuddy_tasks_live_run": (
         "hold-external",
         "true 即真实 POST 领任务/领奖/上报/兑换/抽奖,外部写副作用不可默认开",
+    ),
+    "checkin_cron_enabled": (
+        "hold-external",
+        "开启即按 00:05/08:05/10:05 对签到平台发真实领取请求并写 checkin_records;"
+        "本机 .env 已 true(生产在跑),默认回落 false 是给 fork/新环境防误打真实平台",
     ),
     # ---- 环境 / 拓扑 ----
     "mtls_enabled": (

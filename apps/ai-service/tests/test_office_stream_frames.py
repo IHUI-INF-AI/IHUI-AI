@@ -89,10 +89,11 @@ def _pdf_source(tmp_path: Path) -> Path:
     return path
 
 
-def test_disabled_by_default_streams_error(
+def test_explicit_false_streams_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("MCP_OFFICE_TOOLS_ENABLED", raising=False)
+    """显式 false 才关(默认已开,2026-12-05 第二十五批)。"""
+    monkeypatch.setenv("MCP_OFFICE_TOOLS_ENABLED", "false")
     frames = list(office_convert.iter_render_frames(str(_pdf_source(tmp_path))))
     assert len(frames) == 1
     assert frames[0]["ok"] is False

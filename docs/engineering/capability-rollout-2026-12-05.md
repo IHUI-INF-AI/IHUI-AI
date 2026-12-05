@@ -748,3 +748,37 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 `mcp_office_tools` 默认改 `true`。它的纪律没变：只调 `soffice --headless --convert-to`，不接受任意命令行参数、不做宏。
 
 读数：`held=29`，`hold-env 4→3`。台账 109 条 / 可判默认关 36 / 门禁全绿。
+
+## 第二十五批：灰度中清零 + 抓出一处「报告说开了、实际没开」
+
+前二十四批把「待放量」清到 0，但 `in_rollout`（默认关、运行中已开）还剩 3 条。这 3 条不是欠账，是默认值与 `.env` 真值不同步留下的悬空状态。本批把它们逐条归位，`in_rollout` 归零。
+
+### `cookie_refresh`：默认改开
+
+`COOKIE_REFRESH_ENABLED` 在 `.env` 里是 `true`，生产一直在跑，只有代码默认值还是 `"false"`。发布账号保活是长期要求（登录态永久保活、不反复扫码），默认关只会让新环境静默失去保活。改 `cookie_refresh_daemon._AUTO_ENABLED` 默认 `"true"`。
+
+安全性由已有的单调度源保护兜住：`main.py:532` 的 `ensure_started()` 只在 keepalive 中心和 session_keeper 都没接管时才启动旧循环，不会出现同一账号被两处同时访问。同时把 `keepalive/center.py` 的 `_legacy_switch_reason()` 同步成「缺省即开」——否则会出现 daemon 在跑、中心日志说未启用的双真相源漂移。显式 `COOKIE_REFRESH_ENABLED=false` 仍是唯一关闭方式。
+
+### `token_compaction`：默认改开
+
+`Settings.token_compaction_enabled` 从 `False` 改 `True`。这条是纯本地确定性算法（RTK + Caveman），四条件齐备才实际压缩：非 stub、无 tools、token 超阈值、开关开。压缩失败、短消息、带 function calling 的请求全部原样返回，不阻塞主流程。成本为零，风险面只有「压缩可能丢细节」，而保留区与最近消息本来就不在压缩范围。
+
+### `checkin_cron_enabled`：不改默认，改档位
+
+签到任务会真实写 `checkin_records` 并向平台发领取请求，默认关是有意的副作用闸，不能因为「想清数字」就打开。本机 `.env` 已是 `true`（生产在跑），所以它此前被算进「灰度中」。正确做法是承认它是终态：`DISPOSITIONS` 新增 `checkin_cron_enabled → hold-external`，理由写明「本机已开启，默认回落 false 是给 fork/新环境防误打真实平台」。
+
+### `mcp_office_tools`：补上代码默认值
+
+第二十四批装了 LibreOffice、把台账 `default` 改成 `true`，但 `office_convert._tool_enabled()` 的代码默认值仍是 `"false"`，而 `.env` 里 `MCP_OFFICE_TOOLS_ENABLED` 根本没设。三者叠加的结果是：**台账说已放量、实际工具是关的**——正是「造好没装车」。本批把代码默认值改成 `"true"`，并新增 `test_enabled_by_default` 钉住「未设 env 时越过 disabled 闸」，原 `test_disabled_by_default` 改名 `test_explicit_false_disables`。
+
+### 顺带修掉的两个判据缺陷
+
+`test_token_compaction_integration.py` 的两个 fixture 用 `del settings.__dict__[...]` 做清理。pydantic 实例的字段键被删掉后，后续任何 `getattr(settings, "token_compaction_enabled")` 都会抛 `AttributeError`，污染同进程的其它测试。这个问题一直存在，只是这些文件从不与读 settings 的测试同跑。改成 `monkeypatch.setattr`，自动恢复且不删键。
+
+`bench/capability_rollout.build_plan` 的判定顺序原先是 `current` 先于 `disposition`，于是「已定档终态、部署方显式开启」被算成「灰度中欠账」。终态不存在放量这件事。顺序反过来：先判 `disposition`（非 rollout ⇒ held），再判 `current`。新增 `test_hold_disposition_wins_over_current` 钉住。
+
+`test_capability_matrix.py` 的默认值断言从「必须是 False」升级成「必须与台账 `default` 字段一致」。原写法会把放量后的默认 `true` 判红，而正确的锁是拦住反方向的「台账说开、代码默认仍关」这类假放量。
+
+### 读数
+
+`total=109 / pending=0 / in_rollout=0 / held=30`；`held_by_disposition = {hold-design:9, hold-cost:8, hold-external:5, hold-security:4, hold-env:3, hold-compat:1}`。门禁：可判「默认关」34 个全部登记；settings 族布尔字段 17 个（默认关 8，J4 红域已过）。

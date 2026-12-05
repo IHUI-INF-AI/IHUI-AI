@@ -60,21 +60,26 @@ def non_stub_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def enable_token_compaction() -> None:
+def disable_token_compaction(monkeypatch: pytest.MonkeyPatch) -> None:
+    """显式关闭压缩(2026-12-05 第二十五批:生产默认已开),验证关档即回滚。
+
+    用 monkeypatch 而非 del __dict__:后者删掉 pydantic 实例的字段键之后,
+    后续任何 getattr(settings, "token_compaction_enabled") 都会抛 AttributeError,
+    污染同进程的其它测试(2026-12-05 与 test_capability_matrix 同跑时实测暴露)。
+    """
+    monkeypatch.setattr(settings, "token_compaction_enabled", False)
+    monkeypatch.setattr(settings, "token_compaction_min_tokens", 50)
+
+
+@pytest.fixture
+def enable_token_compaction(monkeypatch: pytest.MonkeyPatch) -> None:
     """启用 token 压缩 + 低阈值(50 tokens),便于触发压缩。
 
-    Settings 类未声明 token_compaction_enabled / token_compaction_min_tokens 字段
-    (production 默认 False / 2000,通过 getattr 安全读取)。
-    Pydantic BaseSettings.__setattr__ 对未声明字段会 raise ValueError,
-    所以用 object.__setattr__ 绕过,直接写到 __dict__。
+    production 默认 True / 2000(2026-12-05 第二十五批放量),两个字段都已在
+    Settings.model_fields 声明,直接用 monkeypatch.setattr 注入并自动恢复。
     """
-    object.__setattr__(settings, "token_compaction_enabled", True)
-    object.__setattr__(settings, "token_compaction_min_tokens", 50)
-    yield
-    # 清理:从 __dict__ 删除测试期间注入的字段(防止污染其他测试)
-    for k in ("token_compaction_enabled", "token_compaction_min_tokens"):
-        if k in settings.__dict__:
-            del settings.__dict__[k]
+    monkeypatch.setattr(settings, "token_compaction_enabled", True)
+    monkeypatch.setattr(settings, "token_compaction_min_tokens", 50)
 
 
 @pytest.fixture
@@ -146,8 +151,9 @@ def _make_long_messages(token_target: int = 200) -> list[dict[str, Any]]:
 async def test_gateway_complete_without_compaction(
     non_stub_settings: None,
     mock_litellm_acompletion: None,
+    disable_token_compaction: None,
 ) -> None:
-    """token_compaction_enabled 未启用时 complete() 不调用 compactor,结果无 compaction 字段。"""
+    """显式关闭 token_compaction_enabled 时 complete() 不调用 compactor,结果无 compaction 字段。"""
     gw = LLMGateway()
     messages = _make_long_messages(token_target=500)  # 远超阈值,但 enabled=False
     result = await gw.complete(messages, model="stepfun/step-3.7-flash")
