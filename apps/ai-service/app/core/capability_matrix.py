@@ -757,11 +757,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "mcp_office_tools",
         "env": "MCP_OFFICE_TOOLS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.tools.office_convert",
         "doc_ref": "app/tools/office_convert.py:49",
-        "reason_if_off": "Office 文档转换/渲染/重算工具默认关(依赖宿主机 LibreOffice,写盘与子进程受资源配额约束),显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第二十四批):宿主机已装 LibreOffice 26.8.3.1(winget 静默安装到 C:/Program Files/LibreOffice),find_soffice() 实测返回(soffice.exe, ''),--headless --convert-to html 端到端产出文件且 exit=0。本工具只调 soffice --headless --convert-to,不接受任意命令行参数、不做宏。默认改 true。",
     },
     {
         "key": "user_trial_daily_tokens",
@@ -1248,11 +1248,6 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "true 即真实 POST 领任务/领奖/上报/兑换/抽奖,外部写副作用不可默认开",
     ),
     # ---- 环境 / 拓扑 ----
-    "mcp_office_tools": (
-        "hold-env",
-        "依赖宿主机 LibreOffice;本机实测 C:\\Program Files\\LibreOffice\\program\\"
-        "soffice.exe 不存在、PATH 无 soffice,装了再评估",
-    ),
     "mtls_enabled": (
         "hold-env",
         "需三张证书路径齐备且文件存在,否则启动即 fail-fast;当前无证书",

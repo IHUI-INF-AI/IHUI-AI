@@ -732,3 +732,19 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 `hold-unwired` 这一档至此清零：没有"接了但没实现"的条目了。
 
 读数：`held=30`，`hold-unwired 1→0`。台账 109 条 / 可判默认关 36 / 门禁全绿。
+
+### 第二十四批：装上 LibreOffice，`mcp_office_tools` 放量
+
+这条挂在 `hold-env` 的理由一直很干脆："依赖宿主机 LibreOffice，本机实测 `C:\Program Files\LibreOffice\program\soffice.exe` 不存在、PATH 无 soffice，装了再评估"。**现在装了**：`winget install --id TheDocumentFoundation.LibreOffice --silent` 静默装到 26.8.3.1，不弹窗、不交互。
+
+装完三步验证，缺一步都不算数：
+
+1. **二进制在**：`soffice --version` 输出 `LibreOffice 26.8.3.1 861effc5...`。
+2. **代码能找到**：`find_soffice()` 返回 `('C:\\Program Files\\LibreOffice\\program\\soffice.exe', '')` —— 命中 windows 候选路径，不是靠 `OFFICE_SOFFICE_PATH` 人工指路。
+3. **真能转**：拿一个 txt 走 `soffice -env:UserInstallation=file:///...(独立 profile) --headless --convert-to html`，输出 `office-test.html`、`exit=0`。**第一次不带独立 profile 时失败了**（pdf 没产出、也没报错）—— LibreOffice 首次启动要建用户配置目录，已有实例占锁时 `--convert-to` 会静默返回。加 `-env:UserInstallation` 指到临时目录才稳定。
+
+顺带修掉一个 `SyntaxWarning`：写理由时把 `C:\Program Files\LibreOffice` 直接塞进 Python 字符串，`\P` 是无效转义。改成正斜杠 `C:/Program Files/LibreOffice`，`-W error::SyntaxWarning` 下语法检查通过。
+
+`mcp_office_tools` 默认改 `true`。它的纪律没变：只调 `soffice --headless --convert-to`，不接受任意命令行参数、不做宏。
+
+读数：`held=29`，`hold-env 4→3`。台账 109 条 / 可判默认关 36 / 门禁全绿。
