@@ -1220,7 +1220,10 @@
     "rename": "이름 변경",
     "unarchive": "일괄 보관 취소",
     "batchArchiveDone": "일괄 보관되었습니다",
-    "noFolders": "폴더가 없습니다"
+    "noFolders": "폴더가 없습니다",
+    "handoffToDevice": "다른 기기에서 계속하기",
+    "handoffNeedConversation": "다른 기기로 이어가려면 기존 대화를 먼저 여세요",
+    "handoffFailed": "이어가기 링크를 만들지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "error": {
     "network": "네트워크 오류"

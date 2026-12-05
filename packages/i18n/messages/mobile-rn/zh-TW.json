@@ -1220,7 +1220,10 @@
     "rename": "重新命名",
     "unarchive": "批次取消封存",
     "batchArchiveDone": "已批次封存",
-    "noFolders": "暫無分組"
+    "noFolders": "暫無分組",
+    "handoffToDevice": "跨裝置繼續",
+    "handoffNeedConversation": "先開啟一個已有對話，才能接力到其他裝置",
+    "handoffFailed": "接力連結生成失敗，請稍後再試"
   },
   "error": {
     "network": "網路錯誤,請稍後重試"

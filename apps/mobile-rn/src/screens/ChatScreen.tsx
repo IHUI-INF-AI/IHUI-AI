@@ -94,6 +94,7 @@ import {
   batchOperateConversations,
   claimShareFirstReward,
   compactConversation,
+  createChatSessionHandoff,
   deleteAgent,
   deleteConversation,
   fetchChatModels,
@@ -3510,6 +3511,29 @@ export function ChatScreen() {
   const handleDrawerGoHome = (): void => {
     navigation.navigate('Main', { screen: 'HomeMain' })
   }
+  /**
+   * 跨设备接力(2026-12-05):当前会话签发 10 分钟一次性 token,交给系统分享面板。
+   * 目标设备打开 ihui://chat/handoff?token= 即兑换并落到同一会话。新会话没有 DB id,
+   * 不能签发 —— 明说而不是给一个点了没反应的入口。
+   */
+  const handleHandoffToDevice = (): void => {
+    if (!conversationId) {
+      showToast('info', t('drawer.handoffNeedConversation'))
+      return
+    }
+    void (async () => {
+      try {
+        const res = await createChatSessionHandoff(conversationId)
+        if (!res.success) {
+          showToast('error', t('drawer.handoffFailed'))
+          return
+        }
+        await Share.share({ message: res.data.deepLink, title: t('drawer.handoffToDevice') })
+      } catch {
+        showToast('error', t('drawer.handoffFailed'))
+      }
+    })()
+  }
   const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
     switch (menu) {
       case 'aigc':
@@ -4334,6 +4358,7 @@ export function ChatScreen() {
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
+        onHandoffToDevice={handleHandoffToDevice}
         onNavigateExtra={handleNavigateExtra}
       />
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
