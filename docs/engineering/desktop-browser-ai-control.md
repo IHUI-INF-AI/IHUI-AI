@@ -240,6 +240,12 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   API 会先超时、确认条还挂着,用户随后点同意会让动作真执行而模型只看到 TIMEOUT)。
 - 失焦时 WebView2 会被挂起;所有动作(含 back/forward/reload/home/tab 族)执行前
   都会先 Resume,不依赖窗口当前是否在前台。
+- 胶囊/提示条/确认条只在注入时刻的那个文档里存在:导航或刷新到新文档后,由
+  `on_page_load` 主动推一次 `__ihuiAgentBadge` 与 `__ihuiAgentConfirm` 重画 ——
+  独立窗走 `refresh_active_bar → push_bar_state`(已含 confirm),停靠形态在
+  `embedded_browser_dock.rs` 的 `on_page_load` 里补推(2026-12-05)。不推的话用户
+  在等待确认期间刷新一次页面,条子就凭空消失,只能眼看 60 秒超时;真机自检
+  `confirm_approved` 一步已加"刷新后确认条必须恢复"的断言。
 - 仅 Windows(WebView2)。
 
 ## 自检与验收

@@ -618,14 +618,25 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!("用户交还后 phase 不是 operating: {released}"));
     }
 
-    // 6) 确认条:后台等到条子出现 → 点「同意执行」;主线程 confirm 拿到 approved
+    // 6) 确认条:后台等到条子出现 → 刷新页面验证新文档里条子恢复 → 点「同意执行」
     let seen: Arc<Mutex<Option<Value>>> = Arc::new(Mutex::new(None));
+    let seen_after_reload: Arc<Mutex<Option<Value>>> = Arc::new(Mutex::new(None));
     let seen_bg = seen.clone();
+    let after_bg = seen_after_reload.clone();
     let app_bg = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(900)).await;
         if let Ok(v) = page_agent_ui(&app_bg).await {
             *seen_bg.lock().unwrap() = Some(v);
+        }
+        // 刷新:确认条只活在上一个文档的 DOM 里。新文档要靠 on_page_load 主动推
+        // 一次 `__ihuiAgentConfirm` 才能重画(dock 与独立窗两条腿都得推),不推 =
+        // 用户看不到条、只能眼看 60 秒超时。与点击同理,导航会中断文档、回调可能
+        // 不回来,所以借用 click_page 的"超时即忽略"口径。
+        let _ = click_page(&app_bg, "location.reload()").await;
+        tokio::time::sleep(Duration::from_millis(1800)).await;
+        if let Ok(v) = page_agent_ui(&app_bg).await {
+            *after_bg.lock().unwrap() = Some(v);
         }
         let _ = click_page(
             &app_bg,
@@ -660,6 +671,18 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
             .contains("允许 AI")
         {
             return Err(format!("确认条没有带 confirm message: {ui}"));
+        }
+    }
+    {
+        // 刷新后的新文档:on_page_load 不推状态的话这里就是 missing/none,
+        // 用户在等待期间刷新一次页面就再也看不到确认条。
+        let ui = seen_after_reload
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or(Value::Null);
+        if ui.get("confirm").and_then(Value::as_str) != Some("flex") {
+            return Err(format!("页面刷新后确认条没有恢复: {ui}"));
         }
     }
 
