@@ -62,7 +62,7 @@ def _make_loop(
     """最小 loop:mock LLM(第 1 次带 tool_call,第 2 次给最终回复)。"""
     executed = executed if executed is not None else []
 
-    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any]) -> dict[str, Any]:
+    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any], tool_choice=None) -> dict[str, Any]:
         llm_calls.append(len(messages))
         if len(llm_calls) == 1:
             return {

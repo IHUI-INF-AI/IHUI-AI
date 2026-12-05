@@ -46,7 +46,7 @@ def _echo_tool(name: str = "echo_tool") -> ToolDefinition:
 
 
 def _make_loop(content: str, *, session_id: str = "s-p05", **kw) -> AgentLoopV2:
-    async def mock_llm(messages, tools_schema):  # noqa: ANN001, ANN202
+    async def mock_llm(messages, tools_schema, tool_choice=None):  # noqa: ANN001, ANN202
         return {"content": content, "tool_calls": None}
 
     return AgentLoopV2(mock_llm, [_echo_tool()], session_id=session_id, **kw)

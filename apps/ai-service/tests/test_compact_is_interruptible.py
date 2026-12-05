@@ -61,7 +61,7 @@ def _big_history_messages() -> list[dict[str, Any]]:
 def _make_loop(llm_calls: list[int]) -> AgentLoopV2:
     """最小 loop:mock LLM 只计数;压缩配置显式开启。"""
 
-    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any]) -> dict[str, Any]:
+    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any], tool_choice=None) -> dict[str, Any]:
         llm_calls.append(len(messages))
         return {"content": "北京晴", "tool_calls": None}
 

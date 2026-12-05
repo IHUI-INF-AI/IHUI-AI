@@ -285,7 +285,7 @@ async def test_thread_goal_set_clear_validation_and_injection():
     # loop 注入:run 入口 system 追加 [线程目标]
     captured: dict[str, Any] = {}
 
-    async def _llm(messages, tools):
+    async def _llm(messages, tools, tool_choice=None):
         captured["system"] = messages[0]["content"] if messages else None
         return {"content": "ok", "tool_calls": None, "usage": None, "model": "m"}
 
@@ -451,7 +451,7 @@ async def test_tool_retry_event_emitted(_mock_hook_engine):
         ]
     )
 
-    async def _llm(messages, tools):
+    async def _llm(messages, tools, tool_choice=None):
         return next(llm_results)
 
     loop = AgentLoopV2(

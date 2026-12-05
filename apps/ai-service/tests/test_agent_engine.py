@@ -648,7 +648,22 @@ async def test_events_are_forwarded_and_filtered_by_session():
     events = [m for m in notifications if m.get("method") == "thread/event"]
     # 2026-09-18 第二批:引擎自产 environment_context(prompt 前)与
     # turn.usage(回合结束)同走 thread/event 通道,插入总线事件序列首尾。
-    assert [e["params"]["event"] for e in events] == [
+    # 2026-12-05:回合内还会按步发 turn_token_usage(逐次模型调用的用量),它不属于
+    # 这里验证的"总线事件转发顺序",先剔掉再比对骨干部件。
+    seq = [
+        e["params"]["event"]
+        for e in events
+        if e["params"]["event"]
+        in {
+            "environment_context",
+            "turn.started",
+            "tool.before",
+            "thinking.delta",
+            "turn.usage",
+            "turn.complete",
+        }
+    ]
+    assert seq == [
         "environment_context",
         "turn.started",
         "tool.before",

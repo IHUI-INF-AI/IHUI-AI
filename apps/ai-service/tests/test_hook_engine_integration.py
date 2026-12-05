@@ -56,7 +56,7 @@ async def test_session_start_end_emitted():
     """验证 run() 调用 session.start 和 session.end。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -120,7 +120,7 @@ async def test_tool_before_after_emitted():
     """验证每轮迭代调用 tool.before 和 tool.after。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -168,7 +168,7 @@ async def test_tool_before_after_emitted():
 
 async def test_message_receive_emitted():
     """验证 LLM 返回无 tool_calls 时调用 message.receive。"""
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         return {"content": "直接回复,无需工具", "tool_calls": None}
 
     mock_emit = AsyncMock()
@@ -201,7 +201,7 @@ async def test_message_receive_emitted():
 
 async def test_error_emitted_on_exception():
     """验证 LLM 调用异常时调用 error 事件。"""
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         raise ValueError("LLM API 调用失败")
 
     mock_emit = AsyncMock()
@@ -241,7 +241,7 @@ async def test_emit_failure_does_not_block():
     """验证 emit 抛出异常时不阻塞主循环。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:

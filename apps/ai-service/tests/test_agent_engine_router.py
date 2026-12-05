@@ -339,7 +339,22 @@ async def test_rpc_streaming_events_keep_arrival_order_and_drop_foreign_thread(m
     # 补扫才出,故 turn.usage 先于 tool.before/message.receive。
     # 2026-09-18 第十/十二批:回合生命周期补全后再加 turn.started(prompt 入口)
     # 与 turn.complete(回合收尾),均为 thread/event 通道的标准成员。
-    assert events == [
+    # 2026-12-05:turn_token_usage(逐次模型调用的用量)也在通道里,此处只核对骨架,
+    # 先把它剔除再比对。
+    skeleton = [
+        e
+        for e in events
+        if e
+        in {
+            "environment_context",
+            "turn.started",
+            "turn.usage",
+            "tool.before",
+            "message.receive",
+            "turn.complete",
+        }
+    ]
+    assert skeleton == [
         "environment_context",
         "turn.started",
         "turn.usage",

@@ -88,7 +88,7 @@ async def test_run_single_tool_call():
     """LLM 第 1 轮返回 tool_call,第 2 轮返回最终回复。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -128,7 +128,7 @@ async def test_run_single_tool_call():
 async def test_run_no_tools():
     """LLM 第 1 轮即返回无 tool_calls,1 轮完成。"""
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         return {"content": "你好,我是助手", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=5)
@@ -173,7 +173,7 @@ async def test_run_parallel_tools():
 
     call_count = 0
 
-    async def mock_llm(messages, tools_schema):
+    async def mock_llm(messages, tools_schema, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -231,7 +231,7 @@ async def test_run_serial_tools():
 
     call_count = 0
 
-    async def mock_llm(messages, tools_schema):
+    async def mock_llm(messages, tools_schema, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -263,7 +263,7 @@ async def test_run_max_iterations():
     """LLM 每轮都返回 tool_calls,达到 max_iterations 终止。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         return {
@@ -302,7 +302,7 @@ async def test_run_tool_error():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -350,7 +350,7 @@ async def test_run_tool_timeout():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -384,7 +384,7 @@ async def test_run_unknown_tool():
     """LLM 返回未知工具名,返回"工具 X 不存在"error,循环继续完成。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -423,7 +423,7 @@ async def test_run_llm_error():
     重试行为由 test_llm_retry_* 系列单独覆盖。
     """
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         raise RuntimeError("LLM 网关连接失败")
 
     loop = AgentLoopV2(
@@ -466,7 +466,7 @@ def test_build_tools_schema():
         ),
     ]
 
-    async def mock_llm(messages, tools_schema):
+    async def mock_llm(messages, tools_schema, tool_choice=None):
         return {"content": "", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, tools, max_iterations=1)
@@ -515,7 +515,7 @@ async def test_loop_result_trace():
     """每轮 iteration 记录字段完整:iteration/start_time/end_time/duration_ms/reasoning。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -574,7 +574,7 @@ async def test_run_appends_messages_in_place():
     call_count = 0
     messages = _default_messages()
 
-    async def mock_llm(msgs, tools):
+    async def mock_llm(msgs, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -593,13 +593,16 @@ async def test_run_appends_messages_in_place():
 
     # AIS-112 后最终 messages:system + user + assistant(tool_calls) + tool +
     # assistant(最终答复) = 5。旧实现只在工具轮写 assistant,普通收尾的答案不进历史。
-    assert len(messages) == 5
-    assert messages[2]["role"] == "assistant"
-    assert messages[2]["tool_calls"][0]["name"] == "get_weather"
-    assert messages[3]["role"] == "tool"
-    assert messages[3]["tool_call_id"] == "m1"
-    assert messages[4]["role"] == "assistant"
-    assert messages[4]["content"] == "完成"
+    # 2026-12-05:AgentLoopV2 会注入若干 developer 片段(世界状态/补课/指令),它们不属于
+    # 本轮对话本身 —— 这里只看非 developer 的对话骨架。
+    dialog = [m for m in messages if m.get("role") != "developer"]
+    assert len(dialog) == 5
+    assert dialog[2]["role"] == "assistant"
+    assert dialog[2]["tool_calls"][0]["name"] == "get_weather"
+    assert dialog[3]["role"] == "tool"
+    assert dialog[3]["tool_call_id"] == "m1"
+    assert dialog[4]["role"] == "assistant"
+    assert dialog[4]["content"] == "完成"
 
 
 async def test_run_appends_final_assistant_message():
@@ -610,21 +613,25 @@ async def test_run_appends_final_assistant_message():
     """
     messages = _default_messages()
 
-    async def mock_llm(msgs, tools):
+    async def mock_llm(msgs, tools, tool_choice=None):
         return {"content": "最终回答", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, [], max_iterations=5)
     await loop.run(messages)
 
     assert messages[-1] == {"role": "assistant", "content": "最终回答"}
-    assert [m["role"] for m in messages] == ["system", "user", "assistant"]
+    assert [m["role"] for m in messages if m.get("role") != "developer"] == [
+        "system",
+        "user",
+        "assistant",
+    ]
 
 
 async def test_compaction_new_list_does_not_lose_caller_messages():
     """AIS-111:压缩返回新列表时不能重绑局部变量,否则调用方/引擎持旧引用丢消息。"""
     messages = _default_messages()
 
-    async def mock_llm(msgs, tools):
+    async def mock_llm(msgs, tools, tool_choice=None):
         return {"content": "压缩后的回答", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, [], max_iterations=5)
@@ -650,7 +657,7 @@ async def test_llm_retry_success_after_transient_failure():
     """瞬时失败 2 次后成功:llm_complete 共被调 3 次,循环正常完成。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count <= 2:
@@ -676,7 +683,7 @@ async def test_llm_retry_exhausted_raises_error():
     """持续失败且重试耗尽:stop_reason=error,llm_complete 被调 retry_max+1 次。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         raise TimeoutError("LLM 网关超时")
@@ -700,7 +707,7 @@ async def test_llm_retry_zero_disables_retry():
     """llm_retry_max=0 时失败立即抛错,不重试。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         raise RuntimeError("一次性失败")
@@ -719,7 +726,7 @@ async def test_llm_retry_cancel_not_retried():
     """asyncio.CancelledError 不重试(用户取消必须立即生效)。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         raise asyncio.CancelledError()
@@ -770,7 +777,7 @@ async def test_tool_retry_success_after_transient_failure():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -809,7 +816,7 @@ async def test_tool_retry_not_for_business_error():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -847,7 +854,7 @@ async def test_tool_retry_exhausted():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -884,7 +891,7 @@ async def test_tool_retry_zero_disabled():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -928,7 +935,7 @@ async def test_tool_retry_gets_fresh_cancel_event():
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -968,7 +975,7 @@ async def test_metacognition_snippet_injected_into_system(monkeypatch):
         lambda **kw: "## 元认知提示\n- 反思发现1",
     )
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         # 第 1 轮就能看到注入后的 system prompt
         sys_msg = messages[0]
         assert sys_msg["role"] == "system"
@@ -990,7 +997,7 @@ async def test_metacognition_empty_snippet_noop(monkeypatch):
         lambda **kw: "",
     )
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         sys_msg = messages[0]
         assert sys_msg["role"] == "system"
         assert "元认知" not in sys_msg["content"]
@@ -1023,14 +1030,14 @@ async def test_metrics_recorded_for_run_and_error(monkeypatch):
     )
 
     # 1. 成功任务 → runs_total{completed} +1
-    async def ok_llm(messages, tools):
+    async def ok_llm(messages, tools, tool_choice=None):
         return {"content": "完成", "tool_calls": None}
 
     loop_ok = AgentLoopV2(ok_llm, [], max_iterations=3)
     await loop_ok.run(_default_messages())
 
     # 2. 失败任务(LLM 抛连接错误,不重试)→ runs_total{error} + errors_total{connection} +1
-    async def bad_llm(messages, tools):
+    async def bad_llm(messages, tools, tool_choice=None):
         raise ConnectionError("network down")
 
     loop_bad = AgentLoopV2(bad_llm, [], max_iterations=3, llm_retry_max=0)
@@ -1072,7 +1079,7 @@ async def test_user_profile_injected_into_system_on_run(monkeypatch):
     mem_svc.save_insights_from_conversation = AsyncMock(return_value={"status": "ok"})
     mem_svc.load_context_for_conversation = AsyncMock(return_value="")
 
-    async def ok_llm(messages, tools):
+    async def ok_llm(messages, tools, tool_choice=None):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         assert sys_msgs, "应存在 system prompt"
         assert "用户画像" in sys_msgs[0]["content"], "system prompt 应含用户画像 snippet"
@@ -1104,7 +1111,7 @@ async def test_user_profile_skipped_without_user_id(monkeypatch):
     mem_svc.save_insights_from_conversation = AsyncMock(return_value={"status": "ok"})
     mem_svc.load_context_for_conversation = AsyncMock(return_value="")
 
-    async def ok_llm(messages, tools):
+    async def ok_llm(messages, tools, tool_choice=None):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         assert sys_msgs
         assert "用户画像" not in sys_msgs[0]["content"]
@@ -1137,7 +1144,7 @@ async def test_post_success_closures_fired_graph_consolidate_skill(monkeypatch):
         "app.services.skills.SkillEvolutionService.evaluate", evaluate_mock
     )
 
-    async def ok_llm(messages, tools):
+    async def ok_llm(messages, tools, tool_choice=None):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(
@@ -1179,7 +1186,7 @@ async def test_post_success_closures_skipped_without_user_id(monkeypatch):
         "app.services.skills.SkillEvolutionService.evaluate", evaluate_mock
     )
 
-    async def ok_llm(messages, tools):
+    async def ok_llm(messages, tools, tool_choice=None):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(ok_llm, [], max_iterations=3)  # 无 user_id → _enable_memory False
@@ -1314,7 +1321,7 @@ async def test_no_continuation_without_sink_support():
     """调用方签名不接受 **kwargs ⇒ 不传回写槽 ⇒ 不续写(夹具/固定闭包安全)。"""
     calls = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal calls
         calls += 1
         return {"content": "固定签名", "tool_calls": None}
@@ -1531,7 +1538,7 @@ async def test_on_chunk_without_kwargs_does_not_crash():
     """固定签名但显式 on_chunk(无 **kwargs)⇒ 无回写槽,不得 KeyError 打死整轮。"""
     calls = 0
 
-    async def mock_llm(messages, tools, *, on_chunk=None):
+    async def mock_llm(messages, tools, *, on_chunk=None, tool_choice=None):
         nonlocal calls
         calls += 1
         if on_chunk is not None:

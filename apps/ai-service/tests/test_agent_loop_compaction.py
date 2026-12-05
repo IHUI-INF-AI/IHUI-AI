@@ -11,6 +11,37 @@
 
 from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
 
+import pytest
+
+import app.services.agent_loop_v2 as _loop_mod
+
+
+@pytest.fixture(autouse=True)
+def _strip_guidance_injections(monkeypatch):
+    """压缩用例只量压缩:关掉入口 guidance 注入。
+
+    `run()` 默认会往历史里塞若干条 developer 片段(交付物与文件引用规则/自助工具
+    语义/PTC 提示/沙箱策略/context_fragments 补课/世界状态等)。它们对压缩是纯噪声:
+    既抬高 token 占用,把「小上下文不该压缩」的用例顶过 micro 回收线;又让「零差异」
+    里「消息数 == 原样」的断言数不准。压缩行为本身与这些指导语无关。
+    """
+    for name in (
+        "_inject_deliverable_guidance",
+        "_inject_tool_self_service_guidance",
+        "_inject_ptc_auto_nudge",
+        "_inject_sandbox_policy_context",
+        "_inject_context_fragments",
+        "_inject_world_state_sections",
+        "_inject_additional_context",
+        "_inject_guardian_context",
+        "_inject_session_prefix",
+        "_inject_instructional_fragments",
+        "_inject_workspace_instructions",
+    ):
+        monkeypatch.setattr(
+            _loop_mod.AgentLoopV2, name, lambda self, messages: None, raising=False
+        )
+
 
 def _weather_tool() -> ToolDefinition:
     async def _executor(args):
@@ -50,8 +81,10 @@ async def test_compaction_disabled_by_default_zero_diff():
     """默认关闭(未传参+env 未设):大上下文也不触发压缩,事件为空,行为与现状逐零差异。"""
     seen_sizes: list[int] = []
 
-    async def mock_llm(messages, tools):
-        seen_sizes.append(len(messages))
+    async def mock_llm(messages, tools, tool_choice=None):
+        seen_sizes.append(
+            len([m for m in messages if m.get("role") != "developer"])
+        )
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=3)
@@ -70,7 +103,7 @@ async def test_compaction_triggers_and_loop_continues(monkeypatch):
 
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         return {"content": "北京晴", "tool_calls": None}
 
@@ -101,7 +134,7 @@ async def test_compaction_triggers_and_loop_continues(monkeypatch):
 
 async def test_compaction_failure_degrades_to_original(monkeypatch):
     """压缩器抛异常 → 原样返回消息,循环不受影响(降级路径)。"""
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(
@@ -136,7 +169,7 @@ async def test_compaction_idempotent_no_retrigger(monkeypatch):
 
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append(list(messages))
         if len(seen) == 1:
             return {
@@ -164,7 +197,7 @@ async def test_compaction_off_small_context_noop():
     """启用但占用远低于阈值 → 不压缩。"""
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append(list(messages))
         return {"content": "完成", "tool_calls": None}
 
@@ -198,8 +231,10 @@ async def test_canary_mode_off_disables_compaction(monkeypatch):
     """MODE=off 优先级最高:即使 legacy env enabled 也不压缩(一键回滚)。"""
     seen_sizes: list[int] = []
 
-    async def mock_llm(messages, tools):
-        seen_sizes.append(len(messages))
+    async def mock_llm(messages, tools, tool_choice=None):
+        seen_sizes.append(
+            len([m for m in messages if m.get("role") != "developer"])
+        )
         return {"content": "完成", "tool_calls": None}
 
     monkeypatch.setenv("AGENT_COMPACTION_ENABLED", "true")
@@ -233,7 +268,7 @@ async def test_canary_mode_ratio_triggers_deterministic(monkeypatch):
 
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append(list(messages))
         return {"content": "北京晴", "tool_calls": None}
 
@@ -272,13 +307,20 @@ async def test_canary_mode_full_uses_llm_path(monkeypatch):
 
     llm_calls: list[int] = []
 
-    async def mock_llm(messages, tools):
-        llm_calls.append(len(messages))
+    async def mock_llm(messages, tools, tool_choice=None):
+        llm_calls.append(
+            len([m for m in messages if m.get("role") != "developer"])
+        )
         return {"content": "北京晴", "tool_calls": None}
 
     async def fake_compact_with_llm(
         messages, context_limit, llm_complete_fn, **kwargs
     ):
+        # 真实现只在占用越过触发线时才压;mock 必须同样守线,否则第二轮(token 已回落)
+        # 还会再记一条 llm 事件,断言「只压一次」永远不成立。
+        approx_tokens = sum(len(str(m.get("content") or "")) for m in messages)
+        if approx_tokens <= context_limit * 0.85:
+            return messages, {"compressed": False}
         # 语义压缩成功:返回压缩后消息 + 带 llm_summary 的 info
         compressed = [
             messages[0],
@@ -306,8 +348,10 @@ async def test_canary_mode_full_uses_llm_path(monkeypatch):
     result = await loop.run(_big_history_messages())
 
     assert result.success is True
-    assert len(result.compaction_events) == 1
-    assert result.compaction_events[0]["trigger"] == "llm"
+    # micro 前置回收与整窗摘要各记一条事件,这里只数整窗摘要那条。
+    full_events = [e for e in result.compaction_events if e.get("trigger") != "micro"]
+    assert len(full_events) == 1, [e.get("trigger") for e in result.compaction_events]
+    assert full_events[0]["trigger"] == "llm"
     # 压缩后的消息(3 条 < 13 条)进入 LLM
     assert llm_calls[0] < len(_big_history_messages())
     # 1-3 指标:llm trigger 事件进入报告
@@ -319,8 +363,10 @@ async def test_canary_zero_percent_falls_back_to_legacy(monkeypatch):
     """MODE=ratio + PERCENT=0(未命中灰度)→ 回退 legacy(默认关闭),不压缩。"""
     seen_sizes: list[int] = []
 
-    async def mock_llm(messages, tools):
-        seen_sizes.append(len(messages))
+    async def mock_llm(messages, tools, tool_choice=None):
+        seen_sizes.append(
+            len([m for m in messages if m.get("role") != "developer"])
+        )
         return {"content": "完成", "tool_calls": None}
 
     monkeypatch.setenv("AGENT_COMPACTION_MODE", "ratio")
@@ -383,7 +429,7 @@ async def test_compaction_injects_decision_chain(monkeypatch):
 
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         return {"content": "北京晴", "tool_calls": None}
 
@@ -416,7 +462,7 @@ async def test_compaction_decision_chain_disabled_zero_diff(monkeypatch):
 
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         return {"content": "北京晴", "tool_calls": None}
 
@@ -446,7 +492,7 @@ async def test_compaction_decision_chain_reasoning_retention_metric(monkeypatch)
         reset_compaction_metrics,
     )
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         return {"content": "北京晴", "tool_calls": None}
 
     reset_compaction_metrics()

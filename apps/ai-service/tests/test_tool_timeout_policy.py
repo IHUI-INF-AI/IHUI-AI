@@ -65,7 +65,7 @@ def _slow_tool(name: str, delay: float = 0.3) -> ToolDefinition:
 def _one_call_llm(name: str):
     calls = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal calls
         calls += 1
         if calls == 1:

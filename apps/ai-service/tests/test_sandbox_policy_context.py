@@ -72,7 +72,7 @@ def test_inject_replaces_stale_policy_block() -> None:
 
 
 def test_agent_loop_method_injects_current_policy() -> None:
-    async def _llm(messages, tools):
+    async def _llm(messages, tools, tool_choice=None):
         return {"content": "ok", "tool_calls": None}
 
     loop = AgentLoopV2(
