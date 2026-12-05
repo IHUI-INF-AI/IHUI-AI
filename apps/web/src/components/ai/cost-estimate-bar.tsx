@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Coins } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCostGuardStore } from '@/stores/cost-guard'
@@ -70,6 +69,21 @@ export function CostEstimateBar() {
 
   if (!estimate) return null
   const estTotal = estimate.estimatedTokensIn + estimate.estimatedTokensOut
+  const lowOut = estimate.estimatedTokensOutLow
+  const lowCost = estimate.estimatedCostUsdLow
+  const hasRange =
+    typeof lowOut === 'number' &&
+    Number.isFinite(lowOut) &&
+    lowOut >= 0 &&
+    lowOut < estimate.estimatedTokensOut &&
+    typeof lowCost === 'number' &&
+    Number.isFinite(lowCost) &&
+    lowCost >= 0 &&
+    lowCost < estimate.estimatedCostUsd
+  const estTotalLow = hasRange ? estimate.estimatedTokensIn + lowOut : estTotal
+  const estimateText = hasRange
+    ? `${estTotalLow.toLocaleString()}–${estTotal.toLocaleString()}`
+    : estTotal.toLocaleString()
 
   return (
     <div
@@ -78,17 +92,24 @@ export function CostEstimateBar() {
     >
       <Coins className="h-3 w-3 shrink-0 opacity-60" aria-hidden />
       <span>
-        {t('estimateLine', {
-          tokens: estTotal.toLocaleString(),
-          cost: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
-        })}
+        {hasRange
+          ? t('estimateRangeLine', {
+              tokensLow: estTotalLow.toLocaleString(),
+              tokensHigh: estTotal.toLocaleString(),
+              costLow: formatCny(lowCost, { digits: 6 }),
+              costHigh: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
+            })
+          : t('estimateLine', {
+              tokens: estTotal.toLocaleString(),
+              cost: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
+            })}
         {!estimate.priced && <span className="ml-1 opacity-60">({t('fallbackPrice')})</span>}
       </span>
       {actualTokens !== null && (
         <span className="tabular-nums" data-testid="cost-actual">
           {t('actualLine', {
             actual: actualTokens.toLocaleString(),
-            estimate: estTotal.toLocaleString(),
+            estimate: estimateText,
           })}
         </span>
       )}

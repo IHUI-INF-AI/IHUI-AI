@@ -62,6 +62,19 @@ def test_is_sensitive_key_safe_key_returns_false():
     assert _is_sensitive_key("email") is False
 
 
+def test_cost_estimate_range_fields_are_not_masked():
+    """2026-12-05:预检区间字段是计量数字,不是凭据,不能被 token 子串误伤。"""
+    data = {
+        "estimatedTokensOutLow": 134,
+        "estimatedTokensOutHigh": 407,
+        "estimatedTokensLow": 1581,
+        "estimatedTokensHigh": 1854,
+        "estimatedCostUsdLow": 0.001816,
+    }
+    result = _sanitize_response(data)
+    assert result == data
+
+
 def test_is_sensitive_key_empty_string_returns_false():
     assert _is_sensitive_key("") is False
 

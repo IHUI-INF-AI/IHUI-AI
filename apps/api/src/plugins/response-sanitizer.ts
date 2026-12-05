@@ -95,6 +95,10 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   // 既有语义放行,凭据本体(secret/token 值)仍照常脱敏。
   'estimatedtokensin',
   'estimatedtokensout',
+  'estimatedtokensoutlow',
+  'estimatedtokensouthigh',
+  'estimatedtokenslow',
+  'estimatedtokenshigh',
   // 2026-12-05:既有 usageDetail 的 camelCase 计量键(promptTokens/completionTokens/
   // totalTokens/reasoningTokens/cacheReadTokens/cacheWriteTokens)同属计费数据,
   // 不是凭据;此前只白名单了 snake_case,历史回放读面被整值打成 '***'。
