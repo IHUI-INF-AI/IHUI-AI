@@ -66,20 +66,38 @@ class MasterChatRequest(BaseModel):
             "这里单开一条通道，前端拿到正文后整块上送，服务端只做拼接不改写。"
         ),
     )
+    page_context: str | None = Field(
+        None,
+        max_length=200,
+        description=(
+            "用户当前所在页（2026-12-05 立）。桌面端 AI 总管悬浮窗是独立窗口，"
+            "读不到主窗口路由，由前端跨窗口广播拿到后按「当前页面：<页名>（<路径>）」"
+            "的形态上送；服务端只拼在最前面，不解析、不改写。"
+        ),
+    )
 
 
 def _compose_user_input(req: MasterChatRequest) -> str:
-    """message + attachment_context 的拼接点（唯一一处）。
+    """message + page_context + attachment_context 的拼接点（唯一一处）。
 
-    顺序固定为"用户话在前、附件正文在后"：模型先读需求再读材料，
-    与人类递文件的顺序一致；两段都为空时由 Pydantic 的 min_length 兜底，
+    顺序固定为「页面坐标 → 用户话 → 附件正文」：
+    - 页面在最前，是因为它是**坐标**不是材料 —— 人指着屏幕说「这一页这个报错怎么解」时，
+      手指先指，话后说；顺序反了模型会先读需求再回填坐标，容易把两页的事混在一起。
+    - 用户话仍在中段：它是需求本身，不能被材料挤到后面去。
+    - 附件在最后：与人类递文件的顺序一致，且大段正文放在末尾最不容易冲淡需求。
+    各段为空时整段跳过；三段全空由 Pydantic 的 min_length 兜底，
     这里不做第二套校验（校验只允许有一份）。
     """
     message = req.message.strip()
+    page = (req.page_context or "").strip()
     context = (req.attachment_context or "").strip()
-    if not context:
-        return message
-    return f"{message}\n\n---\n\n{context}"
+    parts: list[str] = []
+    if page:
+        parts.append(page)
+    parts.append(message)
+    if context:
+        parts.extend(["---", context])
+    return "\n\n".join(parts)
 
 
 def _iter_tool_result_dicts(value: Any) -> list[dict[str, Any]]:

@@ -58,6 +58,27 @@ ENV_READ_RE = re.compile(
     r"""|os\.getenv\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
 )
 
+#: ``ANCHOR_CHECK_ENV = "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED"`` 这类常量定义。
+#: 本仓大量能力把 env 名存进模块级常量，读取时写 ``os.environ.get(CONST, "默认")`` ——
+#: 只认字面量的扫描器对这些一律取不到（第三十六批把这一类补上）。
+CONST_ENV_DEF_RE = re.compile(
+    r"""^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=[ \t]*["']([A-Z][A-Z0-9_]*)["'][ \t]*$""",
+    re.MULTILINE,
+)
+
+#: ``os.environ.get(CONST_NAME, "默认")`` —— 第一个参数是常量标识符而不是字面量。
+VAR_READ_RE = re.compile(
+    r"""(?:os\.environ\.get|os\.getenv)\(\s*([A-Z][A-Z0-9_]*)\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
+)
+
+#: ``_env_flag(CONST_NAME, default=False)`` —— 默认值不是写在读取点，而是写在
+#: 包装函数的实参里（reranker.py 的 ``_env_flag`` 就是这一型）。只认名字里带
+#: ``flag`` 的调用且第一个实参是常量，缩小误匹配面。
+WRAPPER_FLAG_RE = re.compile(
+    r"""\b\w*flag\w*\(\s*([A-Z][A-Z0-9_]*)\s*(?:,\s*default\s*=\s*)?(True|False)\s*\)""",
+    re.IGNORECASE,
+)
+
 
 def normalize_flag(raw: str) -> str:
     """把布尔写法归一成 ON / OFF；非布尔值原样返回（数值阈值等）。"""
@@ -67,6 +88,33 @@ def normalize_flag(raw: str) -> str:
     if text in OFF_WORDS:
         return "OFF"
     return text
+
+
+def boolean_key(value: str) -> str:
+    """布尔语义键：空串与各种 falsy 写法都归 OFF。
+
+    只用于判「是否冲突」。不能直接改 ``normalize_flag``：那个还要服务
+    ``effective`` 值，「取不到」必须是空串，不能被折成「关」。
+    """
+    norm = normalize_flag(value)
+    return "OFF" if norm == "" else norm
+
+
+#: 台账 ``default`` 列里可以确定是「布尔开关」的字面量。
+#: 刻意不收 ``0``/``1``：在 ``tool_budget_*`` 族里 ``0`` 表示「这一维不拦」，
+#: 是数值旋钮的「不限」，按布尔关去比会得出「关着」这种相反结论。
+FLAG_LITERALS = frozenset({"true", "false", "on", "off", "yes", "no"})
+
+
+def is_flag_value(value: str) -> bool:
+    """台账 ``default`` 这一列是不是一个布尔开关的取值。
+
+    台账里混着两类条目：布尔开关（``true``/``false``）和取值型旋钮
+    （``60``、``server``、``100(MODE 未设置时不生效)``、``0`` 表示不限）。
+    后者用真假去比没有意义，归到 KNOB 档，不算「判不出」。
+    """
+    text = (value or "").strip().strip('"').strip("'").lower()
+    return text in FLAG_LITERALS
 
 
 def parse_env_file(path: str) -> dict[str, str]:
@@ -99,11 +147,12 @@ class EffectiveRow:
     settings_field: str = ""
     settings_default: str = ""
     code_default: str = ""
+    code_seen: bool = False
     env_file: str = ""
     effective: str = ""
     verdict: str = ""
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, object]:
         return {
             "key": self.key,
             "env": self.env,
@@ -111,6 +160,7 @@ class EffectiveRow:
             "settings_field": self.settings_field,
             "settings_default": self.settings_default,
             "code_default": self.code_default,
+            "code_seen": self.code_seen,
             "env_file": self.env_file,
             "effective": self.effective,
             "verdict": self.verdict,
@@ -125,16 +175,37 @@ def scan_env_defaults(files: dict[str, list[str]]) -> dict[str, list[str]]:
 
     按整个文件拼接后扫描而不是逐行：``os.environ.get(`` 换行之后才写 env 名与
     默认值的写法在本仓很常见，逐行扫会整批漏掉（第三十五批的起因）。
+
+    同时认两种取值形态：字面量（``os.environ.get("X", "y")``）与常量间接
+    （``X_ENV = "X"`` 后 ``os.environ.get(X_ENV, "y")``）。常量间接在本仓是主流
+    写法之一，只认字面量会让一整个品类落进「判不出」（第三十六批补上）。
     """
     out: dict[str, list[str]] = {}
-    for lines in files.values():
-        window = "\n".join(lines)
+    windows = ["\n".join(lines) for lines in files.values()]
+
+    const_env: dict[str, str] = {}
+    for window in windows:
+        for match in CONST_ENV_DEF_RE.finditer(window):
+            const_env[match.group(1)] = match.group(2)
+
+    for window in windows:
         for match in ENV_READ_RE.finditer(window):
             name = (match.group(1) or match.group(3) or "").upper()
             if not name:
                 continue
             raw = match.group(2) if match.group(1) else match.group(4)
             out.setdefault(name, []).append(raw if raw is not None else "")
+        for match in VAR_READ_RE.finditer(window):
+            env = const_env.get(match.group(1))
+            if not env:
+                continue
+            raw = match.group(2)
+            out.setdefault(env.upper(), []).append(raw if raw is not None else "")
+        for match in WRAPPER_FLAG_RE.finditer(window):
+            env = const_env.get(match.group(1))
+            if not env:
+                continue
+            out.setdefault(env.upper(), []).append(match.group(2).lower())
     return out
 
 
@@ -142,16 +213,26 @@ def classify(row: EffectiveRow) -> str:
     """判读一行：部署显式值 > pydantic 字段默认 > 代码字面量默认，逐层降级。"""
     if not row.env:
         return "NO-ENV"
+    if not is_flag_value(row.ledger_default):
+        # 台账这一条记的是数值或枚举（``60``、``server``、``100(MODE 未设置时不生效)``），
+        # 不是布尔开关 —— 用真假去比它没有意义，单独成档，不算「判不出」。
+        return "KNOB"
     if row.env_file:
-        same = normalize_flag(row.env_file) == normalize_flag(row.ledger_default)
+        same = boolean_key(row.env_file) == boolean_key(row.ledger_default)
         return "ENV-SAME" if same else "ENV-CONFLICT"
     if row.settings_field:
         same = normalize_flag(row.settings_default) == normalize_flag(row.ledger_default)
         return "MATCH" if same else "LEDGER-GAP"
-    if row.code_default:
+    if row.code_seen:
         if " | " in row.code_default:
             return "MULTI-DEFAULT"
-        same = normalize_flag(row.code_default) == normalize_flag(row.ledger_default)
+        if not row.code_default.strip():
+            # 代码里有读取点，但读到的默认值是空串 —— 空串本身不含语义，真实默认
+            # 由调用方决定：provider_capability_snapshot.fence_enabled 空串返回 True
+            # （默认开），reranker._env_flag 空串返回 False（默认关）。
+            # 静态扫不出「空串在那一支里等于几」，不猜，单独成档。
+            return "WRAPPER"
+        same = boolean_key(row.code_default) == boolean_key(row.ledger_default)
         return "CODE-MATCH" if same else "CODE-GAP"
     return "NO-FIELD"
 
@@ -191,17 +272,29 @@ def collect(
                 raw: Any = info.default
                 row.settings_default = "" if raw is PydanticUndefined else str(raw)
             hits = code_defaults.get(env_name, [])
-            distinct = sorted({value for value in hits})
+            # 先按布尔语义归一再判「多值」：`""` 与 `"false"` 在
+            # `in ("1","true","yes","on")` 判定下等价（都是关），写不一样但意思一样，
+            # 判成 MULTI-DEFAULT 是误报（第三十六批自查纠偏）。
+            distinct = sorted({boolean_key(value) for value in hits})
+            if distinct:
+                # 代码里确实有这个 env 的读取点 —— 与「取到默认值」是两件事。
+                # `os.environ.get(X, "")` 这种写法默认值就是空串（语义是「不设=关」），
+                # 若只看 code_default 非空会把它当「没扫到」，又把一批打成判不出。
+                row.code_seen = True
             if len(distinct) == 1:
-                row.code_default = distinct[0]
+                # 取第一个非空值做代表：hits 常是 ``["", "false"]``（一处无默认、
+                # 一处显式 false），取 hits[0] 会拿到空串，判读时「有代码默认值」
+                # 这一支就进不去，整条形同没扫到（第三十七批自查纠偏）。
+                meaningful = [value for value in hits if value.strip()]
+                row.code_default = meaningful[0] if meaningful else (hits[0] if hits else "")
             elif len(distinct) > 1:
-                # 同一 env 有多个不同默认值 —— 行为取决于走哪条调用路径，
-                # 这是比「默认值写错」更隐蔽的一类，原样并列出来。
-                row.code_default = " | ".join(distinct)
+                # 归一后仍不同 —— 行为确实取决于走哪条调用路径，原样并列出来。
+                row.code_default = " | ".join(sorted(set(hits)))
             if not row.code_default and env_name in FLAG_DEFAULTS:
                 # 已迁到 app/core/env_flags 的开关：默认值只在 DEFAULTS 里写一次，
                 # 代码里不再有字面量，探针必须读同一张表才知道它默认是什么。
                 row.code_default = FLAG_DEFAULTS[env_name]
+                row.code_seen = True
             row.env_file = env_map.get(env_name, "")
             if row.env_file:
                 row.effective = row.env_file

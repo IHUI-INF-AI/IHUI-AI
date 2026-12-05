@@ -4712,6 +4712,7 @@
     "loadFailed": "載入失敗"
   },
   "webViewPortal": {
+    "remoteConsole": "遠端控制",
     "agentCreate": "建立智慧體",
     "learnHome": "學習中心",
     "publishAccountPool": "發布帳號池",
@@ -4814,6 +4815,7 @@
       "automation": "自動化"
     },
     "publish": {
+      "workspace": "作品庫",
       "analytics": "發布分析",
       "calendar": "發布日曆"
     },

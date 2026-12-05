@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * check-event-closure-leak.mjs
  *
@@ -33,7 +32,7 @@
  * 因为 React SyntheticEvent 在 handler 同步执行期间 currentTarget / target 有效。
  *
  * 用法:
- *   node scripts/check-event-closure-leak.mjs --staged          # 扫 staged(默认)
+ *   node scripts/check-event-closure-leak.mjs --staged          # 扫 staged(默认,判索引 blob,不看工作树)
  *   node scripts/check-event-closure-leak.mjs --all             # 扫 apps/web/src
  *   node scripts/check-event-closure-leak.mjs <file1> <file2>   # 扫指定文件
  *
@@ -50,8 +49,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 // §22d(G-239)双形态入口:此前顶层裸调 process.exit(main()),任何 import 都会当场终结宿主进程。
 // 守卫只决定何时点火,不改判什么;须经 pathToFileURL():Windows 下 argv[1] 带反斜杠,手拼永不相等。
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 // 异步回调触发器
 const ASYNC_TRIGGERS = [
@@ -78,10 +76,7 @@ function getStagedFiles() {
   try {
     // 2026-10-26：裸 git 派生收编进 face-reader.gitRaw(绝对 git + safe.directory + quotepath
     //   + stdio/EBUSY 兜底都在层内)。取不到面 ⇒ null(未判定),不得折成空集冒充"无文件需扫描"。
-    const out = gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
-      process.cwd(),
-    )
+    const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], process.cwd())
     return out
       .split('\n')
       .map((s) => s.trim())
@@ -115,10 +110,7 @@ function getAllWebFiles() {
  */
 function findAsyncCallbacks(source) {
   const results = []
-  const triggerRegex = new RegExp(
-    `\\b(${ASYNC_TRIGGERS.join('|')})\\s*\\(`,
-    'g',
-  )
+  const triggerRegex = new RegExp(`\\b(${ASYNC_TRIGGERS.join('|')})\\s*\\(`, 'g')
 
   let m
   while ((m = triggerRegex.exec(source)) !== null) {
@@ -266,9 +258,7 @@ function findForbiddenAccessInCallback(callbackText) {
   const lines = callbackText.split('\n')
   for (let i = 0; i < lines.length; i++) {
     // 去掉行内注释
-    const stripped = lines[i]
-      .replace(/\/\/.*$/, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+    const stripped = lines[i].replace(/\/\/.*$/, '').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const forbidden of FORBIDDEN_EVENT_ACCESS) {
       // 单词边界,避免误中变量名
       const re = new RegExp(`\\b${forbidden.replace('.', '\\.')}\\b`)
@@ -305,11 +295,8 @@ function findViolations(source, filePath) {
 
 function main() {
   const args = process.argv.slice(2)
-  const mode = args.length === 0 || args[0] === '--staged'
-    ? 'staged'
-    : args[0] === '--all'
-      ? 'all'
-      : 'files'
+  const mode =
+    args.length === 0 || args[0] === '--staged' ? 'staged' : args[0] === '--all' ? 'all' : 'files'
   let files = []
   if (mode === 'staged') {
     files = getStagedFiles()
@@ -326,33 +313,55 @@ function main() {
 
   if (files.length === 0) {
     if (mode === 'files') {
-      console.error('❌ event-closure-leak: 显式参数中没有可扫描的 .ts/.tsx/.js/.jsx 文件 ⇒ 未判定(exit 2)')
+      console.error(
+        '❌ event-closure-leak: 显式参数中没有可扫描的 .ts/.tsx/.js/.jsx 文件 ⇒ 未判定(exit 2)',
+      )
       return 2
     }
     console.log(`✅ event-closure-leak: 不适用(${mode} 面确认为空,无文件需扫描)`)
     return 0
   }
 
+  const stagedFace = mode === 'staged'
   const missing = []
-  for (const rel of files) {
-    if (!existsSync(resolve(process.cwd(), rel))) missing.push(rel)
-  }
-  if (missing.length > 0) {
-    console.error(`❌ event-closure-leak: ${missing.length} 个待扫文件不存在 ⇒ 未判定(exit 2)`)
-    for (const rel of missing) console.error(`  ${rel}`)
-    return 2
+  if (!stagedFace) {
+    for (const rel of files) {
+      if (!existsSync(resolve(process.cwd(), rel))) missing.push(rel)
+    }
+    if (missing.length > 0) {
+      console.error(`❌ event-closure-leak: ${missing.length} 个待扫文件不存在 ⇒ 未判定(exit 2)`)
+      for (const rel of missing) console.error(`  ${rel}`)
+      return 2
+    }
   }
 
-  console.log(`🔍 event-closure-leak: 扫描 ${files.length} 个文件...`)
+  console.log(
+    stagedFace
+      ? `🔍 event-closure-leak: 扫描 ${files.length} 个 staged 索引 blob(工作树有无不影响取材)...`
+      : `🔍 event-closure-leak: 扫描 ${files.length} 个文件...`,
+  )
   const allViolations = []
   for (const rel of files) {
-    const abs = resolve(process.cwd(), rel)
     let src
-    try {
-      src = readFileSync(abs, 'utf8')
-    } catch (e) {
-      console.error(`❌ event-closure-leak: ${rel} 读不到(${e?.message ?? e})⇒ 未判定(exit 2)`)
-      return 2
+    if (stagedFace) {
+      // §0.4 取材面纪律:--staged 判索引 blob,不回落工作树。
+      // 索引里有、工作树已删(AD 半状态)的文件仍按索引内容判,不得折成"未判定"。
+      try {
+        src = gitRaw(['show', `:${rel}`], process.cwd())
+      } catch (e) {
+        console.error(
+          `❌ event-closure-leak: ${rel} 索引 blob 取不到(${e?.message ?? e})⇒ 未判定(exit 2)`,
+        )
+        return 2
+      }
+    } else {
+      const abs = resolve(process.cwd(), rel)
+      try {
+        src = readFileSync(abs, 'utf8')
+      } catch (e) {
+        console.error(`❌ event-closure-leak: ${rel} 读不到(${e?.message ?? e})⇒ 未判定(exit 2)`)
+        return 2
+      }
     }
     const violations = findViolations(src, rel)
     allViolations.push(...violations)

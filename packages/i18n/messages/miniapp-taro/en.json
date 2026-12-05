@@ -3362,6 +3362,7 @@
     "progress": "Progress"
   },
   "webViewPortal": {
+    "remoteConsole": "Remote Control",
     "agentCreate": "Create Agent",
     "learnHome": "Learning Center",
     "publishAccountPool": "Publish Account Pool",
@@ -3464,6 +3465,7 @@
       "automation": "Automation"
     },
     "publish": {
+      "workspace": "Works Library",
       "analytics": "Publish Analytics",
       "calendar": "Publish Calendar"
     },
