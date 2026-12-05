@@ -191,6 +191,17 @@ export default function AccountsPage() {
     setScanDefaultPlatform(platform)
     setScanOpen(true)
   }
+
+  // 2026-12-05:从发布页"未接入平台"跳过来时带 ?platform=xxx——落地即打开该平台的扫码窗，
+  // 并把参数抹掉，防止刷新或返回时又弹一次。等 loading 结束再触发，避免账号列表还没就绪。
+  React.useEffect(() => {
+    if (loading) return
+    const wanted = new URLSearchParams(window.location.search).get('platform')?.trim()
+    if (!wanted || !getPlatformSchema(wanted)) return
+    window.history.replaceState(null, '', window.location.pathname)
+    setScanDefaultPlatform(wanted)
+    setScanOpen(true)
+  }, [loading])
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const input = { platform: form.platform, displayName: form.nickname, credentials }
