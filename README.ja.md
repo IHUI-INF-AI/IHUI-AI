@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 ドキュメント:自动块补记 ad840dc (e24bd2b5b8d)
 - 📚 ドキュメント:自动块补记 8ae0dc4 (ad840dc3ec7)
 - 🚀 機能/改善:第二十二批——mcp_permission_profiles 放量 + 成本档补上「能不能热开」这一维 (1b95b2bf476)
 - 📚 ドキュメント:近期更新区补记最新提交 (923839392ef)
