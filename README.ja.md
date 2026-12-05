@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 🐞 修正:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (7f562b242b8)
 - 🐞 修正:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (3096ef7a1ea)
 - 🚀 機能/改善:过程话术中文化——用户不再看到 agent_ops 这种内部工具名 (83b605ba8d1)
 - 🚀 機能/改善:第三十六批——运行时探针认常量间接读取,并自查掉一条误报 (d77d9ae46bb)

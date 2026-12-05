@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 🐞 修复:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (7f562b242b8)
 - 🐞 修复:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (3096ef7a1ea)
 - 🚀 新功能/改进:过程话术中文化——用户不再看到 agent_ops 这种内部工具名 (83b605ba8d1)
 - 🚀 新功能/改进:第三十六批——运行时探针认常量间接读取,并自查掉一条误报 (d77d9ae46bb)
