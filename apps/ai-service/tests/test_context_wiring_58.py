@@ -73,18 +73,20 @@ def _flat_text(msgs) -> str:
 
 
 def test_defaults_after_rollout(monkeypatch):
-    """2026-12-05 放量后现状:auto_compact 记账与 additional_context 默认开,
-    world_state_sections 仍未放量(开后会真往 prompt 里加 developer 片段)。"""
+    """2026-12-05 放量后现状:auto_compact 记账、additional_context 默认开,
+    world_state_sections 第二十六批放量(装载点条件化:有真实数据才注入)。"""
     _clear(monkeypatch)
     loop = _make()
     assert loop._auto_compact_window is not None  # 第一批放量,只记账不改判定
-    assert loop._world_state_sections_enabled is False
+    assert loop._world_state_sections_enabled is True
     assert loop._additional_context_enabled is True
     assert loop._additional_context_store is not None  # 只持有实例,不主动注入
 
 
 def test_disabled_injection_no_fragments(monkeypatch):
+    """显式关掉世界状态片段时零注入(默认已开,第二十六批)。"""
     _clear(monkeypatch)
+    monkeypatch.setenv(_WORLD_ENV, "false")
     loop = _make()
     msgs = [{"role": "user", "content": "hi"}]
     before = list(msgs)
@@ -100,7 +102,7 @@ def test_disabled_injection_no_fragments(monkeypatch):
 def test_env_helpers_defaults(monkeypatch):
     _clear(monkeypatch)
     assert _auto_compact_window_enabled_from_env() is True  # 第一批放量
-    assert _world_state_sections_enabled_from_env() is False
+    assert _world_state_sections_enabled_from_env() is True  # 第二十六批放量
     assert _additional_context_enabled_from_env() is True  # 第十二批放量
     assert _build_auto_compact_window_from_env() is not None
     assert _build_additional_context_store_from_env() is not None
@@ -174,7 +176,8 @@ def test_auto_compact_advance_on_compaction(monkeypatch):
 # --- world_state_sections ---
 
 
-def test_world_state_sections_static_only_when_window_missing(monkeypatch):
+def test_world_state_sections_zero_injection_when_nothing_known(monkeypatch):
+    """预算未知 + 无窗账本 ⇒ 零注入:不产「unknown tokens left」废话(第二十六批)。"""
     _clear(monkeypatch)
     monkeypatch.setenv(_WORLD_ENV, "on")
     # auto_compact 账本已放量默认开,必须显式关掉才能构造"窗 id 缺失"场景
@@ -182,12 +185,7 @@ def test_world_state_sections_static_only_when_window_missing(monkeypatch):
     loop = _make()
     msgs: list[dict] = []
     loop._inject_world_state_sections(msgs)
-    # 仅静态片段(剩余 token),不出现 <context_window>
-    assert _count_marker(msgs, "<context_window>") == 0
-    assert _count_marker(msgs, "<context_window_guidance") == 0
-    assert "tokens left" in _flat_text(msgs)
-    for m in msgs:
-        assert m["role"] == "developer"
+    assert msgs == []
 
 
 def test_world_state_sections_with_window(monkeypatch):
@@ -199,9 +197,10 @@ def test_world_state_sections_with_window(monkeypatch):
     loop._inject_world_state_sections(msgs)
     text = _flat_text(msgs)
     assert "<context_window>" in text
-    assert "tokens left" in text
     # 窗 id 与账本一致,不得伪造
     assert loop._auto_compact_window.ids.window_id in text
+    # 预算未知时不注入预算片段(第二十六批:不再产 unknown tokens)
+    assert "unknown tokens" not in text
 
 
 def test_world_state_sections_tokens_left_consistency(monkeypatch):

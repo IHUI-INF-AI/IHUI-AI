@@ -782,3 +782,29 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 ### 读数
 
 `total=109 / pending=0 / in_rollout=0 / held=30`；`held_by_disposition = {hold-design:9, hold-cost:8, hold-external:5, hold-security:4, hold-env:3, hold-compat:1}`。门禁：可判「默认关」34 个全部登记；settings 族布尔字段 17 个（默认关 8，J4 红域已过）。
+
+## 第二十六批：`world_state_sections` 放量（先补条件，再开默认），`session_prefix` 理由校准
+
+`hold-design` 剩 9 条，其中两条此前只写了「接线方式不对」，没查到底。这批逐条查根因。
+
+### `agent_world_state_sections`：修掉两处白占 token，然后默认开
+
+原判「tokens_left 取自 rollout_budget，默认 None ⇒ 每轮注入 You have unknown tokens left，信息量为零」只说了半边。实测装载点 `_inject_world_state_sections` 有两个问题：
+
+预算片段无条件追加。`_context_tokens_left()` 返回 None 时，`build_remaining_tokens_fragment(None)` 照样渲染出「You have unknown tokens left in this context window.」，每轮白占一段。改成只有 `_left is not None` 才注入。
+
+窗片段每轮重复贴同一段。`AGENT_AUTO_COMPACT_WINDOW_ENABLED` 第一批已默认开，`_auto_compact_window` 默认非 None，于是 `<context_window>` 片段（Agent name + 三个窗 id）每轮都追加一次，而窗 id 在两次压缩之间根本不变。这和第十三批 `agent_context_fragments` 是同一型缺陷。修法：新增 `_world_state_window_id_injected`，只在 `window_id` 变化时注入；压缩换窗后自动再贴一次，语义正确。
+
+两处都修完之后，开启的收益才是真实的：配了 `AGENT_ROLLOUT_BUDGET_TOKENS` 才产出剩余量，发生了压缩换窗才产出窗元数据，两者都无时零注入。默认改 `true`，显式 false 回滚。
+
+顺带补上这个接线点从来没有的验收测试：`test_loop_wiring_58b.py` 新增四条（显式关零注入、默认开预算未知不产废话、预算已知注入真实数字、非法 env 按关），`test_context_wiring_58.py` 五条旧断言按新语义更新（原 `test_world_state_sections_static_only_when_window_missing` 断言的「窗缺失时仍有 tokens left」正是被修掉的行为，改名 `..._zero_injection_when_nothing_known`）。
+
+### `agent_session_prefix`：不是「改接线方式」能解决的
+
+原理由写「装载点每轮无条件构造 status=completed 的片段，改接线方式前不开」。查实现后要把话说准：`build_inter_agent_completion_fragment(task_name=..., sender=..., status="completed", message=None)` 产出的是 **assistant 角色**的消息，正文是「任务已完成、最终答复 FINAL_ANSWER」（`test_session_prefix_on_injects` 就是这么断言的）。开了等于每轮告诉模型「你已经回答过用户了」，比「加一句提示」严重得多。
+
+关键在于主循环没有正确的注入点：inter-agent 完成片段应该挂在子代理完成事件上，而本仓子代理回执走 `agent_team_relay` 的工具结果路径（第十一批已放量），不是主循环的每轮注入。所以在主循环形态下这条没有可用接线，属终态而非欠账。理由按此重写。
+
+### 读数
+
+`total=109 / pending=0 / in_rollout=0 / held=29`；`held_by_disposition = {hold-design:8, hold-cost:8, hold-external:5, hold-security:4, hold-env:3, hold-compat:1}`。门禁：可判「默认关」33 个全部登记。

@@ -2322,10 +2322,12 @@ def _world_state_sections_enabled_from_env() -> bool:
     """世界状态片段开关(env AGENT_WORLD_STATE_SECTIONS_ENABLED)。
 
     对标 codex model.rs / context_window_guidance.rs / token_budget_context.rs。
-    默认 off:不注入任何 developer 片段(与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 放量第二十六批:默认改 on。安全性来自装载点条件化 —— 预算未知、
+    窗 id 缺失时一律不注入,默认档零注入(与接线前逐零差异);只有真实数据才产出片段。
+    显式 AGENT_WORLD_STATE_SECTIONS_ENABLED=false 即回滚。
     """
     return os.environ.get(
-        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "false"
+        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3225,8 +3227,12 @@ class AgentLoopV2:
                 self._repeat_failure_guard = RepeatFailureGuard()
             except Exception as e:  # noqa: BLE001 - 守卫缺失不得阻断主链路
                 logger.warning("重复失败守卫构造失败(降级关闭): %s", e)
-        # 批58(接线):世界状态片段(对标 codex model.rs 等)。默认 off 不注入片段。
+        # 批58(接线):世界状态片段(对标 codex model.rs 等)。
+        # 2026-12-05 第二十六批:默认开;装载点条件化 + 窗 id 去重。
         self._world_state_sections_enabled: bool = _world_state_sections_enabled_from_env()
+        # 已注入过的上下文窗 id:同窗每轮重贴同一段窗元数据等于白占 token,
+        # compaction 换窗(window_id 变化)后才再注入一次。
+        self._world_state_window_id_injected: str | None = None
         # 批58(接线):附加上下文存储(对标 codex state/additional_context.rs)。
         # 默认 off → 无实例、无片段;set_additional_context 在 off 时为空操作。
         self._additional_context_enabled: bool = _additional_context_enabled_from_env()
@@ -10419,9 +10425,12 @@ class AgentLoopV2:
         """批58(接线):世界状态片段注入(对标 codex model.rs / context_window_guidance.rs
         / token_budget_context.rs)。开关关闭时直接返回(与现状逐零差异)。
 
-        注入 developer 片段:剩余 token 预算(始终,取 rollout_budget.tokens_left();
-        未知为 None);上下文窗元数据 ``<context_window>``(仅当 auto_compact_window
-        实例存在时,用真实窗 id,不得伪造)。窗 id 缺失时仅注入上述静态片段,绝不报错。
+        2026-12-05 放量第二十六批:片段只在**有真实数据**时注入 ——
+        - 剩余 token 预算:仅当 rollout_budget 存在且 tokens_left() 给出数字;未知不注入。
+          此前无条件追加,默认档渲染出 "You have unknown tokens left",每轮白占一段
+          token 且信息量为零(这就是台账原判"先配预算再谈放量"的根因)。
+        - 上下文窗元数据 ``<context_window>``:仅当 auto_compact_window 实例存在(真实窗 id)。
+        两者都无 ⇒ 零注入,默认档与关闭逐字节等价。注入失败隔离,不阻塞回合。
         """
         if not self._world_state_sections_enabled:
             return
@@ -10431,23 +10440,25 @@ class AgentLoopV2:
                 build_context_window_fragment,
             )
 
-            # 剩余 token 片段(始终注入,developer 角色)
-            messages.append(
-                TokenBudgetRemainingContext(tokens_left=self._context_tokens_left()).render()
-            )
+            # 剩余 token 片段:只在预算已知(真实数字)时注入
+            _left = self._context_tokens_left()
+            if _left is not None:
+                messages.append(TokenBudgetRemainingContext(tokens_left=_left).render())
             # 上下文窗元数据片段(依赖 auto_compact_window 真实窗 id,缺失则跳过)
             _acw = getattr(self, "_auto_compact_window", None)
             if _acw is not None:
                 _ids = _acw.ids
-                messages.append(
-                    build_context_window_fragment(
-                        agent_name=self._session_id or "ihui-agent",
-                        first_window_id=_ids.first_window_id,
-                        previous_window_id=_ids.previous_window_id,
-                        window_id=_ids.window_id,
-                        thread_hint=None,
+                if _ids.window_id != getattr(self, "_world_state_window_id_injected", None):
+                    messages.append(
+                        build_context_window_fragment(
+                            agent_name=self._session_id or "ihui-agent",
+                            first_window_id=_ids.first_window_id,
+                            previous_window_id=_ids.previous_window_id,
+                            window_id=_ids.window_id,
+                            thread_hint=None,
+                        )
                     )
-                )
+                    self._world_state_window_id_injected = _ids.window_id
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.warning("world_state_sections 注入异常(降级跳过): %s", e)
 

@@ -22,6 +22,7 @@ _ENV_KEYS = (
     "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED",
     "AGENT_STARTUP_PREWARM_ENABLED",
     "AGENT_STREAM_EVENTS_ENABLED",
+    "AGENT_WORLD_STATE_SECTIONS_ENABLED",
 )
 
 
@@ -109,6 +110,64 @@ def test_context_fragments_illegal_env_off(monkeypatch):
     before = [dict(m) for m in msgs]
     loop._inject_context_fragments(msgs)
     assert msgs == before
+
+
+# ---------------------------------------------------------------------------
+# 1b. world_state_sections(2026-12-05 第二十六批补:此前无验收测试)
+# ---------------------------------------------------------------------------
+class _FakeBudget:
+    def __init__(self, left: int) -> None:
+        self._left = left
+
+    def tokens_left(self) -> int:
+        return self._left
+
+
+def test_world_state_off_no_injection(monkeypatch):
+    """显式 false ⇒ 零注入(即使预算已知)。"""
+    loop = _make_loop(monkeypatch, {"AGENT_WORLD_STATE_SECTIONS_ENABLED": "false"})
+    loop._rollout_budget = _FakeBudget(12345)
+    msgs = [{"role": "user", "content": "hi"}]
+    before = [dict(m) for m in msgs]
+    loop._inject_world_state_sections(msgs)
+    assert msgs == before
+
+
+def test_world_state_default_on_budget_unknown_no_injection(monkeypatch):
+    """默认开 + 预算未知 ⇒ 不产出「unknown tokens left」废话(真实窗元数据可注入)。"""
+    loop = _make_loop(monkeypatch)
+    assert loop._world_state_sections_enabled is True
+    msgs = [{"role": "user", "content": "hi"}]
+    loop._inject_world_state_sections(msgs)
+    texts = [m["content"][0]["text"] for m in msgs[1:]]
+    assert not any("unknown tokens" in t for t in texts)
+
+
+def test_world_state_injects_real_budget_when_known(monkeypatch):
+    """预算已知 ⇒ 注入真实剩余量,且不出现 unknown。"""
+    loop = _make_loop(monkeypatch)
+    loop._rollout_budget = _FakeBudget(12345)
+    msgs = [{"role": "user", "content": "hi"}]
+    loop._inject_world_state_sections(msgs)
+    texts = [m["content"][0]["text"] for m in msgs[1:]]
+    assert any("12345 tokens left" in t for t in texts)
+    assert not any("unknown" in t for t in texts)
+
+
+def test_world_state_window_fragment_not_repeated(monkeypatch):
+    """同窗第二次调用不再贴窗元数据(每轮重贴同一段等于白占 token)。"""
+    loop = _make_loop(monkeypatch)
+    first: list = [{"role": "user", "content": "hi"}]
+    loop._inject_world_state_sections(first)
+    assert any("<context_window>" in m["content"][0]["text"] for m in first[1:])
+    second: list = [{"role": "user", "content": "hi"}]
+    loop._inject_world_state_sections(second)
+    assert len(second) == 1
+
+
+def test_world_state_illegal_env_off(monkeypatch):
+    loop = _make_loop(monkeypatch, {"AGENT_WORLD_STATE_SECTIONS_ENABLED": "yesplease"})
+    assert loop._world_state_sections_enabled is False
 
 
 # ---------------------------------------------------------------------------
