@@ -948,3 +948,25 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 结构四条全绿；接线探针 108 条 `INLINE 44 / WIRED-FN 41 / GHOST-FN 2 / SETTINGS 6 / KNOB 15`；运行时 108 条 `CODE-MATCH 58 / NO-FIELD 39 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，生效值判读 ON 42 / OFF 26 / 判不出 40。结论 `HEALTHY`，退出码 0。
 
 `INLINE` 从 45 降到 44、`WIRED-FN` 从 40 升到 41，正好是 `AGENT_BUDGET_ENABLED` 那条从「内联读 env」改成「调 flag_enabled」留下的痕迹 —— 探针如实反映了代码形态的变化。
+
+## 第三十五批：把「判不出」追成「扫漏了」
+
+上一批留下 40 条判不出，我以为是探针的射程边界。这一批逐条追了一遍，结论不是边界，是扫描方式错了。
+
+诊断脚本把每条 `NO-FIELD` 的 env 名拿到 1145 个 py 文件里找形态，38 条只显示出「台账自己那一行 `"env": "X"`」。一开始怀疑是「探针把台账的说法当成了代码读取点」，那会是比判不出严重得多的问题。核对 `AGENT_WORLD_STATE_SECTIONS_ENABLED` 才发现真相：`agent_loop_v2.py:2332` 是 `return os.environ.get(`，**env 名和默认值写在下一样**。探针按行扫描，这种跨行写法整批抓不到。
+
+接线探针判 `INLINE` / `WIRED-FN` 是对的（它只要求那一行有 `os.environ.get(`），错的是默认值提取器。修法是把整个文件拼接后扫描，同时把默认值的字符类排除换行，避免贪婪跨行。
+
+修完读数直接变：`NO-FIELD` 39 → 19，`CODE-MATCH` 58 → 77。
+
+### 顺带抓出一条 CODE-GAP
+
+能对账的条目一多，`mcp_permission_profiles` 立刻露出来：台账 `default` 是 `true`、`current` 也是 `true`，理由写着「第二十二批已放量，档案加载器不存在，打开后走『档案为空 ⇒ 跳过』与现状逐字节等价」；而 `mcp_server.py:238` 的代码默认值还是 `"false"`。
+
+这是第二十五批 `MCP_OFFICE_TOOLS_ENABLED` 的同型问题 —— 台账改了、代码没改，只是这次藏在跨行扫描的盲区里，前几批的探针根本看不见它。修法是把代码默认值改成 `"true"`，`test_mcp_wiring_58b.py` 里把它从「默认关组」移到「默认开组」，回滚通道（显式 `false/0/no/off`）沿用原有测试。
+
+### 读数
+
+108 条：`CODE-MATCH 78 / NO-FIELD 19 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，`CODE-GAP` 与 `MULTI-DEFAULT` 双双归零。
+
+剩下 19 条判不出的形态还没追完，是下一批的事 —— 这一批只把「扫描方式错了」这一类清干净，不假装全部查完。

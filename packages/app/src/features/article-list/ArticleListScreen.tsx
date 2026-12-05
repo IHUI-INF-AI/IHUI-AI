@@ -126,6 +126,7 @@ export function ArticleListScreen({
   showBackTop = false,
   onBackToTop,
   contentBottomPadding = 12,
+  contentTopPadding = 0,
   noMore = false,
 }: ArticleListScreenProps) {
   assertRequiredPort('onToast', onToast)
@@ -202,7 +203,10 @@ export function ArticleListScreen({
         <FlatList<ArticleListItem>
           data={listData}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={[styles.listBody, { paddingBottom: contentBottomPadding }]}
+          contentContainerStyle={[
+            styles.listBody,
+            { paddingTop: contentTopPadding, paddingBottom: contentBottomPadding },
+          ]}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={onEndReached}
@@ -231,7 +235,8 @@ export function ArticleListScreen({
                 <View style={styles.metaRow}>
                   <Text style={styles.author}>{pinned.author}</Text>
                   <Text style={styles.meta}>
-                    {t('articleList.views')} {pinned.views} · {formatArticleDate(pinned.publishedAt)}
+                    {t('articleList.views')} {pinned.views} ·{' '}
+                    {formatArticleDate(pinned.publishedAt)}
                   </Text>
                 </View>
               </PressableCard>
@@ -317,7 +322,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     listBody: { padding: rnSpacing['sm-loose'] },
     separator: { height: 12 },
     searchWrap: {
@@ -340,8 +350,16 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       marginBottom: rnSpacing.sm,
     },
-    pinnedBadgeText: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
-    pinnedTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    pinnedBadgeText: {
+      fontSize: rnType.caption.size,
+      color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    pinnedTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardRead: { opacity: 0.55 },
     cardTitleRead: { color: tk.text.secondary },
@@ -363,7 +381,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

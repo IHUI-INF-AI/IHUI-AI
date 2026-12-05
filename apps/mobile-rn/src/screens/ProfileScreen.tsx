@@ -40,7 +40,7 @@ import { captureRef } from 'react-native-view-shot'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
-import { BlurTargetView } from '@/platform/blur'
+import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
@@ -151,7 +151,7 @@ import {
   type VideoContent,
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
-import { NavChrome } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
@@ -622,35 +622,15 @@ export function ProfileScreen() {
   }
 
   return (
-    <>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
-        <NavChrome>
-          <NavBar
-            title={t('profile.title')}
-            /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
-               手势语义的入口不能一份在左一份在右(真机确认的位置不一致)。右操作区只留页面自己的动作。 */
-            leftActions={[
-              {
-                icon: PanelLeftRounded,
-                a11yLabel: t('common.menu'),
-                onPress: () => setDrawerVisible(true),
-              },
-            ]}
-            rightActions={[
-              {
-                icon: SquarePen,
-                label: t('menu.feedback'),
-                onPress: () => rootNav?.navigate('Feedback', { pageType: 'profile' } as never),
-              },
-            ]}
-          />
-        </NavChrome>
+    <View style={styles.profileRoot}>
+      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
           contentContainerStyle={[
             styles.screenScrollContent,
             {
+              paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
               paddingBottom: tabBarScrollReserve(insets.bottom) + TAB_BAR_FADE_CLEARANCE_PX,
             },
           ]}
@@ -925,6 +905,28 @@ export function ProfileScreen() {
           )}
         </ScrollView>
       </BlurTargetView>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+        <NavBar
+          title={t('profile.title')}
+          /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
+             手势语义的入口不能一份在左一份在右(真机确认的位置不一致)。右操作区只留页面自己的动作。 */
+          leftActions={[
+            {
+              icon: PanelLeftRounded,
+              a11yLabel: t('common.menu'),
+              onPress: () => setDrawerVisible(true),
+            },
+          ]}
+          rightActions={[
+            {
+              icon: SquarePen,
+              label: t('menu.feedback'),
+              onPress: () => rootNav?.navigate('Feedback', { pageType: 'profile' } as never),
+            },
+          ]}
+        />
+      </NavChrome>
       <LoginPopUp
         visible={loginPromptVisible}
         title={t('profile.titleExpired')}
@@ -999,7 +1001,7 @@ export function ProfileScreen() {
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar activeTab="mine" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
-    </>
+    </View>
   )
 }
 
@@ -2220,6 +2222,10 @@ function getVideoPoster(item: VideoContent): string {
 // ============ StyleSheet(浅色优雅风,圆角仅 12/8/6,无分割线,无蓝色发光) ============
 
 const styles = StyleSheet.create({
+  profileRoot: {
+    flex: 1,
+    backgroundColor: tokens.surface.bg,
+  },
   screenScroll: {
     flex: 1,
     backgroundColor: tokens.surface.bg,

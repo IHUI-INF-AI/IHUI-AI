@@ -229,13 +229,19 @@ def _mcp_world_state_tools_enabled_from_env() -> bool:
 
 
 def _mcp_permission_profiles_enabled_from_env() -> bool:
-    """权限档案开关(env MCP_PERMISSION_PROFILES_ENABLED,默认 off)。
+    """权限档案开关(env MCP_PERMISSION_PROFILES_ENABLED,默认 on)。
+
+    2026-12-05 第三十五批:默认值由 off 改为 on,与台账对齐。台账第二十二批已把
+    default 改成 true(理由:档案加载器当前不存在,打开后走「档案为空 ⇒ 跳过」
+    分支,与现状逐字节等价),但代码默认值留在 false —— 台账说已放量、代码没
+    打开,是第二十五批 MCP_OFFICE_TOOLS_ENABLED 的同型问题。运行时生效值探针
+    把它判 CODE-GAP(台账 true vs 代码 false),这一批修掉。
 
     遵循统一工程规范。on 时解析生效档案参与审批决策;解析失败走现状
     默认(降级跳过)。
     """
     return os.environ.get(
-        "MCP_PERMISSION_PROFILES_ENABLED", "false"
+        "MCP_PERMISSION_PROFILES_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 

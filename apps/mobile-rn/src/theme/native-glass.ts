@@ -33,6 +33,7 @@ export const TAB_BAR_GLASS_BACKDROP_SOURCE = 'ihui-tab-bar-backdrop'
 
 let iosNativeGlass: boolean | undefined
 let androidNativeGlass: boolean | undefined
+let androidPlatformBackdrop: boolean | undefined
 let iosGlassModule: IosGlassModule | null | undefined
 let androidGlassModule: AndroidGlassModule | null | undefined
 
@@ -110,6 +111,27 @@ export function hasAndroidNativeGlass(): boolean {
     androidNativeGlass = false
   }
   return androidNativeGlass
+}
+
+/**
+ * Android 17 QPR(SDK 37.2)以上平台自带 backdrop API。
+ *
+ * 这一档不需要页面把内容包进 `GlassBackdropSource`:系统直接读玻璃背后的
+ * RenderNode,所以顶栏这类“没有独立取样源”的玻璃也能真折射。低于这一档
+ * 仍必须有 `backdropSource`,否则原生模块只能退回 0.88 磨砂实底。
+ *
+ * 判 `supported` 而不是 `sdkInt >= 37`:37.0 / 37.1 还没有这套 API,
+ * 用大版本号猜会把它们误判成“能透背景”。
+ */
+export function hasAndroidPlatformBackdrop(): boolean {
+  if (Platform.OS !== 'android') return false
+  if (androidPlatformBackdrop !== undefined) return androidPlatformBackdrop
+  try {
+    androidPlatformBackdrop = !!loadAndroidGlassModule()?.getBackdropInfo().supported
+  } catch {
+    androidPlatformBackdrop = false
+  }
+  return androidPlatformBackdrop
 }
 
 export type NativeGlassTarget = 'ios' | 'android' | null

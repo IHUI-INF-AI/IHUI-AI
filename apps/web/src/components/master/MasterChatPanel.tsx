@@ -21,6 +21,8 @@ import type { ChatAttachmentInput } from '@ihui/types'
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
+import { MasterNudge } from './MasterNudge'
+import { MasterSessionTasks } from './MasterSessionTasks'
 
 interface MasterToolCallRecord {
   tool?: string
@@ -82,6 +84,8 @@ interface MasterChatPanelProps {
   initialSessionId?: string
   /** 会话创建/续接时把 sessionId 交给外层,供总管对话续接；运行列表按 owner 收口，不再按会话裁剪 */
   onSessionIdChange?: (sessionId: string | null) => void
+  /** 挂载后把光标交给输入框（桌面悬浮窗唤起即说，2026-12-05）。默认关，其他宿主行为不变。 */
+  focusOnMount?: boolean
 }
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
@@ -111,7 +115,9 @@ interface AttachmentContextBlock {
  * 失败不阻断本轮:每个没读成的文件写一条原因,由调用方作为系统消息显示,
  * 避免用户以为总管"看过了"。
  */
-async function readAttachmentContext(files: ChatAttachmentInput[]): Promise<AttachmentContextBlock> {
+async function readAttachmentContext(
+  files: ChatAttachmentInput[],
+): Promise<AttachmentContextBlock> {
   const chunks: string[] = []
   const failures: string[] = []
 
@@ -124,11 +130,14 @@ async function readAttachmentContext(files: ChatAttachmentInput[]): Promise<Atta
       continue
     }
     try {
-      const response = await fetch(`/api/files/${encodeURIComponent(file.fileId)}/convert-markdown`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      })
+      const response = await fetch(
+        `/api/files/${encodeURIComponent(file.fileId)}/convert-markdown`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        },
+      )
       const payload = (await response.json().catch(() => ({}))) as {
         code?: number
         message?: string
@@ -190,6 +199,7 @@ export function MasterChatPanel({
   masterName = '总管',
   initialSessionId,
   onSessionIdChange,
+  focusOnMount = false,
 }: MasterChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
@@ -641,11 +651,7 @@ export function MasterChatPanel({
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
       <div className="relative">
         {historyOpen ? (
-          <div
-            className="fixed inset-0 z-40"
-            aria-hidden
-            onClick={() => setHistoryOpen(false)}
-          />
+          <div className="fixed inset-0 z-40" aria-hidden onClick={() => setHistoryOpen(false)} />
         ) : null}
         <button
           type="button"
@@ -725,7 +731,8 @@ export function MasterChatPanel({
     </div>
   )
 
-  const welcomePrompts = (    <div className="rounded-xl border border-master-line/70 bg-master-surface/40 px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
+  const welcomePrompts = (
+    <div className="rounded-xl border border-master-line/70 bg-master-surface/40 px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
       {/* 2026-12-04:空态只写"直接跟我说"等于把冷启动成本全丢给用户,给三句能被照抄的开口 */}
@@ -753,13 +760,21 @@ export function MasterChatPanel({
         model={model}
         onModelChange={setModel}
         messageListBefore={sessionBar}
+        // 派活之后进度就长在输入框上方：不用切到「我的任务」才知道跑没跑完。
+        // 再往上一条是总管自己的留言：审批卡住或任务失败时它先开口，不等用户来问。
+        beforeInput={
+          <>
+            <MasterNudge sessionId={sessionId} />
+            <MasterSessionTasks sessionId={sessionId} />
+          </>
+        }
         messageListProps={{
           emptyTitle: `嗨，我是${masterName}！`,
           emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',
           emptyExtra: welcomePrompts,
           assistantLabel: masterName,
         }}
-        inputProps={{ forceToolbarText: true }}
+        inputProps={{ forceToolbarText: true, focusOnMount }}
       />
     </ChatPaneProvider>
   )

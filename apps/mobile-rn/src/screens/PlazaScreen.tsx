@@ -28,7 +28,7 @@ import {
   type TextStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurTargetView } from '@/platform/blur'
+import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import Clipboard from '@react-native-clipboard/clipboard'
@@ -67,8 +67,15 @@ import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
-import { NavChrome } from '../components/NavChrome'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -463,45 +470,7 @@ export function PlazaScreen() {
 
   return (
     <View style={styles.container}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
-        <NavChrome>
-          <NavBar
-            title={t('plaza.index.title')}
-            // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键
-            // (NavBar 左侧是「onBack ? 返回键 : null」+ leftActions.map 两段并列,非替代关系)。
-            leftActions={leftActions}
-            rightActions={[
-              {
-                // 2026-10-28 用户定:FolderOpen「分类」换 LayoutGrid 纯图标去文字(位置不动,
-                // 仍在右侧操作区首位,紧邻身份钮),a11yLabel 保语义
-                icon: LayoutGrid,
-                a11yLabel: t('plaza.index.navCategory'),
-                // 对齐原项目 navigation-bars showFenLei → 赛道筛选弹层(ScrollTitle + Tab)
-                onPress: () => setCategoryVisible(true),
-              },
-              {
-                icon: User,
-                label: t('plaza.index.identityLabel'),
-                // 对齐原项目 plaza/index.vue setshowBottom → 切换身份弹窗
-                onPress: () => setIdentityVisible(true),
-              },
-            ]}
-            rightAction={
-              <Tappable
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                onPress={() => setShowSearch((v) => !v)}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.search')}
-              >
-                {showSearch ? (
-                  <X size={20} color={tokens.text.medium} />
-                ) : (
-                  <Search size={20} color={tokens.text.medium} />
-                )}
-              </Tappable>
-            }
-          />
-        </NavChrome>
+      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <SharedPlazaScreen
           t={t}
           items={items}
@@ -520,6 +489,7 @@ export function PlazaScreen() {
           onPressItem={showDetail}
           onPublish={onPublish}
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+          contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
           trackFilter={{
             visible: categoryVisible,
             items: trackCategoryItems,
@@ -579,6 +549,45 @@ export function PlazaScreen() {
           colorScheme={resolvedTheme}
         />
       </BlurTargetView>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+        <NavBar
+          title={t('plaza.index.title')}
+          // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键
+          // (NavBar 左侧是「onBack ? 返回键 : null」+ leftActions.map 两段并列,非替代关系)。
+          leftActions={leftActions}
+          rightActions={[
+            {
+              // 2026-10-28 用户定:FolderOpen「分类」换 LayoutGrid 纯图标去文字(位置不动,
+              // 仍在右侧操作区首位,紧邻身份钮),a11yLabel 保语义
+              icon: LayoutGrid,
+              a11yLabel: t('plaza.index.navCategory'),
+              // 对齐原项目 navigation-bars showFenLei → 赛道筛选弹层(ScrollTitle + Tab)
+              onPress: () => setCategoryVisible(true),
+            },
+            {
+              icon: User,
+              label: t('plaza.index.identityLabel'),
+              // 对齐原项目 plaza/index.vue setshowBottom → 切换身份弹窗
+              onPress: () => setIdentityVisible(true),
+            },
+          ]}
+          rightAction={
+            <Tappable
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              onPress={() => setShowSearch((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.search')}
+            >
+              {showSearch ? (
+                <X size={20} color={tokens.text.medium} />
+              ) : (
+                <Search size={20} color={tokens.text.medium} />
+              )}
+            </Tappable>
+          }
+        />
+      </NavChrome>
       <FloatBox
         visible={floatBox.visible}
         type={floatBox.type}
@@ -649,7 +658,12 @@ export function PlazaScreen() {
         </Tappable>
       </Modal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="plaza" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar
+        activeTab="plaza"
+        onChange={handleTabChange}
+        blurTarget={tabBarBlurTargetRef}
+        docked
+      />
     </View>
   )
 }

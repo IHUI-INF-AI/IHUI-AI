@@ -25,12 +25,15 @@ from app.services import mcp_server as ms  # noqa: E402
 DEFAULT_ON_SWITCHES = [
     ("MCP_WORLD_STATE_TOOLS_ENABLED", ms._mcp_world_state_tools_enabled_from_env),
     ("MCP_MODEL_TOOLS_ENABLED", ms._mcp_model_tools_enabled_from_env),
+    # 第三十五批:台账第二十二批已把 default 改成 true(档案加载器不存在,打开后走
+    # 「档案为空 ⇒ 跳过」与现状逐字节等价),但代码默认值留在 false —— 运行时生效值
+    # 探针判 CODE-GAP。这一批把代码对齐台账。
+    ("MCP_PERMISSION_PROFILES_ENABLED", ms._mcp_permission_profiles_enabled_from_env),
 ]
 # 仍未放量的默认关组
 DEFAULT_OFF_SWITCHES = [
     ("MCP_ELICITATION_PAUSE_ENABLED", ms._mcp_elicitation_pause_enabled_from_env),
     ("MCP_OPENAI_FILE_REWRITE_ENABLED", ms._mcp_openai_file_rewrite_enabled_from_env),
-    ("MCP_PERMISSION_PROFILES_ENABLED", ms._mcp_permission_profiles_enabled_from_env),
 ]
 SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 

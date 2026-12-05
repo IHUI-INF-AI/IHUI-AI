@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { BlurTargetView } from '@/platform/blur'
+import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -40,7 +40,7 @@ import {
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { showHostToast } from '../host/host-toast'
 import { NavBar } from '../components/NavBar'
-import { NavChrome } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { useAuth } from '../context/AuthContext'
@@ -350,21 +350,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
 
   return (
     <View style={styles.root}>
-      <NavChrome>
-        <NavBar
-          title=""
-          showBack={false}
-          leftActions={[
-            {
-              icon: PanelLeftRounded,
-              a11yLabel: t('home.navMenu'),
-              onPress: () => setDrawerVisible(true),
-            },
-          ]}
-        />
-      </NavChrome>
-
-      <BlurTargetView ref={blurTargetRef} style={styles.body}>
+      <BlurTargetView ref={blurTargetRef} style={[styles.body, StyleSheet.absoluteFill]}>
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -387,9 +373,25 @@ export default function CommunityMainScreen(): React.JSX.Element {
           onPressMore={() => rootNav?.navigate('Main', { screen: 'AiMain' })}
           onVoiceHint={() => showHostToast(labels.voiceHint, { kind: 'info' })}
           onImageHint={() => showHostToast(labels.imageHint, { kind: 'info' })}
+          contentPaddingTop={NAV_CHROME_OVERLAY_HEIGHT}
           contentPaddingBottom={180}
         />
       </BlurTargetView>
+
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay backdropSource={backdropSourceFor(blurTargetRef)}>
+        <NavBar
+          title=""
+          showBack={false}
+          leftActions={[
+            {
+              icon: PanelLeftRounded,
+              a11yLabel: t('home.navMenu'),
+              onPress: () => setDrawerVisible(true),
+            },
+          ]}
+        />
+      </NavChrome>
 
       <Drawer
         visible={drawerVisible}

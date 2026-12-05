@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { androidApiLevel } from '../src/theme/native-glass'
+
+/**
+ * 原生玻璃接线锁(2026-12-05)。
+ *
+ * 真折射不是渐变:iOS 26 必须走 expo-glass-effect 的 UIGlassEffect,Android 13+
+ * 必须走 expo-android-glass-view 的 RenderNode 取样 + AGSL。这里锁四件事:
+ * 1) 两个 native module 必须“运行时 require + try”,不能在模块顶层静态 import
+ *    ——否则 Expo Go / 未重打的旧二进制在 TabBar 加载阶段就崩;
+ * 2) Android 13–16 的每屏取样源名字必须按 blurTarget ref 唯一,TabBar 用同一枚 ref 取回
+ *    ——主 Tab 的 lazy:false 会让多个屏同时挂载,同名 HashMap 会折射到别的屏;
+ * 3) 低版本 / 旧二进制必须保留原有 BlurView + GlassBarLighting 兜底,不能删干净;
+ * 4) iOS 顶栏与 Android 底栏都要真的接到 NativeGlassSurface,不能只写常量不渲染。
+ */
+const ROOT = join(import.meta.dirname, '..')
+const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8')
+
+describe('原生玻璃接线', () => {
+  it('Android sdkIntFull 按 major*100000+minor 解码', () => {
+    expect(androidApiLevel(3_300_000)).toBe(33)
+    expect(androidApiLevel(3_200_000)).toBe(32)
+    expect(androidApiLevel(3_720_000)).toBe(37)
+    // 旧包若给裸 API 号,不能被 floor 成 0。
+    expect(androidApiLevel(33)).toBe(33)
+    expect(androidApiLevel(0)).toBe(0)
+  })
+
+  it('两个 native module 都延迟 require,且失败时静默回落', () => {
+    const src = read('src/theme/native-glass.ts')
+    expect(src).toMatch(/loadIosGlassModule\(\): IosGlassModule \| null/)
+    expect(src).toMatch(/loadAndroidGlassModule\(\): AndroidGlassModule \| null/)
+    expect(src).toMatch(/require\('expo-glass-effect'\)/)
+    expect(src).toMatch(/require\('expo-android-glass-view'\)/)
+    expect(src).toMatch(/catch \{[\s\S]*?= null/)
+    // 模块顶层不得出现静态 import:两个包在 *.ios.js / *.android.js 顶层就 requireNativeView。
+    expect(src, 'native-glass 顶层又静态 import 了原生包').not.toMatch(
+      /import\s+\{[^}]*\}\s+from\s+'expo-(?:glass-effect|android-glass-view)'/,
+    )
+  })
+
+  it('Android 13+ 才启用,低版本保留兜底', () => {
+    const src = read('src/theme/native-glass.ts')
+    // sdkIntFull 是 major*100000+minor:必须先解码,不能拿 33 直接比。
+    expect(src).toMatch(/androidApiLevel\(info\.sdkIntFull\)/)
+    expect(src).toMatch(/apiLevel >= 33/)
+    expect(src).toMatch(/Platform\.OS !== 'android'/)
+
+    const tabBar = read('src/components/TabBar.tsx')
+    expect(tabBar, 'TabBar 没有原生玻璃优先分支').toMatch(/nativeGlass\s*\?/)
+    expect(tabBar, 'TabBar 没有保留 BlurView 兜底').toMatch(
+      /<BlurView[\s\S]*?<GlassBarLighting pressGlow=\{pressGlow\} \/>/,
+    )
+    expect(tabBar, 'TabBar 没有把本屏取样名传给 AndroidGlassView').toMatch(
+      /backdropSource=\{nativeBackdrop\}/,
+    )
+    // 材质走 CLEAR(自身 0 alpha),底栏另补 32% 页面底色 + 14px 模糊保证可读性。
+    expect(tabBar, '底栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
+    expect(tabBar, '底栏原生玻璃丢了可读性 tint').toMatch(
+      /tintColor=\{withAlpha\(\s*resolvedTheme === 'dark' \? tokens\.surface\.dark : tokens\.surface\.light,\s*0\.32,?\s*\)\}/,
+    )
+    expect(tabBar, '底栏原生玻璃丢了 14px 模糊').toMatch(/blurRadius=\{14\}/)
+    // 原生材质已自带 rim/sheen;只允许补按压径向光,不能把静态光再叠一层(双层白边)。
+    const nativeBranch = tabBar.match(/nativeGlass \? \([\s\S]*?\) : \(/)?.[0] ?? ''
+    expect(nativeBranch, '原生底栏没有接按压径向光').toMatch(
+      /<GlassBarLighting pressOnly pressGlow=\{pressGlow\} \/>/,
+    )
+    expect(nativeBranch, '原生底栏又叠了完整静态受光层').not.toMatch(
+      /<GlassBarLighting pressGlow=\{pressGlow\} \/>/,
+    )
+  })
+
+  it('每屏取样名按 ref 唯一,TabBar 用同一枚 ref 取回', () => {
+    const blur = read('src/platform/blur.tsx')
+    expect(blur).toMatch(/backdropNames = new WeakMap<object, string>\(\)/)
+    expect(blur).toMatch(/backdropSourceFor\(ref: unknown\): string/)
+    expect(blur).toMatch(/backdropNames\.set\(key, name\)/)
+    expect(blur).toMatch(/backdropSourceFor\(ref\)/)
+
+    const tabBar = read('src/components/TabBar.tsx')
+    expect(tabBar).toMatch(/backdropSourceFor\(blurTarget\)/)
+    expect(tabBar, 'TabBar 仍写死共享名,多屏会互相覆盖').not.toMatch(
+      /backdropSource=\{TAB_BAR_GLASS_BACKDROP_SOURCE\}/,
+    )
+  })
+
+  it('iOS 顶栏与 Android 底栏都真的渲染 NativeGlassSurface', () => {
+    const nav = read('src/components/NavChrome.tsx')
+    expect(nav, 'NavChrome 没有原生玻璃分支').toMatch(
+      /nativeGlass\s*=\s*[\s\S]*?target === 'ios'[\s\S]*?<NativeGlassSurface/,
+    )
+    expect(nav, 'NavChrome 删掉了原兜底受光层').toMatch(/<GlassBarLighting\s*\/>/)
+    expect(nav, '顶栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
+    expect(nav, '顶栏 CLEAR 又叠了 tint,通透感会丢').not.toMatch(/tintColor=\{/)
+
+    const surface = read('src/components/NativeGlassSurface.tsx')
+    expect(surface).toMatch(/target === 'ios'[\s\S]*?loadIosGlassModule\(\)\?\.GlassView/)
+    expect(surface).toMatch(
+      /target === 'android'[\s\S]*?loadAndroidGlassModule\(\)\?\.AndroidGlassView/,
+    )
+    expect(surface, 'NativeGlassSurface 用静态 import 会在旧二进制崩').not.toMatch(
+      /import\s+\{[^}]*\}\s+from\s+'expo-(?:glass-effect|android-glass-view)'/,
+    )
+    // Android 2.0.0 公开类型里的 AGSL 参数必须真的透传,否则“可调折射”只是声明。
+    for (const prop of ['blurRadius', 'refraction']) {
+      expect(surface, `NativeGlassSurface 没有透传 ${prop}`).toMatch(
+        new RegExp(`${prop}=\\{${prop}\\}`),
+      )
+    }
+  })
+
+  it('package.json 两个依赖都在,且 Android 包带 expo module 配置', () => {
+    const pkg = JSON.parse(read('package.json')) as {
+      dependencies: Record<string, string>
+    }
+    expect(pkg.dependencies['expo-glass-effect']).toBeTruthy()
+    expect(pkg.dependencies['expo-android-glass-view']).toBe('2.0.0')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

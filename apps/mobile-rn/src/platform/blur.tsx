@@ -8,15 +8,14 @@
 import type { ComponentProps } from 'react'
 import { useId } from 'react'
 import { StyleSheet } from 'react-native'
-import {
-  BlurTargetView as ExpoBlurTargetView,
-  BlurView,
-} from 'expo-blur'
+import { BlurTargetView as ExpoBlurTargetView, BlurView } from 'expo-blur'
 import {
   hasAndroidNativeGlass,
   loadAndroidGlassModule,
   TAB_BAR_GLASS_BACKDROP_SOURCE,
 } from '../theme/native-glass'
+import { useTheme } from '../context/ThemeContext'
+import { tokens as tk } from '../theme/active-tokens'
 
 export { BlurView }
 
@@ -57,6 +56,8 @@ export function backdropSourceFor(ref: unknown): string {
  */
 export function BlurTargetView({ ref, ...props }: BlurTargetViewProps) {
   const reactId = useId()
+  const { resolvedTheme } = useTheme()
+  const backdropColor = resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light
   const generatedName = `${TAB_BAR_GLASS_BACKDROP_SOURCE}-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   // ref 是对象时以 ref 为键(与 TabBar 共用同一枚名字);没有 ref 的极端用法才退回 useId。
   const sourceName = ref && typeof ref === 'object' ? backdropSourceFor(ref) : generatedName
@@ -71,8 +72,15 @@ export function BlurTargetView({ ref, ...props }: BlurTargetViewProps) {
   }
 
   return (
-    <GlassBackdropSource name={sourceName} style={props.style}>
-      <ExpoBlurTargetView ref={ref} {...props} style={styles.backdropFill} />
+    <GlassBackdropSource
+      name={sourceName}
+      style={[props.style, { backgroundColor: backdropColor }]}
+    >
+      <ExpoBlurTargetView
+        ref={ref}
+        {...props}
+        style={[styles.backdropFill, { backgroundColor: backdropColor }]}
+      />
     </GlassBackdropSource>
   )
 }

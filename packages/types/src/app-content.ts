@@ -102,6 +102,8 @@ export interface ArticleListScreenProps extends ListPaginationProps {
   onBackToTop?: () => void
   /** 滚动内容区底部预留(px,默认 12) */
   contentBottomPadding?: number
+  /** 滚动内容区顶部预留(px,默认 0;RN 顶栏改悬浮后由宿主传顶栏高度) */
+  contentTopPadding?: number
   /** 无更多数据(页脚显示"没有更多了") */
   noMore?: boolean
   /** 屏内自身的「重试」入口(端口注入;页面等价于相对屏的 retry) */
@@ -814,6 +816,8 @@ export interface PlazaScreenProps {
    * (2026-10-16),由调用方传 tabBarScrollReserve(insets.bottom) 让内容可滚到胶囊底下。
    */
   contentBottomPadding?: number
+  /** 滚动内容区顶部预留(px,默认 0;RN 顶栏改悬浮后由宿主传顶栏高度) */
+  contentTopPadding?: number
   /** 屏内自身的「重试」入口(端口注入;页面等价于相对屏的 retry) */
   onRetry?: () => void
 }

@@ -178,7 +178,7 @@ export default function TabBar({
   // 悬浮间距:有效 safe-area 一半 + 小间距,不足则用最小间距兜底(2026-10-27 四稿恢复:
   // 0.0.8 的「直落底边」几何被机主否决——菜单栏沉底、底部距离消失、面板底部多出一段空嵌套块;
   // 恢复悬浮胶囊几何,材质仍用磨砂实底)
-  const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insets.bottom * 0.5 + 4)
+  const floatGap = docked ? 0 : Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insets.bottom * 0.5 + 4)
   // 胶囊顶沿距屏幕底的距离:淡出遮罩的底边就落在这一高度(遮罩在胶囊之上、接缝被胶囊盖住)。
   const capsuleTopOffset = floatGap + barHeight
 
@@ -305,8 +305,13 @@ export default function TabBar({
             <NativeGlassSurface
               style={tabBarStyleSheet.nativeClip}
               cornerRadius={TAB_BAR_RADIUS}
+              variant="clear"
+              tintColor={withAlpha(
+                resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
+                0.32,
+              )}
+              blurRadius={14}
               backdropSource={nativeBackdrop}
-              tintColor={tokens.glass.bg}
             >
               {/* 原生材质自带边缘折射/受光;这里只补 Glisse 语义的按压径向光,
                   不再叠静态 sheen/rim(否则会双层白边)。 */}

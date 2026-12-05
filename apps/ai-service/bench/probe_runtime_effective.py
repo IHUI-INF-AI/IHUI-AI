@@ -50,9 +50,12 @@ _ENV_KEY_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 #: 抓「读 env 并给字面量默认值」的调用：os.environ.get("X", "y") / os.getenv("X", "y")。
 #: 无默认值的调用（os.environ.get("X")）group(2) 为 None，记为「无默认」，不冒充空串。
+#: ``\s*`` 允许跨行，默认值的字符类排除换行 —— 实测有大量 ``os.environ.get(`` 换行后
+#: 才写 env 名与默认值的形态（如 agent_loop_v2 的世界状态开关），逐行扫会把它们全漏掉，
+#: 表现为大批 NO-FIELD（第三十五批把 38 条从「判不出」拉回可对账，就是这个原因）。
 ENV_READ_RE = re.compile(
-    r"""os\.environ\.get\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"']*)["'])?\s*\)"""
-    r"""|os\.getenv\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"']*)["'])?\s*\)"""
+    r"""os\.environ\.get\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
+    r"""|os\.getenv\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
 )
 
 
@@ -119,16 +122,19 @@ def scan_env_defaults(files: dict[str, list[str]]) -> dict[str, list[str]]:
 
     只收带字面量默认值的调用；``os.environ.get("X")`` 无默认的可读点收为空串，
     它意味着「不配置就是 None」，行为取决于调用方，不能算默认值。
+
+    按整个文件拼接后扫描而不是逐行：``os.environ.get(`` 换行之后才写 env 名与
+    默认值的写法在本仓很常见，逐行扫会整批漏掉（第三十五批的起因）。
     """
     out: dict[str, list[str]] = {}
     for lines in files.values():
-        for line in lines:
-            for match in ENV_READ_RE.finditer(line):
-                name = (match.group(1) or match.group(3) or "").upper()
-                if not name:
-                    continue
-                raw = match.group(2) if match.group(1) else match.group(4)
-                out.setdefault(name, []).append(raw if raw is not None else "")
+        window = "\n".join(lines)
+        for match in ENV_READ_RE.finditer(window):
+            name = (match.group(1) or match.group(3) or "").upper()
+            if not name:
+                continue
+            raw = match.group(2) if match.group(1) else match.group(4)
+            out.setdefault(name, []).append(raw if raw is not None else "")
     return out
 
 
