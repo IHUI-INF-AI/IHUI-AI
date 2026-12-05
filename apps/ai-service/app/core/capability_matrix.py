@@ -573,11 +573,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_context_fragments",
         "env": "AGENT_CONTEXT_FRAGMENTS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1302",
-        "reason_if_off": "上下文片段注入默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第十三批):默认开;装载点两道门——空历史不注入、同一会话只注入一次;显式 false 回滚",
     },
     {
         "key": "agent_session_prefix",
@@ -1275,13 +1275,6 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "保留区图像预算精修,随压缩灰度体系一并放量",
     ),
     # ---- 设计语义:接线方式与语义场景不符(每轮无条件注入/前置未做) ----
-    "agent_context_fragments": (
-        "hold-design",
-        "build_recap_prompt 恒返回非空(空历史也返回指令前缀),而装载点在每轮 "
-        "LLM 迭代前无条件调用 ⇒ 开了等于把整段历史再贴一遍当 developer 片段,"
-        "输入 token 近似翻倍。补课提示的原意是子任务交接/上下文丢失时用,"
-        "应挂交接点而不是每轮;改接线方式前不开",
-    ),
     "agent_session_prefix": (
         "hold-design",
         "装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了"

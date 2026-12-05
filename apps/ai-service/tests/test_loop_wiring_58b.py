@@ -52,11 +52,31 @@ def _make_loop(monkeypatch, env=None):
 # 1. context_fragments
 # ---------------------------------------------------------------------------
 def test_context_fragments_off_no_injection(monkeypatch):
-    loop = _make_loop(monkeypatch)
+    # 2026-12-05 放量后默认开,off 必须显式
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "false"})
     msgs = [{"role": "user", "content": "hi"}]
     before = [dict(m) for m in msgs]
     loop._inject_context_fragments(msgs)
     assert msgs == before
+
+
+def test_context_fragments_empty_history_no_injection(monkeypatch):
+    """空历史不注入:build_recap_prompt 空壳是纯噪声,装载点先拦。"""
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [{"role": "system", "content": ""}]
+    before = [dict(m) for m in msgs]
+    loop._inject_context_fragments(msgs)
+    assert msgs == before
+
+
+def test_context_fragments_injects_once_only(monkeypatch):
+    """同一会话只贴一次:第二轮回不再追加(否则历史整段重贴)。"""
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [{"role": "user", "content": "hi"}]
+    loop._inject_context_fragments(msgs)
+    assert len(msgs) == 2
+    loop._inject_context_fragments(msgs)
+    assert len(msgs) == 2
 
 
 def test_context_fragments_on_injects_recap(monkeypatch):

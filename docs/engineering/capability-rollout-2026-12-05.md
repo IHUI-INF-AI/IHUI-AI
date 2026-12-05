@@ -1,9 +1,10 @@
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+-->
 ## 口径
 
-- 台账共 109 条；待放量 0 条；灰度中（默认关但当前已开）3 条；已定档不待放量 39 条。
+- 台账共 109 条；待放量 0 条；灰度中（默认关但当前已开）3 条；已定档不待放量 38 条。
 - 「默认关」分两种：待还的欠账（rollout）与有理由的终态（hold-*）。只有前者进待放量清单，后者逐条在台账 `disposition_reason` 里写明理由。
 - 影响面与风险档是**按 env/key/owner_module 关键词给的建议**，不是判据，需 owner 复核。
 - 顺序：低风险 → 中风险 → 高风险；同档按影响面成组，一次只放一组，便于归因。
@@ -32,7 +33,6 @@
 | hold-design | `agent_compaction_llm` | `AGENT_COMPACTION_LLM_ENABLED` | LLM 压缩仅在 AGENT_COMPACTION_MODE=full 时生效,随灰度体系走 |
 | hold-design | `agent_compaction_retention_budget` | `AGENT_COMPACTION_RETENTION_BUDGET_ENABLED` | 保留区逐组预算精修,随压缩灰度体系一并放量 |
 | hold-design | `agent_compaction_retention_image_budget` | `AGENT_COMPACTION_RETENTION_IMAGE_BUDGET` | 保留区图像预算精修,随压缩灰度体系一并放量 |
-| hold-design | `agent_context_fragments` | `AGENT_CONTEXT_FRAGMENTS_ENABLED` | build_recap_prompt 恒返回非空(空历史也返回指令前缀),而装载点在每轮 LLM 迭代前无条件调用 ⇒ 开了等于把整段历史再贴一遍当 developer 片段,输入 token 近似翻倍。补课提示的原意是子任务交接/上下文丢失时用,应挂交接点而不是每轮;改接线方式前不开 |
 | hold-design | `agent_guardian_review_reminder` | `AGENT_GUARDIAN_REVIEW_REMINDER` | 每轮追加一条固定「请复查」提醒;本仓没有可量化的复查收益对照(跑对照要真模型调用,与零付费红线冲突),默认开就是白烧每轮 token |
 | hold-design | `agent_session_prefix` | `AGENT_SESSION_PREFIX_ENABLED` | 装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了每轮都往 prompt 里加一句「任务已完成」的假消息。该片段应挂子代理完成事件,不该出现在主循环每轮;改接线方式前不开 |
 | hold-design | `agent_world_state_sections` | `AGENT_WORLD_STATE_SECTIONS_ENABLED` | tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是「You have unknown tokens left」,信息量为零。先配预算再谈放量 |
@@ -62,7 +62,6 @@
 - `cookie_refresh`（COOKIE_REFRESH_ENABLED）：当前 true，owner app.services.publish.cookie_refresh_daemon
 - `checkin_cron_enabled`（CHECKIN_CRON_ENABLED）：当前 true，owner app.services.checkin_scheduler
 - `token_compaction`（TOKEN_COMPACTION_ENABLED）：当前 true，owner app.core.llm_gateway
-
 
 ## 第一批放量（已执行 2026-12-05）
 
@@ -335,6 +334,46 @@ for msg in messages[:start]:   # ← start 为 0 时这里是空切片！
 
 往后再有人问"还剩多少没做"，答案不再是人工盘点，而是跑一条命令：`pending` 归零就说明没有欠账；要新增默认关开关，必须先放量或先登记档位，否则门禁的"默认关已全部登记"当场红。**"做完"从一句口头结论变成了一条可复现的读数。**
 
+
+## 第十三批放量（2026-12-05，context_fragments 两道门 + 放量）
+
+第十二批把 `agent_context_fragments` 判成 `hold-design`，理由是两处设计缺陷叠加：
+`build_recap_prompt` 空历史也返回「指令前缀 + 对话历史:」的空壳，而装载点在每轮
+LLM 迭代前无条件调用。这一批把两处都修掉，然后放量。
+
+两道门在 `agent_loop_v2._inject_context_fragments`：
+
+- **空历史不注入**：`_derive_recap_history` 返回空串时直接返回。壳子贴进 prompt
+  只有噪声，模型看到「对话历史:」后面什么都没有，反而要花 token 处理。
+- **同一会话只贴一次**：新增实例标志 `_context_fragments_injected`，命中即不再追加。
+  补课提示的语义是「回到任务时交代历史」，不是每轮重播；否则等于把整段历史再灌一遍，
+  输入 token 近似翻倍（这正是当初判 `hold-design` 的核心证据）。
+
+`build_recap_prompt` 本身的契约**没动**：空历史仍返回壳子，`app/routers/recap.py`
+与 `test_engine_harness_nineteenth.py` 的三条断言全部保留 —— 改的是装载点，不是库。
+
+放量后读数：`total=109 / pending=0 / in_rollout=3 / held=38`，门禁报「可判默认关
+41 个已全部登记」（第十二批是 42）。三个测试钉住两道门：
+`test_context_fragments_empty_history_no_injection` /
+`test_context_fragments_injects_once_only`，并把 `test_context_fragments_off_no_injection`
+改成显式 false（默认开之后，裸构造不再是 off 场景）。
+
+同批复核后维持关闭的三项（理由已写准）：
+
+- `agent_session_prefix`：`build_inter_agent_completion_fragment` 产出的是
+  「Message Type: FINAL_ANSWER」子代理完成回报，主循环每轮挂它等于每轮说一句
+  「任务已完成」。语义场景不对，不是改注释就能开。
+- `agent_world_state_sections`：`tokens_left` 默认 None（没配
+  `AGENT_ROLLOUT_BUDGET_TOKENS` 就不构造 RolloutBudget），注入的是
+  「You have unknown tokens left」；`<context_window>` 里是内部窗口 id。
+  两者对模型都没有决策价值，配好预算、证明窗片段有用之前不开。
+- `agent_startup_prewarm`：`_prewarm_factory` 是 `await asyncio.sleep(0)`，但这是
+  **正确**的空操作 —— 本仓 LLM 网关连接随首次请求自然建立，没有可预热对象；
+  构造器也没有接收外部 factory 的入口。`hold-unwired` 理由准确，等真实预热体。
+
+顺带修文档自身一处缺陷：本文件首行的 `<!--` 自 2026-12-05 首版起**从未闭合**，
+Markdown 渲染会把整篇当 HTML 注释吞掉（正文一个字都不显示），水印 verify 不查这一项
+所以一直没露头。这次补上 `-->`，并把判定方式写进本节留痕。
 
 ## 并发提交对齐的两个坑（2026-12-05 实测）
 
