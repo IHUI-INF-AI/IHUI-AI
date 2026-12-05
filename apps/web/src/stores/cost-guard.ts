@@ -15,9 +15,14 @@ import { create } from 'zustand'
 export interface CostEstimate {
   /** 估算输入 tokens(字符数/3 中文近似) */
   estimatedTokensIn: number
+  /** 估算输出 tokens(P75 保守上界,兼容旧字段) */
   estimatedTokensOut: number
+  /** 估算输出 tokens 的 P50 下界;缺省表示后端未返回区间 */
+  estimatedTokensOutLow?: number
   /** USD(round 6 位);priced=false 表示仅兜底价,数字仅供参考 */
   estimatedCostUsd: number
+  /** USD 的 P50 下界;缺省表示后端未返回区间 */
+  estimatedCostUsdLow?: number
   priced: boolean
 }
 

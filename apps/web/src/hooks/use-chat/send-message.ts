@@ -706,7 +706,9 @@ export function createSendMessage(
         const r = await fetchApi<{
           estimatedTokensIn: number
           estimatedTokensOut: number
+          estimatedTokensOutLow?: number
           estimatedCostUsd: number
+          estimatedCostUsdLow?: number
           priced: boolean
         }>('/api/chat/cost-estimate', {
           method: 'POST',
@@ -714,10 +716,26 @@ export function createSendMessage(
           body: JSON.stringify({ model, messages: costGuardMessages }),
         })
         if (r.success && r.data) {
+          const lowOut =
+            typeof r.data.estimatedTokensOutLow === 'number' &&
+            Number.isFinite(r.data.estimatedTokensOutLow) &&
+            r.data.estimatedTokensOutLow >= 0 &&
+            r.data.estimatedTokensOutLow < r.data.estimatedTokensOut
+              ? r.data.estimatedTokensOutLow
+              : undefined
+          const lowCost =
+            typeof r.data.estimatedCostUsdLow === 'number' &&
+            Number.isFinite(r.data.estimatedCostUsdLow) &&
+            r.data.estimatedCostUsdLow >= 0 &&
+            r.data.estimatedCostUsdLow < r.data.estimatedCostUsd
+              ? r.data.estimatedCostUsdLow
+              : undefined
           const estimate = {
             estimatedTokensIn: r.data.estimatedTokensIn,
             estimatedTokensOut: r.data.estimatedTokensOut,
+            ...(lowOut !== undefined ? { estimatedTokensOutLow: lowOut } : {}),
             estimatedCostUsd: r.data.estimatedCostUsd,
+            ...(lowCost !== undefined ? { estimatedCostUsdLow: lowCost } : {}),
             priced: r.data.priced,
           }
           useCostGuardStore.getState().setEstimate(estimate)
