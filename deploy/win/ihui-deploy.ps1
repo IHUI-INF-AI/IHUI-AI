@@ -2762,6 +2762,38 @@ function Build-Web {
     $prevNodeOptions = $env:NODE_OPTIONS
     $env:NODE_OPTIONS = "--max-old-space-size=8192$(if ($prevNodeOptions -and $prevNodeOptions -notmatch 'max-old-space-size') { ' ' + $prevNodeOptions })"
     $lastErrFp = ''   # G-21:末轮报错指纹,进连败 throw ⇒ 让"构建失败"这类通用文案的告警身份带上病因
+    # ── 可用内存就绪门(2026-12-05 加)─────────────────────────────────────────
+    # 事故:2026-12-05 16:5x 两个 next build 并存(5774MB 另一会话写 .next-price1205 +
+    # 部署环 3665MB),可用内存只剩 5.5GB,构建被信号杀(exit=-1);同一时段 AI 服务
+    # 进 10 分钟 crash loop,NSSM 每 5s 重拉一次全失败,17:02 发出 AiServiceDown 告警。
+    # deploy-lock 只互斥部署环自己,别的会话直接 next build 不遵守 ⇒ 必须按**实际可用内存**判,
+    # 而不是信任锁。口径:可用 < 阈值(默认 8GB)先等,最多 15 分钟;等不到**照常构建并 WARN**,
+    # 绝不把"内存一时紧"变成"永久不部署"(同 G-208 的失败出口哲学)。
+    # 关/调:IHUI_DEPLOY_MEM_GATE_GB(0=关,默认 8)。
+    $memGateGb = 8
+    if ($env:IHUI_DEPLOY_MEM_GATE_GB -match '^\d+$') { $memGateGb = [int]$env:IHUI_DEPLOY_MEM_GATE_GB }
+    if ($memGateGb -gt 0) {
+        $gateDeadline = (Get-Date).AddMinutes(15)
+        $gateWaited = $false
+        $gateStart = Get-Date
+        while ((Get-Date) -lt $gateDeadline) {
+            $availGb = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 2)
+            if ($availGb -ge $memGateGb) {
+                if ($gateWaited) { Log "[MEM-GATE] 可用内存回到 ${availGb}GB(阈值 ${memGateGb}GB,等了 $([math]::Round(((Get-Date) - $gateStart).TotalSeconds, 0))s),继续构建" }
+                break
+            }
+            if (-not $gateWaited) {
+                Log "[MEM-GATE] 可用内存 ${availGb}GB < 阈值 ${memGateGb}GB ⇒ 先等(最多 15 分钟)。并发 next build 会把构建与 API/AI 一起拖进 OOM"
+                $gateWaited = $true
+            }
+            Update-DeployLockHeartbeat
+            Start-Sleep -Seconds 10
+        }
+        if ($gateWaited -and (Get-Date) -ge $gateDeadline) {
+            Log "[MEM-GATE] WARN 等满 15 分钟内存仍紧,照常构建(不把内存紧变成永久不部署)"
+        }
+        if ($gateWaited) { Update-DeployLockHeartbeat }
+    }
     try {
         for ($try = 1; $try -le $MaxTries; $try++) {
             Log "构建尝试 $try/$MaxTries -> .next-$DistDir (源码面=$(if ($SrcWebDir) { '净面:' + $CleanBuildWt } else { '共享工作树' }))"
@@ -4514,7 +4546,15 @@ if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
     $rb = "$WebDir\.rollback"
     # DBG-79: 不许先删 .rollback 再 Copy-Item。删一半时源目录会被套进残留目标,根上没有 BUILD_ID。
     try {
-        $bk = Install-DirByStaging -Source $curNext -Destination $rb
+        # robocopy /MIR /MT:16(2026-12-05 P3):全量 955MB / ~13000 文件同卷复制,原来
+        # Copy-Item -Recurse 单线程实测 8-30 分钟(部署轮最长的纯 IO 段);robocopy 多线程
+        # 实测 1-2 分钟。退出码 0-7 都是成功档(1=有复制),>=8 才是真失败。
+        # 复制语义不变:目标必须不存在(Install-DirByStaging 已保证),/MIR 不会误删源。
+        $bk = Install-DirByStaging -Source $curNext -Destination $rb -CopyTree {
+            param($src, $dst)
+            $null = & robocopy.exe $src $dst /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+            if ($LASTEXITCODE -ge 8) { throw "robocopy 失败(rc=$LASTEXITCODE):$src -> $dst" }
+        }
     } catch {
         Fail "生成回滚点失败,不构建不切流" -Detail "$($_.Exception.Message)" -Reason 'rollback-point-staging-failed'
     }
