@@ -7,7 +7,9 @@
  *
  * 从 VoiceInput 组件提取录音/转写核心逻辑(expo-audio 录音 → ai-service
  * /api/voice/stt 转文字),供 InputArea 内嵌麦克风(HomeScreen 大输入框)复用。
- * VoiceInput 组件本身保持不动(AiAssistantN8nScreen 仍在使用)。
+ * 2026-12-05:所有 AI 对话页统一走 InputArea 框内麦克风,调用方换成 HomeScreen /
+ * AiAssistantN8nScreen / AgentChatScreen 三处;独立 VoiceInput 组件只剩分享页(ShareScreen)
+ * 一个调用方。
  *
  * 交互契约(对齐 VoiceInput):长按 start → 松开 stop → 转写完成回调 onComplete(text);
  * 失败/无权限/空录音回调 onComplete('')。
@@ -17,7 +19,12 @@
  * 把本地录音文件交给调用方上传发送(语音气泡消息),duration 用 ref 镜像供 stop 读取。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from '@/platform/audio'
+import {
+  AudioModule,
+  RecordingPresets,
+  setAudioModeAsync,
+  useAudioRecorder,
+} from '@/platform/audio'
 import { voiceSttFromReactNative } from '@ihui/api-client'
 import { isCredentialRejected, runWithFreshToken } from '../lib/token'
 

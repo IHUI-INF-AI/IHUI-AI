@@ -16,7 +16,59 @@
  *   (src/platform/audio.ts 门面 re-export 的四个,VoiceBubble 走前两个)。
  * 播放器状态默认 isPlaying:false / isLoaded:false —— 非播放中的静态态,渲染 VoiceBubble
  * 不触发真播放,用例只钉"播放/暂停图标切换"那层逻辑。
+ *
+ * 2026-12-05 补:录音面(useAudioRecorder / RecordingPresets / AudioModule)。
+ * 所有 AI 对话页的输入卡都内嵌麦克风后,`use-voice-recorder.ts` 在收集期就要取这三件;
+ * 缺一件就是整套件加载失败(不是用例失败)。权限恒 granted:false ⇒ 录音路径走"无权限"
+ * 分支,任何用例都不会真的开麦。
  */
+
+import { useRef } from 'react'
+
+/** 录音预设:只给 hook 拿一个稳定对象,数值不被测试断言 */
+export const RecordingPresets = {
+  HIGH_QUALITY: {
+    extension: '.m4a',
+    sampleRate: 44100,
+    numberOfChannels: 1,
+    bitRate: 128000,
+  },
+  LOW_QUALITY: { extension: '.m4a', sampleRate: 22050, numberOfChannels: 1, bitRate: 64000 },
+}
+
+/** 录音权限门面:恒拒绝(测试环境不开麦) */
+export const AudioModule = {
+  requestRecordingPermissionsAsync: async () => ({ granted: false, status: 'denied' }),
+  getRecordingPermissionsAsync: async () => ({ granted: false, status: 'denied' }),
+  setAudioModeAsync: async (_mode?: Record<string, unknown>) => {},
+}
+
+export interface MockAudioRecorder {
+  prepareToRecordAsync: () => Promise<void>
+  record: () => void
+  stop: () => Promise<void>
+  uri: string | null
+  isRecording: boolean
+}
+
+/**
+ * useAudioRecorder 替身:必须**引用稳定**(真 hook 返回同一实例)——
+ * useVoiceRecorder 把 recorder 放进 useCallback 依赖,每次渲染新对象会让
+ * start/stop 身份每次变化,触发调用方 effect 重跑。
+ */
+export function useAudioRecorder(_preset?: unknown): MockAudioRecorder {
+  const ref = useRef<MockAudioRecorder | null>(null)
+  if (ref.current === null) {
+    ref.current = {
+      prepareToRecordAsync: async () => {},
+      record: () => {},
+      stop: async () => {},
+      uri: null,
+      isRecording: false,
+    }
+  }
+  return ref.current
+}
 
 export function useAudioPlayer(_source?: string | number | null) {
   return {
@@ -62,5 +114,8 @@ export default {
   useAudioPlayerStatus,
   setAudioModeAsync,
   createAudioPlayer,
+  useAudioRecorder,
+  RecordingPresets,
+  AudioModule,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

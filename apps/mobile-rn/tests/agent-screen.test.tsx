@@ -147,6 +147,9 @@ vi.mock('react-native', async () => {
     Image: mk('img'),
     TextInput: mk('input'),
     PanResponder: () => ({ panHandlers: {} }),
+    // TabBar.styles 的 tabBarScrollReserve 默认参数在**求值期**读 PixelRatio.getFontScale();
+    // 局部工厂会盖掉共享替身,缺这一件 ⇒ AgentScreen 渲染即 TypeError(不是用例失败,是挂载即崩)。
+    PixelRatio: { getFontScale: () => 1, get: () => 1, roundToNearestPixel: (v: number) => v },
     Platform: { OS: 'web' as const },
     useColorScheme: () => 'light' as const,
     // SearchOverlay 顶栏弹窗取窗口宽算面板宽,缺该导出即 "No useWindowDimensions export"

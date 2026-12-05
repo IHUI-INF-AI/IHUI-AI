@@ -193,6 +193,8 @@ export interface BottomActionBarProps {
   modelName?: string
   /** 加载中(发送按钮 loading)*/
   isLoading?: boolean
+  /** 停止回调(2026-12-05):流式中发送钮切换为停止钮;不传时按 isLoading 只显示 spinner 语义 */
+  onStop?: () => void
   /** 显示图标按钮组(相机/相册/文件)*/
   isShowIcon?: boolean
   /** 输入框占位文案(小程序端同名 prop 的 RN 落点;未传时沿用 chat.inputPlaceholder) */
@@ -301,7 +303,9 @@ const SECONDARY_BTN_EMOJI_SIZE = 18
 
 /** 图标按钮组标准项(相机/相册/本地文件/微信文件,对齐 Uniapp isShowIcon 图标组;
  *  面板渲染统一走共享 AddPanel,此处仅声明项定义) */
-const ICON_GROUP_ITEMS: ReadonlyArray<{
+/** 图标按钮组清单(相机/相册/本地文件/微信文件)。导出给 chat/ChatInputBar 复用同一份,
+ *  避免第二份清单在两次改动后漂开(AGENTS §0 单一真相源)。 */
+export const ICON_GROUP_ITEMS: ReadonlyArray<{
   type: BottomActionBarIconType
   label: string
   Icon: typeof Camera

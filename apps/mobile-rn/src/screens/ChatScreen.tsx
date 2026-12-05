@@ -3834,6 +3834,8 @@ export function ChatScreen() {
           onPromptChange={updatePrompt}
           // D38:流式中输入非空 = 入队(发送按钮让出排队入口);空输入仍是打断(Stop)
           onSend={isStreaming && !prompt.trim() ? stop : () => send()}
+          // 2026-12-05:输入卡内的发送钮在流式中变停止钮(与智能体对话页同一张卡同一套语义)
+          onStop={stop}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}
@@ -4507,8 +4509,6 @@ function mapConversationToDrawer(
 
 // ── 样式(StyleSheet + tokens,禁用 rounded-full / 禁用分割线,compact 紧凑) ──
 
-const BOTTOM_BAR_TOTAL = 68 // BottomActionBar 高度估值(12+44+12)
-
 // 代码块恒用暗底(gray[800]/gray[700]),不随明暗主题翻面 —— 仿 IDE 暗色代码块的固定观感。
 // 语言标签取固定语法高亮蓝(VSCode 默认),压暗底对比度 ≥4.5:1。收为命名常量避免散写 hex。
 const CODE_BLOCK_LANG_COLOR = '#9cdcfe'
@@ -4627,11 +4627,6 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   // ── 消息列表 ──
-  msgListContent: {
-    paddingHorizontal: rpx(taroSpacing.sm),
-    paddingVertical: rpx(24),
-    paddingBottom: BOTTOM_BAR_TOTAL + 8,
-  },
   msgRow: {
     marginVertical: rpx(20),
     flexDirection: 'row',
@@ -4968,39 +4963,6 @@ const styles = StyleSheet.create({
   toggleGroupWrap: {
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(4),
-  },
-  // ── 输入框区域 ──
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    gap: rpx(16),
-    backgroundColor: tokens.surface.card,
-    marginBottom: BOTTOM_BAR_TOTAL,
-  },
-  inputIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inputIconBtnActive: {
-    backgroundColor: tokens.brand.cta,
-  },
-  input: {
-    flex: 1,
-    minHeight: 36,
-    maxHeight: 100,
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
-    textAlignVertical: 'top',
   },
   // ── 二维码弹窗 ──
   modalMask: {

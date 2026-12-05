@@ -2,17 +2,24 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 纯抽取:从 ChatScreen 抽出底部输入条(D120 预算 / D123 意图)。零行为/视觉变更。
-// D117:斜杠命令入口 —— 在 BottomActionBar **之外**挂「/」触发按钮 + SlashCommandPalette
-// (两个新 prop 全可选;不传时渲染与抽取前逐字一致)。
+// 会话屏底部输入条的**装配点**(2026-12-05 重写)。
+//
+// 改造前:透传 BottomActionBar 聊天分支 —— 模型条独立一行 + 输入行 + 悬浮「/」FAB
+// + 悬浮语音笔记块,与首页那张输入卡是两张脸。
+// 改造后:直接渲染**首页同一张** `InputArea`(variant 走 showVoiceMic 的大输入框分支),
+// 模型选择/配置、`+`、语音、语音笔记全部收进卡内工具条;`+` 打开共享 AddPanel,
+// 低频能力(本地附件 / ƒ 函数 / 放大 / 压缩上下文 / 斜杠命令)进面板。
+//
+// ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Slash } from 'lucide-react-native'
-import { BottomActionBar, type BottomActionBarProps } from '../../components/BottomActionBar'
+import { Folder, Library, Maximize, Scissors, Slash, SquareFunction } from 'lucide-react-native'
+import { ICON_GROUP_ITEMS, type BottomActionBarProps } from '../../components/BottomActionBar'
+import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
+import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { tokens } from '../../theme/active-tokens'
-import { rnGeometry, rnRadius } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 import {
@@ -21,50 +28,22 @@ import {
   type SlashCommand,
 } from '../../lib/slash-commands'
 import { SlashCommandPalette } from './SlashCommandPalette'
-import { Tappable } from '@ihui/ui-native'
-
-/**
- * 触发钮底距(相对屏底,safe-area 之外另加):输入条容器是 absolute bottom:0,
- * 收拢态内容高 = paddingTop 4 + 模型条 28 + gap 8 + 输入行 44 + paddingBottom 4 = 88,
- * 故 92 落在输入条顶沿之上 4,不与模型条配置钮 / 发送钮抢位。
- */
-const SLASH_FAB_BOTTOM = 92
-
-const styles = StyleSheet.create({
-  slashFab: {
-    position: 'absolute',
-    right: rpx(24),
-    width: rnGeometry.controlBox,
-    height: rnGeometry.controlBox,
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-})
 
 export interface ChatInputBarProps extends BottomActionBarProps {
-  /** 点「/」触发钮(上层可用于埋点/自行开面板;组件内同时自开 palette) */
+  /** 点「/」入口(上层可用于埋点/自行开面板;组件内同时自开 palette) */
   onOpenSlashCommands?: () => void
   /** palette 选中命令回调(真实动作由上层按 cmd.id 接线) */
   onSlashCommand?: (cmd: SlashCommand) => void
-  /** D43 票③ RN 会话屏挂载位(2026-10-23):调用方传入 <VoiceNote/>(触发钮+面板自含),
-   *  渲染在输入条上方悬浮位;与「/」FAB 同档几何、自动让位。不传不渲染(契约同 D117 可选 prop)。 */
+  /** D43 票③ RN 会话屏挂载位:调用方传入 <VoiceNote/>(触发钮+面板自含),
+   *  渲染在输入卡工具条内、`+` 与发送之间;不传不渲染。 */
   voiceNoteNode?: ReactNode
 }
 
-/**
- * 底部输入条(对齐 Uniapp 输入区 + 功能开关 chip 行)。
- * 纯透传 BottomActionBar 的全部 props,不做任何渲染/逻辑改造 —— 预算(D120)、
- * 意图(D123)等后续票面在 BottomActionBar 内部演进,本组件仅作为 ChatScreen 的装配点。
- * D117 追加:onOpenSlashCommands 提供时,在其外侧渲染「/」触发钮并自管命令面板。
- */
+const PANEL_ICON_SIZE = 24
+
 export function ChatInputBar(props: ChatInputBarProps) {
-  const { prompt, onOpenSlashCommands, onSlashCommand, voiceNoteNode } = props
-  const insets = useSafeAreaInsets()
   const { t } = useI18n()
+  const insets = useSafeAreaInsets()
   const [paletteVisible, setPaletteVisible] = useState(false)
   // palette 查询词:初始 '',打开瞬间用输入框当前文本播种(输入框文本即过滤词)。
   const [query, setQuery] = useState('')
@@ -72,50 +51,124 @@ export function ChatInputBar(props: ChatInputBarProps) {
   // 命令表:注册表只登记 i18n 键,本地化在装配点做一次(文案要打在本地化面上,
   // 否则中文用户按「总结」筛不出 /summary)。
   const commands = useMemo(() => resolveSlashCommands(t), [t])
-
-  // 候选命令:以 '/' 开头按输入过滤,否则整表(按钮打开且输入框无 '/' 时看全量)。
   const candidates: readonly SlashCommand[] = query.startsWith('/')
     ? matchSlashCommands(query, commands)
     : commands
 
+  const { prompt, inputAreaProps, onPromptChange, onSend } = props
+  const value = inputAreaProps?.value ?? prompt ?? ''
+  const onChangeText = inputAreaProps?.onChangeText ?? onPromptChange
+  const placeholder = inputAreaProps?.placeholder ?? props.placeholder ?? t('chat.inputPlaceholder')
+  const disabled = inputAreaProps?.disabled ?? props.disabled ?? false
+
   const openPalette = () => {
-    setQuery(prompt ?? '')
+    setQuery(value)
     setPaletteVisible(true)
-    onOpenSlashCommands?.()
+    props.onOpenSlashCommands?.()
   }
 
+  // 图标组(相机/相册/本地文件/微信文件):清单与 BottomActionBar 同一份,不另抄
+  const iconItems: AddPanelItem[] = ICON_GROUP_ITEMS.map((item) => ({
+    key: item.type,
+    label: t(item.label),
+    icon: <item.Icon size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+    onPress: () => props.onIconClick?.(item.type),
+  }))
+
+  // 低频能力:原先散在输入条上方的辅助行,现在全进「+」面板(一步可达,不再挤输入卡)
+  const extraItems: AddPanelItem[] = []
+  if (props.onAddFile !== undefined) {
+    extraItems.push({
+      key: 'add-file',
+      label: t('messageInput.addFile'),
+      icon: <Folder size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      onPress: props.onAddFile,
+    })
+  }
+  if (props.onFunctionHandle !== undefined) {
+    extraItems.push({
+      key: 'function',
+      label: t('chat.fnTitle'),
+      icon: <SquareFunction size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      onPress: props.onFunctionHandle,
+    })
+  }
+  if (props.onFangda !== undefined) {
+    extraItems.push({
+      key: 'enlarge',
+      label: t('bab.enlarge'),
+      icon: <Maximize size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      onPress: props.onFangda,
+    })
+  }
+  if (props.onCompactContext !== undefined) {
+    extraItems.push({
+      key: 'compact',
+      label: t('messageInput.compactButton'),
+      icon: <Scissors size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      onPress: props.onCompactContext,
+      disabled: props.compactContextLoading === true,
+    })
+  }
+  extraItems.push({
+    key: 'slash',
+    label: t('slashCmd.paletteTitle'),
+    icon: <Slash size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+    onPress: openPalette,
+  })
+
+  const images: InputImageItem[] | undefined = props.images?.map((url, index) => ({
+    id: `chat-img-${index}`,
+    url,
+    type: 'image' as const,
+  }))
+
   return (
-    <>
-      <BottomActionBar {...props} />
-      {onOpenSlashCommands === undefined ? null : (
-        <Tappable
-          style={[styles.slashFab, { bottom: insets.bottom + SLASH_FAB_BOTTOM }]}
-          onPress={openPalette}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={t('slashCmd.paletteTitle')}
-        >
-          <Slash size={rnGeometry.controlGlyph} color={tokens.text.secondary} />
-        </Tappable>
-      )}
-      {voiceNoteNode ? (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.slashFab,
-            {
-              bottom: insets.bottom + SLASH_FAB_BOTTOM,
-              // 与「/」FAB 同排;「/」在场时自动左移让位,不在场时占同一档右距
-              right: rpx(24) + (onOpenSlashCommands === undefined ? 0 : rnGeometry.controlBox + 4),
-              // 复用 slashFab 的 36×36 盒:触发钮自身只有 16px 图标 + padding,不居中会贴左上
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-          ]}
-        >
-          {voiceNoteNode}
-        </View>
-      ) : null}
+    <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, rpx(12)) }]}>
+      <InputArea
+        value={value}
+        onChangeText={(text) => onChangeText?.(text)}
+        placeholder={placeholder}
+        onSubmit={() => onSend?.()}
+        disabled={disabled}
+        loading={props.isLoading === true}
+        onStop={props.onStop}
+        stopLabel={t('chat.stop')}
+        sendLabel={t('chat.send')}
+        images={images}
+        onImageRemove={props.onRemoveImage}
+        showVoiceMic
+        transparentBackground
+        voiceRecording={props.recording}
+        voiceDuration={props.recordingDuration}
+        onVoiceStart={props.onStartLongPress}
+        onVoiceEnd={props.onEndLongPress}
+        // 主对话屏的短按语义是「切实时语音对话模式」,不是录音转写:分开走两个回调
+        onMicPress={props.onToggleVoiceInput}
+        micActive={props.voiceInputEnabled}
+        selectedModelName={props.modelName}
+        onOpenModelSelect={props.onShowModelList}
+        onOpenModelConfig={props.onShowModelConfig}
+        onPlusToggle={props.onPlusToggle}
+        plusActive={props.plusActive}
+        voiceNoteNode={props.voiceNoteNode}
+      />
+      <AddPanel
+        visible={props.plusActive === true}
+        onClose={() => props.onPlusToggle?.()}
+        heroItem={
+          props.onShowMyCreation !== undefined
+            ? {
+                key: 'my-creation',
+                label: t('common.myCreation'),
+                subtitle: t('common.myCreationSubtitle'),
+                icon: <Library size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+                onPress: props.onShowMyCreation,
+              }
+            : undefined
+        }
+        items={[...iconItems, ...extraItems]}
+      />
       <SlashCommandPalette
         visible={paletteVisible}
         query={query}
@@ -123,11 +176,19 @@ export function ChatInputBar(props: ChatInputBarProps) {
         t={t}
         onSelect={(cmd) => {
           setPaletteVisible(false)
-          onSlashCommand?.(cmd)
+          props.onSlashCommand?.(cmd)
         }}
         onClose={() => setPaletteVisible(false)}
       />
-    </>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  /** 停靠层:水平内距交给 InputArea 自己(10),这里只兜底部安全区。
+   *  刻意不做 absolute —— 旧版贴底定位会把列表最后一条永久压在卡下。 */
+  dock: {
+    paddingTop: rpx(4),
+  },
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

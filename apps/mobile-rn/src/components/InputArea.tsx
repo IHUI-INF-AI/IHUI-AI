@@ -207,6 +207,14 @@ export interface InputAreaProps {
   onVoiceStart?: () => void
   /** 松开麦克风结束录音并转写(showVoiceMic=true 时生效) */
   onVoiceEnd?: () => void
+  /**
+   * 麦克风**短按**回调(2026-12-05 立)。本仓有两种语音入口语义,必须分开:
+   * 长按 = 录音转文字(首页/智能体对话);短按 = 切换实时语音对话模式(主对话屏)。
+   * 不传时短按不做任何事,长按录音照常。
+   */
+  onMicPress?: () => void
+  /** 实时语音对话模式激活态(短按切换的那个模式的视觉回执:麦克风加浅底) */
+  micActive?: boolean
   /** 「+」按钮回调(对齐 Uniapp functionHandle → 底部滑出菜单;提供后在大输入框发送按钮左侧渲染;
    *  激活时旋转 45° + 品牌色高亮,对齐 BottomActionBar plusBtn 同款交互) */
   onPlusToggle?: () => void
@@ -348,6 +356,8 @@ export function InputArea({
   voiceDuration = 0,
   onVoiceStart,
   onVoiceEnd,
+  onMicPress,
+  micActive = false,
   onPlusToggle,
   plusActive = false,
   voiceNoteNode,
@@ -401,6 +411,8 @@ export function InputArea({
   // 纯展示,短按由 Pressable 手动 focus(软键盘按键注入不依赖触摸 TextInput 本体)。
   const inputRef = useRef<TextInput | null>(null)
   const expandedInputRef = useRef<TextInput | null>(null)
+  /** 长按录音是否真的起手:短按(切换语音对话模式)不该在抬手时误触 onVoiceEnd */
+  const longPressStartedRef = useRef(false)
 
   const hasImages = (images?.length ?? 0) > 0
   const hasModelSelect = onOpenModelSelect !== undefined
@@ -506,6 +518,7 @@ export function InputArea({
       <TouchableOpacity
         style={styles.catChip}
         onPress={onOpenModelSelect}
+        onLongPress={onOpenModelConfig}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel={t('chat.selectModel')}
@@ -612,7 +625,13 @@ export function InputArea({
                       <TextField
                         colorScheme={currentRnTheme()}
                         ref={inputRef}
-                        style={[styles.inputBare, { height: inputHeight }]}
+                        // 2026-12-05 真机:Android 的 TextInput 不触发 onContentSizeChange,
+                        // 固定 height 会让输入框永远停在单行高、多行文字溢出压住工具条。
+                        // 改成 minHeight/maxHeight 区间让文本自己撑高(6 行封顶后内部滚动)。
+                        style={[
+                          styles.inputBare,
+                          { minHeight: inputHeight, maxHeight: MAX_INPUT_HEIGHT },
+                        ]}
                         focusedStyle={styles.inputFocusTransparent}
                         value={value}
                         onChangeText={onChangeText}
@@ -639,6 +658,14 @@ export function InputArea({
                       />
                     </View>
                   </Pressable>
+                  {/* 字符计数(2026-12-05 真机):从工具条挪到文本行右上、展开钮左侧。
+                      工具条 7 个控件在 360 逻辑宽上放不下,会把发送键挤出屏幕
+                      (ChatScreen 挂 VoiceNote 时实测),计数挪走即腾出 40px。 */}
+                  {value.length > 0 ? (
+                    <Text style={styles.counterInTextRow} numberOfLines={1}>
+                      {t('charCount', { count: value.length })}
+                    </Text>
+                  ) : null}
                   {/* 四箭头展开钮(右上角):点击后输入卡贴屏幕顶、文本区撑满展示全部内容 */}
                   <TouchableOpacity
                     style={styles.expandBtn}
@@ -656,15 +683,25 @@ export function InputArea({
 
             {/* 下行工具条:麦克风 / 模型 / 配置 / + / 语音笔记 / 字符计数 / 发送 */}
             <View style={styles.toolbarRow}>
-              {/* 麦克风:长按开始录音,松开结束(2026-10-16 起由调用方上传发语音消息) */}
+              {/* 麦克风:长按开始录音,松开结束(2026-10-16 起由调用方上传发语音消息);
+                  短按 = 调用方声明的另一入口(主对话屏切实时语音对话模式),不传则不响应 */}
               <Pressable
-                style={styles.micInShell}
-                onLongPress={onVoiceStart}
-                onPressOut={onVoiceEnd}
+                style={[styles.micInShell, micActive ? styles.micInShellActive : null]}
+                onPress={onMicPress}
+                onLongPress={() => {
+                  longPressStartedRef.current = true
+                  onVoiceStart?.()
+                }}
+                onPressOut={() => {
+                  if (!longPressStartedRef.current) return
+                  longPressStartedRef.current = false
+                  onVoiceEnd?.()
+                }}
                 delayLongPress={300}
                 disabled={disabled || voiceTranscribing}
                 hitSlop={4}
                 accessibilityRole="button"
+                accessibilityState={{ selected: micActive === true }}
                 accessibilityLabel={t('iaa.holdAsk')}
               >
                 {voiceTranscribing ? (
@@ -705,16 +742,8 @@ export function InputArea({
               {voiceNoteNode ? <View style={styles.plusInShellGap}>{voiceNoteNode}</View> : null}
 
               <View style={styles.toolbarSpacer} />
-              {/* 字符计数:与 web 同逻辑 —— 空输入不渲染;有内容才显示「N 字符」,不显示上限 */}
-              {value.length > 0 ? (
-                <Text
-                  style={styles.counterInline}
-                  numberOfLines={1}
-                  accessibilityLiveRegion="polite"
-                >
-                  {t('charCount', { count: value.length })}
-                </Text>
-              ) : null}
+              {/* 字符计数已上移到文本行右上(见 textRow 分支):工具条这一行在
+                  360 逻辑宽上放不下 7 个控件,留在这里会把发送键顶出屏幕 */}
               {/* 发送按钮(工具条右侧) */}
               {sendInShellNode}
             </View>
@@ -724,7 +753,8 @@ export function InputArea({
             <View style={styles.inputColumn}>
               <TextField
                 colorScheme={currentRnTheme()}
-                style={[styles.input, { height: inputHeight }]}
+                // 同上一处:Android 不触发 onContentSizeChange,靠 minHeight/maxHeight 自然撑高
+                style={[styles.input, { minHeight: inputHeight, maxHeight: MAX_INPUT_HEIGHT }]}
                 value={value}
                 onChangeText={onChangeText}
                 autoFocus={autoFocus}
@@ -1033,6 +1063,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
+    // 2026-12-05:文本行的最小高度兜底。外层 inputColumn 的 flex:1 在 column 父级里
+    // 会把高度解析成 0,导致整行塌陷、占位文案溢出压到下面工具条上(真机 720x1640 实测)。
+    // 这里按 MIN_INPUT_HEIGHT 同档兜住;多行时由 TextField 的 minHeight/maxHeight 区间
+    // 自然撑高,本行跟着长(不再写死单行高)。
+    minHeight: MIN_INPUT_HEIGHT,
   },
   voiceTouchArea: {
     flex: 1,
@@ -1053,6 +1088,11 @@ const styles = StyleSheet.create({
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: rnRadiusFor.control,
+  },
+  /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
+  micInShellActive: {
+    backgroundColor: tokens.surface.muted,
   },
   inputBare: {
     // 4 = 壳内再让 4,合计左侧 12 与 web textarea pl-3 同档;右侧 40 给右上角展开钮让位
@@ -1113,15 +1153,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    flexShrink: 1,
+    // 同上:模型组整体不参与压缩,宽度由 catChip 的 maxWidth 封顶
+    flexShrink: 0,
   },
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
     marginLeft: rnSpacing.xs,
-    maxWidth: 160,
-    flexShrink: 1,
+    // 2026-12-05:160 容不下「智能路由（智能推荐）」9 个全角字(真机截断成「智能路由（智...」),
+    // 提到 200:工具条 mic36 + 本钮204 + 配置32 + 加号32 + 发送32 = 336,仍在卡内 369 可用宽内。
+    maxWidth: 200,
+    // 2026-12-05:工具条里 spacer 是 flex:1,若本钮也 flexShrink:1,浏览器式压缩会把
+    // 模型名挤成「智能路由（智...」;这里不参与压缩,超长由内部 Text 自己省略。
+    flexShrink: 0,
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
     borderRadius: rnRadiusFor.control,
@@ -1171,7 +1216,11 @@ const styles = StyleSheet.create({
   },
 
   inputColumn: {
-    flex: 1,
+    // 2026-12-05 真机:不能写 flex:1 —— 在竖排父级里它的 flexBasis 归零,
+    // 高度只由父级分配、不随内容长,TextField 撑高时只会溢出压住工具条。
+    // 只伸缩不归零基准:宽度仍填满,高度交给内容(TextField 的 minHeight/maxHeight)。
+    flexGrow: 1,
+    flexShrink: 1,
     position: 'relative',
   },
   input: {
@@ -1212,6 +1261,17 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
     marginRight: rnSpacing.xs,
+    fontVariant: ['tabular-nums'],
+  },
+  // 字符计数(AI 卡文本行右上,2026-12-05):与展开钮同排,给它左侧留 6 间距。
+  // 从工具条搬上来是因为 7 个控件 + 计数在 360 逻辑宽上放不下,发送键会被挤出屏幕。
+  counterInTextRow: {
+    position: 'absolute',
+    right: INPUT_AREA_CONTROL_RIGHT_PX + INPUT_AREA_GLYPH_MD_PX + rnSpacing.xs,
+    top: rnSpacing.xs,
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    color: tokens.text.medium,
     fontVariant: ['tabular-nums'],
   },
   // 默认(非 AI 卡)输入区:计数仍贴右下角,格式与 AI 卡一致
