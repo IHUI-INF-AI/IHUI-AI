@@ -493,6 +493,10 @@ jobs:
       # `--staged` 新增棘轮形成双保险;该脚本无第三方依赖,可直接在聚合器跑。
       - name: No divider gate
         id: no-divider
+        # 2026-12-06:上游基线红时也必须先给出分割线门的独立结论。
+        # 否则 assert-all-gates 一失败,本步就被跳过,远端只剩“上游红”,
+        # 无法证明这次提交的分割线面到底过没过(失败互相掩盖)。
+        if: always()
         run: |
           node scripts/check-no-divider.mjs --self-test
           node scripts/check-no-divider.mjs --ci
