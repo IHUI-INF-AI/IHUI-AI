@@ -54,7 +54,9 @@ import {
   PLATFORM_SCHEMAS,
   PLATFORM_TIER_LABELS,
   PLATFORM_TIERS,
+  SCAN_LOGIN_BLOCKED_HINT,
   getPlatformSchema,
+  isScanLoginBlocked,
   normalizeCredentials,
   platformTierOf,
   sortByPlatformTier,
@@ -130,6 +132,8 @@ export default function AccountsPage() {
   const [batchOpen, setBatchOpen] = React.useState(false)
   const [riskMap, setRiskMap] = React.useState<Record<number, RiskView>>({})
   const [healthMap, setHealthMap] = React.useState<Record<number, CookieHealthInfo>>({})
+  // 2026-12-05:被点了"但扫码发布不通"的平台,用来就地显示原因(不弹原生窗口、不隐藏平台)
+  const [scanBlockedPlatform, setScanBlockedPlatform] = React.useState<string | null>(null)
 
   const pendingPlatforms = React.useMemo(() => {
     const configured = new Set(accounts.map((a) => a.platform))
@@ -140,8 +144,10 @@ export default function AccountsPage() {
 
   // 一键扫码登录队列:未配置平台按 schema 顺序串行扫码
   const [quickScanOpen, setQuickScanOpen] = React.useState(false)
+  // 2026-12-05:扫码发不出去的平台(目前只有 youtube)不进一键队列,
+  // 否则整条队列会卡在一个扫完也发不出去的平台上。
   const quickScanQueue = React.useMemo(
-    () => pendingPlatforms.map((s) => s.platformId),
+    () => pendingPlatforms.map((s) => s.platformId).filter((id) => !isScanLoginBlocked(id)),
     [pendingPlatforms],
   )
 
@@ -188,6 +194,12 @@ export default function AccountsPage() {
     setDialogOpen(true)
   }
   function openScanLogin(platform?: string) {
+    // 2026-12-05:扫码完成不了发布的平台,不打开扫码窗,就地说明原因
+    if (platform && isScanLoginBlocked(platform)) {
+      setScanBlockedPlatform(platform)
+      return
+    }
+    setScanBlockedPlatform(null)
     setScanDefaultPlatform(platform)
     setScanOpen(true)
   }
@@ -199,6 +211,10 @@ export default function AccountsPage() {
     const wanted = new URLSearchParams(window.location.search).get('platform')?.trim()
     if (!wanted || !getPlatformSchema(wanted)) return
     window.history.replaceState(null, '', window.location.pathname)
+    if (isScanLoginBlocked(wanted)) {
+      setScanBlockedPlatform(wanted)
+      return
+    }
     setScanDefaultPlatform(wanted)
     setScanOpen(true)
   }, [loading])
@@ -310,7 +326,7 @@ export default function AccountsPage() {
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>
               <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-white/20 px-1 text-size-badge font-semibold leading-none tabular-nums">
-                {pendingPlatforms.length}
+                {quickScanQueue.length}
               </span>
             </button>
             <span className="text-label font-medium text-orange-600 dark:text-orange-400">
@@ -318,24 +334,43 @@ export default function AccountsPage() {
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {pendingPlatforms.map((s) => (
-              <button
-                key={s.platformId}
-                type="button"
-                onClick={() => openScanLogin(s.platformId)}
-                className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
-              >
-                <span className="font-medium">{s.platformName}</span>
-                <span
-                  className="rounded-xs bg-muted px-1 text-[10px] font-semibold leading-4 text-muted-foreground tabular-nums"
-                  aria-label={`${platformTierOf(s.platformId)} 档 ${PLATFORM_TIER_LABELS[platformTierOf(s.platformId) as 1 | 2 | 3 | 4] ?? ''}`}
+            {pendingPlatforms.map((s) => {
+              // 2026-12-05:扫码发布不通的平台仍然完整展示(只排不藏),只把入口措辞改成"需官方授权"
+              const blocked = isScanLoginBlocked(s.platformId)
+              return (
+                <button
+                  key={s.platformId}
+                  type="button"
+                  onClick={() => openScanLogin(s.platformId)}
+                  className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
                 >
-                  {platformTierOf(s.platformId)}档
-                </span>
-                <span className="text-muted-foreground">+ 配置</span>
-              </button>
-            ))}
+                  <span className="font-medium">{s.platformName}</span>
+                  <span
+                    className="rounded-xs bg-muted px-1 text-[10px] font-semibold leading-4 text-muted-foreground tabular-nums"
+                    aria-label={`${platformTierOf(s.platformId)} 档 ${PLATFORM_TIER_LABELS[platformTierOf(s.platformId) as 1 | 2 | 3 | 4] ?? ''}`}
+                  >
+                    {platformTierOf(s.platformId)}档
+                  </span>
+                  <span className="text-muted-foreground">{blocked ? '需官方授权' : '+ 配置'}</span>
+                </button>
+              )
+            })}
           </div>
+          {scanBlockedPlatform && (
+            <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
+              <span className="font-semibold">
+                {getPlatformSchema(scanBlockedPlatform)?.platformName ?? scanBlockedPlatform} 暂不支持扫码发布
+              </span>
+              <span className="min-w-0 flex-1">{SCAN_LOGIN_BLOCKED_HINT}</span>
+              <button
+                type="button"
+                onClick={() => setScanBlockedPlatform(null)}
+                className="shrink-0 rounded-xs px-1 font-medium hover:underline"
+              >
+                知道了
+              </button>
+            </div>
+          )}
         </div>
       )}
 

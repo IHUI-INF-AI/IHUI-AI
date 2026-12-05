@@ -34,6 +34,7 @@ import {
   PLATFORM_TIER_LABELS,
   getAllPlatformIds,
   getPlatformSchema,
+  isScanLoginBlocked,
   sortPlatformIdsByTier,
 } from '@/lib/publish/platform-schemas'
 
@@ -200,25 +201,37 @@ export default function AiDraftPage() {
               <div className="space-y-2">
                 {connectedPlatforms.size === 0 && (
                   <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
-                    现在还没有已接入的账号。下面 {platforms.length} 个平台全部可点，点任意一个去账号池扫码接入，接好回来就能勾选发布。
+                    现在还没有已接入的账号。下面 {platforms.length} 个平台全部可点：点任意一个去账号池接入，接好回来就能勾选发布。标着“需授权”的平台要走官方开发者授权，扫码登录发不出去。
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {platforms.map((platform) => {
                     const tier = PLATFORM_TIERS[platform]
                     if (!connectedPlatforms.has(platform)) {
+                      // 2026-12-05:扫码发布不通的平台仍完整展示,但如实标"需授权",不假装点一下扫码就行
+                      const needsOauth = isScanLoginBlocked(platform)
                       return (
                         <Link
                           key={platform}
                           href={`/publish/accounts?platform=${encodeURIComponent(platform)}`}
-                          aria-label={`${platformName(platform)} 还未接入，去账号池扫码配置`}
+                          aria-label={
+                            needsOauth
+                              ? `${platformName(platform)} 需官方开发者授权,扫码登录无法发布`
+                              : `${platformName(platform)} 还未接入，去账号池扫码配置`
+                          }
                           className="inline-flex items-center gap-1 rounded-md border border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
                         >
                           <span>{platformName(platform)}</span>
                           {tier && (
                             <span className="text-[10px] opacity-60">{PLATFORM_TIER_LABELS[tier]}</span>
                           )}
-                          <span className="text-[10px] text-primary">去接入</span>
+                          <span
+                            className={
+                              needsOauth ? 'text-[10px] text-muted-foreground' : 'text-[10px] text-primary'
+                            }
+                          >
+                            {needsOauth ? '需授权' : '去接入'}
+                          </span>
                         </Link>
                       )
                     }

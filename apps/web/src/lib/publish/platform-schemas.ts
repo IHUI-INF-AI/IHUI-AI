@@ -1052,6 +1052,23 @@ export function sortPlatformIdsByTier(ids: readonly string[]): string[] {
   return [...ids].sort((a, b) => platformTierOf(a) - platformTierOf(b))
 }
 
+/**
+ * 扫码登录发不出去的平台(2026-12-05 实测确认)。
+ * 这类平台发布只认官方开发者授权(OAuth 令牌),扫码登录只能存下网页 cookie,
+ * 走到发布环节必然报 "missing access_token"。
+ * 平台本身仍然完整展示(只排不藏),但入口必须如实说明,不能让用户扫完码才发现用不了。
+ */
+export const SCAN_LOGIN_BLOCKED_PLATFORMS: readonly string[] = ['youtube']
+
+/** 该平台是否属于"扫码登录无法完成发布"的类型。 */
+export function isScanLoginBlocked(platformId: string): boolean {
+  return SCAN_LOGIN_BLOCKED_PLATFORMS.includes(platformId)
+}
+
+/** 给用户看的说明文案(为什么这家不能扫码)。 */
+export const SCAN_LOGIN_BLOCKED_HINT =
+  '这个平台的发布只认官方开发者授权:需要在 Google Cloud Console 创建 OAuth 客户端并配好令牌,扫码登录存下的网页凭据发不出去。'
+
 /** 将 credentials 对象(unknown 值)规范化为 string→string 映射(表单状态)。 */
 export function normalizeCredentials(
   raw: Record<string, unknown> | undefined,
