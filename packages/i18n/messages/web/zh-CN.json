@@ -10288,11 +10288,7 @@
       "ckDownloadExportDone": "产物核对完成"
     },
     "resizeFloatHint": "调整大小",
-    "earlier": "更早",
-    "pageAssist": {
-      "looking": "AI 正在查看：{page}",
-      "analyze": "分析此页面"
-    }
+    "earlier": "更早"
   },
   "aiCost": {
     "budgetAlerts": "预算告警",
@@ -13103,8 +13099,7 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "输入 Commit SHA",
     "reasoningEffortDefault": "默认",
-    "officePreviewLabel": "预览",
-    "recentConversations": "最近对话"
+    "officePreviewLabel": "预览"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -17935,7 +17930,6 @@
       "username": "用户名"
     },
     "topBar": {
-      "commandPalette": "搜索全部功能",
       "agent": "智能体",
       "browser": "内置浏览器",
       "close": "关闭",
@@ -21101,7 +21095,6 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
-    "moreGroupLabel": "更多",
     "eduHistoryMgr": "历史记录管理",
     "fontSize": "文字大小",
     "upgradePlan": "升级计划",

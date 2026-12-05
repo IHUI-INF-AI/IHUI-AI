@@ -9943,7 +9943,7 @@
   },
   "aiChat": {
     "pageAssist": {
-      "looking": "AI が閲覧中: {page}",
+      "looking": "AI が見ているページ:{page}",
       "analyze": "このページを分析"
     },
     "actions": {
@@ -13123,8 +13123,7 @@
     "reviewTargetCommitLabel": "コミット SHA",
     "reviewTargetCommitPlaceholder": "コミット SHA を入力",
     "reasoningEffortDefault": "デフォルト",
-    "officePreviewLabel": "プレビュー",
-    "recentConversations": "最近のチャット"
+    "officePreviewLabel": "プレビュー"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -17914,7 +17913,6 @@
       "username": "ユーザー名"
     },
     "topBar": {
-      "commandPalette": "すべての機能を検索",
       "agent": "エージェント",
       "browser": "内蔵ブラウザ",
       "close": "閉じる",
@@ -20760,7 +20758,6 @@
     "none": "なし"
   },
   "nav": {
-    "moreGroupLabel": "その他",
     "eduHistoryMgr": "履歴管理",
     "fontSize": "文字サイズ",
     "upgradePlan": "アップグレードプラン",
@@ -22791,9 +22788,7 @@
       "xigua": "西瓜動画",
       "youtube": "YouTube",
       "zhihu": "知乎",
-      "zhihu_daily": "知乎日報",
-      "medium": "Medium",
-      "wordpress": "WordPress"
+      "zhihu_daily": "知乎日報"
     },
     "preview": {
       "csdn": "CSDN",
@@ -28600,8 +28595,7 @@
     "negotiationLine": "今回の予想 ≈{tokens} トークン（約 ${cost}）、予算しきい値超過",
     "negotiationFallback": "推定消費が予算しきい値を超えています",
     "confirmSend": "それでも送信",
-    "confirmCancel": "キャンセル",
-    "estimateRangeLine": "今回の見積もり ≈{tokensLow}–{tokensHigh} tokens（約 {costLow}–{costHigh}）"
+    "confirmCancel": "キャンセル"
   },
   "memoryGraph": {
     "searchPlaceholder": "記憶キーワードを検索…",

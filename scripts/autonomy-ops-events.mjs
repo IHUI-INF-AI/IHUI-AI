@@ -42,20 +42,35 @@ function result(source, state, events = [], why = '') {
 /** NSSM 服务状态；nssm 不在位 = undetermined，不冒充停止。 */
 export function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', nssm = NSSM } = {}) {
   if (!existsSync(nssm)) return result('service', 'undetermined', [], `nssm 不在位:${nssm}`)
+  // 蓝绿口径：IHUI-API 是旧单实例名；真实活跃面是 BLUE/GREEN 之一。
+  // 只看 IHUI-API 会把“BLUE 正在服务、旧名已停”误报成故障。
+  let svc = service
+  let whyPrefix = ''
+  if (service === 'IHUI-API') {
+    const stateFile = process.env.IHUI_API_BG_STATE || 'D:/DevEnv/ihui-prod/deploy/run/api-bluegreen.json'
+    try {
+      const bg = JSON.parse(readFileSync(stateFile, 'utf8'))
+      const active = bg?.active === 'green' ? 'green' : 'blue'
+      svc = `IHUI-API-${active.toUpperCase()}`
+      whyPrefix = `active=${active} `
+    } catch {
+      /* 状态文件取不到 ⇒ 仍按旧名判，why 里会带出 */
+    }
+  }
   try {
-    const out = execFileSync(nssm, ['status', service], { encoding: 'utf8', timeout: 8000, windowsHide: true }).trim()
-    if (/RUNNING/i.test(out)) return result('service', 'ok', [], `${service}=${out}`)
+    const out = execFileSync(nssm, ['status', svc], { encoding: 'utf8', timeout: 8000, windowsHide: true }).trim()
+    if (/RUNNING/i.test(out)) return result('service', 'ok', [], `${whyPrefix}${svc}=${out}`)
     return result('service', 'fault', [
       {
         source: 'service',
-        key: `service:${service}`,
+        key: `service:${svc}`,
         severity: 'critical',
-        title: `NSSM 服务 ${service} 非 RUNNING`,
+        title: `NSSM 服务 ${svc} 非 RUNNING`,
         detail: out || '(空输出)',
       },
-    ], `${service}=${out || '(空输出)'}`)
+    ], `${whyPrefix}${svc}=${out || '(空输出)'}`)
   } catch (e) {
-    return result('service', 'undetermined', [], `nssm status 失败:${e?.message ?? e}`)
+    return result('service', 'undetermined', [], `nssm status ${svc} 失败:${e?.message ?? e}`)
   }
 }
 
@@ -88,9 +103,11 @@ export async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http:/
 
 /** router 5xx：只读日志尾；没有日志路径 = undetermined，绝不猜。 */
 export function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400 } = {}) {
-  if (!logPath || !existsSync(logPath)) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
+  const candidates = [logPath, 'D:/DevEnv/logs/svc-api-router.log'].filter(Boolean)
+  const file = candidates.find((p) => existsSync(p))
+  if (!file) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
   try {
-    const lines = readFileSync(logPath, 'utf8').split(/\r?\n/).filter(Boolean).slice(-tailLines)
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean).slice(-tailLines)
     const hits = lines.filter((l) => /\s5\d\d\s/.test(l))
     if (hits.length < threshold) return result('router5xx', 'ok', [], `5xx=${hits.length}/${threshold}`)
     return result('router5xx', 'fault', [

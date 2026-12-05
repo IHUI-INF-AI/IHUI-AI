@@ -28876,7 +28876,7 @@
   },
   "costGuard": {
     "estimateLine": "Est. ≈{tokens} tokens (~{cost})",
-    "estimateRangeLine": "Estimated ≈{tokensLow}–{tokensHigh} tokens (about {costLow}–{costHigh})",
+    "estimateRangeLine": "Est. ≈{tokensLow}–{tokensHigh} tokens (~{costLow}–{costHigh})",
     "fallbackPrice": "fallback price, for reference only",
     "actualLine": "Actual {actual} tokens (est. {estimate})",
     "negotiationLine": "Est. ≈{tokens} tokens (~{cost}), over budget threshold",

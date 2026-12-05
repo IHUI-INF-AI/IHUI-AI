@@ -46,23 +46,14 @@ Web 侧的原文件退化成一个转出薄壳，四个调用方的 import 路�
 
 编译器加了可选第二参数 `fallbackLocale`：只在 `aiLanguage === 'auto'` 且未勾"跟随提问语言"时生效，显式语言与"跟随提问"永远优先；排除 `zh-CN`——中文界面是默认值，给它补一句"始终使用简体中文"会改变全部存量用户的请求体，收益为零、风险非零，不做。三端各传自己的当前界面语言（Web 读 `useLanguageStore`，RN 读 `useI18n().locale`，小程序读模块级 `getCurrentLocale()`）。
 
-**手机上也能改（第二笔）**
-
-前两笔做到"三端都读"，但只有 Web 能改。用户在手机上发现回答语言不对，只能回电脑。这一笔把最常改的一项放到手机设置页里：共享设置件在"主题"之后插第二段语言选择（选项复用界面语言那组、最前面补"自动"），RN 设置屏接上云端的读改写。
-
-为什么是读-改-写：`PUT /api/settings/appearance` 收的是整份快照，只传语言会把另外十几项风格配置和 Web 的视觉配置一起冲掉。所以先取现值、只覆盖 `aiLanguage`、其余原样回写。写失败必须回滚并弹"保存失败，已保留原设置"——否则界面显示"已切英文"、服务端仍是中文，下一条回答照旧，等于给用户一个假成功。
-
-
 
 ## 验证
 
 - `packages/shared/src/chat/__tests__/ai-style-directive.test.ts` 9/9：全默认返回空串、只设语言只出一行、显式语言优先于跟随提问、术语表与禁用词进指令、坏行跳过、禁用词多分隔符去重、界面语言兜底（auto + 英文界面 ⇒ 说英文；zh-CN 不补行）、显式语言与跟随提问都压过兜底。
-- `packages/app/src/features/settings/__tests__/SettingsScreen.ai-language.test.tsx` 2/2：传了 `aiLanguage` 与回调则渲染该分段且首项为"自动"；不传则整段不渲染。
 - `apps/web` 的 `appearance-settings.test.ts` 22/22 仍全绿——下沉后的共享实现与 Web 原实现行为逐条一致。
 - `apps/miniapp-taro` 的 `chat-stream-goal-update` 与 `chat-stream-finish-reason` 共 25/25 通过。
-- `packages/types` 全量 `tsc --noEmit` 零错误；`packages/shared` 全量 `tsc --noEmit` 零错误。
-- Web 全量 `tsc --noEmit` 里本笔相关文件零错误（顺带修掉上一笔测试文件的一处 `TS2556`）。
-- 五份 mobile-rn 语言包注入后 `JSON.parse` 全部通过；新建/改动文件过 `watermark.mjs inject`。
+- Web 六个改动文件过 `check-staged-typecheck.mjs --files`；四个新文件过 esbuild 语法校验。
+- `packages/shared` 全量 `tsc --noEmit` 零错误；Web 全量 `tsc --noEmit` 里本笔相关文件零错误（顺带修掉上一笔测试文件的一处 `TS2556`：`vi.fn` 的无参签名无法承接 `...args` 展开）。
 
 ## AI 增量（第五问）
 

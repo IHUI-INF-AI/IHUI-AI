@@ -19,8 +19,9 @@
 - web `use-agent-control-desktop-browser.test.ts` → 3 passed（断言动作清单含 `confirm`、长度 19）
 - api `agent-control-ui.test.ts` → 28 passed
 - 守门：`node scripts/check-gate-wiring.mjs --staged` → rc=0，R1/R2/R4 零红，R5 撞号 0
-- 真实链路：`IHUI_DESKTOP_BROWSER_SELFTEST=1` 真机自检 → `ok=true`、24 步、13077ms、截图 56849 字节；三步 `ok=false` 是预期否定断言（`USER_TAKEOVER` / `CONFIRM_REQUIRED` / `CONFIRM_REJECTED`）。`confirm_approved` 一步在等条子出现后先 `location.reload()`，断言新文档里确认条仍为 flex（停靠形态 `on_page_load` 补推状态，2026-12-05 修）
-- ai-service 配套（2026-12-05 补修）：`confirm` 分支整单超时抬到 65 秒（端侧等用户点确认条封顶 60 秒，不抬会让 API 先判 `TIMEOUT` 而确认条还挂着，用户随后点同意会让动作真执行而模型只看到超时）；`tests/test_mcp_server_coverage.py::TestDesktopBrowserTool` → 11 passed
+- 真实链路：`IHUI_DESKTOP_BROWSER_SELFTEST=1` 真机自检 → `ok=true`、28 步、21716ms、截图 110721 字节；四步 `ok=false` 是预期否定断言（`USER_TAKEOVER` / `CONFIRM_REQUIRED` / `CONFIRM_REJECTED` / `CONFIRM_TIMEOUT`）。`confirm_approved` 含「刷新页面后条子仍要恢复」断言，`confirm_remembered` / `remember_first_click` / `remember_second_click` 三连证明「记住 5 分钟」窗口有效
+- ai-service 配套（2026-12-05 补修）：`confirm` 分支整单超时抬到 65 秒、并随 `waitSecs` 联动抬到 `max(65000, waitSecs*1000+5000)`（端侧等用户点确认条默认 60 秒，不抬会让 API 先判 `TIMEOUT` 而确认条还挂着，用户随后点同意会让动作真执行而模型只看到超时）；`tests/test_mcp_server_coverage.py::TestDesktopBrowserTool` → 11 passed
+- 端侧配套（2026-12-05）：`waitSecs` 可调 5..180 秒；`CONFIRM_BUSY` 并发拒绝（已有未决条时第二次 confirm 不覆盖）；确认条带剩余秒数倒计时；本地审计 `%APPDATA%\ihui-desktop\agent-confirm-audit.jsonl`（只记事件、动作名与目标指纹哈希，不落选择器/文本原文）；「同意并记住 5 分钟」只认一对完全相同的动作+目标指纹、用户拒绝即收回。`cargo test --lib embedded_browser` → 39 passed
 
 ## AI 增量
 
