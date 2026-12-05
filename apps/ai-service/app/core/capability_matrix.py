@@ -616,7 +616,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1335",
-        "reason_if_off": "启动预热默认关,显式开启后生效",
+        "reason_if_off": "终态(非欠账):接线是完整的 —— 构造 3261 行、每轮调用 4939 行、实现 10857 行,探针判 WIRED-FN。不开的唯一原因是 `_pregwarm_factory` 目前是 `await asyncio.sleep(0)` 的空占位,开了只多创建一个立即完成的 task,零收益;等真实预热体(网关连接 / 模型清单)接进来再放量",
     },
     {
         # 2026-12-05 放量第三批第四组：内部观测（_last_stream_turn_item），不改对外流事件。
@@ -994,7 +994,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:_resolve_auto_model",
-        "reason_if_off": "边缘优先路由默认关:云部署开启只会把请求打到未部署的本地端点;自托管/边缘实例须显式开启",
+        "reason_if_off": "有接线但云部署无意义:settings.edge_first_local 经 llm_gateway:1556 进 _build_auto_candidate_plan,开启时把「探针实证可用」的本地模型插到候选链最前(1283 行)。当前是云部署,没有本地模型可插;开了会让候选链先试不通的端点再回落,纯增失败重试。自托管/边缘实例部署时再开",
         "settings_field": "edge_first_local",
     },
     {
@@ -1243,7 +1243,7 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
     ),
     "edge_first_local": (
         "hold-env",
-        "边缘优先只在自托管/边缘实例有意义;云部署打开只会把请求打到未部署的本地端点",
+        "有接线但云部署无意义:settings.edge_first_local 经 llm_gateway:1556 进 _build_auto_candidate_plan,开启时把「探针实证可用」的本地模型插到候选链最前(1283 行)。当前是云部署,没有本地模型可插;开了会让候选链先试不通的端点再回落,纯增失败重试。自托管/边缘实例部署时再开",
     ),
     "mcp_permission_profiles": (
         "hold-env",
@@ -1335,7 +1335,7 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
     ),
     "agent_startup_prewarm": (
         "hold-unwired",
-        "_prewarm_factory 是 await asyncio.sleep(0) 的空占位,且构造器没有接收"
+        "终态(非欠账):接线是完整的 —— 构造 3261 行、每轮调用 4939 行、实现 10857 行,探针判 WIRED-FN。不开的唯一原因是 `_pregwarm_factory` 目前是 `await asyncio.sleep(0)` 的空占位,开了只多创建一个立即完成的 task,零收益;等真实预热体(网关连接 / 模型清单)接进来再放量"
         "外部 factory 的入口 ⇒ 开了只多创建一个立即完成的 task,零收益;"
         "等真实预热体接进来再放量",
     ),

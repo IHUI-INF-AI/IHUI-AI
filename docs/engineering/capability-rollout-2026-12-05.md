@@ -613,3 +613,60 @@ progress 真前进**才算已计分（受理回执 200/code:0 不算数），没
 `hold-unwired` 2→1（只剩 `agent_startup_prewarm`，它的 `_prewarm_factory` 是
 `await asyncio.sleep(0)` 的空占位，构造器也没有接收外部 factory 的入口，属正确设计）；
 门禁「可判默认关」38 不变（放量的那条本来就在 38 里），settings 族默认关 10→9。
+
+## 第十九批：把「零调用点」变成可复核的量（探针落地）
+
+第十八批连抓两次探针漏报后，把探针从临时脚本升级成常态器物：
+`apps/ai-service/bench/probe_capability_wiring.py`。
+
+**它比旧探针多做的三件事**
+
+- **覆盖面**：旧探针只看 `pending`（无处置的默认关），所以 `hold-unwired` 这一档
+  —— 恰恰是靠"零调用点"判进去的 —— 永远不被复核。新探针扫 `pending + in_rollout + held` 全集。
+- **形态**：旧探针只认 `_xxx_enabled_from_env()` 函数调用。新探针认三种：
+  ① 函数形态（有函数且被调用 = `WIRED-FN`）；
+  ② 内联 `os.environ.get("<ENV>")` 直接进 `if/return/raise`（= `INLINE`）；
+  ③ pydantic `settings.<field>`（= `SETTINGS`）。env 名到字段名按小写归一。
+- **判读**：`GHOST-FN` 才是真 unwired（有函数、零调用）；`MISSING` 是连读都没读。
+
+**首次全量读数（109 条，档位 × 判定交叉表）**
+
+```
+hold-compat    INLINE 2 / WIRED-FN 1
+hold-cost      INLINE 2 / WIRED-FN 6
+hold-design    GHOST-FN 2 / INLINE 3 / WIRED-FN 3
+hold-env       INLINE 1 / SETTINGS 1 / WIRED-FN 3
+hold-external  GHOST-FN 1 / WIRED-FN 3
+hold-security  INLINE 1 / WIRED-FN 3
+hold-unwired   WIRED-FN 1
+rollout        INLINE 1 / SETTINGS 1 / WIRED-FN 1
+```
+
+**据此修的两条理由**
+
+- `agent_startup_prewarm`（hold-unwired，判 `WIRED-FN`）：接线其实是完整的 ——
+  构造 3261 行、每轮调用 4939 行、实现 10857 行。不开的唯一原因是
+  `_pregwarm_factory` 目前是 `await asyncio.sleep(0)` 的空占位，开了只多创建一个
+  立即完成的 task，零收益。等真实预热体（网关连接 / 模型清单）接进来再放量。
+  **这条改的是"说法"，不是"档位"** —— 档位仍然是不开，但理由从"没接线"变成"接线了但厂家是空的"，
+  后者才是可复核的事实。
+- `edge_first_local`（hold-env，判 `SETTINGS`）：`settings.edge_first_local` 经
+  `llm_gateway:1556` 进 `_build_auto_candidate_plan`，开启时把「探针实证可用」的本地模型
+  插到候选链最前（1283 行）。**有真效果**；但当前是云部署，没有本地模型可插，开了会让
+  候选链先试不通的端点再回落，纯增失败重试。自托管/边缘实例再开。
+
+**留下的结论**：`hold-design` 那三条 `GHOST-FN`（`mcp_openai_file_rewrite` /
+`mcp_permissions_instructions` / `mcp_elicitation_pause`）与第十八批的判断一致 —— 确实零调用，
+但原因各不相同（缺 uploader / 注入位置不对 / 无 elicitation 流程），理由已逐条写清。
+
+**用法**：
+
+```
+cd apps/ai-service
+.venv\Scripts\python.exe -m bench.probe_capability_wiring            # 全文
+.venv\Scripts\python.exe -m bench.probe_capability_wiring --json     # 机读
+.venv\Scripts\python.exe -m bench.probe_capability_wiring --only hold-unwired
+```
+
+**它不判红**：是取证器不是门。红的判定仍在 `check-capability-matrix`（登记完整性）与人工复核。
+理由见 §0.2 恒红门禁令 —— 把"这一档判得对不对"做成红门，会在每次措辞调整时误伤提交链。
