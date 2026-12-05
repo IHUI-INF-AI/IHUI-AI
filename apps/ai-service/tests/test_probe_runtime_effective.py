@@ -82,6 +82,36 @@ def test_scan_env_defaults_handles_multiline_call() -> None:
     assert scan_env_defaults(files)["MULTILINE_ENABLED"] == ["true"]
 
 
+def test_scan_env_defaults_resolves_module_constant() -> None:
+    """env 名存模块常量、读取时传常量 —— 本仓主流写法之一（第三十六批补上）。
+
+    context_anchor_check / provider_capability_snapshot / compaction_canary 等
+    都是这一型，只认字面量会让整类落进「判不出」。
+    """
+    files = {
+        "a.py": [
+            'ANCHOR_CHECK_ENV = "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED"',
+            "",
+            "def f():",
+            '    return os.environ.get(ANCHOR_CHECK_ENV, "true").strip().lower() in ("on",)',
+        ]
+    }
+    assert scan_env_defaults(files)["AGENT_CONTEXT_ANCHOR_CHECK_ENABLED"] == ["true"]
+
+
+def test_scan_env_defaults_ignores_non_env_constants() -> None:
+    """值不是全大写 env 名的常量不能被当成 env 名。"""
+    files = {
+        "a.py": [
+            'ACCOUNT_ENTRY = "AccountEntry"',
+            'x = os.environ.get(ACCOUNT_ENTRY, "1")',
+        ]
+    }
+    found = scan_env_defaults(files)
+    assert "ACCOUNTENTRY" not in found
+    assert "ACCOUNT_ENTRY" not in found
+
+
 def test_classify_env_conflict_when_dotenv_contradicts_ledger() -> None:
     row = EffectiveRow(
         key="news_cron", env="NEWS_CRON_ENABLED", ledger_default="false", env_file="true"

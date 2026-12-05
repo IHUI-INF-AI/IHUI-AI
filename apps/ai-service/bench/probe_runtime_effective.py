@@ -58,6 +58,19 @@ ENV_READ_RE = re.compile(
     r"""|os\.getenv\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
 )
 
+#: ``ANCHOR_CHECK_ENV = "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED"`` 这类常量定义。
+#: 本仓大量能力把 env 名存进模块级常量，读取时写 ``os.environ.get(CONST, "默认")`` ——
+#: 只认字面量的扫描器对这些一律取不到（第三十六批把这一类补上）。
+CONST_ENV_DEF_RE = re.compile(
+    r"""^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=[ \t]*["']([A-Z][A-Z0-9_]*)["'][ \t]*$""",
+    re.MULTILINE,
+)
+
+#: ``os.environ.get(CONST_NAME, "默认")`` —— 第一个参数是常量标识符而不是字面量。
+VAR_READ_RE = re.compile(
+    r"""(?:os\.environ\.get|os\.getenv)\(\s*([A-Z][A-Z0-9_]*)\s*(?:,\s*["']([^"'\n]*)["'])?\s*\)"""
+)
+
 
 def normalize_flag(raw: str) -> str:
     """把布尔写法归一成 ON / OFF；非布尔值原样返回（数值阈值等）。"""
@@ -67,6 +80,16 @@ def normalize_flag(raw: str) -> str:
     if text in OFF_WORDS:
         return "OFF"
     return text
+
+
+def boolean_key(value: str) -> str:
+    """布尔语义键：空串与各种 falsy 写法都归 OFF。
+
+    只用于「同一 env 多处默认值是否冲突」的判定。不能直接改 ``normalize_flag``：
+    那个还要服务 ``effective`` 值，「取不到」必须是空串，不能被折成「关」。
+    """
+    norm = normalize_flag(value)
+    return "OFF" if norm == "" else norm
 
 
 def parse_env_file(path: str) -> dict[str, str]:
@@ -125,16 +148,32 @@ def scan_env_defaults(files: dict[str, list[str]]) -> dict[str, list[str]]:
 
     按整个文件拼接后扫描而不是逐行：``os.environ.get(`` 换行之后才写 env 名与
     默认值的写法在本仓很常见，逐行扫会整批漏掉（第三十五批的起因）。
+
+    同时认两种取值形态：字面量（``os.environ.get("X", "y")``）与常量间接
+    （``X_ENV = "X"`` 后 ``os.environ.get(X_ENV, "y")``）。常量间接在本仓是主流
+    写法之一，只认字面量会让一整个品类落进「判不出」（第三十六批补上）。
     """
     out: dict[str, list[str]] = {}
-    for lines in files.values():
-        window = "\n".join(lines)
+    windows = ["\n".join(lines) for lines in files.values()]
+
+    const_env: dict[str, str] = {}
+    for window in windows:
+        for match in CONST_ENV_DEF_RE.finditer(window):
+            const_env[match.group(1)] = match.group(2)
+
+    for window in windows:
         for match in ENV_READ_RE.finditer(window):
             name = (match.group(1) or match.group(3) or "").upper()
             if not name:
                 continue
             raw = match.group(2) if match.group(1) else match.group(4)
             out.setdefault(name, []).append(raw if raw is not None else "")
+        for match in VAR_READ_RE.finditer(window):
+            env = const_env.get(match.group(1))
+            if not env:
+                continue
+            raw = match.group(2)
+            out.setdefault(env.upper(), []).append(raw if raw is not None else "")
     return out
 
 
@@ -191,13 +230,15 @@ def collect(
                 raw: Any = info.default
                 row.settings_default = "" if raw is PydanticUndefined else str(raw)
             hits = code_defaults.get(env_name, [])
-            distinct = sorted({value for value in hits})
+            # 先按布尔语义归一再判「多值」：`""` 与 `"false"` 在
+            # `in ("1","true","yes","on")` 判定下等价（都是关），写不一样但意思一样，
+            # 判成 MULTI-DEFAULT 是误报（第三十六批自查纠偏）。
+            distinct = sorted({boolean_key(value) for value in hits})
             if len(distinct) == 1:
-                row.code_default = distinct[0]
+                row.code_default = hits[0] if hits else distinct[0]
             elif len(distinct) > 1:
-                # 同一 env 有多个不同默认值 —— 行为取决于走哪条调用路径，
-                # 这是比「默认值写错」更隐蔽的一类，原样并列出来。
-                row.code_default = " | ".join(distinct)
+                # 归一后仍不同 —— 行为确实取决于走哪条调用路径，原样并列出来。
+                row.code_default = " | ".join(sorted(set(hits)))
             if not row.code_default and env_name in FLAG_DEFAULTS:
                 # 已迁到 app/core/env_flags 的开关：默认值只在 DEFAULTS 里写一次，
                 # 代码里不再有字面量，探针必须读同一张表才知道它默认是什么。
