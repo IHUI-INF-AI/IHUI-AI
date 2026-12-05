@@ -530,6 +530,31 @@
       "path": "apps/ai-service/app/services/douyin_cli.py",
       "reason": "本侧 06a863a74 的删除属误删:同一 HEAD 里 apps/ai-service/app/tools/douyin_cli_tools.py:23 仍 `from app.services.douyin_cli import …`,工作树该文件也在位,origin 侧 2c26ee52a 保留着它;合并把它带回才是恢复正确状态,不回带则 ai-service 导入断链。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/ai-service/app/services/publish/adapters/medium.py",
+      "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/ai-service/app/services/publish/adapters/wordpress.py",
+      "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/ai-service/app/services/publish/wordpress_web.py",
+      "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/public/publish-icons/medium.png",
+      "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/public/publish-icons/wordpress.png",
+      "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }
