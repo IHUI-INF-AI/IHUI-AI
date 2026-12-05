@@ -215,7 +215,7 @@ export default function ChatPage() {
   // chat.ts 处理器 requireAuth + 属主过滤)需鉴权;本机快照命中/展示逻辑与 agent 详情(公开接口)
   // 不挡,只把回放那一句延后到鉴权判定落定。
   const { waitUntilReady } = useAuthReadyGate()
-  const { t, tList } = useI18n()
+  const { t, tList, locale } = useI18n()
   const tt = useTt()
   const suggestions = tList('ai.suggestions')
   const user = useUserStore((s) => s.user)
@@ -1290,6 +1290,9 @@ export default function ChatPage() {
             // 差距①:带上准入回执配对的两把上行键(inputId + metadata.conversationId,
             // 后者由 api 层按 sessionId 补),服务端才会在首个内容帧之前回显 admission。
             inputId: roundInputId,
+            // 账号级回复风格(2026-12-05):"界面已切英文、没设过回答语言"时,让回答也说英文。
+            // 只在 aiLanguage=auto 且未勾"跟随提问"时起作用(编译在 @ihui/shared/chat)。
+            aiFallbackLocale: locale,
           },
           (delta) => {
             // [能力安置@255fa96933] 正文媒资抽取(承接被摘端内页逐 delta extractImageUrls 口径,

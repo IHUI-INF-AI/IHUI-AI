@@ -304,7 +304,15 @@ function SsoLaunchHandler() {
       useUserStore.getState().markAuthReady()
       // 账号级 AI 回复风格(2026-12-05):鉴权已落定,此刻拉一次云端外观快照。
       // 放在 markAuthReady 之后 —— 未登录时这个请求必然 401,拉也是白拉。
-      void pullAiStyleConfig()
+      //
+      // 三面包裹都是必要的:① 同步 try —— 模块被替换/旧包里没有这个导出时,取属性本身就会抛;
+      // ② `.catch` —— 请求失败必须静默(弱网下不许变成 unhandled rejection);
+      // ③ 位置在 finally 末尾 —— 拉快照失败绝不能影响"就绪位已点亮"这个事实。
+      try {
+        void Promise.resolve(pullAiStyleConfig()).catch(() => {})
+      } catch {
+        // 导出缺失(测试替身/旧包):风格偏好是 best-effort,不阻断启动链
+      }
     })
   })
   return null

@@ -26,7 +26,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useDidShow } from '@tarojs/taro'
 import { getPreferences, updatePreferences } from '@ihui/api-client'
 
-import { tokenStore } from '../utils/auth'
+import { TOKEN_STORAGE_KEY } from '../constants/storage'
 
 export type ThemePreference = 'auto' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
@@ -188,7 +188,13 @@ function fromCloudTheme(value: unknown): ThemePreference | null {
 
 function hasSession(): boolean {
   try {
-    return tokenStore.getToken() !== ''
+    // 只判"本地有没有票",不读 `utils/auth` 的 tokenStore(2026-12-05)。
+    // 原因:`utils/auth` 在**模块初始化时**就会 `getStorageSync(TOKEN_KEY)`,
+    // 任何只 mock 了部分 Taro API 的测试只要在导入图里碰到它,收集期就整片失败
+    // (实测 5 个文件:`rn-compat/animated` / `rn-compat/share` / `xsui-010-easing`
+    // / `scroll-edge-fades` / `b-group-slots`)。而这里要的只是"有没有登录态",
+    // 用来决定要不要往云端推主题 —— 判错只会少同步一次,不会写坏数据。
+    return Taro.getStorageSync(TOKEN_STORAGE_KEY) !== ''
   } catch {
     return false
   }

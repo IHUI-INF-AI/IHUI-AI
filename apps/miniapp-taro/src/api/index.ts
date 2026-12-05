@@ -22,8 +22,8 @@ import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission'
 // 同一份云端快照(/settings/appearance)。本文件负责拉取与写入缓存,发送时同步取。
 import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
 // 界面语言兜底(2026-12-05):"auto + 未勾跟随提问"时用当前界面语言补一条语言约束。
-// i18n 模块不依赖本文件 ⇒ 无循环;用模块级 getter 而不是 hook,本文件是纯函数模块。
-import { getCurrentLocale } from '../i18n'
+// 语言值由调用方经 `MiniappStreamOptions.aiFallbackLocale` 传入 —— 本文件是纯函数模块,
+// 直接 import i18n 的 getCurrentLocale 会让既有 17 条 `vi.mock('@/i18n')` 测试整体炸掉。
 import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client'
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
@@ -435,6 +435,17 @@ export interface MiniappStreamOptions extends ChatOptions {
   inputId?: string
   /** 2026-11-13:会话模式(与 web extraBody.mode 同键)。通道在先,控件另票。 */
   mode?: string
+  /**
+   * 账号级回复风格的界面语言兜底(2026-12-05)。
+   *
+   * 只在「用户没设过回答语言(aiLanguage=auto)且没勾跟随提问」时用于补一句
+   * "用某语言回答" —— 界面全英文、回答全中文是最刺眼的一种不一致。
+   *
+   * 为什么由调用方传而不是本文件读:本文件是纯函数模块,直接 import `../i18n` 的
+   * getCurrentLocale 会让所有 `vi.mock('@/i18n')` 的既有测试(17 条)整体炸掉,
+   * 而聊天页本来就有 i18n 上下文,传进来零耦合。
+   */
+  aiFallbackLocale?: 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko'
 }
 
 /**
@@ -886,7 +897,7 @@ export const chatStream = async (
     // 账号级回复风格(2026-12-05):与 Web 的 extraBody.systemPrompt 同一个键
     // (网关 chatStreamSchema 已声明并转成 basePrompt)。全默认/未预热时为空串 ⇒
     // 不写该键,请求体与接线前逐字节一致。
-    systemPrompt: getAiStyleDirective(getCurrentLocale()) || undefined,
+    systemPrompt: getAiStyleDirective(options.aiFallbackLocale) || undefined,
     // 2026-11-13:ChatMode 5 态(ask/build/plan/review/spec)的会话模式。
     // 与 web 的 extraBody.mode 同一个键(ai-service `_resolve_chat_mode` 读它);
     // `plan_mode` 是 2026-07-28 已废弃的旧字段,语义已合并到 mode,这里不复活它。

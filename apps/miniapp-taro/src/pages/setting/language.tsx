@@ -8,6 +8,9 @@ import { View, Text } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useEffect } from 'react'
 import { setLanguage } from '@/api'
+// AI 回答语言(2026-12-05):与上面"应用语言"是两件事,读写同一份云端外观快照。
+// 只引 lib 不引 api,避免本页把整条发送链接进设置页。
+import { getCachedAiLanguage, saveAiLanguage } from '@/lib/ai-style'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { SettingsLanguageSection } from '@ihui/rn-app/features/settings/SettingsScreen'
@@ -57,12 +60,32 @@ export default function LanguagePage() {
     [t],
   )
   const [current, setCurrent] = useState<Locale>(locale)
+  // AI 回答语言:undefined 视同 'auto'(未预热/从未设过都按自动显示)
+  const [aiLang, setAiLang] = useState<string>('auto')
 
   useEffect(() => {}, [t])
 
   useDidShow(() => {
     setCurrent(locale)
+    setAiLang(getCachedAiLanguage() ?? 'auto')
   })
+
+  const onSelectAi = useCallback(
+    async (v: string) => {
+      if (v === aiLang) return
+      const prev = aiLang
+      setAiLang(v)
+      const ok = await saveAiLanguage(v)
+      if (ok) {
+        onToast(tt('setting.aiAnswerLanguageChanged', 'AI 回答语言已切换'), { kind: 'success' })
+        return
+      }
+      // 失败回滚并说清楚:不许界面显示"已切"、服务端没切
+      setAiLang(prev)
+      onToast(tt('setting.aiAnswerLanguageSaveFailed', '保存失败，已保留原设置'), { kind: 'error' })
+    },
+    [aiLang, tt],
+  )
 
   const onSelect = useCallback(
     async (v: string) => {
@@ -101,6 +124,21 @@ export default function LanguagePage() {
             items={items}
             selected={current}
             onSelect={onSelect}
+            colorScheme={resolved}
+          />
+        </View>
+
+        {/* AI 回答语言(2026-12-05):与"应用语言"并列的第二段 —— 界面语言决定按钮
+            看不看得懂,它决定回答读不读得懂。选项复用上面这组语言名,最前面补"自动"。 */}
+        <View className="mx-[20rpx] mt-[32rpx]">
+          <SettingsLanguageSection
+            title={tt('setting.aiAnswerLanguage', 'AI 回答语言')}
+            items={[
+              { value: 'auto', label: tt('setting.aiAnswerLanguageAuto', '自动（跟随界面语言）') },
+              ...items,
+            ]}
+            selected={aiLang}
+            onSelect={onSelectAi}
             colorScheme={resolved}
           />
         </View>

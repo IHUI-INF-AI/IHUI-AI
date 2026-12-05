@@ -117,4 +117,42 @@ export function getAiStyleDirective(
   }
   return buildAiStyleDirective(merged, fallbackLocale)
 }
+
+/** 读当前 AI 回答语言(设置页回显用);未预热 ⇒ undefined,由调用方显示"自动" */
+export function getCachedAiLanguage(): string | undefined {
+  return cachedConfig?.aiLanguage
+}
+
+/**
+ * 在小程序里改 AI 回答语言(2026-12-05)。
+ *
+ * 与 RN 端同一套语义:`PUT /api/settings/appearance` 收的是整份快照,只传语言会把
+ * 另外十几项风格配置和 Web 的视觉配置一起冲掉 ⇒ 先取现值、只覆盖 aiLanguage、其余
+ * 原样回写。写失败整体失败、不改本地缓存 —— 否则界面显示"已切英文"、服务端仍是
+ * 中文,下一条回答照旧,等于给用户一个假成功。
+ */
+export async function saveAiLanguage(value: string): Promise<boolean> {
+  try {
+    // 动态 import 而不是顶层引:`api-bridge` 依赖 `@/i18n`,而 `@/api`(顶层引本模块)
+    // 与 i18n 在启动期就会互相求值;放到函数内部可以把这条边从模块图里摘掉。
+    const { get, put } = await import('../utils/api-bridge')
+    const current = await get<{ config?: Record<string, unknown> }>('/settings/appearance')
+    const base = current && typeof current === 'object' && current.config ? current.config : {}
+    // unwrapApi 失败会抛,能走到下一行就是服务端已写好
+    await put<unknown>('/settings/appearance', { config: { ...base, aiLanguage: value } })
+    const merged: Partial<AiStyleConfig> = {
+      ...(cachedConfig ?? {}),
+      aiLanguage: value as AiStyleConfig['aiLanguage'],
+    }
+    cachedConfig = merged
+    try {
+      Taro.setStorageSync(CACHE_KEY, JSON.stringify(merged))
+    } catch {
+      // 存储失败:内存值已生效,下一次发送照样带新指令
+    }
+    return true
+  } catch {
+    return false
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
