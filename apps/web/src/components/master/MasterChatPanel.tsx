@@ -23,6 +23,7 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterSessionTasks } from './MasterSessionTasks'
+import { masterStageText } from './master-utils'
 
 interface MasterToolCallRecord {
   tool?: string
@@ -528,20 +529,17 @@ export function MasterChatPanel({
                 continue
               }
               if (name === 'stage') {
-                const tools = Array.isArray(payload.tools) ? payload.tools.join('、') : ''
+                const tools = Array.isArray(payload.tools)
+                  ? payload.tools.map((tool) => String(tool))
+                  : []
                 if (payload.stage === 'tool_call') {
-                  // 进入工具阶段:后续文字只可能是答案,过渡语到此为止
+                  // 进入工具阶段:后续文字只可能是答案,过渡语到此为止。
+                  // 文案走 masterStageText:用户看「交给子智能体去做」,不看 agent_ops。
                   phase = 'tool'
-                  upsertBubble(tools ? `正在调用 ${tools}…` : '正在处理…')
+                  upsertBubble(masterStageText(tools))
                 } else if (payload.stage === 'tool_result') {
-                  // tool_result 的载荷是 results[]，不带 tools；用具名结果拼一句真实进度
-                  const done = Array.isArray(payload.results)
-                    ? payload.results
-                        .map((item) => (item as { tool?: string }).tool)
-                        .filter((tool): tool is string => Boolean(tool))
-                        .join('、')
-                    : ''
-                  upsertBubble(answer || (done ? `已调用 ${done}，正在整理结果…` : '正在整理结果…'))
+                  // 工具名对用户是黑话,这里只说结果到没到,不列英文名
+                  upsertBubble(answer || '工具跑完了，正在整理结果…')
                 } else if (payload.stage === 'summarize') {
                   upsertBubble(answer || '正在整理结果…')
                 }

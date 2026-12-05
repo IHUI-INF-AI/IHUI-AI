@@ -78,4 +78,34 @@ export function masterStatusLabel(status?: string | null): string {
 export function masterStatusStyle(status?: string | null): string {
   return MASTER_STATUS_STYLES[status ?? ''] ?? 'bg-master-soft text-master-ink-muted'
 }
+
+/**
+ * 工具名 → 用户看得懂的过程话术（2026-12-05 立）。
+ *
+ * 此前流式阶段直接显示「正在调用 agent_ops…」这类内部工具名，对用户等于黑话；
+ * 派活的 single dispatch 又是同步等待，一等等几分钟，界面上只有一行英文名。
+ * 只翻译总管链路上真会出现的那几个；没登记的保留原名，不硬编。
+ */
+const MASTER_STAGE_LABELS: Record<string, string> = {
+  agent_ops: '正在把这件事交给子智能体去做',
+  agent_registry: '正在查智能体注册表',
+  master_memory: '正在翻我记住的东西',
+  create_artifact: '正在把内容落成文件',
+  tool_pack: '正在调工具做这件事',
+}
+
+/**
+ * @param tools 流式 stage 事件里的工具名。
+ *   派活（agent_ops）额外说明「可能要几分钟」：该路径是同步执行，
+ *   子智能体跑多久，总管这一轮就等多久，不把等待伪装成瞬间完成。
+ */
+export function masterStageText(tools?: readonly string[] | null): string {
+  const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
+  if (names.length === 0) return '正在处理…'
+  const labels = Array.from(
+    new Set(names.map((name) => MASTER_STAGE_LABELS[name] ?? `正在调用 ${name}`)),
+  )
+  const slow = names.includes('agent_ops') ? '，可能要几分钟' : ''
+  return `${labels.join('，')}${slow}…`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
