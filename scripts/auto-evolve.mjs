@@ -3307,16 +3307,15 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       })
       if (s.state === 'no-progress') {
         console.log(`⚠ 结算:票 ${s.ticketKey} 会话自称成功但票行零推进 —— ${s.why}`)
-        if (!escapeThrottled(undefined, 'auto-evolve:no-progress')) {
-          // 先寄后记:出口按 --alert-id 窗口 suppress 时 exit 0,寄前记 tick 会吞掉整段节流窗口。
-          const delivered = sendEscapeMail(
-            gates,
-            'auto-evolve:no-progress',
-            '[auto-evolve] 有票派出去但零推进(会话"成功"不可信)',
-            `票键:${s.ticketKey}\n票面:${s.ticketLine}\n判据:${s.why}\n这条不是"票失败"(不计连败、不封票),而是"成功判定过松"的凭据。\n出路:核该会话末轮实际做了什么(日志 .ihui-agent/state/auto-evolve-run.log);若它结构上交付不了(自动会话无提交权),这一族就得改判据 —— 派发的合格线要绑"票行推进 + 绑定票键的提交",而不是 CLI 退出码。`,
-          )
-          if (delivered) markEscape(undefined, 'auto-evolve:no-progress')
-        }
+        // 2026-12-05 机主口径:内部自开发链路的"成功判定过松"属质量信号,不是生产故障
+        // 也不是安全事件 —— 只记本地日志与台账,不再占用邮件通道(邮箱只留真故障/安全事件)。
+        record({
+          mode: 'dispatch',
+          action: 'no-progress-local-only',
+          ticketKey: s.ticketKey,
+          ticketLine: s.ticketLine,
+          why: s.why,
+        })
       }
     }
     // ---- 空转记忆闸(2026-11-04 立;判据单源 scripts/lib/autonomy-nonprogress.mjs,本层零复算 §0.6)----

@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -16,7 +16,7 @@
  * 谁攻击、攻击到哪一步由 kill-chain 判,本文件只管「这条证据有没有被动过」。
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 /** 链头:第一条的 prevHash。用 64 个 0 而不是空串,便于一眼看出「这是起点」。 */
@@ -92,20 +92,74 @@ export function readChain(chainPath) {
 }
 
 /**
+ * 链写锁(2026-12-05 立)。
+ *
+ * 立因:12-04T20:42:53 两个进程(defense-posture 与 notice-intake 同轮)各自读到同一
+ * 链头,双双以 seq=910/同一 prevHash 追加,产出一模一样的两行;下一轮再读,seq 直接
+ * 跳到 912 —— 链自证断裂,evidence-audit 每 10 分钟判一次 breach。
+ *
+ * appendEvidence 是 read-then-append:读链头与落行必须在同一把锁内完成,否则并发写
+ * 必然重号。锁 TTL 2 分钟(正常追加是毫秒级,超时只可能是进程死掉);抢不到锁返回
+ * 失败而不是排队,调用方按"本轮未写"处理,不制造重复。
+ */
+const CHAIN_LOCK_STALE_MS = 2 * 60 * 1000
+const CHAIN_LOCK_WAIT_MS = 2000
+const CHAIN_LOCK_RETRY_MS = 15
+const sleepCell = new Int32Array(new SharedArrayBuffer(4))
+
+function acquireChainLock(lockPath) {
+  const deadline = Date.now() + CHAIN_LOCK_WAIT_MS
+  for (;;) {
+    try {
+      const fd = openSync(lockPath, 'wx')
+      writeFileSync(lockPath, `${process.pid}@${new Date().toISOString()}`, 'utf8')
+      return fd
+    } catch (e) {
+      if (e?.code !== 'EEXIST') return null
+      try {
+        const age = Date.now() - statSync(lockPath).mtimeMs
+        if (age > CHAIN_LOCK_STALE_MS) {
+          unlinkSync(lockPath)
+          continue
+        }
+      } catch {
+        continue
+      }
+      if (Date.now() >= deadline) return null
+      Atomics.wait(sleepCell, 0, 0, CHAIN_LOCK_RETRY_MS)
+    }
+  }
+}
+
+function releaseChainLock(fd, lockPath) {
+  try {
+    closeSync(fd)
+  } catch {}
+  try {
+    unlinkSync(lockPath)
+  } catch {}
+}
+
+/**
  * 追加一条证据。payload 只入链摘要;若给了 rawPath,原始内容另存一份。
  * 返回 {ok, entry, error}。写失败不抛 —— 调用方要能继续取证而不是整批中断。
  */
 export function appendEvidence(chainPath, payload, { ts = new Date().toISOString(), ref = null } = {}) {
-  const { entries, error } = readChain(chainPath)
-  if (error) return { ok: false, entry: null, error }
-  const prev = entries.length ? entries[entries.length - 1].hash : GENESIS
-  const entry = makeEntry({ seq: entries.length, prevHash: prev, ts, payload, ref })
+  mkdirSync(dirname(chainPath), { recursive: true })
+  const lockPath = `${chainPath}.lock`
+  const lockFd = acquireChainLock(lockPath)
+  if (lockFd === null) return { ok: false, entry: null, error: '链写锁获取超时(另一进程正在追加),本轮不写' }
   try {
-    mkdirSync(dirname(chainPath), { recursive: true })
+    const { entries, error } = readChain(chainPath)
+    if (error) return { ok: false, entry: null, error }
+    const prev = entries.length ? entries[entries.length - 1].hash : GENESIS
+    const entry = makeEntry({ seq: entries.length, prevHash: prev, ts, payload, ref })
     appendFileSync(chainPath, `${JSON.stringify(entry)}\n`, 'utf8')
     return { ok: true, entry, error: null }
   } catch (err) {
     return { ok: false, entry: null, error: String(err?.message ?? err) }
+  } finally {
+    releaseChainLock(lockFd, lockPath)
   }
 }
 
