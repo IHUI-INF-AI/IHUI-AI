@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 文档:回填本轮收敛期提交到近期更新区 (1aa5c1fda3b)
+- 🐞 修复:保留240s健康等待(脚本自证) (906ced647fa)
+- 🐞 修复:部署环单轮预算180分钟+失败退避10分钟(45分钟必误杀实测) (c2e44810acc)
 - 🔧 工程/其他:重生成四端路由钉(抖音工作区路由落地后) (7b46640aa38)
 - 🚀 新功能/改进:第十七批——exec_policy_amendments 放量（探针漏报的真接线）+ 三条 mcp_* 改档 (59975354786)
 - 🔧 工程/其他:docs+polish: 感知条文案与线上同一句式,交付报告补齐真实路由与记录号 (3309d9fe51e)
