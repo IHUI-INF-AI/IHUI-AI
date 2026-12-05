@@ -555,11 +555,14 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_world_state_sections",
         "env": "AGENT_WORLD_STATE_SECTIONS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
-        "doc_ref": "app/services/agent_loop_v2.py:1280",
-        "reason_if_off": "世界状态分节注入默认关,显式开启后生效",
+        "doc_ref": "app/services/agent_loop_v2.py:10418",
+        "reason_if_off": "已放量(2026-12-05 第二十六批):装载点改成条件化注入 —— "
+        "预算未知不注入、窗 id 缺失不注入,默认档零注入等价于关;配了 "
+        "AGENT_ROLLOUT_BUDGET_TOKENS 或 auto_compact_window 才产出真实片段。"
+        "显式 AGENT_WORLD_STATE_SECTIONS_ENABLED=false 即回滚",
     },
     {
         "key": "agent_additional_context",
@@ -1295,20 +1298,17 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
     # ---- 设计语义:接线方式与语义场景不符(每轮无条件注入/前置未做) ----
     "agent_session_prefix": (
         "hold-design",
-        "装载点每轮无条件构造 status=completed 的 inter-agent 完成片段 ⇒ 开了"
-        "每轮都往 prompt 里加一句「任务已完成」的假消息。该片段应挂子代理"
-        "完成事件,不该出现在主循环每轮;改接线方式前不开",
+        "装载点每轮无条件构造 status=completed 的 inter-agent 完成片段,实测"
+        "(test_session_prefix_on_injects)产出的是 assistant 角色的「任务已完成、"
+        "最终答复 FINAL_ANSWER」假消息 ⇒ 开了等于每轮告诉模型它已经回答过。"
+        "该片段应挂子代理完成事件,而主循环没有这个事件源(子代理回执走 "
+        "agent_team_relay 的工具结果路径);不是「改接线方式」能解决的,在主循环"
+        "形态下没有正确的注入点",
     ),
     "agent_guardian_review_reminder": (
         "hold-design",
         "每轮追加一条固定「请复查」提醒;本仓没有可量化的复查收益对照"
         "(跑对照要真模型调用,与零付费红线冲突),默认开就是白烧每轮 token",
-    ),
-    "agent_world_state_sections": (
-        "hold-design",
-        "tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 "
-        "AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是"
-        "「You have unknown tokens left」,信息量为零。先配预算再谈放量",
     ),
     "remote_compact_v2": (
         "hold-design",
