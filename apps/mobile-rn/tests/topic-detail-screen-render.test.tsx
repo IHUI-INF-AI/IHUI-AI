@@ -53,13 +53,43 @@ vi.mock('../src/components/BottomPops', () => ({
 // 图标素材不是本页判据;名单覆盖共享屏 + BackChevron 两处 import,漏一个是运行时 export 缺失
 vi.mock('lucide-react-native', () => {
   const icon = (name: string) => {
-    const MockIcon = () => createElement('i', { 'data-icon': name })
+    const MockIcon = () => createElement('svg', { 'data-icon': name })
     MockIcon.displayName = `MockIcon(${name})`
     return MockIcon
   }
-  return Object.fromEntries(
-    ['Heart', 'MessageCircle', 'PenLine', 'ChevronLeft'].map((n) => [n, icon(n.toLowerCase())]),
+  const icons = Object.fromEntries(
+    [
+      'Heart',
+      'MessageCircle',
+      'PenLine',
+      'ChevronLeft',
+      // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
+      'Check',
+      'ChevronRight',
+      'Moon',
+      'RefreshCw',
+      'Sun',
+      // AboutScreen 的 about-icons 模块求值即取这九个图标
+      'Blocks',
+      'CircleDollarSign',
+      'Cpu',
+      'Database',
+      'Globe',
+      'Plug',
+      'ShieldCheck',
+      'Users',
+      'Workflow',
+    ].map((n) => [n, icon(n.toLowerCase())]),
   )
+  return new Proxy(icons, {
+    get(target, prop) {
+      if (prop in target) return target[prop as keyof typeof target]
+      if (typeof prop === 'string' && prop !== 'then' && prop !== '__esModule') {
+        return icon(prop.toLowerCase())
+      }
+      return undefined
+    },
+  })
 })
 
 import { TopicDetailScreen } from '../src/screens/TopicDetailScreen'

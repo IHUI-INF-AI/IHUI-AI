@@ -48,7 +48,7 @@ vi.mock('lucide-react-native', () => {
     MockIcon.displayName = `MockIcon(${name})`
     return MockIcon
   }
-  return Object.fromEntries(
+  const icons = Object.fromEntries(
     [
       'Check',
       'Minus',
@@ -57,8 +57,34 @@ vi.mock('lucide-react-native', () => {
       'ShoppingCart',
       'Trash2',
       'ChevronLeft', // 共享 BackChevron 的字形
+      // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
+      'ChevronRight',
+      'Moon',
+      'RefreshCw',
+      'Sun',
+      // AboutScreen 的 about-icons 模块求值即取这九个图标
+      'Blocks',
+      'CircleDollarSign',
+      'Cpu',
+      'Database',
+      'Globe',
+      'Plug',
+      'ShieldCheck',
+      'Users',
+      'Workflow',
     ].map((n) => [n, icon(n.toLowerCase())]),
   )
+  // 设置页会连带求值 AboutScreen 的 about-icons(Globe/Blocks/…),名单不可能穷举;
+  // 未列出的图标一律回落到同形替身,避免收集期 "No export is defined" 假红。
+  return new Proxy(icons, {
+    get(target, prop) {
+      if (prop in target) return target[prop as keyof typeof target]
+      if (typeof prop === 'string' && prop !== 'then' && prop !== '__esModule') {
+        return icon(prop.toLowerCase())
+      }
+      return undefined
+    },
+  })
 })
 
 // 取数/结算腿:selectGoods 给可控假数据;normalizeCartGoods 必须用真实现(它就是被测的兜底契约)

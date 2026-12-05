@@ -83,6 +83,11 @@ vi.mock('lucide-react-native', () => {
     [
       'BookOpen',
       'ChevronRight',
+      // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
+      'Check',
+      'Moon',
+      'RefreshCw',
+      'Sun',
       // packages/app 的 BackChevron 用 ChevronLeft —— 薄壳接共享屏后本页会渲染到它
       'ChevronLeft',
       'Rocket',
