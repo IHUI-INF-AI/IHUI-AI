@@ -12,11 +12,11 @@
  *   (对齐 Uniapp page_title:路由 title/modelName 参数优先,缺省 i18n;
  *    对齐 Uniapp onLoad options.agentId / modelNamea)
  * - 消息列表:FlatList 渲染气泡(user 右 / assistant 左)
- * - 输入区:InputArea(共享组件)+ 发送/停止按钮(对齐 Uniapp BottomActionBar 输入部分)
+ * - 输入区:InputArea(与首页同一张卡)+ 发送/停止按钮(对齐 Uniapp BottomActionBar 输入部分)
  * - 流式输出:复用 streamChat(@ihui/api-client)SSE 端点 + agentId 绑定 N8n 工作流;
  *   onDelta 累积实时更新最后一条 assistant 消息(对齐 Uniapp onMessage 累积 data.content)
  * - 模型选择器:ModelList(共享组件)底部弹出,单选切换模型(对齐 Uniapp ModelList + pitchHandle);
- *   InputArea 上方 modelBar 展示当前模型名,点击展开选择器;
+ *   模型名/配置入口在 InputArea 框内工具条上(2026-12-05 起不再单占一行);
  *   路由参数 modelId 优先初始化选中模型(对齐 Uniapp onLoad options.modelNamea)
  * - 模型配置:ModelConfigDialog 弹层(温度/top_p/maxTokens/系统提示词等),
  *   入口在模型选择旁的"配置"按钮(对齐 Uniapp InputArea showModelaConfig 习惯),
@@ -48,7 +48,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -82,7 +81,6 @@ import {
   Image as ImageIcon,
   MessageCircle,
   RefreshCw,
-  Settings,
   Share2,
 } from 'lucide-react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -122,7 +120,6 @@ import {
   rnType,
   rnCssLight,
   taroSpacing,
-  rnControlHeight,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
@@ -139,7 +136,7 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NavChrome } from '../components/NavChrome'
 import { InputArea } from '../components/InputArea'
 import { TaskStatusBar } from '../components/ai/TaskStatusBar'
-import { VoiceInput } from '../components/VoiceInput'
+import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
 import ImagePreviewModal from '../components/ImagePreviewModal'
@@ -1196,6 +1193,26 @@ export default function AiAssistantN8nScreen() {
   }, [])
   const hideToast = useCallback((): void => setToastVisible(false), [])
 
+  /**
+   * 语音:与首页/智能体对话页同一个 hook(长按录音 → STT → 回填输入框)。
+   * 2026-12-05:原先挂在输入卡上方的独立 VoiceInput 灰条(「按住说出你的问题」整行方块)
+   * 已撤掉 —— 它是这一屏与首页"两张脸"的最后一块;现在收进 InputArea 的框内麦克风。
+   * 失败走 FloatBox 可见提示,不许静默失效。
+   */
+  const voiceRecorder = useVoiceRecorder({
+    onComplete: (text) => {
+      if (!text) return
+      setInput((prev) => (prev ? `${prev} ${text}` : text))
+    },
+    onUnavailable: (reason) => {
+      showToast(
+        'warning',
+        reason === 'permission-denied' ? t('home.micPermHint') : t('home.recordStartRetry'),
+      )
+    },
+    onSttFailed: () => showToast('warning', t('home.recordStartRetry')),
+  })
+
   // Drawer 历史对话(对齐任务要求"Drawer 集成:历史对话入口")
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
@@ -1231,7 +1248,8 @@ export default function AiAssistantN8nScreen() {
       description: '',
       icon: Bot,
       isFree: (m.pointsMultiplier ?? 1) === 0,
-      vendor: resolveModelVendorAsset({ id: m.value, name: m.label, provider: m.vendor }) ?? 'platform',
+      vendor:
+        resolveModelVendorAsset({ id: m.value, name: m.label, provider: m.vendor }) ?? 'platform',
     }))
   }, [modelList])
 
@@ -2033,76 +2051,42 @@ export default function AiAssistantN8nScreen() {
             }}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
-              <Empty
-                text={agentId ? t('aiAssistantN8n.empty') : t('aiAssistantN8n.emptyNoAgent')}
-              />
+              <View>
+                <Empty
+                  text={agentId ? t('aiAssistantN8n.empty') : t('aiAssistantN8n.emptyNoAgent')}
+                />
+                {/* 快捷提问(2026-12-05 从输入区上方挪进空态:
+                    输入区只留一张卡,与首页同一张脸;功能一条没少,还省掉一排
+                    挤压输入卡的独立行 —— 空态里 4 条全展开可点,比横滑更好发现) */}
+                {QUICK_SUGGESTION_KEYS.length > 0 ? (
+                  <View style={styles.quickWrap}>
+                    {QUICK_SUGGESTION_KEYS.map((qKey) => {
+                      const question = t(qKey)
+                      return (
+                        <TouchableOpacity
+                          key={qKey}
+                          style={styles.quickChip}
+                          activeOpacity={0.75}
+                          onPress={() => void onSend(question)}
+                          accessibilityRole="button"
+                          accessibilityLabel={question}
+                        >
+                          <Text style={styles.quickChipText} numberOfLines={1}>
+                            {question}
+                          </Text>
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
+                ) : null}
+              </View>
             }
           />
           <ChatScrollFades topVisible={fades.topVisible} bottomVisible={fades.bottomVisible} />
         </View>
-        {/* 快捷操作区(对齐 Uniapp ai_assistant_n8n quick-actions-container:
-            无消息时输入区上方横向 suggestedQuestions chip,点击直接发送) */}
-        {messages.length === 0 && QUICK_SUGGESTION_KEYS.length > 0 ? (
-          <View style={styles.quickWrap}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.quickScrollContent}
-            >
-              {QUICK_SUGGESTION_KEYS.map((qKey) => {
-                const question = t(qKey)
-                return (
-                  <TouchableOpacity
-                    key={qKey}
-                    style={styles.quickChip}
-                    activeOpacity={0.75}
-                    onPress={() => void onSend(question)}
-                    accessibilityRole="button"
-                    accessibilityLabel={question}
-                  >
-                    <Text style={styles.quickChipText} numberOfLines={1}>
-                      {question}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
-        ) : null}
-        {/* 模型选择条(对齐 Uniapp ModelList + modelName 展示,位于输入区上方;
-            配置按钮在模型选择旁打开 ModelConfigDialog,对齐 Uniapp 入口习惯) */}
-        <TouchableOpacity
-          style={styles.modelBar}
-          onPress={() => setShowModelPicker(true)}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.selectModel')}
-        >
-          <Text style={styles.modelBarLabel} numberOfLines={1}>
-            {t('chat.modelLabel')}: {selectedModelLabel}
-          </Text>
-          <TouchableOpacity
-            style={styles.modelConfigBtn}
-            onPress={() => setModelConfigVisible(true)}
-            activeOpacity={0.7}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t('agent.config')}
-          >
-            <Settings size={18} color={tokens.text.secondary} />
-          </TouchableOpacity>
-          <ChevronRight size={18} color={tokens.text.secondary} style={styles.modelBarArrow} />
-        </TouchableOpacity>
-        {/* VoiceInput 语音输入(对齐 Uniapp ai_assistant_n8n.vue 行 285/302 BottomActionBar
-            :isVoiceInput + @toggle-voice-input:语音转文字回填输入框,随发送提交) */}
-        <View style={styles.voiceInputWrap}>
-          <VoiceInput
-            placeholder={t('profile.n8nHoldToTalk')}
-            onComplete={(text) => {
-              if (text) setInput(text)
-            }}
-          />
-        </View>
+        {/* 2026-12-05:模型选择条与语音条已收进下面 InputArea 的框内工具条。
+            原先这里是「模型: xxx + 齿轮 + ＞」独立一行,再下面一条「按住说出你的问题」
+            整行灰块 —— 两行把输入区撑成多层堆叠,与首页那张卡不是一张脸。 */}
         {/* 任务进度状态条(对齐 web task-status-bar):plan_updated 驱动自动刷新,
             空闲(无步骤/无变更/非流式)时内部返回 null 不占高度 */}
         <TaskStatusBar
@@ -2121,7 +2105,21 @@ export default function AiAssistantN8nScreen() {
           onStop={onStop}
           stopLabel={t('chat.stop')}
           sendLabel={t('aiAssistantN8n.send')}
-          onImageAdd={handleAddPanelToggle}
+          // 模型:与首页同一颗框内触发钮(ghost 样式),不再单占一行
+          selectedModelName={selectedModelLabel}
+          onOpenModelSelect={() => setShowModelPicker(true)}
+          onOpenModelConfig={() => setModelConfigVisible(true)}
+          // 「+」:直接开下面那个统一 AddPanel(原先只有一个选图按钮)
+          onPlusToggle={handleAddPanelToggle}
+          plusActive={addPanelVisible}
+          // 语音:框内麦克风长按录音(替代原先独立的「按住说出你的问题」灰条)。
+          // 近音输入按钮只在支持录音的宿主出现;无权限/失败由 voiceRecorder 走 FloatBox 提示。
+          showVoiceMic
+          voiceRecording={voiceRecorder.recording}
+          voiceTranscribing={voiceRecorder.transcribing}
+          voiceDuration={voiceRecorder.duration}
+          onVoiceStart={voiceRecorder.start}
+          onVoiceEnd={() => voiceRecorder.stop()}
         />
         {/* 「+」底部滑出添加面板(统一 AddPanel,与 HomeScreen/ChatScreen 同源) */}
         <AddPanel
@@ -2253,53 +2251,19 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(16),
     paddingBottom: rpx(32),
   },
-  // 语音输入行(对齐 Uniapp ai_assistant_n8n.vue 输入区语音模式,置于 InputArea 上方)
-  voiceInputWrap: {
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(12),
-    backgroundColor: tokens.surface.card,
-  },
-  // 模型选择条(对齐 Uniapp ModelList 位置:输入区上方)
-  modelBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    backgroundColor: tokens.surface.card,
-  },
-  modelBarLabel: {
-    flex: 1,
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
-  },
-  /** 纯图标设置键：40×40 固定命中盒(与全仓纯图标按钮同档)；文字标签删除后不再参与布局 */
-  modelConfigBtn: {
-    width: 40,
-    height: rnControlHeight.medium,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-  },
-  modelBarArrow: {
-    fontSize: rnType.subtitle.size,
-    color: tokens.text.medium,
-    marginLeft: rpx(taroSpacing.sm),
-  },
-  // 快捷操作区(对齐 Uniapp quick-actions-container)
+  // 快捷提问(空态内,替代原先输入区上方的横滑条:4 条换行全展开,不用滑)
   quickWrap: {
-    backgroundColor: tokens.surface.bg,
-  },
-  quickScrollContent: {
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    gap: rpx(16),
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: rpx(12),
+    paddingHorizontal: rpx(taroSpacing.lg),
+    marginTop: rpx(4),
   },
   quickChip: {
     paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
+    paddingVertical: rpx(10),
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
     borderColor: tokens.border.light,
