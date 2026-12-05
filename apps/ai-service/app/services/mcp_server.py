@@ -8066,6 +8066,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     与 browser_* 的 12 个分工具不同,这里合成一个工具:动作多但共享同一组
     selector/url/text 参数,拆成十几个 MCPTool 只会把工具面预算吃光。
     参数面仍逐项校验白名单,非法动作在服务端就拒,不浪费一次端侧往返。
+
+    action='confirm' 会在端侧**阻塞等用户点页面内确认条**(Rust CONFIRM_WAIT_SECS=60),
+    批准是一次性凭据(120s 失效),所以整单超时由本函数抬到 65s —— 不抬会让 API 先判
+    TIMEOUT 而端侧确认条还在等,用户随后点同意、动作真执行,模型却已收到超时。
     """
     action = str(arguments.get("action") or "").strip().lower()
     if action not in _DESKTOP_BROWSER_ACTIONS:
@@ -8101,6 +8105,16 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             except (TypeError, ValueError):
                 service_timeout = 30000
             payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    # confirm 与 wait_for_element 是同一型的坑,后果更重:端侧阻塞 60s 等用户点
+    # 「同意执行」,整单 timeout 若停在默认 30s,API 先超时、确认条仍在页面上等 ——
+    # 用户随后点了同意,凭据被消费、动作真的执行,而模型只看到 TIMEOUT。
+    # 抬到等待上限 + 5s 余量;模型显式给的更大值不压低。
+    if action == "confirm":
+        try:
+            confirm_timeout = int(payload.get("timeout", 0) or 0)
+        except (TypeError, ValueError):
+            confirm_timeout = 0
+        payload["timeout"] = max(confirm_timeout, 65000)
     # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
     # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
     # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。
@@ -8150,8 +8164,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 "riskCategory": decision.category,
             }
         # always_confirm / pre_approval_ok 未获同意时一律拦。
-        # 内置浏览器没有独立的确认 UI,`preApproved=true` 就代表模型刚在对话里
-        # 拿到用户明确同意 —— 这是唯一的确认通道,不是"模型自批"。
+        # 2026-12-05 起端侧有**独立页内确认条**(#__ihui_agent_confirm,「同意执行」/「我自己来」),
+        # 批一次发一张一次性凭据(绑动作/选择器/地址/方向/金额/标签页/序号/清空/文本哈希
+        # 九元指纹,120s 失效)。所以 preApproved=true 只是"已发起确认"的声明,端侧仍强校验:
+        # 未批 → CONFIRM_REQUIRED,指纹对不上 → CONFIRM_MISMATCH,过期 → CONFIRM_EXPIRED。
         if decision.requires_confirmation and not pre_approved:
             return {
                 "tool": "desktop_browser",

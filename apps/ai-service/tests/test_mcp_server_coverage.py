@@ -1091,6 +1091,37 @@ class TestDesktopBrowserTool:
         assert out["ok"] is False
         assert out["errorCode"] == "INVALID_ARGUMENT"
 
+    async def test_confirm_timeout_covers_user_wait(self):
+        """confirm 端侧阻塞等用户点确认条(60s),整单超时不得停在默认 30s。
+
+        不抬的后果:API 先判 TIMEOUT,而确认条还挂在页面上;用户随后点「同意执行」,
+        凭据被消费、动作真的执行,模型却只看到超时 —— 状态彻底不一致。
+        """
+        captured: dict = {}
+
+        async def _fake(category, action, arguments):
+            captured.update(category=category, action=action, arguments=dict(arguments))
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {
+                    "action": "confirm",
+                    "targetAction": "click",
+                    "targetParams": {"selector": "#pay"},
+                }
+            )
+
+        assert out["ok"] is True
+        assert captured["action"] == "confirm"
+        assert captured["arguments"]["timeout"] >= 65000
+
+        captured.clear()
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            await _tool_desktop_browser({"action": "confirm", "timeout": 90000})
+        # 模型显式给的更大值不得被压低
+        assert captured["arguments"]["timeout"] == 90000
+
     async def test_handoff_actions_are_whitelisted(self):
         """交收权三动作必须与 Rust/web 三处一致,少一项模型就调不动。"""
         from app.services.mcp_server import _DESKTOP_BROWSER_ACTIONS
