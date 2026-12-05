@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 ドキュメント:近期更新区回填收敛期提交 (0e0dba8a9c7)
+- 📚 ドキュメント:R8补充生产切流复核并更正不签名安装包结论 (f78c2a18c09)
+- ♻️ リファクタ:第二十批——exec_shell_detect 根因查清,档位从 hold-compat 改到 hold-design (7c2bef9db90)
 - 📚 ドキュメント:回填本轮收敛期提交到近期更新区 (1aa5c1fda3b)
 - 🐞 修正:保留240s健康等待(脚本自证) (906ced647fa)
 - 🐞 修正:部署环单轮预算180分钟+失败退避10分钟(45分钟必误杀实测) (c2e44810acc)
