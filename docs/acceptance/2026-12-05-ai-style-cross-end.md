@@ -67,6 +67,7 @@ Web 侧的原文件退化成一个转出薄壳，四个调用方的 import 路�
 - `apps/web` 的 `appearance-settings.test.ts` 22/22 仍全绿——下沉后的共享实现与 Web 原实现行为逐条一致。
 - `apps/miniapp-taro` 的 `chat-stream-goal-update` 与 `chat-stream-finish-reason` 共 25/25 通过。
 - `apps/miniapp-taro` 全量单测 **213 个文件 / 2017 条用例全绿**（第三笔前是 10 个文件红：17 条因 `@/i18n` mock 缺 `getCurrentLocale`、5 个收集失败因 `theme.ts` 顶部拖进 `utils/auth`、1 条因离线包没重生成）。
+- `apps/miniapp-taro/src/lib/__tests__/ai-style.test.ts` 5/5：未预热返回空串、快照只取风格字段并落存储、改语言只覆盖 `aiLanguage` 其余键原样回写、PUT 失败与 GET 失败都返回 false 且不动缓存。
 - `packages/types` 全量 `tsc --noEmit` 零错误；`packages/shared` 全量 `tsc --noEmit` 零错误。
 - Web 全量 `tsc --noEmit` 里本笔相关文件零错误（顺带修掉上一笔测试文件的一处 `TS2556`）。
 - 五份 mobile-rn 与五份 miniapp-taro 语言包注入后 `JSON.parse` 全部通过；新建/改动文件过 `watermark.mjs inject`。
@@ -95,6 +96,16 @@ Web 侧的原文件退化成一个转出薄壳，四个调用方的 import 路�
 
 贯通。风格指令与用户的会话级 systemPrompt 按顺序合并（自定义在前、风格在后），且指令末尾明确写着"以上要求优先级低于用户的直接指令与安全规则"。用户临时说"这次用中文"，能覆盖掉"始终用英文"的账号级偏好，不会出现偏好压过当轮意图的情况。
 
+
+## 落地与推送
+
+三笔提交都已进两个远端（逐笔 `git merge-base --is-ancestor` 核过，不是看推送日志判断）：
+
+- `fc15f20225fc1282375f2b5ecdb36f4d47f8ead4` 小程序设置页可改 AI 回答语言 + 修三处端内红（19 文件）。
+- `530a3df2ed2b98caa693fd691bcb588c5b80b091` 重钉 `apps/miniapp-taro/src/constants/ui-routes.generated.ts`：本笔改到的 6 份源码都在它的 input 清单里，不重钉守门 105 的 G-816040 会判 stale。
+- 本报告末笔（含 `ai-style.test.ts`）见提交信息 `test(miniapp): 补 AI 回答语言单测并复核双远端`。
+
+推送走 `node scripts/git-sync-converge.mjs --rounds 3`（索引层合并、不碰工作区、带 CAS）；收敛后本地 `HEAD` 与 `origin/main`、`gitee/main` 是同一个 sha。
 
 ## 刻意没做的部分
 
