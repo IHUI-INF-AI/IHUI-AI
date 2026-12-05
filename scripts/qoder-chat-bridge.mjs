@@ -353,7 +353,24 @@ async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
   const toolUses = []
   const emit = typeof onEvent === 'function' ? onEvent : async () => {}
 
-  for await (const msg of it) {
+  // 新版 SDK(1.0.25) 有个坑：它先把真实原因作为 result 帧发出来
+  // （subtype=error_during_execution、is_error=true、errors=["You've reached your credit usage limit…"]），
+  // **之后**才因为 worker 进程退出抛 QoderWorkerRuntimeError。
+  // 如果用普通 for-await，异常一出整个循环就断，已经拿到手的真实原因跟着丢掉，
+  // 上层只能看到一个"worker 崩了"的假象，把业务侧正常拒绝（配额用尽）误判成运行时故障。
+  // 所以改成手动迭代：只要已经收过结构化错误，迭代器再抛就只记日志、不上抛。
+  while (true) {
+    let step
+    try {
+      step = await it.next()
+    } catch (e) {
+      if (!errored) throw e
+      log('iterator threw after structured error; keeping structured error', e?.name, e?.message)
+      break
+    }
+    if (step.done) break
+    const msg = step.value
+
     if (signal?.aborted) {
       try {
         await it.return?.()
