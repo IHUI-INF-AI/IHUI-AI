@@ -1,5 +1,7 @@
 # 本地桌面自动化可选依赖（Windows）
 # 用途：桌面端（Tauri）未连接时，computer 包自动回退本机 Python。
+# 注意：uv sync（默认 exact）会把本文件装的包判为多余并卸载；装完请改用 `uv sync --inexact`，
+#       或在需要本机功能期间不要再跑 uv sync（2026-12-06 登记）。
 pyautogui==0.9.54
 pygetwindow==0.0.9
 pyperclip==1.11.0
