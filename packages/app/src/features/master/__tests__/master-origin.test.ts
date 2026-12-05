@@ -82,12 +82,12 @@ describe('originFromRoute', () => {
   })
 
   it('小程序路由带前导斜杠也能解析', () => {
-    expect(originFromRoute(TARO_ORIGIN_ROUTES, '/pages/exam')?.pageName).toBe('考试')
+    expect(originFromRoute(TARO_ORIGIN_ROUTES, '/pages/exam/list')?.pageName).toBe('考试')
   })
 
   it('端专属页用显式页名兜底(字典未收录)', () => {
-    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/circle')?.pageName).toBe('圈子')
-    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/study')?.pageName).toBe('学习')
+    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/circle/index')?.pageName).toBe('圈子')
+    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/study/index')?.pageName).toBe('学习')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
