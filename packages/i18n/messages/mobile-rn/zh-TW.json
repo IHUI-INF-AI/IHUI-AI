@@ -972,7 +972,12 @@
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答"
+    "questionAnswer": "回答",
+    "searchMessages": "搜尋聊天記錄",
+    "searchPlaceholder": "輸入關鍵字",
+    "searchHint": "輸入關鍵字搜尋目前會話",
+    "searchResultCount": "找到 {count} 則",
+    "searchEmpty": "沒有找到相關訊息"
   },
   "settings": {
     "title": "設定",

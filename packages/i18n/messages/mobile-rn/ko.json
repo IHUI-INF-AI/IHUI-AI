@@ -972,7 +972,12 @@
     "questionWithdraw": "철회",
     "questionAnswer": "답변",
     "questionNoSession": "세션을 찾을 수 없어 이 질문에 답할 수 없습니다",
-    "questionFailed": "제출에 실패했습니다. 다시 시도하세요"
+    "questionFailed": "제출에 실패했습니다. 다시 시도하세요",
+    "searchMessages": "채팅 검색",
+    "searchPlaceholder": "키워드 입력",
+    "searchHint": "키워드를 입력해 이 대화를 검색",
+    "searchResultCount": "{count}개",
+    "searchEmpty": "일치하는 메시지가 없습니다"
   },
   "settings": {
     "title": "설정",

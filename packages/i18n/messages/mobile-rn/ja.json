@@ -972,7 +972,12 @@
     "questionWithdraw": "取り消し",
     "questionAnswer": "回答",
     "questionNoSession": "セッションを特定できないため、この質問には回答できません",
-    "questionFailed": "送信に失敗しました。再試行してください"
+    "questionFailed": "送信に失敗しました。再試行してください",
+    "searchMessages": "チャットを検索",
+    "searchPlaceholder": "キーワードを入力",
+    "searchHint": "キーワードを入力してこの会話を検索",
+    "searchResultCount": "{count} 件",
+    "searchEmpty": "一致するメッセージはありません"
   },
   "settings": {
     "title": "設定",
