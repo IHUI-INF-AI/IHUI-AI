@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast'
 
 export interface VipPayInfo {
   mock: boolean
-  method: 'jsapi' | 'native' | 'h5' | 'alipay'
+  method: 'jsapi' | 'native' | 'h5' | 'alipay' | 'balance'
   timeStamp?: string
   nonceStr?: string
   package?: string
