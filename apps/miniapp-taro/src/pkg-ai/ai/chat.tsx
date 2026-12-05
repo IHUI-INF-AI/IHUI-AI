@@ -46,6 +46,8 @@ import {
   // postFormResponse 从 @ihui/api-client 导出,端内不另起传输层)。
   buildFormResponseEvent,
   postFormResponse,
+  // 跨设备接力:设备 A 签发的 token 在设备 B 的聊天页兑换后直接恢复同一会话
+  redeemChatSessionHandoff,
 } from '@ihui/api-client'
 import { formatTokenCount } from '@ihui/shared/utils'
 // D4(2026-11-12 修"逐 token setData 风暴"):打字机合帧泵与 web/RN 同源(三端单一真相源)
@@ -296,6 +298,22 @@ export default function ChatPage() {
   const [compactionBoundary, setCompactionBoundary] = useState<CompactBoundary | null>(null)
   const conversationId =
     sessionId || (routeSessionId && !routeSessionId.startsWith('hist_') ? routeSessionId : '')
+  // 跨设备接力:首页/二维码带 handoff=token 进入,兑换成功即把本页会话切到来源会话
+  const routeHandoffToken = router.params.handoff || ''
+  useEffect(() => {
+    if (!routeHandoffToken) return
+    let cancelled = false
+    void redeemChatSessionHandoff(routeHandoffToken)
+      .then((res) => {
+        if (!cancelled && res.success) setSessionId(res.data.conversationId)
+      })
+      .catch(() => {
+        /* token 过期/跨账号:留在新会话,不打断用户 */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [routeHandoffToken])
 
   // G-20261114:WS 聊天同步帧此前只进 store、页面零消费 ⇒ 跨端同步答案永远不显。
   // 本端流式中必须暂停投影,否则 snapshot 会吞掉本端 SSE 已写出的前缀。

@@ -9,7 +9,7 @@ import {
   Cpu,
   Database,
   Search as SearchIcon,
-  WandSparkles,
+  Sparkles,
   Terminal,
   Zap,
 } from 'lucide-react'
@@ -136,9 +136,7 @@ export const MARKET_PLUGINS_PART_3: MarketPlugin[] = [
     description: 'Claude Skills 市场,Bash / Artifacts / Computer Use / Filesystem 官方技能集',
     url: 'https://docs.anthropic.com/claude/docs/skills',
     vendor: 'anthropic',
-    // 技能语义图标:与 semantic-icons.ts 的 skill(wand-sparkles→WandSparkles) 同一字形。
-    // 数据层存 LucideIcon 组件引用,不能 import 各端生成物(会反向依赖 shared)→ 此处直用同源字形。
-    fallbackIcon: WandSparkles,
+    fallbackIcon: Sparkles,
     tags: ['Claude', 'Skills'],
     category: 'agent',
     free: true,

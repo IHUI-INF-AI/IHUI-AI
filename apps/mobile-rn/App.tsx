@@ -40,6 +40,7 @@ import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
+import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
 import { registerWechat } from './src/lib/wechat'
 import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
@@ -275,6 +276,12 @@ function buildDeepLinkState(url: string): Parameters<typeof navigationRef.reset>
  */
 function applyDeepLinkUrl(url: string | null | undefined): boolean {
   if (!url) return false
+  // 跨设备接力:ihui://chat/handoff?token=xxx 不是路由,先兑换再直接进会话
+  const handoffToken = parseChatHandoffToken(url)
+  if (handoffToken) {
+    void consumeChatHandoffToken(handoffToken)
+    return true
+  }
   const targetState = buildDeepLinkState(url)
   if (!targetState) return false
   const target = targetState.routes[targetState.index ?? 0]?.name

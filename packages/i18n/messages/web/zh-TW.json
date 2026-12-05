@@ -14498,7 +14498,14 @@
       "gatewayHintA": "呼叫網關時,請求頭使用",
       "gatewayHintB": "(即 ihui_ 開頭的 Key 標識;Secret 請妥善保管,勿放進請求頭)。",
       "savedClose": "我已保存,關閉",
-      "needLogin": "請先登入後管理 API Key"
+      "needLogin": "請先登入後管理 API Key",
+      "oneClickSetupLabel": "一鍵接入 Codex（非技術使用者用這個）",
+      "oneClickSetupHint": "複製右側整條命令，在 Windows 搜尋欄輸入 PowerShell 開啟後貼上按 Enter；依提示貼上上面的「完整接入憑證」，腳本會自動安裝並設定 Codex，最後做一次真實呼叫驗證。",
+      "delete": "刪除",
+      "deleteConfirm": "徹底刪除「{name}」？刪除後不可恢復（與撤銷不同，撤銷還能重新啟用）",
+      "deletedToast": "已徹底刪除",
+      "composedCredentialLabel": "完整接入憑證（複製整段）",
+      "composedCredentialHint": "整段「Key 標識.Secret」作為 Bearer 憑證可直接用於任何 OpenAI 相容客戶端；Secret 只在本次重設後顯示一次，請立即複製保存。"
     },
     "relayUsage": {
       "title": "用量明細",

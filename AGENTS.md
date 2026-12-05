@@ -287,6 +287,8 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 <!-- 区丙 14 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 - **逐门判据说明已外迁(2026-12-03)**:288/290/291/302r/298/Y-71/品牌 Logo 等逐门说明逐字迁入 `docs/GATEKEEPERS.md`「速查索引(自 AGENTS.md 迁入)」;门名全量清单见 `README.md`「守门门名全量清单」。
 - **AI Super App 验收清单由门 334 判**(`check-ai-super-app-acceptance.mjs`):射程 = `docs/acceptance/**/*.md`(目录即约定,存量 0 份不恒红),报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(它让 AI 多做了什么 / 入口 / 空态错误态 / 可被智能体调用 / 上下文贯通),缺子节或字数不足逐条点名;「不适用」须附 ≥24 字理由;判据数据单源 `scripts/data/ai-super-app-acceptance.json`;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`;自查 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`。
+
+- **语义图标单一真相源由门 336 判**(`scripts/check-semantic-icons.mjs`):生成物漂移或 UI 层硬编码 Wand2/wand-sparkles 即红;改法见门体头注,应急 `HUSKY_SKIP_SEMANTIC_ICONS=1`;自查 `node scripts/check-semantic-icons.mjs --self-test`。
 - **worktree 运行面由 `check-worktree-runtime.mjs` 判**(2026-12-03 立):存量 worktree 只许收尾,新增路径不得过 commit/push;`--reap-clean` 只回收无未提交/未跟踪文件的新树,脏树不碰;档位与 runner 现值同形。
 <!-- 2026-12-03 体积清偿:门名全量清单(原 299-337 行,294 枚)逐字迁入 README.md「守门门名全量清单」,门名一枚未减。 -->
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

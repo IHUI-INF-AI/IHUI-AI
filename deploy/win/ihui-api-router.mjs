@@ -67,6 +67,35 @@ const BROWSER_WS_PORT = Number(process.env.IHUI_BG_BROWSER_WS_PORT || 8803)
 const HEALTH_PATH = process.env.IHUI_BG_HEALTH_PATH || '/api/health'
 const HEALTH_MATCH = process.env.IHUI_BG_HEALTH_MATCH || '"status":"ok"'
 
+// ── /v1 直连 API 网关(2026-12-05 立)───────────────────────────────────────
+// 立因:公网 www.aizhs.top/v1/responses 流式必断(实测 3/3 response.failed)。
+// 逐层拆到:Cloudflared → 8801(web router) → 8852(Next 16) 的 rewrite
+// `/v1/:path*` → 8802。Next 16 的 rewrite 对带 `event:` 行的 Responses SSE
+// 有缓冲缺陷(chat 的纯 `data:` SSE 能过),流式 Responses 在公网不可用。
+// 修法不在 Next 侧改 rewrite(需重构建整站),而在本层把 /v1、/v1beta 直接
+// 分流到 API router(8802),完全绕开 Next.js —— 链路少一跳、SSE 无缓冲。
+// 仅当显式配置 IHUI_ROUTER_V1_DIRECT_TARGET(如 http://127.0.0.1:8802)时生效;
+// API 实例(8802)不配 ⇒ 行为零变化。
+const V1_DIRECT_TARGET = (() => {
+  const raw = String(process.env.IHUI_ROUTER_V1_DIRECT_TARGET || '').trim()
+  if (!raw) return null
+  try {
+    const u = new URL(raw)
+    const port = Number(u.port) || (u.protocol === 'https:' ? 443 : 80)
+    if (!u.hostname || !port) return null
+    return { host: u.hostname, port }
+  } catch {
+    return null
+  }
+})()
+const V1_DIRECT_PREFIXES = ['/v1/', '/v1beta/']
+function isV1DirectPath(url) {
+  if (!V1_DIRECT_TARGET) return false
+  const pathname = String(url || '').split('?')[0]
+  if (pathname === '/v1' || pathname === '/v1beta') return true
+  return V1_DIRECT_PREFIXES.some((p) => pathname.startsWith(p))
+}
+
 function log(level, msg, extra = {}) {
   process.stdout.write(
     `${JSON.stringify({ time: new Date().toISOString(), level, msg, ...extra })}\n`,
@@ -693,6 +722,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
   }
+  // 2026-12-05:/v1、/v1beta 直连 API 网关(8802),绕过 Next.js rewrite —— 见文件上方
+  // V1_DIRECT_TARGET 头注。WAF/限流/回源鉴权已在上方统一过完,这里只换目标。
+  if (isV1DirectPath(req.url)) {
+    proxyHttp(req, res, 0, edgeReason, bodyReplay, bodyScanner, V1_DIRECT_TARGET)
+    return
+  }
   proxyHttp(req, res, 0, edgeReason, bodyReplay, bodyScanner)
 })
 
@@ -705,8 +740,8 @@ server.requestTimeout = 120_000
 // 连接数硬顶(2026-10-29):常量见文件上方 MAX_CONNECTIONS(启动日志已报出)。
 server.maxConnections = MAX_CONNECTIONS
 
-function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodyScanner = null) {
-  const ports = upstreams()
+function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodyScanner = null, fixed = null) {
+  const ports = fixed ? [fixed.port] : upstreams()
   const port = ports[attempt]
   if (!port) {
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
@@ -718,7 +753,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   let wafMidBlocked = false
 
   const upReq = http.request({
-    host: UPSTREAM_HOST,
+    host: fixed ? fixed.host : UPSTREAM_HOST,
     port,
     method: req.method,
     path: req.url,
@@ -753,7 +788,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
     if (wafMidBlocked) return
     // 连接被拒 = 请求还没进入应用，重放到另一色是安全的；POST 也可（未产生副作用）。
     // 但只重放一次，且只针对连接级错误 —— 已经建立连接后的 reset 不重放，避免重复下单。
-    if ((err.code === 'ECONNREFUSED' || err.code === 'EHOSTUNREACH') && attempt === 0) {
+    if ((err.code === 'ECONNREFUSED' || err.code === 'EHOSTUNREACH') && attempt === 0 && !fixed) {
       log('warn', 'primary upstream refused, retrying secondary', {
         primary: ports[0],
         secondary: ports[1],
@@ -761,7 +796,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
       })
       // replay 必须一起带过去:body 已被嗅探读走(原流已 end),不带就是让重放那次发空体。
       // scanner 同样要带:不带等于"首色一拒连,体规则对这次重试就整层失效"。
-      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner)
+      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
     log('error', 'proxy error', { port, url: req.url, code: err.code, message: err.message })

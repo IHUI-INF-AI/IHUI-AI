@@ -2217,16 +2217,11 @@ def _build_reasoning_effort_pin_from_env() -> Any | None:
 def _compaction_retention_budget_enabled_from_env() -> bool:
     """保留区逐组预算精修开关(env AGENT_COMPACTION_RETENTION_BUDGET_ENABLED)。
 
-    2026-12-05 第十六批放量:默认 **on**。压缩产物保留区按 token 预算从新到旧
-    逐组纳入、超长 agent 消息截断(对标 codex compact_remote_v2)。
-
-    为什么敢默认开:这段只作用于压缩产物的保留区段(摘要/系统前缀原位不动),
-    纯确定性零 LLM;预算内无需淘汰 / 无保留区 / 任何异常都原样返回,与接线前
-    逐零差异;且"预算极小会把保留区整体淘汰时不动产物"的护栏已在,宁可保留
-    也不清空活上下文。回滚:显式设 false。
+    默认 off:压缩产物保留区原样(与现状逐零差异);on/1/true/yes 时按 token 预算
+    从新到旧逐组纳入保留区、超长 agent 消息截断(对标 codex compact_remote_v2)。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "true"
+        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2252,12 +2247,10 @@ def _compaction_retention_budget_tokens_from_env() -> int:
 def _compaction_retention_image_budget_from_env() -> bool:
     """图片是否计入保留区预算(env AGENT_COMPACTION_RETENTION_IMAGE_BUDGET)。
 
-    2026-12-05 第十六批放量:默认 **on**。图片按固定占位 token(1200)计入保留
-    判定,否则一张大图在预算里等于不存在,保留区会被图片撑爆才发现。
-    这是计量口径修正,不是行为改写;回滚:显式设 false。
+    默认 off = codex RetainedImageBudget::Disabled(图片不计入保留判定)。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "true"
+        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2324,36 +2317,32 @@ def _world_state_sections_enabled_from_env() -> bool:
     """世界状态片段开关(env AGENT_WORLD_STATE_SECTIONS_ENABLED)。
 
     对标 codex model.rs / context_window_guidance.rs / token_budget_context.rs。
-    2026-12-05 放量第二十六批:默认改 on。安全性来自装载点条件化 —— 预算未知、
-    窗 id 缺失时一律不注入,默认档零注入(与接线前逐零差异);只有真实数据才产出片段。
-    显式 AGENT_WORLD_STATE_SECTIONS_ENABLED=false 即回滚。
+    默认 off:不注入任何 developer 片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
-        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "true"
+        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
 def _additional_context_enabled_from_env() -> bool:
     """附加上下文存储开关(env AGENT_ADDITIONAL_CONTEXT_ENABLED)。
 
-    2026-12-05 第十二批:默认 **on**。开启只是持有存储实例,**不主动注入任何片段**
-    —— 片段是否真进上下文仍由调用方投递决定,普通 run 与关闭时零差异。
-    显式 set false 即回滚到不持有实例。
+    对标 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
+    片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
-        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "true"
+        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
 def _context_fragments_enabled_from_env() -> bool:
     """上下文片段组装开关(env AGENT_CONTEXT_FRAGMENTS_ENABLED)。
 
-    对标 codex context-fragments crate。默认 on(2026-12-05 第十三批放量):装载点
-    已补两道门 —— 空历史不注入、同一会话只注入一次;健谈会话首轮贴一次有界补课
-    提示。显式 off/0/false/no 或非法值 时回滚为不注入任何 recap 片段。
+    对标 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
+    片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
-        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "true"
+        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2371,12 +2360,11 @@ def _session_prefix_enabled_from_env() -> bool:
 def _instructional_fragments_enabled_from_env() -> bool:
     """指令片段构造开关(env AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED)。
 
-    2026-12-05 第十二批:默认 **on**。第二道门是构造入参 instructional_inputs ——
-    不传该入参时不注入任何片段(与关闭逐零差异),只有承载层显式提供片段内容才生效。
-    显式 set false 即回滚。
+    对标 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
+    (与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
-        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "true"
+        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2478,12 +2466,11 @@ def instructional_inputs_from_env(
 def _startup_prewarm_enabled_from_env() -> bool:
     """会话启动预热开关(env AGENT_STARTUP_PREWARM_ENABLED)。
 
-    对标 codex session_startup_prewarm.rs。2026-12-05 第二十三批放量默认 on:
-    _prewarm_factory 已换成真实预热体(拉起共享 DB 连接池),首回合直接复用建好的池。
-    显式设 false 即回滚为不发起、不兑现(与接线前逐零差异)。
+    对标 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
+    逐零差异,首回合零额外延迟)。on/1/true/yes 时启用。
     """
     return os.environ.get(
-        "AGENT_STARTUP_PREWARM_ENABLED", "true"
+        "AGENT_STARTUP_PREWARM_ENABLED", "false"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3229,12 +3216,8 @@ class AgentLoopV2:
                 self._repeat_failure_guard = RepeatFailureGuard()
             except Exception as e:  # noqa: BLE001 - 守卫缺失不得阻断主链路
                 logger.warning("重复失败守卫构造失败(降级关闭): %s", e)
-        # 批58(接线):世界状态片段(对标 codex model.rs 等)。
-        # 2026-12-05 第二十六批:默认开;装载点条件化 + 窗 id 去重。
+        # 批58(接线):世界状态片段(对标 codex model.rs 等)。默认 off 不注入片段。
         self._world_state_sections_enabled: bool = _world_state_sections_enabled_from_env()
-        # 已注入过的上下文窗 id:同窗每轮重贴同一段窗元数据等于白占 token,
-        # compaction 换窗(window_id 变化)后才再注入一次。
-        self._world_state_window_id_injected: str | None = None
         # 批58(接线):附加上下文存储(对标 codex state/additional_context.rs)。
         # 默认 off → 无实例、无片段;set_additional_context 在 off 时为空操作。
         self._additional_context_enabled: bool = _additional_context_enabled_from_env()
@@ -3248,12 +3231,9 @@ class AgentLoopV2:
         self._guardian_review_reminder: bool = os.environ.get(
             "AGENT_GUARDIAN_REVIEW_REMINDER", "false"
         ).strip().lower() in ("on", "1", "true", "yes")
-        # 批58(接线)+ 2026-12-05 放量:上下文片段组装(对标 codex context-fragments crate)。
-        # 默认 on:两道门(空历史不注入 / 同会话只贴一次)齐备后才放量。
+        # 批58(接线):上下文片段组装(对标 codex context-fragments crate)。
+        # 默认 off:不注入任何 recap/answered_question 片段,与现状逐零差异。
         self._context_fragments_enabled: bool = _context_fragments_enabled_from_env()
-        # 2026-12-05 放量前置:补课提示同一会话只贴一次
-        # (每轮重贴等于把整段历史再灌一遍,输入 token 近似翻倍)
-        self._context_fragments_injected: bool = False
         # 批58(接线):Session 前缀片段(对标 codex session_prefix.rs)。
         # 默认 off:不注入任何 inter-agent 完成片段,与现状逐零差异。
         self._session_prefix_enabled: bool = _session_prefix_enabled_from_env()
@@ -10427,12 +10407,9 @@ class AgentLoopV2:
         """批58(接线):世界状态片段注入(对标 codex model.rs / context_window_guidance.rs
         / token_budget_context.rs)。开关关闭时直接返回(与现状逐零差异)。
 
-        2026-12-05 放量第二十六批:片段只在**有真实数据**时注入 ——
-        - 剩余 token 预算:仅当 rollout_budget 存在且 tokens_left() 给出数字;未知不注入。
-          此前无条件追加,默认档渲染出 "You have unknown tokens left",每轮白占一段
-          token 且信息量为零(这就是台账原判"先配预算再谈放量"的根因)。
-        - 上下文窗元数据 ``<context_window>``:仅当 auto_compact_window 实例存在(真实窗 id)。
-        两者都无 ⇒ 零注入,默认档与关闭逐字节等价。注入失败隔离,不阻塞回合。
+        注入 developer 片段:剩余 token 预算(始终,取 rollout_budget.tokens_left();
+        未知为 None);上下文窗元数据 ``<context_window>``(仅当 auto_compact_window
+        实例存在时,用真实窗 id,不得伪造)。窗 id 缺失时仅注入上述静态片段,绝不报错。
         """
         if not self._world_state_sections_enabled:
             return
@@ -10442,25 +10419,23 @@ class AgentLoopV2:
                 build_context_window_fragment,
             )
 
-            # 剩余 token 片段:只在预算已知(真实数字)时注入
-            _left = self._context_tokens_left()
-            if _left is not None:
-                messages.append(TokenBudgetRemainingContext(tokens_left=_left).render())
+            # 剩余 token 片段(始终注入,developer 角色)
+            messages.append(
+                TokenBudgetRemainingContext(tokens_left=self._context_tokens_left()).render()
+            )
             # 上下文窗元数据片段(依赖 auto_compact_window 真实窗 id,缺失则跳过)
             _acw = getattr(self, "_auto_compact_window", None)
             if _acw is not None:
                 _ids = _acw.ids
-                if _ids.window_id != getattr(self, "_world_state_window_id_injected", None):
-                    messages.append(
-                        build_context_window_fragment(
-                            agent_name=self._session_id or "ihui-agent",
-                            first_window_id=_ids.first_window_id,
-                            previous_window_id=_ids.previous_window_id,
-                            window_id=_ids.window_id,
-                            thread_hint=None,
-                        )
+                messages.append(
+                    build_context_window_fragment(
+                        agent_name=self._session_id or "ihui-agent",
+                        first_window_id=_ids.first_window_id,
+                        previous_window_id=_ids.previous_window_id,
+                        window_id=_ids.window_id,
+                        thread_hint=None,
                     )
-                    self._world_state_window_id_injected = _ids.window_id
+                )
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.warning("world_state_sections 注入异常(降级跳过): %s", e)
 
@@ -10560,32 +10535,21 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线)+ 2026-12-05 修:上下文片段组装注入(对标 codex context-fragments crate)。
+        """批58(接线):上下文片段组装注入(对标 codex context-fragments crate)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
         build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
         隔离,不阻塞回合。
-
-        两道门(2026-12-05 放量前置):
-        1. 空历史不注入 —— build_recap_prompt 空 history 恒返回「指令前缀 + 对话
-           历史:」的空壳(契约如此,有测试钉住),贴进 prompt 只有噪声;
-        2. 同一会话只注入一次 —— 补课提示的语义是「回到任务时交代历史」,每轮重贴
-           等于把整段历史再灌一遍;首轮贴一次足够。
         """
         if not self._context_fragments_enabled:
-            return
-        if self._context_fragments_injected:
             return
         try:
             from app.core.context_fragments import build_recap_prompt
 
             _history = self._derive_recap_history(messages)
-            if not _history.strip():
-                return
             _recap = build_recap_prompt(_history)
             if _recap:
                 messages.append({"role": "developer", "content": _recap})
-                self._context_fragments_injected = True
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.debug("context_fragments 注入异常(降级跳过): %s", e)
 
@@ -10860,23 +10824,13 @@ class AgentLoopV2:
             pass
 
     async def _prewarm_factory(self) -> None:
-        """真实预热体:拉起共享 DB 连接池(2026-12-05 第二十三批)。
+        """最佳努力的网关连接预热占位(对标 codex 预热体)。
 
-        原来这里是 ``await asyncio.sleep(0)`` 空占位,注释说「真实预热体由调用方注入
-        的实现扩展」,但全仓没有任何注入点 —— 于是 startup_prewarm 开了也只是空转,
-        这正是第十九批探针把它判成「接好了但实现是空壳」的由来。
-
-        预热什么:``app.core.db_pool.get_shared_pool()`` 的共享 asyncpg 连接池
-        (min_size=2)是首回合的固定冷启动成本 —— 第一次读模型配置/会话都要等建池。
-        这里提前拉起,首回合直接复用。不调用模型、不发业务网络请求(只建 DB 连接),
-        失败静默降级,不影响主链路。
+        默认空操作:真实预热体由调用方注入的实现扩展(本仓 LLM 网关连接已随首次
+        请求自然建立)。本方法仅用于驱动 startup_prewarm 的机械(发起→限时兑现),
+        不引入外部依赖、不调用模型。
         """
-        try:
-            from app.core.db_pool import get_shared_pool
-
-            await get_shared_pool()
-        except Exception as e:  # noqa: BLE001 - 预热失败只降级,绝不冒泡
-            logger.debug("startup_prewarm 预热 DB 池失败(降级跳过): %s", e)
+        await asyncio.sleep(0)
 
     async def _maybe_start_startup_prewarm(self) -> None:
         """批58(接线):后台发起会话启动预热(对标 codex session_startup_prewarm.rs)。

@@ -230,6 +230,18 @@ export default function RelayKeysPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  // 2026-12-05 新增:彻底删除 Key(与吊销不同——吊销可恢复,删除不可恢复;
+  // 后端 DELETE /api/developer/relay/keys/:id,前端强制二次确认)
+  const deleteMut = useMutation({
+    mutationFn: (id: string) =>
+      apiOrThrow(`/api/developer/relay/keys/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
+      toast.success(t('deletedToast'))
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   // 钱包余额(打开充值弹窗时拉一次)
   React.useEffect(() => {
     if (!rechargeTarget) return
@@ -503,6 +515,25 @@ export default function RelayKeysPage() {
                           {t('enableAction')}
                         </Button>
                       )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: t('deleteConfirm', { name: k.name }),
+                              variant: 'destructive',
+                            })
+                          ) {
+                            deleteMut.mutate(k.id)
+                          }
+                        }}
+                        disabled={deleteMut.isPending}
+                        className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t('delete')}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -615,6 +646,49 @@ export default function RelayKeysPage() {
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
               </div>
+            </div>
+            {/* 2026-12-05 新增:一键复制「完整接入凭证」——绝大多数 OpenAI 兼容客户端只有一个 Key 输入框,
+                后端 2026-10-23 已支持 ihui_xxx.sk_yyy 组合形态单凭据(utils/api-key-credential.ts),此处直接下发。 */}
+            <div className="space-y-1">
+              <Label className="text-body">{t('composedCredentialLabel')}</Label>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-label">
+                  {created
+                    ? `${created.apiKey.key}.${secretVisible ? created.secret : maskKey(created.secret)}`
+                    : ''}
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => created && copyKey(`${created.apiKey.key}.${created.secret}`)}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <p className="text-label text-muted-foreground">{t('composedCredentialHint')}</p>
+            </div>
+            {/* 2026-12-05 新增：一键接入 Codex（面向非技术用户，一条命令完成安装+配置+验证） */}
+            <div className="space-y-1 rounded-md border border-dashed border-primary/30 bg-primary/5 p-2.5">
+              <Label className="text-body">{t('oneClickSetupLabel')}</Label>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-label">
+                  powershell -ExecutionPolicy Bypass -Command &quot;irm
+                  https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile
+                  $env:TEMP\ihui-codex-setup.ps1; &amp; $env:TEMP\ihui-codex-setup.ps1&quot;
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    copyKey(
+                      'powershell -ExecutionPolicy Bypass -Command "irm https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile $env:TEMP\\ihui-codex-setup.ps1; & $env:TEMP\\ihui-codex-setup.ps1"',
+                    )
+                  }
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
             </div>
             {/* 2026-09-13 实测闭环补注:网关鉴权 Bearer 用 Key 标识(ihui_ 开头),sk_ Secret 仅用于 X-Api-Secret 辅助校验——不注明用户拿 sk_ 调用会 401 */}
             <p className="rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">

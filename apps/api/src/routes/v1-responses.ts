@@ -162,21 +162,31 @@ const responsesSchema = z.object({
  * 将 Responses API 的 input 转换为 OpenAI Chat 的 messages 数组。
  * - instructions(若有)作为 system 消息置顶
  * - input 为字符串 → 单条 user 消息
- * - input 为数组 → 逐项转换(role/content),developer/system/assistant 原样保留,其他归一为 user
+ * - input 为数组 → developer/system 全部合并进一条 system(置顶),
+ *   assistant/function_call 保留,其余归一为 user
+ *
+ * 2026-12-05 改判(Codex CLI 0.174 实测):Codex 把系统提示放在 input 里
+ * role='developer' 的两大段(17KB+10KB),原实现把它们归一成 user ⇒ 模型
+ * 把系统提示当用户提问来回答(实测答非所问/复述系统指令)。developer 与
+ * system 在 Chat Completions 语义等价,必须合并成 system;多个 system 消息
+ * 部分上游只认首条,故合并为单条。
  */
 function responsesInputToMessages(
   input: string | ResponsesInputItem[],
   instructions?: string,
 ): Array<Record<string, unknown>> {
   const messages: Array<Record<string, unknown>> = []
+  const systemParts: string[] = []
 
   if (instructions) {
-    messages.push({ role: 'system', content: instructions })
+    systemParts.push(instructions)
   }
 
   if (typeof input === 'string') {
     messages.push({ role: 'user', content: input })
-    return messages
+    return systemParts.length > 0
+      ? [{ role: 'system', content: systemParts.join('\n\n') }, ...messages]
+      : messages
   }
 
   for (const item of input) {
@@ -209,15 +219,22 @@ function responsesInputToMessages(
     }
     const role = item.role
     const content = extractContent(item.content)
-    if (role === 'system' || role === 'assistant') {
-      messages.push({ role, content })
+    if (role === 'system' || role === 'developer') {
+      // 2026-12-05:系统提示合并进置顶 system(见本函数头注释),不再当 user
+      if (content) systemParts.push(content)
+      continue
+    }
+    if (role === 'assistant') {
+      messages.push({ role: 'assistant', content })
     } else {
-      // user / developer / undefined → user
+      // user / undefined → user
       messages.push({ role: 'user', content })
     }
   }
 
-  return messages
+  return systemParts.length > 0
+    ? [{ role: 'system', content: systemParts.join('\n\n') }, ...messages]
+    : messages
 }
 
 /**
@@ -260,7 +277,13 @@ function extractContent(
   if (typeof content === 'string') return content
   if (Array.isArray(content)) {
     return content
-      .map((c) => (c.type === 'output_text' || c.type === 'text' ? (c.text ?? '') : ''))
+      .map((c) =>
+        // 2026-12-05:Codex 0.174 用 responses 原生 input_text(不是 output_text/text),
+        // 原实现漏了它 ⇒ 用户消息被提取成空串,模型只能打招呼/答非所问。
+        c.type === 'output_text' || c.type === 'text' || c.type === 'input_text'
+          ? (c.text ?? '')
+          : '',
+      )
       .join('')
   }
   return ''
@@ -806,6 +829,10 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
       // 构造 ai-service OpenAI 格式请求体(max_output_tokens → max_tokens)
       const openaiBody: Record<string, unknown> = { messages, model }
+      // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
+      // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
+      // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
+      openaiBody.external_relay = true
       if (max_output_tokens !== undefined) openaiBody.max_tokens = max_output_tokens
       if (temperature !== undefined) openaiBody.temperature = temperature
       // 内置工具透传(ai-service 上游自行决定是否处理 web_search/file_search/code_interpreter)
