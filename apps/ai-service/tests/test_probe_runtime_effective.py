@@ -65,6 +65,23 @@ def test_scan_env_defaults_records_missing_default_as_empty() -> None:
     assert scan_env_defaults(files)["BAZ_ENABLED"] == [""]
 
 
+def test_scan_env_defaults_handles_multiline_call() -> None:
+    """`os.environ.get(` 换行后才写 env 名与默认值 —— 逐行扫会整批漏掉。
+
+    第三十五批的起因：38 条 NO-FIELD 里绝大多数是这一型（如 agent_loop_v2 的
+    世界状态开关），逐行扫抓不到默认值，读数上看起来像「判不出」。
+    """
+    files = {
+        "a.py": [
+            "def f():",
+            "    return os.environ.get(",
+            '        "MULTILINE_ENABLED", "true"',
+            "    ).strip().lower() in ('on', '1')",
+        ]
+    }
+    assert scan_env_defaults(files)["MULTILINE_ENABLED"] == ["true"]
+
+
 def test_classify_env_conflict_when_dotenv_contradicts_ledger() -> None:
     row = EffectiveRow(
         key="news_cron", env="NEWS_CRON_ENABLED", ledger_default="false", env_file="true"
