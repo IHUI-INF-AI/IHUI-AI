@@ -117,6 +117,11 @@ vi.mock('react-native', () => {
     return HostElement
   }
   return {
+    Platform: {
+      OS: 'ios',
+      Version: 17,
+      select: <T,>(o: Record<string, T>) => o.ios ?? o.native ?? o.default,
+    },
     Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) },
     useColorScheme: () => 'light',
     // use-dialog-height 走 useWindowDimensions;替身缺这一项会让整屏挂载即抛。
@@ -142,6 +147,11 @@ vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', { 'data-icon': 'chevron' }),
   RefreshCw: () => createElement('i', { 'data-icon': 'refresh' }),
   BarChart3: () => createElement('i', { 'data-icon': 'bar-chart' }),
+  // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
+  Check: () => createElement('i', { 'data-icon': 'check' }),
+  ChevronRight: () => createElement('i', { 'data-icon': 'chevron-right' }),
+  Moon: () => createElement('i', { 'data-icon': 'moon' }),
+  Sun: () => createElement('i', { 'data-icon': 'sun' }),
 }))
 
 vi.mock('react-native-qrcode-svg', () => ({

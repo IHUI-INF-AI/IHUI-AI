@@ -52,9 +52,9 @@
  * 自检:`node scripts/check-test-collection-runs.mjs --self-test`
  *      `node --test scripts/tests/check-test-collection-runs.test.mjs`
  */
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { flagValue, describeFlagToken } from './lib/flag-value.mjs'
 // 取材走 face-reader(§0.4:清单取被审面,不 readdir 磁盘;派生 git 的 stdio/超时纪律也住在那里)
@@ -249,12 +249,30 @@ export function vitestArgvOf(testScript) {
     .map((s) => s.trim())
     .filter(Boolean)
   const hits = []
+  let wrapperHit = null
   for (const seg of segments) {
     const tokens = tokenizeShellWords(seg)
     const i = tokens.findIndex(
       (t, idx) => t === 'vitest' && (idx === 0 || RUNNER_PREFIXES.has(tokens[idx - 1])),
     )
-    if (i >= 0) hits.push(tokens.slice(i + 1))
+    if (i >= 0) {
+      hits.push(tokens.slice(i + 1))
+      continue
+    }
+    // 2026-12-05 补:mobile-rn 的 test script 是
+    // `node scripts/run-vitest-with-finalizer.mjs`。包装器内部固定 spawn `vitest run`
+    // (外加 reporter/outputFile 收尾参数,只改报告落点、不改收集面),这里按同一跑法
+    // 派生:run + 包装器之后的透传参数。直接写死 `['run']` 会让该端永远停在未判定。
+    const w = tokens.findIndex(
+      (t, idx) =>
+        idx > 0 &&
+        RUNNER_PREFIXES.has(tokens[idx - 1]) &&
+        /(^|[\\/])run-vitest-with-finalizer\.mjs$/.test(t),
+    )
+    if (w >= 0) {
+      wrapperHit = { path: tokens[w], args: tokens.slice(w + 1) }
+      hits.push(['run', ...wrapperHit.args])
+    }
   }
   if (hits.length === 0) {
     return { reason: `test script 里找不到 vitest 的调用点(实为 "${oneLine(testScript, 80)}")⇒ 本门无法按该端跑法派生` }
@@ -265,7 +283,9 @@ export function vitestArgvOf(testScript) {
   if (hits[0].length === 0) {
     return { reason: `test script 只有 vitest 命令词而无子命令 ⇒ 子命令取不到(裸 vitest 是 watch 形态),不替该端猜` }
   }
-  return { argv: hits[0] }
+  return wrapperHit
+    ? { argv: hits[0], finalizer: wrapperHit.path, finalizerArgs: wrapperHit.args }
+    : { argv: hits[0] }
 }
 
 /** runner 前缀白名单:只有这些词紧跟 vitest 时,vitest 才算命令位(否则 `--config vitest` 之类会误认)。 */
@@ -301,7 +321,7 @@ function tokenizeShellWords(s) {
 }
 
 /** 读某端的 test 入口与 vitest 可执行文件绝对路径;任一环节取不到 ⇒ 返回 { reason }(未判定)。 */
-export function resolveEnd(endDir) {
+export function resolveEnd(endDir, { root = ROOT } = {}) {
   const pkgPath = join(endDir, 'package.json')
   if (!existsSync(pkgPath)) return { reason: `该目录下没有 package.json:${endDir}` }
   let pkg
@@ -331,7 +351,7 @@ export function resolveEnd(endDir) {
   if (spec.reason) return { reason: `${spec.reason}(端 ${endDir})` }
   // 候选:端内直链 → 根 hoist。读各自 package.json 的 bin 字段拿**入口文件绝对路径**,
   // 不猜文件名(不同大版本 bin 名不同),也不靠 PATH。
-  for (const pkgDir of [join(endDir, 'node_modules', 'vitest'), join(ROOT, 'node_modules', 'vitest')]) {
+  for (const pkgDir of [join(endDir, 'node_modules', 'vitest'), join(root, 'node_modules', 'vitest')]) {
     const manifest = join(pkgDir, 'package.json')
     if (!existsSync(manifest)) continue
     try {
@@ -339,12 +359,19 @@ export function resolveEnd(endDir) {
       const binRel = typeof m.bin === 'string' ? m.bin : m.bin?.vitest
       if (!binRel) continue
       const entry = resolve(pkgDir, binRel)
-      if (existsSync(entry)) return { entry, vitestVersion: m.version, argv: spec.argv }
+      if (existsSync(entry)) {
+        const found = { entry, vitestVersion: m.version, argv: spec.argv }
+        if (spec.finalizer) {
+          found.finalizer = spec.finalizer
+          found.finalizerArgs = spec.finalizerArgs ?? []
+        }
+        return found
+      }
     } catch {
       /* 清单坏了 ⇒ 换下一个候选,但绝不静默当成"没有 vitest" */
     }
   }
-  return { reason: `vitest 入口不可解析(${endDir}/node_modules/vitest 与根 node_modules/vitest 都没有可执行入口)` }
+  return { reason: `vitest 入口不可解析(${endDir}/node_modules/vitest 与根 ${root}/node_modules/vitest 都没有可执行入口)` }
 }
 
 /** 真跑一端:派生纪律见文件头(绝对路径 + windowsHide + timeout)。 */
@@ -361,29 +388,58 @@ export function runEnd(endDir, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   let stdout = ''
   let stderr = ''
   let exitCode = 0
+  const finalizerPath = resolved.finalizer ? resolve(endDir, resolved.finalizer) : null
+  if (finalizerPath && !existsSync(finalizerPath)) {
+    return {
+      verdict: 'undetermined',
+      reason: `收尾包装器不存在:${finalizerPath} ⇒ 无法按该端真实跑法派生`,
+    }
+  }
+  // 包装器内部用 `vitest.cmd`(shell 形态)拉子进程,靠 PATH 找入口;
+  // 这里把端内与根 hoist 的 .bin 前插,既不猜文件名,也不把 PATH 交给外部环境。
+  const binDirs = [join(endDir, 'node_modules', '.bin'), join(ROOT, 'node_modules', '.bin')].filter(
+    (p) => existsSync(p),
+  )
+  // Windows 的 process.env 里可能同时存在 `Path` 与 `PATH` 两个键;原样透传会拼出
+  // 重复键的环境块,cmd.exe 解析后连 node 都找不到(2026-12-05 实测)。这里统一收成一个
+  // 大写 `PATH`,其余变量原样保留。
+  const childEnv = {}
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k.toLowerCase() === 'path') continue
+    childEnv[k] = v
+  }
+  childEnv.NO_COLOR = '1'
+  childEnv.FORCE_COLOR = '0'
+  const basePath = process.env.PATH ?? process.env.Path ?? ''
+  childEnv.PATH = [...binDirs, basePath].filter(Boolean).join(delimiter)
+  const childArgv = finalizerPath
+    ? [finalizerPath, ...(resolved.finalizerArgs ?? [])]
+    : [resolved.entry, ...resolved.argv]
   try {
-    stdout = execFileSync(process.execPath, [resolved.entry, ...resolved.argv], {
+    const child = spawnSync(process.execPath, childArgv, {
       cwd: endDir,
       encoding: 'utf8',
       windowsHide: true,
       timeout: timeoutMs,
       maxBuffer: 64 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+      env: childEnv,
     })
-  } catch (e) {
-    if (e?.signal) {
+    stdout = child.stdout ?? ''
+    stderr = child.stderr ?? ''
+    // spawnSync 的超时与 execFileSync 同形:error.code=ETIMEDOUT / signal 非空 ⇒ 未判定。
+    if (child.error?.code === 'ETIMEDOUT' || child.signal) {
       return {
         verdict: 'undetermined',
-        reason: `vitest 在 ${timeoutMs}ms 内没跑完就被终止(signal=${e.signal})⇒ 无法判定,请查是卡死还是机器过载`,
+        reason: `vitest 在 ${timeoutMs}ms 内没跑完就被终止(signal=${child.signal ?? 'ETIMEDOUT'})⇒ 无法判定,请查是卡死还是机器过载`,
       }
     }
-    stdout = e?.stdout ?? ''
-    stderr = e?.stderr ?? ''
-    if (typeof e?.status !== 'number') {
-      return { verdict: 'undetermined', reason: `派生 vitest 失败:${oneLine(e?.message)}` }
+    if (typeof child.status !== 'number') {
+      return { verdict: 'undetermined', reason: `派生 vitest 失败:${oneLine(child.error?.message)}` }
     }
-    exitCode = e.status
+    exitCode = child.status
+  } catch (e) {
+    return { verdict: 'undetermined', reason: `派生 vitest 失败:${oneLine(e?.message)}` }
   }
   const parsed = parseVitestOutput(`${stdout}\n${stderr}`, { exitCode })
   return { ...parsed, vitestVersion: resolved.vitestVersion, argv: resolved.argv }

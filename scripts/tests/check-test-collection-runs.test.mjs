@@ -190,10 +190,15 @@ test('T11 退出码方向:判红 1 / 未判定默认 2 而 strict 1 / 达标 0',
 
 test('T12 派生纪律(§5b):绝对入口 + windowsHide + timeout,不走 pnpm/PATH;且 argv 取该端 script(口径④)', () => {
   const src = readFileSync(GATE, 'utf8')
-  assert.match(src, /execFileSync\(process\.execPath,\s*\[resolved\.entry,\s*\.\.\.resolved\.argv\]/)
+  assert.match(src, /spawnSync\(process\.execPath,\s*childArgv/)
+  assert.match(
+    src,
+    /\[resolved\.entry,\s*\.\.\.resolved\.argv\]/,
+    '直跑档必须把该端 test script 的 argv 原样带上(不得固定 [入口, run])',
+  )
   assert.doesNotMatch(
     src,
-    /execFileSync\(process\.execPath,\s*\[resolved\.entry,\s*'run'\]/,
+    /spawnSync\(process\.execPath,\s*\[resolved\.entry,\s*'run'\]/,
     '固定 [入口, run] 会把该端 test script 的旗标整片丢掉 —— 2026-10-19 实测到的假红型',
   )
   assert.match(src, /windowsHide:\s*true/)
@@ -221,7 +226,7 @@ test('T13 未判定路径:非 vitest 端 / 无 test script / 入口不可解析,
     const broken = join(scratch, 'brokendeps')
     mkdirSync(join(broken, 'node_modules'), { recursive: true })
     writeFileSync(join(broken, 'package.json'), JSON.stringify({ scripts: { test: 'vitest run' } }))
-    assert.match(resolveEnd(broken).reason, /入口不可解析/)
+    assert.match(resolveEnd(broken, { root: scratch }).reason, /入口不可解析/)
   } finally {
     rmScratch(scratch)
   }
@@ -294,6 +299,18 @@ test('T19 vitestArgvOf:取不到调用点 / 多次调用 / 无子命令 三型�
     'run',
     '--passWithNoTests',
   ])
+})
+
+test('T19b vitestArgvOf:finalizer 包装器按 run + 透传参数派生,不把包装器当未判定', () => {
+  assert.deepEqual(vitestArgvOf('node scripts/run-vitest-with-finalizer.mjs').argv, ['run'])
+  const wrapped = vitestArgvOf('node scripts/run-vitest-with-finalizer.mjs --environment jsdom')
+  assert.deepEqual(wrapped.argv, ['run', '--environment', 'jsdom'])
+  assert.equal(wrapped.finalizer, 'scripts/run-vitest-with-finalizer.mjs')
+  assert.deepEqual(wrapped.finalizerArgs, ['--environment', 'jsdom'])
+  assert.match(
+    vitestArgvOf('node scripts/run-vitest-with-finalizer.mjs && vitest run').reason,
+    /无法判定该量哪一轮/,
+  )
 })
 
 /* ------------------------------------------------------------------ *

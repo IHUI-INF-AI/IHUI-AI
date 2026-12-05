@@ -47,7 +47,23 @@ vi.mock('lucide-react-native', () => {
     MockIcon.displayName = `MockIcon(${name})`
     return MockIcon
   }
-  return { Users: icon('users'), ChevronLeft: icon('chevron-left') }
+  return {
+    Users: icon('users'),
+    ChevronLeft: icon('chevron-left'),
+    Check: icon('check'),
+    ChevronRight: icon('chevron-right'),
+    Moon: icon('moon'),
+    RefreshCw: icon('refresh-cw'),
+    Sun: icon('sun'),
+    Blocks: icon('blocks'),
+    CircleDollarSign: icon('circle-dollar-sign'),
+    Cpu: icon('cpu'),
+    Database: icon('database'),
+    Globe: icon('globe'),
+    Plug: icon('plug'),
+    ShieldCheck: icon('shield-check'),
+    Workflow: icon('workflow'),
+  }
 })
 
 import CarteScreen from '../src/screens/CarteScreen'
