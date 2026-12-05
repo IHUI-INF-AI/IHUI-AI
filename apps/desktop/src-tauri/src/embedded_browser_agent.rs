@@ -319,10 +319,46 @@ fn confirm_lock() -> std::sync::MutexGuard<'static, ConfirmState> {
     }
 }
 
-/// 等用户点击的上限。超过就按"没同意"处理,不能让工具调用无限挂着。
+/// 等用户点击的上限(默认值)。可由 confirm 的 waitSecs 覆盖,钳位见 [`clamp_wait_secs`]。
 const CONFIRM_WAIT_SECS: u64 = 60;
+/// waitSecs 的下限:再短用户根本来不及看到条子。
+const CONFIRM_WAIT_MIN_SECS: u64 = 5;
+/// waitSecs 的上限:再长就是变相挂死一次工具调用。
+const CONFIRM_WAIT_MAX_SECS: u64 = 180;
 /// 同意后凭据的有效期:给模型留出"看到 approved 再发执行"的往返时间。
 const CONFIRM_GRANT_MS: u128 = 120_000;
+
+/// 把模型给的 waitSecs 钳进 [5,180];没给就用默认 60。
+fn clamp_wait_secs(raw: Option<u64>) -> u64 {
+    raw.map(|v| v.clamp(CONFIRM_WAIT_MIN_SECS, CONFIRM_WAIT_MAX_SECS))
+        .unwrap_or(CONFIRM_WAIT_SECS)
+}
+
+/// 确认链路的本地审计:只记动作名与目标指纹哈希,不落选择器/文本原文。
+/// 写失败一律静默 —— 审计不许影响动作本身。
+fn audit_confirm(event: &str, action: &str, target: &str) {
+    use std::io::Write as _;
+    let Ok(appdata) = std::env::var("APPDATA") else {
+        return;
+    };
+    let dir = std::path::Path::new(&appdata).join("ihui-desktop");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let action = action.replace(['"', '\\', '\n'], "");
+    let line = format!(
+        "{{\"ts\":{},\"event\":\"{event}\",\"action\":\"{action}\",\"targetHash\":\"{:016x}\"}}\n",
+        now_ms(),
+        stable_hash(target)
+    );
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("agent-confirm-audit.jsonl"))
+    {
+        let _ = f.write_all(line.as_bytes());
+    }
+}
 
 fn stable_hash(s: &str) -> u64 {
     use std::hash::{Hash, Hasher};
@@ -366,9 +402,16 @@ fn is_confirmable_action(action: &str) -> bool {
 /// 推给页面确认条的公开快照(不吐凭据/指纹)。
 pub(crate) fn confirm_public() -> Value {
     let s = confirm_lock();
+    let now = now_ms();
     let pending = !s.pending_action.is_empty()
         && s.decision.is_none()
-        && now_ms() < s.pending_expires_ms;
+        && now < s.pending_expires_ms;
+    // 剩余毫秒给页面画倒计时:条子到点作废,用户得知道还剩多久。
+    let expires_in_ms = if pending {
+        s.pending_expires_ms.saturating_sub(now) as u64
+    } else {
+        0
+    };
     json!({
         "pending": pending,
         "action": if s.pending_action.is_empty() {
@@ -383,16 +426,22 @@ pub(crate) fn confirm_public() -> Value {
         },
         "approved": s.decision,
         "code": s.code,
+        "expiresInMs": expires_in_ms,
         "seq": s.seq,
     })
 }
 
-fn begin_confirm(action: &str, target: &str, message: &str) {
+/// 起一次等待。已有未决请求时拒绝(返回 false):单例状态只能挂一张条,
+/// 覆盖会让前一个等待者永远等不到结果、只能干等到自己超时。
+fn begin_confirm(action: &str, target: &str, message: &str, wait_secs: u64) -> bool {
     let mut s = confirm_lock();
+    if !s.pending_action.is_empty() && s.decision.is_none() && now_ms() < s.pending_expires_ms {
+        return false;
+    }
     s.pending_action = action.to_string();
     s.pending_target = target.to_string();
     s.pending_message = message.to_string();
-    s.pending_expires_ms = now_ms() + (CONFIRM_WAIT_SECS as u128) * 1000;
+    s.pending_expires_ms = now_ms() + (wait_secs as u128) * 1000;
     s.decision = None;
     s.code = None;
     // 新请求一起步就作废旧凭据,避免"上一次同意"被这一轮误用。
@@ -400,30 +449,39 @@ fn begin_confirm(action: &str, target: &str, message: &str) {
     s.grant_target.clear();
     s.grant_expires_ms = 0;
     s.seq += 1;
+    drop(s);
+    audit_confirm("requested", action, target);
+    true
 }
 
 /// 用户点击确认条(哨兵进来)。返回是否真的改了等待中的请求。
 pub(crate) fn apply_user_confirm(ok: bool) -> bool {
-    let mut s = confirm_lock();
-    if s.pending_action.is_empty() || s.decision.is_some() {
-        return false;
-    }
-    if now_ms() >= s.pending_expires_ms {
-        return false;
-    }
-    s.decision = Some(ok);
-    if ok {
-        // 凭据绑定本次请求的动作与目标;执行时指纹必须逐字一致。
-        s.grant_action = s.pending_action.clone();
-        s.grant_target = s.pending_target.clone();
-        s.grant_expires_ms = now_ms() + CONFIRM_GRANT_MS;
-        s.code = None;
-    } else {
-        s.code = Some("CONFIRM_REJECTED".to_string());
-        // 用户说"我自己来" = 他要接手,直接进等待态,AI 不能再偷偷执行。
-        mark_waiting(Some("你选择了自己完成这一步,做完点「我已完成」。".to_string()));
-    }
-    s.seq += 1;
+    let (action, target) = {
+        let mut s = confirm_lock();
+        if s.pending_action.is_empty() || s.decision.is_some() {
+            return false;
+        }
+        if now_ms() >= s.pending_expires_ms {
+            return false;
+        }
+        let action = s.pending_action.clone();
+        let target = s.pending_target.clone();
+        s.decision = Some(ok);
+        if ok {
+            // 凭据绑定本次请求的动作与目标;执行时指纹必须逐字一致。
+            s.grant_action = s.pending_action.clone();
+            s.grant_target = s.pending_target.clone();
+            s.grant_expires_ms = now_ms() + CONFIRM_GRANT_MS;
+            s.code = None;
+        } else {
+            s.code = Some("CONFIRM_REJECTED".to_string());
+            // 用户说"我自己来" = 他要接手,直接进等待态,AI 不能再偷偷执行。
+            mark_waiting(Some("你选择了自己完成这一步,做完点「我已完成」。".to_string()));
+        }
+        s.seq += 1;
+        (action, target)
+    };
+    audit_confirm(if ok { "approved" } else { "rejected" }, &action, &target);
     true
 }
 
@@ -451,12 +509,14 @@ fn confirm_decision() -> Option<Result<bool, String>> {
         });
     }
     if now_ms() >= s.pending_expires_ms {
-        s.pending_action.clear();
-        s.pending_target.clear();
+        let action = std::mem::take(&mut s.pending_action);
+        let target = std::mem::take(&mut s.pending_target);
         s.pending_message.clear();
         s.decision = None;
         s.code = Some("CONFIRM_TIMEOUT".to_string());
         s.seq += 1;
+        drop(s);
+        audit_confirm("expired", &action, &target);
         return Some(Err("CONFIRM_TIMEOUT".to_string()));
     }
     None
@@ -493,6 +553,8 @@ fn consume_grant(action: &str, target: &str) -> Result<(), (String, String)> {
     s.grant_target.clear();
     s.grant_expires_ms = 0;
     s.seq += 1;
+    drop(s);
+    audit_confirm("consumed", action, target);
     Ok(())
 }
 
@@ -1272,8 +1334,21 @@ async fn embedded_browser_agent_inner(
         let message = p_str(&params, "message").unwrap_or_else(|| {
             format!("AI 想执行「{target_action}」这一步,请确认目标无误后允许。")
         });
+        // 等待上限可由模型指定(钳位 5..180 秒):自检要用短上限才跑得动超时分支,
+        // 真实场景也允许给"慢一点"的站点多留时间。
+        let wait_secs = clamp_wait_secs(params.get("waitSecs").and_then(Value::as_u64));
         ensure_confirm_page(&app).await?;
-        begin_confirm(&target_action, &target, &message);
+        if !begin_confirm(&target_action, &target, &message, wait_secs) {
+            // 已有一张条在等:覆盖会让前一个等待者永远等不到结果、只能干等超时。
+            return Ok(json!({
+                "ok": false,
+                "action": "confirm",
+                "approved": false,
+                "code": "CONFIRM_BUSY",
+                "error": "已有一张确认条在等用户点击。先让用户处理它(「同意执行」/「我自己来」)或等它超时,再发起新的确认。",
+                "control": control_snapshot(),
+            }));
+        }
         // 确认期间按「等你操作」挡 AI 的其它页面动作;message 留空,
         // 让页面只显示确认条,不叠一条重复的提示条。
         mark_waiting(None);
@@ -1314,9 +1389,12 @@ async fn embedded_browser_agent_inner(
                         }
                         push_badge(&app);
                         let msg = if code == "CONFIRM_TIMEOUT" {
-                            "等用户确认超时(60 秒),没有执行。可以重新 confirm 或 handoff。"
+                            format!(
+                                "等用户确认超时({wait_secs} 秒),没有执行。可以重新 confirm 或 handoff。"
+                            )
                         } else {
                             "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。"
+                                .to_string()
                         };
                         return Ok(json!({
                             "ok": false,
@@ -1684,7 +1762,7 @@ mod tests {
         let _guard = control_test_lock();
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("click", &json!({ "selector": "#pay" }));
-        begin_confirm("click", &target, "将点击支付按钮");
+        begin_confirm("click", &target, "将点击支付按钮", CONFIRM_WAIT_SECS);
 
         // 等待中的公开快照:页面只看到动作与文案,拿不到凭据
         let pubv = confirm_public();
@@ -1706,11 +1784,28 @@ mod tests {
     }
 
     #[test]
+    fn begin_confirm_rejects_second_request_while_pending() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        assert!(
+            begin_confirm("click", "#a", "第一张条", CONFIRM_WAIT_SECS),
+            "空状态下第一张条必须能起来"
+        );
+        assert!(
+            !begin_confirm("type", "#b", "第二张条", CONFIRM_WAIT_SECS),
+            "已有未决请求时第二张必须被拒(否则前一个等待者永远等不到结果)"
+        );
+        // 收尾:让它立刻过期并取走,别把状态漏给后续用例。
+        confirm_lock().pending_expires_ms = now_ms() - 1;
+        assert!(confirm_decision().is_some());
+    }
+
+    #[test]
     fn confirm_grant_rejects_mismatch_and_expiry() {
         let _guard = control_test_lock();
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("click", &json!({ "selector": "#pay" }));
-        begin_confirm("click", &target, "点支付");
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
         assert!(apply_user_confirm(true));
         let _ = confirm_decision();
 
@@ -1724,7 +1819,7 @@ mod tests {
         assert!(consume_grant("click", &target).is_ok());
 
         // 超过 120 秒的同意作废
-        begin_confirm("click", &target, "点支付");
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
         assert!(apply_user_confirm(true));
         let _ = confirm_decision();
         confirm_lock().grant_expires_ms = now_ms() - 1;
@@ -1739,7 +1834,7 @@ mod tests {
         let _guard = control_test_lock();
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("click", &json!({ "selector": "#pay" }));
-        begin_confirm("click", &target, "点支付");
+        begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
         assert!(apply_user_confirm(false));
         assert_eq!(
             confirm_decision(),
@@ -1758,7 +1853,7 @@ mod tests {
         let _guard = control_test_lock();
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("type", &json!({ "selector": "#q", "text": "hi" }));
-        begin_confirm("type", &target, "填入");
+        begin_confirm("type", &target, "填入", CONFIRM_WAIT_SECS);
         // 60 秒到期:不阻塞到工具超时,直接给模型可读的超时码
         confirm_lock().pending_expires_ms = now_ms() - 1;
         assert_eq!(
@@ -1918,3 +2013,4 @@ mod tests {
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

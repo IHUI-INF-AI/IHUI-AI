@@ -85,6 +85,7 @@ import {
   PenLine,
   QrCode,
   RefreshCw,
+  Search,
   Share2,
   Star,
   Trash2,
@@ -186,6 +187,7 @@ import {
 } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
+import { ChatSearchModal } from '../components/chat/ChatSearchModal'
 import { NotesPanel } from '../components/chat/NotesPanel'
 import { QuickNotesOverlay } from './QuickNotesScreen'
 import { composeInsertText } from '@ihui/shared/stores'
@@ -638,6 +640,7 @@ export function ChatScreen() {
 
   // ── 弹窗/抽屉状态 ──
   const [drawerVisible, setDrawerVisible] = useState(false)
+  const [chatSearchVisible, setChatSearchVisible] = useState(false)
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
   const [shareValueVisible, setShareValueVisible] = useState(false)
   const [shareFirstReward, setShareFirstReward] = useState(0)
@@ -3683,6 +3686,21 @@ export function ChatScreen() {
     .filter((m) => m.role !== 'system')
     .map(toChatScreenMessage)
 
+  /**
+   * 搜索结果点选定位(2026-12-05):FlatList 没开 getItemLayout,长会话里
+   * scrollToIndex 可能因目标未测量失败 —— 失败时退到按均高估算 offset,
+   * 宁可粗定位也不让点击无反应。
+   */
+  const handleSearchSelectMessage = (messageId: string): void => {
+    const index = sharedMessages.findIndex((m) => m.id === messageId)
+    if (index < 0) return
+    try {
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.4 })
+    } catch {
+      listRef.current?.scrollToOffset({ offset: Math.max(0, index * 72), animated: true })
+    }
+  }
+
   return (
     <View style={styles.root}>
       {/* 推送通知弹窗由 RootNavigator 全局挂载(见该处 <NotificationPanel />);
@@ -3694,6 +3712,13 @@ export function ChatScreen() {
           title="智汇AI"
           rightAction={
             <View style={styles.navRight}>
+              <Tappable
+                hitSlop={8}
+                onPress={() => setChatSearchVisible(true)}
+                accessibilityLabel={t('chat.searchMessages')}
+              >
+                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+              </Tappable>
               <Tappable
                 hitSlop={8}
                 onPress={() => setDrawerVisible(true)}
@@ -4364,6 +4389,15 @@ export function ChatScreen() {
           )}
         </Pressable>
       </BottomPops>
+
+      {/* 会话内搜索(对齐 Web 结果预览列表;点结果回列表定位) */}
+      <ChatSearchModal
+        visible={chatSearchVisible}
+        messages={sharedMessages}
+        t={t}
+        onClose={() => setChatSearchVisible(false)}
+        onSelectMessage={handleSearchSelectMessage}
+      />
 
       {/* Drawer(H3 重建版,管理 visible 状态) */}
       <Drawer

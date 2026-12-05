@@ -972,7 +972,12 @@
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
     "questionNoSession": "Cannot locate the session, so this question cannot be answered",
-    "questionFailed": "Submission failed, please retry"
+    "questionFailed": "Submission failed, please retry",
+    "searchMessages": "Search chat",
+    "searchPlaceholder": "Enter keywords",
+    "searchHint": "Type to search this chat",
+    "searchResultCount": "{count} results",
+    "searchEmpty": "No matching messages"
   },
   "settings": {
     "title": "Settings",
