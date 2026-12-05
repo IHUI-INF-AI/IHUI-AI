@@ -90,7 +90,7 @@ export function PresetCard() {
         </div>
       </div>
 
-      <div className="space-y-2 border-t pt-3">
+      <div className="space-y-2 pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-body font-medium">{t('presetsCustomTitle')}</span>
           <span className="text-size-caption text-muted-foreground">
@@ -172,7 +172,7 @@ export function PresetCard() {
         </div>
       </div>
 
-      <div className="flex justify-end border-t pt-3">
+      <div className="flex justify-end pt-3">
         <Button
           type="button"
           variant="ghost"

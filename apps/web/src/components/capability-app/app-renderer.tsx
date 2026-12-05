@@ -399,7 +399,7 @@ function BadgeBlock({ block }: BlockProps) {
 }
 
 function DividerBlock() {
-  return <hr className="border-border" />
+  return <div className="h-4" />
 }
 
 function KeyValueBlock({ block, bindings }: BlockProps) {
@@ -516,7 +516,7 @@ function TableBlock({ block, bindings }: BlockProps) {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={index} className="border-t border-border">
+            <tr key={index} className="even:bg-muted/30">
               {block.columns.map((column) => (
                 <td key={column.key} className="px-3 py-2 align-top">
                   {formatCell((row as Record<string, unknown>)[column.key])}
@@ -543,7 +543,7 @@ function CodeBlock({ block }: BlockProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
       {block.language ? (
-        <div className="border-b border-border px-3 py-1 text-size-caption uppercase tracking-wide text-muted-foreground">
+        <div className="px-3 py-1 text-size-caption uppercase tracking-wide text-muted-foreground">
           {block.language}
         </div>
       ) : null}
@@ -697,7 +697,7 @@ function TabsBlock(props: BlockProps) {
   const current = block.tabs[active] ?? block.tabs[0]
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-1 border-b border-border">
+      <div className="flex flex-wrap gap-1">
         {block.tabs.map((tab, index) => (
           <button
             key={`${index}-${tab.label}`}

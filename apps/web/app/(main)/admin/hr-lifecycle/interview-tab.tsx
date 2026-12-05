@@ -206,7 +206,7 @@ export function InterviewTab() {
                 {interviews.map((r) => {
                   const cand = candidates.find((c) => c.id === r.candidateId)
                   return (
-                    <tr key={r.id} className="border-t border-stroke-subtle">
+                    <tr key={r.id} className="even:bg-muted/30">
                       <td className={td}>{cand?.name ?? r.candidateId.slice(0, 8)}</td>
                       <td className={`${td} tabular-nums`}>{r.round ?? 1}</td>
                       <td className={td}>{fmtTime(r.scheduledAt)}</td>
@@ -319,7 +319,7 @@ export function InterviewTab() {
                 {reviews.map((r) => {
                   const due = dueRows.find((d) => d.employeeId === r.employeeId)
                   return (
-                    <tr key={r.id} className="border-t border-stroke-subtle">
+                    <tr key={r.id} className="even:bg-muted/30">
                       <td className={td}>
                         {empNameOf(r.employeeId) ?? due?.employeeName ?? r.employeeId.slice(0, 8)}
                       </td>

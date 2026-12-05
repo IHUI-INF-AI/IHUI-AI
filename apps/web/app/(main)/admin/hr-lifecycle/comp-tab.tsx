@@ -221,7 +221,7 @@ export function CompTab() {
                   ((e.days as Row[]) ?? []).map((d) => (
                     <tr
                       key={`${String(e.employeeId)}-${String(d.date)}`}
-                      className="border-t border-stroke-subtle"
+                      className="even:bg-muted/30"
                     >
                       <td className={td}>{String(e.employeeName)}</td>
                       <td className={td}>{String(d.date)}</td>

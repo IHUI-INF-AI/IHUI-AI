@@ -130,7 +130,7 @@ export function DevelopersContent(): React.JSX.Element {
         <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">限流策略</h2>
         <Card>
           <CardContent className="p-0">
-            <div className="grid grid-cols-2 gap-px bg-border/40 text-body min-[640px]:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 text-body min-[640px]:grid-cols-4">
               <div className="bg-card p-3 text-label font-medium text-muted-foreground">档位</div>
               <div className="bg-card p-3 text-label font-medium text-muted-foreground">QPS</div>
               <div className="bg-card p-3 text-label font-medium text-muted-foreground">

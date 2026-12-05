@@ -498,8 +498,6 @@ function createStyles(tk: AppThemeTokens) {
     tabRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: tk.border.light,
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
     tabLabel: { fontSize: rnType.body.size, color: tk.text.secondary },

@@ -273,7 +273,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
 
               {/* 结清面板:必须填说明(与后端 TODO_NOTE_REQUIRED 对应) */}
               {resolving?.id === todo.id && (
-                <div className="mt-3 space-y-2 border-t pt-3">
+                <div className="mt-3 space-y-2 pt-3">
                   <div className="flex gap-2 text-label">
                     <label className="flex items-center gap-1">
                       <input

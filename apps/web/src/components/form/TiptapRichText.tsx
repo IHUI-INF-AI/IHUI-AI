@@ -44,7 +44,9 @@ export const TiptapRichText = React.memo(
       extensions: [
         // v3: StarterKit 默认含 link/underline,后注册的同名扩展会覆盖默认配置
         // v2: StarterKit 不含 link/underline,需单独注册
-        StarterKit,
+        // §4 禁止 <hr>:StarterKit 默认带 HorizontalRule,粘贴 ---/<hr> 会在编辑器里生成横线;
+        // 关闭该扩展,分隔改段落间距。
+        StarterKit.configure({ horizontalRule: false }),
         Underline,
         Link.configure({ openOnClick: false }),
         Image,

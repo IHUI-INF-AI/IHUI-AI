@@ -166,7 +166,7 @@ export function ClientsTab() {
             </thead>
             <tbody>
               {clients.map((c) => (
-                <tr key={c.id} className="border-t border-stroke-subtle">
+                <tr key={c.id} className="even:bg-muted/30">
                   <td className={td}>{c.name}</td>
                   <td className={td}>{c.taxNo ?? '-'}</td>
                   <td className={td}>{c.taxpayerType === 'general' ? t('general') : t('small')}</td>
@@ -204,7 +204,7 @@ export function ClientsTab() {
             </thead>
             <tbody>
               {ledgers.map((l) => (
-                <tr key={l.id} className="border-t border-stroke-subtle">
+                <tr key={l.id} className="even:bg-muted/30">
                   <td className={td}>{l.name}</td>
                   <td className={td}>{l.currentPeriod}</td>
                   <td className={td}>{l.reviewRequired ? t('yes') : t('no')}</td>
@@ -340,7 +340,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </thead>
                 <tbody>
                   {vouchers.map((v) => (
-                    <tr key={v.id} className="border-t border-stroke-subtle">
+                    <tr key={v.id} className="even:bg-muted/30">
                       <td className={`${td} font-mono`}>{v.voucherNo}</td>
                       <td className={td}>{v.voucherDate}</td>
                       <td className={td}>{v.summary ?? '-'}</td>
@@ -532,7 +532,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                         <b>{r.amount}</b>
                       </div>
                     ))}
-                    <div className="mt-1 flex justify-between gap-4 border-t border-stroke-subtle pt-1">
+                    <div className="mt-1 flex justify-between gap-4 pt-1">
                       <span>{t('totalAssets')}</span>
                       <b>{bsQ.data.totalAssets}</b>
                     </div>
@@ -547,7 +547,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                         <b>{r.amount}</b>
                       </div>
                     ))}
-                    <div className="mt-1 flex justify-between gap-4 border-t border-stroke-subtle pt-1">
+                    <div className="mt-1 flex justify-between gap-4 pt-1">
                       <span>{t('totalLiabilities')}</span>
                       <b>{bsQ.data.totalLiabilities}</b>
                     </div>
@@ -683,7 +683,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
             </thead>
             <tbody>
               {tasks.map((task) => (
-                <tr key={task.id} className="border-t border-stroke-subtle">
+                <tr key={task.id} className="even:bg-muted/30">
                   <td className={td}>{task.taxType}</td>
                   <td className={td}>{task.period}</td>
                   <td className={td}>{task.dueDate}</td>

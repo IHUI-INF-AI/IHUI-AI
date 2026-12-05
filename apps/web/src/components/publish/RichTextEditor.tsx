@@ -29,7 +29,6 @@ import {
   List,
   ListOrdered,
   Table as TableIcon,
-  Minus,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -56,6 +55,8 @@ function sanitizeHtml(html: string): string {
   return html
     .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
     .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*\/?>/gi, '')
+    // §4 禁止 <hr>:粘贴/回填的 HTML 直接剔除水平线,不靠 CSS 隐藏
+    .replace(/<\s*hr[^>]*\/?>/gi, '')
     .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
     .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
     .replace(/javascript:/gi, '')
@@ -132,7 +133,9 @@ function markdownToHtml(md: string): string {
     (_m, src: string) => '<img src="' + toMediaImageUrl(src).replace(/"/g, '%22') + '" alt="" />',
   )
   s = s.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-  s = s.replace(/^---$/gm, '<hr/>')
+  // §4 禁止 <hr>:分隔符 `---` 只留空行,由编辑器段落间距承担分层
+  s = s.replace(/^---$/gm, '')
+  s = s.replace(/\n{3,}/g, '\n\n')
   s = s.replace(/\n/g, '<br/>')
   return s
 }
@@ -203,7 +206,6 @@ const ACTIONS: readonly ToolbarAction[] = [
     wrap: ['\n| 列1 | 列2 |\n| --- | --- |\n| ', ' | |\n'],
     rich: 'table',
   },
-  { icon: Minus, labelKey: 'editor.quote', wrap: ['\n---\n', ''], rich: 'insertHorizontalRule' },
 ]
 
 /** 本编辑器自有 chord 的键位(从 ACTIONS 派生,与工具条标签同源不漂移) */

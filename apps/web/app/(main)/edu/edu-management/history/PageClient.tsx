@@ -564,7 +564,7 @@ export default function PageClient() {
                     </thead>
                     <tbody>
                       {(overview?.classes ?? []).map((c) => (
-                        <tr key={c.class_name} className="border-t">
+                        <tr key={c.class_name} className="even:bg-muted/30">
                           <td className="px-3 py-2">{c.class_name}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{c.enrollments}</td>
                           <td className="px-3 py-2 text-right tabular-nums">
@@ -656,7 +656,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(studentsQuery.data?.list ?? []).map((s) => (
-                          <tr key={s.enrollment_id} className="border-t">
+                          <tr key={s.enrollment_id} className="even:bg-muted/30">
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.student_name}</div>
                               <div className="font-[weight:inherit] text-label text-muted-foreground">
@@ -748,7 +748,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(paymentsQuery.data?.list ?? []).map((p) => (
-                          <tr key={p.id} className="border-t">
+                          <tr key={p.id} className="even:bg-muted/30">
                             <td className="px-3 py-2 font-medium">{p.student_name}</td>
                             <td className="px-3 py-2">{p.class_name}</td>
                             <td className="px-3 py-2">
@@ -862,7 +862,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(attendanceQuery.data?.list ?? []).map((a) => (
-                          <tr key={a.id} className="border-t">
+                          <tr key={a.id} className="even:bg-muted/30">
                             <td className="px-3 py-2 font-medium">{a.student_name}</td>
                             <td className="px-3 py-2">{a.class_name}</td>
                             <td className="px-3 py-2 text-right tabular-nums">
@@ -924,7 +924,7 @@ export default function PageClient() {
                           </thead>
                           <tbody>
                             {Object.entries(MEAL_NAMES).map(([mealKey, mealLabel]) => (
-                              <tr key={mealKey} className="border-t align-top">
+                              <tr key={mealKey} className="align-top even:bg-muted/30">
                                 <td className="px-2 py-2 font-medium">{mealLabel}</td>
                                 {DAY_NAMES.map((_, idx) => {
                                   const day = week.days.find((x) => x.dayOfWeek === idx + 1)
@@ -976,7 +976,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(sourcesQuery.data?.list ?? []).map((s) => (
-                          <tr key={s.id} className="border-t">
+                          <tr key={s.id} className="even:bg-muted/30">
                             <td className="px-3 py-2">
                               {CATEGORY_NAMES[s.category] ?? s.category}
                             </td>
@@ -1048,7 +1048,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(issuesQuery.data?.list ?? []).map((i) => (
-                          <tr key={i.id} className="border-t align-top">
+                          <tr key={i.id} className="align-top even:bg-muted/30">
                             <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {i.source_sheet} {i.source_row_no ? `#${i.source_row_no}` : ''}
                             </td>
@@ -1128,7 +1128,7 @@ export default function PageClient() {
                       </thead>
                       <tbody>
                         {(ignoredIssuesQuery.data?.list ?? []).map((i) => (
-                          <tr key={i.id} className="border-t align-top">
+                          <tr key={i.id} className="align-top even:bg-muted/30">
                             <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {i.source_sheet} {i.source_row_no ? `#${i.source_row_no}` : ''}
                             </td>

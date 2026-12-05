@@ -392,7 +392,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                   </thead>
                   <tbody>
                     {invoices.map((r) => (
-                      <tr key={r.id} className="border-t border-stroke-subtle">
+                      <tr key={r.id} className="even:bg-muted/30">
                         <td className={`${td} font-mono`}>{r.invoiceNo}</td>
                         <td className={td}>{r.invoiceDate}</td>
                         <td className={td}>
@@ -533,7 +533,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </thead>
                 <tbody>
                   {bankAccounts.map((a) => (
-                    <tr key={a.id} className="border-t border-stroke-subtle">
+                    <tr key={a.id} className="even:bg-muted/30">
                       <td className={td}>{a.bankName}</td>
                       <td className={`${td} font-mono`}>{a.accountNo}</td>
                       <td className={td}>{a.accountName ?? '-'}</td>
@@ -624,7 +624,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                   </thead>
                   <tbody>
                     {statements.map((s) => (
-                      <tr key={s.id} className="border-t border-stroke-subtle">
+                      <tr key={s.id} className="even:bg-muted/30">
                         <td className={td}>{s.txnDate}</td>
                         <td className={td}>
                           {s.direction === 'in' ? t('moneyIn') : t('moneyOut')}

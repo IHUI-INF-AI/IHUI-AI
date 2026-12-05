@@ -288,7 +288,7 @@ export function MasterAgentChatDrawer({
         aria-label={`与${displayName}对话`}
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 px-4 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
             <Bot className="h-4 w-4 text-master-gold" />
           </span>

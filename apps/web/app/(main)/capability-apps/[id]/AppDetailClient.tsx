@@ -76,7 +76,7 @@ export default function AppDetailClient() {
 
       {app ? (
         <>
-          <header className="flex items-center gap-3 border-b border-border pb-3">
+          <header className="flex items-center gap-3 pb-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
               <CapabilityAppIcon name={app.icon} className="h-5 w-5" />
             </span>

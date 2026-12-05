@@ -157,7 +157,7 @@ export default function MySkillPurchasesPage() {
               {items.map((item) => {
                 const request = item.refundRequest
                 return (
-                  <tr key={item.id} className="border-t transition-colors hover:bg-muted/30">
+                  <tr key={item.id} className="transition-colors hover:bg-muted/30 even:bg-muted/20">
                     <td className="px-4 py-3">
                       <div className="font-medium">{item.skillName}</div>
                       {request && (

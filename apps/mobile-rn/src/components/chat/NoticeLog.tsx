@@ -81,8 +81,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     marginHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: tokens.border.light,
     gap: rnSpacing.xs,
   },
   row: {

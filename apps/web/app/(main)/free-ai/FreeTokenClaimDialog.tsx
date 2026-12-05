@@ -298,7 +298,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           </ul>
         )}
 
-        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
+        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5">
           <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
             <Info className="h-3 w-3" />
             {active ? t('claimAgentBgNote') : t('claimAgentCloseNote')}

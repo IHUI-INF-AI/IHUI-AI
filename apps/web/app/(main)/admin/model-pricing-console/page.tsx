@@ -895,7 +895,7 @@ export default function PricingConsolePage() {
                   </thead>
                   <tbody>
                     {(profitModels.data?.rows ?? []).map((r) => (
-                      <tr key={r.bucket} className="border-t">
+                      <tr key={r.bucket} className="even:bg-muted/30">
                         <td className="px-2 py-1 font-mono">{r.bucket}</td>
                         <td className="px-2 py-1">{r.calls}</td>
                         <td className="px-2 py-1">{fmtYuan(r.revenueCents)}</td>
@@ -1034,7 +1034,7 @@ export default function PricingConsolePage() {
                   </thead>
                   <tbody>
                     {channelCost.data.rows.map((r) => (
-                      <tr key={r.bucket} className="border-t">
+                      <tr key={r.bucket} className="even:bg-muted/30">
                         <td className="px-2 py-1 font-mono">{r.bucket}</td>
                         <td className="px-2 py-1">
                           {r.calls}
@@ -1139,7 +1139,7 @@ export default function PricingConsolePage() {
             <div className="overflow-x-auto">
               <table className="font-[weight:inherit] w-full text-label">
                 <thead className="text-left text-muted-foreground">
-                  <tr className="border-b">
+                  <tr className="even:bg-muted/30">
                     <th className="py-2 pr-2">模型</th>
                     <th className="py-2 pr-2">渠道</th>
                     <th className="py-2 pr-2 text-right">输入</th>
@@ -1153,10 +1153,7 @@ export default function PricingConsolePage() {
                   {items.map((m) => {
                     const editing = editingId === m.id
                     return (
-                      <tr
-                        key={`${m.configId}:${m.id}`}
-                        className="border-b border-stroke-subtle align-top"
-                      >
+                      <tr key={`${m.configId}:${m.id}`} className="align-top even:bg-muted/30">
                         <td className="max-w-[240px] py-2 pr-2">
                           <div className="truncate font-medium" title={m.modelId}>
                             {m.displayName || m.modelId}
@@ -1303,10 +1300,7 @@ export default function PricingConsolePage() {
             ) : (
               <ul className="font-[weight:inherit] space-y-1 text-label">
                 {audits.data!.items.map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex flex-wrap items-center gap-2 border-b border-stroke-subtle py-1"
-                  >
+                  <li key={a.id} className="flex flex-wrap items-center gap-2 py-1">
                     <span className="text-muted-foreground">
                       {new Date(a.created_at).toLocaleString('zh-CN')}
                     </span>

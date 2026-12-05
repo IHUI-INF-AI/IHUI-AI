@@ -1706,7 +1706,7 @@ export function ModelSelector({
           {/* footer 扩展段(2026-09-30 底栏单行化):推理强度轴 + 采样参数等模型相关调参。
               非 DropdownMenu.Item 的普通节点:点击/键盘不会触发 Radix 自动关单,
               内部交互(档位切换/抽屉唤起)与弹层共存。 */}
-          {footer ? <div className="border-t px-1 pb-1 pt-1.5">{footer}</div> : null}
+          {footer ? <div className="mt-1 px-1 pb-1 pt-1.5">{footer}</div> : null}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

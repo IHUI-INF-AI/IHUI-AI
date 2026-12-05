@@ -146,8 +146,8 @@ export function HeroCarousel({
         ))}
       </div>
 
-      {/* 底部进度条 */}
-      <div className="absolute bottom-0 left-0 h-1 w-full bg-black/15">
+      {/* 底部进度条：底轨不画静态细线，只保留进度填充 */}
+      <div className="absolute bottom-0 left-0 h-1 w-full">
         <div
           key={current}
           className={`h-full bg-card/85 ${paused ? '' : 'animate-hero-progress'}`}

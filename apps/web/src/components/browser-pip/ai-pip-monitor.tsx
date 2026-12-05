@@ -781,7 +781,7 @@ export function AiPipMonitor({
       )}
 
       <header
-        className="absolute inset-x-0 top-0 z-30 flex h-8 flex-none items-center gap-1.5 border-b border-white/[0.07] px-2 backdrop-blur-md"
+        className="absolute inset-x-0 top-0 z-30 flex h-8 flex-none items-center gap-1.5 px-2 backdrop-blur-md"
         style={{ backgroundColor: HEADER_BG[status.kind] }}
       >
         <div
@@ -875,9 +875,7 @@ export function AiPipMonitor({
               onClick={() => setTaskExpanded(true)}
               aria-expanded={false}
               aria-label={labels.expandTask}
-              className={`flex h-9 w-full items-center gap-1.5 border-b border-white/[0.06] px-2.5 text-left backdrop-blur-sm transition-colors ${
-                warn ? 'hover:bg-amber-900/90' : 'hover:bg-slate-800/90'
-              }`}
+              className={`flex h-9 w-full items-center gap-1.5 px-2.5 text-left backdrop-blur-sm transition-colors ${warn ? 'hover:bg-amber-900/90' : 'hover:bg-slate-800/90'}`}
               style={{
                 backgroundColor: warn ? 'rgba(69,26,3,0.92)' : 'rgba(7,10,15,0.92)',
               }}

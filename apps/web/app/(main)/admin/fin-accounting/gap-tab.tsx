@@ -40,7 +40,7 @@ function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]
         </thead>
         <tbody>
           {rows.slice(0, 60).map((r, i) => (
-            <tr key={String(r.id ?? i)} className="border-t border-stroke-subtle">
+            <tr key={String(r.id ?? i)} className="even:bg-muted/30">
               {cols.map(([k]) => (
                 <td key={k} className={td}>
                   {num(r[k])}

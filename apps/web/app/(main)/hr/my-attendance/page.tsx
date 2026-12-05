@@ -250,7 +250,7 @@ export default function MyAttendancePage() {
                   </thead>
                   <tbody>
                     {rows.map((r) => (
-                      <tr key={r.id} className="border-t">
+                      <tr key={r.id} className="even:bg-muted/30">
                         <td className="px-3 py-2">{r.date}</td>
                         <td className="px-3 py-2">{clock(r.checkInTime)}</td>
                         <td className="px-3 py-2">{clock(r.checkOutTime)}</td>
@@ -297,7 +297,7 @@ export default function MyAttendancePage() {
                     {(monthlyQuery.data?.list ?? []).map((m) => {
                       const leaveTotal = Object.values(m.leaveDays ?? {}).reduce((s, v) => s + v, 0)
                       return (
-                        <tr key={m.id} className="border-t">
+                        <tr key={m.id} className="even:bg-muted/30">
                           <td className="px-3 py-2">{m.periodMonth}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{m.scheduledDays}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{m.actualDays}</td>

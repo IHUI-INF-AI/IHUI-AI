@@ -355,9 +355,7 @@ export function AddMenuPopover(props: {
                   <ArrowRight className={cn(MENU_ITEM_ICON_CLASS, 'rotate-180')} aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('backToMenu')}</span>
                 </button>
-                <div className="mt-1 flex flex-col gap-0.5 border-t border-stroke-default pt-1">
-                  {toolsMenuItems}
-                </div>
+                <div className="mt-1 flex flex-col gap-0.5 pt-1">{toolsMenuItems}</div>
               </div>
             ) : (
               <div className="flex w-60 flex-col gap-0.5 p-1">
@@ -368,7 +366,7 @@ export function AddMenuPopover(props: {
                     role="group"
                     aria-label={t('quickSettings')}
                     data-testid="composer-quick-settings"
-                    className="mb-1 border-b border-stroke-default pb-1"
+                    className="mb-1 pb-1"
                   >
                     <span className={MENU_ITEM_SECTION_CLASS}>{t('quickSettings')}</span>
                     {/* 第三轮(2026-11-04):第一层不再把三枚控件并排成「迷你工具栏」,
@@ -521,7 +519,7 @@ export function AddMenuPopover(props: {
                     </span>
                   </button>
                 )}
-                <div className="my-1 border-t border-stroke-default" aria-hidden />
+                <div className="my-1" aria-hidden />
                 {/* 更多工具入口(2026-11-04 信息架构重构):底栏降级的次要控件
                     (任务进度 / 上下文环 / 语音输入 / 语音笔记 / 流式 Steer)收纳于此,
                     点击进入 tools 子层;不改变任何控件自身的弹层与状态机。 */}
