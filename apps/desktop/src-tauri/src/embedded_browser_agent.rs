@@ -306,6 +306,11 @@ struct ConfirmState {
     grant_action: String,
     grant_target: String,
     grant_expires_ms: u128,
+    /// 用户点了「同意并记住 5 分钟」:只对这一对**完全相同的动作+目标指纹**免问,
+    /// 不是给整站发通行证 —— 换选择器、换地址、换动作都照样重新弹条。
+    remembered_action: String,
+    remembered_target: String,
+    remembered_expires_ms: u128,
     seq: u64,
 }
 
@@ -327,6 +332,8 @@ const CONFIRM_WAIT_MIN_SECS: u64 = 5;
 const CONFIRM_WAIT_MAX_SECS: u64 = 180;
 /// 同意后凭据的有效期:给模型留出"看到 approved 再发执行"的往返时间。
 const CONFIRM_GRANT_MS: u128 = 120_000;
+/// 「同意并记住」的窗口:同动作+同目标在这段时间内不再弹条。
+const CONFIRM_REMEMBER_MS: u128 = 300_000;
 
 /// 把模型给的 waitSecs 钳进 [5,180];没给就用默认 60。
 fn clamp_wait_secs(raw: Option<u64>) -> u64 {
@@ -454,9 +461,10 @@ fn begin_confirm(action: &str, target: &str, message: &str, wait_secs: u64) -> b
     true
 }
 
-/// 用户点击确认条(哨兵进来)。返回是否真的改了等待中的请求。
-pub(crate) fn apply_user_confirm(ok: bool) -> bool {
-    let (action, target) = {
+/// 用户点击确认条(哨兵进来)。`remember=true` = 「同意并记住 5 分钟」。
+/// 返回是否真的改了等待中的请求。
+pub(crate) fn apply_user_confirm(ok: bool, remember: bool) -> bool {
+    let (action, target, remembered) = {
         let mut s = confirm_lock();
         if s.pending_action.is_empty() || s.decision.is_some() {
             return false;
@@ -473,15 +481,28 @@ pub(crate) fn apply_user_confirm(ok: bool) -> bool {
             s.grant_target = s.pending_target.clone();
             s.grant_expires_ms = now_ms() + CONFIRM_GRANT_MS;
             s.code = None;
+            if remember {
+                s.remembered_action = action.clone();
+                s.remembered_target = target.clone();
+                s.remembered_expires_ms = now_ms() + CONFIRM_REMEMBER_MS;
+            }
         } else {
             s.code = Some("CONFIRM_REJECTED".to_string());
             // 用户说"我自己来" = 他要接手,直接进等待态,AI 不能再偷偷执行。
+            // 拒绝同时收回「记住」—— 用户此刻明确不想让 AI 做这一类事。
+            s.remembered_action.clear();
+            s.remembered_target.clear();
+            s.remembered_expires_ms = 0;
             mark_waiting(Some("你选择了自己完成这一步,做完点「我已完成」。".to_string()));
         }
         s.seq += 1;
-        (action, target)
+        let remembered = remember && ok;
+        (action, target, remembered)
     };
     audit_confirm(if ok { "approved" } else { "rejected" }, &action, &target);
+    if remembered {
+        audit_confirm("remembered_5m", &action, &target);
+    }
     true
 }
 
@@ -525,6 +546,22 @@ fn confirm_decision() -> Option<Result<bool, String>> {
 /// 执行前消费批准凭据。失败返回 (错误码, 给模型/用户看的话)。
 fn consume_grant(action: &str, target: &str) -> Result<(), (String, String)> {
     let mut s = confirm_lock();
+    // 懒清理过期的「记住」条目。
+    if !s.remembered_action.is_empty() && now_ms() >= s.remembered_expires_ms {
+        s.remembered_action.clear();
+        s.remembered_target.clear();
+        s.remembered_expires_ms = 0;
+    }
+    // 「同意并记住 5 分钟」优先:同一对动作+目标指纹在窗口内直接放行,
+    // 不消耗一次性凭据(凭据仍留在账上给别的目标用不到 —— 因为指纹不同就是 MISMATCH)。
+    if !s.remembered_action.is_empty()
+        && s.remembered_action == action
+        && s.remembered_target == target
+    {
+        drop(s);
+        audit_confirm("remembered_hit", action, target);
+        return Ok(());
+    }
     if s.grant_action.is_empty() {
         return Err((
             "CONFIRM_REQUIRED".to_string(),
@@ -1771,7 +1808,7 @@ mod tests {
         assert!(pubv.get("grant").is_none(), "快照泄漏了凭据字段");
 
         // 用户点「同意执行」
-        assert!(apply_user_confirm(true));
+        assert!(apply_user_confirm(true, false));
         assert_eq!(confirm_decision(), Some(Ok(true)));
 
         // 凭据绑定动作+目标,可用一次
@@ -1801,12 +1838,41 @@ mod tests {
     }
 
     #[test]
+    fn remembered_approval_covers_same_target_only() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        assert!(begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS));
+        assert!(apply_user_confirm(true, true)); // 同意并记住 5 分钟
+        let _ = confirm_decision();
+        // 同一目标:窗口内两次都放行(第二次已经没有一次性凭据,靠的是记住)
+        assert!(consume_grant("click", &target).is_ok());
+        assert!(consume_grant("click", &target).is_ok());
+        // 换目标不外溢:记住只认这一对指纹,别的一律回到凭据校验
+        // (此时一次性凭据还在账上,所以是 MISMATCH 而不是 REQUIRED —— 一样是拒)。
+        let other = confirm_target("click", &json!({ "selector": "#refund" }));
+        assert_eq!(
+            consume_grant("click", &other).unwrap_err().0,
+            "CONFIRM_MISMATCH"
+        );
+        // 用户拒绝会立刻收回「记住」
+        assert!(begin_confirm("click", &target, "再问一次", CONFIRM_WAIT_SECS));
+        assert!(apply_user_confirm(false, false));
+        let _ = confirm_decision();
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_REQUIRED",
+            "拒绝后『记住』必须被收回"
+        );
+    }
+
+    #[test]
     fn confirm_grant_rejects_mismatch_and_expiry() {
         let _guard = control_test_lock();
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("click", &json!({ "selector": "#pay" }));
         begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
-        assert!(apply_user_confirm(true));
+        assert!(apply_user_confirm(true, false));
         let _ = confirm_decision();
 
         // 用户同意的是 #pay,改成 #refund 不认
@@ -1820,7 +1886,7 @@ mod tests {
 
         // 超过 120 秒的同意作废
         begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
-        assert!(apply_user_confirm(true));
+        assert!(apply_user_confirm(true, false));
         let _ = confirm_decision();
         confirm_lock().grant_expires_ms = now_ms() - 1;
         assert_eq!(
@@ -1835,7 +1901,7 @@ mod tests {
         *confirm_lock() = ConfirmState::default();
         let target = confirm_target("click", &json!({ "selector": "#pay" }));
         begin_confirm("click", &target, "点支付", CONFIRM_WAIT_SECS);
-        assert!(apply_user_confirm(false));
+        assert!(apply_user_confirm(false, false));
         assert_eq!(
             confirm_decision(),
             Some(Err("CONFIRM_REJECTED".to_string()))
@@ -1861,7 +1927,7 @@ mod tests {
             Some(Err("CONFIRM_TIMEOUT".to_string()))
         );
         // 超时后迟到的点击不算数,也不能签发凭据
-        assert!(!apply_user_confirm(true));
+        assert!(!apply_user_confirm(true, false));
         assert!(consume_grant("type", &target).is_err());
     }
 

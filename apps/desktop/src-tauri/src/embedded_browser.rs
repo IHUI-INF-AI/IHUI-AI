@@ -412,8 +412,16 @@ const BAR_JS: &str = r#"(function () {
     color: '#fecaca', border: '1px solid #6b2a2a', cursor: 'pointer', 'font-size': '11px',
     flex: '0 0 auto', 'box-sizing': 'border-box'
   }, '我自己来');
+  // 「同意并记住 5 分钟」(2026-12-05):只对这一张条绑定的动作+目标生效,
+  // 不是整站通行证 —— 换选择器/换地址/换动作仍会重新弹条。用户拒绝会立刻收回。
+  var confirmRemember = el('button', {
+    height: '24px', padding: '0 8px', 'border-radius': '6px', background: 'transparent',
+    color: '#fbbf24', border: '1px solid #6b2a2a', cursor: 'pointer', 'font-size': '11px',
+    flex: '0 0 auto', 'box-sizing': 'border-box'
+  }, '记住 5 分钟');
   confirmOk.type = 'button';
   confirmNo.type = 'button';
+  confirmRemember.type = 'button';
   confirmOk.addEventListener('click', function (e) {
     e.preventDefault();
     window.__ihuiNav('agent-confirm', 'ok=1');
@@ -422,8 +430,13 @@ const BAR_JS: &str = r#"(function () {
     e.preventDefault();
     window.__ihuiNav('agent-confirm', 'ok=0');
   });
+  confirmRemember.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.__ihuiNav('agent-confirm', 'ok=1&remember=1');
+  });
   agentConfirm.appendChild(confirmText);
   agentConfirm.appendChild(confirmOk);
+  agentConfirm.appendChild(confirmRemember);
   agentConfirm.appendChild(confirmNo);
 
   function layoutConfirm() {
@@ -775,10 +788,10 @@ pub enum SentinelAction {
     /// AI 交收权(2026-12-03):工具条胶囊/提示条点击。`to_user=true` = 用户接管,
     /// `false` = 用户交还(含「我已完成」)。带令牌校验,防第三方页伪造"已接管"把 AI 顶停。
     AgentControl { to_user: bool, done: bool },
-    /// 页内确认(2026-12-05):确认条上的「同意执行 / 我自己来」。
+    /// 页内确认(2026-12-05):确认条上的「同意执行 / 我自己来 / 同意并记住 5 分钟」。
     /// 与 `AgentControl` 同档,必须带 per-webview 令牌 —— 否则任意页面一条
     /// `location.href` 就能伪造"用户已同意",把支付/密码动作放出去。
-    AgentConfirm { ok: bool },
+    AgentConfirm { ok: bool, remember: bool },
 }
 
 /// 生成一个 per-webview 的随机哨兵令牌(F-100)。
@@ -924,6 +937,9 @@ pub fn parse_sentinel(url: &Url) -> Option<SentinelAction> {
         },
         "agent-confirm" => SentinelAction::AgentConfirm {
             ok: q("ok").as_deref() == Some("1"),
+            // 「同意并记住 5 分钟」:仍然只对这一张条绑定的动作+目标生效,
+            // 不是给整站发通行证(见 apply_user_confirm 的 remembered 写入)。
+            remember: q("remember").as_deref() == Some("1"),
         },
         _ => return None,
     })
@@ -1763,8 +1779,8 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
                     crate::embedded_browser_agent::apply_user_control(to_user, done);
                     crate::embedded_browser_agent::push_badge(&app);
                 }
-                SentinelAction::AgentConfirm { ok } => {
-                    if crate::embedded_browser_agent::apply_user_confirm(ok) {
+                SentinelAction::AgentConfirm { ok, remember } => {
+                    if crate::embedded_browser_agent::apply_user_confirm(ok, remember) {
                         crate::embedded_browser_agent::push_badge(&app);
                     }
                 }
@@ -1850,10 +1866,10 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
             crate::embedded_browser_agent::apply_user_control(to_user, done);
             crate::embedded_browser_agent::push_badge(&app);
         }
-        SentinelAction::AgentConfirm { ok } => {
+        SentinelAction::AgentConfirm { ok, remember } => {
             // 页内确认(2026-12-05):只改"这一次同意/拒绝",不碰操作权;
             // 同意后的凭据由 agent 模块按动作+目标+120 秒消费。
-            if crate::embedded_browser_agent::apply_user_confirm(ok) {
+            if crate::embedded_browser_agent::apply_user_confirm(ok, remember) {
                 crate::embedded_browser_agent::push_badge(&app);
             }
         }
