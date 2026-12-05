@@ -2,17 +2,20 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""能力体检单一入口：一次跑完台账读数、结构一致性、接线探针交叉表。
+"""能力体检单一入口：一次跑完台账读数、结构一致性、接线探针、运行时生效值。
 
 不新增任何判据 —— 每条结论的真相源仍是它原来的地方：
 - 台账条目与默认值：``app/core/capability_matrix.py``
 - 放量分类（pending / in_rollout / held）：``bench.capability_rollout.build_plan``
-- 接线形态（WIRED-FN / INLINE / SETTINGS / GHOST-FN / MISSING）：
+- 接线形态（WIRED-FN / INLINE / SETTINGS / GHOST-FN / MISSING / KNOB）：
   ``bench.probe_capability_wiring.collect``
+- 运行时生效值（代码默认 / .env 覆盖 / 生效值）：``bench.probe_runtime_effective.collect``
 
 本模块只做编排与结论聚合，让「体检」从一堆各跑各的脚本变成一条命令。
 GHOST-FN 不算缺陷：它是探针给出的**分类**（有开关无调用点），是否合理由台账的
-``hold-*`` 理由回答；只有 MISSING（代码里找不到 env 的读取点）才是真问题。
+``hold-*`` 理由回答；只有 MISSING（代码里找不到 env 的读取点）与假放量
+（默认写着 true 却无人读）才是真问题。``MULTI-DEFAULT``（同一 env 两个不同默认值）
+同样算 drift —— 那是行为取决于调用路径的一类。
 
 用法::
 
@@ -36,7 +39,9 @@ if __package__ in (None, ""):
 
 from app.core.capability_matrix import DISPOSITIONS, get_capability_matrix
 from bench.capability_rollout import build_plan
-from bench.probe_capability_wiring import collect as probe_collect
+from bench.probe_capability_wiring import APP_ROOT, collect as probe_collect, load_py_files
+from bench.probe_runtime_effective import collect as runtime_collect
+from bench.probe_runtime_effective import effective_on_off, summarize as runtime_summarize
 
 HEALTHY = "healthy"
 DRIFT = "drift"
@@ -87,11 +92,13 @@ def run_health() -> dict[str, Any]:
     failed = [c for c in checks if c["extra"]]
 
     try:
-        probe = probe_collect(scope="all")
+        source = load_py_files(APP_ROOT)
+        probe = probe_collect(scope="all", files=source)
+        runtime = runtime_collect(files=source)
     except Exception as e:  # noqa: BLE001 - 探针跑不动 = 未判定，不冒充 healthy
         return {
             "verdict": UNDETERMINED,
-            "reason": f"接线探针无法执行: {e}",
+            "reason": f"探针无法执行: {e}",
             "total": len(rows),
             "pending": len(pending),
             "in_rollout": len(in_rollout),
@@ -122,7 +129,15 @@ def run_health() -> dict[str, Any]:
     fake_rollouts = [g for g in ghosts if g["default"] in TRUE_LITERALS]
     ghosts_held = [g for g in ghosts if g["default"] not in TRUE_LITERALS]
 
-    if failed or missing or fake_rollouts:
+    # 运行时对账（第三十三批起）：代码默认与台账对得上不算完，还要看部署配置有没有
+    # 把它翻过来。ENV-CONFLICT 是部署方的显式选择（记录，不判红）；MULTI-DEFAULT
+    # 是同一 env 出现两个不同默认值 —— 行为取决于走哪条调用路径，判 drift。
+    runtime_counts = runtime_summarize(runtime)
+    runtime_multi = [r.to_dict() for r in runtime if r.verdict == "MULTI-DEFAULT"]
+    runtime_conflicts = [r.to_dict() for r in runtime if r.verdict == "ENV-CONFLICT"]
+    runtime_on, runtime_off, runtime_unknown = effective_on_off(runtime)
+
+    if failed or missing or fake_rollouts or runtime_multi:
         verdict = DRIFT
     else:
         verdict = HEALTHY
@@ -142,6 +157,11 @@ def run_health() -> dict[str, Any]:
         "missing": missing,
         "ghost_fn": ghosts_held,
         "fake_rollouts": fake_rollouts,
+        "runtime_total": len(runtime),
+        "runtime_verdicts": runtime_counts,
+        "runtime_effective": {"on": runtime_on, "off": runtime_off, "unknown": runtime_unknown},
+        "runtime_multi_default": runtime_multi,
+        "runtime_env_conflicts": runtime_conflicts,
     }
 
 
@@ -179,6 +199,18 @@ def render_text(report: dict[str, Any]) -> str:
         lines.append(f"  ℹ GHOST-FN {len(report['ghost_fn'])} 条(默认关且有档位理由):")
         for g in report["ghost_fn"]:
             lines.append(f"      {g['key']} [{g['disposition']}] {g['reason']}")
+    lines.append("")
+    lines.append(f"  运行时生效值 {report['runtime_total']} 条: {report['runtime_verdicts']}")
+    eff = report["runtime_effective"]
+    lines.append(f"    判读 ON {eff['on']} / OFF {eff['off']} / 判不出 {eff['unknown']}")
+    if report.get("runtime_multi_default"):
+        lines.append(f"  ❌ 同一开关多个默认值 {len(report['runtime_multi_default'])} 条:")
+        for r in report["runtime_multi_default"]:
+            lines.append(f"      {r['key']} ({r['env']}): {r['code_default']}")
+    if report.get("runtime_env_conflicts"):
+        lines.append(f"  ℹ 部署覆盖与台账相反 {len(report['runtime_env_conflicts'])} 条:")
+        for r in report["runtime_env_conflicts"]:
+            lines.append(f"      {r['key']}: 台账 {r['ledger_default']} → .env {r['env_file']}")
     return "\n".join(lines)
 
 

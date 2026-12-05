@@ -150,18 +150,21 @@ def classify(row: EffectiveRow) -> str:
     return "NO-FIELD"
 
 
-def collect(only: str | None = None) -> list[EffectiveRow]:
+def collect(
+    only: str | None = None, files: dict[str, list[str]] | None = None
+) -> list[EffectiveRow]:
     """对台账每一条取「代码默认 / .env 覆盖 / 生效值」三列。
 
     取不到 Settings 会向上抛 —— 调用方据此判未判定，不回落成「全部 NO-FIELD」
-    冒充已经查过。
+    冒充已经查过。``files`` 可由调用方传入已扫好的源码表，避免重复遍历。
     """
     from app.core.capability_matrix import get_capability_matrix
     from app.core.config import Settings
 
     model_fields = Settings.model_fields
     env_map = parse_env_file(ENV_FILE)
-    code_defaults = scan_env_defaults(load_py_files(APP_ROOT))
+    source = files if files is not None else load_py_files(APP_ROOT)
+    code_defaults = scan_env_defaults(source)
     rows: list[EffectiveRow] = []
     for item in get_capability_matrix():
         key = str(item.get("key") or "")

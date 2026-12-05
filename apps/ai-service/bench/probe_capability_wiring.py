@@ -177,7 +177,11 @@ def _field(item: Any, name: str, default: Any = "") -> Any:
     return getattr(item, name, default)
 
 
-def collect(only: str | None = None, scope: str = "default-off") -> list[ProbeRow]:
+def collect(
+    only: str | None = None,
+    scope: str = "default-off",
+    files: dict[str, list[str]] | None = None,
+) -> list[ProbeRow]:
     """扫台账的接线形态。
 
     ``scope="default-off"``（默认，向后兼容）只扫待放量/灰度中/已定档 —— 也就是
@@ -188,6 +192,9 @@ def collect(only: str | None = None, scope: str = "default-off") -> list[ProbeRo
     机器验过 —— 开关写着 true、代码里却没人读，这就是假放量（第二十五批抓到的
     ``MCP_OFFICE_TOOLS_ENABLED`` 就是这一型：台账说已放量，代码默认还是 false）。
     射程外的 80 条正是这类问题唯一能藏的地方。
+
+    ``files`` 可由调用方传入已扫好的源码表（``capability_health`` 一次体检要同时
+    喂接线探针与运行时探针，传同一份可省一次 1145 文件的遍历）。
     """
     from bench.capability_rollout import build_plan
 
@@ -200,7 +207,7 @@ def collect(only: str | None = None, scope: str = "default-off") -> list[ProbeRo
         pending, in_rollout = plan
         held = []
 
-    files = load_py_files(APP_ROOT)
+    files = files if files is not None else load_py_files(APP_ROOT)
     out: list[ProbeRow] = []
     probed: set[str] = set()
 

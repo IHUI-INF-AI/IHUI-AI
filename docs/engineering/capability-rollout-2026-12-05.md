@@ -934,3 +934,17 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 台账 108 条：生效值判读 ON 42 条 / OFF 26 条 / 判不出 40 条。判读分布 `CODE-MATCH 58` / `ENV-CONFLICT 2` / `ENV-SAME 2` / `MATCH 7` / `NO-FIELD 39`，`MULTI-DEFAULT` 已归零。
 
 判不出的 39 条是探针射程的边界：既没有对应的 pydantic settings 字段，代码里也没有字面量默认值，`.env` 同样没设。这一档如实标出来，不拿台账的声称冒充实测值。
+
+## 第三十四批：体检合并运行时对账，一次命令看全
+
+第三十三批做出了运行时对账，但它和接线探针、台账结构检查是三处各跑各的。李总要的是「一条命令回答体检问题」，所以这一批把运行时对账并进 `bench/capability_health.py`。
+
+合并时顺手解决了一次重复劳动：接线探针要扫 1145 个 py 文件找读取点，运行时对账也要扫同一批文件找字面量默认值。给两个 `collect()` 都加了可选的 `files` 参数，体检里只调一次 `load_py_files`，把同一份源码表喂给两边。全量体检从 221 秒降到 192 秒。
+
+判据上有一处克制：`MULTI-DEFAULT`（同一开关两个不同默认值）算 drift，因为它让行为取决于走哪条调用路径；`ENV-CONFLICT`（`.env` 与台账相反）只记录不判红 —— 那是部署方的显式选择，比如本机把签到和新闻刷新打开了，是运维决定，不是代码缺陷。
+
+### 读数
+
+结构四条全绿；接线探针 108 条 `INLINE 44 / WIRED-FN 41 / GHOST-FN 2 / SETTINGS 6 / KNOB 15`；运行时 108 条 `CODE-MATCH 58 / NO-FIELD 39 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，生效值判读 ON 42 / OFF 26 / 判不出 40。结论 `HEALTHY`，退出码 0。
+
+`INLINE` 从 45 降到 44、`WIRED-FN` 从 40 升到 41，正好是 `AGENT_BUDGET_ENABLED` 那条从「内联读 env」改成「调 flag_enabled」留下的痕迹 —— 探针如实反映了代码形态的变化。

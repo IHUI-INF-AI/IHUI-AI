@@ -27,6 +27,16 @@ def _row(key: str, default: str = "false") -> dict[str, object]:
     return {"key": key, "env": f"{key.upper()}_ENABLED", "default": default}
 
 
+@pytest.fixture
+def fast_scan(monkeypatch):
+    """体检一次要扫 1145 个 py 文件，判据测试不该为此等几十秒。
+
+    真扫的覆盖面由 ``test_current_tree_is_healthy`` 那条端到端用例保证。
+    """
+    monkeypatch.setattr(health, "load_py_files", lambda _root: {})
+    return None
+
+
 def test_current_tree_is_healthy():
     """当前工作树的体检结论必须是 healthy —— 台账自洽是这条命令的存在意义。"""
     report = health.run_health()
@@ -62,7 +72,7 @@ def test_h3_and_h4_catch_held_without_disposition(monkeypatch):
     assert checks["H4"]["extra"] == ["a"]
 
 
-def test_missing_env_makes_drift(monkeypatch):
+def test_missing_env_makes_drift(monkeypatch, fast_scan):
     """MISSING 是「代码里找不到 env 读取点」—— 比 GHOST-FN 严重,必须打成 drift。"""
     monkeypatch.setattr(health, "DISPOSITIONS", {"a": ("hold-cost", "x")})
     monkeypatch.setattr(health, "get_capability_matrix", lambda: [_row("a")])
@@ -78,7 +88,7 @@ def test_missing_env_makes_drift(monkeypatch):
     assert report["failed_checks"] == [], "结构应全绿,drift 只能由 MISSING 造成"
 
 
-def test_ghost_fn_alone_keeps_healthy(monkeypatch):
+def test_ghost_fn_alone_keeps_healthy(monkeypatch, fast_scan):
     """GHOST-FN 是分类不是缺陷:有开关无调用点,理由由台账 hold-* 回答。"""
     monkeypatch.setattr(health, "DISPOSITIONS", {"a": ("hold-design", "等真实触发路径")})
     monkeypatch.setattr(health, "get_capability_matrix", lambda: [_row("a")])
@@ -103,4 +113,68 @@ def test_probe_failure_is_undetermined(monkeypatch):
     report = health.run_health()
     assert report["verdict"] == health.UNDETERMINED
     assert "扫描根不可读" in report["reason"]
+
+
+def test_multi_default_makes_drift(monkeypatch, fast_scan):
+    """同一开关两个不同默认值,行为取决于调用路径 —— 必须打成 drift。
+
+    第三十三批的 AGENT_BUDGET_ENABLED 就是这一型(主循环 true / 管理端点 false)。
+    """
+    from bench.probe_runtime_effective import EffectiveRow
+
+    monkeypatch.setattr(health, "DISPOSITIONS", {"a": ("hold-cost", "x")})
+    monkeypatch.setattr(health, "get_capability_matrix", lambda: [_row("a")])
+    monkeypatch.setattr(health, "build_plan", lambda _rows: ([], [], [_row("a")]))
+    monkeypatch.setattr(
+        health,
+        "probe_collect",
+        lambda **_kw: [ProbeRow("a", "A_ENABLED", "hold-cost", "WIRED-FN", ["f"], 2, [])],
+    )
+    monkeypatch.setattr(
+        health,
+        "runtime_collect",
+        lambda **_kw: [
+            EffectiveRow(
+                key="a",
+                env="A_ENABLED",
+                ledger_default="true",
+                code_default="false | true",
+                verdict="MULTI-DEFAULT",
+            )
+        ],
+    )
+    report = health.run_health()
+    assert report["verdict"] == health.DRIFT
+    assert report["runtime_multi_default"][0]["key"] == "a"
+
+
+def test_env_conflict_alone_keeps_healthy(monkeypatch, fast_scan):
+    """部署方显式覆盖是选择不是缺陷(.env 里把某条打开/关掉),记录但判 healthy。"""
+    from bench.probe_runtime_effective import EffectiveRow
+
+    monkeypatch.setattr(health, "DISPOSITIONS", {"a": ("hold-cost", "x")})
+    monkeypatch.setattr(health, "get_capability_matrix", lambda: [_row("a")])
+    monkeypatch.setattr(health, "build_plan", lambda _rows: ([], [], [_row("a")]))
+    monkeypatch.setattr(
+        health,
+        "probe_collect",
+        lambda **_kw: [ProbeRow("a", "A_ENABLED", "hold-cost", "WIRED-FN", ["f"], 2, [])],
+    )
+    monkeypatch.setattr(
+        health,
+        "runtime_collect",
+        lambda **_kw: [
+            EffectiveRow(
+                key="a",
+                env="A_ENABLED",
+                ledger_default="false",
+                env_file="true",
+                effective="true",
+                verdict="ENV-CONFLICT",
+            )
+        ],
+    )
+    report = health.run_health()
+    assert report["verdict"] == health.HEALTHY
+    assert report["runtime_env_conflicts"][0]["key"] == "a"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
