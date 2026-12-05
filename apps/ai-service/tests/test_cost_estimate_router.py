@@ -57,6 +57,32 @@ def test_missing_bucket_falls_back_with_capped_ratio() -> None:
     assert source == "global_p50_p90_ratio"
 
 
+def test_p90_cap_covers_v23_actual() -> None:
+    """真实分位下,1.5×P75 封顶后的上界必须覆盖 v23 的 2,057 tokens。"""
+    stats = {
+        "samples": 30,
+        "p50Output": 148,
+        "p75Output": 412,
+        "p90Output": 639,
+        "p75Ratio": 0.397,
+        "p90Ratio": 0.397,
+        "buckets": {
+            "2": {
+                "samples": 26,
+                "p50Output": 148,
+                "p75Output": 447,
+                "p90Output": 722,
+            },
+        },
+    }
+
+    low, high, source = ce._estimate_output_tokens_range(1439, 0.05, stats)
+
+    assert (low, high) == (148, 671)
+    assert source == "bucket_p50_p90:2"
+    assert 1439 + high >= 2057
+
+
 def test_no_samples_keeps_point_fallback() -> None:
     low, high, source = ce._estimate_output_tokens_range(1000, 0.05, None)
 
