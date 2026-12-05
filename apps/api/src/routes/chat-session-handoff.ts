@@ -46,10 +46,14 @@ export const chatSessionHandoffRoutes: FastifyPluginAsync = async (server) => {
       { conversationId: conversation.id, userId: request.userId! },
       config.JWT_SECRET,
     )
+    // Web 接收腿(2026-12-05):同一条 token 也能在桌面浏览器兑换。
+    // PUBLIC_BASE_URL 未配置时返回 null,端侧回落到 ihui:// 深链,不拼半截域名。
+    const publicBase = config.PUBLIC_BASE_URL.replace(/\/+$/, '')
     return success({
       token,
       expiresAt,
       deepLink: `ihui://chat/handoff?token=${encodeURIComponent(token)}`,
+      webLink: publicBase ? `${publicBase}/chat?handoff=${encodeURIComponent(token)}` : null,
       // 小程序聊天页在 pkg-ai 分包,与 RN 的 Chat 屏同源(SharedChatScreen)
       miniappPath: `/pkg-ai/ai/chat?handoff=${encodeURIComponent(token)}`,
     })

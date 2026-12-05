@@ -3528,7 +3528,10 @@ export function ChatScreen() {
           showToast('error', t('drawer.handoffFailed'))
           return
         }
-        await Share.share({ message: res.data.deepLink, title: t('drawer.handoffToDevice') })
+        const message = res.data.webLink
+          ? `电脑打开：${res.data.webLink}\n手机打开：${res.data.deepLink}`
+          : res.data.deepLink
+        await Share.share({ message, title: t('drawer.handoffToDevice') })
       } catch {
         showToast('error', t('drawer.handoffFailed'))
       }
