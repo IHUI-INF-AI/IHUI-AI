@@ -4712,6 +4712,7 @@
     "loadFailed": "加载失败"
   },
   "webViewPortal": {
+    "remoteConsole": "远程控制",
     "agentCreate": "创建智能体",
     "learnHome": "学习中心",
     "publishAccountPool": "发布账号池",
@@ -4814,6 +4815,7 @@
       "automation": "自动化"
     },
     "publish": {
+      "workspace": "作品库",
       "analytics": "发布分析",
       "calendar": "发布日历"
     },

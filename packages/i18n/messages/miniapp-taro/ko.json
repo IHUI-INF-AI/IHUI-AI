@@ -3362,6 +3362,7 @@
     "progress": "진도"
   },
   "webViewPortal": {
+    "remoteConsole": "원격 제어",
     "agentCreate": "에이전트 생성",
     "learnHome": "학습 센터",
     "publishAccountPool": "게시 계정 풀",
@@ -3464,6 +3465,7 @@
       "automation": "자동화"
     },
     "publish": {
+      "workspace": "작품 보관함",
       "analytics": "발행 분석",
       "calendar": "발행 캘린더"
     },

@@ -4712,6 +4712,7 @@
     "loadFailed": "読み込み失敗"
   },
   "webViewPortal": {
+    "remoteConsole": "リモートコントロール",
     "agentCreate": "エージェント作成",
     "learnHome": "学習センター",
     "publishAccountPool": "発行アカウントプール",
@@ -4814,6 +4815,7 @@
       "automation": "自動化"
     },
     "publish": {
+      "workspace": "作品ライブラリ",
       "analytics": "公開分析",
       "calendar": "公開カレンダー"
     },
