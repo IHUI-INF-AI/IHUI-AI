@@ -2144,7 +2144,7 @@
     "insufficient": "Insufficient points"
   },
   "liveList": {
-    "title": "Live Classes",
+    "title": "Live List",
     "loadFailed": "Failed to load live",
     "empty": "No live",
     "all": "All",

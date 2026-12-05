@@ -14534,7 +14534,12 @@
       "rechargeConfirm": "チャージ確認",
       "needLogin": "ログイン後、APIキーを管理してください",
       "oneClickSetupLabel": "Codex ワンクリック接続（非技術者向け）",
-      "oneClickSetupHint": "右側のコマンド全体をコピーし、Windows で PowerShell を開いて貼り付け、Enter を押します。表示に従って上の「完全な接続情報」を貼り付けると、Codex のインストールと設定が自動で行われ、実際の呼び出しで検証します。"
+      "oneClickSetupHint": "右側のコマンド全体をコピーし、Windows で PowerShell を開いて貼り付け、Enter を押します。表示に従って上の「完全な接続情報」を貼り付けると、Codex のインストールと設定が自動で行われ、実際の呼び出しで検証します。",
+      "delete": "削除",
+      "deleteConfirm": "「{name}」を完全に削除しますか？削除後は復元できません（無効化とは異なり、無効化は再度有効にできます）。",
+      "deletedToast": "完全に削除しました",
+      "composedCredentialLabel": "完全な接続情報（全体をコピー）",
+      "composedCredentialHint": "「Key ID.Secret」全体を Bearer 認証情報として、OpenAI 互換クライアントでそのまま使用できます。Secret は今回のリセット後に一度だけ表示されます。すぐにコピーして保存してください。"
     },
     "relayUsage": {
       "title": "使用量の詳細",

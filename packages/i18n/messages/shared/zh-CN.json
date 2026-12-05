@@ -2144,7 +2144,7 @@
     "insufficient": "积分不足"
   },
   "liveList": {
-    "title": "直播课堂",
+    "title": "直播列表",
     "loadFailed": "加载直播失败",
     "empty": "暂无直播",
     "all": "全部",

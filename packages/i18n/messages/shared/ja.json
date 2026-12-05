@@ -2030,7 +2030,7 @@
     "insufficient": "ポイント不足"
   },
   "liveList": {
-    "title": "ライブ講座",
+    "title": "ライブ一覧",
     "loadFailed": "ライブの読み込みに失敗",
     "empty": "ライブがありません",
     "all": "全て",

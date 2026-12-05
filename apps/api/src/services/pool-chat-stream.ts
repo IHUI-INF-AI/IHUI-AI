@@ -23,7 +23,6 @@ import { config } from '../config/index.js'
 import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { estimateMessagesTokens } from '@ihui/context-compaction'
-import { estimateTokens } from '@ihui/shared/utils/token-estimate'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
 
 export interface PoolChatInput {
@@ -451,7 +450,6 @@ export async function streamPoolChat(
   let promptTokens = 0
   let completionTokens = 0
   let totalTokens = 0
-  let reasoningTokens = 0
   /** 计费分账:仅累计运营池/他人共享号轮次,本人号池轮次不计 */
   let billablePromptTokens = 0
   let billableCompletionTokens = 0
@@ -459,56 +457,30 @@ export async function streamPoolChat(
   let lastRoundText = ''
   const allToolCalls: PoolChatToolCall[] = []
 
-  const emitComplete = async (emitUsageFrame = false): Promise<void> => {
-    const result: PoolChatResult = {
-      content: finalContent,
-      reasoning: reasoningText,
-      toolCalls: allToolCalls,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      // 上游 usage.completion_tokens_details.reasoning_tokens 有值就采真值;0/缺失时
-      // 保持 null,由落库前的展示层按思考正文估算并标记 estimated,绝不冒充上游计量。
-      reasoningTokens: reasoningTokens > 0 ? reasoningTokens : null,
-      firstTokenMs: firstTokenAt === null ? 0 : firstTokenAt - startedAt,
-      durationMs: Date.now() - startedAt,
-      providerCode,
-      billablePromptTokens,
-      billableCompletionTokens,
-    }
+  const emitComplete = async (): Promise<void> => {
     try {
-      await input.onComplete?.(result)
+      await input.onComplete?.({
+        content: finalContent,
+        reasoning: reasoningText,
+        toolCalls: allToolCalls,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        // 上游 usage 帧不带 reasoning 分项;保持 null,不拿估算冒充真值。
+        reasoningTokens: null,
+        firstTokenMs: firstTokenAt === null ? 0 : firstTokenAt - startedAt,
+        durationMs: Date.now() - startedAt,
+        providerCode,
+        billablePromptTokens,
+        billableCompletionTokens,
+      })
     } catch (e) {
       request.log.error(e, '[pool-chat] 助手消息落库失败(不阻塞已生成的流)')
-    }
-    // 号池原先只在开流给 usage_estimate,收尾没有权威 usage 帧 ⇒ 客户端只能停在本轮
-    // 本地分词估算,与落库值可能差 1 token。这里在 [DONE] 前补一帧与落库同源的
-    // result 数字,让「流内终态 = 刷新后终态」使用同一口径。思考分项仍只作展示补拆,
-    // completion/total 与计费一分未改。
-    if (emitUsageFrame) {
-      const displayReasoning =
-        result.reasoningTokens ??
-        (result.reasoning.trim() ? estimateTokens(result.reasoning) : null)
-      writeSse(reply, {
-        type: 'usage',
-        usage: {
-          promptTokens: result.promptTokens,
-          completionTokens: result.completionTokens,
-          totalTokens: result.totalTokens,
-          reasoningTokens: displayReasoning,
-        },
-        timing: {
-          firstTokenMs: result.firstTokenMs,
-          durationMs: result.durationMs,
-        },
-        model: input.model,
-        costUsd: null,
-      })
     }
   }
 
   const finish = async (): Promise<void> => {
-    await emitComplete(true)
+    await emitComplete()
     writeSse(reply, '[DONE]')
   }
 
@@ -617,7 +589,6 @@ export async function streamPoolChat(
       promptTokens += stats.promptTokens
       completionTokens += stats.completionTokens
       totalTokens += stats.totalTokens
-      reasoningTokens += stats.reasoningTokens
       // 本人号池 = 自有账号,0 平台积分;运营池/他人共享号按平台价结算。
       if (result.accountOwnerUserId !== request.userId) {
         billablePromptTokens += stats.promptTokens

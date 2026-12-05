@@ -14599,7 +14599,14 @@
       "gatewayHintA": "When calling the gateway, use the header",
       "gatewayHintB": "(that is the ihui_-prefixed Key ID; keep the Secret safe and never put it in a header).",
       "savedClose": "Saved, close",
-      "needLogin": "Please sign in to manage API keys"
+      "needLogin": "Please sign in to manage API keys",
+      "oneClickSetupLabel": "One-click Codex setup (for non-technical users)",
+      "oneClickSetupHint": "Copy the entire command, open PowerShell on Windows, paste and press Enter. Then paste the \"Full access credential\" above when asked. The script installs and configures Codex automatically and runs a real verification call.",
+      "delete": "Delete",
+      "deleteConfirm": "Permanently delete \"{name}\"? This cannot be undone (unlike revoke, which can be re-enabled).",
+      "deletedToast": "Permanently deleted",
+      "composedCredentialLabel": "Full access credential (copy the whole string)",
+      "composedCredentialHint": "Use the whole \"key id.secret\" as the Bearer credential in any OpenAI-compatible client. The secret is shown only once after a reset — copy and save it now."
     },
     "relayUsage": {
       "title": "Usage details",

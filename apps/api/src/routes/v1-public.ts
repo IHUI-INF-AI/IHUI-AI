@@ -1371,6 +1371,10 @@ async function streamChatCompletion(
 
   try {
     const body: Record<string, unknown> = { messages, model }
+    // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
+    // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
+    // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
+    body.external_relay = true
     if (temperature !== undefined) body.temperature = temperature
     if (maxTokens !== undefined) body.max_tokens = maxTokens
     // 输出控制与协议扩展(2026-10-23):ai-service 兜底同样保留入口参数
@@ -2498,6 +2502,10 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
       if (!resp) {
         const body: Record<string, unknown> = { messages, model: billingModel }
+        // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
+        // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
+        // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
+        body.external_relay = true
         if (temperature !== undefined) body.temperature = temperature
         if (maxTokens !== undefined) body.max_tokens = maxTokens
         // 输出控制透传(2026-10-22):与流式路径同源

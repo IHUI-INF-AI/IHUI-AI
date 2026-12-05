@@ -14508,7 +14508,14 @@
       "gatewayHintA": "调用网关时,请求头使用",
       "gatewayHintB": "(即 ihui_ 开头的 Key 标识;Secret 请妥善保管,勿放进请求头)。",
       "savedClose": "我已保存,关闭",
-      "needLogin": "请先登录后管理 API Key"
+      "needLogin": "请先登录后管理 API Key",
+      "oneClickSetupLabel": "一键接入 Codex（非技术用户用这个）",
+      "oneClickSetupHint": "复制右侧整条命令，在 Windows 搜索栏输入 PowerShell 打开后粘贴回车；按提示粘贴上面的「完整接入凭证」，脚本会自动安装并配置 Codex，最后做一次真实调用验证。",
+      "delete": "删除",
+      "deleteConfirm": "彻底删除「{name}」？删除后不可恢复（与吊销不同，吊销还能重新启用）",
+      "deletedToast": "已彻底删除",
+      "composedCredentialLabel": "完整接入凭证（复制整段）",
+      "composedCredentialHint": "整段「Key 标识.Secret」作为 Bearer 凭证可直接用于任何 OpenAI 兼容客户端；Secret 只在本次重置后显示一次，请立即复制保存。"
     },
     "relayUsage": {
       "title": "用量明细",

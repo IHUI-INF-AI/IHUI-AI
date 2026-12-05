@@ -20,7 +20,6 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  WandSparkles,
   Terminal,
   Workflow,
   Wrench,
@@ -60,9 +59,7 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     name: 'AI 技能',
     description: '平台技能市场,管理与配置 AI 模型可调用的技能模板',
     href: '/models/skills',
-    // 技能语义图标:与 semantic-icons.ts 的 skill(wand-sparkles→WandSparkles) 同一字形;
-    // 数据层存 LucideIcon 组件引用,不能反向 import 各端生成物(会循环依赖 shared)。
-    icon: WandSparkles,
+    icon: Sparkles,
     tags: ['技能', '模板'],
     category: 'tool',
   },

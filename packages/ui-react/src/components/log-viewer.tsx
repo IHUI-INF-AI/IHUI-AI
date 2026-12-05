@@ -5,8 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronDown, Terminal } from 'lucide-react'
-import { semanticIconComponent } from '../lib/generated/semantic-icons'
+import { CheckCircle2, ChevronDown, Loader2, AlertCircle, Terminal } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from './collapsible'
 
@@ -27,10 +26,9 @@ const STATUS_CONFIG: Record<
   StatusKey,
   { icon: React.ComponentType<{ className?: string }>; className: string }
 > = {
-  // running/success/error 是 1:1 通用语义,从全端真相源取;idle 是域专属态保留 Terminal。
-  running: { icon: semanticIconComponent('loading'), className: 'animate-spin text-primary' },
-  success: { icon: semanticIconComponent('success'), className: 'text-emerald-500' },
-  error: { icon: semanticIconComponent('error'), className: 'text-red-500' },
+  running: { icon: Loader2, className: 'animate-spin text-primary' },
+  success: { icon: CheckCircle2, className: 'text-emerald-500' },
+  error: { icon: AlertCircle, className: 'text-red-500' },
   idle: { icon: Terminal, className: 'text-muted-foreground' },
 }
 

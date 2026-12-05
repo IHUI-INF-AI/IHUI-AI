@@ -104,19 +104,8 @@ export default function RemotePage() {
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
-  const videoRef = React.useRef<HTMLVideoElement>(null)
-  // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
-  const surfaceRef = React.useRef<HTMLDivElement>(null)
   const wsRef = React.useRef<WebSocket | null>(null)
   const decoderRef = React.useRef<VideoDecoder | null>(null)
-  // 安卓 Chrome 至今没有 WebCodecs（VideoDecoder 为 undefined），只能走 MSE 播 fMP4；
-  // 桌面 Chrome 有 WebCodecs，走原来的 AVCC 直解，延迟更低。
-  const [transport, setTransport] = React.useState<'avcc' | 'fmp4'>('avcc')
-  const transportRef = React.useRef<'avcc' | 'fmp4'>('avcc')
-  const msRef = React.useRef<MediaSource | null>(null)
-  const sourceBufferRef = React.useRef<SourceBuffer | null>(null)
-  const sbCodecRef = React.useRef('')
-  const mseQueueRef = React.useRef<ArrayBuffer[]>([])
   const framesRef = React.useRef(0)
   const bytesRef = React.useRef(0)
   const phaseRef = React.useRef<Phase>('idle')
@@ -151,102 +140,9 @@ export default function RemotePage() {
       decoderRef.current.close()
     }
     decoderRef.current = null
-    const ms = msRef.current
-    if (ms) {
-      try {
-        if (sourceBufferRef.current && ms.readyState === 'open') ms.removeSourceBuffer(sourceBufferRef.current)
-      } catch {
-        // 已经 detached 就什么都不用做
-      }
-      msRef.current = null
-      sourceBufferRef.current = null
-      sbCodecRef.current = ''
-      mseQueueRef.current = []
-    }
   }, [])
 
   React.useEffect(() => () => teardown(), [teardown])
-
-  // 一进页面就把传输面定下来：有 WebCodecs 用 AVCC 直解，没有就用 fMP4+MSE 播放。
-  // 安卓 Chrome 全系没有 VideoDecoder，判定必须在建连之前完成。
-  React.useEffect(() => {
-    const can = typeof window !== 'undefined' && 'VideoDecoder' in window
-    const pick = can ? 'avcc' : 'fmp4'
-    transportRef.current = pick
-    setTransport(pick)
-  }, [])
-
-  const flushMse = React.useCallback(() => {
-    const sb = sourceBufferRef.current
-    const ms = msRef.current
-    if (!sb || !ms || ms.readyState !== 'open' || sb.updating) return
-    const next = mseQueueRef.current.shift()
-    if (!next) return
-    try {
-      sb.appendBuffer(next)
-    } catch {
-      // 坏片丢掉，等下一片；updateend 会继续把队列推下去
-    }
-  }, [])
-
-  const onMseUpdate = React.useCallback(() => {
-    const video = videoRef.current
-    if (video && video.buffered.length > 0) {
-      const end = video.buffered.end(video.buffered.length - 1)
-      // fMP4 分片只进不出会把延迟越拖越大，超过 0.4 秒就追到最新
-      if (end - video.currentTime > 0.4) video.currentTime = end - 0.15
-    }
-    flushMse()
-  }, [flushMse])
-
-  const setupMse = React.useCallback(
-    (codec: string) => {
-      const video = videoRef.current
-      if (!video) return
-      // 幂等：被控端可能重复下发 ready；每来一次就重建 MediaSource 会把已经
-      // 排队等着的初始化段（ftyp+moov）清掉，之后所有分片都因缺初始化而解析失败。
-      // 这里只认“同一个 codec 已经建过”，不要求 sourceBuffer 已就绪——sourceopen
-      // 是异步的，若等到 sb 建好才认为“已初始化”，中间来的第二个 ready 仍会重建。
-      if (msRef.current && sbCodecRef.current === codec) return
-      const ms = new MediaSource()
-      msRef.current = ms
-      sourceBufferRef.current = null
-      sbCodecRef.current = codec
-      mseQueueRef.current = []
-      video.src = URL.createObjectURL(ms)
-      const open = () => {
-        try {
-          // 被控端报的 codec 来自真实 SPS；再兜几个常见档位，避免大小写或档位差异导致整条流播不了
-          const candidates = [
-            `video/mp4; codecs="${codec}"`,
-            'video/mp4; codecs="avc1.42C01F"',
-            'video/mp4; codecs="avc1.42E01E"',
-            'video/mp4; codecs="avc1.640028"',
-            'video/mp4; codecs="avc1.640033"',
-          ]
-          const mime = candidates.find((m) => MediaSource.isTypeSupported(m))
-          if (!mime) {
-            setPhase('error')
-            setMessage(`这台设备的 MSE 不支持 H.264（${codec}）`)
-            return
-          }
-          const sb = ms.addSourceBuffer(mime)
-          sb.mode = 'segments'
-          sb.addEventListener('updateend', onMseUpdate)
-          sb.addEventListener('error', () => setMessage('视频分片被拒绝：编码档位与该设备不匹配'))
-          sourceBufferRef.current = sb
-          flushMse()
-        } catch (e) {
-          setPhase('error')
-          setMessage(`MSE 初始化失败：${String(e)}`)
-        }
-      }
-      if (ms.readyState === 'open') open()
-      else ms.addEventListener('sourceopen', open, { once: true })
-      void video.play().catch(() => {})
-    },
-    [flushMse, onMseUpdate],
-  )
 
   const onFrame = React.useCallback((frame: VideoFrame) => {
     const canvas = canvasRef.current
@@ -278,16 +174,7 @@ export default function RemotePage() {
     const now = Date.now()
     if (!force && now - startSentAt.current < 1500) return
     startSentAt.current = now
-    ws.send(
-      JSON.stringify({
-        type: 'start',
-        codec: 'h264',
-        bitrateMbps: 20,
-        fps: 60,
-        // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
-        transport: transportRef.current,
-      }),
-    )
+    ws.send(JSON.stringify({ type: 'start', codec: 'h264', bitrateMbps: 20, fps: 60 }))
   }, [])
 
   const handleControl = React.useCallback(
@@ -295,13 +182,6 @@ export default function RemotePage() {
       const kind = String(msg.type ?? '')
       if (kind === 'ready') {
         const codec = String(msg.codec ?? 'avc1.42E01E')
-        if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
-          // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
-          setupMse(codec)
-          setPhase('streaming')
-          setMessage('')
-          return
-        }
         const description = base64ToBytes(String(msg.description ?? ''))
         const decoder = new VideoDecoder({
           output: onFrame,
@@ -352,7 +232,7 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart, setupMse],
+    [onFrame, sendStart],
   )
 
   const onMessage = React.useCallback(
@@ -366,16 +246,6 @@ export default function RemotePage() {
         return
       }
       const buffer = ev.data as ArrayBuffer
-      if (transportRef.current === 'fmp4') {
-        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
-        bytesRef.current += buffer.byteLength
-        mseQueueRef.current.push(buffer)
-        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
-        if (mseQueueRef.current.length > 120) mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
-        flushMse()
-        framesRef.current += 1
-        return
-      }
       if (buffer.byteLength < 9) return
       bytesRef.current += buffer.byteLength
       const decoder = decoderRef.current
@@ -397,7 +267,7 @@ export default function RemotePage() {
         // 个别坏帧不打断整条流，等下一个关键帧
       }
     },
-    [handleControl, flushMse],
+    [handleControl],
   )
 
   const connect = React.useCallback(
@@ -478,8 +348,8 @@ export default function RemotePage() {
   }, [zoom])
 
   React.useEffect(() => {
-    const surface = surfaceRef.current
-    if (!surface) return
+    const canvas = canvasRef.current
+    if (!canvas) return
     // 触控板模式的虚拟光标：跨手势保持位置，手感像笔记本触控板
     const pointer = { x: 0.5, y: 0.5 }
     let startX = 0
@@ -501,7 +371,7 @@ export default function RemotePage() {
     let lastEndAt = 0
 
     const toNorm = (clientX: number, clientY: number) => {
-      const rect = surface.getBoundingClientRect()
+      const rect = canvas.getBoundingClientRect()
       return {
         x: (clientX - rect.left) / Math.max(1, rect.width),
         y: (clientY - rect.top) / Math.max(1, rect.height),
@@ -610,7 +480,7 @@ export default function RemotePage() {
         sendInput({ type: 'mouse_move', x: p.x, y: p.y })
       } else {
         // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
-        const rect = surface.getBoundingClientRect()
+        const rect = canvas.getBoundingClientRect()
         pointer.x = Math.min(1, Math.max(0, pointer.x + dx / Math.max(1, rect.width)))
         pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
         startX = t.clientX
@@ -654,16 +524,16 @@ export default function RemotePage() {
       moved = false
     }
 
-    surface.addEventListener('touchstart', onStart, { passive: false })
-    surface.addEventListener('touchmove', onMove, { passive: false })
-    surface.addEventListener('touchend', onEnd, { passive: false })
-    surface.addEventListener('touchcancel', onEnd, { passive: false })
+    canvas.addEventListener('touchstart', onStart, { passive: false })
+    canvas.addEventListener('touchmove', onMove, { passive: false })
+    canvas.addEventListener('touchend', onEnd, { passive: false })
+    canvas.addEventListener('touchcancel', onEnd, { passive: false })
     return () => {
       window.clearTimeout(holdTimer)
-      surface.removeEventListener('touchstart', onStart)
-      surface.removeEventListener('touchmove', onMove)
-      surface.removeEventListener('touchend', onEnd)
-      surface.removeEventListener('touchcancel', onEnd)
+      canvas.removeEventListener('touchstart', onStart)
+      canvas.removeEventListener('touchmove', onMove)
+      canvas.removeEventListener('touchend', onEnd)
+      canvas.removeEventListener('touchcancel', onEnd)
     }
   }, [sendInput])
 
@@ -809,7 +679,7 @@ export default function RemotePage() {
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
     // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
     <div
-      data-remote-build="uu-3"
+      data-remote-build="uu-2"
       className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none max-md:overflow-y-auto max-md:bg-background"
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -931,18 +801,14 @@ export default function RemotePage() {
         {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
             会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
         <div
-          ref={surfaceRef}
-          className="relative origin-center"
+          className="origin-center"
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         >
           <canvas
             ref={canvasRef}
             tabIndex={0}
             className="block h-auto w-full touch-none outline-none"
-            style={{
-              display: transport === 'fmp4' ? 'none' : 'block',
-              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
-            }}
+            style={{ aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9' }}
             onMouseMove={(e) => {
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
@@ -964,18 +830,6 @@ export default function RemotePage() {
             onKeyUp={(e) => {
               e.preventDefault()
               sendInput({ type: 'key', code: e.code, down: false })
-            }}
-          />
-          {/* 手机端没有 WebCodecs，画面由 MSE 播 fMP4；video 与 canvas 共用同一套手势层 */}
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            autoPlay
-            className="block h-auto w-full touch-none outline-none"
-            style={{
-              display: transport === 'fmp4' ? 'block' : 'none',
-              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
             }}
           />
         </div>

@@ -3420,6 +3420,13 @@ class LLMCompleteRequest(BaseModel):
 
     messages: list[dict[str, Any]] = Field(..., description="OpenAI 格式消息列表")
     model: str | None = Field(None, description="模型名称,为空使用默认")
+    # 2026-12-05 立(对外中继):True = 外部 API 客户经网关接走的裸调用。
+    # 跳过本服务所有"产品级上下文注入"(工作区记忆/Repo Wiki/知识卡片/记忆子图/
+    # 交付物规则/自定义 system prompt/聊天模式前缀),否则会把平台内部提示与
+    # 系统账号的历史记忆拼进客户请求,表现为模型答非所问。
+    external_relay: bool = Field(
+        False, description="外部中继裸调用:跳过产品级上下文注入(仅保留压缩保护)"
+    )
     # function calling(OpenAI tools 格式,透传给 LiteLLM 或厂商原生 API)
     tools: list[dict[str, Any]] | None = Field(None, description="OpenAI 格式 tools 定义")
     tool_choice: str | dict[str, Any] | None = Field(
@@ -3927,25 +3934,29 @@ async def llm_complete(
             usage=trial,
         )
     # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
-    messages = _inject_workspace_memory(req.messages, req.workspace_path, req.workspace_context)
-    # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
-    messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
-    # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
-    messages = await _maybe_inject_auto_repo_wiki(messages, req)
-    # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
-    # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
-    messages, _kc_injected = _inject_knowledge_cards(
-        messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
-    )
-    if _kc_injected < 3:
-        # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
-        messages = await _inject_memory_graph(
-            messages, _last_user_text(messages), _resolve_owner_uuid(request)
+    # 2026-12-05:外部中继裸调用(external_relay=True)跳过全部产品级注入,避免污染客户请求
+    if req.external_relay:
+        messages = req.messages
+    else:
+        messages = _inject_workspace_memory(req.messages, req.workspace_path, req.workspace_context)
+        # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
+        messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
+        # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
+        messages = await _maybe_inject_auto_repo_wiki(messages, req)
+        # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
+        # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
+        messages, _kc_injected = _inject_knowledge_cards(
+            messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
         )
-    # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
-    messages = _inject_deliverable_guidance(messages)
-    # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
-    messages = _inject_custom_system_prompt(messages, req.system_prompt)
+        if _kc_injected < 3:
+            # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
+            messages = await _inject_memory_graph(
+                messages, _last_user_text(messages), _resolve_owner_uuid(request)
+            )
+        # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
+        messages = _inject_deliverable_guidance(messages)
+        # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
+        messages = _inject_custom_system_prompt(messages, req.system_prompt)
     # 跨端统一 88% 阈值自动压缩(Python 端兜底,API 层未压缩时由本层保护)
     _ctx_limit = _effective_context_limit(req)
     if _ctx_limit > 0:
@@ -4728,33 +4739,37 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
     # plan → Plan Mode 引导;ask/review/spec → 对应模式引导;build/None → 原样返回。
     # 注入在 _inject_workspace_memory 之前,确保模式引导位于 system prompt 最顶部。
     chat_mode = _resolve_chat_mode(req.mode, req.plan_mode)
-    if chat_mode == "plan":
-        messages = _inject_plan_mode_prompt(req.messages, "plan")
-    elif chat_mode in _CHAT_MODE_PROMPTS:
-        messages = _inject_system_prefix(req.messages, _CHAT_MODE_PROMPTS[chat_mode])
-    else:
+    # 2026-12-05:外部中继裸调用(external_relay=True)跳过产品级提示与全部注入
+    if req.external_relay:
         messages = req.messages
-    # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
-    messages = _inject_workspace_memory(messages, req.workspace_path, req.workspace_context)
-    # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
-    messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
-    # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
-    messages = await _maybe_inject_auto_repo_wiki(messages, req)
-    # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
-    # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
-    messages, _kc_injected = _inject_knowledge_cards(
-        messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
-    )
-    if _kc_injected < 3:
-        # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
-        messages = await _inject_memory_graph(
-            messages, _last_user_text(messages), _resolve_owner_uuid(request)
+    else:
+        if chat_mode == "plan":
+            messages = _inject_plan_mode_prompt(req.messages, "plan")
+        elif chat_mode in _CHAT_MODE_PROMPTS:
+            messages = _inject_system_prefix(req.messages, _CHAT_MODE_PROMPTS[chat_mode])
+        else:
+            messages = req.messages
+        # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
+        messages = _inject_workspace_memory(messages, req.workspace_path, req.workspace_context)
+        # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
+        messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
+        # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
+        messages = await _maybe_inject_auto_repo_wiki(messages, req)
+        # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
+        # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
+        messages, _kc_injected = _inject_knowledge_cards(
+            messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
         )
-    # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
-    # 放在会话级自定义 prompt 之前:用户指令仍置顶,本段只约束"如何呈现结果"。
-    messages = _inject_deliverable_guidance(messages)
-    # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
-    messages = _inject_custom_system_prompt(messages, req.system_prompt)
+        if _kc_injected < 3:
+            # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
+            messages = await _inject_memory_graph(
+                messages, _last_user_text(messages), _resolve_owner_uuid(request)
+            )
+        # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
+        # 放在会话级自定义 prompt 之前:用户指令仍置顶,本段只约束"如何呈现结果"。
+        messages = _inject_deliverable_guidance(messages)
+        # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
+        messages = _inject_custom_system_prompt(messages, req.system_prompt)
     # D7(2026-09-19 立):主聊天自动语义检索注入(遵循统一工程规范)。
     # 普通对话且工作区路径存在、索引可用时,首答前自动检索 top-k 代码块注入 system。
     # 开关:autoContext=false 关闭;IHUI_AUTO_CONTEXT_DISABLE=1 全局禁用(auto_context 模块内生效)。

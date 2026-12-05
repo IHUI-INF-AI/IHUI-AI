@@ -553,6 +553,10 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         messages: openaiReq.messages,
         model: openaiReq.model,
       }
+      // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
+      // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
+      // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
+      openaiBody.external_relay = true
       if (openaiReq.max_tokens !== undefined) openaiBody.max_tokens = openaiReq.max_tokens
       if (openaiReq.temperature !== undefined) openaiBody.temperature = openaiReq.temperature
       if (openaiReq.top_p !== undefined) openaiBody.top_p = openaiReq.top_p
