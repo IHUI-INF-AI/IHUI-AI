@@ -102,14 +102,14 @@ Say "✔ 已写入 $cfgPath" 'Green'
 
 # ── 5. 保存凭证到用户环境变量 ─────────────────────────────────
 Say '第 5 步：保存凭证（写进当前用户环境变量，不写进任何文件）'
-& setx IHUI_API_KEY $credential | Out-Null
+[Environment]::SetEnvironmentVariable('IHUI_API_KEY', $credential, 'User')
 $env:IHUI_API_KEY = $credential
 Say '✔ 已保存（新开的终端才会生效）' 'Green'
 Say ''
 
 # ── 6. 真实调用验证 ──────────────────────────────────────────
 Say '第 6 步：做一次真实调用验证（约 10-30 秒）'
-$verify = & cmd /c "echo. | codex exec --skip-git-repo-check --config project_doc_max_bytes=0 ""只回复四个字:接入成功"" 2>&1"
+$verify = & $env:ComSpec /c "echo. | codex exec --skip-git-repo-check --config project_doc_max_bytes=0 ""只回复四个字:接入成功"" 2>&1"
 $text = ($verify -join "`n")
 if ($text -match '接入成功') {
   Say ''
