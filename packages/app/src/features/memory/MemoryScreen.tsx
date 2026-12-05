@@ -591,8 +591,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: tk.border.light,
     },
     tabItem: {
       flex: 1,

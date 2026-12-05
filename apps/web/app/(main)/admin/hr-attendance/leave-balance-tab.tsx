@@ -116,7 +116,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
           </thead>
           <tbody>
             {list.map((r) => (
-              <tr key={r.id} className="border-t">
+              <tr key={r.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{r.leaveType}</td>
                 <td className="px-2 py-1">{r.year}</td>
                 <td className="px-2 py-1 text-right tabular-nums">{r.totalDays}</td>

@@ -39,7 +39,7 @@ export function CapabilityAppRail() {
     <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
       {open ? (
         <div className="pointer-events-auto flex max-h-[70vh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-elevation-xl">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <div className="flex items-center gap-2 px-3 py-2">
             <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden />
             <span className="text-body font-medium">{t('railTitle')}</span>
             <Link
@@ -57,7 +57,7 @@ export function CapabilityAppRail() {
               <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <div className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
+          <div className="flex gap-1 overflow-x-auto px-2 py-1.5">
             {railApps.map((app) => (
               <button
                 key={app.id}

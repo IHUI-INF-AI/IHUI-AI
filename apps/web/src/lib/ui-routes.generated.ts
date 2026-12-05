@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 9196d70b608f845665fd4227efc29c49b4a810c3
-// inputsSha256: 4c0efc36f904f0f8566402297a7449d10b1470fe8e58622004b91ad4a23f6a37
+// sourceCommit: ea57f001009da2c7ced0c7c3dd840939ed4cd08c
+// inputsSha256: 09b9601558ba3b3cadb37e4996a1d8c8ab659d29f42570314d6c22499d385a2b
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -180,7 +180,7 @@
 // input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx ec20467267ef9247ca370f116481cd9742d93944b5ab94f449a8fd02ee86ccf4
 // input: apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx 38d6641db89d574b1fcb83ddf0340455dafb98117714e36890d4b5c58274d85d
 // input: apps/web/app/(main)/admin/gen-ui/drift/page.tsx e363c828a825c92cede3586945b07c86b3466780ee27f181cb65806731bcc0c7
-// input: apps/web/app/(main)/admin/gen-ui/page.tsx 42fb761a97e94f59e04720ffaf61703561a6ab1f6a306bc4585e23dd74c6eb9b
+// input: apps/web/app/(main)/admin/gen-ui/page.tsx 2fd051585cc739dbbe86d9beb3d20c6a493cfe2b8e5d050a81822da875bc58eb
 // input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx 50e8a0befe7b2b0ce4c03cd9b1ae50e02e43b2934afa6797327446bc2ffb6291
 // input: apps/web/app/(main)/admin/gen/[specId]/page.tsx 51c29344984a7672e1919eb71f1fb42f46ebc0631fe7d21964b2056071cdbd4f
 // input: apps/web/app/(main)/admin/github-app/page.tsx d39fce19cc0f920f2ff0b342e5bd5427c08849e625d83164d02f6f17424c83d9
@@ -531,7 +531,7 @@
 // input: apps/web/app/(main)/developer/page.tsx 058d223c910b0e6b113e86d58a7c5892f8110e31508fd90f988248c6ed9f80a6
 // input: apps/web/app/(main)/developer/pricing/page.tsx 98ff5a53b9448a91c64ec733e291aea8f124e35458fba949d11d8ac943aa1b42
 // input: apps/web/app/(main)/developer/relay/benefits/page.tsx bb891682ce223ec7e2e961b9935a9e47acaf06129fc2afc8af98329553f0fe4d
-// input: apps/web/app/(main)/developer/relay/keys/page.tsx a828f210c6ca73635205234d141132d2db65b41ea99d4b62fed31c9767b6b6e4
+// input: apps/web/app/(main)/developer/relay/keys/page.tsx 7fa47346d2a3e323845bdbe664f533fc16ac059a415b5e4b7a50efb1ca9be952
 // input: apps/web/app/(main)/developer/relay/page.tsx c159af6afbdd63e2c37e74e30260636e32c8b0187a94cf474b99d2b18c86bb7d
 // input: apps/web/app/(main)/developer/relay/subscriptions/page.tsx f3ec7dc240a8ceaea9bd88fbea51218c84c9cfed9edb777da938e6478ac81ff8
 // input: apps/web/app/(main)/developer/relay/usage/page.tsx a3feba28b60c1e5f80ea4b6e58d752bb74a47eb06046967e10caee50d38b00dd
@@ -559,11 +559,10 @@
 // input: apps/web/app/(main)/docs/manual/agent/page.tsx 065ae4e47c10d3c43227c0f4efdb60766f63d95763cdca2a2086dda4eadb3f59
 // input: apps/web/app/(main)/docs/manual/ai-chat/page.tsx a993bc96c59b0016943267cc4891430958ab5b5cef5d08cb00acac9d98b34fae
 // input: apps/web/app/(main)/docs/manual/billing/page.tsx 292b0da38ac86c22923eadc584dcc6d0efa3b36ea2db8c692f793ec9a50199fd
-// input: apps/web/app/(main)/docs/manual/developer-access/page.tsx 93161d54b9326ec9fdead98bce63832d27b2cb1787d716764f7cfc8130dab8c8
-// input: apps/web/app/(main)/docs/manual/faq/page.tsx 92ec8a26b28a65eccb2507f153eb519fea1bdb48f85b4023d1dbecc84ffdea2f
+// input: apps/web/app/(main)/docs/manual/faq/page.tsx 6659b664ea8184fd3a8b06eb00a68e0cd3911cc5b8be7f07130c41213a774ee6
 // input: apps/web/app/(main)/docs/manual/getting-started/page.tsx 2da3fcc34a0722dab031ffbaf92469fee613542d6e7deb948dd96276a994d3b3
 // input: apps/web/app/(main)/docs/manual/knowledge-base/page.tsx 5f3d597068003d736d7d9803cc7abd32beec2d82dffc605d259b8afded764e80
-// input: apps/web/app/(main)/docs/manual/page.tsx 758856ffa9026d4c0cd3682f230c7d35a65e6586be8b940f27cbd403690d511d
+// input: apps/web/app/(main)/docs/manual/page.tsx 8132854d3bef20e95f95eff06753ff8830168ba2d749ef271fb3a59edc87106a
 // input: apps/web/app/(main)/docs/mcp/page.tsx a85949c7b39026febfde12cdabf13b5a87b94e4b5fde4d585082926ca7185471
 // input: apps/web/app/(main)/docs/models/page.tsx d8739cd7c01c78f7c922a5b4e83575b9d7111706f4313e1d7d692c60b3966d02
 // input: apps/web/app/(main)/docs/page.tsx 9607c4f6450638648fd99ca444ec5d935807cc7fc48a298e20d61ca02c034887
@@ -826,7 +825,7 @@
 // input: apps/web/app/(main)/refund/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/refund/page.tsx 15d77dc25c30d09cc358bc70c25b92de2f90ba676c8b08923addd1fb4ed32845
 // input: apps/web/app/(main)/registry/page.tsx 42b8271866238fea87df98c97b290890b6f7dd612a30d2a31a57edd61fa28691
-// input: apps/web/app/(main)/remote/page.tsx a51be1a08a6586bca9b58ed74a48554cb283669c2afb69d82bc380a9106d10cf
+// input: apps/web/app/(main)/remote/page.tsx c2fb5af75206ddbad90d0ec3a0abde9e0e74a2072b5a5ddba0440604503f0af8
 // input: apps/web/app/(main)/repo-wiki/page.tsx c2e75e4d57d31b73ae96e2c0530f652b3e0e412541a1fb121e46729a3d8220be
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 6ee0101f481fe2082729a14b5773d16413f70a44ea2d11bc3f784f6de5a728bd
@@ -1001,7 +1000,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-05T15:53:12.968Z
+// generatedAt: 2026-12-05T13:45:41.921Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1552,7 +1551,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/docs/manual/agent', param: false, group: 'docs' },
   { path: '/docs/manual/ai-chat', param: false, group: 'docs' },
   { path: '/docs/manual/billing', param: false, group: 'docs' },
-  { path: '/docs/manual/developer-access', param: false, group: 'docs' },
   { path: '/docs/manual/faq', param: false, group: 'docs' },
   { path: '/docs/manual/getting-started', param: false, group: 'docs' },
   { path: '/docs/manual/knowledge-base', param: false, group: 'docs' },

@@ -21,7 +21,7 @@ def _messages():
 async def test_whitelist_blocks_unlisted_error_family():
     calls = 0
 
-    async def llm(messages, tools, tool_choice=None):
+    async def llm(messages, tools):
         nonlocal calls
         calls += 1
         raise RuntimeError("HTTP 404 not found")
@@ -44,7 +44,7 @@ async def test_whitelist_blocks_unlisted_error_family():
 async def test_always_mode_extends_zero_configured_budget():
     calls = 0
 
-    async def llm(messages, tools, tool_choice=None):
+    async def llm(messages, tools):
         nonlocal calls
         calls += 1
         if calls < 3:
@@ -70,7 +70,7 @@ async def test_cancel_during_backoff_does_not_issue_another_attempt():
     calls = 0
     first_failed = asyncio.Event()
 
-    async def llm(messages, tools, tool_choice=None):
+    async def llm(messages, tools):
         nonlocal calls
         calls += 1
         first_failed.set()

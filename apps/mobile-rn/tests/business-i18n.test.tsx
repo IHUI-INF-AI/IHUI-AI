@@ -13,8 +13,6 @@ vi.mock('react-native', () => {
       return createElement(name, props, props.children)
     }
   return {
-    Platform: { OS: 'ios', Version: 17, select: (o: { ios?: unknown }) => o.ios },
-    Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) },
     View: mk('View'),
     Text: mk('Text'),
     ActivityIndicator: mk('ActivityIndicator'),

@@ -644,8 +644,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       marginTop: rnSpacing.md,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
     },
     earningsFooterValue: {
       fontSize: rnType.body.size,

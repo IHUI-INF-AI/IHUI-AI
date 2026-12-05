@@ -50,7 +50,6 @@ export const STATIC_DOC_SUBPATHS: ReadonlySet<string> = new Set([
   'manual/agent',
   'manual/ai-chat',
   'manual/billing',
-  'manual/developer-access',
   'manual/faq',
   'manual/getting-started',
   'manual/knowledge-base',

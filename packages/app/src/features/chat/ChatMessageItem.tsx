@@ -394,7 +394,6 @@ export function ChatMessageItemView({
                         borderTopRightRadius: 0,
                         borderBottomRightRadius: rnRadius.md,
                         borderBottomLeftRadius: rnRadius.md,
-                        borderTop: '1rpx solid var(--color-border)',
                         whiteSpace: 'pre-wrap',
                         wordBreak: 'break-all',
                       }}

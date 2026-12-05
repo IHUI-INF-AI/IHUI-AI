@@ -125,8 +125,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['sm-loose'],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
     },
     rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     rowName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

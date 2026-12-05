@@ -206,15 +206,13 @@ def _make_tools(root: Path, crash_in: str | None) -> list[ToolDefinition]:
         if crash_in == "write":
             # 副作用已经发生,但 settle 还没写 —— 磁盘上留下 attempting 回执。
             os._exit(HARD_KILL_EXIT)
-        # `tool` 是输出契约的必填项(TOOL_OUTPUT_SCHEMAS):缺了会被后置校验判成
-        # output_invalid,回执落 settled_error,用例断言的 settled_ok 永远拿不到。
-        return {"ok": True, "tool": "write_file", "path": str(args.get("path", ""))}
+        return {"ok": True, "path": str(args.get("path", ""))}
 
     async def read_executor(args: dict[str, Any]) -> dict[str, Any]:
         _append_effect(root, "read")
         if crash_in == "read":
             os._exit(HARD_KILL_EXIT)
-        return {"ok": True, "tool": "read_file", "path": str(args.get("path", ""))}
+        return {"ok": True, "path": str(args.get("path", ""))}
 
     return [
         ToolDefinition(
@@ -270,8 +268,7 @@ class ScriptedLLM:
 
     `seen_dir` 非空时,每次调用把**模型真正看到的消息**落盘(`llm-seen.json`)——
     续跑用例据此判定"结果是重放回来的"还是"被重新发明"的。
-    显式接受 `tool_choice`(agent_loop_v2 在 PTC 锁定与强制重试时传),但不接受
-    任意 `**kwargs`(既有语义:循环据此判定不支持流式回调)。
+    不接受 `**kwargs`(与既有用例同形:循环据此判定不支持流式回调)。
     """
 
     def __init__(self, plan: list[list[dict[str, Any]]], *, seen_dir: Path | None = None) -> None:
@@ -279,9 +276,7 @@ class ScriptedLLM:
         self._calls = 0
         self._seen_dir = seen_dir
 
-    async def __call__(
-        self, messages: Any, tools: Any, tool_choice: Any = None
-    ) -> dict[str, Any]:
+    async def __call__(self, messages: Any, tools: Any) -> dict[str, Any]:
         self._calls += 1
         if self._seen_dir is not None:
             _write_json(

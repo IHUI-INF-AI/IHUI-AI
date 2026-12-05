@@ -27,11 +27,6 @@ vi.mock('react-native', () => {
       return createElement(tag, { ...rest, onClick: onPress, style: flat(style) }, children)
     }
   return {
-    Platform: {
-      OS: 'ios',
-      Version: 17,
-      select: <T,>(o: Record<string, T>) => o.ios ?? o.native ?? o.default,
-    },
     Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) },
     // ThemeContext 走 useThemeStore(useSelector([...])) + useColorScheme(),缺它整个 hook 调用即抛
     useColorScheme: () => 'light',
@@ -45,15 +40,7 @@ vi.mock('react-native', () => {
 })
 
 vi.mock('@ihui/api-client', () => ({ fetchApi: api.fetchApi }))
-vi.mock('lucide-react-native', () => ({
-  ShieldCheck: () => createElement('i', null),
-  // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
-  Check: () => createElement('i', null),
-  ChevronRight: () => createElement('i', null),
-  Moon: () => createElement('i', null),
-  RefreshCw: () => createElement('i', null),
-  Sun: () => createElement('i', null),
-}))
+vi.mock('lucide-react-native', () => ({ ShieldCheck: () => createElement('i', null) }))
 // 输入框是共享组件(单源),这里只替成受控 DOM input —— 判据在请求链,不在它身上
 vi.mock('@ihui/rn-app', () => ({
   TextField: ({ value, onChangeText }: { value: string; onChangeText: (t: string) => void }) =>

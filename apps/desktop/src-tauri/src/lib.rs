@@ -6853,8 +6853,6 @@ pub fn run() {
                     use tauri::Manager;
                     app.state::<embedded_browser::BrowserManager>()
                         .reset();
-                    // 窗口没了、条子也没了:让等着的确认立刻作废(CONFIRM_TIMEOUT)。
-                    embedded_browser_agent::expire_pending_confirm();
                 }
                 // 2026-09-26 A10C-1:深链闸门的目标窗口销毁 ⇒ 清账 + 复位就绪标记,
                 // 否则积压的 sso_code 会活到下一次冷启动、被投给另一次会话的渲染端。

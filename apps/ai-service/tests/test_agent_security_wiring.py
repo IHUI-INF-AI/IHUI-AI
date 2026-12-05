@@ -105,7 +105,7 @@ def _make_loop(
     显式提到 1 —— 那是"角色闸在前、审批/策略闸在后"的前置条件,不是给判据开后门。
     """
 
-    async def mock_llm(messages, tools, tool_choice=None):  # noqa: ANN001, ANN202
+    async def mock_llm(messages, tools):  # noqa: ANN001, ANN202
         return {"content": "done", "tool_calls": None}
 
     return AgentLoopV2(

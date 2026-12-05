@@ -345,7 +345,8 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   const completion = typeof u.completionTokens === 'number' ? u.completionTokens : null
   const reasoning = typeof u.reasoningTokens === 'number' ? u.reasoningTokens : null
   // completionTokens 已含思考量;徽章把「推理」与「正文」拆开展示,两者相加仍等于 completion。
-  const content = completion !== null && reasoning !== null ? Math.max(0, completion - reasoning) : completion
+  const content =
+    completion !== null && reasoning !== null ? Math.max(0, completion - reasoning) : completion
   const hasReasoning = reasoning !== null && reasoning > 0
   const calibrated = u.promptCalibrated === true
   const priced = computeMessageCostCny(price, {
@@ -396,7 +397,6 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         </span>
         {prompt !== null && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
             </span>
@@ -404,7 +404,6 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {hasReasoning && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
             <span className="tabular-nums">
               {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
             </span>
@@ -412,14 +411,12 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.completionTokens')}{' '}
               {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
-        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>

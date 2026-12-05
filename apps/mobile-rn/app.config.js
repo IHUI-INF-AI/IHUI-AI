@@ -269,10 +269,6 @@ module.exports = ({ config }) => {
           cleartextHosts: process.env.EXPO_PUBLIC_CARRIER_CLEARTEXT_HOSTS || '',
         },
       ],
-      // debug 源集明文网络：main 的 nsc 把明文关死，debug 清单的 usesCleartextTraffic
-      // 会被 nsc 盖掉，Metro 连不上就落 loadJSBundleFromAssets。此插件只给 debug
-      // 放同名资源，release 仍走 main 的 false（2026-12-05 实测）。
-      './plugins/withDebugNetworkSecurityConfig.cjs',
       './plugins/withExpoImportFix.cjs',
       // Android 被控端（2026-12-05）：屏幕采集 + H.264 硬编 + WebSocket 推流 + 无障碍手势注入。
       // 让同账号的电脑/手机接管这台手机的画面；android/ 不入仓，必须由插件在 prebuild 生成。

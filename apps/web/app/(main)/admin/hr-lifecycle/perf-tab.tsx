@@ -157,7 +157,7 @@ export function PerfTab() {
             </thead>
             <tbody>
               {cycles.map((c) => (
-                <tr key={String(c.id)} className="border-t border-stroke-subtle">
+                <tr key={String(c.id)} className="even:bg-muted/30">
                   <td className={td}>
                     <button className={btnGhost} onClick={() => setSelectedCycle(String(c.id))}>
                       {String(c.name)}
@@ -248,7 +248,7 @@ export function PerfTab() {
                 </thead>
                 <tbody>
                   {reviews.map((r) => (
-                    <tr key={String(r.id)} className="border-t border-stroke-subtle">
+                    <tr key={String(r.id)} className="even:bg-muted/30">
                       <td className={td}>{String(r.employeeId).slice(0, 8)}</td>
                       <td className={`${td} tabular-nums`}>{String(r.selfScore ?? '-')}</td>
                       <td className={td}>{String(r.grade ?? '-')}</td>

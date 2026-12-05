@@ -943,7 +943,7 @@ function HierarchySection({
 
   return (
     <section className="mt-3 overflow-hidden rounded-xl border border-master-line-2 bg-master-surface">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-master-gold-soft bg-master-gold-soft px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 bg-master-gold-soft px-3 py-1.5">
         <span className="flex h-5 w-5 items-center justify-center rounded bg-master-gold-soft">
           <GitBranch className="h-3 w-3 text-master-gold" />
         </span>

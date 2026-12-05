@@ -124,7 +124,7 @@ async def test_loop_nudges_and_completes_second_action() -> None:
     call_count = 0
     seen_goals: list[str] = []
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         seen_goals.append(str(messages[1].get("content", "")))
@@ -179,7 +179,7 @@ async def test_loop_nudges_and_completes_second_action() -> None:
 async def test_loop_does_not_nudge_single_action_goal() -> None:
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -210,7 +210,7 @@ async def test_loop_does_not_count_duplicate_same_tool_as_two_actions() -> None:
     """同一工具重复调用不算第二件事,守卫要继续补第二步。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -261,7 +261,7 @@ async def test_loop_counts_same_tool_different_entities_as_two_actions() -> None
     """同一工具查北京再查上海算两个动作,模型已做完时不得再补步。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -291,7 +291,7 @@ async def test_loop_nudges_same_tool_second_entity_with_single_tool_available() 
     """只有一套工具时,同一工具查第二个对象仍应补步,不能直接放行。"""
     calls = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal calls
         calls += 1
         if calls == 1:
@@ -334,7 +334,7 @@ async def test_loop_counts_failed_attempt_and_does_not_nudge_again() -> None:
             return {"ok": False, "error": "missing path"}
         return {"city": args["city"], "weather": "晴", "temp": 25}
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:

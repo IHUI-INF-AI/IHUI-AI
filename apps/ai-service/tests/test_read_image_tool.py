@@ -205,7 +205,7 @@ async def test_agent_loop_delivers_image_as_user_multimodal_message(workspace) -
     path = _write_image(workspace)
     captured: list[list[dict]] = []
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         captured.append([dict(m) for m in messages])
         if len(captured) == 1:
             return {
@@ -321,7 +321,7 @@ async def test_agent_loop_offloads_old_images_before_llm_call() -> None:
     messages = [_vision_message(i) for i in range(6)]
     captured: list[list[dict]] = []
 
-    async def mock_llm(msgs, tools, tool_choice=None):
+    async def mock_llm(msgs, tools):
         captured.append([dict(m) for m in msgs])
         return {"content": "done", "tool_calls": None}
 

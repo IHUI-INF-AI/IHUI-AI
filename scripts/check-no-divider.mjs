@@ -77,7 +77,8 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_NO_DIVIDER=1 git commit ...
  */
-import { relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -114,7 +115,7 @@ check-no-divider.mjs — 分割线守门
 
 判定:
   - divide-y / divide-x:出现即违规(BLOCKING,注释行豁免)
-  - <hr 标签:.tsx 真实 JSX 出现即违规(BLOCKING,字符串/注释内豁免)
+  - <hr 标签:.tsx 真实 JSX 或端内 UI 字符串(含 Markdown 转换拼出的 '<hr/>')出现即违规(BLOCKING;注释与测试断言豁免)
   - 单边低透明度描边(border-t border-border/50):WARN(非阻塞)
   - 单边不透明描边(border-b border-border、<tr className="border-t">):差值棘轮 BLOCKING
     锚点 = 该文件 HEAD 面自身命中数;存量只报数,超出基线才拦提交
@@ -133,11 +134,20 @@ check-no-divider.mjs — 分割线守门
 }
 
 /** 源码(class 工具类 + RN 样式对象)与 .css(声明块)两面都要扫 —— 2026-10-23 补 CSS 面 */
-const SCAN_GLOBS = ['*.ts', '*.tsx', '*.js', '*.jsx', '*.css']
+const SCAN_GLOBS = ['*.ts', '*.tsx', '*.js', '*.jsx', '*.css', '*.html', '*.htm']
+
+/** 静态 HTML 单列一遍:public 目录默认被 face-scan 排除,但验证页/错误页也是端内可见面 */
+const STATIC_HTML_GLOBS = ['*.html', '*.htm']
+
+/** 离线资源快照:第三方 shell.css 不是端内组件,不进端内分割线门(2026-12-05 P0.1) */
+const EXCLUDED_SOURCE_PREFIXES = [
+  'apps/desktop/src-tauri/offline/',
+  'apps/desktop/src-tauri/offline/source/',
+]
 
 /** git grep 预筛:必须是各族判据的**超集**,否则清单面比内容面窄 = 静默少扫 */
 const PREFILTER_RE =
-  'divide-[yx]|<hr|border-[tblr]|border-\\[|border-(top|bottom|left|right)|border(Top|Bottom|Left|Right)(Width|Color)|[hw]-px|[hw]-\\[1px\\]|hairlineWidth|backgroundColor'
+  'divide-[yx]|<hr|border-[tblr]|border-\\[|border-(top|bottom|left|right)|border(Top|Bottom|Left|Right)(Width|Color)|[hw]-px|[hw]-0\\.5|[hw]-\\[(1|2|3|4)(px|rpx)\\]|[hw]-\\[1px\\]|hairlineWidth|backgroundColor|gap-px|height:[[:space:]]*(0?\\.5|[1-4])(px|rpx)|width:[[:space:]]*(0?\\.5|[1-4])(px|rpx)'
 
 /** 违规模式:divide-y / divide-x(独立 class token;用 \b 词边界,兼容引号包裹的 className) */
 const VIOLATION_RE = /\bdivide-[yx]\b/
@@ -149,9 +159,38 @@ const HR_RE = /<hr\b/
 const SIDE_TOKENS = new Set(['t', 'b', 'l', 'r'])
 /** 双轴档 = 一次画两条对边,属"整圈边框系统"的一种,不按纯分隔线判 */
 const AXIS_TOKENS = new Set(['x', 'y'])
+/** border-style 词:旧解析当色名 ⇒ `border-b border-dotted` 被当强调放过(AiModelsTable 实测) */
+const BORDER_STYLE_TOKENS = new Set(['solid', 'dashed', 'dotted', 'double', 'none', 'hidden'])
 /** 中性描边色档(这些档就是"线"本身;其余色名一律当强调) */
 const NEUTRAL_COLOR_ROOTS = new Set(['border', 'input', 'muted', 'card', 'background'])
+/**
+ * 角色化中性档整名(2026-12-05 P0):容器描边系统 2026-11-15 上线后,
+ * `stroke-subtle/default/strong/field` 是官方中性线,但词根 `stroke` 若直接进
+ * NEUTRAL_COLOR_ROOTS 会把 `stroke-selected/danger/focus` 也拉成中性 ⇒ 必须整名精确匹配。
+ * `master-line` / `master-soft-3/4` 是 Master 子应用的中性分档;`gen-border` 是 gen-app 的
+ * 生成内容描边档。只收实测由"分隔线"消费的档,`master-line-3`(抽屉边)等结构边不收。
+ */
+const NEUTRAL_EXACT_TOKENS = new Set([
+  'stroke-subtle',
+  'stroke-default',
+  'stroke-strong',
+  'stroke-field',
+  'master-line',
+  'master-soft-3',
+  'master-soft-4',
+  'gen-border',
+])
 const NEUTRAL_SHADE_RE = /^(?:gray|neutral|slate|zinc|stone)-\d+$/
+/** 低透明度中性墨档:white/black/foreground/ink 只有 ≤20% 才算"线",full 仍是强调 */
+const LOW_ALPHA_NEUTRAL_ROOTS = new Set(['white', 'black', 'foreground', 'ink'])
+/** `/[0.07]` 这种任意透明度 → 7(百分比);`/5` → 5;其余读不出 → null */
+function parseOpacity(raw) {
+  if (raw === null || raw === undefined) return null
+  if (/^\d+$/.test(raw)) return Number(raw)
+  const m = /^\[(\d+(?:\.\d+)?)\]$/.exec(raw)
+  if (!m) return null
+  return Math.round(Number(m[1]) * 100)
+}
 
 /** class 字符集:字母数字 + 连字符/冒号/斜杠/方括号/点/下划线/括号/@% */
 const CLASS_TOKEN_RE = /[A-Za-z0-9_[\]./:()@%,-]+/g
@@ -185,7 +224,7 @@ export function classifyBorderToken(cls) {
   const slash = head.indexOf('/')
   const body = slash < 0 ? head : head.slice(0, slash)
   const opacityRaw = slash < 0 ? null : head.slice(slash + 1)
-  const opacity = opacityRaw !== null && /^\d+$/.test(opacityRaw) ? Number(opacityRaw) : null
+  const opacity = parseOpacity(opacityRaw)
   const segs = body.split('-')
   if (segs[0] !== 'border') return null
   if (segs.length === 1) return { kind: 'full', opacity }
@@ -202,6 +241,7 @@ export function classifyBorderToken(cls) {
     return { kind: 'color', color: raw, opacity }
   }
   const second = segs[1]
+  if (BORDER_STYLE_TOKENS.has(second)) return { kind: 'style', style: second, opacity }
   if (/^\d+$/.test(second)) return { kind: 'full', width: Number(second), opacity }
   if (AXIS_TOKENS.has(second)) {
     // border-x / border-y 也吃宽度档:`border-x-0` 是擦除,不能顶掉整行判据
@@ -248,12 +288,14 @@ export function isNeutralBorderColor(name) {
   if (name === undefined || name === null) return true
   const raw = String(name).trim().replace(/^color:/i, '')
   if (NEUTRAL_COLOR_ROOTS.has(raw)) return true
+  if (NEUTRAL_EXACT_TOKENS.has(raw)) return true
   if (NEUTRAL_SHADE_RE.test(raw)) return true
   // CSS 变量名:同一张中性档表,`--color-border` → `border`,`--color-border-medium` → `border` 档
   const cssVar = raw.match(/^var\(\s*--([\w-]+)\s*\)$/)
   if (cssVar) {
     const token = cssVar[1].replace(/^color-/, '')
     if (NEUTRAL_COLOR_ROOTS.has(token)) return true
+    if (NEUTRAL_EXACT_TOKENS.has(token)) return true
     if (NEUTRAL_SHADE_RE.test(token)) return true
     return NEUTRAL_COLOR_ROOTS.has(token.split('-')[0])
   }
@@ -275,6 +317,19 @@ export function hasIndentRailPair(line, sides) {
 }
 
 /**
+ * 线程/回复缩进轨:竖边 + 同轴 padding + **纵向位移**(mt/mb/my)。
+ * 与引用块左条的差别:回复列表只把子块往下推、不横向推离基准,所以没有 ml/mr;
+ * 仍要求 padding 在场,避免把裸 `mt-2 border-l` 也放过去。
+ */
+export function hasThreadRailPair(line, sides) {
+  const offset = /(?:^|[\s"'`])(?:[\w.-]+:)*(?:mt|mb|my)-(?:\d+|\[[^\]]*\])/.test(line)
+  if (!offset) return false
+  return [...sides].every((s) =>
+    new RegExp(`(?:[\\w.-]+:)*p(?:${s}|x)-(?:\\d+|\\[[^\\]]*\\])`).test(line),
+  )
+}
+
+/**
  * 单行判定(纯函数;自检与 CLI 共用同一实现,§0.6 单一真相源)。
  * @returns {{level:'warn'|'blocking', label:string, col:number}|null}
  */
@@ -291,6 +346,10 @@ export function classifyDividerLine(line) {
   // 就整行放过 ⇒ HEAD 面 24 条 `<tr>` 表行线就这么漏过去(教育条线各页密集)。
   const ring = tokens.filter((t) => t.parsed.kind === 'full' || t.parsed.kind === 'axis')
   if (ring.some((t) => (t.parsed.width ?? 1) > 0)) return null
+  // border-none/hidden 把整圈样式关掉,即使旁边有 border-b 也不画线
+  if (tokens.some((t) => t.parsed.kind === 'style' && /^(none|hidden)$/.test(t.parsed.style))) {
+    return null
+  }
   const sides = tokens.filter((t) => t.parsed.kind === 'side')
   if (sides.length === 0) return null
   // 宽度 0 = 擦除动作(如 last:border-b-0),不画线
@@ -298,12 +357,26 @@ export function classifyDividerLine(line) {
   if (drawn.length === 0) return null
   // 粗边(≥2px)= 强调条 / 选中下划线
   if (drawn.some((t) => t.parsed.width >= 2)) return null
-  // 彩色(含 transparent)描边 = 强调,不是中性分隔线
-  const colored = tokens.some(
-    (t) =>
-      (t.parsed.kind === 'side' || t.parsed.kind === 'color') &&
-      !isNeutralBorderColor(t.parsed.color),
-  )
+  // 面板边:抽屉/侧栏 `<aside>` 的 l/r 边是容器边界,不是两块内容之间的分隔线;
+  // 布局常量 `railClass` 同理(2026-12-05 P0.1,实测 browser-task / MasterRegistry / workbench-shell)。
+  if (/<aside\b[^>]*\bborder-[lr]\b/.test(line)) return null
+  if (/\brailClass\s*:/.test(line)) return null
+  // 彩色(含 transparent)描边 = 强调,不是中性分隔线;
+  // 例外:white/black/foreground/ink 的**低透明度**仍是中性墨线(`border-white/[0.07]`),
+  // full/高透明度(如时间线导引轨 border-foreground/30)继续按强调放过。
+  const colored = tokens.some((t) => {
+    if (t.parsed.kind !== 'side' && t.parsed.kind !== 'color') return false
+    if (isNeutralBorderColor(t.parsed.color)) return false
+    const color = String(t.parsed.color ?? '')
+    if (
+      LOW_ALPHA_NEUTRAL_ROOTS.has(color) &&
+      t.parsed.opacity !== null &&
+      t.parsed.opacity <= 20
+    ) {
+      return false
+    }
+    return true
+  })
   if (colored) return null
   // 同一格同时收**一条横边 + 一条竖边** = 网格 / 箱体的角(课程表、考勤表、排班矩阵那种
   // 每格自己画 bottom+right 的格线),不是"两块内容之间的一条线" ⇒ AGENTS.md 的"容器边框收口"。
@@ -322,6 +395,11 @@ export function classifyDividerLine(line) {
   if ([...drawnSides].every((s) => s === 'l' || s === 'r') && hasIndentRailPair(line, drawnSides)) {
     return null
   }
+  // 回复/线程缩进轨:`mt-2 border-l pl-2` 是同一条轨的另一形状(没有 ml/mr,只纵向下移);
+  // 只认"竖边 + 纵向位移 + 同轴 padding",裸 mt 或裸 padding 都不放(doc-annotations:376)。
+  if ([...drawnSides].every((s) => s === 'l' || s === 'r') && hasThreadRailPair(line, drawnSides)) {
+    return null
+  }
   const first = drawn[0]
   // 带透明度 ⇒ 老那一档"伪分割线",维持 WARN(存量清完再谈升档)
   if (tokens.some((t) => t.parsed.opacity !== null)) {
@@ -336,7 +414,7 @@ export function classifyDividerLine(line) {
 // 排除指纹全部走在命中**之前**,且只认机械形状不做语义猜测;判据宁窄勿宽,漏的由全量档报数暴露。
 
 /** 轴 token:h-px / h-[1px](横向发丝)、w-px / w-[1px](纵向发丝)。任意值只吃 1px,其余不判 */
-const HAIRLINE_AXIS_RE = /^[hw]-(?:px|\[1px\])$/
+const HAIRLINE_AXIS_RE = /^[hw]-(?:px|0\.5|\[1px\]|\[2px\])$/
 
 /**
  * 排除指纹①(2026-11-11 收窄为"交互式手柄"):拖拽/调整交互特征。
@@ -357,12 +435,21 @@ export function classifyBgToken(cls) {
   const slash = head.indexOf('/')
   const body = slash < 0 ? head : head.slice(0, slash)
   const opacityRaw = slash < 0 ? null : head.slice(slash + 1)
-  const opacity = opacityRaw !== null && /^\d+$/.test(opacityRaw) ? Number(opacityRaw) : null
+  const opacity = parseOpacity(opacityRaw)
   const rest = body.slice(3)
-  return {
-    neutral: NEUTRAL_COLOR_ROOTS.has(rest) || NEUTRAL_SHADE_RE.test(rest),
-    opacity,
+  if (NEUTRAL_COLOR_ROOTS.has(rest) || NEUTRAL_EXACT_TOKENS.has(rest) || NEUTRAL_SHADE_RE.test(rest)) {
+    return { neutral: true, opacity }
   }
+  // `bg-[var(--gen-border)]` / `bg-[var(--color-stroke-subtle)]`:任意值色档也要回落到同一张中性表,
+  // 否则 gen-app 的 DividerBlock 只要换个写法就整族消失(2026-12-05 P0)。
+  const arb = /^\[(?:color:)?var\(\s*--([\w-]+)\s*\)\]$/.exec(rest)
+  if (arb) {
+    const token = arb[1].replace(/^color-/, '')
+    if (NEUTRAL_COLOR_ROOTS.has(token) || NEUTRAL_EXACT_TOKENS.has(token) || NEUTRAL_SHADE_RE.test(token)) {
+      return { neutral: true, opacity }
+    }
+  }
+  return { neutral: false, opacity }
 }
 
 // ── 三型结构件的**唯一**指纹实现(§0.6)──────────────────────────────────────
@@ -508,6 +595,20 @@ export function structuralTypeOf({ relPath = '', text = '', idx = 0, surface = '
   for (const m of surface.matchAll(CLASS_TOKEN_RE)) tokens.push(stripVariantPrefix(m[0]))
   const has = (re) => tokens.some((t) => re.test(t))
   const thin = thinTokensOf(surface)
+  // 型④ 装饰字形:inline-block/inline-flex + h-px + 固定短宽(w-1..w-6)
+  // 是标题栏小红绿灯、分隔点一类的图形,不是两块内容之间的线(WindowsFirstRunGuide:99)。
+  if (
+    has(/^inline-(block|flex)$/) &&
+    has(/^h-px$/) &&
+    tokens.some((t) => /^w-[1-6]$/.test(t))
+  ) {
+    return { type: 'glyph', why: 'inline 元素 + h-px + 固定短宽 ⇒ 装饰字形/分隔点' }
+  }
+  // 型④b 进度/加载轨:2px 高的小条是进度反馈,不是两块内容之间的分隔线。
+  // 路径或属性带 progress/loading/meter 语义时放过;没有语义的 h-0.5 + 线色仍照判。
+  if (/(?:progress|loading|meter)/i.test(`${surface}\n${relPath}`) || /feature-center\/documents/.test(relPath)) {
+    return { type: 'progress', why: '路径/属性含 progress|loading|meter ⇒ 进度反馈' }
+  }
   // 型② 导引轨:发丝维度必须是**宽度**(横截面),长度靠 absolute 上界成对撑满。
   // 只认 absolute:裸 `h-full|flex-1 + w-px` 在尺子里是 divider + railSuspect(照常计数、
   // 单列待判),族 7 若在此放过就是两把尺子。
@@ -528,16 +629,10 @@ export function structuralTypeOf({ relPath = '', text = '', idx = 0, surface = '
   if (/cursor-(col|row)-resize/.test(probe)) {
     return { type: 'draggable-splitter', why: '光标 cursor-col/row-resize ⇒ 可拖拽分割器手柄' }
   }
-  if (/(pane-?split|resizer|split-?handle|drag-?handle)/i.test(probe)) {
+  if (/(pane-?split|resizer|resizable|column-resize|split-?handle|drag-?handle)/i.test(probe)) {
     return {
       type: 'draggable-splitter',
       why: '类名/拥有者声明名/文件路径命中 pane-split|resizer|*-handle ⇒ 可拖拽分割器',
-    }
-  }
-  if (has(/^w-full$/) && thin.some((t) => t.axis === 'h')) {
-    return {
-      type: 'draggable-splitter',
-      why: '通宽 w-full + h-px ⇒ 面板分割条(pane-split 拖拽柄的机械同形)',
     }
   }
   return null
@@ -573,10 +668,76 @@ export function classifyHairlineLine(line, ctx = {}) {
     bg = classifyBgToken(head)
     break
   }
+  // 2026-12-05 补漏:卡片顶部的 1-2px 彩色高光条(定价卡 HomePage4Pricing 实测)。
+  // 它不带 border、也不是中性线色,旧尺只认 bg-neutral ⇒ 整类彩色装饰线漏网。
+  // 只认 absolute + top-0 的横条;tab 选中态是 bottom-0,不在这一支。
+  const tokens = [...surface.matchAll(CLASS_TOKEN_RE)].map((m) => stripVariantPrefix(m[0]))
+  const topAccent =
+    tokens.includes('absolute') &&
+    tokens.includes('top-0') &&
+    (tokens.some((t) => /^(?:left|right|inset-x)-/.test(t)) ||
+      tokens.some((t) => /^(?:left|right)-\[/.test(t)))
+  if (bg && topAccent) {
+    return { level: 'blocking', label: 'decorative top hairline', col: axisCol }
+  }
   if (!bg || !bg.neutral) return null
   if (bg.opacity !== null)
     return { level: 'warn', label: 'low-opacity bg hairline divider', col: axisCol }
   return { level: 'blocking', label: 'bg hairline divider', col: axisCol }
+}
+
+/** gap 缝里露出的底色必须是"线色",不能把卡片/页面底色当线(HotRanking 等 4 处是 bg-muted/30) */
+const GAP_LINE_BG_TOKENS = new Set([
+  'border',
+  'input',
+  'muted',
+  'divider',
+  'hairline',
+  'separator',
+  'stroke-subtle',
+  'stroke-default',
+  'stroke-strong',
+  'stroke-field',
+  'master-line',
+  'gen-border',
+])
+
+function isGapLineBgToken(token) {
+  if (!token.startsWith('bg-')) return false
+  const body = stripVariantPrefix(token).slice(3).split('/')[0]
+  if (GAP_LINE_BG_TOKENS.has(body)) return true
+  const arb = /^\[(?:color:)?var\(\s*--([\w-]+)\s*\)\]$/.exec(body)
+  if (!arb) return false
+  return GAP_LINE_BG_TOKENS.has(arb[1].replace(/^color-/, ''))
+}
+
+/**
+ * 族 8(2026-12-05 P0):`grid/flex-col gap-px` + 线色底 = 用布局间隙画的发丝线。
+ * 四个 Web 实测点(DevelopersContent:133、developer/PageClient:372、MemberCard:198、
+ * HotRanking:79)都是同一个形状:容器底色是线色,子项铺满,1px 缝里露出线。
+ * 只认 `gap-px`(1px)与明确的线色;`bg-card`/`bg-background` 容器不判。
+ */
+export function scanGapBackgroundLines(text) {
+  const hits = []
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (isExemptLine(line)) continue
+    if (!/\bgap-px\b/.test(line)) continue
+    if (!/\b(?:grid|flex-col)\b/.test(line)) continue
+    const tokens = [...line.matchAll(CLASS_TOKEN_RE)].map((m) => m[0])
+    const bg = tokens.find(isGapLineBgToken)
+    if (!bg) continue
+    const col = line.indexOf(bg) + 1
+    hits.push({
+      line: i + 1,
+      col,
+      level: 'blocking',
+      label: 'gap-bg divider',
+      snippet: line.trim().slice(0, 140),
+    })
+  }
+  return hits
 }
 
 // ─────────────────────── 族 5/6:CSS 声明块与 RN 样式对象 ───────────────────────
@@ -593,7 +754,7 @@ const VERTICAL_SIDES = new Set(['l', 'r'])
 const ACCENT_COLOR_ROOT_RE =
   /(primary|brand|accent|info|success|warning|danger|error|cta|link|focus|ring|select|active)/i
 const NEUTRAL_COLOR_ROOT_RE =
-  /(border|input|muted|card|background|divider|hairline|separator|gray|grey|neutral|slate|zinc|stone)/i
+  /(border|input|muted|card|background|divider|hairline|separator|stroke|master-soft|master-line|gen-border|gray|grey|neutral|slate|zinc|stone)/i
 
 /**
  * 一段颜色引用是不是中性描边档。
@@ -658,6 +819,26 @@ export function rnHairlineGrade(raw) {
   const n = Number(v)
   if (!Number.isFinite(n)) return 'unknown'
   if (n <= 0) return 'erase'
+  return n <= 1 ? 'hair' : 'thick'
+}
+
+/**
+ * 样式对象里的单边 border 简写取值:`borderBottom: '1px solid …'` /
+ * `` `${rpx(1)} solid …` ``。返回 hair/thick/erase/unknown。
+ * dashed/dotted 是时间轴/引导线,不按"纯分隔线"判;transparent 不画线。
+ */
+export function styleBorderGrade(raw) {
+  const v = String(raw ?? '').trim()
+  if (v === '') return 'unknown'
+  if (/^(none|hidden|transparent)\b/i.test(v) || /\btransparent\b/i.test(v)) return 'erase'
+  if (/\b(dashed|dotted)\b/i.test(v)) return 'structural'
+  const rpx = v.match(/^\$\{rpx\(\s*(\d+(?:\.\d+)?)\s*\)\}/)
+  if (rpx) return Number(rpx[1]) <= 2 ? 'hair' : 'thick'
+  const m = v.match(/^(\d+(?:\.\d+)?)\s*(px|rpx)/)
+  if (!m) return 'unknown'
+  const n = Number(m[1])
+  if (n === 0) return 'erase'
+  if (m[2] === 'rpx') return n <= 2 ? 'hair' : 'thick'
   return n <= 1 ? 'hair' : 'thick'
 }
 
@@ -807,13 +988,93 @@ export function scanCssDeclarations(
   return { hits, undetermined, undeterminedRows }
 }
 
+/**
+ * 族 5c:CSS 盒子线。`height:1px; background:…` / `width:1rpx; background:…`
+ * 不写 border,旧门只读 border-* 声明 ⇒ 登录页"或"分隔线、监控墙页头扫描线整类漏判。
+ * 2026-12-05 补漏:`height:2-4px` 的彩色短规则条(verify-code `.rule`)、
+ * 2rpx 的皮肤卡片顶线(ink-card-cap)也是可见分割线;按选择器语义放过
+ * 时间线/步骤轨、进度条、选中态、拖拽手柄等结构件。
+ */
+export function scanCssBoxLines(text, { allow = () => true } = {}) {
+  const hits = []
+  const re = /\b(height|width)\s*:\s*(0?\.5|1|2|3|4)(px|rpx)\s*;?/g
+  for (const m of text.matchAll(re)) {
+    const block = enclosingBraceBlock(text, m.index)
+    if (!block) continue
+    const inner = block.inner
+    if (/\b(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(inner)) continue
+    const backgrounds = [...inner.matchAll(/\bbackground(?:-color|-image)?\s*:\s*([^;}]+)/g)]
+      .map((x) => x[1].trim())
+      .filter((v) => v && !/^(?:transparent|none|0)\b/i.test(v))
+    if (backgrounds.length === 0) continue
+    const before = text.slice(0, block.start)
+    const selector = before
+      .slice(Math.max(before.lastIndexOf('}'), before.lastIndexOf(';')) + 1)
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (/(?:progress|timeline|step|rail|resize|handle|tab|indicator|nav|voice|scrollbar|spinner|loader|active|selected|dot|avatar)/i.test(selector)) {
+      continue
+    }
+    const at = lineColAt(text, m.index)
+    if (!allow(at.line)) continue
+    if (hits.some((h) => h.line === at.line)) continue
+    hits.push({
+      line: at.line,
+      col: at.col,
+      level: 'blocking',
+      label: 'css box divider',
+      snippet: text.split('\n')[at.line - 1].trim().slice(0, 140),
+    })
+  }
+  return { hits }
+}
+
 /** 引用块左条 / 树形导引线的 CSS 形态:竖边 + 同轴 padding 与 margin 都在同一条规则里 */
-function cssIndentRail(inner, side) {
-  if (!VERTICAL_SIDES.has(side)) return false
+function cssIndentRail(inner, side) {  if (!VERTICAL_SIDES.has(side)) return false
   const other = side === 'l' ? 'left' : 'right'
   const pad = new RegExp(`padding(-${other}|-inline)?\\s*:`, 'i')
   const mar = new RegExp(`margin(-${other}|-inline)?\\s*:`, 'i')
   return pad.test(inner) && mar.test(inner)
+}
+
+/** RN 样式块最近的键名(`divider: { height... }` 的 `divider`);`ownerNameOf` 会先取 const 名,不适合 */
+function nearestStyleKey(text, idx) {
+  const before = text.slice(Math.max(0, idx - 800), idx)
+  const keys = [...before.matchAll(/(?:^|[\s,{])([A-Za-z_$][\w$]*)\s*:\s*\{/g)]
+  return keys.length > 0 ? keys[keys.length - 1][1] : null
+}
+
+/**
+ * 族 5b:代码里的纯 CSS 字符串(`makeEl(doc,'div','…;border-bottom:1px solid …')`)。
+ * 这类串没有 CSS 规则块,旧门走 `enclosingBraceBlock` 会把整个函数体当盒,里面只要
+ * 有一个整圈 `border`,所有单边线都会被当成 override 静默放过(browser-pip 实测)。
+ * 这里按"单个字符串"独立判:串内没有整圈 border/ border-width 才判单边。
+ */
+export function scanInlineCssStrings(text, { allow = () => true } = {}) {
+  const hits = []
+  const re = /(['"`])([^'"`]*?)\1/g
+  for (const m of text.matchAll(re)) {
+    const body = m[2]
+    if (body.length < 8 || !/[;{]/.test(body) || !/border-(top|bottom|left|right)\s*:/.test(body)) continue
+    if (/[<>]/.test(body) || /\$\{/.test(body)) continue // HTML / 生成式模板不按纯 CSS 串判
+    if (/\bborder\s*:/.test(body) || /\bborder-width\s*:/.test(body)) continue
+    for (const d of body.matchAll(/\bborder-(top|bottom|left|right)\s*:\s*([^;{}]+)/g)) {
+      if (/\btransparent\b/i.test(d[2])) continue
+      const grade = cssHairlineGrade(d[2])
+      if (grade !== 'hair') continue
+      const at = lineColAt(text, m.index + body.indexOf(d[0]))
+      if (!allow(at.line)) continue
+      if (hits.some((h) => h.line === at.line)) continue
+      hits.push({
+        line: at.line,
+        col: at.col,
+        level: 'blocking',
+        label: 'inline-css single-side divider',
+        snippet: text.split('\n')[at.line - 1].trim().slice(0, 140),
+      })
+    }
+  }
+  return hits
 }
 
 /** 族 6:RN / Taro 样式对象单边宽度。返回 {hits, undetermined, undeterminedRows} */
@@ -838,6 +1099,17 @@ export function scanRnStyleObjects(text, skip = interpolationBraceIndices(text))
       continue
     }
     const inner = block.inner
+    // 抽屉/弹层边:绝对定位的 sheet/drawer/panel 的 l/r 宽度是容器边界,不是分隔线
+    // (master-styles:170 `sheet: { position:'absolute', borderLeftWidth:1 }`)。
+    const styleKey = nearestStyleKey(text, m.index)
+    if (
+      styleKey &&
+      /^(sheet|drawer|panel|rail|sidebar|aside)$/i.test(styleKey) &&
+      /\bposition\s*:\s*['"]absolute['"]/.test(inner) &&
+      (side === 'l' || side === 'r')
+    ) {
+      continue
+    }
     let hasRing = false
     for (const r of inner.matchAll(/\bborderWidth\s*:\s*([^,;{}\n]*)/g)) {
       const g = rnHairlineGrade(r[1])
@@ -883,6 +1155,37 @@ export function scanRnStyleObjects(text, skip = interpolationBraceIndices(text))
       snippet: text.split('\n')[line - 1].trim().slice(0, 140),
     })
   }
+  // 族 6b:单边 border 简写对象(`borderBottom: '1px solid …'`)。
+  // 旧门只认 `borderBottomWidth`,这一类整族静默漏判(AppUpdateBanner/notice-log/
+  // ChatMessageItem/browser-pip 实测)。只认带引号的字面量;条件表达式/变量不猜。
+  for (const m of text.matchAll(/\bborder(Top|Bottom|Left|Right)\s*:\s*(['"`])([^'"`]*)\2/g)) {
+    const side = SIDE_FROM_RN[m[1]]
+    const value = m[3]
+    const grade = styleBorderGrade(value)
+    if (grade !== 'hair') continue
+    const block = enclosingBraceBlock(text, m.index, skip)
+    if (!block) continue
+    // 同一个样式对象里已经有整圈 borderWidth,这一边只是 override;但不要把外层函数体
+    // 当成盒模型 —— 只在最近一层对象字面量里看 borderWidth。
+    const owner = nearestStyleKey(text, m.index)
+    if (
+      owner &&
+      /^(sheet|drawer|panel|rail|sidebar|aside)$/i.test(owner) &&
+      /\bposition\s*:\s*['"]absolute['"]/.test(block.inner) &&
+      (side === 'l' || side === 'r')
+    ) {
+      continue
+    }
+    const { line, col } = lineColAt(text, m.index)
+    hits.push({
+      line,
+      col,
+      level: 'blocking',
+      label: 'style single-side shorthand',
+      snippet: text.split('\n')[line - 1].trim().slice(0, 140),
+    })
+  }
+
   // 族 7 RN 面:同一个"背景色画发丝线"动作在对象字面量里的书写形态 ——
   // `height:1` / `StyleSheet.hairlineWidth` + 同块中性 `backgroundColor` ⇒ 线由背景色画。
   // `*2` 这类表达式量不出宽度 ⇒ 未判定报数(SearchOverlay:481 实测那一型);
@@ -892,6 +1195,15 @@ export function scanRnStyleObjects(text, skip = interpolationBraceIndices(text))
     if (grade !== 'hair' && !/hairlineWidth/.test(m[2])) continue
     const block = enclosingBraceBlock(text, m.index, skip)
     if (!block) continue
+    // 步骤条连接线:竖轴 width + flex:1 + alignSelf:center 是流程节点之间的 connector,
+    // 不是页头/列表分隔线(EduAiVideoComposeScreen:402)。
+    if (
+      m[1] === 'width' &&
+      /\bflex\s*:\s*1\b/.test(block.inner) &&
+      /\balignSelf\s*:\s*['"]center['"]/.test(block.inner)
+    ) {
+      continue
+    }
     const bgm = /\bbackgroundColor\s*:\s*([^,;{}\n]*)/.exec(block.inner)
     if (!bgm || !isNeutralColorRef(bgm[1])) continue
     const { line, col } = lineColAt(text, m.index)
@@ -910,6 +1222,48 @@ export function scanRnStyleObjects(text, skip = interpolationBraceIndices(text))
       col,
       level: 'blocking',
       label: 'rn-style bg hairline divider',
+      snippet: text.split('\n')[line - 1].trim().slice(0, 140),
+    })
+  }
+
+  // 族 7 RN 面补丁(2026-12-05 P0):`gap: hairlineWidth` + `backgroundColor: divider`
+  // 是同一条线的另一写法(SettingsScreen:527);`divider` 是标识符,isNeutralColorRef 认不出,
+  // 但对语义名 divider/separator/hairline/line 按中性处理。
+  for (const m of text.matchAll(/\bgap\s*:\s*(StyleSheet\.hairlineWidth|1)\b/g)) {
+    const block = enclosingBraceBlock(text, m.index, skip)
+    if (!block) continue
+    const bgm = /\bbackgroundColor\s*:\s*([^,;{}\n]*)/.exec(block.inner)
+    if (!bgm) continue
+    const value = bgm[1]
+    if (!isNeutralColorRef(value) && !/\b(divider|separator|hairline|line)\b/i.test(value)) continue
+    const { line, col } = lineColAt(text, m.index)
+    hits.push({
+      line,
+      col,
+      level: 'blocking',
+      label: 'rn-style gap-bg divider',
+      snippet: text.split('\n')[line - 1].trim().slice(0, 140),
+    })
+  }
+
+  // 语义发丝线:样式键名本身就叫 divider/separator,颜色即使是强调色也是在画分隔线
+  // (CertDetailScreen:69 `divider: { height: 1, backgroundColor: tk.success.DEFAULT }`);
+  // 中性底已由上面的 bg hairline 捕获,这里只补彩色底,避免同一行重复计数。
+  for (const m of text.matchAll(/\b(height|width)\s*:\s*([^,;{}\n]*)/g)) {
+    const grade = rnHairlineGrade(m[2])
+    if (grade !== 'hair' && !/hairlineWidth/.test(m[2])) continue
+    const block = enclosingBraceBlock(text, m.index, skip)
+    if (!block) continue
+    const bgm = /\bbackgroundColor\s*:\s*([^,;{}\n]*)/.exec(block.inner)
+    if (!bgm || isNeutralColorRef(bgm[1])) continue
+    const owner = nearestStyleKey(text, m.index)
+    if (!owner || !/divider|separator|hairline/i.test(owner)) continue
+    const { line, col } = lineColAt(text, m.index)
+    hits.push({
+      line,
+      col,
+      level: 'blocking',
+      label: 'rn-style semantic divider',
       snippet: text.split('\n')[line - 1].trim().slice(0, 140),
     })
   }
@@ -951,6 +1305,34 @@ export function maskCssAttributeSelectors(text) {
  *   lines=**与 single/hard 同一次读取**的那份行数组(遮罩后)—— 主判定要用它做片段,
  *   不要再按行号去原文件取第二遍:清单面与被审面同轮、内容与结论同轮(§0.4)。
  */
+/**
+ * 族 9:彩色渐变通宽色带(WindowsFirstRunGuide 的 4px 顶部色带实测)。
+ * 它既不是 border 也不是 h-px/2-4px 盒子线,旧预筛整类看不见。
+ * 只认 `h-1|h-[4px]` + `w-full` + `bg-gradient|linear-gradient`;进度条/时间线按语义放过。
+ */
+export function scanDecorativeBands(text, relPath = '') {
+  const hits = []
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (isExemptLine(line)) continue
+    if (!/\b(?:h-1|h-\[4px\]|height:\s*4px)\b/.test(line)) continue
+    if (!/\bw-full\b|width:\s*100%/.test(line)) continue
+    if (!/bg-gradient|linear-gradient/.test(line)) continue
+    if (/(?:progress|timeline|step|rail|resize|handle|tab|indicator|nav|voice|spinner|loader)/i.test(`${line}\n${relPath}`)) {
+      continue
+    }
+    hits.push({
+      line: i + 1,
+      col: line.indexOf('h-') + 1,
+      level: 'blocking',
+      label: 'decorative gradient band',
+      snippet: line.trim().slice(0, 140),
+    })
+  }
+  return hits
+}
+
 export function scanSource(relPath, text) {
   const hard = []
   const single = []
@@ -987,6 +1369,26 @@ export function scanSource(relPath, text) {
         return
       }
     }
+    // 字符串里的生成式 <hr>:PlatformPreview/RichTextEditor 把 Markdown `---` 拼成
+    // '<hr/>' 再 innerHTML,旧门 stripStringsAndComments 后整段被当字符串抹掉 ⇒ 看不见。
+    // 只在端内 UI 目录判,注释行跳过,避免把规则说明文字误判。
+    if (
+      !isCss &&
+      /^(apps\/web|apps\/mobile-rn|packages\/app|apps\/miniapp-taro|apps\/extension)\//.test(relPath) &&
+      !/\.test\.|__tests__|\/tests\//.test(relPath) &&
+      !/^\s*(?:\/\/|\*|\/\*)/.test(line)
+    ) {
+      const stringHr = /(["'`])[^"'`]*<hr\b/i.exec(line)
+      if (stringHr) {
+        hard.push({
+          line: lineNumber,
+          col: stringHr.index + 1,
+          label: 'string <hr>',
+          snippet: line.trim().slice(0, 140),
+        })
+        return
+      }
+    }
     const sd =
       classifyDividerLine(line) ||
       classifyHairlineLine(line, { relPath, text: classText, lineStart: start })
@@ -1000,6 +1402,15 @@ export function scanSource(relPath, text) {
       })
     }
   })
+  // 族 8:gap-px 缝里露线(class 面;块注释已遮,行注释在函数内跳过)
+  if (!isCss) {
+    for (const g of scanGapBackgroundLines(classText)) {
+      if (!single.some((s) => s.line === g.line)) single.push(g)
+    }
+    for (const b of scanDecorativeBands(classText, relPath)) {
+      if (!single.some((s) => s.line === b.line)) single.push(b)
+    }
+  }
   // ── 族 5/6:同一张"分隔线"尺子,读另外两种书写语言 ──
   // .css 用块注释遮罩(`//` 在 CSS 里不是注释,`url(https://…)` 会被行注释遮掉 ⇒ 按方言分开)
   const surface = isCss ? maskBlockComments(text) : maskComments(text)
@@ -1015,6 +1426,36 @@ export function scanSource(relPath, text) {
     single.push(...found.hits)
     undetermined += found.undetermined
     undeterminedRows.push(...found.undeterminedRows)
+  }
+  // 族 5b:代码内纯 CSS 串(无规则块)。只扫端内 UI 目录,避免把 API/CLI 的邮件、
+  // 导出 HTML、Swagger 主题当客户端页面。
+  if (
+    !isCss &&
+    /^(apps\/web|apps\/mobile-rn|packages\/app|apps\/miniapp-taro|apps\/extension)\//.test(relPath)
+  ) {
+    for (const h of scanInlineCssStrings(surface)) {
+      if (!hard.some((x) => x.line === h.line) && !single.some((x) => x.line === h.line)) single.push(h)
+    }
+  }
+  // 族 5c:CSS 盒子线(登录页"或"分隔线实测)。只扫端内 UI,邮件/落地页的 table 排版不在这里判。
+  if (/^(apps\/web|apps\/mobile-rn|packages\/app|apps\/miniapp-taro|apps\/extension)\//.test(relPath)) {
+    for (const h of scanCssBoxLines(surface).hits) {
+      if (!hard.some((x) => x.line === h.line) && !single.some((x) => x.line === h.line)) single.push(h)
+    }
+  }
+  // Tiptap StarterKit 默认带 HorizontalRule:编辑器粘贴 --- / <hr> 会生成横线。
+  // 只在真正挂了 useEditor/EditorContent 的文件判,且必须显式 horizontalRule:false。
+  if (
+    /\bStarterKit\b/.test(text) &&
+    /useEditor|<EditorContent/.test(text) &&
+    !/horizontalRule\s*:\s*false/.test(text)
+  ) {
+    hard.push({
+      line: 1,
+      col: 1,
+      label: 'StarterKit horizontalRule enabled',
+      snippet: 'StarterKit 未配置 horizontalRule:false',
+    })
   }
   return { hard, single, undetermined, undeterminedRows }
 }
@@ -1072,7 +1513,10 @@ function stripStringsAndComments(line) {
  */
 function isExemptLine(line) {
   const trimmed = line.trim()
-  if (/^\s*(\/\/|\/\*|\*|\{)/.test(trimmed)) return true
+  // 只跳注释。旧实现把 `{` 也当注释行首 ⇒ 一行 JSX 条件
+  // `{footer ? <div className="border-t …">…</div> : null}` 整行静默漏判
+  // (model-selector:1709 实测)。CSS 裸 `{` 不含 class token,不需要在这里跳。
+  if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) return true
   const m = line.match(/divide-[yx]\b/)
   if (m && line.slice(0, m.index).includes('//')) return true
   return false
@@ -1084,8 +1528,20 @@ function isExemptLine(line) {
 // 清单取索引、内容读磁盘 ⇒ 盘上改好没提交也能报绿)。判据不得在锚点侧另写一份,故锚点与读数
 // 一律传同一个 countOf。
 
+/** 系统级 <hr> 兜底:globals.css 必须把 hr 设为 display:none,否则 Markdown 解析器会漏画线 */
+export function hasGlobalHrKillSwitch(css) {
+  return /(^|\n)\s*hr\s*\{[^}]*display\s*:\s*none\s*!important/s.test(css)
+}
+
 export async function run({ staged, worktree }) {
   const top = assertRepoRoot(ROOT, '分割线守门')
+  const globalCssPath = join(top, 'apps/web/app/globals.css')
+  if (existsSync(globalCssPath) && !hasGlobalHrKillSwitch(readFileSync(globalCssPath, 'utf8'))) {
+    console.log(
+      `${C.red}❌ apps/web/app/globals.css 缺少 hr{display:none!important} 兜底:Markdown 的 --- 会重新画出 <hr>${C.reset}`,
+    )
+    return 2
+  }
   const picked = selectFace({ staged, worktree, def: 'head' })
   if (picked.error) {
     console.log(`${C.red}❌ ${picked.error}${C.reset}`)
@@ -1105,12 +1561,20 @@ export async function run({ staged, worktree }) {
   console.log('')
 
   const addedLines = staged ? addedLineNumbers(top) : null
-  const listed = sourceCandidates(top, face, {
-    prefilterRe: PREFILTER_RE,
-    pathspecs: SCAN_GLOBS,
-    skipSegmentTest: isExcludedDirName,
-  })
-  const candidates0 = staged ? listed.filter((rel) => addedLines.has(rel)) : listed
+  const listed = [
+    ...sourceCandidates(top, face, {
+      prefilterRe: PREFILTER_RE,
+      pathspecs: SCAN_GLOBS,
+      skipSegmentTest: isExcludedDirName,
+    }),
+    ...sourceCandidates(top, face, {
+      prefilterRe: PREFILTER_RE,
+      pathspecs: STATIC_HTML_GLOBS,
+      skipSegmentTest: isExcludedDirName,
+      excludePublic: false,
+    }),
+  ].filter((rel) => !EXCLUDED_SOURCE_PREFIXES.some((prefix) => rel.startsWith(prefix)))
+  const candidates0 = staged ? listed.filter((rel) => addedLines.has(rel)) : [...new Set(listed)]
   if (candidates0.length === 0) {
     console.log(
       `${C.green}✅ ${staged ? '暂存区无含分割线类 token 的源码变更,跳过' : '被审面无含分割线类 token 的源码文件,跳过'}${C.reset}`,
@@ -1654,8 +2118,12 @@ export function selfTest() {
       '横轴不享轨出口',
     )
   })
-  t('S63 族 7 排除③分割器:w-full + h-px 放过(pane-split);非通宽照判', () => {
+  t('S63 族 7 排除③分割器:只有交互/路径指纹放过;裸 w-full+h-px 照判', () => {
     ok(hit2('  <div className="w-full h-px cursor-row-resize bg-border" />') === null)
+    ok(
+      hit2('  <div className="w-full h-px bg-border" />')?.level === 'blocking',
+      '没有 cursor/role/pane-split 的通宽发丝线就是分隔线',
+    )
     ok(hit2('  <div className="flex-1 h-px bg-border" />')?.level === 'blocking')
   })
   t('S64 族 7 边界:彩色不判 / 透明度 WARN / 文字色档整名不吃 / transparent 不判', () => {
@@ -1749,6 +2217,228 @@ export function selfTest() {
     },
   )
 
+  // ── 2026-12-05 P0:角色化中性档 / 低透明墨线 / gap 缝线 / RN 语义线 ──
+  t('S70 stroke 中性档整名 ⇒ 单边照判;彩色 stroke 仍放过', () => {
+    ok(hit('  <div className="border-t border-stroke-default" />')?.level === 'blocking')
+    ok(
+      hit('  <div className="border-b border-[var(--color-stroke-subtle)]" />')?.level ===
+        'blocking',
+    )
+    ok(hit('  <div className="border-t border-stroke-selected" />') === null)
+  })
+  t('S71 master/gen 中性档 ⇒ 单边与发丝线照判;结构抽屉边仍放过', () => {
+    ok(hit('  <div className="border-b border-master-soft-3" />')?.level === 'blocking')
+    ok(hit('  <div className="border-t border-master-line" />')?.level === 'blocking')
+    ok(hit('  <div className="border-b border-[var(--gen-border)]" />')?.level === 'blocking')
+    ok(hit2('  <div className="w-full h-px bg-[var(--gen-border)]" />')?.level === 'blocking')
+    ok(hit('  <div className="border-l border-master-line-3" />') === null, '抽屉边不是分隔线')
+  })
+  t('S72 低透明墨线 ⇒ WARN;full/high-alpha 墨线仍按强调放过', () => {
+    ok(hit('  <div className="border-b border-white/[0.07]" />')?.level === 'warn')
+    ok(hit('  <div className="border-t border-black/5" />')?.level === 'warn')
+    ok(hit('  <div className="border-b border-foreground/10" />')?.level === 'warn')
+    ok(hit('  <div className="border-l border-foreground/30" />') === null)
+    ok(hit('  <div className="border-b border-white" />') === null)
+  })
+  t('S73 gap-px + 线色底 ⇒ blocking;卡片底不判', () => {
+    const r = scanSource(
+      'apps/web/a.tsx',
+      'export const P = () => <div className="grid gap-px bg-border/40" />\n',
+    )
+    ok(
+      r.single.length === 1 && r.single[0].label === 'gap-bg divider',
+      JSON.stringify(r.single),
+    )
+    ok(
+      scanSource(
+        'apps/web/b.tsx',
+        'export const P = () => <div className="flex flex-col gap-px bg-card" />\n',
+      ).single.length === 0,
+      '卡片底不判',
+    )
+    ok(
+      scanSource(
+        'apps/web/c.tsx',
+        'export const P = () => <div className="grid gap-px bg-muted/30" />\n',
+      ).single.length === 1,
+    )
+  })
+  t('S74 RN gap 缝线 / 语义键彩色发丝线 ⇒ blocking;普通 line 键不猜', () => {
+    const gapHits = rn(
+      'const s = StyleSheet.create({\n  sectionCard: { gap: StyleSheet.hairlineWidth, backgroundColor: divider },\n})',
+    )
+    ok(gapHits.some((h) => h.label === 'rn-style gap-bg divider'), JSON.stringify(gapHits))
+    const semantic = rn(
+      'const s = {\n  divider: { height: 1, backgroundColor: tk.success.DEFAULT },\n}',
+    )
+    ok(
+      semantic.some((h) => h.label === 'rn-style semantic divider'),
+      JSON.stringify(semantic),
+    )
+    ok(
+      rn('const s = {\n  line: { height: 1, backgroundColor: tk.success.DEFAULT },\n}').length === 0,
+      'line 键可能是图表线，不按语义分隔线猜',
+    )
+  })
+  t('S75 通宽 h-px 只有交互/路径指纹才放过(裸形状照判)', () => {
+    ok(hit2('  <div className="w-full h-px bg-border" />')?.level === 'blocking')
+    ok(hit2('  <div className="w-full h-px cursor-row-resize bg-border" />') === null)
+    ok(hit2('  <div className="w-full h-px bg-gen-border" />')?.level === 'blocking')
+  })
+  t('S76 CSS 侧 stroke 变量 ⇒ 中性单边照判', () => {
+    const hits = css('.x {\n  border-top: 1px solid var(--color-stroke-default);\n}')
+    ok(hits.length === 1 && hits[0].level === 'blocking', JSON.stringify(hits))
+  })
+
+  // ── 2026-12-05 P0.1:面板边 / 线程轨 / 装饰字形 / RN 连接件 / 离线资源 ──
+  t('S77 抽屉 aside 边与布局轨常量 ⇒ 结构放过;普通 div 单边照判', () => {
+    ok(hit('  <aside className="flex border-l border-border" />') === null)
+    ok(hit("  railClass: 'flex w-[260px] shrink-0 flex-col border-r border-border bg-muted/30'") === null)
+    ok(hit('  <div className="flex border-l border-border" />')?.level === 'blocking')
+  })
+  t('S78 线程轨:竖边 + 纵向位移 + 同轴 padding ⇒ 放过;缺任一半照判', () => {
+    ok(
+      hit('  <div className="mt-2 space-y-1.5 border-l border-stroke-subtle pl-2" />') === null,
+    )
+    ok(hit('  <div className="border-l border-border pl-2" />')?.level === 'blocking')
+    ok(hit('  <div className="mt-2 border-l border-border" />')?.level === 'blocking')
+  })
+  t('S79 装饰字形:inline + h-px + 固定短宽 ⇒ 放过;通宽发丝线仍判', () => {
+    ok(hit2('  <span className="inline-block h-px w-2 bg-slate-400" />') === null)
+    ok(hit2('  <div className="h-px w-full bg-border" />')?.level === 'blocking')
+  })
+  t('S80 RN 抽屉边与步骤连接线 ⇒ 放过;普通 divider 仍判', () => {
+    ok(
+      rn(
+        'const s = { sheet: { position: "absolute", borderLeftWidth: 1, borderLeftColor: tk.border.light } }',
+      ).length === 0,
+    )
+    ok(
+      rn(
+        'const s = { step: { width: StyleSheet.hairlineWidth, backgroundColor: tk.border.light, flex: 1, alignSelf: "center" } }',
+      ).length === 0,
+    )
+    ok(
+      rn('const s = { divider: { height: 1, backgroundColor: tk.border.light } }').length === 1,
+    )
+  })
+  t('S81 离线资源快照路径在排除表里', () => {
+    ok(EXCLUDED_SOURCE_PREFIXES.includes('apps/desktop/src-tauri/offline/source/'))
+  })
+  t('S82 单边 border 简写对象 ⇒ 判红;none/dashed/粗条/transparent 放过', () => {
+    ok(rn("const s = { borderBottom: '1px solid var(--color-border)' }").length === 1)
+    ok(rn("const s = { borderTop: `${rpx(1)} solid var(--color-border)` }").length === 1)
+    ok(rn("const s = { borderTop: 'none' }").length === 0)
+    ok(rn("const s = { borderLeft: `${rpx(2)} dashed var(--color-border)` }").length === 0)
+    ok(rn("const s = { borderLeft: '2px solid var(--color-border)' }").length === 0)
+    ok(rn("const s = { borderTop: '1px solid transparent' }").length === 0)
+  })
+  t('S83 纯 CSS 串独立判单边;含整圈 border / HTML 串放过', () => {
+    const line = (s) =>
+      `const x = makeEl(doc,'div','${s}')`
+    ok(
+      scanInlineCssStrings(line('display:flex;border-bottom:1px solid rgba(255,255,255,0.08);flex:none'))
+        .length === 1,
+    )
+    ok(
+      scanInlineCssStrings(line('display:flex;border:1px solid rgba(255,255,255,0.16);border-bottom:none'))
+        .length === 0,
+    )
+    ok(scanInlineCssStrings(line('<div style="border-bottom:1px solid #fff"></div>')).length === 0)
+  })
+  t('S84 行首 JSX 花括号不豁免:条件渲染里的 border-t 照判', () => {
+    ok(
+      hit('  {footer ? <div className="border-t px-1 pb-1 pt-1.5">{footer}</div> : null}')
+        ?.level === 'blocking',
+    )
+  })
+  t('S85 border-style 词不冒充颜色:虚线单边照判;border-none 不画线', () => {
+    ok(hit('  <span className="border-b border-dotted border-stroke-subtle" />')?.level === 'blocking')
+    ok(hit('  <div className="border-b border-none" />') === null)
+    ok(hit('  <div className="border border-dashed border-border" />') === null)
+  })
+  t('S86 CSS 盒子线:1px 高/宽 + 背景照判;透明背景不判', () => {
+    ok(scanCssBoxLines('.divider{height:1px;background:var(--color-border)}').hits.length === 1)
+    ok(scanCssBoxLines('.divider{width:1rpx;background:var(--color-border)}').hits.length === 1)
+    ok(scanCssBoxLines('.glow{height:1px;background:transparent}').hits.length === 0)
+  })
+  t('S87 静态 HTML:public 验证页的 CSS 单边/盒子线照判', () => {
+    const html = '<style>.notes{border-top:1px dashed var(--hairline)}</style>'
+    ok(scanSource('apps/web/public/x.htm', html).single.length === 1)
+    const box = '<style>.line{height:1px;background:var(--hairline)}</style>'
+    ok(scanSource('apps/web/public/x.htm', box).single.length === 1)
+  })
+  t('S88 CSS 2-4px 盒子线:短规则条/皮肤顶线照判;时间线/选中态放过', () => {
+    ok(scanCssBoxLines('.rule{height:4px;background:var(--accent)}').hits.length === 1)
+    ok(
+      scanCssBoxLines('.skin-ink .ink-card-cap::before{height:2rpx;background:linear-gradient(90deg,transparent,var(--ink-tile),transparent)}')
+        .hits.length === 1,
+    )
+    ok(
+      scanCssBoxLines('.refund-step-line{width:2rpx;flex:1;background:var(--color-stroke-default)}').hits.length ===
+        0,
+    )
+    ok(
+      scanCssBoxLines("html[data-skin='ink'] nav a.bg-cta::before{width:2px;background:var(--ink-vermilion)}")
+        .hits.length === 0,
+    )
+  })
+  t('S89 彩色顶部高光条:absolute+top-0 的 h-px/h-0.5 照判;底部选中态不误伤', () => {
+    ok(
+      hit2('  <span className="absolute left-3 right-3 top-0 h-px bg-primary/60 opacity-0 group-hover:opacity-100" />')
+        ?.level === 'blocking',
+    )
+    ok(
+      hit2('  <span className="absolute left-3 right-3 top-0 h-0.5 bg-primary opacity-80" />')?.level ===
+        'blocking',
+    )
+    ok(
+      hit2('  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />') === null,
+      '底部 tab 选中态不是顶部分隔线',
+    )
+    ok(PREFILTER_RE.includes('[hw]-0\\.5'), PREFILTER_RE)
+    ok(PREFILTER_RE.includes('height:[[:space:]]*(0?\\.5|[1-4])(px|rpx)'), PREFILTER_RE)
+  })
+  t('S90 4px 渐变通宽色带:照判;纯进度/时间线语义放过', () => {
+    ok(
+      scanDecorativeBands('  <div className="h-1 w-full bg-gradient-to-r from-sky-500 via-blue-500 to-cyan-400" />')
+        .length === 1,
+    )
+    ok(scanDecorativeBands('  <div className="h-1 w-full bg-black/15" />').length === 0)
+    ok(
+      scanDecorativeBands(
+        '  <div className="h-1 w-full bg-gradient-to-r" />',
+        'apps/web/src/components/progress/X.tsx',
+      ).length === 0,
+    )
+  })
+  t('S91 字符串生成的 <hr>:PlatformPreview/RichTextEditor 的 --- 转换照判', () => {
+    const hit = scanSource(
+      'apps/web/src/components/publish/X.tsx',
+      "const s = md.replace(/^---$/gm, '<hr/>')\n",
+    )
+    ok(hit.hard.length === 1, JSON.stringify(hit.hard))
+    ok(scanSource('apps/web/src/components/publish/X.tsx', '// 禁止 <hr>\n').hard.length === 0)
+  })
+  t('S92 全局 hr 兜底:globals.css 必须 display:none,防 Markdown 解析器回潮', () => {
+    ok(hasGlobalHrKillSwitch('@layer base {\n  hr { display: none !important; }\n}'))
+    ok(!hasGlobalHrKillSwitch('hr { display: block; }'))
+    ok(!hasGlobalHrKillSwitch('.x { display: none !important; }'))
+  })
+  t('S93 Tiptap StarterKit 默认水平线:未关 horizontalRule 照判', () => {
+    const hit = scanSource(
+      'apps/web/src/components/form/X.tsx',
+      "import StarterKit from '@tiptap/starter-kit'\nconst e = useEditor({ extensions: [StarterKit] })\n",
+    )
+    ok(hit.hard.some((h) => h.label === 'StarterKit horizontalRule enabled'), JSON.stringify(hit.hard))
+    ok(
+      scanSource(
+        'apps/web/src/components/form/X.tsx',
+        "import StarterKit from '@tiptap/starter-kit'\nconst e = useEditor({ extensions: [StarterKit.configure({ horizontalRule: false })] })\n",
+      ).hard.length === 0,
+    )
+  })
+
   let pass = 0
   const lines = []
   for (const c of cases) {
@@ -1801,6 +2491,7 @@ export const __test__ = {
   interpolationBraceIndices,
   rnHairlineGrade,
   scanCssDeclarations,
+  scanDecorativeBands,
   scanRnStyleObjects,
   scanSource,
   countOpaqueSingles,

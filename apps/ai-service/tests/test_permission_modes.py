@@ -52,9 +52,7 @@ def _readonly_tool(executor=None) -> ToolDefinition:
     """只读工具 read_file(在 plan_mode.READONLY_TOOLS 白名单内)。"""
 
     async def _default(args):
-        # `ok` + `tool` 是输出契约(TOOL_OUTPUT_SCHEMAS)的必填项,缺了后置校验会把
-        # 成功结果判成 output_invalid,审批后的断言拿到的是 error 不是结果。
-        return {"ok": True, "tool": "read_file", "content": "file-body"}
+        return {"content": "file-body"}
 
     return ToolDefinition(
         name="read_file",
@@ -71,7 +69,7 @@ def _readonly_tool(executor=None) -> ToolDefinition:
 def _write_tool(name: str, executor=None) -> ToolDefinition:
     """写/执行类工具(name 不在只读白名单,且 run_command 属默认高危集合)。"""
     async def _default(args):
-        return {"ok": True, "tool": name, "name": name}
+        return {"ok": True, "name": name}
 
     return ToolDefinition(
         name=name,
@@ -92,7 +90,7 @@ def _default_messages() -> list[dict]:
     ]
 
 
-def _ok_llm(messages, tools, tool_choice=None):
+def _ok_llm(messages, tools):
     """无工具的直接回复 LLM(用于 env 默认值等不需工具调用的场景)。"""
     return {"content": "完成", "tool_calls": None}
 
@@ -106,7 +104,7 @@ async def test_default_high_risk_approval_approve_executes():
     """default 模式:高危工具 run_command 走 _request_approval,决策 approve → 执行。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -132,14 +130,14 @@ async def test_default_high_risk_approval_approve_executes():
     tr = result.iterations[0].tool_results[0]
     assert tr.name == "run_command"
     assert tr.error is None
-    assert tr.result == {"ok": True, "tool": "run_command", "name": "run_command"}
+    assert tr.result == {"ok": True, "name": "run_command"}
 
 
 async def test_default_high_risk_approval_timeout_errors():
     """default 模式:高危工具 run_command 走 _request_approval,决策 timeout → error 回填。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -162,9 +160,7 @@ async def test_default_high_risk_approval_timeout_errors():
     tr = result.iterations[0].tool_results[0]
     assert tr.name == "run_command"
     assert tr.error == "Approval timeout"
-    # 2026-12-05:执行后校验会给失败结果追加 _verify 提示字段,这里只核对审批回填本体。
-    assert tr.result["approved"] is False
-    assert tr.result["reason"] == "approval_timeout"
+    assert tr.result == {"approved": False, "reason": "approval_timeout"}
 
 
 # =============================================================================
@@ -176,7 +172,7 @@ async def test_plan_mode_blocks_write_tools_and_runs_readonly():
     """plan 模式:write_file/run_command 被拒(不进审批),read_file 正常执行。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -216,7 +212,7 @@ async def test_plan_mode_blocks_write_tools_and_runs_readonly():
     assert "read_file" in results_by_name
     rf = results_by_name["read_file"]
     assert rf.error is None
-    assert rf.result["content"] == "file-body"
+    assert rf.result == {"content": "file-body"}
 
 
 # =============================================================================
@@ -228,7 +224,7 @@ async def test_auto_readonly_skips_approval_write_still_approves():
     """auto 模式:只读工具 read_file 免审批;高危 run_command 仍走审批(仅 1 次)。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -270,7 +266,7 @@ async def test_auto_skips_approval_for_forced_high_risk_readonly():
     """auto 模式:即便某只读工具被强制判定为高危,仍免审批直接执行(跳过 _request_approval)。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -299,7 +295,7 @@ async def test_default_still_approves_forced_high_risk_readonly():
     """对照:相同"只读工具被强制判定为高危",default 模式仍走审批(证明 auto 分支是新增行为)。"""
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -392,7 +388,7 @@ async def test_permission_mode_event_emitted_on_auto_skip():
     try:
         call_count = 0
 
-        async def mock_llm(messages, tools, tool_choice=None):
+        async def mock_llm(messages, tools):
             nonlocal call_count
             call_count += 1
             if call_count == 1:
@@ -428,7 +424,7 @@ async def test_permission_mode_event_emitted_on_plan_block():
     try:
         call_count = 0
 
-        async def mock_llm(messages, tools, tool_choice=None):
+        async def mock_llm(messages, tools):
             nonlocal call_count
             call_count += 1
             if call_count == 1:
@@ -484,7 +480,7 @@ async def test_bypass_permissions_skips_approval_and_leaves_audit_event():
 
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:

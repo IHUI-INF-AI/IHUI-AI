@@ -21,7 +21,7 @@
 - 守门：`node scripts/check-gate-wiring.mjs --staged` → rc=0，R1/R2/R4 零红，R5 撞号 0
 - 真实链路：`IHUI_DESKTOP_BROWSER_SELFTEST=1` 真机自检 → `ok=true`、29 步、22882ms、截图 123200 字节；四步 `ok=false` 是预期否定断言（`USER_TAKEOVER` / `CONFIRM_REQUIRED` / `CONFIRM_REJECTED` / `CONFIRM_TIMEOUT`）。其中 `confirm_approved` 在等条子出现后先 `location.reload()`，断言新文档里确认条仍为 flex（停靠形态 `on_page_load` 补推状态，2026-12-05 修）；`confirm_remembered` → `remember_first_click` → `remember_second_click` 三连证明「记住 5 分钟」窗口有效；新增 `audit_log` 一步按自检开始时的行数基线取新写行（本轮 148 → 160，新增 12 行），断言 `requested`/`approved`/`consumed`/`remembered_hit` 四类事件都在，历史行不作数
 - ai-service 配套（2026-12-05 补修）：`confirm` 分支整单超时抬到 65 秒、并随 `waitSecs` 联动抬到 `max(65000, waitSecs*1000+5000)`，其中 `waitSecs` 先按端侧上限钳进 5..180（不钳的话模型传 999 会白等 1004 秒）；`tests/test_mcp_server_coverage.py::TestDesktopBrowserTool` → 11 passed
-- 端侧配套（2026-12-05）：`waitSecs` 可调 5..180 秒；`CONFIRM_BUSY` 并发拒绝（已有未决条时第二次 confirm 不覆盖）；确认条带剩余秒数倒计时；「同意并记住 5 分钟」只认一对完全相同的动作+目标指纹、拒绝即收回；关窗即取消（独立窗销毁或停靠栏关闭时等着的确认立刻到期，走同一 `CONFIRM_TIMEOUT` 出口）；本地审计落在 `%APPDATA%\com.ihui.desktop\agent-confirm-audit.jsonl`（目录名 = 打包标识符，单测钉住防漂移；旧 `ihui-desktop` 目录的历史文件首次写审计时自动搬迁）
+- 端侧配套（2026-12-05）：`waitSecs` 可调 5..180 秒；`CONFIRM_BUSY` 并发拒绝（已有未决条时第二次 confirm 不覆盖）；确认条带剩余秒数倒计时；「同意并记住 5 分钟」只认一对完全相同的动作+目标指纹、拒绝即收回；本地审计落在 `%APPDATA%\com.ihui.desktop\agent-confirm-audit.jsonl`（目录名 = 打包标识符，单测钉住防漂移；旧 `ihui-desktop` 目录的历史文件首次写审计时自动搬迁）
 
 ## AI 增量
 

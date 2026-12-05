@@ -166,7 +166,7 @@ def _endless_tool_calling_llm() -> Any:
     """
     counter = {"n": 0}
 
-    async def mock_llm(messages: Any, tools: Any, tool_choice=None) -> dict[str, Any]:
+    async def mock_llm(messages: Any, tools: Any) -> dict[str, Any]:
         counter["n"] += 1
         await asyncio.sleep(0.02)
         n = counter["n"]
@@ -225,7 +225,7 @@ async def _start_real_loop(
 def _converging_llm() -> Any:
     """续跑后第一轮就给出最终答复(无 tool_calls)的 LLM 替身。"""
 
-    async def mock_llm(messages: Any, tools: Any, tool_choice=None) -> dict[str, Any]:
+    async def mock_llm(messages: Any, tools: Any) -> dict[str, Any]:
         return {"content": "收尾完成", "tool_calls": None}
 
     return mock_llm

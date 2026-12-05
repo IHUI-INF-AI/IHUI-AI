@@ -501,19 +501,6 @@ fn begin_confirm(action: &str, target: &str, message: &str, wait_secs: u64) -> b
     true
 }
 
-/// 浏览器窗口/停靠栏被关掉时让等着的确认立即作废:条子已经随窗口消失,
-/// 再让模型白等到 waitSecs 到点没有意义。走与超时同一条出口(CONFIRM_TIMEOUT),
-/// 不引入新错误码;审计由 `confirm_decision` 的超时分支统一补。
-pub(crate) fn expire_pending_confirm() -> bool {
-    let mut s = confirm_lock();
-    if s.pending_action.is_empty() || s.decision.is_some() {
-        return false;
-    }
-    s.pending_expires_ms = now_ms();
-    s.seq += 1;
-    true
-}
-
 /// 用户点击确认条(哨兵进来)。`remember=true` = 「同意并记住 5 分钟」。
 /// 返回是否真的改了等待中的请求。
 pub(crate) fn apply_user_confirm(ok: bool, remember: bool) -> bool {
@@ -1883,22 +1870,6 @@ mod tests {
             consume_grant("click", &target).unwrap_err().0,
             "CONFIRM_REQUIRED"
         );
-    }
-
-    #[test]
-    fn expire_pending_confirm_makes_waiting_timeout() {
-        let _guard = control_test_lock();
-        *confirm_lock() = ConfirmState::default();
-        let target = confirm_target("click", &json!({ "selector": "#expire" }));
-        assert!(begin_confirm("click", &target, "关窗取消", CONFIRM_WAIT_SECS));
-        assert!(expire_pending_confirm(), "有未决请求时应置到期");
-        // 立即到期:下一次取结果必须是超时,不是"还在等"
-        match confirm_decision() {
-            Some(Err(code)) => assert_eq!(code, "CONFIRM_TIMEOUT"),
-            other => panic!("关窗后应立刻回超时,实得 {other:?}"),
-        }
-        // 没有未决请求时再调返回 false(幂等)
-        assert!(!expire_pending_confirm());
     }
 
     #[test]

@@ -1808,17 +1808,6 @@ image {
   position: relative;
 }
 
-.skin-ink .ink-card-cap::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12rpx;
-  right: 12rpx;
-  height: 2rpx;
-  background: linear-gradient(90deg, transparent, var(--ink-tile), transparent);
-  opacity: 0.5;
-}
-
 /* 印章红点:主按钮/标签的方形印章角(只用伪元素,不改尺寸) */
 .skin-ink .ink-seal {
   position: relative;

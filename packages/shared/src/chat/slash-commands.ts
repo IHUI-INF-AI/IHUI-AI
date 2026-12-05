@@ -66,15 +66,6 @@ const SLASH_COMMAND_DEFS: readonly SlashCommandDef[] = [
     descKey: 'slashCmd.modelDesc',
     icon: 'Cpu',
   },
-  // /goal:会话目标(设定/查看/完成/清除),动作由宿主按 id 接线。
-  // 与 Web `tryHandleGoalSlash` 同语义,文案走移动端五语 `slashCmd.goal*`。
-  {
-    id: 'slashGoal',
-    trigger: '/goal',
-    titleKey: 'slashCmd.goal',
-    descKey: 'slashCmd.goalDesc',
-    icon: 'Target',
-  },
   // D117 工具型:对齐 web `CHAT_TOOL_COMMANDS` 的 /compact /status。
   // /diff 与 /mcp 不上架 —— 前者要本地 git 工作区、后者是 IDE 面板路由,移动端皆无宿主
   // (豁免依据见 PROJECT_PLAN.md 对齐登记,不上架也不进文案)。

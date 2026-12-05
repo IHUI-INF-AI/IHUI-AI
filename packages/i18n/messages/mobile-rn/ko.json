@@ -4551,7 +4551,7 @@
     "platformJuejin": "쥐진",
     "platformShipinhao": "위챗 채널",
     "history": {
-      "retry": "재시도"
+      "tryAgain": "재시도"
     },
     "accounts": {
       "cancelScan": "스캔 취소"

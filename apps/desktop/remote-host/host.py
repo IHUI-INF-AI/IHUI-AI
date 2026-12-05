@@ -369,11 +369,11 @@ class CapturePipeline:
             print("[host] 无法初始化 DXGI 采集（可能没有可用输出）", flush=True)
             self.running = False
             return
-        first = cam.grab(new_frame_only=False)
+        first = cam.grab()
         deadline = time.time() + 2
         while first is None and time.time() < deadline:
             time.sleep(0.05)
-            first = cam.grab(new_frame_only=False)
+            first = cam.grab()
         if first is None:
             print("[host] DXGI 两秒内没有拿到画面，退回 mss", flush=True)
             self._run_fallback()
@@ -428,7 +428,7 @@ class CapturePipeline:
 
         while self.running:
             tick = time.time()
-            frame = cam.grab(new_frame_only=False)
+            frame = cam.grab()
             if frame is not None:
                 last_frame = frame
             elif time.time() - last_sent > 1.0 and last_frame is not None:
@@ -622,12 +622,6 @@ class Fmp4Pipeline:
         self._prof_enc = 0.0
         self._prof_mux = 0.0
         self._prof_n = 0
-        # 编码分辨率上限：控制端多为手机，2560x1440 解码压力大（2026-12-05 实测
-        # 页面端 33% 丢帧、实际只跑 27fps）。按宽度等比缩放，设 0 关闭。
-        self.encode_width = int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
-        self._out_w = 0
-        self._out_h = 0
-        self._need_scale = False
 
     def start(self) -> None:
         if self.running:
@@ -643,14 +637,6 @@ class Fmp4Pipeline:
         self.thread = None
 
     def _make_writer(self, w: int, h: int):
-        out_w, out_h = w, h
-        if self.encode_width and w > self.encode_width:
-            out_w = self.encode_width
-            out_h = max(2, int(round(h * (out_w / w))) & ~1)
-        self._out_w, self._out_h = out_w, out_h
-        self._need_scale = (out_w, out_h) != (w, h)
-        if self._need_scale:
-            print(f"[host] fMP4 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
         sink = Fmp4Sink()
         container = av.open(
             sink,
@@ -669,8 +655,8 @@ class Fmp4Pipeline:
         ):
             try:
                 stream = container.add_stream(name, rate=self.fps)
-                stream.width = out_w
-                stream.height = out_h
+                stream.width = w
+                stream.height = h
                 # NVENC 能直接吃 bgr0（GPU 内转 YUV），省掉 CPU 上的 sws_scale。
                 # 2026-12-05 实测：yuv420p 时 2560x1440 只有 13-18 fps，瓶颈就是
                 # 每帧 11MB RGB->YUV 的软件转换；bgr0 + dxcam 的 BGRA 输出是零转换路径。
@@ -694,31 +680,29 @@ class Fmp4Pipeline:
         return sink, container, encoder
 
     def _run(self) -> None:
-        # 2026-12-05 二轮实测：dxcam 0.3.0 的 grab(new_frame_only=False) 在静态
-        # 桌面下会复用上一帧，2560x1440 只要 3.0ms；mss 的 BitBlt 要 35-50ms。
-        # 之前「DXGI 只有 2.7fps」是 new_frame_only=True 造成的：静态时它永远
-        # 返回 None，主循环空转。IHUI_CAPTURE=mss 可强制回退老路径。
-        if os.environ.get("IHUI_CAPTURE") == "mss":
+        # 2026-12-05 实测结论：DXGI 桌面复制在本机会因「桌面静止没有新帧」而阻塞，
+        # 逐帧 grab 实测只有 2.7 fps，加后台捕获线程反而退化到 2.6 fps；
+        # mss（BitBlt）稳定 2560x1440 抓屏，不依赖画面变化，因此默认走 mss。
+        # 需要 DXGI 时设 IHUI_CAPTURE=dxgi 显式打开。
+        if os.environ.get("IHUI_CAPTURE") != "dxgi":
             self._run_mss()
             return
-        self._run_dxgi()
-
-    def _run_dxgi(self) -> None:
-        """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧。"""
         cam = None
         try:
             import dxcam
 
+            # BGRA 是 DXGI 原生格式，但 dxcam 的 BGRA 采集路径在 1440p 上明显更慢
+            # （实测 2.8 fps vs RGB 的 16 fps），这里坚持 RGB。
             cam = dxcam.create(output_color="RGB")
         except Exception as exc:  # noqa: BLE001
             print(f"[host] fMP4 DXGI 初始化失败：{exc}，直接用 mss", flush=True)
         first = None
         if cam is not None:
             deadline = time.time() + 2
-            first = cam.grab(new_frame_only=False)
+            first = cam.grab()
             while first is None and time.time() < deadline and self.running:
                 time.sleep(0.05)
-                first = cam.grab(new_frame_only=False)
+                first = cam.grab()
         if first is None:
             if cam is not None:
                 print("[host] fMP4：DXGI 两秒内没有拿到画面，退回 mss", flush=True)
@@ -729,23 +713,32 @@ class Fmp4Pipeline:
             self._run_mss()
             return
         h, w = first.shape[:2]
+        # 不要换成 dxcam.start()+get_latest_frame()：实测在本机 2560x1440 上
+        # 后台捕获线程会退化到 2.6 fps（队列常空，主循环拿不到新帧），
+        # 比逐帧 grab 的 16 fps 更差。逐帧 grab 是当前最稳的一条。
         try:
             sink, container, stream = self._make_writer(w, h)
         except Exception as exc:  # noqa: BLE001
             print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
             return
         self.width, self.height = w, h
-        self.src_format = "rgb24"
         interval = 1.0 / self.fps
         pts = 0
+        last_frame = first
+        last_sent = 0.0
         self._fps_tick = 0
         self._fps_since = time.time()
         try:
             while self.running:
                 tick = time.time()
-                frame = cam.grab(new_frame_only=False)
+                frame = cam.grab()
+                if frame is not None:
+                    last_frame = frame
+                elif time.time() - last_sent > 1.0 and last_frame is not None:
+                    frame = last_frame
                 if frame is not None:
                     pts = self._encode_one(stream, container, sink, frame, pts)
+                    last_sent = time.time()
                     self._fps_tick += 1
                     if self._fps_tick % 60 == 0:
                         now = time.time()
@@ -802,10 +795,6 @@ class Fmp4Pipeline:
 
     def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
         t0 = time.perf_counter()
-        if self._need_scale:
-            import cv2
-
-            frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_AREA)
         vf = av.VideoFrame.from_ndarray(frame, format=self.src_format)
         t1 = time.perf_counter()
         vf.pts = pts

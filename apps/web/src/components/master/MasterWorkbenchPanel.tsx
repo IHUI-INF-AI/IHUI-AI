@@ -74,7 +74,7 @@ export function MasterWorkbenchPanel() {
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent">
-      <header className="shrink-0 border-b border-master-soft-3 px-7 py-6">
+      <header className="shrink-0 px-7 py-6">
         <p className="text-size-badge font-medium tracking-[0.16em] text-master-ink-faint">
           AI总管 · 今日
         </p>
@@ -90,7 +90,10 @@ export function MasterWorkbenchPanel() {
         {queue && (
           <section className="pt-5" aria-labelledby="master-workbench-queue-title">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="master-workbench-queue-title" className="text-size-body font-semibold text-master-ink">
+              <h3
+                id="master-workbench-queue-title"
+                className="text-size-body font-semibold text-master-ink"
+              >
                 今日队列
               </h3>
               <span className="text-size-caption text-master-ink-faint">最近 30 天</span>
@@ -128,7 +131,9 @@ export function MasterWorkbenchPanel() {
             >
               或者，从一件事开始
             </h3>
-            <span className="text-size-caption text-master-ink-faint">八张卡，点进去就是对应模块</span>
+            <span className="text-size-caption text-master-ink-faint">
+              八张卡，点进去就是对应模块
+            </span>
           </div>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
             {START_SERVICES.map((service) => {
@@ -138,7 +143,7 @@ export function MasterWorkbenchPanel() {
                   key={service.id}
                   href={service.href}
                   aria-label={`${service.title}：${service.desc}`}
-                  className="group flex min-h-[136px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface hover:shadow-elevation-md"
+                  className="ui-lift group flex min-h-[136px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
                 >
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-master-soft-3 text-master-ink-muted">
                     <Icon className="h-4 w-4" aria-hidden />

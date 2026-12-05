@@ -145,13 +145,6 @@ config.resolver.unstable_onDemandFilesystem = 'UNSTABLE_ALLOW_ALL'
 // 这里按实际 junction 目标 + 构建树固定位同时纳入，避免盘符漂移复发。
 const actualNodeModules = require('fs').realpathSync(require('path').resolve(__dirname, 'node_modules'))
 const deployNodeModules = 'D:\\DevEnv\\ihui-deploy-build\\clean-build-wt\\node_modules'
-// 2026-12-05:pnm 手工恢复后 apps/mobile-rn/node_modules 变成真目录(不再是 junction),
-// realpath 只返回自身,而所有包的真实文件都在 ../../node_modules/.pnpm 下 ——
-// 于是 Metro 把 .pnpm 里的文件判成 watchFolders 之外,冷启 bundle 报
-// "Failed to get the SHA-1 for ...expo-modules-core/src/index.ts"。
-// 这里把 .pnpm 真实路径也纳入 watchFolders,与 junction 时代的旧行为对齐。
-const pnpmVirtualStore = require('path').resolve(__dirname, '../../node_modules/.pnpm')
-const pnpmVirtualStoreExists = require('fs').existsSync(pnpmVirtualStore)
 config.resolver.nodeModulesPaths = [
   ...config.resolver.nodeModulesPaths,
   require('path').resolve(__dirname, '../../node_modules/.pnpm/node_modules'),
@@ -162,7 +155,6 @@ config.watchFolders = [
   ...(config.watchFolders || []),
   actualNodeModules,
   deployNodeModules,
-  ...(pnpmVirtualStoreExists ? [pnpmVirtualStore] : []),
 ]
 
 config.resolver.blockList = [

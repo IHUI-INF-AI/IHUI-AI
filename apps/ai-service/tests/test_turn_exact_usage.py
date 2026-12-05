@@ -324,7 +324,7 @@ def test_turn_usage_partial_when_attempt_lacks_total() -> None:
 
 
 def test_agent_loop_records_each_llm_attempt_usage() -> None:
-    async def _llm(messages, tools, tool_choice=None):
+    async def _llm(messages, tools):
         return {
             "content": "ok",
             "tool_calls": None,

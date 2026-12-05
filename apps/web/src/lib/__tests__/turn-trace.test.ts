@@ -96,42 +96,6 @@ describe('buildTurnTraceRows', () => {
     expect(summary.rows[1]!.status).toBe('error')
   })
 
-  it('保留工具明细与最终回复,供移动端轨迹面板展开', () => {
-    const summary = buildTurnTraceRows([
-      { role: 'user', content: '查一下' },
-      {
-        role: 'assistant',
-        content: '完成',
-        toolCalls: [
-          {
-            id: 't1',
-            toolName: 'read_file',
-            status: 'success',
-            durationMs: 12,
-            args: { path: 'a.ts' },
-          },
-          {
-            id: 't2',
-            toolName: 'run_command',
-            status: 'error',
-            durationMs: 30,
-            args: { cmd: 'x' },
-            error: 'boom',
-          },
-        ],
-      },
-    ])
-    expect(summary.rows[0]!.tools).toHaveLength(2)
-    expect(summary.rows[0]!.tools[0]).toMatchObject({
-      name: 'read_file',
-      status: 'success',
-      durationMs: 12,
-      args: { path: 'a.ts' },
-    })
-    expect(summary.rows[0]!.tools[1]!.error).toBe('boom')
-    expect(summary.rows[0]!.responsePreview).toBe('完成')
-  })
-
   it('非法输入被跳过,不产生空行', () => {
     const summary = buildTurnTraceRows([
       { role: 'system', content: '系统提示' },

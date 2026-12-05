@@ -254,8 +254,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
     },
     composerInput: {
       flex: 1,

@@ -359,7 +359,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
       )}
       aria-label={t('aiTitle')}
     >
-      <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
+      <header className="flex items-start justify-between gap-2 px-3 py-2.5">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <Sparkles className="h-3.5 w-3.5" />

@@ -230,9 +230,6 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `targetHash`(目标指纹哈希,不落选择器与文本原文);写盘失败静默,审计不许影响动作。
 - **一次只挂一张条(2026-12-05)**:已有未决确认时再发起返回 `CONFIRM_BUSY`,不许
   覆盖 —— 覆盖会让前一个等待者永远等不到结果、只能干等到自己超时。
-- **关窗即取消(2026-12-05)**:独立浏览器窗被销毁、或右侧停靠栏被关掉时,等着的
-  确认立刻到期(走与超时同一条出口 `CONFIRM_TIMEOUT`,不新增错误码),不让模型
-  白等到 `waitSecs` 到点 —— 条子已经随窗口一起没了,再等没有意义。
 - **记住 5 分钟不是整站通行证(2026-12-05)**:「同意并记住」只写一对
   `动作+目标指纹`(含选择器/地址/文本哈希等九元),窗口 300 秒;换任何一项都重新
   弹条,用户点「我自己来」立即收回,拒绝/超时不清除但拒绝会清。实现上它优先于
@@ -305,7 +302,7 @@ new_tab(验开窗)→ 收尾关窗。
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
 **本次实测(2026-12-05,双远端同源 + 本机真实 WebView2 + 停靠形态)**:
-`ok=true`,29 步全程 20,589ms,截图 133,741 字节。本轮收口:
+`ok=true`,29 步全程 22,882ms,截图 123,200 字节。本轮收口:
 
 - `handoff` 在无可见页时先开兜底页(返回体带 `openedPage`),不再"AI 说交权了、用户屏幕上什么都没有";
 - 停靠形态的子 webview 也注入交收权三块 UI(`bar_js_agent_only`),并修掉
@@ -315,30 +312,30 @@ new_tab(验开窗)→ 收尾关窗。
 
 | 步骤 | 结果 | 耗时 |
 |---|---|---|
-| navigate / ipc_probe | ok | 1,107 / 617ms |
-| wait_for_element / type / click / extract_dom | ok | 0 / 4 / 6 / 2ms |
+| navigate / ipc_probe | ok | 1,354 / 676ms |
+| wait_for_element / type / click / extract_dom | ok | 1 / 7 / 6 / 2ms |
 | handoff(提示条可见且带 message) | ok | 0ms |
-| user_done(点「我已完成」→ idle) | ok | 911ms |
+| user_done(点「我已完成」→ idle) | ok | 918ms |
 | resume(→ operating) | ok | 0ms |
-| user_takeover(点胶囊 → user_taken) | ok | 903ms |
-| **ai_blocked_by_takeover** | `USER_TAKEOVER`(预期被拦) | 903ms |
-| user_release(再点胶囊 → operating) | ok | 917ms |
-| confirm_approved(点「同意执行」→ approved;含刷新页面后条子恢复) | ok | 2,766ms |
-| click_after_confirm(带 preApproved 执行成功) | ok | 290ms |
-| **confirm_single_use** | `CONFIRM_REQUIRED`(预期一次性) | 290ms |
-| **confirm_rejected**(点「我自己来」) | `CONFIRM_REJECTED` + waiting_user | 976ms |
-| **confirm_timeout**(`waitSecs=5` 不点击) | `CONFIRM_TIMEOUT` + 条子收掉 | 5,319ms |
-| confirm_remembered(点「记住 5 分钟」→ approved) | ok | 976ms |
-| remember_first_click(第一次执行消费凭据) | ok | 1,217ms |
-| remember_second_click(窗口内第二次仍放行) | ok | 1,219ms |
-| audit_log(自检基线后的新行含 requested/approved/consumed/remembered_hit) | ok | 4ms |
-| screenshot / state | ok | 916 / 0ms |
-| suspend_resume | ok | 1,215ms |
-| new_tab / switch_tab / close_tab / reload | ok | 723 / 21 / 0 / 0ms |
-| new_tab after closed | ok | 601ms |
+| user_takeover(点胶囊 → user_taken) | ok | 904ms |
+| **ai_blocked_by_takeover** | `USER_TAKEOVER`(预期被拦) | 904ms |
+| user_release(再点胶囊 → operating) | ok | 915ms |
+| confirm_approved(点「同意执行」→ approved;含刷新页面后条子恢复) | ok | 2,853ms |
+| click_after_confirm(带 preApproved 执行成功) | ok | 479ms |
+| **confirm_single_use** | `CONFIRM_REQUIRED`(预期一次性) | 479ms |
+| **confirm_rejected**(点「我自己来」) | `CONFIRM_REJECTED` + waiting_user | 979ms |
+| **confirm_timeout**(`waitSecs=5` 不点击) | `CONFIRM_TIMEOUT` + 条子收掉 | 5,003ms |
+| confirm_remembered(点「记住 5 分钟」→ approved) | ok | 981ms |
+| remember_first_click(第一次执行消费凭据) | ok | 1,333ms |
+| remember_second_click(窗口内第二次仍放行) | ok | 1,375ms |
+| audit_log(自检基线后的新行含 requested/approved/consumed/remembered_hit) | ok | 7ms |
+| screenshot / state | ok | 1,635 / 1ms |
+| suspend_resume | ok | 1,205ms |
+| new_tab / switch_tab / close_tab / reload | ok | 1,256 / 21 / 2 / 0ms |
+| new_tab after closed | ok | 1,210ms |
 
 证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-05.json` 与同名
-`.png`(133,741 字节)。四行 `ok=false` 是**否定断言**:被接管时 AI 点击必须回
+`.png`(123,200 字节)。四行 `ok=false` 是**否定断言**:被接管时 AI 点击必须回
 `USER_TAKEOVER`、同一份同意第二次必须回 `CONFIRM_REQUIRED`、用户拒绝必须回
 `CONFIRM_REJECTED`、`waitSecs=5` 无人点击必须回 `CONFIRM_TIMEOUT` —— 它们失败才说明拦截生效。
 `remember_second_click` 能成功,靠的是「记住 5 分钟」窗口而不是漏检(一次性凭据在第一次

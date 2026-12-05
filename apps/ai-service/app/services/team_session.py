@@ -219,50 +219,51 @@ class TeamSessionStore:
         except Exception as exc:  # noqa: BLE001 - 读不到不能当空表覆盖
             logger.warning("[team_session] 读不到团队存档，暂不覆盖: %s", exc)
             return
-        if dropped:
-            logger.info("[team_session] 加载清理过期/坏记录 %d 条", dropped)
-        if isinstance(raw, dict):
-            for key, value in raw.items():
-                if not isinstance(value, dict):
-                    continue
-                members = [
-                    member
-                    for member in (
-                        TeamMember.from_dict(item) for item in value.get("members", [])
+        else:
+            if dropped:
+                logger.info("[team_session] 加载清理过期/坏记录 %d 条", dropped)
+            if isinstance(raw, dict):
+                for key, value in raw.items():
+                    if not isinstance(value, dict):
+                        continue
+                    members = [
+                        member
+                        for member in (
+                            TeamMember.from_dict(item) for item in value.get("members", [])
+                        )
+                        if member is not None
+                    ]
+                    messages = [
+                        TeamMessage(
+                            id=str(item.get("id", "")),
+                            sender=str(item.get("sender", "")),
+                            recipient=str(item.get("recipient", "")),
+                            content=str(item.get("content", "")),
+                            type=str(item.get("type", "notification")),
+                            at=str(item.get("at", "")),
+                            read_by=[
+                                str(name) for name in item.get("read_by", []) if isinstance(name, str)
+                            ],
+                        )
+                        for item in value.get("messages", [])
+                        if isinstance(item, dict) and item.get("id")
+                    ]
+                    rounds = [item for item in value.get("rounds", []) if isinstance(item, dict)]
+                    team = TeamSession(
+                        team_id=str(value.get("team_id", "")),
+                        name=str(value.get("name", "")),
+                        objective=str(value.get("objective", "")),
+                        lead=str(value.get("lead", "")),
+                        members=members,
+                        messages=messages[-MAX_MESSAGES:],
+                        rounds=rounds[-MAX_ROUNDS_KEPT:],
+                        status=str(value.get("status", "active")),
+                        created_at=str(value.get("created_at", "")),
+                        updated_at=str(value.get("updated_at", "")),
                     )
-                    if member is not None
-                ]
-                messages = [
-                    TeamMessage(
-                        id=str(item.get("id", "")),
-                        sender=str(item.get("sender", "")),
-                        recipient=str(item.get("recipient", "")),
-                        content=str(item.get("content", "")),
-                        type=str(item.get("type", "notification")),
-                        at=str(item.get("at", "")),
-                        read_by=[
-                            str(name) for name in item.get("read_by", []) if isinstance(name, str)
-                        ],
-                    )
-                    for item in value.get("messages", [])
-                    if isinstance(item, dict) and item.get("id")
-                ]
-                rounds = [item for item in value.get("rounds", []) if isinstance(item, dict)]
-                team = TeamSession(
-                    team_id=str(value.get("team_id", "")),
-                    name=str(value.get("name", "")),
-                    objective=str(value.get("objective", "")),
-                    lead=str(value.get("lead", "")),
-                    members=members,
-                    messages=messages[-MAX_MESSAGES:],
-                    rounds=rounds[-MAX_ROUNDS_KEPT:],
-                    status=str(value.get("status", "active")),
-                    created_at=str(value.get("created_at", "")),
-                    updated_at=str(value.get("updated_at", "")),
-                )
-                if team.team_id:
-                    self._teams[str(key)] = team
-        self._loaded = True
+                    if team.team_id:
+                        self._teams[str(key)] = team
+            self._loaded = True
 
     def _persist(self) -> None:
         if not self._loaded or json_archive_blocks_replace(self._file, expect="object"):

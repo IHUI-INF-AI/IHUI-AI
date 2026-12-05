@@ -230,7 +230,7 @@ def _make_loop(user_id: str | None) -> AgentLoopV2:
         name="echo_tool", description="echo", parameters={"type": "object"}, executor=executor
     )
 
-    async def mock_llm(messages, tools, tool_choice=None):  # noqa: ANN001, ANN202
+    async def mock_llm(messages, tools):  # noqa: ANN001, ANN202
         return {"content": "done", "tool_calls": None}
 
     return AgentLoopV2(

@@ -1057,7 +1057,7 @@ export function MasterRegistryConsole({
                       {visibleItems.map((item) => (
                         <article
                           key={item.id}
-                          className="group flex min-h-[154px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface hover:shadow-elevation-md"
+                          className="ui-lift group flex min-h-[154px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
                         >
                           <div className="flex items-start gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3 text-master-ink-muted">

@@ -287,7 +287,7 @@ async def test_batch_llm_caps_concurrency_and_isolates_failures() -> None:
     """并发上限真被压住,单项异常只进 failures,不炸整批。"""
     state = {"inflight": 0, "peak": 0, "calls": 0}
 
-    async def fake_llm(messages: list[dict[str, Any]], model: str | None, tool_choice=None) -> dict[str, Any]:
+    async def fake_llm(messages: list[dict[str, Any]], model: str | None) -> dict[str, Any]:
         state["calls"] += 1
         state["inflight"] += 1
         state["peak"] = max(state["peak"], state["inflight"])

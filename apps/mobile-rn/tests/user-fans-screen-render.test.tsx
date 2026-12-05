@@ -52,39 +52,9 @@ vi.mock('lucide-react-native', () => {
     MockIcon.displayName = `MockIcon(${name})`
     return MockIcon
   }
-  const icons = Object.fromEntries(
-    [
-      'UserCheck',
-      'UserPlus',
-      'Users',
-      'ChevronLeft',
-      // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
-      'Check',
-      'ChevronRight',
-      'Moon',
-      'RefreshCw',
-      'Sun',
-      // AboutScreen 的 about-icons 模块求值即取这九个图标
-      'Blocks',
-      'CircleDollarSign',
-      'Cpu',
-      'Database',
-      'Globe',
-      'Plug',
-      'ShieldCheck',
-      'Users',
-      'Workflow',
-    ].map((n) => [n, icon(n.toLowerCase())]),
+  return Object.fromEntries(
+    ['UserCheck', 'UserPlus', 'Users', 'ChevronLeft'].map((n) => [n, icon(n.toLowerCase())]),
   )
-  return new Proxy(icons, {
-    get(target, prop) {
-      if (prop in target) return target[prop as keyof typeof target]
-      if (typeof prop === 'string' && prop !== 'then' && prop !== '__esModule') {
-        return icon(prop.toLowerCase())
-      }
-      return undefined
-    },
-  })
 })
 
 // 取数腿:fetchApi 给可控假数据;其余成员走真实现(类型用静态 import type,行内 import() 被 lint 禁)。

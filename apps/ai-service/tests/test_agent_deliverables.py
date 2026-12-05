@@ -209,7 +209,7 @@ async def test_loop_v2_wiring_success(monkeypatch):
 
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -223,7 +223,7 @@ async def test_loop_v2_wiring_success(monkeypatch):
         return {"content": "文件已写入完成", "tool_calls": None}
 
     async def write_executor(args):
-        return {"ok": True, "tool": "write_file", "path": args.get("path")}
+        return {"ok": True, "path": args.get("path")}
 
     write_tool = ToolDefinition(
         name="write_file",
@@ -270,7 +270,7 @@ async def test_loop_v2_wiring_success(monkeypatch):
 
 
 async def test_loop_v2_wiring_failure_skips():
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         raise RuntimeError("LLM 网关连接失败")
 
     loop = AgentLoopV2(
@@ -289,7 +289,7 @@ async def test_loop_v2_wiring_failure_skips():
 
 
 async def test_citation_mapping_by_tool_name():
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         return {"content": "ok", "tool_calls": None}
 
     loop = AgentLoopV2(mock_llm, [], max_iterations=1, session_id="sess-d27-cite")

@@ -480,10 +480,7 @@ async function main() {
   log('INFO', `当前活跃=${oldColor}(${oldPort}) 目标=${target}(${targetPort}) 服务=${targetSvc}`)
 
   if (target === oldColor) {
-    // 2026-12-05 真实事故：活跃色被原地重启，8842 约 50 秒无监听，8802 全站 502。
-    // 原地重启没有第二上游可兜底，必须拒绝；要换代码只能切到另一色，不能 restart active。
-    log('ERROR', `目标色与活跃色相同(${target}) ⇒ 拒绝原地重启(会 502)；请用 --target auto 或先切到另一色`)
-    return 2
+    log('WARN', '目标色与活跃色相同 ⇒ 退化为原地重启,期间入口端口会短暂 502')
   }
 
   if (args.dryRun) {

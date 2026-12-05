@@ -369,24 +369,18 @@
   height: var(--spacing-xl);
 }
 
-/* "或"分隔线(对齐 RN thirdPartyDivider) */
+/* "或"文本分组:§4 禁分割线,左右细线已清,只保留文字 + 上下间距 */
 .login-divider {
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: center;
   margin: var(--spacing-lg) 0;
-}
-
-.login-divider-line {
-  flex: 1;
-  height: 1rpx;
-  background-color: var(--color-stroke-default);
 }
 
 .login-divider-text {
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
-  margin: 0 20rpx;
 }
 
 /* ===== SSO 按钮(弱化轮廓,对齐 RN ssoBtn:slim 38) ===== */
@@ -462,7 +456,6 @@
 }
 
 .login-history-clear {
-  border-top: 1rpx solid var(--color-stroke-default);
   padding: 18rpx 20rpx;
   display: flex;
   align-items: center;

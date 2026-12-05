@@ -459,7 +459,7 @@ export default function AiWorldDetailPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t pt-3 text-label text-muted-foreground">
+          <div className="flex items-center justify-between pt-3 text-label text-muted-foreground">
             <span>最后更新：{fmt(updatedAt)}</span>
             <span>{fmt(world.createdAt)} 收录</span>
           </div>

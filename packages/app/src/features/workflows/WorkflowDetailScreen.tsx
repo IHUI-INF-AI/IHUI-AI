@@ -805,8 +805,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     instRow: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
     },
     instHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     instActions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
@@ -840,8 +838,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       flexDirection: 'row',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
     },
     stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },

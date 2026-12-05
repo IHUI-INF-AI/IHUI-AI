@@ -681,9 +681,7 @@ export default function Login() {
           </View>
 
           <View className="login-divider">
-            <View className="login-divider-line" />
             <Text className="login-divider-text">{tt('login.or', '或')}</Text>
-            <View className="login-divider-line" />
           </View>
         </View>
 

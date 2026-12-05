@@ -139,8 +139,6 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['sm-loose'],
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: tk.border.light,
     },
     rowMain: { flex: 1, gap: rnSpacing.xs },
     rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

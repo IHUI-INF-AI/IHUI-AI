@@ -124,7 +124,7 @@ export function GradeTab() {
             </thead>
             <tbody>
               {grades.map((g) => (
-                <tr key={String(g.id)} className="border-t border-stroke-subtle">
+                <tr key={String(g.id)} className="even:bg-muted/30">
                   <td className={td}>{String(g.code)}</td>
                   <td className={td}>{String(g.name)}</td>
                   <td className={`${td} tabular-nums`}>{String(g.level)}</td>

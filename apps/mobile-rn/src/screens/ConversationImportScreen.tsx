@@ -389,7 +389,7 @@ export function ConversationImportScreen() {
           onBack={() => navigation.goBack()}
         />
       </NavChrome>
-      <View className="flex-row border-b border-neutral-200 px-4 dark:border-neutral-800">
+ <View className="flex-row px-4 dark:">
         <TouchableOpacity
           onPress={() => setTab('cli')}
           className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}

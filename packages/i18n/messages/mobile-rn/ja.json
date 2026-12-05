@@ -4551,7 +4551,7 @@
     "platformJuejin": "掘金（Juejin）",
     "platformShipinhao": "微信视频号",
     "history": {
-      "retry": "再試行"
+      "tryAgain": "再試行"
     },
     "accounts": {
       "cancelScan": "スキャン取消"

@@ -70,7 +70,6 @@ export const chapters = {
   '05': { href: '/docs/manual/billing', num: '05', title: '积分与订阅' },
   '06': { href: '/docs/manual/account', num: '06', title: '账户设置' },
   '07': { href: '/docs/manual/faq', num: '07', title: '常见问题' },
-  '08': { href: '/docs/manual/developer-access', num: '08', title: '开发者接入' },
 } as const
 
 export type ChapterKey = keyof typeof chapters

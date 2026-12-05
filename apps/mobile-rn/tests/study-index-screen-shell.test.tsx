@@ -42,35 +42,7 @@ vi.mock('../src/components/NavBar', () => ({
     return null
   },
 }))
-vi.mock('lucide-react-native', () => {
-  const icons = {
-    Search: () => null,
-    X: () => null,
-    // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标
-    Check: () => null,
-    ChevronRight: () => null,
-    Moon: () => null,
-    RefreshCw: () => null,
-    Sun: () => null,
-    // AboutScreen 的 about-icons 模块求值即取这九个图标
-    Blocks: () => null,
-    CircleDollarSign: () => null,
-    Cpu: () => null,
-    Database: () => null,
-    Globe: () => null,
-    Plug: () => null,
-    ShieldCheck: () => null,
-    Users: () => null,
-    Workflow: () => null,
-  }
-  return new Proxy(icons, {
-    get(target, prop) {
-      if (prop in target) return target[prop as keyof typeof target]
-      if (typeof prop === 'string' && prop !== 'then' && prop !== '__esModule') return () => null
-      return undefined
-    },
-  })
-})
+vi.mock('lucide-react-native', () => ({ Search: () => null, X: () => null }))
 vi.mock('@ihui/ui-native', () => ({ Tappable: () => null }))
 
 import { StudyIndexScreen } from '../src/screens/StudyIndexScreen'
@@ -147,9 +119,9 @@ describe('StudyIndexScreen 薄壳', () => {
       'v2',
       'v3',
     ])
-    expect(lastProps().previewModels).toEqual([
-      { id: 'm1', name: '模型一', description: '', isFree: true },
-      { id: 'm2', name: '模型二', description: '', isFree: false },
+    expect(props.previewModels).toEqual([
+      { id: 'm1', name: '模型一', description: 'provider-a', isFree: true },
+      { id: 'm2', name: '模型二', description: 'provider-b', isFree: false },
     ])
     expect(props.retryText).toBe('重试')
     expect(props.emptyText).toBe('暂无学习视频')

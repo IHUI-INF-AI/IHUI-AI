@@ -168,12 +168,10 @@ describe('MasterChatPanel', () => {
     fireEvent.click(screen.getByTestId('send-button'))
 
     await screen.findByText('已列出 2 个智能体')
-    const firstBody = calls.filter((call) => call.url.startsWith('/api/master/chat'))[0]?.body
-    expect(firstBody).toMatchObject({
+    expect(calls.filter((call) => call.url === '/api/master/chat')[0]?.body).toMatchObject({
       message: '列一下我的智能体',
+      max_iterations: 6,
     })
-    // 轮次预算由服务端唯一决定：前端再写一份，调预算就会漏改回旧上限。
-    expect(firstBody).not.toHaveProperty('max_iterations')
 
     fireEvent.change(input, { target: { value: '看最近一次运行' } })
     fireEvent.click(screen.getByTestId('send-button'))

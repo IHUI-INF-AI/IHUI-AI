@@ -2,13 +2,14 @@
   "version": 1,
   "owner": "cross-end-i18n",
   "expires": "2027-06-30",
-  "generatedAt": "2026-12-02T18:12:57.377Z",
+  "generatedAt": "2026-12-05T16:19:40.558Z",
   "face": "HEAD",
   "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。",
   "evidence": [
-    "scripts/check-i18n-cross-end-wording.mjs:246-271(--gate 现读取值与判定口)",
-    "scripts/data/i18n-cross-end-waivers.jsonl:1(在册裁定台账)",
-    "packages/i18n/messages/zh-CN/(基准语言词包)"
+    "scripts/check-i18n-cross-end-wording.mjs:227(--worktree/HEAD 面取值)",
+    "scripts/data/i18n-cross-end-waivers.jsonl:securitySettings.readOnlyHint(platform-adaptation,expires 2027-06-30)",
+    "packages/i18n/messages/miniapp-taro/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。)",
+    "packages/i18n/messages/mobile-rn/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。两步验证请在「安全中心」开启或关闭)"
   ],
   "refreshProcedure": {
     "trigger": "等其余各线全部落 main 后,在最终尖(origin/main 现读)上一次性刷新;严禁在旧尖或本特性分支上刷新",
@@ -29,12 +30,12 @@
     "guard": "刷新只允许把每个 dim 重置为最终尖现读值;若某维相对旧基线是恶化,必须在同枚提交说明里逐维给出 file:line 证据,否则保持旧值让 303p 拦住,不许借刷新抹平。"
   },
   "dims": {
-    "driftTotal": 33,
-    "cleared": 33,
+    "driftTotal": 34,
+    "cleared": 34,
     "uncleared": 0,
     "invalid": 0,
     "expired": 0,
     "rot": 0
   },
-  "note": "2026-12-03 在合并 1b3ab4055 后的尖上按现读刷新:main 清理小程序 501 枚死键后,同名键漂移由 35 降至 33;原 course.loadFailed、securitySettings.readOnlyHint 两条裁定已不再漂移,按清单腐烂规则删行。"
+  "note": "2026-12-05 在 530425367d5 后的尖上按现读刷新:新增 1 条 securitySettings.readOnlyHint 为已裁定的 platform-adaptation(小程序无 SecurityCenter 页,RN 有该页故多点名两步验证入口,见 scripts/data/i18n-cross-end-waivers.jsonl 同键行),其余 33 条维持 2026-12-03 口径;未裁定/形态坏/过期/腐烂均为 0。"
 }

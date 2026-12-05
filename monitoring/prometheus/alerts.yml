@@ -74,16 +74,12 @@ groups:
       # AI 服务宕机
       - alert: AiServiceDown
         expr: up{job="ai-service"} == 0
-        # 2026-12-05 下调 5m→2m:16:57–17:06 那次 AI 服务 crash loop 实测整段宕机 10 分钟
-        # (缺 app/services/douyin_cli.py,NSSM 每 5s 重拉全失败),原 for: 5m 让告警在故障
-        # 过半才发出。2 分钟 = 8 次连续抓取失败,足以排除单次抖动(正常重启实测 12–40 秒),
-        # 且不新增第二条规则 ⇒ 同一故障仍只寄一封(§5e-1 去重身份不变)。
-        for: 2m
+        for: 5m
         labels:
           severity: critical
         annotations:
           summary: 'AI 服务宕机'
-          description: 'AI 服务已宕机持续 2 分钟以上'
+          description: 'AI 服务已宕机持续 5 分钟以上'
 
   - name: llm-alerts
     rules:

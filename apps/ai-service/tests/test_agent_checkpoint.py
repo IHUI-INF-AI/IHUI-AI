@@ -532,7 +532,7 @@ async def test_agent_loop_run_saves_checkpoint():
     mgr = _make_manager()
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -578,7 +578,7 @@ async def test_agent_loop_checkpoint_disabled():
     mgr = _make_manager()
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -619,7 +619,7 @@ async def test_agent_loop_pause_saves_checkpoint():
         checkpoint_manager=mgr,
     )
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 2:
@@ -666,7 +666,7 @@ async def test_agent_loop_cancel_saves_checkpoint():
         checkpoint_manager=mgr,
     )
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 2:
@@ -699,7 +699,7 @@ async def test_agent_loop_error_saves_checkpoint():
     """LLM 调用异常时保存 status=failed checkpoint,便于后续 resume。"""
     mgr = _make_manager()
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         raise RuntimeError("LLM 网关连接失败")
 
     loop = AgentLoopV2(
@@ -741,7 +741,7 @@ async def test_resume_from_checkpoint():
         checkpoint_manager=mgr,
     )
 
-    async def mock_llm_pause(messages, tools, tool_choice=None):
+    async def mock_llm_pause(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 2:
@@ -760,7 +760,7 @@ async def test_resume_from_checkpoint():
     assert result1.checkpoint_id is not None
 
     # 从 checkpoint 恢复(新 loop 实例,mock LLM 立即完成)
-    async def mock_llm_finish(messages, tools, tool_choice=None):
+    async def mock_llm_finish(messages, tools):
         return {"content": "完成", "tool_calls": None}
 
     loop2 = AgentLoopV2(
@@ -803,7 +803,7 @@ async def test_checkpoint_failure_does_not_block_loop():
     mgr = FailManager(redis_url=None)
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -871,7 +871,7 @@ async def test_checkpoint_messages_isolation_on_resume():
     # 用 paused checkpoint 触发 _run_loop(但 mock_llm 会立即完成)
     call_count = 0
 
-    async def mock_llm(messages, tools, tool_choice=None):
+    async def mock_llm(messages, tools):
         nonlocal call_count
         call_count += 1
         return {"content": "完成", "tool_calls": None}

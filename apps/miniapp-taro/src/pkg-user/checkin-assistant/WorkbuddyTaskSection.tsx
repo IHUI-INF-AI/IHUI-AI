@@ -262,10 +262,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
   const actionBase = `rounded-lg px-[20rpx] py-[10rpx] text-label leading-[normal]`
 
   return (
-    <View
-      className="mt-[24rpx] rounded-lg bg-card"
-      data-testid="wb-task-section"
-    >
+    <View className="mt-[24rpx] rounded-lg bg-card" data-testid="wb-task-section">
       <View
         className="flex items-center justify-between p-[24rpx]"
         onClick={() => setOpen((v) => !v)}
@@ -278,7 +275,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
       </View>
 
       {open && (
-        <View className="border-t border-border p-[24rpx]">
+        <View className="p-[24rpx]">
           <Text className="block text-label leading-[36rpx] text-muted-foreground">
             {t('checkinAssistant.taskDesc')}
           </Text>
@@ -412,7 +409,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                 tasks.map((task) => (
                   <View
                     key={task.task_code}
-                    className="flex flex-wrap items-center justify-between gap-[10rpx] border-b border-border py-[10rpx]"
+                    className="flex flex-wrap items-center justify-between gap-[10rpx] py-[10rpx]"
                   >
                     <View className="flex flex-wrap items-center gap-[10rpx]">
                       <Text className="text-body-sm leading-[normal] font-medium text-foreground">

@@ -268,7 +268,7 @@ export function MasterAgentEditor({
         aria-labelledby="agent-editor-title"
         className="relative flex h-full w-full max-w-[560px] flex-col bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-master-soft-3 px-5 py-4">
+        <header className="flex shrink-0 items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <h3
               id="agent-editor-title"
@@ -291,7 +291,7 @@ export function MasterAgentEditor({
           </button>
         </header>
 
-        <div className="flex shrink-0 gap-1 border-b border-master-soft-3 px-4 pt-2">
+        <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
             <button
               key={key}
@@ -475,7 +475,7 @@ export function MasterAgentEditor({
         </div>
 
         {tab === 'edit' && detail && (
-          <footer className="flex shrink-0 justify-end gap-2 border-t border-master-soft-3 px-5 py-3">
+          <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
             <button
               type="button"
               onClick={onClose}

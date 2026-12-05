@@ -106,9 +106,6 @@ async def distribute(md_path: str, cover: str | None, platforms: list[str], task
         if not adapter:
             results.append({"platform": platform, "success": False, "error": "no adapter"})
             continue
-        # 身份注入:适配器内部按 db_account_id 落画像目录/起浏览器,不注入会拿不到账号身份、
-        # 甚至串到别的账号(判据 tests/test_adapter_identity_db_id_injected.py)。
-        adapter.db_account_id = account_id
         content = build_content(platform, title, body, cover)
         try:
             res = await adapter.publish(content, creds, {})

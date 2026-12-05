@@ -43,7 +43,7 @@ async def test_summarize_head_sends_instruction_as_system():
     """摘要指令以 system 角色进入 prompt 首条(与 head 消息拼接)。"""
     captured: dict[str, Any] = {}
 
-    async def fake_llm(messages: list[dict[str, Any]], tools: Any = None, tool_choice=None) -> dict:
+    async def fake_llm(messages: list[dict[str, Any]], tools: Any = None) -> dict:
         captured["prompt"] = messages
         return {"content": "摘要正文"}
 

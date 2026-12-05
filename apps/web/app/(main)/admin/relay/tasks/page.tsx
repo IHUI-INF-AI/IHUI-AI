@@ -140,7 +140,7 @@ export default function RelayTasksPage() {
         <div className="rounded-lg border">
           <table className="w-full text-body">
             <thead>
-              <tr className="text-muted-foreground border-b text-left">
+              <tr className="text-muted-foreground text-left even:bg-muted/30">
                 <th className="px-3 py-2 font-medium">任务</th>
                 <th className="px-3 py-2 font-medium">载体</th>
                 <th className="px-3 py-2 font-medium">频率</th>
@@ -151,7 +151,7 @@ export default function RelayTasksPage() {
             </thead>
             <tbody>
               {tasks.map((t) => (
-                <tr key={t.id} className="border-b last:border-b-0">
+                <tr key={t.id} className="even:bg-muted/30">
                   <td className="px-3 py-2">
                     <div className="font-medium">{t.name}</div>
                     {t.indeterminateReason && (
@@ -352,7 +352,7 @@ function WorkbuddyAutomation() {
           <div className="rounded-lg border">
             <table className="w-full text-body">
               <thead>
-                <tr className="text-muted-foreground border-b text-left">
+                <tr className="text-muted-foreground text-left even:bg-muted/30">
                   <th className="px-3 py-2 font-medium">{t('wbColTask')}</th>
                   <th className="px-3 py-2 font-medium">{t('wbColProgress')}</th>
                   <th className="px-3 py-2 font-medium">{t('wbColStatus')}</th>
@@ -361,7 +361,7 @@ function WorkbuddyAutomation() {
               </thead>
               <tbody>
                 {taskRows.map((tk) => (
-                  <tr key={tk.taskCode} className="border-b last:border-b-0">
+                  <tr key={tk.taskCode} className="even:bg-muted/30">
                     <td className="px-3 py-2">
                       <span className="font-medium">{tk.title}</span>
                       <span className="text-muted-foreground ml-2 text-label">{tk.taskCode}</span>

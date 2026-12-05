@@ -283,7 +283,7 @@ export function ContractOps() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-stroke-subtle">
+                <tr key={r.id} className="even:bg-muted/30">
                   <td className={`${td} font-mono`}>{r.contractNo}</td>
                   <td className={td}>{r.contractType}</td>
                   <td className={`${td} tabular-nums`}>{r.endDate ?? '-'}</td>

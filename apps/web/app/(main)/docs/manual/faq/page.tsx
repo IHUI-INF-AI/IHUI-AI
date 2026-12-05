@@ -325,7 +325,7 @@ export default function ManualFaqPage() {
         </div>
       </section>
 
-      <ManualNav prev={chapters['06']} next={chapters['08']} />
+      <ManualNav prev={chapters['06']} />
     </main>
   )
 }

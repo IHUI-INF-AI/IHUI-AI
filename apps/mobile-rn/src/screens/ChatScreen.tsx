@@ -116,7 +116,6 @@ import {
   hasPersonalPoolModels,
   listConversations,
   poolScopeForModelId,
-  postSessionGoal,
   rateChatMessage,
   resolveFileUrl,
   setMessageFlags,
@@ -189,9 +188,6 @@ import {
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
-import { TurnTraceSheet, TurnTraceStrip } from '../components/chat/TurnTraceSheet'
-import { GoalBanner, GoalCard } from '../components/chat/GoalCard'
-import { useChatGoal } from '../hooks/use-chat-goal'
 import { NotesPanel } from '../components/chat/NotesPanel'
 import { QuickNotesOverlay } from './QuickNotesScreen'
 import { composeInsertText } from '@ihui/shared/stores'
@@ -645,9 +641,6 @@ export function ChatScreen() {
   // ── 弹窗/抽屉状态 ──
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [chatSearchVisible, setChatSearchVisible] = useState(false)
-  const [turnTraceVisible, setTurnTraceVisible] = useState(false)
-  // 会话目标(ChatScreen 顶栏下的常驻目标条 + 全屏卡):/goal 本地缓存 + 服务端帧落点
-  const [goalVisible, setGoalVisible] = useState(false)
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
   const [shareValueVisible, setShareValueVisible] = useState(false)
   const [shareFirstReward, setShareFirstReward] = useState(0)
@@ -692,7 +685,6 @@ export function ChatScreen() {
   const [conversationId, setConversationId] = useState<string | null>(
     route.params?.conversationId ?? null,
   )
-  const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
   // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
   useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
@@ -1610,11 +1602,6 @@ export function ChatScreen() {
       // 计划步骤可视化:plan 为权威快照整体替换(TaskStatusBar 渲染)
       onPlanUpdate: (event) => {
         foldExecutionFrame({ kind: 'plan-update', event })
-      },
-      // 会话目标:服务端主副本变更帧,落到 useChatGoal 的本地缓存(与 Web send-message 同口径)。
-      // cleared 单帧清空;progress / blockers 是端内维度,由 applyGoalFrame 保留。
-      onGoalUpdate: (event) => {
-        chatGoal.applyServerGoal(event)
       },
       // 终端任务生命周期:折叠进本轮 viz(气泡内最小可视态 = 命令 + 状态 + 耗时)
       onTerminalStart: (event) => {
@@ -2957,15 +2944,6 @@ export function ChatScreen() {
         <CompactionBoundaryNote key="compaction-boundary-note" boundary={compactionBoundary} />,
       )
     }
-    // 逐轮轨迹入口:与 Web 侧栏 trace 同一份派生规则;没有轮次时组件自身不渲染
-    nodes.push(
-      <TurnTraceStrip
-        key="turn-trace-strip"
-        messages={messages}
-        t={t}
-        onOpen={() => setTurnTraceVisible(true)}
-      />,
-    )
     // D135 交互帧最小可视态(列表条目):AI 提问 / 业务表单请求帧到了就得看得见;
     // 完整弹窗 + 作答/填报续流属后续票面,此处刻意只读不写(不造假可交互控件)
     if (pendingQuestions.length > 0 || pendingForms.length > 0) {
@@ -3104,7 +3082,6 @@ export function ChatScreen() {
     return nodes.length > 0 ? <>{nodes}</> : null
   }, [
     materialCards,
-    messages,
     inputFiles,
     removeMaterialCard,
     removeImage,
@@ -3448,38 +3425,6 @@ export function ChatScreen() {
     void sendRef.current(content)
   }, [route.params?.autoSendVoice, isStreaming, showToast, t])
 
-  /**
-   * /goal 上行出口(与 Web `pushGoalToServer` 同语义):先落本地缓存,再 fire-and-forget
-   * 打 `POST /llm/sessions/{id}/goal`;没有会话 id 就不发(不猜地址)。`accepted:false`
-   * 不弹错 —— 服务端对「没这条会话」与「不是你的」刻意同形回包。
-   */
-  const pushGoalToServer = useCallback(
-    (action: 'set' | 'pause' | 'resume' | 'clear', objective?: string): void => {
-      if (!conversationId) return
-      void postSessionGoal(conversationId, {
-        action,
-        ...(objective ? { objective } : {}),
-      })
-        .then((ack) => {
-          if (!ack.accepted) {
-            logger.info(
-              'mobile-rn/ChatScreen',
-              'goal push not accepted',
-              `action=${action} session=${conversationId}`,
-            )
-          }
-        })
-        .catch((e: unknown) => {
-          logger.warn(
-            'mobile-rn/ChatScreen',
-            'goal push failed',
-            `action=${action} ${(e as Error)?.message ?? String(e)}`,
-          )
-        })
-    },
-    [conversationId],
-  )
-
   // ── 手动压缩上下文(2026-09-02 立,对齐 web 端 message-input.tsx compactButton):
   // POST /api/chat/compact → compressed=true → 成功 toast + getMessages 刷新消息列表
   //   (压缩摘要已替换旧消息,本地列表需同步;仅刷新消息,不重置输入框/素材卡);
@@ -3822,11 +3767,6 @@ export function ChatScreen() {
         />
       ) : null}
 
-      {/* 会话目标常驻条:有目标才出现,点开完整卡;不占顶栏图标位 */}
-      {chatGoal.goal ? (
-        <GoalBanner goal={chatGoal.goal} onPress={() => setGoalVisible(true)} />
-      ) : null}
-
       <KeyboardAvoidingView
         style={styles.body}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -4000,38 +3940,6 @@ export function ChatScreen() {
                   state: t(isStreaming ? 'slashCmd.stateStreaming' : 'slashCmd.stateIdle'),
                 }),
               )
-              return
-            }
-            if (cmd.id === 'slashGoal') {
-              // /goal:设定 / 查看 / 完成 / 清除,与 Web tryHandleGoalSlash 同语义。
-              // 命中即吞掉这条输入,不进 LLM 流。
-              const rest = prompt.trim().slice('/goal'.length).trim()
-              if (!rest) {
-                setGoalVisible(true)
-                setPrompt('')
-                return
-              }
-              if (rest === 'done') {
-                if (chatGoal.goal) {
-                  chatGoal.setStatus('done')
-                  showToast('success', t('chat.goalDone'))
-                } else {
-                  showToast('info', t('chat.goalNone'))
-                }
-                setPrompt('')
-                return
-              }
-              if (rest === 'clear') {
-                chatGoal.clear()
-                pushGoalToServer('clear')
-                showToast('success', t('chat.goalCleared'))
-                setPrompt('')
-                return
-              }
-              chatGoal.setGoal(rest)
-              pushGoalToServer('set', rest)
-              showToast('success', t('chat.goalSet'))
-              setPrompt('')
               return
             }
             if (cmd.promptTemplate !== undefined) {
@@ -4474,14 +4382,6 @@ export function ChatScreen() {
         </Pressable>
       </BottomPops>
 
-      {/* 逐轮轨迹(整个会话每一轮的时间/token/工具账) */}
-      <TurnTraceSheet
-        visible={turnTraceVisible}
-        messages={messages}
-        t={t}
-        onClose={() => setTurnTraceVisible(false)}
-      />
-
       {/* 会话内搜索(对齐 Web 结果预览列表;点结果回列表定位) */}
       <ChatSearchModal
         visible={chatSearchVisible}
@@ -4489,30 +4389,6 @@ export function ChatScreen() {
         t={t}
         onClose={() => setChatSearchVisible(false)}
         onSelectMessage={handleSearchSelectMessage}
-      />
-
-      {/* 会话目标卡(/goal):本地缓存 + 服务端 pause/resume;自动续跑直接走本屏 send */}
-      <GoalCard
-        visible={goalVisible}
-        goal={chatGoal.goal}
-        conversationId={conversationId}
-        onClose={() => setGoalVisible(false)}
-        onSetGoal={chatGoal.setGoal}
-        onRenameGoal={chatGoal.renameGoal}
-        onSetProgress={chatGoal.setProgress}
-        onAdvance={chatGoal.advance}
-        onAddBlocker={chatGoal.addBlocker}
-        onRemoveBlocker={chatGoal.removeBlocker}
-        onSetStatus={chatGoal.setStatus}
-        onClear={() => {
-          chatGoal.clear()
-          pushGoalToServer('clear')
-        }}
-        onContinue={(text) => {
-          setGoalVisible(false)
-          void send(text)
-        }}
-        notify={showToast}
       />
 
       {/* Drawer(H3 重建版,管理 visible 状态) */}

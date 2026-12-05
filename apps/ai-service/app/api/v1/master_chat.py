@@ -51,11 +51,7 @@ class MasterChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000, description="用户输入")
     session_id: str | None = Field(None, description="会话 ID（空则新建）")
     model: str | None = Field(None, description="模型名称（空用默认）")
-    # 默认 8 轮（2026-12-05 由 6 上调，上限 12→24）。依据：总管一次请求常要串
-    # 「查注册表 → 预检 → 派活 → 查结果 → 汇总」，多步请求（顺便再改一个）在 6 轮上
-    # 会被截断在总结腿之前。单轮成本仍由各子智能体自己的 max_iterations 约束，
-    # 总管这边只决定「一件事能不能在一次请求里办完」。
-    max_iterations: int = Field(8, ge=1, le=24, description="工具循环最大轮次")
+    max_iterations: int = Field(6, ge=1, le=12, description="工具循环最大轮次")
     master_name: str | None = Field(
         None,
         max_length=24,
@@ -218,17 +214,11 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def _finalize_master_data(
-    data: dict[str, Any], display_name: str, max_iterations: int | None = None
-) -> dict[str, Any]:
+def _finalize_master_data(data: dict[str, Any], display_name: str) -> dict[str, Any]:
     """两个端点共用的出口后处理:回退校正 → 错误人话化 → 风控 → AI 标注 → 固定字段。
 
     单一真相源:流式与非流式必须给出同一份最终 data,否则同一句话在两个入口
     可能得到不同文本(刷新前后看到不一样的答复,属于新的事实错误)。
-
-    max_iterations 给了就顺手判一次「这轮是不是跑到轮次上限」:跑满不等于没办完
-    (最后一轮已强制总结),但用户需要知道「继续」能把同一件事接下去 ——
-    否则他只会以为总管就这点本事。只在有正文时补这句出路,错误/空回复不贴。
     """
     data = _enforce_browser_fallback_notice(data)
     data = _humanize_llm_failure(data)
@@ -253,16 +243,6 @@ def _finalize_master_data(
     data["display_name"] = display_name
     data["default_display_name"] = MASTER_DISPLAY_NAME
     data["tools"] = list(MASTER_TOOL_NAMES)
-    if max_iterations is not None:
-        data["max_iterations"] = max_iterations
-        used = int(data.get("iterations") or 0)
-        hit = used >= max_iterations
-        data["hit_iteration_limit"] = hit
-        text = str(data.get("final_response") or "").strip()
-        if hit and text:
-            data["final_response"] = (
-                f"{text}\n\n……这一轮先做到这里。如果还没办完，回一句「继续」我就接着做。"
-            )
     return data
 
 
@@ -293,7 +273,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             skip_intent=True,
         )
         data = _finalize_master_data(
-            conversation_service.result_to_dict(result), display_name, req.max_iterations
+            conversation_service.result_to_dict(result), display_name
         )
         return {"code": 0, "message": "ok", "data": data}
     except SessionOwnershipError as exc:
@@ -345,9 +325,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     on_token=on_token,
                 )
                 data = _finalize_master_data(
-                    conversation_service.result_to_dict(result),
-                    display_name,
-                    req.max_iterations,
+                    conversation_service.result_to_dict(result), display_name
                 )
                 await queue.put(_sse_frame("final", data))
             except SessionOwnershipError as exc:

@@ -124,7 +124,7 @@ async def test_real_loop_counts_each_turn(monkeypatch: pytest.MonkeyPatch) -> No
 
     counter = {"n": 0}
 
-    async def mock_llm(messages: Any, tools: Any, tool_choice=None) -> dict[str, Any]:
+    async def mock_llm(messages: Any, tools: Any) -> dict[str, Any]:
         counter["n"] += 1
         n = counter["n"]
         return {
