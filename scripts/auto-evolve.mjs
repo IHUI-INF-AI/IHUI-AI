@@ -1677,6 +1677,18 @@ export function settlePriorDispatches({
   return outs
 }
 
+/** 派单前过滤 48h 降权票；纯函数，自检不读真账。 */
+export function filterDownweightedRows(rows = [], { isDownweighted = isRulerDownweighted, keyOf = ticketKeyOf } = {}) {
+  const kept = []
+  const skipped = []
+  for (const row of rows) {
+    const key = keyOf(row.text)
+    if (key && isDownweighted(key)) skipped.push({ ...row, ticketKey: key })
+    else kept.push(row)
+  }
+  return { kept, skipped }
+}
+
 function pickTickets() {
   const r = spawnSync(process.execPath, [PLAN_TASKS, ...DISPATCH_ARGS], {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -3349,14 +3361,9 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       }
     }
     // P1-3：48h 内被分层尺子判红的票不派；降权账不存在/过期即按正常票处理。
-    const downweighted = []
-    rows = rows.filter((row) => {
-      const key = ticketKeyOf(row.text)
-      if (!key || !isRulerDownweighted(key)) return true
-      downweighted.push({ ...row, ticketKey: key })
-      return false
-    })
-    for (const d of downweighted) {
+    const filtered = filterDownweightedRows(rows)
+    rows = filtered.kept
+    for (const d of filtered.skipped) {
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
         action: 'dispatch-downweighted-skip',
@@ -5176,6 +5183,14 @@ function selfTest() {
         seen.downweight?.failed?.[0] === 'T0' &&
         seen.records.some((x) => x.action === 'code-ruler-regression'),
     )
+  }
+  // S19 派单降权过滤:命中票跳过、未命中保留
+  {
+    const r = filterDownweightedRows(
+      [{ line: 1, text: 'A 票' }, { line: 2, text: 'B 票' }],
+      { isDownweighted: (k) => k === 'A 票', keyOf: (t) => t },
+    )
+    ok('S19 派单降权过滤:命中跳过、未命中保留', r.kept.length === 1 && r.kept[0].text === 'B 票' && r.skipped[0].ticketKey === 'A 票')
   }
   if (failed > 0) {
     console.error(`self-test: ${failed} 例红`)
