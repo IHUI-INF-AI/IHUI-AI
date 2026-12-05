@@ -4,10 +4,9 @@
 
 'use client'
 
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
+import { ArrowUp, Square, Zap, Wand2, ListFilter, ListTodo } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
@@ -172,7 +171,6 @@ import {
 
 // A 节单状态槽(2026-09-30 深度对齐二轮):六源通知按优先级单槽展开 + +N 弹层
 import { InputStatusSlot } from './input-status-slot'
-const MagicIcon = semanticIconComponent('aiMagic')
 
 /** D82:从失败对象里取「需重启生效」原因码。后端未给则 null —— **不臆造**重启提示。 */
 function polishRestartReasonOf(error: unknown): string | null {
@@ -228,7 +226,7 @@ export function PromptPolishEntry({
         aria-label={t('ariaLabel')}
         className={MENU_ITEM_CLASS}
       >
-        <MagicIcon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
+        <Wand2 className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('entryLabel')}</span>
         <span className="shrink-0 text-size-badge text-muted-foreground">
           {phaseLabel[state.phase]}
@@ -249,7 +247,7 @@ export function PromptPolishEntry({
       title={`${t('entryLabel')} · ${phaseLabel[state.phase]}`}
       className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <MagicIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>
     </button>
   )
@@ -287,6 +285,8 @@ interface MessageInputProps {
   onTriggerClick?: () => void
   /** 折叠浮窗专用:取消输入卡片上方的 12px 额外留白,使顶部间距与左右 16px 一致 */
   compactTop?: boolean
+  /** 挂载后把光标交给输入框。ref + effect 实现,不用 autoFocus(jsx-a11y 判红且会抢键盘导航焦点) */
+  focusOnMount?: boolean
 }
 
 export function MessageInput({
@@ -304,6 +304,7 @@ export function MessageInput({
   floatHeader,
   onFloatDragStart,
   compactTop,
+  focusOnMount,
 }: MessageInputProps) {
   const t = useTranslations('chat')
   const tNav = useTranslations('nav')
@@ -463,6 +464,13 @@ export function MessageInput({
   }, [agentMdRefs, dismissedAgentIds, references])
   // 共享层 WebInputCore 内部托管 textarea ref + 自动高度(forwardRef 暴露 focus/setSelectionRange/resize)
   const inputCoreRef = React.useRef<WebInputCoreHandle>(null)
+  // 唤起即说(2026-12-05):桌面总管悬浮窗每次显示都希望"问完就走",光标先落位。
+  // 只跑一次,不参与后续重渲染;其他宿主不传就完全不执行。
+  React.useEffect(() => {
+    if (!focusOnMount) return
+    const frame = window.requestAnimationFrame(() => inputCoreRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [focusOnMount])
   // V3 第 61 票:`@` / `#` 提及的唯一落点(写那份 store + 把 insertText 顶进正文 + 摘 chip 删正文)。
   // 判定的那一份实现在 @ihui/shared/chat/mention-engine,这里只是接线(可被 renderHook 直接验)。
   const mentionWiring = useMentionWiring({ setValue, inputRef: inputCoreRef })

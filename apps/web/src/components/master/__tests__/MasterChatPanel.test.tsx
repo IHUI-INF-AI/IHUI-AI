@@ -13,6 +13,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({
+  // 2026-12-05:EmptyState 加了按路由给提示词(P2-11),mock 里缺 usePathname 会把整组用例带崩。
+  usePathname: () => '/master',
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -35,7 +37,10 @@ vi.mock('@/components/chat/message-input', async () => {
       sendLabel,
       stopLabel,
     }: {
-      onSend: (content: string, attachments?: Array<Record<string, unknown>>) => Promise<boolean> | boolean
+      onSend: (
+        content: string,
+        attachments?: Array<Record<string, unknown>>,
+      ) => Promise<boolean> | boolean
       onStop: () => void
       isStreaming: boolean
       placeholder: string
@@ -49,8 +54,7 @@ vi.mock('@/components/chat/message-input', async () => {
         React.createElement('textarea', {
           placeholder,
           value,
-          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) =>
-            setValue(event.target.value),
+          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setValue(event.target.value),
         }),
         // 2026-12-04:附件回归入口 —— 真实 MessageInput 的附件由工具栏选择,
         // 单测只替身 DOM 外壳,用两枚按钮分别模拟"带文档"与"带图片"的发送。
@@ -111,10 +115,10 @@ const sharedMessages = JSON.parse(
 ) as Record<string, unknown>
 // 运行时 I18nProvider 是 shared + web 深合并；测试如果只塞 web，taskStatus 等
 // 真实存在的键会被误报成 MISSING_MESSAGE，掩盖真正要防的裸键回归。
-const messages = mergeMessages(
-  sharedMessages as never,
-  webMessages as never,
-) as unknown as Record<string, unknown>
+const messages = mergeMessages(sharedMessages as never, webMessages as never) as unknown as Record<
+  string,
+  unknown
+>
 
 import { MasterChatPanel } from '../MasterChatPanel'
 
@@ -219,9 +223,9 @@ describe('MasterChatPanel', () => {
 
     await screen.findByText('健康检查完成')
     expect(screen.getByText('查一下健康')).toBeTruthy()
-    expect(calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1'))).toBe(
-      true,
-    )
+    expect(
+      calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1')),
+    ).toBe(true)
   })
 
   it('文档附件先转 markdown,正文走 attachment_context,不挤占 message 的 8000 字额度', async () => {
@@ -264,7 +268,9 @@ describe('MasterChatPanel', () => {
     await screen.findByText('看完了，营收环比增长 12%')
 
     // 1. 真的走了服务端文档解析,不在前端硬解 PDF
-    expect(calls.some((call) => call.url.includes('/api/files/f-doc-1/convert-markdown'))).toBe(true)
+    expect(calls.some((call) => call.url.includes('/api/files/f-doc-1/convert-markdown'))).toBe(
+      true,
+    )
     // 2. 正文进独立字段,message 保持用户原话(否则 8000 字上限会把正文截掉)
     const chatCall = calls.find(
       (call) => call.url === '/api/master/chat' && call.body?.message === '帮我看下这份报告',
@@ -346,8 +352,16 @@ describe('MasterChatPanel', () => {
                 data: {
                   session_id: 'master-1',
                   messages: [
-                    { role: 'user', content: '上周的进度怎么样', created_at: '2026-12-02T10:00:00Z' },
-                    { role: 'assistant', content: '周报已经整理好了', created_at: '2026-12-02T10:00:05Z' },
+                    {
+                      role: 'user',
+                      content: '上周的进度怎么样',
+                      created_at: '2026-12-02T10:00:00Z',
+                    },
+                    {
+                      role: 'assistant',
+                      content: '周报已经整理好了',
+                      created_at: '2026-12-02T10:00:05Z',
+                    },
                   ],
                 },
               }),

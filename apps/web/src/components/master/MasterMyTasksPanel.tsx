@@ -29,54 +29,24 @@ import {
 } from 'lucide-react'
 
 import { MasterRunControlPanel } from './MasterRunControlPanel'
-import { isTestDefinition, stripInternalIds } from './master-utils'
+import {
+  isTestDefinition,
+  masterStatusLabel,
+  masterStatusStyle,
+  stripInternalIds,
+} from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
 const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
 
-interface AgentRunView {
-  id: string
-  definitionName: string
-  goal: string
-  status: string
-  mode: string
-  /** 两级编排里这一条是某个对话任务的独立子 run；父 run 也有自己的记录。 */
-  parentRunId?: string | null
-  createdAt: string
-  startedAt: string | null
-  endedAt: string | null
-  artifactCount: number
-  errorMessage: string | null
-  metadata?: {
-    source?: string
-    hierarchy?: string
-    requestedMode?: string
-    conversationTaskIndex?: number
-    conversationTaskId?: string
-    leadAgent?: string
-    masterSessionId?: string
-    dispatchPayload?: {
-      goal?: string
-      maxConversationTasks?: number
-      maxSubTasks?: number
-    }
-  } | null
-}
-
-interface RunStep {
-  agent?: string
-  status?: string
-  durationMs?: number
-  runId?: string
-}
-
-interface RunLogItem {
-  seq?: number
-  type: string
-  payload?: RunStep
-}
+/** 运行形状与日志形状统一从 master-types 取，本文件不再自存一份（2026-12-05）。 */
+import type {
+  MasterRunLogItem as RunLogItem,
+  MasterRunStep as RunStep,
+  MasterRunView as AgentRunView,
+} from './master-types'
 
 interface ChildRunView {
   run: AgentRunView
@@ -97,30 +67,12 @@ interface ApiBody<T> {
   data?: T
 }
 
+/** 可被「暂停/继续」直接控制的状态。刻意不并进 ACTIVE_RUN_STATUSES：
+ *  blocked 是等人工确认，对它显示暂停按钮只会误导。 */
 const RUNNING_STATUSES = new Set(['queued', 'running', 'paused'])
 const BLOCKED_STATUS = 'blocked'
 
-const STATUS_LABELS: Record<string, string> = {
-  queued: '排队中',
-  running: '进行中',
-  paused: '已暂停',
-  blocked: '等确认',
-  succeeded: '已成功',
-  failed: '没跑成',
-  canceled: '已取消',
-  timeout: '超时',
-}
-
-const STATUS_STYLES: Record<string, string> = {
-  queued: 'bg-master-soft text-master-ink-muted',
-  running: 'bg-master-gold-soft text-master-gold',
-  paused: 'bg-master-soft text-master-ink-muted',
-  blocked: 'bg-master-red-soft text-master-red',
-  succeeded: 'bg-master-green-soft text-master-green',
-  failed: 'bg-master-red-soft text-master-red',
-  canceled: 'bg-master-soft text-master-ink-muted',
-  timeout: 'bg-master-soft text-master-ink-muted',
-}
+/** 状态中文名与色档统一走 master-utils，不在本文件再存一份（2026-12-05）。 */
 
 /** 对外只露中文角色名；账本里的英文 agent 名不直接展示给最终用户。 */
 const AGENT_LABELS: Record<string, string> = {
@@ -157,7 +109,7 @@ function modeLabel(mode?: string): string {
 }
 
 function statusLabel(status?: string | null): string {
-  return STATUS_LABELS[status ?? ''] ?? '状态未知'
+  return masterStatusLabel(status)
 }
 
 function agentLabel(name?: string | null): string {
@@ -625,7 +577,8 @@ export function MasterMyTasksPanel({
             {hasRuns && (
               <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-master-ink-subtle">
                 <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
-                  进行中 <strong className="font-medium text-master-ink-muted">{runningCount}</strong>
+                  进行中{' '}
+                  <strong className="font-medium text-master-ink-muted">{runningCount}</strong>
                 </span>
                 <span className="rounded-md bg-master-red-soft px-2 py-0.5">
                   等你确认 <strong className="font-medium text-master-red">{blockedCount}</strong>
@@ -702,7 +655,9 @@ export function MasterMyTasksPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         {loading && !hasRuns ? (
-          <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取你的任务…</p>
+          <p className="py-16 text-center text-size-label text-master-ink-faint">
+            正在读取你的任务…
+          </p>
         ) : !hasRuns && !error ? (
           <EmptyState
             title="还没有任务"
@@ -909,7 +864,10 @@ function ClearTaskGroupDialog({
             <CheckCircle2 className="h-5 w-5 text-master-green" />
           </span>
           <div className="min-w-0">
-            <h2 id="clear-task-group-title" className="text-size-subtitle font-semibold text-master-ink">
+            <h2
+              id="clear-task-group-title"
+              className="text-size-subtitle font-semibold text-master-ink"
+            >
               这组任务已经全部收尾
             </h2>
             <p className="mt-1 text-size-label leading-5 text-master-ink-subtle">
@@ -929,7 +887,8 @@ function ClearTaskGroupDialog({
             ) : null}
             {endedOther > 0 ? (
               <>
-                ，取消/超时 <strong className="font-medium text-master-ink-muted">{endedOther}</strong> 个
+                ，取消/超时{' '}
+                <strong className="font-medium text-master-ink-muted">{endedOther}</strong> 个
               </>
             ) : null}
             。继续留在列表里只会越积越多，后面再找任务就容易乱。
@@ -1017,16 +976,16 @@ function HierarchySection({
                 </span>
                 <h4 className="text-size-label font-semibold text-master-ink">总管</h4>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-size-badge ${
-                    STATUS_STYLES[parent.status] ?? 'bg-master-soft text-master-ink-muted'
-                  }`}
+                  className={`rounded px-1.5 py-0.5 text-size-badge ${masterStatusStyle(parent.status)}`}
                 >
                   {statusLabel(parent.status)}
                 </span>
                 <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                   两级编排
                 </span>
-                <span className="ml-auto text-size-badge text-master-ink-faint">{runTime(parent)} 派出</span>
+                <span className="ml-auto text-size-badge text-master-ink-faint">
+                  {runTime(parent)} 派出
+                </span>
               </div>
               <p className="mt-1 line-clamp-2 text-size-badge leading-4 text-master-ink-muted">
                 {humanGoal(parent.goal)}
@@ -1088,21 +1047,25 @@ function ChildTaskCard({
             <span className="rounded bg-master-gold-soft px-1.5 py-0.5 text-size-badge font-medium text-master-gold">
               {taskIndexLabel(index)}
             </span>
-            <h4 className="min-w-0 truncate text-size-caption font-semibold text-master-ink">{title}</h4>
+            <h4 className="min-w-0 truncate text-size-caption font-semibold text-master-ink">
+              {title}
+            </h4>
             <span
-              className={`rounded px-1.5 py-0.5 text-size-badge ${
-                STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'
-              }`}
+              className={`rounded px-1.5 py-0.5 text-size-badge ${masterStatusStyle(run.status)}`}
             >
               {statusLabel(run.status)}
             </span>
-            <span className="ml-auto text-size-badge text-master-ink-faint">{runTime(run)} 派出</span>
+            <span className="ml-auto text-size-badge text-master-ink-faint">
+              {runTime(run)} 派出
+            </span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-master-ink-faint">
             <span>执行：{agentLabel(lead)}</span>
             <span>·</span>
             <span>{expected} 个子智能体并行</span>
-            {steps.length > 0 && <span className="text-master-green">· 已回报 {steps.length} 步</span>}
+            {steps.length > 0 && (
+              <span className="text-master-green">· 已回报 {steps.length} 步</span>
+            )}
           </div>
           {showFullGoal && (
             <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-ink-muted">
@@ -1113,7 +1076,9 @@ function ChildTaskCard({
           <div className="mt-1 rounded border border-master-soft-4 bg-master-surface px-1.5 py-1">
             <div className="flex flex-wrap gap-1">
               {steps.length === 0 ? (
-                <span className="text-size-badge text-master-ink-faint">{stepsError ?? '暂无执行明细'}</span>
+                <span className="text-size-badge text-master-ink-faint">
+                  {stepsError ?? '暂无执行明细'}
+                </span>
               ) : (
                 steps.map((step, stepIndex) => (
                   <span
@@ -1128,7 +1093,9 @@ function ChildTaskCard({
                     <span className="font-medium">{agentLabel(step.agent)}</span>
                     <span className="text-master-ink-faint">子任务 {stepIndex + 1}</span>
                     <span
-                      className={step.status === 'succeeded' ? 'text-master-green' : 'text-master-gold'}
+                      className={
+                        step.status === 'succeeded' ? 'text-master-green' : 'text-master-gold'
+                      }
                     >
                       {step.status === 'succeeded'
                         ? '已完成'
@@ -1263,7 +1230,7 @@ function RunDetailDialog({
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
               <span
-                className={`rounded px-1.5 py-0.5 text-size-badge ${STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'}`}
+                className={`rounded px-1.5 py-0.5 text-size-badge ${masterStatusStyle(run.status)}`}
               >
                 {statusLabel(run.status)}
               </span>
@@ -1295,7 +1262,10 @@ function RunDetailDialog({
           <span className="text-master-ink-faint">产物</span>
           <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
           <span className="text-master-ink-faint">任务编号</span>
-          <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle" title={run.id}>
+          <span
+            className="truncate text-right font-mono text-size-badge text-master-ink-subtle"
+            title={run.id}
+          >
             {run.id}
           </span>
         </div>
@@ -1316,7 +1286,9 @@ function RunDetailDialog({
           ) : error ? (
             <p className="mt-2 text-size-caption text-master-red">{error}</p>
           ) : steps.length === 0 ? (
-            <p className="mt-2 text-size-caption text-master-ink-faint">这条任务没有留下分步明细。</p>
+            <p className="mt-2 text-size-caption text-master-ink-faint">
+              这条任务没有留下分步明细。
+            </p>
           ) : (
             <ul className="mt-2 space-y-1">
               {steps.map((step, index) => (
@@ -1392,11 +1364,11 @@ function AgentRunRow({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h4 className="min-w-0 truncate text-size-label font-semibold text-master-ink">{title}</h4>
+            <h4 className="min-w-0 truncate text-size-label font-semibold text-master-ink">
+              {title}
+            </h4>
             <span
-              className={`rounded px-1.5 py-0.5 text-size-badge ${
-                STATUS_STYLES[run.status] ?? 'bg-master-soft text-master-ink-muted'
-              }`}
+              className={`rounded px-1.5 py-0.5 text-size-badge ${masterStatusStyle(run.status)}`}
             >
               {statusLabel(run.status)}
             </span>
@@ -1411,7 +1383,9 @@ function AgentRunRow({
             <span>·</span>
             <span>{timeText(run.createdAt)} 派出</span>
             {run.parentRunId ? (
-              <span className="rounded bg-master-gold-soft px-1 py-0.5 text-master-gold">子任务</span>
+              <span className="rounded bg-master-gold-soft px-1 py-0.5 text-master-gold">
+                子任务
+              </span>
             ) : (
               run.mode && <span>· {modeLabel(run.mode)}</span>
             )}
@@ -1452,7 +1426,9 @@ function EmptyState({ title, body }: { title: string; body: string }) {
         <Activity className="h-5 w-5 text-master-gold" />
       </span>
       <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">{body}</p>
+      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
+        {body}
+      </p>
     </div>
   )
 }

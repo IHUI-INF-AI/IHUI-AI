@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
+import { MasterStatusBar } from '@/components/master/MasterStatusBar'
 
 /**
  * AI 总管悬浮窗(2026-12-04 立)。
@@ -50,16 +51,17 @@ export default function MasterFloatPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div
-        data-tauri-drag-region
-        className="flex h-9 shrink-0 items-center justify-between px-3"
-      >
-        <span
-          data-tauri-drag-region
-          className="text-label font-medium text-master-ink-muted"
-        >
-          总管
-        </span>
+      <div data-tauri-drag-region className="flex h-9 shrink-0 items-center justify-between px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            data-tauri-drag-region
+            className="shrink-0 text-label font-medium text-master-ink-muted"
+          >
+            总管
+          </span>
+          {/* 有事一眼可见：在跑 / 待确认 / 24h 失败。三项都没有才显示「空闲」。 */}
+          <MasterStatusBar />
+        </div>
         {isDesktop ? (
           <div className="flex items-center gap-0.5">
             <button
@@ -82,7 +84,8 @@ export default function MasterFloatPage() {
         ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        <MasterChatPanel />
+        {/* 唤起即说：光标直接落到输入框，少一次点击。 */}
+        <MasterChatPanel focusOnMount />
       </div>
     </div>
   )

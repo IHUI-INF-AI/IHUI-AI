@@ -34,6 +34,7 @@ import { AiAssistResumer } from '@/components/ai/ai-assist'
 import { useChatStore } from '@/stores/chat'
 import { useNotificationStore } from '@/stores/notification'
 import { resolveDesktopBadgeCount } from '@/lib/desktop-prefs-bridge'
+import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { appVersionGateCheck } from '@/lib/app-version-gate'
 
@@ -168,7 +169,11 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
     notificationUnread: trayNotificationUnread,
     messageUnread: trayMessageUnread,
   })
-  useTrayStatus(trayStreaming, trayUnread)
+  // 2026-12-05:任务栏徽章的语义是「有多少事等你处理」，删除申请也算一份。
+  // 与侧栏角标、悬浮窗状态条共用 useMasterPendingCount —— 三处数字同源；
+  // 取不到时是 null，按 0 并入（不回退成「假装没有」，只是不额外加）。
+  const trayMasterPending = useMasterPendingCount()
+  useTrayStatus(trayStreaming, trayUnread + (trayMasterPending ?? 0))
   // Web 端 UI 控制桥:上报 endpoint:'web' 能力 + 消费 agent.action(category:'ui')指令,
   // 让 AI 经 web_ui_* 工具操作本站页面(Tauri 端 no-op,让位 useAgentControl)
   useUiControlBridge()

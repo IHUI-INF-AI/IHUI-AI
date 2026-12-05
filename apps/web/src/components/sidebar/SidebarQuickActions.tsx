@@ -13,6 +13,22 @@ import { BTN_NEW_CONVERSATION_CLASS } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
+import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+
+/** 待确认角标：与悬浮窗状态条、托盘徽章同一口径（useMasterPendingCount）。 */
+function MasterPendingBadge({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      aria-label={`${count} 条待确认`}
+      className={cn(
+        'inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-red',
+        className,
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
 
 /**
  * 侧边栏顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 / 产物中心 四个按钮(展开态显示文字,折叠态只显图标)。
@@ -39,6 +55,8 @@ export function SidebarQuickActions({
   // 2026-08-29 迁移整合:AI 面板 header"新建任务"按钮已移除,能力统一到此按钮。
   // isStreaming 时禁用(原 header 按钮 disabled={isStreaming} 能力)。
   const isStreaming = useChatStore((s) => s.isStreaming)
+  // 有删除申请卡着时，入口自己长红点 —— 不必先点进去才知道有事。
+  const masterPending = useMasterPendingCount()
 
   // 新建任务 = 打开 AI 面板(若未开) + 新建会话。
   // 只派发 global-shortcut:new-chat 事件:streaming 门控 + 自动开面板 + 会话重置
@@ -66,13 +84,19 @@ export function SidebarQuickActions({
               aria-pressed={masterMode && aiPanelOpen}
               data-testid="quick-master"
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
+                'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                 masterMode && aiPanelOpen
                   ? 'bg-cta text-cta-foreground'
                   : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
               )}
             >
               <Bot className="h-5 w-5" />
+              {masterPending !== null && masterPending > 0 && (
+                <MasterPendingBadge
+                  count={masterPending}
+                  className="absolute -right-0.5 -top-0.5"
+                />
+              )}
             </button>
           </Tooltip>
         ) : (
@@ -94,6 +118,9 @@ export function SidebarQuickActions({
           >
             <Bot className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">AI总管</span>
+            {masterPending !== null && masterPending > 0 && (
+              <MasterPendingBadge count={masterPending} className="ml-auto shrink-0" />
+            )}
           </button>
         )}
       </div>
