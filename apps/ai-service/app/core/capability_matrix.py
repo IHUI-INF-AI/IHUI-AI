@@ -171,7 +171,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.reranker",
         "doc_ref": "app/services/reranker.py:73",
-        "reason_if_off": "LLM 二段重排默认关:开了才对 top-K 候选二次打分,关时返回体标 DEPTH_RRF",
+        "reason_if_off": "每次检索都对 top-K 候选过一遍 LLM 打分,属持续性模型开销;llm_rerank_enabled() 每次调用实读 env,改 env 即热生效,不必重启",
     },
     {
         "key": "agent_rerank_llm_top_k",
@@ -216,7 +216,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:756",
-        "reason_if_off": "工具失败自愈重试默认关(消耗 LLM tokens),显式开启后生效",
+        "reason_if_off": "工具失败后自动重试要再烧一轮模型调用,失败密集时开销不可控;_self_healing_enabled_from_env() 每次调用实读 env,另有 AGENT_SELF_HEAL_MAX_PER_RUN(默认 1)封顶",
     },
     {
         "key": "agent_exec_policy_amendments",
@@ -236,7 +236,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.ab_test_scheduler",
         "doc_ref": "app/services/ab_test_scheduler.py:115",
-        "reason_if_off": "已放量(2026-12-05 第十七批):默认开。台账原判「零调用点」是探针口径问题 —— 接线在 mcp_server.approve_exec_prefix 里以内联 os.environ.get 形式存在,不是开关函数。开启后用户批准的 exec 前缀同时进 approval_persistence 与 ExecPolicy 引擎(内存+落盘 .rules);逐层异常降级不阻断放行;显式 false 回滚",
+        "reason_if_off": "shadow call 每次消耗模型调用,与零付费红线冲突;ABTestScheduler 支持 set_enabled(True) 运行时热激活",
     },
     {
         "key": "dream",
@@ -245,7 +245,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.dream_scheduler",
         "doc_ref": "app/services/dream_scheduler.py:94",
-        "reason_if_off": "梦境固化消耗 LLM tokens,默认关",
+        "reason_if_off": "梦境固化是定时批量模型调用,属持续性开销;DreamScheduler 支持 set_enabled(True) 运行时热激活",
     },
     {
         "key": "meta_learner",
@@ -254,7 +254,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.meta_learner_scheduler",
         "doc_ref": "app/services/meta_learner_scheduler.py:99",
-        "reason_if_off": "元学习调度消耗 LLM tokens,默认关",
+        "reason_if_off": "元学习调度是定时批量模型调用;MetaLearnerScheduler 支持 set_enabled(True) 运行时热激活",
     },
     {
         "key": "news_cron",
@@ -263,7 +263,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.news_scheduler",
         "doc_ref": "app/services/news_scheduler.py:115",
-        "reason_if_off": "资讯每日自动刷新消耗 LLM tokens,默认关",
+        "reason_if_off": "资讯每日自动刷新会持续消耗模型调用;NewsScheduler 只在 start() 读一次 env,热开必须重启进程 —— 八条里唯一不支持热激活的",
     },
     {
         "key": "self_media_cron",
@@ -281,7 +281,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.skill_evolution_scheduler",
         "doc_ref": "app/services/skill_evolution_scheduler.py:89",
-        "reason_if_off": "Skill 自进化迭代消耗 LLM tokens,默认关",
+        "reason_if_off": "Skill 自进化迭代是持续模型开销;SkillEvolutionScheduler 支持 set_enabled(True) 运行时热激活",
     },
     {
         "key": "self_eval",
@@ -290,7 +290,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.skill_scheduler",
         "doc_ref": "app/services/skill_scheduler.py:200",
-        "reason_if_off": "Skill 自评估消耗 LLM tokens,默认关",
+        "reason_if_off": "Skill 自评估要对每个技能跑模型;SkillScheduler.run_chain 每次实读 env(SELF_EVAL_ENABLED),改 env 即热生效",
     },
     {
         "key": "cookie_refresh",
@@ -739,11 +739,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "mcp_permission_profiles",
         "env": "MCP_PERMISSION_PROFILES_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:146",
-        "reason_if_off": "权限档案注入默认关,显式开启后生效",
+        "reason_if_off": "已放量(2026-12-05 第二十二批):档案加载器当前不存在 —— _MCP_PERMISSION_PROFILES 是模块级常量且全仓无赋值点(只有 256 行定义与 5258 行读取),打开后走「档案为空 ⇒ 跳过」分支,与现状逐字节等价。等加载器接进来后自动生效",
     },
     {
         "key": "mcp_permissions_instructions",
@@ -1202,20 +1202,38 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "invalid_grant(已实测);不轮换才是对的",
     ),
     # ---- 零付费红线 ----
-    "ab_test": ("hold-cost", "shadow call 每次消耗模型调用,与零付费红线冲突"),
+    "ab_test": (
+        "hold-cost",
+        "shadow call 每次消耗模型调用,与零付费红线冲突;ABTestScheduler 支持 set_enabled(True) 运行时热激活",
+    ),
     "agent_rerank_llm": (
         "hold-cost",
-        "每次检索都对 top-K 候选过一遍 LLM 打分,属持续性模型开销",
+        "每次检索都对 top-K 候选过一遍 LLM 打分,属持续性模型开销;llm_rerank_enabled() 每次调用实读 env,改 env 即热生效,不必重启",
     ),
     "agent_self_healing": (
         "hold-cost",
-        "工具失败后自动重试要再烧一轮模型调用,失败密集时开销不可控",
+        "工具失败后自动重试要再烧一轮模型调用,失败密集时开销不可控;_self_healing_enabled_from_env() 每次调用实读 env,另有 AGENT_SELF_HEAL_MAX_PER_RUN(默认 1)封顶",
     ),
-    "dream": ("hold-cost", "梦境固化是定时批量模型调用,属持续性开销"),
-    "meta_learner": ("hold-cost", "元学习调度是定时批量模型调用"),
-    "news_cron": ("hold-cost", "资讯每日自动刷新会持续消耗模型调用"),
-    "self_eval": ("hold-cost", "Skill 自评估要对每个技能跑模型"),
-    "skill_evolution": ("hold-cost", "Skill 自进化迭代是持续模型开销"),
+    "dream": (
+        "hold-cost",
+        "梦境固化是定时批量模型调用,属持续性开销;DreamScheduler 支持 set_enabled(True) 运行时热激活",
+    ),
+    "meta_learner": (
+        "hold-cost",
+        "元学习调度是定时批量模型调用;MetaLearnerScheduler 支持 set_enabled(True) 运行时热激活",
+    ),
+    "news_cron": (
+        "hold-cost",
+        "资讯每日自动刷新会持续消耗模型调用;NewsScheduler 只在 start() 读一次 env,热开必须重启进程 —— 八条里唯一不支持热激活的",
+    ),
+    "self_eval": (
+        "hold-cost",
+        "Skill 自评估要对每个技能跑模型;SkillScheduler.run_chain 每次实读 env(SELF_EVAL_ENABLED),改 env 即热生效",
+    ),
+    "skill_evolution": (
+        "hold-cost",
+        "Skill 自进化迭代是持续模型开销;SkillEvolutionScheduler 支持 set_enabled(True) 运行时热激活",
+    ),
     # ---- 外部写副作用 ----
     "self_media_cron": (
         "hold-external",
@@ -1243,11 +1261,7 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "hold-env",
         "有接线但云部署无意义:settings.edge_first_local 经 llm_gateway:1556 进 _build_auto_candidate_plan,开启时把「探针实证可用」的本地模型插到候选链最前(1283 行)。当前是云部署,没有本地模型可插;开了会让候选链先试不通的端点再回落,纯增失败重试。自托管/边缘实例部署时再开",
     ),
-    "mcp_permission_profiles": (
-        "hold-env",
-        "开了解析生效档案参与审批决策,但当前没有任何档案数据可解析 ⇒ 开了等于现状;"
-        "等真有档案配置再开",
-    ),
+
     "engine_voice_realtime_context": (
         "hold-env",
         "realtime 委托只在语音会话(STT 转写 → <realtime_delegation> 片段)链路上"
