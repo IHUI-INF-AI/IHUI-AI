@@ -14,6 +14,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.core.model_pricing import estimate_cost_usd, resolve_model_pricing_per_1m
 from app.routers import cost_estimate as ce
 
 
@@ -53,6 +54,17 @@ def test_no_samples_keeps_point_fallback() -> None:
 
     assert (low, high) == (50, 50)
     assert source == "base_ratio"
+
+
+def test_glm_5_3_uses_real_price_not_fallback() -> None:
+    """预检不能再把 glm-5.3 当未知模型走 $1/$3 兜底价。"""
+    est = estimate_cost_usd("glm-5.3", 1500, 500)
+    assert est["estimated"] is False
+    assert est["cost_usd"] == 0.000585
+    assert resolve_model_pricing_per_1m("glm-5.3") == {"input": 0.18, "output": 0.63}
+    # Flash 变体必须先命中自己的价目,不能被裸 glm-5.3 前缀抬价
+    assert resolve_model_pricing_per_1m("glm-5.3-flash") == {"input": 0.36, "output": 1.13}
+    assert resolve_model_pricing_per_1m("glm-5.3-flashx") == {"input": 0.04, "output": 0.13}
 
 
 def test_endpoint_returns_low_and_high(monkeypatch) -> None:
