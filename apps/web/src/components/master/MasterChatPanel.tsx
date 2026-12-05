@@ -86,6 +86,15 @@ interface MasterChatPanelProps {
   onSessionIdChange?: (sessionId: string | null) => void
   /** 挂载后把光标交给输入框（桌面悬浮窗唤起即说，2026-12-05）。默认关，其他宿主行为不变。 */
   focusOnMount?: boolean
+  /**
+   * 主窗口当前所在页（2026-12-05 立，桌面悬浮窗专用）。
+   *
+   * 悬浮窗是独立 BrowserWindow，读不到主窗口的路由；由 `master-page-bridge`
+   * 跨窗口广播过来。传了就把这一句拼在用户话前面一起上送，让总管开口就知道
+   * 用户在哪儿办事 —— 否则它只能反问"你现在在哪个页面"。
+   * 不传则完全不影响请求体（浏览器里的总管面板、其他宿主行为不变）。
+   */
+  pageContext?: { pageName: string; pathname: string } | null
 }
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
@@ -200,6 +209,7 @@ export function MasterChatPanel({
   initialSessionId,
   onSessionIdChange,
   focusOnMount = false,
+  pageContext = null,
 }: MasterChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
@@ -455,6 +465,9 @@ export function MasterChatPanel({
           max_iterations: 6,
           master_name: masterName,
           ...(attachmentContext ? { attachment_context: attachmentContext } : {}),
+          ...(pageContext
+            ? { page_context: `当前页面：${pageContext.pageName}（${pageContext.pathname}）` }
+            : {}),
           ...(model && model !== 'auto' ? { model } : {}),
         })
 
@@ -637,7 +650,7 @@ export function MasterChatPanel({
 
       return true
     },
-    [masterName, model, nextMessageId, onSessionIdChange, sessionId, queryClient],
+    [masterName, model, nextMessageId, onSessionIdChange, pageContext, sessionId, queryClient],
   )
 
   /**

@@ -7,6 +7,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { MainShell } from '@/components/layout/MainShell'
 import { GlobalSearchPalette } from '@/components/search/global-search-palette'
+import { MasterPageBroadcaster } from '@/components/master/master-page-broadcaster'
 
 // 2026-07-28 P1-4 SEO 资产补全:
 // (main) 路由组下没有 page.tsx,根页面由 (marketing) 路由组提供。
@@ -86,6 +87,9 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       <MainShell>{children}</MainShell>
       {/* 全局快捷检索：任何 (main) 页面 Ctrl/Cmd+K 唤起，只读离线 BM25。 */}
       <GlobalSearchPalette />
+      {/* 页面广播：工作区走到哪一页，桌面端 AI 总管悬浮窗就跟到哪一页。
+          只在 (main) 挂 —— 悬浮窗要知道的是"用户在办事的那一页"，不是登录页。 */}
+      <MasterPageBroadcaster />
     </>
   )
 }

@@ -4,10 +4,16 @@
 
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
+import {
+  readMasterPage,
+  subscribeMasterPage,
+  type MasterPageView,
+} from '@/lib/master-page-bridge'
+import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
 
 /**
  * AI 总管悬浮窗(2026-12-04 立)。
@@ -25,11 +31,30 @@ import { MasterStatusBar } from '@/components/master/MasterStatusBar'
  */
 export default function MasterFloatPage() {
   const [isDesktop, setIsDesktop] = useState(false)
+  // 主窗口当前所在页(2026-12-05)。悬浮窗是独立窗口，自己读不到主窗口路由，
+  // 靠 master-page-bridge 跨窗口广播 —— 先同步读一次（悬浮窗往往比主窗口后开，
+  // 只订阅事件会永远等不到第一条），再订阅后续变化。
+  const [pageView, setPageView] = useState<MasterPageView | null>(null)
 
   useEffect(() => {
     // Tauri 2 注入 window.__TAURI_INTERNALS__,用它判断比 try-import 更便宜
     setIsDesktop(typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window)
+    setPageView(readMasterPage())
+    return subscribeMasterPage((view) => setPageView(view))
   }, [])
+
+  // 把路径翻成人话。记录号单独摆出来 —— 用户要确认的是"总管看的是这一条",
+  // 不是"这一类里随便一条"。悬浮窗自己的路由不往上传（那是广播噪音，不是用户的现场）。
+  const pageContext = useMemo(() => {
+    if (!pageView) return null
+    if (pageView.pathname.startsWith('/master-float')) return null
+    const name = pageNameFromPath(pageView.pathname)
+    const entityId = entityIdFromPath(pageView.pathname)
+    return {
+      pageName: entityId ? `${name} #${entityId}` : name,
+      pathname: pageView.pathname,
+    }
+  }, [pageView])
 
   const hideWindow = useCallback(async () => {
     try {
@@ -59,6 +84,16 @@ export default function MasterFloatPage() {
           >
             总管
           </span>
+          {/* 总管在看哪一页：用户一眼能确认它的视野，省掉「你现在在哪个页面」这句反问。 */}
+          {pageContext ? (
+            <span
+              data-testid="master-float-page"
+              data-page={pageContext.pathname}
+              className="max-w-[9rem] shrink truncate text-label text-master-ink-faint"
+            >
+              在{pageContext.pageName}
+            </span>
+          ) : null}
           {/* 有事一眼可见：在跑 / 待确认 / 24h 失败。三项都没有才显示「空闲」。 */}
           <MasterStatusBar />
         </div>
@@ -85,7 +120,7 @@ export default function MasterFloatPage() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* 唤起即说：光标直接落到输入框，少一次点击。 */}
-        <MasterChatPanel focusOnMount />
+        <MasterChatPanel focusOnMount pageContext={pageContext} />
       </div>
     </div>
   )
