@@ -2963,7 +2963,7 @@ export function ChatScreen() {
     nodes.push(
       <TurnTraceStrip
         key="turn-trace-strip"
-        messages={sharedMessages}
+        messages={messages}
         t={t}
         onOpen={() => setTurnTraceVisible(true)}
       />,
@@ -3106,6 +3106,7 @@ export function ChatScreen() {
     return nodes.length > 0 ? <>{nodes}</> : null
   }, [
     materialCards,
+    messages,
     inputFiles,
     removeMaterialCard,
     removeImage,
@@ -4484,7 +4485,7 @@ export function ChatScreen() {
       {/* 逐轮轨迹(整个会话每一轮的时间/token/工具账) */}
       <TurnTraceSheet
         visible={turnTraceVisible}
-        messages={sharedMessages}
+        messages={messages}
         t={t}
         onClose={() => setTurnTraceVisible(false)}
       />
