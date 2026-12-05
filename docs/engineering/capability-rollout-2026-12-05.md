@@ -874,3 +874,17 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 `capability_health` 没有一起进 CI。它要 import `app.core.capability_matrix`，连带 pydantic 与整条 settings 链，而 `gate-prep` 装的 python 未必与本仓 pin 一致——装错只会换一种假绿。它的定位保持「本地一条命令看全貌」，CI 用零依赖的那道门，分工清楚。
 
 改动面只有一个文件九行。跑过的判据：水印 verify 通过；`check-workflow-step-order` 通过（其中 `[full-prep]` 维只约束带 `--timing` 且不带 `--staged` 的作业必须走 `gate-prep`，新增的这步不在该维射程内）；`check-capability-matrix` 本地复跑仍是 108 条 / 32 个默认关全部登记。
+
+## 第三十一批：收口验证
+
+三十批改下来，改动面横跨台账、主循环注入、压缩配置、MCP 服务器、Office 转换、keepalive 中心、发号守护、放量计划器，以及两个新文件。这一批不新增能力，只回答一个问题：这些改动放在一起还成立吗。
+
+跑的是改动面全量回归，十一个测试文件一起：
+
+`test_capability_matrix` / `test_capability_rollout` / `test_capability_health` / `test_loop_wiring_58b` / `test_context_wiring_58` / `test_office_convert` / `test_office_stream_frames` / `test_token_compaction_integration` / `test_keepalive_center` / `test_mcp_wiring_58b` / `test_permissions_instructions_56`。
+
+两百一十四个用例全绿，111.85 秒。这不是抽样——凡是前面各批动过代码的地方，它对应的测试文件都在里面。
+
+健康快照与门禁同批复跑，读数如下：`能力体检: HEALTHY`（exit 0）；台账 108 条 / 待放量 0 / 灰度中 0 / 已定档 28 / 档位表 28 条；四条结构等式 H1–H4 全绿；探针 28 条为 `INLINE 9 / WIRED-FN 16 / GHOST-FN 2 / SETTINGS 1`，两条 GHOST-FN 带台账理由输出；`check-capability-matrix` 扫 1145 个 py 文件，32 个可判默认关全部登记。
+
+这份文档到此为止的结论可以压缩成一句：**待放量归零不等于能力都开了**，而是每一条默认关都有了能站得住的理由，且「理由是否成立」本身被四条结构等式和一道 CI 门盯着。剩下二十八条里，八条是零付费红线（`hold-cost`），六条要外部条件（`hold-env` 3 + `hold-external` 5 里有四条要凭据或对象存储，一条是真实发布副作用闸，一条是已显式开启的显式闸），七条是设计终态（`hold-design`），四条是安全红线（`hold-security`），一条要目标网关确认非标键（`hold-compat`）。没有一条是「没人看所以放着」。
