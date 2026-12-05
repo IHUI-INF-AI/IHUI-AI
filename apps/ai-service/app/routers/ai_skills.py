@@ -139,7 +139,9 @@ class SkillImportData(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=100)
     description: str = Field("", max_length=2000)
-    icon: str = Field("wand2", max_length=64)
+    # 技能语义图标:与 packages/shared/src/icons/semantic-icons.ts 的 skill='wand-sparkles'
+    # 同字形(kebab 名)。'wand2' 非合法 kebab 字形,会被前端渲染成文本;勿改回。
+    icon: str = Field("wand-sparkles", max_length=64)
     category: str = Field("ai-top", max_length=64)
     tags: list[str] = Field(default_factory=list, max_length=20)
     promptTemplate: str = Field("", max_length=20000)

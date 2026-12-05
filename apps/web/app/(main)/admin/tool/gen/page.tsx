@@ -4,10 +4,11 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Wand2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import {
   Button,
@@ -30,6 +31,7 @@ import {
 import { FieldEditor, TemplateSelector } from '@/components/admin/tool/gen/field-editor'
 import { GenResultViewer } from '@/components/admin/tool/gen/result-viewer'
 import { BackButton } from '@/components/common'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function ToolGenPage() {
   const t = useTranslations('admin.tool.gen')
@@ -101,7 +103,7 @@ export default function ToolGenPage() {
       <BackButton />
       <div>
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <Wand2 className="h-6 w-6 text-primary" />
+          <MagicIcon className="h-6 w-6 text-primary" />
           <span>{t('title')}</span>
         </h1>
         <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
@@ -148,7 +150,7 @@ export default function ToolGenPage() {
                 {pending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Wand2 className="h-4 w-4" />
+                  <MagicIcon className="h-4 w-4" />
                 )}
                 <span>{t('generate')}</span>
               </Button>

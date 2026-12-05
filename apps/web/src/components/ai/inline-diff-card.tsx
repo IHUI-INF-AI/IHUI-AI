@@ -9,7 +9,6 @@ import {
   Check,
   X,
   Loader2,
-  AlertCircle,
   FileText,
   MessageSquarePlus,
   Eye,
@@ -18,6 +17,7 @@ import {
   Columns2,
   Rows2,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -116,15 +116,17 @@ const STATUS_BADGE: Record<
   { labelKey: string; className: string; icon?: React.ComponentType<{ className?: string }> }
 > = {
   pending: { labelKey: 'diffStatus.pending', className: 'bg-muted text-muted-foreground' },
+  // applying/applied/error 是 1:1 通用语义(loading/success/error)走真相源;
+  // rejected 是 diff 域专属(拒绝=叉)保留 X。
   applying: {
     labelKey: 'diffHunk.applyingSelected',
     className: 'bg-muted text-muted-foreground',
-    icon: Loader2,
+    icon: semanticIconComponent('loading'),
   },
   applied: {
     labelKey: 'diffStatus.applied',
     className: 'bg-green-500/15 text-green-600',
-    icon: Check,
+    icon: semanticIconComponent('success'),
   },
   rejected: {
     labelKey: 'diffHunk.rejected',
@@ -134,7 +136,7 @@ const STATUS_BADGE: Record<
   error: {
     labelKey: 'diffStatus.error',
     className: 'bg-red-500/15 text-red-600',
-    icon: AlertCircle,
+    icon: semanticIconComponent('error'),
   },
 }
 

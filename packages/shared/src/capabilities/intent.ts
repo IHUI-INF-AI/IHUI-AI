@@ -175,6 +175,20 @@ export const CAPABILITY_INTENT_RULES: readonly CapabilityIntentRule[] = [
     keywords: ['我的账号', '账号清单', '账号池', '账号矩阵', '有哪些账号', '账号'],
   },
   {
+    capabilityId: 'douyin.workspace',
+    keywords: [
+      '抖音作品',
+      '我的作品',
+      '作品库',
+      '逐字稿',
+      '官方文本',
+      '抖音收藏',
+      '我的收藏',
+      '作品复盘',
+      '抖音数据',
+    ],
+  },
+  {
     capabilityId: 'account.health',
     keywords: [
       '掉线',

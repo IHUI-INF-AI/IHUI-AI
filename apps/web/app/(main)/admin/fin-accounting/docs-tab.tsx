@@ -4,16 +4,18 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Plus, RefreshCw, Wand2, Save, Trash2, FileUp, Link2 } from 'lucide-react'
+import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
 import { ReconCard } from './recon-card'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface FinInvoice {
   id: string
@@ -598,7 +600,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                   disabled={autoMatch.isPending || !period}
                   onClick={() => autoMatch.mutate()}
                 >
-                  <Wand2 className="h-3.5 w-3.5" />
+                  <MagicIcon className="h-3.5 w-3.5" />
                   {t('autoMatch')}
                 </Button>
               </div>

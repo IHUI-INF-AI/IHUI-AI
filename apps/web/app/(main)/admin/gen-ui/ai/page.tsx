@@ -14,6 +14,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
   AlertCircle,
@@ -25,7 +26,6 @@ import {
   Rocket,
   Sparkles,
   Square,
-  Wand2,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -63,6 +63,7 @@ import {
 } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { useAuth } from '@/hooks/use-auth'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
 type PublishSource = Exclude<PageSpecSource, 'rollback'>
@@ -722,7 +723,7 @@ export default function GenUiAiPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={runParse} disabled={!output.trim()}>
-            <Wand2 className="mr-1 h-4 w-4" />
+            <MagicIcon className="mr-1 h-4 w-4" />
             解析并校验
           </Button>
           {parsed && !parsed.ok && (
@@ -1008,7 +1009,7 @@ export default function GenUiAiPage() {
                 {revising ? (
                   <Loader2 className="mr-1 h-4 w-4 animate-spin" />
                 ) : (
-                  <Wand2 className="mr-1 h-4 w-4" />
+                  <MagicIcon className="mr-1 h-4 w-4" />
                 )}
                 让 AI 修改
               </Button>

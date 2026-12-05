@@ -1978,7 +1978,23 @@
           "reset": "リセット",
           "subtitle": "コース/のとを",
           "title": "コース",
-          "totalItems": "{count}"
+          "totalItems": "{count}",
+          "field": {
+            "title": "タイトル",
+            "subtitle": "サブタイトル",
+            "content": "内容",
+            "binding": "バインディング",
+            "stage": "ステージ",
+            "sort": "並び順",
+            "isHidden": "非表示",
+            "remark": "備考",
+            "remarkFile": "備考ファイル",
+            "createdAt": "作成日時",
+            "updatedAt": "更新日時"
+          },
+          "type": {
+            "unknown": "不明なタイプ"
+          }
         },
         "categories": {
           "backToCourse": "コースにる",
@@ -2506,7 +2522,15 @@
           "titleRequired": "はです",
           "typeFilterLabel": "フィルター",
           "unpublishedSuffix": "（）",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "typeLabel": {
+            "single_choice": "単一選択",
+            "multi_choice": "複数選択",
+            "judgment": "正誤問題",
+            "fill_blank": "穴埋め",
+            "subjective": "記述式",
+            "programming": "プログラミング"
+          }
         },
         "questionsType": {
           "actions": "操作",
@@ -2706,7 +2730,25 @@
       },
       "index": {
         "subtitle": "、、、、、コース、クラス、、",
-        "title": "バックグラウンド"
+        "title": "バックグラウンド",
+        "courseTitle": "コース管理",
+        "courseDesc": "カテゴリ、章、審査",
+        "examTitle": "試験管理",
+        "examDesc": "問題用紙、出題、成績とランキング",
+        "answerTitle": "回答管理",
+        "answerDesc": "オンライン、プログラミング、カード",
+        "learnTitle": "学習管理",
+        "learnDesc": "ライブ、録画、宿題と進捗",
+        "studentTitle": "受講生管理",
+        "studentDesc": "プロフィール、レベルと身分",
+        "teacherTitle": "講師管理",
+        "teacherDesc": "講師情報と登録審査",
+        "classTitle": "クラス管理",
+        "classDesc": "クラス、メンバーと時間割",
+        "certificateTitle": "証明書管理",
+        "certificateDesc": "テンプレートと発行記録",
+        "financeTitle": "財務管理",
+        "financeDesc": "請求書、領収書と統計"
       },
       "learn": {
         "community": {
@@ -2836,7 +2878,21 @@
           "totalItems": "{count} コース",
           "totalSignups": "申込合計",
           "unpublished": "未公開",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "subLink": {
+            "community": "コミュニティ",
+            "homework": "宿題",
+            "live": "ライブ",
+            "maps": "マップ",
+            "materials": "資料",
+            "plan": "プラン",
+            "progress": "進捗",
+            "ranking": "ランキング",
+            "recorded": "録画",
+            "records": "記録",
+            "remind": "リマインダー",
+            "topics": "トピック"
+          }
         },
         "live": {
           "backToLearn": "学習管理に戻る",
@@ -3163,7 +3219,14 @@
           "titleRequired": "タイトルはです",
           "total": "{total}",
           "unread": "未読",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "type": {
+            "exam": "試験",
+            "homework": "宿題",
+            "live": "ライブ",
+            "study": "学習",
+            "system": "システム"
+          }
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
@@ -10878,7 +10941,7 @@
     "importJsonEmpty": "JSONデータを貼り付けてください",
     "importJsonInvalid": "JSON形式が無効です",
     "importNameRequired": "name フィールドがありません",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "{name} をインポートしました",
     "importTitle": "AIスキルをインポート",
     "importing": "インポート中…",
@@ -22461,7 +22524,25 @@
       "successRate": "成功率",
       "title": "データ分析",
       "totalPublished": "総公開数",
-      "trend": "トレンド"
+      "trend": "トレンド",
+      "douyin": {
+        "title": "抖音公式データ",
+        "subtitle": "公式APIの日次スナップショット。全作品の累計インタラクション",
+        "openWorkspace": "作品ライブラリへ",
+        "needAuthHint": "先に「作品ライブラリ」でQRコードを読み取ると、ここに公式データが表示されます",
+        "videos": "作品",
+        "digg": "いいね",
+        "comment": "コメント",
+        "share": "シェア",
+        "collect": "保存",
+        "capturedAt": "{date} に取得",
+        "diggDelta": "前回比 {value}",
+        "footnote": "基準：公式APIの現在の累計値",
+        "trend": "いいね推移",
+        "refresh": "更新",
+        "refreshed": "再取得しました",
+        "refreshTooSoon": "先ほど更新しました。1 分後にもう一度お試しください"
+      }
     },
     "batchImport": {
       "colCreds": "認証情報数",
@@ -22727,7 +22808,8 @@
       "calendar": "公開カレンダー",
       "history": "公開履歴",
       "new": "新規タスク",
-      "monitor": "モニター"
+      "monitor": "モニター",
+      "workspace": "作品ライブラリ"
     },
     "taskAllComplete": "すべて完了",
     "taskProgress": "完了",
@@ -22768,6 +22850,54 @@
       "expiresAt": "{time}に期限切れ",
       "rate7d": "直近7日の成功率",
       "rateUnknown": "不明"
+    },
+    "workspace": {
+      "title": "Douyin 作品ライブラリ",
+      "subtitle": "公式授权で自分の作品・公式テキスト・お気に入りを読み取り専用で取得",
+      "readOnly": "読み取り専用",
+      "statusLoggedIn": "認可済み",
+      "statusLoggedOut": "未認可",
+      "expiresAtLabel": "有効期限",
+      "accountLabel": "アカウント",
+      "expiresHint": "期限切れ時は再スキャンするだけです。他の公開機能には影響しません。",
+      "isolatedHint": "このログインは現在のIHUIアカウント専用です。ログアウトしても他のユーザーには影響しません。",
+      "expiresSoon": "認証の有効期限が30分以内に切れます。読み取りが止まらないよう、今すぐ再スキャンしてください。",
+      "login": "QR ログイン",
+      "relogin": "再スキャン",
+      "refresh": "更新",
+      "retryQr": "QR を再取得",
+      "loginTitle": "Douyin アプリでスキャン",
+      "loginWaiting": "確認待ち…",
+      "loginExpired": "QR の有効期限が切れました。再取得してください",
+      "loginSuccess": "認可に成功しました",
+      "videosTab": "自分の作品",
+      "favoritesTab": "お気に入り",
+      "loadMore": "さらに読み込む",
+      "emptyVideos": "作品がありません。本人アカウントで認可したか確認してください",
+      "emptyFavorites": "お気に入りが空、または認可範囲に含まれていません",
+      "emptyTranscript": "この作品には公式テキストがありません（字幕なし・処理中など）",
+      "transcriptTitle": "公式テキスト",
+      "transcriptLoading": "公式テキストを取得中…",
+      "statDigg": "いいね",
+      "statComment": "コメント",
+      "statShare": "シェア",
+      "statCollect": "保存",
+      "copy": "テキストをコピー",
+      "copied": "コピーしました",
+      "errCliMissing": "サーバーで Douyin CLI を呼び出せません。管理者に連絡して更新してください",
+      "errNotOwnVideo": "この作品は認可アカウントのものではありません。再スキャンしてください",
+      "errLoad": "読み取りに失敗しました。QR 認可を確認してください",
+      "useAsDraft": "このテキストで新規作成",
+      "saveToKnowledge": "ナレッジに保存",
+      "savedToKnowledge": "保存済み",
+      "exportCsv": "全件CSV出力",
+      "errExport": "エクスポートに失敗しました",
+      "logout": "ログアウト",
+      "cancel": "キャンセル",
+      "logoutDone": "Douyinからログアウトしました",
+      "logoutFailed": "ログアウトに失敗しました",
+      "logoutConfirmTitle": "Douyinからログアウトしますか？",
+      "logoutConfirmDesc": "現在のIHUIアカウントの抖音ログインを削除します。作品、お気に入り、分析スナップショットは再スキャンするまで更新されません。他のアカウントには影響しません。"
     }
   },
   "publishMonitor": {

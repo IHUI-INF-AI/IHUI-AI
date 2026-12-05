@@ -16,14 +16,19 @@ import {
   Bot,
   Search,
   Trophy,
-  Zap,
 } from 'lucide-react'
+import { semanticIconComponent } from '../../../src/lib/generated/semantic-icons'
 import { AppListPage, type AppItem } from '../components/AppListPage'
 import { WEB_BASE } from '../../../lib/open-in-web'
 
 const items: AppItem[] = [
   { to: '/ai/agents', icon: Bot, titleKey: 'apps.aiAgents', descKey: 'apps.aiAgentsDesc' },
-  { to: '/ai/skills', icon: Zap, titleKey: 'apps.aiSkills', descKey: 'apps.aiSkillsDesc' },
+  {
+    to: '/ai/skills',
+    icon: semanticIconComponent('skill'),
+    titleKey: 'apps.aiSkills',
+    descKey: 'apps.aiSkillsDesc',
+  },
   { to: '/ai/image-gen', icon: Palette, titleKey: 'apps.imageGen', descKey: 'apps.imageGenDesc' },
   { to: '/ai/memory', icon: Brain, titleKey: 'apps.memory', descKey: 'apps.memoryDesc' },
   { to: '/ai/news', icon: Radio, titleKey: 'apps.aiNews', descKey: 'apps.aiNewsDesc' },

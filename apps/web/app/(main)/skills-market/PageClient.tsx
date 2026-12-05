@@ -11,7 +11,6 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
-  Wand2,
   Search,
   Star,
   Download,
@@ -26,6 +25,7 @@ import {
   ShoppingBag,
   TrendingUp,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import {
   enableSkill,
@@ -68,6 +68,9 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
  * 后者传 `deepLinkName`,按 name 反查后自动打开同一份详情弹层 —— 只有一个详情实现,
  * 不存在"页面版 + 弹层版"双轨。
  */
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?: string }) {
   const t = useTranslations('skillMarket')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -278,7 +281,7 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
       <BackButton />
       <header className="space-y-1">
         <div className="flex items-center gap-2">
-          <Wand2 className="h-6 w-6 text-primary" />
+          <SkillIcon className="h-6 w-6 text-primary" />
           <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
           {!isLoading && !error && <Badge variant="primary">{t('count', { count: total })}</Badge>}
         </div>
@@ -435,7 +438,7 @@ function SkillCard({
     <div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <Wand2 className="h-5 w-5" />
+          <SkillIcon className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <button
@@ -616,7 +619,7 @@ function SkillDetailDialog({ entry, onClose }: { entry: SkillMarketEntry; onClos
       <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg border bg-card p-5 shadow-elevation-lg">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <Wand2 className="h-5 w-5" />
+            <SkillIcon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">

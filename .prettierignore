@@ -3,6 +3,15 @@ node_modules
 dist
 build
 coverage
+# 语义图标六端生成物(scripts/gen-semantic-icons.mjs 产出,头部 provenance 注释会被 prettier
+# 当普通注释处理:格式化后丢失头两行 ⇒ gen --check 判 6 份全过期、守门 334 恒红。
+# 与 desktop-feed.generated.ts / i18n generated 同策略:生成文件不纳入源码格式门禁。
+apps/web/src/lib/generated/semantic-icons.ts
+apps/extension/src/lib/generated/semantic-icons.ts
+apps/mobile-rn/src/lib/generated/semantic-icons.ts
+packages/app/src/lib/generated/semantic-icons.ts
+packages/ui-react/src/lib/generated/semantic-icons.ts
+apps/miniapp-taro/src/components/LineIcon/semantic-icons.ts
 client/
 server/
 cli/

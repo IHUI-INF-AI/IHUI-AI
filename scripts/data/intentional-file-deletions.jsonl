@@ -879,3 +879,8 @@
 {"path":"apps/mobile-rn/src/platform/blur.ts","reason":"2026-12-05 双远端收敛补录:origin/main 将 blur.ts 重命名为 blur.tsx 且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/public/publish-icons/medium.png","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 Medium 发布图标资产且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/public/publish-icons/wordpress.png","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该 WordPress 发布图标资产且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/ai-service/app/skills/koubo_workflow/materials/閫夐瀛樻。.md","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/src/hooks/use-chat/__tests__/pool-model-routing.test.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/src/hooks/use-chat/pool-model-routing.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/src/lib/__tests__/relay-chat-stream.test.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/src/lib/pool-tool-loop.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}

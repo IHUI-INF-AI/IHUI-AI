@@ -8,8 +8,6 @@ import * as React from 'react'
 import {
   Bot,
   ChevronRight,
-  Loader2,
-  Check,
   AlertCircle,
   Clock,
   Wrench,
@@ -20,6 +18,7 @@ import {
   Check as CheckIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Checklist, type ChecklistItemData } from './checklist'
@@ -34,11 +33,13 @@ import { formatDuration } from './foldable-section'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
 
+// 通用状态语义(running/done/failed)从真相源取,与全端一致;
+// spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。
 const STATUS_ICON: Record<SubagentStatus, React.ComponentType<{ className?: string }>> = {
   spawned: Clock,
-  running: Loader2,
-  done: Check,
-  failed: AlertCircle,
+  running: semanticIconComponent('loading'),
+  done: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   dead: AlertCircle,
 }
 

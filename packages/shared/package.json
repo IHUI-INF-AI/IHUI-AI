@@ -333,6 +333,11 @@
       "import": "./src/types/*.ts",
       "default": "./src/types/*.ts"
     },
+    "./icons": {
+      "types": "./src/icons/index.ts",
+      "import": "./src/icons/index.ts",
+      "default": "./src/icons/index.ts"
+    },
     "./constants": {
       "types": "./src/constants.ts",
       "import": "./src/constants.ts",

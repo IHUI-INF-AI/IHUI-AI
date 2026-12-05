@@ -4,6 +4,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -14,7 +15,6 @@ import {
   Send,
   History,
   Upload,
-  Wand2,
   Copy,
   Check,
   Download,
@@ -24,6 +24,7 @@ import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface HistoryPayload {
   title?: string
@@ -366,7 +367,7 @@ export default function WechatPage() {
                 {running === 'all' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Wand2 className="h-4 w-4" />
+                  <MagicIcon className="h-4 w-4" />
                 )}
                 一键流水线
               </Button>

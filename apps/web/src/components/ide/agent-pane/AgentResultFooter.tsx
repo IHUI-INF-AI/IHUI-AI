@@ -6,16 +6,9 @@
 // 2026-09-09 0-6 组件拆分:底部结果 + 控制区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
-import {
-  Trash2,
-  AlertCircle,
-  CheckCircle2,
-  Square,
-  XCircle,
-  HelpCircle,
-  Pause,
-  Play,
-} from 'lucide-react'
+import { Trash2, AlertCircle, Square, HelpCircle, Pause, Play } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 import type { ResultTone } from './model'
 
@@ -23,9 +16,10 @@ import type { ResultTone } from './model'
  * 结果区的色调。此前恒挂「绿色对勾」,于是"独立校验判未达成 / 判不了"的运行也会顶着一格
  * 绿勾 —— 用户读到的是"完成",与闸门结论相反。现由 done 帧的档位决定(model.ts 单一算点)。
  */
-const TONE_ICON: Record<ResultTone, typeof CheckCircle2> = {
-  success: CheckCircle2,
-  failure: XCircle,
+// success/failure 是 1:1 通用语义走真相源;warning 此处用 HelpCircle 是该域专属视觉保留。
+const TONE_ICON: Record<ResultTone, LucideIcon> = {
+  success: semanticIconComponent('success'),
+  failure: semanticIconComponent('error'),
   warning: HelpCircle,
 }
 

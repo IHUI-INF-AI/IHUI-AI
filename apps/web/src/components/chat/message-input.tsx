@@ -4,9 +4,10 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowUp, Square, Zap, Wand2, ListFilter, ListTodo } from 'lucide-react'
+import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
@@ -171,6 +172,7 @@ import {
 
 // A 节单状态槽(2026-09-30 深度对齐二轮):六源通知按优先级单槽展开 + +N 弹层
 import { InputStatusSlot } from './input-status-slot'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /** D82:从失败对象里取「需重启生效」原因码。后端未给则 null —— **不臆造**重启提示。 */
 function polishRestartReasonOf(error: unknown): string | null {
@@ -226,7 +228,7 @@ export function PromptPolishEntry({
         aria-label={t('ariaLabel')}
         className={MENU_ITEM_CLASS}
       >
-        <Wand2 className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
+        <MagicIcon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('entryLabel')}</span>
         <span className="shrink-0 text-size-badge text-muted-foreground">
           {phaseLabel[state.phase]}
@@ -247,7 +249,7 @@ export function PromptPolishEntry({
       title={`${t('entryLabel')} · ${phaseLabel[state.phase]}`}
       className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+      <MagicIcon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>
     </button>
   )

@@ -4,6 +4,8 @@
 
 'use client'
 
+import { semanticIconPascalName } from '@/lib/generated/semantic-icons'
+
 /** 工作流步骤类型(引擎支持的 type 字段) */
 export type StepType =
   'trigger' | 'echo' | 'skill' | 'llm' | 'condition' | 'delay' | 'loop' | 'parallel' | 'tool'
@@ -34,17 +36,22 @@ export interface StepNodeData {
   [key: string]: unknown
 }
 
-/** 设备图标映射 */
+/**
+ * 步骤类型 → lucide 组件名。
+ * 与真相源语义重叠的 4 项(skill/tool/echo→terminal/llm→thinking)从生成物取,
+ * 不再本地硬编码 —— skill 历史上错配成 Bot(与技能项语义无关),2026-12-05 收口。
+ * trigger/condition/delay/loop/parallel 是工作流专属语义,真相源无对应 key,保留字面量。
+ */
 export const STEP_ICONS: Record<StepType, string> = {
   trigger: 'Zap',
-  echo: 'Terminal',
-  skill: 'Bot',
-  llm: 'Brain',
+  echo: semanticIconPascalName('terminal'),
+  skill: semanticIconPascalName('skill'),
+  llm: semanticIconPascalName('thinking'),
   condition: 'GitFork',
   delay: 'Clock',
   loop: 'Repeat',
   parallel: 'Layers',
-  tool: 'Wrench',
+  tool: semanticIconPascalName('tool'),
 }
 
 export const STEP_LABELS: Record<StepType, string> = {

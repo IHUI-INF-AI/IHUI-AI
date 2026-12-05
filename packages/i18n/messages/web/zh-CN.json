@@ -2249,7 +2249,23 @@
           "reset": "重置",
           "subtitle": "审核课程/视频的修改与发布",
           "title": "课程审核",
-          "totalItems": "共{count}条"
+          "totalItems": "共{count}条",
+          "field": {
+            "title": "标题",
+            "subtitle": "副标题",
+            "content": "内容",
+            "binding": "绑定",
+            "stage": "阶段",
+            "sort": "排序",
+            "isHidden": "是否隐藏",
+            "remark": "备注",
+            "remarkFile": "备注附件",
+            "createdAt": "创建时间",
+            "updatedAt": "更新时间"
+          },
+          "type": {
+            "unknown": "未知类型"
+          }
         },
         "categories": {
           "backToCourse": "返回课程管理",
@@ -2777,7 +2793,15 @@
           "titleRequired": "题干不能为空",
           "typeFilterLabel": "题型筛选",
           "unpublishedSuffix": "（未发布）",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "typeLabel": {
+            "single_choice": "单选题",
+            "multi_choice": "多选题",
+            "judgment": "判断题",
+            "fill_blank": "填空题",
+            "subjective": "主观题",
+            "programming": "编程题"
+          }
         },
         "questionsType": {
           "actions": "操作",
@@ -2977,7 +3001,25 @@
       },
       "index": {
         "subtitle": "考试、答题、学习、学员、讲师、课程、班级、证书、财务管理",
-        "title": "教育后台"
+        "title": "教育后台",
+        "courseTitle": "课程管理",
+        "courseDesc": "课程分类、章节与审核",
+        "examTitle": "考试管理",
+        "examDesc": "试卷、组卷、成绩与排名",
+        "answerTitle": "答题管理",
+        "answerDesc": "在线答题、编程与卡片",
+        "learnTitle": "学习管理",
+        "learnDesc": "直播、录播、作业与进度",
+        "studentTitle": "学员管理",
+        "studentDesc": "学员档案、等级与身份",
+        "teacherTitle": "讲师管理",
+        "teacherDesc": "讲师资料与入驻审核",
+        "classTitle": "班级管理",
+        "classDesc": "班级、成员与课程表",
+        "certificateTitle": "证书管理",
+        "certificateDesc": "证书模板与发放记录",
+        "financeTitle": "财务管理",
+        "financeDesc": "账单、发票与统计"
       },
       "learn": {
         "community": {
@@ -3107,7 +3149,21 @@
           "totalItems": "共 {count} 门课程",
           "totalSignups": "报名总数",
           "unpublished": "未上架",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "subLink": {
+            "community": "社区",
+            "homework": "作业",
+            "live": "直播",
+            "maps": "地图",
+            "materials": "资料",
+            "plan": "计划",
+            "progress": "进度",
+            "ranking": "排行",
+            "recorded": "录播",
+            "records": "记录",
+            "remind": "提醒",
+            "topics": "专题"
+          }
         },
         "live": {
           "backToLearn": "返回学习管理",
@@ -3434,7 +3490,14 @@
           "titleRequired": "标题不能为空",
           "total": "共 {total} 条",
           "unread": "未读",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "type": {
+            "exam": "考试",
+            "homework": "作业",
+            "live": "直播",
+            "study": "学习",
+            "system": "系统"
+          }
         },
         "topics": {
           "backToLearn": "返回学习管理",
@@ -10849,7 +10912,7 @@
     "importJsonEmpty": "请粘贴 JSON 数据",
     "importJsonInvalid": "JSON 格式无效",
     "importNameRequired": "缺少 name 字段",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "已导入 {name}",
     "importTitle": "导入 AI Skill",
     "importing": "导入中…",
@@ -22803,7 +22866,25 @@
       "successRate": "成功率",
       "title": "数据分析",
       "totalPublished": "总发布数",
-      "trend": "趋势"
+      "trend": "趋势",
+      "douyin": {
+        "title": "抖音官方数据",
+        "subtitle": "官方接口按天留快照，含全部作品当前累计互动",
+        "openWorkspace": "去作品库",
+        "needAuthHint": "先在「作品库」扫码登录抖音，这里才会出现官方数据",
+        "videos": "作品",
+        "digg": "点赞",
+        "comment": "评论",
+        "share": "分享",
+        "collect": "收藏",
+        "capturedAt": "采样于 {date}",
+        "diggDelta": "较上次 {value}",
+        "footnote": "口径：官方接口当前累计值",
+        "trend": "点赞趋势",
+        "refresh": "刷新数据",
+        "refreshed": "已重新采样",
+        "refreshTooSoon": "刚刷新过，请 1 分钟后再试"
+      }
     },
     "batchImport": {
       "colCreds": "凭证数",
@@ -23069,7 +23150,8 @@
       "calendar": "发布日历",
       "history": "发布历史",
       "new": "新建任务",
-      "monitor": "发布监测"
+      "monitor": "发布监测",
+      "workspace": "作品库"
     },
     "taskAllComplete": "全部完成",
     "taskProgress": "已完成",
@@ -23110,6 +23192,54 @@
       "expiresAt": "到期于 {time}",
       "rate7d": "过去 7 天成功率",
       "rateUnknown": "未知"
+    },
+    "workspace": {
+      "title": "抖音作品库",
+      "subtitle": "官方授权只读本人作品、官方文本与收藏，数据直接来自抖音开放平台",
+      "readOnly": "只读",
+      "statusLoggedIn": "已授权",
+      "statusLoggedOut": "未授权",
+      "expiresAtLabel": "授权到期",
+      "accountLabel": "账号",
+      "expiresHint": "授权到期后重新扫码即可，不影响发布平台其他功能区。",
+      "isolatedHint": "登录态只属于当前 IHUI 账号，退出不会影响其他人。",
+      "expiresSoon": "授权将在 30 分钟内到期，建议现在重新扫码，避免读取中断。",
+      "login": "扫码登录",
+      "relogin": "重新扫码",
+      "refresh": "刷新",
+      "retryQr": "重新获取二维码",
+      "loginTitle": "用抖音 App 扫一扫",
+      "loginWaiting": "等待扫码确认…",
+      "loginExpired": "二维码已过期，请重新获取",
+      "loginSuccess": "授权成功",
+      "videosTab": "我的作品",
+      "favoritesTab": "我的收藏",
+      "loadMore": "加载更多",
+      "emptyVideos": "还没读到作品，确认授权的是本人账号",
+      "emptyFavorites": "收藏夹为空，或当前授权未包含收藏数据",
+      "emptyTranscript": "这条作品官方没有返回文本，可能未开字幕或仍在处理",
+      "transcriptTitle": "官方文本",
+      "transcriptLoading": "正在取官方文本…",
+      "statDigg": "赞",
+      "statComment": "评",
+      "statShare": "分享",
+      "statCollect": "藏",
+      "copy": "复制文本",
+      "copied": "已复制",
+      "errCliMissing": "服务器未安装或无法调用抖音 CLI，请联系管理员后刷新",
+      "errNotOwnVideo": "这条作品不属于当前授权账号，请重新扫码",
+      "errLoad": "读取失败，请确认已扫码授权",
+      "useAsDraft": "用这段文本新建",
+      "saveToKnowledge": "存入知识库",
+      "savedToKnowledge": "已存入知识库",
+      "exportCsv": "导出全部 CSV",
+      "errExport": "导出失败，请重试",
+      "logout": "退出登录",
+      "cancel": "取消",
+      "logoutDone": "已退出抖音登录",
+      "logoutFailed": "退出失败，请重试",
+      "logoutConfirmTitle": "退出抖音登录？",
+      "logoutConfirmDesc": "会清除当前 IHUI 账号的抖音登录态，作品库、收藏和分析快照将停止更新；需要重新扫码才能恢复。其他账号不受影响。"
     }
   },
   "publishMonitor": {

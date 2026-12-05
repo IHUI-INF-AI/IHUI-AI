@@ -4,6 +4,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
@@ -19,7 +20,6 @@ import {
   TriangleAlert,
   RotateCw,
   Pencil,
-  Wand2,
 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import type { ReferenceType, ReferenceItem } from '@/hooks/use-message-references'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface ContextReferencePanelProps {
   references: ReferenceItem[]
@@ -221,7 +222,7 @@ export function ContextReferencePanel({
                         aria-label={td('aiRevise')}
                         data-testid={`revise-reference-${ref.id}`}
                       >
-                        <Wand2 className="h-3 w-3" />
+                        <MagicIcon className="h-3 w-3" />
                       </Button>
                     </Tooltip>
                   )}

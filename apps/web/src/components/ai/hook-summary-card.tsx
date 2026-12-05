@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CircleCheck, Loader2, ShieldBan, TriangleAlert, Webhook } from 'lucide-react'
+import { ShieldBan, Webhook } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { cn } from '@/lib/utils'
 import { useAgentHooksStore } from '@/stores/agent-hooks'
@@ -26,10 +27,12 @@ const STATE_GLYPH: Record<
   Exclude<HookSummaryState, 'idle'>,
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
-  running: { icon: Loader2, cls: 'text-primary animate-spin' },
+  // blocked 是 hook 域专属态(真相源无 1:1 key)保留 ShieldBan;
+  // running/failed/ok 是 1:1 通用语义(loading/error/success)走真相源。
+  running: { icon: semanticIconComponent('loading'), cls: 'text-primary animate-spin' },
   blocked: { icon: ShieldBan, cls: 'text-red-600 dark:text-red-400' },
-  failed: { icon: TriangleAlert, cls: 'text-amber-600 dark:text-amber-400' },
-  ok: { icon: CircleCheck, cls: 'text-emerald-600 dark:text-emerald-400' },
+  failed: { icon: semanticIconComponent('error'), cls: 'text-amber-600 dark:text-amber-400' },
+  ok: { icon: semanticIconComponent('success'), cls: 'text-emerald-600 dark:text-emerald-400' },
 }
 
 export function HookSummaryCard({ running = false }: { running?: boolean }) {

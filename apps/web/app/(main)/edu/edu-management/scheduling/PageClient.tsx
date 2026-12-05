@@ -4,6 +4,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -17,7 +18,6 @@ import {
   School,
   Users,
   BookOpen,
-  Wand2,
   Siren,
 } from 'lucide-react'
 
@@ -64,6 +64,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@ihui/ui-react'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /* ─── Types ─── */
 
@@ -867,7 +868,7 @@ export default function SchedulingPage() {
                 {autoGenerate.isPending ? (
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Wand2 className="mr-1 h-3.5 w-3.5" />
+                  <MagicIcon className="mr-1 h-3.5 w-3.5" />
                 )}
                 {t('actions.autoSchedule')}
               </Button>

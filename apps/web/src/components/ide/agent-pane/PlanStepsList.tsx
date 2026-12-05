@@ -8,17 +8,19 @@
 // (不复用 agent-task-progress-pane 的 PlanStepItem,它耦合 ProgressJumpStore)
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ListTodo, Circle, Loader2, Check, X, SkipForward } from 'lucide-react'
+import { ListTodo, Circle, SkipForward } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { PlanStep, PlanStepStatus } from '@/hooks/use-agent-progress'
 import { formatDuration } from '@/components/ai/progress-sections/foldable-section'
 
 // ---- Plan 步骤状态图标(模块级 const,避免每次 render 重建) ----
+// pending(空心圈)/skipped 是 Plan 域专属视觉;in_progress/completed/failed 走真相源。
 const PLAN_ICON: Record<PlanStepStatus, React.ComponentType<{ className?: string }>> = {
   pending: Circle,
-  in_progress: Loader2,
-  completed: Check,
-  failed: X,
+  in_progress: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   skipped: SkipForward,
 }
 const PLAN_CLS: Record<PlanStepStatus, string> = {

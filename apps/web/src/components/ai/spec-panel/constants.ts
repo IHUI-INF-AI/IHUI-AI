@@ -5,6 +5,7 @@
 // Spec 模式面板:共享常量与工具函数
 // 从 spec-panel.tsx 抽取,供 handlers / 子组件复用。
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { ComponentType } from 'react'
 import {
   FileText,
@@ -18,9 +19,9 @@ import {
   Workflow,
   AlertTriangle,
   GitBranch,
-  Wand2,
 } from 'lucide-react'
 import type { ScopeOption, TabMode } from './types'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 // label 存 specPanel 命名空间 i18n 键名(渲染处 t(key),见 components.tsx / 各 Tab)
 export const SCOPE_OPTIONS: readonly ScopeOption[] = [
@@ -43,7 +44,7 @@ export const TAB_OPTIONS: ReadonlyArray<{
   { mode: 'pipeline', label: 'tabPipeline', icon: Workflow },
   { mode: 'impact', label: 'tabImpact', icon: AlertTriangle },
   { mode: 'branches', label: 'tabBranches', icon: GitBranch },
-  { mode: 'generate', label: 'tabGenerate', icon: Wand2 },
+  { mode: 'generate', label: 'tabGenerate', icon: MagicIcon },
 ]
 
 // ---------------------------------------------------------------------------

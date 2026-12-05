@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-﻿#requires -Version 7
+# 计划任务实际用 Windows PowerShell 5.1 调起；保持 5.1 兼容
 # 启动/自愈 IHUI api(8802) 与 ai-service(8803) —— 计划任务 IHUI-Services 的执行体。
 # 立因(2026-11-30):本机两服务从未装成 Windows 服务,重启/登录后不运行 ⇒
 # 号池的 10 分钟自动回灌腿(trae-session-sync 等)与保活 sweep 全部停摆,
@@ -22,17 +22,35 @@ function Test-Port($p) {
 
 # ── api(8802):pnpm --filter @ihui/api dev(node --watch + tsx,与日常开发同形态)──
 if (-not (Test-Port 8802)) {
-  $pnpm = Get-Command pnpm.cmd -ErrorAction SilentlyContinue
-  if (-not $pnpm) { $pnpm = Get-Command pnpm -ErrorAction SilentlyContinue }
-  if ($pnpm) {
-    $logTag = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $apiLog = Join-Path $LogDir "api-dev-$logTag.log"
-    Start-Process -FilePath $pnpm.Source -ArgumentList '--filter','@ihui/api','dev' `
-      -WorkingDirectory $Root `
-      -RedirectStandardOutput $apiLog -RedirectStandardError (Join-Path $LogDir "api-dev-$logTag.err.log") | Out-Null
-    Write-Output "[$Stamp] api 已拉起(日志: $apiLog)"
-  } else {
-    Write-Output "[$Stamp] [supervisor][ERROR] PATH 里找不到 pnpm,api 无法拉起"
+  # 单实例保护：已有 api dev 根进程时不再叠加；不主动杀，避免误伤 node --watch 的短暂重启。
+  $apiRoots = @(Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -match '@ihui/api dev' })
+  if ($apiRoots.Count -gt 1) {
+    $newest = $apiRoots | Sort-Object CreationDate -Descending | Select-Object -First 1
+    foreach ($r in $apiRoots | Where-Object { $_.ProcessId -ne $newest.ProcessId }) {
+      Write-Output "[$Stamp] 清理重复 api 进程 PID=$($r.ProcessId)"
+      & taskkill.exe /PID $r.ProcessId /T /F 2>$null | Out-Null
+    }
+    $apiRoots = @($newest)
+  }
+  $apiInProgress = $false
+  if ($apiRoots.Count -eq 1) {
+    Write-Output "[$Stamp] api 已在运行/启动中(8802 未监听),跳过本次拉起"
+    $apiInProgress = $true
+  }
+  if (-not $apiInProgress) {
+    $pnpm = Get-Command pnpm.cmd -ErrorAction SilentlyContinue
+    if (-not $pnpm) { $pnpm = Get-Command pnpm -ErrorAction SilentlyContinue }
+    if ($pnpm) {
+      $logTag = Get-Date -Format 'yyyyMMdd-HHmmss'
+      $apiLog = Join-Path $LogDir "api-dev-$logTag.log"
+      Start-Process -FilePath $pnpm.Source -ArgumentList '--filter','@ihui/api','dev' `
+        -WorkingDirectory $Root -WindowStyle Hidden `
+        -RedirectStandardOutput $apiLog -RedirectStandardError (Join-Path $LogDir "api-dev-$logTag.err.log") | Out-Null
+      Write-Output "[$Stamp] api 已拉起(日志: $apiLog)"
+    } else {
+      Write-Output "[$Stamp] [supervisor][ERROR] PATH 里找不到 pnpm,api 无法拉起"
+    }
   }
 }
 
@@ -45,7 +63,7 @@ if (-not (Test-Port 8803)) {
     $logTag = Get-Date -Format 'yyyyMMdd-HHmmss'
     $aiLog = Join-Path $LogDir "ai-service-$logTag.log"
     Start-Process -FilePath $uv.Source -ArgumentList 'run','--no-sync','uvicorn','app.main:app','--host','0.0.0.0','--port','8803' `
-      -WorkingDirectory $aiDir `
+      -WorkingDirectory $aiDir -WindowStyle Hidden `
       -RedirectStandardOutput $aiLog -RedirectStandardError (Join-Path $LogDir "ai-service-$logTag.err.log") | Out-Null
     Write-Output "[$Stamp] ai-service 已拉起(日志: $aiLog)"
   } else {

@@ -4,7 +4,8 @@
 
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { Download, ShoppingBag, Star, Wand2 } from 'lucide-react-native'
+import { Download, ShoppingBag, Star } from 'lucide-react-native'
+import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import {
   FONT_WEIGHTS,
   rnRadius,
@@ -25,6 +26,9 @@ import {
 } from '../../components/ScreenStates'
 
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
+
+/** 技能市场标题/卡片图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
+const SkillIcon = semanticIconComponent('skill')
 
 /**
  * SkillMarketListScreen 技能市场列表页(共享层)
@@ -69,7 +73,7 @@ export function SkillMarketListScreen({
     <View style={styles.head}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.titleRow}>
-        <Wand2 size={20} color={tk.text.primary} strokeWidth={2} />
+        <SkillIcon size={20} color={tk.text.primary} strokeWidth={2} />
         <Text style={styles.title} numberOfLines={1}>
           {t('skillsMarket.title')}
         </Text>
@@ -190,7 +194,7 @@ export function SkillMarketListScreen({
           >
             <View style={styles.cardHead}>
               <View style={styles.cardIcon}>
-                <Wand2 size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+                <SkillIcon size={16} color={tk.brandAccent.deep} strokeWidth={2} />
               </View>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.name}

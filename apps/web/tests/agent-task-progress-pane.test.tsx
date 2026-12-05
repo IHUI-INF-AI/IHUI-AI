@@ -304,6 +304,10 @@ vi.mock('lucide-react', async (importOriginal) => {
     Maximize2: Icon,
     Hammer: Icon,
     BookOpen: Icon,
+    // 2026-12-05 状态语义收敛到真相源后,PLAN_ICON 从生成物取这些字形,
+    // 补进 mock 才能被 [data-testid="lucide-icon"] 定位。
+    LoaderCircle: Icon,
+    CircleX: Icon,
   }
 })
 

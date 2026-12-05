@@ -32,7 +32,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Ban, CheckCircle2, Clock, Loader2, HelpCircle, Wrench } from 'lucide-react'
+import { Ban, Clock, HelpCircle, Wrench, type LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { cn } from '@/lib/utils'
 import {
@@ -67,11 +68,13 @@ const TONE_TEXT: Record<HookTone, string> = {
   danger: 'text-destructive',
 }
 
-/** 六态图标(纯装饰;语义由 `data-hook-state` + 文案承担,不靠图标辨认) */
-const STATE_ICON: Record<HookStatusState, typeof AlertTriangle> = {
-  succeeded: CheckCircle2,
-  retryScheduled: Loader2,
-  failed: AlertTriangle,
+/** 六态图标(纯装饰;语义由 `data-hook-state` + 文案承担,不靠图标辨认)。
+ *  通用三态(succeeded/retryScheduled/failed)从真相源取,与全端一致;
+ *  timedOut/skipped/resultNotRecorded 是 hook 域专属态(真相源无 1:1 key),保留原字形。 */
+const STATE_ICON: Record<HookStatusState, LucideIcon> = {
+  succeeded: semanticIconComponent('success'),
+  retryScheduled: semanticIconComponent('loading'),
+  failed: semanticIconComponent('error'),
   timedOut: Clock,
   skipped: Ban,
   resultNotRecorded: HelpCircle,

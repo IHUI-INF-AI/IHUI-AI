@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Wrench, CheckCircle2, XCircle, Loader2, ChevronRight } from 'lucide-react'
+import { Wrench, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@ihui/ui-react'
 import type { ToolCallEvent } from '@/hooks/use-agent-runtime'
 
@@ -19,9 +20,13 @@ const STATUS_CONFIG: Record<
   ToolCallEvent['status'],
   { icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  pending: { icon: Loader2, color: 'text-sky-600 dark:text-sky-400' },
-  success: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-500' },
-  error: { icon: XCircle, color: 'text-destructive' },
+  // pending/success/error 是 1:1 通用语义(loading/success/error),从真相源取。
+  pending: { icon: semanticIconComponent('loading'), color: 'text-sky-600 dark:text-sky-400' },
+  success: {
+    icon: semanticIconComponent('success'),
+    color: 'text-emerald-600 dark:text-emerald-500',
+  },
+  error: { icon: semanticIconComponent('error'), color: 'text-destructive' },
 }
 
 /** status → i18n label key(组件内调 t() 翻译,避免顶层 const 持有硬编码文案) */

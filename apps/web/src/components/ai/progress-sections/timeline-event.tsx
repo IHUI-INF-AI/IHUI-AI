@@ -5,20 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import {
-  ChevronRight,
-  Loader2,
-  AlertCircle,
-  Bot,
-  MessageCircleQuestion,
-  Wrench,
-  Brain,
-  ListTodo,
-  FileText,
-  Circle,
-  RotateCcw,
-} from 'lucide-react'
+import { ChevronRight, Loader2, AlertCircle, FileText, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import {
@@ -43,16 +32,17 @@ import {
 } from '@/stores/timeline-store'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 
-// 语义档形状与 STREAM_KIND_ICONS(stream-ui.tsx) 对齐:plan→ListTodo、question→MessageCircleQuestion;
-// subagent/tool/thinking 同款;reference 是 timeline 特有档,保留 FileText。
+// 语义档直接从全端真相源(shared/icons/semantic-icons.ts → 生成物)取,
+// 不再本地手工同步 STREAM_KIND_ICONS(历史上这里手工对齐,极易漂移)。
+// reference 是 timeline 特有档,真相源无对应 key,保留 FileText。
 /** 图标位还要接收 data-* 标记(测试按 `data-testid="timeline-type-icon"` 定位,不靠 DOM 序) */
 type TypeIconComponent = React.ComponentType<{ className?: string } & Record<string, unknown>>
 const TYPE_ICON: Record<TimelineEventType, TypeIconComponent> = {
-  plan: ListTodo,
-  subagent: Bot,
-  question: MessageCircleQuestion,
-  tool: Wrench,
-  thinking: Brain,
+  plan: semanticIconComponent('plan'),
+  subagent: semanticIconComponent('subagent'),
+  question: semanticIconComponent('question'),
+  tool: semanticIconComponent('tool'),
+  thinking: semanticIconComponent('thinking'),
   reference: FileText,
 }
 
@@ -73,11 +63,13 @@ const STATUS_CLS: Record<TimelineEventStatus, string> = {
   stub: 'text-muted-foreground',
 }
 
+// 通用状态语义(pending/running/done/failed)从真相源取,与全端一致;
+// stub 是 timeline 域专属态(真相源无 1:1 key),保留 AlertCircle。
 const STATUS_ICON: Record<TimelineEventStatus, React.ComponentType<{ className?: string }>> = {
-  pending: Circle,
-  running: Loader2,
-  done: ChevronRight,
-  failed: AlertCircle,
+  pending: semanticIconComponent('pending'),
+  running: semanticIconComponent('loading'),
+  done: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   stub: AlertCircle,
 }
 

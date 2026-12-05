@@ -14,6 +14,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
   Check,
@@ -26,7 +27,6 @@ import {
   RotateCcw,
   Rows2,
   Save,
-  Wand2,
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -45,6 +45,7 @@ import {
   type InlineSegments,
 } from '@/lib/document-revision'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 /** 与服务端同步:整篇修订只接受 1.2 万字符以内;更长的文档先拆。 */
@@ -483,7 +484,7 @@ export function AiRevisionPanel({
       <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
-            <Wand2 className="h-3.5 w-3.5" />
+            <MagicIcon className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
             <h3 className="text-body font-semibold leading-5">{t('reviseTitle')}</h3>
@@ -557,7 +558,7 @@ export function AiRevisionPanel({
             ) : result ? (
               <RotateCcw className="h-3 w-3" />
             ) : (
-              <Wand2 className="h-3 w-3" />
+              <MagicIcon className="h-3 w-3" />
             )}
             {running ? t('reviseRunning') : result ? t('reviseRegenerate') : t('reviseRun')}
           </button>

@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Check, ChevronDown, ChevronUp, CircleDashed, Loader2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   computeFileChanges,
   computeFileChangesFromDiff,
@@ -22,12 +23,13 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { HookSummaryCard } from './hook-summary-card'
 import type { PlanStepStatus } from '@ihui/types/ai'
 
-/** 步骤状态图标:与消息流内 PlanStepsCard 同一套语义 */
+/** 步骤状态图标:与消息流内 PlanStepsCard 同一套语义,通用状态从全端真相源取 */
+// skipped 是 plan 域专属态(真相源无 1:1 key),保留 CircleDashed。
 const STEP_ICON: Record<PlanStepStatus, React.ComponentType<{ className?: string }>> = {
-  pending: CircleDashed,
-  in_progress: Loader2,
-  completed: Check,
-  failed: X,
+  pending: semanticIconComponent('pending'),
+  in_progress: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   skipped: CircleDashed,
 }
 
@@ -43,9 +45,10 @@ const KIND_GLYPH: Record<
   TaskStatusKind,
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
-  running: { icon: Loader2, cls: 'text-primary animate-spin' },
-  completed: { icon: Check, cls: 'text-emerald-500' },
-  failed: { icon: X, cls: 'text-red-500' },
+  // 通用状态(running/completed/failed)从真相源取;interrupted/idle 是域专属态保留。
+  running: { icon: semanticIconComponent('loading'), cls: 'text-primary animate-spin' },
+  completed: { icon: semanticIconComponent('success'), cls: 'text-emerald-500' },
+  failed: { icon: semanticIconComponent('error'), cls: 'text-red-500' },
   interrupted: { icon: CircleDashed, cls: 'text-amber-600 dark:text-amber-400' },
   idle: { icon: CircleDashed, cls: 'text-muted-foreground' },
 }

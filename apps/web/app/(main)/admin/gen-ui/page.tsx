@@ -13,6 +13,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -25,7 +26,6 @@ import {
   Table2,
   Trash2,
   Upload,
-  Wand2,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -58,6 +58,7 @@ import {
 } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { validateSpec } from '@/gen-ui/spec/validate'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 function parseJson(text: string): { ok: true; value: unknown } | { ok: false; error: string } {
   try {
@@ -675,7 +676,7 @@ export default function GenUiConsolePage() {
             variant="outline"
             onClick={() => window.open('/admin/gen-ui/ai', '_blank', 'noopener,noreferrer')}
           >
-            <Wand2 className="mr-1 h-4 w-4" />
+            <MagicIcon className="mr-1 h-4 w-4" />
             AI 生成
           </Button>
           <Button variant="outline" onClick={() => setImportOpen((open) => !open)}>
@@ -1151,7 +1152,7 @@ export default function GenUiConsolePage() {
                   }}
                   disabled={!aiEditHref}
                 >
-                  <Wand2 className="mr-1 h-4 w-4" />
+                  <MagicIcon className="mr-1 h-4 w-4" />
                   AI 修改
                 </Button>
                 <Button variant="outline" onClick={openPreview} disabled={busy}>

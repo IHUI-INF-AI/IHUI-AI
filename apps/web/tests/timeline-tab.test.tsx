@@ -56,6 +56,11 @@ vi.mock('lucide-react', async (importOriginal) => {
     X: Icon,
     ChevronRight: Icon,
     Loader2: Icon,
+    // 真相源生成物用 lucide 规范名(loader-circle/circle-x/triangle-alert),
+    // 旧别名 mock 不足会让规范组件走真实实现,丢失 data-testid 与 className 透传。
+    LoaderCircle: Icon,
+    CircleX: Icon,
+    TriangleAlert: Icon,
     AlertCircle: Icon,
     Bot: Icon,
     HelpCircle: Icon,
