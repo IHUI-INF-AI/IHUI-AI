@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n'
 import { View, Text, WebView } from '@tarojs/components'
 import {
   navigateTo,
+  navigateBack,
   useRouter,
   setNavigationBarTitle,
   getStorageSync,
@@ -24,6 +25,7 @@ import {
   peekMiniappSsoState,
 } from '@/utils/sso'
 import { safeDecodeURIComponent } from '@ihui/shared'
+import { parseWebviewBridgeEvent } from '@ihui/shared/constants'
 import ThemeRoot from '@/components/ThemeRoot'
 import { isTrustedWebviewUrl } from '@/utils/webview-trust'
 import { onToast } from '@/host/on-toast'
@@ -116,6 +118,13 @@ export default function WebviewIndex() {
     logger.info('webview', 'message', String(e))
     if (ssoReturnInflightRef.current) return
     const detail = (e as { detail?: { data?: unknown } })?.detail
+    // 2026-12-05 统一回传协议：先按 shared 的 webview-bridge 信封解，命中即由本页消费；
+    // 未命中再落回旧 SSO 裸码解析（增量，不破坏既有微信登录回跳）。
+    const bridgeEvent = parseWebviewBridgeEvent(detail?.data)
+    if (bridgeEvent) {
+      if (bridgeEvent.type === 'nav' && bridgeEvent.action === 'back') navigateBack()
+      return
+    }
     // 2026-10-31 第 24 批:必须存在本次登录发起时记下的 state,才认 web-view 回传的码。
     // 没有待处理登录(用户没在这里点过网页授权)⇒ 任何码都不采信,直接忽略。
     const expectedState = peekMiniappSsoState()

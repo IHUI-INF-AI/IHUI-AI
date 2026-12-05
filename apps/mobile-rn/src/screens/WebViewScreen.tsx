@@ -14,7 +14,11 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuthStore } from '../stores/auth-store'
 import { WEB_BASE_URL, toSsoRedirectUri } from '../lib/webview-portal-config'
 import { ensureFreshToken } from '../lib/token'
-import { isTrustedWebviewUrl } from '@ihui/shared'
+import {
+  buildWebviewBridgeRuntimeScript,
+  isTrustedWebviewUrl,
+  parseWebviewBridgeEvent,
+} from '@ihui/shared'
 import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -153,6 +157,26 @@ export function WebViewScreen() {
     navigation.goBack()
   }, [navigation])
 
+  /**
+   * H5 结果回传统一入口（2026-12-05）：只认 shared 的 `webview-bridge` 信封。
+   * 旧 SSO deep-link 链路不变；本桥是增量。未识别/不合规消息一律丢弃（fail-closed），
+   * 不把 H5 传来的任意字符串当导航指令。
+   */
+  const onBridgeMessage = useCallback(
+    (event: { nativeEvent: { data: string } }) => {
+      const parsed = parseWebviewBridgeEvent(event.nativeEvent.data)
+      if (!parsed) return
+      if (parsed.type === 'nav' && parsed.action === 'back') {
+        handleBack()
+        return
+      }
+      if (parsed.type === 'auth' && parsed.action === 'refresh') {
+        void ensureFreshToken()
+      }
+    },
+    [handleBack],
+  )
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (canStepBackInAdminHistory(navHistoryRef.current, WEB_BASE_URL)) {
@@ -194,6 +218,7 @@ export function WebViewScreen() {
   const onLoadEnd = useCallback(() => {
     hasLoadedRef.current = true
     setLoading(false)
+    webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
     webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
   }, [])
 
@@ -250,6 +275,7 @@ export function WebViewScreen() {
           onLoadStart={onLoadStart}
           onLoadProgress={onLoadProgress}
           onLoadEnd={onLoadEnd}
+          onMessage={onBridgeMessage}
           onError={onError}
           onHttpError={onError}
           javaScriptEnabled
