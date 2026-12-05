@@ -98,25 +98,37 @@ if (-not (Test-Port 8802)) {
   }
 }
 
-# ── ai-service(8803):uv run --no-sync uvicorn(必须 --no-sync,见项目记忆)──
+# ── ai-service(8803):venv python -m uvicorn 优先,回落 uv run --no-sync uvicorn ──
+# 2026-12-05:本机 uv 只装在第三方运行时目录、不在 PATH,直呼 uv 必失败;venv 是项目自带
+# 等价入口(解析顺序与 scripts/ensure-ai-service-residency.mjs 的 pickRuntime 一致)。
 if (-not (Test-Port 8803)) {
   if (Test-AiServiceAlive) {
     Write-Output "[$Stamp] [supervisor] 8803 未监听但已有 ai-service 实例存活,不重复拉起"
   } else {
-    $uv = Get-Command uv.exe -ErrorAction SilentlyContinue
-    if (-not $uv) { $uv = Get-Command uv -ErrorAction SilentlyContinue }
-    if ($uv) {
-      $aiDir = Join-Path $Root 'apps\ai-service'
-      $logTag = Get-Date -Format 'yyyyMMdd-HHmmss'
-      $aiLog = Join-Path $LogDir "ai-service-$logTag.log"
-      $aiPid = Start-HiddenProcess -FilePath $uv.Source `
-        -ArgumentList 'run','--no-sync','uvicorn','app.main:app','--host','0.0.0.0','--port','8803' `
+    $aiDir = Join-Path $Root 'apps\ai-service'
+    $logTag = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $aiLog = Join-Path $LogDir "ai-service-$logTag.log"
+    $venvPy = Join-Path $aiDir '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $venvPy) {
+      $aiPid = Start-HiddenProcess -FilePath $venvPy `
+        -ArgumentList '-m','uvicorn','app.main:app','--host','0.0.0.0','--port','8803' `
         -WorkingDirectory $aiDir `
         -OutLog $aiLog `
         -ErrLog (Join-Path $LogDir "ai-service-$logTag.err.log")
-      Write-Output "[$Stamp] ai-service 已拉起(PID $aiPid,日志: $aiLog)"
+      Write-Output "[$Stamp] ai-service 已拉起(venv python,PID $aiPid,日志: $aiLog)"
     } else {
-      Write-Output "[$Stamp] [supervisor][ERROR] PATH 里找不到 uv,ai-service 无法拉起"
+      $uv = Get-Command uv.exe -ErrorAction SilentlyContinue
+      if (-not $uv) { $uv = Get-Command uv -ErrorAction SilentlyContinue }
+      if ($uv) {
+        $aiPid = Start-HiddenProcess -FilePath $uv.Source `
+          -ArgumentList 'run','--no-sync','uvicorn','app.main:app','--host','0.0.0.0','--port','8803' `
+          -WorkingDirectory $aiDir `
+          -OutLog $aiLog `
+          -ErrLog (Join-Path $LogDir "ai-service-$logTag.err.log")
+        Write-Output "[$Stamp] ai-service 已拉起(uv,PID $aiPid,日志: $aiLog)"
+      } else {
+        Write-Output "[$Stamp] [supervisor][ERROR] venv python 与 uv 均不可用,ai-service 无法拉起"
+      }
     }
   }
 }
