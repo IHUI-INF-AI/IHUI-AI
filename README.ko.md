@@ -2227,6 +2227,10 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 문서:同步 Recent updates(auto) (854281bdb34)
+- 🐞 수정:修 next build 类型门两处硬错——ScreenOrientation.lock 显式补能力形状(TS2339 x2)、DouyinOfficialCard 删未使用 React 导入(TS6133);此前 4 轮构建全卡在此 (d9a704e8012)
+- 🚀 기능/개선:浅色/深色/跟随系统接上账号云同步，三端不再各记各的 (3eac5917b3e)
+- 🐞 수정:按 HEAD 面重生成离线语言包,补齐 remoteConsole 与 publish.workspace 两键 (0c73e936443)
 - 📚 문서:同步 Recent updates(auto) (e4b0146e586)
 - 📚 문서:同步 Recent updates 到最新提交 (24b72bc998f)
 - 📚 문서:更正报告里「Redis 没在听」的误判 (e9e472aef63)

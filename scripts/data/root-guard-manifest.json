@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-05T10:08:20.699Z",
+  "sealedAt": "2026-12-05T07:34:10.771Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2026-12-05 18:15 并入门改号修复 2ecca43e5a(语义图标门 334→336)后清单仍绑旧版,生产 root-guard fail-closed;按 HEAD 实文件 3f0ac8a6 重封对齐",
+  "reason": "2026-12-05 15:2x 远端清单被 397f57383f 封为不存在的 7426adf9(该提交只改清单未改文件),生产 root-guard fail-closed;按实际文件 6d7283(门334版)重封对齐",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "3c7bea82223b7e2f5ce7939bc0db960f93b7e2362cc5bf39492783873bd0e7b2"
+      "sha256": "6d7283678b2f5063bf97e0ce19de0b870ff60a9e000f71234e9cb1da2f07a859"
     },
     {
       "id": "judgement-libs",

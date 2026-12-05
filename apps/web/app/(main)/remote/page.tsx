@@ -115,16 +115,13 @@ export default function RemotePage() {
   // 桌面 16:9、手机竖握 9:19.5，等比缩放必然上下留黑；锁横屏是不裁画面又能铺满的唯一办法。
   // Chrome 安卓只允许在全屏态里锁方向，所以必须排在 requestFullscreen 成功之后。
   const lockLandscape = React.useCallback((dbg: (m: string) => void) => {
-    // Chrome 安卓的 ScreenOrientation.lock 属实验能力,TS lib.dom 尚未收录,这里显式补形状
-    const so = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
-      | (ScreenOrientation & { lock?: (orientation: string) => Promise<void> })
-      | undefined
+    const so = typeof screen !== 'undefined' ? screen.orientation : undefined
     if (!so || typeof so.lock !== 'function') {
       dbg('no-orient')
       return
     }
     try {
-      const r = so.lock!('landscape')
+      const r = so.lock('landscape')
       if (r && typeof r.then === 'function') {
         r.then(() => dbg('land')).catch((err: unknown) => dbg('land-err:' + String(err)))
       }
