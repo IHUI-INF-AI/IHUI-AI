@@ -23,6 +23,7 @@ import {
   Coins,
   Check,
   KeyRound,
+  Terminal,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -186,6 +187,13 @@ export default function DeveloperHomePageClient() {
       desc: t('qeApiDocsDesc'),
       href: '/developer/api-docs',
       icon: Code,
+    },
+    // 2026-12-06 新增:Codex 一键接入——非技术客户从「创建 Key」到「对话成功」的一条龙入口
+    {
+      label: 'Codex 一键接入',
+      desc: '一条命令完成安装 + 配置 + 验证',
+      href: '/docs/manual/developer-access',
+      icon: Terminal,
     },
     {
       label: t('qeSandboxLabel'),

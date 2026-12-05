@@ -135,6 +135,10 @@ export default function RelayKeysPage() {
     status: 'idle' | 'loading' | 'ok' | 'fail'
     msg?: string
   }>({ status: 'idle' })
+  // 2026-12-06 新增:列表页逐行「测试连接」自检状态(服务端 probe:状态/有效期/余额/权限)
+  const [probeState, setProbeState] = React.useState<
+    Record<string, { status: 'loading' | 'ok' | 'fail'; msg?: string }>
+  >({})
   // 一键接入配置生成器弹窗状态(2026-09-16)
   const [useOpen, setUseOpen] = React.useState(false)
   const [useTarget, setUseTarget] = React.useState<{ id: string; name: string } | null>(null)
@@ -344,7 +348,8 @@ export default function RelayKeysPage() {
               const bal = formatBalance(k.costBalanceCents, quotaLabels, money)
               return (
                 <div key={k.id} className="rounded-md bg-muted/40 p-3">
-                  <div className="flex items-start gap-3">
+                  {/* 2026-12-06 布局修复:窄容器(右侧工作区)下按钮组整组换行右对齐,不再横向截断「吊销」 */}
+                  <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-body font-medium">{k.name}</p>
@@ -443,7 +448,44 @@ export default function RelayKeysPage() {
                         )}
                       </p>
                     </div>
-                    <div className="flex shrink-0 gap-1">
+                    <div className="ml-auto flex flex-wrap justify-end gap-1">
+                      {/* 2026-12-06 新增:列表页常驻「测试连接」——服务端按状态/有效期/余额/权限四项自检,
+                          客户不用等到调用报 402 才知道余额没充 */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={probeState[k.id]?.status === 'loading'}
+                        onClick={async () => {
+                          setProbeState((s) => ({ ...s, [k.id]: { status: 'loading' } }))
+                          try {
+                            const r = await apiOrThrow<{
+                              ok: boolean
+                              summary: string
+                              checks: Array<{ name: string; pass: boolean; message: string }>
+                            }>(`/api/developer/relay/keys/${k.id}/probe`, { method: 'POST' })
+                            const failed = r.checks.find((c) => !c.pass)
+                            setProbeState((s) => ({
+                              ...s,
+                              [k.id]: {
+                                status: r.ok ? 'ok' : 'fail',
+                                msg: failed ? `${failed.name}：${failed.message}` : r.summary,
+                              },
+                            }))
+                          } catch (e) {
+                            setProbeState((s) => ({
+                              ...s,
+                              [k.id]: { status: 'fail', msg: `测试失败：${(e as Error).message}` },
+                            }))
+                          }
+                        }}
+                      >
+                        {probeState[k.id]?.status === 'loading' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Wifi className="h-3.5 w-3.5" aria-hidden />
+                        )}
+                        <span>测试连接</span>
+                      </Button>
                       {/* 2026-12-05 新增:列表页「接入」——重置凭证并弹出完整凭证+一键接入命令,
                           面向非技术客户:不用先点「重置」再找弹窗 */}
                       <Button
@@ -565,6 +607,18 @@ export default function RelayKeysPage() {
                       </Button>
                     </div>
                   </div>
+                  {probeState[k.id]?.msg && (
+                    <p
+                      className={cn(
+                        'mt-2 text-label',
+                        probeState[k.id]?.status === 'ok'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400',
+                      )}
+                    >
+                      {probeState[k.id]?.msg}
+                    </p>
+                  )}
                 </div>
               )
             })}
@@ -639,9 +693,24 @@ export default function RelayKeysPage() {
             {created &&
               typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
-                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
-                  该密钥当前余额为 0：直接调用会提示「余额不足」。请先在列表页点「充值」，从钱包划入额度后再使用。
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                  <p className="text-label text-amber-700 dark:text-amber-400">
+                    该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
+                  </p>
+                  {/* 2026-12-06 新增:直达充值——点一下关掉本弹窗并打开充值弹窗,不让客户自己去找 */}
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (!created) return
+                      setCreated(null)
+                      setRechargeTarget({ id: created.apiKey.id, name: created.apiKey.name })
+                      setRechargeAmount('')
+                    }}
+                  >
+                    <Wallet className="h-3.5 w-3.5" aria-hidden />
+                    去充值
+                  </Button>
+                </div>
               )}
             <div className="space-y-1">
               <Label className="text-body">{t('keyIdLabel')}</Label>
