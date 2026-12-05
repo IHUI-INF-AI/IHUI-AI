@@ -910,3 +910,27 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 代价是耗时：全量探针从几十秒变成 221 秒。这是必然的——多扫 80 条要遍历 1145 个 py 文件的读取点。接受这个成本，因为射程外的 80 条正是假放量唯一能藏的地方。
 
 探针此前没有任何测试文件，这一批补了四条：旋钮判 `KNOB`、布尔默认值加零调用判 `GHOST-FN`、没有读取点即使默认值是数字也判 `MISSING`、带单位的默认值（如 `100(MODE 未设置时不生效)`）不算纯数字走原判据。
+
+## 第三十三批：从「代码怎么写」走到「这台机器实际开到哪」
+
+前面所有探针都在读代码文本。它能证明「代码里有读取点、默认值写的是什么」，却证明不了一件事：部署配置有没有把它关掉。台账写 default=true、代码默认 true、探针判 WIRED-FN —— 三项全绿，而 `.env` 里一行 `X=false` 就能让它实际不跑。这一类在代码侧永远抓不到。
+
+这一批新增 `bench/probe_runtime_effective.py`，按四列取证：台账默认值 / pydantic 字段默认值 / `.env` 显式值 / 生效值。判读分档 `MATCH`、`ENV-SAME`、`ENV-CONFLICT`、`LEDGER-GAP`、`CODE-MATCH`、`CODE-GAP`、`MULTI-DEFAULT`、`NO-FIELD`、`NO-ENV`，逐层降级取证据：部署显式值优先，其次 pydantic 默认，再其次代码里的字面量默认。
+
+### 第一次跑就抓到两条
+
+`agent_budget`：同一个 `AGENT_BUDGET_ENABLED`，主循环 `agent_loop_v2.py` 默认 `"true"`，管理端点 `routers/usage.py` 默认 `"false"`。`.env` 不设时，面板报「预算未启用」，而主循环正在用预算硬约束拦请求 —— 运维照面板判断，结论正好反了。这类问题两处相隔几千行，各自读起来都很合理，靠人眼审不出来。
+
+`news_cron` 与 `checkin_cron_enabled`：台账都写着 false，本机 `.env` 里都是 true。这两条都有真实外发副作用（新闻定时刷新、签到定时任务），说明这台机器上它们真的会跑。
+
+### 修法：默认值单源
+
+新建 `app/core/env_flags.py`，`DEFAULTS` 表里每个开关的默认值只写一次，读取统一走 `flag_enabled()`。`agent_loop_v2` 与 `routers/usage` 都改成调它。
+
+`flag_enabled` 对没登记默认值的名字直接抛 `KeyError`，不静默按关处理 —— 静默按关会让「忘了登记」变成「能力悄悄不跑」，比报错难查得多。
+
+### 读数
+
+台账 108 条：生效值判读 ON 42 条 / OFF 26 条 / 判不出 40 条。判读分布 `CODE-MATCH 58` / `ENV-CONFLICT 2` / `ENV-SAME 2` / `MATCH 7` / `NO-FIELD 39`，`MULTI-DEFAULT` 已归零。
+
+判不出的 39 条是探针射程的边界：既没有对应的 pydantic settings 字段，代码里也没有字面量默认值，`.env` 同样没设。这一档如实标出来，不拿台账的声称冒充实测值。

@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from app.core.env_flags import flag_enabled
 from app.core.jwt_auth import require_request_user_id
 from app.services.llm_usage_service import usage_service
 
@@ -169,9 +170,10 @@ async def get_agent_budget_usage(request: Request) -> dict[str, Any]:
     AIS-079:全站预算摘要属管理员视图,非管理员 403(此前无门,任意登录可读)。
     """
     await _require_admin(request)
-    enabled = os.environ.get("AGENT_BUDGET_ENABLED", "false").strip().lower() in (
-        "on", "1", "true", "yes",
-    )
+    # 2026-12-05 第三十三批:默认值改由 app/core/env_flags.DEFAULTS 单源提供。
+    # 原实现在这里写 "false",而主循环 agent_loop_v2 写 "true" —— .env 不设时
+    # 面板报「预算未启用」而主循环正在硬拦,结论正好反了。
+    enabled = flag_enabled("AGENT_BUDGET_ENABLED")
     pillar = os.environ.get("AGENT_BUDGET_PILLAR", "terminal").strip().lower() or "terminal"
     try:
         from app.services.llm_budget_governor import llm_budget_governor
