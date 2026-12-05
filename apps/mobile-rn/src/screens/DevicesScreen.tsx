@@ -959,7 +959,7 @@ function makeStyles() {
     reviewPanel: {
       marginTop: rnSpacing['2xs'],
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tokens.border.light,
       gap: rnSpacing.xs,

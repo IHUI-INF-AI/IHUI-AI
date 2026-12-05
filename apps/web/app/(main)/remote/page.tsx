@@ -117,8 +117,7 @@ export default function RemotePage() {
   const lockLandscape = React.useCallback((dbg: (m: string) => void) => {
     // Chrome 安卓的 ScreenOrientation.lock 属实验能力,TS lib.dom 尚未收录,这里显式补形状
     const so = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
-      | (ScreenOrientation & { lock?: (orientation: string) => Promise<void> })
-      | undefined
+      (ScreenOrientation & { lock?: (orientation: string) => Promise<void> }) | undefined
     if (!so || typeof so.lock !== 'function') {
       dbg('no-orient')
       return
@@ -597,8 +596,8 @@ export default function RemotePage() {
       const onVideo = transportRef.current === 'fmp4' && Boolean(video)
       const el: HTMLElement = (onVideo ? video : canvas) ?? surface
       const rect = el.getBoundingClientRect()
-      const vw = onVideo && video ? video.videoWidth : canvas?.width ?? 0
-      const vh = onVideo && video ? video.videoHeight : canvas?.height ?? 0
+      const vw = onVideo && video ? video.videoWidth : (canvas?.width ?? 0)
+      const vh = onVideo && video ? video.videoHeight : (canvas?.height ?? 0)
       if (!vw || !vh || rect.width <= 0 || rect.height <= 0) {
         return {
           x: (clientX - rect.left) / Math.max(1, rect.width),
@@ -936,9 +935,7 @@ export default function RemotePage() {
       <div
         className={
           'flex flex-wrap items-center gap-3 ' +
-          (immersive
-            ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2'
-            : '')
+          (immersive ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2' : '')
         }
       >
         <div
@@ -979,7 +976,7 @@ export default function RemotePage() {
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            className="hidden border-white/30 max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
@@ -1183,7 +1180,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => setTouchMode(mode)}
               className={
-                'rounded px-2 py-1 transition-colors ' +
+                'rounded-md px-2 py-1 transition-colors ' +
                 (touchMode === mode
                   ? 'bg-cta text-cta-foreground'
                   : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1197,7 +1194,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             缩小
           </button>
@@ -1207,7 +1204,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             放大
           </button>
@@ -1217,7 +1214,7 @@ export default function RemotePage() {
               setZoom(1)
               setPan({ x: 0, y: 0 })
             }}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             复位
           </button>
@@ -1225,7 +1222,7 @@ export default function RemotePage() {
             type="button"
             onClick={() => setKeyboardOpen((v) => !v)}
             className={
-              'rounded border px-2 py-1 transition-colors ' +
+              'rounded-md border px-2 py-1 transition-colors ' +
               (keyboardOpen
                 ? 'border-transparent bg-cta text-cta-foreground'
                 : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1250,13 +1247,13 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
           <div className="flex flex-wrap gap-1 text-xs">
             <button
               type="button"
               onClick={sendCompose}
-              className="rounded bg-cta px-3 py-1 text-cta-foreground"
+              className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
             >
               发送
             </button>
@@ -1279,7 +1276,7 @@ export default function RemotePage() {
                   sendInput({ type: 'key', code, down: true })
                   sendInput({ type: 'key', code, down: false })
                 }}
-                className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
               >
                 {label}
               </button>
@@ -1288,7 +1285,9 @@ export default function RemotePage() {
         </div>
       )}
 
-      <p className={immersive ? 'hidden' : 'text-xs text-black/50 dark:text-white/50 max-md:hidden'}>
+      <p
+        className={immersive ? 'hidden' : 'text-xs text-black/50 dark:text-white/50 max-md:hidden'}
+      >
         手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
         浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。

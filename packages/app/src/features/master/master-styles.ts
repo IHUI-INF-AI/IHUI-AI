@@ -46,7 +46,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       maxWidth: '86%',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius['2xl'],
     },
     bubbleUser: { backgroundColor: tk.brand.cta },
     bubbleAssistant: {
@@ -54,7 +54,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    bubbleUserText: { fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    bubbleUserText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     bubbleAssistantText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
@@ -88,8 +92,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
     input: {
@@ -98,7 +100,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       minHeight: 40,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -189,7 +191,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sheetList: { flex: 1 },
-    sheetListContent: { paddingHorizontal: rnSpacing.sm, paddingBottom: rnSpacing.lg, gap: rnSpacing.xs },
+    sheetListContent: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingBottom: rnSpacing.lg,
+      gap: rnSpacing.xs,
+    },
     sessionRow: {
       flexDirection: 'row',
       alignItems: 'center',

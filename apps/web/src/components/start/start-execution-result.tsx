@@ -168,7 +168,7 @@ function DraftCard({
 
   if (!data.ok) {
     return (
-      <div className="rounded-md border border-border bg-card p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         <div className="flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 text-warning-text" aria-hidden />
           <div className="min-w-0">
@@ -206,7 +206,7 @@ function DraftCard({
   }
 
   return (
-    <div className="rounded-md border border-border bg-card p-4">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-success-text" aria-hidden />
@@ -430,7 +430,7 @@ function AutomationCard({
   }, [data.id, runPending])
 
   return (
-    <div className="rounded-md border border-border bg-card p-4">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
@@ -659,7 +659,7 @@ function AutomationListCard({
             : '我的自动化任务'
 
   return (
-    <div className="rounded-md border border-border bg-card p-4">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-body font-medium">{actionTitle}</p>
         <span className="text-caption text-muted-foreground">

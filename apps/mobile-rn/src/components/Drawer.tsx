@@ -1317,7 +1317,6 @@ export function Drawer(props: DrawerProps) {
             {/* 6b. 扫一扫快捷入口(用户 2026-10-27 要求:左侧栏底部一键直达扫码);
                 与快捷区/首页行走同一 buildNavRow 出口,active 态随 ScanLogin 路由高亮 */}
             <View className="shrink-0 px-2 pt-2">
-              <View style={styles.scanDivider} />
               <NavRow item={scanRow} />
             </View>
 
@@ -1457,12 +1456,6 @@ const styles = StyleSheet.create({
     color: tokens.surface.light,
     fontSize: rnType.caption.size,
   },
-  // 扫一扫快捷区与上方列表的分隔线(2026-10-27 立)
-  scanDivider: {
-    height: 1,
-    backgroundColor: tokens.border.light,
-    marginBottom: rnSpacing.xs,
-  },
   overlay: {
     ...StyleSheet.absoluteFill,
     // 底色只取纯黑档,不透明度由 OVERLAY_OPACITY(= --color-black-40 的 0.4)单点携带;
@@ -1479,7 +1472,7 @@ const styles = StyleSheet.create({
   renameCard: {
     width: '82%' as const,
     padding: rnSpacing.md,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadius.xl,
     backgroundColor: tokens.surface.card,
   },
   renameTitle: {

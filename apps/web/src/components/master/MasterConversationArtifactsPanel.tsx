@@ -121,31 +121,34 @@ export function MasterConversationArtifactsPanel({
   const [previewError, setPreviewError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
 
-  const load = useCallback(async (silent = false) => {
-    if (!masterSessionId) {
-      setItems([])
-      setRunCount(0)
-      setError('')
-      setLoading(false)
-      return
-    }
-    if (!silent) setLoading(true)
-    try {
-      const result = await api<{
-        items?: ConversationArtifact[]
-        total?: number
-        run_count?: number
-      }>(`/api/master/artifacts?sessionId=${encodeURIComponent(masterSessionId)}`)
-      setItems(result.items ?? [])
-      setRunCount(result.run_count ?? 0)
-      setError('')
-      setUpdatedAt(new Date())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '产物加载失败')
-    } finally {
-      if (!silent) setLoading(false)
-    }
-  }, [masterSessionId])
+  const load = useCallback(
+    async (silent = false) => {
+      if (!masterSessionId) {
+        setItems([])
+        setRunCount(0)
+        setError('')
+        setLoading(false)
+        return
+      }
+      if (!silent) setLoading(true)
+      try {
+        const result = await api<{
+          items?: ConversationArtifact[]
+          total?: number
+          run_count?: number
+        }>(`/api/master/artifacts?sessionId=${encodeURIComponent(masterSessionId)}`)
+        setItems(result.items ?? [])
+        setRunCount(result.run_count ?? 0)
+        setError('')
+        setUpdatedAt(new Date())
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '产物加载失败')
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [masterSessionId],
+  )
 
   useEffect(() => {
     void load(false)
@@ -176,7 +179,7 @@ export function MasterConversationArtifactsPanel({
       data-testid="master-conversation-artifacts"
       className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}
     >
-      <header className="shrink-0 border-b border-master-soft-3 px-7 py-6">
+      <header className="shrink-0 px-7 py-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-size-caption font-medium tracking-[0.16em] text-master-ink-subtle">
@@ -186,7 +189,8 @@ export function MasterConversationArtifactsPanel({
               这次对话产出了什么
             </h2>
             <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
-              只显示左边这次总管对话里，{masterName}和它派出的智能体真正落盘的文件。生成后自动出现，不用手动刷新。
+              只显示左边这次总管对话里，{masterName}
+              和它派出的智能体真正落盘的文件。生成后自动出现，不用手动刷新。
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -221,7 +225,10 @@ export function MasterConversationArtifactsPanel({
             参与运行 <strong className="font-medium text-master-ink-muted">{runCount}</strong>
           </span>
           {masterSessionId ? (
-            <span className="max-w-[360px] truncate px-1 py-1 text-master-ink-faint" title={masterSessionId}>
+            <span
+              className="max-w-[360px] truncate px-1 py-1 text-master-ink-faint"
+              title={masterSessionId}
+            >
               会话 {masterSessionId.slice(0, 8)}
             </span>
           ) : (
@@ -267,11 +274,7 @@ export function MasterConversationArtifactsPanel({
           <>
             <ul className="grid grid-cols-1 gap-3 pt-5 xl:grid-cols-2">
               {items.map((item) => (
-                <ArtifactCard
-                  key={item.id}
-                  item={item}
-                  onPreview={() => void preview(item)}
-                />
+                <ArtifactCard key={item.id} item={item} onPreview={() => void preview(item)} />
               ))}
             </ul>
             {updatedAt && (
@@ -286,19 +289,13 @@ export function MasterConversationArtifactsPanel({
   )
 }
 
-function ArtifactCard({
-  item,
-  onPreview,
-}: {
-  item: ConversationArtifact
-  onPreview: () => void
-}) {
+function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPreview: () => void }) {
   const Icon = KIND_ICONS[item.kind] ?? FileText
   const previewable = item.kind === 'html_report' || item.kind === 'slides'
   return (
     <li
       data-testid={`master-artifact-row-${item.id}`}
-      className="rounded-xl border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
+      className="rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3">
@@ -330,13 +327,16 @@ function ArtifactCard({
               {timeText(item.updated_at ?? item.created_at)}
             </span>
           </div>
-          <p className="mt-2 truncate text-size-caption text-master-ink-subtle" title={item.agent_name}>
+          <p
+            className="mt-2 truncate text-size-caption text-master-ink-subtle"
+            title={item.agent_name}
+          >
             由 {item.agent_name} 产出
             {item.parent_run_id ? ' · 对话任务' : ''}
           </p>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2 border-t border-master-soft-3 pt-3">
+      <div className="mt-3 flex items-center gap-2 pt-3">
         {previewable && (
           <button
             type="button"
@@ -353,7 +353,10 @@ function ArtifactCard({
           <Download className="h-3.5 w-3.5" />
           下载
         </a>
-        <span className="ml-auto truncate text-size-badge text-master-ink-faint" title={item.run_id ?? undefined}>
+        <span
+          className="ml-auto truncate text-size-badge text-master-ink-faint"
+          title={item.run_id ?? undefined}
+        >
           {item.run_id ? `运行 ${item.run_id.slice(0, 8)}` : '总管直出'}
         </span>
       </div>
@@ -371,7 +374,9 @@ function EmptyState({ title, body }: { title: string; body: string }) {
         <PackageOpen className="h-5 w-5 text-master-gold" />
       </span>
       <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">{body}</p>
+      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
+        {body}
+      </p>
     </div>
   )
 }

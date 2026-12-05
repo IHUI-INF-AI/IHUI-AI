@@ -727,10 +727,7 @@ export function ChatScreen() {
     () => groupChatModelsByScope(modelsRaw, effectivePoolScope),
     [modelsRaw, effectivePoolScope],
   )
-  const hasPersonalModels = useMemo(
-    () => hasPersonalPoolModels(modelsRaw),
-    [modelsRaw],
-  )
+  const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
   // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
   // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
   const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
@@ -1242,9 +1239,8 @@ export function ChatScreen() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
-        const scope = isAdmin && route.params?.modelId
-          ? poolScopeForModelId(list, route.params.modelId)
-          : 'ops'
+        const scope =
+          isAdmin && route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'
         setPoolScope(scope)
         const scoped = groupChatModelsByScope(list, scope)
         const routeModel =
@@ -1254,7 +1250,9 @@ export function ChatScreen() {
         const fallbackModel = scoped[0]
         const def =
           routeModel ??
-          (res.default && scoped.some((m) => m.id === res.default) ? res.default : fallbackModel?.id)
+          (res.default && scoped.some((m) => m.id === res.default)
+            ? res.default
+            : fallbackModel?.id)
         if (!def) {
           setModelsRaw(FALLBACK_MODELS)
           return
@@ -3625,16 +3623,10 @@ export function ChatScreen() {
         (m) =>
           m.id === model ||
           m.bare_model === model ||
-          m.routes?.some(
-            (route) =>
-              route.id === model ||
-              route.bare_model === model,
-          ),
+          m.routes?.some((route) => route.id === model || route.bare_model === model),
       )
       const nextModels = groupChatModelsByScope(modelsRaw, nextScope)
-      const keep = active
-        ? nextModels.find((m) => m.model_key === active.model_key)
-        : undefined
+      const keep = active ? nextModels.find((m) => m.model_key === active.model_key) : undefined
       const fallback = keep ?? nextModels[0]
       setPoolScope(nextScope)
       if (fallback) {
@@ -5123,7 +5115,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignSelf: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadius.md,
     padding: rpx(3),
     marginBottom: rpx(12),
   },

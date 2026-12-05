@@ -61,9 +61,7 @@ export function CreditsHeatmapCard({
 
   if (dayEntries.length === 0) return null
 
-  const detail = selectedDay
-    ? dayDetailView(selectedDay, dayCounts?.[selectedDay] ?? 0)
-    : null
+  const detail = selectedDay ? dayDetailView(selectedDay, dayCounts?.[selectedDay] ?? 0) : null
   const toneStyle = (bucket: HeatmapBucket) => {
     switch (heatmapBucketTone(bucket)) {
       case 'info':
@@ -97,7 +95,11 @@ export function CreditsHeatmapCard({
                 style={[styles.tab, active && styles.tabActive]}
               >
                 <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                  {t(m === 'heatmap' ? 'usage.creditsHeatmapTabHeatmap' : 'usage.creditsHeatmapTabSessions')}
+                  {t(
+                    m === 'heatmap'
+                      ? 'usage.creditsHeatmapTabHeatmap'
+                      : 'usage.creditsHeatmapTabSessions',
+                  )}
                 </Text>
               </TouchableOpacity>
             )
@@ -134,7 +136,9 @@ export function CreditsHeatmapCard({
               return (
                 <View key={bucket} style={[styles.legendChip, tone]}>
                   <Text style={[styles.legendChipText, { color: tone.color }]}>
-                    {t(`usage.creditsHeatmapLegend${bucket[0]?.toUpperCase() ?? ''}${bucket.slice(1)}`)}
+                    {t(
+                      `usage.creditsHeatmapLegend${bucket[0]?.toUpperCase() ?? ''}${bucket.slice(1)}`,
+                    )}
                   </Text>
                 </View>
               )
@@ -217,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
     legendChip: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.DEFAULT,
+      borderRadius: rnRadius.md,
     },
     legendChipText: { fontSize: rnType.caption.size },
     detail: {

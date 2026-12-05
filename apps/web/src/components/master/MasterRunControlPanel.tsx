@@ -39,7 +39,8 @@ const ACTION_LABELS: Record<Action, string> = {
 
 const ACTION_STYLES: Record<Action, string> = {
   pause: 'border-master-gold-soft bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
-  resume: 'border-master-green-soft bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  resume:
+    'border-master-green-soft bg-master-green-soft text-master-green hover:bg-master-green-soft',
   stop: 'border-master-red-soft bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
@@ -136,7 +137,7 @@ export function MasterRunControlPanel({
           : 'flex h-full min-h-0 flex-col bg-master-surface'
       }
     >
-      <header className={compact ? '' : 'shrink-0 border-b border-master-soft-4 px-7 py-6'}>
+      <header className={compact ? '' : 'shrink-0 px-7 py-6'}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2
@@ -187,7 +188,7 @@ export function MasterRunControlPanel({
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`rounded-md border px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`rounded-md border border-master-line px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? '处理中' : ACTION_LABELS[action]}
               </button>
@@ -234,7 +235,9 @@ export function MasterRunControlPanel({
             </div>
           )}
 
-          <p className={`${compact ? 'mt-5' : 'mt-7'} border-t border-master-soft-3 pt-3 text-size-label leading-5 text-master-ink-faint`}>
+          <p
+            className={`${compact ? 'mt-5' : 'mt-7'} pt-3 text-size-label leading-5 text-master-ink-faint`}
+          >
             任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
           </p>
         </div>

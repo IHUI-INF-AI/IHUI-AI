@@ -40,6 +40,8 @@ export const DEFAULT_CHECKPOINT_TTL = 86400
 export const FILE_VERSION_REDIS_TTL = 86400
 export const DEFAULT_TRIGGER_RATIO = 0.88
 export const DEFAULT_TARGET_RATIO = 0.6
+/** 实时语音电平表平滑系数(AnalyserNode.smoothingTimeConstant);与压缩比率同值不同义,单独单源。 */
+export const AUDIO_ANALYSER_SMOOTHING = 0.6
 export const DEFAULT_KEEP_RECENT = 6
 export const DEFAULT_MIN_MESSAGES = 2
 export const DEFAULT_PROTOCOL_VERSION = '2025-03-26'

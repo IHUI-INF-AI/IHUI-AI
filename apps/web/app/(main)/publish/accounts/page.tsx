@@ -359,13 +359,14 @@ export default function AccountsPage() {
           {scanBlockedPlatform && (
             <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
               <span className="font-semibold">
-                {getPlatformSchema(scanBlockedPlatform)?.platformName ?? scanBlockedPlatform} 暂不支持扫码发布
+                {getPlatformSchema(scanBlockedPlatform)?.platformName ?? scanBlockedPlatform}{' '}
+                暂不支持扫码发布
               </span>
               <span className="min-w-0 flex-1">{SCAN_LOGIN_BLOCKED_HINT}</span>
               <button
                 type="button"
                 onClick={() => setScanBlockedPlatform(null)}
-                className="shrink-0 rounded-xs px-1 font-medium hover:underline"
+                className="shrink-0 rounded-md px-1 font-medium hover:underline"
               >
                 知道了
               </button>
@@ -390,183 +391,186 @@ export default function AccountsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 xl:grid-cols-3">
           {/* 2026-12-05:账号卡片按平台权重档位排序,高权重在最前;账号一个不少全展示 */}
-          {[...accounts].sort((a, b) => {
-            const ta = PLATFORM_TIERS[a.platform] ?? 9
-            const tb = PLATFORM_TIERS[b.platform] ?? 9
-            return ta - tb
-          }).map((a) => {
-            const schema = getPlatformSchema(a.platform)
-            const isVerifying = verifyingId === a.id
-            const nameParts = splitDisplayNameParts(a.displayName)
-            const risk = riskMap[a.id]
-            const acc: AccountWithRisk = {
-              ...a,
-              ...(risk
-                ? {
-                    riskScore: risk.score,
-                    riskLevel: risk.level,
-                    cooldownRemaining: risk.cooldownRemaining,
-                  }
-                : {}),
-            }
-            const inCooldown = (acc.cooldownRemaining ?? 0) > 0
-            return (
-              <Card key={a.id} className={cn(inCooldown && 'border-orange-500/40 opacity-60')}>
-                <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-                  {(() => {
-                    // 头部:图标在左,右侧两行(第一行主名+补充信息,第二行徽章);
-                    // 主名与平台名指向同一平台(如 "B站" vs "哔哩哔哩")时不重复显示平台名
-                    const platformLabel =
-                      schema?.platformName ?? t(PLATFORM_KEY[a.platform] ?? 'platforms.unknown')
-                    const dup = isSamePlatformName(nameParts.name, platformLabel)
-                    const subtitle = [dup ? '' : platformLabel, nameParts.suffix]
-                      .filter(Boolean)
-                      .join(' · ')
-                    return (
-                      <div className="flex min-w-0 items-start gap-2">
-                        <PlatformIcon
-                          platform={a.platform}
-                          platformName={schema?.platformName ?? a.platform}
-                          size={44}
-                        />
-                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-body font-medium">
-                              {nameParts.name || a.displayName}
-                            </span>
-                            {subtitle ? (
-                              <span className="truncate text-label text-muted-foreground">
-                                {subtitle}
+          {[...accounts]
+            .sort((a, b) => {
+              const ta = PLATFORM_TIERS[a.platform] ?? 9
+              const tb = PLATFORM_TIERS[b.platform] ?? 9
+              return ta - tb
+            })
+            .map((a) => {
+              const schema = getPlatformSchema(a.platform)
+              const isVerifying = verifyingId === a.id
+              const nameParts = splitDisplayNameParts(a.displayName)
+              const risk = riskMap[a.id]
+              const acc: AccountWithRisk = {
+                ...a,
+                ...(risk
+                  ? {
+                      riskScore: risk.score,
+                      riskLevel: risk.level,
+                      cooldownRemaining: risk.cooldownRemaining,
+                    }
+                  : {}),
+              }
+              const inCooldown = (acc.cooldownRemaining ?? 0) > 0
+              return (
+                <Card key={a.id} className={cn(inCooldown && 'border-orange-500/40 opacity-60')}>
+                  <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+                    {(() => {
+                      // 头部:图标在左,右侧两行(第一行主名+补充信息,第二行徽章);
+                      // 主名与平台名指向同一平台(如 "B站" vs "哔哩哔哩")时不重复显示平台名
+                      const platformLabel =
+                        schema?.platformName ?? t(PLATFORM_KEY[a.platform] ?? 'platforms.unknown')
+                      const dup = isSamePlatformName(nameParts.name, platformLabel)
+                      const subtitle = [dup ? '' : platformLabel, nameParts.suffix]
+                        .filter(Boolean)
+                        .join(' · ')
+                      return (
+                        <div className="flex min-w-0 items-start gap-2">
+                          <PlatformIcon
+                            platform={a.platform}
+                            platformName={schema?.platformName ?? a.platform}
+                            size={44}
+                          />
+                          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-body font-medium">
+                                {nameParts.name || a.displayName}
                               </span>
-                            ) : null}
-                            {/* 刷新 Cookie 按钮:紧跟补充信息右侧 */}
-                            <CookieHealthIndicator
-                              accountId={a.id}
-                              variant="button"
-                              onRefreshed={() => void reload()}
-                            />
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {(() => {
-                              // status='disabled' 且凭证已清空 ⇒ "凭证已清除待重扫",
-                              // 不是平台禁用,避免用户误解(2026-09-27 混包凭证处置的用户反馈)
-                              const cleared = a.status === 'disabled' && a.hasCredentials === false
-                              const statusStyle = cleared
-                                ? STATUS_STYLE.cleared
-                                : (STATUS_STYLE[a.status] ?? STATUS_STYLE.disabled)
-                              const statusLabel = cleared
-                                ? t('accounts.statusCleared')
-                                : t(ACCOUNTS_STATUS_KEY[a.status] ?? 'accounts.statusUnknown')
-                              return (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span
-                                      className={cn(
-                                        'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
-                                        statusStyle,
-                                      )}
-                                    >
-                                      {statusLabel}
-                                    </span>
-                                  </TooltipTrigger>
-                                  {cleared ? (
-                                    <TooltipContent className="max-w-56">
-                                      {t('accounts.statusClearedTip')}
-                                    </TooltipContent>
-                                  ) : null}
-                                </Tooltip>
-                              )
-                            })()}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex shrink-0 cursor-default items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-size-badge font-medium text-sky-600 dark:text-sky-400">
-                                  <CloudUpload className="h-2.5 w-2.5" aria-hidden="true" />
-                                  {t('accounts.cloudCred')}
+                              {subtitle ? (
+                                <span className="truncate text-label text-muted-foreground">
+                                  {subtitle}
                                 </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-56">
-                                {t('accounts.cloudCredTip')}
-                              </TooltipContent>
-                            </Tooltip>
-                            {acc.riskLevel ? (
-                              <RiskBadge
-                                riskScore={acc.riskScore ?? 0}
-                                riskLevel={acc.riskLevel}
-                                cooldownRemaining={acc.cooldownRemaining}
-                                size="sm"
+                              ) : null}
+                              {/* 刷新 Cookie 按钮:紧跟补充信息右侧 */}
+                              <CookieHealthIndicator
+                                accountId={a.id}
+                                variant="button"
+                                onRefreshed={() => void reload()}
                               />
-                            ) : (
-                              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
-                                {t('riskNotEvaluated')}
-                              </span>
-                            )}
-                            <CookieHealthIndicator
-                              accountId={a.id}
-                              compact={false}
-                              variant="badge"
-                              managed
-                              health={healthMap[a.id]}
-                            />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(() => {
+                                // status='disabled' 且凭证已清空 ⇒ "凭证已清除待重扫",
+                                // 不是平台禁用,避免用户误解(2026-09-27 混包凭证处置的用户反馈)
+                                const cleared =
+                                  a.status === 'disabled' && a.hasCredentials === false
+                                const statusStyle = cleared
+                                  ? STATUS_STYLE.cleared
+                                  : (STATUS_STYLE[a.status] ?? STATUS_STYLE.disabled)
+                                const statusLabel = cleared
+                                  ? t('accounts.statusCleared')
+                                  : t(ACCOUNTS_STATUS_KEY[a.status] ?? 'accounts.statusUnknown')
+                                return (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <span
+                                        className={cn(
+                                          'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
+                                          statusStyle,
+                                        )}
+                                      >
+                                        {statusLabel}
+                                      </span>
+                                    </TooltipTrigger>
+                                    {cleared ? (
+                                      <TooltipContent className="max-w-56">
+                                        {t('accounts.statusClearedTip')}
+                                      </TooltipContent>
+                                    ) : null}
+                                  </Tooltip>
+                                )
+                              })()}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex shrink-0 cursor-default items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-size-badge font-medium text-sky-600 dark:text-sky-400">
+                                    <CloudUpload className="h-2.5 w-2.5" aria-hidden="true" />
+                                    {t('accounts.cloudCred')}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-56">
+                                  {t('accounts.cloudCredTip')}
+                                </TooltipContent>
+                              </Tooltip>
+                              {acc.riskLevel ? (
+                                <RiskBadge
+                                  riskScore={acc.riskScore ?? 0}
+                                  riskLevel={acc.riskLevel}
+                                  cooldownRemaining={acc.cooldownRemaining}
+                                  size="sm"
+                                />
+                              ) : (
+                                <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
+                                  {t('riskNotEvaluated')}
+                                </span>
+                              )}
+                              <CookieHealthIndicator
+                                accountId={a.id}
+                                compact={false}
+                                variant="badge"
+                                managed
+                                health={healthMap[a.id]}
+                              />
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )
-                  })()}
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className={CARD_ACTION_CLS}
-                      onClick={() => verify(a.id)}
-                      disabled={isVerifying}
-                    >
-                      {isVerifying ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-3 w-3" />
-                      )}
-                      {t('accounts.verify')}
-                    </Button>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className={CARD_ACTION_CLS}
-                          onClick={() => openScanLogin(a.platform)}
-                        >
-                          <QrCode className="h-3 w-3" />
-                          {t('accounts.scan')}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t('accounts.scanLoginHint')}</TooltipContent>
-                    </Tooltip>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className={CARD_ACTION_CLS}
-                      onClick={() => openEdit(a)}
-                    >
-                      <Pencil className="h-3 w-3" />
-                      {t('accounts.edit')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className={cn(CARD_ACTION_CLS, 'text-destructive hover:text-destructive')}
-                      onClick={() => {
-                        setDeleteTarget(a)
-                        setDeleteOpen(true)
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      {t('accounts.delete')}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
+                      )
+                    })()}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className={CARD_ACTION_CLS}
+                        onClick={() => verify(a.id)}
+                        disabled={isVerifying}
+                      >
+                        {isVerifying ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3 w-3" />
+                        )}
+                        {t('accounts.verify')}
+                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            className={CARD_ACTION_CLS}
+                            onClick={() => openScanLogin(a.platform)}
+                          >
+                            <QrCode className="h-3 w-3" />
+                            {t('accounts.scan')}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('accounts.scanLoginHint')}</TooltipContent>
+                      </Tooltip>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className={CARD_ACTION_CLS}
+                        onClick={() => openEdit(a)}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        {t('accounts.edit')}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className={cn(CARD_ACTION_CLS, 'text-destructive hover:text-destructive')}
+                        onClick={() => {
+                          setDeleteTarget(a)
+                          setDeleteOpen(true)
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t('accounts.delete')}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
         </div>
       )}
 

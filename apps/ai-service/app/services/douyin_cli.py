@@ -21,6 +21,7 @@ DOUYIN_OPEN_CLI_SHARED_USER_ID 指定的迁移用户沿用 CLI 默认存储。
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -76,6 +77,10 @@ def resolve_auth_dir(user_id: str | None, create: bool = True) -> str | None:
     target = _auth_root() / uid
     if create:
         target.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name != "nt":
+            # mkdir 的 mode 只对新建目录生效；已存在目录可能沿用旧权限，显式收紧。
+            with contextlib.suppress(OSError):
+                target.chmod(0o700)
     return str(target)
 
 
@@ -166,7 +171,11 @@ def consume_read_quota(user_id: str, now: float | None = None) -> None:
 
 
 def extract_envelope(stdout: str) -> dict[str, Any]:
-    """CLI 的 stdout 会在 JSON 后追加二维码与提示行，必须逐行找 JSON。"""
+    """CLI 的 stdout 会在 JSON 后追加二维码与提示行，必须逐行找 JSON。
+
+    同时兼容美化输出（JSON 跨多行）：按 ``{`` 起点用 raw_decode 扫描，
+    直到解析出一个 dict。此前的逐行解析遇到多行 JSON 会整段丢失。
+    """
     text = stdout.strip()
     if not text:
         raise DouyinCliError("CLI_OUTPUT_EMPTY", "CLI 无输出")
@@ -186,6 +195,17 @@ def extract_envelope(stdout: str) -> dict[str, Any]:
             continue
         if isinstance(parsed, dict):
             return parsed
+
+    decoder = json.JSONDecoder()
+    index = text.find("{")
+    while index != -1:
+        try:
+            parsed, _end = decoder.raw_decode(text[index:])
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict):
+            return parsed
+        index = text.find("{", index + 1)
     raise DouyinCliError("CLI_OUTPUT_UNPARSEABLE", "CLI 输出不是可识别的 JSON", tail=text[-400:])
 
 
@@ -204,6 +224,7 @@ async def _run_cli(
         proc = await asyncio.create_subprocess_exec(
             binary,
             *args,
+            stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             env=env,
@@ -216,10 +237,21 @@ async def _run_cli(
         stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_s)
     except TimeoutError as exc:
         proc.kill()
+        # 必须回收子进程，否则长驻服务里会留下僵尸进程与未关闭的管道。
+        with contextlib.suppress(ProcessLookupError):
+            await proc.wait()
         raise DouyinCliError("CLI_TIMEOUT", "CLI 调用超时", timeout_s=timeout_s) from exc
 
     stdout = stdout_b.decode("utf-8", errors="replace")
-    envelope = extract_envelope(stdout)
+    stderr = stderr_b.decode("utf-8", errors="replace")
+    try:
+        envelope = extract_envelope(stdout)
+    except DouyinCliError as exc:
+        # 排障时 stderr 与退出码比 stdout 尾部更有用，统一挂到错误详情上。
+        exc.details.setdefault("exit_code", proc.returncode)
+        if stderr.strip():
+            exc.details.setdefault("stderr_tail", stderr[-400:])
+        raise
     if envelope.get("ok") is False or envelope.get("error"):
         error = envelope.get("error") or {}
         raise DouyinCliError(
@@ -235,13 +267,23 @@ def _payload(envelope: dict[str, Any]) -> dict[str, Any]:
     """剥掉 {err_no,err_msg,log_id,data} 这层接口元信息，err_no 非 0 抛错。"""
     outer = envelope.get("data") or {}
     err_no = outer.get("err_no")
-    if err_no is not None and int(err_no) != 0:
-        raise DouyinCliError(
-            "DOUYIN_API_ERROR",
-            str(outer.get("err_msg") or "抖音接口返回业务错误"),
-            err_no=err_no,
-            logid=outer.get("log_id"),
-        )
+    if err_no is not None:
+        try:
+            err_no_value = int(err_no)
+        except (TypeError, ValueError) as exc:
+            raise DouyinCliError(
+                "DOUYIN_API_ERROR",
+                f"抖音接口返回无法解析的 err_no: {err_no!r}",
+                err_no=str(err_no),
+                logid=outer.get("log_id"),
+            ) from exc
+        if err_no_value != 0:
+            raise DouyinCliError(
+                "DOUYIN_API_ERROR",
+                str(outer.get("err_msg") or "抖音接口返回业务错误"),
+                err_no=err_no,
+                logid=outer.get("log_id"),
+            )
     inner = outer.get("data") or {}
     return inner if isinstance(inner, dict) else {}
 
@@ -356,7 +398,7 @@ async def list_my_videos(
 async def get_video_text(item_id: str, user_id: str | None = None) -> str:
     """官方高精度文本。空字符串表示该作品没有可提取文本，不是错误。"""
     assert_command_allowed("video.text")
-    if not item_id.strip():
+    if not isinstance(item_id, str) or not item_id.strip():
         raise DouyinCliError("E_INVALID_ARGUMENT", "item_id 不能为空")
     if user_id:
         consume_read_quota(user_id)

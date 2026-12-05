@@ -94,7 +94,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   const isAihot = provider === 'AIHOT'
 
   return (
-    <article className="group rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/30">
+    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/30">
       <div className="flex items-start gap-3">
         <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
           {selected ? (
@@ -280,9 +280,7 @@ function DailyBrief({
               <Flame className="h-4 w-4 text-orange-500" />
               今日热点
             </div>
-            <span className="text-badge text-muted-foreground">
-              来源 {facets?.sources ?? 0} 个
-            </span>
+            <span className="text-badge text-muted-foreground">来源 {facets?.sources ?? 0} 个</span>
           </div>
 
           {hotTopics.length === 0 ? (
@@ -488,7 +486,7 @@ export function NewsFeed() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <div className="flex flex-wrap items-center gap-2 pt-3">
           <SearchInput
             size="lg"
             wrapperClassName="min-w-[180px] min-[640px]:min-w-[260px] flex-1"
@@ -576,4 +574,3 @@ export function NewsFeed() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

@@ -392,6 +392,7 @@ export default function NotificationsPage() {
                 >
                   {RINGTONES.map((ring) => {
                     const checked = ringtoneId === ring.id
+                    // 角色档:铃声选项是 control,圆角取 md(半径角色门 150)。
                     return (
                       <button
                         key={ring.id}
@@ -399,7 +400,7 @@ export default function NotificationsPage() {
                         role="radio"
                         aria-checked={checked}
                         onClick={() => void handleSelectRingtone(ring.id)}
-                        className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus ${
+                        className={`flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus ${
                           checked ? 'border-stroke-strong bg-muted/40' : 'border-stroke-light'
                         }`}
                       >

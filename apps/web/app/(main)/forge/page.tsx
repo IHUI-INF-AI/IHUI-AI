@@ -486,7 +486,7 @@ export default function ForgePage() {
                     type="button"
                     onClick={() => void selectRun(run.run_id)}
                     className={cn(
-                      'w-full rounded-lg border p-3 text-left transition hover:bg-muted/50',
+                      'w-full rounded-md border p-3 text-left transition hover:bg-muted/50',
                       selectedId === run.run_id && 'border-sky-500 bg-sky-500/5',
                     )}
                   >

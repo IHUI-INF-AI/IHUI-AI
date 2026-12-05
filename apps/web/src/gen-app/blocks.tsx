@@ -243,7 +243,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="max-h-[560px] w-full object-cover" loading="lazy" />
       {caption && (
-        <figcaption className="font-[weight:inherit] border-t border-[var(--gen-border)] px-5 py-3 text-label text-slate-500">
+        <figcaption className="font-[weight:inherit] px-5 py-3 text-label text-slate-500">
           {caption}
         </figcaption>
       )}
@@ -664,7 +664,7 @@ function RecordTable({
         </thead>
         <tbody>
           {records.map((record) => (
-            <tr key={record.id} className="border-t border-slate-100 align-top">
+            <tr key={record.id} className="align-top even:bg-muted/30">
               {fields.map((field) => (
                 <td key={field.key} className="max-w-[260px] px-3 py-2 text-slate-700">
                   <RecordValue field={field} value={record.data?.[field.key]} />
@@ -688,14 +688,14 @@ function RecordTable({
                     <div className="flex gap-1">
                       <button
                         type="button"
-                        className="font-[weight:inherit] rounded bg-emerald-50 px-2 py-1 text-label text-emerald-700"
+                        className="font-[weight:inherit] rounded-md bg-emerald-50 px-2 py-1 text-label text-emerald-700"
                         onClick={() => onReview(record, 'approved')}
                       >
                         通过
                       </button>
                       <button
                         type="button"
-                        className="font-[weight:inherit] rounded bg-rose-50 px-2 py-1 text-label text-rose-700"
+                        className="font-[weight:inherit] rounded-md bg-rose-50 px-2 py-1 text-label text-rose-700"
                         onClick={() => onReview(record, 'rejected')}
                       >
                         驳回
@@ -821,7 +821,7 @@ function FileField({
         </div>
       ) : null}
       <input
-        className="font-[weight:inherit] w-full rounded-lg border border-[var(--gen-border)] bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-[var(--gen-primary)]"
+        className="font-[weight:inherit] w-full rounded-md border border-[var(--gen-border)] bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-[var(--gen-primary)]"
         value={text.startsWith('asset://') ? '' : text}
         placeholder="也可以直接粘贴文件 / 图片 URL"
         disabled={!uploadAllowed}
@@ -1291,7 +1291,7 @@ export function ButtonBlock({ block }: { block: GenAppBlock }) {
 }
 
 export function DividerBlock() {
-  return <div className="h-px w-full bg-[var(--gen-border)]" />
+  return <div className="h-4" />
 }
 
 export function PageNav({
@@ -1310,7 +1310,7 @@ export function PageNav({
 }) {
   const normalized = currentPath.replace(/^\/+|\/+$/g, '')
   return (
-    <nav className="flex flex-wrap items-center gap-1 border-b border-[var(--gen-border)] bg-white/80 px-3 py-2 backdrop-blur">
+    <nav className="flex flex-wrap items-center gap-1 bg-white/80 px-3 py-2 backdrop-blur">
       {pages
         .filter((page) => !page.nav.hidden)
         .map((page) => {

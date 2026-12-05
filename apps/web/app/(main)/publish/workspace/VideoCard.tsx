@@ -82,7 +82,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
   }
 
   return (
-    <div className="rounded-md bg-card p-3 shadow-elevation-sm">
+    <div className="rounded-lg bg-card p-3 shadow-elevation-sm">
       <div className="flex gap-3">
         {video.coverUrl && !coverFailed ? (
           // eslint-disable-next-line @next/next/no-img-element -- 抖音 CDN 封面为动态域名,不经 next/image 优化

@@ -884,9 +884,10 @@ export async function setAgentDefinitionEnabled(
   }
   const status: DefinitionStatus = enabled ? 'active' : 'disabled'
   const updated = await db.transaction(async (tx) => {
+    const changed = { status, version: current.version + 1, updatedBy: actor.userId }
     const rows = await tx
       .update(agentDefinitions)
-      .set({ status, version: current.version + 1, updatedBy: actor.userId, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(and(eq(agentDefinitions.id, id), eq(agentDefinitions.version, ifVersion)))
       .returning()
     const row = rows[0]

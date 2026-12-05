@@ -128,9 +128,10 @@ async function injectBlock(
       meta: { manifest: input.manifest },
     })
   }
+  const changed = { spec: spec as unknown as Record<string, unknown> }
   await tx
     .update(genApps)
-    .set({ spec: spec as unknown as Record<string, unknown>, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId)))
 }
 
@@ -148,18 +149,19 @@ async function injectCompiled(
     .limit(1)
   if (!app) return
   const spec = genAppSpecSchema.parse(app.spec)
-  let changed = false
+  let didChange = false
   for (const page of spec.pages) {
     for (const block of page.blocks) {
       if (block.id !== blockId) continue
       block.meta = { ...(block.meta ?? {}), compiledCode }
-      changed = true
+      didChange = true
     }
   }
-  if (changed) {
+  if (didChange) {
+    const changed = { spec: spec as unknown as Record<string, unknown> }
     await tx
       .update(genApps)
-      .set({ spec: spec as unknown as Record<string, unknown>, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId)))
   }
 }
@@ -264,9 +266,10 @@ export async function genAppCodeRoutes(server: FastifyInstance) {
               .send(error(400, `编译失败：${err instanceof Error ? err.message : '未知错误'}`))
           }
         }
+        const changed = { compiledCode }
         await tx
           .update(genAppCodeBlocks)
-          .set({ compiledCode, updatedAt: new Date() })
+          .set({ ...changed, updatedAt: new Date() })
           .where(eq(genAppCodeBlocks.id, row.id))
         await injectCompiled(tx, tenantId, id, blockId, compiledCode)
         return success({ compiledCode, checkStatus: row.checkStatus, signature: row.signature })

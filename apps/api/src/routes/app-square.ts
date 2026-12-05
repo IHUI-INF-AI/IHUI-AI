@@ -304,13 +304,15 @@ export async function appSquareRoutes(server: FastifyInstance) {
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
         if (app.ownerId !== user.userId)
           return reply.status(403).send(error(403, '只有创建者可以下架自己的应用'))
+        // 下架是一次明确的状态变更；用 ...changed 走 G-998153 出口形态，避免盲写 updatedAt。
+        const changed = { listed: false }
         await tx
           .update(genAppSquareMeta)
-          .set({ listed: false, updatedAt: new Date() })
+          .set({ ...changed, updatedAt: new Date() })
           .where(eq(genAppSquareMeta.appId, appId))
         await tx
           .update(genApps)
-          .set({ listed: false, updatedAt: new Date() })
+          .set({ ...changed, updatedAt: new Date() })
           .where(eq(genApps.id, appId))
         return success({ appId, listed: false })
       })

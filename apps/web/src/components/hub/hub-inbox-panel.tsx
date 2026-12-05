@@ -21,7 +21,13 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import type { HubTurnResult, HubWorkItem } from '@ihui/api-client'
 
-import { hubHttpStatus, useHubInbox, useHubMarkRead, useHubSyncInbox, useHubTurn } from './use-hub-inbox'
+import {
+  hubHttpStatus,
+  useHubInbox,
+  useHubMarkRead,
+  useHubSyncInbox,
+  useHubTurn,
+} from './use-hub-inbox'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -97,7 +103,11 @@ export function HubInboxPanel(): React.ReactElement {
   }, [text, t, turn])
 
   const groups = [
-    { key: 'needsPerson' as const, label: t('groupNeedsPerson'), tone: 'border-rose-300 bg-rose-50' },
+    {
+      key: 'needsPerson' as const,
+      label: t('groupNeedsPerson'),
+      tone: 'border-rose-300 bg-rose-50',
+    },
     { key: 'working' as const, label: t('groupWorking'), tone: 'border-sky-300 bg-sky-50' },
     { key: 'idle' as const, label: t('groupIdle'), tone: 'border-amber-300 bg-amber-50' },
     { key: 'ended' as const, label: t('groupEnded'), tone: 'border-slate-300 bg-slate-50' },
@@ -107,7 +117,7 @@ export function HubInboxPanel(): React.ReactElement {
   const failure = inbox.failure
 
   return (
-    <section className="rounded-lg border p-4" data-testid="hub-panel">
+    <section className="rounded-xl border p-4" data-testid="hub-panel">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 className="text-body font-semibold">{t('title')}</h2>
@@ -167,12 +177,17 @@ export function HubInboxPanel(): React.ReactElement {
           className="mt-3 rounded-lg border px-4 py-8 text-center text-body"
           data-testid="hub-read-failed"
         >
-          {failure.kind === 'auth' ? t('authFailed') : t('readFailed', { message: failure.message })}
+          {failure.kind === 'auth'
+            ? t('authFailed')
+            : t('readFailed', { message: failure.message })}
         </p>
       ) : null}
 
       {inbox.isPending ? (
-        <p className="mt-3 rounded-lg border px-4 py-8 text-center text-body" data-testid="hub-loading">
+        <p
+          className="mt-3 rounded-lg border px-4 py-8 text-center text-body"
+          data-testid="hub-loading"
+        >
           {t('loading')}
         </p>
       ) : null}
@@ -210,7 +225,9 @@ export function HubInboxPanel(): React.ReactElement {
                         <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-transparent" />
                       )}
                       <span className="min-w-0">
-                        <span className="block break-words text-body font-medium">{item.title}</span>
+                        <span className="block break-words text-body font-medium">
+                          {item.title}
+                        </span>
                         <span className="block text-caption text-muted-foreground">
                           {t(CHANNEL_KEY[item.channel])} · {formatWhen(item.createdAt)}
                           {item.resultSummary ? ` · ${item.resultSummary}` : ''}

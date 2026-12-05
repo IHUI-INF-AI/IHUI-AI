@@ -158,7 +158,7 @@ function Card({ children, className }: { children: React.ReactNode; className?: 
   return (
     <div
       className={cn(
-        'rounded-2xl border border-slate-200 bg-white p-5 shadow-elevation-sm',
+        'rounded-lg border border-slate-200 bg-white p-5 shadow-elevation-sm',
         className,
       )}
     >
@@ -395,7 +395,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               type="button"
               onClick={() => setTab(item.key)}
               className={cn(
-                'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-body font-medium transition',
+                'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-body font-medium transition',
                 tab === item.key
                   ? 'bg-[var(--gen-primary-soft,#ecfdf5)] text-[var(--gen-primary-text,#134e4a)]'
                   : 'text-slate-600 hover:bg-slate-50',
@@ -418,7 +418,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 placeholder="例如：增加一个“课程安排”页面，字段有课程名、日期、老师；再加一个报名表单，手机号必填。"
-                className="font-[weight:inherit] min-h-28 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
+                className="font-[weight:inherit] min-h-28 w-full rounded-md border border-slate-200 px-3 py-2.5 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
               />
               <div className="flex flex-wrap gap-2">
                 <button
@@ -439,13 +439,13 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </span>
               </div>
 
-              <div className="border-t border-slate-100 pt-4" />
+              <div className="pt-4" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="应用名称">
                   <input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className="font-[weight:inherit] w-full rounded-xl border border-slate-200 px-3 py-2.5 text-body"
+                    className="font-[weight:inherit] w-full rounded-md border border-slate-200 px-3 py-2.5 text-body"
                   />
                 </Field>
                 <Field label="分类">
@@ -453,7 +453,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
                     placeholder="教育 / 活动 / 工具"
-                    className="font-[weight:inherit] w-full rounded-xl border border-slate-200 px-3 py-2.5 text-body"
+                    className="font-[weight:inherit] w-full rounded-md border border-slate-200 px-3 py-2.5 text-body"
                   />
                 </Field>
               </div>
@@ -461,7 +461,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 <textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  className="font-[weight:inherit] min-h-24 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-body"
+                  className="font-[weight:inherit] min-h-24 w-full rounded-md border border-slate-200 px-3 py-2.5 text-body"
                 />
               </Field>
               <label className="font-[weight:inherit] flex items-center gap-2 text-body text-slate-700">
@@ -498,7 +498,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   页面路径可在 AppSpec 里由 AI 修改
                 </span>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="space-y-2">
                 {app.spec.pages.map((page) => (
                   <div
                     key={page.id}
@@ -745,7 +745,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   value={userId}
                   onChange={(event) => setUserId(event.target.value)}
                   placeholder="输入用户 ID"
-                  className="font-[weight:inherit] min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-body"
+                  className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-2.5 text-body"
                 />
                 <button
                   type="button"
@@ -769,7 +769,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   添加数据协作者
                 </button>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="space-y-2">
                 {permissions.map((item) => (
                   <div
                     key={item.id}
@@ -970,7 +970,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                           ? '接收邮箱，多个用逗号分隔；留空使用成员资料邮箱'
                                           : '接收手机号，多个用逗号分隔；留空使用成员资料手机号'
                                       }
-                                      className="font-[weight:inherit] mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-label"
+                                      className="font-[weight:inherit] mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-label"
                                     />
                                     <p className="mt-1 text-caption text-slate-500">
                                       留空时按“
@@ -991,7 +991,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                           provider: event.target.value as NotifyDraft['provider'],
                                         })
                                       }
-                                      className="font-[weight:inherit] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-label"
+                                      className="font-[weight:inherit] rounded-md border border-slate-200 bg-white px-2 py-1.5 text-label"
                                     >
                                       <option value="dingtalk">钉钉</option>
                                       <option value="feishu">飞书</option>
@@ -1001,13 +1001,13 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                       value={draft.url}
                                       onChange={(event) => update({ url: event.target.value })}
                                       placeholder="机器人 Webhook 地址（https://...）"
-                                      className="font-[weight:inherit] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-label"
+                                      className="font-[weight:inherit] rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-label"
                                     />
                                     <input
                                       value={draft.secret}
                                       onChange={(event) => update({ secret: event.target.value })}
                                       placeholder="签名密钥（可选）"
-                                      className="font-[weight:inherit] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-label sm:col-span-2"
+                                      className="font-[weight:inherit] rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-label sm:col-span-2"
                                     />
                                   </div>
                                 )}
@@ -1021,7 +1021,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               </Card>
               <Card>
                 <h2 className="text-body font-semibold text-slate-900">最近通知</h2>
-                <div className="mt-3 divide-y divide-slate-100">
+                <div className="mt-3 space-y-2">
                   {notifications.slice(0, 8).map((item) => (
                     <div key={item.id} className="py-3">
                       <div className="font-[weight:inherit] flex items-center justify-between gap-2 text-body">
@@ -1058,7 +1058,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   刷新
                 </button>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="space-y-2">
                 {versions.map((version) => (
                   <div
                     key={version.id}
@@ -1083,7 +1083,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           setNotice(`已回滚到 v${version.version}`)
                         })
                       }
-                      className="font-[weight:inherit] rounded-lg border border-slate-200 px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+                      className="font-[weight:inherit] rounded-md border border-slate-200 px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                     >
                       回滚到此版
                     </button>
@@ -1112,14 +1112,14 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <input
                       value={codeBlockId}
                       onChange={(event) => setCodeBlockId(event.target.value)}
-                      className="font-[weight:inherit] w-full rounded-xl border border-slate-200 px-3 py-2.5 text-body"
+                      className="font-[weight:inherit] w-full rounded-md border border-slate-200 px-3 py-2.5 text-body"
                     />
                   </Field>
                   <Field label="类型">
                     <select
                       value={codeKind}
                       onChange={(event) => setCodeKind(event.target.value as 'html' | 'react')}
-                      className="font-[weight:inherit] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-body"
+                      className="font-[weight:inherit] w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-body"
                     >
                       <option value="html">HTML</option>
                       <option value="react">React（发布前服务端编译）</option>
@@ -1129,7 +1129,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <select
                       value={codePagePath}
                       onChange={(event) => setCodePagePath(event.target.value)}
-                      className="font-[weight:inherit] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-body"
+                      className="font-[weight:inherit] w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-body"
                     >
                       {app.spec.pages.map((page) => (
                         <option key={page.id} value={page.path}>
@@ -1144,7 +1144,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     value={codeSource}
                     onChange={(event) => setCodeSource(event.target.value)}
                     spellCheck={false}
-                    className="font-[weight:inherit] min-h-64 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-label leading-6 outline-none focus:border-[var(--gen-primary,#0f766e)]"
+                    className="font-[weight:inherit] min-h-64 w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-label leading-6 outline-none focus:border-[var(--gen-primary,#0f766e)]"
                   />
                 </Field>
                 <Field label="权限清单（JSON）">
@@ -1152,7 +1152,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     value={codeManifest}
                     onChange={(event) => setCodeManifest(event.target.value)}
                     spellCheck={false}
-                    className="font-[weight:inherit] min-h-36 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-label leading-6 outline-none focus:border-[var(--gen-primary,#0f766e)]"
+                    className="font-[weight:inherit] min-h-36 w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-label leading-6 outline-none focus:border-[var(--gen-primary,#0f766e)]"
                   />
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1191,7 +1191,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     刷新
                   </button>
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div className="space-y-2">
                   {codeBlocks.map((block) => (
                     <div
                       key={block.id}
@@ -1224,7 +1224,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         <button
                           type="button"
                           onClick={() => loadCode(block)}
-                          className="font-[weight:inherit] rounded-lg border border-slate-200 px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+                          className="font-[weight:inherit] rounded-md border border-slate-200 px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                         >
                           载入
                         </button>
@@ -1300,7 +1300,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] rounded-lg bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
+                          className="font-[weight:inherit] rounded-md bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
                         >
                           通过
                         </button>
@@ -1314,7 +1314,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] rounded-lg bg-rose-50 px-3 py-1.5 text-label text-rose-700"
+                          className="font-[weight:inherit] rounded-md bg-rose-50 px-3 py-1.5 text-label text-rose-700"
                         >
                           拒绝
                         </button>

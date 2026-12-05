@@ -22,6 +22,7 @@ from typing import Any
 
 from app.services.douyin_cli import (
     DouyinCliError,
+    clamp_count,
     get_auth_status,
     get_video_text,
     list_my_favorites,
@@ -32,6 +33,7 @@ from .api_ops_common import fail
 
 _TOOL = "read_douyin_account"
 _ACTIONS = ("status", "videos", "transcript", "favorites")
+_MAX_TRANSCRIPT_CHARS = 2000
 
 
 def _video_dict(video: Any) -> dict[str, Any]:
@@ -84,7 +86,7 @@ async def read_douyin_account(arguments: dict[str, Any]) -> dict[str, Any]:
 
         if action == "videos":
             items, cursor, has_more = await list_my_videos(
-                count=int(arguments.get("count") or 10),
+                count=clamp_count(arguments.get("count")),
                 max_time_ms=_opt_int(arguments.get("maxTime")),
                 user_id=user_id,
             )
@@ -100,17 +102,23 @@ async def read_douyin_account(arguments: dict[str, Any]) -> dict[str, Any]:
             item_id = str(arguments.get("itemId") or "").strip()
             if not item_id:
                 return fail(_TOOL, "INVALID_ARGS", "transcript 需要 itemId")
-            text = await get_video_text(item_id, user_id=user_id)
+            full_text = await get_video_text(item_id, user_id=user_id)
+            truncated = len(full_text) > _MAX_TRANSCRIPT_CHARS
+            hint = "text 为空表示该作品没有可提取文本，不要换 ID 反复重试。"
+            if truncated:
+                hint += f"文本超过 {_MAX_TRANSCRIPT_CHARS} 字，已截断；textLength 是完整长度。"
             return {
                 "ok": True,
                 "itemId": item_id,
-                "text": text,
-                "empty": not text,
-                "hint": "text 为空表示该作品没有可提取文本，不要换 ID 反复重试。",
+                "text": full_text[:_MAX_TRANSCRIPT_CHARS],
+                "textLength": len(full_text),
+                "truncated": truncated,
+                "empty": not full_text,
+                "hint": hint,
             }
 
         items, cursor, has_more = await list_my_favorites(
-            count=int(arguments.get("count") or 10),
+            count=clamp_count(arguments.get("count")),
             max_time_us=_opt_int(arguments.get("maxTime")),
             user_id=user_id,
         )
@@ -132,9 +140,11 @@ def _opt_int(value: Any) -> int | None:
     if value is None or value == "":
         return None
     try:
-        return int(value)
+        parsed = int(value)
     except (TypeError, ValueError):
         return None
+    # 游标是时间戳；0 / 负数不可能是有效游标，交回服务层用当前时间。
+    return parsed if parsed > 0 else None
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
