@@ -822,3 +822,43 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 ### 读数
 
 `total=109 / pending=0 / in_rollout=0 / held=29`（结构未变）；`DISPOSITIONS` 31 → 29，与 held 对齐。
+
+## 第二十八批：删掉一条「假能力」，而不是给它接线
+
+`mcp_permissions_instructions` 一直挂在 `hold-design` 里，理由只有一句「注入位置不对」。这一批把它的三处证据读穿了，结论是这条能力不该存在，该删。
+
+证据一：`app/services/mcp_server.py:242` 有个 `_mcp_permissions_instructions_enabled_from_env()`，全仓零调用。它不是「接线不完整」，是纯幽灵函数 —— 没有任何一行代码问过它的值。
+
+证据二：`app/core/permissions_instructions.py` 那 311 行确实完整实现了 codex 的 `<permissions instructions>` 片段和 `PermissionsState` 三分支差分（同哈希同前缀返 None、纯子集新增只发增量 saved 片段、指令变化整段重发）。但除了它自己的五个单测，全仓没有任何消费者。
+
+证据三：这本仓引擎的权限边界由 `permission_mode(default/plan/auto)` 加 `permission_axis_gate` 表达。codex 那套模板要求 `approval_policy` 取 `never / on_request / unless_trusted / granular`，两边不是一一对应。硬接进来会让模型照着 `on_request` 模板去传 `sandbox_permissions="require_escalated"`，而本仓的提权语义完全不同 —— 等于凭空造出第二套权限真相源，比不开更危险。
+
+所以处置是删配置：幽灵函数、接线测试里那条登记、台账主表条目、档位表条目，四处同笔清掉。`permissions_instructions.py` 模块本身保留不动 —— 它是 codex 行为规格的对齐移植，有独立测试，属于「库能力」，不占 env 开关的账。
+
+这跟前面几批的区别值得记一笔：第二十四到二十六批都是「能力有、没接上」，修法是接上。这一条反过来，是「看起来有能力、其实不该有」，修法是删掉。台账的门禁只认「代码可读到的 env 必须登记」，它拦得住漏登，拦不住「登记了一条本来就不该存在的」。
+
+### 读数
+
+`total=109 → 108`；`pending=0 / in_rollout=0` 不变；`held=29 → 28`；`hold-design 8 → 7`。
+`DISPOSITIONS` 28 条与 `held` 28 条对齐；`keys_not_in_matrix` 与 `held_not_in_dispositions` 均为空。
+门禁：台账 108 条 / 扫描 1145 个 py 文件 / 可判「默认关」32 个已全部登记（原 33）。
+
+## 第二十九批：给体检做一个单一入口
+
+前面二十八批一直是我手工一批一批地跑：先 `capability_rollout` 看读数，再 `probe_capability_wiring` 看接线形态，最后 `check-capability-matrix` 看门禁。三份结论各在一处，没有任何一条命令能回答「现在整体到底健康不健康」。
+
+这一批加了 `bench/capability_health.py`。它不新增任何判据 —— 每条结论的真相源还是原来那三处，它只做编排与聚合：
+
+- 台账读数与放量分类取自 `build_plan`；
+- 接线形态取自 `probe_capability_wiring.collect`；
+- 四条结构等式把前面几批手算的东西固化成机器判据：档位表的 key 都在主表里（H1）、档位表只登记默认关的条目（H2，第二十七批那条判据的运行时版本）、held 的每个 key 都有档位（H3）、held 集合与档位表集合相等（H4）。
+
+结论只有三种：`healthy`（四条全过且无 MISSING）、`drift`（有违反或有 MISSING）、`undetermined`（探针跑不动，绝不冒充 healthy）。退出码 0/1/2 一一对应。
+
+有一处判断值得单独写：`GHOST-FN` 不算缺陷。它是探针给出的**分类**——有开关、无调用点。用不用它由台账的 `hold-*` 理由回答。第二十八批删掉的 `mcp_permissions_instructions` 是「理由本来就不该存在」，所以连开关带条目一起删；而剩下两条 `mcp_openai_file_rewrite`（缺 uploader）与 `mcp_elicitation_pause`（MCP 没有 elicitation 请求路径）是「能力该有、现在做不到」，开关是将来接线的前置闸，删了反而要重加。同一顶帽子下两种处置，区别在理由成立不成立，不在这条被标成什么。
+
+本批只提供命令，不接进 guardian 周期腿。原因是 `check-capability-matrix` 默认档判工作树磁盘，而本仓长期有数百个他人未提交文件，进周期腿会当场恒红，违反「恒红门禁令」；真要常态化得先解决判定面取材，那是另一件事，不在这里顺手做。
+
+### 实测读数
+
+`能力体检: HEALTHY`，exit 0。台账 108 条 / 待放量 0 / 灰度中 0 / 已定档 28 / 档位表 28 条；四条结构等式全绿；探针 28 条为 `INLINE 9 / WIRED-FN 16 / GHOST-FN 2 / SETTINGS 1`，两条 GHOST-FN 均带台账理由输出。8 个用例全绿。
