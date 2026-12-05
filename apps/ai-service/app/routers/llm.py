@@ -10775,7 +10775,10 @@ async def compaction_demo(
 
     try:
         result = token_compactor.compact_messages(
-            req.messages, strategy=strategy_enum, keep_recent=req.keep_recent
+            req.messages,
+            strategy=strategy_enum,
+            keep_recent=req.keep_recent,
+            model=getattr(req, "model", None),
         )
         # 解压:还原 RTK 占位符($N → 原文),Caveman 不可逆
         decompressed = TokenCompactor.decompress(result)
