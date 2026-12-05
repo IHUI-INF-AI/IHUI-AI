@@ -44,7 +44,7 @@ let result = null
 function killTree() {
   if (!child.pid) return
   if (IS_WIN) {
-    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
     return
   }
   try {

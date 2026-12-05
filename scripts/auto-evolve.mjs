@@ -4039,6 +4039,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         encoding: 'utf8',
         timeout: 300_000,
         maxBuffer: 20 * 1024 * 1024,
+        windowsHide: true,
       })
       const tail = `${r.stdout ?? ''}`.trim().split('\n').filter(Boolean).slice(-1)[0] ?? ''
       try {
