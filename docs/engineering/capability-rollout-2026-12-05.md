@@ -684,3 +684,27 @@ cd apps/ai-service
 读数：`held=33` 不变，`hold-compat 3→2`（只剩 `llm_responses_assembly` / `llm_concurrent_reasoning_summaries`，两条都是"非标 `stream_options` 键，需确认网关接受度"）、`hold-design 8→9`。台账 109 条 / 可判默认关 38 个 / 门禁全绿。
 
 探针复核：`--only hold-design` 下 `exec_shell_detect` 是 `WIRED-FN`（有函数且被调用），**它不是"零调用点"那一类**，冻结的理由从来不是"没人用"，是"用了不如不用"。这条与 `agent_startup_prewarm` 正好构成同一档位下的两种病理：一个是接好了但实现是空壳，一个是接好了但语义自相矛盾。
+
+### 第二十一批：`is_openai` 的误判是真 bug，`llm_responses_assembly` 放量
+
+拆 `llm_responses_assembly` 时挖出两件事，前一件是欠了十二批的真缺陷。
+
+**第一件：`is_openai` 判定错得离谱。** 原写法是
+
+```python
+is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
+```
+
+意思是"不是 anthropic、不是 gemini，那就是 OpenAI"。但这条规则把 `deepseek/deepseek-chat`、`qwen/qwen-max`、`moonshot/moonshot-v1-8k`、`doubao/doubao-1-5-pro-32k` 全部判成 OpenAI —— 换句话说，**除了两家以外的整个第三方兼容网关生态都被当成 OpenAI**。第十二批冻结这条开关的理由正是"会把非标字段发给第三方网关、有 400 风险"，而那个风险的来源恰恰就是这个误判本身：判断写错了，于是把"不是 OpenAI 的"也当成 OpenAI 了。
+
+修法：先剥 vendor 前缀再查 `_PREFIX_TO_PROVIDER_CODE`。**第一版修错了** —— 直接写 `_explicit_provider_code_of(model) in ("", "openai")`，跑测试时 `deepseek/deepseek-chat` 仍被判成 OpenAI。查表才发现前缀表登记的是 `"deepseek-"` 这类**裸名前缀**，不是 `"deepseek/"` 这种目录式前缀，所以带斜杠的 ID 根本命中不了，落回"未命中"又被当 OpenAI。第二版加了一步 `split("/", 1)[1]`，`deepseek/deepseek-chat` 剥成 `deepseek-chat` 命中 `"deepseek-"` 才判对。
+
+**第二件：`llm_responses_assembly` 是"装配层"，本来就没有行为风险。** `_apply_responses_stream_options` 调 `build_stream_options`，后者的门槛是**三条件齐备**：并发推理摘要开关开、OpenAI 系、存在推理摘要。其中第一项 `LLM_CONCURRENT_REASONING_SUMMARIES` 默认关，所以 `build_stream_options` 恒返回 `None`，`_apply_responses_stream_options` 直接跳过不写键。**装配层开不开，与是否真的发出非标字段无关** —— 真正的行为闸是那个摘要开关。
+
+所以处置拆分：
+- `llm_responses_assembly` 默认改 `true`，从 `hold-compat` 解档、`DISPOSITIONS` 条目删除，理由改成"装配层放量，行为闸在另一条"。
+- `llm_concurrent_reasoning_summaries` 维持 `hold-compat`，理由重写成"这是真正决定是否发 `reasoning_summary_delivery` 的闸；`is_openai` 已修对，但键本身仍是 OpenAI Responses 语义的非标字段，要开就必须确认目标网关确实认它"。
+
+测试跟进三处：`test_stream_options_off_zero_diff` 改名 `test_stream_options_default_no_key` 并把断言从"装配层默认关"改成"装配层默认开、行为闸默认关、不写键"；新增 `test_stream_options_third_party_not_openai` 钉六个第三方模型 ID 都不得被当成 OpenAI；`test_stream_options_on_three_conditions` 等三条不变，仍全绿（23 passed）。
+
+读数：`held=32`，`hold-compat 2→1`。台账 109 条 / 可判默认关 38→37（放量一条）/ 门禁全绿。

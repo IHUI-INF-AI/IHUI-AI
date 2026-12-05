@@ -106,19 +106,42 @@ def test_responses_headers_invalid_env_is_off(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_stream_options_off_zero_diff(monkeypatch):
-    """两项流选项开关默认均 off:不追加 stream_options。
+def test_stream_options_default_no_key(monkeypatch):
+    """装配层默认开、行为闸默认关:不追加 stream_options。
 
-    2026-12-05 第十二批复核:该字段非 OpenAI 标准键、过滤器也不按 provider 过滤,
-    维持默认 off(处置档 hold-compat),所以这里测的就是默认档行为。
+    2026-12-05 第二十一批:LLM_RESPONSES_ASSEMBLY_ENABLED 已放量(装配层无条件开),
+    真正的行为闸是 LLM_CONCURRENT_REASONING_SUMMARIES(默认关);build_stream_options
+    三条件不齐备 ⇒ 恒返回 None ⇒ 不写键,与接线前逐字节等价。
     """
     monkeypatch.delenv("LLM_RESPONSES_ASSEMBLY_ENABLED", raising=False)
     monkeypatch.delenv("LLM_CONCURRENT_REASONING_SUMMARIES", raising=False)
-    assert gw._llm_responses_assembly_enabled_from_env() is False
+    assert gw._llm_responses_assembly_enabled_from_env() is True
     kw = {"model": "openai/gpt-4o", "messages": [], "reasoning_effort": "high"}
     before = dict(kw)
     gw._apply_responses_stream_options(kw)
     assert kw == before
+
+
+def test_stream_options_third_party_not_openai(monkeypatch):
+    """第三方兼容网关不被误判成 OpenAI(第二十一批按前缀表判定)。
+
+    改前是「非 anthropic/gemini 即 OpenAI」,deepseek/qwen/moonshot/doubao 全被当成
+    OpenAI,一开行为闸就给它们发非标 stream_options 键(400 风险)。改后按
+    _PREFIX_TO_PROVIDER_CODE 查表,只有未命中(裸名 gpt-*)或命中 openai 才算 OpenAI。
+    """
+    monkeypatch.setenv("LLM_RESPONSES_ASSEMBLY_ENABLED", "1")
+    monkeypatch.setenv("LLM_CONCURRENT_REASONING_SUMMARIES", "1")
+    for model in (
+        "deepseek/deepseek-chat",
+        "qwen/qwen-max",
+        "moonshot/moonshot-v1-8k",
+        "doubao/doubao-1-5-pro-32k",
+        "anthropic/claude-3",
+        "gemini/gemini-2.0-pro",
+    ):
+        kw = {"model": model, "messages": [], "reasoning_effort": "high"}
+        gw._apply_responses_stream_options(kw)
+        assert "stream_options" not in kw, model
 
 
 def test_stream_options_on_three_conditions(monkeypatch):

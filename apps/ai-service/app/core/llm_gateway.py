@@ -562,14 +562,19 @@ def _llm_responses_headers_enabled_from_env() -> bool:
 def _llm_responses_assembly_enabled_from_env() -> bool:
     """Responses 请求装配开关(批58 接线,遵循统一工程规范)。
 
-    2026-12-05 第十二批复核后**维持默认 off**:`stream_options.reasoning_summary_delivery`
+    2026-12-05 第二十一批**放量默认 on**:装配层无条件开;真正的行为闸是
+    LLM_CONCURRENT_REASONING_SUMMARIES(默认仍关),它关着时 build_stream_options
+    恒返回 None、不写任何键,与接线前逐字节等价。第二十一批同时把 is_openai
+    从「非 anthropic/gemini 即 OpenAI」改成剥 vendor 前缀后查
+    _PREFIX_TO_PROVIDER_CODE,第三方兼容网关不再被误判。
+    第十二批复核原文::`stream_options.reasoning_summary_delivery`
     不是 OpenAI Chat Completions 的标准键(标准只有 include_usage),而
     `filter_call_kwargs` 不按 provider 能力过滤它;生产路径 agent_engine /
     agent_loop_v2 都会写 reasoning_effort,一旦打开就会把这个非标字段发给
     第三方兼容网关,存在 400 打挂会话的风险。处置档见 capability_matrix 的
     hold-compat。显式设 on 时才会装配,仅供确认对方网关支持时使用。
     """
-    return os.environ.get("LLM_RESPONSES_ASSEMBLY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("LLM_RESPONSES_ASSEMBLY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -665,7 +670,16 @@ def _apply_responses_stream_options(call_kwargs: dict[str, Any]) -> None:
         from app.core.responses_request_assembly import build_stream_options
 
         model = str(call_kwargs.get("model") or "")
-        is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
+        # 2026-12-05 第二十一批:按 provider 前缀表判定,不再用「非 anthropic/gemini
+        # 即 OpenAI」的先验猜测 —— 那会把 deepseek/qwen/moonshot 等第三方兼容网关
+        # 全当成 OpenAI,一开行为闸就给它们发非标 stream_options 键(400 风险)。
+        # 2026-12-05 第二十一批:先剥 vendor 前缀再查表 —— 前缀表登记的是
+        # "deepseek-" 这类裸名前缀,不是 "deepseek/" 目录式前缀,
+        # 直接查 "deepseek/deepseek-chat" 会落回"未命中"被当成 OpenAI。
+        _model_for_provider = model.lower()
+        if "/" in _model_for_provider:
+            _model_for_provider = _model_for_provider.split("/", 1)[1]
+        is_openai = _explicit_provider_code_of(_model_for_provider) in ("", "openai")
         opts = build_stream_options(
             # 2026-12-05 第十二批复核:维持默认 off。该字段非 OpenAI 标准键,
             # filter_call_kwargs 也不按 provider 过滤,打开即有 400 风险。

@@ -440,11 +440,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "llm_responses_assembly",
         "env": "LLM_RESPONSES_ASSEMBLY_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:431",
-        "reason_if_off": "兼容性冻结(2026-12-05 复核):stream_options.reasoning_summary_delivery 非 OpenAI 标准键(标准只有 include_usage),filter_call_kwargs 不按 provider 过滤,而生产路径确实会写 reasoning_effort,打开会把非标字段发给第三方网关、有 400 打挂会话风险",
+        "reason_if_off": "已放量(2026-12-05 第二十一批):装配层无条件放量。真正的行为闸是 llm_concurrent_reasoning_summaries —— 它默认关,build_stream_options 因此恒返回 None,本开关单独打开不写任何键(逐字节等价)。第二十一批同时把 is_openai 从「非 anthropic/gemini 即 OpenAI」改成按 _PREFIX_TO_PROVIDER_CODE 查表,第三方兼容网关不再被误判",
     },
     {
         # 2026-12-05 放量第三批第三组：默认已开（api_base 经 ProviderConfig 归一，
@@ -670,7 +670,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.core.llm_gateway",
         "doc_ref": "app/core/llm_gateway.py:482",
-        "reason_if_off": "兼容性冻结(2026-12-05 复核):与 llm_responses_assembly 同源,同属非标 stream_options 风险面,待确认目标网关支持后再议",
+        "reason_if_off": "兼容性冻结(2026-12-05 第二十一批复核):这是真正决定是否发 reasoning_summary_delivery 的闸。is_openai 已改为按 provider 前缀表判定(第三方网关不再被误判成 OpenAI),但键本身仍是 OpenAI Responses 语义的非标字段,要开就必须确认目标网关确实认它 —— 否则整条会话 400。等有明确的目标网关能力清单再放量",
     },
     {
         # G-648:供应商能力/entitlement 快照发布前复读栅栏(门控类,默认开)。
@@ -1299,17 +1299,9 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "质量与信息保留率",
     ),
     # ---- 协议兼容性(非标准字段,打开可能 400) ----
-    "llm_responses_assembly": (
-        "hold-compat",
-        "stream_options.reasoning_summary_delivery 非 OpenAI Chat Completions 标准键"
-        "(标准只有 include_usage),filter_call_kwargs 不按 provider 能力过滤它,"
-        "而 agent_engine/agent_loop_v2 生产路径确会写 reasoning_effort ⇒ 打开即把"
-        "非标字段发给第三方兼容网关,存在 400 打挂会话风险;待确认目标网关支持后再议",
-    ),
     "llm_concurrent_reasoning_summaries": (
         "hold-compat",
-        "与 llm_responses_assembly 同源,同属非标 stream_options 风险面;"
-        "两者必须一起评估、一起开",
+        "兼容性冻结(2026-12-05 第二十一批复核):这是真正决定是否发 reasoning_summary_delivery 的闸。is_openai 已改为按 provider 前缀表判定(第三方网关不再被误判成 OpenAI),但键本身仍是 OpenAI Responses 语义的非标字段,要开就必须确认目标网关确实认它 —— 否则整条会话 400。等有明确的目标网关能力清单再放量",
     ),
     "exec_shell_detect": (
         "hold-design",
