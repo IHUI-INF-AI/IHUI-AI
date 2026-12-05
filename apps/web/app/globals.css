@@ -443,7 +443,7 @@
      逐处 components 覆盖易漏(当前 15 个 ReactMarkdown 面),这里统一兜底,
      任何 <hr> 都不渲染;分段改用段落间距/背景对比。 */
   hr {
-    display: none !important;
+    display: none !important; /* -- ihui-allow-important: S92 全局 hr 兜底,必须压过 Markdown prose 的 display:block */
   }
 }
 
