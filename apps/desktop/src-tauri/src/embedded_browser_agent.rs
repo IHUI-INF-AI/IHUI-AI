@@ -341,16 +341,56 @@ fn clamp_wait_secs(raw: Option<u64>) -> u64 {
         .unwrap_or(CONFIRM_WAIT_SECS)
 }
 
+/// 审计落点目录名:必须等于 tauri.conf.json 的 identifier(单测钉住)。
+/// 原来硬编码 `ihui-desktop`,与 `com.ihui.desktop` 不符 —— 用户按"应用数据
+/// 目录"去找审计会找不到(2026-12-05 修)。
+const AUDIT_DIR_NAME: &str = "com.ihui.desktop";
+
+pub(crate) fn audit_new_path() -> Option<std::path::PathBuf> {
+    let appdata = std::env::var("APPDATA").ok()?;
+    Some(
+        std::path::Path::new(&appdata)
+            .join(AUDIT_DIR_NAME)
+            .join("agent-confirm-audit.jsonl"),
+    )
+}
+
+/// 旧版落在 `%APPDATA%\ihui-desktop\`,首次写审计时搬一次;失败静默。
+fn migrate_legacy_audit() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let Ok(appdata) = std::env::var("APPDATA") else {
+            return;
+        };
+        let Some(new_path) = audit_new_path() else {
+            return;
+        };
+        let legacy = std::path::Path::new(&appdata)
+            .join("ihui-desktop")
+            .join("agent-confirm-audit.jsonl");
+        if !legacy.exists() || new_path.exists() {
+            return;
+        }
+        if let Some(parent) = new_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::rename(&legacy, &new_path);
+    });
+}
+
 /// 确认链路的本地审计:只记动作名与目标指纹哈希,不落选择器/文本原文。
 /// 写失败一律静默 —— 审计不许影响动作本身。
 fn audit_confirm(event: &str, action: &str, target: &str) {
     use std::io::Write as _;
-    let Ok(appdata) = std::env::var("APPDATA") else {
+    migrate_legacy_audit();
+    let Some(path) = audit_new_path() else {
         return;
     };
-    let dir = std::path::Path::new(&appdata).join("ihui-desktop");
-    if std::fs::create_dir_all(&dir).is_err() {
-        return;
+    if let Some(dir) = path.parent() {
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
     }
     let action = action.replace(['"', '\\', '\n'], "");
     let line = format!(
@@ -361,7 +401,7 @@ fn audit_confirm(event: &str, action: &str, target: &str) {
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("agent-confirm-audit.jsonl"))
+        .open(&path)
     {
         let _ = f.write_all(line.as_bytes());
     }
@@ -1714,6 +1754,18 @@ mod tests {
         }
         assert!(AGENT_ACTIONS.contains(&"click"));
         assert!(AGENT_ACTIONS.contains(&"screenshot"));
+    }
+
+    /// 审计目录名必须与打包标识符一致:用户/运维按"应用数据目录"去找才找得到。
+    /// 硬编码 `ihui-desktop` 曾与 `com.ihui.desktop` 漂移过(2026-12-05 修)。
+    #[test]
+    fn audit_dir_matches_bundle_identifier() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json 可解析");
+        assert_eq!(
+            conf["identifier"].as_str().unwrap_or_default(),
+            AUDIT_DIR_NAME
+        );
     }
 
     #[test]

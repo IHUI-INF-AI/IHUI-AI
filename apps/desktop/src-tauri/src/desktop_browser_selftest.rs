@@ -452,6 +452,31 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
     }))
 }
 
+/// 只取基线之后新写的行(基线 = 自检开始时的行数)。读不到返回空串——
+/// 调用方据此报红,不静默放行。
+fn audit_tail_text_from(baseline: usize, limit: usize) -> String {
+    let Some(path) = crate::embedded_browser_agent::audit_new_path() else {
+        return String::new();
+    };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return String::new();
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let start = baseline.min(lines.len());
+    let slice = &lines[start..];
+    let from = slice.len().saturating_sub(limit);
+    slice[from..].join("\n")
+}
+
+fn audit_line_count() -> usize {
+    let Some(path) = crate::embedded_browser_agent::audit_new_path() else {
+        return 0;
+    };
+    std::fs::read_to_string(&path)
+        .map(|t| t.lines().count())
+        .unwrap_or(0)
+}
+
 fn step(steps: &mut Vec<Value>, name: &str, started: Instant, result: &Value) {
     // 证据 JSON 不背 base64(一张 1280×860 PNG 就上百 KB):只留字节数,
     // 图本体单独落 PNG,账本才可读、可 diff。
@@ -483,6 +508,8 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let url = format!("http://127.0.0.1:{port}/");
     let mut steps: Vec<Value> = Vec::new();
     let started_all = Instant::now();
+    // 审计基线:8d 只认这之后新写进来的行,历史行不能当成本次证据。
+    let audit_baseline = audit_line_count();
 
     let t = Instant::now();
     let nav = call(&app, "navigate", json!({ "url": url })).await?;
@@ -812,6 +839,26 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     if second.get("ok").and_then(Value::as_bool) != Some(true) {
         return Err(format!("记住窗口内第二次点击被拦: {second}"));
     }
+
+    // 8d) 审计真的落盘:只认本次基线之后新写的行(历史行不能当证据)。
+    // remembered_hit 只有本次会写,出现即证明这些行是本次会话写的。
+    let t = Instant::now();
+    let tail = audit_tail_text_from(audit_baseline, 60);
+    let missing: Vec<&str> = ["requested", "approved", "consumed", "remembered_hit"]
+        .into_iter()
+        .filter(|k| !tail.contains(&format!("\"event\":\"{k}\"")))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "确认审计缺事件 {missing:?}(基线 {audit_baseline});基线后新增行: {tail}"
+        ));
+    }
+    steps.push(json!({
+        "step": "audit_log",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": true,
+        "result": json!({ "checkedEvents": 4, "baseline": audit_baseline, "newLines": tail.lines().count() }),
+    }));
 
     let t = Instant::now();
     let shot = call(&app, "screenshot", json!({})).await?;
