@@ -26,7 +26,10 @@ const GATE = join(REPO, 'scripts', 'check-event-closure-leak.mjs')
 test('T1 门体导出判据单元(不是把判据抄进测试)', () => {
   for (const k of ['findAsyncCallbacks', 'findForbiddenAccessInCallback', 'findViolations', 'main'])
     assert.equal(typeof gate[k], 'function', `__test__ 缺导出 ${k}`)
-  assert.ok(Array.isArray(gate.ASYNC_TRIGGERS) && gate.ASYNC_TRIGGERS.length > 0, '触发器清单必须导出')
+  assert.ok(
+    Array.isArray(gate.ASYNC_TRIGGERS) && gate.ASYNC_TRIGGERS.length > 0,
+    '触发器清单必须导出',
+  )
   assert.ok(
     Array.isArray(gate.FORBIDDEN_EVENT_ACCESS) && gate.FORBIDDEN_EVENT_ACCESS.length > 0,
     '禁用访问清单必须导出',
@@ -60,12 +63,26 @@ test('T3 阴性:同步 handler 内访问合法;异步闭包只碰缓存值也合
 test('T4 独立子进程 import 门体不得触发 CLI(§22d 立身之本)', () => {
   const r = spawnSync(
     process.execPath,
-    ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(GATE).href)});console.log('__IMPORTED__')`],
-    { cwd: REPO, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000 },
+    [
+      '--input-type=module',
+      '-e',
+      `await import(${JSON.stringify(pathToFileURL(GATE).href)});console.log('__IMPORTED__')`,
+    ],
+    {
+      cwd: REPO,
+      encoding: 'utf8',
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 120_000,
+    },
   )
   assert.equal(r.status, 0, `import 门体不得非零退出:${r.stdout}${r.stderr}`)
   assert.match(r.stdout, /__IMPORTED__/, '子进程未走到哨兵行,import 可能被判死')
-  assert.doesNotMatch(r.stdout, /event-closure-leak: 扫描/, 'import 即执行扫描 ⇒ 顶层裸 main() 回来了')
+  assert.doesNotMatch(
+    r.stdout,
+    /event-closure-leak: 扫描/,
+    'import 即执行扫描 ⇒ 顶层裸 main() 回来了',
+  )
 })
 
 // ─── 三态:取不到输入 ⇒ exit 2,真 0 ⇒ exit 0(2026-11-04 假绿专项) ───
