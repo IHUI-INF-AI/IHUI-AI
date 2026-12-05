@@ -106,6 +106,29 @@ function NewPublishPage() {
     }
   }, [searchParams])
 
+  // 2026-12-05(作品库):逐字稿/话题一键带入。只消费一次,不覆盖用户后续输入。
+  const prefilledRef = React.useRef(false)
+  React.useEffect(() => {
+    if (prefilledRef.current) return
+    const prefillTitle = searchParams.get('prefillTitle')
+    const prefillText = searchParams.get('prefillText')
+    const prefillTags = searchParams.get('prefillTags')
+    if (!prefillTitle && !prefillText && !prefillTags) return
+    prefilledRef.current = true
+    if (prefillTitle) setTitle(prefillTitle.slice(0, 120))
+    if (prefillText) {
+      setTextContent(prefillText.slice(0, 5000))
+      setFormat('md')
+    }
+    if (prefillTags) {
+      const tags = prefillTags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+      if (tags.length > 0) setTags(Array.from(new Set(tags)).slice(0, 10))
+    }
+  }, [searchParams])
+
   React.useEffect(() => {
     if (!allow) return
     void (async () => {
@@ -245,6 +268,20 @@ function NewPublishPage() {
             onUploadFile={(f) => uploadFile(f, 'file')}
             onUploadCover={(f) => uploadFile(f, 'cover')}
           />
+          {tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 rounded-md border px-3 py-2">
+              {tags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+                  onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+                >
+                  #{tag} ×
+                </button>
+              ))}
+            </div>
+          )}
           <PlatformSelectorCard
             platformMap={platformMap}
             selected={selected}

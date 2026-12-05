@@ -7723,10 +7723,10 @@
       "workspacePlaceholder": "留空使用預設工作區"
     },
     "loading": "加載中...",
-    "marketSubtitle": "探索可直接使用的智能體",
-    "marketTab": "全部應用",
-    "marketTitle": "應用市場",
-    "mineTab": "我的智能體",
+    "marketSubtitle": "發現和使用優秀的智能體",
+    "marketTab": "Agent 市場",
+    "marketTitle": "智能體市場",
+    "mineTab": "我的 Agent",
     "loginRequired": "登入後可獲得完整智能體市場體驗",
     "loginNow": "立即登入",
     "nameRequired": "名稱不能為空",
@@ -9322,94 +9322,6 @@
           "title": "找不到目標資源",
           "action": "檢查後重試"
         },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "無法派發這個子任務",
-          "action": "看提示調整後再試"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "這次執行已取消",
-          "action": "需要時重新發起"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "熱榜檢索條件不合法",
-          "action": "換個關鍵字或榜單再試"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "熱榜服務連不上",
-          "action": "稍後重試"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "雲端執行器未開啟",
-          "action": "到設定裡開啟後再用"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "雲端執行器未授權",
-          "action": "重新登入或聯絡管理員授權"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "這一步需要你確認",
-          "action": "前往確認"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "表格內容沒複製成",
-          "action": "重試或改用匯出"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "剪貼簿裡沒有內容",
-          "action": "先複製一段文字再試"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "頁面內容沒讀出來",
-          "action": "重新整理頁面後重試"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "這一步需要你接手",
-          "action": "按提示在頁面上操作"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "瀏覽器動作沒執行成功",
-          "action": "重試或換個說法再說一次"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "瀏覽器作業階段沒建立起來",
-          "action": "重試或重新開啟頁面"
-        },
-        "LAST_TAB": {
-          "title": "這是最後一個分頁",
-          "action": "先新開一個分頁再關閉"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "沒有可提醒的內容",
-          "action": "補充要推送的內容再試"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "頁面上沒有可讀取的表格",
-          "action": "先開啟帶表格的頁面"
-        },
-        "SCROLL_FAILED": {
-          "title": "頁面捲動沒生效",
-          "action": "重試或直接跳轉目標位置"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "下拉選項沒選上",
-          "action": "重試或手動選擇"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "頁面上沒找到目標元素",
-          "action": "確認頁面已載入後重試"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "分頁序號超出範圍",
-          "action": "依實際分頁數重新指定"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "這個工具在唯讀模式下不可用",
-          "action": "切到可寫模式再用"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "等待頁面變化逾時",
-          "action": "稍後重試或放寬等待條件"
-        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "需要確認後才會執行",
           "action": "前往確認"
@@ -10996,7 +10908,7 @@
     "importJsonEmpty": "請粘貼 JSON 數據",
     "importJsonInvalid": "JSON 格式無效",
     "importNameRequired": "缺少 name 字段",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "已導入 {name}",
     "importTitle": "導入 AI Skill",
     "importing": "導入中…",
@@ -11587,8 +11499,6 @@
     "account": "賬號",
     "accountPlaceholder": "請輸入賬號/手機號/郵箱",
     "agreePrefix": "我已閱讀並同意",
-    "implicitAgree": "登錄即表示同意",
-    "moreLoginMethods": "更多登錄方式",
     "agreeRequired": "請先同意用戶協議",
     "alipayLogin": "支付寶",
     "and": "和",
@@ -11726,7 +11636,9 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "點擊\"同意並繼續\"表示您已閱讀並同意以上協議",
     "agreementNoticeSafe": "我們重視您的隱私安全",
-    "agreementNoticeTitle": "用戶協議"
+    "agreementNoticeTitle": "用戶協議",
+    "implicitAgree": "登錄即表示同意",
+    "moreLoginMethods": "更多登錄方式"
   },
   "behavior": {
     "createdAt": "記錄時間",
@@ -11910,16 +11822,15 @@
     "expiryDate": "到期日期"
   },
   "chat": {
-    "recentConversations": "最近對話",
     "modelPoolPersonal": "個人模型池",
-    "modelPoolOps": "平臺維運池",
+    "modelPoolOps": "平台維運池",
     "modelRouteCount": "{count} 條線路",
     "modelScopeLabel": "模型來源範圍",
     "modelScopePersonal": "個人",
-    "modelScopePlatformOps": "平臺維運",
+    "modelScopePlatformOps": "平台維運",
     "modelScopePersonalEmpty": "尚未設定個人模型，暫不可選",
     "modelScopePersonalHint": "僅消耗你名下的模型額度",
-    "modelScopeOpsHint": "使用平臺統一維運模型",
+    "modelScopeOpsHint": "使用平台統一維運模型",
     "modelScopeAutoDisabled": "個人模型範圍下不支援自動路由",
     "feedbackLike": "按讚",
     "feedbackDislike": "倒讚",
@@ -12576,18 +12487,6 @@
       "tplExplainContent": "請解釋以下內容",
       "tplPolish": "潤色",
       "tplPolishContent": "請潤色以下文字",
-      "ctxEduParentNotice": "寫家長通知",
-      "ctxEduParentNoticeContent": "請幫我起草一則發給家長的班級通知：",
-      "ctxEduExercises": "出練習題",
-      "ctxEduExercisesContent": "請根據目前學習內容出一組練習題：",
-      "ctxEduCourseware": "做課件大綱",
-      "ctxEduCoursewareContent": "請幫我設計一份課件大綱：",
-      "ctxNewsSummary": "寫資訊摘要",
-      "ctxNewsSummaryContent": "請把目前資訊壓縮成 100 字摘要：",
-      "ctxNewsTitle": "起標題",
-      "ctxNewsTitleContent": "請為目前內容起 5 個標題：",
-      "ctxNewsPost": "轉公眾號",
-      "ctxNewsPostContent": "請把目前內容改寫成公眾號推文：",
       "tplSummary": "總結",
       "tplSummaryContent": "請對以下內容進行總結,提煉關鍵信息",
       "tplTranslate": "翻譯",
@@ -12613,7 +12512,7 @@
     "permissionSwitchedFullTitle": "已切換到完全存取模式",
     "permissionUndoLabel": "復原",
     "permissionUnknownError": "未知錯誤",
-    "placeholder": "描述你要完成的事，可輸入 / 選擇技能或外掛",
+    "placeholder": "詳細描述需求，輸入 / 調用技能、插件、MCP（如 /goal /loop /plan）",
     "placeholderPlan": "規劃模式：輸入需求，AI 只制定計劃不執行工具（/act 切回執行，Alt+P 切換）",
     "aiDisclaimer": "內容由AI生成，請核實重要信息",
     "plan": {
@@ -18014,7 +17913,6 @@
       "username": "用戶名"
     },
     "topBar": {
-      "commandPalette": "搜尋全部功能",
       "agent": "智能體",
       "browser": "內置瀏覽器",
       "close": "關閉",
@@ -21180,7 +21078,6 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
-    "moreGroupLabel": "更多",
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",
@@ -21188,8 +21085,7 @@
     "inviteFriends": "邀請好友",
     "moreAppearanceSettings": "更多外觀設定",
     "workbench": "工作臺",
-    "market": "應用市場",
-    "marketShort": "市場",
+    "market": "AI應用商店",
     "aiHome": "智匯AI",
     "feed": "動態",
     "mine": "我的",
@@ -22960,7 +22856,25 @@
       "successRate": "成功率",
       "title": "數據分析",
       "totalPublished": "總發布數",
-      "trend": "趨勢"
+      "trend": "趨勢",
+      "douyin": {
+        "title": "抖音官方數據",
+        "subtitle": "官方介面按天留快照，含全部作品當前累計互動",
+        "openWorkspace": "去作品庫",
+        "needAuthHint": "先在「作品庫」掃碼登入抖音，這裡才會出現官方數據",
+        "videos": "作品",
+        "digg": "點讚",
+        "comment": "評論",
+        "share": "分享",
+        "collect": "收藏",
+        "capturedAt": "取樣於 {date}",
+        "diggDelta": "較上次 {value}",
+        "footnote": "口徑：官方介面當前累計值",
+        "trend": "點讚趨勢",
+        "refresh": "重新整理數據",
+        "refreshed": "已重新取樣",
+        "refreshTooSoon": "剛重新整理過，請 1 分鐘後再試"
+      }
     },
     "batchImport": {
       "colCreds": "憑證數",
@@ -23221,14 +23135,15 @@
       "totalSuccess": "成功次數",
       "totalTasks": "總任務"
     },
-    "subtitle": "支持 md/docx/html/pdf/圖片/視頻 → 38 平臺一鍵發布",
+    "subtitle": "支持 md/docx/html/pdf/圖片/視頻 → 36 平臺一鍵發布",
     "tabs": {
       "accounts": "賬號管理",
       "analytics": "數據分析",
       "calendar": "發布日歷",
       "history": "發布歷史",
       "new": "新建任務",
-      "monitor": "發布監測"
+      "monitor": "發布監測",
+      "workspace": "作品庫"
     },
     "taskAllComplete": "全部完成",
     "taskProgress": "已完成",
@@ -23269,6 +23184,54 @@
       "expiresAt": "到期於 {time}",
       "rate7d": "過去 7 天成功率",
       "rateUnknown": "未知"
+    },
+    "workspace": {
+      "title": "抖音作品庫",
+      "subtitle": "官方授權唯讀本人作品、官方文本與收藏，資料直接來自抖音開放平台",
+      "readOnly": "唯讀",
+      "statusLoggedIn": "已授權",
+      "statusLoggedOut": "未授權",
+      "expiresAtLabel": "授權到期",
+      "accountLabel": "帳號",
+      "expiresHint": "授權到期後重新掃碼即可，不影響發布平台其他功能區。",
+      "isolatedHint": "登入狀態只屬於目前 IHUI 帳號，登出不會影響其他人。",
+      "expiresSoon": "授權將在 30 分鐘內到期，建議現在重新掃碼，避免讀取中斷。",
+      "login": "掃碼登入",
+      "relogin": "重新掃碼",
+      "refresh": "重新整理",
+      "retryQr": "重新取得 QR Code",
+      "loginTitle": "用抖音 App 掃一掃",
+      "loginWaiting": "等待掃碼確認…",
+      "loginExpired": "QR Code 已過期，請重新取得",
+      "loginSuccess": "授權成功",
+      "videosTab": "我的作品",
+      "favoritesTab": "我的收藏",
+      "loadMore": "載入更多",
+      "emptyVideos": "還沒讀到作品，請確認授權的是本人帳號",
+      "emptyFavorites": "收藏夾為空，或目前授權未包含收藏資料",
+      "emptyTranscript": "這則作品官方沒有回傳文本，可能未開字幕或仍在處理",
+      "transcriptTitle": "官方文本",
+      "transcriptLoading": "正在取得官方文本…",
+      "statDigg": "讚",
+      "statComment": "評",
+      "statShare": "分享",
+      "statCollect": "藏",
+      "copy": "複製文本",
+      "copied": "已複製",
+      "errCliMissing": "伺服器未安裝或無法呼叫抖音 CLI，請聯絡管理員後重新整理",
+      "errNotOwnVideo": "這則作品不屬於目前授權帳號，請重新掃碼",
+      "errLoad": "讀取失敗，請確認已完成掃碼授權",
+      "useAsDraft": "用這段文本新建",
+      "saveToKnowledge": "存入知識庫",
+      "savedToKnowledge": "已存入知識庫",
+      "exportCsv": "匯出全部 CSV",
+      "errExport": "匯出失敗，請重試",
+      "logout": "登出",
+      "cancel": "取消",
+      "logoutDone": "已登出抖音",
+      "logoutFailed": "登出失敗，請重試",
+      "logoutConfirmTitle": "登出抖音？",
+      "logoutConfirmDesc": "會清除目前 IHUI 帳號的抖音登入狀態，作品庫、收藏與分析快照將停止更新；需要重新掃碼才能恢復。其他帳號不受影響。"
     }
   },
   "publishMonitor": {

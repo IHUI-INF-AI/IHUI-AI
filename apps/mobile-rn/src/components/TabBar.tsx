@@ -21,7 +21,7 @@ import {
   useWindowDimensions,
   type GestureResponderEvent,
 } from 'react-native'
-import { BlurView } from '@/platform/blur'
+import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { tokens } from '../theme/active-tokens'
@@ -29,12 +29,15 @@ import { withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import BottomFadeMask from './BottomFadeMask'
 import { GlassBarLighting } from './GlassBarLighting'
+import { NativeGlassSurface } from './NativeGlassSurface'
 import {
   TAB_BAR_DOCKED_GAP_PX,
   TAB_BAR_FLOAT_GAP_BOTTOM_MIN,
+  TAB_BAR_RADIUS,
   tabBarHeightFor,
   tabBarStyleSheet,
 } from './TabBar.styles'
+import { nativeGlassTarget } from '../theme/native-glass'
 // 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
 // 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
 // (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
@@ -182,6 +185,12 @@ export default function TabBar({
   // Android 真模糊开关:拿到各屏 BlurTargetView 的 ref 才渲染 BlurView(dimezis),
   // 否则整层不渲染,由容器 0.88 磨砂实底兜底 —— 半吊子 BlurView 正是五稿实心白块的来源。
   const androidBlur = Platform.OS === 'android' && !!blurTarget
+  // 真玻璃优先:iOS 26 UIGlassEffect / Android 13+ AGSL。二者都不可用时,
+  // 下面原有 BlurView + GlassBarLighting 一行不改地作为兜底。
+  const nativeGlass = nativeGlassTarget()
+  // 主 Tab 的 5 个屏 lazy:false 同时挂载;名字必须按本屏取样 ref 取,
+  // 否则 Android 的 HashMap 会让所有底栏折射到最后挂载那块屏。
+  const nativeBackdrop = nativeGlass ? backdropSourceFor(blurTarget) : undefined
 
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
@@ -218,6 +227,25 @@ export default function TabBar({
       </Tappable>
     )
   })
+
+  const tabContent = tabBarScrollable ? (
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={tabBarStyleSheet.webScroll}
+      contentContainerStyle={tabBarStyleSheet.webContent}
+      onLayout={(event) => {
+        const width = event.nativeEvent.layout.width
+        setScrollViewportWidth((prev) => (prev === width ? prev : width))
+      }}
+      onContentSizeChange={scrollToActive}
+    >
+      {tabItems}
+    </ScrollView>
+  ) : (
+    tabItems
+  )
 
   return (
     <View
@@ -260,45 +288,47 @@ export default function TabBar({
           style={[
             tabBarStyleSheet.container,
             { height: barHeight },
-            Platform.OS === 'android' && {
-              backgroundColor: withAlpha(
-                resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
-                androidBlur ? 0.5 : 0.88,
-              ),
-            },
+            nativeGlass ? tabBarStyleSheet.nativeContainer : null,
+            !nativeGlass &&
+              Platform.OS === 'android' && {
+                backgroundColor: withAlpha(
+                  resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
+                  androidBlur ? 0.5 : 0.88,
+                ),
+              },
           ]}
         >
-          {/* 圆角裁剪层:投影留在外层 container,BlurView/GlassBarLighting/图标行收进内层裁圆角 */}
-          <View style={tabBarStyleSheet.clip}>
-            {Platform.OS === 'ios' || androidBlur ? (
-              <BlurView
-                intensity={resolvedTheme === 'dark' ? 68 : 74}
-                tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
-                blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
-                blurTarget={blurTarget}
-                style={tabBarStyleSheet.blurFill}
-              />
-            ) : null}
-            <GlassBarLighting pressGlow={pressGlow} />
-            {tabBarScrollable ? (
-              <ScrollView
-                ref={scrollRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={tabBarStyleSheet.webScroll}
-                contentContainerStyle={tabBarStyleSheet.webContent}
-                onLayout={(event) => {
-                  const width = event.nativeEvent.layout.width
-                  setScrollViewportWidth((prev) => (prev === width ? prev : width))
-                }}
-                onContentSizeChange={scrollToActive}
-              >
-                {tabItems}
-              </ScrollView>
-            ) : (
-              tabItems
-            )}
-          </View>
+          {/* 真玻璃优先:原生材质自带边缘折射/色散/受光。
+              旧二进制、低版本 Android、Expo Go 没有对应 native module 时,
+              下面原有 BlurView + GlassBarLighting 分支原样兜底。 */}
+          {nativeGlass ? (
+            <NativeGlassSurface
+              style={tabBarStyleSheet.nativeClip}
+              cornerRadius={TAB_BAR_RADIUS}
+              backdropSource={nativeBackdrop}
+              tintColor={tokens.glass.bg}
+            >
+              {/* 原生材质自带边缘折射/受光;这里只补 Glisse 语义的按压径向光,
+                  不再叠静态 sheen/rim(否则会双层白边)。 */}
+              <GlassBarLighting pressOnly pressGlow={pressGlow} />
+              {tabContent}
+            </NativeGlassSurface>
+          ) : (
+            /* 圆角裁剪层:投影留在外层 container,BlurView/GlassBarLighting/图标行收进内层裁圆角 */
+            <View style={tabBarStyleSheet.clip}>
+              {Platform.OS === 'ios' || androidBlur ? (
+                <BlurView
+                  intensity={resolvedTheme === 'dark' ? 68 : 74}
+                  tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
+                  blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
+                  blurTarget={blurTarget}
+                  style={tabBarStyleSheet.blurFill}
+                />
+              ) : null}
+              <GlassBarLighting pressGlow={pressGlow} />
+              {tabContent}
+            </View>
+          )}
         </View>
       </View>
     </View>

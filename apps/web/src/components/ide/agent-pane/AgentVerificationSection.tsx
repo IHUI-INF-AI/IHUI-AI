@@ -18,15 +18,9 @@
 //  3. 逐条指标的 verdict / reason / 证据按仓库既有 `<details>` 折叠形态呈现
 //     (先例:agent-swarm-monitor.tsx、subagents/DispatchForm.tsx),不另造组件族。
 import { useTranslations } from 'next-intl'
-import {
-  AlertTriangle,
-  Ban,
-  CheckCircle2,
-  CircleDashed,
-  Gauge,
-  HelpCircle,
-  XCircle,
-} from 'lucide-react'
+import { AlertTriangle, Ban, CircleDashed, Gauge, HelpCircle } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { cn } from '@/lib/utils'
 import type { GoalVerificationView } from './model'
@@ -53,9 +47,10 @@ const KIND_KEY: Record<VerificationKind, string> = {
   not_declared: 'goalNotDeclared',
 }
 
-const KIND_ICON: Record<VerificationKind, typeof CheckCircle2> = {
-  achieved: CheckCircle2,
-  unmet: XCircle,
+// achieved/unmet 是 1:1 通用语义(success/error);其余档位是目标校验域专属保留。
+const KIND_ICON: Record<VerificationKind, LucideIcon> = {
+  achieved: semanticIconComponent('success'),
+  unmet: semanticIconComponent('error'),
   undetermined: HelpCircle,
   blocked: Ban,
   budget_limited: Gauge,

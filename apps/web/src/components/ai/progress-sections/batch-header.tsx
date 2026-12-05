@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronRight, Loader2, CheckCircle2, XCircle, Zap, Users, Bot } from 'lucide-react'
+import { ChevronRight, Zap, Users, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { ProgressRing } from './progress-ring'
 
 export type BatchStatus = 'running' | 'completed' | 'failed' | 'partial'
@@ -30,10 +31,12 @@ interface BatchHeaderProps {
   'data-testid'?: string
 }
 
+// 通用状态语义(running/completed/failed)从真相源取,与全端一致;
+// partial 是批次域专属(部分成功),真相源无 1:1 key,保留 Zap。
 const STATUS_ICON: Record<BatchStatus, React.ComponentType<{ className?: string }>> = {
-  running: Loader2,
-  completed: CheckCircle2,
-  failed: XCircle,
+  running: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   partial: Zap,
 }
 

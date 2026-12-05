@@ -32,11 +32,11 @@ DEFAULT_ON_SWITCHES = [
     ("ENGINE_MESSAGE_HISTORY_ENABLED", ae._engine_message_history_enabled_from_env),
     ("ENGINE_FILE_WATCHER_ENABLED", ae._engine_file_watcher_enabled_from_env),
     ("ENGINE_FEATURE_FLAGS_ENABLED", ae._engine_feature_flags_enabled_from_env),
-]
-DEFAULT_OFF_SWITCHES = [
-    ("ENGINE_ROLLOUT_ARCHIVE_ENABLED", ae._engine_rollout_archive_enabled_from_env),
+    # 2026-12-05 第十二批:truncation / archive 默认开
     ("ENGINE_ROLLOUT_TRUNCATION_ENABLED", ae._engine_rollout_truncation_enabled_from_env),
+    ("ENGINE_ROLLOUT_ARCHIVE_ENABLED", ae._engine_rollout_archive_enabled_from_env),
 ]
+DEFAULT_OFF_SWITCHES: list[tuple[str, object]] = []
 SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 
 
@@ -60,8 +60,9 @@ def test_default_on_engine_switches_false_rolls_back(monkeypatch):
 
 
 def test_all_engine_switches_default_off():
-    for name, fn in DEFAULT_OFF_SWITCHES:
-        assert fn() is False, f"{name} 默认必须 off"
+    # 2026-12-05 第十二批:引擎侧开关已全部定档为默认开。
+    # 本表只允许为空;非空即说明有新增开关还没定档(必须先放量或登记 hold)。
+    assert DEFAULT_OFF_SWITCHES == [], "新增引擎开关必须先定档:放量 or 登记处置档"
 
 
 @pytest.mark.parametrize("env_name,fn", SWITCHES, ids=[n for n, _ in SWITCHES])
@@ -116,7 +117,8 @@ def test_message_history_corrupt_line_skipped(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_rollout_archive_off_is_off(monkeypatch):
+def test_rollout_archive_explicit_false_rolls_back(monkeypatch):
+    monkeypatch.setenv("ENGINE_ROLLOUT_ARCHIVE_ENABLED", "false")
     assert ae._engine_rollout_archive_enabled_from_env() is False
 
 
@@ -159,7 +161,9 @@ def test_rollout_archive_skips_hot(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_rollout_truncation_off_is_off(monkeypatch):
+def test_rollout_truncation_explicit_false_rolls_back(monkeypatch):
+    # 第二道门是入参 truncateAfterTurnId,默认开 = 不传时导出全量
+    monkeypatch.setenv("ENGINE_ROLLOUT_TRUNCATION_ENABLED", "false")
     assert ae._engine_rollout_truncation_enabled_from_env() is False
 
 

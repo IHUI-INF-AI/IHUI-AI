@@ -473,6 +473,9 @@ async def test_astream_stub_yields_chunks(monkeypatch):
     """stub 模式:astream 按 10 字符分块产出 chunk 事件。"""
     from app.core.config import settings
     monkeypatch.setattr(settings, "llm_providers", json.dumps({"openai": {"api_key": ""}, "anthropic": {"api_key": ""}}))
+    # 2026-12-05:本机 .env 里有真实 provider key,_is_stub_mode() 读 os.environ 后判"非 stub",
+    # 这个用例就会去打真实上游(实测 402)。本用例只测 stub 分支的 10 字符分块,故显式强制。
+    monkeypatch.setattr(LLMGateway, "_is_stub_mode", staticmethod(lambda: True))
 
     gw = LLMGateway()
     events = []

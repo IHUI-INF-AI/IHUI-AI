@@ -19,11 +19,10 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Sparkles,
   Trash2,
-  Wand2,
   X,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { CloseButton, SearchInput } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
@@ -106,13 +105,16 @@ const TABS: TabDef[] = [
   { key: 'custom', labelKey: 'tabCustom' },
 ]
 
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 const CATEGORY_ICON: Record<ChatSkillCategory, React.ComponentType<{ className?: string }>> = {
   template: FileText,
-  slash: Wand2,
+  slash: SkillIcon,
   'self-media': Newspaper,
   openclaw: Bot,
   mcp: Globe,
-  custom: Sparkles,
+  custom: SkillIcon,
 }
 
 const SCENARIO_LABEL_KEY: Record<ChatSkillScenario, string> = {
@@ -352,7 +354,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         name: t('builtin.wechatArticle'),
         desc: t('builtin.wechatArticleDesc'),
         category: 'slash',
-        icon: Wand2,
+        icon: SkillIcon,
         template: t('builtin.wechatArticleTemplate'),
         source: 'slash',
       },
@@ -361,7 +363,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         name: t('builtin.kouboScript'),
         desc: t('builtin.kouboScriptDesc'),
         category: 'slash',
-        icon: Wand2,
+        icon: SkillIcon,
         template: t('builtin.kouboScriptTemplate'),
         source: 'slash',
       },
@@ -451,7 +453,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
     <div className="flex w-full max-w-[400px] flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          <SkillIcon className="h-3.5 w-3.5 text-primary" />
           <span className="text-label font-semibold text-foreground">{t('title')}</span>
           <Link
             href="/ai-skills"
@@ -864,7 +866,7 @@ function CustomSkillItem({
   scenarioLabel,
 }: CustomSkillItemProps) {
   const t = useTranslations('chat.skillLibrary')
-  const Icon = CATEGORY_ICON[skill.category] ?? Sparkles
+  const Icon = CATEGORY_ICON[skill.category] ?? SkillIcon
   return (
     <div
       className={cn(

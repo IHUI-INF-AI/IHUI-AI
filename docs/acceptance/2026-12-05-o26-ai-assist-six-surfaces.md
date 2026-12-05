@@ -1,0 +1,41 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+<!-- ai-super-app-acceptance:v1 -->
+# 交付报告：O26 ai-assist 六面端到端在隔离栈全绿
+
+- 日期：2026-12-05
+- 任务：O26 ai-assist 六面端到端复跑（PROJECT_PLAN 无此行，按现场任务执行）
+- 变更范围：零代码变更（纯运行时验收）。验证对象：`apps/web/e2e/ai-assist-surfaces.spec.ts`、`apps/web/src/components/ai/`（AiAssist 卡片与按钮）、`apps/api` 的 `POST /api/ai-assist/diagnose`
+- 是否新增用户可见页面或功能：否（验收既有能力）
+
+## 验证证据
+
+> 本次为零改动验收：无源码提交，类型检查与单测未重跑；证据全部来自真实浏览器链路与隔离库。
+
+- `pnpm turbo typecheck --filter=@ihui/web` → 未跑：本次不修改任何源码，类型面零变化；且本机 node_modules 正被并发安装半修复，跑它会因缺包误红
+- `pnpm turbo test --filter=@ihui/...` → 未跑：同上
+- 守门：`node scripts/guardian-runner.mjs --only=334` → 本报告入库后复跑，面=HEAD blob，state=ok
+- 真实链路（2026-12-05 本地隔离栈，非 mock）：
+  1. 库：本机 PostgreSQL 18 的 `ihui_e2e`（621 张表），`node scripts/e2e-local-supply.mjs --provision-admin` 重新 seed `e2e_admin`（roleId=1）与 `test@aizhs.top`（roleId=0），口令写回 `apps/web/e2e/.env.e2e.local`
+  2. API：`http://127.0.0.1:8810`，`DATABASE_URL→ihui_e2e`、`RELAY_QUEUE_SUFFIX=ihui_e2e`、`TURNSTILE_SECRET_KEY=''`；直连登录 `e2e_admin` 与 `e2e_admin@aizhs.top` 均 `200 code=0`
+  3. Web：`http://localhost:8877`（`IHUI_DEV_PORT=8877`、`IHUI_BUILD_DIST=.next-e2e-8877`、`IHUI_API_PROXY_TARGET=http://127.0.0.1:8810`、`NEXT_PUBLIC_API_BASE_URL=http://localhost:8877`）；五个目标路由预热均 200（2–4 秒）
+  4. Playwright：`e2e/ai-assist-surfaces.spec.ts --project=chromium --workers=2`，`IHUI_E2E_EXTERNAL_SERVER=1`、`E2E_SKIP_SEED=1`、`E2E_AUTO_CLEANUP=0`，`retries=1`（仓库默认）
+  5. 结果：`6 passed (2.2m)`，另有 3 例首跑因冷编译/`session closed` 记 flaky，重试即过：① 回调失败匿名 ② 搜索错误匿名 ④ 订单错误已登录；无 failed
+  6. 截图证据 7 张（`.ihui-agent/tmp/o37-o38/screens/`，本机验收证据，gitignored）：01 回调失败匿名、02 搜索错误匿名、03 搜索空态、04 订单错误诊断 ready、04b 订单空态、05 支付失败诊断 ready、06 工作区上传失败诊断 ready
+  7. 真打后端：④⑤⑥ 的诊断卡均走 `POST /api/ai-assist/diagnose` 到 8810，`data-state=ready`、`ai-diagnosis-cause` 与 `ai-diagnosis-source` 非空，causeCode 可解析（LLM 不可达时后端回落规则表也计入通过）
+
+关键结论：AI 接力的六个用户面（回调失败、搜索错误、搜索空态、订单错误、订单空态、支付失败、工作区上传失败）在本机隔离栈上端到端通过，不再停留在「代码已接线、证据未跑满」。
+
+## AI 增量
+
+不适用：本轮为既有 AI 接力六面的端到端复跑验收，零产品与智能体能力变更，五问的增量面已在 O37/O38 原交付报告中逐条回答；本次只补齐真机链路证据，不新增入口、工具或上下文契约。
+
+## 后续工作
+
+- O37/O38 台账行仍挂在 PROJECT_PLAN（他人持有），其验收口径里的五语文案与组件单测不在本轮范围，由原持有会话收口
+- 本机 node_modules 处于并发安装造成的半修复态，需在无并发安装时跑一次完整 `pnpm install` 收口，避免后续会话再次因缺包误红
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -21,8 +21,9 @@
  */
 import type { ReactElement } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
+import { Info, type LucideIcon } from 'lucide-react-native'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { tokens } from '../../theme/active-tokens'
 
 import { rnSpacing, rnType } from '@ihui/design-tokens'
@@ -34,10 +35,12 @@ export {
   type NoticeKind,
 } from '@ihui/shared/chat/notice-log'
 
+// success/error/warning 语义走全端真相源(不再两端各用旧别名 X/AlertTriangle);
+// info 真相源无对应语义 key,保留 Info。
 const ICONS: Readonly<Record<NoticeKind, LucideIcon>> = {
-  success: Check,
-  error: X,
-  warning: AlertTriangle,
+  success: semanticIconComponent('success'),
+  error: semanticIconComponent('error'),
+  warning: semanticIconComponent('warning'),
   info: Info,
 }
 

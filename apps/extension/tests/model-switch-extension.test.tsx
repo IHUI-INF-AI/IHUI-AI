@@ -86,6 +86,8 @@ vi.mock('../src/stores/auth-store', () => {
 
 vi.mock('react-router-dom', () => ({
   useOutletContext: () => ({ onLogout: () => {} }),
+  // 2026-12-05:ChatPage 新增 ?cid= 续聊入口,依赖 useSearchParams;本票不判续聊,给空参数集
+  useSearchParams: () => [new URLSearchParams(), () => {}],
 }))
 
 // 侧栏其余挂件与执行面不参与本票判据,桩掉以免把 mock 面写大(它们各自另有专项用例)

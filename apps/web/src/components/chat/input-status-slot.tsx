@@ -25,9 +25,10 @@
 //  - ConnectionStatusBar 被折叠(未挂载)期间,它的 isStreaming true→false 清账
 //    effect 不在树上 —— 槽内复制同一份清账 effect 兜底(setSignal 等值幂等,双挂无害)。
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Gauge, MessageSquareText, PlugZap, Wand2, WifiOff } from 'lucide-react'
+import { AlertTriangle, Gauge, MessageSquareText, PlugZap, WifiOff } from 'lucide-react'
 
 import type { PromptPolishState } from '@ihui/shared/chat/prompt-polish'
 
@@ -62,6 +63,7 @@ import { McpStatusNotice, selectVisibleMcpStatuses } from './mcp-status-notice'
 import { isPromptPolishNoticeActive, PromptPolishNotice } from './prompt-polish-notice'
 import { DiffCommentsBar } from './diff-comments-bar'
 import { ContextBudgetBar } from './context-budget-bar'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /** 优先级从高到低(数组序即展示优先序) */
 type StatusKind = 'connection' | 'alerts' | 'mcp' | 'polish' | 'diff' | 'budget'
@@ -71,7 +73,7 @@ const STATUS_KIND_ICON: Record<StatusKind, React.ComponentType<{ className?: str
   connection: WifiOff,
   alerts: AlertTriangle,
   mcp: PlugZap,
-  polish: Wand2,
+  polish: MagicIcon,
   diff: MessageSquareText,
   budget: Gauge,
 }

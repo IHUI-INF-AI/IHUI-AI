@@ -5,9 +5,12 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { GLASS_BAR_CLIP, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { rnRadius } from '@ihui/design-tokens'
+import { GLASS_BAR_CLIP, GLASS_BAR_NATIVE_OVERRIDE, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import { tokens } from '../theme/active-tokens'
+import { nativeGlassTarget } from '../theme/native-glass'
 import { GlassBarLighting } from './GlassBarLighting'
+import { NativeGlassSurface } from './NativeGlassSurface'
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -30,6 +33,23 @@ import { GlassBarLighting } from './GlassBarLighting'
  * 不再依赖端内可能缺失的 backdrop 合成。
  */
 export function NavChrome({ children }: { children: ReactNode }) {
+  // 只有 iOS 26 的系统玻璃值得直接启用(它自带材质,不需要 backdropSource)。
+  const nativeGlass = nativeGlassTarget() === 'ios'
+
+  if (nativeGlass) {
+    return (
+      <View style={[styles.wrap, styles.nativeWrap]}>
+        <NativeGlassSurface
+          style={styles.nativeClip}
+          cornerRadius={rnRadius.xl}
+          tintColor={tokens.glass.bg}
+        >
+          {children}
+        </NativeGlassSurface>
+      </View>
+    )
+  }
+
   return (
     <View style={styles.wrap}>
       <View style={styles.clip}>
@@ -57,6 +77,14 @@ const styles = StyleSheet.create({
   },
   clip: {
     ...GLASS_BAR_CLIP,
+  },
+  /** 真玻璃外框:只留投影,透明底/去描边交给系统 UIGlassEffect。 */
+  nativeWrap: {
+    ...GLASS_BAR_NATIVE_OVERRIDE,
+  },
+  /** 真玻璃内容层:圆角由系统材质自己画,不用 overflow 裁掉边缘折射。 */
+  nativeClip: {
+    borderRadius: rnRadius.xl,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -32,8 +32,11 @@ logger = logging.getLogger(__name__)
 def _exec_shell_detect_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):经 shell_detect 派生执行 argv。
 
-    默认 off:走现状 create_subprocess_shell(逐字节等价);设为 on/1/true/yes 时
-    经 detect_shell_type + derive_exec_args 派生显式 argv,避免隐式 shell 差异。
+    2026-12-05 第十二批**维持默认 off**:实测派生 argv
+    ``['cmd.exe', '/c', 'python -c "print(42)"']`` 走 create_subprocess_exec 后
+    rc=0 但 stdout 为空(Windows 参数转义把内层引号吃掉),而
+    create_subprocess_shell 能正常输出 42 —— 不等价,且会让带引号的命令静默丢输出。
+    处置档见 capability_matrix 的 hold-compat。修好转义后才谈放量。
     """
     return os.environ.get("EXEC_SHELL_DETECT_ENABLED", "false").strip().lower() in (
         "on", "1", "true", "yes",
@@ -43,10 +46,12 @@ def _exec_shell_detect_enabled_from_env() -> bool:
 def _exec_capture_policy_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):输出捕获策略档位。
 
-    默认 off:输出原样返回(逐字节等价);设为 on/1/true/yes 时按
-    EXEC_CAPTURE_POLICY(默认 shell_tool)档位对 stdout/stderr 施加保留上限。
+    2026-12-05 第十二批:默认 **on**。默认档 shell_tool 的上限是 1MiB
+    (EXEC_OUTPUT_MAX_BYTES),正常命令输出远低于此、逐字节不变;只有输出
+    异常膨胀时才截断并追加「输出已按捕获策略截断」标记,防一次性输出撑爆
+    上下文与内存。显式 set false 即回滚到不截断。
     """
-    return os.environ.get("EXEC_CAPTURE_POLICY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("EXEC_CAPTURE_POLICY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 

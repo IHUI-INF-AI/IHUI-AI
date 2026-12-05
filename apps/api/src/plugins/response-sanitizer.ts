@@ -66,17 +66,6 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'prompt_tokens',
   'completion_tokens',
   'total_tokens',
-  // 2026-12-04:消息 metadata.usageDetail 与前端计量徽章走 camelCase 键。
-  // `isSensitiveKey` 是子串匹配,'token' 会把它们整值打成 '***' ⇒ 刷新历史后
-  // 用量徽章读到的全是 "***"(表现为"刷新即消失")。这些键是 LLM 计量数字,
-  // 不含任何凭据本体;只放行精确的计量字段名,不放行裸 'tokens'。
-  'prompttokens',
-  'completiontokens',
-  'totaltokens',
-  'reasoningtokens',
-  'cachereadtokens',
-  'cachewritetokens',
-  'firsttokenms',
   'csrftoken',
   // 2026-10-27:号池管理页列表投影直接吃这三个字段 —— 前两个是**时间戳**、最后一个是
   // **布尔**,都不含凭据本体。此前被 "token" 子串误伤成 "***",前端 `new Date('***')`
@@ -95,6 +84,28 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'maxtokens',
   'emailenabled',
   'email_enabled',
+  // 2026-12-04:API Key 列表/详情要回显的余额与累计用量。`tokenBalance` / `tokenUsedTotal`
+  // 含 'token' 子串被整值打成 '***',而前端 `Intl.NumberFormat().format('***')` 得 NaN
+  // ⇒ 卡片上显示成「Token 余额: NaN / 已用 Token: NaN」。这两个是**本人自己的计量数字**,
+  // 不是凭据本体(secret 根本不在 select 里),按 SAFE_KEYS 既有语义放行。
+  'tokenbalance',
+  'tokenusedtotal',
+  // 2026-12-05:成本预检的 token 计量字段(estimatedTokensIn/Out)是预检数字,
+  // 不是凭据;此前被 'token' 子串误伤成 '***',前端只能读到字符串。按 SAFE_KEYS
+  // 既有语义放行,凭据本体(secret/token 值)仍照常脱敏。
+  'estimatedtokensin',
+  'estimatedtokensout',
+  // 2026-12-05:既有 usageDetail 的 camelCase 计量键(promptTokens/completionTokens/
+  // totalTokens/reasoningTokens/cacheReadTokens/cacheWriteTokens)同属计费数据,
+  // 不是凭据;此前只白名单了 snake_case,历史回放读面被整值打成 '***'。
+  'prompttokens',
+  'completiontokens',
+  'totaltokens',
+  'reasoningtokens',
+  'cachereadtokens',
+  'cachewritetokens',
+  // 2026-12-05:首字耗时是性能计量,不是凭据;不白名单会在回放里变成 0。
+  'firsttokenms',
 ])
 
 const MASK = '***'

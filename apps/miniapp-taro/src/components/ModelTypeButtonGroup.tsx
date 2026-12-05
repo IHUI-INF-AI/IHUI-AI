@@ -6,6 +6,7 @@ import { useTt, t } from '@/i18n'
 import { View, ScrollView } from '@tarojs/components'
 import ModelTypeButton, { type ModelType } from './ModelTypeButton'
 import type { IconName } from '@/components/LineIcon'
+import { semanticIconName } from '@/components/LineIcon/semantic-icons'
 import { rpx } from '@/utils/rpx'
 import { taroSpacing } from '@ihui/design-tokens'
 
@@ -17,7 +18,7 @@ export interface ModelTypeConfig {
 }
 
 const MODEL_TYPES: ModelTypeConfig[] = [
-  { type: 'skills', label: t('ModelTypeButtonGroup.m1'), icon: 'brain' },
+  { type: 'skills', label: t('ModelTypeButtonGroup.m1'), icon: semanticIconName('skill') },
   { type: 'talk', label: t('aigc.list.catText'), icon: 'message-square' },
   { type: 'image', label: t('modelPlaza.tabImage'), icon: 'image' },
   { type: 'video', label: t('aigc.list.catVideo'), icon: 'clapperboard' },

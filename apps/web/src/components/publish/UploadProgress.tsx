@@ -14,8 +14,8 @@
  */
 
 import * as React from 'react'
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { cn } from '@/lib/utils'
 
@@ -34,10 +34,11 @@ function fmtSize(n: number): string {
   return `${(n / 1024 / 1024).toFixed(2)} MB`
 }
 
+// uploading/success/error 是 1:1 通用语义(loading/success/error),从全端真相源取。
 const STATUS_ICON: Record<UploadStatus, React.ComponentType<{ className?: string }>> = {
-  uploading: Loader2,
-  success: CheckCircle2,
-  error: XCircle,
+  uploading: semanticIconComponent('loading'),
+  success: semanticIconComponent('success'),
+  error: semanticIconComponent('error'),
 }
 
 const STATUS_ICON_CLASS: Record<UploadStatus, string> = {

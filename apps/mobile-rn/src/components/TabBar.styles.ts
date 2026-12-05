@@ -13,7 +13,7 @@ import { PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, withAlpha, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_BAR_CLIP, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { GLASS_BAR_CLIP, GLASS_BAR_NATIVE_OVERRIDE, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
   TAB_BAR_FONT_SIZE_PX,
@@ -142,6 +142,27 @@ export const tabBarStyles = {
     justifyContent: 'space-around',
     // 与顶栏同一枚圆角裁剪;不得把 overflow 写回 container
     ...GLASS_BAR_CLIP,
+  } satisfies ViewStyle,
+
+  /**
+   * 真玻璃外框:背景/描边由原生材质(AndroidGlassView / GlassView)自己画,
+   * 这里只保留圆角与投影,避免 GLASS_BAR_SURFACE 的半透明底把折射层盖住。
+   */
+  nativeContainer: {
+    ...GLASS_BAR_SURFACE,
+    ...GLASS_BAR_NATIVE_OVERRIDE,
+  } satisfies ViewStyle,
+
+  /**
+   * 真玻璃内容层:圆角由原生材质承担,不再用 overflow:hidden ——
+   * 那会把 iOS 玻璃的边缘折射/高光一起裁掉。行布局与 clip 保持一致。
+   */
+  nativeClip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderRadius: TAB_BAR_RADIUS,
   } satisfies ViewStyle,
 
   /** 真背景模糊层(expo-blur BlurView 的 absolute fill,仅 iOS 端渲染,置于图标行之下) */

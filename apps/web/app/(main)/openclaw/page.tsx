@@ -7,7 +7,8 @@
 import { useTranslations } from 'next-intl'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Brain, Package, Clock, Radio, Cpu, Mic, PenTool, Globe } from 'lucide-react'
+import { Brain, Clock, Radio, Cpu, Mic, PenTool, Globe } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import {
   MemoryPanel,
@@ -19,6 +20,9 @@ import {
   CanvasPanel,
   BrowserPanel,
 } from '@/components/openclaw'
+
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
 
 export default function OpenClawPage() {
   const t = useTranslations('floatingChat.openclaw')
@@ -38,7 +42,7 @@ export default function OpenClawPage() {
             {t('tabMemory')}
           </TabsTrigger>
           <TabsTrigger value="skills" className="flex items-center gap-1.5">
-            <Package className="h-3.5 w-3.5" />
+            <SkillIcon className="h-3.5 w-3.5" />
             {t('tabSkills')}
           </TabsTrigger>
           <TabsTrigger value="automation" className="flex items-center gap-1.5">

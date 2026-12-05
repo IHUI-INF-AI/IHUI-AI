@@ -26,11 +26,8 @@ import {
   type AnalyticsMetricsSummary,
   type AccountHealth,
 } from '@/components/publish/AnalyticsDashboard'
-import {
-  dedupeContent,
-  rankTopContent,
-  type ContentPerformance,
-} from '@/lib/publish/top-content'
+import { DouyinOfficialCard, type DouyinAnalytics } from '@/components/publish/DouyinOfficialCard'
+import { dedupeContent, rankTopContent, type ContentPerformance } from '@/lib/publish/top-content'
 
 interface OverviewResponse {
   totalPublished: number
@@ -51,18 +48,27 @@ export default function AnalyticsPage() {
   const [overview, setOverview] = React.useState<AnalyticsOverview | null>(null)
   const [accounts, setAccounts] = React.useState<AccountHealth[]>([])
   const [topContent, setTopContent] = React.useState<ContentPerformance[]>([])
+  const [douyin, setDouyin] = React.useState<DouyinAnalytics | null>(null)
+  const [douyinLoading, setDouyinLoading] = React.useState(true)
+  const [douyinRefreshing, setDouyinRefreshing] = React.useState(false)
+  const lastDouyinRefreshRef = React.useRef(0)
   const [loading, setLoading] = React.useState(true)
 
   const load = React.useCallback(
     async (p: AnalyticsPeriod) => {
       setLoading(true)
+      setDouyinLoading(true)
+      const days = p === '7d' ? 7 : p === '30d' ? 30 : 90
       try {
-        const [ovRes, acRes] = await Promise.all([
+        const [ovRes, acRes, dyRes] = await Promise.all([
           apiOrThrow<OverviewResponse>(`/api/publish/analytics/overview?period=${p}`).catch(
             () => null,
           ),
           apiOrThrow<AccountHealth[]>(`/api/publish/analytics/accounts?period=${p}`).catch(
             () => [],
+          ),
+          apiOrThrow<DouyinAnalytics>(`/api/douyin-workspace/analytics?days=${days}`).catch(
+            () => null,
           ),
         ])
         if (ovRes) {
@@ -82,10 +88,12 @@ export default function AnalyticsPage() {
           setTopContent([])
         }
         setAccounts(acRes)
+        setDouyin(dyRes)
       } catch (e) {
         toast.error((e as Error).message)
       } finally {
         setLoading(false)
+        setDouyinLoading(false)
       }
     },
     [toast],
@@ -94,6 +102,26 @@ export default function AnalyticsPage() {
   React.useEffect(() => {
     void load(period)
   }, [load, period])
+
+  const refreshDouyin = React.useCallback(async (): Promise<void> => {
+    if (Date.now() - lastDouyinRefreshRef.current < 60_000) {
+      toast.error(t('analytics.douyin.refreshTooSoon'))
+      return
+    }
+    setDouyinRefreshing(true)
+    try {
+      const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
+      await apiOrThrow<unknown>('/api/douyin-workspace/snapshot', { method: 'POST' })
+      lastDouyinRefreshRef.current = Date.now()
+      const next = await apiOrThrow<DouyinAnalytics>(`/api/douyin-workspace/analytics?days=${days}`)
+      setDouyin(next)
+      toast.success(t('analytics.douyin.refreshed'))
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setDouyinRefreshing(false)
+    }
+  }, [period, t, toast])
 
   return (
     <div className="px-4 space-y-3">
@@ -107,16 +135,23 @@ export default function AnalyticsPage() {
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <AnalyticsDashboard
-          period={period}
-          onPeriodChange={setPeriod}
-          overview={overview}
-          accounts={accounts}
-          topContent={topContent}
-        />
+        <div className="space-y-3">
+          <DouyinOfficialCard
+            data={douyin}
+            loading={douyinLoading}
+            refreshing={douyinRefreshing}
+            onRefresh={() => void refreshDouyin()}
+          />
+          <AnalyticsDashboard
+            period={period}
+            onPeriodChange={setPeriod}
+            overview={overview}
+            accounts={accounts}
+            topContent={topContent}
+          />
+        </div>
       )}
     </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

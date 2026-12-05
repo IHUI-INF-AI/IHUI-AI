@@ -31,8 +31,6 @@
 | `wechat` | 微信公众号 | `app_id`、`app_secret` | HTTP API | **还差平台侧动作**(须把服务器出口 IP 加进公众平台白名单,实测 `errcode=40164`,见 §4.5) |
 | `weibo` | 微博 | `access_token`、`uid` | HTTP API | **只差凭据**(当前实测缺 `access_token`,属开放平台凭据未申请,非代码问题) |
 | `toutiao` | 头条号 | `app_id`、`app_secret` | HTTP API | **只差凭据**(当前实测缺 `app_id`/`app_secret`,属开放平台凭据未申请,非代码问题) |
-| `wordpress` | WordPress | `site_url`、`username`、`application_password` | HTTP API | 只差凭据(待核) |
-| `medium` | Medium | `integration_token` | HTTP API | 只差凭据(待核) |
 | `youtube` | YouTube | `access_token`、`refresh_token`、`client_id`、`client_secret` | HTTP API(OAuth) | 只差凭据(待核,须走 Google OAuth 授权) |
 | `bilibili` | B站 | `sessdata`、`bili_jct`、`dedeuserid` | HTTP API | 只差凭据(待核) |
 | `douyin` | 抖音 | `access_token`、`open_id`、`client_key`、`client_secret` | HTTP API(OAuth) | 只差凭据(待核) |
@@ -45,9 +43,7 @@
 
 | 平台 | 前端注册表 `requiresCredentials` | 适配器实际要求 | 差异说明 |
 | --- | --- | --- | --- |
-| `wordpress` | `app_password` | `application_password` | 键名不同;表单按哪个键存需与适配器一致(待核) |
 | `bilibili` | `sessdata`、`bili_jct`、`buvid3` | `sessdata`、`bili_jct`、`dedeuserid` | 第三项不同(hint 文案写的 `buvid3` 实际不被适配器要求) |
-| `medium` | `integration_token`、`author_id` | `integration_token` | `author_id` 非必填 |
 | `toutiao` | `cookie` | `app_id`、`app_secret` | 适配器走开放平台,不是 cookie 方案 |
 | `douyin` | `cookie` | `access_token`、`open_id`、`client_key`、`client_secret` | 同上 |
 | `kuaishou` | `cookie` | `access_token`、`app_id`、`app_secret` | 同上 |
@@ -166,33 +162,11 @@ verify 结果同时写回 `publish_accounts.last_verified_at / last_verify_msg`,
 
 ## 4. 逐平台配置
 
-### 4.1 `wordpress` — WordPress
+### 4.1–4.2 WordPress / Medium(已于 2026-12-05 整体移除)
 
-<a id="wordpress"></a>
+<a id="wordpress"></a><a id="medium"></a>
 
-- **需要哪些字段**:`site_url`、`username`、`application_password`(适配器真相源;前端注册表把第三项写成
-  `app_password`,以适配器为准,键名不一致处已在 §0 点名)。支持格式 md/html/docx/pdf。
-- **去哪儿拿**:站点需启用 REST API;后台「用户 → 应用密码(Application Passwords)」生成
-  (WordPress 5.6+ 内建,或装官方 Application Passwords 插件)。
-- **怎么入库**:
-
-  ```bash
-  curl -sS -X POST "$BASE/api/publish/accounts" -H "Authorization: Bearer $TOKEN" \
-    -H "Content-Type: application/json" \
-    -d '{"platform":"wordpress","display_name":"<你的站点名>","credentials":{"site_url":"https://<你的站点>","username":"<你的用户名>","application_password":"<应用密码>"}}'
-  ```
-
-- **怎么自检**:`curl -sS -X POST "$BASE/api/publish/accounts/<accountId>/verify" -H "Authorization: Bearer $TOKEN"`
-  ⇒ 期望 `data.ok=true`;失败常见原因是站点禁用了 REST 或应用密码失效(HTTP 401/403 由平台回)。
-
-### 4.2 `medium` — Medium
-
-<a id="medium"></a>
-
-- **需要哪些字段**:`integration_token`(前端注册表另有 `author_id`,适配器不要求)。支持 md/html。
-- **去哪儿拿**:Medium → Settings → Security → 开发密钥/Integration Token(需 Medium 会员的开放接口资格,详见 Medium 官方文档)。
-- **怎么入库**:`POST /api/publish/accounts`,credentials `{"integration_token":"<令牌>"}`。
-- **怎么自检**:verify 期望 `ok=true`;401 ⇒ token 被吊销或复制截断。
+两个平台不再注册、不再出现在发布页与账号页:Medium 对中文 AI 搜索零收益且有付费墙(AI 爬虫抓不到全文,2023 年 Google 有用内容更新后流量腰斩),wordpress.com 免费二级域名权重低、自建站属独立项目。三个适配器文件与两张图标已物理删除,数据库对应账号记录亦已清理。保留本小节仅为不打断后续章节编号与外部锚点。
 
 ### 4.3 `youtube` — YouTube
 
@@ -429,8 +403,7 @@ verify 结果同时写回 `publish_accounts.last_verified_at / last_verify_msg`,
    - **平台侧登录墙（要人工手机扫码）**：CSDN、小红书 —— 都是 `cookie expired (redirected to login)`，
      即 cookie 够读不够写那一型（§4.11）。
    - **结构性缺凭据（要去平台申请，不是代码问题）**：抖音/快手/微博/YouTube/cnblogs 缺
-     `access_token` 等开放平台键，medium 缺 `integration_token`，wordpress 缺
-     `site_url/username/application_password`，视频号缺 `wechat_channels`，简书缺 cookie。
+     `access_token` 等开放平台键，视频号缺 `wechat_channels`，简书缺 cookie。
    - **站点白名单（要改平台后台）**：微信公众号 `errcode=40164 invalid ip <出口 IP>`。
    - **判据本身不可信（不得当"账号掉了"登记）**：百家号与 QQ 开放平台两次跑出**不同结论**
      （一次 `Page.goto` 30s 超时、一次"没看见退出按钮"），而两个域名单纯 HTTP 探测 0.5–1.7s 就 200 ——
@@ -447,7 +420,7 @@ verify 结果同时写回 `publish_accounts.last_verified_at / last_verify_msg`,
 5. CSDN 扫码导入的 cookie **够读不够写**,首次配置必须人工在浏览器重新扫码登录一次(§4.11)。
 6. §0.1 的 24 个适配器均未实测;`setupHint` 未覆盖它们的字段语义(尤其 `access_token` 是平台 token 还是 cookie)多处标了**待核**。
 7. **注册表与适配器的凭据字段名对账:2026-09-27 已按"权威侧 = 适配器"改齐 api 侧** ——
-   10 处漂移(wordpress `app_password`→`application_password`、medium 多写 `author_id` 已删、bilibili
+   8 处漂移(bilibili(原记 10 处,其中 wordpress/medium 两项随 2026-12-05 平台移除作废)
    `buvid3`→`dedeuserid`、zhihu `d_c0`→`_xsrf`、juejin `sessionid_ss`→`signatureId`,以及
    toutiao/douyin/kuaishou/weibo/shipinhao 五家泛键 `cookie` 换成各适配器实读键)全部订正,
    两侧重叠的 14 平台现**逐键一致**(§0 差异表是修复前快照)。常驻尺子 =

@@ -41,7 +41,6 @@ import {
   CalendarCheck,
   Palette,
   Search,
-  Wrench,
   Brain,
   Globe,
   Image,
@@ -76,6 +75,7 @@ import {
   FileUp,
   Gem,
 } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
@@ -207,7 +207,12 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'MemoryNew', labelKey: 'memoryNew.title', icon: Brain, viaParent: true },
       { key: 'VoiceStt', labelKey: 'voiceStt.title', icon: Mic, viaParent: true },
       { key: 'MyPapers', labelKey: 'myPapers.title', icon: FileText, viaParent: true },
-      { key: 'AiSkill', labelKey: 'menu.aiSkill', icon: Wrench, viaParent: true },
+      {
+        key: 'AiSkill',
+        labelKey: 'menu.aiSkill',
+        icon: semanticIconComponent('skill'),
+        viaParent: true,
+      },
       { key: 'Memory', labelKey: 'menu.memory', icon: Brain, viaParent: true },
       { key: 'AiWorld', labelKey: 'menu.aiWorld', icon: Globe, viaParent: true },
       { key: 'ImageGenHistory', labelKey: 'menu.imageGen', icon: Image, viaParent: true },

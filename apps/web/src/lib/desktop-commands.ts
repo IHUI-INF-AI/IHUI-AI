@@ -27,6 +27,12 @@ export const DESKTOP_COMMANDS = {
   closeBrowserPipWindow: 'close_browser_pip_window',
   /** 把画中画窗口交还给系统浏览器(owner: tauri-bridge) */
   handoverBrowserPipWindow: 'handover_browser_pip_window',
+  /** 建立远程传输连接(owner: remote-transport) */
+  remoteTransportConnect: 'remote_transport_connect',
+  /** 断开远程传输连接(owner: remote-transport) */
+  remoteTransportDisconnect: 'remote_transport_disconnect',
+  /** 查询远程传输状态(owner: remote-transport) */
+  remoteTransportStatus: 'remote_transport_status',
   /** 托盘图标常驻开关(owner: tauri-bridge) */
   setTrayAlwaysVisible: 'set_tray_always_visible',
   /** 标题栏按钮明暗主题(owner: tauri-bridge) */

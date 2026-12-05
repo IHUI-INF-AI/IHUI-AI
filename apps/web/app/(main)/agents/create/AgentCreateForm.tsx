@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -203,6 +204,9 @@ interface SkillCheckboxListProps {
   onChange: (ids: string[]) => void
 }
 
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
   const t = useTranslations('agent')
   const ta = useTranslations('aiSkillsPage')
@@ -252,7 +256,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
             />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-3 w-3 shrink-0 text-primary" />
+                <SkillIcon className="h-3 w-3 shrink-0 text-primary" />
                 <span className="text-label font-medium">{skill.name}</span>
               </div>
               {skill.tags.length > 0 && (

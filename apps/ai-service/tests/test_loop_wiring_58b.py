@@ -52,11 +52,31 @@ def _make_loop(monkeypatch, env=None):
 # 1. context_fragments
 # ---------------------------------------------------------------------------
 def test_context_fragments_off_no_injection(monkeypatch):
-    loop = _make_loop(monkeypatch)
+    # 2026-12-05 放量后默认开,off 必须显式
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "false"})
     msgs = [{"role": "user", "content": "hi"}]
     before = [dict(m) for m in msgs]
     loop._inject_context_fragments(msgs)
     assert msgs == before
+
+
+def test_context_fragments_empty_history_no_injection(monkeypatch):
+    """空历史不注入:build_recap_prompt 空壳是纯噪声,装载点先拦。"""
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [{"role": "system", "content": ""}]
+    before = [dict(m) for m in msgs]
+    loop._inject_context_fragments(msgs)
+    assert msgs == before
+
+
+def test_context_fragments_injects_once_only(monkeypatch):
+    """同一会话只贴一次:第二轮回不再追加(否则历史整段重贴)。"""
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [{"role": "user", "content": "hi"}]
+    loop._inject_context_fragments(msgs)
+    assert len(msgs) == 2
+    loop._inject_context_fragments(msgs)
+    assert len(msgs) == 2
 
 
 def test_context_fragments_on_injects_recap(monkeypatch):
@@ -138,7 +158,8 @@ def test_session_prefix_illegal_env_off(monkeypatch):
 # 3. instructional_fragments
 # ---------------------------------------------------------------------------
 def test_instructional_off_no_injection(monkeypatch):
-    loop = _make_loop(monkeypatch)
+    # 2026-12-05 第十二批起默认 on,off 分支显式回滚
+    loop = _make_loop(monkeypatch, {"AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED": "false"})
     msgs = [{"role": "user", "content": "hi"}]
     before = [dict(m) for m in msgs]
     loop._inject_instructional_fragments(msgs)
@@ -180,8 +201,9 @@ def test_instructional_illegal_env_off(monkeypatch):
 # ---------------------------------------------------------------------------
 # 4. startup_prewarm
 # ---------------------------------------------------------------------------
-def test_startup_prewarm_off_no_start(monkeypatch):
-    loop = _make_loop(monkeypatch)
+def test_startup_prewarm_explicit_off_no_start(monkeypatch):
+    """显式设 false:不发起、不兑现(2026-12-05 第二十三批默认已改 true)。"""
+    loop = _make_loop(monkeypatch, {"AGENT_STARTUP_PREWARM_ENABLED": "false"})
 
     async def _run():
         await loop._maybe_start_startup_prewarm()
@@ -190,6 +212,35 @@ def test_startup_prewarm_off_no_start(monkeypatch):
 
     h, res = asyncio.run(_run())
     assert h is None and res is None
+
+
+def test_startup_prewarm_default_on(monkeypatch):
+    """默认档已放量:不设 env 时开关为 True。"""
+    monkeypatch.delenv("AGENT_STARTUP_PREWARM_ENABLED", raising=False)
+    from app.services import agent_loop_v2 as al
+
+    assert al._startup_prewarm_enabled_from_env() is True
+
+
+def test_startup_prewarm_factory_warms_db_pool(monkeypatch):
+    """第二十三批:预热体真的去拉共享 DB 连接池,不再空转。"""
+    import app.core.db_pool as db_pool
+
+    called = {"n": 0}
+
+    async def _fake_pool():
+        called["n"] += 1
+        return object()
+
+    monkeypatch.setattr(db_pool, "get_shared_pool", _fake_pool)
+    loop = _make_loop(monkeypatch, {"AGENT_STARTUP_PREWARM_ENABLED": "on"})
+
+    async def _run():
+        await loop._maybe_start_startup_prewarm()
+        await loop._resolve_startup_prewarm()
+
+    asyncio.run(_run())
+    assert called["n"] == 1
 
 
 def test_startup_prewarm_on_starts_and_resolves(monkeypatch):

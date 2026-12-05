@@ -1731,13 +1731,12 @@ def _format_plan_updated_event(
 
 
 def _sse_contract_enabled() -> bool:
-    """批58(接线):SSE 契约校验开关。
+    """批58(接线):SSE 契约校验开关 —— 默认 off(与接线前逐字节等价)。
 
-    2026-12-05 放量第三批：默认 **on**，按 `app/core/sse_contract.py` 的
-    `SSE_EVENT_CONTRACTS` 校验事件名与 payload 必填字段；漂移只告警，
-    不改写帧内容、不阻断流式输出。显式设 false 即回滚旧行为。
+    开启后按 app/core/sse_contract.py 的 SSE_EVENT_CONTRACTS 校验事件名与 payload
+    必填字段,漂移只告警(不改写帧内容、不阻断流式输出)。
     """
-    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "true").strip().lower() in (
+    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "false").strip().lower() in (
         "on",
         "1",
         "true",
@@ -5308,8 +5307,6 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 try:
                     from ..services.api_tools_bridge import (
                         api_base_url as _api_base_url,
-                    )
-                    from ..services.api_tools_bridge import (
                         internal_headers as _internal_hdrs,
                     )
 
@@ -8337,6 +8334,41 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 # 成本经 model_pricing.estimate_cost_usd 推算(与 ai-cost 扣费同口径);
                 # 失败/未计费降级为 None,绝不阻塞主链路。仅当确有 token 用量时才构建,
                 # 否则保持 None(空值不写 key)。
+                # 2026-12-05:部分号池 provider(codearts 等)只在正文里给结果,
+                # 不回 usage。若直接跳过,SSE 终态与落库 usageDetail 都为空,
+                # 刷新后徽章费用消失。这里用本轮真实生成文本做一次可追溯估算:
+                # 输入=固定系统开销 + 非 system 消息,输出=正文+思考;标记 estimated,
+                # 不冒充供应商精确计量。成本仍走同一 model_pricing 口径。
+                _usage_estimated = False
+                if _total is None and _prompt is None and _completion is None:
+                    try:
+                        from ..core.context_compaction import estimate_tokens as _estimate_tokens
+                        from .cost_estimate import BASE_PROMPT_TOKENS
+
+                        _est_content = str(accumulated.get("content") or "")
+                        _est_reasoning = str(accumulated.get("reasoning") or "")
+                        if _est_content or _est_reasoning:
+                            _prompt = BASE_PROMPT_TOKENS + _estimate_tokens(
+                                "\n".join(
+                                    str(m.get("content") or "")
+                                    for m in (messages or [])
+                                    if isinstance(m, dict) and m.get("role") != "system"
+                                )
+                            )
+                            _completion = _estimate_tokens(_est_content) + _estimate_tokens(_est_reasoning)
+                            _total = _prompt + _completion
+                            _reasoning = _estimate_tokens(_est_reasoning) if _est_reasoning else None
+                            _usage_estimated = True
+                            _usage_frame["usage"].update(
+                                {
+                                    "promptTokens": _prompt,
+                                    "completionTokens": _completion,
+                                    "totalTokens": _total,
+                                    "reasoningTokens": _reasoning,
+                                }
+                            )
+                    except Exception as _est_err:  # noqa: BLE001 - 估算失败不阻塞收尾
+                        logger.warning("usageDetail 文本估算失败(保持空): %s", _est_err)
                 if _total is not None or _prompt is not None or _completion is not None:
                     _cost_usd: float | None = None
                     try:
@@ -8363,6 +8395,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                         "firstTokenMs": _first_ms,
                         "durationMs": _duration_ms,
                         "model": accumulated.get("model"),
+                        "estimated": _usage_estimated,
                         "costUsd": _cost_usd,
                     }
                 # AIS-006:客户端已断开(_stream_exiting 置位的 GeneratorExit /
@@ -10742,7 +10775,10 @@ async def compaction_demo(
 
     try:
         result = token_compactor.compact_messages(
-            req.messages, strategy=strategy_enum, keep_recent=req.keep_recent
+            req.messages,
+            strategy=strategy_enum,
+            keep_recent=req.keep_recent,
+            model=getattr(req, "model", None),
         )
         # 解压:还原 RTK 占位符($N → 原文),Caveman 不可逆
         decompressed = TokenCompactor.decompress(result)

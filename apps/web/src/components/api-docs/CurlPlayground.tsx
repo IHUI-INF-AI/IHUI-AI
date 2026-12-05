@@ -4,13 +4,15 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Play, Wand2 } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface PlaygroundPrefill {
   model?: string
@@ -120,7 +122,7 @@ export function CurlPlayground(): React.JSX.Element {
     <Card>
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <Wand2 className="h-4 w-4 text-primary" />
+          <MagicIcon className="h-4 w-4 text-primary" />
           <p className="text-body font-semibold">{t('curlLinkTitle')}</p>
         </div>
         <p className="text-label text-muted-foreground">{t('curlLinkDesc')}</p>

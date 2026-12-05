@@ -16,9 +16,9 @@ import {
   Key,
   Layers,
   MessageSquare,
-  Sparkles,
   Users,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 export default function ModelsLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('models')
@@ -28,7 +28,7 @@ export default function ModelsLayout({ children }: { children: React.ReactNode }
       items: [
         { href: '/models', label: t('navOverview'), icon: Bot },
         { href: '/models/groups', label: t('navGroups'), icon: Layers },
-        { href: '/models/skills', label: t('navSkills'), icon: Sparkles },
+        { href: '/models/skills', label: t('navSkills'), icon: semanticIconComponent('skill') },
       ],
     },
     {

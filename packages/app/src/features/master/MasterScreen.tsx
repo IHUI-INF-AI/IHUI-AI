@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native'
 import { History, Plus, Send, Trash2, X } from 'lucide-react-native'
+import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -73,6 +74,15 @@ export interface SharedMasterScreenProps {
   restoring?: boolean
   historyLabel?: string
   emptySessionsLabel?: string
+  // ── 来源页感知(2026-12-05)──
+  // 移动端没有 Web 那种常驻侧栏,用户的真实路径是"从某一页跳进来问";
+  // 宿主从导航栈把上一页解析后传进来,这里只负责显示与回填提示词。
+  /** 来源页中文名(如「订单」),由宿主解析;为空则不显示感知条 */
+  originPageName?: string | null
+  /** 来源页记录号(如订单号);有它时显示「订单 #12345」 */
+  originEntityId?: string | null
+  /** 来源页路由(写进提示词给 AI 定位,如 /orders/12345) */
+  originPathname?: string | null
 }
 
 const DEFAULT_WELCOME = [
@@ -126,6 +136,9 @@ export function MasterScreen({
   restoring = false,
   historyLabel = '历史',
   emptySessionsLabel = '还没有可翻的对话。聊过一轮之后,这里会按时间排好。',
+  originPageName = null,
+  originEntityId = null,
+  originPathname = null,
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
@@ -147,6 +160,29 @@ export function MasterScreen({
     setHistoryOpen(next)
     // 每次打开都重取:会话可能在另一台设备上刚新建过
     if (next) onRefreshSessions?.()
+  }
+
+  /** 「订单 #12345」——有记录号才带,不带空 # 号 */
+  const originLabel = originPageName
+    ? originEntityId
+      ? `${originPageName} #${originEntityId}`
+      : originPageName
+    : null
+
+  /**
+   * 把来源页写进输入框(不自动发送)。
+   * 提示词与 Web / 插件同一份模板(@ihui/shared/chat 的 buildPageAssistPrompt),
+   * 三端说同一套"我知道你在哪一页"的话术。
+   */
+  const useOrigin = () => {
+    if (!originPageName) return
+    setDraft(
+      buildPageAssistPrompt({
+        pageName: originPageName,
+        pathname: originPathname ?? undefined,
+        entityId: originEntityId,
+      }),
+    )
   }
 
   const renderItem = ({ item }: { item: MasterChatMessage }) => {
@@ -217,6 +253,11 @@ export function MasterScreen({
           </Text>
         ))
       )}
+      {originLabel ? (
+        <Text style={styles.welcomeHint}>
+          我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
+        </Text>
+      ) : null}
     </View>
   )
 
@@ -269,6 +310,19 @@ export function MasterScreen({
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
         </View>
+      ) : null}
+
+      {originLabel ? (
+        <TouchableOpacity
+          style={styles.originBar}
+          onPress={useOrigin}
+          accessibilityRole="button"
+          accessibilityLabel={`接着${originLabel}聊`}
+        >
+          <Text style={styles.originBarText} numberOfLines={1}>
+            接着「{originLabel}」聊
+          </Text>
+        </TouchableOpacity>
       ) : null}
 
       <View style={styles.composer}>

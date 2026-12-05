@@ -184,8 +184,8 @@ def test_voice_delegation_exception_fallback(monkeypatch):
 # retained_context(engine 侧)
 # ---------------------------------------------------------------------------
 def test_retained_off_no_ledger(monkeypatch):
-    """off(默认):线程 retained_context 为 None,零行为变化。"""
-    monkeypatch.delenv("IHUI_RETAINED_CONTEXT_ENABLED", raising=False)
+    """显式回滚(false):线程 retained_context 为 None,零行为变化。"""
+    monkeypatch.setenv("IHUI_RETAINED_CONTEXT_ENABLED", "false")
     from app.services.agent_engine import AgentEngine
 
     async def noop_factory(spec, host_tools):

@@ -23,6 +23,7 @@ import {
   Target,
   Trophy,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import type { AiSkillMeta } from '@ihui/api-client/endpoints/ai-skills'
 import type { SlashCommandPalette } from '@/components/ai/slash-command-palette'
@@ -67,6 +68,9 @@ type SlashCommand = React.ComponentProps<typeof SlashCommandPalette>['commands']
  * - permission-* 子命令被 use-chat.ts 的 tryHandlePermissionSlash 拦截,纯本地 UI 状态切换
  * - 翻译函数使用 'chat' namespace(与原组件一致)
  */
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 export function useSlashCommands(aiSkills: AiSkillMeta[], skillsLoading: boolean): SlashCommand[] {
   const t = useTranslations('chat')
   return React.useMemo<SlashCommand[]>(
@@ -238,7 +242,7 @@ export function useSlashCommands(aiSkills: AiSkillMeta[], skillsLoading: boolean
         usage: `/skill ${skill.name}`,
         kind: 'template' as const,
         category: 'skill' as const,
-        icon: <Sparkles className="h-4 w-4" />,
+        icon: <SkillIcon className="h-4 w-4" />,
         hasArgs: false,
         loading: skillsLoading,
       })),

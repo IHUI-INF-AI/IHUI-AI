@@ -586,10 +586,12 @@ while True:
 def _agents_md_state_enabled_from_env() -> bool:
     """AGENTS.md 状态机增量注入开关(遵循统一工程规范)。
 
-    默认 off:保留原纯字符串拼接注入(逐字节不变);设为 on/1/true/yes 时启用
-    AgentsMdState 状态机,内容变更发 REPLACEMENT、文件删除发 REMOVAL 通知。
+    2026-12-05 第十二批:默认 **on**。首次有内容发普通片段,同内容不再重复注入,
+    内容变更发 REPLACEMENT、文件删除发 REMOVAL;失败静默降级不阻塞开线程。
+    相比旧的纯字符串拼接,省掉每轮重复贴同一份 AGENTS.md。
+    显式设 false 即回滚到旧拼接。
     """
-    return os.environ.get("IHUI_AGENTS_MD_STATE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("IHUI_AGENTS_MD_STATE_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -665,10 +667,12 @@ def _engine_message_history_enabled_from_env() -> bool:
 def _engine_rollout_archive_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):导出后冷文件归档。
 
-    默认 off:导出后不压缩(逐字节等价);设为 on/1/true/yes 时对同一目录下的
-    冷导出 *.jsonl 做 gzip 归档(原子写 + 保留 mtime,单文件失败不抛出)。
+    2026-12-05 第十二批:默认 **on**。只压「冷」文件——mtime 早于 168 小时、
+    体积 ≥1KB、同目录 30 分钟内只跑一轮(marker 节流),所以刚导出的热文件
+    绝不会被压;原子写 + 保留 mtime,单文件失败只记 errors 不抛出。
+    显式设 false 即回滚到不归档。
     """
-    return os.environ.get("ENGINE_ROLLOUT_ARCHIVE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_ROLLOUT_ARCHIVE_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -676,10 +680,11 @@ def _engine_rollout_archive_enabled_from_env() -> bool:
 def _engine_rollout_truncation_enabled_from_env() -> bool:
     """批58 接线(遵循统一工程规范):导出按 turn_id 截断。
 
-    默认 off:导出全量(逐字节等价);设为 on/1/true/yes 且入参带
-    truncateAfterTurnId 时,只导出该 turn 及其之前的内容。
+    2026-12-05 第十二批:默认 **on**。第二道门是入参 truncateAfterTurnId ——
+    不带该参数时导出全量(与关闭逐零差异),带了才只导出该 turn 及其之前的内容。
+    显式 set false 即回滚。
     """
-    return os.environ.get("ENGINE_ROLLOUT_TRUNCATION_ENABLED", "false").strip().lower() in (
+    return os.environ.get("ENGINE_ROLLOUT_TRUNCATION_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -2817,8 +2822,9 @@ class AgentEngine:
             except Exception as e:  # noqa: BLE001 - 解析失败降级不挂
                 logger.warning("thread originator 解析失败(降级跳过): %s", e)
         # 批58(接线):retained context 宿主事实账本(遵循统一工程规范)。
-        # off → None(零行为变化);on → 线程持有账本,每轮记录已投递用户指令。
-        if os.environ.get("IHUI_RETAINED_CONTEXT_ENABLED", "false").strip().lower() in (
+        # 2026-12-05 第十二批:默认 on —— 线程持有账本、每轮记录已投递用户指令,
+        # 只做记账与导出,不改压缩判定;构造失败降级不启用。
+        if os.environ.get("IHUI_RETAINED_CONTEXT_ENABLED", "true").strip().lower() in (
             "on", "1", "true", "yes",
         ):
             try:

@@ -326,6 +326,8 @@ import { adminExtendedRoutes } from './admin-extended.js'
 // M-85/M-87 补建：SRS 媒体服务器 + 远程设备任务管理
 import { srsRoutes } from './srs.js'
 import { remoteDeviceRoutes } from './remote-device.js'
+// 远程控制在线设备(内存房间表,与 /ws/remote 同进程同源;区别于上面的任务管理型设备)
+import { remoteDevicesRoutes } from './remote-devices.js'
 
 // 前端页面后端路由补齐
 import { aiWorldRoutes } from './ai-world.js'
@@ -346,6 +348,8 @@ import { selfMediaRoutes } from './self-media-routes.js'
 // 多平台发布代理(账号/任务/历史/统计,代理到 ai-service,2026-07-20 新增)
 import { publishRoutes } from './publish-routes.js'
 import { publishAnalyticsRoutes } from './publish-analytics.js'
+// 抖音本人账号只读数据面(官方 CLI,2026-12-05 新增)
+import { douyinWorkspaceRoutes } from './douyin-workspace.js'
 import { adminGrayReleaseRoutes } from './admin-gray-release.js'
 import { adminErrorDashboardRoutes } from './admin-error-dashboard.js'
 import { adminApiPlatformRoutes } from './admin-api-platform.js'
@@ -1209,6 +1213,9 @@ export function registerRoutes(server: FastifyInstance) {
   // IoT 设备注册 + 任务下发 + 心跳 + 状态管理
   server.register(remoteDeviceRoutes, { prefix: '/api' })
 
+  // ===== 远程控制：手机/网页看这台机器，先问"此刻谁在线" =====
+  server.register(remoteDevicesRoutes, { prefix: '/api' })
+
   // ===== 前端页面后端路由补齐 =====
   server.register(aiWorldRoutes, { prefix: '/api' })
   server.register(biDashboardRoutes, { prefix: '/api/admin' })
@@ -1233,6 +1240,8 @@ export function registerRoutes(server: FastifyInstance) {
   // 多平台发布代理(账号/任务/历史/统计,代理到 ai-service,2026-07-20 新增)
   server.register(publishRoutes, { prefix: '/api' })
   server.register(publishAnalyticsRoutes, { prefix: '/api' })
+  // 抖音本人账号只读数据面(官方 CLI,2026-12-05 新增)
+  server.register(douyinWorkspaceRoutes, { prefix: '/api' })
   server.register(adminGrayReleaseRoutes, { prefix: '/api/admin' })
   server.register(adminErrorDashboardRoutes, { prefix: '/api/admin' })
   server.register(adminApiPlatformRoutes, { prefix: '/api/admin' })

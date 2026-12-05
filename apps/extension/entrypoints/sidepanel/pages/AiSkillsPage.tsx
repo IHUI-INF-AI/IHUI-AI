@@ -9,11 +9,26 @@
  * 注:AiSkillMeta 未暴露调用次数/评分字段,改用 category 徽章 + tags 替代展示。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Zap } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '../../../src/lib/generated/semantic-icons'
 import { listAiSkills, type AiSkillMeta } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
+
+/** 技能项图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
+const SkillIcon = semanticIconComponent('skill')
+
+/**
+ * 分类图标走真相源组件映射,与 web 端 ai-skills/PageClient 的 CATEGORY_ICON 对齐。
+ * 注意:AiSkillMeta.icon 是后端返回的 kebab 字符串,绝不能当 ReactNode 直接渲染
+ * (会把 "wand-sparkles" 显示成文本);分类语义按 category 取组件。
+ */
+const CATEGORY_ICON: Record<AiSkillMeta['category'], LucideIcon> = {
+  code: semanticIconComponent('code'),
+  media: semanticIconComponent('image'),
+  'ai-top': SkillIcon,
+}
 
 const CATEGORY_LABEL: Record<AiSkillMeta['category'], string> = {
   code: 'Code',
@@ -115,7 +130,10 @@ export default function AiSkillsPage() {
               <CardHeader className="px-3 py-2 space-y-0">
                 <div className="flex items-center gap-2">
                   <span className="text-base shrink-0" aria-hidden>
-                    {s.icon ? s.icon : <Zap size={16} className="shrink-0 text-current" />}
+                    {(() => {
+                      const Icon = CATEGORY_ICON[s.category] ?? SkillIcon
+                      return <Icon size={16} className="shrink-0 text-current" />
+                    })()}
                   </span>
                   <CardTitle className="text-sm leading-snug flex-1 min-w-0 truncate">
                     {s.name}

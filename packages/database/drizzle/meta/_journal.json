@@ -514,4 +514,6 @@
 {"version":"7","idx":512,"when":1796287058361,"tag":"20261130144506_edu_history_normalized","breakpoints":true},
 {"version":"7","idx":513,"when":1796287058362,"tag":"20261201090000_edu_payment_record_amount_numeric","breakpoints":true},
 {"version":"7","idx":514,"when":1796287058363,"tag":"20261201113000_edu_finance_amount_precision","breakpoints":true}
+,
+{"version":"7","idx":515,"when":1796472000000,"tag":"20261205120000_douyin_workspace_snapshot","breakpoints":true}
 ]}

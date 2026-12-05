@@ -725,10 +725,13 @@ TEAM_RELAY_SUMMARY_MAX = 4000
 def _team_relay_enabled_from_env() -> bool:
     """团队接力总开关(env AGENT_TEAM_RELAY_ENABLED)。
 
-    默认 off:默认路径与现状逐零差异(隔离 P3-3 演进,避免线上突变);
-    设为 on/1/true/yes 时,主导 agent 每轮进入前若存在上一轮团队聚合摘要则注入。
+    2026-12-05 第十一批起默认 **on**:主导 agent 每轮进入前若存在上一轮团队
+    聚合摘要则注入。开启后只有在真给了 `team_context` 或黑板里有
+    `team.relay.summary` 时才注入(两者都没有时 `_resolve_team_relay_context`
+    直接返回空、零 IO、零注入);注入体上限 4000 字符;任何异常降级不阻塞。
+    显式 set false 即回滚到「完全不碰接力」的旧路径。
     """
-    return os.environ.get("AGENT_TEAM_RELAY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("AGENT_TEAM_RELAY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -2212,11 +2215,16 @@ def _build_reasoning_effort_pin_from_env() -> Any | None:
 def _compaction_retention_budget_enabled_from_env() -> bool:
     """保留区逐组预算精修开关(env AGENT_COMPACTION_RETENTION_BUDGET_ENABLED)。
 
-    默认 off:压缩产物保留区原样(与现状逐零差异);on/1/true/yes 时按 token 预算
-    从新到旧逐组纳入保留区、超长 agent 消息截断(对标 codex compact_remote_v2)。
+    2026-12-05 第十六批放量:默认 **on**。压缩产物保留区按 token 预算从新到旧
+    逐组纳入、超长 agent 消息截断(对标 codex compact_remote_v2)。
+
+    为什么敢默认开:这段只作用于压缩产物的保留区段(摘要/系统前缀原位不动),
+    纯确定性零 LLM;预算内无需淘汰 / 无保留区 / 任何异常都原样返回,与接线前
+    逐零差异;且"预算极小会把保留区整体淘汰时不动产物"的护栏已在,宁可保留
+    也不清空活上下文。回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false"
+        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2242,10 +2250,12 @@ def _compaction_retention_budget_tokens_from_env() -> int:
 def _compaction_retention_image_budget_from_env() -> bool:
     """图片是否计入保留区预算(env AGENT_COMPACTION_RETENTION_IMAGE_BUDGET)。
 
-    默认 off = codex RetainedImageBudget::Disabled(图片不计入保留判定)。
+    2026-12-05 第十六批放量:默认 **on**。图片按固定占位 token(1200)计入保留
+    判定,否则一张大图在预算里等于不存在,保留区会被图片撑爆才发现。
+    这是计量口径修正,不是行为改写;回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "false"
+        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2322,22 +2332,24 @@ def _world_state_sections_enabled_from_env() -> bool:
 def _additional_context_enabled_from_env() -> bool:
     """附加上下文存储开关(env AGENT_ADDITIONAL_CONTEXT_ENABLED)。
 
-    对标 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。开启只是持有存储实例,**不主动注入任何片段**
+    —— 片段是否真进上下文仍由调用方投递决定,普通 run 与关闭时零差异。
+    显式 set false 即回滚到不持有实例。
     """
     return os.environ.get(
-        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "false"
+        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
 def _context_fragments_enabled_from_env() -> bool:
     """上下文片段组装开关(env AGENT_CONTEXT_FRAGMENTS_ENABLED)。
 
-    对标 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    对标 codex context-fragments crate。默认 on(2026-12-05 第十三批放量):装载点
+    已补两道门 —— 空历史不注入、同一会话只注入一次;健谈会话首轮贴一次有界补课
+    提示。显式 off/0/false/no 或非法值 时回滚为不注入任何 recap 片段。
     """
     return os.environ.get(
-        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "false"
+        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2355,11 +2367,12 @@ def _session_prefix_enabled_from_env() -> bool:
 def _instructional_fragments_enabled_from_env() -> bool:
     """指令片段构造开关(env AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED)。
 
-    对标 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。第二道门是构造入参 instructional_inputs ——
+    不传该入参时不注入任何片段(与关闭逐零差异),只有承载层显式提供片段内容才生效。
+    显式 set false 即回滚。
     """
     return os.environ.get(
-        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "false"
+        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2461,11 +2474,12 @@ def instructional_inputs_from_env(
 def _startup_prewarm_enabled_from_env() -> bool:
     """会话启动预热开关(env AGENT_STARTUP_PREWARM_ENABLED)。
 
-    对标 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
-    逐零差异,首回合零额外延迟)。on/1/true/yes 时启用。
+    对标 codex session_startup_prewarm.rs。2026-12-05 第二十三批放量默认 on:
+    _prewarm_factory 已换成真实预热体(拉起共享 DB 连接池),首回合直接复用建好的池。
+    显式设 false 即回滚为不发起、不兑现(与接线前逐零差异)。
     """
     return os.environ.get(
-        "AGENT_STARTUP_PREWARM_ENABLED", "false"
+        "AGENT_STARTUP_PREWARM_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3226,9 +3240,12 @@ class AgentLoopV2:
         self._guardian_review_reminder: bool = os.environ.get(
             "AGENT_GUARDIAN_REVIEW_REMINDER", "false"
         ).strip().lower() in ("on", "1", "true", "yes")
-        # 批58(接线):上下文片段组装(对标 codex context-fragments crate)。
-        # 默认 off:不注入任何 recap/answered_question 片段,与现状逐零差异。
+        # 批58(接线)+ 2026-12-05 放量:上下文片段组装(对标 codex context-fragments crate)。
+        # 默认 on:两道门(空历史不注入 / 同会话只贴一次)齐备后才放量。
         self._context_fragments_enabled: bool = _context_fragments_enabled_from_env()
+        # 2026-12-05 放量前置:补课提示同一会话只贴一次
+        # (每轮重贴等于把整段历史再灌一遍,输入 token 近似翻倍)
+        self._context_fragments_injected: bool = False
         # 批58(接线):Session 前缀片段(对标 codex session_prefix.rs)。
         # 默认 off:不注入任何 inter-agent 完成片段,与现状逐零差异。
         self._session_prefix_enabled: bool = _session_prefix_enabled_from_env()
@@ -10530,21 +10547,32 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):上下文片段组装注入(对标 codex context-fragments crate)。
+        """批58(接线)+ 2026-12-05 修:上下文片段组装注入(对标 codex context-fragments crate)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
         build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
         隔离,不阻塞回合。
+
+        两道门(2026-12-05 放量前置):
+        1. 空历史不注入 —— build_recap_prompt 空 history 恒返回「指令前缀 + 对话
+           历史:」的空壳(契约如此,有测试钉住),贴进 prompt 只有噪声;
+        2. 同一会话只注入一次 —— 补课提示的语义是「回到任务时交代历史」,每轮重贴
+           等于把整段历史再灌一遍;首轮贴一次足够。
         """
         if not self._context_fragments_enabled:
+            return
+        if self._context_fragments_injected:
             return
         try:
             from app.core.context_fragments import build_recap_prompt
 
             _history = self._derive_recap_history(messages)
+            if not _history.strip():
+                return
             _recap = build_recap_prompt(_history)
             if _recap:
                 messages.append({"role": "developer", "content": _recap})
+                self._context_fragments_injected = True
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.debug("context_fragments 注入异常(降级跳过): %s", e)
 
@@ -10819,13 +10847,23 @@ class AgentLoopV2:
             pass
 
     async def _prewarm_factory(self) -> None:
-        """最佳努力的网关连接预热占位(对标 codex 预热体)。
+        """真实预热体:拉起共享 DB 连接池(2026-12-05 第二十三批)。
 
-        默认空操作:真实预热体由调用方注入的实现扩展(本仓 LLM 网关连接已随首次
-        请求自然建立)。本方法仅用于驱动 startup_prewarm 的机械(发起→限时兑现),
-        不引入外部依赖、不调用模型。
+        原来这里是 ``await asyncio.sleep(0)`` 空占位,注释说「真实预热体由调用方注入
+        的实现扩展」,但全仓没有任何注入点 —— 于是 startup_prewarm 开了也只是空转,
+        这正是第十九批探针把它判成「接好了但实现是空壳」的由来。
+
+        预热什么:``app.core.db_pool.get_shared_pool()`` 的共享 asyncpg 连接池
+        (min_size=2)是首回合的固定冷启动成本 —— 第一次读模型配置/会话都要等建池。
+        这里提前拉起,首回合直接复用。不调用模型、不发业务网络请求(只建 DB 连接),
+        失败静默降级,不影响主链路。
         """
-        await asyncio.sleep(0)
+        try:
+            from app.core.db_pool import get_shared_pool
+
+            await get_shared_pool()
+        except Exception as e:  # noqa: BLE001 - 预热失败只降级,绝不冒泡
+            logger.debug("startup_prewarm 预热 DB 池失败(降级跳过): %s", e)
 
     async def _maybe_start_startup_prewarm(self) -> None:
         """批58(接线):后台发起会话启动预热(对标 codex session_startup_prewarm.rs)。

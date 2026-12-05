@@ -10,7 +10,6 @@ import {
   PinOff,
   Minimize2,
   Maximize2,
-  Circle,
   Loader2,
   Check,
   ListTodo,
@@ -33,6 +32,7 @@ import {
 } from 'lucide-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { resolveContextDenominatorModel } from '@/lib/usage-fallback'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -270,12 +270,14 @@ export function clampPaneAboveAffordanceRail(paneEl: HTMLElement, x: number, y: 
 const PLAN_IN_PROGRESS: Extract<PlanStepStatus, AgentTaskStatus> = 'in_progress'
 
 // ─── 状态图标映射(2026-09-19 v2 五态:skipped=Ban 灰 / failed=AlertCircle 红) ──
+// 通用状态语义(pending/in_progress/completed/failed)从真相源取,与全端一致;
+// skipped 是 plan 域专属态(真相源 canceled 语义不同),保留 Ban。
 const PLAN_ICON: Record<PlanStepStatus, React.ComponentType<{ className?: string }>> = {
-  pending: Circle,
-  in_progress: Loader2,
-  completed: Check,
+  pending: semanticIconComponent('pending'),
+  in_progress: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
   skipped: Ban,
-  failed: AlertCircle,
+  failed: semanticIconComponent('error'),
 }
 const PLAN_CLS: Record<PlanStepStatus, string> = {
   pending: 'text-muted-foreground/60',

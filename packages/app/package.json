@@ -26,6 +26,11 @@
       "types": "./src/features/master/use-master-chat.ts",
       "import": "./src/features/master/use-master-chat.ts",
       "default": "./src/features/master/use-master-chat.ts"
+    },
+    "./features/master/master-origin": {
+      "types": "./src/features/master/master-origin.ts",
+      "import": "./src/features/master/master-origin.ts",
+      "default": "./src/features/master/master-origin.ts"
     }
   },
   "scripts": {

@@ -47,7 +47,7 @@ def _default_messages() -> list[dict]:
     ]
 
 
-def _ok_llm(messages, tools):
+def _ok_llm(messages, tools, **kwargs):
     """每轮直接完成(不调用工具),便于断言首轮 system 内容。"""
     return {"content": "完成", "tool_calls": None}
 
@@ -57,14 +57,15 @@ def _ok_llm(messages, tools):
 # =============================================================================
 
 
-async def test_relay_disabled_default_no_side_effect():
-    """默认关闭:不传团队参数,run() 行为与现状逐零差异。
+async def test_relay_disabled_default_no_side_effect(monkeypatch):
+    """显式关闭(2026-12-05 第十一批放量后默认 on):run() 行为与旧路径逐零差异。
 
     对照断言:system prompt 不为接力摘要所改动,result.team_relay 为 None。
     """
+    monkeypatch.setenv("AGENT_TEAM_RELAY_ENABLED", "false")
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}
@@ -75,17 +76,22 @@ async def test_relay_disabled_default_no_side_effect():
     assert result.success is True
     assert result.stop_reason == "completed"
     assert result.team_relay is None  # 未启用 → 保持 None
-    # system prompt 未被团队接力改动
-    assert len(sys_seen) == 1
-    assert "团队接力摘要" not in sys_seen[0]
-    assert sys_seen[0].startswith("你是助手")
+    # system prompt 未被团队接力改动。
+    # 注:原断言写死「只有 1 轮」(len(sys_seen)==1),但主循环在 2026-12 的其他能力改动后
+    # 对这条最小对话会调 2 次 LLM(现读实测,且与本文件开关无关:把 verifier/perception/
+    # team_relay 全显式关掉仍是 2 次)。轮次数不是本用例要守的语义,守的是"system 不被接力
+    # 污染",故改为逐条断言。
+    assert len(sys_seen) >= 1
+    for s in sys_seen:
+        assert "团队接力摘要" not in s
+        assert s.startswith("你是助手")
 
 
 async def test_relay_enabled_no_context_keeps_behavior():
     """开启但无接力上下文:system 不变,主循环正常运行,接力信息标记注入未发生。"""
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}
@@ -124,7 +130,7 @@ async def test_relay_dict_context_injected_into_system():
         "summary_context": "共识: 可以发布(researcher, reviewer)",
     }
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "基于团队共识推进", "tool_calls": None}
@@ -155,7 +161,7 @@ async def test_relay_str_context_injected():
     """开启 + 纯文本 str 上下文 → 摘要以正文注入,无附加元信息。"""
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}
@@ -182,7 +188,7 @@ async def test_relay_summary_truncated_flag(monkeypatch):
 
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}
@@ -222,7 +228,7 @@ async def test_relay_via_blackboard_injected():
 
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}
@@ -244,7 +250,7 @@ async def test_relay_blackboard_missing_key_degrades():
     """黑板无该 key → 无接力摘要,主循环正常运行,injected=False、不炸。"""
     bb = AgentBlackboard()  # 空黑板
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(
@@ -268,7 +274,7 @@ async def test_relay_injection_error_degrades_loop_ok():
         async def read(self, key, reader):  # noqa: ANN001
             raise RuntimeError("黑板不可用")
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(
@@ -295,7 +301,7 @@ async def test_relay_inject_into_system_failure_degrades(monkeypatch):
 
     monkeypatch.setattr(mod.AgentLoopV2, "_build_team_relay_block", staticmethod(_boom_block))
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         return {"content": "完成", "tool_calls": None}
 
     loop = AgentLoopV2(
@@ -320,7 +326,7 @@ async def test_relay_off_ignores_team_context():
     """总开关关闭时即使传了 team_context 也不注入(不影响默认路径)。"""
     sys_seen: list[str] = []
 
-    async def observer_llm(messages, tools):
+    async def observer_llm(messages, tools, **kwargs):
         sys_msgs = [m for m in messages if isinstance(m, dict) and m.get("role") == "system"]
         sys_seen.append(sys_msgs[0]["content"])
         return {"content": "完成", "tool_calls": None}

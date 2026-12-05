@@ -10,12 +10,12 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 
 /**
- * 平台图标 — 按 platformId 映射真实品牌图标(38 平台全覆盖)
+ * 平台图标 — 按 platformId 映射真实品牌图标(36 平台全覆盖)
  *
  * 图标来源:apps/web/public/publish-icons/*
  * 全部为各平台官方真实图标(官网 favicon / Google s2 favicon / favicon.im 拉取),
  * 严禁手绘或自造品牌图标(见 AGENTS.md §4 官方图标强制条款)。
- * 兜底:platformName 首字符(当前 38 平台已全覆盖,兜底保留以防新增平台未配图标)
+ * 兜底:platformName 首字符(当前 36 平台已全覆盖,兜底保留以防新增平台未配图标)
  */
 
 interface PngPlatformIcon {

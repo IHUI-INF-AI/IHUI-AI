@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { CheckCircle2, Loader2, AlertCircle, Circle, ChevronDown } from 'lucide-react'
+import { Circle, ChevronDown } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { cn } from '@/lib/utils'
 
@@ -25,10 +26,23 @@ const STEP_META: Record<
   ProgressStep['status'],
   { icon: React.ComponentType<{ className?: string }>; cls: string; ring: string }
 > = {
+  // pending 此处用空心 Circle 是进度步专属视觉;running/done/error 是 1:1 通用语义走真相源。
   pending: { icon: Circle, cls: 'text-muted-foreground', ring: 'border-muted' },
-  running: { icon: Loader2, cls: 'text-primary', ring: 'border-brand-accent-deep' },
-  done: { icon: CheckCircle2, cls: 'text-emerald-500', ring: 'border-emerald-500' },
-  error: { icon: AlertCircle, cls: 'text-destructive', ring: 'border-destructive' },
+  running: {
+    icon: semanticIconComponent('loading'),
+    cls: 'text-primary',
+    ring: 'border-brand-accent-deep',
+  },
+  done: {
+    icon: semanticIconComponent('success'),
+    cls: 'text-emerald-500',
+    ring: 'border-emerald-500',
+  },
+  error: {
+    icon: semanticIconComponent('error'),
+    cls: 'text-destructive',
+    ring: 'border-destructive',
+  },
 }
 
 function formatDuration(ms?: number): string {

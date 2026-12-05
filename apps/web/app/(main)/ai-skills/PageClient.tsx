@@ -15,13 +15,14 @@ import {
   Sparkles,
   ExternalLink,
   Loader2,
-  Wand2,
   Code,
   FileText,
   ChevronRight,
   Upload,
   BarChart3,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { semanticIconName } from '@ihui/shared/icons'
 
 import {
   listAiSkills,
@@ -62,13 +63,16 @@ import { cn } from '@/lib/utils'
 
 type TabKey = 'all' | 'available' | 'coming'
 
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 const CATEGORY_ICON: Record<
   AiSkillMeta['category'],
   React.ComponentType<{ className?: string }>
 > = {
   code: Code,
   media: FileText,
-  'ai-top': Sparkles,
+  'ai-top': SkillIcon,
 }
 
 const CATEGORY_LABEL_KEY: Record<AiSkillMeta['category'], string> = {
@@ -141,7 +145,7 @@ export default function AiSkillsPageClient() {
       const r = await importAiSkill({
         name: parsed.name as string,
         description: (parsed.description as string) ?? '',
-        icon: (parsed.icon as string) ?? 'wand2',
+        icon: (parsed.icon as string) ?? semanticIconName('skill'),
         category: (parsed.category as string) ?? 'ai-top',
         tags: Array.isArray(parsed.tags) ? (parsed.tags as string[]) : [],
         promptTemplate: (parsed.promptTemplate as string) ?? '',
@@ -198,7 +202,7 @@ export default function AiSkillsPageClient() {
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
+            <SkillIcon className="h-6 w-6 text-primary" />
             <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
           </div>
           <button
@@ -374,7 +378,7 @@ interface SkillCardProps {
 function SkillCard({ skill, stats }: SkillCardProps) {
   const t = useTranslations('aiSkillsPage')
   const td = useTranslations('aiSkillDetail')
-  const Icon = CATEGORY_ICON[skill.category] ?? Wand2
+  const Icon = CATEGORY_ICON[skill.category] ?? SkillIcon
 
   return (
     <Link
@@ -523,7 +527,7 @@ function RecommendSection() {
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar">
         {recommendations.map((skill) => {
-          const Icon = CATEGORY_ICON[skill.category as keyof typeof CATEGORY_ICON] ?? Wand2
+          const Icon = CATEGORY_ICON[skill.category as keyof typeof CATEGORY_ICON] ?? SkillIcon
           return (
             <Link
               key={skill.skill_id}

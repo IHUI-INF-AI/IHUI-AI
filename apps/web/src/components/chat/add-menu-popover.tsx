@@ -15,10 +15,10 @@ import {
   Package,
   Plus,
   Scissors,
-  Sparkles,
   Telescope,
   Wrench,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -55,6 +55,9 @@ const ADD_MENU_OVERLAY_ID = 'add-menu-popover'
  * - "添加附件"在流式中禁用
  * - 所有动作执行后关闭 Popover + 重置 mode 为 menu(除 prompt / skill 子层切换外)
  */
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 export function AddMenuPopover(props: {
   open: boolean
   onOpenChange: (next: boolean) => void
@@ -439,7 +442,7 @@ export function AddMenuPopover(props: {
                   }}
                   className={MENU_ITEM_CLASS}
                 >
-                  <Sparkles className={MENU_ITEM_ICON_CLASS} />
+                  <SkillIcon className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('skillLibrary.title')}</span>
                   <ArrowRight className={MENU_ITEM_CHEVRON_CLASS} aria-hidden />
                 </button>

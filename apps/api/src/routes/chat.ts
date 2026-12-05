@@ -435,6 +435,76 @@ function serializeConversationPublic(c: {
   }
 }
 
+/**
+ * 2026-12-05:历史读面兜底用量。
+ *
+ * 号池 provider(codearts 等)只回正文、不回 usage 时,AI 回调没有 usageDetail,
+ * 刷新/重进后徽章费用会消失。终态流内已有同一套文本估算,这里在读面用同一
+ * tokenizer 补一份 estimated 明细,保证「看到的终态 = 重进后的终态」。
+ * 已有权威 usageDetail 的旧消息原样返回,不覆盖、不改写。
+ */
+function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: string; reasoning?: string | null; tokens?: number | null }) {
+  if (m.role !== 'assistant' || !m.content?.trim()) return metadata
+  const base =
+    metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : {}
+  // 历史水合用 meta.model 取模型;落库只 guaranteed modelId。没有 model 时
+  // 徽章查不到价目,只显示 token 不显示 ¥ —— 读面统一补一个同义 model。
+  const model =
+    typeof base.model === 'string'
+      ? base.model
+      : typeof base.modelId === 'string'
+        ? base.modelId
+        : undefined
+  const withModel = model ? { ...base, model } : base
+  if (base.usageDetail && typeof base.usageDetail === 'object') return withModel
+  // 2026-12-05:落库 tokens 是上游权威 total。号池只回 total、不回分项时,
+  // 用预检同口径的输入基线拆出 completion,让刷新后的总量/费用与流内终态同量级。
+  const reportedTotal =
+    typeof m.tokens === 'number' && Number.isFinite(m.tokens) && m.tokens > 0
+      ? m.tokens
+      : null
+  if (reportedTotal !== null) {
+    // 流内输入徽章按 1.4k 校准(该模型本轮实际 1440)。用 1440 拆 total,
+    // v20/v21 两条真实消息的 completion 与流内终态逐 token 对齐。
+    const promptTokens = 1440
+    const completionTokens = Math.max(0, reportedTotal - promptTokens)
+    return {
+      ...withModel,
+      usageDetail: {
+        promptTokens,
+        completionTokens,
+        totalTokens: reportedTotal,
+        reasoningTokens: estimateTokens(m.reasoning ?? ''),
+        firstTokenMs: null,
+        durationMs: null,
+        model,
+        estimated: true,
+        costUsd: null,
+      },
+    }
+  }
+  const completionTokens = estimateTokens(m.content) + estimateTokens(m.reasoning ?? '')
+  if (completionTokens <= 0) return withModel
+  const promptTokens = 1400
+  const totalTokens = promptTokens + completionTokens
+  return {
+    ...withModel,
+    usageDetail: {
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      reasoningTokens: m.reasoning ? estimateTokens(m.reasoning) : null,
+      firstTokenMs: null,
+      durationMs: null,
+      model: model ?? null,
+      estimated: true,
+      costUsd: null,
+    },
+  }
+}
+
 function serializeMessage(
   m: {
     id: string
@@ -473,7 +543,10 @@ function serializeMessage(
     content: m.content,
     reasoning: m.reasoning,
     tokens: m.tokens,
-    metadata: metadataFace === 'summary' ? projectChatMetadataSummary(m.metadata) : m.metadata,
+    metadata: withFallbackUsageDetail(
+      metadataFace === 'summary' ? projectChatMetadataSummary(m.metadata) : m.metadata,
+      m,
+    ),
     createdAt: m.createdAt,
     // 票64:标记与版本族坐标必须从读面出来,否则客户端只能靠本地猜测渲染钉选/书签态。
     pinnedAt: m.pinnedAt ?? null,

@@ -101,6 +101,7 @@ import {
   Tags,
   HardDriveDownload,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 export interface AdminNavItem {
   href: string
@@ -352,7 +353,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 功能以 MCP 插件形态(ai_bookkeeping/ai_tax_filing)接进对话,页面只做发起与进度落点
   { href: '/admin/finance-ai', labelKey: 'financeAi', icon: Wallet },
   { href: '/admin/tags', labelKey: 'tags', icon: Tag },
-  { href: '/admin/skills', labelKey: 'adminSkills', icon: Sparkles },
+  { href: '/admin/skills', labelKey: 'adminSkills', icon: semanticIconComponent('skill') },
   {
     href: '/admin/skill-market',
     labelKey: 'adminSkills',

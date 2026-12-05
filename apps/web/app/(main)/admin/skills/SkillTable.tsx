@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Loader2, Bot, Edit, Trash2, Store } from 'lucide-react'
+import { Loader2, Edit, Trash2, Store } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
@@ -27,6 +28,9 @@ interface Props {
 }
 
 const th = 'px-4 py-2.5 font-medium'
+
+/** 技能项图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
+const SkillIcon = semanticIconComponent('skill')
 
 export function SkillTable({
   skills,
@@ -60,7 +64,7 @@ export function SkillTable({
   if (skills.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-        <Bot className="h-8 w-8 opacity-40" />
+        <SkillIcon className="h-8 w-8 opacity-40" />
         <p className="text-body">{t('noData')}</p>
         <Button variant="outline" size="sm" onClick={onOpenMarket}>
           <Store className="mr-1.5 h-3.5 w-3.5" />
@@ -88,7 +92,7 @@ export function SkillTable({
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <Bot className="h-3.5 w-3.5" />
+                    <SkillIcon className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-medium">{skill.name}</p>

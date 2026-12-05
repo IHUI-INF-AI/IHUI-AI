@@ -56,6 +56,7 @@ import {
   PLATFORM_TIERS,
   getPlatformSchema,
   normalizeCredentials,
+  platformTierOf,
   sortByPlatformTier,
 } from '@/lib/publish/platform-schemas'
 import { isSamePlatformName, splitDisplayNameParts } from '@/lib/publish/display-name'
@@ -314,6 +315,12 @@ export default function AccountsPage() {
                 className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
               >
                 <span className="font-medium">{s.platformName}</span>
+                <span
+                  className="rounded-xs bg-muted px-1 text-[10px] font-semibold leading-4 text-muted-foreground tabular-nums"
+                  aria-label={`${platformTierOf(s.platformId)} 档 ${PLATFORM_TIER_LABELS[platformTierOf(s.platformId) as 1 | 2 | 3 | 4] ?? ''}`}
+                >
+                  {platformTierOf(s.platformId)}档
+                </span>
                 <span className="text-muted-foreground">+ 配置</span>
               </button>
             ))}

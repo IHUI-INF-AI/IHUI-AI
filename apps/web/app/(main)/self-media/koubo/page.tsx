@@ -4,15 +4,17 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Mic, CheckCircle2, XCircle, History, Wand2, Copy, Check } from 'lucide-react'
+import { Loader2, Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface HistoryPayload {
   date?: string
@@ -276,7 +278,7 @@ export default function KouboPage() {
                 {running === 'all' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Wand2 className="h-4 w-4" />
+                  <MagicIcon className="h-4 w-4" />
                 )}
                 {t('pipeline')}
               </Button>

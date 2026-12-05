@@ -7723,10 +7723,10 @@
       "workspacePlaceholder": "留空使用默认工作区"
     },
     "loading": "加载中...",
-    "marketSubtitle": "发现可直接使用的智能体",
-    "marketTab": "全部应用",
-    "marketTitle": "应用市场",
-    "mineTab": "我的智能体",
+    "marketSubtitle": "发现和使用优秀的智能体",
+    "marketTab": "Agent 市场",
+    "marketTitle": "智能体市场",
+    "mineTab": "我的 Agent",
     "loginRequired": "登录后可获得完整智能体市场体验",
     "loginNow": "立即登录",
     "nameRequired": "名称不能为空",
@@ -9322,94 +9322,6 @@
           "title": "未找到目标资源",
           "action": "检查后重试"
         },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "无法派发这个子任务",
-          "action": "看提示调整后再试"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "这次运行已取消",
-          "action": "需要时重新发起"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "热榜检索条件不合法",
-          "action": "换个关键词或榜单再试"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "热榜服务连不上",
-          "action": "稍后重试"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "云端执行器未开启",
-          "action": "到设置里开启后再用"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "云端执行器未授权",
-          "action": "重新登录或联系管理员授权"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "这一步需要你确认",
-          "action": "去确认"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "表格内容没复制成",
-          "action": "重试或改用导出"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "剪贴板里没有内容",
-          "action": "先复制一段文字再试"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "页面内容没读出来",
-          "action": "刷新页面后重试"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "这一步需要你接手",
-          "action": "按提示在页面上操作"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "浏览器动作没执行成功",
-          "action": "重试或换个说法再说一次"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "浏览器会话没建立起来",
-          "action": "重试或重新打开页面"
-        },
-        "LAST_TAB": {
-          "title": "这是最后一个标签页",
-          "action": "先新开一个标签页再关闭"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "没有可提醒的内容",
-          "action": "补充要推送的内容再试"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "页面上没有可读取的表格",
-          "action": "先打开带表格的页面"
-        },
-        "SCROLL_FAILED": {
-          "title": "页面滚动没生效",
-          "action": "重试或直接跳转目标位置"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "下拉项没选上",
-          "action": "重试或手动选择"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "页面上没找到目标元素",
-          "action": "确认页面已加载后重试"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "标签页序号超出范围",
-          "action": "按实际标签数重新指定"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "这个工具在只读模式下不可用",
-          "action": "切到可写模式再用"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "等待页面变化超时",
-          "action": "稍后重试或放宽等待条件"
-        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "需要确认后才会执行",
           "action": "去确认"
@@ -10996,7 +10908,7 @@
     "importJsonEmpty": "请粘贴 JSON 数据",
     "importJsonInvalid": "JSON 格式无效",
     "importNameRequired": "缺少 name 字段",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "已导入 {name}",
     "importTitle": "导入 AI Skill",
     "importing": "导入中…",
@@ -11597,8 +11509,6 @@
     "account": "账号",
     "accountPlaceholder": "请输入账号/手机号/邮箱",
     "agreePrefix": "我已阅读并同意",
-    "implicitAgree": "登录即表示同意",
-    "moreLoginMethods": "更多登录方式",
     "agreeRequired": "请先同意用户协议",
     "alipayLogin": "支付宝",
     "and": "和",
@@ -11736,7 +11646,9 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "点击\"同意并继续\"表示您已阅读并同意以上协议",
     "agreementNoticeSafe": "我们重视您的隐私安全",
-    "agreementNoticeTitle": "用户协议"
+    "agreementNoticeTitle": "用户协议",
+    "implicitAgree": "登录即表示同意",
+    "moreLoginMethods": "更多登录方式"
   },
   "behavior": {
     "createdAt": "记录时间",
@@ -11920,7 +11832,6 @@
     "expiryDate": "到期日期"
   },
   "chat": {
-    "recentConversations": "最近对话",
     "modelPoolPersonal": "个人模型池",
     "modelPoolOps": "平台运维池",
     "modelRouteCount": "{count} 条线路",
@@ -12586,18 +12497,6 @@
       "tplExplainContent": "请解释以下内容",
       "tplPolish": "润色",
       "tplPolishContent": "请润色以下文字",
-      "ctxEduParentNotice": "写家长通知",
-      "ctxEduParentNoticeContent": "请帮我起草一条发给家长的班级通知：",
-      "ctxEduExercises": "出练习题",
-      "ctxEduExercisesContent": "请根据当前学习内容出一组练习题：",
-      "ctxEduCourseware": "做课件大纲",
-      "ctxEduCoursewareContent": "请帮我设计一份课件大纲：",
-      "ctxNewsSummary": "写资讯摘要",
-      "ctxNewsSummaryContent": "请把当前资讯压缩成 100 字摘要：",
-      "ctxNewsTitle": "起标题",
-      "ctxNewsTitleContent": "请为当前内容起 5 个标题：",
-      "ctxNewsPost": "转公众号",
-      "ctxNewsPostContent": "请把当前内容改写成公众号推文：",
       "tplSummary": "总结",
       "tplSummaryContent": "请对以下内容进行总结,提炼关键信息",
       "tplTranslate": "翻译",
@@ -12623,7 +12522,7 @@
     "permissionSwitchedFullTitle": "已切换到完全访问模式",
     "permissionUndoLabel": "撤销",
     "permissionUnknownError": "未知错误",
-    "placeholder": "描述你要完成的事，可输入 / 选择技能或插件",
+    "placeholder": "详细描述需求，输入 / 调用技能、插件、MCP（如 /goal /loop /plan）",
     "placeholderPlan": "规划模式：输入需求，AI 只制定计划不执行工具（/act 切回执行，Alt+P 切换）",
     "aiDisclaimer": "内容由AI生成，请核实重要信息",
     "plan": {
@@ -18024,7 +17923,6 @@
       "username": "用户名"
     },
     "topBar": {
-      "commandPalette": "搜索全部功能",
       "agent": "智能体",
       "browser": "内置浏览器",
       "close": "关闭",
@@ -21190,7 +21088,6 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
-    "moreGroupLabel": "更多",
     "eduHistoryMgr": "历史记录管理",
     "fontSize": "文字大小",
     "upgradePlan": "升级计划",
@@ -21198,8 +21095,7 @@
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
-    "market": "应用市场",
-    "marketShort": "市场",
+    "market": "AI应用商店",
     "aiHome": "智汇AI",
     "feed": "动态",
     "mine": "我的",
@@ -22970,7 +22866,25 @@
       "successRate": "成功率",
       "title": "数据分析",
       "totalPublished": "总发布数",
-      "trend": "趋势"
+      "trend": "趋势",
+      "douyin": {
+        "title": "抖音官方数据",
+        "subtitle": "官方接口按天留快照，含全部作品当前累计互动",
+        "openWorkspace": "去作品库",
+        "needAuthHint": "先在「作品库」扫码登录抖音，这里才会出现官方数据",
+        "videos": "作品",
+        "digg": "点赞",
+        "comment": "评论",
+        "share": "分享",
+        "collect": "收藏",
+        "capturedAt": "采样于 {date}",
+        "diggDelta": "较上次 {value}",
+        "footnote": "口径：官方接口当前累计值",
+        "trend": "点赞趋势",
+        "refresh": "刷新数据",
+        "refreshed": "已重新采样",
+        "refreshTooSoon": "刚刷新过，请 1 分钟后再试"
+      }
     },
     "batchImport": {
       "colCreds": "凭证数",
@@ -23231,14 +23145,15 @@
       "totalSuccess": "成功次数",
       "totalTasks": "总任务"
     },
-    "subtitle": "支持 md/docx/html/pdf/图片/视频 → 38 平台一键发布",
+    "subtitle": "支持 md/docx/html/pdf/图片/视频 → 36 平台一键发布",
     "tabs": {
       "accounts": "账号管理",
       "analytics": "数据分析",
       "calendar": "发布日历",
       "history": "发布历史",
       "new": "新建任务",
-      "monitor": "发布监测"
+      "monitor": "发布监测",
+      "workspace": "作品库"
     },
     "taskAllComplete": "全部完成",
     "taskProgress": "已完成",
@@ -23279,6 +23194,54 @@
       "expiresAt": "到期于 {time}",
       "rate7d": "过去 7 天成功率",
       "rateUnknown": "未知"
+    },
+    "workspace": {
+      "title": "抖音作品库",
+      "subtitle": "官方授权只读本人作品、官方文本与收藏，数据直接来自抖音开放平台",
+      "readOnly": "只读",
+      "statusLoggedIn": "已授权",
+      "statusLoggedOut": "未授权",
+      "expiresAtLabel": "授权到期",
+      "accountLabel": "账号",
+      "expiresHint": "授权到期后重新扫码即可，不影响发布平台其他功能区。",
+      "isolatedHint": "登录态只属于当前 IHUI 账号，退出不会影响其他人。",
+      "expiresSoon": "授权将在 30 分钟内到期，建议现在重新扫码，避免读取中断。",
+      "login": "扫码登录",
+      "relogin": "重新扫码",
+      "refresh": "刷新",
+      "retryQr": "重新获取二维码",
+      "loginTitle": "用抖音 App 扫一扫",
+      "loginWaiting": "等待扫码确认…",
+      "loginExpired": "二维码已过期，请重新获取",
+      "loginSuccess": "授权成功",
+      "videosTab": "我的作品",
+      "favoritesTab": "我的收藏",
+      "loadMore": "加载更多",
+      "emptyVideos": "还没读到作品，确认授权的是本人账号",
+      "emptyFavorites": "收藏夹为空，或当前授权未包含收藏数据",
+      "emptyTranscript": "这条作品官方没有返回文本，可能未开字幕或仍在处理",
+      "transcriptTitle": "官方文本",
+      "transcriptLoading": "正在取官方文本…",
+      "statDigg": "赞",
+      "statComment": "评",
+      "statShare": "分享",
+      "statCollect": "藏",
+      "copy": "复制文本",
+      "copied": "已复制",
+      "errCliMissing": "服务器未安装或无法调用抖音 CLI，请联系管理员后刷新",
+      "errNotOwnVideo": "这条作品不属于当前授权账号，请重新扫码",
+      "errLoad": "读取失败，请确认已扫码授权",
+      "useAsDraft": "用这段文本新建",
+      "saveToKnowledge": "存入知识库",
+      "savedToKnowledge": "已存入知识库",
+      "exportCsv": "导出全部 CSV",
+      "errExport": "导出失败，请重试",
+      "logout": "退出登录",
+      "cancel": "取消",
+      "logoutDone": "已退出抖音登录",
+      "logoutFailed": "退出失败，请重试",
+      "logoutConfirmTitle": "退出抖音登录？",
+      "logoutConfirmDesc": "会清除当前 IHUI 账号的抖音登录态，作品库、收藏和分析快照将停止更新；需要重新扫码才能恢复。其他账号不受影响。"
     }
   },
   "publishMonitor": {

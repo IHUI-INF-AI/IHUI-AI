@@ -7753,10 +7753,10 @@
       "workspacePlaceholder": "空欄の場合はデフォルトのワークスペースを使用"
     },
     "loading": "読み込み中...",
-    "marketSubtitle": "すぐに使えるエージェントを見つける",
-    "marketTab": "すべてのアプリ",
-    "marketTitle": "アプリマーケット",
-    "mineTab": "マイエージェント",
+    "marketSubtitle": "なエージェントをつけて",
+    "marketTab": "Agent マーケット",
+    "marketTitle": "エージェントマーケット",
+    "mineTab": "マイ Agent",
     "loginRequired": "ログインしてエージェントマーケットの全機能をご利用ください",
     "loginNow": "ログイン",
     "nameRequired": "ごエージェント",
@@ -9352,94 +9352,6 @@
           "title": "対象のリソースが見つかりません",
           "action": "確認して再試行"
         },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "このサブタスクを配信できませんでした",
-          "action": "内容を調整して再試行"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "この実行はキャンセルされました",
-          "action": "必要なら再開してください"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "トレンド検索の条件が不正です",
-          "action": "キーワードやランキングを変更"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "トレンドサービスに接続できません",
-          "action": "しばらくして再試行"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "クラウド実行基盤が無効です",
-          "action": "設定で有効にしてから使用"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "クラウド実行基盤が未認可です",
-          "action": "再ログインか管理者に依頼"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "この操作には確認が必要です",
-          "action": "確認する"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "表の内容をコピーできませんでした",
-          "action": "再試行か書き出しを使用"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "クリップボードが空です",
-          "action": "先に文字をコピーしてください"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "ページ内容を読み取れませんでした",
-          "action": "再読み込みして再試行"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "この操作は引き継ぎが必要です",
-          "action": "画面の案内に従って操作"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "ブラウザ操作が成功しませんでした",
-          "action": "再試行か言い方を変えて依頼"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "ブラウザセッションを開始できません",
-          "action": "再試行かページを開き直し"
-        },
-        "LAST_TAB": {
-          "title": "最後のタブです",
-          "action": "新しいタブを開いてから閉じる"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "通知する内容がありません",
-          "action": "送信する内容を追加してください"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "読み取れる表がありません",
-          "action": "表のあるページを開いてください"
-        },
-        "SCROLL_FAILED": {
-          "title": "スクロールが反映されませんでした",
-          "action": "再試行か直接移動してください"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "選択肢を選べませんでした",
-          "action": "再試行か手動で選択"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "対象の要素が見つかりません",
-          "action": "読み込み完了を確認して再試行"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "タブ番号が範囲外です",
-          "action": "実際のタブ数で指定し直す"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "読み取り専用では使えないツールです",
-          "action": "書き込み可能なモードに切替"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "ページ変化の待機がタイムアウトしました",
-          "action": "再試行するか待機条件を緩める"
-        },
         "RISK_CONFIRM_REQUIRED": {
           "title": "実行するには確認が必要です",
           "action": "確認する"
@@ -10030,7 +9942,10 @@
     "title": "AI キャリア指導"
   },
   "aiChat": {
-    "actions": {
+    "pageAssist": {
+      "looking": "AI が見ているページ:{page}",
+      "analyze": "このページを分析"
+    },    "actions": {
       "archive": "アーカイブ",
       "compressTo1m": "100万文字に圧縮",
       "compressTo200k": "20万文字に圧縮",
@@ -11026,7 +10941,7 @@
     "importJsonEmpty": "JSONデータを貼り付けてください",
     "importJsonInvalid": "JSON形式が無効です",
     "importNameRequired": "name フィールドがありません",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "{name} をインポートしました",
     "importTitle": "AIスキルをインポート",
     "importing": "インポート中…",
@@ -11617,8 +11532,6 @@
     "account": "アカウント",
     "accountPlaceholder": "電話番号 / メール / アカウント",
     "agreePrefix": "読んで同意しました",
-    "implicitAgree": "ログインにより以下に同意したものとみなされます",
-    "moreLoginMethods": "その他のログイン方法",
     "agreeRequired": "利用規約をお読みいただき、同意してください",
     "agreementNoticeAgree": "同意して続行",
     "agreementNoticeDesc": "アカウントのセキュリティを保護するため、以下の規約に同意の上ログインしてください",
@@ -11756,7 +11669,9 @@
     "wechatLogin": "WeChat",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
-    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
+    "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください",
+    "implicitAgree": "ログインにより以下に同意したものとみなされます",
+    "moreLoginMethods": "その他のログイン方法"
   },
   "behavior": {
     "createdAt": "記録時間",
@@ -11940,7 +11855,6 @@
     "expiryDate": "有効期限"
   },
   "chat": {
-    "recentConversations": "最近のチャット",
     "modelPoolPersonal": "個人モデルプール",
     "modelPoolOps": "プラットフォーム運用プール",
     "modelRouteCount": "{count} ルート",
@@ -12516,18 +12430,6 @@
       "tplExplainContent": "以下の内容を説明してください",
       "tplPolish": "添削",
       "tplPolishContent": "以下の文章を添削してください",
-      "ctxEduParentNotice": "保護者通知を書く",
-      "ctxEduParentNoticeContent": "保護者向けのクラス通知を下書きしてください：",
-      "ctxEduExercises": "練習問題を作る",
-      "ctxEduExercisesContent": "現在の学習内容に合わせて練習問題を作成してください：",
-      "ctxEduCourseware": "授業案のアウトライン",
-      "ctxEduCoursewareContent": "現在のテーマで授業案のアウトラインを作成してください：",
-      "ctxNewsSummary": "ニュース要約",
-      "ctxNewsSummaryContent": "このニュースを100字以内で要約してください：",
-      "ctxNewsTitle": "タイトル案",
-      "ctxNewsTitleContent": "この内容にタイトルを5つ提案してください：",
-      "ctxNewsPost": "公众号記事に変換",
-      "ctxNewsPostContent": "この内容をWeChat公式記事に書き換えてください：",
       "tplSummary": "要約",
       "tplSummaryContent": "以下の内容を要約し、重要な情報を抽出してください",
       "tplTranslate": "翻訳",
@@ -12553,7 +12455,7 @@
     "permissionSwitchedFullTitle": "完全アクセスモードに切り替えました",
     "permissionUndoLabel": "元に戻す",
     "permissionUnknownError": "不明なエラー",
-    "placeholder": "やりたいことを入力。/ でスキルやプラグインを選択できます",
+    "placeholder": "要件を詳細に入力、/ でスキル・プラグイン・MCP を呼び出し（例 /goal /loop /plan）",
     "placeholderPlan": "計画モード：要件を入力、AIは計画のみ立案しツールを実行しません（/act で戻る、Alt+P で切替）",
     "plan": {
       "ariaLabel": "実行プランステップ",
@@ -17444,10 +17346,6 @@
     "allArticles": "すべての記事"
   },
   "home": {
-    "greetingMorning": "おはよう",
-    "greetingNoon": "こんにちは",
-    "greetingAfternoon": "こんにちは",
-    "greetingEvening": "こんばんは",
     "announcement": {
       "close": "お知らせを閉じる",
       "welcomeMessage": "智匯AI教育プラットフォームへようこそ、スマート学習の旅を始めましょう！"
@@ -18003,7 +17901,6 @@
       "username": "ユーザー名"
     },
     "topBar": {
-      "commandPalette": "すべての機能を検索",
       "agent": "エージェント",
       "browser": "内蔵ブラウザ",
       "close": "閉じる",
@@ -20849,7 +20746,6 @@
     "none": "なし"
   },
   "nav": {
-    "moreGroupLabel": "その他",
     "eduHistoryMgr": "履歴管理",
     "fontSize": "文字サイズ",
     "upgradePlan": "アップグレードプラン",
@@ -20857,8 +20753,7 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "workbench": "ワークベンチ",
-    "market": "アプリマーケット",
-    "marketShort": "マーケット",
+    "market": "AIストア",
     "aiHome": "智匯AI",
     "feed": "フィード",
     "mine": "マイページ",
@@ -22629,7 +22524,25 @@
       "successRate": "成功率",
       "title": "データ分析",
       "totalPublished": "総公開数",
-      "trend": "トレンド"
+      "trend": "トレンド",
+      "douyin": {
+        "title": "抖音公式データ",
+        "subtitle": "公式APIの日次スナップショット。全作品の累計インタラクション",
+        "openWorkspace": "作品ライブラリへ",
+        "needAuthHint": "先に「作品ライブラリ」でQRコードを読み取ると、ここに公式データが表示されます",
+        "videos": "作品",
+        "digg": "いいね",
+        "comment": "コメント",
+        "share": "シェア",
+        "collect": "保存",
+        "capturedAt": "{date} に取得",
+        "diggDelta": "前回比 {value}",
+        "footnote": "基準：公式APIの現在の累計値",
+        "trend": "いいね推移",
+        "refresh": "更新",
+        "refreshed": "再取得しました",
+        "refreshTooSoon": "先ほど更新しました。1 分後にもう一度お試しください"
+      }
     },
     "batchImport": {
       "colCreds": "認証情報数",
@@ -22847,7 +22760,6 @@
       "juejin": "掘金",
       "kuaishou": "快手",
       "lofter": "LOFTER",
-      "medium": "Medium",
       "netease": "網易号",
       "oschina": "OSChina",
       "people": "人民網",
@@ -22860,7 +22772,6 @@
       "toutiao": "今日頭条",
       "wechat": "WeChat公式号",
       "weibo": "微博",
-      "wordpress": "WordPress",
       "xiaohongshu": "小紅書",
       "xigua": "西瓜動画",
       "youtube": "YouTube",
@@ -22890,14 +22801,15 @@
       "totalSuccess": "成功回数",
       "totalTasks": "総タスク数"
     },
-    "subtitle": "md/docx/html/pdf/画像/動画対応 → 38 プラットフォーム ワンクリック公開",
+    "subtitle": "md/docx/html/pdf/画像/動画対応 → 36 プラットフォーム ワンクリック公開",
     "tabs": {
       "accounts": "アカウント管理",
       "analytics": "データ分析",
       "calendar": "公開カレンダー",
       "history": "公開履歴",
       "new": "新規タスク",
-      "monitor": "モニター"
+      "monitor": "モニター",
+      "workspace": "作品ライブラリ"
     },
     "taskAllComplete": "すべて完了",
     "taskProgress": "完了",
@@ -22938,6 +22850,54 @@
       "expiresAt": "{time}に期限切れ",
       "rate7d": "直近7日の成功率",
       "rateUnknown": "不明"
+    },
+    "workspace": {
+      "title": "Douyin 作品ライブラリ",
+      "subtitle": "公式授权で自分の作品・公式テキスト・お気に入りを読み取り専用で取得",
+      "readOnly": "読み取り専用",
+      "statusLoggedIn": "認可済み",
+      "statusLoggedOut": "未認可",
+      "expiresAtLabel": "有効期限",
+      "accountLabel": "アカウント",
+      "expiresHint": "期限切れ時は再スキャンするだけです。他の公開機能には影響しません。",
+      "isolatedHint": "このログインは現在のIHUIアカウント専用です。ログアウトしても他のユーザーには影響しません。",
+      "expiresSoon": "認証の有効期限が30分以内に切れます。読み取りが止まらないよう、今すぐ再スキャンしてください。",
+      "login": "QR ログイン",
+      "relogin": "再スキャン",
+      "refresh": "更新",
+      "retryQr": "QR を再取得",
+      "loginTitle": "Douyin アプリでスキャン",
+      "loginWaiting": "確認待ち…",
+      "loginExpired": "QR の有効期限が切れました。再取得してください",
+      "loginSuccess": "認可に成功しました",
+      "videosTab": "自分の作品",
+      "favoritesTab": "お気に入り",
+      "loadMore": "さらに読み込む",
+      "emptyVideos": "作品がありません。本人アカウントで認可したか確認してください",
+      "emptyFavorites": "お気に入りが空、または認可範囲に含まれていません",
+      "emptyTranscript": "この作品には公式テキストがありません（字幕なし・処理中など）",
+      "transcriptTitle": "公式テキスト",
+      "transcriptLoading": "公式テキストを取得中…",
+      "statDigg": "いいね",
+      "statComment": "コメント",
+      "statShare": "シェア",
+      "statCollect": "保存",
+      "copy": "テキストをコピー",
+      "copied": "コピーしました",
+      "errCliMissing": "サーバーで Douyin CLI を呼び出せません。管理者に連絡して更新してください",
+      "errNotOwnVideo": "この作品は認可アカウントのものではありません。再スキャンしてください",
+      "errLoad": "読み取りに失敗しました。QR 認可を確認してください",
+      "useAsDraft": "このテキストで新規作成",
+      "saveToKnowledge": "ナレッジに保存",
+      "savedToKnowledge": "保存済み",
+      "exportCsv": "全件CSV出力",
+      "errExport": "エクスポートに失敗しました",
+      "logout": "ログアウト",
+      "cancel": "キャンセル",
+      "logoutDone": "Douyinからログアウトしました",
+      "logoutFailed": "ログアウトに失敗しました",
+      "logoutConfirmTitle": "Douyinからログアウトしますか？",
+      "logoutConfirmDesc": "現在のIHUIアカウントの抖音ログインを削除します。作品、お気に入り、分析スナップショットは再スキャンするまで更新されません。他のアカウントには影響しません。"
     }
   },
   "publishMonitor": {

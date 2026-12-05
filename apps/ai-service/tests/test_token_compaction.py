@@ -675,3 +675,27 @@ def test_estimate_messages_tokens_with_overhead():
     total = _estimate_messages_tokens(messages)
     assert total == estimate_tokens("hello") + 4
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_remote_compact_max_tokens_adapts_to_model(monkeypatch):
+    """第十五批:保留预算不再固定 64000,未配 env 时按模型上下文一半推导。"""
+    from app.services.token_compaction import _remote_compact_max_tokens
+
+    monkeypatch.delenv("REMOTE_COMPACT_MAX_TOKENS", raising=False)
+    # 默认 128k 上下文 ⇒ 64000,与旧默认值一致(不改变现状)
+    assert _remote_compact_max_tokens(None) == 64000
+    assert _remote_compact_max_tokens("some-unknown-model") == 64000
+    # 64k 上下文的模型 ⇒ 32000:不再是"全保留等于没截断"
+    assert _remote_compact_max_tokens("deepseek-chat") == 32000
+    # 32k 上下文 ⇒ 16000
+    assert _remote_compact_max_tokens("qwen-max") == 16384
+    # 8k 上下文 ⇒ 4000
+    assert _remote_compact_max_tokens("gemma-2-9b-it") == 4096
+    # env 显式覆盖优先于推导
+    monkeypatch.setenv("REMOTE_COMPACT_MAX_TOKENS", "12345")
+    assert _remote_compact_max_tokens("deepseek-chat") == 12345
+    # 非法/非正 env 回落到推导而不是静默取 0
+    monkeypatch.setenv("REMOTE_COMPACT_MAX_TOKENS", "abc")
+    assert _remote_compact_max_tokens("deepseek-chat") == 32000
+    monkeypatch.setenv("REMOTE_COMPACT_MAX_TOKENS", "0")
+    assert _remote_compact_max_tokens("deepseek-chat") == 32000

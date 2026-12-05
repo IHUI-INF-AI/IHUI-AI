@@ -62,7 +62,11 @@ class Skill:
     description: str
     prompt_template: str
     # 2026-07-23 扩展:UI 展示 + 路由分发元数据(全部可选,默认兼容老 6 个预置 skill)
-    icon: str = "sparkles"  # lucide-react 图标名(对齐 web 端)
+    # 技能语义图标:与 packages/shared/src/icons/semantic-icons.ts 的 skill='wand-sparkles'
+    # 同字形(kebab 名)。'sparkles' 是 aiAccent 语义,不能用作技能本体图标;
+    # 前端 ai-skills/PageClient.tsx 用 parsed.icon ?? semanticIconName('skill') 消费,
+    # 这里若给 sparkles 会覆盖真相源,使未显式指定 icon 的预置/auto 技能显示为装饰星。勿改回。
+    icon: str = "wand-sparkles"
     category: str = "code"  # code / media / ai-top
     tags: list[str] = field(default_factory=list)
     source: str = "builtin"  # builtin / auto / ai-top

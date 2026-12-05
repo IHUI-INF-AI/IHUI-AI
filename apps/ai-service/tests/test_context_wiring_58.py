@@ -72,13 +72,15 @@ def _flat_text(msgs) -> str:
 # --- 默认关闭 / 零差异 ---
 
 
-def test_disabled_by_default(monkeypatch):
+def test_defaults_after_rollout(monkeypatch):
+    """2026-12-05 放量后现状:auto_compact 记账与 additional_context 默认开,
+    world_state_sections 仍未放量(开后会真往 prompt 里加 developer 片段)。"""
     _clear(monkeypatch)
     loop = _make()
-    assert loop._auto_compact_window is None
+    assert loop._auto_compact_window is not None  # 第一批放量,只记账不改判定
     assert loop._world_state_sections_enabled is False
-    assert loop._additional_context_enabled is False
-    assert loop._additional_context_store is None
+    assert loop._additional_context_enabled is True
+    assert loop._additional_context_store is not None  # 只持有实例,不主动注入
 
 
 def test_disabled_injection_no_fragments(monkeypatch):
@@ -97,11 +99,11 @@ def test_disabled_injection_no_fragments(monkeypatch):
 
 def test_env_helpers_defaults(monkeypatch):
     _clear(monkeypatch)
-    assert _auto_compact_window_enabled_from_env() is False
+    assert _auto_compact_window_enabled_from_env() is True  # 第一批放量
     assert _world_state_sections_enabled_from_env() is False
-    assert _additional_context_enabled_from_env() is False
-    assert _build_auto_compact_window_from_env() is None
-    assert _build_additional_context_store_from_env() is None
+    assert _additional_context_enabled_from_env() is True  # 第十二批放量
+    assert _build_auto_compact_window_from_env() is not None
+    assert _build_additional_context_store_from_env() is not None
 
 
 def test_env_helpers_invalid_fallback(monkeypatch):
@@ -174,7 +176,9 @@ def test_auto_compact_advance_on_compaction(monkeypatch):
 
 def test_world_state_sections_static_only_when_window_missing(monkeypatch):
     _clear(monkeypatch)
-    monkeypatch.setenv(_WORLD_ENV, "on")  # auto_compact 关 → 无窗 id
+    monkeypatch.setenv(_WORLD_ENV, "on")
+    # auto_compact 账本已放量默认开,必须显式关掉才能构造"窗 id 缺失"场景
+    monkeypatch.setenv(_AUTO_ENV, "false")
     loop = _make()
     msgs: list[dict] = []
     loop._inject_world_state_sections(msgs)
@@ -276,7 +280,8 @@ def test_additional_context_empty_store_no_fragment(monkeypatch):
 
 
 def test_additional_context_off_set_is_noop(monkeypatch):
-    _clear(monkeypatch)  # 全部开关默认 off
+    _clear(monkeypatch)
+    monkeypatch.setenv(_ADD_ENV, "false")  # 显式回滚,不再依赖默认值
     loop = _make()
     loop.set_additional_context("k", "v", "Untrusted")
     msgs: list[dict] = []

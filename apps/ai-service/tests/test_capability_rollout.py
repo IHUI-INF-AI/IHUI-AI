@@ -45,9 +45,10 @@ def test_build_plan_splits_pending_and_rollout() -> None:
         {"key": "b", "env": "B", "default": "false", "current": "true", "owner_module": "m"},
         {"key": "c", "env": "C", "default": "true", "current": "true", "owner_module": "m"},
     ]
-    pending, in_rollout = build_plan(rows)
+    pending, in_rollout, held = build_plan(rows)
     assert [item.key for item in pending] == ["a"]
     assert [row["key"] for row in in_rollout] == ["b"]
+    assert held == []
 
 
 def test_build_plan_orders_low_risk_first() -> None:
@@ -56,14 +57,15 @@ def test_build_plan_orders_low_risk_first() -> None:
         {"key": "mid", "env": "MEMORY_X", "default": "false", "current": "false"},
         {"key": "low", "env": "STYLE_X", "default": "false", "current": "false"},
     ]
-    pending, _ = build_plan(rows)
+    pending, _, held = build_plan(rows)
+    assert held == []
     assert [item.key for item in pending] == ["low", "mid", "high"]
 
 
 def test_render_declares_that_classification_is_advisory() -> None:
     rows = [{"key": "a", "env": "A", "default": "false", "current": "false", "reason_if_off": "为什么关"}]
-    pending, in_rollout = build_plan(rows)
-    text = render_markdown(pending, in_rollout, total=3)
+    pending, in_rollout, held = build_plan(rows)
+    text = render_markdown(pending, in_rollout, held, total=3)
     assert "不是判据" in text
     assert "待放量 1 条" in text
     assert "为什么关" in text

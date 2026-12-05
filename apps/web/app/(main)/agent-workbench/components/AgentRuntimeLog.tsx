@@ -10,7 +10,6 @@ import {
   Loader2,
   MessageSquare,
   Wrench,
-  CheckCircle2,
   XCircle,
   AlertTriangle,
   Pause,
@@ -21,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Button, cn } from '@ihui/ui-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
 
@@ -55,8 +55,12 @@ const TYPE_CONFIG: Record<
 > = {
   token: { icon: MessageSquare, color: 'text-foreground' },
   tool_call: { icon: Wrench, color: 'text-sky-600 dark:text-sky-400' },
-  tool_result: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-500' },
-  error: { icon: AlertTriangle, color: 'text-destructive' },
+  // tool_result/error 是 1:1 通用语义(success/error);其余日志类型是域专属保留。
+  tool_result: {
+    icon: semanticIconComponent('success'),
+    color: 'text-emerald-600 dark:text-emerald-500',
+  },
+  error: { icon: semanticIconComponent('error'), color: 'text-destructive' },
   session: { icon: Sparkles, color: 'text-violet-600 dark:text-violet-400' },
   'tool-approval': { icon: ShieldAlert, color: 'text-amber-600 dark:text-amber-500' },
   'self-heal': { icon: ShieldCheck, color: 'text-cyan-600 dark:text-cyan-400' },

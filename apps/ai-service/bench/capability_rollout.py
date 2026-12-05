@@ -101,15 +101,27 @@ def is_currently_on(entry: dict[str, Any]) -> bool:
     return str(entry.get("current", "")).strip().lower() in {"1", "true", "yes", "on"}
 
 
-def build_plan(rows: list[dict[str, Any]]) -> tuple[list[RolloutItem], list[dict[str, Any]]]:
-    """返回（待放量项，灰度中项）。灰度中 = 默认关但当前已开。"""
+def build_plan(
+    rows: list[dict[str, Any]],
+) -> tuple[list[RolloutItem], list[dict[str, Any]], list[dict[str, Any]]]:
+    """返回（待放量项，灰度中项，已定档不待放量项）。
+
+    「默认关」有两种含义：待还的欠账（rollout）与有理由的终态（hold-*）。
+    台账用 ``disposition`` 字段区分，缺省视为 rollout。
+    """
+    from app.core.capability_matrix import DISPOSITION_ROLLOUT
+
     pending: list[RolloutItem] = []
     in_rollout: list[dict[str, Any]] = []
+    held: list[dict[str, Any]] = []
     for row in rows:
         if not is_default_off(row):
             continue
         if is_currently_on(row):
             in_rollout.append(row)
+            continue
+        if str(row.get("disposition") or DISPOSITION_ROLLOUT) != DISPOSITION_ROLLOUT:
+            held.append(row)
             continue
         pending.append(
             RolloutItem(
@@ -123,18 +135,24 @@ def build_plan(rows: list[dict[str, Any]]) -> tuple[list[RolloutItem], list[dict
             )
         )
     pending.sort(key=lambda item: (RISK_ORDER[item.risk], item.surface, item.key))
-    return pending, in_rollout
+    return pending, in_rollout, held
 
 
 def render_markdown(
-    pending: list[RolloutItem], in_rollout: list[dict[str, Any]], total: int
+    pending: list[RolloutItem],
+    in_rollout: list[dict[str, Any]],
+    held: list[dict[str, Any]],
+    total: int,
 ) -> str:
     lines = [
         "# 能力放量计划",
         "",
         "## 口径",
         "",
-        f"- 台账共 {total} 条；待放量 {len(pending)} 条；灰度中（默认关但当前已开）{len(in_rollout)} 条。",
+        f"- 台账共 {total} 条；待放量 {len(pending)} 条；灰度中（默认关但当前已开）{len(in_rollout)} 条；"
+        f"已定档不待放量 {len(held)} 条。",
+        "- 「默认关」分两种：待还的欠账（rollout）与有理由的终态（hold-*）。"
+        "只有前者进待放量清单，后者逐条在台账 `disposition_reason` 里写明理由。",
         "- 影响面与风险档是**按 env/key/owner_module 关键词给的建议**，不是判据，需 owner 复核。",
         "- 顺序：低风险 → 中风险 → 高风险；同档按影响面成组，一次只放一组，便于归因。",
         "",
@@ -148,6 +166,21 @@ def render_markdown(
             f"| {index} | {item.risk} | {item.surface} | `{item.key}` | `{item.env}` | {item.reason} |"
         )
     lines.append("")
+    if held:
+        lines.extend(
+            [
+                "## 已定档不待放量",
+                "",
+                "| 档位 | key | env | 理由 |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for row in sorted(held, key=lambda r: (str(r.get("disposition")), str(r.get("key")))):
+            lines.append(
+                f"| {row.get('disposition')} | `{row.get('key')}` | `{row.get('env')}` | "
+                f"{row.get('disposition_reason') or ''} |"
+            )
+        lines.append("")
     if in_rollout:
         lines.extend(["## 灰度中", ""])
         for row in in_rollout:
@@ -172,19 +205,28 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     rows = get_capability_matrix()
-    pending, in_rollout = build_plan(rows)
+    pending, in_rollout, held = build_plan(rows)
     if args.json:
         payload = json.dumps(
             {
                 "total": len(rows),
                 "pending": [item.to_dict() for item in pending],
                 "in_rollout": in_rollout,
+                "held": [
+                    {
+                        "key": row.get("key"),
+                        "env": row.get("env"),
+                        "disposition": row.get("disposition"),
+                        "reason": row.get("disposition_reason"),
+                    }
+                    for row in held
+                ],
             },
             ensure_ascii=False,
             indent=2,
         )
     else:
-        payload = render_markdown(pending, in_rollout, len(rows))
+        payload = render_markdown(pending, in_rollout, held, len(rows))
 
     if args.out:
         from pathlib import Path

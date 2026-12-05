@@ -4,7 +4,6 @@
 
 import { useMemo } from 'react'
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clapperboard,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react-native'
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
+import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -108,11 +108,12 @@ const STEP_ICON: Record<EduAiVideoStepName, typeof FileText> = {
   subtitle: Subtitles,
 }
 
+// pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。
 const STATUS_ICON: Record<EduAiVideoStepStatus, typeof Clock> = {
   pending: Clock,
-  running: Loader2,
-  succeeded: CheckCircle2,
-  failed: XCircle,
+  running: semanticIconComponent('loading'),
+  succeeded: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
 }
 
 type Styles = ReturnType<typeof createEduAiStyles>

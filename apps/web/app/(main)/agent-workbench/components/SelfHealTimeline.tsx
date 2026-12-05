@@ -4,8 +4,10 @@
 
 'use client'
 
-import { ShieldCheck, Loader2, CheckCircle2, XCircle, RotateCcw } from 'lucide-react'
+import * as React from 'react'
+import { ShieldCheck, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import type { SelfHealEvent } from '@/hooks/use-agent-runtime'
@@ -30,11 +32,12 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
   const t = useTranslations('agentWorkbench.selfHealTimeline')
   const finished = evt.phase === 'finished'
   const ok = evt.ok === true
+  // finished+ok=running 完成态,未 finished=进行中:1:1 通用语义走真相源。
   const cfg = finished
     ? ok
-      ? { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-500' }
-      : { icon: XCircle, color: 'text-destructive' }
-    : { icon: Loader2, color: 'text-cyan-600 dark:text-cyan-400' }
+      ? { icon: semanticIconComponent('success'), color: 'text-emerald-600 dark:text-emerald-500' }
+      : { icon: semanticIconComponent('error'), color: 'text-destructive' }
+    : { icon: semanticIconComponent('loading'), color: 'text-cyan-600 dark:text-cyan-400' }
   const Icon = cfg.icon
   return (
     <div className="relative pl-4">

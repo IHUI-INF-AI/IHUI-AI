@@ -5,20 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Wrench,
-  Loader2,
-  Check,
-  X,
-  Ban,
-  FileText,
-  Search,
-  FileEdit,
-  Terminal,
-  ChevronRight,
-} from 'lucide-react'
+import { Wrench, FileText, Search, FileEdit, Terminal, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { SearchInput } from '@ihui/ui-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。
 import { tailWithOmittedCount } from '@ihui/api-client/client'
@@ -106,15 +96,16 @@ const SHELL_REFINE_TKEY = {
   awaiting: 'tools.categoryAwaiting',
 } as const
 
+// 工具状态四档均与真相源 1:1 同语义(loading/success/error/canceled),统一从真相源取,
+// 不再本地挑字形(历史 running=Loader2/success=Check/error=X/cancelled=Ban 与别端漂移)。
 const TOOL_STATUS_ICON: Record<
   AgentToolCall['status'],
   React.ComponentType<{ className?: string }>
 > = {
-  running: Loader2,
-  success: Check,
-  error: X,
-  // #23 撤回未执行工具卡(2026-09-13 立):cancelled 状态用 Ban 图标
-  cancelled: Ban,
+  running: semanticIconComponent('loading'),
+  success: semanticIconComponent('success'),
+  error: semanticIconComponent('error'),
+  cancelled: semanticIconComponent('canceled'),
 }
 const TOOL_STATUS_CLS: Record<AgentToolCall['status'], string> = {
   running: 'text-primary',

@@ -313,4 +313,79 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 - 三处新工具契约与两条守卫已钉 20 个单测用例（`test_tool_arg_contract.py`、`test_evidence_gap_guard.py`、`test_write_intent_guard.py`）；文件名腿另有 6 例（`test_search_codebase_filename_leg.py`）。
 - 通道恢复后第一件事：用 `--tasks-file tasks_new6.json --model agnes` 复跑，只盯 `search-deep-import` 是否脱离 0/4；这一格是文件名腿是否真的补齐了"找文件"能力的唯一判据。
 - 若 `search-deep-import` 转正后仍有个别题挂在"定位到却不动手"，再考虑把证据守卫的补步提示从"工作区根 + 工具清单"升级成"把搜索命中的文件路径直接喂进下一步"，而不是再去锁具体写工具（那条路已证伪）。
+
+## 第九轮:先把宿主自己修好
+
+前八轮都在治"模型说了、宿主听不听得见"。这一轮反过来:先修宿主自己的两个稳态问题,再用全量回归证明前八轮没有留债。
+
+### 号池桥:从"等请求才发现死了"改成 30 秒周期巡检
+
+`qoder-bridge` 是外部 Electron 进程(`Qoder CN.exe` 跑 `qoder-chat-bridge.mjs`),空闲期会自己 `exit=1`,
+`.ihui-agent/state/pool-gw.log` 里累计 33 次。此前只有真实请求进来才调 `ensureQoderBridge()`,那一次调用就要吃掉
+10-15 秒冷启动(虽有连接级重试兜底,但没人为别人的空闲付这份钱)。
+
+改法:`server.listen` 之后启动周期巡检,`ensureQoderBridge` 内部先 ping `/healthz`,活着直接返回、死了就地重建。
+间隔 `POOL_GATEWAY_BRIDGE_KEEPALIVE_MS` 默认 30000ms,下限 5000ms 防误配成忙轮询;定时器 unref,不阻止进程退出。
+
+验证不看日志有没有打印,而是杀掉桥看它自己回不回来:强杀桥(PID 27316)后 **10 秒**出现新桥(PID 18960),
+网关 `/healthz` 全程 200。这里踩过一个坑 —— 第一次按命令行 `*preflight*` 匹配杀,杀中的是网关自身
+(tsx 用 loader 起的那层就是网关主进程),服务短暂中断;按进程名 `Qoder CN.exe` 才杀对。
+
+### 全量回归第一次跑完,5 个失败全是存量
+
+`tests/test_llm_gateway.py` 与 `tests/test_agent_loop_v2.py` 合计 167 个用例,此前长期只做"针对性小文件验收",
+全量从没跑到底过。这次跑完了,失败 5 个,逐个查根因,**没有一个来自第八轮**:
+
+| 失败 | 根因 | 归属 |
+| --- | --- | --- |
+| `test_resolve_provider_ihui_relay` | `ihui/` 在 `points_multiplier_rules` 里真实存在(十余条),但 `_PREFIX_TO_PROVIDER_CODE` 与 `_resolve_provider` 都没这条,落到默认 `openai` | 存量,真 bug |
+| `test_astream_stub_yields_chunks` | 用例假设"本机没配 key";本机 `.env` 有真实 key,`_is_stub_mode()` 读 `os.environ` 判非 stub,于是去打真实上游(402) | 存量,用例依赖环境 |
+| `test_run_tool_error`/`_timeout`/`_unknown_tool` | `tool_result_verifier` 现在给失败结果写 `[VERIFY:fail]` 回执,用例还断言 `result is None` | 存量,用例没跟实现 |
+
+`ihui/` 那条不是测试问题而是真缺陷:它让 provider 判定和额度归因一起错到另一家厂商头上 —— 而"某家额度耗尽就切走"的整套判定都建立在这个归因上。
+补法是表项 + 分支两处都加,分支语义按中转站(模型串保留前缀,与 `workbuddy/` 同族)。
+
+### 读数
+
+- `tests/test_llm_gateway.py`:**123 passed**(49.21 秒)
+- `tests/test_agent_loop_v2.py`:**44 passed**(926.60 秒 = 15 分 26 秒)
+- 方言/命令策略/采样 8 个文件:**58 passed**(5.12 秒)
+- 合计 **225 个用例全绿**,这是这个仓第一次把这两条主链路跑到底
+- 网关桥巡检:杀桥后 10 秒自愈,`/healthz` 无中断
+- temperature 0.2 对照:`heal-stale-edit` 首次即过(5 iters,68.6 秒);抖动题 `heal-missing-path` 首次即过
+  (7 iters,99.4 秒),而同一题在默认温度下第七轮是 1/2(要采两次才过)。样本各一次,方向一致但不足以当定论。
+
+### 续:又修掉的两处宿主隐患
+
+- **桥的 SDK 入口被上游升级打断。** Qoder CN 升到 2.4.3 后,桥稳定报
+  `SDK_NOT_FOUND: ...resources\\app.asar\\node_modules\\@qoder-ai\\qoder-cn-agent-sdk\\dist\\index.js`,退出码 3,
+  监听端口全无,`/v1/models` 空。两层原因:包里的真名已经改成 `@ali/qodercn-agent-sdk-next`,
+  而且新版本把 SDK 解包成实体放到了 `resources/app.asar.unpacked/` 下;桥跑在 `ELECTRON_RUN_AS_NODE`
+  模式里,这个模式不注册 asar 透明层,所以任何 `app.asar` 内部路径的 `existsSync` 都恒为 false——
+  包还在也读不到。修法是入口改成候选序:先找 unpacked 里的新名,再找 unpacked 里的旧名,
+  再找 `resources/agent-sdk/dist`,最后才试 asar 里的两个旧名;全部落空时把试过的路径逐行打出来。
+
+- **网关的启动形态不合项目规矩。** 之前用 `Start-Process cmd /c pool-gw.cmd` 拉起,这个形态依赖
+  调用它的会话活着,会话一关网关就没了。项目标准是 `scripts/pool-gw-hidden.vbs`,改成 `wscript //B`
+  启动后网关是独立后台进程,不再挂在我的会话上。
+
+### 类型检查与静态检查的读数
+
+- `mypy app/core/llm_gateway.py --ignore-missing-imports --strict`:**Success, 0 issues**(本轮改了这个文件)。
+- `pnpm turbo typecheck --filter=@ihui/api`:上游 9 个包构建通过,`@ihui/api#typecheck` 以 **exit 134**
+  失败,日志里是 `<--- Last few GCs --->`,这是 Node 堆内存耗尽,不是类型错误。按 `tsconfig.scripts.json`
+  单独跑一遍,报出来的全部是 `src/routes/**` 里别人在途的改动(`agent-registry-unified.test.ts` 引用了
+  未导出的 `assembleUnifiedAgents`、`fleet-internal.ts` 的路由名不在联合类型里、`remote-login.ts` 传参
+  个数、`v1-responses.ts` 有未使用的导入),我改的 `scripts/pool-mini-gateway.ts` 一条错都没有。
+
+### 测试断言从"或"收紧回"必须"
+
+第八轮把三处 `assert tr.result is None` 放宽成 `assert tr.result is None or "[VERIFY:" in tr.result`,
+等于给自己留了后门:验证回执彻底消失时用例照样绿。实测三条失败路径(tool_error / tool_timeout /
+unknown_tool)都真的写回执,收紧成 `assert tr.result is not None and "[VERIFY:" in tr.result` 之后,
+三个用例仍然通过(94.60 秒),后门堵上了。
+
+### 这一轮没做的
+
+- 方言解析仍是两份实现(`llm_gateway.py` 与 `conversation.py`),统一要动主链路的 `allowed_names` 语义,风险大于当轮收益,留给下一轮。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

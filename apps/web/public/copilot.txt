@@ -105,7 +105,7 @@ IHUI AI is an open-source, full-stack AI operating system that lets enterprises 
 1. **AI Customer Support**: 24/7 instant response, unified knowledge base, multi-model routing
 2. **Enterprise Knowledge Base**: Connect Confluence/Notion/SharePoint for sub-second retrieval
 3. **AI Code Assistant**: GitHub/GitLab integration with auto PR review
-4. **AI Content Generation**: Multi-platform publishing (WordPress/Medium/Dev.to)
+4. **AI Content Generation**: Multi-platform publishing (Zhihu/CSDN/Juejin/Toutiao/Baijiahao/WeChat)
 5. **AI Sales Assistant**: CRM integration with auto follow-up
 6. **AI HR Assistant**: Resume screening + interview question generation
 7. **AI Data Analyst**: SQL auto-generation + report automation

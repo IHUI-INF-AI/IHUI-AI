@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Bot, Plus, CheckCircle2, Loader2, AlertCircle, Circle } from 'lucide-react'
+import { Bot, Plus, Circle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -30,10 +31,11 @@ const STATUS_META: Record<
   AgentItem['status'],
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
+  // idle 是域专属态保留 Circle;running/done/error 是 1:1 通用语义走真相源。
   idle: { icon: Circle, cls: 'text-muted-foreground' },
-  running: { icon: Loader2, cls: 'text-primary' },
-  done: { icon: CheckCircle2, cls: 'text-emerald-500' },
-  error: { icon: AlertCircle, cls: 'text-destructive' },
+  running: { icon: semanticIconComponent('loading'), cls: 'text-primary' },
+  done: { icon: semanticIconComponent('success'), cls: 'text-emerald-500' },
+  error: { icon: semanticIconComponent('error'), cls: 'text-destructive' },
 }
 
 export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentManagerProps) {

@@ -471,6 +471,52 @@ class VectorMemoryStore:
         # 5. 降级:确定性 hash 伪向量(不缓存,hash 本身 O(1))
         return _hash_embedding(text)
 
+    async def embed_many(
+        self, texts: list[str], model: str | None = None
+    ) -> list[list[float]]:
+        """批量 embedding:先批量查缓存,未命中的一次远端批量调用补齐。
+
+        存在的理由:父子块摄取是"一篇文档 N 个子块",逐条 embed 会把远端调用
+        放大 N 倍(零付费红线不允许默认开这种形态)。本方法把"查缓存"批量化,
+        再把未命中的一次请求发出去 —— 首次入库 1 次调用,重复入库 0 次。
+        """
+        if not texts:
+            return []
+        from ..core.config import settings
+
+        used_model = model or getattr(settings, "embedding_model", "text-embedding-3-small")
+        keys = [
+            hashlib.sha256(f"{used_model}:{t}".encode()).hexdigest() for t in texts
+        ]
+        out: list[list[float] | None] = []
+        missing: list[int] = []
+        for i, k in enumerate(keys):
+            cached = await _embedding_cache.get(k)
+            if cached is not None:
+                out.append(cast(list[float], cached))
+            else:
+                out.append(None)
+                missing.append(i)
+        if missing:
+            fresh: list[list[float]] = []
+            try:
+                from ..core.llm_gateway import llm_gateway
+
+                fresh = await llm_gateway.embed_batch(
+                    [texts[i] for i in missing], model=used_model
+                )
+            except Exception as e:
+                logger.warning(
+                    "vector_memory.embed_many 批量向量计算失败,降级 hash 伪向量: %s", e
+                )
+            for j, i in enumerate(missing):
+                if j < len(fresh) and fresh[j]:
+                    out[i] = fresh[j]
+                    await _embedding_cache.set(keys[i], fresh[j])
+                else:
+                    out[i] = _hash_embedding(texts[i])
+        return [v if v is not None else _hash_embedding(texts[i]) for i, v in enumerate(out)]
+
     async def add_entry(
         self,
         entry_id: str,

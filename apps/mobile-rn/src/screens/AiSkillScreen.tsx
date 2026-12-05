@@ -16,6 +16,7 @@ import {
   type SkillImportData,
 } from '@ihui/api-client'
 import { AiSkillScreen as SharedAiSkillScreen, TextField, type AiSkillListItem } from '@ihui/rn-app'
+import { semanticIconName } from '@ihui/shared/icons'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -129,7 +130,7 @@ export function AiSkillScreen() {
     const data: SkillImportData = {
       name: name.trim(),
       description: typeof parsed.description === 'string' ? parsed.description : '',
-      icon: typeof parsed.icon === 'string' ? parsed.icon : 'wand2',
+      icon: typeof parsed.icon === 'string' ? parsed.icon : semanticIconName('skill'),
       category: typeof parsed.category === 'string' ? parsed.category : 'ai-top',
       tags: Array.isArray(parsed.tags)
         ? parsed.tags.filter((tag): tag is string => typeof tag === 'string')

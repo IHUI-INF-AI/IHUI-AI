@@ -27,6 +27,7 @@ import { API_BASE_URL, WEB_BASE_URL } from '../lib/config'
 import {
   hostingStatus,
   openAccessibilitySettings,
+  openBatterySettings,
   remoteHostSupported,
   startHosting,
   stopHosting,
@@ -239,9 +240,16 @@ export function RemoteScreen() {
               </TouchableOpacity>
             ) : null}
             {hostRunning ? (
-              <Text className={`text-[11px] ${faint}`}>
-                推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
-              </Text>
+              <>
+                <Text className={`text-[11px] ${faint}`}>
+                  推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
+                </Text>
+                <TouchableOpacity onPress={() => void openBatterySettings()}>
+                  <Text className={`text-[11px] ${faint}`}>
+                    息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
+                  </Text>
+                </TouchableOpacity>
+              </>
             ) : null}
           </View>
         ) : null}

@@ -17,6 +17,7 @@
  *  - 一键复制 model 到其他 provider(CopyModelDialog)
  *  - 模板选择 + 行业通用英文术语(Temperature / Max Tokens 等)
  */
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -45,7 +46,6 @@ import {
   ShieldCheck,
   Sparkles,
   Upload,
-  Wand2,
 } from 'lucide-react'
 
 import { GroupSidebar } from './GroupSidebar'
@@ -59,6 +59,7 @@ import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
 import type { ProviderFormState } from './types-v2'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function UserLlmConfigsPage() {
   const t = useTranslations('llmSettings')
@@ -330,7 +331,7 @@ export default function UserLlmConfigsPage() {
             <Card>
               <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
                 <div className="rounded-md bg-primary/10 p-3">
-                  <Wand2 className="h-6 w-6 text-primary" />
+                  <MagicIcon className="h-6 w-6 text-primary" />
                 </div>
                 <div>
                   <p className="text-body font-medium">{tV2('emptyTitle')}</p>

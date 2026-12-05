@@ -9,6 +9,7 @@
  * 把 Taro storage 接给共享 hook。刻意走 deep path 引 hook 而不是包根 ——
  * 包根会把整棵 app 模块图拉进主包(主包硬上限 2,097,152 B 的教训见 pages/agent-market)。
  */
+import { useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
@@ -18,6 +19,11 @@ import type {
   MasterChatStorage,
   MasterRequest,
 } from '@ihui/rn-app/features/master/use-master-chat'
+import {
+  TARO_ORIGIN_ROUTES,
+  originFromRoute,
+  type MasterOrigin,
+} from '@ihui/rn-app/features/master/master-origin'
 
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
@@ -43,6 +49,29 @@ export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
 
+  /**
+   * 来源页:小程序页面栈里紧挨总管的那一页。
+   * 必须挂在 useDidShow 上而不是 useMemo([]) —— 页面实例会被栈复用,
+   * 用户可能从订单进来聊完、返回、再从钱包进来,来源要跟着重算。
+   */
+  const [origin, setOrigin] = useState<MasterOrigin | null>(null)
+  Taro.useDidShow(() => {
+    const pages = Taro.getCurrentPages()
+    const prev = pages.length >= 2 ? pages[pages.length - 2] : null
+    const route = prev?.route
+    /**
+     * 页面参数:微信原生与 Taro 3 都叫 `options`,Taro 4 的类型注释把 `options` 写成了
+     * "组件选项"、另有一支叫 `params` —— 两处都取一次,谁在就用谁,避免整个
+     * entityParam(订单号/考试 ID 这类记录号)静默失效。
+     */
+    const carrier = prev as unknown as {
+      options?: Record<string, unknown>
+      params?: Record<string, unknown>
+    }
+    const params = carrier?.options ?? carrier?.params
+    setOrigin(route ? originFromRoute(TARO_ORIGIN_ROUTES, route, params) : null)
+  })
+
   return (
     <ThemeRoot>
       <SharedMasterScreen
@@ -63,6 +92,9 @@ export default function MasterPage() {
           // 小程序无导航栈可返时静默:页面本身是入口,返回键属可选项
           if (Taro.getCurrentPages().length > 1) void Taro.navigateBack({ delta: 1 })
         }}
+        originPageName={origin?.pageName ?? null}
+        originEntityId={origin?.entityId ?? null}
+        originPathname={origin?.pathname ?? null}
       />
     </ThemeRoot>
   )

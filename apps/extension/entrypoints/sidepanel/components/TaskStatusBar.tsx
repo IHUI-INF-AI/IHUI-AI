@@ -16,7 +16,8 @@
  * 空闲(无步骤、无文件变更、非流式)时 derive 返回 null,本组件直接不挂载任何节点。
  */
 import { useMemo, useState, type ComponentType } from 'react'
-import { Check, ChevronDown, ChevronUp, CircleDashed, Loader2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react'
+import { semanticIconComponent } from '../../../src/lib/generated/semantic-icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ihui/ui-react'
 import {
   deriveTaskStatusBar,
@@ -30,12 +31,14 @@ import type { ToolCall } from '@ihui/types/chat'
 import { useI18n } from '../../../src/i18n'
 import { makeToolTranslate } from './MessageContent'
 
-/** 步骤状态图标:与消息流内 plan 块同一套语义(对齐 web 端) */
+/** 步骤状态图标:与消息流内 plan 块同一套语义(对齐 web 端 + 全端真相源) */
+// pending/in_progress/completed/failed 是 1:1 通用语义,从真相源取;
+// skipped 是 plan 域专属态(真相源无 1:1 key),保留 CircleDashed。
 const STEP_ICON: Record<PlanStepStatus, ComponentType<{ className?: string }>> = {
-  pending: CircleDashed,
-  in_progress: Loader2,
-  completed: Check,
-  failed: X,
+  pending: semanticIconComponent('pending'),
+  in_progress: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   skipped: CircleDashed,
 }
 
@@ -51,9 +54,9 @@ const KIND_GLYPH: Record<
   TaskStatusKind,
   { icon: ComponentType<{ className?: string }>; cls: string }
 > = {
-  running: { icon: Loader2, cls: 'text-primary animate-spin' },
-  completed: { icon: Check, cls: 'text-emerald-500' },
-  failed: { icon: X, cls: 'text-red-500' },
+  running: { icon: semanticIconComponent('loading'), cls: 'text-primary animate-spin' },
+  completed: { icon: semanticIconComponent('success'), cls: 'text-emerald-500' },
+  failed: { icon: semanticIconComponent('error'), cls: 'text-red-500' },
   interrupted: { icon: CircleDashed, cls: 'text-amber-600 dark:text-amber-400' },
   idle: { icon: CircleDashed, cls: 'text-muted-foreground' },
 }
