@@ -1122,6 +1122,13 @@ class TestDesktopBrowserTool:
         # 模型显式给的更大值不得被压低
         assert captured["arguments"]["timeout"] == 90000
 
+        # waitSecs 申请更长的等待时,整单超时要跟着抬(否则又是一次 API 先超时)
+        captured.clear()
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            await _tool_desktop_browser({"action": "confirm", "waitSecs": 120})
+        assert captured["arguments"]["timeout"] >= 125000
+        assert captured["arguments"]["waitSecs"] == 120
+
     async def test_handoff_actions_are_whitelisted(self):
         """交收权三动作必须与 Rust/web 三处一致,少一项模型就调不动。"""
         from app.services.mcp_server import _DESKTOP_BROWSER_ACTIONS

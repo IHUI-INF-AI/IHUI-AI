@@ -8114,7 +8114,15 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             confirm_timeout = int(payload.get("timeout", 0) or 0)
         except (TypeError, ValueError):
             confirm_timeout = 0
-        payload["timeout"] = max(confirm_timeout, 65000)
+        # 端侧等待上限可由 waitSecs 指定(钳位 5..180 秒);整单超时要跟着抬,
+        # 否则模型要了 180 秒的等待、整单却仍停在 65 秒天花板,又是一次
+        # "API 先超时、条子还在等"。
+        try:
+            wait_secs = int(payload.get("waitSecs") or 0)
+        except (TypeError, ValueError):
+            wait_secs = 0
+        needed = max(65000, wait_secs * 1000 + 5000) if wait_secs > 0 else 65000
+        payload["timeout"] = max(confirm_timeout, needed)
     # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
     # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
     # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。

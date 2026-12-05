@@ -85,7 +85,7 @@ AI 工具 desktop_browser
 | new_tab | `url?` | `window` | 窗口没开时会先建窗 + 首标签;不再静默空转 |
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
-| confirm | `targetAction,targetParams,message?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(封顶 60s);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作。整单超时自动抬到 65s(等待上限 + 5s),不会 API 先判 TIMEOUT 而确认条还挂着 |
+| confirm | `targetAction,targetParams,message?,waitSecs?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(默认 60s,`waitSecs` 可调 5..180 秒,条子上带剩余秒数倒计时);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作。整单超时自动抬到等待上限 + 5s(至少 65s),不会 API 先判 TIMEOUT 而确认条还挂着。已有一张未决条时再发返回 `CONFIRM_BUSY` |
 
 ## 交收权(2026-12-03 补)
 
@@ -223,6 +223,11 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - **无 raw eval**:不暴露"执行任意 JS"动作;脚本是 Rust 固定模板,用户参数一律
   `serde_json::to_string` 转义后内嵌。
 - **结果不可伪造**:返回值来自 WebView2 完成回调,不是页面可写变量。
+- **可追责(2026-12-05)**:每次确认请求/同意/拒绝/超时/凭据消费都追加一行审计到
+  `%APPDATA%\ihui-desktop\agent-confirm-audit.jsonl`,只记 `ts`/`event`/`action`/
+  `targetHash`(目标指纹哈希,不落选择器与文本原文);写盘失败静默,审计不许影响动作。
+- **一次只挂一张条(2026-12-05)**:已有未决确认时再发起返回 `CONFIRM_BUSY`,不许
+  覆盖 —— 覆盖会让前一个等待者永远等不到结果、只能干等到自己超时。
 
 ## 已知边界(如实写)
 
@@ -236,8 +241,8 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   画面,不打断用户);只有内部抓帧失败时才回落屏幕抓取,那一张会 show+focus。
 - 单次动作服务端超时默认 30s(`timeout` 可调);`wait_for_element` 的等待上限 25s,
   整单超时会自动抬到等待上限 + 5s,不会端侧还没返回就被 API 判死。`confirm` 同理:
-  端侧等用户点击封顶 60s,整单超时抬到 65s(2026-12-05 修:此前停在默认 30s,
-  API 会先超时、确认条还挂着,用户随后点同意会让动作真执行而模型只看到 TIMEOUT)。
+  端侧等用户点击默认 60s、`waitSecs` 可调 5..180 秒,整单超时抬到等待上限 + 5s
+  (至少 65s),API 不会先判 TIMEOUT 而条子还挂着。条子上带剩余秒数倒计时(2026-12-05)。
 - 失焦时 WebView2 会被挂起;所有动作(含 back/forward/reload/home/tab 族)执行前
   都会先 Resume,不依赖窗口当前是否在前台。
 - 胶囊/提示条/确认条只在注入时刻的那个文档里存在:导航或刷新到新文档后,由
@@ -273,12 +278,13 @@ ihui-desktop.exe
 `IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`;探针用主窗现成登录态,
 不冒充身份、不需要手填令牌。
 
-自检流程(2026-12-05 起 24 步;开了 `SELFTEST_API=1` 再加 1 步 api 探针):navigate → **主窗 IPC 探针** → wait_for_element → type →
+自检流程(2026-12-05 起 25 步;开了 `SELFTEST_API=1` 再加 1 步 api 探针):navigate → **主窗 IPC 探针** → wait_for_element → type →
 click → extract_dom 校验文字 → **交收权 8 组**(handoff 后提示条可见并带 message → 点
 「我已完成」回 idle → resume 回 operating → 点胶囊接管变 user_taken 且 AI click 被
 `USER_TAKEOVER` 拦 → 再点胶囊交还回 operating → 后台点「同意执行」+ confirm 得
-approved 且确认条可见 → 带 preApproved 执行成功、第二次被 `CONFIRM_REQUIRED` 拒 →
-点「我自己来」得 approved=false 且控制态 waiting_user)→ screenshot 落 PNG → state
+approved 且确认条可见、**中途刷新页面后条子仍要恢复** → 带 preApproved 执行成功、
+第二次被 `CONFIRM_REQUIRED` 拒 → 点「我自己来」得 approved=false 且控制态 waiting_user
+→ `waitSecs=5` 不点击得 `CONFIRM_TIMEOUT` 且条子收掉)→ screenshot 落 PNG → state
 校验 URL → **失焦挂起后唤醒** → new_tab/switch_tab/close_tab/reload → 关窗后再
 new_tab(验开窗)→ 收尾关窗。
 
@@ -286,7 +292,7 @@ new_tab(验开窗)→ 收尾关窗。
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
 **本次实测(2026-12-05,双远端同源 + 本机真实 WebView2 + 停靠形态)**:
-`ok=true`,24 步全程 10,492ms,截图 76,543 字节。三处收口本轮补齐:
+`ok=true`,25 步全程 19,151ms,截图 98,726 字节。本轮收口:
 
 - `handoff` 在无可见页时先开兜底页(返回体带 `openedPage`),不再"AI 说交权了、用户屏幕上什么都没有";
 - 停靠形态的子 webview 也注入交收权三块 UI(`bar_js_agent_only`),并修掉
@@ -296,27 +302,28 @@ new_tab(验开窗)→ 收尾关窗。
 
 | 步骤 | 结果 | 耗时 |
 |---|---|---|
-| navigate / ipc_probe | ok | 419 / 611ms |
-| wait_for_element / type / click / extract_dom | ok | 0 / 4 / 3 / 2ms |
+| navigate / ipc_probe | ok | 1,425 / 614ms |
+| wait_for_element / type / click / extract_dom | ok | 1 / 5 / 4 / 1ms |
 | handoff(提示条可见且带 message) | ok | 0ms |
-| user_done(点「我已完成」→ idle) | ok | 911ms |
+| user_done(点「我已完成」→ idle) | ok | 902ms |
 | resume(→ operating) | ok | 0ms |
-| user_takeover(点胶囊 → user_taken) | ok | 915ms |
-| **ai_blocked_by_takeover** | `USER_TAKEOVER`(预期被拦) | 915ms |
-| user_release(再点胶囊 → operating) | ok | 904ms |
-| confirm_approved(点「同意执行」→ approved) | ok | 965ms |
-| click_after_confirm(带 preApproved 执行成功) | ok | 169ms |
-| **confirm_single_use** | `CONFIRM_REQUIRED`(预期一次性) | 169ms |
-| **confirm_rejected**(点「我自己来」) | `CONFIRM_REJECTED` + waiting_user | 965ms |
-| screenshot / state | ok | 650 / 0ms |
-| suspend_resume | ok | 1,203ms |
-| new_tab / switch_tab / close_tab / reload | ok | 504 / 25 / 0 / 0ms |
-| new_tab after closed | ok | 687ms |
+| user_takeover(点胶囊 → user_taken) | ok | 904ms |
+| **ai_blocked_by_takeover** | `USER_TAKEOVER`(预期被拦) | 904ms |
+| user_release(再点胶囊 → operating) | ok | 901ms |
+| confirm_approved(点「同意执行」→ approved;含刷新页面后条子恢复) | ok | 2,712ms |
+| click_after_confirm(带 preApproved 执行成功) | ok | 683ms |
+| **confirm_single_use** | `CONFIRM_REQUIRED`(预期一次性) | 683ms |
+| **confirm_rejected**(点「我自己来」) | `CONFIRM_REJECTED` + waiting_user | 973ms |
+| **confirm_timeout**(`waitSecs=5` 不点击) | `CONFIRM_TIMEOUT` + 条子收掉 | 5,007ms |
+| screenshot / state | ok | 666 / 1ms |
+| suspend_resume | ok | 1,213ms |
+| new_tab / switch_tab / close_tab / reload | ok | 493 / 29 / 0 / 0ms |
+| new_tab after closed | ok | 558ms |
 
 证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-05.json` 与同名
-`.png`(76,543 字节)。三行 `ok=false` 是**否定断言**:被接管时 AI 点击必须回
+`.png`(98,726 字节)。四行 `ok=false` 是**否定断言**:被接管时 AI 点击必须回
 `USER_TAKEOVER`、同一份同意第二次必须回 `CONFIRM_REQUIRED`、用户拒绝必须回
-`CONFIRM_REJECTED` —— 它们失败才说明拦截生效。
+`CONFIRM_REJECTED`、`waitSecs=5` 无人点击必须回 `CONFIRM_TIMEOUT` —— 它们失败才说明拦截生效。
 
 同轮补跑 `api_chain_probe` 时,本机主窗没有有效登录态,`GET /status` 返回 401。
 按"端到端自检不冒充身份"原则如实失败,未纳入本次绿证;该链路的 2026-12-01 绿证

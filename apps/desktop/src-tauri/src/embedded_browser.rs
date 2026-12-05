@@ -579,13 +579,27 @@ const BAR_JS: &str = r#"(function () {
     badgeSeq++;
     try { applyAgentBadge(p); } catch (e) {}
   };
-  // 页内确认条(2026-12-05):宿主推 {pending,action,message},页面只负责画与点击。
+  // 页内确认条(2026-12-05):宿主推 {pending,action,message,expiresInMs},页面只负责画与点击。
   // 同意/拒绝都走哨兵,不在页面里保存任何凭据。
+  var confirmTimer = null;
+  var confirmBase = '';
   function applyAgentConfirm(p) {
     p = p || {};
     var pending = p.pending === true;
+    if (confirmTimer) { clearInterval(confirmTimer); confirmTimer = null; }
     if (pending) {
-      confirmText.textContent = p.message || ('AI 想执行「' + (p.action || '') + '」,请确认目标无误');
+      confirmBase = p.message || ('AI 想执行「' + (p.action || '') + '」,请确认目标无误');
+      confirmText.textContent = confirmBase;
+      // 倒计时(2026-12-05):条子有寿命,用户得知道还剩多少秒,否则点下去没反应
+      // 会以为是坏了。剩余毫秒由宿主给(expiresInMs),页面不自己算总时长。
+      var deadline = Date.now() + (Number(p.expiresInMs) || 0);
+      var tick = function () {
+        var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        confirmText.textContent = confirmBase + (left > 0 ? '（剩余 ' + left + ' 秒）' : '');
+        if (left <= 0 && confirmTimer) { clearInterval(confirmTimer); confirmTimer = null; }
+      };
+      tick();
+      confirmTimer = setInterval(tick, 500);
     }
     agentConfirm.style.setProperty('display', pending ? 'flex' : 'none');
     layoutConfirm();
