@@ -85,7 +85,7 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
 
           <FlatList
             data={summary.rows}
-            keyExtractor={(item) => String(item.ordinal)}
+            keyExtractor={(item, index) => `${item.ordinal}-${index}`}
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={
               summary.rows.length > 0 ? (
