@@ -29,7 +29,13 @@ import {
   failureTitle,
   type PrepareDraftResult,
 } from './helpers'
-import { PLATFORM_TIERS, PLATFORM_TIER_LABELS, sortPlatformIdsByTier } from '@/lib/publish/platform-schemas'
+import {
+  PLATFORM_TIERS,
+  PLATFORM_TIER_LABELS,
+  getAllPlatformIds,
+  getPlatformSchema,
+  sortPlatformIdsByTier,
+} from '@/lib/publish/platform-schemas'
 
 interface Account {
   id?: number
@@ -39,23 +45,9 @@ interface Account {
   hasCredentials?: boolean
 }
 
-const PLATFORM_LABEL: Record<string, string> = {
-  wechat: '公众号',
-  weibo: '微博',
-  xiaohongshu: '小红书',
-  douyin: '抖音',
-  bilibili: 'B站',
-  zhihu: '知乎',
-  toutiao: '头条',
-  kuaishou: '快手',
-  shipinhao: '视频号',
-  csdn: 'CSDN',
-  juejin: '掘金',
-  youtube: 'YouTube',
-}
-
+/** 平台中文名统一取 schema(与账号管理页同一份真相源),未登记的平台回落到原始 id。 */
 function platformName(platform: string): string {
-  return PLATFORM_LABEL[platform] ?? platform
+  return getPlatformSchema(platform)?.platformName ?? platform
 }
 
 export default function AiDraftPage() {
@@ -106,14 +98,21 @@ export default function AiDraftPage() {
     }
   }, [allow, toast])
 
-  const platforms = React.useMemo(() => {
+  /** 已接入的账号平台集合:只有这些能直接勾选发布。 */
+  const connectedPlatforms = React.useMemo(() => {
     const set = new Set<string>()
     accounts.forEach((item) => {
       if (item.platform) set.add(item.platform)
     })
-    // 2026-12-05:按权重档位排序,高权重平台排在前面;有账号的平台一个不少全展示
-    return sortPlatformIdsByTier(Array.from(set))
+    return set
   }, [accounts])
+
+  /**
+   * 2026-12-05:36 个平台全量上屏,按权重档位排序(只排不藏)。
+   * 没接入的平台也一个不少地列出来,点一下带着平台 id 去账号池扫那一个的码——
+   * 否则发布页只剩一句"还没有可用账号",用户根本不知道我们支持哪些平台。
+   */
+  const platforms = React.useMemo(() => sortPlatformIdsByTier(getAllPlatformIds()), [])
 
   const canSubmit = brief.trim().length > 0 && selected.size > 0 && !generating
 
@@ -197,37 +196,53 @@ export default function AiDraftPage() {
             </div>
             {loadingAccounts ? (
               <p className="text-caption text-muted-foreground">正在读账号…</p>
-            ) : platforms.length === 0 ? (
-              <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
-                还没有可用账号。先去
-                <Link href="/account-pool" className="mx-1 text-primary hover:underline">
-                  账号池
-                </Link>
-                接入一个，再回来。
-              </p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {platforms.map((platform) => {
-                  const active = selected.has(platform)
-                  return (
-                    <button
-                      key={platform}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => togglePlatform(platform)}
-                      className={
-                        active
-                          ? 'rounded-md border border-stroke-selected bg-primary/10 px-3 py-1.5 text-caption font-medium text-primary'
-                          : 'rounded-md border px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40'
-                      }
-                    >
-                      <span>{platformName(platform)}</span>
-                      <span className="ml-1 text-[10px] opacity-60">
-                        {PLATFORM_TIER_LABELS[(PLATFORM_TIERS[platform] ?? 4) as 1 | 2 | 3 | 4]}
-                      </span>
-                    </button>
-                  )
-                })}
+              <div className="space-y-2">
+                {connectedPlatforms.size === 0 && (
+                  <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
+                    现在还没有已接入的账号。下面 {platforms.length} 个平台全部可点，点任意一个去账号池扫码接入，接好回来就能勾选发布。
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {platforms.map((platform) => {
+                    const tier = PLATFORM_TIERS[platform]
+                    if (!connectedPlatforms.has(platform)) {
+                      return (
+                        <Link
+                          key={platform}
+                          href={`/publish/accounts?platform=${encodeURIComponent(platform)}`}
+                          aria-label={`${platformName(platform)} 还未接入，去账号池扫码配置`}
+                          className="inline-flex items-center gap-1 rounded-md border border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
+                        >
+                          <span>{platformName(platform)}</span>
+                          {tier && (
+                            <span className="text-[10px] opacity-60">{PLATFORM_TIER_LABELS[tier]}</span>
+                          )}
+                          <span className="text-[10px] text-primary">去接入</span>
+                        </Link>
+                      )
+                    }
+                    const active = selected.has(platform)
+                    return (
+                      <button
+                        key={platform}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => togglePlatform(platform)}
+                        className={
+                          active
+                            ? 'rounded-md border border-stroke-selected bg-primary/10 px-3 py-1.5 text-caption font-medium text-primary'
+                            : 'rounded-md border px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40'
+                        }
+                      >
+                        <span>{platformName(platform)}</span>
+                        {tier && (
+                          <span className="ml-1 text-[10px] opacity-60">{PLATFORM_TIER_LABELS[tier]}</span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
           </div>

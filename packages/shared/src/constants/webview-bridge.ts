@@ -118,6 +118,26 @@ export function buildWebviewBridgeRuntimeScript(): string {
   return `(function(){try{if(window.IHUIWebView&&window.IHUIWebView.__v===1)return;window.IHUIWebView={__v:1,post:function(event){try{var body=typeof event==='string'?event:JSON.stringify(event);if(window.ReactNativeWebView&&typeof window.ReactNativeWebView.postMessage==='function'){window.ReactNativeWebView.postMessage(body);return;}if(window.wx&&window.wx.miniProgram&&typeof window.wx.miniProgram.postMessage==='function'){window.wx.miniProgram.postMessage({data:body});}}catch(_e){}}};}catch(_e){}})();`
 }
 
+/**
+ * H5 页面侧的唯一发送入口（2026-12-05 补）。
+ *
+ * 运行时脚本把桥挂在 `globalThis.IHUIWebView`；页面不直接摸 `ReactNativeWebView` /
+ * `wx.miniProgram`，也不自己 JSON.stringify。普通浏览器里没有桥，返回 false 不抛错，
+ * 页面逻辑可无损复用。
+ */
+export function postWebviewBridgeEvent(event: WebviewBridgeEvent): boolean {
+  const host = (
+    globalThis as unknown as { IHUIWebView?: { post?: (event: WebviewBridgeEvent) => void } }
+  ).IHUIWebView
+  if (!host || typeof host.post !== 'function') return false
+  try {
+    host.post(event)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** deep-link 回跳形态：ihui://webview/result?v=1&type=...&action=...&status=...&payload=<encoded json> */
 export function buildWebviewResultUrl(scheme: string, event: WebviewBridgeEvent): string {
   const base = `${scheme.replace(/:\/*$/, '')}://webview/result`

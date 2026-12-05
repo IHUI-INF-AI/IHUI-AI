@@ -310,6 +310,13 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'self-media',
         fallbackLabel: 'AI 出稿',
       },
+      {
+        key: 'publish-workspace',
+        titleKey: 'webViewPortal.publish.workspace',
+        path: '/publish/workspace',
+        domain: 'self-media',
+        fallbackLabel: '作品库',
+      },
       // 2026-11-26 取证、2026-11-28 落地:hr/my-perf、hr/my-training、hr/my-expense 与
       // publish/account-pool 均按同族走 WebView 门户承载(HR 三条已另行建条目;本条补
       // account-pool 与 ai-draft,titleKey 十份词包齐备)。
@@ -445,6 +452,13 @@ export const WEB_PORTAL_SECTIONS = [
         path: '/workspace/permissions',
         domain: 'workspace',
         fallbackLabel: '工作区权限',
+      },
+      {
+        key: 'remote-console',
+        titleKey: 'webViewPortal.remoteConsole',
+        path: '/remote',
+        domain: 'workspace',
+        fallbackLabel: '远程控制',
       },
     ],
   },

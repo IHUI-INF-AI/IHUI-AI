@@ -23,6 +23,10 @@ import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { resolveCheckoutLevel, type CheckoutLevel } from '@/lib/checkout-plan-levels'
 import { formatCny } from '@/lib/display-currency'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 
 const formatCNY = (n: number) => formatCny(n, { digits: 2 })
 
@@ -43,10 +47,12 @@ const PLAN_NAME_KEY: Record<string, string> = {
 
 // 2026-09-18 修复:移除 usdc 假选项(后端 /vip/order 仅实现微信+支付宝,
 // 选择后会被静默当微信处理),仅保留真实可用的两种支付方式
-const METHODS = [
+const METHODS: ReadonlyArray<{ id: string; labelKey?: string; label?: string }> = [
   { id: 'wechat_native', labelKey: 'checkout.wechat' },
   { id: 'alipay', labelKey: 'checkout.alipay' },
-] as const
+  // 余额支付：与小程序 /pay/balance 同一服务端事务，不经过第三方预下单
+  { id: 'balance', label: '余额支付' },
+]
 
 function CheckoutContent() {
   const t = useTranslations('payment')
@@ -59,6 +65,7 @@ function CheckoutContent() {
   const { createOrder, queryOrder, paying, payMethod, setPayMethod } = useVipPayment()
   const toast = useToast()
   const [polling, setPolling] = React.useState(false)
+  const [balanceSubmitting, setBalanceSubmitting] = React.useState(false)
   const [qrCodeUrl, setQrCodeUrl] = React.useState('')
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   // 2026-11-08(W-08):档位与金额以服务端 /vip/levels 为准。
@@ -114,6 +121,15 @@ function CheckoutContent() {
         if (status === 'paid') {
           stopPoll()
           setQrCodeUrl('')
+          // H5 在 App 内时把支付结果回传原生；普通浏览器里 post 返回 false，不影响原流程
+          postWebviewBridgeEvent(
+            createWebviewBridgeEvent({
+              type: 'payment',
+              action: 'paid',
+              status: 'ok',
+              payload: { orderNo },
+            }),
+          )
           toast.success(t('checkout.paySuccess'))
           router.push('/vip')
           return
@@ -136,7 +152,7 @@ function CheckoutContent() {
     }, 2000)
   }
 
-  const submitting = paying || polling
+  const submitting = paying || polling || balanceSubmitting
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -149,6 +165,47 @@ function CheckoutContent() {
       if (!order) return
       // 以订单实付金额(分)校准展示,避免前端价与下单价双源
       setChargedAmount(order.amount / 100)
+      if (payMethod === 'balance') {
+        setBalanceSubmitting(true)
+        try {
+          const paid = await fetchApi<{
+            paid: boolean
+            orderNo: string
+            balance: number
+            activated?: boolean
+            warning?: string
+          }>('/pay/balance', {
+            method: 'POST',
+            body: JSON.stringify({ orderNo: order.orderNo }),
+          })
+          if (!paid.success) {
+            toast.error(t('checkout.payIncomplete'), paid.error)
+            return
+          }
+          // 钱已扣、权益延迟：如实告知，但仍按已支付处理
+          if (paid.data.activated === false) {
+            toast.error(t('checkout.paySuccess'), paid.data.warning || t('checkout.contactAdmin'))
+          } else {
+            toast.success(t('checkout.paySuccess'))
+          }
+          postWebviewBridgeEvent(
+            createWebviewBridgeEvent({
+              type: 'payment',
+              action: 'paid',
+              status: 'ok',
+              payload: {
+                orderNo: order.orderNo,
+                method: 'balance',
+                activated: paid.data.activated !== false,
+              },
+            }),
+          )
+          router.push('/vip')
+          return
+        } finally {
+          setBalanceSubmitting(false)
+        }
+      }
       const info = order.payInfo
       if (info.mock && info.error) {
         toast.error(t('checkout.payConfigNotReady'), t('checkout.contactAdmin'))
@@ -234,7 +291,9 @@ function CheckoutContent() {
                     onChange={() => setPayMethod(m.id)}
                     className="h-4 w-4 accent-primary"
                   />
-                  <span className="font-medium">{t(m.labelKey)}</span>
+                  <span className="font-medium">
+                    {m.labelKey ? t(m.labelKey) : (m.label ?? '')}
+                  </span>
                   <Check
                     className={cn(
                       'ml-auto h-4 w-4 transition-opacity',
@@ -363,6 +422,15 @@ function ExistingOrderCheckout({ orderNo }: { orderNo: string }) {
         if (status === 'paid') {
           stopPoll()
           setQrCodeUrl('')
+          // H5 在 App 内时把支付结果回传原生；普通浏览器里 post 返回 false，不影响原流程
+          postWebviewBridgeEvent(
+            createWebviewBridgeEvent({
+              type: 'payment',
+              action: 'paid',
+              status: 'ok',
+              payload: { orderNo },
+            }),
+          )
           toast.success(t('checkout.paySuccess'))
           router.push('/vip')
           return

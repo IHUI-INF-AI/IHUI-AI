@@ -14,7 +14,7 @@
  *   node scripts/autonomy-layered-ruler.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -186,6 +186,94 @@ export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, 
   return { ok: results.every((r) => r.ok), layers: results, selected: layers }
 }
 
+/** 同步版：供 preCommitGate 这类同步出口调用；T3 用子进程 fetch，不阻塞事件循环。 */
+export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {} } = {}) {
+  const { layers, plans } = planLayers({ paths, cwd })
+  const results = []
+  const healthScript =
+    "fetch(process.argv[1],{signal:AbortSignal.timeout(7000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  for (const plan of plans) {
+    const started = Date.now()
+    try {
+      let ok = true
+      let output = ''
+      let exitCode = 0
+      for (const cmd of plan.cmds) {
+        const runner = runners[plan.layer]
+        let r
+        if (runner) {
+          r = runner(cmd, { cwd, timeoutMs })
+        } else if (cmd.kind === 'health') {
+          const x = spawnSync(process.execPath, ['-e', healthScript, cmd.url], { cwd, encoding: 'utf8', timeout: timeoutMs })
+          r = { ok: x.status === 0, exitCode: x.status ?? 1, output: `${x.stdout || ''}${x.stderr || ''}`.trim() }
+        } else {
+          const isWin = process.platform === 'win32'
+          const exe = isWin && ['npx', 'pnpm'].includes(cmd.cmd) ? `${cmd.cmd}.cmd` : cmd.cmd
+          const x = spawnSync(exe, cmd.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false })
+          const timedOut = x.error && x.error.code === 'ETIMEDOUT'
+          r = {
+            ok: x.status === 0 && !timedOut,
+            exitCode: x.status ?? (timedOut ? 124 : 1),
+            output: timedOut ? `timeout ${timeoutMs}ms` : `${x.stdout || ''}${x.stderr || ''}`.trim(),
+          }
+        }
+        output += `${output ? '\n' : ''}[${cmd.label}] ${r.output || ''}`.trim()
+        if (!r.ok) {
+          ok = false
+          exitCode = r.exitCode ?? 1
+          break
+        }
+      }
+      results.push({ layer: plan.layer, label: plan.label, ok, exitCode, output, ms: Date.now() - started })
+    } catch (e) {
+      results.push({
+        layer: plan.layer,
+        label: plan.label,
+        ok: false,
+        exitCode: 1,
+        output: `runner-threw: ${e?.message ?? e}`,
+        ms: Date.now() - started,
+      })
+    }
+  }
+  return { ok: results.every((r) => r.ok), layers: results, selected: layers }
+}
+
+/** P1-3 降权账：48h 内同一票不再派；写入是原子替换，失败不丢旧账。 */
+export function writeRulerDownweight(ticketKey, result, { root = ROOT, now = Date.now() } = {}) {
+  if (!ticketKey) throw new Error('ticketKey required')
+  const file = join(root, '.ihui-agent/state/ruler-downweights.json')
+  let data = { version: 1, tickets: {} }
+  try {
+    const old = JSON.parse(readFileSync(file, 'utf8'))
+    if (old && old.version === 1 && old.tickets) data = old
+  } catch {
+    /* 首次写或旧账坏：从空账起，不把坏 JSON 当有效账 */
+  }
+  const until = new Date(now + 48 * 3600_000).toISOString()
+  data.tickets[ticketKey] = {
+    at: new Date(now).toISOString(),
+    until,
+    failedLayers: (result?.layers || []).filter((l) => !l.ok).map((l) => l.layer),
+    why: failureFallback(result)?.why || 'layered ruler failed',
+  }
+  mkdirSync(dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.tmp`
+  writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`)
+  renameSync(tmp, file)
+  return data.tickets[ticketKey]
+}
+
+export function isRulerDownweighted(ticketKey, { root = ROOT, now = Date.now() } = {}) {
+  try {
+    const data = JSON.parse(readFileSync(join(root, '.ihui-agent/state/ruler-downweights.json'), 'utf8'))
+    const row = data?.tickets?.[ticketKey]
+    return Boolean(row && Date.parse(row.until) > now)
+  } catch {
+    return false
+  }
+}
+
 /** P1-3：失败回退（纯函数）。 */
 export function failureFallback(result) {
   if (!result || result.ok) return null
@@ -297,6 +385,13 @@ async function selfTestAsync() {
   check('runner 抛错只落该层', thrown.ok === false && thrown.layers.find((l) => l.layer === 'T1').ok === true)
 
   check('全过无回退', failureFallback(allPass) === null)
+
+  const tmpRoot = join(ROOT, `.ihui-agent/tmp/ruler-selftest-${process.pid}`)
+  const dw = writeRulerDownweight('ea5555d962e59709', smokeFail, { root: tmpRoot })
+  const hours = (Date.parse(dw.until) - Date.parse(dw.at)) / 3600_000
+  check('降权 48h 且可查询', Math.round(hours) === 48 && isRulerDownweighted('ea5555d962e59709', { root: tmpRoot }))
+  check('过期票不再降权', isRulerDownweighted('ea5555d962e59709', { root: tmpRoot, now: Date.now() + 49 * 3600_000 }) === false)
+  rmSync(tmpRoot, { recursive: true, force: true })
   return { pass, total }
 }
 
@@ -314,9 +409,14 @@ async function main() {
   const paths = pi >= 0 ? String(args[pi + 1] || '').split(',').map((x) => x.trim()).filter(Boolean) : []
   const json = args.includes('--json')
   const run = args.includes('--run')
+  const ti = args.indexOf('--ticket-key')
+  const ticketKey = ti >= 0 ? String(args[ti + 1] || '').trim() : ''
   if (run) {
     const r = await runLayeredRuler({ paths })
     const out = { ...r, fallback: failureFallback(r) }
+    if (!r.ok && ticketKey) {
+      out.downweight = writeRulerDownweight(ticketKey, r)
+    }
     console.log(JSON.stringify(out, null, json ? 2 : 0))
     process.exit(r.ok ? 0 : 1)
   }

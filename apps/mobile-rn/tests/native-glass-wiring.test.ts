@@ -48,8 +48,8 @@ describe('原生玻璃接线', () => {
   it('Android 13+ 才启用,低版本保留兜底', () => {
     const src = read('src/theme/native-glass.ts')
     // sdkIntFull 是 major*100000+minor:必须先解码,不能拿 33 直接比。
-    expect(src).toMatch(/androidApiLevel\(info\.sdkIntFull\)/)
-    expect(src).toMatch(/apiLevel >= 33/)
+    expect(src).toMatch(/androidGlassAvailableFromInfo/)
+    expect(src).toMatch(/androidApiLevel\(info\.sdkIntFull \?\? 0\) >= 33/)
     expect(src).toMatch(/Platform\.OS !== 'android'/)
 
     const tabBar = read('src/components/TabBar.tsx')

@@ -84,10 +84,10 @@ describe('主 Tab 悬浮顶栏取样', () => {
   it('Android 17 QPR 平台自带 backdrop 时,无取样源也启用原生玻璃', () => {
     const nativeGlass = read('src/theme/native-glass.ts')
     expect(nativeGlass).toMatch(/hasAndroidPlatformBackdrop\(\): boolean/)
-    expect(nativeGlass).toMatch(/getBackdropInfo\(\)\.supported/)
     expect(nativeGlass).toMatch(
-      /androidPlatformBackdrop = !!loadAndroidGlassModule\(\)\?\.getBackdropInfo\(\)\.supported/,
+      /platformBackdropFromInfo\(loadAndroidGlassModule\(\)\?\.getBackdropInfo\(\)\)/,
     )
+    expect(nativeGlass).toMatch(/return !!info\?\.supported/)
 
     const nav = read('src/components/NavChrome.tsx')
     expect(nav).toMatch(/hasAndroidPlatformBackdrop/)

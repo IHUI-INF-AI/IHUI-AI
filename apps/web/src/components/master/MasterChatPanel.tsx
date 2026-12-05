@@ -23,6 +23,7 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterSessionTasks } from './MasterSessionTasks'
+import { masterStageText } from './master-utils'
 
 interface MasterToolCallRecord {
   tool?: string
@@ -86,10 +87,45 @@ interface MasterChatPanelProps {
   onSessionIdChange?: (sessionId: string | null) => void
   /** 挂载后把光标交给输入框（桌面悬浮窗唤起即说，2026-12-05）。默认关，其他宿主行为不变。 */
   focusOnMount?: boolean
+  /**
+   * 主窗口当前所在页（2026-12-05 立，桌面悬浮窗专用）。
+   *
+   * 悬浮窗是独立 BrowserWindow，读不到主窗口的路由；由 `master-page-bridge`
+   * 跨窗口广播过来。传了就把这段拼在用户话前面一起上送，让总管开口就知道
+   * 用户在哪儿、这一页写着什么 —— 否则它只能反问"你现在在哪个页面"。
+   * `heading` / `alert` 是主窗口采好的页面标题与可见提示（可能是 null：
+   * DOM 还没就绪时采集不到，这时只报页名，不编内容）。
+   * 不传则完全不影响请求体（浏览器里的总管面板、其他宿主行为不变）。
+   */
+  pageContext?: {
+    pageName: string
+    pathname: string
+    heading?: string | null
+    alert?: string | null
+  } | null
 }
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
 const MASTER_CHAT_PANE_ID = 'master-chat-panel'
+
+/**
+ * 把页面坐标拼成一段纯文本(2026-12-05 立)。
+ *
+ * 三行分别回答三个问题:我在哪一页、这一页叫什么、这一页现在写着什么。
+ * 空行整行省略 —— 采集不到标题/提示时不写"页面标题:"这种空壳,免得模型以为
+ * 那是一个空字符串的事实。
+ */
+function buildPageContextLine(ctx: {
+  pageName: string
+  pathname: string
+  heading?: string | null
+  alert?: string | null
+}): string {
+  const lines = [`当前页面：${ctx.pageName}（${ctx.pathname}）`]
+  if (ctx.heading) lines.push(`页面标题：${ctx.heading}`)
+  if (ctx.alert) lines.push(`页面提示：${ctx.alert}`)
+  return lines.join('\n')
+}
 
 /** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值,超出直接不读、不静默截号。 */
 const MAX_ATTACHMENTS_PER_TURN = 10
@@ -200,6 +236,7 @@ export function MasterChatPanel({
   initialSessionId,
   onSessionIdChange,
   focusOnMount = false,
+  pageContext = null,
 }: MasterChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
@@ -455,6 +492,7 @@ export function MasterChatPanel({
           max_iterations: 6,
           master_name: masterName,
           ...(attachmentContext ? { attachment_context: attachmentContext } : {}),
+          ...(pageContext ? { page_context: buildPageContextLine(pageContext) } : {}),
           ...(model && model !== 'auto' ? { model } : {}),
         })
 
@@ -515,20 +553,17 @@ export function MasterChatPanel({
                 continue
               }
               if (name === 'stage') {
-                const tools = Array.isArray(payload.tools) ? payload.tools.join('、') : ''
+                const tools = Array.isArray(payload.tools)
+                  ? payload.tools.map((tool) => String(tool))
+                  : []
                 if (payload.stage === 'tool_call') {
-                  // 进入工具阶段:后续文字只可能是答案,过渡语到此为止
+                  // 进入工具阶段:后续文字只可能是答案,过渡语到此为止。
+                  // 文案走 masterStageText:用户看「交给子智能体去做」,不看 agent_ops。
                   phase = 'tool'
-                  upsertBubble(tools ? `正在调用 ${tools}…` : '正在处理…')
+                  upsertBubble(masterStageText(tools))
                 } else if (payload.stage === 'tool_result') {
-                  // tool_result 的载荷是 results[]，不带 tools；用具名结果拼一句真实进度
-                  const done = Array.isArray(payload.results)
-                    ? payload.results
-                        .map((item) => (item as { tool?: string }).tool)
-                        .filter((tool): tool is string => Boolean(tool))
-                        .join('、')
-                    : ''
-                  upsertBubble(answer || (done ? `已调用 ${done}，正在整理结果…` : '正在整理结果…'))
+                  // 工具名对用户是黑话,这里只说结果到没到,不列英文名
+                  upsertBubble(answer || '工具跑完了，正在整理结果…')
                 } else if (payload.stage === 'summarize') {
                   upsertBubble(answer || '正在整理结果…')
                 }
@@ -637,7 +672,7 @@ export function MasterChatPanel({
 
       return true
     },
-    [masterName, model, nextMessageId, onSessionIdChange, sessionId, queryClient],
+    [masterName, model, nextMessageId, onSessionIdChange, pageContext, sessionId, queryClient],
   )
 
   /**

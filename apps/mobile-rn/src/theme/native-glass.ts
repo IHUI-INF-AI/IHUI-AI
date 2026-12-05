@@ -71,18 +71,43 @@ export function loadAndroidGlassModule(): AndroidGlassModule | null {
   return androidGlassModule
 }
 
+/** iOS 系统玻璃双判:系统版本可用 + 当前二进制带 UIGlassEffect API。 */
+export function iosGlassAvailableFromFlags(liquid: boolean, api: boolean): boolean {
+  return liquid && api
+}
+
 /** iOS 26+ 且当前二进制里带 ExpoGlassEffect(Expo Go 也带)。 */
 export function hasIosNativeGlass(): boolean {
   if (Platform.OS !== 'ios') return false
   if (iosNativeGlass !== undefined) return iosNativeGlass
   try {
     const mod = loadIosGlassModule()
-    iosNativeGlass = !!mod && mod.isLiquidGlassAvailable() && mod.isGlassEffectAPIAvailable()
+    iosNativeGlass =
+      !!mod &&
+      iosGlassAvailableFromFlags(mod.isLiquidGlassAvailable(), mod.isGlassEffectAPIAvailable())
   } catch {
     // 旧 dev build / 未重打的二进制没有 ExpoGlassEffect:回落到现有玻璃。
     iosNativeGlass = false
   }
   return iosNativeGlass
+}
+
+/** Android 原生包的 backdrop 信息;只取判定需要的两枚字段,方便纯函数测试。 */
+export interface AndroidBackdropInfo {
+  supported?: boolean
+  sdkIntFull?: number
+}
+
+/** Android 13(API 33)+ 才启用 AGSL 真玻璃。 */
+export function androidGlassAvailableFromInfo(
+  info: AndroidBackdropInfo | null | undefined,
+): boolean {
+  return !!info && androidApiLevel(info.sdkIntFull ?? 0) >= 33
+}
+
+/** Android 17 QPR(SDK 37.2)+ 平台自带 backdrop;以 supported 为准,不猜大版本号。 */
+export function platformBackdropFromInfo(info: AndroidBackdropInfo | null | undefined): boolean {
+  return !!info?.supported
 }
 
 /** 把原生包的 sdkIntFull(major*100000+minor)还原成 API 号;旧包给裸 API 号时原样返回。 */
@@ -104,8 +129,7 @@ export function hasAndroidNativeGlass(): boolean {
     const info = loadAndroidGlassModule()?.getBackdropInfo()
     // sdkIntFull 是 major*100000+minor(API 33 ⇒ 3_300_000),不是裸 API 号;
     // 直接和 33 比会把 Android 4.4 也误判成“支持折射”。
-    const apiLevel = info ? androidApiLevel(info.sdkIntFull) : 0
-    androidNativeGlass = !!info && apiLevel >= 33
+    androidNativeGlass = androidGlassAvailableFromInfo(info)
   } catch {
     // Expo Go 或不含 native module 的旧包。
     androidNativeGlass = false
@@ -127,7 +151,7 @@ export function hasAndroidPlatformBackdrop(): boolean {
   if (Platform.OS !== 'android') return false
   if (androidPlatformBackdrop !== undefined) return androidPlatformBackdrop
   try {
-    androidPlatformBackdrop = !!loadAndroidGlassModule()?.getBackdropInfo().supported
+    androidPlatformBackdrop = platformBackdropFromInfo(loadAndroidGlassModule()?.getBackdropInfo())
   } catch {
     androidPlatformBackdrop = false
   }

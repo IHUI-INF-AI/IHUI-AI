@@ -969,7 +969,10 @@ async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
     pipeline: CapturePipeline | None = None
     last_input_at = 0.0
 
-    async with websockets.connect(ws_url, max_size=None, ping_interval=10, ping_timeout=20) as ws:
+    # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在 20Mbps 推流时会被
+    # 服务端「转发忙、回 pong 慢」误判成死连接，表现为控制端每隔一分钟就掉线重连。
+    # 服务端 ws 自带 liveness 检查，这里只做兜底，宁可慢判也不要误杀。
+    async with websockets.connect(ws_url, max_size=None, ping_interval=20, ping_timeout=45) as ws:
         print("[host] 已连上服务端，等待控制端接入", flush=True)
 
         async def pump_frames():

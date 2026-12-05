@@ -970,3 +970,89 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 108 条：`CODE-MATCH 78 / NO-FIELD 19 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，`CODE-GAP` 与 `MULTI-DEFAULT` 双双归零。
 
 剩下 19 条判不出的形态还没追完，是下一批的事 —— 这一批只把「扫描方式错了」这一类清干净，不假装全部查完。
+
+## 第三十六批：常量间接读取，以及一条误报的自查
+
+上一批把 19 条判不出追到「形态是 OTHER」，这一批把形态查清了：本仓大量能力把 env 名存进模块级常量，读取时传常量而不是字面量。
+
+```
+ANCHOR_CHECK_ENV = "AGENT_CONTEXT_ANCHOR_CHECK_ENABLED"
+...
+return os.environ.get(ANCHOR_CHECK_ENV, "true").strip().lower() in ("on",)
+```
+
+`context_anchor_check`、`provider_capability_snapshot`、`compaction_canary`、`command_policy_tiers`、`project_rules` 都是这一型。扫描器只认字面量，整类取不到默认值。
+
+修法是两遍扫描：先建 `常量名 → env 名` 映射，再扫 `os.environ.get(常量名, "默认")` 还原。常量表只收值是全大写 env 名的定义，`ACCOUNT_ENTRY = "AccountEntry"` 这类普通常量不会被误当 env。
+
+### 还有一类是设计如此，不是缺陷
+
+`computer_automation` 与 `mcp_tool_surface_product_form` 在 `tool_surface.py` 里只有字面量常量、没有读取动作。查注释才知道是故意的：
+
+> env 字面量必须在本模块出现：对账门 check-capability-matrix 的 J1「幽灵条目」以「app/ 源码里有该大写键字符串字面量」为存续证据（读取动作本身发生在台账 current_for_entry，本模块不重复读 os.environ —— 那是第二把尺）
+
+这两条的读取点在台账自己身上，探针排除台账是正确设计，它们落进「判不出」是判据的既定边界，不是能力有问题。这一点要写清楚，避免下一轮有人把它当缺陷去改。
+
+### 一条误报，自查后纠偏
+
+常量还原做完，`agent_self_healing` 报 `MULTI-DEFAULT`：两处读取一处默认 `""`、一处默认 `"false"`。看起来像冲突，但两处都走 `in ("1","true","yes","on")`，`""` 和 `"false"` 都不在集合里，结果都是关 —— 行为完全一致，只是写法不同。
+
+判据把语义相同的写法算成了冲突。修法是加一层布尔语义键：空串与各种 falsy 写法都归 `OFF`，判「多值」时用归一后的集合。这里不能直接改 `normalize_flag`，因为它还要服务 `effective` 值 —— 「取不到」必须是空串，不能被折成「关」。
+
+### 读数
+
+108 条：`CODE-MATCH 80 / NO-FIELD 17 / ENV-CONFLICT 2 / ENV-SAME 2 / MATCH 7`，生效值判读 ON 58 / OFF 32 / 判不出 18。`CODE-GAP`、`MULTI-DEFAULT` 都是 0。
+
+剩 17 条判不出的成因已经分散：一部分是台账内读取（设计如此），一部分是包装函数或我还没覆盖的形态。不再是一条判据能一次清掉的整类，留给下一批按条处理。
+
+## 第三十七批：把「判不出」从 19 条压到 1 条
+
+上一批说剩下 17 条成因已经分散，要按条追。追完发现不是「散」，是四类形态叠在一起，每类一个修法。
+
+### 一、`code_default` 取到了空串（我自己的 bug）
+
+`agent_self_healing` 的扫描结果是 `["", "false"]` —— 一处无默认值、一处显式 false。取 `hits[0]` 拿到的是空串，判读时「有代码默认值」这一支就进不去，整条形同没扫到。
+
+修法是把「代码里有没有这个 env 的读取点」与「取没取到默认值」拆成两件事：新加 `code_seen` 标记，取代表值时优先取第一个非空值。这一条改完，`agent_self_healing` 立刻从判不出变成 CODE-MATCH。
+
+### 二、台账里混着两类条目，不该都按真假比
+
+台账 108 条里既有布尔开关（`true`/`false`），也有取值型旋钮：`RAG_RRF_K` 是 `60`、`MCP_TOOL_SURFACE_PRODUCT_FORM` 是 `server`、`AGENT_COMPACTION_CANARY_PERCENT` 是 `100(MODE 未设置时不生效)`、`tool_budget_*` 六条是 `0`。拿真假去比对旋钮没有意义，只会一直报「判不出」。
+
+新加 `KNOB` 档，`is_flag_value()` 只认 `true/false/on/off/yes/no` 六个字面量。`0` / `1` 刻意不收 —— `tool_budget_*` 的 `0` 意思是「这一维不拦」，按布尔关去比会得出「关着」这种相反结论。这一档清掉 21 条。
+
+### 三、默认值写在包装函数的实参里
+
+`reranker.py` 不是直接读 env，而是 `_env_flag(RERANK_LLM_ENABLED_ENV, default=False)`。默认值在关键字实参里，`os.environ.get` 那一层的正则永远看不到。
+
+新加 `WRAPPER_FLAG_RE`，只认名字里带 `flag` 的调用、且第一个实参是常量 —— 收窄到这一形态，避免误匹配普通函数调用。
+
+### 四、空串不等于关
+
+`provider_cap_snapshot_fence` 台账 true，代码读到空串，一开始判成 CODE-GAP。翻实现才明白：
+
+```python
+def fence_enabled(env=None) -> bool:
+    raw = (env or os.environ).get(SNAPSHOT_FENCE_ENABLED_ENV)
+    if raw is None or not raw.strip():
+        return True
+    return raw.strip().lower() not in _FENCE_OFF_VALUES
+```
+
+空串在这里返回的是 `True`（默认开）。而 `reranker._env_flag` 的空串返回 `False`。同一个空串，语义完全相反，取决于调用方。
+
+所以「代码读到空串」既不能判一致也不能判不一致，静待它是猜。新加 `WRAPPER` 档：代码里有读取点、但默认值藏在包装函数内部、静态扫不出那一支等于几 —— 如实记成「判不出具体档位」，不装成判过。
+
+### 读数
+
+从 `NO-FIELD 19` 压到 `NO-FIELD 1`，`CODE-GAP`、`MULTI-DEFAULT`、`LEDGER-GAP` 都是 0：
+
+```
+CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1 / WRAPPER 1
+```
+
+剩下那 1 条 `computer_automation`，上一批已经查明是 `tool_surface.py` 的设计边界（读取点在台账自己身上），不是缺陷。`WRAPPER` 1 条是 `provider_cap_snapshot_fence`。
+
+`test_probe_runtime_effective` 17 条全过，新增 `test_classify_empty_code_default_is_wrapper_not_gap` 与 `test_classify_knob_for_numeric_ledger_default` 钉住这两档。
+
+`ENV-CONFLICT 2`（`news_cron`、`checkin_cron_enabled`）保持原样：台账记关、本机 `.env` 开，是真实部署覆盖，体检里只记录不判红。

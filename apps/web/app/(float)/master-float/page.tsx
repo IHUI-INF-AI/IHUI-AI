@@ -4,10 +4,16 @@
 
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
+import {
+  readMasterPage,
+  subscribeMasterPage,
+  type MasterPageView,
+} from '@/lib/master-page-bridge'
+import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
 
 /**
  * AI 总管悬浮窗(2026-12-04 立)。
@@ -25,11 +31,35 @@ import { MasterStatusBar } from '@/components/master/MasterStatusBar'
  */
 export default function MasterFloatPage() {
   const [isDesktop, setIsDesktop] = useState(false)
+  // 主窗口当前所在页(2026-12-05)。悬浮窗是独立窗口，自己读不到主窗口路由，
+  // 靠 master-page-bridge 跨窗口广播 —— 先同步读一次（悬浮窗往往比主窗口后开，
+  // 只订阅事件会永远等不到第一条），再订阅后续变化。
+  const [pageView, setPageView] = useState<MasterPageView | null>(null)
 
   useEffect(() => {
     // Tauri 2 注入 window.__TAURI_INTERNALS__,用它判断比 try-import 更便宜
     setIsDesktop(typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window)
+    setPageView(readMasterPage())
+    return subscribeMasterPage((view) => setPageView(view))
   }, [])
+
+  // 把路径翻成人话。记录号单独摆出来 —— 用户要确认的是"总管看的是这一条",
+  // 不是"这一类里随便一条"。悬浮窗自己的路由不往上传（那是广播噪音，不是用户的现场）。
+  // 主窗口采到快照时优先用快照里的页名/标题/提示 —— 那是它在自己的 DOM 上读的，
+  // 比拿路径反查更贴近这一页实际写着什么。
+  const pageContext = useMemo(() => {
+    if (!pageView) return null
+    if (pageView.pathname.startsWith('/master-float')) return null
+    const snap = pageView.snapshot ?? null
+    const name = snap?.pageName ?? pageNameFromPath(pageView.pathname)
+    const entityId = snap?.entityId ?? entityIdFromPath(pageView.pathname)
+    return {
+      pageName: entityId ? `${name} #${entityId}` : name,
+      pathname: pageView.pathname,
+      heading: snap?.heading ?? null,
+      alert: snap?.alert ?? null,
+    }
+  }, [pageView])
 
   const hideWindow = useCallback(async () => {
     try {
@@ -59,6 +89,24 @@ export default function MasterFloatPage() {
           >
             总管
           </span>
+          {/* 总管在看哪一页：用户一眼能确认它的视野，省掉「你现在在哪个页面」这句反问。
+              页面上有可见报错/提示时点一个红点，表示"总管也看到那句提示了"，不用另外交代。 */}
+          {pageContext ? (
+            <span
+              data-testid="master-float-page"
+              data-page={pageContext.pathname}
+              className="flex min-w-0 shrink items-center gap-1 text-label text-master-ink-faint"
+            >
+              <span className="truncate">在{pageContext.pageName}</span>
+              {pageContext.alert ? (
+                <span
+                  data-testid="master-float-page-alert"
+                  aria-label="这一页有可见提示，总管也能看到"
+                  className="h-1.5 w-1.5 shrink-0 rounded-md bg-master-red"
+                />
+              ) : null}
+            </span>
+          ) : null}
           {/* 有事一眼可见：在跑 / 待确认 / 24h 失败。三项都没有才显示「空闲」。 */}
           <MasterStatusBar />
         </div>
@@ -85,7 +133,7 @@ export default function MasterFloatPage() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* 唤起即说：光标直接落到输入框，少一次点击。 */}
-        <MasterChatPanel focusOnMount />
+        <MasterChatPanel focusOnMount pageContext={pageContext} />
       </div>
     </div>
   )

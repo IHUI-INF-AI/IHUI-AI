@@ -277,6 +277,40 @@ def test_compose_user_input_ignores_blank_context() -> None:
     ) == "在吗"
 
 
+def test_compose_user_input_puts_page_before_words() -> None:
+    """页面坐标排在最前:它是坐标不是材料 —— 先指屏幕,再说话。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(
+            message="这个报错怎么解",
+            page_context="当前页面：订单 #12345（/orders/12345）",
+        )
+    )
+    assert composed.startswith("当前页面：订单 #12345")
+    assert composed.index("当前页面") < composed.index("这个报错怎么解")
+
+
+def test_compose_user_input_orders_page_words_material() -> None:
+    """三段同时存在时的顺序钉住:页面 → 用户话 → 附件正文。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(
+            message="这份报错怎么解",
+            page_context="当前页面：订单（/orders）",
+            attachment_context="【附件:a.log】\nboom",
+        )
+    )
+    assert composed.index("当前页面") < composed.index("这份报错怎么解")
+    assert composed.index("这份报错怎么解") < composed.index("boom")
+    # 附件与正文之间仍是一条独立分隔线,不能因为多了页面段就把分隔线吃掉
+    assert "\n\n---\n\n" in composed
+
+
+def test_compose_user_input_ignores_blank_page() -> None:
+    """空白页面串同样等于没传 —— 前端没拿到广播时不该留下「当前页面：」这种空壳。"""
+    assert module._compose_user_input(
+        MasterChatRequest(message="在吗", page_context="  ")
+    ) == "在吗"
+
+
 @pytest.mark.asyncio
 async def test_master_chat_routes_attachment_context_into_user_input(
     monkeypatch: pytest.MonkeyPatch,
