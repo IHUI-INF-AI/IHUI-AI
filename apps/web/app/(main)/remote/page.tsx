@@ -268,17 +268,49 @@ export default function RemotePage() {
     if (!next) return
     try {
       sb.appendBuffer(next)
-    } catch {
-      // 坏片丢掉，等下一片；updateend 会继续把队列推下去
+    } catch (e) {
+      // 手机 Chrome 的 SourceBuffer 配额有限：缓冲满了会抛 QuotaExceededError，
+      // 这时先把已播段清掉，再把这一片放回队头重试；单纯丢弃会让画面永久落后。
+      if ((e as DOMException)?.name === 'QuotaExceededError') {
+        const video = videoRef.current
+        if (video && video.buffered.length > 0) {
+          const start = video.buffered.start(0)
+          const cut = video.currentTime - 2
+          if (cut > start) {
+            try {
+              sb.remove(start, cut)
+            } catch {
+              // 清理失败就等下一轮 updateend
+            }
+          }
+        }
+        mseQueueRef.current.unshift(next)
+      }
+      // 其他坏片丢掉，等下一片；updateend 会继续把队列推下去
     }
   }, [])
 
   const onMseUpdate = React.useCallback(() => {
     const video = videoRef.current
+    const sb = sourceBufferRef.current
     if (video && video.buffered.length > 0) {
       const end = video.buffered.end(video.buffered.length - 1)
       // fMP4 分片只进不出会把延迟越拖越大，超过 0.4 秒就追到最新
       if (end - video.currentTime > 0.4) video.currentTime = end - 0.15
+      // 2026-12-05 实测：手机 Chrome 的 SourceBuffer 配额约 20-30MB，播过的
+      // 分片不清理，30 秒左右就 QuotaExceeded —— append 全部失败、画面冻结而
+      // WebSocket 还活着（表现为「连接在、画面不动」）。这里只留最近 3 秒。
+      if (sb && !sb.updating && video.currentTime > 6) {
+        const start = video.buffered.start(0)
+        const cut = video.currentTime - 3
+        if (cut > start + 1) {
+          try {
+            sb.remove(start, cut)
+          } catch {
+            // 清理失败不影响播放，下一轮再试
+          }
+        }
+      }
     }
     flushMse()
   }, [flushMse])

@@ -21,6 +21,7 @@ import {
   Minimize2,
   Newspaper,
   PenLine,
+  Target,
   X,
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
@@ -44,6 +45,7 @@ const SLASH_ICONS: Record<string, typeof Cpu> = {
   PenLine,
   Newspaper,
   Mic,
+  Target,
 }
 
 const styles = StyleSheet.create({

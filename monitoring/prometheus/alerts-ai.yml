@@ -16,8 +16,8 @@
 groups:
   - name: ai-llm-alerts
     rules:
-      # 刻意**不**在这里再写一条 up{job="ai-service"}==0:alerts.yml 第 63 行的 AiServiceDown
-      # 已经是同一身份(for: 1m),再挂一条只会让同一件事寄两封邮件(§5e-1:去重按稳定身份,
+      # 刻意**不**在这里再写一条 up{job="ai-service"}==0:alerts.yml 的 AiServiceDown
+      # 已经是同一身份(for: 2m,2026-12-05 由 5m 下调),再挂一条只会让同一件事寄两封邮件(§5e-1:去重按稳定身份,
       # 同一故障两条规则 = 噪声而不是双保险)。本组只补它覆盖不到的维度。
       - alert: AiServiceTargetMissing
         expr: absent(up{job="ai-service"})

@@ -9579,6 +9579,94 @@
         "WRITE_NOT_ALLOWED": {
           "title": "書き込みは許可されていません",
           "action": "コネクタの書き込み権限を確認してください"
+        },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "Could not dispatch this subtask",
+          "action": "Adjust and try again"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "This run was cancelled",
+          "action": "Start it again if needed"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "Trending search filters are invalid",
+          "action": "Change the keyword or board"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "Trending service is unreachable",
+          "action": "Try again shortly"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "Cloud executor is turned off",
+          "action": "Enable it in settings first"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "Cloud executor is not authorized",
+          "action": "Sign in again or ask an admin"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "This step needs your confirmation",
+          "action": "Confirm now"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "Table content was not copied",
+          "action": "Retry or export instead"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "Clipboard is empty",
+          "action": "Copy some text first"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "Could not read the page content",
+          "action": "Refresh the page and retry"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "This step needs you to take over",
+          "action": "Follow the on-page prompt"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "Browser action did not succeed",
+          "action": "Retry or rephrase the request"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "Browser session could not start",
+          "action": "Retry or reopen the page"
+        },
+        "LAST_TAB": {
+          "title": "This is the last tab",
+          "action": "Open a new tab before closing"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "Nothing to notify about",
+          "action": "Add the content to push first"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "No readable table on this page",
+          "action": "Open a page with a table first"
+        },
+        "SCROLL_FAILED": {
+          "title": "Page scroll did not take effect",
+          "action": "Retry or jump straight to it"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "Dropdown option was not selected",
+          "action": "Retry or pick it manually"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "Target element not found on the page",
+          "action": "Make sure the page is loaded"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "Tab index is out of range",
+          "action": "Use a tab count that exists"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "This tool is unavailable in read-only mode",
+          "action": "Switch to a writable mode"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "Timed out waiting for the page to change",
+          "action": "Retry or relax the wait condition"
         }
       },
       "worktree": {
@@ -12440,7 +12528,19 @@
       "setAsDefault": "グローバル既定に設定",
       "setDefaultHint": "未設定のワークスペースではこのモードを使用",
       "setDefaultDone": "グローバル既定に設定しました",
-      "setDefaultFailed": "保存に失敗しました。再試行してください"
+      "setDefaultFailed": "保存に失敗しました。再試行してください",
+      "ctxEduParentNotice": "Write a parent notice",
+      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
+      "ctxEduExercises": "Create practice questions",
+      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
+      "ctxEduCourseware": "Outline a lesson",
+      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
+      "ctxNewsSummary": "Summarize this news",
+      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
+      "ctxNewsTitle": "Suggest titles",
+      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
+      "ctxNewsPost": "Turn into an article",
+      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
     },
     "permissionAlreadyActive": "現在は {mode} モードです",
     "permissionLabelAsk": "承認を求める",
@@ -13123,7 +13223,8 @@
     "reviewTargetCommitLabel": "コミット SHA",
     "reviewTargetCommitPlaceholder": "コミット SHA を入力",
     "reasoningEffortDefault": "デフォルト",
-    "officePreviewLabel": "プレビュー"
+    "officePreviewLabel": "プレビュー",
+    "recentConversations": "最近のチャット"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -15324,6 +15425,10 @@
       "faq": {
         "title": "よくある質問",
         "desc": "ログイン失敗、クレジット異常、モデル利用不可、データ出力など。"
+      },
+      "developer-access": {
+        "title": "開発者アクセス",
+        "desc": "API キーの作成、モデル一覧の取得、Codex のワンクリック接続。"
       }
     }
   },
@@ -17924,7 +18029,8 @@
       "settings": "設定",
       "terminal": "ターミナル",
       "unpin": "ピン留め解除",
-      "pin": "ウィンドウを最前面に固定"
+      "pin": "ウィンドウを最前面に固定",
+      "commandPalette": "すべての機能を検索"
     },
     "viewSwitcher": {
       "groupSettings": "設定",
@@ -21299,7 +21405,9 @@
     "messagesShort": "メッセージ",
     "allFeatures": "すべての機能",
     "unknown": "不明",
-    "forge": "パイプライン"
+    "forge": "パイプライン",
+    "moreGroupLabel": "その他",
+    "marketShort": "Market"
   },
   "news": {
     "allCategories": "All categories",
@@ -22788,7 +22896,9 @@
       "xigua": "西瓜動画",
       "youtube": "YouTube",
       "zhihu": "知乎",
-      "zhihu_daily": "知乎日報"
+      "zhihu_daily": "知乎日報",
+      "medium": "Medium",
+      "wordpress": "WordPress"
     },
     "preview": {
       "csdn": "CSDN",
@@ -28595,7 +28705,8 @@
     "negotiationLine": "今回の予想 ≈{tokens} トークン（約 ${cost}）、予算しきい値超過",
     "negotiationFallback": "推定消費が予算しきい値を超えています",
     "confirmSend": "それでも送信",
-    "confirmCancel": "キャンセル"
+    "confirmCancel": "キャンセル",
+    "estimateRangeLine": "本次预计 ≈{tokensLow}–{tokensHigh} tokens（约 {costLow}–{costHigh}）"
   },
   "memoryGraph": {
     "searchPlaceholder": "記憶キーワードを検索…",
