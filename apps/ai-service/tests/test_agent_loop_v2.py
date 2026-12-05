@@ -324,7 +324,7 @@ async def test_run_tool_error():
     assert "天气服务不可用" in tr.error
     # 2026-12-05:tool_result_verifier 会给失败结果写入 [VERIFY:fail] 回执(失败要响),
     # 于是 result 不再是 None。这里只钉住「没有伪造成功输出」这一条。
-    assert tr.result is None or "[VERIFY:" in tr.result
+    assert tr.result is not None and "[VERIFY:" in tr.result
     # 第 2 轮完成
     assert len(result.iterations) == 2
 
@@ -370,7 +370,7 @@ async def test_run_tool_timeout():
     assert "超时" in tr.error
     # 2026-12-05:tool_result_verifier 会给失败结果写入 [VERIFY:fail] 回执(失败要响),
     # 于是 result 不再是 None。这里只钉住「没有伪造成功输出」这一条。
-    assert tr.result is None or "[VERIFY:" in tr.result
+    assert tr.result is not None and "[VERIFY:" in tr.result
     # duration 应 >= timeout(实际等待了 timeout 才抛)
     assert tr.duration_ms >= 90  # 约 100ms,留 10ms 容差
 
@@ -407,7 +407,7 @@ async def test_run_unknown_tool():
     assert tr.name == "nonexistent_tool"
     # 2026-12-05:tool_result_verifier 会给失败结果写入 [VERIFY:fail] 回执(失败要响),
     # 于是 result 不再是 None。这里只钉住「没有伪造成功输出」这一条。
-    assert tr.result is None or "[VERIFY:" in tr.result
+    assert tr.result is not None and "[VERIFY:" in tr.result
     assert tr.duration_ms == 0  # 未知工具不执行,duration 为 0
 
 
