@@ -1279,3 +1279,30 @@ export async function clearChatDraft(input: ChatDraftKey) {
     method: 'DELETE',
   })
 }
+
+/** 跨设备接力凭证（10 分钟一次性，服务端不落库） */
+export interface ChatSessionHandoff {
+  token: string
+  expiresAt: number
+  deepLink: string
+  miniappPath: string
+}
+
+/** 为当前会话签发接力凭证。 */
+export async function createChatSessionHandoff(conversationId: string) {
+  return fetchApi<ChatSessionHandoff>('/api/chat/session/handoff/create', {
+    method: 'POST',
+    body: JSON.stringify({ conversationId }),
+  })
+}
+
+/** 在另一台设备兑换接力凭证，拿回会话 id 与标题。 */
+export async function redeemChatSessionHandoff(token: string) {
+  return fetchApi<{ conversationId: string; title: string | null; lastMessageAt: string | null }>(
+    '/api/chat/session/handoff/redeem',
+    {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    },
+  )
+}
