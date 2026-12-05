@@ -343,6 +343,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
                   completionTokens: result.completionTokens,
                   totalTokens: result.totalTokens,
                   reasoningTokens: result.reasoningTokens,
+                  reasoningText: result.reasoning,
                   firstTokenMs: result.firstTokenMs,
                   durationMs: result.durationMs,
                   model,

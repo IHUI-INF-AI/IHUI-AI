@@ -648,6 +648,8 @@ export interface PipedStreamStats {
   promptTokens: number
   completionTokens: number
   totalTokens: number
+  /** 上游 usage.completion_tokens_details.reasoning_tokens;0=未回分项 */
+  reasoningTokens: number
   cacheReadTokens: number
   cacheCreationTokens: number
   ttftMs: number | null
@@ -777,6 +779,7 @@ export async function pipeChannelStream(
     promptTokens: 0,
     completionTokens: 0,
     totalTokens: 0,
+    reasoningTokens: 0,
     cacheReadTokens: 0,
     cacheCreationTokens: 0,
     ttftMs: null,
@@ -883,6 +886,10 @@ export async function pipeChannelStream(
       stats.promptTokens = readNum(usage['prompt_tokens'])
       stats.completionTokens = readNum(usage['completion_tokens'])
       stats.totalTokens = readNum(usage['total_tokens'])
+      const completionDetails = usage['completion_tokens_details'] as
+        | Record<string, unknown>
+        | undefined
+      stats.reasoningTokens = readNum(completionDetails?.['reasoning_tokens'])
       const details = usage['prompt_tokens_details'] as Record<string, unknown> | undefined
       stats.cacheReadTokens = readNum(details?.['cached_tokens'])
       stats.cacheReadTokens = Math.max(

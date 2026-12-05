@@ -80,7 +80,7 @@ import {
   rememberPromptOverheadEwma,
   streamPoolChat,
 } from '../services/pool-chat-stream.js'
-import { persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolAnswerBillingReference, poolChatBillingReference } from './pool-billing-reference.js'
 // 批次 3(2026-11-06):预算停止 / 上下文账本 / 压缩边界的落库出口。
@@ -2501,6 +2501,18 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
+                // 2026-12-05:号池上游不回调网关,usageDetail 必须在这一支一起落库。
+                // 否则刷新后只剩 tokens 列、费用徽章整段消失;分项与流尾 usage 帧同源。
+                usageDetail: buildPoolUsageDetail({
+                  promptTokens: result.promptTokens,
+                  completionTokens: result.completionTokens,
+                  totalTokens: result.totalTokens,
+                  reasoningTokens: result.reasoningTokens,
+                  reasoningText: result.reasoning,
+                  firstTokenMs: result.firstTokenMs,
+                  durationMs: result.durationMs,
+                  model: resolvedModel,
+                }),
               })
               try {
                 server.pushNotification(request.userId, {
@@ -3031,6 +3043,18 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 citations: poolContext.citations,
+                // 2026-12-05:号池上游不回调网关,usageDetail 必须在这一支一起落库。
+                // 否则刷新后只剩 tokens 列、费用徽章整段消失;分项与流尾 usage 帧同源。
+                usageDetail: buildPoolUsageDetail({
+                  promptTokens: result.promptTokens,
+                  completionTokens: result.completionTokens,
+                  totalTokens: result.totalTokens,
+                  reasoningTokens: result.reasoningTokens,
+                  reasoningText: result.reasoning,
+                  firstTokenMs: result.firstTokenMs,
+                  durationMs: result.durationMs,
+                  model: resolvedModel,
+                }),
               })
               try {
                 server.pushNotification(userId, {

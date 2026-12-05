@@ -326,8 +326,7 @@ import { adminExtendedRoutes } from './admin-extended.js'
 // M-85/M-87 补建：SRS 媒体服务器 + 远程设备任务管理
 import { srsRoutes } from './srs.js'
 import { remoteDeviceRoutes } from './remote-device.js'
-// 远程控制在线设备(内存房间表,与 /ws/remote 同进程同源;区别于上面的任务管理型设备)
-import { remoteDevicesRoutes } from './remote-devices.js'
+// 2026-12-05:remoteDevicesRoutes 的 import 随重复注册一并移除(改由 server.ts:1006 注册)
 
 // 前端页面后端路由补齐
 import { aiWorldRoutes } from './ai-world.js'
@@ -1213,8 +1212,11 @@ export function registerRoutes(server: FastifyInstance) {
   // IoT 设备注册 + 任务下发 + 心跳 + 状态管理
   server.register(remoteDeviceRoutes, { prefix: '/api' })
 
-  // ===== 远程控制：手机/网页看这台机器，先问"此刻谁在线" =====
-  server.register(remoteDevicesRoutes, { prefix: '/api' })
+  // 2026-12-05:删除此处 remoteDevicesRoutes 重复注册。
+  // 立因:79058d6ab4(远程控制三件半)在 server.ts:1006 已注册同一插件,
+  // 本文件再注册一次会让 Fastify 启动即 FST_ERR_DUPLICATED_ROUTE
+  // (Method 'GET' already declared for route '/api/remote/devices')整服起不来。
+  // 保留 server.ts 的注册(与 wsRemote 同段,是设计意图)。
 
   // ===== 前端页面后端路由补齐 =====
   server.register(aiWorldRoutes, { prefix: '/api' })
