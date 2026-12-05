@@ -45,6 +45,20 @@ function nowIso() {
   return new Date().toISOString()
 }
 
+export function parseJsonOutput(out = '') {
+  const text = String(out || '').trim()
+  try {
+    // 先按整段解析：push-dual / autonomy-kpi 的 --json 是缩进多行。
+    return JSON.parse(text)
+  } catch {
+    try {
+      return JSON.parse(text.split('\n').filter(Boolean).slice(-1)[0] ?? '')
+    } catch {
+      return null
+    }
+  }
+}
+
 function run(script, args, timeoutMs, extraEnv = {}) {
   const started = Date.now()
   const r = spawnSync(NODE, [script, ...args], {
@@ -57,17 +71,7 @@ function run(script, args, timeoutMs, extraEnv = {}) {
   const ms = Date.now() - started
   const out = `${r.stdout ?? ''}`.trim()
   const err = `${r.stderr ?? ''}`.trim()
-  let json = null
-  try {
-    // 先按整段解析：push-dual / autonomy-kpi 的 --json 是缩进多行，不能只取最后一行。
-    json = JSON.parse(out)
-  } catch {
-    try {
-      json = JSON.parse(out.split('\n').filter(Boolean).slice(-1)[0] ?? '')
-    } catch {
-      /* 非 JSON 输出不是失败,原样带回 */
-    }
-  }
+  const json = parseJsonOutput(out)
   return { rc: r.status, ms, out, err, json }
 }
 
@@ -114,6 +118,9 @@ function selfTest() {
     console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
   }
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
+  assert('多行 JSON 可解析', parseJsonOutput('{\n  "ok": true\n}')?.ok === true)
+  assert('单行末尾 JSON 可回退', parseJsonOutput('log\n{"ok":true}')?.ok === true)
+  assert('非 JSON 不误判', parseJsonOutput('hello') === null)
   assert('锁路径落在 state', LOCK.includes(`${join('.ihui-agent', 'state')}`))
   const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   assert('锁陈旧阈值是 3 小时', src.includes('3 * 3600_000'))
