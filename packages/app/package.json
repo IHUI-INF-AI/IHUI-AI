@@ -17,6 +17,11 @@
       "import": "./src/pilot.ts",
       "default": "./src/pilot.ts"
     },
+    "./components/SearchInput": {
+      "types": "./src/components/SearchInput.tsx",
+      "import": "./src/components/SearchInput.tsx",
+      "default": "./src/components/SearchInput.tsx"
+    },
     "./features/*": {
       "types": "./src/features/*.tsx",
       "import": "./src/features/*.tsx",

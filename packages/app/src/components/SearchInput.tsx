@@ -12,8 +12,8 @@
  *          + 语音切换按钮(🎤/⌨️ 20pt,键盘模式显 🎤 进入语音,语音模式显 ⌨️ 回键盘)
  * - 语音模式:中间 TextInput 替换为「按住说话」长按区(Pressable onLongPress,500ms),
  *   录音中背景 success.lightest + 边框 success.DEFAULT,提示切换为「松开结束」
- * - 容器:圆角输入井(h 40 / paddingHorizontal 12 / 角色档 control→sm(4) / bgColor surface.muted
- *   / borderWidth 1 + borderColor border.light / gap 8),对齐全项目搜索框统一规范
+ * - 容器:圆角输入井(h 40 / paddingHorizontal 12 / 角色档 control→md(6) / bgColor surface.muted
+ *   / borderWidth 1 + borderColor stroke.default / gap 8),对齐全项目搜索框统一规范
  *   (web 基准:packages/ui-react/src/components/search-input.tsx 的 rounded-md;
  *   小程序基准:apps/miniapp-taro/src/components/SearchBar.tsx 的 rounded-md。
  *   2026-09-29 本端此前写的是 lg(8),即"两端各自收口"留下的第三档,已随角色表收为 control)
@@ -40,6 +40,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -47,11 +48,13 @@ import {
   View,
   type NativeSyntheticEvent,
   type TextInputSubmitEditingEventData,
+  type TextStyle,
+  type ViewStyle,
 } from 'react-native'
 import { rnType, getRnTokens, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native/tappable'
 
 export interface SearchInputProps {
   value: string
@@ -91,6 +94,41 @@ const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'
 const VOICE_RECORDING_TEXT = '松开结束'
+
+// react-native-web 的原子 class 在 Next 服务端/客户端之间可能拿不到同名样式表
+// (SSR 出类名、客户端无规则),关键几何量以普通对象内联兜底;RN 端仍走 StyleSheet。
+const WEB_CONTAINER_GEOMETRY: ViewStyle = {
+  display: 'flex',
+  flexDirection: 'row',
+  alignItems: 'center',
+  height: CONTAINER_HEIGHT,
+  paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
+  borderRadius: rnRadiusFor.control,
+  borderWidth: CONTAINER_BORDER_WIDTH,
+  gap: CONTAINER_GAP,
+}
+const WEB_INPUT_STYLE: TextStyle = {
+  flex: 1,
+  fontSize: INPUT_FONT_SIZE,
+  paddingVertical: 0,
+  margin: 0,
+  // web/react-native-web:浏览器默认会给 input 画一圈 focus outline,叠在输入井描边上
+  // 变成双层黑框。聚焦反馈统一由外层容器(useWrapFocus)承担,输入本体不再自绘。
+  outlineStyle: 'none',
+} as unknown as TextStyle
+const WEB_CLEAR_BUTTON_GEOMETRY: ViewStyle = {
+  width: CLEAR_BUTTON_SIZE,
+  height: CLEAR_BUTTON_SIZE,
+  borderRadius: CLEAR_BUTTON_SIZE / 2,
+  alignItems: 'center',
+  justifyContent: 'center',
+}
+const WEB_VOICE_BUTTON_GEOMETRY: ViewStyle = {
+  width: rnControlHeight.compact,
+  height: rnControlHeight.compact,
+  alignItems: 'center',
+  justifyContent: 'center',
+}
 
 export function SearchInput({
   value,
@@ -169,10 +207,11 @@ export function SearchInput({
     <View
       style={[
         styles.container,
-        { backgroundColor: tokens.surface.muted, borderColor: tokens.border.light },
+        { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
         // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
         // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
         ff.focusBorder,
+        Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
       ]}
     >
       <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
@@ -207,7 +246,11 @@ export function SearchInput({
         </Pressable>
       ) : (
         <TextInput
-          style={[styles.input, { color: tokens.text.primary }]}
+          style={[
+            styles.input,
+            { color: tokens.text.primary },
+            Platform.OS === 'web' ? WEB_INPUT_STYLE : null,
+          ]}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -226,7 +269,11 @@ export function SearchInput({
 
       {showClear ? (
         <Tappable
-          style={[styles.clearButton, { backgroundColor: tokens.text.secondary }]}
+          style={[
+            styles.clearButton,
+            { backgroundColor: tokens.text.secondary },
+            Platform.OS === 'web' ? WEB_CLEAR_BUTTON_GEOMETRY : null,
+          ]}
           onPress={handleClear}
           hitSlop={CLEAR_BUTTON_HIT_SLOP}
           accessibilityLabel="清除"
@@ -237,7 +284,10 @@ export function SearchInput({
 
       {voiceEnabled ? (
         <Tappable
-          style={styles.voiceToggleButton}
+          style={[
+            styles.voiceToggleButton,
+            Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
+          ]}
           onPress={handleToggleVoiceMode}
           hitSlop={VOICE_TOGGLE_HIT_SLOP}
           accessibilityRole="button"
@@ -295,5 +345,4 @@ const styles = StyleSheet.create({
     fontSize: INPUT_FONT_SIZE,
   },
 })
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

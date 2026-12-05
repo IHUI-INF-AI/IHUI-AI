@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInputRn } from './search-input-rn'
 import { useSearchHistory } from '@/hooks/use-search-history'
 import { useSearchPopular } from '@/hooks/use-search-popular'
 // 2026-09-15 治理:定位/portal/外点关闭统一收敛到 PortalPanel(此前 absolute 就地渲染,
@@ -49,7 +49,6 @@ export function SearchBar({
   const resolvedPlaceholder = placeholder ?? t('searchPlaceholder')
   const [value, setValue] = React.useState('')
   const [focused, setFocused] = React.useState(false)
-  const inputRef = React.useRef<HTMLInputElement>(null)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
   // 2026-07-28 注:历史记录支持两种模式 ——
@@ -66,31 +65,9 @@ export function SearchBar({
   // PortalPanel 面板与输入框同宽(原 w-full)需同步锚点宽度。
   const [anchorWidth, setAnchorWidth] = React.useState(0)
 
-  // focusOnMount:用 ref + effect + setTimeout(0) 主动聚焦
-  React.useEffect(() => {
-    if (!focusOnMount) return
-    const id = window.setTimeout(() => {
-      inputRef.current?.focus()
-    }, 0)
-    return () => window.clearTimeout(id)
-  }, [focusOnMount])
-
-  // 2026-07-28 修复(用户反馈"输入内容后没下拉 + Enter 没反应"):
-  // input type=search + form 在中文 IME composition 状态下按 Enter 是"确认中文选词",
-  // 不会触发 form submit。改用 input onKeyDown 显式拦截 Enter,绕过 IME 流程。
-  const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return
-    e.preventDefault()
-    const trimmed = value.trim()
-    if (!trimmed) return
-    if (isStandalone) hookHistory.addHistory(trimmed)
-    onSearch?.(trimmed)
-    setFocused(false)
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  // 2026-12-06:搜索框本体改用 RN 共享 SearchInput(react-native-web 承载),web 不再维护
+  // 第二套输入井。Enter 提交、IME 组合期保护、明暗 token 由 ./search-input-rn 适配壳处理。
+  const submitSearch = () => {
     const trimmed = value.trim()
     if (!trimmed) return
     if (isStandalone) hookHistory.addHistory(trimmed)
@@ -157,20 +134,15 @@ export function SearchBar({
 
   return (
     <div ref={containerRef} className={cn('relative w-full', className)}>
-      <form onSubmit={handleSubmit}>
-        {/* 全项目统一搜索框(共享 SearchInput 圆角输入井,父容器 p-1.5 留内边距) */}
-        <SearchInput
-          ref={inputRef}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onKeyDown={handleEnter}
-          placeholder={resolvedPlaceholder}
-          clearable
-          size="lg"
-          wrapperClassName="p-1.5"
-        />
-      </form>
+      {/* 搜索框本体 = RN 共享 SearchInput(经 react-native-web),web 不再维护第二套输入井 */}
+      <SearchInputRn
+        value={value}
+        onChange={setValue}
+        onSubmit={submitSearch}
+        onFocus={() => setFocused(true)}
+        placeholder={resolvedPlaceholder}
+        focusOnMount={focusOnMount}
+      />
       <PortalPanel
         open={showDropdown}
         anchorRef={containerRef}
