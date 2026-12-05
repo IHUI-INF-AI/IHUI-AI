@@ -89,6 +89,12 @@ const USER_AGENT = 'Qoder/claim'
 const CLIENT_TYPE_DEFAULT = '10'
 const MACHINE_OS_DEFAULT = 'x86_64_windows'
 
+/** 配额/欠费话术(与 cursor/grokbot/zcode 的 CREDIT_RE 同口径,补 Qoder 实际文案
+ * 「You've reached your credit usage limit. Please upgrade your subscription plan」)。
+ * 命中即判 credit:该账号 12h 冷却、选号直接排除,不再每轮白跑一次。 */
+const QODER_CREDIT_RE =
+  /(credit usage limit|usage limit|insufficient (credit|balance|quota)|quota exceeded|out of credit|payment required|upgrade (your )?subscription|额度|余额不足|欠费|积分不足)/i
+
 /** extraMetadata.cosy 的键 → Cosy-* 请求头(与 checkin_qoder.COSY_HEADER_KEYS 同序)。
  * 2026-10-23 修:cosy 落库键以蛇形为正(对齐 checkin_qoder device_map["cosy"] 契约,
  * 键位错配曾让 Cosy-MachineToken/Code/Type 头整族缺失 → refresh 被上游拒),
@@ -586,9 +592,17 @@ export const qoderAdapter: RelayUpstreamAdapter = {
   },
 
   /** 富分类(对齐 checkin_qoder.qoder_classify_error 的 HTTP 面):401=会话死、429=限流;
-   *  network 归入 client(接口只接受 8 类,与 trae-adapter 同) */
-  classifyUpstreamFailure(statusCode: number, _bodyText: string) {
+   *  network 归入 client(接口只接受 8 类,与 trae-adapter 同)
+   *
+   * 2026-12-05 补配额面:此前只看状态码,桥把「配额用尽」包成 502 吐回来
+   * (body `You've reached your credit usage limit...`),被误判 server ⇒ 不罚号、
+   * 选号照旧挑中同一批耗尽账号,每次都白跑一趟。现按其余 9 个适配器的同一口径
+   * (cursor/grokbot/zcode 等的 CREDIT_RE)先看正文,命中即 credit ⇒ 12h 冷却 + 选号排除。
+   */
+  classifyUpstreamFailure(statusCode: number, bodyText: string) {
     if (statusCode === 401) return { kind: 'session_dead' as const }
+    if (QODER_CREDIT_RE.test(bodyText)) return { kind: 'credit' as const }
+    if (statusCode === 402) return { kind: 'credit' as const }
     if (statusCode === 429) return { kind: 'rate' as const }
     if (statusCode === 404) return { kind: 'not_found' as const }
     if (statusCode >= 500 && statusCode <= 599) return { kind: 'server' as const }
