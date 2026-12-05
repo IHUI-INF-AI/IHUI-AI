@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 🐞 수정:回植主题云同步五文件到 origin/main 版本 (81be9526681)
+- 🐞 수정:补齐 GLM-5.3 预检价目并修正 USD/CNY 口径 (3a5730e3b35)
 - 📚 문서:同步 Recent updates(auto) (065bf3f4197)
 - 🐞 수정:补齐 GLM-5.3 预检价目并修正 USD/CNY 口径 (2c26ee52ab3)
 - 📚 문서:主题云同步交付报告 (a49f21bcbd4)

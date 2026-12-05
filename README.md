@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 🐞 修复:回植主题云同步五文件到 origin/main 版本 (81be9526681)
+- 🐞 修复:补齐 GLM-5.3 预检价目并修正 USD/CNY 口径 (3a5730e3b35)
 - 📚 文档:同步 Recent updates(auto) (065bf3f4197)
 - 🐞 修复:补齐 GLM-5.3 预检价目并修正 USD/CNY 口径 (2c26ee52ab3)
 - 📚 文档:主题云同步交付报告 (a49f21bcbd4)

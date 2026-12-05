@@ -12,7 +12,6 @@
  * 未授权不画 0，直接给去作品库扫码的入口。
  */
 
-import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Loader2, RefreshCw } from 'lucide-react'
