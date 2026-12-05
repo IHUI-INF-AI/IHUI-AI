@@ -129,11 +129,29 @@ function resolveRuntimeRoot() {
   return null
 }
 
+// 2026-12-05:仓内便携档 —— 目标机没有装任何 Qoder 客户端时,SDK 就在
+// .runtime/qoder-sdk 里(由 scripts/qoder-sdk-portable.mjs --from-installer 造出)。
+// 它必须先于"安装目录"被认到,否则会去启动一个根本不存在的 Qoder CN.exe。
+const PORTABLE_SDK_ENTRY = path.join(
+  REPO_ROOT,
+  '.runtime',
+  'qoder-sdk',
+  'node_modules',
+  '@qoder-ai',
+  'qoder-agent-sdk',
+  'dist',
+  'index.js',
+)
+const HAS_PORTABLE_SDK = fs.existsSync(PORTABLE_SDK_ENTRY)
+
 // ─────────────────── 非 Electron：自举为 Electron-as-Node ───────────────────
-if (!process.versions.electron && !SDK_DIR_ENV) {
+if (!process.versions.electron && !SDK_DIR_ENV && !HAS_PORTABLE_SDK) {
   const rt = resolveRuntimeRoot()
   if (!rt) {
-    console.error('QODER_APP_NOT_FOUND: 未找到 Qoder CN 安装（设置 QODER_APP_DIR）')
+    console.error(
+      'QODER_APP_NOT_FOUND: 既没有仓内便携 SDK(.runtime/qoder-sdk),也没有 Qoder CN 安装\n' +
+        '从零起步: node scripts/qoder-sdk-portable.mjs --from-installer',
+    )
     process.exit(3)
   }
   const exe = path.join(rt.root, 'Qoder CN.exe')
@@ -150,8 +168,11 @@ if (!process.versions.electron && !SDK_DIR_ENV) {
 
 // ───────────────────────── 加载官方 SDK ─────────────────────────
 const rt = resolveRuntimeRoot()
-if (!rt && !SDK_DIR_ENV) {
-  console.error('QODER_APP_NOT_FOUND: 既没有 Qoder CN 安装目录,也没有设置 QODER_SDK_DIR')
+if (!rt && !SDK_DIR_ENV && !HAS_PORTABLE_SDK) {
+  console.error(
+    'QODER_APP_NOT_FOUND: 既没有仓内便携 SDK(.runtime/qoder-sdk),也没有 Qoder CN 安装,也没设 QODER_SDK_DIR\n' +
+      '从零起步: node scripts/qoder-sdk-portable.mjs --from-installer',
+  )
   process.exit(3)
 }
 // 2026-12-05:Qoder CN 2.4.3 起 SDK 变成解包实体 @qoder-ai/qoder-agent-sdk
@@ -165,6 +186,8 @@ const SDK_ENTRY_CANDIDATES = [
   ...(SDK_DIR_ENV
     ? [path.join(SDK_DIR_ENV, 'dist', 'index.js'), path.join(SDK_DIR_ENV, 'index.js')]
     : []),
+  // 仓内便携档:目标机没装客户端时靠它,必须排在安装目录之前
+  ...(HAS_PORTABLE_SDK ? [PORTABLE_SDK_ENTRY] : []),
   ...(rt
     ? [
         'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',

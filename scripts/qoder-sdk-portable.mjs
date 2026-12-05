@@ -16,6 +16,7 @@
  *     用账号池真实 token 打 /v1/chat/completions 拿到 http=200 与正常回答(三账号全通)。
  *
  * 用法:
+ *   node scripts/qoder-sdk-portable.mjs --from-installer   # 目标机从零：自动下官方安装包(242MB,缓存)并解出 SDK
  *   node scripts/qoder-sdk-portable.mjs                 # 自动探测安装目录 → 默认落到 .runtime/qoder-sdk
  *   node scripts/qoder-sdk-portable.mjs --from "D:/Qoder CN"
  *   node scripts/qoder-sdk-portable.mjs --out .runtime/qoder-sdk --force
@@ -23,8 +24,11 @@
  *
  * 退出码: 0 成功/已是目标态; 2 未判定(取不到输入); 3 失败
  *
- * 说明: 本仓**不入库 SDK 本体**(39MB 专有产物)。换机器时先在有安装包的机器上跑一次本脚本，
- * 把 .runtime/qoder-sdk 整体拷过去即可；也可以在目标机直接跑(它只需要一个安装目录当来源)。
+ * 说明: 本仓**不入库 SDK 本体**(35-39MB 专有产物)。两条来源档:
+ *   ① --from-installer：目标机不需要装任何客户端，脚本自己下官方安装包(7z 自解压,非 NSIS)、
+ *      只解 SDK 那一个目录(整包解会因几十万小文件被实时扫描拖死)；缺解包器时自动下 602KB 的 7zr.exe。
+ *   ② --from "<安装目录>"：已有一份安装目录时直接从里面抽。
+ *   都落到 .runtime/qoder-sdk，之后桥用 QODER_SDK_DIR 指向它即可脱离客户端运行。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -114,6 +118,123 @@ function detect() {
   return { failed: tried }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 第二条来源档：--from-installer（不需要任何已安装的客户端）
+//
+// 2026-12-05 实测：QoderWorkCN-Setup-x64.exe 不是 NSIS，而是 **7z 自解压包**
+// （文件前 212960 字节是 PE 引导头，其后是标准 7z 数据），所以不需要装 7-Zip
+// 完整版，一个 602KB 的 7zr.exe 就够；只解 SDK 那一个目录 27 秒完成
+// （整包解 20 分钟没解完，因为几十万个小文件 + 实时扫描）。
+// ─────────────────────────────────────────────────────────────────────────────
+const INSTALLER_URL =
+  process.env.QODER_INSTALLER_URL ||
+  'https://static.qoder.com.cn/qoder-work-cn/releases/latest/QoderWorkCN-Setup-x64.exe'
+const SEVEN_ZR_URL = process.env.QODER_7ZR_URL || 'https://www.7-zip.org/a/7zr.exe'
+const CACHE_DIR = path.join(REPO_ROOT, '.runtime', 'cache')
+const TOOLS_DIR = path.join(REPO_ROOT, '.runtime', 'tools')
+/** 只解 SDK 一个目录：整包解开是几十万个小文件，在 Windows 上会被实时扫描拖到不可用 */
+const SDK_IN_ARCHIVE = 'resources\\app.asar.unpacked\\node_modules\\@qoder-ai\\qoder-agent-sdk\\*'
+
+function sevenZipCandidates() {
+  return [
+    process.env.QODER_7Z,
+    path.join(TOOLS_DIR, '7zr.exe'),
+    'C:/Program Files/7-Zip/7z.exe',
+    'C:/Program Files (x86)/7-Zip/7z.exe',
+    path.join(REPO_ROOT, '.runtime', '7z', '7za.exe'),
+    'C:/Program Files/Docker/Docker/7zr.exe',
+  ].filter(Boolean)
+}
+
+function resolve7z() {
+  for (const c of sevenZipCandidates()) {
+    if (isFile(c)) return c
+  }
+  return ''
+}
+
+async function downloadTo(url, dest, label) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true })
+  const part = `${dest}.part`
+  const res = await fetch(url, { redirect: 'follow' })
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`)
+  const total = Number(res.headers.get('content-length') || 0)
+  const { Readable } = await import('node:stream')
+  const body = Readable.fromWeb(res.body)
+  const out = fs.createWriteStream(part)
+  let got = 0
+  let mark = 0
+  await new Promise((resolve, reject) => {
+    body.on('data', (c) => {
+      got += c.length
+      if (total && got - mark >= 32 * 1048576) {
+        mark = got
+        log(`  ${label} ${(got / 1048576).toFixed(0)}/${(total / 1048576).toFixed(0)}MB`)
+      }
+    })
+    body.on('error', reject)
+    out.on('error', reject)
+    out.on('finish', resolve)
+    body.pipe(out)
+  })
+  fs.renameSync(part, dest)
+  return { bytes: got, total }
+}
+
+/** 从官方安装包自动下载并只解出 SDK 目录；返回 SDK 实体路径 */
+async function fromInstaller() {
+  log('MODE from-installer（目标机不需要安装任何 Qoder 客户端）')
+  fs.mkdirSync(TOOLS_DIR, { recursive: true })
+  fs.mkdirSync(CACHE_DIR, { recursive: true })
+
+  let z = resolve7z()
+  if (!z) {
+    const zr = path.join(TOOLS_DIR, '7zr.exe')
+    log(`  SEVENZIP 缺失 → 下载 ${SEVEN_ZR_URL}`)
+    const t0 = Date.now()
+    await downloadTo(SEVEN_ZR_URL, zr, '7zr')
+    log(`  SEVENZIP OK ${zr} ${(fs.statSync(zr).size / 1024).toFixed(0)}KB ${((Date.now() - t0) / 1000).toFixed(1)}s`)
+    z = zr
+  }
+  log(`  SEVENZIP ${z}`)
+
+  const installer = path.join(CACHE_DIR, path.basename(new URL(INSTALLER_URL).pathname))
+  const MIN = 200 * 1048576
+  if (isFile(installer) && fs.statSync(installer).size >= MIN) {
+    log(`  CACHED ${installer} ${(fs.statSync(installer).size / 1048576).toFixed(1)}MB`)
+  } else {
+    log(`  DOWNLOAD ${INSTALLER_URL}`)
+    const t0 = Date.now()
+    await downloadTo(INSTALLER_URL, installer, 'installer')
+    const mb = fs.statSync(installer).size / 1048576
+    if (mb * 1048576 < MIN) throw new Error(`安装包只有 ${mb.toFixed(1)}MB，疑似下载不全`)
+    log(`  DOWNLOADED ${mb.toFixed(1)}MB in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
+  }
+
+  const tmp = path.join(CACHE_DIR, 'unpack-sdk')
+  fs.rmSync(tmp, { recursive: true, force: true })
+  log('  EXTRACT sdk 目录（只解这一个，不整包解）')
+  const t1 = Date.now()
+  const r = spawnSync(z, ['x', installer, SDK_IN_ARCHIVE, `-o${tmp}`, '-y'], {
+    stdio: 'inherit',
+    windowsHide: true,
+  })
+  if (r.status !== 0) throw new Error(`${z} exit ${r.status}`)
+  const sdkDir = path.join(
+    tmp,
+    'resources',
+    'app.asar.unpacked',
+    'node_modules',
+    '@qoder-ai',
+    'qoder-agent-sdk',
+  )
+  if (!isFile(path.join(sdkDir, 'dist', 'index.js'))) {
+    throw new Error(`解包后找不到 SDK 入口（${sdkDir}）`)
+  }
+  log(`  EXTRACTED ${((Date.now() - t1) / 1000).toFixed(1)}s`)
+  return sdkDir
+}
+
 async function verifyImport(outDir) {
   const entry = path.join(outDir, SDK_PKG, 'dist', 'index.js')
   if (!isFile(entry)) return { ok: false, reason: `入口不存在: ${entry}` }
@@ -131,6 +252,7 @@ function copyTree(src, dst) {
 }
 
 function installPublicDeps(outDir) {
+  fs.mkdirSync(outDir, { recursive: true })
   const pkgPath = path.join(outDir, 'package.json')
   fs.writeFileSync(
     pkgPath,
@@ -171,12 +293,28 @@ if (isFile(path.join(OUT, SDK_PKG, 'dist', 'index.js')) && !FORCE) {
   process.exit(3)
 }
 
-const found = detect()
-if (!found.sdkDir) {
-  log('UNDETERMINED 没找到可当来源的安装目录（这是"未判定"，不是"不存在"）')
-  for (const t of found.failed ?? []) log(`  - ${t}`)
-  log('给一个来源再跑: node scripts/qoder-sdk-portable.mjs --from "<Qoder CN 安装目录>"')
-  process.exit(2)
+let sourceDir
+if (hasFlag('from-installer')) {
+  try {
+    sourceDir = await fromInstaller()
+  } catch (e) {
+    log(`FAIL from-installer :: ${String(e?.message || e)}`)
+    log('这不是"不存在"，是"没取到"：网络或解包器不可用时，可改用 --from "<安装目录>" 走第一条来源档')
+    process.exit(3)
+  }
+} else {
+  const found = detect()
+  if (!found.sdkDir) {
+    log('UNDETERMINED 没找到可当来源的安装目录（这是"未判定"，不是"不存在"）')
+    for (const t of found.failed ?? []) log(`  - ${t}`)
+    log('两个来源档二选一:')
+    log('  node scripts/qoder-sdk-portable.mjs --from-installer        # 目标机从零：自动下官方安装包并解出 SDK')
+    log('  node scripts/qoder-sdk-portable.mjs --from "<Qoder CN 安装目录>"  # 已有一份安装目录')
+    process.exit(2)
+  }
+  sourceDir = found.sdkDir
+  log(`SOURCE ${sourceDir}`)
+  log(`  app=${found.appDir} version=${found.version}`)
 }
 
 const size = (() => {
@@ -192,12 +330,10 @@ const size = (() => {
       }
     }
   }
-  walk(found.sdkDir)
+  walk(sourceDir)
   return { files, mb: +(total / 1048576).toFixed(2) }
 })()
-
-log(`SOURCE ${found.sdkDir}`)
-log(`  app=${found.appDir} version=${found.version} files=${size.files} size=${size.mb}MB`)
+log(`  files=${size.files} size=${size.mb}MB`)
 
 if (FORCE && isDir(OUT)) {
   for (const rel of ['node_modules/@qoder-ai']) {
@@ -212,7 +348,7 @@ if (!installPublicDeps(OUT)) {
   process.exit(3)
 }
 
-copyTree(found.sdkDir, path.join(OUT, SDK_PKG))
+copyTree(sourceDir, path.join(OUT, SDK_PKG))
 log(`COPIED → ${path.join(OUT, SDK_PKG)}`)
 
 const v = await verifyImport(OUT)
