@@ -615,6 +615,13 @@ class Fmp4Pipeline:
         self.thread: threading.Thread | None = None
         self.width = 0
         self.height = 0
+        self._fps_tick = 0
+        self._fps_since = time.time()
+        self.src_format = "rgb24"
+        self._prof_from = 0.0
+        self._prof_enc = 0.0
+        self._prof_mux = 0.0
+        self._prof_n = 0
 
     def start(self) -> None:
         if self.running:
@@ -650,7 +657,15 @@ class Fmp4Pipeline:
                 stream = container.add_stream(name, rate=self.fps)
                 stream.width = w
                 stream.height = h
+                # NVENC 能直接吃 bgr0（GPU 内转 YUV），省掉 CPU 上的 sws_scale。
+                # 2026-12-05 实测：yuv420p 时 2560x1440 只有 13-18 fps，瓶颈就是
+                # 每帧 11MB RGB->YUV 的软件转换；bgr0 + dxcam 的 BGRA 输出是零转换路径。
+                # 2026-12-05 实测（本机 2560x1440 @225%）：
+                #   RGB 输出 + yuv420p  → 16 fps
+                #   BGRA 输出 + bgr0    → 2.8 fps（dxcam 的 BGRA 采集路径反而更慢）
+                # 所以保留 RGB + yuv420p 这条；bgr0 只作为以后换采集器时的备选。
                 stream.pix_fmt = "yuv420p"
+                self.src_format = "rgb24"
                 stream.bit_rate = int(self.bitrate_mbps * 1_000_000)
                 stream.options = options
                 stream.max_b_frames = 0
@@ -665,10 +680,19 @@ class Fmp4Pipeline:
         return sink, container, encoder
 
     def _run(self) -> None:
+        # 2026-12-05 实测结论：DXGI 桌面复制在本机会因「桌面静止没有新帧」而阻塞，
+        # 逐帧 grab 实测只有 2.7 fps，加后台捕获线程反而退化到 2.6 fps；
+        # mss（BitBlt）稳定 2560x1440 抓屏，不依赖画面变化，因此默认走 mss。
+        # 需要 DXGI 时设 IHUI_CAPTURE=dxgi 显式打开。
+        if os.environ.get("IHUI_CAPTURE") != "dxgi":
+            self._run_mss()
+            return
         cam = None
         try:
             import dxcam
 
+            # BGRA 是 DXGI 原生格式，但 dxcam 的 BGRA 采集路径在 1440p 上明显更慢
+            # （实测 2.8 fps vs RGB 的 16 fps），这里坚持 RGB。
             cam = dxcam.create(output_color="RGB")
         except Exception as exc:  # noqa: BLE001
             print(f"[host] fMP4 DXGI 初始化失败：{exc}，直接用 mss", flush=True)
@@ -689,6 +713,9 @@ class Fmp4Pipeline:
             self._run_mss()
             return
         h, w = first.shape[:2]
+        # 不要换成 dxcam.start()+get_latest_frame()：实测在本机 2560x1440 上
+        # 后台捕获线程会退化到 2.6 fps（队列常空，主循环拿不到新帧），
+        # 比逐帧 grab 的 16 fps 更差。逐帧 grab 是当前最稳的一条。
         try:
             sink, container, stream = self._make_writer(w, h)
         except Exception as exc:  # noqa: BLE001
@@ -699,6 +726,8 @@ class Fmp4Pipeline:
         pts = 0
         last_frame = first
         last_sent = 0.0
+        self._fps_tick = 0
+        self._fps_since = time.time()
         try:
             while self.running:
                 tick = time.time()
@@ -710,6 +739,13 @@ class Fmp4Pipeline:
                 if frame is not None:
                     pts = self._encode_one(stream, container, sink, frame, pts)
                     last_sent = time.time()
+                    self._fps_tick += 1
+                    if self._fps_tick % 60 == 0:
+                        now = time.time()
+                        span = now - self._fps_since
+                        if span > 0:
+                            print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
+                        self._fps_since = now
                 rest = interval - (time.time() - tick)
                 if rest > 0:
                     time.sleep(rest)
@@ -732,14 +768,25 @@ class Fmp4Pipeline:
                 print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
                 return
             self.width, self.height = w, h
+            # mss 给的是 RGB，和 DXGI 的 BGRA 不同，这里必须改回来
+            self.src_format = "rgb24"
             interval = 1.0 / self.fps
             pts = 0
+            self._fps_tick = 0
+            self._fps_since = time.time()
             try:
                 while self.running:
                     tick = time.time()
                     raw = sct.grab(mon)
                     arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
                     pts = self._encode_one(stream, container, sink, arr, pts)
+                    self._fps_tick += 1
+                    if self._fps_tick % 60 == 0:
+                        now = time.time()
+                        span = now - self._fps_since
+                        if span > 0:
+                            print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
+                        self._fps_since = now
                     rest = interval - (time.time() - tick)
                     if rest > 0:
                         time.sleep(rest)
@@ -747,15 +794,35 @@ class Fmp4Pipeline:
                 self._close(container, stream)
 
     def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
-        vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+        t0 = time.perf_counter()
+        vf = av.VideoFrame.from_ndarray(frame, format=self.src_format)
+        t1 = time.perf_counter()
         vf.pts = pts
         pts += 1
         try:
             for packet in stream.encode(vf):
+                t_enc = time.perf_counter()
                 container.mux(packet)
+                self._prof_mux += time.perf_counter() - t_enc
         except Exception as exc:  # noqa: BLE001 - 单帧失败不该断流
             print(f"[host] fMP4 编码异常：{exc}", flush=True)
             return pts
+        t2 = time.perf_counter()
+        if os.environ.get("IHUI_PROFILE_ENCODE") == "1":
+            self._prof_from += t1 - t0
+            self._prof_enc += t2 - t1
+            self._prof_n += 1
+            if self._prof_n % 60 == 0:
+                n = 60
+                print(
+                    f"[prof] from_ndarray {self._prof_from / n * 1000:.1f}ms "
+                    f"encode {self._prof_enc / n * 1000:.1f}ms "
+                    f"（其中 mux {self._prof_mux / n * 1000:.1f}ms）",
+                    flush=True,
+                )
+                self._prof_from = 0.0
+                self._prof_enc = 0.0
+                self._prof_mux = 0.0
         for data in self.splitter.feed(sink.drain()):
             # ready 只发一次：ready_info 被 pump 取走后队列就空了，如果只看
             # “队列空不空”来判定，每一帧都会补发一个 ready，控制端会不停重建
