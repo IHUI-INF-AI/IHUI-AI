@@ -584,10 +584,32 @@ export default function RemotePage() {
     let lastEndAt = 0
 
     const toNorm = (clientX: number, clientY: number) => {
-      const rect = surface.getBoundingClientRect()
+      // 桌面画面按 contain 等比缩放居中，四周会留黑边（竖屏尤其明显）。
+      // 拿整个 surface 归一化会把黑边也算进去：竖屏点画面最上边只落到桌面 37% 高度。
+      // 这里先求出画面真实绘制矩形，再按该矩形换算，落在黑边上的点夹到边缘。
+      const canvas = canvasRef.current
+      const video = videoRef.current
+      // 手机上走 MSE 播在 video 上，桌面有 WebCodecs 才画到 canvas；
+      // 按当前传输方式取对应的渲染面，避免拿没在用的一侧尺寸算错。
+      const onVideo = transportRef.current === 'fmp4' && Boolean(video)
+      const el: HTMLElement = (onVideo ? video : canvas) ?? surface
+      const rect = el.getBoundingClientRect()
+      const vw = onVideo && video ? video.videoWidth : canvas?.width ?? 0
+      const vh = onVideo && video ? video.videoHeight : canvas?.height ?? 0
+      if (!vw || !vh || rect.width <= 0 || rect.height <= 0) {
+        return {
+          x: (clientX - rect.left) / Math.max(1, rect.width),
+          y: (clientY - rect.top) / Math.max(1, rect.height),
+        }
+      }
+      const fit = Math.min(rect.width / vw, rect.height / vh)
+      const dw = vw * fit
+      const dh = vh * fit
+      const ox = rect.left + (rect.width - dw) / 2
+      const oy = rect.top + (rect.height - dh) / 2
       return {
-        x: (clientX - rect.left) / Math.max(1, rect.width),
-        y: (clientY - rect.top) / Math.max(1, rect.height),
+        x: Math.min(1, Math.max(0, (clientX - ox) / Math.max(1, dw))),
+        y: Math.min(1, Math.max(0, (clientY - oy) / Math.max(1, dh))),
       }
     }
 
@@ -899,12 +921,12 @@ export default function RemotePage() {
     // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
     <div
       ref={rootRef}
-      data-remote-build="uu-4"
+      data-remote-build="uu-5"
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
         'max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none ' +
         (immersive
-          ? 'max-md:gap-0 max-md:overflow-hidden max-md:bg-black max-md:p-0 '
+          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-[1005] max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >
@@ -912,13 +934,13 @@ export default function RemotePage() {
         className={
           'flex flex-wrap items-center gap-3 ' +
           (immersive
-            ? 'max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-20 max-md:flex-nowrap max-md:gap-2 max-md:bg-black/60 max-md:px-3 max-md:py-2'
+            ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2'
             : '')
         }
       >
         <div
           className={
-            'flex items-center gap-2 text-lg font-semibold ' + (immersive ? 'max-md:hidden' : '')
+            'flex items-center gap-2 text-lg font-semibold ' + (immersive ? 'max-lg:hidden' : '')
           }
         >
           <MonitorPlay className="h-5 w-5" />
@@ -1066,7 +1088,7 @@ export default function RemotePage() {
       <div
         className={
           immersive
-            ? 'relative flex-1 overflow-hidden bg-black max-md:min-h-0 max-md:rounded-none max-md:border-0'
+            ? 'relative flex-1 overflow-hidden bg-black max-lg:min-h-0 max-lg:rounded-none max-lg:border-0'
             : 'relative overflow-hidden rounded-xl border border-stroke-default bg-black'
         }
       >
@@ -1142,7 +1164,7 @@ export default function RemotePage() {
       <div
         className={
           immersive
-            ? 'flex flex-wrap items-center justify-between gap-2 text-xs max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:gap-1.5 max-md:bg-black/60 max-md:px-2 max-md:py-2 max-md:[&_button]:border-white/25 max-md:[&_button]:text-white/85'
+            ? 'flex flex-wrap items-center justify-between gap-2 text-xs absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
             : 'flex flex-wrap items-center justify-between gap-2 text-xs'
         }
       >
@@ -1263,7 +1285,7 @@ export default function RemotePage() {
         </div>
       )}
 
-      <p className="text-xs text-black/50 dark:text-white/50 max-md:hidden">
+      <p className={immersive ? 'hidden' : 'text-xs text-black/50 dark:text-white/50 max-md:hidden'}>
         手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
         浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。
