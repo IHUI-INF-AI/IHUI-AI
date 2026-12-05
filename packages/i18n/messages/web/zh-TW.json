@@ -9549,6 +9549,94 @@
         "WRITE_NOT_ALLOWED": {
           "title": "不允許寫入",
           "action": "檢查連接器寫入權限"
+        },
+        "AGENT_DISPATCH_FAILED": {
+          "title": "Could not dispatch this subtask",
+          "action": "Adjust and try again"
+        },
+        "AGENT_RUN_CANCELED": {
+          "title": "This run was cancelled",
+          "action": "Start it again if needed"
+        },
+        "AIHOT_ARG_INVALID": {
+          "title": "Trending search filters are invalid",
+          "action": "Change the keyword or board"
+        },
+        "AIHOT_NETWORK_ERROR": {
+          "title": "Trending service is unreachable",
+          "action": "Try again shortly"
+        },
+        "CLOUD_EXECUTOR_DISABLED": {
+          "title": "Cloud executor is turned off",
+          "action": "Enable it in settings first"
+        },
+        "CLOUD_EXECUTOR_UNAUTHORIZED": {
+          "title": "Cloud executor is not authorized",
+          "action": "Sign in again or ask an admin"
+        },
+        "CONFIRM_REQUIRED": {
+          "title": "This step needs your confirmation",
+          "action": "Confirm now"
+        },
+        "COPY_TABLE_FAILED": {
+          "title": "Table content was not copied",
+          "action": "Retry or export instead"
+        },
+        "EMPTY_CLIPBOARD": {
+          "title": "Clipboard is empty",
+          "action": "Copy some text first"
+        },
+        "EXTRACT_DOM_FAILED": {
+          "title": "Could not read the page content",
+          "action": "Refresh the page and retry"
+        },
+        "HANDOFF_REQUIRED": {
+          "title": "This step needs you to take over",
+          "action": "Follow the on-page prompt"
+        },
+        "HUB_ACTION_FAILED": {
+          "title": "Browser action did not succeed",
+          "action": "Retry or rephrase the request"
+        },
+        "HUB_SESSION_FAILED": {
+          "title": "Browser session could not start",
+          "action": "Retry or reopen the page"
+        },
+        "LAST_TAB": {
+          "title": "This is the last tab",
+          "action": "Open a new tab before closing"
+        },
+        "MASTER_NOTIFY_EMPTY": {
+          "title": "Nothing to notify about",
+          "action": "Add the content to push first"
+        },
+        "NO_TABLE_CANVAS": {
+          "title": "No readable table on this page",
+          "action": "Open a page with a table first"
+        },
+        "SCROLL_FAILED": {
+          "title": "Page scroll did not take effect",
+          "action": "Retry or jump straight to it"
+        },
+        "SELECT_OPTION_FAILED": {
+          "title": "Dropdown option was not selected",
+          "action": "Retry or pick it manually"
+        },
+        "SELECTOR_NOT_FOUND": {
+          "title": "Target element not found on the page",
+          "action": "Make sure the page is loaded"
+        },
+        "TAB_INDEX_OUT_OF_RANGE": {
+          "title": "Tab index is out of range",
+          "action": "Use a tab count that exists"
+        },
+        "TOOL_NOT_READ_ONLY": {
+          "title": "This tool is unavailable in read-only mode",
+          "action": "Switch to a writable mode"
+        },
+        "WAIT_TIMEOUT": {
+          "title": "Timed out waiting for the page to change",
+          "action": "Retry or relax the wait condition"
         }
       },
       "worktree": {
@@ -10288,7 +10376,11 @@
       "ckDownloadExportDone": "產物核對完成"
     },
     "resizeFloatHint": "調整大小",
-    "earlier": "更早"
+    "earlier": "更早",
+    "pageAssist": {
+      "looking": "AI 正在檢視：{page}",
+      "analyze": "分析此頁面"
+    }
   },
   "aiCost": {
     "budgetAlerts": "預算告警",
@@ -12496,7 +12588,19 @@
       "setAsDefault": "設為全域預設",
       "setDefaultHint": "未明確配置的工作區將沿用此模式",
       "setDefaultDone": "已設為全域預設",
-      "setDefaultFailed": "設定失敗,請重試"
+      "setDefaultFailed": "設定失敗,請重試",
+      "ctxEduParentNotice": "Write a parent notice",
+      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
+      "ctxEduExercises": "Create practice questions",
+      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
+      "ctxEduCourseware": "Outline a lesson",
+      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
+      "ctxNewsSummary": "Summarize this news",
+      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
+      "ctxNewsTitle": "Suggest titles",
+      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
+      "ctxNewsPost": "Turn into an article",
+      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
     },
     "permissionAlreadyActive": "目前已是 {mode} 模式",
     "permissionLabelAsk": "請求批准",
@@ -13089,7 +13193,8 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "輸入 Commit SHA",
     "reasoningEffortDefault": "預設",
-    "officePreviewLabel": "預覽"
+    "officePreviewLabel": "預覽",
+    "recentConversations": "最近對話"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -17935,7 +18040,8 @@
       "settings": "設置",
       "terminal": "終端",
       "unpin": "取消置頂",
-      "pin": "置頂視窗"
+      "pin": "置頂視窗",
+      "commandPalette": "搜尋全部功能"
     },
     "viewSwitcher": {
       "groupSettings": "設置",
@@ -21630,7 +21736,9 @@
     "messagesShort": "訊息",
     "allFeatures": "全部功能",
     "unknown": "未知",
-    "forge": "研發流水線"
+    "forge": "研發流水線",
+    "moreGroupLabel": "更多",
+    "marketShort": "Market"
   },
   "news": {
     "allCategories": "全部分類",
@@ -28928,7 +29036,8 @@
     "negotiationLine": "本次預計 ≈{tokens} tokens（約 ${cost}）,超過預算閾值",
     "negotiationFallback": "本次消耗估算超過預算閾值",
     "confirmSend": "仍然發送",
-    "confirmCancel": "取消"
+    "confirmCancel": "取消",
+    "estimateRangeLine": "本次预计 ≈{tokensLow}–{tokensHigh} tokens（约 {costLow}–{costHigh}）"
   },
   "memoryGraph": {
     "searchPlaceholder": "搜尋記憶關鍵詞…",
