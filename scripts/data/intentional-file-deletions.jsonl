@@ -884,3 +884,5 @@
 {"path":"apps/web/src/hooks/use-chat/pool-model-routing.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/lib/__tests__/relay-chat-stream.test.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/lib/pool-tool-loop.ts","reason":"2026-12-05 双远端收敛补录:origin/main 侧已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/api/runtime-policy.json.audit.jsonl","reason":"2026-12-05 双远端收敛补录:origin/main 已删除该审计流水且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用","until":null}
+{"path":"apps/api/src/routes/__tests__/agent-registry-unified.test.ts","reason":"2026-12-05 双远端收敛补录:origin/main 已删除该测试文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用","until":null}
