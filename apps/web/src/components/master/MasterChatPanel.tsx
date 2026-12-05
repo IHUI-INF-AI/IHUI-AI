@@ -489,7 +489,8 @@ export function MasterChatPanel({
         const requestBody = JSON.stringify({
           message,
           session_id: sessionId,
-          max_iterations: 6,
+          // 轮次预算只由服务端决定（master_chat.py 的 Field 默认值）。这里再写一份 6，
+          // 调预算就变成两处改，前端漏改会静默把总管拉回旧上限。
           master_name: masterName,
           ...(attachmentContext ? { attachment_context: attachmentContext } : {}),
           ...(pageContext ? { page_context: buildPageContextLine(pageContext) } : {}),
