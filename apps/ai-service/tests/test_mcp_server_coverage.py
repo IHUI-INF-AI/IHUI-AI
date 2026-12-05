@@ -1129,6 +1129,12 @@ class TestDesktopBrowserTool:
         assert captured["arguments"]["timeout"] >= 125000
         assert captured["arguments"]["waitSecs"] == 120
 
+        # waitSecs 超过端侧上限(180)时端侧只会等 180 秒,整单超时不得按原值抬
+        captured.clear()
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            await _tool_desktop_browser({"action": "confirm", "waitSecs": 999})
+        assert captured["arguments"]["timeout"] == 185000
+
     async def test_handoff_actions_are_whitelisted(self):
         """交收权三动作必须与 Rust/web 三处一致,少一项模型就调不动。"""
         from app.services.mcp_server import _DESKTOP_BROWSER_ACTIONS

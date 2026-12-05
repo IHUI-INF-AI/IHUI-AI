@@ -8121,6 +8121,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             wait_secs = int(payload.get("waitSecs") or 0)
         except (TypeError, ValueError):
             wait_secs = 0
+        # 与端侧 clamp_wait_secs 同口径(5..180):端侧不会等超过 180 秒,
+        # 整单超时若按原值抬,模型会白等几分钟却拿不到额外等待时间。
+        if wait_secs > 0:
+            wait_secs = max(5, min(180, wait_secs))
         needed = max(65000, wait_secs * 1000 + 5000) if wait_secs > 0 else 65000
         payload["timeout"] = max(confirm_timeout, needed)
     # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
