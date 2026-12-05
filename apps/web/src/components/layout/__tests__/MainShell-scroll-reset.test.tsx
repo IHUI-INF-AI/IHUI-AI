@@ -5,6 +5,18 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { NextIntlClientProvider } from 'next-intl'
+
+// MainShell 里的 MobileMainTabBar 走 useTranslations('nav')：测试必须给真实词包，
+// 否则渲染期就抛上下文缺失，滚动断言根本执行不到（同 auto-topup-equivalent-rich 先例）。
+const here = dirname(fileURLToPath(import.meta.url))
+const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
+function readMessages(locale: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(MESSAGES_ROOT, `${locale}.json`), 'utf8')) as Record<string, unknown>
+}
 
 // 2026-11-10 回归:「右侧工作区向上偏移」根治验证。
 // main 是全站唯一持久滚动容器,路由切换(pathname 变化)必须在绘制前把 scrollTop 归零,
@@ -49,9 +61,11 @@ function installScrollTopStore(el: HTMLElement, initial = 0) {
 
 function renderShell() {
   const { container, rerender } = render(
-    <MainShell>
-      <div data-testid="page">page content</div>
-    </MainShell>,
+    <NextIntlClientProvider locale="zh-CN" messages={readMessages('zh-CN') as never}>
+      <MainShell>
+        <div data-testid="page">page content</div>
+      </MainShell>
+    </NextIntlClientProvider>,
   )
   const main = container.querySelector<HTMLElement>('#main')
   if (!main) throw new Error('main 滚动容器未渲染')
