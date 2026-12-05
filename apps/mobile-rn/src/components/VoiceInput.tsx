@@ -46,6 +46,7 @@ import type { VoiceInputMinimalProps } from '@ihui/types'
 
 import {
   ELEVATION_STEPS,
+  RADIUS_FULL,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     // 24×24 正方盒 ⇒ 走 full 角色(Yoga 把超半边圆角钳到半边,渲染即 12,与 24 / 2 同值)。
     // 不用 size / 2 表达式的原因:高度写的是 rnControlHeight.mini(变量),守门 150 量不出同值正方盒
     // 就按「判不出」报 B1;换角色引用后,角色表与盒形两条判据各自成立,不需要任何自述。
-    borderRadius: rnRadiusFor.full,
+    borderRadius: RADIUS_FULL,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',

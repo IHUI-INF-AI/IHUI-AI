@@ -25,16 +25,14 @@
  * 本机没有可用的录音环境时,用它验证整条链路与首响指标,不假装"已经测过真麦克风"。
  */
 import * as React from 'react'
-import {
-  VoiceStreamClient,
-  type VoiceStreamEvent,
-  type VoiceTurnMetrics,
-} from '@ihui/api-client'
+import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
+import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 
 /** 采集/播放状态(UI 只需这五态) */
-export type RealtimeVoiceState = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error'
+export type RealtimeVoiceState =
+  'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error'
 
 export interface RealtimeVoiceApi {
   state: RealtimeVoiceState
@@ -121,7 +119,9 @@ function frameRms(input: Float32Array): number {
   return Math.sqrt(sum / Math.max(1, input.length))
 }
 
-export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetrics) => void } = {}): RealtimeVoiceApi {
+export function useRealtimeVoice(
+  options: { onTurnEnd?: (metrics: VoiceTurnMetrics) => void } = {},
+): RealtimeVoiceApi {
   const [state, setState] = React.useState<RealtimeVoiceState>('idle')
   const [transcript, setTranscript] = React.useState('')
   const [reply, setReply] = React.useState('')
@@ -155,7 +155,9 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
 
   const ensureCaptureCtx = React.useCallback((): AudioContext => {
     if (!captureCtxRef.current) {
-      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       captureCtxRef.current = new Ctor({ sampleRate: TARGET_SAMPLE_RATE })
     }
     return captureCtxRef.current
@@ -163,12 +165,14 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
 
   const ensurePlayCtx = React.useCallback((): AudioContext => {
     if (!playCtxRef.current) {
-      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       const ctx = new Ctor()
       // 电平表串在"音频源 → 目的地"之间,只观测不改声;一次建好复用
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 256
-      analyser.smoothingTimeConstant = 0.6
+      analyser.smoothingTimeConstant = AUDIO_ANALYSER_SMOOTHING
       analyser.connect(ctx.destination)
       analyserRef.current = analyser
       playCtxRef.current = ctx
@@ -352,7 +356,12 @@ export function useRealtimeVoice(options: { onTurnEnd?: (metrics: VoiceTurnMetri
     // 开麦(失败则退回"仅自测"模式,不强行要求权限)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       })
       streamRef.current = stream
       const ctx = ensureCaptureCtx()

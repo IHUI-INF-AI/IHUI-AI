@@ -248,7 +248,7 @@ async def _run_with_single_call(
     sink: list[str] = []
     state = {"n": 0}
 
-    async def mock_llm(_messages: object, _tools: object) -> dict[str, object]:
+    async def mock_llm(_messages: object, _tools: object, tool_choice=None) -> dict[str, object]:
         state["n"] += 1
         if state["n"] == 1:
             return {

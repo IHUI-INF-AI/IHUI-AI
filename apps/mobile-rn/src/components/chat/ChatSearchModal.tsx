@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: '78%',
     backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.lg,
-    borderTopRightRadius: rnRadius.lg,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,
@@ -204,8 +204,6 @@ const styles = StyleSheet.create({
   },
   result: {
     paddingVertical: rnSpacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: tokens.border.light,
   },
   resultText: {
     fontSize: rnType.bodySm.size,

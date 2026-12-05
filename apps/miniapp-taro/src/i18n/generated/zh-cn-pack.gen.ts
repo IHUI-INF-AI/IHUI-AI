@@ -9,14 +9,14 @@
 // 任一环失败时 fail-closed 回落到它 —— 兜底刻意不复用那条失败的解码链路。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 6c1f7ccae4164bd4743e5081f6e51bf98e860518
-// inputsSha256: 975da0a9cebc967a80c7d79455b5aef65d3666b0ec721f5da34327c6ed757260
+// sourceCommit: aeb0cd2ee9f6cfc20769bad2b7ae7c3a35ff073d
+// inputsSha256: 32b26a29b801e4610da6da5788926a3b53e21708ec6ee9a993bb12fef15bc8ad
 // input: packages/i18n/messages/miniapp-taro/zh-CN.json 024b64e5484c0bf040d01b28c1e97ae8c523fc9a29a0698fbf1a28bff9bf0e06
-// input: packages/i18n/messages/mobile-rn/zh-CN.json 48fa26df4ae0eac9a0dc87b113c8328e34fc4d0ff7e9abc903662bc6b4d10a5d
+// input: packages/i18n/messages/mobile-rn/zh-CN.json ba3af6c04ad5418d71deaac3187e0841193083269afad65481dc8277f9eac0e4
 // input: packages/i18n/messages/shared/zh-CN.json 3868a9c4b71a99668881dc1c8de611d764292305a153de7e7c2e67eb2fce2f73
 // carried: present
 // carriedKeys: zh-CN=1764
-// generatedAt: 2026-12-05T14:05:08.661Z
+// generatedAt: 2026-12-05T14:26:07.728Z
 // IHUI-GEN-PIN-END
 export const ZH_CN_PACK_VERSION = '80f8908be2415d59345b76b9b947fc0636c12fb059864fb2e71ce84de7ce778e'
 export const ZH_CN_PACK_BYTES = 171676

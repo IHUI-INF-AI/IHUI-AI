@@ -381,7 +381,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
       </header>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-stroke-default px-3 py-2">
+      <div className="flex flex-wrap gap-1.5 px-3 py-2">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -416,7 +416,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <p>{error}</p>
             <button
               type="button"
-              className="mt-2 rounded border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
+              className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
@@ -464,7 +464,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
       </div>
 
       <form
-        className="border-t border-stroke-default p-2.5"
+        className="p-2.5"
         onSubmit={(event) => {
           event.preventDefault()
           if (!question.trim() || loading) return

@@ -21,6 +21,7 @@ vi.mock('react-native', () => {
     // 缺这个导出会让整个测试文件加载失败 ⇒ 该文件的断言一条都不会跑。
     Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) },
     DevSettings: { reload: () => {} },
+    Platform: { OS: 'ios', Version: 17, select: (o: { ios?: unknown }) => o.ios },
     View: mk('View'),
     Text: mk('Text'),
     TextInput: mk('TextInput'),

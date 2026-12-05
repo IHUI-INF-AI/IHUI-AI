@@ -193,7 +193,7 @@ def _single_tool_llm():
     """第 1 轮调用工具,第 2 轮返回最终回复。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -271,7 +271,7 @@ async def test_loop_records_error_steps(tmp_path):
 
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count <= 1:
@@ -334,7 +334,7 @@ async def test_loop_parallel_record_steps(tmp_path):
 
     tools = [await mk("a"), await mk("b")]
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         if len(messages) <= 3:
             return {
                 "content": "do both",
@@ -364,7 +364,7 @@ async def test_loop_records_llm_steps_with_usage(tmp_path):
     """
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         nonlocal call_count
         call_count += 1
         if call_count == 1:

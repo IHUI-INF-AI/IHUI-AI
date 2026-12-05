@@ -202,12 +202,12 @@ export function DocumentAnnotationsPanel({
     <aside
       ref={asideRef}
       className={cn(
-        'flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-stroke-subtle bg-background shadow-elevation-xl',
+        'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-background shadow-elevation-xl',
         className,
       )}
       data-testid="document-annotations-panel"
     >
-      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-stroke-subtle p-3">
+      <div className="flex shrink-0 items-start justify-between gap-2 p-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-body font-semibold">
             <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
@@ -282,7 +282,7 @@ export function DocumentAnnotationsPanel({
         </div>
       </div>
 
-      <div className="shrink-0 space-y-1.5 border-b border-stroke-subtle p-3">
+      <div className="shrink-0 space-y-1.5 p-3">
         <textarea
           value={composer}
           onChange={(e) => setComposer(e.target.value)}

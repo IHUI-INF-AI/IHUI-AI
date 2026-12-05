@@ -34,6 +34,36 @@ from app.services.agent_loop_v2 import (
     ToolDefinition,
 )
 
+import pytest
+
+import app.services.agent_loop_v2 as _loop_mod
+
+
+@pytest.fixture(autouse=True)
+def _strip_guidance_injections(monkeypatch):
+    """只量回收本身:关掉入口 guidance 注入。
+
+    `run()` 默认会追加若干 developer 片段(交付物规则/自助工具语义/PTC 提示/沙箱策略/
+    context_fragments 补课/世界状态)。它们不属于历史,却会被 `estimate_messages_tokens`
+    计入,于是「回收后 token 一定下降」的断言可能反过来 —— 回收省下的量被别人加回来。
+    """
+    for name in (
+        "_inject_deliverable_guidance",
+        "_inject_tool_self_service_guidance",
+        "_inject_ptc_auto_nudge",
+        "_inject_sandbox_policy_context",
+        "_inject_context_fragments",
+        "_inject_world_state_sections",
+        "_inject_additional_context",
+        "_inject_guardian_context",
+        "_inject_session_prefix",
+        "_inject_instructional_fragments",
+        "_inject_workspace_instructions",
+    ):
+        monkeypatch.setattr(
+            _loop_mod.AgentLoopV2, name, lambda self, messages: None, raising=False
+        )
+
 # 可复现地让单条工具结果"达标"(≥ RECLAIM_MIN_RESULT_TOKENS)且整批节省过
 # RECLAIM_MIN_SAVED_TOKENS,同时不含被断言的标记词,标记词单独放最前便于
 # presence/absence 断言。填充取 ASCII,tiktoken 计数稳定。
@@ -112,7 +142,7 @@ async def test_micro_compact_context_wiring_reclaims_and_preserves_integrity():
     # 索引 3 = 首轮 tool 消息(0=system, 1=user, 2=assistant+tool_call, 3=tool)。
     assert estimate_messages_tokens([msgs[3]]) >= RECLAIM_MIN_RESULT_TOKENS
 
-    async def _noop_llm(messages, tools):  # pragma: no cover - 不走 run
+    async def _noop_llm(messages, tools, tool_choice=None):  # pragma: no cover - 不走 run
         return {"content": "done", "tool_calls": None}
 
     limit = _limit_in_reclaim_band(msgs)
@@ -157,7 +187,7 @@ async def test_micro_compact_context_wiring_reclaims_and_preserves_integrity():
 
 async def test_micro_compact_context_wiring_is_deterministic():
     """同输入两次调用产出逐字节相同(纯确定性、零 LLM、零时钟)。"""
-    async def _noop_llm(messages, tools):  # pragma: no cover
+    async def _noop_llm(messages, tools, tool_choice=None):  # pragma: no cover
         return {"content": "done", "tool_calls": None}
 
     msgs = _history_with_tool_results()
@@ -182,7 +212,7 @@ async def test_micro_compact_context_wiring_seen_by_model():
     """经完整 run():模型实际收到的 messages 已含占位符、不含被回收的旧正文(副作用断言)。"""
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         return {"content": "北京晴", "tool_calls": None}
 
@@ -212,7 +242,7 @@ async def test_micro_compact_context_wiring_seen_by_model():
 
 async def test_micro_compact_context_wiring_noop_below_trigger():
     """占用低于 RECLAIM_WINDOW_RATIO_TRIGGER:micro 档严格 no-op(与接入前逐零差异)。"""
-    async def _noop_llm(messages, tools):  # pragma: no cover
+    async def _noop_llm(messages, tools, tool_choice=None):  # pragma: no cover
         return {"content": "done", "tool_calls": None}
 
     msgs = _history_with_tool_results()

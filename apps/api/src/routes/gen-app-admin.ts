@@ -195,13 +195,14 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
         if (!app) return reply.status(404).send(error(404, '被举报应用不存在或已删除'))
 
         if (body.action === 'takedown') {
+          const changed = { listed: false }
           await tx
             .update(genApps)
-            .set({ listed: false, updatedAt: new Date() })
+            .set({ ...changed, updatedAt: new Date() })
             .where(and(eq(genApps.id, app.id), eq(genApps.tenantId, tenantId)))
           await tx
             .update(genAppSquareMeta)
-            .set({ listed: false, updatedAt: new Date() })
+            .set({ ...changed, updatedAt: new Date() })
             .where(eq(genAppSquareMeta.appId, app.id))
           await notifyUsers(tx, {
             tenantId,

@@ -465,4 +465,30 @@ async def test_master_session_delete_clears_only_named_session(
 
     assert cleared == [("master-abc", "user-1")]
     assert body["data"]["session_id"] == "master-abc"
+
+
+def test_finalize_flags_iteration_limit_and_offers_continue() -> None:
+    """跑满轮次时既要说清状态，也要给出路：用户回一句「继续」就能接着做。"""
+    data = {"iterations": 8, "final_response": "注册表看过了，删申请也递上去了。"}
+    out = module._finalize_master_data(data, "阿总", 8)
+    assert out["max_iterations"] == 8
+    assert out["hit_iteration_limit"] is True
+    assert out["final_response"].startswith("注册表看过了")
+    assert "继续" in out["final_response"]
+
+
+def test_finalize_keeps_normal_reply_untouched() -> None:
+    data = {"iterations": 2, "final_response": "办好了。"}
+    out = module._finalize_master_data(data, "阿总", 8)
+    assert out["hit_iteration_limit"] is False
+    assert out["final_response"] == "办好了。"
+
+
+def test_finalize_without_limit_does_not_add_fields() -> None:
+    """没给上限就不判：不能拿默认值冒充「跑满了」。"""
+    data = {"iterations": 8, "final_response": "办好了。"}
+    out = module._finalize_master_data(data, "阿总")
+    assert "hit_iteration_limit" not in out
+    assert "max_iterations" not in out
+    assert out["final_response"] == "办好了。"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

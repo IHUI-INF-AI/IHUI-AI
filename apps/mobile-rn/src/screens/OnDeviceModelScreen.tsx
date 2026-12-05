@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius['2xl'],
+    borderRadius: rnRadius.lg,
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   progressFill: { height: 8, borderRadius: rnRadius.lg, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
     minHeight: rnControlHeight.touch,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.brandAccent.deep,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     minHeight: rnControlHeight.touch,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.card,

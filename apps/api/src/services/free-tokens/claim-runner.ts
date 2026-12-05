@@ -33,7 +33,9 @@ const HEARTBEAT_TTL_MS = 120_000
 /** 视为「还在跑」的状态。needs_login / needs_human 也算——人在扫码时进程还活着。 */
 const ACTIVE_STATUSES = ['queued', 'running', 'needs_login', 'needs_human'] as const
 
-const EXECUTOR_PATH = fileURLToPath(new URL('../../jobs/free-token-claim-executor.mjs', import.meta.url))
+const EXECUTOR_PATH = fileURLToPath(
+  new URL('../../jobs/free-token-claim-executor.mjs', import.meta.url),
+)
 const API_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 /** 浏览器 profile：固定目录，登录态一次扫码长期复用。放在用户主目录下，不污染项目。 */
@@ -54,7 +56,13 @@ function logPath(runId: string): string {
 }
 
 export type StartClaimResult =
-  | { kind: 'started'; runId: string; recipeKey: string; capability: string; level: 'guided' | 'auto' }
+  | {
+      kind: 'started'
+      runId: string
+      recipeKey: string
+      capability: string
+      level: 'guided' | 'auto'
+    }
   | { kind: 'unsupported'; message: string }
   | { kind: 'busy'; runId: string; message: string }
 
@@ -173,7 +181,13 @@ export async function startClaimRun(input: {
   if (!created) return { kind: 'unsupported', message: '任务创建失败，请稍后重试' }
 
   spawnExecutor(created.id, recipe)
-  return { kind: 'started', runId: created.id, recipeKey: recipe.key, capability: recipe.capability, level: recipe.level }
+  return {
+    kind: 'started',
+    runId: created.id,
+    recipeKey: recipe.key,
+    capability: recipe.capability,
+    level: recipe.level,
+  }
 }
 
 /** 拉起执行器。detached 是为了让 api 重启也不带走正在等人扫码的窗口。 */
@@ -214,16 +228,21 @@ export async function requestClaimResume(
   userId: string,
 ): Promise<'ok' | 'not_found' | 'not_waiting'> {
   const [row] = await db
-    .select({ id: freeTokenClaimRuns.id, userId: freeTokenClaimRuns.userId, status: freeTokenClaimRuns.status })
+    .select({
+      id: freeTokenClaimRuns.id,
+      userId: freeTokenClaimRuns.userId,
+      status: freeTokenClaimRuns.status,
+    })
     .from(freeTokenClaimRuns)
     .where(eq(freeTokenClaimRuns.id, runId))
     .limit(1)
   if (!row || row.userId !== userId) return 'not_found'
   if (!['needs_login', 'needs_human'].includes(row.status)) return 'not_waiting'
 
+  const changed = { resumeRequestedAt: new Date() }
   await db
     .update(freeTokenClaimRuns)
-    .set({ resumeRequestedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(freeTokenClaimRuns.id, runId))
   return 'ok'
 }
@@ -258,9 +277,7 @@ export async function getClaimRun(runId: string, userId: string) {
   }
 
   const recipe = recipeByKey(row.recipeKey)
-  const logs = Array.isArray(row.log)
-    ? (row.log as Array<Record<string, unknown>>).slice(-5)
-    : []
+  const logs = Array.isArray(row.log) ? (row.log as Array<Record<string, unknown>>).slice(-5) : []
 
   return {
     kind: 'ok' as const,

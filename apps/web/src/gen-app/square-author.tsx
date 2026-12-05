@@ -23,7 +23,7 @@ function AuthorAppCard({
   onToggleFavorite: (item: GenAppSquareItem) => void
 }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
+    <article className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-elevation-sm">
       <Link
         href={`/s/${item.shortCode}`}
         className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900"

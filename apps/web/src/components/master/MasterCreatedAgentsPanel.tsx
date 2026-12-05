@@ -380,7 +380,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-master-soft-3 px-7 py-6">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
@@ -394,7 +394,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   setSelected(new Set())
                 }}
                 aria-pressed={view === 'active'}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
                   view === 'active'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -409,7 +409,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   setSelected(new Set())
                 }}
                 aria-pressed={view === 'deleted'}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
                   view === 'deleted'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -424,7 +424,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   setSelected(new Set())
                 }}
                 aria-pressed={view === 'all'}
-                className={`rounded px-2.5 py-1 text-size-caption transition ${
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
                   view === 'all'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -530,7 +530,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             ) : unified ? (
               <>
                 <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-master-line bg-master-soft px-3 py-2 text-size-label text-master-ink-muted">
-                  <span className="font-semibold text-master-ink">共 {unified.counts.total} 个</span>
+                  <span className="font-semibold text-master-ink">
+                    共 {unified.counts.total} 个
+                  </span>
                   <span>注册表 {unified.counts.registry}</span>
                   <span className="text-master-ink-faint">·</span>
                   <span>工作台 {unified.counts.workspace}</span>
@@ -539,9 +541,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 </div>
                 {unified.degraded.length > 0 && (
                   <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
-                    {unified.degraded
-                      .map((key) => DEGRADED_LABELS[key] ?? key)
-                      .join('、')}{' '}
+                    {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
                     暂时读不到，下面只显示读到的部分。
                   </p>
                 )}
@@ -607,7 +607,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             ) : null}
           </div>
         ) : loading && !hasDefinitions ? (
-          <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取你创建的智能体…</p>
+          <p className="py-16 text-center text-size-label text-master-ink-faint">
+            正在读取你创建的智能体…
+          </p>
         ) : !hasDefinitions && !error ? (
           <EmptyState
             title={view === 'deleted' ? '回收站是空的' : '还没有你自己的智能体'}
@@ -711,7 +713,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 <Trash2 className="h-4 w-4 text-master-red" />
               </span>
               <div className="min-w-0">
-                <h3 id="delete-agent-title" className="text-size-title font-semibold text-master-ink">
+                <h3
+                  id="delete-agent-title"
+                  className="text-size-title font-semibold text-master-ink"
+                >
                   删除「{deleteTarget.displayName?.trim() || '未命名智能体'}」？
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
@@ -789,9 +794,7 @@ function AgentDefinitionCard({
   return (
     <li
       className={`rounded-lg border bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
-        selected
-          ? 'border-master-gold-soft'
-          : 'border-master-soft-4 hover:border-master-line-2'
+        selected ? 'border-master-gold-soft' : 'border-master-soft-4 hover:border-master-line-2'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -923,7 +926,9 @@ function EmptyState({ title, body }: { title: string; body: string }) {
         <Sparkles className="h-5 w-5 text-master-gold" />
       </span>
       <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">{body}</p>
+      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
+        {body}
+      </p>
     </div>
   )
 }

@@ -31,8 +31,9 @@ export default function GroupActionPlanCard({
   writeEnabled,
   onConfirm,
 }: GroupActionPlanCardProps) {
+  // 角色档:外层卡按 card 角色取 lg 圆角(半径角色门 150)。
   return (
-    <div className="space-y-2 rounded-md border border-stroke-field p-3">
+    <div className="space-y-2 rounded-lg border border-stroke-field p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-body font-medium">
           <Users className="h-4 w-4" />

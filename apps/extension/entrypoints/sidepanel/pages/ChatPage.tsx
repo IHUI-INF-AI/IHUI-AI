@@ -1383,7 +1383,7 @@ export default function ChatPage() {
             aria-checked={poolScope === 'personal'}
             disabled={!hasPersonalModels}
             onClick={() => handlePoolScopeChange('personal')}
-            className={`text-xs px-2 py-1 rounded border-0 transition-colors ${
+            className={`text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'personal'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'
@@ -1396,7 +1396,7 @@ export default function ChatPage() {
             role="radio"
             aria-checked={poolScope === 'ops'}
             onClick={() => handlePoolScopeChange('ops')}
-            className={`text-xs px-2 py-1 rounded border-0 transition-colors ${
+            className={`text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'ops'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'

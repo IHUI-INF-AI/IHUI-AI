@@ -59,7 +59,7 @@ export function AccountStatusCard({
 
   if (statusLoading) {
     return (
-      <div className="rounded-md bg-card p-3 shadow-elevation-sm">
+      <div className="rounded-lg bg-card p-3 shadow-elevation-sm">
         <p className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loginWaiting')}
@@ -69,7 +69,7 @@ export function AccountStatusCard({
   }
 
   return (
-    <div className="space-y-2 rounded-md bg-card p-3 shadow-elevation-sm">
+    <div className="space-y-2 rounded-lg bg-card p-3 shadow-elevation-sm">
       <div className="flex flex-wrap items-center gap-2 text-body">
         {loggedIn ? (
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
@@ -85,7 +85,7 @@ export function AccountStatusCard({
         <div className="ml-auto flex gap-2">
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-label hover:bg-accent/50"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />

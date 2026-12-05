@@ -116,7 +116,7 @@ function MobileMainTabBar() {
               onClick={() => useAiPanelStore.getState().openPanel()}
               aria-label="AI"
               data-testid="mobile-ai-button"
-              className="text-primary hover:bg-secondary/60 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-label transition-colors"
+              className="text-primary hover:bg-secondary/60 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-label transition-colors"
             >
               <Sparkles className="h-5 w-5 shrink-0" />
               <span className="max-w-full truncate">AI</span>

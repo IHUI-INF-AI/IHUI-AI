@@ -24,7 +24,7 @@ def _ann_tool(name: str, annotations: dict | None, calls: list[dict]) -> ToolDef
 
 
 def _make_loop(tools: list[ToolDefinition], *, mode: str = "auto") -> AgentLoopV2:
-    async def mock_llm(messages, tools):  # noqa: ANN001, ANN202
+    async def mock_llm(messages, tools, tool_choice=None):  # noqa: ANN001, ANN202
         return {"content": "done", "tool_calls": None}
 
     return AgentLoopV2(

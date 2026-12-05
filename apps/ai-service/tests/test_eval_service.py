@@ -108,7 +108,7 @@ class TestDatasetCRUD:
 
 class TestRunEval:
     async def test_run_eval_success(self, service: EvalService) -> None:
-        async def mock_llm(messages: list, tools=None) -> dict:
+        async def mock_llm(messages: list, tools=None, tool_choice=None) -> dict:
             content = messages[-1].get("content", "") if messages else ""
             return {"content": f"response to {content}", "tool_calls": None}
 
@@ -129,7 +129,7 @@ class TestRunEval:
         assert run.created_at is not None
 
     async def test_run_eval_nonexistent_dataset(self, service: EvalService) -> None:
-        async def mock_llm(messages: list, tools=None) -> dict:
+        async def mock_llm(messages: list, tools=None, tool_choice=None) -> dict:
             return {"content": "response", "tool_calls": None}
 
         with pytest.raises(ValueError, match="数据集不存在"):
@@ -161,7 +161,7 @@ class TestRunEval:
         s = EvalService()
         s.create_dataset(name="empty", items=[])
 
-        async def mock_llm(messages: list, tools=None) -> dict:
+        async def mock_llm(messages: list, tools=None, tool_choice=None) -> dict:
             return {"content": "response", "tool_calls": None}
 
         run = await s.run_eval(
@@ -216,7 +216,7 @@ class TestCompareRuns:
 
 class TestRunQuery:
     async def test_list_runs(self, service: EvalService) -> None:
-        async def mock_llm(messages: list, tools=None) -> dict:
+        async def mock_llm(messages: list, tools=None, tool_choice=None) -> dict:
             return {"content": "response", "tool_calls": None}
 
         await service.run_eval(
@@ -231,7 +231,7 @@ class TestRunQuery:
         assert runs[0]["item_count"] == 2
 
     async def test_get_run(self, service: EvalService) -> None:
-        async def mock_llm(messages: list, tools=None) -> dict:
+        async def mock_llm(messages: list, tools=None, tool_choice=None) -> dict:
             return {"content": "response", "tool_calls": None}
 
         run = await service.run_eval(

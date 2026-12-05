@@ -213,7 +213,7 @@ def test_settled_side_effect_is_replayed_not_reexecuted(tmp_path: Path) -> None:
     inflight = _latest_by_phase(root, "tools_inflight")
     assert _resume_round(inflight)["tool_call_ids"] == ["call-1"]
     receipt = inflight.tool_state["resume_receipts"]["calls"]["call-1"]
-    assert receipt["state"] == "settled_ok"
+    assert receipt["state"] == "settled_ok", receipt.get("result_message")
     assert receipt["attempt_seq"] == 1
     assert receipt["result_message"], "settled 回执必须带可恢复的结果载荷"
 
@@ -367,7 +367,7 @@ def test_retry_after_crashed_side_effect_is_attempt_2(tmp_path: Path) -> None:
     assert _effects(root, _WRITE) == 2, "确认 retry 之后没有真的重新执行"
     latest = FileCheckpointManager(root).all_checkpoints()[-1]
     receipt = latest.tool_state["resume_receipts"]["calls"]["call-1"]
-    assert receipt["state"] == "settled_ok"
+    assert receipt["state"] == "settled_ok", receipt.get("result_message")
     assert receipt["attempt_seq"] == 2, f"重试没有续号(实得 {receipt['attempt_seq']})"
     assert receipt["ledger_id"].endswith(":call-1:2")
 

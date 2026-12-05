@@ -275,7 +275,7 @@ def _args_for(task_type: str, tmp_path: Path) -> tuple[dict[str, Any], dict[str,
     if task_type == "patrol":
         return ({"root": str(_tree(tmp_path)), "max_files": 50}, {})
     if task_type == "batch_llm":
-        async def fake_llm(messages: list[dict[str, Any]], _m: str | None) -> dict[str, Any]:
+        async def fake_llm(messages: list[dict[str, Any]], _m: str | None, tool_choice=None) -> dict[str, Any]:
             await asyncio.sleep(0.6)
             return {"content": f"out::{messages[0]['content']}"}
 
@@ -516,7 +516,7 @@ def _cancelling_seams(
 ) -> dict[str, Any]:
     """跑满 `after` 个单元后置取消信号 ⇒ 第一档真的停在中途。"""
 
-    async def fake_llm(messages: list[dict[str, Any]], _m: str | None) -> dict[str, Any]:
+    async def fake_llm(messages: list[dict[str, Any]], _m: str | None, tool_choice=None) -> dict[str, Any]:
         effects["business"] += 1
         if effects["business"] >= after:
             cancel.set()

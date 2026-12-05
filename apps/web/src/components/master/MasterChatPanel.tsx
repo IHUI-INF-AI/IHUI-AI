@@ -699,7 +699,7 @@ export function MasterChatPanel({
           <span>历史对话</span>
         </button>
         {historyOpen ? (
-          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-lg">
+          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
             {sessionsQuery.isPending ? (
               <p className="px-3 py-6 text-center text-xs text-master-ink-muted">正在读取…</p>
             ) : sessionsQuery.isError ? (

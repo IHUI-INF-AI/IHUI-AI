@@ -323,7 +323,7 @@ export function GenAppWorkspaceHost() {
         </button>
       )}
 
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2">
+      <div className="flex h-10 shrink-0 items-center gap-1 bg-white px-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {tabs.map((tab) => {
             const active = tab.key === currentTabKey
@@ -386,7 +386,7 @@ export function GenAppWorkspaceHost() {
         </button>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 bg-white px-3 py-2">
         <Link
           href="/app-square"
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-label text-slate-400 hover:text-slate-700"
@@ -426,7 +426,7 @@ export function GenAppWorkspaceHost() {
                   ),
                 )
               }
-              className="font-[weight:inherit] appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-label text-slate-700 outline-none"
+              className="font-[weight:inherit] appearance-none rounded-md border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-label text-slate-700 outline-none"
             >
               {tabPages.map((page) => (
                 <option key={page.id} value={page.path}>
@@ -522,7 +522,9 @@ export function GenAppWorkspaceHost() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">最多同时打开 5 个应用</h2>
-                <p className="font-[weight:inherit] mt-1 text-body text-slate-500">先关掉一个旧标签，再打开当前应用。</p>
+                <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
+                  先关掉一个旧标签，再打开当前应用。
+                </p>
               </div>
               <button
                 type="button"
@@ -542,7 +544,7 @@ export function GenAppWorkspaceHost() {
                   <button
                     type="button"
                     onClick={() => closeForLimit(tab.key)}
-                    className="font-[weight:inherit] shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-label text-rose-700"
+                    className="font-[weight:inherit] shrink-0 rounded-md bg-rose-50 px-2.5 py-1 text-label text-rose-700"
                   >
                     关闭
                   </button>

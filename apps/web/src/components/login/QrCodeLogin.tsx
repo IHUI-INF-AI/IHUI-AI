@@ -79,7 +79,7 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
               type="button"
               data-testid="qr-agreement-agree"
               onClick={() => setAppAgreed(true)}
-              className="rounded-lg bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+              className="rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('auth.agreementNoticeAgree')}
             </button>

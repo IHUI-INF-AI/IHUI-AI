@@ -246,13 +246,13 @@ export function AppDataManager({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索记录内容"
-            className="font-[weight:inherit] w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
+            className="font-[weight:inherit] w-full rounded-md border border-slate-200 py-2 pl-9 pr-3 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
           />
         </div>
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="font-[weight:inherit] rounded-xl border border-slate-200 px-3 py-2 text-body"
+          className="font-[weight:inherit] rounded-md border border-slate-200 px-3 py-2 text-body"
         >
           <option value="">全部状态</option>
           <option value="pending">待审核</option>
@@ -292,7 +292,7 @@ export function AppDataManager({
             </thead>
             <tbody>
               {records.map((record) => (
-                <tr key={record.id} className="border-t border-slate-100 align-top">
+                <tr key={record.id} className="align-top even:bg-muted/30">
                   <td className="px-4 py-3">
                     <span
                       className={cn(

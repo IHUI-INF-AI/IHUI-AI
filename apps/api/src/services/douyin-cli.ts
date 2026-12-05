@@ -181,7 +181,9 @@ type ReviverContext = { source?: string }
  */
 function parseKeepingBigInts(text: string): unknown {
   const reviver = (_key: string, value: unknown, context?: ReviverContext): unknown => {
-    if (typeof value === 'number' && !Number.isSafeInteger(value)) {
+    // 只把「超出安全范围的整数」还原成原文；小数（3.14/0.5）也是非 safe integer，
+    // 但它们必须保持 number，不能被误改成字符串（2026-12-05 修）。
+    if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
       return context?.source ?? String(value)
     }
     return value

@@ -673,8 +673,8 @@ export function WebWorkPanel() {
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
             className={
               panelLayout === 'float'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-background/60'
+                ? 'inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground'
+                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
             }
           >
             <PictureInPicture2 className="h-3.5 w-3.5" />
@@ -688,8 +688,8 @@ export function WebWorkPanel() {
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
             className={
               panelLayout === 'full'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-background/60'
+                ? 'inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground'
+                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
             }
           >
             {panelLayout === 'full' ? (

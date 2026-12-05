@@ -30,7 +30,7 @@
  *   node scripts/autonomy-supply.mjs --json     # 机器可读
  *   node scripts/autonomy-supply.mjs --self-test
  */
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -39,7 +39,6 @@ import { ticketKeyOf } from './lib/ticket-key.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const PLAN = 'PROJECT_PLAN.md'
-const PLAN_ABS = join(ROOT, PLAN)
 const CLASS_LEDGER = join(ROOT, 'scripts', 'data', 'ticket-classes.jsonl')
 const LIVE_DOC_EDIT = join(ROOT, 'scripts', 'live-doc-edit.mjs')
 const SUPPLY_SCRIPTS = ['mainline-sync.mjs', 'guardian-pacemaker.mjs', 'ticket-classes.mjs']
@@ -52,7 +51,12 @@ function todayLocal() {
 }
 
 function git(args) {
-  const r = spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 60_000, windowsHide: true })
+  const r = spawnSync('git', ['-C', ROOT, ...args], {
+    encoding: 'utf8',
+    timeout: 60_000,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() }
 }
 
@@ -174,13 +178,26 @@ function apply(candidate) {
   })
   const out = `${r.stdout ?? ''}\n${r.stderr ?? ''}`
   const landed = /回读:本块每一条非空行都在 HEAD/.test(out)
-  const idMatch = /令牌取号[^=]*=O(\d+)/.exec(out) ?? /HEAD=[0-9a-f]{40}[^\n]*\n?[^\n]*=O(\d+)/.exec(out)
+  const idMatch =
+    /令牌取号[^=]*=O(\d+)/.exec(out) ?? /HEAD=[0-9a-f]{40}[^\n]*\n?[^\n]*=O(\d+)/.exec(out)
   if (!landed || !idMatch) {
-    return { ok: false, why: 'live-doc-edit did not prove landing', rc: r.status, tail: out.slice(-1200) }
+    return {
+      ok: false,
+      why: 'live-doc-edit did not prove landing',
+      rc: r.status,
+      tail: out.slice(-1200),
+    }
   }
   const id = idMatch[1]
   const cls = appendClassRecord(id, candidate.text, candidate.classes)
-  return { ok: true, id: `O${id}`, key: cls.key, classes: candidate.classes, rc: r.status, tail: out.slice(-600) }
+  return {
+    ok: true,
+    id: `O${id}`,
+    key: cls.key,
+    classes: candidate.classes,
+    rc: r.status,
+    tail: out.slice(-600),
+  }
 }
 
 function selfTest() {
@@ -195,7 +212,10 @@ function selfTest() {
   assert('日报票不写绝对路径', !/[A-Za-z]:\\/.test(a))
   assert('自测票题面含测试类词', selfTestTicketText('mainline-sync.mjs').includes('测试:'))
   const cand = nextCandidate()
-  assert('候选要么为空要么类词合法', cand === null || (Array.isArray(cand.classes) && cand.classes.length > 0))
+  assert(
+    '候选要么为空要么类词合法',
+    cand === null || (Array.isArray(cand.classes) && cand.classes.length > 0),
+  )
   process.exit(ok ? 0 : 1)
 }
 
@@ -205,12 +225,20 @@ function main() {
   const c = nextCandidate()
   if (!c) {
     const payload = { ok: true, action: 'no-supply-needed', reason: '两类缺口都已有票或在位' }
-    console.log(argv.includes('--json') ? JSON.stringify(payload) : '✅ 无需供给:当天日报已在位/在册,且 HEAD 内脚本自测已齐')
+    console.log(
+      argv.includes('--json')
+        ? JSON.stringify(payload)
+        : '✅ 无需供给:当天日报已在位/在册,且 HEAD 内脚本自测已齐',
+    )
     return 0
   }
   if (!argv.includes('--apply')) {
     const payload = { ok: true, action: 'preview', kind: c.kind, classes: c.classes, text: c.text }
-    console.log(argv.includes('--json') ? JSON.stringify(payload) : `🔎 下一条票(${c.kind}/${c.classes.join(',')}):\n${c.text}`)
+    console.log(
+      argv.includes('--json')
+        ? JSON.stringify(payload)
+        : `🔎 下一条票(${c.kind}/${c.classes.join(',')}):\n${c.text}`,
+    )
     return 0
   }
   const r = apply(c)

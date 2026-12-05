@@ -810,7 +810,7 @@ export default function GenUiConsolePage() {
               <div className="overflow-x-auto rounded-md border border-stroke-field bg-background">
                 <table className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
                   <thead>
-                    <tr className="border-b border-stroke-field bg-muted/40 text-muted-foreground">
+                    <tr className="bg-muted/40 text-muted-foreground">
                       <th className="px-2 py-1.5 text-left font-medium">字段</th>
                       <th className="px-2 py-1.5 text-left font-medium">类型</th>
                       <th className="px-2 py-1.5 text-left font-medium">DB 默认值</th>
@@ -825,10 +825,7 @@ export default function GenUiConsolePage() {
                       const dictType = column.dictType ?? ''
                       const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
                       return (
-                        <tr
-                          key={column.columnId}
-                          className="border-b border-stroke-field last:border-0"
-                        >
+                        <tr key={column.columnId} className="even:bg-muted/30">
                           <td className="px-2 py-1.5 align-top">
                             <div className="font-mono text-size-caption">{column.columnName}</div>
                             {column.columnComment && (
@@ -937,7 +934,7 @@ export default function GenUiConsolePage() {
                 <div data-testid="gen-ui-audit-list" className="overflow-x-auto">
                   <table className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
                     <thead>
-                      <tr className="border-b border-stroke-field bg-muted/40 text-muted-foreground">
+                      <tr className="bg-muted/40 text-muted-foreground">
                         <th className="px-2 py-1.5 text-left font-medium">时间</th>
                         <th className="px-2 py-1.5 text-left font-medium">动作</th>
                         <th className="px-2 py-1.5 text-left font-medium">行 id</th>
@@ -959,7 +956,7 @@ export default function GenUiConsolePage() {
                         const ok =
                           row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                         return (
-                          <tr key={row.id} className="border-b border-stroke-field last:border-0">
+                          <tr key={row.id} className="even:bg-muted/30">
                             <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
                               {new Date(row.createdAt).toLocaleString('zh-CN', {
                                 hour12: false,
@@ -1062,7 +1059,7 @@ export default function GenUiConsolePage() {
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="rounded-lg border border-stroke-field">
-          <div className="font-[weight:inherit] border-b border-stroke-field bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
           {listQuery.isLoading ? (
@@ -1076,7 +1073,7 @@ export default function GenUiConsolePage() {
               <code className="font-mono">admin_page_spec.*</code>。
             </div>
           ) : (
-            <ul className="divide-y divide-stroke-field">
+            <ul className="space-y-2">
               {ids.map((id) => {
                 const hasDraft = summary.some((item) => item.id === id && item.variant === 'draft')
                 return (
@@ -1343,12 +1340,12 @@ export default function GenUiConsolePage() {
                         value={auditFilter}
                         onChange={(event) => setAuditFilter(event.target.value)}
                         placeholder="筛选操作者/动作/指令"
-                        className="w-40 rounded border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
+                        className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
                       />
                       <button
                         type="button"
                         data-testid="gen-ui-audit-export"
-                        className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
+                        className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
                         disabled={!specEventsQuery.data}
                         onClick={exportSpecEvents}
                       >
@@ -1357,7 +1354,7 @@ export default function GenUiConsolePage() {
                       <button
                         type="button"
                         data-testid="gen-ui-audit-export-all"
-                        className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+                        className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
                         onClick={() => void exportAllAuditEvents()}
                       >
                         导出全部
@@ -1458,7 +1455,7 @@ export default function GenUiConsolePage() {
                     <button
                       type="button"
                       data-testid="gen-ui-audit-reconcile"
-                      className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                      className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                       disabled={auditReconciling}
                       onClick={() => void reconcileAudit()}
                     >

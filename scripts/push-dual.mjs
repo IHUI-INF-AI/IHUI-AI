@@ -29,7 +29,6 @@ import { fileURLToPath } from 'node:url'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const RECEIPT_DIR = join(ROOT, '.ihui-agent', 'state', 'push-receipts')
 const BLOCKED_FILE = join(ROOT, '.ihui-agent', 'state', 'push-blocked.json')
-const REMOTES = ['origin', 'gitee']
 
 export function parseLsRemote(text = '') {
   const line = String(text)
@@ -46,8 +45,18 @@ export function judgeDual({ local, origin, gitee } = {}) {
   if (!local) return { ok: false, code: 'local-unknown' }
   if (!origin) return { ok: false, code: 'origin-unknown' }
   if (!gitee) return { ok: false, code: 'gitee-unknown' }
-  if (origin !== local) return { ok: false, code: 'origin-behind', detail: `${origin.slice(0, 12)} != ${local.slice(0, 12)}` }
-  if (gitee !== local) return { ok: false, code: 'gitee-behind', detail: `${gitee.slice(0, 12)} != ${local.slice(0, 12)}` }
+  if (origin !== local)
+    return {
+      ok: false,
+      code: 'origin-behind',
+      detail: `${origin.slice(0, 12)} != ${local.slice(0, 12)}`,
+    }
+  if (gitee !== local)
+    return {
+      ok: false,
+      code: 'gitee-behind',
+      detail: `${gitee.slice(0, 12)} != ${local.slice(0, 12)}`,
+    }
   return { ok: true, code: 'same-sha' }
 }
 
@@ -58,8 +67,14 @@ function defaultRun(args, { env = {}, timeoutMs = 120_000 } = {}) {
     timeout: timeoutMs,
     windowsHide: true,
     env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
-  return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error ?? null }
+  return {
+    status: r.status,
+    stdout: r.stdout ?? '',
+    stderr: r.stderr ?? '',
+    error: r.error ?? null,
+  }
 }
 
 function readLocal(run) {
@@ -89,7 +104,13 @@ function writeBlocked(payload, file = BLOCKED_FILE) {
  * 复核+补推。`run` 可注入，自检不碰真远端。
  * 前置：origin 必须已等于 local；否则说明调用方没跑推送门，直接 blocked。
  */
-export function applyDual({ run = defaultRun, now = () => new Date().toISOString(), retryWaitMs = 0, receiptDir = RECEIPT_DIR, blockedFile = BLOCKED_FILE } = {}) {
+export function applyDual({
+  run = defaultRun,
+  now = () => new Date().toISOString(),
+  retryWaitMs = 0,
+  receiptDir = RECEIPT_DIR,
+  blockedFile = BLOCKED_FILE,
+} = {}) {
   const local = readLocal(run)
   if (!local) return { ok: false, code: 'local-unknown' }
   const before = { local, origin: readRemote(run, 'origin'), gitee: readRemote(run, 'gitee') }
@@ -104,7 +125,11 @@ export function applyDual({ run = defaultRun, now = () => new Date().toISOString
     pushed.push({ remote: 'gitee', status: r.status, tail: `${r.stderr || r.stdout}`.slice(-400) })
   }
 
-  const readBack = () => ({ local, origin: readRemote(run, 'origin'), gitee: readRemote(run, 'gitee') })
+  const readBack = () => ({
+    local,
+    origin: readRemote(run, 'origin'),
+    gitee: readRemote(run, 'gitee'),
+  })
   let after = readBack()
   let verdict = judgeDual(after)
   let attempts = 1
@@ -117,7 +142,12 @@ export function applyDual({ run = defaultRun, now = () => new Date().toISOString
         const t = Date.now() + wait
         while (Date.now() < t) {
           // 自检注入 retryWaitMs=0，不会走到这里；生产只做短睡。
-          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(200, t - Date.now()))
+          Atomics.wait(
+            new Int32Array(new SharedArrayBuffer(4)),
+            0,
+            0,
+            Math.min(200, t - Date.now()),
+          )
         }
       }
       after = readBack()
@@ -154,9 +184,18 @@ function selfTest() {
   const a = sha('a')
   const b = sha('b')
   assert('两端同 sha ⇒ same-sha', judgeDual({ local: a, origin: a, gitee: a }).code === 'same-sha')
-  assert('origin 落后 ⇒ origin-behind', judgeDual({ local: a, origin: b, gitee: a }).code === 'origin-behind')
-  assert('gitee 落后 ⇒ gitee-behind', judgeDual({ local: a, origin: a, gitee: b }).code === 'gitee-behind')
-  assert('空 sha ⇒ 未判定', judgeDual({ local: a, origin: null, gitee: a }).code === 'origin-unknown')
+  assert(
+    'origin 落后 ⇒ origin-behind',
+    judgeDual({ local: a, origin: b, gitee: a }).code === 'origin-behind',
+  )
+  assert(
+    'gitee 落后 ⇒ gitee-behind',
+    judgeDual({ local: a, origin: a, gitee: b }).code === 'gitee-behind',
+  )
+  assert(
+    '空 sha ⇒ 未判定',
+    judgeDual({ local: a, origin: null, gitee: a }).code === 'origin-unknown',
+  )
   assert('ls-remote 行解析', parseLsRemote(`${a}\trefs/heads/main\n`) === a)
   assert('畸形 sha 不冒充', parseLsRemote(`zzz\trefs/heads/main\n`) === null)
 
@@ -188,12 +227,19 @@ function selfTest() {
     if (args[0] === 'ls-remote') return { status: 0, stdout: `${b}\trefs/heads/main\n`, stderr: '' }
     return { status: 0, stdout: '', stderr: '' }
   }
-  const r2 = applyDual({ run: fake2, now: () => '2026-12-05T00:00:00.000Z', receiptDir, blockedFile })
+  const r2 = applyDual({
+    run: fake2,
+    now: () => '2026-12-05T00:00:00.000Z',
+    receiptDir,
+    blockedFile,
+  })
   assert('origin 落后 ⇒ 不越推、判 blocked', r2.ok === false && r2.code === 'origin-behind')
 
   const bad = cases.filter((c) => !c.ok)
   rmSync(tmp, { recursive: true, force: true })
-  console.log(`\npush-dual self-test: ${bad.length === 0 ? '全绿' : `${bad.length} 红`} (${cases.length - bad.length}/${cases.length})`)
+  console.log(
+    `\npush-dual self-test: ${bad.length === 0 ? '全绿' : `${bad.length} 红`} (${cases.length - bad.length}/${cases.length})`,
+  )
   return bad.length === 0 ? 0 : 1
 }
 
@@ -213,7 +259,11 @@ function main() {
   if (json) console.log(JSON.stringify(result, null, 2))
   else console.log(`push-dual: ${result.code}${result.detail ? ` (${result.detail})` : ''}`)
   if (result.ok) return 0
-  return result.code === 'origin-unknown' || result.code === 'gitee-unknown' || result.code === 'local-unknown' ? 2 : 3
+  return result.code === 'origin-unknown' ||
+    result.code === 'gitee-unknown' ||
+    result.code === 'local-unknown'
+    ? 2
+    : 3
 }
 
 try {

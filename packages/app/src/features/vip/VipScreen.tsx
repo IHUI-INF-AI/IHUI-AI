@@ -19,8 +19,8 @@ import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../typ
 
 import {
   FONT_WEIGHTS,
+  RADIUS_FULL,
   rnRadius,
-  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
@@ -407,8 +407,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
@@ -504,8 +502,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: tk.border.light,
     },
     overlayBenefitTextWrap: { flex: 1 },
     overlayBenefitTitle: {
@@ -542,7 +538,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 3,
-      borderRadius: rnRadiusFor.full,
+      borderRadius: RADIUS_FULL,
       textAlign: 'center',
       textAlignVertical: 'center',
       backgroundColor: tk.surface.muted,

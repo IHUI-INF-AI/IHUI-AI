@@ -129,7 +129,7 @@ export function VerifyClient() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="mt-5 flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-field px-4 py-10 text-center transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}

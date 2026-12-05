@@ -149,7 +149,7 @@ function main() {
     return 0
   }
   const rec = { ts: nowIso(), pid: process.pid }
-  const beforeSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true }).stdout?.trim() || ''
+  const beforeSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).stdout?.trim() || ''
   rec.beforeSha = beforeSha
   try {
     const supply = run(SUPPLY, ['--apply', '--json'], 300_000)

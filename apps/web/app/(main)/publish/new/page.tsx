@@ -274,7 +274,7 @@ function NewPublishPage() {
                 <button
                   key={tag}
                   type="button"
-                  className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+                  className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                 >
                   #{tag} ×

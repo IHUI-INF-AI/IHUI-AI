@@ -570,7 +570,7 @@ export function MasterMyTasksPanel({
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="shrink-0 border-b border-master-soft-3 px-5 py-2.5">
+      <header className="shrink-0 px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-size-subtitle font-semibold leading-7 text-master-ink">我的任务</h2>
@@ -740,7 +740,7 @@ export function MasterMyTasksPanel({
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-master-ink-faint transition group-open:rotate-180" />
               </summary>
-              <div className="border-t border-master-soft-3 px-4 pb-4 pt-3">
+              <div className="px-4 pb-4 pt-3">
                 <MasterRunControlPanel
                   key={controlRunId || 'manual-control'}
                   compact
@@ -905,7 +905,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-lg border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             先保留
           </button>
@@ -958,7 +958,7 @@ function HierarchySection({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto rounded border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
+            className="ml-auto rounded-md border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
           >
             清除记录
           </button>
@@ -1400,7 +1400,7 @@ function AgentRunRow({
               <button
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+                className="inline-flex items-center rounded-md border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 详情
               </button>

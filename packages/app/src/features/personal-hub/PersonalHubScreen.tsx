@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
     dot: {
       width: rnSpacing.sm,
       height: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xs,
       marginTop: rnSpacing.xs,
     },
     dotDanger: { backgroundColor: tk.danger.DEFAULT },
