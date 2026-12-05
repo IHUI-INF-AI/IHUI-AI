@@ -144,13 +144,18 @@ def test_classify_multi_default_points_at_two_opposite_values() -> None:
         env="AGENT_BUDGET_ENABLED",
         ledger_default="true",
         code_default="false | true",
+        code_seen=True,
     )
     assert classify(row) == "MULTI-DEFAULT"
 
 
 def test_classify_code_gap_when_literal_differs_from_ledger() -> None:
     row = EffectiveRow(
-        key="k", env="E_ENABLED", ledger_default="true", code_default="false"
+        key="k",
+        env="E_ENABLED",
+        ledger_default="true",
+        code_default="false",
+        code_seen=True,
     )
     assert classify(row) == "CODE-GAP"
 
@@ -158,4 +163,31 @@ def test_classify_code_gap_when_literal_differs_from_ledger() -> None:
 def test_classify_no_env_when_ledger_row_has_empty_env() -> None:
     row = EffectiveRow(key="k", env="", ledger_default="true")
     assert classify(row) == "NO-ENV"
+
+
+def test_classify_empty_code_default_is_wrapper_not_gap() -> None:
+    """代码读到空串不等于「默认关」。
+
+    同一个空串，provider_capability_snapshot.fence_enabled 读出来返回 True
+    （默认开），reranker._env_flag 读出来返回 False（默认关）—— 语义在调用方，
+    静态扫不到就不许猜，判 WRAPPER 而不是 CODE-GAP。
+    """
+    row = EffectiveRow(
+        key="provider_cap_snapshot_fence",
+        env="PROVIDER_CAP_SNAPSHOT_FENCE_ENABLED",
+        ledger_default="true",
+        code_default="",
+        code_seen=True,
+    )
+    assert classify(row) == "WRAPPER"
+
+
+def test_classify_knob_for_numeric_ledger_default() -> None:
+    """`0` 在 tool_budget_* 族里表示「这一维不拦」，不是布尔关。"""
+    row = EffectiveRow(
+        key="tool_budget_mcp_tool_limit",
+        env="TOOL_BUDGET_MCP_TOOL_LIMIT",
+        ledger_default="0",
+    )
+    assert classify(row) == "KNOB"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
