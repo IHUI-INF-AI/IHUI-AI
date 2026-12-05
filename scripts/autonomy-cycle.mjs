@@ -38,6 +38,7 @@ const AUTO = join(ROOT, 'scripts', 'auto-evolve.mjs')
 const CLOSE = join(ROOT, 'scripts', 'autonomy-close.mjs')
 const PUSH_GUARD = join(ROOT, 'scripts', 'git-push-guard.mjs')
 const PUSH_DUAL = join(ROOT, 'scripts', 'push-dual.mjs')
+const SYNC_CONVERGE = join(ROOT, 'scripts', 'git-sync-converge.mjs')
 const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
 
@@ -118,6 +119,7 @@ function selfTest() {
     console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
   }
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
+  assert('同步收敛器在位', existsSync(SYNC_CONVERGE))
   assert('多行 JSON 可解析', parseJsonOutput('{\n  "ok": true\n}')?.ok === true)
   assert('单行末尾 JSON 可回退', parseJsonOutput('log\n{"ok":true}')?.ok === true)
   assert('非 JSON 不误判', parseJsonOutput('hello') === null)
@@ -166,9 +168,21 @@ function main() {
     // ④ 推送：只有本轮执行腿成功才推；先过 push 门（origin），再补 gitee 并回读同 sha。
     //    执行腿失败时不把半成品推出去；只做只读复核留痕。
     if (auto.rc === 0) {
-      const guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
+      let guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
       rec.pushGuard = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
       console.log(`④ 推送门: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
+      // 非快进不是“本轮无工作”：多会话并发会把远端推前。先走官方 worktree-preserving 收敛器，
+      // 再复核一次 push 门；收敛器失败才判失败，不再让本地/远端分叉把整轮打成 rc=2。
+      if (guard.rc !== 0) {
+        const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
+        rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
+        console.log(`④+ 同步收敛: rc=${sync.rc} ${Math.round(sync.ms / 1000)}s`)
+        if (sync.rc === 0) {
+          guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
+          rec.pushGuardRetry = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
+          console.log(`④++ 推送门复核: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
+        }
+      }
       const dual = guard.rc === 0
         ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
         : run(PUSH_DUAL, ['--json'], 60_000)
