@@ -92,6 +92,8 @@ export function SettingsScreen({
   onMenuPress,
   appVersion,
   colorScheme = 'light',
+  aiLanguage,
+  onSelectAiLanguage,
 }: SettingsScreenProps) {
   const [pwdModalVisible, setPwdModalVisible] = useState(false)
   const [oldPwd, setOldPwd] = useState('')
@@ -182,6 +184,19 @@ export function SettingsScreen({
           onSelect={onSelectTheme}
           colorScheme={colorScheme}
         />
+
+        {/* AI 回答语言(2026-12-05):与上面的界面语言分开两段 —— 它们的默认值不同、
+            用户心智也不同(界面语言决定看得懂的按钮,回答语言决定读得懂的内容)。
+            宿主不传该 prop 时整段不渲染,零可见变化。 */}
+        {aiLanguage !== undefined && onSelectAiLanguage ? (
+          <SettingsLanguageSection
+            title={t('settings.aiAnswerLanguage')}
+            items={[{ value: 'auto', label: t('settings.aiAnswerLanguageAuto') }, ...localeOptions]}
+            selected={aiLanguage}
+            onSelect={onSelectAiLanguage}
+            colorScheme={colorScheme}
+          />
+        ) : null}
 
         <Section title={t('settings.notification')} styles={styles}>
           {notifRows.map((row) => (

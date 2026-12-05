@@ -121,4 +121,44 @@ export function resetAiStyleConfig(): void {
   cachedConfig = null
   warmed = false
 }
+
+/** 读当前 AI 回答语言(设置页回显用);未预热 ⇒ undefined,由调用方显示"自动" */
+export function getCachedAiLanguage(): string | undefined {
+  return cachedConfig?.aiLanguage
+}
+
+/**
+ * 在手机上改 AI 回答语言(2026-12-05)。
+ *
+ * 为什么是"读-改-写"而不是直传一个 pi 字段:`PUT /api/settings/appearance` 收的是
+ * 整份 `{version, updatedAt, config, scope, presets}`,只传语言会把另外十几项风格配置
+ * (语气/篇幅/术语表…)和 Web 侧的视觉配置一起冲掉。所以先取云端现值、只覆盖 aiLanguage
+ * 这一个键、其余原样回写。
+ *
+ * 失败语义:云端写失败则整体失败(返回 false),并**不**改本地缓存 —— 否则手机上显示
+ * "已切英文"、实际服务端还是中文,下一条回答仍然中文,等于给用户一个假成功。
+ */
+export async function saveAiLanguage(value: string): Promise<boolean> {
+  try {
+    const current = await fetchApi<{ config?: Record<string, unknown>; version?: number }>(
+      '/settings/appearance',
+    )
+    const base = current.success && current.data?.config ? current.data.config : {}
+    const nextConfig = { ...base, aiLanguage: value }
+    const put = await fetchApi<unknown>('/settings/appearance', {
+      method: 'PUT',
+      body: JSON.stringify({ config: nextConfig }),
+    })
+    if (!put.success) return false
+    const merged: Partial<AiStyleConfig> = {
+      ...(cachedConfig ?? {}),
+      aiLanguage: value as AiStyleConfig['aiLanguage'],
+    }
+    cachedConfig = merged
+    void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(merged)).catch(() => {})
+    return true
+  } catch {
+    return false
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

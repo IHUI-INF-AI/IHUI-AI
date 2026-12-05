@@ -24,6 +24,7 @@ import { APP_VERSION } from '../lib/config'
 import { checkOtaUpdate, runningBundle } from '../lib/ota-update'
 import { apkSnapshot, checkApkUpdate } from '../lib/apk-update'
 import { getAutoInstallStatus, hasAutoInstallStatusModule, openAutoInstallSettingsSmart } from '../lib/auto-install'
+import { getCachedAiLanguage, saveAiLanguage, warmAiStyleConfig } from '../lib/ai-style'
 import { useI18n, type Locale } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import {
@@ -134,6 +135,34 @@ export default function SettingsScreen() {
       onPress: () => setDrawerVisible(true),
     },
   ]
+
+  // AI 回答语言(2026-12-05):账号级偏好,与上面"界面语言"是两件事 ——
+  // 界面决定看得懂的按钮,它决定读得懂的回答。云端与 Web 同一份 /settings/appearance。
+  const [aiLanguage, setAiLanguage] = useState<string>('auto')
+  useEffect(() => {
+    void (async () => {
+      // warm 内部有"只跑一次"闸;若聊天页已预热,这里直接读内存值
+      await warmAiStyleConfig()
+      const cached = getCachedAiLanguage()
+      if (cached) setAiLanguage(cached)
+    })()
+  }, [])
+
+  const onSelectAiLanguage = (v: string) => {
+    if (v === aiLanguage) return
+    const prev = aiLanguage
+    setAiLanguage(v)
+    void saveAiLanguage(v).then((ok) => {
+      if (ok) {
+        appAlert(t('settings.aiAnswerLanguageChanged'))
+        return
+      }
+      // 失败必须回滚并说清楚:否则界面显示"已切英文"、服务端仍是中文,
+      // 下一条回答照旧 —— 那是给用户一个假成功。
+      setAiLanguage(prev)
+      appAlert(t('settings.aiAnswerLanguageSaveFailed'))
+    })
+  }
 
   const localeOptions: SharedLocaleOption[] = [
     { value: 'zh-CN', label: t('settings.lang_zhCN') },
@@ -412,6 +441,8 @@ export default function SettingsScreen() {
         theme={skin === 'ink' ? 'ink' : themeMode}
         themeOptions={themeOptions}
         onSelectTheme={onSelectTheme}
+        aiLanguage={aiLanguage}
+        onSelectAiLanguage={onSelectAiLanguage}
         colorScheme={resolvedTheme}
         notifications={notifications}
         onToggleNotification={onToggleNotification}
