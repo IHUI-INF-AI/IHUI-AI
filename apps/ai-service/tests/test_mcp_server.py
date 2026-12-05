@@ -843,33 +843,59 @@ async def test_tool_file_search_no_pattern_match(tmp_path, monkeypatch):
 # 工具实现: git_operations (真实 git 命令)
 # =============================================================================
 
-async def test_tool_git_operations_status_on_real_repo(monkeypatch):
-    """在 IHUI-AI 仓库执行 git status(真实 git 命令)。"""
-    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", _REPO)
-    out = await _tool_git_operations({"action": "status", "repo": _REPO})
+def _init_mini_repo(tmp_path):
+    """建一个自包含的小 git 仓库(含一条提交),供 git_operations 用例使用。
+
+    2026-12-05 修:原先三条用例都在真实仓根跑,status 在数百未提交文件下
+    超过 60s 命令上限恒红;小仓库判据(命令透传 + 退出码 + 输出非空)不变。
+    """
+    repo = tmp_path / "mini"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+    subprocess.run(
+        ["git", "-c", "user.email=t@example.com", "-c", "user.name=t",
+         "commit", "-q", "--allow-empty", "-m", "init"],
+        cwd=str(repo), check=True,
+    )
+    return repo
+
+
+async def test_tool_git_operations_status_on_real_repo(tmp_path, monkeypatch):
+    """在临时 git 仓库执行 git status(自包含,不依赖真实大仓规模)。"""
+    if shutil.which("git") is None:
+        pytest.skip("git 不在 PATH")
+    repo = _init_mini_repo(tmp_path)
+    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", str(repo))
+    out = await _tool_git_operations({"action": "status", "repo": str(repo)})
     assert out["tool"] == "git_operations"
     assert out["action"] == "status"
-    assert out["repo"] == _REPO
-    # git 命令应成功(IHUI-AI 是 git 仓库)
-    assert out["ok"] is True
+    assert out["repo"] == str(repo)
+    # git 命令应成功(临时仓库是合法 git 仓库)
+    assert out["ok"] is True, repr(out)
     assert out["exit_code"] == 0
     assert isinstance(out["output"], str)
 
 
-async def test_tool_git_operations_log_on_real_repo(monkeypatch):
-    """在 IHUI-AI 仓库执行 git log。"""
-    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", _REPO)
-    out = await _tool_git_operations({"action": "log", "repo": _REPO})
-    assert out["ok"] is True
+async def test_tool_git_operations_log_on_real_repo(tmp_path, monkeypatch):
+    """在临时 git 仓库执行 git log。"""
+    if shutil.which("git") is None:
+        pytest.skip("git 不在 PATH")
+    repo = _init_mini_repo(tmp_path)
+    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", str(repo))
+    out = await _tool_git_operations({"action": "log", "repo": str(repo)})
+    assert out["ok"] is True, repr(out)
     # log 输出应包含 commit 信息
     assert len(out["output"]) > 0
 
 
-async def test_tool_git_operations_branch_on_real_repo(monkeypatch):
-    """在 IHUI-AI 仓库执行 git branch。"""
-    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", _REPO)
-    out = await _tool_git_operations({"action": "branch", "repo": _REPO})
-    assert out["ok"] is True
+async def test_tool_git_operations_branch_on_real_repo(tmp_path, monkeypatch):
+    """在临时 git 仓库执行 git branch。"""
+    if shutil.which("git") is None:
+        pytest.skip("git 不在 PATH")
+    repo = _init_mini_repo(tmp_path)
+    monkeypatch.setenv("MCP_WORKSPACE_ROOTS", str(repo))
+    out = await _tool_git_operations({"action": "branch", "repo": str(repo)})
+    assert out["ok"] is True, repr(out)
 
 
 async def test_tool_git_operations_disallowed_action():
