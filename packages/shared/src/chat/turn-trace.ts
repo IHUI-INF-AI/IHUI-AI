@@ -38,6 +38,16 @@ export interface TurnTraceUsage {
   totalTokens: number
 }
 
+/** 单次工具调用的明细(移动端轨迹面板展开用;Web 侧现有视图忽略此字段) */
+export interface TurnTraceToolDetail {
+  id: string
+  name: string
+  status: string
+  durationMs: number
+  args: Record<string, unknown>
+  error?: string
+}
+
 export interface TurnTraceRow {
   /** 轮序号(从 1 起,严格递增) */
   ordinal: number
@@ -49,6 +59,10 @@ export interface TurnTraceRow {
   toolCalls: number
   reasoningChars: number
   status: 'ok' | 'error'
+  /** 该轮工具调用明细;toolCalls 只表示次数,明细缺失时长度为 0 */
+  tools: TurnTraceToolDetail[]
+  /** 该轮最终回复摘要(最多 600 字,不落全量正文) */
+  responsePreview: string
 }
 
 export interface TurnTraceSummary {
@@ -92,6 +106,37 @@ function summarize(text: string, max = 48): string {
   return flat.length > max ? `${flat.slice(0, max)}…` : flat
 }
 
+/** 工具调用明细:只认有 name 的对象;缺字段按空/0,不猜状态、不编参数 */
+function readToolDetails(calls: readonly unknown[] | undefined): TurnTraceToolDetail[] {
+  if (!calls?.length) return []
+  const details: TurnTraceToolDetail[] = []
+  for (const raw of calls) {
+    if (!raw || typeof raw !== 'object') continue
+    const call = raw as Record<string, unknown>
+    const name =
+      typeof call['toolName'] === 'string'
+        ? call['toolName']
+        : typeof call['name'] === 'string'
+          ? call['name']
+          : ''
+    if (!name) continue
+    const rawArgs = call['args']
+    const args =
+      rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)
+        ? (rawArgs as Record<string, unknown>)
+        : {}
+    details.push({
+      id: typeof call['id'] === 'string' && call['id'] ? call['id'] : `${name}-${details.length}`,
+      name,
+      status: typeof call['status'] === 'string' ? call['status'] : '',
+      durationMs: toNumber(call['durationMs'] ?? call['duration']),
+      args,
+      error: typeof call['error'] === 'string' ? call['error'] : undefined,
+    })
+  }
+  return details
+}
+
 function emptyRow(ordinal: number): TurnTraceRow {
   return {
     ordinal,
@@ -102,6 +147,8 @@ function emptyRow(ordinal: number): TurnTraceRow {
     toolCalls: 0,
     reasoningChars: 0,
     status: 'ok',
+    tools: [],
+    responsePreview: '',
   }
 }
 
@@ -151,8 +198,10 @@ export function buildTurnTraceRows(messages: readonly TurnTraceMessageLike[]): T
     current!.durationMs += toNumber(message.durationMs ?? message.totalDurationMs)
     const tools = toNumber(message.toolCallCount) || (message.toolCalls?.length ?? 0)
     current!.toolCalls += tools
+    current!.tools.push(...readToolDetails(message.toolCalls))
     current!.reasoningChars += textOf(message.reasoning).length
     if (message.model) current!.model = message.model
+    if (message.content) current!.responsePreview = summarize(textOf(message.content), 600)
     if (message.error || message.errorCode) current!.status = 'error'
   }
 
