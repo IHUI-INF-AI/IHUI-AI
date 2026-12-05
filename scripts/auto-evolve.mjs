@@ -2540,6 +2540,7 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
     // 也不落 500MB tar(2026-12-05 实测 archive+tar 解包超过 5 分钟,且中途被杀会留半棵树)。
     const env = { ...process.env, GIT_INDEX_FILE: idxFile }
     const rt = spawnSync('git', ['-C', ROOT, 'read-tree', 'HEAD'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       env,
       windowsHide: true,
       encoding: 'utf8',
@@ -2548,6 +2549,7 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
     if (rt.error) throw new Error(`read-tree 起不来:${rt.error.message}`)
     if (rt.status !== 0) throw new Error(`read-tree 失败 rc=${rt.status}:${String(rt.stderr ?? '').slice(0, 300)}`)
     const co = spawnSync('git', ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`], {
+      stdio: ['ignore', 'pipe', 'pipe'],
       env,
       windowsHide: true,
       encoding: 'utf8',
