@@ -2227,6 +2227,11 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 문서:同步 Recent updates(auto) (065bf3f4197)
+- 🐞 수정:补齐 GLM-5.3 预检价目并修正 USD/CNY 口径 (2c26ee52ab3)
+- 📚 문서:主题云同步交付报告 (a49f21bcbd4)
+- 🐞 수정:重封根护栏清单对齐 2ecca43e5a 后的 guardian-runner(3f0ac8a6),解除生产部署 fail-closed (a950310faec)
+- 🚀 기능/개선:AI 对话输入区统一为首页同一张 InputArea 卡 (078587da311)
 - 📚 문서:同步 Recent updates(auto) (854281bdb34)
 - 🐞 수정:修 next build 类型门两处硬错——ScreenOrientation.lock 显式补能力形状(TS2339 x2)、DouyinOfficialCard 删未使用 React 导入(TS6133);此前 4 轮构建全卡在此 (d9a704e8012)
 - 🚀 기능/개선:浅色/深色/跟随系统接上账号云同步，三端不再各记各的 (3eac5917b3e)
