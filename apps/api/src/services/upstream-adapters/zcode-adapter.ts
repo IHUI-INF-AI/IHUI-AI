@@ -49,6 +49,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;双域名常量都是公开文档口径)
@@ -381,9 +382,7 @@ function isAuthFailure(statusCode: number, bodyText: string): boolean {
 // 富错误分级(转发层据此决定罚不罚号)
 // =============================================================================
 
-/** 额度/余额/欠费类文案(剔裸 insufficient,防 "Insufficient privileges" 误判) */
-const CREDIT_RE =
-  /(余额不足|欠费|额度|insufficient (balance|credit|quota)|quota exceeded|out of credit|payment required)/i
+/** 额度/余额/欠费类文案:判据单源见 failure-classify(2026-12-05 收敛) */
 
 function classifyUpstreamFailure(
   statusCode: number,
@@ -392,7 +391,7 @@ function classifyUpstreamFailure(
   kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
 } {
   if (/"code"\s*:\s*"?1000"?\b/.test(bodyText)) return { kind: 'auth' } // 身份验证失败
-  if (statusCode === 402 || CREDIT_RE.test(bodyText)) return { kind: 'credit' } // 402 insufficient balance = 资源包/余额耗尽(社区实证口径)
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' } // 402/余额耗尽文案(先于 429)
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' } // 1001 / 401/403
   if (statusCode === 404) return { kind: 'not_found' }
   if (statusCode === 429) return { kind: 'rate' }
