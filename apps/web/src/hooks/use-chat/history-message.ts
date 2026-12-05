@@ -221,6 +221,12 @@ function readUsageDetailFromMetadata(raw: unknown): MessageUsage | undefined {
     durationMs: num(rec.durationMs),
     model: typeof rec.model === 'string' ? rec.model : '',
     costUsd: nullable(rec.costUsd),
+    // 2026-12-05:落库时的人民币价目快照;旧消息没有这两键 → null,渲染位回退当前价目。
+    costCny: nullable(rec.costCny),
+    pricingEffectiveAt:
+      typeof rec.pricingEffectiveAt === 'string' && rec.pricingEffectiveAt.trim()
+        ? rec.pricingEffectiveAt
+        : null,
   }
 }
 
