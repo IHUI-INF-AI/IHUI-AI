@@ -33,7 +33,7 @@
  * 因为 React SyntheticEvent 在 handler 同步执行期间 currentTarget / target 有效。
  *
  * 用法:
- *   node scripts/check-event-closure-leak.mjs --staged          # 扫 staged(默认)
+ *   node scripts/check-event-closure-leak.mjs --staged          # 扫 staged(默认,判索引 blob,不看工作树)
  *   node scripts/check-event-closure-leak.mjs --all             # 扫 apps/web/src
  *   node scripts/check-event-closure-leak.mjs <file1> <file2>   # 扫指定文件
  *
@@ -333,26 +333,44 @@ function main() {
     return 0
   }
 
+  const stagedFace = mode === 'staged'
   const missing = []
-  for (const rel of files) {
-    if (!existsSync(resolve(process.cwd(), rel))) missing.push(rel)
-  }
-  if (missing.length > 0) {
-    console.error(`❌ event-closure-leak: ${missing.length} 个待扫文件不存在 ⇒ 未判定(exit 2)`)
-    for (const rel of missing) console.error(`  ${rel}`)
-    return 2
+  if (!stagedFace) {
+    for (const rel of files) {
+      if (!existsSync(resolve(process.cwd(), rel))) missing.push(rel)
+    }
+    if (missing.length > 0) {
+      console.error(`❌ event-closure-leak: ${missing.length} 个待扫文件不存在 ⇒ 未判定(exit 2)`)
+      for (const rel of missing) console.error(`  ${rel}`)
+      return 2
+    }
   }
 
-  console.log(`🔍 event-closure-leak: 扫描 ${files.length} 个文件...`)
+  console.log(
+    stagedFace
+      ? `🔍 event-closure-leak: 扫描 ${files.length} 个 staged 索引 blob(工作树有无不影响取材)...`
+      : `🔍 event-closure-leak: 扫描 ${files.length} 个文件...`,
+  )
   const allViolations = []
   for (const rel of files) {
-    const abs = resolve(process.cwd(), rel)
     let src
-    try {
-      src = readFileSync(abs, 'utf8')
-    } catch (e) {
-      console.error(`❌ event-closure-leak: ${rel} 读不到(${e?.message ?? e})⇒ 未判定(exit 2)`)
-      return 2
+    if (stagedFace) {
+      // §0.4 取材面纪律:--staged 判索引 blob,不回落工作树。
+      // 索引里有、工作树已删(AD 半状态)的文件仍按索引内容判,不得折成"未判定"。
+      try {
+        src = gitRaw(['show', `:${rel}`], process.cwd())
+      } catch (e) {
+        console.error(`❌ event-closure-leak: ${rel} 索引 blob 取不到(${e?.message ?? e})⇒ 未判定(exit 2)`)
+        return 2
+      }
+    } else {
+      const abs = resolve(process.cwd(), rel)
+      try {
+        src = readFileSync(abs, 'utf8')
+      } catch (e) {
+        console.error(`❌ event-closure-leak: ${rel} 读不到(${e?.message ?? e})⇒ 未判定(exit 2)`)
+        return 2
+      }
     }
     const violations = findViolations(src, rel)
     allViolations.push(...violations)

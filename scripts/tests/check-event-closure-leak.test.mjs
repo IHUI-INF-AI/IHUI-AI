@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, unlinkSync } from 'node:fs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 
 import { __test__ as gate } from '../check-event-closure-leak.mjs'
@@ -143,6 +143,25 @@ test('T8 真 0/真红: 显式文件 0 命中 ⇒ 0,有反模式 ⇒ 1', () => {
     writeFileSync(join(dir, 'bad.tsx'), 'setTimeout(() => setAnchor(e.currentTarget), 10)\n')
     const bad = runGate(dir, ['bad.tsx'])
     assert.equal(bad.status, 1, `有反模式应 exit 1,实得 ${bad.status}\n${bad.stdout}${bad.stderr}`)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('T9 索引面: --staged 判索引 blob,工作树已删(AD 半状态)仍按索引内容判红', () => {
+  const dir = mkScratch('event-index-')
+  try {
+    initRepo(dir)
+    writeFileSync(join(dir, 'bad.tsx'), 'setTimeout(() => setAnchor(e.currentTarget), 10)\n')
+    git(dir, 'add', 'bad.tsx')
+    unlinkSync(join(dir, 'bad.tsx')) // 模拟 AD:索引有、工作树无
+    const r = runGate(dir, ['--staged'])
+    assert.equal(
+      r.status,
+      1,
+      `索引 blob 有反模式应 exit 1(不得因工作树缺文件退化成 exit 2),实得 ${r.status}\n${r.stdout}${r.stderr}`,
+    )
+    assert.match(r.stderr, /bad\.tsx/, '必须点名索引里那枚文件')
   } finally {
     rmScratch(dir)
   }
