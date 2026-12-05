@@ -457,6 +457,9 @@ export * from './endpoints/agent-plan.js'
 export * from './endpoints/best-of-n.js'
 // Self-healing 验证自愈引擎端点(2026-09-11 立,2-3 产品化 web 驾驶舱接线)
 export * from './endpoints/self-healing.js'
+// 2026-12-05:通知中心消息列表已改名 getNotificationMessages。原先与 chat 的
+// getMessages 同名,`export *` 与下面的显式导出形成歧义,Web 打包器曾把聊天页
+// 的会话消息读取绑到通知接口,发出 `/api/messages?0=...` 并 500。
 export * from './endpoints/notification.js'
 export * from './endpoints/office.js'
 export * from './endpoints/openai-compatible.js'

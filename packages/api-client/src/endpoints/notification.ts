@@ -34,8 +34,15 @@ export type {
 
 // ===================== message（消息） =====================
 
-/** 获取消息列表 */
-export async function getMessages(
+/**
+ * 通知中心的消息列表。
+ *
+ * 2026-12-05:函数名必须与 chat 会话消息的 `getMessages` 区分开。两者都从
+ * `@ihui/api-client` 根导出时，`export *` 与显式导出会同名冲突；Web 打包器
+ * 曾把聊天页的 `getMessages(conversationId, params)` 绑到这个函数上，发出
+ * `GET /api/messages?0=<id 字符>&1=...` 并 500。改名后根导出只剩 chat 版。
+ */
+export async function getNotificationMessages(
   query: PageQuery = {},
 ): Promise<ApiResult<PageData<MessageItem>>> {
   return fetchApi<PageData<MessageItem>>(`/api/messages${buildQs(query)}`)
