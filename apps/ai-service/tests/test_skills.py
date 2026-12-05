@@ -226,8 +226,10 @@ class TestSkillDefaults:
     """Skill 扩展字段默认值(2026-07-23)。"""
 
     def test_default_icon(self):
+        # wand-sparkles 而非 sparkles:默认值会被前端 `parsed.icon ?? ...` 直接消费,
+        # 给 sparkles 会把所有未显式指定图标的技能显示成装饰星(见 skills.py:67-69)。
         s = Skill(name="x", description="d", prompt_template="t")
-        assert s.icon == "sparkles"
+        assert s.icon == "wand-sparkles"
 
     def test_default_category(self):
         s = Skill(name="x", description="d", prompt_template="t")
@@ -281,10 +283,17 @@ _NEW_7 = {"text-summary", "text-translate", "text-explain", "text-code", "text-p
 class TestBuiltinSkillDefaults:
     """预置 skill 默认字段。"""
 
-    def test_original_6_default_icon_sparkles(self):
+    def test_original_6_default_icon_wand_sparkles(self):
+        """预置 6 个技能跟随 Skill 默认图标 wand-sparkles。
+
+        不能改回 sparkles:前端 ai-skills/PageClient.tsx 用
+        `parsed.icon ?? semanticIconName('skill')` 消费,**默认值会覆盖真相源**,
+        给 sparkles 会让未显式指定 icon 的技能全部显示成装饰星
+        (app/services/skills.py:67-69 有同样的告警注释)。
+        """
         for s in _BUILTIN_SKILLS:
             if s.name in _ORIGINAL_6:
-                assert s.icon == "sparkles", f"{s.name} icon 应为 sparkles"
+                assert s.icon == "wand-sparkles", f"{s.name} icon 应为 wand-sparkles"
 
     def test_original_6_default_category_code(self):
         for s in _BUILTIN_SKILLS:

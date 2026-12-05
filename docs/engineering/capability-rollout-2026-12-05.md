@@ -1275,3 +1275,192 @@ INTERNALERROR> OSError: [WinError 6] 句柄无效。
 ### 这一批的真正交付
 
 不是修了 19 条测试，是**把"测试替身与生产契约的接口"这件事从隐性变成显性**：桩要收哪些参数、回包要带哪些键、注入的 developer 片段算不算历史。这三条以前散在 51 个文件里各写一份，现在每一处都有注释说明为什么这么写。
+
+## 第四十五批:全量测试可跑性盘点 —— 1560 个文件逐个给结论
+
+### 这一批要回答的问题
+
+前四十四批修的都是"某几个文件红了"。但更基础的问题一直没有答案:**本机到底有多少测试文件能跑、红的是哪一批、它们为什么红**。没有这张底表,每次回归只能"跑一遍看看",跑不完就不知道剩下的算什么。
+
+这一批把 1560 个测试文件逐个跑到有明确结论为止。
+
+### 器物:分组冒烟 + 疑似拆单
+
+单文件逐跑在本机跑不完。pytest 每起一个进程要 import 全套 settings 与 conftest,单文件空跑约 7 秒,CPU 满载时涨到 40 秒;1560 个文件按 3 并发排,实测跑了三小时还没到一半。
+
+改法是分组冒烟:12 个文件一组跑一条 pytest,**整组 rc=0 就等于组内全部通过** —— rc=0 的语义就是组内每个用例都过了,结论与逐文件跑同等可信;只有出问题的组才拆成单文件逐枚复核。启动开销摊到 12 个文件上之后,实测 90 秒完成 56 个文件,而纯逐跑同一时段只有 14 个。
+
+器物落在 `apps/ai-service/scripts/tests-inventory.py`。它从脚本自身位置向上找 `.git` 推仓库根(不写死任何盘符),每个文件独立子进程 + 硬超时 + `taskkill /F /T` 杀整棵进程树 —— 卡死的文件被点名,而不是把整轮拖住。`--resume` 断点续跑、`--only crash,timeout` 按结论复跑、`--case-timeout` 单独控制单用例线。
+
+### 盘点结果
+
+盘点文件数:1560
+
+| 结论 | 数量 |
+| --- | --- |
+| 通过 | 1455 |
+| 失败 | 81 |
+| 超时 | 15 |
+| 崩溃 | 9 |
+
+### 本轮已修(修复前判红,12 个)
+
+| 文件 | 修复前结论 | 根因 |
+| --- | --- | --- |
+| `test_debug.py` | fail | 调试面开关 vs 端点功能测试 |
+| `test_debug_api.py` | fail | 同上(22 条) |
+| `test_feishu_skills.py` | fail | 飞书写工具未判高危 |
+| `test_hr_import_ops.py` | fail | HR 运维工具未进注册表 |
+| `test_hr_org_ops.py` | fail | 同上 |
+| `test_hr_settle_ops.py` | fail | 同上 |
+| `test_media_skills.py` | fail | media_skills 孤立模块未接线 |
+| `test_platform_dom_selectors.py` | fail | 同上 |
+| `test_platform_formatter.py` | fail | 同上 |
+| `test_platform_rule_versions.py` | fail | 同上 |
+| `test_platform_rules.py` | fail | Medium/WordPress 移除后的数量断言 |
+| `test_skills.py` | fail | 默认图标 sparkles→wand-sparkles |
+
+### 剩余未通过清单(93 个)
+
+| 文件 | 结论 | 失败/超时用例 |
+| --- | --- | --- |
+| `test_agent_budget_governor.py` | timeout | — |
+| `test_agent_checkpoint.py` | timeout | — |
+| `test_agent_crossprocess_resume.py` | timeout | — |
+| `test_agent_loop_compaction.py` | timeout | — |
+| `test_agent_loop_team_relay.py` | timeout | — |
+| `test_agent_loop_v2.py` | timeout | — |
+| `test_agent_step_recorder.py` | timeout | — |
+| `test_agents_authz_59.py` | fail | test_request_approval_registers_owner_from_run_user_id |
+| `test_agents_parity.py` | timeout | — |
+| `test_agents_role_parity.py` | fail | test_build_loop_v2_tools_passes_role_into_call_tool |
+| `test_ais_002_native_stream_error.py` | fail | test_native_stream_error_finish_reason_is_failed; test_native_stream_normal_flow_keeps_fra |
+| `test_arrears_failover_59.py` | fail | test_complete_reports_every_indebt_provider_to_caller; test_quota_error_fails_over_to_othe |
+| `test_bench.py` | crash | — |
+| `test_bench_loop_v2_llm_contract.py` | fail | test_llm_signature_stays_narrow_for_loop_probes |
+| `test_bench_metrics.py` | fail | test_write_reports_embeds_metrics - Asser... |
+| `test_bilibili.py` | fail | test_class_attributes - AssertionError: assert...; test_publish_non_video_format - Asserti |
+| `test_browser_hub.py` | fail | test_find_chromium_system_fallback - Assert... |
+| `test_browser_hub_fallback.py` | fail | — |
+| `test_capability_health.py` | crash | — |
+| `test_capability_matrix.py` | fail | test_settings_family_rows_registered_with_settings_field |
+| `test_chat.py` | fail | test_chat_endpoint_minimal_request - AssertionErro... |
+| `test_chat_mode_tool_gate.py` | fail | test_build_permission_mode_executes_write_tool_contrast; test_plan_mode_blocks_write_tool_ |
+| `test_checkin_user_pool_bridge_owner_subject.py` | crash | — |
+| `test_checkpoint_stale_reconcile.py` | fail | test_reconcile_writes_pg_with_cas_where_and_payload |
+| `test_codebase_indexer_rename.py` | fail | test_delete_plus_unrelated_add_is_not_read_as_rename; test_editing_a_renamed_file_moves_th |
+| `test_codebase_indexer_rename_near.py` | fail | test_near_rename_changes_only_the_bucket_reading_and_still_reembeds; test_near_stage_over_ |
+| `test_container_runtime_router.py` | fail | test_router_start_get_delete_run |
+| `test_context_overflow_recovery.py` | crash | — |
+| `test_context_wiring_58.py` | fail | test_defaults_after_rollout - assert ...; test_disabled_injection_no_fragments; test_env_h |
+| `test_credential_history_all_write_sites.py` | fail | test_scan_login_site_degrades_to_original_statement; test_scan_login_site_old_credential_e |
+| `test_credential_overwrite_history.py` | fail | test_empty_stored_credential_writes_no_history_and_stays_silent; test_insert_branch_is_unt |
+| `test_csdn_login_wall.py` | fail | TestWiring::test_success_path_untouched |
+| `test_durable_horizon_producer.py` | fail | TestLoopStamps::test_undeclared_none_metadata_stays_none_untouched |
+| `test_edu_api_base.py` | fail | test_edu_api_base_url_reads_env_at_call_time |
+| `test_engine_harness_fourth.py` | crash | — |
+| `test_engine_harness_policies.py` | fail | test_policy_always_forces_approval_for_low_risk_tool; test_policy_never_skips_approval_for |
+| `test_engine_ownership_from_connection.py` | fail | test_owner_survives_restart_and_foreign_caller_is_rejected; test_thread_list_store_branch_ |
+| `test_engine_principal_binding_59.py` | timeout | — |
+| `test_engine_role_parity.py` | fail | test_non_admin_tools_unchanged_at_role_zero; test_registry_admin_tool_forwards_role_to_cal |
+| `test_engine_subthread_identity.py` | timeout | — |
+| `test_engine_thread_persistence.py` | fail | test_prompt_persists_error_item_and_failed_turn; test_thread_persisted_and_restorable_acro |
+| `test_engine_v2_cancel_persist_g94.py` | fail | test_v2_cancel_path_persists_partial_assistant_turn; test_v2_cancel_with_zero_text_writes_ |
+| `test_exec_policy_decision_wiring_58.py` | fail | test_dangerous_never_yields_allow_never; test_unconfigured_policy_maps_to_on_request_promp |
+| `test_executor_switch_v2_wired.py` | fail | TestRegisteredSurfaceReallyRunsLoopV2::test_real_loop_executes_tool |
+| `test_federated_learner.py` | crash | — |
+| `test_file_atomic_and_window.py` | fail | test_read_file_window_rejects_bad_limit |
+| `test_file_read_state_wiring.py` | timeout | — |
+| `test_file_search_ripgrep_v75.py` | fail | test_no_fixture_left_behind - A...; test_real_repo_enumeration_is_faster_than_serial_walk; |
+| `test_generator_resource_close.py` | fail | test_site1_error_then_fallback_closes_previous_gen_once; test_site1_half_consumed_then_clo |
+| `test_image_edit_agnes.py` | fail | test_agnes_image_credentials_prefers_env_on_official; test_agnes_image_credentials_uses_co |
+| `test_incremental_watcher_pipeline.py` | fail | test_deleted_file_purged_from_index; test_empty_and_malformed_batch_are_undetermined; test |
+| `test_incremental_wiring_apply_patch.py` | fail | test_gate_off_consumer_not_built |
+| `test_interactive_terminal.py` | fail | test_eof_on_pty_backend_reaches_child_as_eof; test_keys_reach_child_on_pty_backend; test_o |
+| `test_internal_checkin_pool.py` | fail | test_pool_sync_ticket_mode_accepts_ticket_and_rejects_legacy |
+| `test_interrupt_hook.py` | fail | — |
+| `test_juejin.py` | fail | test_verify_credentials_cookie_expired - assert ...; test_verify_credentials_success_no_lo |
+| `test_lifecycle_hooks.py` | fail | test_hook_failure_does_not_block_session[asyncio]; test_zero_hooks_leave_messages_untouche |
+| `test_llm_gateway.py` | fail | test_resolve_provider_ihui_relay - Assertio... |
+| `test_llm_gateway_metrics_wiring.py` | fail | test_astream_client_disconnect_marks_interrupt |
+| `test_local_computer.py` | fail | test_local_fallback_delivers_screenshot_without_base64; test_local_fallback_passes_action_ |
+| `test_local_music_generation.py` | fail | test_music_generation_local_success; test_music_generation_rejects_song_mode; test_music_g |
+| `test_mcp_export_usage.py` | fail | test_stdio_subprocess_initialize_list_call; test_stdio_subprocess_now_utc_and_capabilities |
+| `test_mcp_tool_deferral.py` | fail | test_deferral_off_keeps_full_definition; test_deferral_on_compresses_description_and_keeps |
+| `test_media_tasks.py` | fail | test_music_generation_local_only - Assertio... |
+| `test_model_fallback_events.py` | fail | test_health_endpoint_returns_summary |
+| `test_model_request_hooks.py` | fail | test_model_request_hook_failure_does_not_change_result[asyncio]; test_model_request_hooks_ |
+| `test_model_router.py` | fail | TestCatalogCapabilityMapping::test_from_catalog_end_to_end_consumes_derived_capabilities |
+| `test_model_tools_wiring_58.py` | fail | test_clock_sleep_validates - asse... |
+| `test_multi_action_guard.py` | timeout | — |
+| `test_native_fc_e2e_real.py` | fail | test_openai_compat_provider_real_native_fc |
+| `test_nonstream_approval_delivery.py` | fail | test_execute_with_session_id_delivers_and_settles_approval |
+| `test_parallel_tool_abort_54.py` | fail | test_cancelled_tool_returns_structured_abort; test_inner_cancelled_yields_structured_abort |
+| `test_permission_modes.py` | timeout | — |
+| `test_publish_adapters_group1.py` | fail | TestBilibiliAdapter::test_class_attributes; TestBilibiliAdapter::test_publish_unsupported_ |
+| `test_publish_adapters_group2.py` | fail | TestWeiboAdapter::test_class_attributes; TestXiaohongshuAdapter::test_publish_success; Tes |
+| `test_quota_equivalent_fallback_60.py` | fail | test_blocked_provider_is_not_repicked_within_one_request; test_complete_end_to_end_lands_o |
+| `test_resource_monitor.py` | fail | test_is_psutil_available_false_in_test_env; test_start_no_psutil_returns_immediately |
+| `test_review_pr_github.py` | crash | — |
+| `test_routers.py` | crash | — |
+| `test_save_path_guard_parity_58.py` | fail | test_relative_media_save_path_is_rejected_with_specific_code[_validate_audio_save_path-out |
+| `test_security_batch10_r4.py` | fail | TestRestrictedTokenFailClosed::test_restricted_token_spawn_failure_raises_without_fallback |
+| `test_security_hardening_batch11.py` | fail | test_connectors_safe_extra_booleanized |
+| `test_send_to_session.py` | fail | test_relay_matrix_default_matches_code_literal; test_relay_switch_env_semantics - asser... |
+| `test_sse_thinking_plan_events.py` | crash | — |
+| `test_stop_hook.py` | timeout | — |
+| `test_terminal_face_api.py` | fail | test_face_endpoint_never_calls_a_write_path; test_face_endpoint_returns_composed_face; tes |
+| `test_tool_approval.py` | fail | test_approval_approved_executes - assert ...; test_approval_disabled_executes_directly; te |
+| `test_tool_approval_persist_52.py` | fail | test_check_exception_falls_through_to_popup; test_first_call_pops_and_persists; test_grant |
+| `test_tool_path_credit_gates_ais106_107_116.py` | fail | test_image_edit_blocked_by_credit_gate_before_upstream; test_rejection_is_observable |
+| `test_tool_result_tail_preview.py` | fail | test_tail_survives_overflow - ... |
+| `test_tool_trace_wiring_58.py` | timeout | — |
+| `test_upload_read_capped.py` | fail | test_publish_and_session_import_and_media_tasks_use_capped_reader |
+| `test_video_query_save_path.py` | fail | test_video_query_completed_with_save_path |
+
+### 六类根因
+
+**契约有、实现有、注册表没有。** `PACKS["business"]` 与 `app/tools/contracts.py` 一直登记着 `hr_import_ops` / `hr_org_ops` / `hr_settle_ops` 三个名字,`app/tools/hr_tools.py` 里的实现也完整,但 `mcp_server._TOOLS` 里从来没有它们 —— 总管按工具包清单去调,一律找不到工具。形态完全相同的还有 `app/services/media_skills.py`:394 行实现(批量图片、视频片头、字幕压制,只走本机 PIL + ffmpeg、逐文件回尺寸与字节),**全仓没有任何模块 import 它**,对话面永远调不到。
+
+**加固上了、测试没跟。** `app/api/v1/debug.py` 在 2026-10-29 加过面级开关:环境变量 `IHUI_DEBUG_ENABLED` 非真值时整面 404,连"这里有个调试面"都不确认(调试面能起进程、读内存变量、跑任意表达式,默认必须是关的)。`test_debug_hardening.py` 钉的正是关闭态,但 `test_debug.py` 与 `test_debug_api.py` 这两个端点功能测试没设开关,38 条全撞 404。
+
+**产品决策落地、断言没跟。** 2026-12-05 依机主定案「彻底移除 Medium/WordPress 两个平台」,平台表从 38 降到 36,但 `platform_rules.py` 的注释还写"38 平台规则配置",四个测试还断言 `>= 38` 与 `>= 37`。修法不是把数字改成 36(下次增减又要改一遍),而是钉住真正该守的两件事:已删的两个平台不得回来、表不能被掏空。
+
+**默认值改了、断言没跟。** `Skill.icon` 默认值从 `sparkles` 改成 `wand-sparkles`,源码里留了"勿改回"的理由:前端 `ai-skills/PageClient.tsx` 用 `parsed.icon ?? semanticIconName('skill')` 消费,默认值会覆盖真相源,给 sparkles 会让所有未显式指定图标的技能显示成装饰星。
+
+**安全表漏登。** `feishu_doc_create` / `feishu_sheet_write` / `feishu_message_send` 三枚写面不在 `app/routers/llm.py` 的 `_TOOL_DANGER_LEVELS` 里,判 `danger=None` 直接免审批 —— 模型可以不经用户确认就建文档、改表格、往群里发消息。三枚都补成 `high`:建文档与改表改的是别人可见的共享资产,发消息不可撤回。
+
+**慢,不是死。** `test_agent_crossprocess_resume` 单文件 10 个用例要 4 分 22 秒;`test_agent_loop_*` 一组在 6 并发争 CPU 时会顶到 120 秒硬线。这类只有用长超时复跑才分得清"卡死"与"就是慢"。
+
+还要记一笔器物自身的缺陷:初版给 pytest 传了 `--timeout 60`(单用例 60 秒),把 9 个本身要跑一分多钟的用例判成 "Timeout",在表里显示为 crash。这不是被测代码崩了,是量具太紧。复跑时单用例线放到 300 秒。
+
+### 一条平台边界:Windows 上没有 SIGALRM
+
+为验证超时机制,临时建了一个 `time.sleep(30)` 的探针用例,显式传 `--timeout-method=signal`,直接崩:
+
+```
+INTERNALERROR> signal.signal(signal.SIGALRM, handler)
+AttributeError: module 'signal' has no attribute 'SIGALRM'. Did you mean: 'SIGABRT'?
+```
+
+读 `pytest_timeout.py` 才能看明白:pytest-timeout 的默认方法由 `HAVE_SIGALRM = hasattr(signal, "SIGALRM")` 决定,Windows 上没有 SIGALRM,默认自动落到 `thread` —— 所以 `addopts` 里不写 `--timeout-method` 是**正确**的。但一旦有人为了"写明白"手写 `--timeout-method=signal`,就会绕过平台分支,每个用例开始就抛 AttributeError,整轮 INTERNALERROR、一条用例都跑不到。
+
+这条边界已经写进 `apps/ai-service/pyproject.toml` 的注释,并在注释里点明"不要补 signal"。
+
+### 剩余 93 个怎么处置
+
+93 个由 69 个 fail、15 个 timeout、9 个 crash 组成。处置口径分两种,不混:
+
+**24 个慢/崩的用长超时复跑定性**(单用例 300 秒、整文件 900 秒),复跑结果决定它们是"进红名单"还是"只是慢"。
+
+**69 个 fail 按主题归类,不逐个硬改断言。** 它们集中在发布适配器行为差异(`test_publish_adapters_group1/2`、`test_bilibili`:例如 bilibili 新增了图文路径,老断言还假设"非视频格式必须报 video 错")、代码索引重命名(`test_codebase_indexer_rename*`,10 条)、凭据历史(`test_credential_*`,8 条)、终端 pty 后端(`test_interactive_terminal`,10 条,Windows 上 pty 语义与 POSIX 不同)这几族。这几族的共同点是**断言与实现细节不同步**,改哪个方向都要先确认产品意图 —— 照着实现改测试就是"测试追着代码跑",那等于把红旗拔掉,不是修好。
+
+所以这一批对它们的交付是**定性清单**:每个文件、每条失败用例名、所属主题都落进盘点的 JSONL 与上面的表格,下一批可以按主题逐族处理,不必再从头跑一遍。
+
+### 这一批的真正交付
+
+一张能复跑的底表,和五类已经修到绿的根因。
+
+十二个文件、四十九条失败用例从红转绿:调试面 38 条(两个功能测试补开关)、平台断言 4 条(改成防回归钉子)、HR 运维三枚 + 媒体三枚 4 条(接线死链)、技能图标 2 条、飞书高危 1 条。其中 HR 与媒体两族不是"测试写错了",是**功能真的调不到** —— 修完这三加三,总管才第一次能真正建部门、导考勤、结月度考勤、批量处理图片、给视频加片头、压字幕。
+
+剩下 93 个不是"没做完",是**已知边界的登记**:它们的文件名、失败用例、所属族都在表里,复跑命令在器物里,下一批接手时不需要重新发现。

@@ -106,8 +106,10 @@ class TestPlatformSelectorsDict:
         assert len(PLATFORM_SELECTORS) > 0
 
     def test_dict_contains_at_least_38_platforms(self) -> None:
-        """应包含至少 38 个平台(任务文档要求)。"""
-        assert len(PLATFORM_SELECTORS) >= 38
+        """平台选择器表完整性(口径同 PLATFORM_RULES:2026-12-05 移除 Medium/WordPress 后为 36)。"""
+        assert len(PLATFORM_SELECTORS) >= 30
+        assert "medium" not in PLATFORM_SELECTORS
+        assert "wordpress" not in PLATFORM_SELECTORS
 
     def test_key_matches_platform_field(self) -> None:
         """每个 entry 的 key 应与其 platform 字段一致。"""
