@@ -107,7 +107,8 @@ vi.mock('../../services/pool-chat-stream.js', () => ({
   streamPoolChat: mocks.streamPoolChat,
 }))
 
-vi.mock('../../services/pool-chat-persist.js', () => ({
+vi.mock('../../services/pool-chat-persist.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   persistPoolAssistantMessage: mocks.persistPoolAssistantMessage,
 }))
 
@@ -223,6 +224,50 @@ describe('POST /api/ai/chat/stream 号池入口', () => {
     expect(res.statusCode).toBe(200)
     expect(mocks.ensureLlmPointsBalance).not.toHaveBeenCalled()
     expect(mocks.streamPoolChat).toHaveBeenCalledTimes(1)
+  })
+
+  it('号池收尾把 usageDetail 一并落库(刷新后徽章与计时不消失)', async () => {
+    mocks.findConversationById.mockResolvedValue({ id: 'conv-1', userId: USER })
+    mocks.streamPoolChat.mockImplementationOnce(async (_request, reply, input) => {
+      await input.onComplete?.({
+        content: '答案',
+        reasoning: '先分析题意，再给出结论。',
+        toolCalls: [],
+        promptTokens: 1440,
+        completionTokens: 510,
+        totalTokens: 1950,
+        reasoningTokens: null,
+        firstTokenMs: 812,
+        durationMs: 2103,
+        providerCode: 'pool-a',
+        billablePromptTokens: 0,
+        billableCompletionTokens: 0,
+      })
+      reply.status(200).send({ ok: true })
+    })
+
+    const res = await post({
+      ...BODY,
+      metadata: { conversationId: 'conv-1', messageId: 'msg-1' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(mocks.persistPoolAssistantMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'conv-1',
+        messageId: 'msg-1',
+        usageDetail: expect.objectContaining({
+          totalTokens: 1950,
+          promptTokens: 1440,
+          completionTokens: 510,
+          reasoningTokens: 8,
+          reasoningTokensEstimated: true,
+          firstTokenMs: 812,
+          durationMs: 2103,
+          model: MODEL,
+        }),
+      }),
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

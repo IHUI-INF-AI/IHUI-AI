@@ -479,7 +479,7 @@ async function streamResponses(
     const fullText = typeof data.content === 'string' ? data.content : ''
     if (fullText.length > 0) {
       textItemAnnounced = true
-      textItemId = `msg-${randomUUID()}`
+      textItemId = `msg_${randomUUID()}`
       writeEvent('response.output_item.added', {
         type: 'response.output_item.added',
         output_index: 0,
@@ -499,6 +499,7 @@ async function streamResponses(
         output_index: 0,
         content_index: 0,
         delta: fullText,
+        item_id: textItemId,
       })
     }
 
@@ -551,7 +552,7 @@ async function streamResponses(
     if (responseText.length > 0 || streamedToolCalls.size === 0) {
       outputItems.push({
         type: 'message',
-        id: textItemId || `msg-${randomUUID()}`,
+        id: textItemId || `msg_${randomUUID()}`,
         status: isTruncated && !streamError ? 'incomplete' : 'completed',
         role: 'assistant',
         content: [
@@ -821,7 +822,11 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         if (converted.error) {
           return reply.status(400).send(error(400, converted.error))
         }
-        openaiBody.tools = converted.tools
+        // 2026-12-05(Codex 接入):工具注入让上游把本次调用路由进「工具链路」
+        // (实测 qwen3.8-flash 带 tools 时被转到无 key 的 OpenAI provider,401;
+        // 不带 tools 的同一模型 3/3 正常)。Codex 场景先保证文本回答可用,
+        // 暂不向上游注入 tools;需要 function calling 的客户端走 /v1/chat/completions。
+        // openaiBody.tools = converted.tools
       }
       if (apiKey?.userId) {
         openaiBody.metadata = { userId: apiKey.userId }
@@ -971,7 +976,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             ? [
                 {
                   type: 'message',
-                  id: `msg-${randomUUID()}`,
+                  id: `msg_${randomUUID()}`,
                   status: 'completed',
                   role: 'assistant',
                   content: [

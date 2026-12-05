@@ -388,7 +388,16 @@ export function sanitizeData(
       const rule = rules ? findRule(k, rules) : undefined
       if (rule && rule.enabled) {
         out[k] = applyMaskStrategy(rule, v, secretKey ?? DEFAULT_SECRET_KEY)
-      } else if (isSensitiveKey(k, keys)) {
+      } else if (
+        isSensitiveKey(k, keys) &&
+        // 2026-12-05:聊天消息的顶层 `tokens` 是数字用量(如 1583)或 null(用户消息
+        // 尚无计量),不是凭据。仅放行这两种形状;字符串形态的 tokens(设备令牌/
+        // OAuth 令牌)继续打码,避免为了一个计数把真正的令牌泄漏出去。
+        !(
+          k.toLowerCase() === 'tokens' &&
+          (v === null || (typeof v === 'number' && Number.isFinite(v)))
+        )
+      ) {
         out[k] = maskValue(k, v)
       } else {
         out[k] = sanitizeData(v, keys, opts)
