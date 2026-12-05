@@ -20,6 +20,7 @@
 - api `agent-control-ui.test.ts` → 28 passed
 - 守门：`node scripts/check-gate-wiring.mjs --staged` → rc=0，R1/R2/R4 零红，R5 撞号 0
 - 真实链路：`IHUI_DESKTOP_BROWSER_SELFTEST=1` 真机自检 → `ok=true`、24 步、10492ms、截图 76543 字节；三步 `ok=false` 是预期否定断言（`USER_TAKEOVER` / `CONFIRM_REQUIRED` / `CONFIRM_REJECTED`）
+- ai-service 配套（2026-12-05 补修）：`confirm` 分支整单超时抬到 65 秒（端侧等用户点确认条封顶 60 秒，不抬会让 API 先判 `TIMEOUT` 而确认条还挂着，用户随后点同意会让动作真执行而模型只看到超时）；`tests/test_mcp_server_coverage.py::TestDesktopBrowserTool` → 11 passed
 
 ## AI 增量
 
