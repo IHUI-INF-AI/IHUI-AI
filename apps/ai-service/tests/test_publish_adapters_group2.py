@@ -383,7 +383,9 @@ class TestWeiboAdapter:
         assert WeiboAdapter.platform_id == "weibo"
         assert WeiboAdapter.platform_name == "微博"
         assert WeiboAdapter.supported_formats == ["md", "html", "image", "video"]
-        assert WeiboAdapter.requires_credentials == ["access_token", "uid"]
+        # 微博改走 _web_cookies / __cookie_jar__ 注入,不再预置 access_token+uid;
+        # 缺凭据由 publish 运行时报 "missing __cookie_jar__"
+        assert WeiboAdapter.requires_credentials == []
         assert WeiboAdapter.needs_browser is False
 
     def test_instantiation(self):

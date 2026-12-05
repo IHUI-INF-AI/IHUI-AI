@@ -130,6 +130,9 @@ async def test_verify_credentials_success_no_login_button():
     fake_page = MagicMock()
     fake_page.content = AsyncMock(return_value="<html>welcome avatar</html>")
     fake_page.goto = AsyncMock()
+    # 实现里发布前会等编辑器渲染:wait_for_timeout 必须可 await,url 必须可比对
+    fake_page.wait_for_timeout = AsyncMock()
+    fake_page.url = "https://juejin.cn/editor/drafts/new?v=2"
 
     fake_context = MagicMock()
     fake_context.new_page = AsyncMock(return_value=fake_page)
@@ -171,6 +174,8 @@ async def test_verify_credentials_cookie_expired():
         return_value='<html>登录<button class="login">login</button></html>'
     )
     fake_page.goto = AsyncMock()
+    fake_page.wait_for_timeout = AsyncMock()
+    fake_page.url = "https://juejin.cn/editor/drafts/new?v=2"
 
     fake_context = MagicMock()
     fake_context.new_page = AsyncMock(return_value=fake_page)

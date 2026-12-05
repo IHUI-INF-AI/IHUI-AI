@@ -63,6 +63,7 @@ import contextlib
 import ctypes
 import importlib
 import io
+import logging
 import os
 import re
 import select
@@ -2342,8 +2343,12 @@ _STILL_ACTIVE: Final = 259
 _WAIT_TIMEOUT: Final = 258
 _INFINITE: Final = 0xFFFF_FFFF
 
+_LOG = logging.getLogger(__name__)
 _CONPTY_K32: Any = None
 _CONPTY_K32_LOCK = threading.Lock()
+# 真开一次伪控制台的探测结果缓存:None=未探,True/False=已判。
+# 只在同进程内有效 —— 沙箱/权限变化后要重启进程才会重新判。
+_CONPTY_PROBE_RESULT: bool | None = None
 
 
 class _ConPtyCoord(ctypes.Structure):
@@ -2447,11 +2452,53 @@ def _conpty_kernel32() -> Any:
 
 
 def _conpty_probe() -> bool:
-    """kernel32 是否真导出 `CreatePseudoConsole`(取不到一律 False,不抛给调用方)。"""
+    """真开一次伪控制台并立刻关掉 —— 不是"kernel32 导出了这个函数"。
+
+    2026-12-06 实测:`kernel32` 导出 `CreatePseudoConsole` 且 `ConDrv` 服务在跑,
+    但进程被句柄虚拟化(客户端沙箱)注入后,`CreatePseudoConsole(hInput,hOutput)`
+    一律返回 `E_HANDLE(0x80070006)` —— 同一段代码在沙箱外进程实测 `HRESULT=0`。
+    只检查导出会让这种环境"冒充能跑",`open_terminal` 进去才炸(§0.3 没判绝不写成判过)。
+    结论缓存到 `_CONPTY_PROBE_RESULT`,避免每次 open 都建管道。
+    """
+    global _CONPTY_PROBE_RESULT
+    if _CONPTY_PROBE_RESULT is not None:
+        return _CONPTY_PROBE_RESULT
     try:
-        return callable(getattr(_conpty_kernel32(), "CreatePseudoConsole", None))
+        k32 = _conpty_kernel32()
     except (OSError, AttributeError):
+        _CONPTY_PROBE_RESULT = False
         return False
+    if not callable(getattr(k32, "CreatePseudoConsole", None)):
+        _CONPTY_PROBE_RESULT = False
+        return False
+    in_read = in_write = out_read = out_write = 0
+    hpcon = ctypes.c_void_p()
+    ok = False
+    try:
+        in_read, in_write = _conpty_create_pipe(k32)
+        out_read, out_write = _conpty_create_pipe(k32)
+        hr = k32.CreatePseudoConsole(
+            _ConPtyCoord(80, 24), ctypes.c_void_p(in_read), ctypes.c_void_p(out_write),
+            0, ctypes.byref(hpcon),
+        )
+        ok = int(hr) == 0
+        if not ok:
+            _LOG.warning(
+                "ConPTY 探测: CreatePseudoConsole 返回 HRESULT=%s —— 句柄不可用(沙箱/权限),"
+                "PTY 后端在本进程判不可用", hr,
+            )
+    except (OSError, AttributeError) as e:
+        _LOG.warning("ConPTY 探测异常,按不可用处理: %s", e)
+        ok = False
+    finally:
+        if hpcon.value:
+            with contextlib.suppress(OSError):
+                k32.ClosePseudoConsole(hpcon)
+        for handle in (in_read, in_write, out_read, out_write):
+            if handle:
+                _conpty_close_handle(k32, handle)
+    _CONPTY_PROBE_RESULT = ok
+    return ok
 
 
 def _conpty_create_pipe(k32: Any) -> tuple[int, int]:
