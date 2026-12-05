@@ -255,7 +255,7 @@ export function MasterScreen({
       )}
       {originLabel ? (
         <Text style={styles.welcomeHint}>
-          我看见你从「{originLabel}」页进来,点下方「接着这页聊」我就能直接看这一页。
+          我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
         </Text>
       ) : null}
     </View>

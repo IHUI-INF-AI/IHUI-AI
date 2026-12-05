@@ -479,3 +479,88 @@ qwen-max → 16384、gemma-2-9b-it → 4096、env 覆盖优先、非法/零 env 
 
 **读数**：`total=109 / pending=0 / in_rollout=3 / held=37` 不变（`remote_compact_v2`
 仍在 `hold-design`，只是理由从「预算硬编码」换成「截断位置先于压缩器」）。
+
+## 第十六批：保留区预算两开关放量 + 三个「假灰度」改成终态理由
+
+这批只做两件事：把两个真能省上下文、且有护栏的开关放出去；把三个语义上不该放量的
+条目从"含糊待办"改成写清为什么关。
+
+**放量两项（默认 on）**
+
+- `agent_compaction_retention_budget`（`AGENT_COMPACTION_RETENTION_BUDGET_ENABLED`）
+  —— 作用在压缩**产物**的保留区段（摘要与系统前缀原位不动），按 token 预算从新到旧
+  逐组纳入、超长 agent 消息截断。纯确定性、零 LLM 调用。
+  敢默认开的三条依据：无保留区 / 预算内无需淘汰 / 任何异常一律原样返回，与接线前逐零
+  差异；且"预算极小会把保留区整体淘汰时不动产物"的护栏在，宁可保留也不清空活上下文。
+- `agent_compaction_retention_image_budget`（`AGENT_COMPACTION_RETENTION_IMAGE_BUDGET`）
+  —— 图片按 1200 占位 token 计入保留判定。这是**计量口径修正**：不开的话一张大图在
+  预算里等于不存在，保留区被图片撑爆才发现。
+
+两项预算仍可调：`AGENT_COMPACTION_RETENTION_BUDGET_TOKENS` 默认 64000，
+`AGENT_COMPACTION_RETENTION_MAX_AGENT_TOKENS` 默认 10000。对 64k 上下文模型，
+64000 等于不裁 —— 无害（只是没省），要省就调这个 env。
+
+**改终态理由三项（都不是欠账）**
+
+- `agent_compaction`：这是 legacy 布尔开关。压缩实际生效由
+  `AGENT_COMPACTION_MODE`（off / ratio / full，按 session_id 灰度）+ `CANARY_PERCENT`
+  决定；开这个布尔等于绕过灰度顺序。要整体关用 `MODE=off`，要放量走 ratio → full。
+- `agent_compaction_llm`：LLM 语义压缩只在 `MODE=full` 或本开关显式 on 时生效；
+  它是 full 之外的单独试跑通道，放量靠 MODE 比例，不靠这个布尔。
+- `agent_guardian_review_reminder`：这段文本是 guardian **审查器**的输出契约
+  （"以既有复审为参考而非先例，用户在被明确告知风险后批准就 allow"），主循环不承担
+  审查职责、只调 `request_guardian_review` 拿结论；挂在主循环每轮注入，等于给模型一段
+  它根本用不上的指令。和 `agent_session_prefix` 是同一族病。
+
+**测试**：`test_retention_budget_wiring_58.py` 三处跟进 ——
+`test_disabled_by_default_returns_unchanged` 改名 `test_explicit_off_returns_unchanged`
+（钉住显式 false 的回滚路径仍逐零差异）、`test_env_helpers_defaults` 断言改成默认 True、
+新增 `test_default_on_enabled_at_construction`（不配 env 时构造出的 loop 必须
+enabled=True，防止"文档说放量、代码没放"）。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=35`，
+`hold-design` 从 8 降到 6；门禁「可判默认关」从 41 降到 39，全部已登记。
+
+## 第十七批：一条「零调用点」其实是探针漏报 + 三条 mcp_* 按事实改档
+
+**放量一项：`agent_exec_policy_amendments`**
+
+台账写着「开关函数之外零调用点，开启等于零行为」。这句是探针口径的锅，不是代码的锅：
+接线在 `mcp_server.approve_exec_prefix` 里，形式是**内联**
+`os.environ.get("AGENT_EXEC_POLICY_AMENDMENTS_ENABLED", ...)`，不是
+`_xxx_enabled_from_env()` 函数；探针只找函数调用，所以把它读成了"没接线"。
+
+它实际做的事：用户批准一个 exec 前缀时，除了写内存表和 `approval_persistence`
+（4894 行，本来就是双写），再把规则同步进 `ExecPolicy` 引擎
+（`get_or_create_manager().append_rule`：内存替换 + 落盘 `*.rules`）。
+开着 = 两套都认；关着 = 只剩 approval_persistence。逐层异常静默降级，绝不阻断放行。
+
+默认改 `true`。回滚 `AGENT_EXEC_POLICY_AMENDMENTS_ENABLED=false`。
+
+**改档三条（从 hold-unwired 挪到准确位置）**
+
+- `mcp_openai_file_rewrite` → `hold-external`：模块里 `Uploader` 是 `Protocol`，
+  真正的服务端上传（`upload_openai_file`）、鉴权、远端存储都不在本仓（移植说明第 14 行
+  自述）。纯算法部分（`build_uploaded_payload` / `infer_upload_file_name` /
+  `check_file_size_limit`）已实现且有测试；缺的是对象存储与上传端点。这不是"没接线"，
+  是"接线所需的另一端不存在"。
+- `mcp_permissions_instructions` → `hold-design`：这段是 codex 的**模型可见**权限指令
+  （`<permissions instructions>`），要进的是引擎的 system prompt 装配；MCP 服务端回执
+  是给客户端/调用方看的，不是模型上下文。本仓引擎已用 `permission_mode`
+  （default/plan/auto）+ `permission_axis_gate` 表达边界，再在回执里贴一份英文
+  sandbox 模板对客户端没有决策价值。
+- `mcp_elicitation_pause` → `hold-design`：MCP 服务端没有 elicitation 请求路径
+  （没有向用户发起输入请求的工具），`ElicitationService` 的计数/暂停语义无处触发。
+  它是给 elicitation 通道预留的组件，等真有 elicitation 工具再接。
+
+**顺带确认的既存失败**（不是本批引入）：`tests/test_mcp_server.py` 里
+`test_tool_run_command_echo` / `..._with_cwd` / `..._git_status_on_real_repo` 三条
+在 HEAD 版本上同样失败 —— 用 `git show HEAD:` 版本做对照实验验证过。直接调
+`_tool_run_command({"command": "echo hello"})` 返回 `ok: true`、`stdout: "hello"`，
+只有 pytest 环境里失败，说明是 fixture 层（env / 策略注入）导致，与第十七批改动无关，
+留给后续单独定位。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=34`；
+`hold-unwired` 6→2（剩 `agent_startup_prewarm`、`workbuddy_tasks_behavior_driver_enabled`），
+`hold-design` 6→8、`hold-external` 3→4（三条改档）；
+门禁「可判默认关」39→38，全部已登记。

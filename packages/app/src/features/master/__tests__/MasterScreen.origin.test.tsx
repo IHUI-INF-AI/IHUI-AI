@@ -31,7 +31,7 @@ describe('MasterScreen 来源页感知', () => {
   it('没有来源页时不渲染感知条,也不在空态提"从哪页来"', () => {
     render(<MasterScreen {...baseProps} />)
     expect(screen.queryByLabelText(/^接着.*聊$/)).toBeNull()
-    expect(document.body.textContent).not.toContain('我看见你从')
+    expect(document.body.textContent).not.toContain('我看见你在')
   })
 
   it('有来源页与记录号时显示「接着「订单 #12345」聊」', () => {
@@ -55,7 +55,7 @@ describe('MasterScreen 来源页感知', () => {
 
   it('空态欢迎写明从哪一页进来', () => {
     render(<MasterScreen {...baseProps} originPageName="订单" />)
-    expect(document.body.textContent).toContain('我看见你从「订单」页进来')
+    expect(document.body.textContent).toContain('我看见你在「订单」页')
   })
 
   it('点感知条把页面名/路由/记录号写进输入框,且不自动发送', () => {

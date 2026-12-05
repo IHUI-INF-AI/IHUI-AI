@@ -71,7 +71,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1083",
-        "reason_if_off": "灰度放量体系设计语义:legacy 路径,AGENT_COMPACTION_MODE 未放量时保持关闭",
+        "reason_if_off": "终态(非欠账):这是 legacy 布尔开关,压缩的实际生效由 AGENT_COMPACTION_MODE(off/ratio/full,按 session_id 灰度)+ CANARY_PERCENT 决定;开这个布尔等于绕过灰度顺序。要整体关压缩用 MODE=off,要放量用 ratio→full",
     },
     {
         "key": "agent_compaction_llm",
@@ -80,7 +80,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1094",
-        "reason_if_off": "灰度放量体系设计语义:LLM 压缩仅在 MODE=full 时生效",
+        "reason_if_off": "终态(非欠账):LLM 语义压缩只在 MODE=full 或本开关显式 on 时生效,本开关是 full 之外的单独试跑通道;放量走 MODE 比例灰度,不靠这个布尔",
     },
     {
         "key": "agent_compaction_mode",
@@ -112,20 +112,20 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_compaction_retention_budget",
         "env": "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1137",
-        "reason_if_off": "保留区逐组预算精修,随压缩灰度体系一并放量",
+        "reason_if_off": "已放量(2026-12-05 第十六批):默认开;只作用于压缩产物保留区段,纯确定性零 LLM,无保留区/预算内/异常一律原样返回;预算 AGENT_COMPACTION_RETENTION_BUDGET_TOKENS 默认 64000,低窗模型可下调;显式 false 回滚",
     },
     {
         "key": "agent_compaction_retention_image_budget",
         "env": "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET",
-        "default": "false",
+        "default": "true",
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1215",
-        "reason_if_off": "保留区图像预算精修,随压缩灰度体系一并放量",
+        "reason_if_off": "已放量(2026-12-05 第十六批):默认开;图片按 1200 占位 token 计入保留判定,属计量口径修正(否则大图在预算里等于不存在);显式 false 回滚",
     },
     # ============ 开关类(默认关,移植完成待放量)============
     {
@@ -221,7 +221,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_exec_policy_amendments",
         "env": "AGENT_EXEC_POLICY_AMENDMENTS_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:1703",
@@ -236,7 +236,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.ab_test_scheduler",
         "doc_ref": "app/services/ab_test_scheduler.py:115",
-        "reason_if_off": "A/B 测试 shadow call 消耗 LLM tokens,默认关",
+        "reason_if_off": "已放量(2026-12-05 第十七批):默认开。台账原判「零调用点」是探针口径问题 —— 接线在 mcp_server.approve_exec_prefix 里以内联 os.environ.get 形式存在,不是开关函数。开启后用户批准的 exec 前缀同时进 approval_persistence 与 ExecPolicy 引擎(内存+落盘 .rules);逐层异常降级不阻断放行;显式 false 回滚",
     },
     {
         "key": "dream",
@@ -645,7 +645,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1710",
-        "reason_if_off": "guardian 复审提醒默认关,显式开启后生效",
+        "reason_if_off": "终态(语义错位):这段文本是 guardian **审查器**的输出契约(要求审查器返回 outcome=allow/deny、以既有复审为参考而非先例),主循环不承担审查职责、只调 request_guardian_review 拿结论;挂在主循环每轮注入等于给模型一段它用不上的指令。同 agent_session_prefix 一族",
     },
     {
         "key": "agent_network_rule_amendments",
@@ -724,7 +724,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:124",
-        "reason_if_off": "OpenAI 文件参数改写默认关。**当前无消费点**:2026-12-05 全量扫过,"
+        "reason_if_off": "缺 uploader:模块里 Uploader 是 Protocol,真正的服务端上传(upload_openai_file)、鉴权、远端存储都不在本仓(移植说明第 14 行自述);要接线得先有对象存储与上传端点。纯算法部分(build_uploaded_payload/infer_upload_file_name/check_file_size_limit)已实现并有测试"
         "定义函数之外零调用(probe-candidate-wiring2.py),开启等于零行为;"
         "接进工具参数装配之前不得算作「已接线待放量」",
     },
@@ -754,7 +754,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:157",
-        "reason_if_off": "权限说明注入默认关,显式开启后生效",
+        "reason_if_off": "注入位置不对:这段是 codex 的**模型可见**权限指令(<permissions instructions>),要进的是引擎的 system prompt 装配;MCP 服务端回执是给客户端/调用方看的,不是模型上下文。本仓引擎已用 permission_mode(default/plan/auto)+ permission_axis_gate 表达边界,再在回执里贴一份英文 sandbox 模板对客户端没有意义",
     },
     {
         "key": "mcp_office_tools",
@@ -803,7 +803,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "门控类",
         "owner_module": "app.services.mcp_server",
         "doc_ref": "app/services/mcp_server.py:113",
-        "reason_if_off": "elicitation 计数暂停门控默认关(对齐统一规范)。**当前无消费点**:"
+        "reason_if_off": "MCP 服务端没有 elicitation 请求路径(没有向用户发起输入请求的工具),ElicitationService 的计数/暂停语义无处触发;它是给 elicitation 通道预留的。等真有 elicitation 工具再接线"
         "2026-12-05 全量扫过,定义函数之外零调用(probe-candidate-wiring2.py),"
         "开启等于零行为;接进 elicitation 计数链之前不得算作「已接线待放量」",
     },
@@ -1326,15 +1326,15 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "开关函数之外零调用点(probe-wiring46.py),开启等于零行为;接进审批链前不算待放量",
     ),
     "mcp_elicitation_pause": (
-        "hold-unwired",
+        "hold-design",
         "开关函数之外零调用点,开启等于零行为;接进 elicitation 计数链前不算待放量",
     ),
     "mcp_openai_file_rewrite": (
-        "hold-unwired",
+        "hold-external",
         "开关函数之外零调用点,开启等于零行为;接进工具参数装配前不算待放量",
     ),
     "mcp_permissions_instructions": (
-        "hold-unwired",
+        "hold-design",
         "开关函数之外零调用点,开启等于零行为;接进 MCP 回执装配前不算待放量",
     ),
     "workbuddy_tasks_behavior_driver_enabled": (
