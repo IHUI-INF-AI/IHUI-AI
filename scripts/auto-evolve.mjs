@@ -58,6 +58,7 @@ import { loadPolicy, decide, POLICY_PATH } from './autonomy-decision.mjs'
 // 消息板只做"近窗摘要",不建游标:自治会话短命且没有稳定 actor id,存游标会读出"上次同票"的旧游标。
 import { readChannel, renderDigest } from './board.mjs'
 import { runCodeEval, compareCodeEval } from './private-code-eval.mjs'
+import { runLayeredRulerSync, writeRulerDownweight, isRulerDownweighted } from './autonomy-layered-ruler.mjs'
 // 票键唯一实现(§0.6 单一真相源):本器不再自持一份,改从 lib 收口处取,转出保持既有导出面不变。
 import { ticketKeyOf } from './lib/ticket-key.mjs'
 // 自我面核验复用门 299 的清单解析器(§0.6:锚点表与"锚点怎么算命中"只有一份实现)
@@ -2595,10 +2596,51 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
       why: cmp.why,
     })
     const block = cfg.mode === 'enforce' && cmp.state !== 'ok'
+    if (block) {
+      return {
+        ok: false,
+        state: cfg.mode === 'enforce' ? 'regression' : 'off',
+        action: 'artifact-code-regression',
+        why: cmp.why,
+        codeRuler: { state: cmp.state, candidate, baseline: baseEval, delta: cmp.delta ?? null },
+      }
+    }
+    // P1 分层尺子：代码面隐藏用例通过后，再按改动路径跑 T0/T1/T2/T3/build。
+    // 任何一层红 ⇒ 票不落账、写 48h 降权账、台账记 code-ruler-regression。
+    if (files.length) {
+      const layered = runLayeredRulerSync({ paths: files, cwd: ROOT })
+      const failed = layered.layers.filter((l) => !l.ok)
+      if (!layered.ok) {
+        writeRulerDownweight(ticketKey, layered, { root: ROOT })
+        const why = `分层尺子拦截:${failed.map((l) => `${l.layer} ${l.label} rc=${l.exitCode}`).join('; ')}`
+        record({
+          mode: 'code-ruler',
+          action: 'code-ruler-regression',
+          ticketKey,
+          failedLayers: failed.map((l) => l.layer),
+          files: files.slice(0, 20),
+          why,
+        })
+        return {
+          ok: false,
+          state: 'regression',
+          action: 'artifact-code-regression',
+          why,
+          layers: failed.map((l) => ({ layer: l.layer, label: l.label, exitCode: l.exitCode, output: l.output })),
+        }
+      }
+      record({
+        mode: 'code-ruler',
+        action: 'code-ruler-layered-ok',
+        ticketKey,
+        layers: layered.layers.map((l) => l.layer),
+        files: files.slice(0, 20),
+      })
+    }
     return {
-      ok: !block,
-      state: cmp.state,
-      action: block ? 'artifact-code-regression' : null,
+      ok: true,
+      state: cfg.mode === 'enforce' ? 'ok' : cmp.state,
+      action: null,
       why: cmp.why,
       codeRuler: { state: cmp.state, candidate, baseline: baseEval, delta: cmp.delta ?? null },
     }
@@ -3291,6 +3333,24 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         return
       }
     }
+    // P1-3：48h 内被分层尺子判红的票不派；降权账不存在/过期即按正常票处理。
+    const downweighted = []
+    rows = rows.filter((row) => {
+      const key = ticketKeyOf(row.text)
+      if (!key || !isRulerDownweighted(key)) return true
+      downweighted.push({ ...row, ticketKey: key })
+      return false
+    })
+    for (const d of downweighted) {
+      record({
+        mode: dryRun ? 'dryrun' : 'dispatch',
+        action: 'dispatch-downweighted-skip',
+        ticketKey: d.ticketKey,
+        ticketLine: d.text.slice(0, 200),
+        why: '分层尺子 48h 降权期内，不派',
+      })
+      console.log(`⏭ L${d.line} 降权期内不派:${d.ticketKey}`)
+    }
     const ledger = readLedger()
     // ---- 先结算上一轮的"成功",再决定本轮派谁 ----
     // 没有这一环,session-ok 永远只是"会话结束了"而不是"票推进了"(§10 交付一致性)。
@@ -3307,16 +3367,15 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       })
       if (s.state === 'no-progress') {
         console.log(`⚠ 结算:票 ${s.ticketKey} 会话自称成功但票行零推进 —— ${s.why}`)
-        if (!escapeThrottled(undefined, 'auto-evolve:no-progress')) {
-          // 先寄后记:出口按 --alert-id 窗口 suppress 时 exit 0,寄前记 tick 会吞掉整段节流窗口。
-          const delivered = sendEscapeMail(
-            gates,
-            'auto-evolve:no-progress',
-            '[auto-evolve] 有票派出去但零推进(会话"成功"不可信)',
-            `票键:${s.ticketKey}\n票面:${s.ticketLine}\n判据:${s.why}\n这条不是"票失败"(不计连败、不封票),而是"成功判定过松"的凭据。\n出路:核该会话末轮实际做了什么(日志 .ihui-agent/state/auto-evolve-run.log);若它结构上交付不了(自动会话无提交权),这一族就得改判据 —— 派发的合格线要绑"票行推进 + 绑定票键的提交",而不是 CLI 退出码。`,
-          )
-          if (delivered) markEscape(undefined, 'auto-evolve:no-progress')
-        }
+        // 2026-12-05 机主口径:内部自开发链路的"成功判定过松"属质量信号,不是生产故障
+        // 也不是安全事件 —— 只记本地日志与台账,不再占用邮件通道(邮箱只留真故障/安全事件)。
+        record({
+          mode: 'dispatch',
+          action: 'no-progress-local-only',
+          ticketKey: s.ticketKey,
+          ticketLine: s.ticketLine,
+          why: s.why,
+        })
       }
     }
     // ---- 空转记忆闸(2026-11-04 立;判据单源 scripts/lib/autonomy-nonprogress.mjs,本层零复算 §0.6)----
@@ -5077,6 +5136,19 @@ function selfTest() {
     ok(
       'S17 钩子日志增量只含本轮:旧红不吃进,本轮未判定可重试',
       delta.includes('本批有 15 道门') && !delta.includes('❌ [298]') && shouldRetryPrecommitGateBody(delta) === true,
+    )
+  }
+  // S18 P1 分层尺子接进 pre-commit:注入红 runner 时 T0 落红,整体 ok=false
+  {
+    const r = runLayeredRulerSync({
+      paths: ['scripts/autonomy-layered-ruler.mjs'],
+      runners: {
+        T0: () => ({ ok: false, exitCode: 1, output: 't0-red' }),
+      },
+    })
+    ok(
+      'S18 分层尺子预检:T0 红即整体拦截',
+      r.ok === false && r.layers.some((l) => l.layer === 'T0' && l.ok === false),
     )
   }
   if (failed > 0) {
