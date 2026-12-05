@@ -784,6 +784,12 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 crate::browser_store::record_visit(&app, &url, &url);
                 refresh_title(&app, id);
+                // 停靠形态没有工具条,胶囊/提示条/确认条全靠推送;导航到新文档后
+                // 注入脚本内部的 agentPhase 归 idle、确认条默认 display:none,
+                // 不推就是"AI 等你操作/等你确认"凭空消失,用户看不到条、只能等
+                // 60 秒超时。独立窗走 refresh_active_bar → push_bar_state 已含
+                // confirm,这里补上同一批(2026-12-05,与 dock 交收权注入同族修复)。
+                crate::embedded_browser_agent::push_badge(&app);
             }
             // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
             let _ = wv;
