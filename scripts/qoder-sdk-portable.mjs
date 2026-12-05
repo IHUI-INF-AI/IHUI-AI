@@ -204,15 +204,88 @@ async function fromInstaller() {
 
   const installer = path.join(CACHE_DIR, path.basename(new URL(INSTALLER_URL).pathname))
   const MIN = 200 * 1048576
-  if (isFile(installer) && fs.statSync(installer).size >= MIN) {
-    log(`  CACHED ${installer} ${(fs.statSync(installer).size / 1048576).toFixed(1)}MB`)
+
+  // 缓存判据不能只看"文件够不够大"：官方发新版时大小可能不变，只看大小会一直用旧的。
+  // 先 HEAD 一次拿 content-length + etag + last-modified 当指纹；HEAD 拿不到就退回按大小判，
+  // 并按"未知"记一笔（不把"没问到"当成"没变化"）。
+  const metaPath = `${installer}.meta.json`
+  let remote = null
+  try {
+    const h = await fetch(INSTALLER_URL, {
+      method: 'HEAD',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (h.ok) {
+      remote = {
+        length: Number(h.headers.get('content-length') || 0) || 0,
+        etag: (h.headers.get('etag') || '').replace(/^W\//, '').replace(/"/g, ''),
+        lastModified: h.headers.get('last-modified') || '',
+      }
+    }
+  } catch {
+    remote = null
+  }
+  let cachedMeta = null
+  if (isFile(metaPath)) {
+    try {
+      cachedMeta = JSON.parse(fs.readFileSync(metaPath, 'utf8'))
+    } catch {
+      cachedMeta = null
+    }
+  }
+  const localSize = isFile(installer) ? fs.statSync(installer).size : 0
+  let staleReason = ''
+  if (localSize < MIN) staleReason = localSize === 0 ? 'no-cache' : `too-small(${(localSize / 1048576).toFixed(1)}MB)`
+  else if (remote && remote.length && remote.length !== localSize) staleReason = `size-changed(${localSize}→${remote.length})`
+  else if (remote && remote.etag && cachedMeta?.etag && remote.etag !== cachedMeta.etag) staleReason = 'etag-changed'
+  else if (remote && remote.lastModified && cachedMeta?.lastModified && remote.lastModified !== cachedMeta.lastModified)
+    staleReason = 'last-modified-changed'
+  else if (!remote) staleReason = '' // 问不到远端就不判它过期，按本地可用处理（未知不等于有变）
+
+  if (!staleReason) {
+    log(`  CACHED ${installer} ${(localSize / 1048576).toFixed(1)}MB${remote ? ' (远端指纹一致)' : ' (远端指纹未知,按本地可用)'}`)
+    // 命中缓存也把远端指纹记下来：下次官方发新版时才有得比，否则每次都只能退到按大小判。
+    if (remote && (!cachedMeta || cachedMeta.etag !== remote.etag || cachedMeta.lastModified !== remote.lastModified)) {
+      fs.writeFileSync(
+        metaPath,
+        JSON.stringify(
+          {
+            url: INSTALLER_URL,
+            length: localSize,
+            etag: remote.etag || '',
+            lastModified: remote.lastModified || '',
+            downloadedAt: cachedMeta?.downloadedAt || '',
+            verifiedAt: new Date().toISOString(),
+          },
+          null,
+          2,
+        ),
+        'utf8',
+      )
+    }
   } else {
-    log(`  DOWNLOAD ${INSTALLER_URL}`)
+    log(`  DOWNLOAD ${INSTALLER_URL} ［原因 ${staleReason}］`)
     const t0 = Date.now()
     await downloadTo(INSTALLER_URL, installer, 'installer')
-    const mb = fs.statSync(installer).size / 1048576
-    if (mb * 1048576 < MIN) throw new Error(`安装包只有 ${mb.toFixed(1)}MB，疑似下载不全`)
-    log(`  DOWNLOADED ${mb.toFixed(1)}MB in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
+    const got = fs.statSync(installer).size
+    if (got < MIN) throw new Error(`安装包只有 ${(got / 1048576).toFixed(1)}MB，疑似下载不全`)
+    fs.writeFileSync(
+      metaPath,
+      JSON.stringify(
+        {
+          url: INSTALLER_URL,
+          length: got,
+          etag: remote?.etag || '',
+          lastModified: remote?.lastModified || '',
+          downloadedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    )
+    log(`  DOWNLOADED ${(got / 1048576).toFixed(1)}MB in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
   }
 
   const tmp = path.join(CACHE_DIR, 'unpack-sdk')
@@ -488,6 +561,12 @@ if (!installPublicDeps(OUT)) {
 
 copyTree(sourceDir, path.join(OUT, SDK_PKG))
 log(`COPIED → ${path.join(OUT, SDK_PKG)}`)
+
+// 从安装包解出来的那棵临时树已经拷完了，35MB 留着没用；只清我们自己造的那一份。
+if (path.resolve(sourceDir).startsWith(path.resolve(path.join(CACHE_DIR, 'unpack-sdk')) + path.sep)) {
+  fs.rmSync(path.join(CACHE_DIR, 'unpack-sdk'), { recursive: true, force: true })
+  log('  CLEANED unpack-sdk 临时目录')
+}
 
 const v = await verifyImport(OUT)
 if (!v.ok) {
