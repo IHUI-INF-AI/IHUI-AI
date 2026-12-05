@@ -2215,11 +2215,16 @@ def _build_reasoning_effort_pin_from_env() -> Any | None:
 def _compaction_retention_budget_enabled_from_env() -> bool:
     """保留区逐组预算精修开关(env AGENT_COMPACTION_RETENTION_BUDGET_ENABLED)。
 
-    默认 off:压缩产物保留区原样(与现状逐零差异);on/1/true/yes 时按 token 预算
-    从新到旧逐组纳入保留区、超长 agent 消息截断(对标 codex compact_remote_v2)。
+    2026-12-05 第十六批放量:默认 **on**。压缩产物保留区按 token 预算从新到旧
+    逐组纳入、超长 agent 消息截断(对标 codex compact_remote_v2)。
+
+    为什么敢默认开:这段只作用于压缩产物的保留区段(摘要/系统前缀原位不动),
+    纯确定性零 LLM;预算内无需淘汰 / 无保留区 / 任何异常都原样返回,与接线前
+    逐零差异;且"预算极小会把保留区整体淘汰时不动产物"的护栏已在,宁可保留
+    也不清空活上下文。回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false"
+        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2245,10 +2250,12 @@ def _compaction_retention_budget_tokens_from_env() -> int:
 def _compaction_retention_image_budget_from_env() -> bool:
     """图片是否计入保留区预算(env AGENT_COMPACTION_RETENTION_IMAGE_BUDGET)。
 
-    默认 off = codex RetainedImageBudget::Disabled(图片不计入保留判定)。
+    2026-12-05 第十六批放量:默认 **on**。图片按固定占位 token(1200)计入保留
+    判定,否则一张大图在预算里等于不存在,保留区会被图片撑爆才发现。
+    这是计量口径修正,不是行为改写;回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "false"
+        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 

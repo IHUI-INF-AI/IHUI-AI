@@ -71,7 +71,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1083",
-        "reason_if_off": "灰度放量体系设计语义:legacy 路径,AGENT_COMPACTION_MODE 未放量时保持关闭",
+        "reason_if_off": "终态(非欠账):这是 legacy 布尔开关,压缩的实际生效由 AGENT_COMPACTION_MODE(off/ratio/full,按 session_id 灰度)+ CANARY_PERCENT 决定;开这个布尔等于绕过灰度顺序。要整体关压缩用 MODE=off,要放量用 ratio→full",
     },
     {
         "key": "agent_compaction_llm",
@@ -80,7 +80,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1094",
-        "reason_if_off": "灰度放量体系设计语义:LLM 压缩仅在 MODE=full 时生效",
+        "reason_if_off": "终态(非欠账):LLM 语义压缩只在 MODE=full 或本开关显式 on 时生效,本开关是 full 之外的单独试跑通道;放量走 MODE 比例灰度,不靠这个布尔",
     },
     {
         "key": "agent_compaction_mode",
@@ -112,20 +112,20 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
     {
         "key": "agent_compaction_retention_budget",
         "env": "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1137",
-        "reason_if_off": "保留区逐组预算精修,随压缩灰度体系一并放量",
+        "reason_if_off": "已放量(2026-12-05 第十六批):默认开;只作用于压缩产物保留区段,纯确定性零 LLM,无保留区/预算内/异常一律原样返回;预算 AGENT_COMPACTION_RETENTION_BUDGET_TOKENS 默认 64000,低窗模型可下调;显式 false 回滚",
     },
     {
         "key": "agent_compaction_retention_image_budget",
         "env": "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET",
-        "default": "false",
+        "default": "true",
         "category": "灰度类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1215",
-        "reason_if_off": "保留区图像预算精修,随压缩灰度体系一并放量",
+        "reason_if_off": "已放量(2026-12-05 第十六批):默认开;图片按 1200 占位 token 计入保留判定,属计量口径修正(否则大图在预算里等于不存在);显式 false 回滚",
     },
     # ============ 开关类(默认关,移植完成待放量)============
     {
@@ -645,7 +645,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.agent_loop_v2",
         "doc_ref": "app/services/agent_loop_v2.py:1710",
-        "reason_if_off": "guardian 复审提醒默认关,显式开启后生效",
+        "reason_if_off": "终态(语义错位):这段文本是 guardian **审查器**的输出契约(要求审查器返回 outcome=allow/deny、以既有复审为参考而非先例),主循环不承担审查职责、只调 request_guardian_review 拿结论;挂在主循环每轮注入等于给模型一段它用不上的指令。同 agent_session_prefix 一族",
     },
     {
         "key": "agent_network_rule_amendments",

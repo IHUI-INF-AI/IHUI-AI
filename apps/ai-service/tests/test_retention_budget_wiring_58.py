@@ -38,14 +38,15 @@ def _big_agent_msg(tokens: int) -> dict:
     return {"role": "assistant", "content": "x" * (tokens * 4)}
 
 
-def test_disabled_by_default_returns_unchanged(monkeypatch):
+def test_explicit_off_returns_unchanged(monkeypatch):
+    """2026-12-05 第十六批:默认已改 on;这里钉住"显式 off 时逐零差异"的回滚路径。"""
     for key in (
-        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED",
         "AGENT_COMPACTION_RETENTION_BUDGET_TOKENS",
         "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET",
         "AGENT_COMPACTION_RETENTION_MAX_AGENT_TOKENS",
     ):
         monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false")
     loop = _make_loop()
     assert loop._retention_budget_enabled is False
     msgs = [_summary_msg(), {"role": "user", "content": "hi"}]
@@ -142,9 +143,10 @@ def test_env_helpers_defaults(monkeypatch):
         "AGENT_COMPACTION_RETENTION_MAX_AGENT_TOKENS",
     ):
         monkeypatch.delenv(key, raising=False)
-    assert _compaction_retention_budget_enabled_from_env() is False
+    # 第十六批放量:两个开关默认 on(预算/上限默认值不变)
+    assert _compaction_retention_budget_enabled_from_env() is True
     assert _compaction_retention_budget_tokens_from_env() == 64000
-    assert _compaction_retention_image_budget_from_env() is False
+    assert _compaction_retention_image_budget_from_env() is True
     assert _compaction_retention_max_agent_tokens_from_env() == 10000
 
 
@@ -180,3 +182,15 @@ def test_compaction_loop_env_flag_wired(monkeypatch):
 def test_asyncio_smoke_no_pending():  # pragma: no cover - 防 asyncio 导入未用告警
     asyncio.run(asyncio.sleep(0))
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_default_on_enabled_at_construction(monkeypatch):
+    """第十六批:不配 env 时构造出的 loop 必须 enabled=True(默认放量真的生效)。"""
+    for key in (
+        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED",
+        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    loop = _make_loop()
+    assert loop._retention_budget_enabled is True
+    assert loop._retention_image_budget is True

@@ -479,3 +479,44 @@ qwen-max → 16384、gemma-2-9b-it → 4096、env 覆盖优先、非法/零 env 
 
 **读数**：`total=109 / pending=0 / in_rollout=3 / held=37` 不变（`remote_compact_v2`
 仍在 `hold-design`，只是理由从「预算硬编码」换成「截断位置先于压缩器」）。
+
+## 第十六批：保留区预算两开关放量 + 三个「假灰度」改成终态理由
+
+这批只做两件事：把两个真能省上下文、且有护栏的开关放出去；把三个语义上不该放量的
+条目从"含糊待办"改成写清为什么关。
+
+**放量两项（默认 on）**
+
+- `agent_compaction_retention_budget`（`AGENT_COMPACTION_RETENTION_BUDGET_ENABLED`）
+  —— 作用在压缩**产物**的保留区段（摘要与系统前缀原位不动），按 token 预算从新到旧
+  逐组纳入、超长 agent 消息截断。纯确定性、零 LLM 调用。
+  敢默认开的三条依据：无保留区 / 预算内无需淘汰 / 任何异常一律原样返回，与接线前逐零
+  差异；且"预算极小会把保留区整体淘汰时不动产物"的护栏在，宁可保留也不清空活上下文。
+- `agent_compaction_retention_image_budget`（`AGENT_COMPACTION_RETENTION_IMAGE_BUDGET`）
+  —— 图片按 1200 占位 token 计入保留判定。这是**计量口径修正**：不开的话一张大图在
+  预算里等于不存在，保留区被图片撑爆才发现。
+
+两项预算仍可调：`AGENT_COMPACTION_RETENTION_BUDGET_TOKENS` 默认 64000，
+`AGENT_COMPACTION_RETENTION_MAX_AGENT_TOKENS` 默认 10000。对 64k 上下文模型，
+64000 等于不裁 —— 无害（只是没省），要省就调这个 env。
+
+**改终态理由三项（都不是欠账）**
+
+- `agent_compaction`：这是 legacy 布尔开关。压缩实际生效由
+  `AGENT_COMPACTION_MODE`（off / ratio / full，按 session_id 灰度）+ `CANARY_PERCENT`
+  决定；开这个布尔等于绕过灰度顺序。要整体关用 `MODE=off`，要放量走 ratio → full。
+- `agent_compaction_llm`：LLM 语义压缩只在 `MODE=full` 或本开关显式 on 时生效；
+  它是 full 之外的单独试跑通道，放量靠 MODE 比例，不靠这个布尔。
+- `agent_guardian_review_reminder`：这段文本是 guardian **审查器**的输出契约
+  （"以既有复审为参考而非先例，用户在被明确告知风险后批准就 allow"），主循环不承担
+  审查职责、只调 `request_guardian_review` 拿结论；挂在主循环每轮注入，等于给模型一段
+  它根本用不上的指令。和 `agent_session_prefix` 是同一族病。
+
+**测试**：`test_retention_budget_wiring_58.py` 三处跟进 ——
+`test_disabled_by_default_returns_unchanged` 改名 `test_explicit_off_returns_unchanged`
+（钉住显式 false 的回滚路径仍逐零差异）、`test_env_helpers_defaults` 断言改成默认 True、
+新增 `test_default_on_enabled_at_construction`（不配 env 时构造出的 loop 必须
+enabled=True，防止"文档说放量、代码没放"）。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=35`，
+`hold-design` 从 8 降到 6；门禁「可判默认关」从 41 降到 39，全部已登记。
