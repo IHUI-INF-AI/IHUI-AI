@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // P4-1/P4-2：五类事件源只读采集 + 3 分钟去抖 / 重复抑制。
 //
 // 边界：
@@ -285,6 +288,34 @@ export async function rollbackGate({
   return { state: 'healthy', action: null, previousSha, checks, why: `${waitMs}ms 观察窗通过` }
 }
 
+/** P4-3 每级独立入口；只给计划/入口，不默认执行。 */
+export function remediationEntry(level) {
+  const table = {
+    L1: { level: 'L1', entry: 'ops:restart-or-bluegreen', execute: false, why: '重启/蓝绿切换需人工确认' },
+    L2: { level: 'L2', entry: 'ops:config-rollback-or-renew', execute: false, why: '配置回滚/续期需人工确认' },
+    L3: { level: 'L3', entry: 'ops:enqueue-code-fix-p0', execute: false, why: '代码修复转 P0 票链' },
+    L4: { level: 'L4', entry: 'ops:page-human', execute: false, why: '未知故障转人工' },
+  }
+  return table[level] || table.L4
+}
+
+export function recordRemediation(event, plan, { file = join(ROOT, '.ihui-agent/state/ops-remediation.jsonl'), at = nowIso() } = {}) {
+  const entry = remediationEntry(plan?.level)
+  const row = {
+    at,
+    source: event?.source || 'unknown',
+    key: event?.key || event?.title || 'event',
+    title: clamp(event?.title, 120),
+    level: entry.level,
+    entry: entry.entry,
+    execute: false,
+    why: entry.why,
+  }
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify(row)}\n`, { flag: 'a' })
+  return row
+}
+
 export function loadState(file = STATE_FILE) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
@@ -348,6 +379,7 @@ function selfTest() {
     ok('L1 服务/健康', planRemediation(events[0]).level === 'L1' && planRemediation(events[1]).level === 'L1')
     ok('L2 资源/证书', planRemediation(events[3]).level === 'L2' && planRemediation(events[4]).level === 'L2')
     ok('L3 路由 5xx', planRemediation(events[2]).level === 'L3')
+    ok('L1-L4 独立入口', ['L1', 'L2', 'L3', 'L4'].every((x) => remediationEntry(x).entry.startsWith('ops:')))
 
     const rb = await rollbackGate({ previousSha: 'abc123', health: async () => ({ ok: false, why: '502' }), waitMs: 1000, sleep: async () => {} })
     ok('回滚门:健康红即 rollback', rb.state === 'rollback' && rb.action === 'switch-to-previous' && rb.previousSha === 'abc123')
@@ -394,6 +426,7 @@ async function main() {
       mkdirSync(dirname(INCIDENT_FILE), { recursive: true })
       const text = incidents.map((i) => JSON.stringify(i)).join('\n') + '\n'
       writeFileSync(INCIDENT_FILE, readFileSync(INCIDENT_FILE, 'utf8') + text, { flag: 'a' })
+      for (const i of incidents) recordRemediation(i, i.remediation)
     }
   }
 }
@@ -404,3 +437,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 2
   })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

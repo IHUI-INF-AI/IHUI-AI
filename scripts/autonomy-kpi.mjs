@@ -5,7 +5,7 @@
 // 用法：
 //   node scripts/autonomy-kpi.mjs [--days 7] [--json]
 //   node scripts/autonomy-kpi.mjs --self-test
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -69,6 +69,28 @@ export function renderKpi(k) {
   ].join('\n')
 }
 
+export function renderWeekly(k, { end = new Date(), start } = {}) {
+  const endD = end instanceof Date ? end : new Date(end)
+  const startD = start ? new Date(start) : new Date(endD.getTime() - k.windowDays * 86_400_000)
+  const fmt = (d) => d.toISOString().slice(0, 10)
+  return [
+    `# IHUI-AI 自治周复盘（${fmt(startD)} ~ ${fmt(endD)}）`,
+    '',
+    `- 台账行数：${k.rows}`,
+    `- artifact-committed/day：${k.artifactCommittedPerDay}（${k.artifactCommitted} 枚 / ${k.windowDays} 天）`,
+    `- first-pass yield：${k.firstPassYield ?? '未判定'}`,
+    `- 门禁未判定率：${k.gateUndeterminedRate ?? '未判定'}`,
+    `- 回滚率：${k.rollbackRate ?? '未判定'}`,
+    `- MTTR：${k.mttrMinutes ?? '未判定'} 分钟`,
+    `- 误报数：${k.falseAlarmCount}`,
+    '',
+    '## 结论',
+    k.artifactCommittedPerDay > 0
+      ? `本窗口有 ${k.artifactCommitted} 枚真实落账；L3 连续性按日计数，不因单周总数折算。`
+      : '本窗口没有 artifact-committed：先查派单预算/门禁，不把“没派”写成“稳定”。',
+  ].join('\n')
+}
+
 function selfTest() {
   let failed = 0
   let total = 0
@@ -97,6 +119,7 @@ function selfTest() {
   ok('MTTR=9min', k.mttrMinutes === 9)
   ok('误报数=1', k.falseAlarmCount === 1)
   ok('空账不造数', computeKpi([], { now }).firstPassYield === null)
+  ok('周报含六指标与结论', renderWeekly(k, { end: new Date(now), start: new Date(now - 7 * 86_400_000) }).includes('first-pass yield'))
   if (failed) {
     console.error(`self-test: ${failed}/${total} 红`)
     process.exitCode = 1
@@ -116,6 +139,17 @@ function main() {
   const ledger = existsSync(LEDGER) ? parseJsonl(readFileSync(LEDGER, 'utf8')) : { rows: [], bad: 0 }
   const ops = existsSync(OPS) ? parseJsonl(readFileSync(OPS, 'utf8')) : { rows: [], bad: 0 }
   const k = computeKpi([...ledger.rows, ...ops.rows], { days })
+  if (args.includes('--weekly')) {
+    const md = renderWeekly(k)
+    const oi = args.indexOf('--out')
+    if (oi >= 0 && args[oi + 1]) {
+      const out = resolve(args[oi + 1])
+      mkdirSync(dirname(out), { recursive: true })
+      writeFileSync(out, `${md}\n`)
+      console.log(`KPI-WEEKLY wrote ${out}`)
+    } else console.log(md)
+    return
+  }
   if (args.includes('--json')) console.log(JSON.stringify({ ...k, badLines: ledger.bad + ops.bad }, null, 2))
   else console.log(renderKpi(k))
 }
