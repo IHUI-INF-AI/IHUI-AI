@@ -83,7 +83,7 @@ def estimate_tokens(chars: int) -> int:
 
 
 async def _recent_output_stats(model: str) -> dict[str, Any] | None:
-    """按模型读取近 30 天真实完成 token 的全局/输入分桶 P50/P75;读不到返回 None。"""
+    """按模型读取近 30 天真实完成 token 的全局/输入分桶 P50/P90;读不到返回 None。"""
     now = time.monotonic()
     cached = _output_stats_cache.get(model)
     if cached is not None and cached[0] > now:

@@ -95,7 +95,7 @@ async def test_budget_off_runs_unchanged():
     """
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -136,7 +136,7 @@ async def test_budget_on_hard_stop_after_first_iteration():
     call_count = 0
     checks = [_allowed_check(), _denied_check()]
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         nonlocal call_count
         call_count += 1
         # 仅第 1 轮实际发起 LLM 调用(第 2 轮预算被拒,不会到这)
@@ -204,7 +204,7 @@ async def test_budget_stop_carries_governor_reason_code():
         scope="hourly",
     )
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         raise AssertionError("LLM 不应被调用(预算已拒)")
 
     with (
@@ -229,7 +229,7 @@ async def test_budget_stop_carries_governor_reason_code():
 async def test_budget_exception_reason_normalized_to_closed_set():
     """BudgetExceededError 只有 free-text ⇒ 归一为 hourly_token_limit(不是 None)。"""
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         raise AssertionError("LLM 不应被调用(预算已拒)")
 
     with patch.object(
@@ -255,7 +255,7 @@ async def test_budget_exception_reason_normalized_to_closed_set():
 
 async def test_budget_on_hard_stop_raises_budget_exceeded():
     """check_budget 抛 BudgetExceededError → 第 1 轮即优雅停止,iterations 为空。"""
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         raise AssertionError("LLM 不应被调用(预算已拒)")
 
     with (
@@ -294,7 +294,7 @@ async def test_budget_on_normal_records_usage():
     """budget on 且预算充足:2 轮跑通,record_usage 被调用 2 次。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -354,7 +354,7 @@ async def test_budget_on_degrade_continues():
     """check_budget 返回 allowed=True 但 degrade_to_model 非空 → 不中断,正常完成。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -416,7 +416,7 @@ async def test_budget_on_check_error_falls_through():
     """check_budget 抛非 BudgetExceededError 异常 → 降级放行,循环正常完成。"""
     call_count = 0
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, **kwargs):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
