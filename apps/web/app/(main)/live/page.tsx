@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -35,6 +36,7 @@ import {
 
 import { FeaturePageShell } from '@/components/layout'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { LiveStreamPlayer, isEmbeddablePageUrl } from '@/components/media'
 
 interface LiveCategory {
   id: string
@@ -248,10 +250,14 @@ export default function LivePage() {
                     {channel.intro}
                   </p>
                 )}
-                <span className="mt-auto flex shrink-0 items-center gap-1 pt-1 text-label text-primary">
+                <Link
+                  href={`/live/${channel.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-auto flex shrink-0 items-center gap-1 pt-1 text-label text-primary hover:underline"
+                >
                   {t('viewDetail')}
                   <ExternalLink className="h-3.5 w-3.5" />
-                </span>
+                </Link>
               </CardContent>
             </Card>
           ))}
@@ -320,23 +326,27 @@ export default function LivePage() {
               {selected.playUrl ? (
                 <div className="space-y-3">
                   <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
-                    {/* 平台直播源一般不允许跨站 iframe 嵌入,内嵌失败时下方提供外链入口 */}
-                    <iframe
+                    {/* HLS 用 LivePlayer(.m3u8)，B 站等网页用 iframe；不再无条件 iframe */}
+                    <LiveStreamPlayer
                       src={selected.playUrl}
+                      poster={selected.coverImage}
                       title={selected.title}
+                      autoPlay={selected.isLive}
+                      muted={selected.isLive}
                       className="h-full w-full"
-                      allowFullScreen
                     />
                   </div>
-                  <a
-                    href={selected.playUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex w-fit items-center gap-1 text-body text-primary hover:underline"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    {t('watch')}
-                  </a>
+                  {isEmbeddablePageUrl(selected.playUrl) && (
+                    <a
+                      href={selected.playUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex w-fit items-center gap-1 text-body text-primary hover:underline"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {t('watch')}
+                    </a>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">

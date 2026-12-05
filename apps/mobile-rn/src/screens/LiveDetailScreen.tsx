@@ -24,6 +24,7 @@ import { getToken } from '../lib/token'
 import { WS_BASE_URL } from '../lib/config'
 import { LiveChatClient, type ChatMessage, type ChatStatus } from '../lib/ws/chat-client'
 import { NavChrome } from '../components/NavChrome'
+import { LiveVideoWebView } from '../components/LiveVideoWebView'
 
 type Route = RouteProp<RootStackParamList, 'LiveDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'LiveDetail'>
@@ -200,6 +201,9 @@ export function LiveDetailScreen() {
         onSubscribe={onSubscribe}
         onOpenChat={() => navigation.navigate('LiveChat', { liveId: id })}
         onBack={() => navigation.goBack()}
+        renderVideo={(item) =>
+          item.playUrl ? <LiveVideoWebView playUrl={item.playUrl} title={item.title} /> : null
+        }
       />
     </View>
   )
