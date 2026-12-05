@@ -103,6 +103,7 @@ export function PlazaScreen({
   detail,
   colorScheme = 'light',
   contentBottomPadding = 80,
+  contentTopPadding = 0,
 }: PlazaScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -293,7 +294,7 @@ export function PlazaScreen({
         colorScheme={colorScheme}
         contentPaddingHorizontal={10}
         itemGap={12}
-        style={styles.chipsBar}
+        style={[styles.chipsBar, contentTopPadding > 0 ? { paddingTop: contentTopPadding } : null]}
       />
       {/* 列表 */}
       {initialLoading ? (

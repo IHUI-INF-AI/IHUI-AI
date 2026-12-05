@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
-import { BlurTargetView } from '@/platform/blur'
+import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
@@ -45,7 +45,7 @@ import { navigateDrawerTab } from '../navigation/tab-utils'
 import { ArticleListScreen as SharedArticleListScreen } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { NavChrome } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -507,15 +507,7 @@ export default function NewsScreenWrapper() {
   return (
     <View style={styles.container}>
       {/* Android 真模糊:背景内容包进 BlurTargetView 供 TabBar 胶囊取样 */}
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
-        <NavChrome>
-          <NavBar
-            title={t('news.title')}
-            leftActions={leftActions}
-            rightActions={rightActions}
-            // 同 PlazaScreen:根 tab 传 onBack 会与抽屉菜单键并列成两条返回键
-          />
-        </NavChrome>
+      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <SharedArticleListScreen
           t={t}
           onRetry={() => {
@@ -546,6 +538,7 @@ export default function NewsScreenWrapper() {
             listRef.current = ref as FlatList<ArticleListItem> | null
           }}
           hideHeader
+          contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
           noMore={!hasMore}
         />
@@ -572,6 +565,15 @@ export default function NewsScreenWrapper() {
           onNavigateExtra={handleNavigateExtra}
         />
       </BlurTargetView>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+        <NavBar
+          title={t('news.title')}
+          leftActions={leftActions}
+          rightActions={rightActions}
+          // 同 PlazaScreen:根 tab 传 onBack 会与抽屉菜单键并列成两条返回键
+        />
+      </NavChrome>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar activeTab="news" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </View>

@@ -151,6 +151,8 @@ export interface CommunityHomeScreenProps {
    * 留白必须越过淡出层顶沿,否则滚到底仍有半张卡被吃掉。
    */
   contentPaddingBottom?: number
+  /** 顶部内容留白(px,默认 0;RN 顶栏改悬浮后由宿主传顶栏高度)。 */
+  contentPaddingTop?: number
 }
 
 function AvatarDot({
@@ -452,6 +454,7 @@ export function CommunityHomeScreen({
   onImageHint,
   embedded = false,
   contentPaddingBottom,
+  contentPaddingTop,
 }: CommunityHomeScreenProps) {
   const tk: AppThemeTokens = useMemo(() => getTokens(colorScheme), [colorScheme])
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -467,10 +470,11 @@ export function CommunityHomeScreen({
   const bannerWidth = isWide ? 240 : Math.max(240, width - 32)
   // web `h-32` / 小程序 128 / RN 同一档:三端 banner 都是 128 高,宽屏不再抬到 160。
   const bannerHeight = 128
-  const containerStyle =
-    contentPaddingBottom === undefined
-      ? styles.container
-      : [styles.container, { paddingBottom: contentPaddingBottom }]
+  const containerStyle = [
+    styles.container,
+    contentPaddingTop === undefined ? null : { paddingTop: contentPaddingTop },
+    contentPaddingBottom === undefined ? null : { paddingBottom: contentPaddingBottom },
+  ]
 
   const content = (
     <>

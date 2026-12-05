@@ -109,7 +109,7 @@ describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据�
   it('每个渲染 NavBar 的屏都真的用 <NavChrome> 包(例外须进台账并带理由)', () => {
     const unwrapped = navBarScreens.filter(
       (s) =>
-        !/<NavChrome>/.test(codeFace(read(join(SCREENS_DIR, `${s}.tsx`)))) &&
+        !/<NavChrome[\s>]/.test(codeFace(read(join(SCREENS_DIR, `${s}.tsx`)))) &&
         !(s in DECLARED_EXCEPTIONS),
     )
     expect(unwrapped, '这些屏把导航行裸放在 shell 上:\n' + unwrapped.join('\n')).toEqual([])

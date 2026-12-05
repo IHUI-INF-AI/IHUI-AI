@@ -17,7 +17,7 @@ import {
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurTargetView } from '@/platform/blur'
+import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -73,7 +73,7 @@ import { FREE_RESOURCE_URL } from '../constants/links'
 import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
-import { NavChrome } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
 import { useHostPorts } from '../host/use-host-ports'
@@ -684,29 +684,14 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   return (
     <View style={styles.shell}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
-        <NavChrome>
-          <NavBar
-            title={t('agentScreen.title')}
-            // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
-            // 并从左侧移到右侧操作区(左侧只留导航菜单,右侧并列搜索,左导航/右操作)
-            leftActions={[
-              { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
-            ]}
-            rightActions={[
-              {
-                icon: LayoutGrid,
-                a11yLabel: t('plaza.index.navCategory'),
-                onPress: handleCategoryPress,
-              },
-              { icon: Search, a11yLabel: t('common.search'), onPress: handleSearchPress },
-            ]}
-          />
-        </NavChrome>
+      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
-          contentContainerStyle={{ paddingBottom: tabBarScrollReserve(insets.bottom) }}
+          contentContainerStyle={{
+            paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+            paddingBottom: tabBarScrollReserve(insets.bottom),
+          }}
           onScroll={handleContentScroll}
           scrollEventThrottle={16}
           refreshControl={
@@ -841,6 +826,25 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           ) : null}
         </ScrollView>
       </BlurTargetView>
+      <View style={{ flex: 1 }} pointerEvents="none" />
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+        <NavBar
+          title={t('agentScreen.title')}
+          // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
+          // 并从左侧移到右侧操作区(左侧只留导航菜单,右侧并列搜索,左导航/右操作)
+          leftActions={[
+            { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
+          ]}
+          rightActions={[
+            {
+              icon: LayoutGrid,
+              a11yLabel: t('plaza.index.navCategory'),
+              onPress: handleCategoryPress,
+            },
+            { icon: Search, a11yLabel: t('common.search'), onPress: handleSearchPress },
+          ]}
+        />
+      </NavChrome>
       {showBackToTop ? (
         <ScrollJumpButton
           direction="top"
@@ -881,7 +885,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onRequestClose={() => setTagWrapVisible(false)}
       >
         <View style={styles.trackOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setTagWrapVisible(false)} />
+          <Pressable style={{ flex: 1 }} onPress={() => setTagWrapVisible(false)} />
           {/* 顶距自加 `insets.top`:targetSdk 36 起 Android 强制 edge-to-edge,本 Modal 的窗口
            *  同样铺进状态栏带,而它渲染在 App.tsx `<SafeAreaView edges={['top']}>` 单点之外
            *  (守门 97 M1)。真机实测两行赛道 chip 曾落在 y=10..74,压在时钟/电量下面。 */}

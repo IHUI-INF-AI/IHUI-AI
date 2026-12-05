@@ -5,12 +5,26 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
+import { NAVBAR_ROW_HEIGHT_PX } from '@ihui/shared/ui/navbar-spec'
 import { rnRadius } from '@ihui/design-tokens'
-import { GLASS_BAR_CLIP, GLASS_BAR_NATIVE_OVERRIDE, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import {
+  GLASS_BAR_CLIP,
+  GLASS_BAR_NATIVE_OVERRIDE,
+  GLASS_BAR_SURFACE,
+} from '../theme/glass-bar-surface'
 import { tokens } from '../theme/active-tokens'
-import { nativeGlassTarget } from '../theme/native-glass'
+import { hasAndroidPlatformBackdrop, nativeGlassTarget } from '../theme/native-glass'
 import { GlassBarLighting } from './GlassBarLighting'
 import { NativeGlassSurface } from './NativeGlassSurface'
+
+/**
+ * 悬浮顶栏为内容让出的高度(px)。
+ *
+ * 主 Tab 的顶栏没有副标题,行高固定 44;再加顶隙 6。屏幕把内容铺到 y=0、
+ * 顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,首屏不会
+ * 钻到顶栏下面;滚动后内容仍会从顶栏背后经过,玻璃才有可折射的像素。
+ */
+export const NAV_CHROME_OVERLAY_HEIGHT = NAVBAR_ROW_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -32,17 +46,39 @@ import { NativeGlassSurface } from './NativeGlassSurface'
  * 小程序端改用同档不透明 surface.bg 作底,保留圆角/描边/阴影,视觉与 web/RN 玻璃面同色,
  * 不再依赖端内可能缺失的 backdrop 合成。
  */
-export function NavChrome({ children }: { children: ReactNode }) {
-  // 只有 iOS 26 的系统玻璃值得直接启用(它自带材质,不需要 backdropSource)。
-  const nativeGlass = nativeGlassTarget() === 'ios'
+export interface NavChromeProps {
+  children: ReactNode
+  /**
+   * Android 13–16 的背景取样源名称。
+   *
+   * 必须是本屏 `BlurTargetView` 的同名兄弟层(不能把顶栏包在取样源里面,否则
+   * `SourceBackdrop.source` 会判定“玻璃在自己的源里”并返回 null)。iOS 忽略。
+   */
+  backdropSource?: string
+  /**
+   * 绝对悬浮在屏幕顶部(Tab 主屏布局反转用)。
+   *
+   * 只负责定位,不改变玻璃外观;屏幕要自己给滚动内容补
+   * `NAV_CHROME_OVERLAY_HEIGHT` 的顶部让位。
+   */
+  overlay?: boolean
+}
+
+export function NavChrome({ children, backdropSource, overlay = false }: NavChromeProps) {
+  const target = nativeGlassTarget()
+  // iOS 26 的系统玻璃自带材质,不需要取样源;Android 13–16 必须有取样源,
+  // 17 QPR(SDK 37.2)+ 平台自己透背景,没有取样源也能启用。
+  const nativeGlass =
+    target === 'ios' || (target === 'android' && (!!backdropSource || hasAndroidPlatformBackdrop()))
 
   if (nativeGlass) {
     return (
-      <View style={[styles.wrap, styles.nativeWrap]}>
+      <View style={[styles.wrap, styles.nativeWrap, overlay && styles.overlay]}>
         <NativeGlassSurface
           style={styles.nativeClip}
           cornerRadius={rnRadius.xl}
-          tintColor={tokens.glass.bg}
+          variant="clear"
+          backdropSource={backdropSource}
         >
           {children}
         </NativeGlassSurface>
@@ -51,7 +87,7 @@ export function NavChrome({ children }: { children: ReactNode }) {
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, overlay && styles.overlay]}>
       <View style={styles.clip}>
         <GlassBarLighting />
         {children}
@@ -78,9 +114,17 @@ const styles = StyleSheet.create({
   clip: {
     ...GLASS_BAR_CLIP,
   },
-  /** 真玻璃外框:只留投影,透明底/去描边交给系统 UIGlassEffect。 */
+  /** 真玻璃外框:只留投影,透明底/去描边交给系统材质。 */
   nativeWrap: {
     ...GLASS_BAR_NATIVE_OVERRIDE,
+  },
+  /** 悬浮顶栏:内容铺到 y=0,顶栏作为绝对兄弟层压在内容之上。 */
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
   },
   /** 真玻璃内容层:圆角由系统材质自己画,不用 overflow 裁掉边缘折射。 */
   nativeClip: {
