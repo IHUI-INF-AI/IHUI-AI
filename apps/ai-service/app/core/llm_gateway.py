@@ -3233,7 +3233,7 @@ class LLMGateway:
         try:
             LLM_TOKEN_COMPACTION_TRIGGERED.labels(strategy=strategy_str, model=model).inc()
             result = token_compactor.compact_messages(
-                messages, strategy=strategy, keep_recent=6
+                messages, strategy=strategy, keep_recent=6, model=model
             )
             LLM_TOKEN_COMPACTION_SUCCESS.labels(strategy=strategy_str, model=model).inc()
             LLM_TOKEN_COMPACTION_RATIO.labels(strategy=strategy_str).observe(

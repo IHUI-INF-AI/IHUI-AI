@@ -88,11 +88,27 @@ def _remote_compact_v2_enabled() -> bool:
     )
 
 
-def _remote_compact_max_tokens() -> int:
-    try:
-        return int(os.environ.get("REMOTE_COMPACT_MAX_TOKENS", "64000"))
-    except ValueError:
-        return 64000
+def _remote_compact_max_tokens(model: str | None = None) -> int:
+    """远端压缩 v2 的保留历史预算(2026-12-05 第十五批:按模型自适应)。
+
+    优先级:env ``REMOTE_COMPACT_MAX_TOKENS``(>0)> 按模型上下文的一半,上限 64000。
+
+    为什么不再固定 64000:那是 codex 在 128k 上下文上的经验值。对 64k 上下文的模型
+    (deepseek 等),固定 64000 等于"全保留",压缩前的截断形同虚设 —— 台账里
+    "64000 硬编码"指的就是这个不自洽,不是"没有 env 可配"。env 仍可显式覆盖,
+    运维能力不变。
+    """
+    raw = os.environ.get("REMOTE_COMPACT_MAX_TOKENS", "").strip()
+    if raw:
+        try:
+            value = int(raw)
+        except ValueError:
+            value = 0
+        if value > 0:
+            return value
+    from app.core.model_context_window import resolve_compaction_context_limit
+
+    return min(64_000, max(1, resolve_compaction_context_limit(model) // 2))
 
 
 def _log_remote_compact_warning(msg: str, exc: BaseException) -> None:
@@ -470,6 +486,7 @@ class TokenCompactor:
         messages: list[Message],
         strategy: CompactionStrategy = CompactionStrategy.RTK_CAVEMAN,
         keep_recent: int = DEFAULT_KEEP_RECENT,
+        model: str | None = None,
     ) -> CompactionResult:
         """压缩消息列表。
 
@@ -477,6 +494,8 @@ class TokenCompactor:
             messages: OpenAI 格式消息列表([{role, content, ...}])
             strategy: 压缩策略(RTK / CAVEMAN / RTK_CAVEMAN)
             keep_recent: Caveman 策略保留最近 N 条不压缩(RTK 不使用此参数)
+            model: 目标模型名(仅用于按上下文窗口推导远端压缩 v2 的保留预算;
+                None 时按默认 128k 上下文解析,与旧行为一致)
 
         Returns:
             CompactionResult:含压缩后消息、压缩率、rtk_map
@@ -505,7 +524,7 @@ class TokenCompactor:
 
                 envelopes = [Envelope(item=m, metadata=None) for m in messages]
                 kept = truncate_retained_messages_for_remote_compaction(
-                    envelopes, _remote_compact_max_tokens()
+                    envelopes, _remote_compact_max_tokens(model)
                 )
                 messages = [env.item for env in kept]
             except Exception as e:  # noqa: BLE001 - 截断失败降级为不截断

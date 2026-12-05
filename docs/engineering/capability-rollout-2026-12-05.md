@@ -433,3 +433,49 @@ Markdown 渲染会把整篇当 HTML 注释吞掉（正文一个字都不显示�
 - 并发会话会 force-push 回退远端（本次 origin 一度从 `ab1634846` 变 `0e5100c2f` 又变回来）。判"我是不是落后"只能以**当次 `ls-remote`** 为准，`git log`、`FETCH_HEAD`、缓存 ref 都可能过期。
 
 本次合并的处置：本地与远端交集只有 1 个文件 `apps/cli/src/tools/ai-endpoints.generated.ts`（生成物，双方都重新生成过）。做法是以远端树为底，把本地 `62e73df6c..HEAD` 的改动整体覆盖上去（交集仅此一个生成物，覆盖后重跑生成器即一致），再建双亲合并提交。合并提交 `e71892022`，终态 `7900cbeb9`。
+
+## 第十五批：远端压缩保留预算按模型自适应（`remote_compact_v2`）
+
+台账原理由是「压缩前先按 64000 token 预算截断待压历史，64000 是 codex 的值、与本仓
+模型上下文不匹配」。逐层查证，这句话对了一半，另一半引错了因果。
+
+**先纠正两处事实**（台账自述要能被代码验证，否则就是拍脑袋）：
+
+- **生产有接线**：`app/services/token_compaction.py:499` 的
+  `if _remote_compact_v2_enabled():` 分支调
+  `truncate_retained_messages_for_remote_compaction(envelopes, _remote_compact_max_tokens())`，
+  再走既有 RTK / Caveman 策略。此前「只有测试调用」的印象来自另一个函数
+  `build_v2_compacted_history`（`remote_compact.py:584`，确实只有
+  `tests/test_engine_harness_remote_compact_31.py` 在用），两者不是同一条路径。
+- **64000 不是硬编码**：`_remote_compact_max_tokens()` 读 env
+  `REMOTE_COMPACT_MAX_TOKENS`，非法值才回退 64000。运维一直能覆盖。
+
+**真正的问题**：默认值不随模型上下文自适应。对 64k 上下文的模型（`deepseek-chat` /
+`deepseek-reasoner` / `deepseek-v3`），固定保留 64000 等于 **100% 保留**，
+压缩前的截断完全空转 —— 台账说的「与本仓模型不匹配」，指的就是这个不自洽，
+不是「没有开关」。
+
+**改法**（不动压缩策略、不动默认开关态）：
+
+- `_remote_compact_max_tokens(model: str | None = None)`：env 显式配 > 0 时优先；
+  未配时取 `min(64_000, resolve_compaction_context_limit(model) // 2)`。
+  默认模型（128k）仍得 64000，与旧行为逐字节一致；64k 模型得 32000；
+  8k 模型得 4096。
+- `TokenCompactor.compact_messages(..., model=None)`：新增可选参数，只用于推导预算，
+  默认 `None` ⇒ 128k ⇒ 64000，不传调用方行为不变。
+- 两个外部调用点传模型名：`llm_gateway.py:3235` 传 `model=model`，
+  `routers/llm.py` 传 `model=getattr(req, "model", None)`。
+
+**为什么仍不放量**：开关关着不是「欠账未还」，而是这条路径的语义本身要在压缩器**之前**
+按预算截断历史 —— 它会优先硬丢最老消息，而不是让 RTK / Caveman 自己取舍。
+放量前需要一份「压缩后质量 / 信息保留率」对照（不是 recall 那种检索口径，
+要看压缩后模型还能不能答对原有问题）。这条已写进 `DISPOSITIONS` 的新理由。
+
+**测试**：`tests/test_token_compaction.py::test_remote_compact_max_tokens_adapts_to_model`
+钉住六档：默认 128k → 64000、未知模型 → 64000、deepseek-chat → 32000、
+qwen-max → 16384、gemma-2-9b-it → 4096、env 覆盖优先、非法/零 env 回落推导。
+读 `LOW_WINDOW_OVERRIDES` 的实际值写断言（32768//2 = 16384，8192//2 = 4096），
+不按「32k=32000」这种凑整习惯写，否则测试钉的是想象而不是代码。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=37` 不变（`remote_compact_v2`
+仍在 `hold-design`，只是理由从「预算硬编码」换成「截断位置先于压缩器」）。

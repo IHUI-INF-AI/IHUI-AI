@@ -59,15 +59,17 @@ export default function MasterPage() {
     const pages = Taro.getCurrentPages()
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null
     const route = prev?.route
-    setOrigin(
-      route
-        ? originFromRoute(
-            TARO_ORIGIN_ROUTES,
-            route,
-            prev?.params as Record<string, unknown> | undefined,
-          )
-        : null,
-    )
+    /**
+     * 页面参数:微信原生与 Taro 3 都叫 `options`,Taro 4 的类型注释把 `options` 写成了
+     * "组件选项"、另有一支叫 `params` —— 两处都取一次,谁在就用谁,避免整个
+     * entityParam(订单号/考试 ID 这类记录号)静默失效。
+     */
+    const carrier = prev as unknown as {
+      options?: Record<string, unknown>
+      params?: Record<string, unknown>
+    }
+    const params = carrier?.options ?? carrier?.params
+    setOrigin(route ? originFromRoute(TARO_ORIGIN_ROUTES, route, params) : null)
   })
 
   return (
