@@ -1287,14 +1287,6 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "hold-design",
         "LLM 压缩仅在 AGENT_COMPACTION_MODE=full 时生效,随灰度体系走",
     ),
-    "agent_compaction_retention_budget": (
-        "hold-design",
-        "保留区逐组预算精修,随压缩灰度体系一并放量",
-    ),
-    "agent_compaction_retention_image_budget": (
-        "hold-design",
-        "保留区图像预算精修,随压缩灰度体系一并放量",
-    ),
     # ---- 设计语义:接线方式与语义场景不符(每轮无条件注入/前置未做) ----
     "agent_session_prefix": (
         "hold-design",

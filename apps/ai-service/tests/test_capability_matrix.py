@@ -231,3 +231,22 @@ def test_settings_rows_current_reads_settings_not_os_environ(monkeypatch):
             f"{env} current=({rows[env]['current']}) 不是 settings 实读形态"
         )
 
+
+def test_dispositions_only_cover_default_off_entries():
+    """档位表只许登记「默认关」的条目 —— 默认已开的条目再挂终态档就是双真相源漂移。
+
+    2026-12-05 第二十七批:清理 agent_compaction_retention_budget 与
+    _image_budget 两条残留(第十六批已改默认开,档位条目没删)。这类漂移此前
+    没有门禁能判:disposition 只对默认关的条目生效,默认开之后它既不进 held
+    也不进 pending,静默变成死数据。
+    """
+    from app.core.capability_matrix import DISPOSITIONS
+
+    by_key = {e["key"]: e for e in CAPABILITY_MATRIX}
+    stale = sorted(
+        key
+        for key in DISPOSITIONS
+        if key in by_key and str(by_key[key].get("default")).lower() != "false"
+    )
+    assert not stale, f"档位表挂着默认已开的条目(应删): {stale}"
+

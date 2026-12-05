@@ -808,3 +808,17 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 ### 读数
 
 `total=109 / pending=0 / in_rollout=0 / held=29`；`held_by_disposition = {hold-design:8, hold-cost:8, hold-external:5, hold-security:4, hold-env:3, hold-compat:1}`。门禁：可判「默认关」33 个全部登记。
+
+## 第二十七批：清掉档位表里的死数据，并把这条判据锁进测试
+
+复查时发现 `DISPOSITIONS` 里还挂着 `agent_compaction_retention_budget` 与 `agent_compaction_retention_image_budget` 两条 `hold-design`，而主表在第十六批已经把它们的默认值改成 `true`。
+
+这类漂移很隐蔽：`disposition` 只对「默认关」的条目生效，默认一改开，条目既不进 `held` 也不进 `pending`，档位表和理由静默变成死数据，任何门禁都不会红。表象是 `DISPOSITIONS` 31 条、`held` 29 条，差的那两条就是它。
+
+清掉两条之后两边正好对齐 29 = 29，并把这个等式背后的判据锁进测试：`test_dispositions_only_cover_default_off_entries` 断言 `DISPOSITIONS` 的每个 key 都对应主表 `default=false` 的条目，默认已开的条目再挂终态档就当场红。
+
+这与第十八批是同一类问题的第二次现形：那次是主表理由改了、档位表理由没改，这次是主表默认值改了、档位条目没删。两处必须同笔改，测试是唯一的守门人。
+
+### 读数
+
+`total=109 / pending=0 / in_rollout=0 / held=29`（结构未变）；`DISPOSITIONS` 31 → 29，与 held 对齐。
