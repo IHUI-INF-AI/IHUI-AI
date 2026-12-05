@@ -113,7 +113,7 @@ function selfTest() {
   const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   assert('锁陈旧阈值是 3 小时', src.includes('3 * 3600_000'))
   // 顺序断言跑一次 dry-run 看真实输出,不在源码里找自己写的字面量(会撞上断言行本身)。
-  const dry = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--dry-run'], { encoding: 'utf8' })
+  const dry = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--dry-run'], { encoding: 'utf8', windowsHide: true })
   const plan = `${dry.stdout ?? ''}`
   assert('供给在 auto-evolve 之前', plan.indexOf('supply --apply') < plan.indexOf('auto-evolve --once'))
   assert('结清在 auto-evolve 之后', plan.indexOf('auto-evolve --once') < plan.indexOf('close --apply'))
@@ -135,7 +135,7 @@ function main() {
     return 0
   }
   const rec = { ts: nowIso(), pid: process.pid }
-  const beforeSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout?.trim() || ''
+  const beforeSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true }).stdout?.trim() || ''
   rec.beforeSha = beforeSha
   try {
     const supply = run(SUPPLY, ['--apply', '--json'], 300_000)
