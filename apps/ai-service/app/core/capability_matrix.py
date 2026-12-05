@@ -1035,11 +1035,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         # J4 判「settings 族能力失明」。默认关 ⇒ reporter=None,行为任务只登记不动作。
         "key": "workbuddy_tasks_behavior_driver_enabled",
         "env": "WORKBUDDY_TASKS_BEHAVIOR_DRIVER_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.workbuddy_behaviors",
         "doc_ref": "app/services/workbuddy_behaviors.py:build_default_activity_reporter",
-        "reason_if_off": "行为规划驱动器默认关:关闭即 reporter=None,行为任务只登记不动作;开启后 growth 族走默认行为计分回调——只有代发事件后重读列表确认 progress/status 确已前进才算自动完成(2026-11-05 真机:合成事件 200 code:0 但 progress 零变化),否则如实登记为待用户在客户端实操",
+        "reason_if_off": "已放量(2026-12-05 第十八批):默认开。台账原判「零消费点」是探针漏报 —— 消费点在 workbuddy_tasks.run_growth(1005 行):未注入 activity_reporter 时改用默认行为计分回调,fire 后重读任务列表验证 progress 真前进才算已计分(受理回执不算数),无会话凭据则不发。它是 workbuddy_tasks_enabled / live_run 的前置驱动;后两者关着时本开关零副作用",
         "settings_field": "workbuddy_tasks_behavior_driver_enabled",
     },
     {
@@ -1321,25 +1321,17 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "修好转义(或改用不经 shell 的 argv 直传)前不开",
     ),
     # ---- 接线未开始(全仓零调用点,2026-12-05 全量扫过) ----
-    "agent_exec_policy_amendments": (
-        "hold-unwired",
-        "开关函数之外零调用点(probe-wiring46.py),开启等于零行为;接进审批链前不算待放量",
-    ),
     "mcp_elicitation_pause": (
         "hold-design",
-        "开关函数之外零调用点,开启等于零行为;接进 elicitation 计数链前不算待放量",
+        "MCP 服务端没有 elicitation 请求路径(没有向用户发起输入请求的工具),ElicitationService 的计数/暂停语义无处触发;它是给 elicitation 通道预留的组件,等真有 elicitation 工具再接线",
     ),
     "mcp_openai_file_rewrite": (
         "hold-external",
-        "开关函数之外零调用点,开启等于零行为;接进工具参数装配前不算待放量",
+        "缺 uploader:模块里 Uploader 是 Protocol,真正的服务端上传(upload_openai_file)、鉴权、远端存储都不在本仓(移植说明第 14 行自述);要接线得先有对象存储与上传端点。纯算法部分已实现并有测试",
     ),
     "mcp_permissions_instructions": (
         "hold-design",
-        "开关函数之外零调用点,开启等于零行为;接进 MCP 回执装配前不算待放量",
-    ),
-    "workbuddy_tasks_behavior_driver_enabled": (
-        "hold-unwired",
-        "仅在 config.py 定义,全仓零消费点(连开关函数都没有);接线前不算待放量",
+        "注入位置不对:这段是 codex 的**模型可见**权限指令(<permissions instructions>),要进的是引擎 system prompt 装配;MCP 服务端回执是给客户端/调用方看的,不是模型上下文。本仓引擎已用 permission_mode + permission_axis_gate 表达边界",
     ),
     "agent_startup_prewarm": (
         "hold-unwired",
