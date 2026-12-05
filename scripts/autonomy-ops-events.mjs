@@ -482,7 +482,8 @@ async function main() {
     if (incidents.length) {
       mkdirSync(dirname(INCIDENT_FILE), { recursive: true })
       const text = incidents.map((i) => JSON.stringify(i)).join('\n') + '\n'
-      writeFileSync(INCIDENT_FILE, readFileSync(INCIDENT_FILE, 'utf8') + text, { flag: 'a' })
+      // 首次真实故障时文件不存在；旧代码先 readFileSync 再 append，抛 ENOENT 把票丢了。
+      writeFileSync(INCIDENT_FILE, text, { flag: 'a' })
       for (const i of incidents) recordRemediation(i, i.remediation)
     }
   }
