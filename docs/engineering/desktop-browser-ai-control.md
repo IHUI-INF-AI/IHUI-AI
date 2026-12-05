@@ -85,7 +85,7 @@ AI 工具 desktop_browser
 | new_tab | `url?` | `window` | 窗口没开时会先建窗 + 首标签;不再静默空转 |
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
-| confirm | `targetAction,targetParams,message?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(封顶 60s);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作 |
+| confirm | `targetAction,targetParams,message?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(封顶 60s);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作。整单超时自动抬到 65s(等待上限 + 5s),不会 API 先判 TIMEOUT 而确认条还挂着 |
 
 ## 交收权(2026-12-03 补)
 
@@ -235,7 +235,9 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 截图默认走 WebView2 内部抓帧(`CapturePreview`,窗口在后台/被遮挡/最小化都能拿到正确
   画面,不打断用户);只有内部抓帧失败时才回落屏幕抓取,那一张会 show+focus。
 - 单次动作服务端超时默认 30s(`timeout` 可调);`wait_for_element` 的等待上限 25s,
-  整单超时会自动抬到等待上限 + 5s,不会端侧还没返回就被 API 判死。
+  整单超时会自动抬到等待上限 + 5s,不会端侧还没返回就被 API 判死。`confirm` 同理:
+  端侧等用户点击封顶 60s,整单超时抬到 65s(2026-12-05 修:此前停在默认 30s,
+  API 会先超时、确认条还挂着,用户随后点同意会让动作真执行而模型只看到 TIMEOUT)。
 - 失焦时 WebView2 会被挂起;所有动作(含 back/forward/reload/home/tab 族)执行前
   都会先 Resume,不依赖窗口当前是否在前台。
 - 仅 Windows(WebView2)。
