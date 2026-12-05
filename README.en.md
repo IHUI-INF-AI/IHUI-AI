@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 🚀 Feature/Improvement:第二十二批——mcp_permission_profiles 放量 + 成本档补上「能不能热开」这一维 (1b95b2bf476)
 - 📚 Docs:近期更新区补记最新提交 (923839392ef)
 - 📚 Docs:近期更新区回填收敛期提交 (0e0dba8a9c7)
 - 📚 Docs:R8补充生产切流复核并更正不签名安装包结论 (f78c2a18c09)
