@@ -862,3 +862,15 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 ### 实测读数
 
 `能力体检: HEALTHY`，exit 0。台账 108 条 / 待放量 0 / 灰度中 0 / 已定档 28 / 档位表 28 条；四条结构等式全绿；探针 28 条为 `INLINE 9 / WIRED-FN 16 / GHOST-FN 2 / SETTINGS 1`，两条 GHOST-FN 均带台账理由输出。8 个用例全绿。
+
+## 第三十批：把它接进 CI，而不是接进周期腿
+
+第二十九批加完 `capability_health` 之后留了一个尾巴：这套体检只在本地跑，没有任何流水线会执行它。查下来更糟——`check-capability-matrix` 这道门**只挂在 pre-commit 的 `--staged` 档**，`guardian-runner.mjs` 的注册表里根本没有它，所以 `gates-full.yml` 那条全量腿跑了 331 道门也不含这一道。换句话说，台账与代码的默认值漂移只有本地提交时会被拦，PR 流水线完全看不见。
+
+批注里我先写了为什么不进本地周期腿：`check-capability-matrix` 默认档判工作树磁盘，而本仓长期有数百个他人未提交文件，进周期腿会当场恒红，撞上「恒红门禁令」。CI 恰好是这个矛盾的正解——干净 checkout 下工作树逐字节等于 HEAD，判磁盘面就是判提交面，读数与本地一致，不存在脏工作区。
+
+所以这一批在 `gates-full.yml` 里加了一步 `node scripts/check-capability-matrix.mjs`，位置刻意放在 `gate-prep` 公共取材面**之前**：这道门是纯 node 加文件读取，扫 `apps/ai-service/app` 下的 py 文件，不依赖 pnpm 依赖树也不依赖 packages 的 dist，没有任何理由等前面那几分钟的安装。
+
+`capability_health` 没有一起进 CI。它要 import `app.core.capability_matrix`，连带 pydantic 与整条 settings 链，而 `gate-prep` 装的 python 未必与本仓 pin 一致——装错只会换一种假绿。它的定位保持「本地一条命令看全貌」，CI 用零依赖的那道门，分工清楚。
+
+改动面只有一个文件九行。跑过的判据：水印 verify 通过；`check-workflow-step-order` 通过（其中 `[full-prep]` 维只约束带 `--timing` 且不带 `--staged` 的作业必须走 `gate-prep`，新增的这步不在该维射程内）；`check-capability-matrix` 本地复跑仍是 108 条 / 32 个默认关全部登记。
