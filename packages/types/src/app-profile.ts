@@ -107,6 +107,13 @@ export interface SettingsScreenProps {
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light'。web 端不传即保持浅色行为 */
   colorScheme?: 'light' | 'dark'
+  /**
+   * AI 回答语言(可选,2026-12-05):账号级偏好,与界面语言是两件事 ——
+   * 界面切成英文、回答仍可用中文。不传则该分段不渲染(Web 不消费本组件)。
+   * 取值为 `'auto'` 或五语言之一,与 `aiLanguage` 在外观设置里的值域一致。
+   */
+  aiLanguage?: string
+  onSelectAiLanguage?: (value: string) => void
 }
 
 /** 帮助详情(平台注入,字段对齐 mobile-rn HelpDetailScreen Detail) */
