@@ -26,6 +26,7 @@
  *   node scripts/pnpm-safe-install.mjs                 # 等价 pnpm install --frozen-lockfile
  *   node scripts/pnpm-safe-install.mjs -- --filter @ihui/api
  *   node scripts/pnpm-safe-install.mjs --repair-only   # 不安装,只做 B/C 中的自愈
+ *   node scripts/pnpm-safe-install.mjs --check-only    # 只体检关键包完整性(秒级,不扫残骸、不加锁)
  *   node scripts/pnpm-safe-install.mjs --force-repair  # 自愈失败也继续(默认继续,仅标记)
  *
  * 退出码:0 成功;1 install 失败;2 锁被占用;3 自愈有未修复项(install 本身成功时)
@@ -36,6 +37,7 @@ import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
 const repairOnly = args.includes('--repair-only');
+const checkOnly = args.includes('--check-only');
 const passthrough = args.includes('--') ? args.slice(args.indexOf('--') + 1) : args.filter((a) => !a.startsWith('--repair-only')).filter((a) => a !== '--force-repair');
 
 const ROOT = process.cwd();
@@ -219,13 +221,18 @@ function ensurePkgLink(nodeModulesDir, pkgName, pnpmDir) {
   if (fs.existsSync(path.join(linkPath, 'package.json'))) return true;
   if (!fs.existsSync(pnpmDir)) return false;
   let candidate = null;
+  let best = '';
   try {
     for (const d of fs.readdirSync(pnpmDir, { withFileTypes: true })) {
       if (!d.isDirectory()) continue;
       const prefix = pkgName.replace('/', '+') + '@';
-      if (d.name.startsWith(prefix)) {
-        const probe = path.join(pnpmDir, d.name, 'node_modules', pkgName, 'package.json');
-        if (fs.existsSync(probe)) { candidate = path.join(pnpmDir, d.name, 'node_modules', pkgName); break; }
+      if (!d.name.startsWith(prefix)) continue;
+      const probe = path.join(pnpmDir, d.name, 'node_modules', pkgName, 'package.json');
+      // 同一包可能有多个版本变体(dompurify@3.4.17 / 3.5.1)：取目录名最大者，
+      // 尽量贴近 package.json 的 ^x.y 声明，而不是抓到哪个算哪个。
+      if (fs.existsSync(probe) && d.name > best) {
+        best = d.name;
+        candidate = path.join(pnpmDir, d.name, 'node_modules', pkgName);
       }
     }
   } catch {
@@ -241,6 +248,106 @@ function ensurePkgLink(nodeModulesDir, pkgName, pnpmDir) {
     log(`  建链失败 ${pkgName}: ${err.message}`);
     return false;
   }
+}
+
+/**
+ * 关键包体检（2026-12-05 立）。
+ *
+ * 比 .ignored_* 更隐蔽的一类残骸：目录在、package.json 也在，但内容被裁掉一半
+ * —— pnpm 认为「已安装」，install 直接跳过，直到某个测试报一条看不出根因的错。
+ * 实测 next 只剩 23.7MB / 184MB，整个 dist/client 不见了，报的却是
+ * `Cannot find module './dist/client/link'`。判据只认入口文件真的在，不认目录存在。
+ */
+const CRITICAL_ENTRIES = [
+  ['next', ['dist/client/link.js', 'dist/build/index.js']],
+  ['tsx', ['dist/cli.mjs']],
+  ['typescript', ['bin/tsc']],
+  ['prettier', ['bin/prettier.cjs']],
+  ['vitest', ['vitest.mjs']],
+  ['react', ['index.js']],
+  ['react-dom', ['index.js']],
+  ['dompurify', ['dist/purify.cjs.js']],
+];
+
+function verifyCriticalPackages(pnpmDir) {
+  const issues = [];
+  if (!fs.existsSync(pnpmDir)) return issues;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(pnpmDir, { withFileTypes: true });
+  } catch {
+    return issues;
+  }
+  for (const [name, files] of CRITICAL_ENTRIES) {
+    const prefix = name.replace('/', '+') + '@';
+    const variants = entries.filter((e) => e.isDirectory() && e.name.startsWith(prefix));
+    const present = variants.filter((e) =>
+      fs.existsSync(path.join(pnpmDir, e.name, 'node_modules', name, 'package.json')),
+    );
+    if (present.length === 0) {
+      issues.push(`${name} 未安装`);
+      continue;
+    }
+    for (const variant of present) {
+      const base = path.join(pnpmDir, variant.name, 'node_modules', name);
+      const missing = files.filter((rel) => !fs.existsSync(path.join(base, rel)));
+      if (missing.length > 0) {
+        issues.push(`${variant.name} 内容不完整，缺 ${missing.join('、')}`);
+      }
+    }
+  }
+  return issues;
+}
+
+/** package.json 声明了、但本地与根都没有可解析的链接 ⇒ 运行时会报 Cannot find module。 */
+function listMissingWorkspaceLinks() {
+  const missing = [];
+  const workspaces = [];
+  for (const group of ['apps', 'packages']) {
+    const dir = path.join(ROOT, group);
+    if (!fs.existsSync(dir)) continue;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.isDirectory() && fs.existsSync(path.join(dir, ent.name, 'package.json'))) {
+        workspaces.push(path.join(dir, ent.name));
+      }
+    }
+  }
+  for (const ws of workspaces) {
+    let pkg = {};
+    try {
+      pkg = JSON.parse(fs.readFileSync(path.join(ws, 'package.json'), 'utf8'));
+    } catch {
+      continue;
+    }
+    const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    for (const [name] of CRITICAL_ENTRIES) {
+      if (!deps[name]) continue;
+      const local = path.join(ws, 'node_modules', name, 'package.json');
+      const root = path.join(ROOT, 'node_modules', name, 'package.json');
+      if (!fs.existsSync(local) && !fs.existsSync(root)) {
+        missing.push({ ws, name });
+      }
+    }
+  }
+  return missing;
+}
+
+function verifyWorkspaceLinks() {
+  return listMissingWorkspaceLinks().map(
+    ({ ws, name }) => `${path.relative(ROOT, ws)} 声明了 ${name} 但没有可解析的链接`,
+  );
+}
+
+/** 能修就修：从 .pnpm 实体重建 junction；修不了留给体检点名。 */
+function healWorkspaceLinks(pnpmDir) {
+  let repaired = 0;
+  let failed = 0;
+  if (!fs.existsSync(pnpmDir)) return { repaired, failed };
+  for (const { ws, name } of listMissingWorkspaceLinks()) {
+    if (ensurePkgLink(path.join(ws, 'node_modules'), name, pnpmDir)) repaired += 1;
+    else failed += 1;
+  }
+  return { repaired, failed };
 }
 
 function hasBin(binDir, tool) {
@@ -308,6 +415,24 @@ function selfHeal() {
     if (!ok) { log(`  ⚠ ${name} 不存在(重装依赖后才能重建)`); }
   }
 
+  const linkHeal = healWorkspaceLinks(pnpmDir);
+  if (linkHeal.repaired || linkHeal.failed) {
+    log(`  关键包链接自愈: repaired=${linkHeal.repaired} failed=${linkHeal.failed}`);
+    unresolved += linkHeal.failed;
+  }
+
+  const integrityIssues = [
+    ...verifyCriticalPackages(pnpmDir),
+    ...verifyWorkspaceLinks(),
+  ];
+  if (integrityIssues.length > 0) {
+    for (const issue of integrityIssues) log(`  ⚠ [完整性] ${issue}`);
+    log('  修复:重跑本脚本补链接;包内容被裁剪的删对应 .pnpm 目录后重装,next 这类大包可用 npm pack 覆盖补齐');
+    unresolved += integrityIssues.length;
+  } else {
+    log('  关键包完整性: 正常');
+  }
+
   if (unresolved > 0) {
     log(`自愈完成,存在 ${unresolved} 项未修复`);
     return 1;
@@ -317,6 +442,26 @@ function selfHeal() {
 }
 
 // ---------- 主流程 ----------
+
+if (checkOnly) {
+  if (args.includes('--fix')) {
+    const healed = healWorkspaceLinks(path.join(ROOT, 'node_modules', '.pnpm'));
+    if (healed.repaired || healed.failed) {
+      log(`关键包链接重建: repaired=${healed.repaired} failed=${healed.failed}`);
+    }
+  }
+  const issues = [
+    ...verifyCriticalPackages(path.join(ROOT, 'node_modules', '.pnpm')),
+    ...verifyWorkspaceLinks(),
+  ];
+  if (issues.length === 0) {
+    log('关键包完整性: 正常');
+    process.exit(0);
+  }
+  for (const issue of issues) log(`⚠ [完整性] ${issue}`);
+  log('修复:重跑本脚本补链接;包内容被裁剪的删对应 .pnpm 目录后重装,next 这类大包可用 npm pack 覆盖补齐');
+  process.exit(1);
+}
 
 if (!repairOnly) {
   acquireLock();
