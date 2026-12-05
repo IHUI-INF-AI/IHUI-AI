@@ -470,7 +470,7 @@ export function NewsFeed() {
                 setScope(item.key)
                 setCategory('')
               }}
-              className={`rounded-lg px-3 py-1.5 text-left transition-colors ${
+              className={`rounded-md px-3 py-1.5 text-left transition-colors ${
                 scope === item.key
                   ? 'bg-foreground text-background'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
