@@ -266,49 +266,6 @@ function extractContent(
   return ''
 }
 
-/**
- * 从 ai-service 流式响应行中提取文本(与 v1-public.ts extractStreamText 一致)。
- * 处理 Vercel AI SDK `0:"text"` 格式和 `data: {...}` SSE 格式。
- */
-function extractStreamText(line: string): string | null {
-  const trimmed = line.trim()
-  if (!trimmed || trimmed.startsWith(':')) return null
-
-  // Vercel AI SDK: 0:"text" (type:payload)
-  const vercelMatch = /^(\d+):(.+)$/.exec(trimmed)
-  if (vercelMatch) {
-    const type = vercelMatch[1]
-    const payload = vercelMatch[2]
-    if (type === '0' && payload) {
-      try {
-        const text = JSON.parse(payload)
-        if (typeof text === 'string') return text
-      } catch {
-        /* not JSON */
-      }
-    }
-    return null
-  }
-
-  // SSE data: format
-  if (trimmed.startsWith('data:')) {
-    const data = trimmed.slice(5).trim()
-    if (!data || data === '[DONE]') return null
-    try {
-      const json = JSON.parse(data)
-      if (typeof json === 'string') return json
-      if (typeof json.content === 'string') return json.content
-      if (typeof json.token === 'string') return json.token
-      if (json.delta?.content) return json.delta.content
-      if (json.choices?.[0]?.delta?.content) return json.choices[0].delta.content
-    } catch {
-      /* not JSON */
-    }
-  }
-
-  return null
-}
-
 // =============================================================================
 // 流式 Responses API 输出
 // =============================================================================

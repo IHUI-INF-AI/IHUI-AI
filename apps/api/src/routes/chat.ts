@@ -104,7 +104,6 @@ import { success, error } from '../utils/response.js'
 import { collectPersistedAttachments } from '../services/chat-attachment-context.js'
 // 2026-11-23:标题纯文本净化的唯一实现在共享层(与入库/显示同源),本文件不重写规则
 import { plainTitleText } from '@ihui/shared'
-import { estimateTokens } from '@ihui/shared/utils/token-estimate'
 // D35(2026-10-31):metadata 九类只回摘要 —— 投影判据的唯一实现在 @ihui/shared/chat
 // (九类清单 + 信封形态都在那里),本文件不重写一份键表。
 import {

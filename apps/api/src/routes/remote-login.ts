@@ -76,7 +76,8 @@ function redirectToRemote(reply: import('fastify').FastifyReply, cookies: string
   reply.code(302)
   reply.header('Location', target)
   reply.header('Cache-Control', 'no-store')
-  for (const cookie of cookies) reply.header('set-cookie', cookie, { append: true })
+  // Fastify v5 的 header() 只接受两参；多条 set-cookie 一次传数组，由序列化层展开
+  if (cookies.length > 0) reply.header('set-cookie', cookies)
   return reply.send()
 }
 
