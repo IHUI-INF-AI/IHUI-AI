@@ -336,6 +336,265 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
     raise RuntimeError("没有可用的 H.264 编码器")
 
 
+# ────────────────────────── 光标叠加（让控制端看得见指针） ──────────────────────────
+# 2026-12-06 机主实报「没有鼠标指针，我都没法控制」。DXGI Desktop Duplication 与
+# GDI BitBlt 拿到的桌面位图都不含硬件光标（光标是独立叠加层，不在桌面表面上），
+# 所以推过去的分辨率再高也没有指针。这里每帧读一次 GetCursorInfo，把光标图标按
+# alpha 混合进帧里再编码；光标句柄不变就复用已解析的 RGBA，不重复解析也不重复缩放。
+
+_CURSOR_SHOWING = 0x0001
+
+
+class _CursorInfo(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("hCursor", wintypes.HANDLE),
+        ("ptScreenPos", wintypes.POINT),
+    ]
+
+
+class _IconInfo(ctypes.Structure):
+    _fields_ = [
+        ("fIcon", wintypes.BOOL),
+        ("xHotspot", wintypes.DWORD),
+        ("yHotspot", wintypes.DWORD),
+        ("hbmMask", wintypes.HBITMAP),
+        ("hbmColor", wintypes.HBITMAP),
+    ]
+
+
+class _BitmapHeader(ctypes.Structure):
+    _fields_ = [
+        ("bmType", wintypes.LONG),
+        ("bmWidth", wintypes.LONG),
+        ("bmHeight", wintypes.LONG),
+        ("bmWidthBytes", wintypes.LONG),
+        ("bmPlanes", wintypes.WORD),
+        ("bmBitsPixel", wintypes.WORD),
+        ("bmBits", ctypes.c_void_p),
+    ]
+
+
+class _BitmapInfoHeader(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", wintypes.LONG),
+        ("biHeight", wintypes.LONG),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", wintypes.LONG),
+        ("biYPelsPerMeter", wintypes.LONG),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class CursorOverlay:
+    """把系统光标画进采集帧。
+
+    前提：进程必须是 DPI 感知（main 里已设 PER_MONITOR_AWARE_V2），否则
+    GetCursorPos 返回逻辑坐标，和 DXGI 的物理像素对不上，指针会画偏。
+    多显示器场景下光标坐标是虚拟桌面坐标，这里按主屏原点裁剪，越界部分不画。
+    """
+
+    def __init__(self) -> None:
+        self.user32 = ctypes.WinDLL("user32", use_last_error=True)
+        self.gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+        self.user32.GetCursorInfo.argtypes = [ctypes.POINTER(_CursorInfo)]
+        self.user32.GetCursorInfo.restype = wintypes.BOOL
+        self.user32.GetIconInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(_IconInfo)]
+        self.user32.GetIconInfo.restype = wintypes.BOOL
+        self.gdi32.GetObjectW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p]
+        self.gdi32.GetObjectW.restype = ctypes.c_int
+        self.gdi32.GetDIBits.argtypes = [
+            wintypes.HDC,
+            wintypes.HBITMAP,
+            wintypes.UINT,
+            wintypes.UINT,
+            ctypes.c_void_p,
+            ctypes.POINTER(_BitmapInfoHeader),
+            wintypes.UINT,
+        ]
+        self.gdi32.GetDIBits.restype = ctypes.c_int
+        self.gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+        self.gdi32.DeleteObject.restype = wintypes.BOOL
+        self._h_cursor = None
+        self._rgba = None
+        self._hot = (0, 0)
+        self._scaled_key = None
+        self._scaled = None
+        self._scaled_hot = (0, 0)
+
+    def _dib(self, hbm, w: int, h: int, bpp: int):
+        # GetDIBits 对设备相关位图（光标给的是 DDB）必须带一个有效的 DC，
+        # 传 NULL 会直接返回 0（2026-12-06 实测 err=87 无效参数）。
+        gdi32 = self.gdi32
+        gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+        gdi32.CreateCompatibleDC.restype = wintypes.HDC
+        gdi32.DeleteDC.argtypes = [wintypes.HDC]
+        gdi32.DeleteDC.restype = wintypes.BOOL
+        hdc = gdi32.CreateCompatibleDC(None)
+        bi = _BitmapInfoHeader()
+        bi.biSize = ctypes.sizeof(_BitmapInfoHeader)
+        bi.biWidth = w
+        bi.biHeight = -h  # 负数 = 自上而下，省一次垂直翻转
+        bi.biPlanes = 1
+        bi.biBitCount = bpp
+        bi.biCompression = 0
+        stride = ((w * bpp + 31) // 32) * 4
+        buf = (ctypes.c_ubyte * (stride * h))()
+        try:
+            n = gdi32.GetDIBits(hdc, hbm, 0, h, buf, ctypes.byref(bi), 0)
+        finally:
+            if hdc:
+                gdi32.DeleteDC(hdc)
+        if n == 0:
+            return None
+        return np.frombuffer(buf, dtype=np.uint8).reshape((h, stride))
+
+    def _extract(self, h_cursor):
+        """把光标句柄解析成 (RGBA ndarray, (hotspot_x, hotspot_y))。"""
+        ii = _IconInfo()
+        if not self.user32.GetIconInfo(h_cursor, ctypes.byref(ii)):
+            return None
+        try:
+            bm = _BitmapHeader()
+            if ii.hbmColor and self.gdi32.GetObjectW(
+                ii.hbmColor, ctypes.sizeof(_BitmapHeader), ctypes.byref(bm)
+            ):
+                w, h = int(bm.bmWidth), abs(int(bm.bmHeight))
+                if w <= 0 or h <= 0:
+                    return None
+                raw = self._dib(ii.hbmColor, w, h, 32)
+                if raw is None:
+                    return None
+                bgra = raw[:, : w * 4].reshape((h, w, 4))
+                alpha = bgra[..., 3].copy()
+                if int(alpha.max(initial=0)) == 0:
+                    # 少数老式彩色光标 alpha 通道全 0，按「非纯黑即不透明」兜底
+                    alpha = np.where(bgra[..., :3].max(axis=2) > 0, 255, 0).astype(np.uint8)
+                rgb = bgra[..., 2::-1]  # BGRA → RGB
+                return np.dstack([rgb, alpha]), (int(ii.xHotspot), int(ii.yHotspot))
+            # 单色光标：hbmMask 上半是 AND 掩码、下半是 XOR 掩码
+            if not self.gdi32.GetObjectW(
+                ii.hbmMask, ctypes.sizeof(_BitmapHeader), ctypes.byref(bm)
+            ):
+                return None
+            w, h2 = int(bm.bmWidth), abs(int(bm.bmHeight))
+            h = h2 // 2
+            if w <= 0 or h <= 0:
+                return None
+            raw = self._dib(ii.hbmMask, w, h2, 1)
+            if raw is None:
+                return None
+            bits = np.unpackbits(raw, axis=1)[:, :w]
+            and_mask = bits[:h] == 1
+            xor_mask = bits[h:] == 1
+            alpha = np.where(and_mask, 0, 255).astype(np.uint8)
+            color = np.where(xor_mask[..., None], 255, 0).astype(np.uint8).repeat(3, axis=2)
+            return np.dstack([color, alpha]), (int(ii.xHotspot), int(ii.yHotspot))
+        finally:
+            for hbm in (ii.hbmMask, ii.hbmColor):
+                if hbm:
+                    self.gdi32.DeleteObject(hbm)
+
+    def _prepare(self, scale: float):
+        """按画面缩放比缓存一份光标位图，避免每帧 resize。"""
+        if self._rgba is None:
+            return None
+        key = (self._h_cursor, round(scale, 4))
+        if key == self._scaled_key and self._scaled is not None:
+            return self._scaled
+        if abs(scale - 1.0) < 0.005:
+            self._scaled = self._rgba
+            self._scaled_hot = self._hot
+        else:
+            import cv2
+
+            h, w = self._rgba.shape[:2]
+            nw = max(1, int(round(w * scale)))
+            nh = max(1, int(round(h * scale)))
+            self._scaled = cv2.resize(self._rgba, (nw, nh), interpolation=cv2.INTER_AREA)
+            self._scaled_hot = (
+                int(round(self._hot[0] * scale)),
+                int(round(self._hot[1] * scale)),
+            )
+        self._scaled_key = key
+        return self._scaled
+
+    def draw(self, frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+        """把光标画到帧上。光标不可见时原样返回（零拷贝）。
+
+        inplace=True 只在 frame 确定是自己的数组时用（例如 cv2.resize 的产物）；
+        dxcam 的帧是复用缓存，必须让本函数复制一份再画，否则会留残影。
+        """
+        ci = _CursorInfo()
+        ci.cbSize = ctypes.sizeof(_CursorInfo)
+        if not self.user32.GetCursorInfo(ctypes.byref(ci)):
+            return frame
+        if not (ci.flags & _CURSOR_SHOWING) or not ci.hCursor:
+            return frame
+        if ci.hCursor != self._h_cursor:
+            parsed = self._extract(ci.hCursor)
+            self._h_cursor = ci.hCursor
+            self._rgba = parsed[0] if parsed else None
+            self._hot = parsed[1] if parsed else (0, 0)
+            self._scaled_key = None
+            self._scaled = None
+            if self._rgba is not None:
+                print(
+                    f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
+                    f" hotspot={self._hot}",
+                    flush=True,
+                )
+        cur = self._prepare(scale)
+        if cur is None:
+            return frame
+        h, w = cur.shape[:2]
+        px = int(round(ci.ptScreenPos.x * scale)) - self._scaled_hot[0]
+        py = int(round(ci.ptScreenPos.y * scale)) - self._scaled_hot[1]
+        fh, fw = frame.shape[:2]
+        x0, y0 = max(0, px), max(0, py)
+        x1, y1 = min(fw, px + w), min(fh, py + h)
+        if x1 <= x0 or y1 <= y0:
+            return frame
+        sub = cur[y0 - py : y1 - py, x0 - px : x1 - px]
+        a = sub[..., 3:4].astype(np.uint16)
+        if int(a.max(initial=0)) == 0:
+            return frame
+        # dxcam 的帧是复用缓存，原地写会留残影；只有调用方自证是新数组时才允许多省这一份
+        out = frame if inplace else np.array(frame, copy=True)
+        roi = out[y0:y1, x0:x1]
+        blended = (
+            sub[..., :3].astype(np.uint16) * a
+            + roi.astype(np.uint16) * (255 - a)
+            + 127
+        ) // 255
+        roi[:] = blended.astype(np.uint8)
+        return out
+
+
+_cursor_overlay = None
+
+
+def draw_cursor(frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+    """全局出口：懒建叠加器；任何异常都吞掉，画不出光标不能把推流搞挂。"""
+    global _cursor_overlay
+    if os.environ.get("IHUI_HIDE_CURSOR") == "1":
+        return frame
+    try:
+        if _cursor_overlay is None:
+            _cursor_overlay = CursorOverlay()
+        return _cursor_overlay.draw(frame, scale, inplace)
+    except Exception as exc:  # noqa: BLE001
+        if os.environ.get("IHUI_CURSOR_DEBUG") == "1":
+            print(f"[host] 光标叠加失败：{exc!r}", flush=True)
+        return frame
+
+
 class CapturePipeline:
     """采集线程：DXGI 抓屏 → NVENC 编码 → 帧进队列，由 asyncio 主循环发出。"""
 
@@ -389,6 +648,8 @@ class CapturePipeline:
 
         def encode(frame):
             nonlocal pts, last_sent
+            # 光标不在桌面位图里，必须自己画（否则控制端看不见指针）
+            frame = draw_cursor(frame)
             vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
             vf.pts = pts
             pts += 1
@@ -462,6 +723,7 @@ class CapturePipeline:
                 tick = time.time()
                 raw = sct.grab(mon)
                 arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
+                arr = draw_cursor(arr)
                 vf = av.VideoFrame.from_ndarray(arr, format="rgb24")
                 vf.pts = pts
                 pts += 1
@@ -802,10 +1064,16 @@ class Fmp4Pipeline:
 
     def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
         t0 = time.perf_counter()
+        scale = 1.0
+        inplace = False
         if self._need_scale:
             import cv2
 
             frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_AREA)
+            scale = self._out_w / max(1, self.width)
+            inplace = True  # resize 出来是新数组，可以直接画
+        # 光标是硬件叠加层，采集拿不到，必须画进画面，否则控制端看不见指针（机主实报）
+        frame = draw_cursor(frame, scale, inplace)
         vf = av.VideoFrame.from_ndarray(frame, format=self.src_format)
         t1 = time.perf_counter()
         vf.pts = pts
