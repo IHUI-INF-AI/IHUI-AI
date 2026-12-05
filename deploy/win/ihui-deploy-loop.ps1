@@ -53,7 +53,8 @@
 param(
     [switch]$Daemon,
     [int]$IntervalSeconds = 60,
-    [int]$RunBudgetMin = 45,         # 单轮墙钟预算:构建本身允许 30 分钟,留余量给门禁与重启
+    [int]$RunBudgetMin = 180,        # 单轮墙钟预算:180 分钟(2026-12-05 实测:1GB 构建产物备份/回搬各约 20 分钟 + 净面构建约 30 分钟,45 分钟必误杀)
+    [int]$FailureBackoffMin = 10,    # 失败轮退避:失败后至少等 10 分钟再试,避免 60 秒一轮连败把成本熔断瞬间打满
     # [2026-10-16 根治] 最小部署间隔(分钟):两次真实部署之间至少隔这么久,期间的新提交攒批,
     # 到点由下一轮轮询统一部署。旧形 behind>0 就立即部署,origin/main 持续推送时变成
     # "10-15 晚 9 次 + 次日晨 3 次、每 ~10 分钟一次完整重建+全服务重启",每次都制造
@@ -965,6 +966,9 @@ function Invoke-PollOnce {
             Log "GREEN 跳过:金丝雀观察窗已撤下本轮(或结论未知),绿色记号保持上一可运行态不前进"
         }
         Log "———— 部署轮询结束(exit=$roundRc) ————"
+        # 失败轮退避信号(2026-12-05):旧形失败后 60 秒就再拉一轮,连败把成本熔断瞬间打满、
+        # 也让日志被同一错误刷屏。成功/空转轮不置位,保持原有节奏。
+        $script:LastRoundFailed = ($roundRc -ne 0 -and -not $deployDoneThisRound)
     } finally {
         # 只删自己那把(pid 对得上才删)。旧写法无条件 Remove-Item 会在"上一轮的锁被判
         # 陈旧清掉、新持有者刚写下锁"的窗口里替别人放锁 ⇒ 两个构建并发。
@@ -1165,11 +1169,13 @@ if ($SelfTestScratch) {
 }
 
 if ($Daemon) {
-    Log "==== 部署守护启动(pid=$PID, interval=${IntervalSeconds}s, min-deploy-interval=${MinDeployIntervalMin}min, pwsh=$PwshExe) ===="
+    Log "==== 部署守护启动(pid=$PID, interval=${IntervalSeconds}s, min-deploy-interval=${MinDeployIntervalMin}min, run-budget=${RunBudgetMin}min, failure-backoff=${FailureBackoffMin}min, pwsh=$PwshExe) ===="
     while ($true) {
         Invoke-LogRotate
         Invoke-PollOnce
-        Start-Sleep -Seconds $IntervalSeconds
+        $sleepSec = if ($script:LastRoundFailed) { [Math]::Max($IntervalSeconds, $FailureBackoffMin * 60) } else { $IntervalSeconds }
+        if ($script:LastRoundFailed) { Log "[loop] 上轮失败,退避 $FailureBackoffMin 分钟后重试(不再 60 秒连打)" }
+        Start-Sleep -Seconds $sleepSec
     }
 } else {
     Invoke-LogRotate
