@@ -24,6 +24,9 @@
 import Taro from '@tarojs/taro'
 import { useCallback, useEffect, useState } from 'react'
 import { useDidShow } from '@tarojs/taro'
+import { getPreferences, updatePreferences } from '@ihui/api-client'
+
+import { tokenStore } from '../utils/auth'
 
 export type ThemePreference = 'auto' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
@@ -149,7 +152,86 @@ export function setThemePreference(preference: ThemePreference): ResolvedTheme {
   const resolved = resolveTheme(preference)
   applyThemeChrome(resolved)
   notifyThemeChanged(resolved)
+  // 账号级云同步(2026-12-05):失败静默 —— 主题是"看起来怎样",不该因为网络
+  // 不通就弹错;本地已生效,下次进设置页再改还会重试。
+  void pushThemeToCloud(preference)
   return resolved
+}
+
+/* ─── 账号级云同步(2026-12-05 立)──────────────────────────────────────────
+ *
+ * 通道:`GET/PUT /api/settings/preferences`(group='preferences', key='theme'),
+ * 与 Web 端 `ThemeCloudSync`、侧边栏 `navTiers` 同一张表同一对函数,零迁移。
+ *
+ * 值域映射是这一层最容易出错的地方:
+ *   小程序内部用 'auto'(跟着微信的深色模式走),Web/next-themes 用 'system'。
+ *   云端**统一存 system/light/dark** —— 存 'auto' 会让 Web 端读到一个它不认识的值,
+ *   存 'system' 会让这一端读到不认识的值。所以只在出入口各转一次,存储与 UI 都不变。
+ *
+ * 冲突规则与 navTiers 一致:远端为准,本地只作首屏。小程序拿不到"用户在别的端
+ * 刚刚改过"这种事件,只能在下一次启动/进设置页时对齐。
+ */
+
+const THEME_PREF_KEY = 'theme'
+
+/** 小程序内部偏好 → 云端值。'auto' 与 'system' 是同义,只在存储格式上不同。 */
+function toCloudTheme(preference: ThemePreference): 'light' | 'dark' | 'system' {
+  return preference === 'auto' ? 'system' : preference
+}
+
+/** 云端值 → 小程序内部偏好。不认识的返回 null(宁可不动,也不猜)。 */
+function fromCloudTheme(value: unknown): ThemePreference | null {
+  if (value === 'system') return 'auto'
+  if (value === 'light' || value === 'dark') return value
+  return null
+}
+
+function hasSession(): boolean {
+  try {
+    return tokenStore.getToken() !== ''
+  } catch {
+    return false
+  }
+}
+
+/** 上行失败静默;调用方已应用本地值,这里只补云端。 */
+async function pushThemeToCloud(preference: ThemePreference): Promise<void> {
+  if (!hasSession()) return
+  try {
+    await updatePreferences({ [THEME_PREF_KEY]: toCloudTheme(preference) })
+  } catch {
+    // 离线/未登录/服务端拒绝:保持本地,下次改主题再推
+  }
+}
+
+/**
+ * 启动时把云端主题拉到本端(2026-12-05 立)。
+ *
+ * 只在**已登录**时拉:未登录拉到的是上一次别人的或空,不如不拉。
+ * 拉不到/值不认识 ⇒ 什么都不做,继续用本地偏好,绝不写一个默认值覆盖用户选择。
+ */
+export async function pullThemeFromCloud(): Promise<void> {
+  if (!hasSession()) return
+  let remote: string | null | undefined
+  try {
+    const res = await getPreferences()
+    if (!res.success) return
+    remote = res.data.settings[THEME_PREF_KEY]
+  } catch {
+    return
+  }
+  const preference = fromCloudTheme(remote)
+  if (!preference) return
+  if (preference === getThemePreference()) return
+  // 应用远端值但不回推:本次变化来自云端,推回去只会把另一台设备再改一遍
+  try {
+    Taro.setStorageSync(THEME_STORAGE_KEY, preference)
+  } catch {
+    // storage 不可用:仍然把这一屏的 chrome 对齐,至少用户看得见变化
+  }
+  const resolved = resolveTheme(preference)
+  applyThemeChrome(resolved)
+  notifyThemeChanged(resolved)
 }
 
 /* ─── App 启动初始化(App.tsx 的 ThemeInitHandler 调用)─── */
@@ -159,6 +241,10 @@ let themeListenerRegistered = false
 export function initTheme(): void {
   const preference = getThemePreference()
   applyThemeChrome(resolveTheme(preference))
+
+  // 已登录时把云端主题拉下来对齐(2026-12-05):失败/未登录/无云端值都静默,
+  // 这一屏仍按本地偏好渲染,不会因为网络慢就白屏或闪一下默认色。
+  void pullThemeFromCloud()
 
   if (themeListenerRegistered) return
   themeListenerRegistered = true
