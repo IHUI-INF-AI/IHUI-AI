@@ -15395,6 +15395,10 @@
       "faq": {
         "title": "FAQ",
         "desc": "Login failures, credit issues, unavailable models, data export and other common questions."
+      },
+      "developer-access": {
+        "title": "Developer Access",
+        "desc": "Create an API key, list models, and connect Codex in one command."
       }
     }
   },
