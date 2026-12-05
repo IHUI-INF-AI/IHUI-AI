@@ -93,6 +93,7 @@ import { MasterAssistantPanel } from '@/components/master/MasterAssistantPanel'
 import { BrowserTaskTemplateEditor } from '@/components/browser-pip/browser-task-template-editor'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useChatStore, type ChatMessage } from '@/stores/chat'
+import { PageAssistChip } from '@/components/ai/page-assist-chip'
 import { AI_PANEL_MAX_WIDTH, AI_PANEL_MIN_WIDTH, useAiPanelStore } from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
@@ -2619,6 +2620,17 @@ export function AISidePanel() {
                 <span
                   aria-hidden="true"
                   className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
+                />
+              </div>
+              {/* 页面感知条(2026-12-05 立,同日在 8daf8614 的版本号改动里被整体误删,此处还原):
+                  面板从此知道「用户正在哪一页」,一键把页面名/标题写进输入框,
+                  由用户确认后发送。放在拖拽手柄之下、输入条之上:折叠态浮窗也能看见。 */}
+              <div className="px-3 pb-1.5">
+                <PageAssistChip
+                  onAnalyze={(prompt) => {
+                    useChatStore.setState({ draftInput: prompt })
+                    setFloatCollapsed(false)
+                  }}
                 />
               </div>
               {/* 输入区(直接渲染 MessageInput,无 MessageList)
