@@ -364,12 +364,23 @@ def test_as_utc_normalizes_naive() -> None:
 # 配置自检
 # ---------------------------------------------------------------------------
 def test_config_disabled_names_missing_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KEEPALIVE_ENABLED", "COOKIE_REFRESH_ENABLED", "CHECKIN_CRON_ENABLED"):
-        monkeypatch.delenv(key, raising=False)
+    """显式关掉两条旧开关时,中心必须说清"为什么没启用"。"""
+    monkeypatch.delenv("KEEPALIVE_ENABLED", raising=False)
+    monkeypatch.setenv("COOKIE_REFRESH_ENABLED", "false")
+    monkeypatch.setenv("CHECKIN_CRON_ENABLED", "false")
     cfg = resolve_config()
     assert cfg.enabled is False
     assert "KEEPALIVE_ENABLED" in cfg.enabled_reason
     assert "COOKIE_REFRESH_ENABLED" in cfg.enabled_reason
+
+
+def test_config_cookie_default_on_inherited(monkeypatch: pytest.MonkeyPatch) -> None:
+    """三键全缺:COOKIE_REFRESH_ENABLED 与 daemon 同源默认开,中心继承启用。"""
+    for key in ("KEEPALIVE_ENABLED", "COOKIE_REFRESH_ENABLED", "CHECKIN_CRON_ENABLED"):
+        monkeypatch.delenv(key, raising=False)
+    cfg = resolve_config()
+    assert cfg.enabled is True
+    assert "默认开" in cfg.enabled_reason
 
 
 def test_config_explicit_true(monkeypatch: pytest.MonkeyPatch) -> None:

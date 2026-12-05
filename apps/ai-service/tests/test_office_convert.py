@@ -27,13 +27,25 @@ def _source(tmp_path: Path, name: str = "report.docx") -> Path:
     return path
 
 
-def test_disabled_by_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("MCP_OFFICE_TOOLS_ENABLED", raising=False)
+def test_explicit_false_disables(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """显式 false 才关(默认已开,见 test_enabled_by_default)。"""
+    monkeypatch.setenv("MCP_OFFICE_TOOLS_ENABLED", "false")
     result = office_convert.run_office_operation(
         str(_source(tmp_path)), operation="convert", target="pdf"
     )
     assert result["ok"] is False
     assert result["errorCode"] == "OFFICE_TOOLS_DISABLED"
+
+
+def test_enabled_by_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """未设 env 时默认开启:越过 disabled 闸,只因缺 LibreOffice 而 unavailable。"""
+    monkeypatch.delenv("MCP_OFFICE_TOOLS_ENABLED", raising=False)
+    monkeypatch.setattr(office_convert, "find_soffice", lambda: (None, "libreoffice-not-found"))
+    result = office_convert.run_office_operation(
+        str(_source(tmp_path)), operation="convert", target="pdf"
+    )
+    assert result["ok"] is False
+    assert result["errorCode"] == "OFFICE_CONVERTER_UNAVAILABLE"
 
 
 def test_missing_libreoffice_is_unavailable(

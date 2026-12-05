@@ -126,10 +126,17 @@ class KeepaliveConfig:
 
 
 def _legacy_switch_reason() -> str | None:
-    """既有两条线自己的开关。任一为 true ⇒ 视为"用户本来就想保活"。"""
+    """既有两条线自己的开关。任一为 true ⇒ 视为"用户本来就想保活"。
+
+    2026-12-05 第二十五批:``COOKIE_REFRESH_ENABLED`` 与 daemon 同步为「缺省即开」
+    (``cookie_refresh_daemon._AUTO_ENABLED`` 默认 true);只有显式 false 才视为不想保活。
+    """
     hits = []
-    if _truthy(_env("COOKIE_REFRESH_ENABLED")):
+    cookie_raw = _env("COOKIE_REFRESH_ENABLED")
+    if _truthy(cookie_raw):
         hits.append("COOKIE_REFRESH_ENABLED=true")
+    elif cookie_raw is None:
+        hits.append("COOKIE_REFRESH_ENABLED=默认开")
     if _truthy(_env("CHECKIN_CRON_ENABLED")):
         hits.append("CHECKIN_CRON_ENABLED=true")
     return ", ".join(hits) if hits else None
@@ -153,8 +160,8 @@ def resolve_config() -> KeepaliveConfig:
         else:
             enabled = False
             reason = (
-                "未启用:未设置 KEEPALIVE_ENABLED,且 COOKIE_REFRESH_ENABLED / "
-                "CHECKIN_CRON_ENABLED 均非 true"
+                "未启用:未设置 KEEPALIVE_ENABLED,且 COOKIE_REFRESH_ENABLED 显式 false、"
+                "CHECKIN_CRON_ENABLED 非 true"
             )
 
     return KeepaliveConfig(

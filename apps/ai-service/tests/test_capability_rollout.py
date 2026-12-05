@@ -51,6 +51,24 @@ def test_build_plan_splits_pending_and_rollout() -> None:
     assert held == []
 
 
+def test_hold_disposition_wins_over_current() -> None:
+    """已定档终态不进「灰度中」:current=true 只是部署方显式开启,不是放量欠账。"""
+    rows = [
+        {
+            "key": "hold_on", "env": "HOLD_ON", "default": "false", "current": "true",
+            "disposition": "hold-external", "disposition_reason": "外发副作用闸",
+        },
+        {
+            "key": "roll_on", "env": "ROLL_ON", "default": "false", "current": "true",
+            "disposition": "rollout",
+        },
+    ]
+    pending, in_rollout, held = build_plan(rows)
+    assert pending == []
+    assert [row["key"] for row in in_rollout] == ["roll_on"]
+    assert [row["key"] for row in held] == ["hold_on"]
+
+
 def test_build_plan_orders_low_risk_first() -> None:
     rows = [
         {"key": "high", "env": "SANDBOX_X", "default": "false", "current": "false"},

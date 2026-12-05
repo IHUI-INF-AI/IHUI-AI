@@ -6,9 +6,10 @@
 """Office 文档转换 / 页面渲染 / 工作簿重算(对齐 dsh-office-kit + dsh-tool-office)。
 
 设计边界(与 外部实现 桌面端的关键差异,也是本模块的取舍):
-  - **默认关闭**:仅当部署方显式设置 ``MCP_OFFICE_TOOLS_ENABLED=true`` 且宿主机
-    装有 LibreOffice 时可用;缺失/关闭一律返回 ``unavailable`` 或 ``disabled``,
-    绝不偷偷改用系统 soffice/npx/在线转换器(外部实现 README 的同一条纪律)。
+  - **默认开启**(2026-12-05 放量第二十五批:此前只改台账没改代码默认值,等于
+    报告说开了、实际没开):宿主机装有 LibreOffice 即可用;显式
+    ``MCP_OFFICE_TOOLS_ENABLED=false`` 关闭。缺失/关闭一律返回 ``unavailable`` 或
+    ``disabled``,绝不偷偷改用系统 npx/在线转换器(外部实现 README 的同一条纪律)。
   - **不写工作区**:所有产物落在私有临时目录(``ihui-office-*``),24h 后清理;
     输入文件只读,调用方需要时自行复制。
   - **有界**:并发 2、单次超时、输入/输出字节上限、渲染页数/像素/总字节上限;
@@ -59,7 +60,7 @@ _SOFFICE_CACHE: tuple[str | None, str] | None = None
 
 
 def _tool_enabled() -> bool:
-    value = (os.environ.get("MCP_OFFICE_TOOLS_ENABLED", "false") or "").strip().lower()
+    value = (os.environ.get("MCP_OFFICE_TOOLS_ENABLED", "true") or "").strip().lower()
     return value in ("1", "true", "yes", "on")
 
 

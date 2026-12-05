@@ -13,7 +13,7 @@
 
 配置(环境变量):
 - COOKIE_REFRESH_INTERVAL_HOURS=6  轮询间隔(小时)
-- COOKIE_REFRESH_ENABLED=true      是否启用自动守护(默认 false,避免开发环境开销)
+- COOKIE_REFRESH_ENABLED=true      是否启用自动守护(默认 true;显式 false 关闭)
 
 实现:
 - start() 启动 asyncio 后台任务循环
@@ -52,8 +52,10 @@ router = APIRouter(prefix="/publish/cookie-refresh", tags=["publish-cookie-refre
 
 # 轮询间隔(小时),默认 6 小时
 _INTERVAL_HOURS = float(os.environ.get("COOKIE_REFRESH_INTERVAL_HOURS", "6"))
-# 是否启用自动守护(默认 false,开发环境不自动跑)
-_AUTO_ENABLED = os.environ.get("COOKIE_REFRESH_ENABLED", "false").lower() == "true"
+# 是否启用自动守护(默认 true;显式 COOKIE_REFRESH_ENABLED=false 关闭)
+# 2026-12-05 放量第二十五批:发布账号保活是长期要求,默认开;main.py lifespan 的
+# ensure_started() 已带单调度源保护(keepalive 中心 / session_keeper 接管时不重复起)。
+_AUTO_ENABLED = os.environ.get("COOKIE_REFRESH_ENABLED", "true").lower() == "true"
 # 访问首页后等待秒数(让 cookie 刷新生效)
 _VISIT_WAIT_SECONDS = 7
 

@@ -181,10 +181,14 @@ SETTINGS_FAMILY_ENVS = (
 
 
 def test_settings_family_rows_registered_with_settings_field():
-    """J4 命中集的 5 枚必须都在册,且 settings_field 指向真实存在、默认 False 的布尔字段。
+    """J4 命中集的 5 枚必须都在册,且 settings_field 指向真实存在的布尔字段。
 
     这是门侧「J1 对 settings 族派生名免检」的前提锁:免检的存续条件(字段真实存在、
     env==字段大写)一旦被破坏(改名/删除/写错键),本用例当场红,而不是等 J1 陪绑。
+
+    2026-12-05 第二十五批:默认值断言从「必须是 False」升级成「必须与台账 default 一致」——
+    原写法把 token_compaction(放量后默认 true)锁死成红,而正确的锁是拦住
+    「台账说开、代码默认仍关」这类假放量。
     """
     by_env = {e["env"]: e for e in CAPABILITY_MATRIX}
     for env in SETTINGS_FAMILY_ENVS:
@@ -194,7 +198,11 @@ def test_settings_family_rows_registered_with_settings_field():
         assert field, f"{env} 行缺 settings_field,current 取数会错误回落 os.environ"
         assert field in Settings.model_fields, f"{env} 的 settings_field={field} 已不是真实字段"
         assert env == field.upper(), f"{env} 与字段 {field} 的大写派生关系断裂"
-        assert Settings.model_fields[field].default is False, f"{field} 默认值不再是 False"
+        expect_on = str(entry.get("default")).lower() == "true"
+        assert Settings.model_fields[field].default is expect_on, (
+            f"{field} 代码默认值({Settings.model_fields[field].default})与台账 "
+            f"default={entry.get('default')} 不一致 —— 假放量"
+        )
 
 
 def test_settings_rows_current_reads_settings_not_os_environ(monkeypatch):
