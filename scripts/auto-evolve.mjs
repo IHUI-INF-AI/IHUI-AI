@@ -2563,6 +2563,49 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
  * 落账前跑代码面隐藏用例:候选工作树 vs HEAD 基线各跑一遍,只比通过数。
  * 这里只做"取数 + 判定 + 记账";拦截由 landTicketArtifacts 的 preCommitGate 出口执行。
  */
+/**
+ * P1 分层预检出口：可注入 ruler/记账/降权，自检不碰真实命令与账本。
+ * 返回 ok=true 且 skipped=true 表示无文件可判。
+ */
+export function runLayeredPreCommitGate({
+  files = [],
+  ticketKey = '',
+  ruler = runLayeredRulerSync,
+  downweight = writeRulerDownweight,
+  recordFn = record,
+} = {}) {
+  if (!files.length) return { ok: true, skipped: true, state: 'empty' }
+  const layered = ruler({ paths: files, cwd: ROOT })
+  const failed = layered.layers.filter((l) => !l.ok)
+  if (!layered.ok) {
+    downweight(ticketKey, layered, { root: ROOT })
+    const why = `分层尺子拦截:${failed.map((l) => `${l.layer} ${l.label} rc=${l.exitCode}`).join('; ')}`
+    recordFn({
+      mode: 'code-ruler',
+      action: 'code-ruler-regression',
+      ticketKey,
+      failedLayers: failed.map((l) => l.layer),
+      files: files.slice(0, 20),
+      why,
+    })
+    return {
+      ok: false,
+      state: 'regression',
+      action: 'artifact-code-regression',
+      why,
+      layers: failed.map((l) => ({ layer: l.layer, label: l.label, exitCode: l.exitCode, output: l.output })),
+    }
+  }
+  recordFn({
+    mode: 'code-ruler',
+    action: 'code-ruler-layered-ok',
+    ticketKey,
+    layers: layered.layers.map((l) => l.layer),
+    files: files.slice(0, 20),
+  })
+  return { ok: true, state: 'ok', action: null, layers: layered.layers.map((l) => l.layer) }
+}
+
 export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}) {
   let cfg
   try {
@@ -2607,36 +2650,8 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
     }
     // P1 分层尺子：代码面隐藏用例通过后，再按改动路径跑 T0/T1/T2/T3/build。
     // 任何一层红 ⇒ 票不落账、写 48h 降权账、台账记 code-ruler-regression。
-    if (files.length) {
-      const layered = runLayeredRulerSync({ paths: files, cwd: ROOT })
-      const failed = layered.layers.filter((l) => !l.ok)
-      if (!layered.ok) {
-        writeRulerDownweight(ticketKey, layered, { root: ROOT })
-        const why = `分层尺子拦截:${failed.map((l) => `${l.layer} ${l.label} rc=${l.exitCode}`).join('; ')}`
-        record({
-          mode: 'code-ruler',
-          action: 'code-ruler-regression',
-          ticketKey,
-          failedLayers: failed.map((l) => l.layer),
-          files: files.slice(0, 20),
-          why,
-        })
-        return {
-          ok: false,
-          state: 'regression',
-          action: 'artifact-code-regression',
-          why,
-          layers: failed.map((l) => ({ layer: l.layer, label: l.label, exitCode: l.exitCode, output: l.output })),
-        }
-      }
-      record({
-        mode: 'code-ruler',
-        action: 'code-ruler-layered-ok',
-        ticketKey,
-        layers: layered.layers.map((l) => l.layer),
-        files: files.slice(0, 20),
-      })
-    }
+    const layered = runLayeredPreCommitGate({ files, ticketKey })
+    if (!layered.ok) return layered
     return {
       ok: true,
       state: cfg.mode === 'enforce' ? 'ok' : cmp.state,
@@ -5138,17 +5153,28 @@ function selfTest() {
       delta.includes('本批有 15 道门') && !delta.includes('❌ [298]') && shouldRetryPrecommitGateBody(delta) === true,
     )
   }
-  // S18 P1 分层尺子接进 pre-commit:注入红 runner 时 T0 落红,整体 ok=false
+  // S18 P1 分层尺子预检:注入红尺子时票不落账、写降权、记 regression
   {
-    const r = runLayeredRulerSync({
-      paths: ['scripts/autonomy-layered-ruler.mjs'],
-      runners: {
-        T0: () => ({ ok: false, exitCode: 1, output: 't0-red' }),
+    const seen = { downweight: null, records: [] }
+    const r = runLayeredPreCommitGate({
+      files: ['scripts/autonomy-layered-ruler.mjs'],
+      ticketKey: 'selftest-p1',
+      ruler: () => ({
+        ok: false,
+        layers: [{ layer: 'T0', label: 'T0 语法/自检', ok: false, exitCode: 1, output: 't0-red' }],
+      }),
+      downweight: (key, layered) => {
+        seen.downweight = { key, failed: layered.layers.filter((l) => !l.ok).map((l) => l.layer) }
       },
+      recordFn: (row) => seen.records.push(row),
     })
     ok(
-      'S18 分层尺子预检:T0 红即整体拦截',
-      r.ok === false && r.layers.some((l) => l.layer === 'T0' && l.ok === false),
+      'S18 分层尺子预检:红即拦截并写降权',
+      r.ok === false &&
+        r.action === 'artifact-code-regression' &&
+        seen.downweight?.key === 'selftest-p1' &&
+        seen.downweight?.failed?.[0] === 'T0' &&
+        seen.records.some((x) => x.action === 'code-ruler-regression'),
     )
   }
   if (failed > 0) {
