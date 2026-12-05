@@ -564,3 +564,52 @@ enabled=True，防止"文档说放量、代码没放"）。
 `hold-unwired` 6→2（剩 `agent_startup_prewarm`、`workbuddy_tasks_behavior_driver_enabled`），
 `hold-design` 6→8、`hold-external` 3→4（三条改档）；
 门禁「可判默认关」39→38，全部已登记。
+
+## 第十八批：自检抓到的两处真问题（旧文案残留 + 第二个探针漏报）
+
+**问题一：第十七批只改了台账主表，`DISPOSITIONS` 的说明还是旧的**
+
+`capability_matrix` 有**两处**在描述同一个能力：主表 `CAPABILITY_MATRIX` 的
+`reason_if_off`（能力清单口径），和 `DISPOSITIONS` 的 `(档位, 理由)`（处置口径）。
+第十七批只改了前者，后者仍写着「开关函数之外零调用点，开启等于零行为」——
+于是 `--json` 读出来的仍然是旧解释，等于「台账说改过了，读数还是旧话」。
+
+这是**双真相源**的老毛病：同一件事写在两个地方，改一处必然漂移。
+这次把三条（`mcp_openai_file_rewrite` / `mcp_permissions_instructions` /
+`mcp_elicitation_pause`）的 `DISPOSITIONS` 理由逐条改成与主表一致的事实描述，
+并把两条已失效的残留条目（`agent_exec_policy_amendments`、下面说的
+`workbuddy_tasks_behavior_driver_enabled`）从 `DISPOSITIONS` 删掉 ——
+放量后还留着 hold 条目，下次读台账会得到自相矛盾的结论。
+
+**问题二：`workbuddy_tasks_behavior_driver_enabled` 是第二个探针漏报**
+
+台账写「仅在 config.py 定义，全仓零消费点（连开关函数都没有）」。
+实际消费点在 `workbuddy_tasks.run_growth`（第 1005 行）：
+
+```python
+if activity_reporter is None and settings.workbuddy_tasks_behavior_driver_enabled:
+    # 改用默认行为计分回调
+```
+
+而且实现质量比台账描述高得多：`_auto_growth` 代发事件后**重读任务列表验证
+progress 真前进**才算已计分（受理回执 200/code:0 不算数），没有
+`workbuddy_web_cookie` 浏览器会话凭据就直接不发（发了也不计分，纯浪费请求）。
+
+它探针漏报的原因和 `agent_exec_policy_amendments` 一样：探针找的是
+`_xxx_enabled_from_env()` 函数调用，这里读的是 pydantic `settings` 字段。
+**同一类漏报在一个批次里出现两次，说明探针的口径本身要修**（见下）。
+
+默认改 `true`。它是 `workbuddy_tasks_enabled` / `workbuddy_tasks_live_run` 的**前置驱动**，
+后两者关着时本开关零副作用（不会自己去发请求）。回滚：显式设 false。
+
+**探针口径要改（留给后续器物）**：`probe-wiring46.py` 目前只认
+`_xxx_enabled_from_env()` 形态。至少要补两种：
+① 内联 `os.environ.get("<ENV_NAME>")`；
+② pydantic `settings.<field_name>`（字段名与 env 名大小写不同，得先归一）。
+不改探针的话，下一批还会继续产生同型漏报 —— 而漏报的代价是「明明有接线却被判成
+零调用点、放进 hold-unwired 永不放量」。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=33`；
+`hold-unwired` 2→1（只剩 `agent_startup_prewarm`，它的 `_prewarm_factory` 是
+`await asyncio.sleep(0)` 的空占位，构造器也没有接收外部 factory 的入口，属正确设计）；
+门禁「可判默认关」38 不变（放量的那条本来就在 38 里），settings 族默认关 10→9。

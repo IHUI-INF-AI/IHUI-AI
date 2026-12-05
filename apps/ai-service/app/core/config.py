@@ -380,7 +380,7 @@ class Settings(BaseSettings):
     # progress/status 确已前进」才算自动完成;否则如实登记为「待用户在客户端实操」。
     # (2026-11-05 真机:合成事件 200 code:0 但成长任务 progress 零变化 ⇒ 受理回执不是计分凭据。)
     # 关闭 ⇒ 保持旧语义(reporter=None,行为任务不动作)。
-    workbuddy_tasks_behavior_driver_enabled: bool = False
+    workbuddy_tasks_behavior_driver_enabled: bool = True
     workbuddy_tasks_claim_path: str = "/activity/growth/tasks/{code}/claim"  # 领奖路径模板({code} 占位);强制 Web 域 + x-client-platform: web
     workbuddy_tasks_activity_path: str = "/v2/report"  # 活动行为上报计分端点(README 实证)
     workbuddy_tasks_activity_hosts: str = (
