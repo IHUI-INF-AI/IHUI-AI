@@ -164,7 +164,7 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
 
   if (state === 'loading') {
     return (
-      <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-master-soft-4 bg-master-canvas px-3 py-2 text-[11px] text-master-ink-subtle">
+      <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-master-soft-4 bg-master-canvas px-3 py-2 text-size-caption text-master-ink-subtle">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         正在读取审批…
       </div>
@@ -173,7 +173,7 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
 
   if (state === 'error' && !approval) {
     return (
-      <div className="mx-3 mb-2 rounded-lg border border-master-red-soft bg-master-canvas px-3 py-2 text-[11px] text-master-red">
+      <div className="mx-3 mb-2 rounded-lg border border-master-red-soft bg-master-canvas px-3 py-2 text-size-caption text-master-red">
         审批详情没读成：{message}
       </div>
     )
@@ -189,15 +189,15 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
       <div className="flex items-start gap-2">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-master-gold" />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-medium leading-5 text-master-ink">
+          <p className="text-size-label font-medium leading-5 text-master-ink">
             删除「{definitionName || '未命名智能体'}」需要你确认
           </p>
-          <p className="mt-0.5 text-[11px] leading-5 text-master-ink-subtle">
+          <p className="mt-0.5 text-size-caption leading-5 text-master-ink-subtle">
             确认后 30 天内可恢复；正在跑的任务或未收口的审批可能阻断。
           </p>
 
           {findings.length > 0 && (
-            <ul className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-master-ink-muted">
+            <ul className="mt-1.5 space-y-0.5 text-size-caption leading-5 text-master-ink-muted">
               {findings.slice(0, 3).map((finding, index) => (
                 <li key={`${finding.domain ?? 'impact'}-${index}`}>
                   {finding.domain ?? '影响'}
@@ -215,14 +215,14 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
                 onChange={(event) => setTypedName(event.target.value)}
                 placeholder={`输入「${definitionName}」确认`}
                 aria-label="输入智能体名称确认删除"
-                className="mt-2 w-full rounded-md border border-master-line-2 bg-master-surface px-2.5 py-1.5 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+                className="mt-2 w-full rounded-md border border-master-line-2 bg-master-surface px-2.5 py-1.5 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
               <div className="mt-2 flex items-center gap-2">
                 <button
                   type="button"
                   disabled={!canConfirm || state === 'deciding'}
                   onClick={() => void decide('approve')}
-                  className="inline-flex items-center gap-1 rounded-md bg-master-ink px-3 py-1.5 text-[11px] font-medium text-master-surface transition disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md bg-master-ink px-3 py-1.5 text-size-caption font-medium text-master-surface transition disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {state === 'deciding' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                   确认删除
@@ -231,7 +231,7 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
                   type="button"
                   disabled={state === 'deciding'}
                   onClick={() => void decide('reject')}
-                  className="rounded-md border border-master-line-2 px-3 py-1.5 text-[11px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-40"
+                  className="rounded-md border border-master-line-2 px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-40"
                 >
                   不删了
                 </button>
@@ -241,7 +241,7 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
 
           {message && (
             <p
-              className={`mt-1.5 inline-flex items-center gap-1 text-[11px] ${
+              className={`mt-1.5 inline-flex items-center gap-1 text-size-caption ${
                 state === 'done' ? 'text-master-green' : 'text-master-ink-subtle'
               }`}
             >
@@ -270,7 +270,7 @@ export function MasterApprovalInbox({ messages }: MasterApprovalInboxProps) {
         <MasterApprovalCard key={id} approvalId={id} />
       ))}
       {ids.length > 3 && (
-        <p className="mx-3 pb-2 text-[11px] text-master-ink-subtle">
+        <p className="mx-3 pb-2 text-size-caption text-master-ink-subtle">
           还有 {ids.length - 3} 条待确认，去「待你确认」一起处理。
         </p>
       )}

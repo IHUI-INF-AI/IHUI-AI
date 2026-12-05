@@ -69,7 +69,7 @@ export function LearningProgressCard() {
                     className="block rounded-md px-2 py-3 transition-colors hover:bg-muted/40"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="line-clamp-1 text-[15px] font-medium leading-[22px]">
+                      <span className="line-clamp-1 text-size-strong font-medium leading-[22px]">
                         {item.courseTitle || item.courseId}
                       </span>
                     </div>
@@ -82,7 +82,7 @@ export function LearningProgressCard() {
                         style={{ width: `${pct}%`, height: HOME_PROGRESS_BAR_HEIGHT_PX }}
                       />
                     </div>
-                    <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
+                    <p className="mt-1 text-size-body-sm leading-[18px] text-muted-foreground">
                       {t('progressLessons', {
                         completed: item.completedLessons,
                         total: item.totalLessons,

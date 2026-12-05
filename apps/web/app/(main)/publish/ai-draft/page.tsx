@@ -201,7 +201,8 @@ export default function AiDraftPage() {
               <div className="space-y-2">
                 {connectedPlatforms.size === 0 && (
                   <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
-                    现在还没有已接入的账号。下面 {platforms.length} 个平台全部可点：点任意一个去账号池接入，接好回来就能勾选发布。标着“需授权”的平台要走官方开发者授权，扫码登录发不出去。
+                    现在还没有已接入的账号。下面 {platforms.length}{' '}
+                    个平台全部可点：点任意一个去账号池接入，接好回来就能勾选发布。标着“需授权”的平台要走官方开发者授权，扫码登录发不出去。
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -223,11 +224,15 @@ export default function AiDraftPage() {
                         >
                           <span>{platformName(platform)}</span>
                           {tier && (
-                            <span className="text-[10px] opacity-60">{PLATFORM_TIER_LABELS[tier]}</span>
+                            <span className="text-size-badge opacity-60">
+                              {PLATFORM_TIER_LABELS[tier]}
+                            </span>
                           )}
                           <span
                             className={
-                              needsOauth ? 'text-[10px] text-muted-foreground' : 'text-[10px] text-primary'
+                              needsOauth
+                                ? 'text-size-badge text-muted-foreground'
+                                : 'text-size-badge text-primary'
                             }
                           >
                             {needsOauth ? '需授权' : '去接入'}
@@ -250,7 +255,9 @@ export default function AiDraftPage() {
                       >
                         <span>{platformName(platform)}</span>
                         {tier && (
-                          <span className="ml-1 text-[10px] opacity-60">{PLATFORM_TIER_LABELS[tier]}</span>
+                          <span className="ml-1 text-size-badge opacity-60">
+                            {PLATFORM_TIER_LABELS[tier]}
+                          </span>
                         )}
                       </button>
                     )

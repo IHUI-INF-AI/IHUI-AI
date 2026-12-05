@@ -100,14 +100,14 @@ export function PageContextBar({ onPick }: { onPick: (prompt: string) => void })
       className="mx-2.5 mb-1.5 flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-2 py-1.5"
       data-testid="ext-page-context"
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span className="flex min-w-0 items-center gap-1.5 text-size-caption text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t('chat.pageAssist.looking', { page: page.label })}</span>
       </span>
       <button
         type="button"
         onClick={handlePick}
-        className="shrink-0 text-[11px] font-medium text-primary hover:underline"
+        className="shrink-0 text-size-caption font-medium text-primary hover:underline"
         data-testid="ext-page-assist-analyze"
       >
         {t('chat.pageAssist.analyze')}

@@ -105,7 +105,7 @@ function Nudge({ tone, icon: Icon, title, body, className, onClose }: NudgeProps
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'text-[11px] font-medium leading-4',
+            'text-size-caption font-medium leading-4',
             tone === 'gold' && 'text-master-gold',
             tone === 'red' && 'text-master-red',
             tone === 'green' && 'text-master-green',
@@ -113,7 +113,9 @@ function Nudge({ tone, icon: Icon, title, body, className, onClose }: NudgeProps
         >
           {title}
         </p>
-        <p className="mt-0.5 break-words text-[11px] leading-4 text-master-ink-muted">{body}</p>
+        <p className="mt-0.5 break-words text-size-caption leading-4 text-master-ink-muted">
+          {body}
+        </p>
       </div>
       {onClose && (
         <button

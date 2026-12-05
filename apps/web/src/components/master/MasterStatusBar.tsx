@@ -72,7 +72,7 @@ function StatusBadge({
       <span
         aria-label={label}
         className={cn(
-          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums',
+          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
           tone,
         )}
       >
