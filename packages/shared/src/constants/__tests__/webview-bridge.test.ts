@@ -9,6 +9,7 @@ import {
   createWebviewBridgeEvent,
   parseWebviewBridgeEvent,
   parseWebviewResultUrl,
+  postWebviewBridgeEvent,
 } from '../webview-bridge'
 
 const base = { type: 'nav' as const, action: 'back', status: 'ok' as const, ts: 1_700_000_000_000 }
@@ -52,5 +53,21 @@ describe('webview-bridge 信封', () => {
     expect(script).toContain('window.IHUIWebView')
     expect(script).toContain('ReactNativeWebView')
     expect(script).toContain('wx.miniProgram')
+  })
+
+  it('postWebviewBridgeEvent：无桥返回 false，有桥原样投递', () => {
+    expect(postWebviewBridgeEvent(createWebviewBridgeEvent(base))).toBe(false)
+    const sent: unknown[] = []
+    const host = globalThis as unknown as {
+      IHUIWebView?: { post: (event: unknown) => void }
+    }
+    host.IHUIWebView = { post: (event) => sent.push(event) }
+    try {
+      const event = createWebviewBridgeEvent(base)
+      expect(postWebviewBridgeEvent(event)).toBe(true)
+      expect(sent).toEqual([event])
+    } finally {
+      delete host.IHUIWebView
+    }
   })
 })

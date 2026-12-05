@@ -23,6 +23,10 @@ import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { resolveCheckoutLevel, type CheckoutLevel } from '@/lib/checkout-plan-levels'
 import { formatCny } from '@/lib/display-currency'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 
 const formatCNY = (n: number) => formatCny(n, { digits: 2 })
 
@@ -114,6 +118,15 @@ function CheckoutContent() {
         if (status === 'paid') {
           stopPoll()
           setQrCodeUrl('')
+          // H5 在 App 内时把支付结果回传原生；普通浏览器里 post 返回 false，不影响原流程
+          postWebviewBridgeEvent(
+            createWebviewBridgeEvent({
+              type: 'payment',
+              action: 'paid',
+              status: 'ok',
+              payload: { orderNo },
+            }),
+          )
           toast.success(t('checkout.paySuccess'))
           router.push('/vip')
           return
@@ -363,6 +376,15 @@ function ExistingOrderCheckout({ orderNo }: { orderNo: string }) {
         if (status === 'paid') {
           stopPoll()
           setQrCodeUrl('')
+          // H5 在 App 内时把支付结果回传原生；普通浏览器里 post 返回 false，不影响原流程
+          postWebviewBridgeEvent(
+            createWebviewBridgeEvent({
+              type: 'payment',
+              action: 'paid',
+              status: 'ok',
+              payload: { orderNo },
+            }),
+          )
           toast.success(t('checkout.paySuccess'))
           router.push('/vip')
           return
