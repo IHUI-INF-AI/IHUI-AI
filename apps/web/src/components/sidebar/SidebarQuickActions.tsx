@@ -21,7 +21,7 @@ function MasterPendingBadge({ count, className }: { count: number; className?: s
     <span
       aria-label={`${count} 条待确认`}
       className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-red',
+        'inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-badge font-semibold leading-none tabular-nums text-master-red',
         className,
       )}
     >

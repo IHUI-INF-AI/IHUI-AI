@@ -23,7 +23,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   input: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.sm,

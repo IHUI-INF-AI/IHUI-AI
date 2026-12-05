@@ -147,16 +147,17 @@ class AgentWorkspaceRegistry:
         except Exception as exc:  # noqa: BLE001 - 读不到不能当空表覆盖
             logger.warning("[agent_workspace] 读不到登记表，暂不覆盖: %s", exc)
             return
-        if dropped:
-            logger.info("[agent_workspace] 加载清理过期/坏记录 %d 条", dropped)
-        if isinstance(raw, Mapping):
-            for key, value in raw.items():
-                if not isinstance(value, Mapping):
-                    continue
-                record = WorkspaceRecord.from_dict(value)
-                if record.workspace_id and record.sandbox_id:
-                    self._records[str(key)] = record
-        self._loaded = True
+        else:
+            if dropped:
+                logger.info("[agent_workspace] 加载清理过期/坏记录 %d 条", dropped)
+            if isinstance(raw, Mapping):
+                for key, value in raw.items():
+                    if not isinstance(value, Mapping):
+                        continue
+                    record = WorkspaceRecord.from_dict(value)
+                    if record.workspace_id and record.sandbox_id:
+                        self._records[str(key)] = record
+            self._loaded = True
 
     def _persist(self) -> None:
         if not self._loaded or json_archive_blocks_replace(self._file, expect="object"):
