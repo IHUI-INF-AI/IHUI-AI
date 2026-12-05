@@ -17,6 +17,7 @@ import { loadRepoWikiContext } from '../services/repo-wiki-context.js'
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { attachUsageCostSnapshot } from '../services/usage-cost-snapshot.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolResumeBillingReference } from './pool-billing-reference.js'
 import {
@@ -338,16 +339,20 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
                 providerCode: result.providerCode,
                 toolCalls: result.toolCalls,
                 // 计量回放(2026-12-04):续接轮同样落 usageDetail,刷新后徽章不消失。
-                usageDetail: buildPoolUsageDetail({
-                  promptTokens: result.promptTokens,
-                  completionTokens: result.completionTokens,
-                  totalTokens: result.totalTokens,
-                  reasoningTokens: result.reasoningTokens,
-                  reasoningText: result.reasoning,
-                  firstTokenMs: result.firstTokenMs,
-                  durationMs: result.durationMs,
+                // 2026-12-05:续接轮也必须落人民币价目快照,否则断流恢复的消息仍会随调价漂移。
+                usageDetail: await attachUsageCostSnapshot(
+                  buildPoolUsageDetail({
+                    promptTokens: result.promptTokens,
+                    completionTokens: result.completionTokens,
+                    totalTokens: result.totalTokens,
+                    reasoningTokens: result.reasoningTokens,
+                    reasoningText: result.reasoning,
+                    firstTokenMs: result.firstTokenMs,
+                    durationMs: result.durationMs,
+                    model,
+                  }),
                   model,
-                }),
+                ),
               })
               if (
                 resumePoolBillingReferenceId &&

@@ -110,6 +110,10 @@ const persistedUsageDetailSchema = z.looseObject({
   durationMs: z.unknown().optional(),
   model: z.string().nullable().optional(),
   costUsd: z.unknown().optional(),
+  // 2026-12-05:落库时按当时生效价目算的人民币展示快照;不是平台采购成本。
+  costCny: z.unknown().optional(),
+  pricingEffectiveAt: z.unknown().optional(),
+  costSource: z.unknown().optional(),
 })
 
 // fallback:主模型失败切换备用模型的交代,与 SSE fallback 帧同源(primary_model/backup_model/reason)。
