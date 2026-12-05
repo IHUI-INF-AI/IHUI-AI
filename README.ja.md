@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 ドキュメント:近期更新区补记最新提交 (923839392ef)
 - 📚 ドキュメント:近期更新区回填收敛期提交 (0e0dba8a9c7)
 - 📚 ドキュメント:R8补充生产切流复核并更正不签名安装包结论 (f78c2a18c09)
 - ♻️ リファクタ:第二十批——exec_shell_detect 根因查清,档位从 hold-compat 改到 hold-design (7c2bef9db90)
