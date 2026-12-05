@@ -11,12 +11,15 @@
  *   - SDK 的 package.json 自述 "engines": {"node": ">=18.0.0"}，
  *     dependencies 只有公开的 @modelcontextprotocol/sdk，peerDependencies 只有 zod；
  *     没有任何 Electron 运行时期望。
- *   - 用系统 node(v24.19.0) 直接 import 该目录的 dist/index.js 成功，导出 64 个符号。
+ *   - 用系统 node 直接 import 该目录的 dist/index.js 成功。导出符号数随版本变：
+ *     本地 2.4.3 装的 1.0.55 是 64 个，官方安装包里带的 1.0.25 是 50 个，
+ *     桥用到的入口两者都在，所以不按符号数判死活。
  *   - 桥在"没有安装目录、没有 .DevEnv"的空目录里跑，READY 行报 runtime=portable；
- *     用账号池真实 token 打 /v1/chat/completions 拿到 http=200 与正常回答(三账号全通)。
+ *     用账号池真实 token 打 /v1/chat/completions 拿到 http=200 与正常回答。
  *
  * 用法:
  *   node scripts/qoder-sdk-portable.mjs --from-installer   # 目标机从零：自动下官方安装包(242MB,缓存)并解出 SDK
+ *   node scripts/qoder-sdk-portable.mjs --verify-e2e     # 起桥自检：验到 healthz；给了 token 就验到真实出话
  *   node scripts/qoder-sdk-portable.mjs                 # 自动探测安装目录 → 默认落到 .runtime/qoder-sdk
  *   node scripts/qoder-sdk-portable.mjs --from "D:/Qoder CN"
  *   node scripts/qoder-sdk-portable.mjs --out .runtime/qoder-sdk --force
@@ -31,8 +34,9 @@
  *   都落到 .runtime/qoder-sdk，之后桥用 QODER_SDK_DIR 指向它即可脱离客户端运行。
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -279,6 +283,140 @@ if (hasFlag('check')) {
     process.exit(0)
   }
   log(`CHECK_FAIL ${OUT} :: ${v.reason}`)
+  process.exit(3)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// --verify-e2e：起真桥自检。
+// 没给 token 就只验到 /healthz（证明 SDK 能被加载、桥能监听）；
+// 给 QODER_DEVICE_TOKEN（或 --token）就一路验到真实出话。
+// 为什么要有这一档：SDK 能 import 不等于桥能起，桥能起不等于能出话，
+// 三层都验过才算通 —— 这是本仓对"造好没装车"的固定对策。
+// ─────────────────────────────────────────────────────────────────────────────
+if (hasFlag('verify-e2e')) {
+  const sdkEntry = path.join(OUT, SDK_PKG, 'dist', 'index.js')
+  if (!isFile(sdkEntry)) {
+    log(`VERIFY_E2E_UNDETERMINED 没有 SDK 可验（${OUT}）`)
+    log('先跑: node scripts/qoder-sdk-portable.mjs --from-installer')
+    process.exit(2)
+  }
+  const bridge = path.join(REPO_ROOT, 'scripts', 'qoder-chat-bridge.mjs')
+  if (!isFile(bridge)) {
+    log(`VERIFY_E2E_UNDETERMINED 找不到 ${bridge}`)
+    process.exit(2)
+  }
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'qoder-e2e-'))
+  const child = spawn(process.execPath, [bridge, '--port', '0', '--cwd', cwd], {
+    cwd: REPO_ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, QODER_SDK_DIR: path.join(OUT, SDK_PKG) },
+    windowsHide: true,
+  })
+  let outBuf = ''
+  let errBuf = ''
+  let port = 0
+  const grabPort = (s) => {
+    if (port) return
+    const m = s.match(/QODER_BRIDGE_READY\s*(\{[\s\S]*?\})/) || s.match(/listening 127\.0\.0\.1:(\d+)/)
+    if (!m) return
+    if (m[1] && m[1].startsWith('{')) {
+      try {
+        port = Number(JSON.parse(m[1]).port) || 0
+      } catch {}
+    } else if (m[1]) port = Number(m[1]) || 0
+    if (!port) {
+      const p = s.match(/"port":(\d+)/)
+      if (p) port = Number(p[1])
+    }
+  }
+  child.stdout.on('data', (b) => {
+    outBuf += b.toString('utf8')
+    grabPort(outBuf)
+    const p = outBuf.match(/"port":(\d+)/)
+    if (p && !port) port = Number(p[1])
+  })
+  child.stderr.on('data', (b) => {
+    errBuf += b.toString('utf8')
+    grabPort(errBuf)
+  })
+  const stop = () => {
+    try {
+      child.kill('SIGKILL')
+    } catch {}
+  }
+  process.on('exit', stop)
+
+  const deadline = Date.now() + 90_000
+  while (!port && Date.now() < deadline && child.exitCode === null) {
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  if (!port) {
+    stop()
+    log('VERIFY_E2E_FAIL 桥没在 90 秒内报出端口')
+    if (outBuf.trim()) log(`  stdout: ${outBuf.trim().slice(-400)}`)
+    if (errBuf.trim()) log(`  stderr: ${errBuf.trim().slice(-600)}`)
+    process.exit(3)
+  }
+  log(`  BRIDGE_READY port=${port}`)
+
+  let health
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/healthz`, { signal: AbortSignal.timeout(20_000) })
+    health = await r.json()
+  } catch (e) {
+    stop()
+    log(`VERIFY_E2E_FAIL /healthz :: ${String(e?.message || e)}`)
+    process.exit(3)
+  }
+  log(`  HEALTH ${JSON.stringify(health)}`)
+
+  const token = String(process.env.QODER_DEVICE_TOKEN || arg('token', '') || '').trim()
+  if (!token) {
+    stop()
+    log('VERIFY_E2E_PARTIAL 桥起来了、healthz 正常；没给 token，所以没验到出话')
+    log('  要验到出话: QODER_DEVICE_TOKEN=<device token> node scripts/qoder-sdk-portable.mjs --verify-e2e')
+    process.exit(0)
+  }
+  const exp = String(process.env.QODER_TOKEN_EXP || Date.now() + 3_600_000)
+  const t0 = Date.now()
+  let status = 0
+  let reply = ''
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'x-qoder-token-exp': exp,
+      },
+      body: JSON.stringify({
+        model: 'qmodel_latest',
+        messages: [{ role: 'user', content: '用两个字回答：便携' }],
+        max_tokens: 32,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(150_000),
+    })
+    status = r.status
+    const txt = await r.text()
+    try {
+      reply = JSON.parse(txt)?.choices?.[0]?.message?.content ?? ''
+    } catch {
+      reply = txt
+    }
+  } catch (e) {
+    stop()
+    log(`VERIFY_E2E_FAIL 出话请求失效 :: ${String(e?.message || e)}`)
+    process.exit(3)
+  }
+  stop()
+  const secs = ((Date.now() - t0) / 1000).toFixed(1)
+  const flat = String(reply).replace(/\s+/g, ' ').slice(0, 200)
+  if (status === 200 && flat) {
+    log(`VERIFY_E2E_OK http=${status} s=${secs} reply=${flat.slice(0, 40)}`)
+    process.exit(0)
+  }
+  log(`VERIFY_E2E_FAIL http=${status} s=${secs} body=${flat}`)
   process.exit(3)
 }
 
