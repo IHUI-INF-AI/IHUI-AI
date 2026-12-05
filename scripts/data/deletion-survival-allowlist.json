@@ -525,6 +525,11 @@
       "path": "apps/web/src/lib/relay-chat-stream.ts",
       "reason": "侧父 e646f3f(本侧 HEAD)处于断链态:send-message.ts:57 仍 import @/lib/relay-chat-stream 而文件不在;远端 origin/main tip 两元素并存自洽(1b2184d 的删除已被对侧后续提交恢复,import 与文件成对在场)。本轮合并把它带回 = 修复本侧断链,恢复正确;不恢复则 web typecheck TS2307。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/ai-service/app/services/douyin_cli.py",
+      "reason": "本侧 06a863a74 的删除属误删:同一 HEAD 里 apps/ai-service/app/tools/douyin_cli_tools.py:23 仍 `from app.services.douyin_cli import …`,工作树该文件也在位,origin 侧 2c26ee52a 保留着它;合并把它带回才是恢复正确状态,不回带则 ai-service 导入断链。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }

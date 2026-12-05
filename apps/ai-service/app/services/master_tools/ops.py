@@ -127,6 +127,15 @@ INPUT_SCHEMA: dict[str, Any] = {
             ],
         },
         "goal": {"type": "string", "maxLength": 8000},
+        "async": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "只对 single 生效。true = 建好 run 立刻返回 runId，子智能体在后台跑，"
+                "用户不用干等；跑完用 run_get 或「我的任务」看结果与产物。"
+                "默认 false：等它跑完再回话。耗时长、不需要当场拿结果的任务传 true。"
+            ),
+        },
         "permissionMode": {
             "type": "string",
             "enum": ["default", "acceptEdits"],
@@ -250,6 +259,17 @@ _LOCAL_ACTIONS = frozenset(
         "run_cancel",
     }
 )
+# 后台派发任务的强引用：asyncio 只持弱引用，不存这份集合，后台任务可能跑到一半被 GC 掉。
+_BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
+
+
+def _truthy(value: Any) -> bool:
+    """工具参数可能来自 JSON bool，也可能被模型写成字符串；两种都认。"""
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -1548,75 +1568,101 @@ class AgentOpsTool:
                 "该会话已有未终态 run，拒绝覆盖控制面载体",
                 details={"runId": run_id, "sessionId": session_id, "registration": registration.value},
             )
-        register_run_control(run_id, orchestrator)
-        task = asyncio.current_task()
-        register_task(run_task_key(run_id), task)
-        watcher = start_remote_cancel_watch(run_id, session_id)
-        try:
-            try:
-                result = await orchestrator.invoke(
-                    definition.name,
-                    goal,
-                    session_id=session_id,
-                    run_id=run_id,
-                    permission_mode=(
-                        str(payload.get("permissionMode") or "").strip() or None
-                    ),
-                    user_id=user_id,
-                    user_role=user_role,
-                )
-            except asyncio.CancelledError:
-                # 硬取消走的是 task.cancel()，这条路径不能落成 failed；落 canceled。
-                # canceled 事件由控制任务在任务结束后补写，这里只保证 run 行收口。
-                with contextlib.suppress(Exception):
-                    await asyncio.shield(
-                        ledger.update_run(
-                            run_id,
-                            {
-                                "status": "canceled",
-                                "errorCode": "AGENT_RUN_CANCELED",
-                                "errorMessage": "用户取消执行",
-                                "endedAt": _now_iso(),
-                            },
-                        )
-                    )
-                raise
-            except Exception as error:  # noqa: BLE001 -- 运行失败也要把 run 收口
-                await ledger.update_run(
-                    run_id,
-                    {
-                        "status": "failed",
-                        "errorCode": "AGENT_DISPATCH_FAILED",
-                        "errorMessage": f"{type(error).__name__}: {error}"[:2000],
-                        "endedAt": _now_iso(),
-                    },
-                )
-                raise OpsToolError(
-                    "AGENT_DISPATCH_FAILED",
-                    f"派发执行失败: {type(error).__name__}",
-                    details={"runId": run_id},
-                ) from error
-        finally:
-            unregister_run_control(run_id, orchestrator)
-            unregister_task(run_task_key(run_id), task)
-            await stop_remote_cancel_watch(watcher)
-            # 暂停时保留控制面记录(供 resume_session 取 checkpoint)，其余终态直接解绑。
-            await detach_run(session_id, owner_user_id=user_id)
+        async def execute() -> dict[str, Any]:
+            """执行体：同步派发直接 await，异步派发交给后台 task。
 
-        return {
-            "runId": run_id,
-            "traceId": trace_id,
-            "definitionId": definition.id,
-            "definitionVersion": definition.version,
-            "agent": result.agent_name,
-            "status": result.status,
-            "runStatus": to_run_registry_status(result.status),
-            "output": result.output,
-            "error": result.error,
-            "errorCode": result.error_code,
-            "durationMs": result.duration_ms,
-            "iterations": result.iterations,
-        }
+            register_task 必须在**真正执行的那个 task** 里登记，
+            否则 run_stop 取消的是请求协程，而不是子智能体循环。
+            """
+            register_run_control(run_id, orchestrator)
+            task = asyncio.current_task()
+            register_task(run_task_key(run_id), task)
+            watcher = start_remote_cancel_watch(run_id, session_id)
+            try:
+                try:
+                    result = await orchestrator.invoke(
+                        definition.name,
+                        goal,
+                        session_id=session_id,
+                        run_id=run_id,
+                        permission_mode=(
+                            str(payload.get("permissionMode") or "").strip() or None
+                        ),
+                        user_id=user_id,
+                        user_role=user_role,
+                    )
+                except asyncio.CancelledError:
+                    # 硬取消走的是 task.cancel()，这条路径不能落成 failed；落 canceled。
+                    # canceled 事件由控制任务在任务结束后补写，这里只保证 run 行收口。
+                    with contextlib.suppress(Exception):
+                        await asyncio.shield(
+                            ledger.update_run(
+                                run_id,
+                                {
+                                    "status": "canceled",
+                                    "errorCode": "AGENT_RUN_CANCELED",
+                                    "errorMessage": "用户取消执行",
+                                    "endedAt": _now_iso(),
+                                },
+                            )
+                        )
+                    raise
+                except Exception as error:  # noqa: BLE001 -- 运行失败也要把 run 收口
+                    await ledger.update_run(
+                        run_id,
+                        {
+                            "status": "failed",
+                            "errorCode": "AGENT_DISPATCH_FAILED",
+                            "errorMessage": f"{type(error).__name__}: {error}"[:2000],
+                            "endedAt": _now_iso(),
+                        },
+                    )
+                    raise OpsToolError(
+                        "AGENT_DISPATCH_FAILED",
+                        f"派发执行失败: {type(error).__name__}",
+                        details={"runId": run_id},
+                    ) from error
+            finally:
+                unregister_run_control(run_id, orchestrator)
+                unregister_task(run_task_key(run_id), task)
+                await stop_remote_cancel_watch(watcher)
+                # 暂停时保留控制面记录(供 resume_session 取 checkpoint)，其余终态直接解绑。
+                await detach_run(session_id, owner_user_id=user_id)
+
+            return {
+                "runId": run_id,
+                "traceId": trace_id,
+                "definitionId": definition.id,
+                "definitionVersion": definition.version,
+                "agent": result.agent_name,
+                "status": result.status,
+                "runStatus": to_run_registry_status(result.status),
+                "output": result.output,
+                "error": result.error,
+                "errorCode": result.error_code,
+                "durationMs": result.duration_ms,
+                "iterations": result.iterations,
+            }
+
+        if _truthy(payload.get("async")):
+            background = asyncio.create_task(execute())
+            _BACKGROUND_TASKS.add(background)
+            background.add_done_callback(_BACKGROUND_TASKS.discard)
+            return {
+                "runId": run_id,
+                "traceId": trace_id,
+                "definitionId": definition.id,
+                "definitionVersion": definition.version,
+                "agent": definition.name,
+                "status": "queued",
+                "runStatus": "queued",
+                "async": True,
+                "note": (
+                    "已在后台开始，不要再派一遍同一件事；"
+                    "用 run_get / run_list 或「我的任务」看进度，产物在 run_artifacts。"
+                ),
+            }
+        return await execute()
 
     async def _dispatch_multi(
         self,
