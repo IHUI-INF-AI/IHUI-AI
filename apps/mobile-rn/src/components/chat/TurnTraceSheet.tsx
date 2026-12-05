@@ -10,15 +10,17 @@
  *
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
   type TurnTraceMessageLike,
   type TurnTraceRow,
+  type TurnTraceToolDetail,
 } from '@ihui/shared/chat/turn-trace'
-import { BarChart3, ChevronRight, X } from 'lucide-react-native'
+import { toolDisplayKey } from '@ihui/shared/chat'
+import { BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
@@ -63,6 +65,20 @@ export interface TurnTraceSheetProps {
 
 export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheetProps) {
   const summary = useMemo(() => buildTurnTraceRows(messages), [messages])
+  const [expanded, setExpanded] = useState<Set<number>>(new Set())
+
+  useEffect(() => {
+    if (!visible) setExpanded(new Set())
+  }, [visible])
+
+  const toggleRow = (index: number) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -106,7 +122,14 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
                 </View>
               ) : null
             }
-            renderItem={({ item }) => <TurnRow row={item} t={t} />}
+            renderItem={({ item, index }) => (
+              <TurnRow
+                row={item}
+                t={t}
+                expanded={expanded.has(index)}
+                onToggle={() => toggleRow(index)}
+              />
+            )}
             ListEmptyComponent={<Text style={styles.empty}>{t('chat.traceEmpty')}</Text>}
           />
         </View>
@@ -124,42 +147,134 @@ function TotalCell({ label, value }: { label: string; value: string }) {
   )
 }
 
-function TurnRow({ row, t }: { row: TurnTraceRow; t: TFunction }) {
+function TurnRow({
+  row,
+  t,
+  expanded,
+  onToggle,
+}: {
+  row: TurnTraceRow
+  t: TFunction
+  expanded: boolean
+  onToggle: () => void
+}) {
   const failed = row.status === 'error'
   return (
     <View style={[styles.row, failed && styles.rowFailed]}>
-      <View style={styles.rowHead}>
-        <Text style={styles.rowTitle}>{t('chat.traceRound', { n: row.ordinal })}</Text>
-        <Text style={[styles.rowStatus, failed && styles.rowStatusFailed]}>
-          {t(failed ? 'chat.traceStatusError' : 'chat.traceStatusOk')}
+      <Tappable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={t(expanded ? 'chat.traceCollapseTools' : 'chat.traceExpandTools')}
+      >
+        <View style={styles.rowHead}>
+          <Text style={styles.rowTitle}>{t('chat.traceRound', { n: row.ordinal })}</Text>
+          <View style={styles.rowHeadRight}>
+            <Text style={[styles.rowStatus, failed && styles.rowStatusFailed]}>
+              {t(failed ? 'chat.traceStatusError' : 'chat.traceStatusOk')}
+            </Text>
+            <ChevronDown
+              size={rnType.bodySm.size}
+              color={tokens.text.secondary}
+              style={expanded ? styles.chevronOpen : undefined}
+            />
+          </View>
+        </View>
+        <Text style={styles.rowLabel} numberOfLines={2}>
+          {row.label || t('chat.traceUntitled')}
         </Text>
-      </View>
-      <Text style={styles.rowLabel} numberOfLines={2}>
-        {row.label || t('chat.traceUntitled')}
-      </Text>
-      <Text style={styles.rowMeta}>
-        {`${formatDuration(row.durationMs)} · ${
-          row.usage.totalTokens > 0
-            ? `${formatTokens(row.usage.totalTokens)} Token`
-            : t('chat.traceNoUsage')
-        } · ${
-          row.toolCalls > 0 ? t('chat.traceTools', { n: row.toolCalls }) : t('chat.traceNoTools')
-        }`}
-      </Text>
-      {row.model || row.reasoningChars > 0 ? (
-        <Text style={styles.rowSub} numberOfLines={1}>
-          {[
-            row.model,
-            row.reasoningChars > 0
-              ? t('chat.traceReasoningChars', { n: row.reasoningChars })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+        <Text style={styles.rowMeta}>
+          {`${formatDuration(row.durationMs)} · ${
+            row.usage.totalTokens > 0
+              ? `${formatTokens(row.usage.totalTokens)} Token`
+              : t('chat.traceNoUsage')
+          } · ${
+            row.toolCalls > 0 ? t('chat.traceTools', { n: row.toolCalls }) : t('chat.traceNoTools')
+          }`}
         </Text>
+        {row.model || row.reasoningChars > 0 ? (
+          <Text style={styles.rowSub} numberOfLines={1}>
+            {[
+              row.model,
+              row.reasoningChars > 0
+                ? t('chat.traceReasoningChars', { n: row.reasoningChars })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        ) : null}
+      </Tappable>
+
+      {expanded ? (
+        <View style={styles.details}>
+          {row.tools.map((tool) => (
+            <ToolDetail key={tool.id} tool={tool} t={t} />
+          ))}
+          {row.toolCalls > row.tools.length ? (
+            <Text style={styles.detailNote}>
+              {t('chat.traceToolsMissing', { n: row.toolCalls - row.tools.length })}
+            </Text>
+          ) : null}
+          {row.responsePreview ? (
+            <View style={styles.responseBlock}>
+              <Text style={styles.detailLabel}>{t('chat.traceFinalResponse')}</Text>
+              <Text style={styles.responseText}>{row.responsePreview}</Text>
+            </View>
+          ) : null}
+        </View>
       ) : null}
     </View>
   )
+}
+
+function ToolDetail({ tool, t }: { tool: TurnTraceToolDetail; t: TFunction }) {
+  const displayKey = toolDisplayKey(tool.name)
+  const name = displayKey ? t(`taskStatus.${displayKey}`) : tool.name
+  const status = toolStatusLabel(tool.status, t)
+  const args = formatArgs(tool.args)
+  return (
+    <View style={[styles.tool, tool.status === 'error' && styles.toolFailed]}>
+      <View style={styles.toolHead}>
+        <Text style={styles.toolName} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={[styles.toolStatus, tool.status === 'error' && styles.rowStatusFailed]}>
+          {status}
+        </Text>
+      </View>
+      <Text style={styles.toolMeta}>
+        {tool.durationMs > 0 ? formatDuration(tool.durationMs) : t('chat.traceNoTools')}
+        {args ? ` · ${t('chat.traceToolArgs')}: ${args}` : ''}
+      </Text>
+      {tool.error ? <Text style={styles.toolError}>{tool.error}</Text> : null}
+    </View>
+  )
+}
+
+function toolStatusLabel(status: string, t: TFunction): string {
+  switch (status) {
+    case 'success':
+      return t('chat.traceStatusOk')
+    case 'error':
+      return t('chat.traceStatusError')
+    case 'running':
+      return t('chat.traceToolRunning')
+    case 'cancelled':
+      return t('chat.traceToolCancelled')
+    default:
+      return t('chat.traceToolUnknown')
+  }
+}
+
+function formatArgs(args: Record<string, unknown>): string {
+  const keys = Object.keys(args)
+  if (keys.length === 0) return ''
+  try {
+    const text = JSON.stringify(args)
+    return text.length > 120 ? `${text.slice(0, 120)}…` : text
+  } catch {
+    return ''
+  }
 }
 
 function formatDuration(ms: number): string {
@@ -304,6 +419,78 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
+  },
+  rowHeadRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
+  chevronOpen: {
+    transform: [{ rotate: '180deg' }],
+  },
+  details: {
+    marginTop: rnSpacing.sm,
+    paddingTop: rnSpacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: tokens.border.light,
+    gap: rnSpacing.xs,
+  },
+  detailNote: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+  detailLabel: {
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.secondary,
+  },
+  responseBlock: {
+    marginTop: rnSpacing.xs,
+    padding: rnSpacing.sm,
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.surface.card,
+    gap: rnSpacing.xs,
+  },
+  responseText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.primary,
+  },
+  tool: {
+    padding: rnSpacing.sm,
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.surface.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tokens.border.light,
+  },
+  toolFailed: {
+    borderColor: tokens.danger.light,
+  },
+  toolHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.xs,
+  },
+  toolName: {
+    flex: 1,
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  toolStatus: {
+    fontSize: rnType.caption.size,
+    color: tokens.success.deepText,
+  },
+  toolMeta: {
+    marginTop: 2,
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
+  toolError: {
+    marginTop: 2,
+    fontSize: rnType.caption.size,
+    color: tokens.danger.deepText,
   },
   empty: {
     paddingVertical: rnSpacing.xl,
