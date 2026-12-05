@@ -29,6 +29,7 @@ import {
 import {
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
+  RADIUS_FULL,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -393,11 +394,11 @@ function createStyles(tk: AppThemeTokens) {
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-    cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.full },
+    cardAvatarLarge: { width: 64, height: 64, borderRadius: RADIUS_FULL },
     cardInitial: {
       width: 64,
       height: 64,
-      borderRadius: rnRadiusFor.full,
+      borderRadius: RADIUS_FULL,
       alignItems: 'center',
       justifyContent: 'center',
     },
