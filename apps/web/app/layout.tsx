@@ -27,7 +27,6 @@ import './brand-slogan.css'
 // 后者在 Tailwind v4 + pnpm 软链下生产构建无法解析)。
 import 'katex/dist/katex.min.css'
 import { ThemeProvider } from '@/providers/theme-provider'
-import { ThemeCloudSync } from '@/providers/theme-cloud-sync'
 import { AppearanceProvider } from '@/providers/appearance-provider'
 import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
@@ -592,10 +591,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           disableTransitionOnChange
           nonce={nonce}
         >
-          {/* 主题跨端云同步(2026-12-05):把浅色/深色/跟随系统这条账号级显示偏好
-              接上 GET/PUT /api/settings/preferences。必须挂在 ThemeProvider 内部
-              ——它要 useTheme() 才能读到并改写 next-themes 的当前值。 */}
-          <ThemeCloudSync />
           <AppearanceProvider>
             <I18nProvider>
               <QueryProvider>
