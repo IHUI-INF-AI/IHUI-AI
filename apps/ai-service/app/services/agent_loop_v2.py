@@ -2474,11 +2474,12 @@ def instructional_inputs_from_env(
 def _startup_prewarm_enabled_from_env() -> bool:
     """会话启动预热开关(env AGENT_STARTUP_PREWARM_ENABLED)。
 
-    对标 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
-    逐零差异,首回合零额外延迟)。on/1/true/yes 时启用。
+    对标 codex session_startup_prewarm.rs。2026-12-05 第二十三批放量默认 on:
+    _prewarm_factory 已换成真实预热体(拉起共享 DB 连接池),首回合直接复用建好的池。
+    显式设 false 即回滚为不发起、不兑现(与接线前逐零差异)。
     """
     return os.environ.get(
-        "AGENT_STARTUP_PREWARM_ENABLED", "false"
+        "AGENT_STARTUP_PREWARM_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -10846,13 +10847,23 @@ class AgentLoopV2:
             pass
 
     async def _prewarm_factory(self) -> None:
-        """最佳努力的网关连接预热占位(对标 codex 预热体)。
+        """真实预热体:拉起共享 DB 连接池(2026-12-05 第二十三批)。
 
-        默认空操作:真实预热体由调用方注入的实现扩展(本仓 LLM 网关连接已随首次
-        请求自然建立)。本方法仅用于驱动 startup_prewarm 的机械(发起→限时兑现),
-        不引入外部依赖、不调用模型。
+        原来这里是 ``await asyncio.sleep(0)`` 空占位,注释说「真实预热体由调用方注入
+        的实现扩展」,但全仓没有任何注入点 —— 于是 startup_prewarm 开了也只是空转,
+        这正是第十九批探针把它判成「接好了但实现是空壳」的由来。
+
+        预热什么:``app.core.db_pool.get_shared_pool()`` 的共享 asyncpg 连接池
+        (min_size=2)是首回合的固定冷启动成本 —— 第一次读模型配置/会话都要等建池。
+        这里提前拉起,首回合直接复用。不调用模型、不发业务网络请求(只建 DB 连接),
+        失败静默降级,不影响主链路。
         """
-        await asyncio.sleep(0)
+        try:
+            from app.core.db_pool import get_shared_pool
+
+            await get_shared_pool()
+        except Exception as e:  # noqa: BLE001 - 预热失败只降级,绝不冒泡
+            logger.debug("startup_prewarm 预热 DB 池失败(降级跳过): %s", e)
 
     async def _maybe_start_startup_prewarm(self) -> None:
         """批58(接线):后台发起会话启动预热(对标 codex session_startup_prewarm.rs)。

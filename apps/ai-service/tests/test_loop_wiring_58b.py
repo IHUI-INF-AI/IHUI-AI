@@ -201,8 +201,9 @@ def test_instructional_illegal_env_off(monkeypatch):
 # ---------------------------------------------------------------------------
 # 4. startup_prewarm
 # ---------------------------------------------------------------------------
-def test_startup_prewarm_off_no_start(monkeypatch):
-    loop = _make_loop(monkeypatch)
+def test_startup_prewarm_explicit_off_no_start(monkeypatch):
+    """显式设 false:不发起、不兑现(2026-12-05 第二十三批默认已改 true)。"""
+    loop = _make_loop(monkeypatch, {"AGENT_STARTUP_PREWARM_ENABLED": "false"})
 
     async def _run():
         await loop._maybe_start_startup_prewarm()
@@ -211,6 +212,35 @@ def test_startup_prewarm_off_no_start(monkeypatch):
 
     h, res = asyncio.run(_run())
     assert h is None and res is None
+
+
+def test_startup_prewarm_default_on(monkeypatch):
+    """默认档已放量:不设 env 时开关为 True。"""
+    monkeypatch.delenv("AGENT_STARTUP_PREWARM_ENABLED", raising=False)
+    from app.services import agent_loop_v2 as al
+
+    assert al._startup_prewarm_enabled_from_env() is True
+
+
+def test_startup_prewarm_factory_warms_db_pool(monkeypatch):
+    """第二十三批:预热体真的去拉共享 DB 连接池,不再空转。"""
+    import app.core.db_pool as db_pool
+
+    called = {"n": 0}
+
+    async def _fake_pool():
+        called["n"] += 1
+        return object()
+
+    monkeypatch.setattr(db_pool, "get_shared_pool", _fake_pool)
+    loop = _make_loop(monkeypatch, {"AGENT_STARTUP_PREWARM_ENABLED": "on"})
+
+    async def _run():
+        await loop._maybe_start_startup_prewarm()
+        await loop._resolve_startup_prewarm()
+
+    asyncio.run(_run())
+    assert called["n"] == 1
 
 
 def test_startup_prewarm_on_starts_and_resolves(monkeypatch):

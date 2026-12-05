@@ -708,3 +708,27 @@ is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
 测试跟进三处：`test_stream_options_off_zero_diff` 改名 `test_stream_options_default_no_key` 并把断言从"装配层默认关"改成"装配层默认开、行为闸默认关、不写键"；新增 `test_stream_options_third_party_not_openai` 钉六个第三方模型 ID 都不得被当成 OpenAI；`test_stream_options_on_three_conditions` 等三条不变，仍全绿（23 passed）。
 
 读数：`held=32`，`hold-compat 2→1`。台账 109 条 / 可判默认关 38→37（放量一条）/ 门禁全绿。
+
+### 第二十二批：`mcp_permission_profiles` 放量 + 成本档补上"能不能热开"这一维
+
+**`mcp_permission_profiles` 的冻结理由是"没有档案数据可解析，开了等于现状"。** 复核发现比这更彻底：`_MCP_PERMISSION_PROFILES` 是 `mcp_server.py:256` 的模块级常量 `None`，**全仓没有任何赋值点** —— 只有 256 行的定义与 5258、5259 两行的读取。也就是说档案加载器本身不存在，不存在"有档案但没开"的情况。因此默认改 `true`：打开后走"档案为空 ⇒ 跳过"分支，与现状逐字节等价；等加载器真接进来，开关自动生效。从 `hold-env` 解档、`DISPOSITIONS` 条目删除。
+
+**八条 `hold-cost` 的理由缺一维：只说了"为什么费钱"，没说"想开的时候怎么开"。** 逐条查实现后发现七条支持运行时热开 —— `dream` / `meta_learner` / `skill_evolution` / `ab_test` 四个调度器的注释都明写"loop 无论 enabled 与否都跑，内部按 enabled 判断，可在运行时 set_enabled(True) 激活，无需重启"；`agent_rerank_llm`（`llm_rerank_enabled()`）、`agent_self_healing`（`_self_healing_enabled_from_env()`）、`self_eval`（`run_chain` 内实读 env）三处都是每次调用现读 env。**只有 `news_cron` 是例外**：`NewsScheduler` 在 `start()` 里读一次 env 就定型，热开必须重启进程。
+
+这一维的价值在于：读台账的人看到"hold-cost"，很容易理解成"这功能不可用"。补上"支持 set_enabled 热激活"之后，正确的读法是"默认不烧钱，要用的时候一行代码开"。`agent_self_healing` 那条还顺手记上 `AGENT_SELF_HEAL_MAX_PER_RUN`（默认 1）这个封顶 —— 它防的是"同一失败反复 heal 烧 token"。
+
+读数：`held=31`，`hold-env 5→4`。台账 109 条 / 可判默认关 37 / 门禁全绿。
+
+### 第二十三批：`agent_startup_prewarm` 从空占位换成真实预热体
+
+第十九批探针把它判成"接好了但实现是空壳"：构造 3261 行、每轮调用 4939 行、实现 10857 行，`WIRED-FN`，但 `_prewarm_factory` 是 `await asyncio.sleep(0)`。当时的注释写"真实预热体由调用方注入的实现扩展"，听起来像"等外部来注入"，实际上**全仓没有任何注入点** —— 这句话把"没做"说成了"等别人做"。
+
+**预热什么。** 看这台机器上首回合真正的冷启动成本在哪：`app/core/db_pool.get_shared_pool()` 是共享 asyncpg 连接池（`min_size=2 / max_size=30`），按事件循环隔离、懒初始化。会话第一回合要读模型配置、读会话状态，第一次调它就得等 `asyncpg.create_pool` 把 2 条连接建起来 —— 这是确定性的、每次新会话都要付的成本，正好是启动预热的靶子。
+
+**改法。** `_prewarm_factory` 改成 `await get_shared_pool()`，外面套 `try/except` 静默降级（DB 不可达时不让预热把会话拖死）。**不调用模型、不发业务网络请求**，只建 DB 连接。开关默认改 `true`。
+
+**测试三处跟进。** `test_startup_prewarm_off_no_start` 改名 `test_startup_prewarm_explicit_off_no_start` 并显式传 `"false"`（默认已不是 false）；新增 `test_startup_prewarm_default_on` 钉默认档；新增 `test_startup_prewarm_factory_warms_db_pool` 用假 `get_shared_pool` 钉住"预热体真的被调了一次"，防它退回空转。42 passed。
+
+`hold-unwired` 这一档至此清零：没有"接了但没实现"的条目了。
+
+读数：`held=30`，`hold-unwired 1→0`。台账 109 条 / 可判默认关 36 / 门禁全绿。
