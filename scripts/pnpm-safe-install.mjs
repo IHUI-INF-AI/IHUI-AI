@@ -91,37 +91,126 @@ function releaseLock() {
 
 // ---------- 自愈 ----------
 
+function healIgnoredEntry(dir, ent, counters) {
+  const target = ent.name.replace(/^\.ignored_/, '');
+  if (!target) return;
+  const src = path.join(dir, ent.name);
+  const dst = path.join(dir, target);
+  try {
+    if (fs.existsSync(dst)) {
+      fs.rmSync(src, { recursive: true, force: true });
+      counters.removed++;
+    } else {
+      fs.renameSync(src, dst);
+      counters.restored++;
+    }
+  } catch (err) {
+    counters.failed++;
+    log(`  恢复失败 ${src} -> ${target}: ${err.message}`);
+  }
+}
+
 function restoreIgnored(nodeModulesDir) {
-  if (!fs.existsSync(nodeModulesDir)) return { restored: 0, removed: 0, failed: 0 };
-  let restored = 0;
-  let removed = 0;
-  let failed = 0;
+  const counters = { restored: 0, removed: 0, failed: 0 };
+  if (!fs.existsSync(nodeModulesDir)) return counters;
   let entries = [];
   try {
     entries = fs.readdirSync(nodeModulesDir, { withFileTypes: true });
   } catch {
-    return { restored: 0, removed: 0, failed: 0 };
+    return counters;
   }
   for (const ent of entries) {
-    if (!ent.isDirectory() || !ent.name.startsWith('.ignored_')) continue;
-    const target = ent.name.replace(/^\.ignored_/, '');
-    if (!target) continue;
-    const src = path.join(nodeModulesDir, ent.name);
-    const dst = path.join(nodeModulesDir, target);
-    try {
-      if (fs.existsSync(dst)) {
-        fs.rmSync(src, { recursive: true, force: true });
-        removed++;
-      } else {
-        fs.renameSync(src, dst);
-        restored++;
+    // pnpm 的包目录在 Windows 上是 junction/symlink,Dirent.isDirectory() 对它们
+    // 一律返回 false —— 只认 isDirectory 会把全部 .ignored_ 漏掉,还自报"无残留"
+    // (2026-12-05 实测:12 个漏 12 个)。symlink 必须同列。
+    const isPkgDir = ent.isDirectory() || ent.isSymbolicLink();
+    if (ent.name.startsWith('.ignored_')) {
+      if (isPkgDir) healIgnoredEntry(nodeModulesDir, ent, counters);
+      continue;
+    }
+    // scope 目录(@opentelemetry/@types)里也会出现 .ignored_,只扫一层同样会漏。
+    if (ent.name.startsWith('@') && ent.isDirectory()) {
+      const scopeDir = path.join(nodeModulesDir, ent.name);
+      let scopeEntries = [];
+      try {
+        scopeEntries = fs.readdirSync(scopeDir, { withFileTypes: true });
+      } catch {
+        continue;
       }
-    } catch (err) {
-      failed++;
-      log(`  恢复失败 ${src} -> ${target}: ${err.message}`);
+      for (const sub of scopeEntries) {
+        if (!sub.name.startsWith('.ignored_')) continue;
+        if (!sub.isSymbolicLink() && !sub.isDirectory()) continue;
+        healIgnoredEntry(scopeDir, sub, counters);
+      }
     }
   }
-  return { restored, removed, failed };
+  return counters;
+}
+
+/**
+ * pnpm 解包是"写 <pkg>_tmp_<pid>_<n> 再改名"两步走,中断时留下 tmp 目录:
+ * 正式目录可能残缺(少 package.json),此时用 tmp 顶上;正式完整就清掉 tmp。
+ * 2026-12-05 实测全仓 143 个 tmp 残留,其中 keyv@4.5.4 只有 src 没有 package.json,
+ * 直接导致 eslint 的 flat-cache 报 "Keyv is not a constructor"。
+ */
+function healTmpInNodeModules(dir, counters) {
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const ent of entries) {
+    const matched = /^(.*)_tmp_\d+_\d+$/.exec(ent.name);
+    if (!matched) continue;
+    const base = matched[1];
+    if (!base) continue;
+    const tmpPath = path.join(dir, ent.name);
+    const realPath = path.join(dir, base);
+    const tmpHasPkg = fs.existsSync(path.join(tmpPath, 'package.json'));
+    const realHasPkg = fs.existsSync(path.join(realPath, 'package.json'));
+    try {
+      if (realHasPkg) {
+        fs.rmSync(tmpPath, { recursive: true, force: true });
+        counters.removed++;
+      } else if (tmpHasPkg) {
+        fs.rmSync(realPath, { recursive: true, force: true });
+        fs.renameSync(tmpPath, realPath);
+        counters.replaced++;
+      } else {
+        counters.skipped++;
+      }
+    } catch (err) {
+      counters.failed++;
+      log(`  tmp 残留处理失败 ${tmpPath}: ${err.message}`);
+    }
+  }
+}
+
+function healTmpEntries(pnpmDir, counters) {
+  let pkgDirs = [];
+  try {
+    pkgDirs = fs.readdirSync(pnpmDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const pkgDir of pkgDirs) {
+    if (!pkgDir.isDirectory()) continue;
+    const nm = path.join(pnpmDir, pkgDir.name, 'node_modules');
+    if (!fs.existsSync(nm)) continue;
+    healTmpInNodeModules(nm, counters);
+    // scope 包(@scope/pkg)在下一层
+    let entries = [];
+    try {
+      entries = fs.readdirSync(nm, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      if (!ent.name.startsWith('@') || !ent.isDirectory()) continue;
+      healTmpInNodeModules(path.join(nm, ent.name), counters);
+    }
+  }
 }
 
 /** 从 .pnpm 里找包实体,建立 junction(Windows)或 symlink */
@@ -187,6 +276,14 @@ function selfHeal() {
 
   const pnpmDir = path.join(ROOT, 'node_modules', '.pnpm');
   if (fs.existsSync(pnpmDir)) {
+    const tmpCounters = { replaced: 0, removed: 0, skipped: 0, failed: 0 };
+    healTmpEntries(pnpmDir, tmpCounters);
+    if (tmpCounters.replaced || tmpCounters.removed || tmpCounters.failed) {
+      log(`  .tmp 残留: 补全=${tmpCounters.replaced} 清多余=${tmpCounters.removed} 跳过=${tmpCounters.skipped} 失败=${tmpCounters.failed}`);
+    } else {
+      log('  .tmp 残留: 无');
+    }
+    unresolved += tmpCounters.failed;
     if (!ensurePkgLink(path.join(ROOT, 'apps', 'api', 'node_modules'), 'tsx', pnpmDir)) {
       // tsx 不一定在 api 顶层,可能通过 .pnpm 传递;只告警
       if (!fs.existsSync(path.join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'preflight.cjs'))) {
