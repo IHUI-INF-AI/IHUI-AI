@@ -99,6 +99,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 Docs:同步 Recent updates 到最新提交 (24b72bc998f)
+- 📚 Docs:更正报告里「Redis 没在听」的误判 (e9e472aef63)
+- 🔧 Chore/Other:P1-3: 派单降权过滤抽纯函数, S19 覆盖命中/保留 (1d1166803da)
+- 🔧 Chore/Other:P1-3: 分层预检抽成可注入出口, S18 覆盖拦截/降权/记账 (edffa80db65)
+- 🔧 Chore/Other:P1-3: 分层尺子接进 auto-evolve 候选预检与派单降权 (77246fcd8a1)
+- 🚀 Feature/Improvement:悬浮窗页面感知带快照，总管开口就知道这一页写着什么 (b32a94f7729)
+- 🔧 Chore/Other:锁死 iOS 26/Android 17 QPR 原生玻璃能力判据 (260e600eb9a)
+- 🚀 Feature/Improvement:第三十七批——判不出从 19 压到 1,并分清旋钮/包装/空串三类 (50ada99197d)
+- 🐞 Fix:qoder 配额用尽按 credit 处理（12h 冷却 + 摘除），不再误判服务端故障 (f9bdd7d4e13)
+- 🚀 Feature/Improvement:RN 会员页增加余额支付入口 (ae106522843)
+- 🚀 Feature/Improvement:余额支付打通 VIP 订单（Web 先开，三端共用服务端） (dd8ee1a8e4a)
 - 🐞 Fix:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (7f562b242b8)
 - 🐞 Fix:dev 服务无窗口拉起并防重复叠进程;修复 api 死链与重复路由 (3096ef7a1ea)
 - 🚀 Feature/Improvement:过程话术中文化——用户不再看到 agent_ops 这种内部工具名 (83b605ba8d1)
