@@ -389,6 +389,9 @@ class ReplSession {
       execArgv: [
         `--max-old-space-size=${options.heapLimitMb}`,
         '--disable-warning=ExperimentalWarning',
+        // AppContainer 下 Module 加载主脚本会 realpathSync 逐级到盘符根,内核按 ACL
+        // 直接 EPERM lstat 'C:\'(2026-12-06 实测);保留符号链接形态即跳过该 realpath。
+        ...(options.osSandbox === undefined ? [] : ['--preserve-symlinks-main']),
         ...(options.permissionModel
           ? permissionModelArgs(options.workerPath, spec.sandboxPolicy)
           : []),
