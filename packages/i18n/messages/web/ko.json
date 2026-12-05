@@ -9943,7 +9943,7 @@
   },
   "aiChat": {
     "pageAssist": {
-      "looking": "AI가 보고 있는 페이지: {page}",
+      "looking": "AI가 보는 중: {page}",
       "analyze": "이 페이지 분석"
     },
     "actions": {
@@ -13123,7 +13123,8 @@
     "reviewTargetCommitLabel": "커밋 SHA",
     "reviewTargetCommitPlaceholder": "커밋 SHA 입력",
     "reasoningEffortDefault": "기본값",
-    "officePreviewLabel": "미리보기"
+    "officePreviewLabel": "미리보기",
+    "recentConversations": "최근 대화"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -17913,7 +17914,7 @@
       "username": "사용자 이름"
     },
     "topBar": {
-    "commandPalette": "모든 기능 검색",
+      "commandPalette": "모든 기능 검색",
       "agent": "에이전트",
       "browser": "내장 브라우저",
       "close": "닫기",
@@ -22790,7 +22791,9 @@
       "xigua": "시구아비디오",
       "youtube": "YouTube",
       "zhihu": "즈후",
-      "zhihu_daily": "즈후 일보"
+      "zhihu_daily": "즈후 일보",
+      "medium": "Medium",
+      "wordpress": "WordPress"
     },
     "preview": {
       "csdn": "CSDN",
@@ -28597,7 +28600,8 @@
     "negotiationLine": "이번 예상 ≈{tokens} 토큰 (약 ${cost}), 예산 임계값 초과",
     "negotiationFallback": "예상 사용량이 예산 임계값을 초과했습니다",
     "confirmSend": "그래도 보내기",
-    "confirmCancel": "취소"
+    "confirmCancel": "취소",
+    "estimateRangeLine": "이번 예상 ≈{tokensLow}–{tokensHigh} tokens (약 {costLow}–{costHigh})"
   },
   "memoryGraph": {
     "searchPlaceholder": "메모리 키워드 검색…",

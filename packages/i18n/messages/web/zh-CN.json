@@ -10288,7 +10288,11 @@
       "ckDownloadExportDone": "产物核对完成"
     },
     "resizeFloatHint": "调整大小",
-    "earlier": "更早"
+    "earlier": "更早",
+    "pageAssist": {
+      "looking": "AI 正在查看：{page}",
+      "analyze": "分析此页面"
+    }
   },
   "aiCost": {
     "budgetAlerts": "预算告警",
@@ -13099,7 +13103,8 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "输入 Commit SHA",
     "reasoningEffortDefault": "默认",
-    "officePreviewLabel": "预览"
+    "officePreviewLabel": "预览",
+    "recentConversations": "最近对话"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -17930,7 +17935,7 @@
       "username": "用户名"
     },
     "topBar": {
-    "commandPalette": "搜索全部功能",
+      "commandPalette": "搜索全部功能",
       "agent": "智能体",
       "browser": "内置浏览器",
       "close": "关闭",

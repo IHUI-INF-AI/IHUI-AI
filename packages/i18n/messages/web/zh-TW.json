@@ -10288,7 +10288,11 @@
       "ckDownloadExportDone": "產物核對完成"
     },
     "resizeFloatHint": "調整大小",
-    "earlier": "更早"
+    "earlier": "更早",
+    "pageAssist": {
+      "looking": "AI 正在檢視：{page}",
+      "analyze": "分析此頁面"
+    }
   },
   "aiCost": {
     "budgetAlerts": "預算告警",
@@ -13089,7 +13093,8 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "輸入 Commit SHA",
     "reasoningEffortDefault": "預設",
-    "officePreviewLabel": "預覽"
+    "officePreviewLabel": "預覽",
+    "recentConversations": "最近對話"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -17920,7 +17925,7 @@
       "username": "用戶名"
     },
     "topBar": {
-    "commandPalette": "搜尋全部功能",
+      "commandPalette": "搜尋全部功能",
       "agent": "智能體",
       "browser": "內置瀏覽器",
       "close": "關閉",
@@ -28926,7 +28931,8 @@
     "negotiationLine": "本次預計 ≈{tokens} tokens（約 ${cost}）,超過預算閾值",
     "negotiationFallback": "本次消耗估算超過預算閾值",
     "confirmSend": "仍然發送",
-    "confirmCancel": "取消"
+    "confirmCancel": "取消",
+    "estimateRangeLine": "本次預計 ≈{tokensLow}–{tokensHigh} tokens（約 {costLow}–{costHigh}）"
   },
   "memoryGraph": {
     "searchPlaceholder": "搜尋記憶關鍵詞…",
