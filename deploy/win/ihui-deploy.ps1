@@ -5159,6 +5159,9 @@ if (-not (Test-HealthGate)) {
         ($null -ne (Get-Service -Name 'IHUI-API-GREEN' -ErrorAction SilentlyContinue))
     if ($bgReady) {
         Log '蓝绿切换 api:起另一色 → 健康门禁 → 原子切流 → 排空 20s → 停旧色'
+        # 健康上界 240s(2026-12-05 实测):冷启动要跑 registry-sync / vendor-configs 等
+        # 初始化查询,PG 在部署高峰出现秒级慢查询时,120s 会在"刚开始监听前 3 秒"误判死,
+        # 目标色其实已起好 → 下一轮又白重启一次。240s 覆盖实测最慢启动,失败仍是否决。
         $bgOk = $false
         $bgRc = 1
         $bgAttempts = 0
@@ -5168,7 +5171,7 @@ if (-not (Test-HealthGate)) {
             $bgRc = 1
             $bgText = ''
             try {
-                $bgOut = & $bgNode $bgScript --target auto 2>&1
+                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 2>&1
                 $bgRc = $LASTEXITCODE
                 $bgText = (@($bgOut) -join "`n")
                 foreach ($line in @($bgOut)) { Log "  [bg] $line" }
