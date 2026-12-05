@@ -42,6 +42,7 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import type { TokenRefreshResult } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 
 const CHAT_ORIGIN = 'https://agentn.us.api5.cursor.sh'
 const CHAT_PATH = '/agent.v1.AgentService/Run'
@@ -854,17 +855,15 @@ function isAuthError(err: unknown): boolean {
   return isAuthFailure(statusOfError(err), message)
 }
 
-const CREDIT_RE =
-  /(usage limit|insufficient (quota|credit|balance)|quota exceeded|out of credit|payment required|upgrade (your )?plan|额度不足|余额不足)/i
-
 function classifyUpstreamFailure(
   statusCode: number,
   bodyText: string,
 ): {
   kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
 } {
+  // 配额先于 429:上游常把耗尽包成 429,先判限流会让耗尽号 60 秒后又被挑中
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
   if (statusCode === 429) return { kind: 'rate' }
-  if (statusCode === 402 || CREDIT_RE.test(bodyText)) return { kind: 'credit' }
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
   if (statusCode === 404) return { kind: 'not_found' }
   if (statusCode >= 500) return { kind: 'server' }

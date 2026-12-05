@@ -27,6 +27,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 
 const RACCOON_API_BASE = 'https://xiaohuanxiong.com'
 const CHAT_PATH = '/api/web/llm/v2/chat/completions'
@@ -405,17 +406,15 @@ function isAuthError(err: unknown): boolean {
   return isAuthFailure(status, message)
 }
 
-const CREDIT_RE =
-  /(积分不足|额度不足|余额不足|insufficient (quota|credit|balance|point)|quota exceeded|out of credit|payment required)/i
-
 function classifyUpstreamFailure(
   statusCode: number,
   bodyText: string,
 ): {
   kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
 } {
+  // 配额先于 429:上游常把耗尽包成 429,先判限流会让耗尽号 60 秒后又被挑中
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
   if (statusCode === 429) return { kind: 'rate' }
-  if (statusCode === 402 || CREDIT_RE.test(bodyText)) return { kind: 'credit' }
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
   if (statusCode === 404) return { kind: 'not_found' }
   if (statusCode >= 500) return { kind: 'server' }

@@ -18,6 +18,7 @@ import {
   startTokenAutoRefresh,
 } from './utils/auth'
 import { consumeSsoCode } from './utils/sso'
+import { pullAiStyleConfig } from './api'
 import { initPrivacyGuard } from './utils/privacy'
 import { initPushSubscription } from './utils/push-init'
 import { isMiniAppEnvironment } from './utils/miniapp-login'
@@ -301,6 +302,9 @@ function SsoLaunchHandler() {
       // 那比现在这个"isLoggedIn() 读到 false 就抢发鉴权请求"的抢跑更糟。
       // (链内两个 await 各自都带 catch,正常流走得到;真出意外抛出时也只有 finally 兜得住。)
       useUserStore.getState().markAuthReady()
+      // 账号级 AI 回复风格(2026-12-05):鉴权已落定,此刻拉一次云端外观快照。
+      // 放在 markAuthReady 之后 —— 未登录时这个请求必然 401,拉也是白拉。
+      void pullAiStyleConfig()
     })
   })
   return null

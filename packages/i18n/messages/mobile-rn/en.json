@@ -1220,7 +1220,10 @@
     "rename": "Rename",
     "unarchive": "Batch unarchive",
     "batchArchiveDone": "Archived in batch",
-    "noFolders": "No folders yet"
+    "noFolders": "No folders yet",
+    "handoffToDevice": "Continue on another device",
+    "handoffNeedConversation": "Open an existing chat before handing off to another device",
+    "handoffFailed": "Could not create a handoff link. Please try again."
   },
   "error": {
     "network": "Network error, please retry"

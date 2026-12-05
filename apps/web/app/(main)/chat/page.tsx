@@ -33,6 +33,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { clearTurnDeepLink, parseTurnParam, setTurnDeepLink } from '@/lib/turn-deeplink'
 import { usePaneSplitStore } from '@/stores/pane-split'
 import { ROOT_PANE_ID, collectPaneLeaves } from '@ihui/shared/chat/multi-pane'
+import { redeemChatSessionHandoff } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 
 import WorkAreaHomePage from '../home/page'
@@ -58,7 +59,32 @@ function resolveDeepLinkPaneId(conversationId: string): string | null {
  */
 function ChatConversationSync() {
   const searchParams = useSearchParams()
+  const handoffToken = searchParams.get('handoff')
+  /**
+   * 跨设备接力落点(2026-12-05 补 Web 接收腿):移动端签发的一次性 token 在
+   * /chat?handoff=xxx 兑换后直接落原会话。token 只在这里消费一次,失败保持当前
+   * 空白会话并留日志,不把用户拦在错误页。handoff 优先于 conversationId:
+   * 两者同时出现时以接力凭证为准,避免旧链接把用户带回错误会话。
+   */
   React.useEffect(() => {
+    if (!handoffToken) return
+    let cancelled = false
+    void redeemChatSessionHandoff(handoffToken)
+      .then((res) => {
+        if (cancelled || !res.success) return
+        const convId = res.data.conversationId
+        useChatStore.getState().setConversationId(convId)
+        useAiPanelStore.getState().openPanel()
+      })
+      .catch((e) => {
+        console.warn('[chat-handoff] Web 兑换失败:', e)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [handoffToken])
+  React.useEffect(() => {
+    if (handoffToken) return
     const convId = searchParams.get('conversationId')
     // 差距④(2026-10-30 立):?turn=<turnOrdinal> 深链锚点。目标必须在
     // setConversationId **之前**写入 —— conversationId 变更触发的 loadHistory effect
@@ -86,7 +112,7 @@ function ChatConversationSync() {
     if (useChatStore.getState().conversationId === convId) return
     useChatStore.getState().setConversationId(convId)
     useAiPanelStore.getState().openPanel()
-  }, [searchParams])
+  }, [searchParams, handoffToken])
   return null
 }
 

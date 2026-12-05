@@ -35,6 +35,7 @@ import type {
 } from '../relay-upstream-adapters.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { normalizeStopSequences } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -296,6 +297,28 @@ function isAuthFailure(statusCode: number, bodyText: string): boolean {
   return looksLikeHtmlLoginPage(bodyText)
 }
 
+/**
+ * 富错误分级(2026-12-05 补:此前本平台没有这一层,只靠状态码粗分类)。
+ *
+ * 为什么必须有:OpenCode Zen 是预付费聚合网关,余额耗尽时回 402,或把耗尽话术塞进
+ * 429/5xx 正文。旧路径落到"5xx = server"⇒ 不罚号、不冷却 ⇒ 选号每轮都挑中同一个
+ * 空钱包账号,每个请求白跑一趟(Qoder 侧 2026-12-05 实测过同一形状)。
+ * 配额判据先于 429/5xx:耗尽不是抖动,不该 60 秒后重试。
+ */
+function classifyUpstreamFailure(
+  statusCode: number,
+  bodyText: string,
+): {
+  kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
+} {
+  if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
+  if (statusCode === 429) return { kind: 'rate' }
+  if (statusCode === 404) return { kind: 'not_found' }
+  if (statusCode >= 500) return { kind: 'server' }
+  return { kind: 'client' }
+}
+
 // =============================================================================
 // 导出
 // =============================================================================
@@ -315,5 +338,6 @@ export const opencodeAdapter: RelayUpstreamAdapter = {
   listModelsDetailed,
   getQuota,
   isAuthFailure,
+  classifyUpstreamFailure,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -34,7 +34,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.js'
-import { requireCapabilityRules } from '../utils/capability-guard.js'
+import { requireCapabilityRules, requireAnyCapability } from '../utils/capability-guard.js'
 import {
   checkQuota,
   recordCall,
@@ -211,9 +211,7 @@ function responsesInputToMessages(
     if (itemType === 'function_call_output') {
       const callId = typeof item.call_id === 'string' ? item.call_id : ''
       const output =
-        typeof item.output === 'string'
-          ? item.output
-          : JSON.stringify(item.output ?? '')
+        typeof item.output === 'string' ? item.output : JSON.stringify(item.output ?? '')
       messages.push({ role: 'tool', tool_call_id: callId, content: output })
       continue
     }
@@ -247,9 +245,10 @@ function responsesInputToMessages(
  * 直接 400 `Unsupported built-in tool type: namespace`,整个请求被打断、Codex 无法接入。
  * 跳过未知类型后对话链路仍然完整(内置工具在 chat 面本就无等价物),属可用性优先的降级。
  */
-function toChatCompletionTools(
-  tools: readonly Record<string, unknown>[],
-): { tools: Array<Record<string, unknown>>; error: string | null } {
+function toChatCompletionTools(tools: readonly Record<string, unknown>[]): {
+  tools: Array<Record<string, unknown>>
+  error: string | null
+} {
   const out: Array<Record<string, unknown>> = []
   for (const t of tools) {
     const type = typeof t.type === 'string' ? t.type : ''
@@ -360,12 +359,12 @@ async function streamResponses(
    * F-726③(2026-11-16):reasoning_content(思维链)累计,用于 response.completed 的 reasoning 输出项。
    * Responses API 把思维链作为独立 output item(type:'reasoning')下发。
    */
-  let responseReasoning = ''
+  const responseReasoning = ''
   /**
    * F-295(2026-11-15):上游收尾帧 `finishReason`(如 `length`)。response.completed 的
    * status 据此判 `incomplete`,不再一律 `completed`。
    */
-  let upstreamFinishReason: string | null = null
+  const upstreamFinishReason: string | null = null
   /**
    * F-293:流式工具帧累积(ai-service 的 tool-call-start / tool-call-args-delta)。
    * 收尾时按它产 function_call 输出项,并在帧到达时就向客户端发 output_item.added。
@@ -390,7 +389,7 @@ async function streamResponses(
     })
   }
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
-  let ttftSample: ElapsedSample | null = null
+  const ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
 
   /** 发送 SSE 事件(OpenAI Responses API 流式格式:event + data 双行) */
@@ -506,7 +505,13 @@ async function streamResponses(
       writeEvent('response.output_item.added', {
         type: 'response.output_item.added',
         output_index: 0,
-        item: { type: 'message', id: textItemId, status: 'in_progress', role: 'assistant', content: [] },
+        item: {
+          type: 'message',
+          id: textItemId,
+          status: 'in_progress',
+          role: 'assistant',
+          content: [],
+        },
       })
       writeEvent('response.content_part.added', {
         type: 'response.content_part.added',
@@ -728,9 +733,7 @@ async function streamResponses(
 // =============================================================================
 
 // O3 能力闸:/v1/responses 需 responses:write(计费 + 幂等键登记)
-const responsesCapabilityGate = requireCapabilityRules([
-  { methods: ['POST'], pattern: /^\/v1\/responses(\/|$)/, scope: 'responses:write' },
-])
+const responsesCapabilityGate = requireAnyCapability(['responses:write', 'chat:write'])
 
 const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
   server.post(
@@ -740,28 +743,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       schema: {
         description: 'OpenAI Responses API 兼容端点(Cursor/Codex 客户端,支持 stream)',
         tags: ['Responses'],
-        body: {
-          type: 'object',
-          properties: {
-            model: { type: 'string', description: '模型名(如 gpt-4o / gpt-5 / o3)' },
-            input: {
-              anyOf: [
-                { type: 'string' },
-                { type: 'array', description: '消息数组(role/content 等)' },
-              ],
-              description: '输入文本或消息数组(OpenAI Responses API 格式)',
-            },
-            instructions: { type: 'string', description: '系统指令(等同 system 消息)' },
-            max_output_tokens: { type: 'number', minimum: 1 },
-            temperature: { type: 'number' },
-            tools: {
-              type: 'array',
-              description: '内置工具(web_search / file_search / code_interpreter)',
-            },
-            stream: { type: 'boolean', default: false },
-          },
-          required: ['model', 'input'],
-        },
+        // 2026-12-05: 移除 Fastify JSON Schema 的 body 校验(ajv 对 input 数组的 anyOf 分支误判,
+        // 实测 Codex 的 input=[{role,content:[{type:'input_text',text}]}] 被 400 拒绝);
+        // 请求体由下方 responsesSchema(zod) 完整校验,Swagger 描述由 tags/description 保留。
         response: {
           200: {
             type: 'object',
@@ -999,7 +983,8 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         // F-293:纯工具回合不产空 message 项(Responses 客户端按 output 项类型分发);
         // 有正文时保留 message,工具调用作为并列的独立项。
         const messageItems: ResponsesApiResponse['output'] =
-          typeof data.content === 'string' && data.content.length > 0 || toolCallOutputs.length === 0
+          (typeof data.content === 'string' && data.content.length > 0) ||
+          toolCallOutputs.length === 0
             ? [
                 {
                   type: 'message',

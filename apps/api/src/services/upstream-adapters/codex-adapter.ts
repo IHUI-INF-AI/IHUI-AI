@@ -32,6 +32,7 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
+import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -392,6 +393,28 @@ function isAuthFailure(statusCode: number, bodyText: string): boolean {
   return looksLikeHtmlLoginPage(bodyText)
 }
 
+/**
+ * 富错误分级(2026-12-05 补:此前本平台没有这一层,只靠状态码粗分类)。
+ *
+ * 为什么必须有:Codex 的额度是**周窗/套餐窗**,耗尽时上游回 429 并在正文写
+ * 「You've reached your usage limit」/「usage limit reached」。旧路径按 429 = rate
+ * 只罚 60 秒,下一分钟又把这个耗尽账号挑中,整轮请求全部白跑。
+ * 现在配额判据先于 429:命中即 credit ⇒ 12h 冷却 + 选号排除,且换票成功后自动解摘可逆。
+ */
+function classifyUpstreamFailure(
+  statusCode: number,
+  bodyText: string,
+): {
+  kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
+} {
+  if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
+  if (statusCode === 429) return { kind: 'rate' }
+  if (statusCode === 404) return { kind: 'not_found' }
+  if (statusCode >= 500) return { kind: 'server' }
+  return { kind: 'client' }
+}
+
 // =============================================================================
 // 导出
 // =============================================================================
@@ -410,5 +433,6 @@ export const codexAdapter: RelayUpstreamAdapter = {
   checkHealth,
   getQuota,
   isAuthFailure,
+  classifyUpstreamFailure,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

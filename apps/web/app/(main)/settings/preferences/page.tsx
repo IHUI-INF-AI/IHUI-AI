@@ -15,6 +15,7 @@ import { BackButton } from '@/components/common'
 import { Container } from '@/components/layout'
 import { useDesktop } from '@/hooks/use-desktop'
 import { clearWebViewCache } from '@/lib/tauri-bridge'
+import { useLanguageStore, type Language } from '@/stores/language'
 import { SamplingParamsCard } from '@/components/settings/sampling-params-card'
 import { FoldPolicyCard } from '@/components/settings/fold-policy-card'
 import { TitleUpdateCard } from '@/components/settings/title-update-card'
@@ -47,8 +48,12 @@ export default function PreferencesPage() {
 
   const switchLocale = (l: string) => {
     if (l === locale) return
-    document.cookie = `locale=${l};path=/;max-age=31536000`
-    window.location.reload()
+    // 2026-12-05:原实现只写 cookie + window.location.reload(),绕开了 useLanguageStore —
+    // 结果是 localStorage('ihui-language') 不被更新(i18n-provider 与下次冷启动都从它取值),
+    // 也不会触发 setLocale 里的账号级上推,服务端永远收不到用户改过语言。
+    // 改为走 store:Provider 监听 locale 变化自动换词包、写 cookie、补齐 <html lang>、上推服务端,
+    // 不再需要整页重载,也就没有重载带来的白屏与滚动位置丢失。
+    useLanguageStore.getState().setLocale(l as Language)
   }
 
   const handleClearCache = async () => {
@@ -73,9 +78,15 @@ export default function PreferencesPage() {
     { key: 'system', icon: Monitor, label: t('themeSystem') },
   ] as const
 
+  // 语言名一律用「该语言自己的写法」——国际化的通行做法:不管当前界面是哪种语言,
+  // 用户都能一眼认出自己的母语。原列表只有中简/英两种,与系统实际支持的 5 种对不上,
+  // 繁中、日、韩用户在极简设置页里根本选不到(只能在侧边栏那一处切换)。
   const locales = [
-    { key: 'zh-CN', label: t('langZh') },
-    { key: 'en', label: t('langEn') },
+    { key: 'zh-CN', label: '简体中文' },
+    { key: 'zh-TW', label: '繁體中文' },
+    { key: 'en', label: 'English' },
+    { key: 'ja', label: '日本語' },
+    { key: 'ko', label: '한국어' },
   ] as const
 
   return (

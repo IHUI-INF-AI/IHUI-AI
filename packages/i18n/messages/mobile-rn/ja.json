@@ -1220,7 +1220,10 @@
     "rename": "名前を変更",
     "unarchive": "まとめてアーカイブ解除",
     "batchArchiveDone": "まとめてアーカイブしました",
-    "noFolders": "フォルダがありません"
+    "noFolders": "フォルダがありません",
+    "handoffToDevice": "別のデバイスで続ける",
+    "handoffNeedConversation": "既存の会話を開いてから別のデバイスへ引き継いでください",
+    "handoffFailed": "引き継ぎリンクを作成できませんでした。後でもう一度お試しください。"
   },
   "error": {
     "network": "ネットワークエラー"

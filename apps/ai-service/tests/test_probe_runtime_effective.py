@@ -13,10 +13,12 @@ from __future__ import annotations
 
 from bench.probe_runtime_effective import (
     EffectiveRow,
+    build_const_env,
     classify,
     normalize_flag,
     parse_env_file,
     scan_env_defaults,
+    scan_function_empty_defaults,
 )
 
 
@@ -190,4 +192,62 @@ def test_classify_knob_for_numeric_ledger_default() -> None:
         ledger_default="0",
     )
     assert classify(row) == "KNOB"
+
+
+def test_scan_function_empty_defaults_reads_early_return() -> None:
+    """默认值写在函数体早退分支里，从代码现解析，不靠人工登记。
+
+    provider_capability_snapshot.fence_enabled 就是这一型：读到的 raw 为空时直接
+    返回 True（默认开）。探针此前只能判 WRAPPER，现在能判出确切真假。
+    """
+    files = {
+        "a.py": [
+            'FENCE_ENV = "PROVIDER_CAP_SNAPSHOT_FENCE_ENABLED"',
+            "",
+            "def fence_enabled():",
+            "    raw = os.environ.get(FENCE_ENV)",
+            "    if raw is None or not raw.strip():",
+            "        return True",
+            "    return raw.strip().lower() not in ('0', 'off')",
+        ]
+    }
+    found = scan_function_empty_defaults(files, build_const_env(files))
+    assert found["PROVIDER_CAP_SNAPSHOT_FENCE_ENABLED"] == "true"
+
+
+def test_scan_function_empty_defaults_ignores_truthiness_check() -> None:
+    """`if raw: return True` 是「有值才为真」，语义正好相反，不能当成空串默认。
+
+    放过的代价是整批结论翻面 —— 这条用例钉住 _is_empty_guard 只认判空/判 None。
+    """
+    files = {
+        "a.py": [
+            'FLAG_ENV = "SOME_FLAG_ENABLED"',
+            "",
+            "def f():",
+            "    raw = os.environ.get(FLAG_ENV)",
+            "    if raw:",
+            "        return True",
+            "    return False",
+        ]
+    }
+    found = scan_function_empty_defaults(files, build_const_env(files))
+    assert "SOME_FLAG_ENABLED" not in found
+
+
+def test_scan_function_empty_defaults_skips_parameter_default() -> None:
+    """`return default`（形参）不是固定默认值，默认值随调用点变，不能收。"""
+    files = {
+        "a.py": [
+            'X_ENV = "SOME_X_ENABLED"',
+            "",
+            "def _env_flag(name, *, default=False):",
+            "    raw = os.environ.get(name)",
+            "    if raw is None or raw == '':",
+            "        return default",
+            "    return raw.strip().lower() in ('1', 'true')",
+        ]
+    }
+    found = scan_function_empty_defaults(files, build_const_env(files))
+    assert "SOME_X_ENABLED" not in found
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

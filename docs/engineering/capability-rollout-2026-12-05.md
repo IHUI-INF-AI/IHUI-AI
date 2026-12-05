@@ -1090,3 +1090,99 @@ CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1 / W
 接线探针的 2 条 GHOST-FN 各有外部依赖：`mcp_openai_file_rewrite` 缺对象存储与上传端点，`mcp_elicitation_pause` 等 MCP 真有 elicitation 请求路径。28 条已定档条目全部是真实终态或外部依赖（hold-cost 8 受零付费红线约束、hold-env 3 需证书/STT 通道/自托管模型）。
 
 再往下压只有一条路：人读那几个包装函数把默认值登记进探针。但那会造出第二份真相源 —— 代码一改它就漂，而探针现在这份是每次现扫的。停在这里比带一份会腐烂的映射表更可靠。
+
+## 第三十九批：把 AST 请进来，两条「台账说改了、代码没改」现形
+
+第三十七批把判不出压到 1 条，剩的那条 `provider_cap_snapshot_fence` 判成 WRAPPER，理由是「空串语义取决于调用方，静态扫不出」。这批把这个理由推翻了：它的默认值不是藏在调用方脑子里，而是写在函数体的早退分支上。
+
+```python
+def fence_enabled(env=None) -> bool:
+    raw = (env or os.environ).get(SNAPSHOT_FENCE_ENABLED_ENV)
+    if raw is None or not raw.strip():
+        return True
+    return raw.strip().lower() not in _FENCE_OFF_VALUES
+```
+
+这是可静态判定的。用抽象语法树（Python 自带的 `ast` 模块）解函数体：找到 `.get(常量)` 赋给哪个变量，再看这个变量有没有被用在「判 None 或判空」的条件里、那个条件分支直接返回了什么布尔值。命中就是「空串时等于这个值」。
+
+第一条实现放过了一次：只判断「条件里出现了这个变量名」，于是 `if raw: return True` 这种「有值才为真」的分支被当了「空串返回真」，语义正好翻面，当场冒出一条假的 CODE-GAP（`llm_responses_assembly`）。收紧成只认 `x is None` / `x == ""` / `not x.strip()` 三种判空写法之后归零。
+
+不能靠猜的地方也钉住了：`reranker._env_flag` 的 `return default` 返回的是形参，默认值随调用点变，这类一律不收 —— 它的默认值由 `WRAPPER_FLAG_RE` 在调用点抓，两条路各管一段。
+
+### 顺带抓出两条同型问题
+
+WRAPPER 收掉之后 `CODE-GAP` 冒出来一条：`llm_responses_assembly`。台账写 `default: "true"`（第二十一批已放量），代码 `llm_gateway.py` 还是 `"false"`。这是第二十五批 `MCP_OFFICE_TOOLS_ENABLED`、第三十五批 `MCP_PERMISSION_PROFILES_ENABLED` 的同一个病：只改台账没改代码。
+
+更要紧的是，`test_gateway_wiring_58b.py` 里早就有一条断言「不设这个环境变量时应返回 True」—— 也就是说这条测试一直是红的，只是全量 pytest 没跑过，没人看见。
+
+修完第一条，同一文件里另一条也红了：`test_stream_options_third_party_not_openai`，`deepseek/deepseek-chat` 被加上了非标 `stream_options` 键。查下去是 `is_openai` 的判定还是老写法：
+
+```python
+is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
+```
+
+而台账第二十一批的放量理由白纸黑字写着「同时把 is_openai 从『非 anthropic/gemini 即 OpenAI』改成按 `_PREFIX_TO_PROVIDER_CODE` 查表」。**理由写了、代码没动。**
+
+现在改成按前缀查表：有 vendor 前缀就查表，命中 `openai` 才算；查不到的一律不算（`_PREFIX_TO_PROVIDER_CODE` 里根本没有 `deepseek/`、`qwen/`、`doubao/`，未知网关宁可不发非标键，发了就是 400 风险）。裸名只有 `gpt-`/`o1`/`o3`/`chatgpt-` 算 OpenAI。
+
+### 读数
+
+```
+CODE-MATCH 75 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1
+```
+
+`CODE-GAP` 与 `WRAPPER` 双双归零。剩下的 `NO-FIELD 1` 是 `computer_automation`（读取点在台账自己身上，设计如此）。
+
+`test_gateway_wiring_58b.py` 由 2 failed 转 **23 passed**；`test_probe_runtime_effective.py` 由 17 增到 **20 passed**，新增三条分别钉住：早退分支能被读出、`if raw:` 不被误收、`return default` 不被误收。
+
+### 这一批说明的事
+
+三次同型问题（第二十五、三十五、三十九批）指向同一件事：台账的 `default` 与代码默认值之间没有机器对账。第三十三批之前是这样，第三十三批之后有了探针 —— 但探针只报数，**没人把报出来的红当真去修**。这一批把探针报出的两条真红修掉了，也顺手修掉了两条一直红着没人看的测试。
+
+## 第四十批：28 条定档的终版复核，以及两条「接了也没用」的判断
+
+体检面在第三十九批已经收口（运行时对账只剩 1 条设计边界）。这一批把 28 条 `hold-*` 逐类过一遍，回答「还有没有零成本能解的」。
+
+```
+hold-compat 1 / hold-cost 8 / hold-design 7 / hold-env 3 / hold-external 5 / hold-security 4
+```
+
+### 逐类结论
+
+**hold-cost 8：保持关，理由成立且不可绕。**
+
+`agent_rerank_llm`（每次检索对 top-K 候选过一遍 LLM 打分）、`agent_self_healing`（失败重试再烧一轮）、`ab_test`（shadow call 双份调用）、`dream` 与 `meta_learner`（定时批量调用）—— 这五类的共同点是「每次触发都产生模型调用」。零付费红线写死了只允许永久免费额度或已有已付费资源，而这些是**持续性**消耗，不是一次性投入：rerank 每次检索都跑、self_healing 失败密集时累积、dream 与 meta_learner 按定时器跑。即使走本仓自建号池，烧的也是额度。
+
+`agent_self_healing` 有 `AGENT_SELF_HEAL_MAX_PER_RUN`（默认 1）单次封顶，看起来最像能开的那一条。但封顶管的是「单次 run 内重试几次」，不是「一天有多少次 run 失败」。失败率一高，总开销仍然是放大而不是收敛。放量的前提是先有失败率与单次成本的实测基线，现在这条基线没有 —— 凭空开等于把不可控的成本放进生产。
+
+**hold-env 3：外部条件缺失，不是欠账。**
+
+`mtls_enabled` 需要三张证书；`engine_voice_realtime_context` 需要 STT 通道；`edge_first_local` 需要自托管本地模型。这三条缺的都是**本机没有、且不能靠写代码变出来**的东西。
+
+**hold-external 5、hold-security 4：外部服务与安全决策。**
+
+前者依赖第三方端点可用性与凭据；后者是刻意的安全收紧，放开需要先有威胁模型复核。
+
+**hold-compat 1：`llm_concurrent_reasoning_summaries`。**
+
+这是第三十九批那条 `is_openai` 修复的正主。现在判定逻辑已经按 provider 前缀表走了（第三方网关不再被误判成 OpenAI，不会再收到非标键），但它发的 `reasoning_summary_delivery` 本身仍是 OpenAI 的非标准扩展键。要给第三方兼容网关开，得先确认对方认这个键 —— 这是**外部信息**，扫代码扫不出来。保持冻结是对的。
+
+**hold-design 7：设计取舍，不是技术障碍。**
+
+这七条要么是「打开后行为等价于现状」（开了白开），要么是「等下游组件先到位」（比如 `mcp_permission_profiles` 的档案加载器）。不是不能开，是开了没有意义。
+
+### 两条「接了也没用」的判断
+
+**`mcp_openai_file_rewrite`：不接线。**
+
+它缺 uploader。本仓唯一可能的落点是 OpenAI Files API（上传本身免费），但**上传完没有任何使用方** —— 这个能力的语义是「上传文件供后续推理引用」，而本仓没有引用已上传文件的调用链。接一个只上传、不使用的通道，等于造一个能跑但没有结果的概念，直接违反「重交付结果」这条总纲。
+
+**`mcp_elicitation_pause`：不接线。**
+
+MCP 协议里的 elicitation 是服务端向用户发起输入请求的通道。本仓的 MCP 服务端只实现 tools，没有 elicitation 请求路径，`ElicitationService` 的计数与暂停语义无处触发。要接就得先造一条 elicitation 通道 —— 那是新协议实现，不是接线。且现有客户端未必支持，风险大于收益。
+
+### 结论
+
+28 条没有一条是「忘了做」或「懒得做」。逐类的阻断原因分别是：成本红线（8）、外部条件（3）、外部服务（5）、安全决策（4）、设计取舍（7）、外部信息缺失（1）。
+
+体检面与放量面到这里都到了边界：能对账的 107 条全部对上（108 减去 1 条设计边界），能放量的 80 条全部默认开，剩下的 28 条每条都有可复核的阻断理由。再往下走需要的不是写代码，是成本基线、证书、外部确认这类本机无法自证的东西。

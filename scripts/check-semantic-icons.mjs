@@ -558,7 +558,7 @@ function scanInlineSlots() {
 
 function main() {
   // ① 生成物一致性(全量,与 --staged 无关 —— 生成物必须与真相源同步)
-  const gen = spawnSync(process.execPath, [GEN, '--check'], { cwd: ROOT, encoding: 'utf8' })
+  const gen = spawnSync(process.execPath, [GEN, '--check'], { cwd: ROOT, encoding: 'utf8', windowsHide: true })
   if (gen.status !== 0) {
     console.error('✗ 语义图标生成物与真相源不一致:')
     console.error((gen.stdout || '') + (gen.stderr || ''))

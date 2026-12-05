@@ -38,6 +38,7 @@ const AUTO = join(ROOT, 'scripts', 'auto-evolve.mjs')
 const CLOSE = join(ROOT, 'scripts', 'autonomy-close.mjs')
 const PUSH_GUARD = join(ROOT, 'scripts', 'git-push-guard.mjs')
 const PUSH_DUAL = join(ROOT, 'scripts', 'push-dual.mjs')
+const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 
 function nowIso() {
   return new Date().toISOString()
@@ -106,7 +107,7 @@ function selfTest() {
     if (!c) ok = false
     console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
   }
-  assert('五段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL].every((p) => existsSync(p)))
+  assert('六段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI].every((p) => existsSync(p)))
   assert('锁路径落在 state', LOCK.includes(`${join('.ihui-agent', 'state')}`))
   const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   assert('锁陈旧阈值是 3 小时', src.includes('3 * 3600_000'))
@@ -124,7 +125,7 @@ function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return selfTest()
   if (argv.includes('--dry-run')) {
-    console.log(JSON.stringify({ action: 'dry-run', steps: ['supply --apply', 'auto-evolve --once', 'close --apply', 'push-guard', 'push-dual'] }))
+    console.log(JSON.stringify({ action: 'dry-run', steps: ['supply --apply', 'auto-evolve --once', 'close --apply', 'push-guard', 'push-dual', 'kpi --json'] }))
     return 0
   }
   const lock = acquireLock()
@@ -158,6 +159,9 @@ function main() {
         : run(PUSH_DUAL, ['--json'], 60_000)
       rec.pushDual = { rc: dual.rc, ms: dual.ms, skipped: guard.rc !== 0, json: dual.json }
       console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
+      const kpi = run(KPI, ['--json'], 60_000)
+      rec.kpi = { rc: kpi.rc, ms: kpi.ms, json: kpi.json }
+      console.log(`⑥ KPI: 日均落账=${kpi.json?.artifactCommittedPerDay ?? '未判定'} 首过率=${kpi.json?.firstPassYield ?? '未判定'}`)
       rec.ok = dual.rc === 0 && dual.json?.ok === true
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }

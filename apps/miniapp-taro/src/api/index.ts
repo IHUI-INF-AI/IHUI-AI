@@ -18,6 +18,12 @@ import { formatDateByTemplate } from '@ihui/shared'
 // 本文件只透传类型;解析腿在 lib/tool-approval-frame.ts 的 parseAdmissionLine,
 // 那里调用共享 readSendAdmissionReceipt —— 端内不复制四档值域判据。
 import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission'
+// 账号级 AI 回复风格(2026-12-05):与 Web / RN 同一份编译器(@ihui/shared/chat),
+// 同一份云端快照(/settings/appearance)。本文件负责拉取与写入缓存,发送时同步取。
+import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
+// 界面语言兜底(2026-12-05):"auto + 未勾跟随提问"时用当前界面语言补一条语言约束。
+// i18n 模块不依赖本文件 ⇒ 无循环;用模块级 getter 而不是 hook,本文件是纯函数模块。
+import { getCurrentLocale } from '../i18n'
 import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client'
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
@@ -877,6 +883,10 @@ export const chatStream = async (
     workspaceContext: options.workspaceContext,
     agentTools,
     plan_mode: options.plan_mode,
+    // 账号级回复风格(2026-12-05):与 Web 的 extraBody.systemPrompt 同一个键
+    // (网关 chatStreamSchema 已声明并转成 basePrompt)。全默认/未预热时为空串 ⇒
+    // 不写该键,请求体与接线前逐字节一致。
+    systemPrompt: getAiStyleDirective(getCurrentLocale()) || undefined,
     // 2026-11-13:ChatMode 5 态(ask/build/plan/review/spec)的会话模式。
     // 与 web 的 extraBody.mode 同一个键(ai-service `_resolve_chat_mode` 读它);
     // `plan_mode` 是 2026-07-28 已废弃的旧字段,语义已合并到 mode,这里不复活它。
@@ -1766,6 +1776,22 @@ export const updateNotificationSettingsKv = (data: Record<string, unknown>) =>
 export const clearCache = () => post('/settings/cache/clear')
 export const clearCacheSize = () => get<{ size: string }>('/settings/cache/size')
 export const setLanguage = (lang: string) => post('/settings/language', { language: lang })
+/**
+ * 拉账号级外观快照里的 AI 回复风格(2026-12-05 立)。
+ *
+ * 只在启动/登录后调一次:成功则写入 `lib/ai-style` 的内存与本地缓存,
+ * 之后每轮 `chatStream` 的 `buildBody` 同步读取,不在发送链上等网络。
+ * 失败静默(网络不可达/未登录),保留上一次成功值 —— 风格偏好不该阻断聊天。
+ */
+export const pullAiStyleConfig = async (): Promise<void> => {
+  warmAiStyleConfig()
+  try {
+    const res = await get<{ config?: unknown }>('/settings/appearance')
+    applyRemoteAppearance(res?.config)
+  } catch {
+    // 静默:保留缓存
+  }
+}
 /**
  * 主题偏好上报(服务端存 user_preferences group='preferences' key='theme')。
  *
