@@ -4896,11 +4896,16 @@ def approve_exec_prefix(command: str, tokens: int = 2) -> tuple[str, ...] | None
         pass
     # 批58(接线):exec_policy_amendments 真接线(遵循统一工程规范
     # blocking_append_allow_prefix_rule)——on 时把前缀规则同步进 ExecPolicy
+    # 2026-12-05 第十七批:默认改 on。台账曾判它「零调用点」,实际是内联
+    # os.environ.get 而非开关函数,探针只找函数名所以漏了 —— 接线一直在。
+    # 开着的效果:用户批准的 exec 前缀同时进 approval_persistence(4894 行,双写)
+    # 与 ExecPolicy 引擎(append_rule 内存替换 + 落盘 *.rules),两边都认;关掉只剩
+    # 前者。异常逐层静默降级,绝不阻断既有放行链路。回滚:显式设 false。
     # 引擎热更新(get_or_create_manager().append_rule:内存替换+落盘 *.rules,
     # 落盘失败回滚内存并抛错,此处降级为仅内存表生效)与规则文件追加
     # (append_allow_prefix_rule 直写 rules 文件)。off 时零差异;任何失败
     # 静默降级,绝不阻断既有放行链路。
-    if os.environ.get("AGENT_EXEC_POLICY_AMENDMENTS_ENABLED", "false").strip().lower() in (
+    if os.environ.get("AGENT_EXEC_POLICY_AMENDMENTS_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes"
     ):
         try:

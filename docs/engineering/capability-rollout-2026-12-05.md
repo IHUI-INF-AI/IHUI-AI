@@ -520,3 +520,47 @@ enabled=True，防止"文档说放量、代码没放"）。
 
 **读数**：`total=109 / pending=0 / in_rollout=3 / held=35`，
 `hold-design` 从 8 降到 6；门禁「可判默认关」从 41 降到 39，全部已登记。
+
+## 第十七批：一条「零调用点」其实是探针漏报 + 三条 mcp_* 按事实改档
+
+**放量一项：`agent_exec_policy_amendments`**
+
+台账写着「开关函数之外零调用点，开启等于零行为」。这句是探针口径的锅，不是代码的锅：
+接线在 `mcp_server.approve_exec_prefix` 里，形式是**内联**
+`os.environ.get("AGENT_EXEC_POLICY_AMENDMENTS_ENABLED", ...)`，不是
+`_xxx_enabled_from_env()` 函数；探针只找函数调用，所以把它读成了"没接线"。
+
+它实际做的事：用户批准一个 exec 前缀时，除了写内存表和 `approval_persistence`
+（4894 行，本来就是双写），再把规则同步进 `ExecPolicy` 引擎
+（`get_or_create_manager().append_rule`：内存替换 + 落盘 `*.rules`）。
+开着 = 两套都认；关着 = 只剩 approval_persistence。逐层异常静默降级，绝不阻断放行。
+
+默认改 `true`。回滚 `AGENT_EXEC_POLICY_AMENDMENTS_ENABLED=false`。
+
+**改档三条（从 hold-unwired 挪到准确位置）**
+
+- `mcp_openai_file_rewrite` → `hold-external`：模块里 `Uploader` 是 `Protocol`，
+  真正的服务端上传（`upload_openai_file`）、鉴权、远端存储都不在本仓（移植说明第 14 行
+  自述）。纯算法部分（`build_uploaded_payload` / `infer_upload_file_name` /
+  `check_file_size_limit`）已实现且有测试；缺的是对象存储与上传端点。这不是"没接线"，
+  是"接线所需的另一端不存在"。
+- `mcp_permissions_instructions` → `hold-design`：这段是 codex 的**模型可见**权限指令
+  （`<permissions instructions>`），要进的是引擎的 system prompt 装配；MCP 服务端回执
+  是给客户端/调用方看的，不是模型上下文。本仓引擎已用 `permission_mode`
+  （default/plan/auto）+ `permission_axis_gate` 表达边界，再在回执里贴一份英文
+  sandbox 模板对客户端没有决策价值。
+- `mcp_elicitation_pause` → `hold-design`：MCP 服务端没有 elicitation 请求路径
+  （没有向用户发起输入请求的工具），`ElicitationService` 的计数/暂停语义无处触发。
+  它是给 elicitation 通道预留的组件，等真有 elicitation 工具再接。
+
+**顺带确认的既存失败**（不是本批引入）：`tests/test_mcp_server.py` 里
+`test_tool_run_command_echo` / `..._with_cwd` / `..._git_status_on_real_repo` 三条
+在 HEAD 版本上同样失败 —— 用 `git show HEAD:` 版本做对照实验验证过。直接调
+`_tool_run_command({"command": "echo hello"})` 返回 `ok: true`、`stdout: "hello"`，
+只有 pytest 环境里失败，说明是 fixture 层（env / 策略注入）导致，与第十七批改动无关，
+留给后续单独定位。
+
+**读数**：`total=109 / pending=0 / in_rollout=3 / held=34`；
+`hold-unwired` 6→2（剩 `agent_startup_prewarm`、`workbuddy_tasks_behavior_driver_enabled`），
+`hold-design` 6→8、`hold-external` 3→4（三条改档）；
+门禁「可判默认关」39→38，全部已登记。
