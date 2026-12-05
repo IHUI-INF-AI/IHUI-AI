@@ -71,5 +71,52 @@ describe('master-page-bridge', () => {
     expect(other).toEqual([])
     stop2()
   })
+
+  it('带页面快照的广播能整块带回(页名/标题/提示/记录号)', () => {
+    publishMasterPage('/orders/12345', {
+      pageName: '订单',
+      heading: '订单详情',
+      alert: '库存不足，无法提交',
+      entityId: '12345',
+      query: { tab: 'detail' },
+    })
+    const view = readMasterPage()
+    expect(view?.snapshot?.pageName).toBe('订单')
+    expect(view?.snapshot?.heading).toBe('订单详情')
+    expect(view?.snapshot?.alert).toBe('库存不足，无法提交')
+    expect(view?.snapshot?.entityId).toBe('12345')
+    expect(view?.snapshot?.query).toEqual({ tab: 'detail' })
+  })
+
+  it('快照形状缺字段时不半信半疑地读,整条当没有', () => {
+    // 缺 query:不是完整快照
+    window.localStorage.setItem(
+      MASTER_PAGE_STORAGE_KEY,
+      JSON.stringify({
+        pathname: '/orders',
+        at: 1,
+        snapshot: { pageName: '订单', heading: null, alert: null, entityId: null },
+      }),
+    )
+    expect(readMasterPage()).toBeNull()
+
+    // query 里混进非字符串:同样不认
+    window.localStorage.setItem(
+      MASTER_PAGE_STORAGE_KEY,
+      JSON.stringify({
+        pathname: '/orders',
+        at: 1,
+        snapshot: { pageName: '订单', heading: null, alert: null, entityId: null, query: { n: 1 } },
+      }),
+    )
+    expect(readMasterPage()).toBeNull()
+
+    // 完全没有 snapshot 的老载荷仍然算合法(向后兼容)
+    window.localStorage.setItem(
+      MASTER_PAGE_STORAGE_KEY,
+      JSON.stringify({ pathname: '/orders', at: 1 }),
+    )
+    expect(readMasterPage()?.pathname).toBe('/orders')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

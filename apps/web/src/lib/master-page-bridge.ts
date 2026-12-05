@@ -27,23 +27,66 @@ export const MASTER_PAGE_CHANNEL = 'ihui.master.page.v1'
 /** 兜底存储键,与频道同名同版本。 */
 export const MASTER_PAGE_STORAGE_KEY = 'ihui.master.page.v1'
 
+export interface MasterPageSnapshot {
+  /** 主窗口算好的页面名(路由词典命中;未命中取末段可读化) */
+  pageName: string
+  /** 页面主标题(<main> 内 h1,退回全页 h1 / document.title) */
+  heading: string | null
+  /** 页面当前可见的错误/提示原文(role=alert 或 data-ai-error,截断) */
+  alert: string | null
+  /** 正在查看的记录 ID(如 /orders/12345 的 12345) */
+  entityId: string | null
+  /** 非敏感查询参数(敏感键已在采集侧剔除) */
+  query: Record<string, string>
+}
+
 export interface MasterPageView {
   /** 只含 origin 之后的部分,如 `/orders/12345` */
   pathname: string
   /** 广播发生的时刻(毫秒),用于丢掉比手上更旧的迟到消息 */
   at: number
+  /**
+   * 页面快照(2026-12-05 补)。悬浮窗读不到主窗口的 DOM,所以"这一页报了什么错"
+   * 只能由主窗口采好一起带过来;没有快照(采集时 DOM 还没就绪)时为 null,
+   * 接收端退回只报页名,不编造内容。
+   */
+  snapshot?: MasterPageSnapshot | null
+}
+
+function isRecordOfStrings(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== 'object') return false
+  return Object.values(value as Record<string, unknown>).every((v) => typeof v === 'string')
+}
+
+function isSnapshot(value: unknown): value is MasterPageSnapshot {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.pageName === 'string' &&
+    (v.heading === null || typeof v.heading === 'string') &&
+    (v.alert === null || typeof v.alert === 'string') &&
+    (v.entityId === null || typeof v.entityId === 'string') &&
+    isRecordOfStrings(v.query)
+  )
 }
 
 function isMasterPageView(value: unknown): value is MasterPageView {
   if (!value || typeof value !== 'object') return false
   const v = value as Record<string, unknown>
-  return typeof v.pathname === 'string' && typeof v.at === 'number'
+  if (typeof v.pathname !== 'string' || typeof v.at !== 'number') return false
+  // snapshot 可以不出现(老窗口的载荷);出现了就必须是完整形状,不半信半疑地读
+  if (v.snapshot === undefined) return true
+  return v.snapshot === null || isSnapshot(v.snapshot)
 }
 
 /** 把当前页面写进两条通道。广播端调它,接收端永不调。 */
-export function publishMasterPage(pathname: string): void {
+export function publishMasterPage(
+  pathname: string,
+  snapshot?: MasterPageSnapshot | null,
+): void {
   if (typeof window === 'undefined') return
   const view: MasterPageView = { pathname, at: Date.now() }
+  if (snapshot) view.snapshot = snapshot
   try {
     window.localStorage.setItem(MASTER_PAGE_STORAGE_KEY, JSON.stringify(view))
   } catch {
