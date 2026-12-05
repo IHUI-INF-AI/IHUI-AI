@@ -40,8 +40,21 @@ describe('TARO_ORIGIN_ROUTES 真实性', () => {
     }
   })
 
-  it('覆盖面无死角:共 121 条,且每条 pathname 都以斜杠开头', () => {
-    expect(TABLE_ROUTES.length).toBe(121)
+  it('带记录号的详情页:给参数就带出,缺参数退化成列表页', () => {
+    const withParam = TABLE_ROUTES.filter((route) => TARO_ORIGIN_ROUTES[route]?.entityParam)
+    expect(withParam.length, '详情页 entityParam 一条都没有,等于感知不到具体记录').toBeGreaterThan(10)
+    for (const route of withParam) {
+      const key = TARO_ORIGIN_ROUTES[route]!.entityParam!
+      const withId = originFromRoute(TARO_ORIGIN_ROUTES, route, { [key]: 'abc-123' })
+      expect(withId?.entityId, `路由 ${route} 给了 ${key} 却没带出记录号`).toBe('abc-123')
+      expect(withId?.pathname.endsWith('/abc-123'), `路由 ${route} 的记录号没拼进 pathname`).toBe(true)
+      const withoutId = originFromRoute(TARO_ORIGIN_ROUTES, route)
+      expect(withoutId?.entityId, `路由 ${route} 缺参数时不该凭空造记录号`).toBeUndefined()
+    }
+  })
+
+  it('覆盖面无死角:共 132 条,且每条 pathname 都以斜杠开头', () => {
+    expect(TABLE_ROUTES.length).toBe(132)
     for (const route of TABLE_ROUTES) {
       expect(TARO_ORIGIN_ROUTES[route]!.pathname.startsWith('/'), `路由 ${route} 的 pathname 缺斜杠`).toBe(true)
     }

@@ -355,6 +355,36 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 - temperature 0.2 对照:`heal-stale-edit` 首次即过(5 iters,68.6 秒);抖动题 `heal-missing-path` 首次即过
   (7 iters,99.4 秒),而同一题在默认温度下第七轮是 1/2(要采两次才过)。样本各一次,方向一致但不足以当定论。
 
+### 续:又修掉的两处宿主隐患
+
+- **桥的 SDK 入口被上游升级打断。** Qoder CN 升到 2.4.3 后,桥稳定报
+  `SDK_NOT_FOUND: ...resources\\app.asar\\node_modules\\@qoder-ai\\qoder-cn-agent-sdk\\dist\\index.js`,退出码 3,
+  监听端口全无,`/v1/models` 空。两层原因:包里的真名已经改成 `@ali/qodercn-agent-sdk-next`,
+  而且新版本把 SDK 解包成实体放到了 `resources/app.asar.unpacked/` 下;桥跑在 `ELECTRON_RUN_AS_NODE`
+  模式里,这个模式不注册 asar 透明层,所以任何 `app.asar` 内部路径的 `existsSync` 都恒为 false——
+  包还在也读不到。修法是入口改成候选序:先找 unpacked 里的新名,再找 unpacked 里的旧名,
+  再找 `resources/agent-sdk/dist`,最后才试 asar 里的两个旧名;全部落空时把试过的路径逐行打出来。
+
+- **网关的启动形态不合项目规矩。** 之前用 `Start-Process cmd /c pool-gw.cmd` 拉起,这个形态依赖
+  调用它的会话活着,会话一关网关就没了。项目标准是 `scripts/pool-gw-hidden.vbs`,改成 `wscript //B`
+  启动后网关是独立后台进程,不再挂在我的会话上。
+
+### 类型检查与静态检查的读数
+
+- `mypy app/core/llm_gateway.py --ignore-missing-imports --strict`:**Success, 0 issues**(本轮改了这个文件)。
+- `pnpm turbo typecheck --filter=@ihui/api`:上游 9 个包构建通过,`@ihui/api#typecheck` 以 **exit 134**
+  失败,日志里是 `<--- Last few GCs --->`,这是 Node 堆内存耗尽,不是类型错误。按 `tsconfig.scripts.json`
+  单独跑一遍,报出来的全部是 `src/routes/**` 里别人在途的改动(`agent-registry-unified.test.ts` 引用了
+  未导出的 `assembleUnifiedAgents`、`fleet-internal.ts` 的路由名不在联合类型里、`remote-login.ts` 传参
+  个数、`v1-responses.ts` 有未使用的导入),我改的 `scripts/pool-mini-gateway.ts` 一条错都没有。
+
+### 测试断言从"或"收紧回"必须"
+
+第八轮把三处 `assert tr.result is None` 放宽成 `assert tr.result is None or "[VERIFY:" in tr.result`,
+等于给自己留了后门:验证回执彻底消失时用例照样绿。实测三条失败路径(tool_error / tool_timeout /
+unknown_tool)都真的写回执,收紧成 `assert tr.result is not None and "[VERIFY:" in tr.result` 之后,
+三个用例仍然通过(94.60 秒),后门堵上了。
+
 ### 这一轮没做的
 
 - 方言解析仍是两份实现(`llm_gateway.py` 与 `conversation.py`),统一要动主链路的 `allowed_names` 语义,风险大于当轮收益,留给下一轮。

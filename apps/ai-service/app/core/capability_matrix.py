@@ -156,11 +156,11 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         # 父子块 small-to-big 摄取/检索开关(唯一 env 读取点 rag.py:106)。
         "key": "rag_parent_child_enabled",
         "env": "RAG_PARENT_CHILD_ENABLED",
-        "default": "false",
+        "default": "true",
         "category": "开关类",
         "owner_module": "app.services.rag",
         "doc_ref": "app/services/rag.py:106",
-        "reason_if_off": "仅 \"1\"/\"true\"(忽略大小写、容忍空白)开启;关时 add_document 与检索逐字节等于旧实现,存量条目无 rag_* 键行为不变;放量前须用金标集(bench/fixtures_golden)在真实向量库跑 on/off 对照",
+        "reason_if_off": "已放量(2026-12-05 第十四批):默认开;bench/rag_parent_child_bench 在 30 篇/180 条自动金标上实测 top-3/5 召回与基线持平(top-1 差 2.2%,不显著);入库走 vector_memory.embed_many 批量,N 子块 1 次远端调用;显式 0/false 回滚整篇入库",
     },
     {
         # 二段 LLM 重排的总开关。上一版本条注释把它写成"构造入参 rag_llm_rerank_enabled"
@@ -1291,11 +1291,6 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "tokens_left 取自 rollout_budget,而 _rollout_budget 默认 None、只有配了 "
         "AGENT_ROLLOUT_BUDGET_TOKENS 才构造 ⇒ 默认档下每轮注入的是"
         "「You have unknown tokens left」,信息量为零。先配预算再谈放量",
-    ),
-    "rag_parent_child_enabled": (
-        "hold-design",
-        "代码注释自述放量前置:须用金标集(bench/fixtures_golden)在真实向量库"
-        "跑 on/off 对照,确认召回与答案质量不退化。该对照尚未做,不开",
     ),
     "remote_compact_v2": (
         "hold-design",

@@ -80,16 +80,27 @@ def _small_chunk_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @contextlib.contextmanager
 def _patched_backends():
-    """把 vector_memory.embed/add_entry 与 memory_store.add 全部打桩。"""
+    """把 vector_memory.embed/embed_many/add_entry 与 memory_store.add 全部打桩。
+
+    2026-12-05:父子块入库改批量 embedding(embed_many),逐条 embed 只服务
+    整篇回落路径 —— 两个桩都要给,否则测试会在"以为走了 A 其实走了 B"处空转。
+    """
+
     embed = AsyncMock(return_value=[0.1, 0.2, 0.3])
+
+    async def _fake_embed_many(texts, model=None):
+        return [[0.1, 0.2, 0.3] for _ in texts]
+
+    embed_many = AsyncMock(side_effect=_fake_embed_many)
     add_entry = AsyncMock(return_value=None)
     mem_add = AsyncMock(return_value=None)
     with (
         patch.object(rag_module.vector_memory, "embed", embed),
+        patch.object(rag_module.vector_memory, "embed_many", embed_many),
         patch.object(rag_module.vector_memory, "add_entry", add_entry),
         patch.object(rag_module.memory_store, "add", mem_add),
     ):
-        yield embed, add_entry, mem_add
+        yield embed, embed_many, add_entry, mem_add
 
 
 # =============================================================================
@@ -98,8 +109,13 @@ def _patched_backends():
 
 
 class TestSwitchSemantics:
-    def test_default_off(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_default_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """2026-12-05 第十四批放量:未设 env 时默认开;显式 false/0 才回滚。"""
         monkeypatch.delenv(PARENT_CHILD_ENABLED_ENV, raising=False)
+        assert resolve_parent_child_enabled() is True
+        monkeypatch.setenv(PARENT_CHILD_ENABLED_ENV, "false")
+        assert resolve_parent_child_enabled() is False
+        monkeypatch.setenv(PARENT_CHILD_ENABLED_ENV, "0")
         assert resolve_parent_child_enabled() is False
 
     def test_enabled_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -120,7 +136,7 @@ class TestSwitchSemantics:
 
 class TestSwitchOffUnchanged:
     async def test_add_document_single_embed(self) -> None:
-        with _patched_backends() as (embed, add_entry, mem_add):
+        with _patched_backends() as (embed, embed_many, add_entry, mem_add):
             await rag_service.add_document(
                 session_id="s1",
                 content=DOC,
@@ -157,7 +173,7 @@ class TestSwitchOnIngestion:
         monkeypatch.setenv(PARENT_CHILD_ENABLED_ENV, "1")
         _small_chunk_env(monkeypatch)
 
-        with _patched_backends() as (embed, add_entry, mem_add):
+        with _patched_backends() as (embed, embed_many, add_entry, mem_add):
             await rag_service.add_document(
                 session_id="s1", content=DOC, metadata={"k": "v"}, user_id="u1"
             )
@@ -172,7 +188,12 @@ class TestSwitchOnIngestion:
             DOC, doc_id=doc_ids.pop()
         )
         assert len(expected.children) == len(entries)
-        assert embed.await_count == len(expected.children)
+        # 2026-12-05:改批量后,子块走 embed_many 一次(逐条 embed 只服务整篇回落)
+        assert embed.await_count == 0
+        embed_many.assert_awaited_once()
+        assert list(embed_many.await_args.args[0]) == [
+            c.text.strip() for c in expected.children
+        ]
         for entry, child in zip(entries, expected.children, strict=True):
             assert entry["content"] == child.text.strip()
             assert entry["rag_child_text"] == child.text.strip()
@@ -220,7 +241,7 @@ class TestDegradeFallback:
         with (
             caplog.at_level(logging.WARNING, logger="app.services.rag"),
             patch.object(rag_module, "ParentChildChunker", broken_cls),
-            _patched_backends() as (embed, add_entry, mem_add),
+            _patched_backends() as (embed, embed_many, add_entry, mem_add),
         ):
             await rag_service.add_document(session_id="s1", content=DOC)  # 不得抛
 
@@ -244,7 +265,7 @@ class TestDegradeFallback:
         """短文档只切出 1 个子块 → 回落整篇,不产生 rag_* 键。"""
         monkeypatch.setenv(PARENT_CHILD_ENABLED_ENV, "1")
         short = "一句话文档。"
-        with _patched_backends() as (embed, add_entry, mem_add):
+        with _patched_backends() as (embed, embed_many, add_entry, mem_add):
             await rag_service.add_document(session_id="s1", content=short)
         assert add_entry.await_count == 1
         entry = add_entry.await_args.args[1]
@@ -339,7 +360,7 @@ class TestStripWatermark:
         _small_chunk_env(monkeypatch)
         watered = "<!-- 工具生成水印 -->\n​" + DOC.replace("部署", "​部署")
         assert "​" in watered  # 夹具自检:确实掺了零宽字符
-        with _patched_backends() as (_, add_entry, _2):
+        with _patched_backends() as (_, _em2, add_entry, _2):
             await rag_service.add_document(session_id="s1", content=watered)
         assert add_entry.await_count > 1, "水印文档未走子块路径,本判据空转"
         for call in add_entry.await_args_list:
