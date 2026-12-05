@@ -9,10 +9,12 @@
  * 顺序不是随便排的:
  *   1) `autonomy-supply --apply`  先补票:白名单空窗时从可观测缺口造一张低风险票;
  *   2) `auto-evolve --once`      真跑一轮:plan-tasks → 会话 → 落账 → 提交;
- *   3) `autonomy-close --apply`  把"已有落地提交、票行仍 - [ ]"的票结清。
+ *   3) `autonomy-close --apply`  把"已有落地提交、票行仍 - [ ]"的票结清;
+ *   4) `git-push-guard` → `push-dual` 先过推送门推 origin,再补 gitee 并回读同 sha。
  *
  * 第 1 步造出的票能在第 2 步同轮被看到(plan-tasks 每次重读 HEAD),所以一轮就能
- * 从"没票"推到"派单";第 3 步只认 `票键:` 提交,不猜。
+ * 从"没票"推到"派单";第 3 步只认 `票键:` 提交,不猜;第 4 步只在执行腿 rc=0
+ * 时推,失败轮不把半成品送出去。
  *
  * 单飞:`.ihui-agent/state/autonomy-cycle.lock` 持锁运行,防上一轮 45 分钟会话
  * 还没结束、下一轮整点又压进来。锁超过 3 小时视为陈旧(进程被强杀),自动摘除。
@@ -34,19 +36,21 @@ const NODE = process.execPath
 const SUPPLY = join(ROOT, 'scripts', 'autonomy-supply.mjs')
 const AUTO = join(ROOT, 'scripts', 'auto-evolve.mjs')
 const CLOSE = join(ROOT, 'scripts', 'autonomy-close.mjs')
+const PUSH_GUARD = join(ROOT, 'scripts', 'git-push-guard.mjs')
+const PUSH_DUAL = join(ROOT, 'scripts', 'push-dual.mjs')
 
 function nowIso() {
   return new Date().toISOString()
 }
 
-function run(script, args, timeoutMs) {
+function run(script, args, timeoutMs, extraEnv = {}) {
   const started = Date.now()
   const r = spawnSync(NODE, [script, ...args], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: timeoutMs,
     maxBuffer: 64 * 1024 * 1024,
-    env: process.env,
+    env: { ...process.env, ...extraEnv },
   })
   const ms = Date.now() - started
   const out = `${r.stdout ?? ''}`.trim()
@@ -102,7 +106,7 @@ function selfTest() {
     if (!c) ok = false
     console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
   }
-  assert('三段脚本都在位', [SUPPLY, AUTO, CLOSE].every((p) => existsSync(p)))
+  assert('五段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL].every((p) => existsSync(p)))
   assert('锁路径落在 state', LOCK.includes(`${join('.ihui-agent', 'state')}`))
   const src = readFileSync(fileURLToPath(import.meta.url), 'utf8')
   assert('锁陈旧阈值是 3 小时', src.includes('3 * 3600_000'))
@@ -111,6 +115,8 @@ function selfTest() {
   const plan = `${dry.stdout ?? ''}`
   assert('供给在 auto-evolve 之前', plan.indexOf('supply --apply') < plan.indexOf('auto-evolve --once'))
   assert('结清在 auto-evolve 之后', plan.indexOf('auto-evolve --once') < plan.indexOf('close --apply'))
+  assert('推送门在结清之后', plan.indexOf('close --apply') < plan.indexOf('push-guard'))
+  assert('双远端复核在推送门之后', plan.indexOf('push-guard') < plan.indexOf('push-dual'))
   process.exit(ok ? 0 : 1)
 }
 
@@ -118,7 +124,7 @@ function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return selfTest()
   if (argv.includes('--dry-run')) {
-    console.log(JSON.stringify({ action: 'dry-run', steps: ['supply --apply', 'auto-evolve --once', 'close --apply'] }))
+    console.log(JSON.stringify({ action: 'dry-run', steps: ['supply --apply', 'auto-evolve --once', 'close --apply', 'push-guard', 'push-dual'] }))
     return 0
   }
   const lock = acquireLock()
@@ -141,7 +147,24 @@ function main() {
     rec.close = { rc: close.rc, ms: close.ms, action: close.json?.action ?? null, closed: close.json?.closed ?? null }
     console.log(`③ 结清: ${rec.close.action ?? 'unparsed'} ${rec.close.closed ? `⇒ ${rec.close.closed.map((x) => x.key).join(',')}` : ''} rc=${close.rc}`)
 
-    rec.ok = auto.rc === 0
+    // ④ 推送：只有本轮执行腿成功才推；先过 push 门（origin），再补 gitee 并回读同 sha。
+    //    执行腿失败时不把半成品推出去；只做只读复核留痕。
+    if (auto.rc === 0) {
+      const guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
+      rec.pushGuard = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
+      console.log(`④ 推送门: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
+      const dual = guard.rc === 0
+        ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
+        : run(PUSH_DUAL, ['--json'], 60_000)
+      rec.pushDual = { rc: dual.rc, ms: dual.ms, skipped: guard.rc !== 0, json: dual.json }
+      console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
+      rec.ok = dual.rc === 0 && dual.json?.ok === true
+    } else {
+      rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
+      rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }
+      rec.ok = false
+    }
+
     return rec.ok ? 0 : 2
   } finally {
     releaseLock()
