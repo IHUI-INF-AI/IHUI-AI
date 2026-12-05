@@ -10,7 +10,7 @@ function Fail([string]$Text) { Write-Host "✖ $Text" -ForegroundColor Red; exit
 
 Say '====================================================' 'DarkCyan'
 Say '  智汇AI · Codex 一键接入（Windows · 全自动）' 'White'
-Say '====================================================' 'DarkCyan'
+Say '===================================================='
 Say ''
 
 # ── 1. 取接入凭证 ─────────────────────────────────────────────
@@ -74,7 +74,12 @@ if ($codex) {
   Say ("✔ 已安装：" + (& codex --version 2>$null)) 'Green'
 } else {
   & npm install -g @openai/codex
-  if ($LASTEXITCODE -ne 0) { Fail 'Codex 安装失败。请检查网络后重试，或联系客服。' }
+  if ($LASTEXITCODE -ne 0) {
+    # 国内网络 npm 官方源常超时:自动切国内镜像重试一次(2026-12-06)
+    Say '  → 官方源安装未成功，切换国内镜像重试…' 'Gray'
+    & npm install -g @openai/codex --registry=https://registry.npmmirror.com
+    if ($LASTEXITCODE -ne 0) { Fail 'Codex 安装失败。请检查网络后重试，或联系客服。' }
+  }
   $codex = Get-Command codex -ErrorAction SilentlyContinue
   if (-not $codex) { Fail '安装完成但找不到 codex 命令。请关闭本窗口重开后再试。' }
   Say ("✔ 安装成功：" + (& codex --version 2>$null)) 'Green'
@@ -86,6 +91,11 @@ Say '第 4 步：写入配置'
 $codexDir = Join-Path $env:USERPROFILE '.codex'
 New-Item -ItemType Directory -Force -Path $codexDir | Out-Null
 $cfgPath = Join-Path $codexDir 'config.toml'
+if ((Test-Path $cfgPath) -and -not ((Get-Content $cfgPath -Raw) -match '由一键脚本生成')) {
+  # 已有非本脚本生成的配置:先备份再写,不让用户丢自己的设置(2026-12-06)
+  Copy-Item -LiteralPath $cfgPath -Destination ($cfgPath + '.bak') -Force
+  Say '  → 检测到已有配置文件，已备份为 config.toml.bak' 'Gray'
+}
 $cfg = @"
 # 智汇AI 网关 · Codex 配置（由一键脚本生成）
 # 默认模型；切换：codex --model <模型名>，全部可用模型见 https://www.aizhs.top/v1/models
@@ -133,8 +143,10 @@ if ($text -match '接入成功') {
 } else {
   Say ''
   Say '⚠ 配置已写入，但验证调用没有拿到预期回复。' 'Yellow'
-  Say '常见原因：网络波动 / 模型额度临时紧张。' 'Yellow'
-  Say '你仍可以稍后打开新终端运行 codex 试一下；若持续失败，把下面这段发给客服：' 'Yellow'
+  Say '常见原因：网络波动 / 模型额度临时紧张 / 本机装有很旧的 Codex 版本。' 'Yellow'
+  Say '你可以：' 'Yellow'
+  Say '  1) 运行  npm i -g @openai/codex@latest  升级到最新版后，重新运行本脚本' 'Yellow'
+  Say '  2) 或稍后打开新终端直接运行 codex 试一下；若持续失败，把下面这段发给客服：' 'Yellow'
   Say ($text.Substring([Math]::Max(0, $text.Length - 600))) 'DarkGray'
 }
 Say ''
