@@ -168,25 +168,25 @@ function main() {
     // ④ 推送：只有本轮执行腿成功才推；先过 push 门（origin），再补 gitee 并回读同 sha。
     //    执行腿失败时不把半成品推出去；只做只读复核留痕。
     if (auto.rc === 0) {
-      let guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
+      const guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
       rec.pushGuard = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
       console.log(`④ 推送门: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
-      // 非快进不是“本轮无工作”：多会话并发会把远端推前。先走官方 worktree-preserving 收敛器，
-      // 再复核一次 push 门；收敛器失败才判失败，不再让本地/远端分叉把整轮打成 rc=2。
-      if (guard.rc !== 0) {
+
+      // push 门 rc=0 只代表“已转后台推送”，不代表远端已同 SHA。必须先读一次双远端；
+      // 只要不是 same-sha，就走官方 worktree-preserving 收敛器，再补一次 --apply。
+      let dual = guard.rc === 0
+        ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
+        : run(PUSH_DUAL, ['--json'], 60_000)
+      rec.pushDual = { rc: dual.rc, ms: dual.ms, json: dual.json }
+      if (!(dual.rc === 0 && dual.json?.ok === true)) {
         const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
         rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
         console.log(`④+ 同步收敛: rc=${sync.rc} ${Math.round(sync.ms / 1000)}s`)
         if (sync.rc === 0) {
-          guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
-          rec.pushGuardRetry = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
-          console.log(`④++ 推送门复核: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
+          dual = run(PUSH_DUAL, ['--apply', '--json'], 300_000)
+          rec.pushDualRetry = { rc: dual.rc, ms: dual.ms, json: dual.json }
         }
       }
-      const dual = guard.rc === 0
-        ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
-        : run(PUSH_DUAL, ['--json'], 60_000)
-      rec.pushDual = { rc: dual.rc, ms: dual.ms, skipped: guard.rc !== 0, json: dual.json }
       console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
       const didPush = Array.isArray(dual.json?.pushed) && dual.json.pushed.length > 0
       if (dual.rc === 0 && dual.json?.ok === true && didPush) {

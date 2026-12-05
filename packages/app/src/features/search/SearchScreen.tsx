@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SearchScreenItem, SearchScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 搜索共享屏 — props 注入式跨端组件 */
@@ -46,20 +46,15 @@ export function SearchScreen({
       </View>
 
       <View style={styles.searchRow}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
+        <SearchInput
           value={keyword}
           onChangeText={onKeywordChange}
           placeholder={t('search.placeholder')}
-          placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
-          onSubmitEditing={onSearch}
+          onSubmit={onSearch}
           autoFocus
+          voiceEnabled={false}
+          colorScheme={colorScheme}
         />
-        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
-          <Text style={styles.searchText}>{t('common.search')}</Text>
-        </TouchableOpacity>
       </View>
 
       {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
@@ -102,12 +97,15 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
+      // 标题栏与状态栏之间留一档呼吸位；搜索框再与标题栏拉开两档，
+      // 避免页面一进来输入框贴着标题（2026-12-06 用户实报）。
+      paddingTop: rnSpacing.lg,
     },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacing['2xl'],
     },
     title: {
       flex: 1,
@@ -116,29 +114,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     searchRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      marginBottom: rnSpacing.md,
+      // 搜索输入统一走 @ihui/rn-app 的 SearchInput（Web 侧经 react-native-web
+      // 复用同一份组件），提交走键盘搜索键，不再额外挂一枚端内“搜索”按钮。
+      marginBottom: rnSpacing.lg,
     },
-    input: {
-      flex: 1,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
-    },
-    searchBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    searchText: { color: tk.surface.light, fontSize: rnType.title.size },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     separator: { height: 12 },
     card: {

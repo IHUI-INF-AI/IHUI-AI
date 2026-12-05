@@ -65,6 +65,12 @@ export interface PoolUsageDetail {
   model: string
   /** 号池是用户自己的账号,平台无美元成本;保持 null 与平台腿"未采到"同形 */
   costUsd: number | null
+  /** 2026-12-05:落库时按当时生效 ai_pricing 算的人民币展示快照(参考费用,不是平台账单) */
+  costCny?: number
+  /** 快照命中的定价行生效时刻(ISO);价目后续调整不影响这条老消息 */
+  pricingEffectiveAt?: string
+  /** 快照来源;读侧据此知道 costCny 是按价目表算的,不是上游回传 */
+  costSource?: 'ai_pricing'
 }
 
 export interface PoolUsageDetailInput {

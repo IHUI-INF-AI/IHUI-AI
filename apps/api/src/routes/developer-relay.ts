@@ -377,6 +377,87 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(500).send(error(500, '删除 API Key 失败'))
     }
   })
+
+  // ===== 1g. POST /developer/relay/keys/:id/probe — 列表页「测试连接」服务端自检 =====
+  // 2026-12-06:列表页拿不到明文 secret(库里只存哈希),无法像创建弹窗那样用完整凭证实调。
+  // 服务端按「密钥可用性」四查:状态 / 有效期 / 余额 / 权限 —— 把客户最常卡住的
+  // 「余额为 0(调用必 402)」「已吊销」「已过期」「权限为空」在点按钮时一次说清。
+  server.post('/developer/relay/keys/:id/probe', async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    const p = idParamSchema.safeParse(request.params)
+    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+    if (!isUuidString(p.data.id))
+      return reply.status(404).send(error(404, 'API Key 不存在或无权操作'))
+    try {
+      const rows = await dbRead
+        .select({
+          id: developerApiKeys.id,
+          name: developerApiKeys.name,
+          status: developerApiKeys.status,
+          permissions: developerApiKeys.permissions,
+          tokenBalance: developerApiKeys.tokenBalance,
+          costBalanceCents: developerApiKeys.costBalanceCents,
+          expiresAt: developerApiKeys.expiresAt,
+          allowedModels: developerApiKeys.allowedModels,
+        })
+        .from(developerApiKeys)
+        .where(and(eq(developerApiKeys.id, p.data.id), eq(developerApiKeys.userId, userId)))
+        .limit(1)
+      const k = rows[0]
+      if (!k) return reply.status(404).send(error(404, 'API Key 不存在或无权操作'))
+
+      const checks: Array<{ name: string; pass: boolean; message: string }> = []
+
+      // 1) 状态
+      const active = k.status === 'active'
+      checks.push({
+        name: '状态',
+        pass: active,
+        message: active ? '已启用' : `当前状态为「${k.status}」，请先启用`,
+      })
+      // 2) 有效期
+      const expired = k.expiresAt ? new Date(k.expiresAt).getTime() <= Date.now() : false
+      checks.push({
+        name: '有效期',
+        pass: !expired,
+        message: expired ? '已过期，请重新设置有效期' : '有效',
+      })
+      // 3) 余额(-1 = 不限额度)
+      const tokenBal = Number(k.tokenBalance ?? 0)
+      const costBal = Number(k.costBalanceCents ?? 0)
+      const balanceOk = tokenBal > 0 || costBal > 0
+      checks.push({
+        name: '余额',
+        pass: balanceOk,
+        message: balanceOk
+          ? tokenBal === -1 || costBal === -1
+            ? '不限额度'
+            : `可用（Token ${tokenBal} / 成本 ${(costBal / 100).toFixed(2)} 元）`
+          : '余额为 0：直接调用网关会提示「余额不足」，请先点「充值」',
+      })
+      // 4) 权限
+      const perms = Array.isArray(k.permissions) ? (k.permissions as string[]) : []
+      const permOk = perms.length > 0
+      checks.push({
+        name: '权限',
+        pass: permOk,
+        message: permOk ? `已授权：${perms.join('、')}` : '未配置任何权限，请重新创建或联系客服',
+      })
+
+      const ok = checks.every((c) => c.pass)
+      return reply.send(
+        success({
+          ok,
+          checks,
+          summary: ok ? '连接正常：状态、有效期、余额、权限均就绪' : '存在未就绪项，见下方说明',
+        }),
+      )
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '测试连接失败'))
+    }
+  })
   // ===== 2. GET /developer/relay/usage — 用量明细(按模型/按日 聚合) =====
   server.get('/developer/relay/usage', async (request, reply) => {
     const userId = request.userId

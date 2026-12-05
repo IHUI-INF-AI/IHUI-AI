@@ -46,7 +46,7 @@ const docsJsonLd = {
           position: 1,
           name: '使用说明手册(终端用户)',
           url: 'https://aizhs.top/docs/manual',
-          description: '面向终端用户的图文教程,7 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ',
+          description: '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ、开发者接入',
         },
         {
           '@type': 'ListItem',
@@ -170,7 +170,7 @@ const docSections = [
       {
         name: '使用说明手册',
         href: '/docs/manual',
-        desc: '7 章:注册 / 对话 / Agent / 知识库 / 积分 / 账户 / FAQ',
+        desc: '8 章:注册 / 对话 / Agent / 知识库 / 积分 / 账户 / FAQ / 开发者接入',
       },
     ],
   },
@@ -203,6 +203,11 @@ const docSections = [
     description: 'API、SDK、Webhook',
     icon: Wrench,
     items: [
+      {
+        name: '开发者接入（API Key / Codex 一键配置）',
+        href: '/docs/manual/developer-access',
+        desc: '创建 Key + 一行命令配置 Codex，非技术客户也能用',
+      },
       { name: 'API 参考', href: '/docs/api', desc: 'REST API + OpenAPI 3.1' },
       { name: '团队协作', href: '/docs/team', desc: 'RBAC + SSO + 审计' },
     ],
@@ -245,13 +250,23 @@ export default function DocsIndexPage() {
               </div>
             </div>
           </div>
-          <Link
-            href="/feature-center/documents"
-            className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
-          >
-            浏览文档集市
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {/* 2026-12-06 新增:文档中心一级「开发者接入」入口——非技术客户的 Codex 一键配置全过程 */}
+            <Link
+              href="/docs/manual/developer-access"
+              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              开发者接入（Codex 一键配置）
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/feature-center/documents"
+              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
+            >
+              浏览文档集市
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 

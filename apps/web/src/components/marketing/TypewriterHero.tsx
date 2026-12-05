@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, GraduationCap } from 'lucide-react'
+import { MessageSquare, GraduationCap, Terminal } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { useMounted } from '@/hooks/use-mounted'
@@ -159,6 +159,16 @@ export function TypewriterHeroSection() {
         >
           <GraduationCap className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaSecondary')}
+        </Button>
+        {/* 2026-12-06 新增:首页直挂「开发者接入」——Codex 一键配置入口(非技术客户最容易卡的一步) */}
+        <Button
+          size="lg"
+          variant="outline"
+          onClick={() => router.push('/docs/manual/developer-access')}
+          aria-label="开发者接入"
+        >
+          <Terminal className="mr-1.5 h-4 w-4" />
+          开发者接入
         </Button>
       </div>
     </div>

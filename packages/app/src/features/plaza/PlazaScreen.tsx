@@ -274,28 +274,31 @@ export function PlazaScreen({
 
   return (
     <View style={styles.container}>
-      {/* 搜索栏 */}
-      {showSearch ? (
-        <View style={styles.searchBar}>
-          <SearchInput
-            value={search}
-            onChangeText={onSearchChange}
-            placeholder="搜索需求"
-            onSubmit={onSubmitSearch}
-            colorScheme={colorScheme}
-          />
-        </View>
-      ) : null}
-      {/* 状态切换 chips */}
-      <CategoryInlineBar
-        items={STATUS_CHIP_ITEMS}
-        selectedId={status}
-        onSelect={onStatusChange}
-        colorScheme={colorScheme}
-        contentPaddingHorizontal={10}
-        itemGap={12}
-        style={[styles.chipsBar, contentTopPadding > 0 ? { paddingTop: contentTopPadding } : null]}
-      />
+      {/* NavChrome 是浮层（overlay）：搜索框和状态 chips 一起让出导航栏高度，
+          否则展开搜索时会贴着/钻到标题栏下面（2026-12-06 用户实报）。 */}
+      <View style={contentTopPadding > 0 ? { paddingTop: contentTopPadding } : undefined}>
+        {showSearch ? (
+          <View style={styles.searchBar}>
+            <SearchInput
+              value={search}
+              onChangeText={onSearchChange}
+              placeholder="搜索需求"
+              onSubmit={onSubmitSearch}
+              colorScheme={colorScheme}
+            />
+          </View>
+        ) : null}
+        {/* 状态切换 chips */}
+        <CategoryInlineBar
+          items={STATUS_CHIP_ITEMS}
+          selectedId={status}
+          onSelect={onStatusChange}
+          colorScheme={colorScheme}
+          contentPaddingHorizontal={10}
+          itemGap={12}
+          style={[styles.chipsBar]}
+        />
+      </View>
       {/* 列表 */}
       {initialLoading ? (
         <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />

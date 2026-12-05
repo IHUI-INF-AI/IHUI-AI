@@ -22,25 +22,26 @@ vi.mock('next-intl', () => ({
 }))
 
 // 搜索框与浮层定位属 DOM 基建,不在本票射程:
-// SearchInput 退化成受控 input(只为能 fireEvent.focus 打开面板);
+// SearchInputRn(真实生产接线是 RN 共享 SearchInput 的 web 适配壳)退化成受控 input
+// (只为能 fireEvent.focus 打开面板);
 // PortalPanel 只保留「open 才渲染内容 + className 原样落在容器上」这一契约,
 // 于是段间节奏与直接子节点结构可在真实生产接线上判(而非夹具里手写死的 class)。
-vi.mock('@ihui/ui-react', () => ({
-  SearchInput: ({
+vi.mock('../search-input-rn', () => ({
+  SearchInputRn: ({
     value,
     onChange,
     onFocus,
     placeholder,
   }: {
     value?: string
-    onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
+    onChange?: (value: string) => void
     onFocus?: () => void
     placeholder?: string
   }): React.ReactElement => (
     <input
       type="search"
       value={value}
-      onChange={onChange}
+      onChange={(e) => onChange?.(e.target.value)}
       onFocus={onFocus}
       placeholder={placeholder}
       data-testid="search-input"

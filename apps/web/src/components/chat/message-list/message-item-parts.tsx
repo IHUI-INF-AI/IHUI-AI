@@ -451,8 +451,19 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
   const price = useModelPriceCny(pickPriceModel(model, usage?.model, sessionModel))
   if (!usage || usage.totalTokens <= 0) return null
 
-  // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费
-  const costText = usage.costUsd !== null ? formatUsd(usage.costUsd, { digits: 2 }) : null
+  // 2026-12-05:优先用落库时的人民币价目快照。老消息没有快照才回退“当前价目 × token”,
+  // 这样 ai_pricing 后续调价不会让历史消息的费用跟着变。
+  const snapshotCostCny =
+    typeof usage.costCny === 'number' && Number.isFinite(usage.costCny) && usage.costCny >= 0
+      ? usage.costCny
+      : null
+  // 展示层按实时汇率折算;costUsd 是后端权威口径(USD),不参与扣费。
+  const costText =
+    snapshotCostCny !== null
+      ? formatEstimatedCny(snapshotCostCny)
+      : usage.costUsd !== null
+        ? formatUsd(usage.costUsd, { digits: 2 })
+        : null
   // 与流内实时徽章同口径:按模型真实价目折算;查不到价目就不显示费用,
   // 绝不拿 ¥0.02/千 的固定均价冒充真实价格(与真实价可差 20 倍)。
   const priced = computeMessageCostCny(price, {
@@ -542,7 +553,7 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
         )}
         {costText !== null && (
           <span data-testid="usage-cost" className="tabular-nums" suppressHydrationWarning>
-            {SEP} {t('cost', { cost: costText })}
+            {SEP} {costText}
           </span>
         )}
         {pricedCostCny !== null && (

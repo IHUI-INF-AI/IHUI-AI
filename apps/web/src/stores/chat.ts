@@ -161,6 +161,10 @@ export interface MessageUsage {
   model: string
   /** 本次消息成本(USD);后端未计费给 null */
   costUsd: number | null
+  /** 2026-12-05:落库时按当时生效价目算的人民币展示快照;新消息优先用它,避免调价后老消息费用漂移 */
+  costCny?: number | null
+  /** 快照命中的 ai_pricing.effectiveAt(ISO);无快照为 null */
+  pricingEffectiveAt?: string | null
 }
 
 /** AI 主动提问的选项 */
