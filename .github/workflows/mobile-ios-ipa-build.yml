@@ -33,9 +33,16 @@ on:
 # ci-monorepo.yml 2026-11-03 注记)——排队既拿不到结论也保不住构建。改按 ref 分组:
 # push(main)与 tags(v*)各走独立组,dispatch 独立 run_id,新提交取消旧 run(最新代码才是
 # 该出的包;tags 唯一 ref 不受影响)。语义对齐 build.yml 2026-11-03 治理。
+#
+# 2026-12-05 再改判:main 上移动端改动几乎每几分钟一次,而 iOS 全量构建约 22-30 分钟。
+# `cancel-in-progress: true` 的实测结果是「每一轮都在 Xcode 编译步被下一轮取消」——
+# 2026-12-05 09:38 的 260e600 与 10:16 的 444b300 两轮都跑到 Build IPA 才被取消,
+# 没有任何一次完整成功,等于 iOS 侧从未被真正验证。改为 false:GitHub 同组只保留
+# 一个 running + 一个 pending,新 pending 会替换旧 pending,不会无限堆积;
+# 当前轮至少能跑完,下一轮接最新代码。dispatch 仍是独立 run_id,不受 push 影响。
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && format('ios-ipa-dispatch-{0}', github.run_id) || format('ios-ipa-{0}', github.ref) }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write

@@ -13,18 +13,66 @@
  *
  * 调用方零修改(RootNavigator/ProfileScreen/SettingsScreen/SharedDemoScreen 共 4 处)。
  */
-import { Appearance, useColorScheme } from 'react-native'
+import { Appearance, AppState, useColorScheme } from 'react-native'
 import { useCallback, useEffect, type ReactNode } from 'react'
+import { getPreferences, updatePreferences } from '@ihui/api-client'
 import { createThemeStore, type ThemeMode } from '@ihui/shared/stores'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
 import { commitRnSkin, commitRnTheme, currentRnSkin, reloadForTheme } from '../theme/active-tokens'
 import { syncNativeWindColorScheme, syncWindowColorScheme } from '../theme/color-scheme-sync'
+import { tokenStore } from '../lib/token'
 
 // 全局单例 store(自动持久化到 AsyncStorage,默认 key = 'ihui-theme',与 web/miniapp-taro/extension 一致)
 export const themeStore = createThemeStore({
   transport: createAsyncStorageTransport(),
   initialTheme: 'system',
 })
+
+/* ─── 账号级主题云同步(2026-12-05 立)───────────────────────────────────────
+ *
+ * 通道:`GET/PUT /api/settings/preferences`(group='preferences', key='theme'),
+ * 与 Web 端 `ThemeCloudSync`、小程序 `lib/theme.ts`、侧边栏 `navTiers` 同一张表。
+ * 值域三端一致('light'/'dark'/'system'),不需要像小程序那样在出入口做 'auto' 映射。
+ *
+ * 为什么拉取放在 AppState 回前台时再试一次:token 是异步水合的,冷启动那一下
+ * `getToken()` 往往还是 null,只在挂载时拉一次等于"登录用户永远拉不到"。
+ *
+ * 为什么应用远端值要重载 JS 而不是只 setState:RN 全端 86 个文件在 StyleSheet.create
+ * 求值时一次性取色,模块级 token 不重算就不会变(与手动切主题同一条路径)。
+ * 只重载一次:重载后 store 已从 AsyncStorage 读到远端值,再拉一次时相等即返回。
+ */
+
+const THEME_PREF_KEY = 'theme'
+const VALID_REMOTE_THEMES: ReadonlySet<string> = new Set(['light', 'dark', 'system'])
+
+function hasSession(): boolean {
+  try {
+    return tokenStore.getToken() !== null
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 把云端主题拉到本端。返回是否发生了"需要重载才能生效"的变化。
+ * 未登录 / 网络失败 / 值不认识 ⇒ 一律返回 false,不动本端。
+ */
+async function pullThemeFromCloud(): Promise<boolean> {
+  if (!hasSession()) return false
+  let remote: string | null | undefined
+  try {
+    const res = await getPreferences()
+    if (!res.success) return false
+    remote = res.data.settings[THEME_PREF_KEY]
+  } catch {
+    return false
+  }
+  if (typeof remote !== 'string' || !VALID_REMOTE_THEMES.has(remote)) return false
+  const next = remote as ThemeMode
+  if (themeStore.getState().theme === next) return false
+  themeStore.setState({ theme: next })
+  return commitRnTheme(next)
+}
 
 /**
  * 兼容旧 useTheme() API — 调用方零修改。
@@ -107,6 +155,41 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     })
     return () => sub.remove()
   }, [themeMode])
+
+  /**
+   * 账号级主题云同步(2026-12-05):挂载拉一次,之后每次回到前台再拉一次。
+   * 重载后 store 已等于远端值,再拉时 `pullThemeFromCloud` 判等返回 false,不会循环重启。
+   */
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const changed = await pullThemeFromCloud()
+      if (!cancelled && changed) reloadForTheme()
+    })()
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return
+      void (async () => {
+        if (await pullThemeFromCloud()) reloadForTheme()
+      })()
+    })
+    return () => {
+      cancelled = true
+      sub.remove()
+    }
+  }, [])
+
+  /**
+   * 本端用户切换 ⇒ 上推。订阅只在真变化时触发,首帧不会把默认值顶掉云端值。
+   * 失败静默:主题已经在本端生效,推不上去只影响别的端这次看不看得到。
+   */
+  useEffect(() => {
+    return themeStore.useThemeStore.subscribe((state, previous) => {
+      if (state.theme === previous.theme) return
+      if (!hasSession()) return
+      void updatePreferences({ [THEME_PREF_KEY]: state.theme })
+    })
+  }, [])
+
   return <>{children}</>
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

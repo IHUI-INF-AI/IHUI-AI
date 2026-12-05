@@ -40,7 +40,7 @@ function todayLocal() {
 }
 
 function git(args) {
-  const r = spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 60_000 })
+  const r = spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 60_000, windowsHide: true })
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() }
 }
 
@@ -85,7 +85,7 @@ function apply(items) {
   }
   writeFileSync(planPath, content, 'utf8')
   const run = (args) =>
-    spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 300_000, maxBuffer: 20 * 1024 * 1024 })
+    spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 300_000, maxBuffer: 20 * 1024 * 1024, windowsHide: true })
   const add = run(['add', '--', PLAN])
   const keys = items.map((i) => i.key).join(',')
   const commit = run([

@@ -254,6 +254,7 @@ function cmdSelfTest() {
     const badCmd = spawnSync(process.execPath, [selfPath, '--no-such-flag'], {
       encoding: 'utf8',
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+      windowsHide: true,
     })
     assertSelf(badCmd.status !== 0, `未知子命令退出码应非 0,实际 ${badCmd.status}`)
     passed++
@@ -262,6 +263,7 @@ function cmdSelfTest() {
     const noClasses = spawnSync(process.execPath, [selfPath, '--set', 'O9999'], {
       encoding: 'utf8',
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+      windowsHide: true,
     })
     assertSelf(noClasses.status !== 0, `--set 缺 --classes 退出码应非 0,实际 ${noClasses.status}`)
     passed++

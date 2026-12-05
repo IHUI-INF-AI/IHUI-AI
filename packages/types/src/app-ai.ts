@@ -11,7 +11,7 @@
  * 要加类型请加到对应域文件;不要让类型回到 app.ts(app.ts 只允许再导出)。
  */
 
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 import type { AudioPort, OnNavigate, OnToast } from './app-host-ports.js'
 import type { AgentPublicCapabilities } from './agent-platform.js'
@@ -865,6 +865,12 @@ export interface AgentChatScreenProps {
   onStopStreaming?: () => void
   /** 可选:已有历史消息时仍需显式展示的发送/流式失败文案(与 error 分居,error 只负责空态整屏) */
   sendError?: string
+  /**
+   * 可选:宿主自绘的输入区(2026-12-05 立)。移动三端统一成首页那张 `InputArea` 卡后,
+   * 各宿主能力(模型选择/加号面板/语音)差异太大,共享层不再自绘一层输入行。
+   * `undefined` = 沿用本层自绘输入行(向后兼容);`null` = 宿主已在别处渲染,本层不占位。
+   */
+  inputSlot?: ReactNode
 }
 
 /** 批次 17(2026-07-29):混合类屏(API 设置/创客名片/课程附件/课程问答/课程资源/客服/讲师详情/笔记/订阅/任务中心,10 屏迁移自 mobile-rn) */

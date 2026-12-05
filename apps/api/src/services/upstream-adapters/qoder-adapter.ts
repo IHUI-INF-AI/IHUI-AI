@@ -62,6 +62,7 @@ import {
   renderQoderPrompt,
 } from './qoder-cli-bridge.js'
 import { listQoderModels } from './qoder-models.js'
+import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
 // 端点常量(实证值;非生产档允许 env 覆写指向假上游,供 tests 真跑协议线)
@@ -89,11 +90,10 @@ const USER_AGENT = 'Qoder/claim'
 const CLIENT_TYPE_DEFAULT = '10'
 const MACHINE_OS_DEFAULT = 'x86_64_windows'
 
-/** 配额/欠费话术(与 cursor/grokbot/zcode 的 CREDIT_RE 同口径,补 Qoder 实际文案
- * 「You've reached your credit usage limit. Please upgrade your subscription plan」)。
+/** 配额/欠费话术:判据单源见 failure-classify(2026-12-05 收敛)。
+ * Qoder 实际报文「You've reached your credit usage limit. Please upgrade your subscription
+ * plan」由共用判据的 credit usage limit / upgrade subscription 两支覆盖。
  * 命中即判 credit:该账号 12h 冷却、选号直接排除,不再每轮白跑一次。 */
-const QODER_CREDIT_RE =
-  /(credit usage limit|usage limit|insufficient (credit|balance|quota)|quota exceeded|out of credit|payment required|upgrade (your )?subscription|额度|余额不足|欠费|积分不足)/i
 
 /** extraMetadata.cosy 的键 → Cosy-* 请求头(与 checkin_qoder.COSY_HEADER_KEYS 同序)。
  * 2026-10-23 修:cosy 落库键以蛇形为正(对齐 checkin_qoder device_map["cosy"] 契约,
@@ -601,8 +601,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
    */
   classifyUpstreamFailure(statusCode: number, bodyText: string) {
     if (statusCode === 401) return { kind: 'session_dead' as const }
-    if (QODER_CREDIT_RE.test(bodyText)) return { kind: 'credit' as const }
-    if (statusCode === 402) return { kind: 'credit' as const }
+    if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' as const }
     if (statusCode === 429) return { kind: 'rate' as const }
     if (statusCode === 404) return { kind: 'not_found' as const }
     if (statusCode >= 500 && statusCode <= 599) return { kind: 'server' as const }

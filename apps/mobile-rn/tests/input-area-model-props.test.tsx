@@ -183,7 +183,9 @@ describe('InputArea 模型按钮族', () => {
     expect(chip.style.borderWidth || '').toBe('')
     expect(chip.style.backgroundColor || '').toBe('')
     expect(chip.style.height).toBe('32px')
-    expect(chip.style.maxWidth).toBe('160px')
+    // 2026-12-05:160 在真机 720x1640 上装不下「智能路由(智汇 AI)」9 个全角字,
+    // 实拍截断成「智能路由(智...」;提到 200 后完整显示,工具条总和仍在卡内可用宽内。
+    expect(chip.style.maxWidth).toBe('200px')
     // 墨档禁入描边(AGENTS §4「描边不得取墨档」)
     for (const ink of [tokens.brand.DEFAULT, tokens.brand.foreground, tokens.text.primary]) {
       expect(chip.style.borderColor).not.toBe(cssColor(ink))

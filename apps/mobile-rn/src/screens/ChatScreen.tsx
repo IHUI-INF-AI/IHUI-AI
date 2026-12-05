@@ -63,6 +63,9 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
 import { prepareOutbound } from '../lib/on-device/facade'
+// 账号级 AI 回复风格(2026-12-05):与 Web 同一份编译器、同一份云端快照。
+// 启动预热一次,发送时同步取(不 await,不拖慢首字)。
+import { getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
@@ -593,7 +596,12 @@ function voiceDurationSec(durationSec: number): number {
 
 export function ChatScreen() {
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  // 账号级回复风格预热(2026-12-05):进聊天页拉一次云端外观快照(内存+本地缓存),
+  // 之后的每一轮发送都用同步值拼 extraBody,不在发送链上等网络。
+  useEffect(() => {
+    void warmAiStyleConfig()
+  }, [])
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { onNavigate, onToast } = useHostPorts()
   const route = useRoute<RouteProp<RootStackParamList, 'Chat'>>()
@@ -1503,6 +1511,9 @@ export function ChatScreen() {
     // 2026-12-03 统一目录:通道由模型行决定,发送时显式声明(平台行也发 platform)。
     const roundChannel = modelChannelRef.current === 'pool' ? ('pool' as const) : undefined
     const roundPoolScope = roundChannel ? modelPoolScopeRef.current : undefined
+    // 账号级回复风格快照:一次取两个用途(判空 + 塞 extraBody),避免同轮两次编译
+    // 第二参数 = 当前界面语言,给"auto + 未勾跟随提问"的用户兜底(界面英文 ⇒ 回答英文)
+    const styleDirective = getAiStyleDirective(locale)
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
@@ -1523,7 +1534,13 @@ export function ChatScreen() {
       inputId: roundInputId,
       // 2026-11-16 Web 用户定档:ChatMode 手动切换已全部移除,发送链固定 build
       // (全工具开放,由 AI 自主决定是否用工具)。与 Web 同键同值,走 extraBody。
-      extraBody: { mode: 'build' },
+      // 2026-12-05:账号级回复风格(Web 外观设置里配的语言/语气/篇幅等)在这里补上 ——
+      // 与 Web 的 send-message.ts 同一形态(extraBody.systemPrompt),全默认时为空串不写该键,
+      // 请求体与接线前逐字节一致。
+      extraBody: {
+        mode: 'build',
+        ...(styleDirective ? { systemPrompt: styleDirective } : {}),
+      },
       ...(conversationId ? { metadata: { conversationId } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
       ...(agentTools.length > 0 ? { agentTools } : {}),
@@ -3861,6 +3878,8 @@ export function ChatScreen() {
           onPromptChange={updatePrompt}
           // D38:流式中输入非空 = 入队(发送按钮让出排队入口);空输入仍是打断(Stop)
           onSend={isStreaming && !prompt.trim() ? stop : () => send()}
+          // 2026-12-05:输入卡内的发送钮在流式中变停止钮(与智能体对话页同一张卡同一套语义)
+          onStop={stop}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}
@@ -4535,8 +4554,6 @@ function mapConversationToDrawer(
 
 // ── 样式(StyleSheet + tokens,禁用 rounded-full / 禁用分割线,compact 紧凑) ──
 
-const BOTTOM_BAR_TOTAL = 68 // BottomActionBar 高度估值(12+44+12)
-
 // 代码块恒用暗底(gray[800]/gray[700]),不随明暗主题翻面 —— 仿 IDE 暗色代码块的固定观感。
 // 语言标签取固定语法高亮蓝(VSCode 默认),压暗底对比度 ≥4.5:1。收为命名常量避免散写 hex。
 const CODE_BLOCK_LANG_COLOR = '#9cdcfe'
@@ -4655,11 +4672,6 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   // ── 消息列表 ──
-  msgListContent: {
-    paddingHorizontal: rpx(taroSpacing.sm),
-    paddingVertical: rpx(24),
-    paddingBottom: BOTTOM_BAR_TOTAL + 8,
-  },
   msgRow: {
     marginVertical: rpx(20),
     flexDirection: 'row',
@@ -4996,39 +5008,6 @@ const styles = StyleSheet.create({
   toggleGroupWrap: {
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(4),
-  },
-  // ── 输入框区域 ──
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    gap: rpx(16),
-    backgroundColor: tokens.surface.card,
-    marginBottom: BOTTOM_BAR_TOTAL,
-  },
-  inputIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inputIconBtnActive: {
-    backgroundColor: tokens.brand.cta,
-  },
-  input: {
-    flex: 1,
-    minHeight: 36,
-    maxHeight: 100,
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(16),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
-    textAlignVertical: 'top',
   },
   // ── 二维码弹窗 ──
   modalMask: {

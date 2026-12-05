@@ -7,6 +7,7 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useLanguageStore } from '@/stores/language'
 // D152(2026-09-29 立):goal_updated 下行帧的落点。本 store 自本票起是**本地缓存**,
 // 服务端主副本变了就覆盖它(判序与幂等口径都在 applyServerGoal 里,此处只接线)。
 import { useGoalStore } from '@/stores/goal'
@@ -1074,7 +1075,17 @@ export function createSendMessage(
       // 2026-11-15(外观设置):AI 回复风格偏好编译为风格指令,与用户自定义 systemPrompt 合并。
       // 全默认时指令为空串 ⇒ 不写该 key,请求体与接线前逐字节一致。
       // 同一快照时刻读取,避免流式途中改风格导致"界面显示"与"本轮实际下发"分叉。
-      const appearanceStyleDirective = buildAiStyleDirective(getAppearanceConfig())
+      // 第二参数 = 界面语言兜底(2026-12-05):用户把界面切成英文却没设过回答语言时,
+      // 模型应当也说英文 —— 界面是他选的、回答不能是他看不懂的。
+      const appearanceStyleDirective = buildAiStyleDirective(
+        getAppearanceConfig(),
+        useLanguageStore.getState().locale as
+          | 'zh-CN'
+          | 'zh-TW'
+          | 'en'
+          | 'ja'
+          | 'ko',
+      )
       // 文档修订意图(2026-11-28):仅带工具不够,模型还需要知道"用哪条命令、参数叫什么"。
       // 指令只在本轮命中"文档名词 + 修订动词"时追加,普通问答的 systemPrompt 逐字不变。
       const docReviseDirective =

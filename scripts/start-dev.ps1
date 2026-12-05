@@ -320,6 +320,19 @@ function Start-ServiceProcess {
     }
   }
 
+  # 1b. 运行时解析:ai-service 的声明式 cmd 是 uv,但 uv 只存在于第三方运行时目录、
+  #     不在系统 PATH(2026-12-05 实测:pnpm dev 起 ai-service 必报「'uv' 不是内部或外部命令」)。
+  #     venv python -m uvicorn 是等价入口(项目自带 .venv 含完整依赖),且不依赖 uv;
+  #     解析顺序与 scripts/ensure-ai-service-residency.mjs 的 pickRuntime 一致:venv 优先。
+  if ($Name -eq 'ai-service') {
+    $venvPy = Join-Path $Cwd '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $venvPy) {
+      $Cmd = $venvPy
+      $ScriptArgs = @('-m', 'uvicorn', 'app.main:app', '--reload', '--host', '0.0.0.0', '--port', [string]$Port)
+      Write-Info "$Name 运行时:venv python(绕开 PATH 中的 uv 依赖)"
+    }
+  }
+
   # 2. 拼 cmd 行(pnpm 在 Windows 是 .cmd shim,Start-Process 调 pnpm.exe
   #    会报 "%1 is not a valid Win32 application"。用 cmd.exe /c 包装最稳。)
   $argList = $ScriptArgs | ForEach-Object {

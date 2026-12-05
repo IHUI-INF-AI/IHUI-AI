@@ -114,10 +114,6 @@ export function parseWebviewBridgeEvent(raw: unknown): WebviewBridgeEvent | null
 }
 
 /** 注入 H5 的运行时：RN 与小程序共用一个入口，页面只认 window.IHUIWebView.post */
-export function buildWebviewBridgeRuntimeScript(): string {
-  return `(function(){try{if(window.IHUIWebView&&window.IHUIWebView.__v===1)return;window.IHUIWebView={__v:1,post:function(event){try{var body=typeof event==='string'?event:JSON.stringify(event);if(window.ReactNativeWebView&&typeof window.ReactNativeWebView.postMessage==='function'){window.ReactNativeWebView.postMessage(body);return;}if(window.wx&&window.wx.miniProgram&&typeof window.wx.miniProgram.postMessage==='function'){window.wx.miniProgram.postMessage({data:body});}}catch(_e){}}};}catch(_e){}})();`
-}
-
 /**
  * H5 页面侧的唯一发送入口（2026-12-05 补）。
  *
@@ -136,6 +132,10 @@ export function postWebviewBridgeEvent(event: WebviewBridgeEvent): boolean {
   } catch {
     return false
   }
+}
+
+export function buildWebviewBridgeRuntimeScript(): string {
+  return `(function(){try{if(window.IHUIWebView&&window.IHUIWebView.__v===1)return;window.IHUIWebView={__v:1,post:function(event){try{var body=typeof event==='string'?event:JSON.stringify(event);if(window.ReactNativeWebView&&typeof window.ReactNativeWebView.postMessage==='function'){window.ReactNativeWebView.postMessage(body);return;}if(window.wx&&window.wx.miniProgram&&typeof window.wx.miniProgram.postMessage==='function'){window.wx.miniProgram.postMessage({data:body});}}catch(_e){}}};}catch(_e){}})();`
 }
 
 /** deep-link 回跳形态：ihui://webview/result?v=1&type=...&action=...&status=...&payload=<encoded json> */

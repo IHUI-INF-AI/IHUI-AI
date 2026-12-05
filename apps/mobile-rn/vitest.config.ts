@@ -4,10 +4,53 @@
 
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import type { Plugin } from 'vite'
 
 const SHARED_UI_DIR = resolve(__dirname, '../../packages/shared/src/ui')
+
+/**
+ * `.svg` 当 React 组件用(react-native-svg-transformer 在 vitest 里的等价物)。
+ *
+ * 为什么必须在配置层:Metric 原生端用 `react-native-svg-transformer` 把
+ * `assets/model-vendors/*.svg` 直接编译成组件(`brand-icon.tsx`),而 vite 默认把 svg
+ * 当静态资源 —— 小文件被内联成 `data:image/svg+xml,...` 字符串,`<BrandIcon/>` 把它
+ * 当组件类型渲染,jsdom 在 createElementNS 时抛
+ * `InvalidCharacterError: ... did not match the Name production`,
+ * 表现为「凡模型钮带品牌图标的用例全红」(input-area-model-props 实测 3 例)。
+ *
+ * 不用 @svgr/core:测试只断言"图标渲染出来了 / 在哪一层",用 dangerouslySetInnerHTML
+ * 保留原始图形就够,不为测试引入新依赖。
+ */
+function svgAsReactComponent(): Plugin {
+  return {
+    name: 'ihui-svg-as-react-component',
+    enforce: 'pre',
+    load(id) {
+      // 带 query 的导入(`?url` / `?inline`)保持走 vite 自己的资源处理
+      if (!id.endsWith('.svg')) return null
+      const raw = readFileSync(id, 'utf8')
+      const openTag = /<svg[^>]*>/i.exec(raw)?.[0] ?? '<svg viewBox="0 0 24 24">'
+      const viewBox = /viewBox="([^"]+)"/i.exec(openTag)?.[1] ?? '0 0 24 24'
+      const inner = raw.slice(raw.indexOf(openTag) + openTag.length).replace(/<\/svg>[\s\S]*$/i, '')
+      return {
+        code: [
+          "import React from 'react'",
+          'export default function SvgIcon(props) {',
+          '  return React.createElement("svg", {',
+          `    viewBox: ${JSON.stringify(viewBox)},`,
+          '    width: props.width,',
+          '    height: props.height,',
+          `    dangerouslySetInnerHTML: { __html: ${JSON.stringify(inner)} },`,
+          '  })',
+          '}',
+        ].join('\n'),
+        map: null,
+      }
+    },
+  }
+}
 
 /**
  * `@ihui/shared/ui/*-spec` 是纯几何/结构源(不触 DOM/RN),别名必须指真实源码 ——
@@ -119,7 +162,7 @@ const SHARED_NOTIFICATIONS_ALIASES = Object.fromEntries(
 )
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [svgAsReactComponent(), react()],
   resolve: {
     alias: {
       // 2026-11-11 平台适配层:业务代码用 '@/platform/*' 引用门面,与 tsconfig paths 对齐

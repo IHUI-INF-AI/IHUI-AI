@@ -35,6 +35,7 @@ export function AgentChatScreen({
   streaming,
   onStopStreaming,
   sendError,
+  inputSlot,
 }: AgentChatScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -115,35 +116,41 @@ export function AgentChatScreen({
         }}
       />
       {sendError ? <Text style={styles.sendError}>{sendError}</Text> : null}
-      <View style={styles.inputRow}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={input}
-          onChangeText={onInputChange}
-          placeholder={t('agentChat.placeholder')}
-          placeholderTextColor={tk.text.secondary}
-        />
-        {streaming === true && onStopStreaming ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.stopBtn}
-            onPress={onStopStreaming}
-            accessibilityLabel={t('agentChat.stop')}
-          >
-            <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
-            onPress={onSend}
-            disabled={!input.trim() || sending}
-          >
-            <Text style={styles.sendBtnText}>{t('agentChat.send')}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {/* 2026-12-05:宿主可注入自绘输入卡(移动三端统一成首页那张 InputArea)。
+          undefined = 沿用本层自绘行(向后兼容);null = 宿主在别处渲染,本层不占位。 */}
+      {inputSlot !== undefined ? (
+        inputSlot
+      ) : (
+        <View style={styles.inputRow}>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={input}
+            onChangeText={onInputChange}
+            placeholder={t('agentChat.placeholder')}
+            placeholderTextColor={tk.text.secondary}
+          />
+          {streaming === true && onStopStreaming ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.stopBtn}
+              onPress={onStopStreaming}
+              accessibilityLabel={t('agentChat.stop')}
+            >
+              <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
+              onPress={onSend}
+              disabled={!input.trim() || sending}
+            >
+              <Text style={styles.sendBtnText}>{t('agentChat.send')}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </View>
   )
 }
@@ -153,13 +160,15 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 2026-12-05:横向内距不再压在容器上,下放到 header/list/inputRow ——
+      // 宿主注入的 InputArea 自带 10 的内距,叠在容器 12 上会把卡片挤窄一圈。
     },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
       marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
     },
     title: {
       flex: 1,
@@ -167,7 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    list: { flex: 1 },
+    list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
     msg: {
       maxWidth: '85%',
       marginBottom: rnSpacing.sm,
@@ -184,6 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
     },
     input: {
       flex: 1,
@@ -213,7 +223,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sendBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    sendBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
     stopBtnText: {
       color: tk.text.primary,
@@ -224,6 +238,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.error.onBg,
       marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing['sm-loose'],
     },
     center: {
       flex: 1,

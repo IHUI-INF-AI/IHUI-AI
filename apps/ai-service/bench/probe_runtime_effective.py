@@ -209,6 +209,107 @@ def scan_env_defaults(files: dict[str, list[str]]) -> dict[str, list[str]]:
     return out
 
 
+def build_const_env(files: dict[str, list[str]]) -> dict[str, str]:
+    """常量名 → env 名。``X_ENV = "SOME_FLAG"`` 这类定义的全仓映射。"""
+    const_env: dict[str, str] = {}
+    for lines in files.values():
+        for match in CONST_ENV_DEF_RE.finditer("\n".join(lines)):
+            const_env[match.group(1)] = match.group(2)
+    return const_env
+
+
+def _is_empty_guard(test: object, var: str) -> bool:
+    """``test`` 是否在判「这个变量是 None 或空串」。
+
+    只认这三种写法：``x is None`` / ``x == ""`` / ``not x.strip()``。
+    不能只看「test 里出现了这个变量名」—— ``if raw: return True`` 是「有值才为真」，
+    语义正好相反，放过会把整批结论翻面。
+    """
+    import ast
+
+    for node in ast.walk(test):  # type: ignore[arg-type]
+        if isinstance(node, ast.Compare):
+            left = node.left
+            if isinstance(left, ast.Name) and left.id == var:
+                if any(isinstance(op, (ast.Is, ast.IsNot, ast.Eq, ast.NotEq)) for op in node.ops):
+                    return True
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            inner = node.operand
+            if isinstance(inner, ast.Call):
+                func = inner.func
+                if isinstance(func, ast.Attribute) and func.attr == "strip":
+                    base = func.value
+                    if isinstance(base, ast.Name) and base.id == var:
+                        return True
+    return False
+
+
+def scan_function_empty_defaults(
+    files: dict[str, list[str]], const_env: dict[str, str]
+) -> dict[str, str]:
+    """从函数体推断：这个 env 没配或配成空串时，函数返回真还是假。
+
+    有些开关不把默认值写在读取点上，而是写在函数体里的早退分支：
+
+        raw = (env or os.environ).get(SNAPSHOT_FENCE_ENABLED_ENV)
+        if raw is None or not raw.strip():
+            return True
+
+    这一型用抽象语法树解，比正则稳，也不会误判「返回的是形参」的那一类
+    （``reranker._env_flag`` 的 ``return default``，默认值随调用点变）。
+
+    这是从代码现解析出来的，不是另抄一份默认值表：函数体一改，下一次扫描跟着变。
+    """
+    import ast
+
+    out: dict[str, str] = {}
+    for lines in files.values():
+        source = "\n".join(lines)
+        if ".get(" not in source:
+            continue
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            # 变量名 → env 名：只看 `.get(<大写常量>)` 赋值，且该常量确实映射到 env
+            var_env: dict[str, str] = {}
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.Assign) or len(sub.targets) != 1:
+                    continue
+                target, value = sub.targets[0], sub.value
+                if not isinstance(target, ast.Name) or not isinstance(value, ast.Call):
+                    continue
+                func = value.func
+                if not (isinstance(func, ast.Attribute) and func.attr == "get"):
+                    continue
+                if not value.args or not isinstance(value.args[0], ast.Name):
+                    continue
+                env = const_env.get(value.args[0].id)
+                if env:
+                    var_env[target.id] = env
+            if not var_env:
+                continue
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.If):
+                    continue
+                names = {n.id for n in ast.walk(sub.test) if isinstance(n, ast.Name)}
+                hit = next(
+                    (var_env[n] for n in names if n in var_env and _is_empty_guard(sub.test, n)),
+                    None,
+                )
+                if not hit:
+                    continue
+                for stmt in sub.body:
+                    if isinstance(stmt, ast.Return) and isinstance(stmt.value, ast.Constant):
+                        value = stmt.value.value
+                        if isinstance(value, bool):
+                            out[hit.upper()] = "true" if value else "false"
+    return out
+
+
 def classify(row: EffectiveRow) -> str:
     """判读一行：部署显式值 > pydantic 字段默认 > 代码字面量默认，逐层降级。"""
     if not row.env:
@@ -252,6 +353,7 @@ def collect(
     env_map = parse_env_file(ENV_FILE)
     source = files if files is not None else load_py_files(APP_ROOT)
     code_defaults = scan_env_defaults(source)
+    empty_defaults = scan_function_empty_defaults(source, build_const_env(source))
     rows: list[EffectiveRow] = []
     for item in get_capability_matrix():
         key = str(item.get("key") or "")
@@ -294,6 +396,11 @@ def collect(
                 # 已迁到 app/core/env_flags 的开关：默认值只在 DEFAULTS 里写一次，
                 # 代码里不再有字面量，探针必须读同一张表才知道它默认是什么。
                 row.code_default = FLAG_DEFAULTS[env_name]
+                row.code_seen = True
+            if not row.code_default and env_name in empty_defaults:
+                # 默认值写在函数体的早退分支里（`if raw is None or not raw.strip():
+                # return True`）。这一支从代码现解析，不靠人工登记。
+                row.code_default = empty_defaults[env_name]
                 row.code_seen = True
             row.env_file = env_map.get(env_name, "")
             if row.env_file:

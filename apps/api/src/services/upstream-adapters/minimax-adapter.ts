@@ -53,6 +53,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 import { readLocalMinimaxModels } from './minimax-models.js'
 
 // =============================================================================
@@ -323,9 +324,7 @@ function isAuthFailure(statusCode: number, bodyText: string): boolean {
 // 富错误分级(转发层据此决定罚不罚号;码值=公开社区口径,未本机实证)
 // =============================================================================
 
-/** 额度/余额/欠费类文案(剔裸 insufficient,防 "Insufficient privileges" 误判) */
-const CREDIT_RE =
-  /(余额不足|欠费|额度|insufficient (balance|credit|quota)|quota exceeded|out of credit|payment required)/i
+/** 额度/余额/欠费类文案:判据单源见 failure-classify(2026-12-05 收敛) */
 
 function classifyUpstreamFailure(
   statusCode: number,
@@ -335,8 +334,8 @@ function classifyUpstreamFailure(
 } {
   if (/"status_code"\s*:\s*1004\b/.test(bodyText)) return { kind: 'auth' }
   if (/"status_code"\s*:\s*1008\b/.test(bodyText)) return { kind: 'credit' } // 余额不足(社区口径)
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' } // 先于 429:耗尽常被包成 429
   if (/"status_code"\s*:\s*1039\b/.test(bodyText)) return { kind: 'rate' } // 限流(社区口径)
-  if (statusCode === 402 || CREDIT_RE.test(bodyText)) return { kind: 'credit' }
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
   if (statusCode === 404) return { kind: 'not_found' }
   if (statusCode === 429) return { kind: 'rate' }

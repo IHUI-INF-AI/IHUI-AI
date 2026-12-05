@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { StyleSheet, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -13,12 +14,12 @@ import {
   type AgentChatStreamHandle,
 } from '@ihui/api-client'
 import { AgentChatScreen as SharedAgentChatScreen, type AgentChatMessage } from '@ihui/rn-app'
-import { VoiceInput } from '../components/VoiceInput'
+import { InputArea } from '../components/InputArea'
+import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { taroSpacing } from '@ihui/design-tokens'
 import { tryOfflineReply } from '../lib/on-device/facade'
 
 type Route = RouteProp<RootStackParamList, 'AgentChat'>
@@ -39,6 +40,7 @@ export function AgentChatScreen() {
   const { t } = useI18n()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
+  const insets = useSafeAreaInsets()
   const { agentId, name } = route.params
   const [messages, setMessages] = useState<AgentChatMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -110,8 +112,10 @@ export function AgentChatScreen() {
     [t],
   )
 
-  const onSend = () => {
-    const text = input.trim()
+  // 2026-12-05:onSend 收 raw 文本 —— 输入卡自己 trim 后回传,避免"点了发送但读的是
+  // 上一帧 state"造成的丢字(与 AiAssistantN8nScreen 同一签名)。
+  const onSend = (raw?: string) => {
+    const text = (raw ?? input).trim()
     if (!text || sending) return
     const optimisticUser: AgentChatMessage = {
       id: `local_${Date.now()}_u`,
@@ -200,17 +204,22 @@ export function AgentChatScreen() {
     }
   }, [])
 
-  /** 语音识别文本填入输入框(对齐 Uniapp AgentDialoguePage 输入区麦克风入口;追加而非清空已有输入) */
-  const onVoiceComplete = useCallback((text: string) => {
-    if (!text) return
-    setInput((prev) => (prev ? `${prev} ${text}` : text))
-  }, [])
-
-  // 共享屏 loading / 错误空态时无输入框,同步隐藏语音输入条
-  const showVoiceRow = !loading && !(error && messages.length === 0)
+  // 语音:框内麦克风长按录音转写(2026-12-05 起撤销外挂的 VoiceInput 灰条整行)。
+  // 追加而非清空已有输入,与后台语音笔记同一习惯。
+  const voiceRecorder = useVoiceRecorder({
+    onComplete: (text) => {
+      if (!text) return
+      setInput((prev) => (prev ? `${prev} ${text}` : text))
+    },
+    onUnavailable: () => setSendError(t('home.micPermHint')),
+    onSttFailed: () => setSendError(t('home.recordStartRetry')),
+  })
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <SharedAgentChatScreen
         t={t}
         title={name}
@@ -220,26 +229,43 @@ export function AgentChatScreen() {
         input={input}
         sending={sending}
         onInputChange={setInput}
-        onSend={onSend}
+        onSend={() => onSend()}
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
         pendingAssistantText={pendingAssistantText}
         streaming={streaming}
         onStopStreaming={onStopStreaming}
         sendError={sendError}
+        // 输入区走首页那张唯一的卡(InputArea),不再由共享层自绘输入行。
+        // 底部安全区落在卡自己身上,避免被 Home Indicator 盖住。
+        inputSlot={
+          <View style={{ paddingBottom: Math.max(insets.bottom, rpx(12)) }}>
+            <InputArea
+              value={input}
+              onChangeText={setInput}
+              placeholder={t('agentChat.placeholder')}
+              onSubmit={(text) => onSend(text)}
+              disabled={sending}
+              loading={sending}
+              onStop={onStopStreaming}
+              stopLabel={t('agentChat.stop')}
+              sendLabel={t('agentChat.send')}
+              showVoiceMic
+              transparentBackground
+              voiceRecording={voiceRecorder.recording}
+              voiceTranscribing={voiceRecorder.transcribing}
+              voiceDuration={voiceRecorder.duration}
+              onVoiceStart={voiceRecorder.start}
+              onVoiceEnd={() => void voiceRecorder.stop()}
+            />
+          </View>
+        }
       />
-      {/* 语音输入条 — 长按说话,识别文本填入输入框(对齐 Uniapp AgentDialoguePage icon-mic) */}
-      {showVoiceRow ? (
-        <View style={styles.voiceRow}>
-          <VoiceInput disabled={sending} onComplete={onVoiceComplete} />
-        </View>
-      ) : null}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  voiceRow: { paddingHorizontal: rpx(taroSpacing.lg), paddingBottom: rpx(24) },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

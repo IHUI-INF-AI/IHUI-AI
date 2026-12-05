@@ -35,6 +35,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;当前为合理推断,实测后修正)
@@ -290,13 +291,12 @@ function isAuthError(err: unknown): boolean {
 // 富错误分级(转发层据此决定罚不罚号、罚多久)
 // =============================================================================
 
-/** 额度/套餐耗尽类文案(SuperGrok 套餐面;剔除裸 insufficient 防误判) */
-const CREDIT_RE =
-  /(套餐|额度|余额不足|insufficient (quota|credit|balance)|quota exceeded|out of credit|payment required)/i
+/** 额度/套餐耗尽类文案:判据单源见 failure-classify(2026-12-05 收敛,勿再抄一份) */
 
 /**
- * 错误分级:429 → rate(退避不罚号);402/额度套餐文案 → credit;
- * 401/403 与鉴权文案 → auth(401 自愈);404 → not_found;5xx → server;其他 4xx → client。
+ * 错误分级:402/额度套餐文案 → credit(先于 429,上游会把耗尽包成 429);
+ * 429 → rate(退避不罚号);401/403 与鉴权文案 → auth(401 自愈);
+ * 404 → not_found;5xx → server;其他 4xx → client。
  */
 function classifyUpstreamFailure(
   statusCode: number,
@@ -304,8 +304,8 @@ function classifyUpstreamFailure(
 ): {
   kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
 } {
+  if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
   if (statusCode === 429) return { kind: 'rate' }
-  if (statusCode === 402 || CREDIT_RE.test(bodyText)) return { kind: 'credit' }
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
   if (statusCode === 404) return { kind: 'not_found' }
   if (statusCode >= 500) return { kind: 'server' }
