@@ -17,9 +17,9 @@
   BASE_PROMPT_TOKENS 覆盖系统提示、工具清单与会话框架的固定开销,默认 1400,
   可用 IHUI_COST_ESTIMATE_BASE_TOKENS 覆盖。
 - tokensOut 不再用全局 P75 比例硬乘输入:先按输入 token 分桶(每 1024 一档,最多 8 档),
-  桶内样本 ≥8 时取该桶 P50/P75 完成 token;样本不足才回落到全局 P50/P75,并用
-  封顶后的输出/输入比兜底长上下文。这样短回答不会被全局高比例抬成 500+。
-- 对外同时返回 P50 下界与 P75 上界:前端展示区间,阻塞协商仍按 P75 上界判断,
+  桶内样本 ≥8 时取该桶 P50/P90 完成 token;P90 上界再以 1.5×P75 封顶,避免单条超长
+  回答把区间拉爆。样本不足才回落到全局 P50/P90,并用封顶后的输出/输入比兜底长上下文。
+- 对外同时返回 P50 下界与 P90(1.5×P75 封顶)上界:前端展示区间,阻塞协商仍按上界判断,
   既不吓人也不拿低估值放松预算闸门。
 - 费用走 core.model_pricing.estimate_cost_usd(既有口径:运行时覆盖 > 模型前缀
   > 厂商兜底 > 全局默认;priced=False 表示未命中模型级价目,仅兜底价参考)
@@ -54,6 +54,8 @@ _OUTPUT_TOKENS_CAP = 8192
 # 输入分桶:每 1024 tokens 一档,0~8192 共 8 档;>8192 落第 9 档,用全局分位+封顶比例。
 _OUTPUT_BUCKET_WIDTH = 1024
 _OUTPUT_BUCKET_COUNT = 8
+# 上界取 P90,再用 1.5×P75 封顶:P75 只是统计上界不是硬顶,v23 实际 2,057 曾超 P75 1,821。
+_OUTPUT_HIGH_CAP_MULTIPLIER = 1.5
 # 长上下文无桶样本时才用比例,且必须封顶。旧值 0.397 乘 1.4k 输入会把短回答抬到 575。
 _OUTPUT_RATIO_CAP = 0.25
 
@@ -117,10 +119,16 @@ async def _recent_output_stats(model: str) -> dict[str, Any] | None:
                         AS p50_output,
                     percentile_cont(0.75) WITHIN GROUP (ORDER BY completion)::int
                         AS p75_output,
+                    percentile_cont(0.9) WITHIN GROUP (ORDER BY completion)::int
+                        AS p90_output,
                     percentile_cont(
                         0.75
                     ) WITHIN GROUP (ORDER BY completion::numeric / prompt)::float
-                        AS p75_ratio
+                        AS p75_ratio,
+                    percentile_cont(
+                        0.9
+                    ) WITHIN GROUP (ORDER BY completion::numeric / prompt)::float
+                        AS p90_ratio
                 FROM bucketed
                 GROUP BY ROLLUP (bucket)
                 ORDER BY bucket NULLS LAST
@@ -144,12 +152,15 @@ async def _recent_output_stats(model: str) -> dict[str, Any] | None:
                     "samples": bucket_samples,
                     "p50Output": max(1, int(row["p50_output"] or 0)),
                     "p75Output": max(1, int(row["p75_output"] or 0)),
+                    "p90Output": max(1, int(row["p90_output"] or 0)),
                 }
             stats = {
                 "samples": int(total_row["samples"]),
                 "p50Output": max(1, int(total_row["p50_output"] or 0)),
                 "p75Output": max(1, int(total_row["p75_output"] or 0)),
+                "p90Output": max(1, int(total_row["p90_output"] or 0)),
                 "p75Ratio": max(0.0, float(total_row["p75_ratio"] or 0.0)),
+                "p90Ratio": max(0.0, float(total_row["p90_ratio"] or 0.0)),
                 "buckets": buckets,
             }
     except TimeoutError:
@@ -171,10 +182,12 @@ def _input_bucket(tokens_in: int) -> int:
 def _estimate_output_tokens_range(
     tokens_in: int, fallback_ratio: float, stats: dict[str, Any] | None
 ) -> tuple[int, int, str]:
-    """输出 token 区间(P50 下界, P75 上界)与来源标签。
+    """输出 token 区间(P50 下界, P90 上界且不超过 1.5×P75)与来源标签。
 
     桶内样本足够时只用该桶绝对完成 token,不再乘全局比例——短回答被长回答的
-    输出/输入比拖高,正是旧预检 1,984 对实际 1,583 的根因。
+    输出/输入比拖高,正是旧预检 1,984 对实际 1,583 的根因。P75 只是统计上界
+    不是硬顶,v23 实际 2,057 曾超过 P75 上界 1,821,因此上界改用 P90;
+    再用 1.5×P75 封顶,防止极端长回答把区间拉爆。
     """
     fallback = max(1, math.ceil(tokens_in * fallback_ratio))
     if not stats:
@@ -185,15 +198,22 @@ def _estimate_output_tokens_range(
     bucket_stats = stats.get("buckets", {}).get(bucket_key)
     if bucket_stats:
         low = max(fallback, int(bucket_stats["p50Output"]))
-        high = max(low, int(bucket_stats["p75Output"]))
-        source = f"bucket_p50_p75:{bucket_key}"
+        p75 = max(low, int(bucket_stats["p75Output"]))
+        p90 = max(low, int(bucket_stats["p90Output"]))
+        high = min(p90, max(p75, math.ceil(p75 * _OUTPUT_HIGH_CAP_MULTIPLIER)))
+        source = f"bucket_p50_p90:{bucket_key}"
     else:
         low = max(fallback, int(stats["p50Output"]))
+        p75 = max(low, int(stats["p75Output"]))
+        p90 = max(low, int(stats["p90Output"]))
         ratio_high = math.ceil(
-            tokens_in * min(float(stats["p75Ratio"]), _OUTPUT_RATIO_CAP)
+            tokens_in * min(float(stats["p90Ratio"]), _OUTPUT_RATIO_CAP)
         )
-        high = max(low, int(stats["p75Output"]), ratio_high)
-        source = "global_p50_p75_ratio"
+        high = min(
+            max(p90, ratio_high),
+            max(p75, math.ceil(p75 * _OUTPUT_HIGH_CAP_MULTIPLIER)),
+        )
+        source = "global_p50_p90_ratio"
 
     return min(low, _OUTPUT_TOKENS_CAP), min(high, _OUTPUT_TOKENS_CAP), source
 
@@ -201,7 +221,7 @@ def _estimate_output_tokens_range(
 def _estimate_output_tokens(
     tokens_in: int, fallback_ratio: float, stats: dict[str, Any] | None
 ) -> int:
-    """兼容旧调用:只返回 P75 上界(协商/预算侧继续用保守值)。"""
+    """兼容旧调用:只返回 P90(1.5×P75 封顶)上界(协商/预算侧继续用保守值)。"""
     return _estimate_output_tokens_range(tokens_in, fallback_ratio, stats)[1]
 
 
@@ -219,7 +239,7 @@ async def chat_cost_estimate(req: CostEstimateRequest) -> dict[str, Any]:
     data = {
         "model": req.model,
         "estimatedTokensIn": tokens_in,
-        # 兼容旧客户端:estimatedTokensOut / estimatedCostUsd 仍是 P75 保守上界
+        # 兼容旧客户端:estimatedTokensOut / estimatedCostUsd 仍是 P90(1.5×P75 封顶)保守上界
         "estimatedTokensOut": tokens_out_high,
         "estimatedTokensOutLow": tokens_out_low,
         "estimatedTokensOutHigh": tokens_out_high,
@@ -231,7 +251,7 @@ async def chat_cost_estimate(req: CostEstimateRequest) -> dict[str, Any]:
         "estimatedCostUsdHigh": est["cost_usd"],
         # False = 未命中模型级价目,仅厂商兜底/全局默认价,数字仅供参考
         "priced": not est["estimated"],
-        # 预检来源与样本量:bucket_p50_p75=输入桶内真实分位;global_* = 全局分位兜底
+        # 预检来源与样本量:bucket_p50_p90=输入桶内真实分位;global_* = 全局分位兜底
         "estimateSource": source if stats else "base_ratio",
         "estimateSamples": int(stats["samples"]) if stats else 0,
         "estimateBucket": _input_bucket(tokens_in),
