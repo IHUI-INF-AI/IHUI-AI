@@ -2330,10 +2330,12 @@ dependencies = [
  "ihui-launcher",
  "image 0.24.9",
  "indexmap 1.9.3",
+ "libloading 0.8.9",
  "log",
  "minisign-verify",
  "reqwest 0.12.28",
  "rusqlite",
+ "rusty_nvenc",
  "screenshots",
  "serde",
  "serde_json",
@@ -4261,6 +4263,12 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rusty_nvenc"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1e2dd23a202e4688d70a22fc76ff264f37da327426dec6ed54b67d51288da9d"
 
 [[package]]
 name = "ryu"

@@ -17,6 +17,7 @@
 use std::{
     io::{Read, Write},
     net::TcpListener,
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -72,6 +73,57 @@ async fn call(app: &AppHandle, action: &str, params: Value) -> Result<Value, Str
         app.clone(),
         action.to_string(),
         Some(params),
+    )
+    .await
+}
+
+/// 对当前活动浏览器页执行一段 JS。交收权/确认条都注入在页面里,
+/// 自检必须读真实 DOM、点真实按钮,而不是只断言 Rust 状态机。
+async fn eval_page(app: &AppHandle, script: &str) -> Result<Value, String> {
+    let wv = if crate::embedded_browser_dock::has_tabs(app) {
+        crate::embedded_browser_dock::active_webview(app)
+    } else {
+        crate::embedded_browser::active_webview(app)
+    }
+    .ok_or_else(|| "内置浏览器没有活动页".to_string())?;
+    crate::embedded_browser_agent::eval_json_on(&wv, script, Duration::from_millis(8000)).await
+}
+
+/// 点页面上的按钮:点击会触发 `agent-control` / `agent-confirm` 哨兵导航,
+/// 当前文档被导航中断,ExecuteScript 的完成回调可能永远不回来。
+/// 超时在这里是**预期**,不能判失败 —— 点击是否生效由随后的 control/UI 断言证明。
+async fn click_page(app: &AppHandle, script: &str) -> Result<(), String> {
+    let wv = if crate::embedded_browser_dock::has_tabs(app) {
+        crate::embedded_browser_dock::active_webview(app)
+    } else {
+        crate::embedded_browser::active_webview(app)
+    }
+    .ok_or_else(|| "内置浏览器没有活动页".to_string())?;
+    let _ = crate::embedded_browser_agent::eval_json_on(
+        &wv,
+        script,
+        Duration::from_millis(900),
+    )
+    .await;
+    Ok(())
+}
+
+/// 读工具条/提示条/确认条的真实显示状态(页面 DOM)。
+async fn page_agent_ui(app: &AppHandle) -> Result<Value, String> {
+    eval_page(
+        app,
+        r#"JSON.stringify((function(){
+  function txt(id){var e=document.getElementById(id);return e?String(e.textContent||'').trim():'';}
+  function disp(id){var e=document.getElementById(id);return e?getComputedStyle(e).display:'missing';}
+  return {
+    badge: disp('__ihui_agent_badge'),
+    badgeText: txt('__ihui_agent_badge'),
+    hint: disp('__ihui_agent_hint'),
+    hintText: txt('__ihui_agent_hint'),
+    confirm: disp('__ihui_agent_confirm'),
+    confirmText: txt('__ihui_agent_confirm')
+  };
+})())"#,
     )
     .await
 }
@@ -324,15 +376,15 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
                     .get("desktopBrowserActions")
                     .and_then(Value::as_u64)
                     .unwrap_or(0);
-                // 18 = 15 个基础动作 + 交收权三动作(control/handoff/resume)。门槛按现行动作面判:
-                // 只报 15 的旧壳不认这三个动作,模型调 handoff 会被端侧打成 UNSUPPORTED_ACTION。
-                if a >= 18 {
+                // 19 = 15 个基础动作 + 交收权三动作(control/handoff/resume)+ 页内确认(confirm)。
+                // 门槛按现行动作面判:旧壳不认这些动作,模型调会被端侧打成 UNSUPPORTED_ACTION。
+                if a >= 19 {
                     actions = a;
                     registered = true;
                     break;
                 }
                 last_err = format!(
-                    "desktop 端上报的 desktopBrowserActions={a}(期望 ≥18:15 基础 + control/handoff/resume 交收权三动作;不到说明桌面端没升级)"
+                    "desktop 端上报的 desktopBrowserActions={a}(期望 ≥19:15 基础 + control/handoff/resume 交收权三动作 + confirm 页内确认;不到说明桌面端没升级)"
                 );
             }
             None => {
@@ -493,6 +545,176 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     if !out_text.contains(sample) {
         return Err(format!("点击后 #out 内容不含输入值:实际 {out_text:?}"));
     }
+
+    // ===== 交收权四相 + 页内确认(2026-12-05) =====
+    // 这一段必须读真实 DOM、点真实按钮:只调 Rust 函数证明不了
+    // "用户屏幕上真的看得到提示条/确认条",也证明不了哨兵回路带令牌能走通。
+
+    // 1) AI 交权 → waiting_user + 提示条可见、带 message
+    let t = Instant::now();
+    let handoff = call(&app, "handoff", json!({ "message": "请确认输入框内容" })).await?;
+    step(&mut steps, "handoff", t, &handoff);
+    if handoff.pointer("/control/phase").and_then(Value::as_str) != Some("waiting_user") {
+        return Err(format!("handoff 后 phase 不是 waiting_user: {handoff}"));
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let ui = page_agent_ui(&app).await?;
+    if ui.get("hint").and_then(Value::as_str) != Some("flex") {
+        return Err(format!("交权提示条没有显示: ui={ui} handoff={handoff}"));
+    }
+    let hint_text = ui.get("hintText").and_then(Value::as_str).unwrap_or("");
+    if !hint_text.contains("请确认输入框内容") {
+        return Err(format!("提示条没有带上 handoff message: {ui}"));
+    }
+
+    // 2) 用户点「我已完成」→ idle(待命,不是 operating)
+    let t = Instant::now();
+    click_page(&app, "document.querySelector('#__ihui_agent_hint button').click()").await?;
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    let done = call(&app, "control", json!({})).await?;
+    step(&mut steps, "user_done", t, &done);
+    if done.pointer("/control/phase").and_then(Value::as_str) != Some("idle") {
+        // 诊断:区分"哨兵导航被放行跳到无效域"与"令牌被拒/点击没生效"。
+        let href = eval_page(&app, "location.href").await.unwrap_or(Value::Null);
+        let body = eval_page(&app, "document.body ? document.body.innerText.slice(0,80) : 'null'")
+            .await
+            .unwrap_or(Value::Null);
+        return Err(format!(
+            "用户点「我已完成」后 phase 不是 idle: {done} href={href} body={body}"
+        ));
+    }
+
+    // 3) resume → operating
+    let t = Instant::now();
+    let resumed = call(&app, "resume", json!({})).await?;
+    step(&mut steps, "resume", t, &resumed);
+    if resumed.pointer("/control/phase").and_then(Value::as_str) != Some("operating") {
+        return Err(format!("resume 后 phase 不是 operating: {resumed}"));
+    }
+
+    // 4) 用户点胶囊接管 → user_taken;AI 页面动作被 USER_TAKEOVER 拦住
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let t = Instant::now();
+    click_page(&app, "document.getElementById('__ihui_agent_badge').click()").await?;
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    let taken = call(&app, "control", json!({})).await?;
+    step(&mut steps, "user_takeover", t, &taken);
+    if taken.pointer("/control/phase").and_then(Value::as_str) != Some("user_taken") {
+        return Err(format!("用户点胶囊后 phase 不是 user_taken: {taken}"));
+    }
+    let blocked = call(&app, "click", json!({ "selector": "#go" })).await?;
+    step(&mut steps, "ai_blocked_by_takeover", t, &blocked);
+    if blocked.get("code").and_then(Value::as_str) != Some("USER_TAKEOVER") {
+        return Err(format!("用户接管后 AI 点击没有被拦: {blocked}"));
+    }
+
+    // 5) 用户点胶囊交还 → operating
+    let t = Instant::now();
+    click_page(&app, "document.getElementById('__ihui_agent_badge').click()").await?;
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    let released = call(&app, "control", json!({})).await?;
+    step(&mut steps, "user_release", t, &released);
+    if released.pointer("/control/phase").and_then(Value::as_str) != Some("operating") {
+        return Err(format!("用户交还后 phase 不是 operating: {released}"));
+    }
+
+    // 6) 确认条:后台等到条子出现 → 点「同意执行」;主线程 confirm 拿到 approved
+    let seen: Arc<Mutex<Option<Value>>> = Arc::new(Mutex::new(None));
+    let seen_bg = seen.clone();
+    let app_bg = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        if let Ok(v) = page_agent_ui(&app_bg).await {
+            *seen_bg.lock().unwrap() = Some(v);
+        }
+        let _ = click_page(
+            &app_bg,
+            "document.querySelector('#__ihui_agent_confirm button').click()",
+        )
+        .await;
+    });
+    let t = Instant::now();
+    let confirmed = call(
+        &app,
+        "confirm",
+        json!({
+            "targetAction": "click",
+            "targetParams": { "selector": "#go" },
+            "message": "允许 AI 点击搜索按钮吗?"
+        }),
+    )
+    .await?;
+    step(&mut steps, "confirm_approved", t, &confirmed);
+    if confirmed.get("approved").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("页内确认没有拿到同意: {confirmed}"));
+    }
+    {
+        let ui = seen.lock().unwrap().clone().unwrap_or(Value::Null);
+        if ui.get("confirm").and_then(Value::as_str) != Some("flex") {
+            return Err(format!("确认条在等待期间没有显示: {ui}"));
+        }
+        if !ui
+            .get("confirmText")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .contains("允许 AI")
+        {
+            return Err(format!("确认条没有带 confirm message: {ui}"));
+        }
+    }
+
+    // 7) 带 preApproved 执行 → 成功;同一份同意不能执行第二次
+    let t = Instant::now();
+    let approved_click = call(
+        &app,
+        "click",
+        json!({ "selector": "#go", "preApproved": true }),
+    )
+    .await?;
+    step(&mut steps, "click_after_confirm", t, &approved_click);
+    if approved_click.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("确认后点击没有执行: {approved_click}"));
+    }
+    let replay = call(
+        &app,
+        "click",
+        json!({ "selector": "#go", "preApproved": true }),
+    )
+    .await?;
+    step(&mut steps, "confirm_single_use", t, &replay);
+    if replay.get("code").and_then(Value::as_str) != Some("CONFIRM_REQUIRED") {
+        return Err(format!("同一份同意被重复使用: {replay}"));
+    }
+
+    // 8) 用户点「我自己来」→ 拒绝并进 waiting_user;resume 收尾
+    let app_bg = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        let _ = click_page(
+            &app_bg,
+            "document.querySelectorAll('#__ihui_agent_confirm button')[1].click()",
+        )
+        .await;
+    });
+    let t = Instant::now();
+    let rejected = call(
+        &app,
+        "confirm",
+        json!({
+            "targetAction": "click",
+            "targetParams": { "selector": "#go" },
+            "message": "这次确认会被拒绝"
+        }),
+    )
+    .await?;
+    step(&mut steps, "confirm_rejected", t, &rejected);
+    if rejected.get("approved").and_then(Value::as_bool) != Some(false) {
+        return Err(format!("拒绝路径没有返回 approved=false: {rejected}"));
+    }
+    if rejected.pointer("/control/phase").and_then(Value::as_str) != Some("waiting_user") {
+        return Err(format!("拒绝后没有进 waiting_user: {rejected}"));
+    }
+    let _ = call(&app, "resume", json!({})).await?;
 
     let t = Instant::now();
     let shot = call(&app, "screenshot", json!({})).await?;

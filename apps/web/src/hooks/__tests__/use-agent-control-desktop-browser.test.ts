@@ -91,9 +91,11 @@ describe('桌面端内置浏览器桥', () => {
         'control',
         'handoff',
         'resume',
+        // 页内确认(2026-12-05)
+        'confirm',
       ]),
     )
-    expect(cap.desktopBrowserActions?.length).toBe(18)
+    expect(cap.desktopBrowserActions?.length).toBe(19)
   })
 
   it('category=desktop_browser → 调 embeddedBrowserAgent 并回执成功', async () => {

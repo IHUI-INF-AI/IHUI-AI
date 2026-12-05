@@ -241,6 +241,11 @@ const BAR_JS: &str = r#"(function () {
   if (window.__ihuiBarInstalled) return;
   window.__ihuiBarInstalled = true;
   var TAB_H = 34, TOOL_H = 38, TOTAL = TAB_H + TOOL_H;
+  // 停靠形态(2026-12-05):主窗右侧工作区由 React 画标签栏/地址栏,页面里不能再画
+  // 一条工具条 —— 但交收权胶囊/提示条/确认条必须还在,否则 dock 模式交权时用户
+  // 屏幕上一片空白。AGENT_ONLY 下只挂这三块,且贴页面顶端(没有 68px 工具条)。
+  var AGENT_ONLY = '__IHUI_AGENT_ONLY__' === '1';
+  var TOP0 = AGENT_ONLY ? 0 : TOTAL;
   var shield = null;
   var pipKeyGuard = null;
   var SENTINEL = 'https://browser.ihui.invalid/';
@@ -257,7 +262,8 @@ const BAR_JS: &str = r#"(function () {
     // F-100:登录动作必须带本 webview 的随机令牌,宿主据此拒绝伪造哨兵导航。
     // 2026-12-03:agent-control 同带 —— 否则任意页面一条 location.href 就能
     // 伪造"用户已接管"把 AI 顶停(DoS),令牌让它至少进不了这道门。
-    if (action === 'wb-checkin-login' || action === 'agent-control') {
+    // 2026-12-05:agent-confirm 同档 —— 伪造"用户已同意"比顶停更危险。
+    if (action === 'wb-checkin-login' || action === 'agent-control' || action === 'agent-confirm') {
       query = query ? (query + '&t=' + SENTINEL_TOKEN) : ('t=' + SENTINEL_TOKEN);
     }
     location.href = SENTINEL + action + (query ? ('?' + query) : '');
@@ -343,6 +349,13 @@ const BAR_JS: &str = r#"(function () {
     transition: 'background 160ms ease, border-color 160ms ease, color 160ms ease'
   });
   agentBadge.id = '__ihui_agent_badge';
+  if (AGENT_ONLY) {
+    // 停靠形态没有页面工具条可挂,胶囊固定到右下角:不与顶部提示条/确认条抢位置。
+    agentBadge.style.setProperty('position', 'fixed');
+    agentBadge.style.setProperty('bottom', '14px');
+    agentBadge.style.setProperty('right', '12px');
+    agentBadge.style.setProperty('z-index', '2147483647');
+  }
   var agentDot = el('span', {
     width: '6px', height: '6px', 'border-radius': '999px', flex: '0 0 auto', background: '#818cf8'
   });
@@ -352,7 +365,7 @@ const BAR_JS: &str = r#"(function () {
 
   // 交收权提示条:AI 主动交权时出现,非阻断浮层(只压顶部一条,不改页面布局)。
   var agentHint = el('div', {
-    position: 'fixed', left: '0', right: '0', top: TOTAL + 'px', height: '32px',
+    position: 'fixed', left: '0', right: '0', top: TOP0 + 'px', height: '32px',
     display: 'none', 'align-items': 'center', gap: '8px', padding: '0 10px',
     background: '#3a2f14', color: '#fcd34d', 'font-size': '12px',
     'z-index': '2147483646', 'box-sizing': 'border-box',
@@ -375,9 +388,53 @@ const BAR_JS: &str = r#"(function () {
   agentHint.appendChild(hintText);
   agentHint.appendChild(hintDone);
 
+  // 页内确认条(2026-12-05):AI 要执行敏感动作时,页面顶部再压一条。
+  // 两个按钮「同意执行 / 我自己来」;非模态、不改页面布局,不挡用户看页面。
+  // 点击走带 per-webview 令牌的哨兵 `agent-confirm`,第三方页伪造不了"已同意"。
+  var agentConfirm = el('div', {
+    position: 'fixed', left: '0', right: '0', top: (TOP0 + 32) + 'px', height: '40px',
+    display: 'none', 'align-items': 'center', gap: '8px', padding: '0 10px',
+    background: '#3f1d1d', color: '#fecaca', 'font-size': '12px',
+    'z-index': '2147483646', 'box-sizing': 'border-box',
+    'border-bottom': '1px solid #6b2a2a'
+  });
+  agentConfirm.id = '__ihui_agent_confirm';
+  var confirmText = el('span', {
+    flex: '1 1 auto', overflow: 'hidden', 'white-space': 'nowrap', 'text-overflow': 'ellipsis'
+  }, '');
+  var confirmOk = el('button', {
+    height: '24px', padding: '0 10px', 'border-radius': '6px', background: '#f59e0b',
+    color: '#1c1c1c', border: '0', cursor: 'pointer', 'font-size': '11px',
+    'font-weight': '600', flex: '0 0 auto', 'box-sizing': 'border-box'
+  }, '同意执行');
+  var confirmNo = el('button', {
+    height: '24px', padding: '0 10px', 'border-radius': '6px', background: 'transparent',
+    color: '#fecaca', border: '1px solid #6b2a2a', cursor: 'pointer', 'font-size': '11px',
+    flex: '0 0 auto', 'box-sizing': 'border-box'
+  }, '我自己来');
+  confirmOk.type = 'button';
+  confirmNo.type = 'button';
+  confirmOk.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.__ihuiNav('agent-confirm', 'ok=1');
+  });
+  confirmNo.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.__ihuiNav('agent-confirm', 'ok=0');
+  });
+  agentConfirm.appendChild(confirmText);
+  agentConfirm.appendChild(confirmOk);
+  agentConfirm.appendChild(confirmNo);
+
+  function layoutConfirm() {
+    var hintOn = agentHint.style.display === 'flex';
+    agentConfirm.style.setProperty('top', (TOP0 + (hintOn ? 32 : 0)) + 'px');
+  }
+
   toolbar.appendChild(pipBtn);
   toolbar.appendChild(roBadge);
-  toolbar.appendChild(agentBadge);
+  // 停靠形态没有工具条 toolbar 在文档里:胶囊必须直接挂 body,否则 fixed 也不渲染。
+  if (!AGENT_ONLY) toolbar.appendChild(agentBadge);
   toolbar.appendChild(closeBtn);
   toolbar.appendChild(urlInput);
   toolbar.appendChild(btn('\u2699', '开发者工具', 'devtools'));
@@ -390,13 +447,17 @@ const BAR_JS: &str = r#"(function () {
 
   function mount() {
     if (!document.body) return;
-    if (!document.getElementById('__ihui_browser_bar')) {
+    if (!AGENT_ONLY && !document.getElementById('__ihui_browser_bar')) {
       document.body.appendChild(bar);
       document.documentElement.style.setProperty('padding-top', TOTAL + 'px');
       document.documentElement.style.setProperty('box-sizing', 'border-box');
     }
+    if (AGENT_ONLY && !document.getElementById('__ihui_agent_badge')) {
+      document.body.appendChild(agentBadge);
+    }
     // 提示条独立挂载:不随工具条存在性判断,否则 bar 已在而提示条永远不上屏
     if (!document.getElementById('__ihui_agent_hint')) document.body.appendChild(agentHint);
+    if (!document.getElementById('__ihui_agent_confirm')) document.body.appendChild(agentConfirm);
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
@@ -500,6 +561,7 @@ const BAR_JS: &str = r#"(function () {
     var showHint = agentPhase === 'waiting_user' && !!msg;
     hintText.textContent = msg;
     agentHint.style.setProperty('display', showHint ? 'flex' : 'none');
+    layoutConfirm();
     // 兜底(2026-12-03):AI 断线/崩溃/超时后不会再推快照,胶囊不能永远亮「AI 操作中」。
     // operating 档 120s 没新推送就自动回 idle;waiting_user/user_taken 是「等人」,
     // 那是真实状态,不自动收。
@@ -517,6 +579,20 @@ const BAR_JS: &str = r#"(function () {
     badgeSeq++;
     try { applyAgentBadge(p); } catch (e) {}
   };
+  // 页内确认条(2026-12-05):宿主推 {pending,action,message},页面只负责画与点击。
+  // 同意/拒绝都走哨兵,不在页面里保存任何凭据。
+  function applyAgentConfirm(p) {
+    p = p || {};
+    var pending = p.pending === true;
+    if (pending) {
+      confirmText.textContent = p.message || ('AI 想执行「' + (p.action || '') + '」,请确认目标无误');
+    }
+    agentConfirm.style.setProperty('display', pending ? 'flex' : 'none');
+    layoutConfirm();
+  }
+  window.__ihuiAgentConfirm = function (p) {
+    try { applyAgentConfirm(p); } catch (e) {}
+  };
   agentBadge.addEventListener('click', function (e) {
     e.preventDefault();
     if (agentPhase === 'operating') window.__ihuiNav('agent-control', 'to=user');
@@ -532,6 +608,9 @@ const BAR_JS: &str = r#"(function () {
       if (!e.isTrusted) return;
       if (agentPhase !== 'operating') return;
       if (bar.contains(e.target)) return;
+      // 停靠形态的胶囊/提示条/确认条不在 bar 里,点它们不能算"碰页面接管"。
+      if (agentBadge.contains(e.target) || agentHint.contains(e.target)
+          || agentConfirm.contains(e.target)) return;
       window.__ihuiNav('agent-control', 'to=user');
     } catch (_) {}
   }, true);
@@ -682,6 +761,10 @@ pub enum SentinelAction {
     /// AI 交收权(2026-12-03):工具条胶囊/提示条点击。`to_user=true` = 用户接管,
     /// `false` = 用户交还(含「我已完成」)。带令牌校验,防第三方页伪造"已接管"把 AI 顶停。
     AgentControl { to_user: bool, done: bool },
+    /// 页内确认(2026-12-05):确认条上的「同意执行 / 我自己来」。
+    /// 与 `AgentControl` 同档,必须带 per-webview 令牌 —— 否则任意页面一条
+    /// `location.href` 就能伪造"用户已同意",把支付/密码动作放出去。
+    AgentConfirm { ok: bool },
 }
 
 /// 生成一个 per-webview 的随机哨兵令牌(F-100)。
@@ -707,7 +790,17 @@ fn new_sentinel_token() -> String {
 
 /// 把 per-webview 令牌写进工具条注入脚本(替换占位符)。
 fn bar_js_with_token(token: &str) -> String {
-    BAR_JS.replace(SENTINEL_TOKEN_PLACEHOLDER, token)
+    BAR_JS
+        .replace(SENTINEL_TOKEN_PLACEHOLDER, token)
+        .replace("__IHUI_AGENT_ONLY__", "0")
+}
+
+/// 停靠形态注入:同一份 BAR_JS,只挂交收权三块 UI,不画页面工具条
+/// (标签栏/地址栏由主窗 React 负责,页面里再画一条就是双工具条)。
+pub(crate) fn bar_js_agent_only(token: &str) -> String {
+    BAR_JS
+        .replace(SENTINEL_TOKEN_PLACEHOLDER, token)
+        .replace("__IHUI_AGENT_ONLY__", "1")
 }
 
 /// 把 per-webview 令牌写进点选注入脚本(替换占位符)。F-107。
@@ -721,11 +814,12 @@ fn pick_js_with_token(token: &str) -> String {
 /// - `picked` 同理必须带令牌:否则任意被加载页面发 `/picked?d=<伪造 JSON>` 就能
 ///   把伪造文本注入主窗输入框(F-107)。
 /// 其余哨兵是工具条自用动作,伪造至多触发一次导航,拿不到任何凭据。
-fn sentinel_dispatch_allowed(url: &Url, action: &SentinelAction, token: &str) -> bool {
+pub(crate) fn sentinel_dispatch_allowed(url: &Url, action: &SentinelAction, token: &str) -> bool {
     match action {
         SentinelAction::WbCheckinLogin
         | SentinelAction::Picked(_)
-        | SentinelAction::AgentControl { .. } => sentinel_token_matches(url, token),
+        | SentinelAction::AgentControl { .. }
+        | SentinelAction::AgentConfirm { .. } => sentinel_token_matches(url, token),
         _ => true,
     }
 }
@@ -813,6 +907,9 @@ pub fn parse_sentinel(url: &Url) -> Option<SentinelAction> {
         "agent-control" => SentinelAction::AgentControl {
             to_user: q("to").as_deref() == Some("user"),
             done: q("done").as_deref() == Some("1"),
+        },
+        "agent-confirm" => SentinelAction::AgentConfirm {
+            ok: q("ok").as_deref() == Some("1"),
         },
         _ => return None,
     })
@@ -1124,9 +1221,10 @@ fn push_bar_state(app: &AppHandle, webview_label: &str, s: &Session) {
         // on_page_load → refresh_active_bar 走的正是这里,于是"AI 操作中翻到下一页,
         // 胶囊仍在"。
         let js = format!(
-            "if(window.__ihuiBarRender){{window.__ihuiBarRender({});}} if(window.__ihuiAgentBadge){{window.__ihuiAgentBadge({});}}",
+            "if(window.__ihuiBarRender){{window.__ihuiBarRender({});}} if(window.__ihuiAgentBadge){{window.__ihuiAgentBadge({});}} if(window.__ihuiAgentConfirm){{window.__ihuiAgentConfirm({});}}",
             bar_state_json(s),
-            crate::embedded_browser_agent::control_snapshot()
+            crate::embedded_browser_agent::control_snapshot(),
+            crate::embedded_browser_agent::confirm_public()
         );
         let _ = wv.eval(js);
     }
@@ -1641,6 +1739,24 @@ pub(crate) async fn activate_tab(app: AppHandle, id: u64) {
 /// 复用同一条状态机,不另写一份 hide/show/reserve 逻辑)。
 pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
     let Some(window) = app.get_window(BROWSER_WINDOW_LABEL) else {
+        // 停靠形态(2026-12-05):浏览器是 main 窗右侧的子 webview,没有独立窗。
+        // 旧实现在这里直接 return —— dock 用户点胶囊/「我已完成」/「同意执行」
+        // 全部石沉大海,而 AI 侧一直等状态变。交收权/确认只改 Rust 状态、
+        // 再用 push_badge 推回同一活动页,与独立窗完全同一套语义。
+        if crate::embedded_browser_dock::has_tabs(&app) {
+            match action {
+                SentinelAction::AgentControl { to_user, done } => {
+                    crate::embedded_browser_agent::apply_user_control(to_user, done);
+                    crate::embedded_browser_agent::push_badge(&app);
+                }
+                SentinelAction::AgentConfirm { ok } => {
+                    if crate::embedded_browser_agent::apply_user_confirm(ok) {
+                        crate::embedded_browser_agent::push_badge(&app);
+                    }
+                }
+                _ => {}
+            }
+        }
         return;
     };
     let active_wv = || -> Option<tauri::webview::Webview> {
@@ -1719,6 +1835,13 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
             // 用户刚干完、AI 还没动,显示"AI 操作中"是假状态。
             crate::embedded_browser_agent::apply_user_control(to_user, done);
             crate::embedded_browser_agent::push_badge(&app);
+        }
+        SentinelAction::AgentConfirm { ok } => {
+            // 页内确认(2026-12-05):只改"这一次同意/拒绝",不碰操作权;
+            // 同意后的凭据由 agent 模块按动作+目标+120 秒消费。
+            if crate::embedded_browser_agent::apply_user_confirm(ok) {
+                crate::embedded_browser_agent::push_badge(&app);
+            }
         }
         SentinelAction::WbCheckinLogin => {
             // 签到页(内容页无 IPC)请求「浏览器登录 WorkBuddy」(2026-10-17 立):
