@@ -1090,3 +1090,51 @@ CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1 / W
 接线探针的 2 条 GHOST-FN 各有外部依赖：`mcp_openai_file_rewrite` 缺对象存储与上传端点，`mcp_elicitation_pause` 等 MCP 真有 elicitation 请求路径。28 条已定档条目全部是真实终态或外部依赖（hold-cost 8 受零付费红线约束、hold-env 3 需证书/STT 通道/自托管模型）。
 
 再往下压只有一条路：人读那几个包装函数把默认值登记进探针。但那会造出第二份真相源 —— 代码一改它就漂，而探针现在这份是每次现扫的。停在这里比带一份会腐烂的映射表更可靠。
+
+## 第三十九批：把 AST 请进来，两条「台账说改了、代码没改」现形
+
+第三十七批把判不出压到 1 条，剩的那条 `provider_cap_snapshot_fence` 判成 WRAPPER，理由是「空串语义取决于调用方，静态扫不出」。这批把这个理由推翻了：它的默认值不是藏在调用方脑子里，而是写在函数体的早退分支上。
+
+```python
+def fence_enabled(env=None) -> bool:
+    raw = (env or os.environ).get(SNAPSHOT_FENCE_ENABLED_ENV)
+    if raw is None or not raw.strip():
+        return True
+    return raw.strip().lower() not in _FENCE_OFF_VALUES
+```
+
+这是可静态判定的。用抽象语法树（Python 自带的 `ast` 模块）解函数体：找到 `.get(常量)` 赋给哪个变量，再看这个变量有没有被用在「判 None 或判空」的条件里、那个条件分支直接返回了什么布尔值。命中就是「空串时等于这个值」。
+
+第一条实现放过了一次：只判断「条件里出现了这个变量名」，于是 `if raw: return True` 这种「有值才为真」的分支被当了「空串返回真」，语义正好翻面，当场冒出一条假的 CODE-GAP（`llm_responses_assembly`）。收紧成只认 `x is None` / `x == ""` / `not x.strip()` 三种判空写法之后归零。
+
+不能靠猜的地方也钉住了：`reranker._env_flag` 的 `return default` 返回的是形参，默认值随调用点变，这类一律不收 —— 它的默认值由 `WRAPPER_FLAG_RE` 在调用点抓，两条路各管一段。
+
+### 顺带抓出两条同型问题
+
+WRAPPER 收掉之后 `CODE-GAP` 冒出来一条：`llm_responses_assembly`。台账写 `default: "true"`（第二十一批已放量），代码 `llm_gateway.py` 还是 `"false"`。这是第二十五批 `MCP_OFFICE_TOOLS_ENABLED`、第三十五批 `MCP_PERMISSION_PROFILES_ENABLED` 的同一个病：只改台账没改代码。
+
+更要紧的是，`test_gateway_wiring_58b.py` 里早就有一条断言「不设这个环境变量时应返回 True」—— 也就是说这条测试一直是红的，只是全量 pytest 没跑过，没人看见。
+
+修完第一条，同一文件里另一条也红了：`test_stream_options_third_party_not_openai`，`deepseek/deepseek-chat` 被加上了非标 `stream_options` 键。查下去是 `is_openai` 的判定还是老写法：
+
+```python
+is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
+```
+
+而台账第二十一批的放量理由白纸黑字写着「同时把 is_openai 从『非 anthropic/gemini 即 OpenAI』改成按 `_PREFIX_TO_PROVIDER_CODE` 查表」。**理由写了、代码没动。**
+
+现在改成按前缀查表：有 vendor 前缀就查表，命中 `openai` 才算；查不到的一律不算（`_PREFIX_TO_PROVIDER_CODE` 里根本没有 `deepseek/`、`qwen/`、`doubao/`，未知网关宁可不发非标键，发了就是 400 风险）。裸名只有 `gpt-`/`o1`/`o3`/`chatgpt-` 算 OpenAI。
+
+### 读数
+
+```
+CODE-MATCH 75 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1
+```
+
+`CODE-GAP` 与 `WRAPPER` 双双归零。剩下的 `NO-FIELD 1` 是 `computer_automation`（读取点在台账自己身上，设计如此）。
+
+`test_gateway_wiring_58b.py` 由 2 failed 转 **23 passed**；`test_probe_runtime_effective.py` 由 17 增到 **20 passed**，新增三条分别钉住：早退分支能被读出、`if raw:` 不被误收、`return default` 不被误收。
+
+### 这一批说明的事
+
+三次同型问题（第二十五、三十五、三十九批）指向同一件事：台账的 `default` 与代码默认值之间没有机器对账。第三十三批之前是这样，第三十三批之后有了探针 —— 但探针只报数，**没人把报出来的红当真去修**。这一批把探针报出的两条真红修掉了，也顺手修掉了两条一直红着没人看的测试。

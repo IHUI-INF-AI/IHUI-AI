@@ -558,10 +558,18 @@ def _llm_responses_headers_enabled_from_env() -> bool:
 def _llm_responses_assembly_enabled_from_env() -> bool:
     """Responses 请求装配开关(批58 接线,遵循统一工程规范)。
 
-    默认 off:不追加 stream_options(逐字节一致);设为 on/1/true/yes 时于流式
-    装配处经 build_stream_options 追加推理摘要投递选项(三条件齐备才产出)。
+    2026-12-05 第三十九批:默认值由 off 改为 on,与台账对齐。台账第二十一批已把
+    default 改成 true(理由:装配层无条件放量,真正的行为闸是
+    llm_concurrent_reasoning_summaries —— 它默认关,build_stream_options 因此恒返回
+    None,本开关单独打开不写任何键,逐字节等价),但代码默认值留在 false。
+    这是第二十五批 MCP_OFFICE_TOOLS_ENABLED、第三十五批 MCP_PERMISSION_PROFILES
+    的同型问题: 台账说已放量、代码没打开,而 test_gateway_wiring_58b 里
+    「默认应为 True」那条一直是红的(全量 pytest 没跑,没人发现)。
+
+    默认 on:装配层走 build_stream_options,三条件不齐备时恒返回 None ⇒ 不写键;
+    设 false 即回滚到「完全不进装配」。
     """
-    return os.environ.get("LLM_RESPONSES_ASSEMBLY_ENABLED", "false").strip().lower() in (
+    return os.environ.get("LLM_RESPONSES_ASSEMBLY_ENABLED", "true").strip().lower() in (
         "on", "1", "true", "yes",
     )
 
@@ -647,6 +655,23 @@ def _apply_original_image_detail_policy(call_kwargs: dict[str, Any]) -> None:
         logger.warning("original image detail 降档失败(降级跳过): %s", e)
 
 
+def _is_openai_family_model(model: str) -> bool:
+    """按 vendor 前缀判定是否 OpenAI 系（2026-12-05 第三十九批）。
+
+    改前是「非 anthropic/ 且不含 gemini/ 即 OpenAI」，deepseek/qwen/moonshot/doubao
+    这些兼容网关全被当成 OpenAI，一开行为闸就给他们发非标 stream_options 键（400 风险）。
+    台账第二十一批的放量理由里写了「已改成按 _PREFIX_TO_PROVIDER_CODE 查表」，
+    但代码一直没改，test_gateway_wiring_58b 里那条第三方用例因此长期是红的。
+
+    规则：有前缀按表查，命中 openai 才算；查不到的一律不算（未知网关宁可不发）。
+    裸名只有 gpt-/o1/o3/chatgpt- 算 OpenAI。
+    """
+    if "/" in model:
+        prefix = model.split("/", 1)[0] + "/"
+        return _PREFIX_TO_PROVIDER_CODE.get(prefix) == "openai"
+    return model.startswith(("gpt-", "o1", "o3", "chatgpt-"))
+
+
 def _apply_responses_stream_options(call_kwargs: dict[str, Any]) -> None:
     """批58:流式装配处追加 build_stream_options 产出的流选项。
 
@@ -657,7 +682,7 @@ def _apply_responses_stream_options(call_kwargs: dict[str, Any]) -> None:
         from app.core.responses_request_assembly import build_stream_options
 
         model = str(call_kwargs.get("model") or "")
-        is_openai = (not model.startswith("anthropic/")) and "gemini/" not in model
+        is_openai = _is_openai_family_model(model)
         opts = build_stream_options(
             concurrent_reasoning_summaries_enabled=os.environ.get(
                 "LLM_CONCURRENT_REASONING_SUMMARIES", "false"
