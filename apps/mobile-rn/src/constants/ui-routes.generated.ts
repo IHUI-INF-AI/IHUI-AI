@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 355 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 356 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -356,6 +356,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Context', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PdfTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WebView', tab: false, requiresParams: true, requiredParams: ['url'] },
+  { name: 'Remote', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChatTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WebPortal', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
