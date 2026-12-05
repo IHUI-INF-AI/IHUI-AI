@@ -21,7 +21,9 @@ import argparse
 import asyncio
 import base64
 import ctypes
+import io
 import json
+import os
 import queue
 import sys
 import threading
@@ -123,6 +125,35 @@ def _unicode_char(ch: str) -> None:
             _send(inp)
 
 
+def enable_dpi_awareness() -> None:
+    """让本进程按物理像素工作，必须在任何取屏幕尺寸/发 SendInput 之前调用。
+
+    为什么必须有（2026-12-05 真机实测）：本机显示器 2560×1440 @225% 缩放。
+    不声明 DPI 感知时 GetSystemMetrics 只返回逻辑尺寸 1138×640，而 SendInput
+    的绝对坐标是 0..65535 映射到物理屏幕，于是「点画面 75%,60%」鼠标只走到
+    853,384（正好是 1920/2.25、864/2.25）——手机上表现为「点哪儿都偏」。
+    """
+    try:
+        # 必须先声明 argtypes：64 位下不声明时 c_void_p(-4) 会被截成 32 位
+        # 0xFFFFFFFC，SetProcessDpiAwarenessContext 静默返回假，DPI 感知其实没设上。
+        user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        user32.SetProcessDpiAwarenessContext.restype = ctypes.c_bool
+        # PER_MONITOR_AWARE_V2 = -4；失败再退到旧的两档
+        if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+            return
+    except Exception:  # noqa: BLE001 - 老系统没有这个入口
+        pass
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        return
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        user32.SetProcessDPIAware()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def virtual_desktop() -> tuple[int, int, int, int]:
     """整个虚拟桌面的 (宽, 高, 原点 x, 原点 y)，多显示器时是并集。"""
     w = user32.GetSystemMetrics(SM_CXVIRTUALSCREEN)
@@ -133,13 +164,28 @@ def virtual_desktop() -> tuple[int, int, int, int]:
 
 
 def move_pointer(nx: float, ny: float) -> None:
-    """控制端给 0..1 归一化坐标（相对整个虚拟桌面），换算成 0..65535 绝对坐标。"""
-    w, h, _ox, _oy = virtual_desktop()
+    """控制端给 0..1 归一化坐标，换算成屏幕物理像素并直接落点。
+
+    为什么不用 SendInput 的 MOUSEEVENTF_ABSOLUTE（2026-12-05 真机实测）：
+    本机 2560×1440 @225% 缩放下，ABSOLUTE 的 0..65535 归一化会被系统按一套
+    额外的缩放折算，实测点 (0.75, 0.6) 光标只到 (569, 320)，等于手感「点哪儿
+    都偏」。命中率优先，改用 SetCursorPos 直接给物理像素；进程已声明 DPI 感知，
+    这里的坐标就是真实的屏幕像素。
+    """
+    w, h, ox, oy = virtual_desktop()
     if w <= 0 or h <= 0:
         return
-    ax = int(round(max(0.0, min(1.0, nx)) * 65535))
-    ay = int(round(max(0.0, min(1.0, ny)) * 65535))
-    _mouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, ax, ay)
+    x = int(round(ox + max(0.0, min(1.0, nx)) * w))
+    y = int(round(oy + max(0.0, min(1.0, ny)) * h))
+    x = max(ox, min(ox + w - 1, x))
+    y = max(oy, min(oy + h - 1, y))
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        print(f"[dbg] move {nx:.3f},{ny:.3f} -> {x},{y} (屏幕 {w}x{h})", flush=True)
+    ok = user32.SetCursorPos(x, y)
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        pt = wintypes.POINT()
+        user32.GetCursorPos(ctypes.byref(pt))
+        print(f"[dbg] SetCursorPos ret={ok} 实际光标 {pt.x},{pt.y}", flush=True)
 
 
 # https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code
@@ -181,6 +227,8 @@ BUTTON_FLAGS = {
 
 def apply_input(event: dict) -> None:
     kind = event.get("type")
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        print(f"[dbg] input {json.dumps(event, ensure_ascii=False)}", flush=True)
     if kind == "mouse_move":
         move_pointer(float(event.get("x", 0)), float(event.get("y", 0)))
     elif kind == "mouse_button":
@@ -455,6 +503,318 @@ class CapturePipeline:
                 pass
 
 
+class Fmp4Sink(io.RawIOBase):
+    """把 mp4 muxer 写出的字节收集起来，按帧增量取走。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._buf = bytearray()
+
+    def writable(self) -> bool:
+        return True
+
+    def write(self, b) -> int:  # type: ignore[override]
+        self._buf.extend(b)
+        return len(b)
+
+    def drain(self) -> bytes:
+        out = bytes(self._buf)
+        self._buf.clear()
+        return out
+
+
+NVENC_FMP4_OPTS = {
+    "preset": "p1",
+    "tune": "ull",
+    "rc": "cbr",
+    "zerolatency": "1",
+    "delay": "0",
+}
+
+
+class Fmp4Splitter:
+    """把 muxer 吐出的字节流按 mp4 box 切开，再按 ISO-BMFF 语义整段抛出。
+
+    必须这么做的原因：ffmpeg 的 AVIO 缓冲会让“一次 drain”只拿到半个分片，
+    而 MSE 的 appendBuffer 只接受完整分片（moof+mdat）或完整初始化段
+    （ftyp+moov），切一半喂进去就是 CHUNK_DEMUXER_ERROR。
+    """
+
+    def __init__(self) -> None:
+        self.buf = bytearray()
+        self.init_sent = False
+        self.pending = bytearray()
+
+    def feed(self, data: bytes) -> list[bytes]:
+        self.buf.extend(data)
+        out: list[bytes] = []
+        while True:
+            if len(self.buf) < 8:
+                break
+            size = int.from_bytes(self.buf[0:4], "big")
+            header = 8
+            if size == 1:
+                if len(self.buf) < 16:
+                    break
+                size = int.from_bytes(self.buf[8:16], "big")
+                header = 16
+            if size < header:
+                # 流错位（极少见）：丢一字节重新对齐，避免整条流卡死
+                del self.buf[:1]
+                continue
+            if len(self.buf) < size:
+                break
+            box = bytes(self.buf[:size])
+            del self.buf[:size]
+            out.extend(self._absorb(box))
+        return out
+
+    def _absorb(self, box: bytes) -> list[bytes]:
+        typ = box[4:8]
+        out: list[bytes] = []
+        if typ in (b"ftyp", b"moov", b"free", b"skip"):
+            self.pending.extend(box)
+            if typ == b"moov":
+                out.append(bytes(self.pending))
+                self.pending.clear()
+                self.init_sent = True
+        elif typ in (b"styp", b"sidx"):
+            self.pending.extend(box)
+        elif typ == b"moof":
+            if self.pending:
+                out.append(bytes(self.pending))
+                self.pending.clear()
+            self.pending.extend(box)
+        elif typ == b"mdat":
+            self.pending.extend(box)
+            out.append(bytes(self.pending))
+            self.pending.clear()
+        else:
+            self.pending.extend(box)
+        return out
+
+
+class Fmp4Pipeline:
+    """fMP4 推流管道：给没有 WebCodecs 的控制端（Android Chrome）用。
+
+    抓屏与编码和 CapturePipeline 一样（DXGI 优先、失败退 mss，NVENC 优先、
+    失败退 libx264），区别只在封装：编码出来的 packet 交给 PyAV 的 mp4
+    muxer 打成 fMP4 分片（moof+mdat）后整块发出，控制端用 MediaSource
+    直接 append 播放。首块自带 ftyp+moov，SourceBuffer 一拿到就能解码。
+    """
+
+    def __init__(self, fps: int, bitrate_mbps: float) -> None:
+        self.fps = max(1, int(fps))
+        self.bitrate_mbps = float(bitrate_mbps)
+        self.frames: queue.Queue = queue.Queue(maxsize=240)
+        self.ready_info: queue.Queue = queue.Queue(maxsize=1)
+        self.splitter = Fmp4Splitter()
+        self.dump_n = 0
+        self.ready_sent = False
+        self.running = False
+        self.thread: threading.Thread | None = None
+        self.width = 0
+        self.height = 0
+
+    def start(self) -> None:
+        if self.running:
+            return
+        self.running = True
+        self.thread = threading.Thread(target=self._run, name="ihui-capture-fmp4", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self.running = False
+        if self.thread:
+            self.thread.join(timeout=2)
+        self.thread = None
+
+    def _make_writer(self, w: int, h: int):
+        sink = Fmp4Sink()
+        container = av.open(
+            sink,
+            mode="w",
+            format="mp4",
+            options={
+                "movflags": "frag_keyframe+empty_moov+default_base_moof",
+                "frag_duration": "33333",
+            },
+        )
+        encoder = None
+        last_exc = None
+        for name, options in (
+            ("h264_nvenc", dict(NVENC_FMP4_OPTS)),
+            ("libx264", {"preset": "ultrafast", "tune": "zerolatency", "bf": "0", "g": str(max(1, self.fps))}),
+        ):
+            try:
+                stream = container.add_stream(name, rate=self.fps)
+                stream.width = w
+                stream.height = h
+                stream.pix_fmt = "yuv420p"
+                stream.bit_rate = int(self.bitrate_mbps * 1_000_000)
+                stream.options = options
+                stream.max_b_frames = 0
+                encoder = stream
+                print(f"[host] fMP4 编码器 {name} {w}x{h}@{self.fps}", flush=True)
+                break
+            except Exception as exc:  # noqa: BLE001 - 逐个尝试
+                last_exc = exc
+                print(f"[host] fMP4 {name} 不可用：{exc}", flush=True)
+        if encoder is None:
+            raise RuntimeError(f"fMP4 没有可用的 H.264 编码器：{last_exc}")
+        return sink, container, encoder
+
+    def _run(self) -> None:
+        cam = None
+        try:
+            import dxcam
+
+            cam = dxcam.create(output_color="RGB")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 DXGI 初始化失败：{exc}，直接用 mss", flush=True)
+        first = None
+        if cam is not None:
+            deadline = time.time() + 2
+            first = cam.grab()
+            while first is None and time.time() < deadline and self.running:
+                time.sleep(0.05)
+                first = cam.grab()
+        if first is None:
+            if cam is not None:
+                print("[host] fMP4：DXGI 两秒内没有拿到画面，退回 mss", flush=True)
+                try:
+                    cam.release()
+                except Exception:  # noqa: BLE001
+                    pass
+            self._run_mss()
+            return
+        h, w = first.shape[:2]
+        try:
+            sink, container, stream = self._make_writer(w, h)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
+            return
+        self.width, self.height = w, h
+        interval = 1.0 / self.fps
+        pts = 0
+        last_frame = first
+        last_sent = 0.0
+        try:
+            while self.running:
+                tick = time.time()
+                frame = cam.grab()
+                if frame is not None:
+                    last_frame = frame
+                elif time.time() - last_sent > 1.0 and last_frame is not None:
+                    frame = last_frame
+                if frame is not None:
+                    pts = self._encode_one(stream, container, sink, frame, pts)
+                    last_sent = time.time()
+                rest = interval - (time.time() - tick)
+                if rest > 0:
+                    time.sleep(rest)
+        finally:
+            self._close(container, stream)
+            try:
+                cam.release()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _run_mss(self) -> None:
+        import mss
+
+        with mss.mss() as sct:
+            mon = sct.monitors[0]
+            w, h = mon["width"], mon["height"]
+            try:
+                sink, container, stream = self._make_writer(w, h)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
+                return
+            self.width, self.height = w, h
+            interval = 1.0 / self.fps
+            pts = 0
+            try:
+                while self.running:
+                    tick = time.time()
+                    raw = sct.grab(mon)
+                    arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
+                    pts = self._encode_one(stream, container, sink, arr, pts)
+                    rest = interval - (time.time() - tick)
+                    if rest > 0:
+                        time.sleep(rest)
+            finally:
+                self._close(container, stream)
+
+    def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
+        vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+        vf.pts = pts
+        pts += 1
+        try:
+            for packet in stream.encode(vf):
+                container.mux(packet)
+        except Exception as exc:  # noqa: BLE001 - 单帧失败不该断流
+            print(f"[host] fMP4 编码异常：{exc}", flush=True)
+            return pts
+        for data in self.splitter.feed(sink.drain()):
+            # ready 只发一次：ready_info 被 pump 取走后队列就空了，如果只看
+            # “队列空不空”来判定，每一帧都会补发一个 ready，控制端会不停重建
+            # MediaSource 把已经排队的初始化段丢掉，画面永远出不来。
+            if not self.ready_sent:
+                extra = bytes(stream.codec_context.extradata or b"")
+                # extradata 有两种形态：Annex-B（00 00 00 01 67 <profile><compat><level>…）
+                # 或 AVCC（01 <profile><compat><level> …）。codec 串必须与真实 SPS 一致，
+                # 否则 MSE 的 isTypeSupported 与 appendBuffer 都会失败。
+                codec = "avc1.42E01E"
+                if extra[:4] == b"\x00\x00\x00\x01" and len(extra) >= 8:
+                    codec = f"avc1.{extra[5]:02X}{extra[6]:02X}{extra[7]:02X}"
+                elif extra[:1] == b"\x01" and len(extra) >= 4:
+                    codec = f"avc1.{extra[1]:02X}{extra[2]:02X}{extra[3]:02X}"
+                print(f"[host] fMP4 codec={codec} extradata[{len(extra)}]={extra[:12].hex()}", flush=True)
+                self.ready_info.put({"type": "ready", "codec": codec, "description": "", "transport": "fmp4"})
+                self.ready_sent = True
+            self._push(data)
+        return pts
+
+    def _push(self, data: bytes) -> None:
+        if os.environ.get("IHUI_FMP4_DUMP") == "1" and self.dump_n < 4:
+            try:
+                path = os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+                    ".ihui-agent",
+                    "tmp",
+                    f"fmp4-live-{self.dump_n}.bin",
+                )
+                with open(path, "wb") as fh:
+                    fh.write(data)
+                print(f"[host] dump #{self.dump_n} {len(data)}B -> {path}", flush=True)
+                self.dump_n += 1
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] dump 失败：{exc}", flush=True)
+        try:
+            self.frames.put_nowait(data)
+        except queue.Full:
+            try:
+                self.frames.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self.frames.put_nowait(data)
+            except queue.Full:
+                pass
+
+    def _close(self, container, stream) -> None:
+        try:
+            for packet in stream.encode():
+                container.mux(packet)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            container.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 # ────────────────────────── 换票 + 主循环 ──────────────────────────
 
 
@@ -475,6 +835,65 @@ def fetch_ws_ticket(api_base: str, access_token: str) -> str:
     if not token:
         raise RuntimeError(f"换票失败：{payload}")
     return token
+
+
+def login_for_token(api_base: str, account: str, password: str) -> str:
+    """账号密码换一枚新的 access token（票据过期时自愈，免人工重启）。"""
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/api/auth/login",
+        method="POST",
+        headers={"Content-Type": "application/json"},
+        data=json.dumps({"account": account, "password": password}).encode(),
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode())
+    token = (payload.get("data") or {}).get("accessToken") or ""
+    if not token:
+        raise RuntimeError(f"登录失败：{str(payload)[:200]}")
+    return token
+
+
+class TokenSource:
+    """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。"""
+
+    def __init__(self, api_base: str, token: str, account: str = "", password: str = ""):
+        self.api_base = api_base
+        self.token = token
+        self.account = account
+        self.password = password
+
+    def ticket(self) -> str:
+        try:
+            return fetch_ws_ticket(self.api_base, self.token)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (401, 403) or not (self.account and self.password):
+                raise
+            print(f"[host] 票据失效({exc.code})，用账号重新登录换 token", flush=True)
+            self.token = login_for_token(self.api_base, self.account, self.password)
+            return fetch_ws_ticket(self.api_base, self.token)
+
+
+async def serve_forever(build_url, tokens: TokenSource, fps: int, bitrate_mbps: float) -> None:
+    """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。"""
+    backoff = [2, 3, 5, 8, 12]
+    attempt = 0
+    while True:
+        try:
+            ws_url = build_url(tokens.ticket())
+            await run(ws_url, fps, bitrate_mbps)
+            print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
+            attempt = 0
+            await asyncio.sleep(2)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 任何异常都不该让被控端死掉
+            wait = backoff[min(attempt, len(backoff) - 1)]
+            attempt += 1
+            print(
+                f"[host] 连接断开（{type(exc).__name__}: {exc}），{wait} 秒后第 {attempt} 次重连",
+                flush=True,
+            )
+            await asyncio.sleep(wait)
 
 
 async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
@@ -526,11 +945,27 @@ async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
                 elif kind == "start":
                     req_fps = int(event.get("fps") or fps)
                     req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
+                    want_fmp4 = str(event.get("transport") or "") == "fmp4"
+                    # 控制端会在 onopen / paired / viewer_joined 各发一次 start。
+                    # 已经在按同样参数推流时直接忽略，否则每发一次就重建管线，
+                    # 画面闪、DXGI 抢画面、ready 重复下发，控制端还会丢掉初始化段。
+                    if (
+                        pipeline is not None
+                        and getattr(pipeline, "running", False)
+                        and pipeline.fps == req_fps
+                        and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
+                        and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
+                    ):
+                        print("[host] 已在推流，忽略重复 start", flush=True)
+                        continue
                     if pipeline:
                         pipeline.stop()
-                    pipeline = CapturePipeline(req_fps, req_bitrate)
+                    pipeline = Fmp4Pipeline(req_fps, req_bitrate) if want_fmp4 else CapturePipeline(req_fps, req_bitrate)
                     pipeline.start()
-                    print(f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps", flush=True)
+                    print(
+                        f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'}",
+                        flush=True,
+                    )
                 elif kind == "stop":
                     if pipeline:
                         pipeline.stop()
@@ -556,6 +991,9 @@ async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
 
 
 def main() -> int:
+    enable_dpi_awareness()
+    _vw, _vh, _vx, _vy = virtual_desktop()
+    print(f"[host] 虚拟桌面 {_vw}x{_vh} 原点 {_vx},{_vy}（DPI 感知后应为物理分辨率）", flush=True)
     parser = argparse.ArgumentParser(description="IHUI 远程控制 Windows 被控端")
     parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
     parser.add_argument("--api", default="http://127.0.0.1:8802", help="API 地址")
@@ -566,28 +1004,37 @@ def main() -> int:
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
 
-    token = args.token or __import__("os").environ.get("IHUI_ACCESS_TOKEN", "")
-    if not token:
-        print("缺少 access token：--token 或 IHUI_ACCESS_TOKEN", file=sys.stderr)
+    account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
+    password = os.environ.get("IHUI_REMOTE_PASSWORD", "")
+    token = args.token or os.environ.get("IHUI_ACCESS_TOKEN", "")
+    if not token and not (account and password):
+        print(
+            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
+            file=sys.stderr,
+        )
         return 2
 
-    try:
-        ws_token = fetch_ws_ticket(args.api, token)
-    except (urllib.error.URLError, RuntimeError) as exc:
-        print(f"换票失败：{exc}", file=sys.stderr)
-        return 1
+    tokens = TokenSource(args.api, token, account, password)
+    if not token:
+        try:
+            tokens.token = login_for_token(args.api, account, password)
+            print("[host] 已用账号密码换到 access token", flush=True)
+        except (urllib.error.URLError, RuntimeError) as exc:
+            print(f"登录失败：{exc}", file=sys.stderr)
+            return 1
 
     w, h, _ox, _oy = virtual_desktop()
     from urllib.parse import quote
 
-    ws_url = (
-        f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
-        f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
-        f"&platform=windows&width={w}&height={h}"
-    )
+    def build_url(ws_token: str) -> str:
+        return (
+            f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
+            f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
+            f"&platform=windows&width={w}&height={h}"
+        )
 
     try:
-        asyncio.run(run(ws_url, args.fps, args.bitrate))
+        asyncio.run(serve_forever(build_url, tokens, args.fps, args.bitrate))
     except KeyboardInterrupt:
         print("\n[host] 已退出", flush=True)
     return 0

@@ -103,6 +103,10 @@ import { wsRelayOps } from './plugins/ws-relay-ops.js'
 import { wsRelayChat } from './plugins/ws-relay-chat.js'
 // 远程控制通道:/ws/remote(role=host 推流 / role=viewer 收流 + 键鼠回传)
 import { wsRemote } from './plugins/ws-remote.js'
+// 远程控制在线设备列表:GET /api/remote/devices(读 wsRemote 插件内存房间表)
+import { remoteDevicesRoutes } from './routes/remote-devices.js'
+// 手机端一次性登录跳板:GET /r/:code(code 走 path,规避手机 Chrome 丢 query)
+import { remoteLoginRoutes } from './routes/remote-login.js'
 // 实时语音整轮编排入口:/ws/voice/stream(音频帧上行 / 分句 TTS 逐段下发 / 逐帧审计)
 import { wsVoiceStream } from './plugins/ws-voice-stream.js'
 import { wsMessages } from './plugins/ws-messages.js'
@@ -998,6 +1002,10 @@ async function registerPlugins(server: FastifyInstance) {
   // WebSocket 远程控制:/ws/remote(host 上报帧与设备信息,viewer 收流并回传输入;
   // 房间表在进程内存,GET /api/remote/devices 读同一张表表达"此刻能连谁")
   await server.register(wsRemote)
+  // 远程控制在线设备列表:/api/remote/devices(同一张内存房间表,进程重启即空)
+  await server.register(remoteDevicesRoutes, { prefix: '/api' })
+  // 手机端一次性登录跳板:/r/:code(code 在 path 里,手机 Chrome 不会丢)
+  await server.register(remoteLoginRoutes)
 
   // 审计日志插件：onResponse 异步记录所有 POST/PATCH/PUT/DELETE 写请求
   await server.register(auditPlugin)
