@@ -73,6 +73,7 @@ import {
 } from '../plugins/business-metrics.js'
 import { logger } from '../utils/logger.js'
 import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-egress-guard.js'
+import { isLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js'
 import { decryptAccountCredentials } from './relay-account-pool-service.js'
 import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
@@ -278,6 +279,19 @@ function getProxyAgent(proxyUrl: string): ProxyAgent {
 function poolFetch(proxyUrl: string | null | undefined): typeof fetch {
   const agent = proxyUrl ? getProxyAgent(proxyUrl) : directEgressDispatcher()
   const f: typeof fetch = async (input, init) => {
+    const target =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.href
+          : ((input as { url?: string }).url ?? '')
+    // 2026-12-05:本进程自己 spawn 的本机服务（Qoder 桥）走直连，不过 SSRF 首跳复检、
+    // 也不挂连接期守卫 Agent —— 它本来就在回环上，守卫恒拦它。
+    // 白名单只认「自己 spawn 并已握手」的 origin（见 utils/loopback-self-service-allowlist.ts），
+    // 用户可控的渠道 base_url 不可能落进来，SSRF 面没有扩大。
+    if (isLoopbackSelfService(target)) {
+      return undiciFetch(input as string, { ...(init ?? {}) }) as unknown as Response
+    }
     await assertRelayEgressSafe(input)
     // undici 的 RequestInit 是全局 RequestInit 的超集(dispatcher 为附加可选字段)
     return undiciFetch(input as string, {
